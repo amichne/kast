@@ -9,7 +9,7 @@ This map helps you choose which part of Kast to investigate and where to test a 
 Read the [repository guide](../AGENTS.md#always) first. Then follow the directory path to the file you plan to edit.
 For example, a change to public query syntax goes through the [App Server guide](../kotlin/apps/coordinator/AGENTS.md#scope)
 and the [public query guide](../kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/AGENTS.md#scope).
-The [host guide](../kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/host/AGENTS.md#scope) applies when you change how a client connects.
+The [App Server guide](../kotlin/apps/coordinator/AGENTS.md#scope) also applies when you change how the coordinator connects to an IDE.
 
 To find a project by Gradle ID, read [the inventory](../gradle/projects.tsv) with `bin/kast-repo read gradle/projects.tsv`.
 Use its directory column to open sources and its ID to run checks.
