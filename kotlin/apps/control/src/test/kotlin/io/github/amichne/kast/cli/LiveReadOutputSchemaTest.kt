@@ -139,7 +139,7 @@ class LiveReadOutputSchemaTest {
         for (detail in ToolOutputDetail.entries) for (basis in listOf(published, live)) for ((operation, document) in
             qualifiedDocuments(basis, detail)) {
             assertAdmits(operation, document)
-            assertEquals(JsonPrimitive("qualified"), document["status"])
+            assertEquals(JsonPrimitive("partial"), document["status"])
         }
     }
 

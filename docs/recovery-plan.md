@@ -61,10 +61,9 @@ steps. Do not erase specific failures into a generic success or retry result.
 
 ## Implementation boundaries
 
-- [Installed app-server management](../kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/AppServerManagement.kt)
-  currently resolves configuration before destructive repair. Its repair path
-  resets managed state and bootstraps the coordinator; it does not implement the
-  full recovery sequence above.
+- [Forced daemon retirement](../kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/ForceDaemonRuntime.kt)
+  retires the installation's launch jobs, login entries and processes, and names
+  each failure it observes. It does not implement the full recovery sequence above.
 - [Product replacement recovery](../packaging/internal/product/managed_product_installation.py)
   resumes the one recorded replacement journal; its exact tree, move and fence proofs
   live in [installation-recovery.py](../packaging/internal/installation/installation-recovery.py).

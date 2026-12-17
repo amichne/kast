@@ -198,7 +198,7 @@ private fun planIdentityArguments(identity: String): JsonObject =
 @Serializable
 private enum class McpPlanStatus {
     @SerialName("complete") COMPLETE,
-    @SerialName("qualified") QUALIFIED,
+    @SerialName("partial") PARTIAL,
 }
 
 @Serializable private data class McpApplicationState(val status: McpApplicationStatus, val state: McpApplicationOutcome)
@@ -206,7 +206,7 @@ private enum class McpPlanStatus {
 @Serializable
 private enum class McpApplicationStatus {
     @SerialName("complete") COMPLETE,
-    @SerialName("qualified") QUALIFIED,
+    @SerialName("partial") PARTIAL,
 }
 
 @Serializable
@@ -221,7 +221,7 @@ private enum class McpApplicationOutcome {
 @Serializable
 private enum class McpRecoveryStatus {
     @SerialName("complete") COMPLETE,
-    @SerialName("qualified") QUALIFIED,
+    @SerialName("partial") PARTIAL,
     @SerialName("rejected") REJECTED,
 }
 

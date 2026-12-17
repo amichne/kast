@@ -78,7 +78,7 @@ class PublicAffectedTest {
             )
 
         // The listing lacks `b`, so the census of the removed line is not proven either.
-        assertEquals(listOf("DECLARATIONS_QUALIFIED:$file", "REMOVED_CENSUS_UNVERIFIED:$file"), report.incomplete)
+        assertEquals(listOf("DECLARATIONS_PARTIAL:$file", "REMOVED_CENSUS_UNVERIFIED:$file"), report.incomplete)
         assertEquals(listOf("a" to false), report.changed.map { it.name to it.complete })
         assertFalse(report.complete)
     }
@@ -88,10 +88,10 @@ class PublicAffectedTest {
         val report = collect(lineTwo, listingAction(file) to AffectedReplyFixtures.qualified(file, rowA), usesOfA)
 
         // The listing lacks `b`, so the census of the removed line is not proven either.
-        assertEquals(listOf("DECLARATIONS_QUALIFIED:$file", "REMOVED_CENSUS_UNVERIFIED:$file"), report.incomplete)
+        assertEquals(listOf("DECLARATIONS_PARTIAL:$file", "REMOVED_CENSUS_UNVERIFIED:$file"), report.incomplete)
         assertEquals(listOf("src/main/Use.kt:1"), report.changed.single().production)
         // The row names its cause, and the file's own reason names it once in incomplete.
-        assertEquals("DECLARATIONS_QUALIFIED", report.changed.single().unproven)
+        assertEquals("DECLARATIONS_PARTIAL", report.changed.single().unproven)
     }
 
     @Test
@@ -175,10 +175,10 @@ class PublicAffectedTest {
 
         val entry = report.changed.single()
         assertNull(entry.verdict)
-        assertEquals("qualified", entry.rejection?.jsonObject?.get("type")?.toString()?.trim('"'))
+        assertEquals("partial", entry.rejection?.jsonObject?.get("type")?.toString()?.trim('"'))
         assertFalse(entry.complete || report.complete)
-        assertEquals("QUALIFIED", entry.unproven)
-        assertEquals(listOf("USES_INCOMPLETE:a:$file:QUALIFIED"), report.incomplete)
+        assertEquals("PARTIAL", entry.unproven)
+        assertEquals(listOf("USES_INCOMPLETE:a:$file:PARTIAL"), report.incomplete)
     }
 
     @Test

@@ -974,10 +974,10 @@
             }
           ]
         },
-        "packs": {
+        "declaredEffects": {
           "anyOf": [
             {
-              "$ref": "#/$defs/CallbackEffectPacks"
+              "$ref": "#/$defs/DeclaredEffectSets"
             },
             {
               "type": "null"
@@ -3214,7 +3214,7 @@
     },
     "Trace": {
       "type": "object",
-      "description": "Terminal affected-use trace. Groups exact declarations while retaining every compiler-proven connection and reference occurrence. Includes seed references, implementations or overrides, direct callable callers, and one further caller layer. Every branch shares the execution grant and expansion scope; incomplete branches remain qualified.",
+      "description": "Terminal affected-use trace. Groups exact declarations while retaining every compiler-proven connection and reference occurrence. Includes seed references, implementations or overrides, direct callable callers, and one further caller layer. Every branch shares the execution grant and expansion scope; incomplete branches remain partial.",
       "properties": {
         "type": {
           "type": "string",
@@ -3512,7 +3512,7 @@
       "default": null,
       "description": "RUNNER_CONTROLLED is the default. It runs until completion, caller cancellation, or an explicit maxElapsedMs timeout, without semantic work quotas. BOUNDED is an explicit legacy opt-in."
     },
-    "CallbackEffectPacks": {
+    "DeclaredEffectSets": {
       "anyOf": [
         {
           "type": "object",
@@ -3564,7 +3564,7 @@
         }
       ],
       "default": null,
-      "description": "Omission applies no pack. ALL applies every pack kast-packs.json declares; NAMED applies the listed ids. The completion then names each applied pack."
+      "description": "Omission applies no declared effect set. ALL applies every set that kast-declared-effects.json declares; NAMED applies the listed set ids. The completion then names each applied set."
     },
     "DetailSection": {
       "type": "string",

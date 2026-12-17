@@ -5,7 +5,7 @@ sealed interface RelationCallerAttributionDocument {
     /** The source lexically contains the occurrence, and the occurrence runs in its own body. */
     data object Lexical : RelationCallerAttributionDocument
 
-    /** The pack rule [rule] names the source as the member that later runs the stored callback. */
+    /** The set rule [rule] names the source as the member that later runs the stored callback. */
     data class CallbackInvoker(val rule: QueryCallbackEffectRuleReferenceDocument) : RelationCallerAttributionDocument
 
     /** The source lexically contains a callback that [proof] shows runs before its callee returns. */
@@ -26,6 +26,6 @@ sealed interface CallbackInPlaceProofDocument {
      */
     data object BinaryContract : CallbackInPlaceProofDocument
 
-    /** The pack rule [rule] declares that the callee runs the parameter in place. */
-    data class PackRule(val rule: QueryCallbackEffectRuleReferenceDocument) : CallbackInPlaceProofDocument
+    /** The set rule [rule] declares that the callee runs the parameter in place. */
+    data class DeclaredEffect(val rule: QueryCallbackEffectRuleReferenceDocument) : CallbackInPlaceProofDocument
 }

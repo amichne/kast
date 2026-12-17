@@ -144,7 +144,7 @@ internal sealed interface WireBodyDocument {
     data class Complete(val fields: CompleteFields<JsonElement, LiveEvidenceDocument>) : WireBodyDocument
 
     @Serializable(with = QualifiedWireSerializer::class)
-    @SerialName("qualified")
+    @SerialName("partial")
     data class Qualified(val fields: QualifiedFields<JsonElement, JsonElement, LiveEvidenceDocument>) : WireBodyDocument
 
     @Serializable
@@ -162,7 +162,7 @@ internal fun WireBodyDocument.kind(): WireBodyKind =
     when (this) {
         is WireBodyDocument.Request -> WireBodyKind.REQUEST
         is WireBodyDocument.Complete -> WireBodyKind.COMPLETE
-        is WireBodyDocument.Qualified -> WireBodyKind.QUALIFIED
+        is WireBodyDocument.Qualified -> WireBodyKind.PARTIAL
         is WireBodyDocument.Rejected -> WireBodyKind.REJECTED
     }
 

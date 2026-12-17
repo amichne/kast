@@ -2,9 +2,9 @@ package io.github.amichne.kast.cli.publicshell
 
 import io.github.amichne.kast.appserver.query.PublicToolContract
 import io.github.amichne.kast.appserver.query.PublicToolExample
+import io.github.amichne.kast.cli.effects.DeclaredEffectSetSchemas
 import io.github.amichne.kast.cli.generatedRequestSchema
 import io.github.amichne.kast.cli.mcp.McpStructuredResults
-import io.github.amichne.kast.cli.packs.CallbackEffectPackSchemas
 import io.github.amichne.kast.cli.projection.CliBoundaryDocuments
 import io.github.amichne.kast.cli.queryPlanOutputSchema
 import io.github.amichne.kast.cli.rpc.ToolRpcReply
@@ -186,7 +186,7 @@ private fun inputSchema(command: PublicCliCommandId, catalog: PublicToolCatalog)
         PublicCliCommandId.SOURCE_READ -> actionInputSchema("READ_SOURCE", catalog)
         PublicCliCommandId.DIAGNOSTIC_CHECK ->
             PublicToolContract.parameters(PublicToolIdentity.CHECK_DIAGNOSTICS, catalog)
-        PublicCliCommandId.PACKS_CHECK -> generatedRequestSchema(PacksCheckInput.serializer())
+        PublicCliCommandId.DECLARED_EFFECTS_CHECK -> generatedRequestSchema(DeclaredEffectsCheckInput.serializer())
     }
 
 private fun actionInputSchema(action: String, catalog: PublicToolCatalog): JsonObject {
@@ -221,10 +221,10 @@ private fun outputSchema(command: PublicCliCommandId): JsonObject =
                     )
                 )
                 .jsonObject
-        PublicCliCommandId.PACKS_CHECK ->
+        PublicCliCommandId.DECLARED_EFFECTS_CHECK ->
             semanticReplySchema(
                 io.github.amichne.kast.cli.installedSemanticResultSchema(
-                    io.github.amichne.kast.protocol.contract.CanonicalOperation.PACKS_CHECK
+                    io.github.amichne.kast.protocol.contract.CanonicalOperation.DECLARED_EFFECTS_CHECK
                 )
             )
         else ->
@@ -234,7 +234,7 @@ private fun outputSchema(command: PublicCliCommandId): JsonObject =
 
 internal fun semanticReplySchema(semantic: JsonObject): JsonObject {
     val variants =
-        listOf("complete", "qualified", "rejected_document").map { outcome ->
+        listOf("complete", "partial", "rejected_document").map { outcome ->
             val payload =
                 if (outcome == "rejected_document")
                     discoveryJson
@@ -283,15 +283,17 @@ private fun examples(command: PublicCliCommandId, catalog: PublicToolCatalog): L
             PublicCliCommandId.QUERY_AFFECTED,
             PublicCliCommandId.QUERY_IMPACT,
             PublicCliCommandId.QUERY_CALLERS -> return emptyList()
-            PublicCliCommandId.PACKS_CHECK ->
+            PublicCliCommandId.DECLARED_EFFECTS_CHECK ->
                 // This command has no request body. Its inputs are workspace files.
-                return CallbackEffectPackSchemas.Published.entries.map { file ->
+                return DeclaredEffectSetSchemas.Published.entries.map { file ->
                     val role =
                         when (file) {
-                            CallbackEffectPackSchemas.Published.MANIFEST -> "kast-packs.json at the workspace root"
-                            CallbackEffectPackSchemas.Published.PACK -> "each callback pack listed by kast-packs.json"
+                            DeclaredEffectSetSchemas.Published.MANIFEST ->
+                                "kast-declared-effects.json at the workspace root"
+                            DeclaredEffectSetSchemas.Published.SET ->
+                                "each declared effect set listed by kast-declared-effects.json"
                         }
-                    PublicToolExample("Workspace file schema for $role", CallbackEffectPackSchemas.schema(file))
+                    PublicToolExample("Workspace file schema for $role", DeclaredEffectSetSchemas.schema(file))
                 }
         }
     return PublicToolContract.examples(PublicToolIdentity.QUERY_SYMBOLS, catalog).examples.values.filter { example ->
@@ -330,7 +332,7 @@ private data class ReplyDocumentSchema(
 @Serializable private data class ActionInputProperties(val request: ReplyTypeSchema)
 
 /** The check reads only the workspace; it has no request document of its own. */
-@Serializable private data object PacksCheckInput
+@Serializable private data object DeclaredEffectsCheckInput
 
 @Serializable
 private data class DescribeInput(
@@ -381,10 +383,10 @@ internal fun publicCliDescription(command: PublicCliCommandId, catalog: PublicTo
         PublicCliCommandId.DIAGNOSTIC_CHECK ->
             "Read compiler diagnostics for one workspace-relative file or directory; preserve coverage and " +
                 "incomplete verdicts. This does not perform a declaration traversal, trace or impact investigation."
-        PublicCliCommandId.PACKS_CHECK ->
-            "List each callback effect pack the workspace manifest declares, with each rule's binding on the " +
-                "current read. Runs no query and applies no rule; a pack or rule that a --packs run would reject " +
-                "qualifies the answer. The examples section contains the two workspace file schemas."
+        PublicCliCommandId.DECLARED_EFFECTS_CHECK ->
+            "List each declared effect set the workspace manifest declares, with each rule's binding on the " +
+                "current read. Runs no query and applies no rule; a set or rule that a --declared-effects run " +
+                "would reject makes the answer partial. The examples section contains the two workspace file schemas."
         PublicCliCommandId.QUERY_SITES -> PublicCompositeCommand.SITES.purpose
         PublicCliCommandId.QUERY_AFFECTED -> PublicCompositeCommand.AFFECTED.purpose
         PublicCliCommandId.QUERY_IMPACT -> PublicCompositeCommand.IMPACT.purpose

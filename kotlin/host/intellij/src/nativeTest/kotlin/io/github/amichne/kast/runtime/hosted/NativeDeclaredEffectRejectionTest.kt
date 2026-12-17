@@ -118,7 +118,7 @@ class NativeDeclaredEffectRejectionTest : NativeSmartModeFixtureTest() {
         val expectedStart = case.source.indexOf("proof.target()") + "proof.".length
         assertEquals(expectedStart, callback.occurrence.range.startInclusive.value)
         assertEquals(expectedStart + "target".length, callback.occurrence.range.endExclusive.value)
-        println("R1 public negative=${case.name} cause=${binding.cause} retained=QUALIFIED")
+        println("R1 public negative=${case.name} cause=${binding.cause} retained=PARTIAL")
     }
 
     private fun prepare(case: DeclaredRejectionCase, archive: DeclaredEffectArchive): NativeScopedTraceFixture {

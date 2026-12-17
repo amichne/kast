@@ -61,31 +61,31 @@ fun QueryRunFailure.recoveryAction(): ReadRecoveryAction =
                 ReadRecoveryAction.ADJUST_BUDGET_OR_SCOPE
             else ReadRecoveryAction.REPORT_FAILURE
         is QueryRunRejection.ExecutionRejected -> rejection.reason.recoveryAction()
-        is QueryRunRejection.CallbackEffectPackRejected -> rejection.cause.recoveryAction()
+        is QueryRunRejection.DeclaredEffectSetRejected -> rejection.cause.recoveryAction()
     }
 
-private fun QueryCallbackEffectPackFailureDocument.recoveryAction(): ReadRecoveryAction =
+private fun QueryDeclaredEffectSetFailureDocument.recoveryAction(): ReadRecoveryAction =
     when (this) {
-        is QueryCallbackEffectPackFailureDocument.Unreadable,
-        is QueryCallbackEffectPackFailureDocument.PatternUnreadable -> ReadRecoveryAction.REPORT_FAILURE
-        is QueryCallbackEffectPackFailureDocument.ManifestMissing,
-        is QueryCallbackEffectPackFailureDocument.Oversized,
-        is QueryCallbackEffectPackFailureDocument.TooManyRules,
-        is QueryCallbackEffectPackFailureDocument.Malformed,
-        is QueryCallbackEffectPackFailureDocument.UnknownFormat,
-        is QueryCallbackEffectPackFailureDocument.InvalidPattern,
-        is QueryCallbackEffectPackFailureDocument.OutsideWorkspace,
-        is QueryCallbackEffectPackFailureDocument.UnmatchedPattern,
-        QueryCallbackEffectPackFailureDocument.TooManyPacks,
-        is QueryCallbackEffectPackFailureDocument.DuplicatePackId,
-        is QueryCallbackEffectPackFailureDocument.DuplicateRuleId,
-        is QueryCallbackEffectPackFailureDocument.UnknownPackId,
-        is QueryCallbackEffectPackFailureDocument.RuleUnresolved,
-        is QueryCallbackEffectPackFailureDocument.RuleAmbiguous,
-        is QueryCallbackEffectPackFailureDocument.RuleCandidateLimit,
-        is QueryCallbackEffectPackFailureDocument.RuleParameterOutOfRange,
-        is QueryCallbackEffectPackFailureDocument.RuleTargetDuplicate -> ReadRecoveryAction.CORRECT_REQUEST
-        QueryCallbackEffectPackFailureDocument.RuleBindingUnavailable -> ReadRecoveryAction.RESTART_READ
+        is QueryDeclaredEffectSetFailureDocument.Unreadable,
+        is QueryDeclaredEffectSetFailureDocument.PatternUnreadable -> ReadRecoveryAction.REPORT_FAILURE
+        is QueryDeclaredEffectSetFailureDocument.ManifestMissing,
+        is QueryDeclaredEffectSetFailureDocument.Oversized,
+        is QueryDeclaredEffectSetFailureDocument.TooManyRules,
+        is QueryDeclaredEffectSetFailureDocument.Malformed,
+        is QueryDeclaredEffectSetFailureDocument.UnknownFormat,
+        is QueryDeclaredEffectSetFailureDocument.InvalidPattern,
+        is QueryDeclaredEffectSetFailureDocument.OutsideWorkspace,
+        is QueryDeclaredEffectSetFailureDocument.UnmatchedPattern,
+        QueryDeclaredEffectSetFailureDocument.TooManySets,
+        is QueryDeclaredEffectSetFailureDocument.DuplicateSetId,
+        is QueryDeclaredEffectSetFailureDocument.DuplicateRuleId,
+        is QueryDeclaredEffectSetFailureDocument.UnknownSetId,
+        is QueryDeclaredEffectSetFailureDocument.RuleUnresolved,
+        is QueryDeclaredEffectSetFailureDocument.RuleAmbiguous,
+        is QueryDeclaredEffectSetFailureDocument.RuleCandidateLimit,
+        is QueryDeclaredEffectSetFailureDocument.RuleParameterOutOfRange,
+        is QueryDeclaredEffectSetFailureDocument.RuleTargetDuplicate -> ReadRecoveryAction.CORRECT_REQUEST
+        QueryDeclaredEffectSetFailureDocument.RuleBindingUnavailable -> ReadRecoveryAction.RESTART_READ
     }
 
 private fun QueryExecutionRejectionDocument.recoveryAction(): ReadRecoveryAction =

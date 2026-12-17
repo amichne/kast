@@ -14,7 +14,7 @@ class HostedOperationProjectionTest {
                 CanonicalOperation.QUERY_RUN,
                 CanonicalOperation.SOURCE_READ,
                 CanonicalOperation.DIAGNOSTIC_CHECK,
-                CanonicalOperation.PACKS_CHECK,
+                CanonicalOperation.DECLARED_EFFECTS_CHECK,
                 CanonicalOperation.CHANGE,
                 CanonicalOperation.CHANGE_PLAN,
                 CanonicalOperation.CHANGE_APPLY,

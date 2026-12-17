@@ -359,7 +359,7 @@ private val HOSTED_APPLICATION_CAPABILITIES =
         "query.run",
         "source.read",
         "diagnostic.check",
-        "packs.check",
+        "declared-effects.check",
         "change.plan",
         "change.apply",
         "change.recover",

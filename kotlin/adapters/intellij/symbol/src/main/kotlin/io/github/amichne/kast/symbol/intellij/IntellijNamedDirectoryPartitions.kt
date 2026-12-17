@@ -185,7 +185,7 @@ private fun ScopedDeclarationCallbacks.reject(cause: SymbolDiscoveryBlockCause):
             SymbolDiscoveryBlockCause.ITEM_BYTE_LIMIT -> SymbolDiscoveryQualification.BYTE_LIMIT_REACHED
             SymbolDiscoveryBlockCause.PARTITION_UNAVAILABLE,
             SymbolDiscoveryBlockCause.PROVIDER_UNAVAILABLE,
-            SymbolDiscoveryBlockCause.QUALIFIED_PROVIDER,
+            SymbolDiscoveryBlockCause.PARTIAL_PROVIDER,
             SymbolDiscoveryBlockCause.INPUT_REVISION_EXHAUSTED -> SymbolDiscoveryQualification.PROVIDER_FAILURE
         }
     )

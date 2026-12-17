@@ -128,11 +128,11 @@ private class SemanticHeaderProjection(
     private fun coverageKind(): QuerySemanticHeaderDocumentCoverageType =
         when (coverage?.stringAt("type")) {
             "COMPLETE" -> QuerySemanticHeaderDocumentCoverageType.COMPLETE
-            "QUALIFIED" -> QuerySemanticHeaderDocumentCoverageType.QUALIFIED
+            "PARTIAL" -> QuerySemanticHeaderDocumentCoverageType.PARTIAL
             else ->
                 when ((coverage?.get("exhaustive") as? JsonPrimitive)?.booleanOrNull) {
                     true -> QuerySemanticHeaderDocumentCoverageType.COMPLETE
-                    false -> QuerySemanticHeaderDocumentCoverageType.QUALIFIED
+                    false -> QuerySemanticHeaderDocumentCoverageType.PARTIAL
                     null -> QuerySemanticHeaderDocumentCoverageType.UNKNOWN
                 }
         }

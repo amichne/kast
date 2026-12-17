@@ -56,7 +56,7 @@ private fun PublicPreparedOutput.afterProjectionFailure(
 ): PublicPreparedOutput =
     when (answer) {
         PublicSemanticAnswer.ABSENT -> failure.prepared()
-        PublicSemanticAnswer.QUALIFIED,
+        PublicSemanticAnswer.PARTIAL,
         PublicSemanticAnswer.REJECTED -> {
             diagnostic(
                 "kast: the projection failed, so the original ${answer.name.lowercase()} document follows " +
@@ -69,9 +69,9 @@ private fun PublicPreparedOutput.afterProjectionFailure(
 /** A projection drops the document's own verdict, so stderr states the verdict the exit status keeps. */
 private fun PublicPreparedOutput.alsoNoteAnswer(diagnostic: (String) -> Unit): PublicPreparedOutput {
     when (answer) {
-        PublicSemanticAnswer.QUALIFIED ->
+        PublicSemanticAnswer.PARTIAL ->
             diagnostic(
-                "kast: the projection holds the proven rows of a qualified document. " +
+                "kast: the projection holds the proven rows of a partial document. " +
                     "Its coverage is incomplete; the exit status keeps that."
             )
         PublicSemanticAnswer.REJECTED ->

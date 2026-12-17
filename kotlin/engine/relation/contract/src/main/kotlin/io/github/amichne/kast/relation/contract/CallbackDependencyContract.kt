@@ -37,12 +37,12 @@ enum class CallbackDependencyInvocationKind {
     ZERO_OR_MORE,
 }
 
-/** Who states the in-place effect: the dependency binary, or a workspace pack rule the query applied. */
+/** Who states the in-place effect: the dependency binary, or a workspace set rule the query applied. */
 sealed interface CallbackDependencyContractAuthority {
     data class Binary(val classDigest: DependencyClassDigest, val provenance: CallbackDependencyContractProvenance) :
         CallbackDependencyContractAuthority
 
-    data class DeclaredByPack(val rule: DeclaredCallbackEffectRuleIdentity) : CallbackDependencyContractAuthority
+    data class DeclaredByEffectSet(val rule: DeclaredCallbackEffectRuleIdentity) : CallbackDependencyContractAuthority
 }
 
 /** Static in-place evidence for the selected dependency parameter. [authority] identifies who states it. */
@@ -74,8 +74,8 @@ private constructor(
                     Refinement.Rejected(CallbackInvocationFlowFailure.INVALID_DEPENDENCY_CONTRACT)
                 else Refinement.Refined(this)
             }
-            // A pack may describe a workspace callable or a library one; binding already resolved it.
-            is CallbackDependencyContractAuthority.DeclaredByPack -> Refinement.Refined(this)
+            // A set may describe a workspace callable or a library one; binding already resolved it.
+            is CallbackDependencyContractAuthority.DeclaredByEffectSet -> Refinement.Refined(this)
         }
     }
 
@@ -105,7 +105,7 @@ private constructor(
         }
 
         /** The applied rule must name this exact callable and parameter; its effect fixes the invocation kind. */
-        fun fromPack(
+        fun fromDeclaredEffect(
             basis: SemanticReadIdentity,
             occurrence: RelationOccurrence,
             owner: RelationCallableBody,
@@ -122,7 +122,7 @@ private constructor(
                             owner = owner,
                             target = target,
                             position = rule.position,
-                            authority = CallbackDependencyContractAuthority.DeclaredByPack(rule.identity),
+                            authority = CallbackDependencyContractAuthority.DeclaredByEffectSet(rule.identity),
                             invocationKind = effect.invocation,
                         )
                         .admit()
@@ -167,7 +167,7 @@ private fun CallbackDependencyContractProvenance.admitsCompilerInvocation(
 /**
  * Value flow enters a lambda only on compiler proof that it runs in place. A declared contract can also state that the
  * call returns the lambda's result. An inline parameter proves only the in-place run, so it never carries a result
- * effect. A reviewed iteration has its own element model, and a pack rule is a claim, not compiler proof.
+ * effect. A reviewed iteration has its own element model, and a set rule is a claim, not compiler proof.
  */
 internal fun CallbackDependencyContractAuthority.admitsValueExecution(
     resultEffect: DeclaredCallbackResultEffect
@@ -181,26 +181,26 @@ internal fun CallbackDependencyContractAuthority.admitsValueExecution(
                 CallbackDependencyContractProvenance.REVIEWED_KOTLIN_2_4_10_INT_ARRAY_FOR_EACH,
                 CallbackDependencyContractProvenance.REVIEWED_KOTLIN_2_4_10_ITERABLE_FOR_EACH -> false
             }
-        is CallbackDependencyContractAuthority.DeclaredByPack -> false
+        is CallbackDependencyContractAuthority.DeclaredByEffectSet -> false
     }
 
 fun CallbackDependencyContractAuthority.isReviewedIterableForEach(): Boolean =
     when (this) {
         is CallbackDependencyContractAuthority.Binary ->
             provenance == CallbackDependencyContractProvenance.REVIEWED_KOTLIN_2_4_10_ITERABLE_FOR_EACH
-        is CallbackDependencyContractAuthority.DeclaredByPack -> false
+        is CallbackDependencyContractAuthority.DeclaredByEffectSet -> false
     }
 
-/** Canonical encoding keeps the two authorities distinct, so a pack contract never shares a binary identity. */
+/** Canonical encoding keeps the two authorities distinct, so a set contract never shares a binary identity. */
 internal fun CanonicalWriter.contractAuthority(authority: CallbackDependencyContractAuthority) {
     when (authority) {
         is CallbackDependencyContractAuthority.Binary -> {
             field(authority.classDigest.value)
             field(authority.provenance.name)
         }
-        is CallbackDependencyContractAuthority.DeclaredByPack -> {
+        is CallbackDependencyContractAuthority.DeclaredByEffectSet -> {
             field("DECLARED_BY_PACK")
-            field(authority.rule.pack.value)
+            field(authority.rule.set.value)
             field(authority.rule.version.value.toString())
             field(authority.rule.digest.value)
             field(authority.rule.rule.value)

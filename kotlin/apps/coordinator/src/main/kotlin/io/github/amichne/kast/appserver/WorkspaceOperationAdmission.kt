@@ -16,7 +16,7 @@ fun DaemonOperationCall.workspaceAdmission(): WorkspaceOperationAdmission =
             when (read) {
                 is DaemonCanonicalRead.SourceRead -> WorkspaceOperationAdmission.EXISTING_AUTHORITY
                 // The check issues no authority and binds rules against the current model, so it prepares it.
-                DaemonCanonicalRead.PacksCheck -> WorkspaceOperationAdmission.PREPARE
+                DaemonCanonicalRead.DeclaredEffectsCheck -> WorkspaceOperationAdmission.PREPARE
             }
         is DaemonOperationCall.Change -> WorkspaceOperationAdmission.EXISTING_AUTHORITY
         DaemonOperationCall.WorkspaceStatus,

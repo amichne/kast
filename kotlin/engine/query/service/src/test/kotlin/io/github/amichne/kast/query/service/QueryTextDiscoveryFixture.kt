@@ -127,7 +127,7 @@ internal class QueryTextDiscoveryFixture {
                     batch,
                     SymbolDiscoveryQualifications.from(setOf(SymbolDiscoveryQualification.WORK_LIMIT_REACHED))
                         .refined(),
-                    SymbolDiscoveryProgress.Blocked(SymbolDiscoveryBlockCause.QUALIFIED_PROVIDER),
+                    SymbolDiscoveryProgress.Blocked(SymbolDiscoveryBlockCause.PARTIAL_PROVIDER),
                 )
             else SymbolDiscoveryOutcome.Complete(batch)
         )

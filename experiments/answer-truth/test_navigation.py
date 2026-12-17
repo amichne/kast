@@ -128,7 +128,7 @@ class RecipeTest(unittest.TestCase):
 
         self.assertEqual({site["file"] + ":13"}, decode({}, [site, site]).sites)
         self.assertFalse(decode({"evidence_complete": False}, []).complete)
-        self.assertFalse(decode({"type": "qualified", "status": "qualified", "exhaustive": False}, [], 10).complete)
+        self.assertFalse(decode({"type": "partial", "status": "partial", "exhaustive": False}, [], 10).complete)
         for update, sites in [
             ({"status": "ok"}, []),
             ({"failures": -1}, []),

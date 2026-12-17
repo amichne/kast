@@ -318,15 +318,16 @@ private fun admitDependencyContractFlow(
 }
 
 /**
- * An exhaustive owner scan, or a pack rule the body contradicted, which keeps the scan incomplete and names the cause.
+ * An exhaustive owner scan, or a declared effect the body contradicted, which keeps the scan incomplete and names the
+ * cause.
  */
 private fun QueryCallbackFlowDocument.Observed.admitsDependencyContractScan(
     binding: QueryCallbackBindingDocument.DependencyContract
 ): Boolean =
     admitsOwnerExecutionScan(QueryCallbackInvocationScanDocument.EXHAUSTIVE) ||
-        (binding.authority is QueryCallbackDependencyContractAuthorityDocument.DeclaredByPack &&
+        (binding.authority is QueryCallbackDependencyContractAuthorityDocument.DeclaredByEffectSet &&
             scan == QueryCallbackInvocationScanDocument.INCOMPLETE &&
-            QueryCallbackFlowCauseDocument.PACK_RULE_CONTRADICTED in obligations.values)
+            QueryCallbackFlowCauseDocument.DECLARED_EFFECT_CONTRADICTED in obligations.values)
 
 internal fun QueryCallbackBindingDocument.DependencyContract.validDependencyContractTarget(): Boolean {
     val signature = target.compilerEvidence.signature as? CompilerSignatureDocument.Function ?: return false
@@ -353,8 +354,8 @@ internal fun QueryCallbackBindingDocument.DependencyContract.validDependencyCont
                 authority.classDigest.value.length == SHA256_HEX_LENGTH &&
                 authority.classDigest.value.all { it in '0'..'9' || it in 'a'..'f' }
         }
-        // A pack names a bounded count; the bound callable may be workspace source or a library class.
-        is QueryCallbackDependencyContractAuthorityDocument.DeclaredByPack ->
+        // A declared effect set names a bounded count; the bound callable may be workspace source or a library class.
+        is QueryCallbackDependencyContractAuthorityDocument.DeclaredByEffectSet ->
             invocationKind != QueryCallbackDependencyInvocationKindDocument.ZERO_OR_MORE
     }
 }

@@ -86,7 +86,7 @@ class HostedQueryExecutorTest {
             executor.execute(
                 executor.endpoint,
                 limits,
-                outcome = { HostedDiagnosticOutcome.Evaluated(HostedEvaluationOutcome.QUALIFIED) },
+                outcome = { HostedDiagnosticOutcome.Evaluated(HostedEvaluationOutcome.PARTIAL) },
             ) { progress ->
                 progress.advance(HostedQueryStage.MODEL_CAPTURE)
                 delay(318)
@@ -106,7 +106,7 @@ class HostedQueryExecutorTest {
             ),
             result,
         )
-        assertEquals(HostedDiagnosticOutcome.Evaluated(HostedEvaluationOutcome.QUALIFIED), receipts.single().outcome)
+        assertEquals(HostedDiagnosticOutcome.Evaluated(HostedEvaluationOutcome.PARTIAL), receipts.single().outcome)
         assertEquals(HostedSemanticBudgetObservation.Admitted(1682, 250, 1432, 1432), receipts.single().semanticBudget)
         val encoded =
             kotlinx.serialization.json.Json.parseToJsonElement(receipts.single().encode())

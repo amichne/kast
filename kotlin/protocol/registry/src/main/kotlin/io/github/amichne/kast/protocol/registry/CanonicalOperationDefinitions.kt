@@ -106,14 +106,14 @@ object CanonicalOperationDefinitions {
             schema = schema("kast.diagnostic.check.v5"),
         )
 
-    val packsCheck =
+    val declaredEffectsCheck =
         definition(
-            CanonicalOperation.PACKS_CHECK,
-            io.github.amichne.kast.protocol.contract.PacksCheckRequest::class,
-            io.github.amichne.kast.protocol.contract.PacksCheckResult::class,
-            io.github.amichne.kast.protocol.contract.PacksCheckQualification::class,
-            io.github.amichne.kast.protocol.contract.PacksCheckRejection::class,
-            io.github.amichne.kast.protocol.contract.PacksCheckCapability::class,
+            CanonicalOperation.DECLARED_EFFECTS_CHECK,
+            io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRequest::class,
+            io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckResult::class,
+            io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckQualification::class,
+            io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRejection::class,
+            io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckCapability::class,
             OperationLane.SCOPED_SEMANTIC_READ,
             OperationEffect.INTELLIJ_READ,
             OperationCost.BOUNDED_READ,
@@ -195,7 +195,7 @@ object CanonicalOperationDefinitions {
             queryRun,
             sourceRead,
             diagnosticCheck,
-            packsCheck,
+            declaredEffectsCheck,
             change,
             changePlan,
             changeApply,

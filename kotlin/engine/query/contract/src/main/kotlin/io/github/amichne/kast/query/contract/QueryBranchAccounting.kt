@@ -21,7 +21,7 @@ enum class QueryBranch {
 
 enum class QueryBranchOutcome {
     COMPLETE,
-    QUALIFIED,
+    PARTIAL,
     REJECTED,
     CANCELLED,
     FAILED,

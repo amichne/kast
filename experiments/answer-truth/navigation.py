@@ -170,9 +170,9 @@ def semantic_answer(status: int, text: str) -> truth.Answer:
         raise ValueError(f"Unexpected Kast result (exit {status}): {text[:200]}")
     kind = verdict.get("type")
     if (
-        kind not in ("qualified", "complete")
+        kind not in ("partial", "complete")
         or verdict.get("status") != kind
-        or status not in ((0, 10, 11) if kind == "qualified" else (0,))
+        or status not in ((0, 10, 11) if kind == "partial" else (0,))
         or any(type(verdict.get(k)) is not bool for k in ("exhaustive", "evidence_complete"))
         or any(type(verdict.get(k)) is not int or verdict[k] < 0 for k in ("failures", "omissions"))
     ):
@@ -234,7 +234,7 @@ def retrieve(root: Path, row: Record, arm: contract.Arm) -> tuple[list[str], con
             evidence = contract.Evidence.COMPILER
         else:
             sites = source_sites(root, row["name"])
-            evidence = contract.Evidence(answer.rejection or contract.Evidence.QUALIFIED)
+            evidence = contract.Evidence(answer.rejection or contract.Evidence.PARTIAL)
     elif arm is contract.Arm.SOURCE:
         sites = source_sites(root, row["name"])
     elif arm is contract.Arm.LSP:

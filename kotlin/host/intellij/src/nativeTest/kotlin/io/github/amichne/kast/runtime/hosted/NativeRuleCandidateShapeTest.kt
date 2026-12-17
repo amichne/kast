@@ -1,23 +1,23 @@
 package io.github.amichne.kast.runtime.hosted
 
-import io.github.amichne.kast.protocol.contract.PacksCheckRuleBindingDocument
-import io.github.amichne.kast.protocol.contract.PacksCheckRuleOriginDocument
-import io.github.amichne.kast.protocol.contract.PacksCheckRuleProofDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleBindingDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleOriginDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleProofDocument
 import kotlinx.coroutines.runBlocking
 
 /**
  * A rule without a receiver names only a function without one, so extension functions of the same name and arity are
  * excluded before they use the candidate budget. More of them than the budget holds must not hide the one target.
  */
-internal class NativeRuleCandidateShapeTest : NativeCallbackEffectPackFixtureTest() {
+internal class NativeRuleCandidateShapeTest : NativeDeclaredEffectSetFixtureTest() {
     fun testExtensionsBeyondTheCandidateBudgetDoNotHideTheTargetWithoutAReceiver(): Unit = runBlocking {
         val fixture = prepare(listOf("Targets.kt" to SOURCE), "workspace-extension-crowd.json")
         assertEquals(
             listOf(
                 "step.block" to
-                    PacksCheckRuleBindingDocument.CompilerProven(
-                        PacksCheckRuleOriginDocument.WORKSPACE,
-                        PacksCheckRuleProofDocument.INLINE_PARAMETER,
+                    DeclaredEffectsCheckRuleBindingDocument.CompilerProven(
+                        DeclaredEffectsCheckRuleOriginDocument.WORKSPACE,
+                        DeclaredEffectsCheckRuleProofDocument.INLINE_PARAMETER,
                     )
             ),
             checkedRules(fixture),

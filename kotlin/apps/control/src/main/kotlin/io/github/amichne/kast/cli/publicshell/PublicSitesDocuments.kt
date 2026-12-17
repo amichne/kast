@@ -37,7 +37,7 @@ internal data class SitesPageDocument<Row>(
 @Serializable
 internal enum class SitesPageStatus {
     @SerialName("complete") COMPLETE,
-    @SerialName("qualified") QUALIFIED,
+    @SerialName("partial") PARTIAL,
 }
 
 @Serializable internal data class SitesCoverageDocument(val exhaustive: Boolean)

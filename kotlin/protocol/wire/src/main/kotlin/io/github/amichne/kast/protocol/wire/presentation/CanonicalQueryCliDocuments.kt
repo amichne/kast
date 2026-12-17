@@ -175,7 +175,7 @@ private fun projectQualified(
             question = result.question,
             impactAccounting = result.impactAccounting,
             operation = QueryCliOperation.RUN,
-            status = QueryQualifiedCliStatus.QUALIFIED,
+            status = QueryQualifiedCliStatus.PARTIAL,
             items = result.items.values.map(QueryResultItemDocument::toCliDocument),
             originalItems = result.items.values,
             presentationOutput = result.presentationOutput,

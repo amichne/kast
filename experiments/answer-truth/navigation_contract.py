@@ -30,7 +30,7 @@ class Evidence(StrEnum):
 
     SOURCE = "source"
     COMPILER = "compiler"
-    QUALIFIED = "qualified"
+    PARTIAL = "partial"
     COMPLETION_UNPROVEN = "kast:COMPLETION_UNPROVEN"
     NO_DECLARATION = "recipe:NO_DECLARATION"
     # Language-server references with excluded kinds removed. The protocol never states completion.

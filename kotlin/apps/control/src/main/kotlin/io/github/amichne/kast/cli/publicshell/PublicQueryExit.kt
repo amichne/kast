@@ -29,7 +29,7 @@ private fun classifyQueryProof(facts: QueryClassificationFacts): PublicShellExit
                 false -> PublicShellExit.SEMANTIC
                 null -> PublicShellExit.PROTOCOL
             }
-        ReadOutcomeStatus.QUALIFIED -> classifyQueryProgress(facts.progress)
+        ReadOutcomeStatus.PARTIAL -> classifyQueryProgress(facts.progress)
     }
 }
 

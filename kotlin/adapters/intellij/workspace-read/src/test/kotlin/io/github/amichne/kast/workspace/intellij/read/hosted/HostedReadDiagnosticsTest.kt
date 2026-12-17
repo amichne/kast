@@ -53,7 +53,7 @@ class HostedReadDiagnosticsTest {
             for (expected in
                 listOf(
                     HostedEvaluationOutcome.COMPLETE,
-                    HostedEvaluationOutcome.QUALIFIED,
+                    HostedEvaluationOutcome.PARTIAL,
                     HostedEvaluationOutcome.REJECTED,
                 )) {
                 val receipts = mutableListOf<HostedReadDiagnosticReceipt>()

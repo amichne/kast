@@ -132,12 +132,16 @@ run {
     }.standardOutput.asText.map { raw ->
         val trimmed = raw.trim()
         val regex = Regex("""^v?(\d+\.\d+\.\d+)-(\d+)-g([0-9a-f]+)$""")
+        // A shallow clone can reach no release tag, and `--always` then prints the bare commit. Give it the
+        // describe form on base 0.0.0, which the Host plugin version format admits.
+        val untagged = Regex("""^[0-9a-f]{7,40}$""")
         regex.matchEntire(trimmed)?.let { m ->
             val base = m.groupValues[1]
             val distance = m.groupValues[2].toInt()
             val sha = m.groupValues[3]
             if (distance == 0) base else "$base-${m.groupValues[2]}-g$sha"
-        } ?: trimmed.removePrefix("v").ifEmpty { "0.0.0-unknown" }
+        } ?: untagged.matchEntire(trimmed)?.let { "0.0.0-0-g$trimmed" }
+            ?: trimmed.removePrefix("v").ifEmpty { "0.0.0-unknown" }
     }
     val sourceVersion = providers.gradleProperty("version")
         .orElse(providers.gradleProperty("VERSION"))

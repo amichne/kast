@@ -1,0 +1,12 @@
+{
+  "kind": "callback-in-place",
+  "proof": {
+    "kind": "declared-effect",
+    "rule": {
+      "set": "acme-flow",
+      "version": 2,
+      "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "rule": "flow.once"
+    }
+  }
+}

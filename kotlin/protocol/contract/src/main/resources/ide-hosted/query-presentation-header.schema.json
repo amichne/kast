@@ -22,7 +22,7 @@
     "status": {
       "enum": [
         "complete",
-        "qualified",
+        "partial",
         "rejected"
       ]
     },
@@ -222,7 +222,7 @@
         "original_outcome": {
           "enum": [
             "complete",
-            "qualified",
+            "partial",
             "rejected_document",
             "rejected"
           ]
@@ -393,7 +393,7 @@
             "type": {
               "enum": [
                 "COMPLETE",
-                "QUALIFIED",
+                "PARTIAL",
                 "UNKNOWN"
               ]
             },

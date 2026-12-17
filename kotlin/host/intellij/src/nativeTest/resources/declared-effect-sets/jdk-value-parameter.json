@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "set": { "id": "acme-jdk", "version": 1 },
+  "rules": [
+    {
+      "id": "jdk.requireNonNullElseGet.value",
+      "callable": {
+        "owner": "java.util.Objects",
+        "name": "requireNonNullElseGet",
+        "parameters": ["T", "java.util.function.Supplier"]
+      },
+      "parameter": 0,
+      "effect": { "type": "IN_PLACE", "invocation": "AT_MOST_ONCE" }
+    }
+  ]
+}

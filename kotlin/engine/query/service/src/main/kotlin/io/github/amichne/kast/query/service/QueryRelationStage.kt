@@ -229,7 +229,7 @@ private fun QueryBranchRead.relationResult(result: RelationReadResult) {
         }
         is RelationReadResult.Qualified -> {
             measured(result.batch.examinedWorkUnits.value)
-            returned(QueryBranchOutcome.QUALIFIED, result.batch.facts.size, setOf(QueryLimitation.RELATION_INCOMPLETE))
+            returned(QueryBranchOutcome.PARTIAL, result.batch.facts.size, setOf(QueryLimitation.RELATION_INCOMPLETE))
         }
         is RelationReadResult.Rejected ->
             returned(QueryBranchOutcome.REJECTED, 0, setOf(QueryLimitation.RELATION_INCOMPLETE))

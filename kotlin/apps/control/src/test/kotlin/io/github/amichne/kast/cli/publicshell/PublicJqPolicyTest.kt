@@ -125,9 +125,9 @@ class PublicJqPolicyTest {
         val executor = scripted(listOf(PublicJqCapture(0, ""), PublicJqCapture(0, "$rows\n")))
         val original =
             PublicPreparedOutput(
-                Json.encodeToString(StatusDocument(operation = "query.run", status = "qualified")),
+                Json.encodeToString(StatusDocument(operation = "query.run", status = "partial")),
                 PublicShellExit.SEMANTIC,
-                answer = PublicSemanticAnswer.QUALIFIED,
+                answer = PublicSemanticAnswer.PARTIAL,
             )
         val prepared = (engine(executor).project(original) as Refinement.Refined).value
         assertEquals(rows, prepared.text)
@@ -139,11 +139,11 @@ class PublicJqPolicyTest {
     @Test
     fun `a qualified reply is marked and a rejected document is marked as a rejection`() {
         val qualified =
-            Json.encodeToJsonElement(StatusDocument(operation = "diagnostic.check", status = "qualified")).jsonObject
+            Json.encodeToJsonElement(StatusDocument(operation = "diagnostic.check", status = "partial")).jsonObject
         val rejected =
             Json.encodeToJsonElement(StatusDocument(operation = "diagnostic.check", status = "rejected")).jsonObject
         assertEquals(
-            PublicSemanticAnswer.QUALIFIED,
+            PublicSemanticAnswer.PARTIAL,
             preparePublicReply(io.github.amichne.kast.cli.rpc.ToolRpcReply.Qualified(qualified)).answer,
         )
         assertEquals(

@@ -1,7 +1,7 @@
 {
   "type": "COMPLETE_ONLY",
   "model": "COMPILER_RESOLVED_DECLARED_EFFECTS_V1",
-  "packs": [
+  "declared_effect_sets": [
     {
       "id": "acme-flow",
       "version": 2,

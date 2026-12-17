@@ -55,6 +55,6 @@ internal fun CallbackInvocationFlowCause.supplierTermination(): IntellijReadTerm
         CallbackInvocationFlowCause.RESULT_LIMIT_REACHED ->
             IntellijReadTermination.CALLBACK_SUPPLIER_RESULT_LIMIT_REACHED
         CallbackInvocationFlowCause.BYTE_LIMIT_REACHED -> IntellijReadTermination.CALLBACK_SUPPLIER_BYTE_LIMIT_REACHED
-        CallbackInvocationFlowCause.PACK_RULE_CONTRADICTED ->
-            IntellijReadTermination.CALLBACK_SUPPLIER_PACK_RULE_CONTRADICTED
+        CallbackInvocationFlowCause.DECLARED_EFFECT_CONTRADICTED ->
+            IntellijReadTermination.CALLBACK_SUPPLIER_DECLARED_EFFECT_CONTRADICTED
     }

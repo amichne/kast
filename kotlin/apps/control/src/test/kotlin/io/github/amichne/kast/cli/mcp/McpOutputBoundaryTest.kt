@@ -95,7 +95,7 @@ class McpOutputBoundaryTest {
             header.getValue("coverage").jsonObject.keys,
         )
         assertEquals("rejected_document", header.getValue("original_outcome").jsonPrimitive.content)
-        assertEquals("QUALIFIED", header.getValue("coverage").jsonObject.getValue("type").jsonPrimitive.content)
+        assertEquals("PARTIAL", header.getValue("coverage").jsonObject.getValue("type").jsonPrimitive.content)
         assertEquals(JsonPrimitive(43), header.getValue("coverage").jsonObject.getValue("known_minimum"))
         assertEquals(
             JsonPrimitive("TIME_LIMIT_REACHED"),

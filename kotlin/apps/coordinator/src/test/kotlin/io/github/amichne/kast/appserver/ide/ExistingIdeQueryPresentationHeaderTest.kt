@@ -91,7 +91,7 @@ class ExistingIdeQueryPresentationHeaderTest {
     @Test
     fun `a header cannot strengthen the original outcome through an inconsistent public status`() {
         val fixture = Fixture("/workspace")
-        val header = fixture.header().copy(status = QueryPresentationHeaderStatus.QUALIFIED)
+        val header = fixture.header().copy(status = QueryPresentationHeaderStatus.PARTIAL)
         assertEquals(
             ExistingIdeExchange.Rejected(ExistingIdeFailure.RESPONSE_REJECTED),
             ExistingIdeDocuments.response(fixture.encode(header), fixture.root, fixture.operation, fixture.descriptor),

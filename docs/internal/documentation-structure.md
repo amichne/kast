@@ -6,7 +6,7 @@ Kast has one Mintlify site of four pages. `docs/public/docs.json` owns navigatio
 | --- | --- | --- |
 | `index.mdx` | `/` | See what complete answers make possible, check them on your own code, decide whether Kast fits, and set it up. |
 | `use.mdx` | `/use` | Ask a question, run its command, and read what the answer proves. |
-| `callbacks.mdx` | `/callbacks` | Read caller attribution for calls inside lambdas, recover a callback rejection, and write and check a callback effect pack. |
+| `callbacks.mdx` | `/callbacks` | Read caller attribution for calls inside lambdas, recover a callback rejection, and write and check a declared effect set. |
 | `reference.mdx` | `/reference` | Look up a command, agent setup, setting, exit status, or recovery step. |
 
 Keep the site at these four pages. Add a section to the page whose reader action it serves before you add a page.
@@ -21,7 +21,7 @@ Check each command and claim against its owner before you change a page:
 - `kast COMMAND --help` and `kast describe` own command forms. The Go Control executable in `control-go/` owns `kast agent`.
 - `kotlin/protocol/registry` owns the MCP tool names and descriptions.
 - `kotlin/apps/management` owns workspace seeding: the snapshot for each repository, the order of seed sources, and the Gradle model that a new worktree receives.
-- `agent-tools/skills/kast/public-cli.md` owns caller attribution, callback recovery, and pack authoring. `kotlin/protocol/contract` owns the pack documents, attribution kinds, and `packs check` outcomes. `PublicSkillCommandDriftTest` compares the pack example in `callbacks.mdx` with the skill.
+- `agent-tools/skills/kast/public-cli.md` owns caller attribution, callback recovery, and declared effect set authoring. `kotlin/protocol/contract` owns the effect set documents, attribution kinds, and `declared-effects check` outcomes. `PublicSkillCommandDriftTest` compares the effect set example in `callbacks.mdx` with the skill.
 
 The pages describe current behavior only. Do not add a claim that the source or an installed command cannot show.
 Past review reports under `docs/reviews` keep their recorded source version.

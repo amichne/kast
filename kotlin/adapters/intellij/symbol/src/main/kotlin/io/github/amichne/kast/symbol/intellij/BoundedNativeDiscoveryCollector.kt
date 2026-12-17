@@ -52,7 +52,7 @@ internal class BoundedNativeDiscoveryCollector(
     private val qualifications = linkedSetOf<SymbolDiscoveryQualification>()
     var contributor: IntellijReadContributor = IntellijReadContributor.NONE
     private var failedObligation: SymbolDiscoveryProgress =
-        SymbolDiscoveryProgress.Blocked(SymbolDiscoveryBlockCause.QUALIFIED_PROVIDER)
+        SymbolDiscoveryProgress.Blocked(SymbolDiscoveryBlockCause.PARTIAL_PROVIDER)
     private var encodedBytes = 0L
     private var workUnits = directoryAllowance?.consumedWork ?: 0L
     private var projectionNanoseconds = 0L

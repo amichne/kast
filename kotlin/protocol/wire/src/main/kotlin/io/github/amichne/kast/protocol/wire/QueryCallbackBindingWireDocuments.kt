@@ -73,7 +73,7 @@ internal sealed interface QueryCallbackBindingWireDocument {
         @SerialName("invocation_kind") val invocationKind: QueryCallbackDependencyInvocationKindDocument,
     ) : QueryCallbackBindingWireDocument
 
-    /** An in-place contract a workspace pack rule declares; the query applied that exact rule. */
+    /** An in-place contract a workspace set rule declares; the query applied that exact rule. */
     @Serializable
     @SerialName("DECLARED_DEPENDENCY_CONTRACT")
     data class DeclaredDependencyContract(
@@ -86,7 +86,7 @@ internal sealed interface QueryCallbackBindingWireDocument {
         @SerialName("invocation_kind") val invocationKind: QueryCallbackDependencyInvocationKindDocument,
     ) : QueryCallbackBindingWireDocument
 
-    /** A workspace pack rule says [invoker] later runs the callback [owner] supplied to [target]. */
+    /** A workspace set rule says [invoker] later runs the callback [owner] supplied to [target]. */
     @Serializable
     @SerialName("DECLARED_INVOKER")
     data class DeclaredInvoker(
@@ -179,7 +179,7 @@ internal fun QueryCallbackBindingDocument.callbackWire(): QueryCallbackBindingWi
             )
     }
 
-/** A binary contract keeps its exact wire shape; a pack contract names its rule in its own variant. */
+/** A binary contract keeps its exact wire shape; a set contract names its rule in its own variant. */
 private fun QueryCallbackBindingDocument.DependencyContract.dependencyContractWire(): QueryCallbackBindingWireDocument =
     when (val authority = authority) {
         is QueryCallbackDependencyContractAuthorityDocument.Binary ->
@@ -193,7 +193,7 @@ private fun QueryCallbackBindingDocument.DependencyContract.dependencyContractWi
                 authority.provenance,
                 invocationKind,
             )
-        is QueryCallbackDependencyContractAuthorityDocument.DeclaredByPack ->
+        is QueryCallbackDependencyContractAuthorityDocument.DeclaredByEffectSet ->
             QueryCallbackBindingWireDocument.DeclaredDependencyContract(
                 basis,
                 occurrence.callbackWire(),
@@ -368,7 +368,7 @@ private fun QueryCallbackBindingWireDocument.DeclaredDependencyContract.declared
                     owner,
                     target,
                     position,
-                    QueryCallbackDependencyContractAuthorityDocument.DeclaredByPack(rule),
+                    QueryCallbackDependencyContractAuthorityDocument.DeclaredByEffectSet(rule),
                     invocationKind,
                 )
             }

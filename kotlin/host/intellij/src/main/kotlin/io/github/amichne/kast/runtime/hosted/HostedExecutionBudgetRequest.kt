@@ -22,7 +22,7 @@ internal fun HostedRequest.Read.executionBudget(): HostedExecutionBudgetRequest 
                     }
                 is HostedRequest.Source -> request.executionBudget?.requested() ?: RequestedExecutionBudget()
                 is HostedRequest.Diagnostic -> request.executionBudget?.requested() ?: RequestedExecutionBudget()
-                is HostedRequest.PacksCheck -> RequestedExecutionBudget()
+                is HostedRequest.DeclaredEffectsCheck -> RequestedExecutionBudget()
             },
         profile =
             when (this) {

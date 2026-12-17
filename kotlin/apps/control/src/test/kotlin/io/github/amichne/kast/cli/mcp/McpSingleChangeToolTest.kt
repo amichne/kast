@@ -300,7 +300,7 @@ private data class TestApplication(
 )
 
 @Serializable
-private data class TestUnverifiedApplication(val status: String = "qualified", val state: String = "recovery_required")
+private data class TestUnverifiedApplication(val status: String = "partial", val state: String = "recovery_required")
 
 @Serializable
 private data class TestRecoveryRejection(val status: String = "rejected", val reason: String = "journal_unavailable")
@@ -320,7 +320,7 @@ private fun assertProjectedRecoveryEvidence(error: JsonObject, state: ChangeReco
     val recovery = error.getValue("recovery").jsonObject
     assertEquals(expectedState, recovery.getValue("state").jsonPrimitive.content)
     if (state == ChangeRecoveryDocumentState.RECOVERY_REQUIRED) {
-        assertEquals("qualified", recovery.getValue("status").jsonPrimitive.content)
+        assertEquals("partial", recovery.getValue("status").jsonPrimitive.content)
         assertEquals("manual-recovery-required", recovery.getValue("qualification").jsonPrimitive.content)
     } else assertEquals("complete", recovery.getValue("status").jsonPrimitive.content)
 }

@@ -61,9 +61,9 @@
 # verification-graph
 /config/ci/verification-graph.json linguist-generated generator=verification-graph
 
-# callback-effect-schemas
-/docs/public/schemas/callback-effect-manifest.schema.json linguist-generated generator=callback-effect-schemas
-/docs/public/schemas/callback-effect-pack.schema.json linguist-generated generator=callback-effect-schemas
+# declared-effect-schemas
+/docs/public/schemas/declared-effect-manifest.schema.json linguist-generated generator=declared-effect-schemas
+/docs/public/schemas/declared-effect-set.schema.json linguist-generated generator=declared-effect-schemas
 
 # This verbatim Kotlin snapshot links into the upstream generator tree.
 # Keep its original bytes and check Kast-authored links in the surrounding guide.

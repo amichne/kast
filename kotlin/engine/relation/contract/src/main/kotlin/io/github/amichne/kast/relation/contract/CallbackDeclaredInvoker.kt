@@ -6,7 +6,7 @@ import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.workspace.contract.SemanticReadIdentity
 
 /**
- * A pack rule's statement that [invoker], a member of the rule's owner, later runs the callback that [target] received.
+ * A set rule's statement that [invoker], a member of the rule's owner, later runs the callback that [target] received.
  * The named lexical [owner] contains the supplying call; the answer reports [invoker] as the body's caller. The rule
  * states no invocation count, and [invoker] is evidence, not a graph node, so a library member stays admissible. A call
  * inside another lambda has no named owner and stays outside this binding.
@@ -24,7 +24,7 @@ private constructor(
 ) {
     companion object {
         /** The rule must name [target], this parameter, and [invoker]; the owner must contain the supplying call. */
-        fun fromPack(
+        fun fromDeclaredEffect(
             basis: SemanticReadIdentity,
             occurrence: RelationOccurrence,
             owner: RelationCallableBody.Named,

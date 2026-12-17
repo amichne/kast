@@ -54,13 +54,13 @@ val diagnosticCheckCliProjector =
         CanonicalReadCliDocuments.projectDiagnostics(outcome)
     }
 
-val packsCheckCliProjector =
+val declaredEffectsCheckCliProjector =
     OperationOutcomeProjector<
-        io.github.amichne.kast.protocol.contract.PacksCheckResult,
-        io.github.amichne.kast.protocol.contract.PacksCheckQualification,
-        io.github.amichne.kast.protocol.contract.PacksCheckRejection,
+        io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckResult,
+        io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckQualification,
+        io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRejection,
     > { outcome ->
-        CanonicalPacksCheckCliDocuments.project(outcome)
+        CanonicalDeclaredEffectsCheckCliDocuments.project(outcome)
     }
 
 val changePlanCliProjector =

@@ -90,7 +90,7 @@ class QuerySymbolFieldProjectionTest {
                     true,
                     completeJson.getValue("coverage").jsonObject.getValue("exhaustive").jsonPrimitive.boolean,
                 )
-                assertEquals("qualified", qualifiedJson.getValue("status").jsonPrimitive.content)
+                assertEquals("partial", qualifiedJson.getValue("status").jsonPrimitive.content)
                 assertEquals(
                     false,
                     qualifiedJson.getValue("coverage").jsonObject.getValue("exhaustive").jsonPrimitive.boolean,

@@ -60,7 +60,7 @@ private fun CanonicalWriter.declaredInvokerBinding(binding: CallbackDeclaredInvo
     body(binding.owner)
     groundedSymbol(binding.target)
     field(binding.position.value.toString())
-    field(binding.rule.pack.value)
+    field(binding.rule.set.value)
     field(binding.rule.version.value.toString())
     field(binding.rule.digest.value)
     field(binding.rule.rule.value)

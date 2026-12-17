@@ -1,9 +1,9 @@
 package io.github.amichne.kast.runtime.hosted
 
 import io.github.amichne.kast.kernel.OperationOutcome
-import io.github.amichne.kast.protocol.contract.PacksCheckRuleBindingDocument
-import io.github.amichne.kast.protocol.contract.PacksCheckRuleOriginDocument
-import io.github.amichne.kast.protocol.contract.PacksCheckRuleUnprovenDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleBindingDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleNotAppliedReasonDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleOriginDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackBindingDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackDependencyContractAuthorityDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackDependencyInvocationKindDocument
@@ -11,25 +11,26 @@ import io.github.amichne.kast.protocol.contract.QueryCallbackFlowCauseDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackFlowDocument
 import io.github.amichne.kast.protocol.contract.QueryCompletionEvidenceDocument
 import io.github.amichne.kast.protocol.contract.QueryRunResult
-import io.github.amichne.kast.runtime.hosted.NativePackQuery.budget
-import io.github.amichne.kast.runtime.hosted.NativePackQuery.policy
-import io.github.amichne.kast.runtime.hosted.NativePackQuery.request
+import io.github.amichne.kast.runtime.hosted.NativeDeclaredEffectQuery.budget
+import io.github.amichne.kast.runtime.hosted.NativeDeclaredEffectQuery.policy
+import io.github.amichne.kast.runtime.hosted.NativeDeclaredEffectQuery.request
 import kotlinx.coroutines.runBlocking
 
 /**
  * Compiled Java methods that take a SAM-converted lambda, such as `java.util.Objects.requireNonNullElseGet` and
- * `java.util.Optional.orElseGet`. Java declares no contract and no inline modifier, so only a pack rule can close when
+ * `java.util.Optional.orElseGet`. Java declares no contract and no inline modifier, so only a set rule can close when
  * the lambda runs.
  */
-internal class NativeJavaLibraryRuleTest : NativeCallbackEffectPackFixtureTest() {
+internal class NativeJavaLibraryRuleTest : NativeDeclaredEffectSetFixtureTest() {
     /** Each rule binds a Java method, static or member, and the check reports that a query applies it. */
     fun testRulesBindStaticAndMemberJavaMethods(): Unit = runBlocking {
         val fixture = prepare(STATIC_CALLER)
         assertEquals(
             listOf(
                 "jdk.requireNonNullElseGet" to
-                    PacksCheckRuleBindingDocument.Bound(PacksCheckRuleOriginDocument.LIBRARY),
-                "jdk.orElseGet" to PacksCheckRuleBindingDocument.Bound(PacksCheckRuleOriginDocument.LIBRARY),
+                    DeclaredEffectsCheckRuleBindingDocument.Applies(DeclaredEffectsCheckRuleOriginDocument.LIBRARY),
+                "jdk.orElseGet" to
+                    DeclaredEffectsCheckRuleBindingDocument.Applies(DeclaredEffectsCheckRuleOriginDocument.LIBRARY),
             ),
             checkedRules(fixture),
         )
@@ -41,9 +42,9 @@ internal class NativeJavaLibraryRuleTest : NativeCallbackEffectPackFixtureTest()
         assertEquals(
             listOf(
                 "jdk.requireNonNullElseGet.value" to
-                    PacksCheckRuleBindingDocument.Unproven(
-                        PacksCheckRuleOriginDocument.LIBRARY,
-                        PacksCheckRuleUnprovenDocument.NOT_A_FUNCTION_PARAMETER,
+                    DeclaredEffectsCheckRuleBindingDocument.NotApplied(
+                        DeclaredEffectsCheckRuleOriginDocument.LIBRARY,
+                        DeclaredEffectsCheckRuleNotAppliedReasonDocument.NOT_A_FUNCTION_PARAMETER,
                     )
             ),
             checkedRules(fixture),
@@ -51,7 +52,7 @@ internal class NativeJavaLibraryRuleTest : NativeCallbackEffectPackFixtureTest()
     }
 
     /**
-     * Without a pack, the SAM-converted lambda is a callback that nothing proves the Java method runs, so the answer
+     * Without a set, the SAM-converted lambda is a callback that nothing proves the Java method runs, so the answer
      * stays open with the closable cause a rule can close.
      */
     fun testAJavaSupplierStaysUnprovenWithoutAPack(): Unit = runBlocking {
@@ -92,7 +93,9 @@ internal class NativeJavaLibraryRuleTest : NativeCallbackEffectPackFixtureTest()
         assertEquals(1, result.items.values.size)
         assertEquals(
             listOf("acme-jdk" to listOf(rule)),
-            result.question.completion.packs.values.map { it.id.value to it.rules.values.map { r -> r.id.value } },
+            result.question.completion.declaredEffectSets.values.map { set ->
+                set.id.value to set.rules.values.map { applied -> applied.id.value }
+            },
         )
         val flow =
             result.relationObservations.values.flatMap { it.callbackObservations.values }.single().flow
@@ -100,14 +103,14 @@ internal class NativeJavaLibraryRuleTest : NativeCallbackEffectPackFixtureTest()
         assertTrue(flow.obligations.values.isEmpty())
         val binding = flow.binding as QueryCallbackBindingDocument.DependencyContract
         assertEquals(QueryCallbackDependencyInvocationKindDocument.AT_MOST_ONCE, binding.invocationKind)
-        val authority = binding.authority as QueryCallbackDependencyContractAuthorityDocument.DeclaredByPack
+        val authority = binding.authority as QueryCallbackDependencyContractAuthorityDocument.DeclaredByEffectSet
         assertEquals(rule, authority.rule.rule.value)
     }
 
-    private fun prepare(caller: String, pack: String = "jdk-suppliers.json"): NativeScopedTraceFixture =
+    private fun prepare(caller: String, set: String = "jdk-suppliers.json"): NativeScopedTraceFixture =
         prepare(
             listOf("Targets.kt" to "package proof\nfun target() = 1\n", "Caller.kt" to "package consumer\n$caller"),
-            pack,
+            set,
         )
 
     private companion object {

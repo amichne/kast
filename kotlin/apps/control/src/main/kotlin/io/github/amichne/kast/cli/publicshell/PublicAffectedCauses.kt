@@ -21,7 +21,7 @@ internal sealed interface AffectedUsesCause {
 
     /** A qualified reply: its rows are proven, but its coverage is not. */
     data object Qualified : AffectedUsesCause {
-        override val text: String = "QUALIFIED"
+        override val text: String = "PARTIAL"
     }
 
     /** The tool refused the request before any query ran. */
@@ -50,7 +50,7 @@ internal sealed interface AffectedUsesCause {
 
     /** The list is proven, but the declarations of its file are qualified, so the declaration itself is not. */
     data object DeclarationsQualified : AffectedUsesCause {
-        override val text: String = "DECLARATIONS_QUALIFIED"
+        override val text: String = "DECLARATIONS_PARTIAL"
     }
 }
 

@@ -276,7 +276,7 @@ function lambdaCallers() {
   figure.write('lambda-callers.svg', {
     height: 282,
     title: 'Who calls target inside the stored lambda?',
-    description: 'register passes the lambda to Steps.step. Steps.run invokes the stored block later. A checked pack rule lets Kast name Steps.run as the caller.',
+    description: 'register passes the lambda to Steps.step. Steps.run invokes the stored block later. A checked declared effect lets Kast name Steps.run as the caller.',
   });
 }
 
