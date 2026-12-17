@@ -206,14 +206,28 @@ same_modes() {
   done
 }
 
+# While the Ubuntu archive syncs, it can serve an index of the wrong size or name packages it no longer
+# holds. A fresh index after a pause then succeeds, so each attempt updates the index first.
+container_packages() {
+  local attempt
+  for attempt in 1 2 3; do
+    if apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+      ca-certificates curl git jq procps python3 unzip xz-utils >/dev/null; then
+      return 0
+    fi
+    ((attempt < 3)) || break
+    echo "APT_RETRY: attempt $attempt of 3 failed; trying again in 30 seconds" >&2
+    sleep 30
+  done
+  fail "APT_UNAVAILABLE: the Ubuntu archive did not serve the container packages in 3 attempts" 100
+}
+
 # Installs what produce and verify need in a fresh ubuntu container. A cloud session already has them.
 container_tools() {
   local uv_version
   uv_version=$(sed -nE 's/^uv = "([^"]+)"$/\1/p' "$repository/mise.toml")
   [[ -n $uv_version ]] || fail "MISSING_PIN: mise.toml pins no uv version"
-  apt-get update -qq
-  DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
-    ca-certificates curl git jq procps python3 unzip xz-utils >/dev/null
+  container_packages
   curl -LsSf "https://astral.sh/uv/$uv_version/install.sh" | env UV_INSTALL_DIR=/usr/local/bin INSTALLER_NO_MODIFY_PATH=1 sh
 }
 
