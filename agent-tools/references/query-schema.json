@@ -654,6 +654,18 @@
             }
           ],
           "description": "Native relation expansion domain. Omission or null selects WORKSPACE for exhaustive traversal and RETAINED_SEED for an explicit depth bound. Explicit SOURCE_DOMAIN applies before native enumeration."
+        },
+        "dispatch": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "DECLARED",
+            "THROUGH_SUPERS",
+            null
+          ],
+          "description": "Which calls a CALLERS walk follows. Omission, null or DECLARED follows only calls that bind to each node. THROUGH_SUPERS also reads the supers of each node, so a call through an interface or open member that the node overrides joins the walk. Each supers step is its own SUPERS record and counts as one hop toward maximumDepth. A call through a super can dispatch to another override. Only relation CALLERS accepts THROUGH_SUPERS."
         }
       },
       "required": [
@@ -956,6 +968,16 @@
           "anyOf": [
             {
               "$ref": "#/$defs/ExecutionMode"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "packs": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CallbackEffectPacks"
             },
             {
               "type": "null"
@@ -3489,6 +3511,60 @@
       ],
       "default": null,
       "description": "RUNNER_CONTROLLED is the default. It runs until completion, caller cancellation, or an explicit maxElapsedMs timeout, without semantic work quotas. BOUNDED is an explicit legacy opt-in."
+    },
+    "CallbackEffectPacks": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "ALL"
+              ],
+              "default": "ALL"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "NAMED"
+              ],
+              "default": "NAMED"
+            },
+            "ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+              },
+              "minItems": 1,
+              "maxItems": 100,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "type",
+            "ids"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Omission applies no pack. ALL applies every pack kast-packs.json declares; NAMED applies the listed ids. The completion then names each applied pack."
     },
     "DetailSection": {
       "type": "string",

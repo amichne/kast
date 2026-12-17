@@ -4,15 +4,15 @@ This change implements two bounded capabilities: receiver implementation dispatc
 
 ## Baseline and evidence
 
-The inspected baseline is `9269df7c457252907ec5153f8f6ef54db9caf466`. The native runner pins IntelliJ Platform build `262.9437.185` in [the version catalog](../../gradle/libs.versions.toml). [The relation build](../../relation/intellij/build.gradle.kts) owns native fixture provisioning and execution.
+The inspected baseline is `9269df7c457252907ec5153f8f6ef54db9caf466`. The native runner pins IntelliJ Platform build `262.9437.185` in [the version catalog](../../gradle/libs.versions.toml). [The relation build](../../kotlin/adapters/intellij/relation/build.gradle.kts) owns native fixture provisioning and execution.
 
 The supplied screenshots report six result-wrapper scenarios on Kast `0.3721`, public tool contract `17`, Kotlin `2.4.21`, and `KOTLIN_FORWARD_V1`. Those are inherited observations, not executions of this checkout. The original fixture and retained responses were not supplied as executable inputs. New fixtures must establish their own compiler prerequisites and independent expected results; they cannot claim enterprise reproduction parity.
 
 Static inspection identifies these baseline boundaries:
 
-- [Receiver source entry](../../relation/intellij/src/main/kotlin/io/github/amichne/kast/relation/intellij/NativeValueSourceReceiver.kt) rejects a declaration without a body before implementation dispatch and admits direct entry only for a final callable.
-- [Expression transfer](../../relation/intellij/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijValueFlowNative.kt) lacks local destructuring, type-test, and cast cases at this baseline.
-- [Receiver refinement](../../relation/intellij/src/main/kotlin/io/github/amichne/kast/relation/intellij/NativeValueReceiverGuard.kt) rejects conditional field reads. [Branch result handling](../../relation/intellij/src/main/kotlin/io/github/amichne/kast/relation/intellij/NativeValueBranchResult.kt) proves an admissible expression result, not path feasibility.
+- [Receiver source entry](../../kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/NativeValueSourceReceiver.kt) rejects a declaration without a body before implementation dispatch and admits direct entry only for a final callable.
+- [Expression transfer](../../kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijValueFlowNative.kt) lacks local destructuring, type-test, and cast cases at this baseline.
+- [Receiver refinement](../../kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/NativeValueReceiverGuard.kt) rejects conditional field reads. [Branch result handling](../../kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/NativeValueBranchResult.kt) proves an admissible expression result, not path feasibility.
 
 Implementation status and execution evidence are separate. Both selected capabilities are **NATIVE VERIFIED within the accepted scope**: all 27 selected native cases pass. The same tests and grants produce 20 behavior assertion failures on the unchanged baseline. The full semantic coverage gate passes all 186 registered cases, and all 32 selected native regressions pass. Update the evidence record only from actual command results.
 
@@ -145,7 +145,7 @@ Each ordinary fixture read allows 16 results, 100,000 work units, 60,000 millise
 
 Receiver and composition flow reads explicitly allow 16,000,000 detached bytes for retained implementation inventory and ownership evidence. Their other limits remain unchanged; composition keeps a maximum of 256 distinct sites. Producer seeding still uses the ordinary fixture grant. These local limits follow the existing implementation-dispatch fixtures; they do not alter the shared fixture or production limits. An earlier current run hit byte limits in six cases before this correction. Endpoint and obligation assertions were not weakened.
 
-The final baseline comparison uses the same five test classes and four frozen fixture files as the successful current run. The [case manifest](../../config/kotlin-semantic-coverage/cases.tsv) records each case's inputs, source hash, oracle, scope, and permitted effects. Source hashes also remain in [the frozen fixture manifest](../../relation/intellij/testData/request-response/frozen-sources.sha256).
+The final baseline comparison uses the same five test classes and four frozen fixture files as the successful current run. The [case manifest](../../config/kotlin-semantic-coverage/cases.tsv) records each case's inputs, source hash, oracle, scope, and permitted effects. Source hashes also remain in [the frozen fixture manifest](../../kotlin/adapters/intellij/relation/testData/request-response/frozen-sources.sha256).
 
 | Native class | Baseline passed / failed | Current passed / failed |
 | --- | ---: | ---: |

@@ -22,7 +22,7 @@ code_sources:
 Public contract 15 exposes structural source reads from issued exact references, occurrence candidates, and source selectors.
 The existing `RUN` coordinator owns discovery, relationship expansion, stage order, and exact output.
 Successive `READ_SOURCE` requests select a region and text size without caller-supplied coordinates.
-The [public procedure](../public/reference/query-pipelines.mdx#read-source-around-an-occurrence) gives the request choices.
+The [public procedure](https://github.com/amichne/kast/blob/d88daa3d3a6eca60d9db21242cee8e00c5e45aab/docs/public/reference/query-pipelines.mdx#read-source-around-an-occurrence) gives the request choices.
 
 Exact reads restore the original reference and reject stale authority without first-page reacquisition.
 Source selectors preserve their snapshot and source scope through re-entry.
@@ -48,7 +48,7 @@ Its source had two overloads, a nested namesake, three distinct references, and 
 Both strategies used source set `main`, directory `src`, production sources, and excluded generated sources.
 The grants were 100 results, 100,000 work units, 15,000 milliseconds, and 524,288 returned bytes.
 The source cap was 65,536 bytes.
-The [fixture and independent assertions](../../runtime/hosted/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/NativeSourceContextTest.kt) own the exact input and expected bodies.
+The [fixture and independent assertions](../../kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/NativeSourceContextTest.kt) own the exact input and expected bodies.
 
 The declaration task used discovery, `CALLEES`, and symbol output in one `RUN`.
 The occurrence task used discovery, `CALLEES`, `DISTINCT`, `REFERENCES`, and occurrence output in one `RUN`.

@@ -110,7 +110,7 @@ class ComponentReleaseTest(unittest.TestCase):
         from jsonschema import Draft202012Validator
         from referencing import Registry, Resource
         schema = json.loads(Path(__file__).with_name("component-release.schema.json").read_text())
-        hosted_path = Path(__file__).resolve().parents[2] / "protocol/contract/src/main/resources/ide-hosted/hosted-endpoint.schema.json"
+        hosted_path = Path(__file__).resolve().parents[2] / "kotlin/protocol/contract/src/main/resources/ide-hosted/hosted-endpoint.schema.json"
         hosted_schema = json.loads(hosted_path.read_text())
         Draft202012Validator.check_schema(schema)
         registry = Registry().with_resource(hosted_schema["$id"], Resource.from_contents(hosted_schema))

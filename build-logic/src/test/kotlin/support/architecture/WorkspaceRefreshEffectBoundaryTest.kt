@@ -112,7 +112,7 @@ class WorkspaceRefreshEffectBoundaryTest {
         val builder = "com/intellij/openapi/externalSystem/importing/ImportSpecBuilder"
         val target = JvmMember.of(builder, "withArguments", "(Ljava/lang/String;)L$builder;")
         val caller = JvmMember.of(refreshOwner + "Kt", "quietWorkspaceImport",
-            "(Lcom/intellij/openapi/project/Project;Ljava/util/concurrent/CompletableFuture;Z)L$builder;")
+            "(Lcom/intellij/openapi/project/Project;Ljava/util/concurrent/CompletableFuture;ZLio/github/amichne/kast/runtime/hosted/workspace/ManagedGradleTrustStore;)L$builder;")
         assertInstanceOf<ArchitectureAdmission.Accepted>(admit(ModuleId.RUNTIME_HOSTED, caller, target))
         for (other in listOf(caller.copy(name = JvmMemberName("other")), caller.copy(descriptor = JvmDescriptor("()V")),
             JvmMember.of("io/github/amichne/kast/runtime/hosted/HostedSemanticServices", "effect", "()V"))) {

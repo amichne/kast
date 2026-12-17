@@ -1,0 +1,100 @@
+package io.github.amichne.kast.cli.publicshell
+
+import io.github.amichne.kast.appserver.DaemonOperationClientFailure
+import io.github.amichne.kast.appserver.DaemonOperationClientRejection
+import io.github.amichne.kast.appserver.DaemonOperationFailure
+import io.github.amichne.kast.appserver.PersistentBrokerServiceFailure
+import io.github.amichne.kast.appserver.SemanticCoordinatorStartupFailure
+import io.github.amichne.kast.appserver.ide.ExistingIdeFailure
+import io.github.amichne.kast.cli.CliBoundaryExitStatus
+import io.github.amichne.kast.cli.CliFailureCause
+import io.github.amichne.kast.cli.boundaryExit
+import io.github.amichne.kast.cli.projection.CliBoundaryDocuments
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+
+class PublicRuntimeFailureTest {
+    @Test
+    fun `typed transport and protocol failures remain distinct from absent installation`() {
+        assertEquals(
+            5,
+            classifyPublicRuntimeFailure(
+                    DaemonOperationClientRejection.Transport(DaemonOperationClientFailure.UNAVAILABLE)
+                )
+                .code,
+        )
+        assertEquals(
+            6,
+            classifyPublicRuntimeFailure(
+                    DaemonOperationClientRejection.Transport(DaemonOperationClientFailure.RESPONSE_REJECTED)
+                )
+                .code,
+        )
+        assertEquals(
+            4,
+            classifyPublicRuntimeFailure(
+                    DaemonOperationClientRejection.Transport(DaemonOperationClientFailure.KAST_EXECUTABLE_UNAVAILABLE)
+                )
+                .code,
+        )
+        assertEquals(
+            5,
+            classifyPublicRuntimeFailure(
+                    DaemonOperationClientRejection.Startup(SemanticCoordinatorStartupFailure.StartupTimedOut)
+                )
+                .code,
+        )
+    }
+
+    @Test
+    fun `a coordinator ownership blocker gives bounded recovery without publishing private records`() {
+        val preview =
+            "Kast could not verify coordinator ownership. Leave the socket in place. Run `kast status`, then " +
+                "`kast reset` to preview what a reset would stop and delete if the conflict persists."
+        val causes =
+            listOf(
+                Triple(SemanticCoordinatorStartupFailure.SocketUnrecorded, "socket-unrecorded", preview),
+                Triple(
+                    SemanticCoordinatorStartupFailure.SubmissionRejected(
+                        PersistentBrokerServiceFailure.STALE_SOCKET_MISMATCH
+                    ),
+                    "submission-stale-socket-mismatch",
+                    preview,
+                ),
+                Triple(
+                    SemanticCoordinatorStartupFailure.SubmissionRejected(
+                        PersistentBrokerServiceFailure.STALE_SOCKET_BUSY
+                    ),
+                    "submission-stale-socket-busy",
+                    "The coordinator socket is in use. Wait for the owner to finish, then check `kast status`.",
+                ),
+            )
+        for ((cause, suffix, action) in causes) {
+            val failure = DaemonOperationClientRejection.Startup(cause)
+            val document = CliBoundaryDocuments.startupRejected(failure)
+            assertEquals(5, classifyPublicRuntimeFailure(failure).code)
+            assertEquals(
+                mapOf(
+                    "status" to "rejected",
+                    "boundary" to "runtime",
+                    "reason" to "daemon-operation-startup-$suffix",
+                    "next" to action,
+                ),
+                Json.parseToJsonElement(document.value).jsonObject.mapValues { it.value.jsonPrimitive.content },
+            )
+        }
+    }
+
+    @Test
+    fun `transport deadline never invents a semantic elapsed grant`() {
+        val failure =
+            DaemonOperationClientRejection.Server(DaemonOperationFailure.Host(ExistingIdeFailure.DEADLINE_EXCEEDED))
+        assertEquals(5, classifyPublicRuntimeFailure(failure).code)
+        val exit =
+            boundaryExit(CliBoundaryExitStatus.RUNTIME, "deadline").copy(cause = CliFailureCause.Runtime(failure))
+        assertEquals(4, exit.code)
+    }
+}

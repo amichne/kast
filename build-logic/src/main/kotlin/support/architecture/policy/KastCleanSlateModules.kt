@@ -3,6 +3,44 @@ package support.architecture
 internal object KastCleanSlateModules {
     val all: List<ModulePolicy> = listOf(
         target(ModuleId.KERNEL, ModuleRole.KERNEL),
+        target(ModuleId.EVIDENCE_READ, ModuleRole.CONTRACT, ModuleId.KERNEL),
+        target(
+            ModuleId.PLATFORM_FILESYSTEM,
+            ModuleRole.FILESYSTEM_WRITE_ADAPTER,
+            ModuleId.DISTRIBUTION_CONTRACT,
+            effects = setOf(ForbiddenEffect.FILESYSTEM_WRITE),
+        ),
+        target(
+            ModuleId.HEADLESS_LAUNCH,
+            ModuleRole.HEADLESS_LAUNCH,
+            ModuleId.DISTRIBUTION_CONTRACT,
+            ModuleId.DISTRIBUTION_MANAGED,
+            ModuleId.PLATFORM_FILESYSTEM,
+        ),
+        target(
+            ModuleId.PLATFORM_PROCESS,
+            ModuleRole.PROCESS_ADAPTER,
+            ModuleId.DISTRIBUTION_CONTRACT,
+            ModuleId.DISTRIBUTION_MANAGED,
+            ModuleId.HEADLESS_LAUNCH,
+            ModuleId.PLATFORM_FILESYSTEM,
+            effects = setOf(ForbiddenEffect.PROCESS_CONTROL),
+        ),
+        target(
+            ModuleId.PLATFORM_SOCKETS,
+            ModuleRole.SOCKET_ADAPTER,
+            ModuleId.KERNEL,
+            scopedEffects = mapOf(
+                ForbiddenEffect.FILESYSTEM_WRITE to setOf(
+                    JvmClassName("io/github/amichne/kast/platform/sockets/OwnedUnixSocket"),
+                    JvmClassName("io/github/amichne/kast/platform/sockets/UnixSocketProbe"),
+                ),
+                ForbiddenEffect.PROCESS_CONTROL to setOf(
+                    JvmClassName("io/github/amichne/kast/platform/sockets/ProcessUnixSocketOwnership"),
+                ),
+            ),
+        ),
+        target(ModuleId.PLATFORM_ROOT_SYNTAX, ModuleRole.CONTRACT, ModuleId.EVIDENCE_READ),
         target(
             ModuleId.CHANGE_PROTOCOL,
             ModuleRole.SERVICE,
@@ -49,10 +87,14 @@ internal object KastCleanSlateModules {
                 JvmClassName("io/github/amichne/kast/distribution/cli/WorkspaceSeedingKt"),
                 JvmClassName("io/github/amichne/kast/distribution/cli/WorkspaceSeedCloneKt"),
                 JvmClassName("io/github/amichne/kast/distribution/cli/WorkspaceSeedCopyKt"),
+                // A stopped sibling's selected model files, written only into an unpublished recipient's system staging.
+                JvmClassName("io/github/amichne/kast/distribution/cli/WorkspaceSeedModelKt"),
                 // Index snapshots and JDK copies publish whole private directories beside the shared Gradle cache.
                 JvmClassName("io/github/amichne/kast/distribution/cli/WorkspaceSeedSnapshots"),
                 // A portable index writes its archive atomically and extracts admitted entries into snapshot staging.
                 JvmClassName("io/github/amichne/kast/distribution/cli/WorkspaceIndexArchiveKt"),
+                // Library stamps write their table into a private records copy and stage the restored records.
+                JvmClassName("io/github/amichne/kast/distribution/cli/WorkspaceIndexLibraryStampsKt"),
                 JvmClassName("io/github/amichne/kast/distribution/cli/SharedJdkStore"),
                 JvmClassName("io/github/amichne/kast/distribution/cli/ManagedWorkspaceRemovalKt"),
                 JvmClassName("io/github/amichne/kast/distribution/cli/WorkspaceReclamationKt"),
@@ -97,9 +139,10 @@ internal object KastCleanSlateModules {
             ModuleId.PROTOCOL_CONTRACT,
             ModuleRole.CONTRACT,
             ModuleId.KERNEL,
+            ModuleId.EVIDENCE_READ,
             ModuleId.SYMBOL_CONTRACT,
         ),
-        target(ModuleId.WORKSPACE_CONTRACT, ModuleRole.CONTRACT, ModuleId.KERNEL),
+        target(ModuleId.WORKSPACE_CONTRACT, ModuleRole.CONTRACT, ModuleId.KERNEL, ModuleId.EVIDENCE_READ),
         target(
             ModuleId.SYMBOL_CONTRACT,
             ModuleRole.CONTRACT,
@@ -136,6 +179,12 @@ internal object KastCleanSlateModules {
             ModuleId.RELATION_CONTRACT,
             ModuleId.TRAVERSAL_CONTRACT,
             ModuleId.DIAGNOSTIC_CONTRACT,
+        ),
+        target(
+            ModuleId.CHANGE_MUTATION,
+            ModuleRole.CONTRACT,
+            ModuleId.CHANGE_CONTRACT,
+            ModuleId.EVIDENCE_CONTRACT,
         ),
         target(
             ModuleId.EVIDENCE_CONTRACT,
@@ -159,6 +208,7 @@ internal object KastCleanSlateModules {
         target(
             ModuleId.PROTOCOL_WIRE,
             ModuleRole.CONTRACT,
+            ModuleId.PLATFORM_ROOT_SYNTAX,
             ModuleId.KERNEL,
             ModuleId.PROTOCOL_CONTRACT,
             ModuleId.PROTOCOL_REGISTRY,
@@ -257,16 +307,16 @@ internal object KastCleanSlateModules {
             ModuleId.CHANGE_APPLY,
             ModuleRole.SERVICE,
             ModuleId.CHANGE_CONTRACT,
+            ModuleId.CHANGE_MUTATION,
             ModuleId.CHANGE_RECOVERY,
             ModuleId.EVIDENCE_CONTRACT,
         ),
         target(
             ModuleId.CHANGE_VERIFY,
             ModuleRole.SERVICE,
-            ModuleId.CHANGE_RECOVERY,
             ModuleId.EVIDENCE_CONTRACT,
-            ModuleId.CHANGE_APPLY,
             ModuleId.CHANGE_CONTRACT,
+            ModuleId.CHANGE_MUTATION,
             ModuleId.DIAGNOSTIC_CONTRACT,
             ModuleId.RELATION_CONTRACT,
             ModuleId.WORKSPACE_CONTRACT,
@@ -275,16 +325,15 @@ internal object KastCleanSlateModules {
             ModuleId.CHANGE_RECOVERY,
             ModuleRole.SERVICE,
             ModuleId.CHANGE_CONTRACT,
+            ModuleId.CHANGE_MUTATION,
             ModuleId.EVIDENCE_CONTRACT,
         ),
         target(
             ModuleId.CHANGE_INTELLIJ,
             ModuleRole.INTELLIJ_WRITE_ADAPTER,
             ModuleId.PROTOCOL_CONTRACT,
-            ModuleId.CHANGE_APPLY,
             ModuleId.CHANGE_CONTRACT,
-            ModuleId.CHANGE_RECOVERY,
-            ModuleId.CHANGE_VERIFY,
+            ModuleId.CHANGE_MUTATION,
             ModuleId.EVIDENCE_CONTRACT,
             ModuleId.WORKSPACE_CONTRACT,
             ModuleId.WORKSPACE_INTELLIJ_READ,
@@ -299,8 +348,7 @@ internal object KastCleanSlateModules {
             ModuleId.EVIDENCE_CONTRACT,
             ModuleId.WORKSPACE_CONTRACT,
             ModuleId.CHANGE_CONTRACT,
-            ModuleId.CHANGE_APPLY,
-            ModuleId.CHANGE_VERIFY,
+            ModuleId.CHANGE_MUTATION,
             ModuleId.RELATION_CONTRACT,
             ModuleId.SYMBOL_CONTRACT,
             effects = setOf(
@@ -313,6 +361,11 @@ internal object KastCleanSlateModules {
         target(
             ModuleId.APP_SERVER,
             ModuleRole.APP_SERVER,
+            ModuleId.PLATFORM_FILESYSTEM,
+            ModuleId.PLATFORM_SOCKETS,
+            ModuleId.PLATFORM_PROCESS,
+            ModuleId.HEADLESS_LAUNCH,
+            ModuleId.PLATFORM_ROOT_SYNTAX,
             ModuleId.KERNEL,
             ModuleId.WORKSPACE_CONTRACT,
             ModuleId.DISTRIBUTION_CONTRACT,
@@ -340,10 +393,6 @@ internal object KastCleanSlateModules {
                     JvmClassName(
                         "io/github/amichne/kast/appserver/protocol/codex/TemporaryTreeEntryDeletion",
                     ),
-                    JvmClassName("io/github/amichne/kast/appserver/runtime/OwnedUnixSocket"),
-                    JvmClassName(
-                        "io/github/amichne/kast/appserver/runtime/UnixSocketPathOwnership",
-                    ),
             ),
                 ForbiddenEffect.INSTALLATION_PARENT_DERIVATION to InstallationParentDerivationOwners.appServer,
             ),
@@ -351,6 +400,7 @@ internal object KastCleanSlateModules {
         target(
             ModuleId.CLI,
             ModuleRole.CLI,
+            ModuleId.PLATFORM_PROCESS,
             ModuleId.DISTRIBUTION_CLI,
             ModuleId.DISTRIBUTION_OUTPUT,
             ModuleId.APP_SERVER,
@@ -385,6 +435,7 @@ internal object KastCleanSlateModules {
             ModuleRole.IDE_HOST,
             ModuleId.DISTRIBUTION_CONTRACT,
             ModuleId.CHANGE_CONTRACT,
+            ModuleId.CHANGE_MUTATION,
             ModuleId.CHANGE_PLAN,
             ModuleId.CHANGE_PROTOCOL,
             ModuleId.CHANGE_APPLY,
@@ -392,6 +443,7 @@ internal object KastCleanSlateModules {
             ModuleId.CHANGE_RECOVERY,
             ModuleId.CHANGE_INTELLIJ,
             ModuleId.EVIDENCE_CONTRACT,
+            ModuleId.EVIDENCE_READ,
             ModuleId.EVIDENCE_SQLITE,
             ModuleId.KERNEL,
             ModuleId.PROTOCOL_CONTRACT,
@@ -424,20 +476,39 @@ internal object KastCleanSlateModules {
                 JvmClassName("io/github/amichne/kast/runtime/hosted/lifecycle/HostStateFile"),
                 // Empty watch barrier cookies, written only into one directory of the Host's private system path.
                 JvmClassName("io/github/amichne/kast/runtime/hosted/workspace/NativeWatchCookies"),
+                // The library stamp table, written only into the private records copy of a stopped Host.
+                JvmClassName("io/github/amichne/kast/runtime/hosted/lifecycle/WorkspaceLibraryStamps"),
+                // A seeded sibling model, rewritten in place only inside the Host's private system directory.
+                JvmClassName("io/github/amichne/kast/runtime/hosted/lifecycle/GradleModelRelocationFiles"),
             ),
                 // Reads are confined to endpoint ownership; the digest names the canonical root.
                 ForbiddenEffect.PHYSICAL_SOURCE_READ to setOf(
                     JvmClassName("io/github/amichne/kast/runtime/hosted/OwnedHostedEndpoint\$Companion"),
                     JvmClassName("io/github/amichne/kast/runtime/hosted/DeadHostedEndpointOwner\$Companion"),
+                    // Only the two gradle.properties files of a managed import, for a trust store they already name.
+                    JvmClassName("io/github/amichne/kast/runtime/hosted/workspace/ManagedGradleTrustStoreKt"),
+                    // Only the callback effect pack manifest and the pack files its globs name, inside the root.
+                    JvmClassName("io/github/amichne/kast/runtime/hosted/packs/HostedCallbackEffectPackFiles"),
+                    // Only the stamp table and the Gradle home archives that a stopped Host's VFS records name.
+                    JvmClassName("io/github/amichne/kast/runtime/hosted/lifecycle/WorkspaceLibraryStamps"),
+                    // Only the relocation record and the project files it names in the Host's private system directory.
+                    JvmClassName("io/github/amichne/kast/runtime/hosted/lifecycle/GradleModelRelocationFiles"),
                 ),
-                ForbiddenEffect.SOURCE_CONTENT_HASH to setOf(JvmClassName("io/github/amichne/kast/runtime/hosted/OwnedHostedEndpoint\$Companion")),
+                ForbiddenEffect.SOURCE_CONTENT_HASH to setOf(
+                    JvmClassName("io/github/amichne/kast/runtime/hosted/OwnedHostedEndpoint\$Companion"),
+                    // SHA-256 of those Gradle home archives, so another machine can prove it holds the same bytes.
+                    JvmClassName("io/github/amichne/kast/runtime/hosted/lifecycle/WorkspaceLibraryStamps"),
+                ),
                 ForbiddenEffect.GRADLE_IMPORT to setOf(HostedWorkspaceRefreshAuthority.owner, HostedWorkspaceRefreshAuthority.specOwner),
                 ForbiddenEffect.PROJECT_OPEN to setOf(
                     JvmClassName("io/github/amichne/kast/runtime/hosted/lifecycle/HostNativeSettlementKt"),
                     JvmClassName("io/github/amichne/kast/runtime/hosted/lifecycle/IdeLifecycleNative"),
                 ),
                 ForbiddenEffect.RECURSIVE_VFS_REFRESH to setOf(HostedWorkspaceRefreshAuthority.owner, HostedWorkspaceRefreshAuthority.bundleOwner),
-                ForbiddenEffect.REPOSITORY_TRAVERSAL to setOf(HostedWorkspaceRefreshAuthority.childrenOwner),
+                ForbiddenEffect.REPOSITORY_TRAVERSAL to setOf(
+                    HostedWorkspaceRefreshAuthority.childrenOwner,
+                    HostedWorkspaceRefreshAuthority.packFilesOwner,
+                ),
                 ForbiddenEffect.INSTALLATION_PARENT_DERIVATION to InstallationParentDerivationOwners.hostedEndpoint,
             ),
         ),

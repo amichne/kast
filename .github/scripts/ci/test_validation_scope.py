@@ -23,11 +23,8 @@ import workflow_contract
 import verification_plan
 from validation_scope import (
     ALL_CHECKS,
-    DOCUMENTATION_PATHS,
-    PRODUCT_MODULES,
     Check,
     NativeCompilation,
-    QUEUE_BRANCH_PREFIX,
     Reason,
     Selection,
     SCOPE_CHECKS,
@@ -43,7 +40,7 @@ DOCS = frozenset({Check.DOCUMENTATION})
 PRODUCT = frozenset({Check.SOURCE, Check.PRODUCT, Check.PORTABLE})
 SOURCE_ONLY = frozenset({Check.SOURCE, Check.PORTABLE})
 PAGE = "docs/public/index.mdx"
-SOURCE = "cli/src/main/kotlin/Management.kt"
+SOURCE = "kotlin/apps/control/src/main/kotlin/Management.kt"
 
 
 
@@ -81,17 +78,14 @@ class ValidationScopeTest(unittest.TestCase):
                 self.assertNotIn(disabled.scope, (Scope.FULL, Scope.PRODUCT))
 
     def test_only_a_landing_run_keeps_the_product_gate(self):
-        for event, head_ref, stage in (
-            ("pull_request", "ci/some-change", Stage.REVIEW),
-            ("pull_request", "", Stage.REVIEW),
-            ("pull_request", "x/mergify/merge-queue/1", Stage.REVIEW),
-            ("pull_request", "mergify/merge-queue/3f9c1a2b7e", Stage.LANDING),
-            ("push", "", Stage.LANDING),
-            ("workflow_dispatch", "", Stage.LANDING),
-            ("merge_group", "", Stage.LANDING),
+        for event, stage in (
+            ("pull_request", Stage.REVIEW),
+            ("push", Stage.LANDING),
+            ("workflow_dispatch", Stage.LANDING),
+            ("merge_group", Stage.LANDING),
         ):
-            with self.subTest(event=event, head_ref=head_ref):
-                self.assertIs(stage, Stage.of(event, head_ref))
+            with self.subTest(event=event):
+                self.assertIs(stage, Stage.of(event))
         for scope, checks in SCOPE_CHECKS.items():
             selected = Selection(checks, Reason.CHANGED_INPUTS)
             with self.subTest(scope=scope):
@@ -100,24 +94,38 @@ class ValidationScopeTest(unittest.TestCase):
                 self.assertEqual(checks - {Check.PRODUCT}, review.checks)
                 self.assertEqual(review.checks, SCOPE_CHECKS[review.scope])
 
-    def test_review_run_reports_source_scope_and_queue_run_reports_product_scope(self):
-        for head_ref, expected in (
-            ("ci/some-change", "source=run\nproduct=skip\nportable=run\ndocumentation=run\nscope=SOURCE_FULL\n"),
-            ("mergify/merge-queue/1", "source=run\nproduct=run\nportable=run\ndocumentation=run\nscope=FULL\n"),
+    def test_branch_names_cannot_turn_a_pull_request_into_a_landing_run(self):
+        review = "source=run\nproduct=skip\nportable=run\ndocumentation=run\nscope=SOURCE_FULL\n"
+        landing = "source=run\nproduct=run\nportable=run\ndocumentation=run\nscope=FULL\n"
+        for event, head_ref, expected in (
+            ("pull_request", "ci/some-change", review),
+            ("pull_request", "mergify/merge-queue/1", review),
+            ("merge_group", "", landing),
+            ("push", "", landing),
         ):
-            with self.subTest(head_ref=head_ref), tempfile.TemporaryDirectory() as temporary:
+            with self.subTest(event=event, head_ref=head_ref), tempfile.TemporaryDirectory() as temporary:
                 output = Path(temporary) / "outputs"
                 with (
                     patch.dict(os.environ, {"KAST_NATIVE_COMPILATION": "true", "GITHUB_HEAD_REF": head_ref}),
                     patch("validation_scope.select", return_value=Selection(ALL_CHECKS, Reason.CHANGED_INPUTS)),
-                    patch.object(sys, "argv", ["validation_scope.py", "--event", "pull_request",
+                    patch.object(sys, "argv", ["validation_scope.py", "--event", event,
                                               "--github-output", str(output)]),
                     redirect_stdout(io.StringIO()),
                 ):
                     main()
                 self.assertEqual(expected, output.read_text())
 
-    def test_pull_requests_never_report_the_check_that_main_requires(self):
+    def test_source_checks_run_composition_tests_before_landing(self):
+        root = Path(__file__).resolve().parents[3]
+        workflow = yaml.safe_load((root / ".github/workflows/ci.yml").read_text())
+        steps = workflow["jobs"]["source-work"]["steps"]
+        commands = [step.get("run") for step in steps if "if" not in step]
+        tasks = tomllib.loads((root / "config/ci/tasks/ci.toml").read_text())
+        local = [step["task"] for step in tasks["ci:pr"]["run"]]
+        self.assertIn("mise run composed:tests", commands)
+        self.assertIn("composed:tests", local)
+
+    def test_pull_requests_report_a_distinct_aggregate_check(self):
         root = Path(__file__).resolve().parents[3]
         workflow = yaml.safe_load((root / ".github/workflows/ci.yml").read_text())
         names = [job.get("name", key) for key, job in workflow["jobs"].items()]
@@ -126,20 +134,11 @@ class ValidationScopeTest(unittest.TestCase):
         self.assertEqual(
             [
                 "${{ github.event_name == 'pull_request' && "
-                f"!startsWith(github.head_ref, '{QUEUE_BRANCH_PREFIX}') && "
                 "'Pull request checks' || 'CI required checks' }}"
             ],
             required,
         )
         self.assertIn("Source feedback", names)
-        rules = yaml.safe_load((root / ".mergify.yml").read_text())
-        (rule,) = rules["queue_rules"]
-        self.assertEqual(QUEUE_BRANCH_PREFIX, rule["queue_branch_prefix"])
-        self.assertIn("check-success = Source feedback", rule["queue_conditions"])
-        self.assertIn("check-success = CI required checks", rule["merge_conditions"])
-        # Equal conditions would let Mergify merge on the pull request's own checks.
-        self.assertNotEqual(rule["queue_conditions"], rule["merge_conditions"])
-        self.assertEqual("merge", rule["branch_protection_injection_mode"])
 
     def test_superseded_runs_release_their_mac_jobs(self):
         root = Path(__file__).resolve().parents[3]
@@ -197,7 +196,7 @@ class ValidationScopeTest(unittest.TestCase):
             "experiments",
             "fixtures",
             "new-module",
-            "cli/nested",
+            "kotlin/apps/control/nested",
         ):
             for source_set in ("main", "test"):
                 path = f"{prefix}/src/{source_set}/kotlin/Probe.kt"
@@ -230,8 +229,8 @@ class ValidationScopeTest(unittest.TestCase):
 
     def test_documentation_consumers_keep_their_checks_without_a_product(self):
         paths = (
-            ".github/scripts/ci/README.md", "README.md", "app-server/README.md",
-            "app-server/docs/public-query-contract.md", "docs/development.md",
+            ".github/scripts/ci/README.md", "README.md", "kotlin/apps/coordinator/README.md",
+            "kotlin/apps/coordinator/docs/public-query-contract.md", "docs/development.md",
             "docs/internal/documentation-structure.md", "docs/hosted-read-configuration.md",
             "docs/static-query-execution.md",
             "docs/reviews/readability-audit/README.md",
@@ -258,27 +257,27 @@ class ValidationScopeTest(unittest.TestCase):
             self.assertEqual(DOCS, classify_paths((path,)))
 
     def test_product_sources_and_packaging_do_not_need_mintlify_or_graph_inspection(self):
-        for path in (SOURCE, "distribution/cli/src/main/kotlin/Command.kt"):
+        for path in (SOURCE, "kotlin/apps/management/src/main/kotlin/Command.kt"):
             with self.subTest(path=path):
                 self.assertEqual(PRODUCT, classify_paths((path,)))
 
     def test_source_checks_keep_semantic_adapters_and_contracts_without_candidate_assembly(self):
         for path in (
-            "query/contract/src/main/kotlin/Query.kt",
-            "query/protocol/src/test/kotlin/QueryTest.kt",
-            "relation/intellij/src/main/kotlin/Adapter.kt",
-            "runtime/hosted/src/main/kotlin/Hosted.kt",
-            "source/service/src/main/kotlin/SourceService.kt",
+            "kotlin/engine/query/contract/src/main/kotlin/Query.kt",
+            "kotlin/protocol/query/src/test/kotlin/QueryTest.kt",
+            "kotlin/adapters/intellij/relation/src/main/kotlin/Adapter.kt",
+            "kotlin/host/intellij/src/main/kotlin/Hosted.kt",
+            "kotlin/engine/source/service/src/main/kotlin/SourceService.kt",
         ):
             self.assertEqual(SOURCE_ONLY, classify_paths((path,)))
 
     def test_native_and_installation_inputs_keep_qualification(self):
         for path in (
-            "kernel/src/main/kotlin/Outcome.kt",
-            "evidence/sqlite/src/main/kotlin/Database.kt",
-            "change/recovery/src/main/kotlin/Recovery.kt",
-            "relation/contract/src/main/kotlin/Binding.kt",
-            "cli/src/main/kotlin/installation/Install.kt",
+            "kotlin/engine/kernel/src/main/kotlin/Outcome.kt",
+            "kotlin/adapters/sqlite/evidence/src/main/kotlin/Database.kt",
+            "kotlin/engine/change/recovery/src/main/kotlin/Recovery.kt",
+            "kotlin/engine/relation/contract/src/main/kotlin/Binding.kt",
+            "kotlin/apps/control/src/main/kotlin/installation/Install.kt",
         ):
             self.assertEqual(PRODUCT, classify_paths((path,)))
 
@@ -402,13 +401,12 @@ class ExactDiffTest(unittest.TestCase):
         self.git("commit", "-qm", message)
         return self.git("rev-parse", "HEAD")
 
-    def test_collected_roots_bind_real_diff_plans_and_reject_stale_graphs(self):
+    def test_collected_roots_bind_real_diff_plans_and_reject_changed_graph_inputs(self):
         repository = Path(__file__).resolve().parents[3]
-        graph = json.loads((repository / verification_plan.GRAPH).read_text())
-        for path in [item["path"] for item in graph["inputs"]] + [verification_plan.GRAPH, verification_plan.MANIFEST]:
+        for path in (verification_plan.GRAPH, verification_plan.MANIFEST):
             self.write(path, (repository / path).read_text())
-        fixture = "workspace/contract/src/testFixtures/kotlin/WorkspaceFixture.kt"
-        adapter = "relation/intellij/src/nativeTest/kotlin/ReceiverTest.kt"
+        fixture = "kotlin/engine/workspace/contract/src/testFixtures/kotlin/WorkspaceFixture.kt"
+        adapter = "kotlin/adapters/intellij/relation/src/nativeTest/kotlin/ReceiverTest.kt"
         self.write(fixture, "class WorkspaceFixture\n")
         self.write(adapter, "class ReceiverTest\n")
         base = self.commit("collected roots")
@@ -424,10 +422,10 @@ class ExactDiffTest(unittest.TestCase):
         self.assertEqual(self.git("rev-parse", "HEAD^{tree}"), result.plan.sourceTree)
         self.assertEqual(base, result.plan.comparisonBasis)
         self.write("build.gradle.kts", "// changed graph declaration\n")
-        stale = self.commit("stale graph")
-        result = select("pull_request", head, stale, self.root, affected=True)
+        changed = self.commit("changed graph input")
+        result = select("pull_request", head, changed, self.root, affected=True)
         self.assertEqual(ALL_CHECKS, result.checks)
-        self.assertEqual(verification_plan.Failure.STALE_GRAPH, result.reason)
+        self.assertEqual(verification_plan.Failure.GRAPH_INPUT_CHANGED, result.reason)
         self.assertIsNone(result.plan)
 
     def test_plan_rejection_preserves_the_finite_failure_in_scope_diagnostics(self):
@@ -460,7 +458,7 @@ class ExactDiffTest(unittest.TestCase):
         self.assertEqual(DOCS, select("push", self.base, head, self.root).checks)
 
     def test_source_pr_and_main_both_need_product_qualification(self):
-        self.write("query/service/src/main/kotlin/QueryService.kt", "class QueryService\n")
+        self.write("kotlin/engine/query/service/src/main/kotlin/QueryService.kt", "class QueryService\n")
         head = self.commit("source change")
         self.assertEqual(PRODUCT, select("pull_request", self.base, head, self.root).checks)
         self.assertEqual(PRODUCT, select("push", self.base, head, self.root).checks)
@@ -603,7 +601,7 @@ class SourceInventoryTest(unittest.TestCase):
             joined,
         )
 
-    def test_queue_and_main_use_the_same_mac_gate(self):
+    def test_all_landing_events_use_the_same_mac_gate(self):
         workflow = (Path(__file__).resolve().parents[2] / "workflows/ci.yml").read_text()
         native = next(line for line in workflow.splitlines() if line.startswith("  KAST_NATIVE_COMPILATION:"))
         self.assertNotIn("github.event_name", native)
@@ -1102,20 +1100,6 @@ class SourceInventoryTest(unittest.TestCase):
         self.assertEqual(ALL_CHECKS, classify_diff(raw))
         for unexpected in (SOURCE, "install.sh", "settings.gradle.kts", ".github/workflows/ci.yml"):
             self.assertEqual(ALL_CHECKS, classify_paths(paths + (unexpected,)))
-
-    def test_product_source_roots_are_bound_to_the_explicit_gradle_module_inventory(self):
-        settings = (Path(__file__).resolve().parents[3] / "settings.gradle.kts").read_text()
-        # Bind this repository's explicit literal declaration, not arbitrary Gradle syntax.
-        declaration = re.search(
-            r'val cleanSlateProjects = listOf\(\s*((?:"(?::[a-z0-9-]+)+"\s*,\s*)+)\)\s*'
-            r"include\(\*cleanSlateProjects\.toTypedArray\(\)\)",
-            settings,
-        )
-        self.assertIsNotNone(declaration, "unsupported module inventory declaration; review the scope boundary")
-        declared = frozenset(
-            path[1:].replace(":", "/") for path in re.findall(r'"(:[a-z0-9:-]+)"', declaration.group(1))
-        )
-        self.assertLessEqual(PRODUCT_MODULES, declared)
 
 
 if __name__ == "__main__":

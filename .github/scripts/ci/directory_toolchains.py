@@ -30,6 +30,7 @@ class Failure(StrEnum):
     ABSENT_DIRECTORY = "ABSENT_DIRECTORY"
     ABSENT_BUILD = "ABSENT_BUILD"
     FOREIGN_TOOLCHAIN = "FOREIGN_TOOLCHAIN"
+    UNEXPECTED_GO_BUILD = "UNEXPECTED_GO_BUILD"
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,34 +42,23 @@ class Violation:
 
 DIRECTORIES: Mapping[str, Toolchain] = {
     ".agents": Toolchain.SUPPORT,
+    ".claude": Toolchain.SUPPORT,
     ".githooks": Toolchain.SUPPORT,
     ".github": Toolchain.SUPPORT,
     "agent-tools": Toolchain.SUPPORT,
-    "app-server": Toolchain.GRADLE,
     "bin": Toolchain.SUPPORT,
     "build-logic": Toolchain.GRADLE,
     "buildSrc": Toolchain.GRADLE,
-    "change": Toolchain.GRADLE,
-    "cli": Toolchain.GRADLE,
     "config": Toolchain.SUPPORT,
-    "diagnostic": Toolchain.GRADLE,
+    "control-go": Toolchain.GO,
     "distribution": Toolchain.GRADLE,
     "docs": Toolchain.SUPPORT,
-    "evidence": Toolchain.GRADLE,
     "experiments": Toolchain.SUPPORT,
     "fixtures": Toolchain.SUPPORT,
     "gradle": Toolchain.SUPPORT,
-    "kernel": Toolchain.GRADLE,
-    "manager": Toolchain.GO,
+    "guidance": Toolchain.SUPPORT,
+    "kotlin": Toolchain.GRADLE,
     "packaging": Toolchain.PYTHON,
-    "protocol": Toolchain.GRADLE,
-    "query": Toolchain.GRADLE,
-    "relation": Toolchain.GRADLE,
-    "runtime": Toolchain.GRADLE,
-    "source": Toolchain.GRADLE,
-    "symbol": Toolchain.GRADLE,
-    "traversal": Toolchain.GRADLE,
-    "workspace": Toolchain.GRADLE,
 }
 
 
@@ -123,6 +113,11 @@ def violations(paths: Iterable[str], directories: Mapping[str, Toolchain]) -> li
             detail = f"needs {toolchain}, but its directory declares {declared}"
             found.append(Violation(Failure.FOREIGN_TOOLCHAIN, str(path), detail))
         if directory is not None and build_of(path) is declared:
+            # A nested module falls outside go test ./... and a workspace can change the package set.
+            if declared is Toolchain.GO and path != PurePosixPath(directory, "go.mod"):
+                detail = f"keep one Go module at {directory}/go.mod"
+                found.append(Violation(Failure.UNEXPECTED_GO_BUILD, str(path), detail))
+                continue
             built.add(directory)
     for directory, declared in directories.items():
         if directory not in present:

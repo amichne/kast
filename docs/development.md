@@ -1,10 +1,11 @@
 # Develop and validate Kast
 
 Use this guide to change Kast itself, select tests, and prepare a reviewable commit.
-For a first query in your Kotlin project, use [the first-query tutorial](public/tutorials/first-query.mdx).
+For a first query in your Kotlin project, use [Find a declaration and its uses](public/use.mdx#find-a-declaration-and-its-uses).
 
 Choose the route that matches your change:
 
+- To find the code behind a behavior, follow the [repository map](repository-map.md).
 - For code, start with [one behavior](#test-one-behavior-at-a-time), then use [the scoped edit loop](#use-the-scoped-edit-loop).
 - For prose, use [the documentation policy](internal/documentation-structure.md) and its separate prose and terminology procedures.
 - For a local product, read [build and installation](#build-and-install-the-checkout) before changes to your existing installation.
@@ -14,7 +15,7 @@ Choose the route that matches your change:
 ## Prepare the toolchain
 
 Use Java 25 or newer and the Python version in [`.python-version`](../.python-version).
-The project [mise configuration](../mise.toml) pins Temurin 25.0.4 and Go 1.27.4 and sets
+The project [mise configuration](../mise.toml) pins Temurin 25.0.4 and Go 1.27.5 and sets
 `JAVA_HOME` to that JDK. With mise shell activation,
 entering this checkout selects the JVM automatically. For scripts and shells
 without activation, run commands through mise:
@@ -25,7 +26,7 @@ mise run gradle :app-server:check
 mise tasks
 ```
 
-The Control executable is a Go binary. `manager/go.mod` selects its Go release, and
+The Control executable is a Go binary. `control-go/go.mod` selects its Go release, and
 `:buildControlExecutable` cross-compiles it for the `-PkastControlPlatform` target, so
 any host assembles any target's Control archive. The installed product runs its JVM
 entry on the Host's JetBrains Runtime, not on this build JDK.
@@ -191,13 +192,20 @@ fractional file times, so their Host indexes every file again, and the launcher 
 The [launch workflow](../.github/workflows/dev-image-run.yml) runs the launcher on chosen commits
 on a GitHub Linux runner.
 
+### Start a Claude cloud session from the cloud seed
+
+A Claude cloud session does not run the development image. It restores the
+[cloud seed](../config/cloud-seed/README.md) in its setup script: the Gradle home and the exported
+index of a recent `main` commit, made at the session's own paths. Its first query then skips the
+Gradle download and library indexing.
+
 ## Test one behavior at a time
 
 Kast's default testing approach is to virtualize the dependencies of one named
 behavior and run its real production implementation. A behavior is an externally
 meaningful rule or transition; it can span several functions. Start with its minimum
 facts, explicit effects and an independently specified expected result. The
-[root testing rules](../AGENTS.md#testing) apply to every module; domain-specific
+[root testing rules](../guidance/testing.md#rules) apply to every module; domain-specific
 fixtures add only the authority needed for their assertions.
 
 ### Choose the execution boundary
@@ -314,9 +322,10 @@ mise run module :distribution:cli
 
 The task includes formatting, both file-length guards, `Detekt`, and the module's unit tests.
 It does not assemble the product or compile the native command.
-In `:relation:intellij`, `:symbol:intellij`, and `:runtime:hosted`, it also runs the module's complete `nativeFixtureTest` suite.
-That suite starts the pinned IntelliJ Platform headless, and the relation suite alone takes about five minutes.
-Select one class with `--tests` on `nativeFixtureTest` for a faster edit loop.
+In `:relation:intellij`, `:symbol:intellij`, and `:runtime:hosted`, it also runs the module's complete native fixture suite.
+That suite starts the pinned IntelliJ Platform headless.
+The relation and hosted suites run as shards (`nativeFixtureShard1`, `nativeFixtureShard2`, and so on) in parallel IDE processes, because the relation suite alone takes about 11 minutes in one process.
+`nativeFixtureTest` runs the same classes in one process. Select one class with `--tests` on `nativeFixtureTest` for a faster edit loop.
 CI runs the same suites, as the [native compiler fixture gate](../.github/scripts/ci/README.md#native-compiler-fixture-gate) describes.
 Use fully qualified module paths, and name several to run them together.
 Repeat the same command after each source change.
@@ -389,8 +398,8 @@ remaining `packaging/tests/test-*.py` suite. Platform-specific installer cases r
 gated to macOS; the Linux container does not qualify them. The runner rejects
 unexpected skips and reports the expected platform skip count (currently 15 on
 Linux, zero on macOS arm64).
-CI runs this container suite on a disposable Ubuntu runner for every pull request,
-merge queue run and main push. The macOS product checks run in the queue and on main.
+CI runs this container suite on a disposable Ubuntu runner when the plan selects portable checks.
+Main pushes and GitHub `merge_group` events retain the macOS product checks when enabled.
 
 Run the same offline inventory without Docker using
 `mise run suite`; add suite paths to [run only those suites](#run-one-suite-or-one-generator-check). A container pass proves the offline installer contract
@@ -628,8 +637,9 @@ The task runs file length, Detekt, formatting, and unit tests.
 It runs the native fixture suites of `:relation:intellij`, `:symbol:intellij`, and `:runtime:hosted` against the new distribution.
 It also runs the reviewed carrier gate, `verifyKotlinSemanticInputs`, and the verification graph check first.
 
-- A stale graph fails with `STALE_GRAPH`. Run `mise run generated --write verification-graph`, then review the diff of `config/ci/verification-graph.json`.
-- A changed fixture carrier fails with `CARRIER_CHANGED` and prints its reviewed and current digests. Review the change, then run `mise run semantic-carrier-review <artifact>...`.
+- A stale graph fails with `STALE_GRAPH`. It happens only when a module dependency or source root changes. Run `mise run generated --write verification-graph`, then review the diff of `config/ci/verification-graph.json`.
+- A changed fixture carrier fails with `CARRIER_CHANGED` and prints its reviewed and current digests. Review the change, then run `mise run semantic-carrier-review <artifact>...`. This also updates the source digests for that carrier in `cases.tsv`.
+- `SOURCE_CHANGED` identifies stale case input bytes. Review the [case and carrier rules](../config/kotlin-semantic-coverage/README.md). Each native owner also compares the compiled fixture methods with its manifest in `verifySemanticDeclarations`. A passing declaration check says nothing about whether the IDE ran the test.
 
 The scoped check does not run the architecture policy. After a Kotlin compiler change, run it once:
 
@@ -738,7 +748,7 @@ Only Linux installed acceptance observes the libraries that a running Host actua
 ### 8. Land the upgrade
 
 A platform upgrade changes the product.
-Land it through a pull request with the `queue` label, so that product qualification runs before it reaches `main`.
+Review the upgrade in a [pull request](../.github/scripts/ci/README.md#land-a-pull-request) and verify product qualification on the resulting `main` commit.
 `mise run ship` checks source only, and leaves product qualification to `main` CI.
 When a ship check fails, ship prints the fix of each matching known failure, as the [ship guide](../.github/scripts/ci/README.md#ship-committed-work-to-main) describes.
 
@@ -824,7 +834,7 @@ gh workflow run bootstrap-release.yml --ref main
 ```
 
 The workflow runs the gate, builds the files, and creates the pre-release `bootstrap-<12 hex>`.
-The tag names the Git tree of `manager/`, so a repeated run with the same files changes nothing.
+The tag names the Git tree of `control-go/`, so a repeated run with the same files changes nothing.
 Other files, an incomplete draft, or a tag without a release stop the run.
 A bootstrap never becomes the latest release, because the stable channel reads that pointer.
 Pin the published digests in a separate pull request, after a local build produces the same digests.
@@ -871,7 +881,7 @@ Keep source workspaces, the IDEA application, and unrelated agent assets outside
 Artifact identity, checksums, contracts, and finite failure outcomes remain necessary.
 A rollback or recovery result does not complete an update to the latest build.
 After recovery succeeds, resolve the latest build again and complete its installation and Host activation.
-The [installation reference](public/reference/installation.mdx) owns remote installation commands and current restart behavior.
+The [installation reference](public/reference.mdx#install-and-update) owns remote installation commands and current restart behavior.
 
 ### Install a local build
 
@@ -891,14 +901,12 @@ A host release packages its own runtime dependencies. `assembleRelease` remains
 one fresh-install convenience for a selected pair. Changing a control version
 does not change the host version or hosted contract.
 
-Persistent installation stops the previous installed App Server and enables
-the new login service. This requires the App Server’s
-[Codex prerequisites](../app-server/docs/compatibility.md). Service enablement
-failure leaves the installation available and reports failure.
+Installation retires the previous release's semantic coordinator before it
+switches the active release. The next semantic request starts the new one.
 
 ## Validate documentation
 
-Kast uses one Mintlify site of three pages: overview and setup, use, and reference. The README presents product value and the default installation path.
+Kast uses one Mintlify site of four pages: overview and setup, use, callbacks and packs, and reference. The README presents product value and the default installation path.
 
 From the repository root, run:
 
@@ -909,7 +917,7 @@ mise run docs:mintlify-links
 mise run docs-preview --port 3000
 ```
 
-Open `http://localhost:3000` and examine the three pages and their links. Edit the MDX pages and `docs.json` together. Use the [documentation policy](internal/documentation-structure.md) for page purposes and source owners.
+Open `http://localhost:3000` and examine the four pages and their links. Edit the MDX pages and `docs.json` together. Use the [documentation policy](internal/documentation-structure.md) for page purposes and source owners.
 
 For an interrupted installation, rerun the installer: it resumes the recorded replacement journal or reports `RECOVERY_REQUIRED`.
 
@@ -1003,7 +1011,7 @@ filesystem, Git, import, or registration fixture.
 
 ## Compare complete engineering tasks
 
-Use this procedure for a controlled budget comparison, after the ordinary [engineering task](public/how-to/complete-engineering-task.mdx) succeeds.
+Use this procedure for a controlled budget comparison, after the ordinary [change review](public/use.mdx#review-a-change) succeeds.
 It defines a comparison, without a claim of measured time, heap use, or a completed native trial.
 
 Keep source revisions, requests, fixtures, and host conditions fixed.

@@ -104,7 +104,7 @@ run = "python3 packaging/internal/query/generate-public-query.py"
 [frontend-notices]
 extends = "fixed"
 description = "Regenerate the Go executable notices"
-run = "uv run --locked --script manager/check notices"
+run = "uv run --locked --script control-go/check notices"
 
 [packaging-python]
 description = "Run a focused Python command in the locked packaging environment"

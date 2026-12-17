@@ -1,0 +1,117 @@
+@file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+
+package io.github.amichne.kast.protocol.wire
+
+import io.github.amichne.kast.protocol.contract.CallbackInPlaceProofDocument
+import io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleReferenceDocument
+import io.github.amichne.kast.protocol.contract.RelationCallerAttributionDocument
+import io.github.amichne.kast.protocol.contract.RelationFactDocument
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonClassDiscriminator
+
+@Serializable
+internal data class RelationFactWireDocument(
+    val meaning: RelationKindWireDocument,
+    val source: SymbolWireDocument,
+    val target: SymbolWireDocument,
+    val occurrence: RelationOccurrenceWireDocument,
+    val provenance: RelationProvenanceWireDocument,
+    val coverage: RelationFactCoverageWireDocument,
+    val attribution: RelationCallerAttributionWireDocument,
+)
+
+/** Why the source of a caller fact is its caller; `lexical` for every fact that is not a callback edge. */
+@Serializable
+@JsonClassDiscriminator("kind")
+internal sealed interface RelationCallerAttributionWireDocument {
+    @Serializable @SerialName("lexical") data object Lexical : RelationCallerAttributionWireDocument
+
+    @Serializable
+    @SerialName("callback-invoker")
+    data class CallbackInvoker(val rule: QueryCallbackEffectRuleReferenceDocument) :
+        RelationCallerAttributionWireDocument
+
+    @Serializable
+    @SerialName("callback-in-place")
+    data class CallbackInPlace(val proof: CallbackInPlaceProofWireDocument) : RelationCallerAttributionWireDocument
+
+    @Serializable @SerialName("callback-deferred") data object CallbackDeferred : RelationCallerAttributionWireDocument
+}
+
+@Serializable
+@JsonClassDiscriminator("kind")
+internal sealed interface CallbackInPlaceProofWireDocument {
+    @Serializable @SerialName("compiler-scan") data object CompilerScan : CallbackInPlaceProofWireDocument
+
+    @Serializable @SerialName("binary-contract") data object BinaryContract : CallbackInPlaceProofWireDocument
+
+    @Serializable
+    @SerialName("pack-rule")
+    data class PackRule(val rule: QueryCallbackEffectRuleReferenceDocument) : CallbackInPlaceProofWireDocument
+}
+
+internal fun RelationFactDocument.toWireDocument(): RelationFactWireDocument =
+    RelationFactWireDocument(
+        meaning = meaning.toRelationWireDocument(),
+        source = source.toWireDocument(),
+        target = target.toWireDocument(),
+        occurrence =
+            RelationOccurrenceWireDocument(
+                occurrence.candidateSelector.value,
+                occurrence.file.value,
+                occurrence.range.toWireDocument(),
+            ),
+        provenance = provenance.toWireDocument(),
+        coverage = coverage.toWireDocument(),
+        attribution = attribution.toWireDocument(),
+    )
+
+internal fun RelationFactWireDocument.toContract(): WireDocumentConversion<RelationFactDocument> =
+    combineConverted(
+        source.toContract(),
+        target.toContract(),
+        occurrence.toContract(),
+    ) { source, target, occurrence ->
+        RelationFactDocument(
+            meaning = meaning.toRelationContract(),
+            source = source,
+            target = target,
+            occurrence = occurrence,
+            provenance = provenance.toContract(),
+            coverage = coverage.toContract(),
+            attribution = attribution.toContract(),
+        )
+    }
+
+internal fun RelationCallerAttributionDocument.toWireDocument(): RelationCallerAttributionWireDocument =
+    when (this) {
+        RelationCallerAttributionDocument.Lexical -> RelationCallerAttributionWireDocument.Lexical
+        is RelationCallerAttributionDocument.CallbackInvoker ->
+            RelationCallerAttributionWireDocument.CallbackInvoker(rule)
+        is RelationCallerAttributionDocument.CallbackInPlace ->
+            RelationCallerAttributionWireDocument.CallbackInPlace(
+                when (val proof = proof) {
+                    CallbackInPlaceProofDocument.CompilerScan -> CallbackInPlaceProofWireDocument.CompilerScan
+                    CallbackInPlaceProofDocument.BinaryContract -> CallbackInPlaceProofWireDocument.BinaryContract
+                    is CallbackInPlaceProofDocument.PackRule -> CallbackInPlaceProofWireDocument.PackRule(proof.rule)
+                }
+            )
+        RelationCallerAttributionDocument.CallbackDeferred -> RelationCallerAttributionWireDocument.CallbackDeferred
+    }
+
+internal fun RelationCallerAttributionWireDocument.toContract(): RelationCallerAttributionDocument =
+    when (this) {
+        RelationCallerAttributionWireDocument.Lexical -> RelationCallerAttributionDocument.Lexical
+        is RelationCallerAttributionWireDocument.CallbackInvoker ->
+            RelationCallerAttributionDocument.CallbackInvoker(rule)
+        is RelationCallerAttributionWireDocument.CallbackInPlace ->
+            RelationCallerAttributionDocument.CallbackInPlace(
+                when (val proof = proof) {
+                    CallbackInPlaceProofWireDocument.CompilerScan -> CallbackInPlaceProofDocument.CompilerScan
+                    CallbackInPlaceProofWireDocument.BinaryContract -> CallbackInPlaceProofDocument.BinaryContract
+                    is CallbackInPlaceProofWireDocument.PackRule -> CallbackInPlaceProofDocument.PackRule(proof.rule)
+                }
+            )
+        RelationCallerAttributionWireDocument.CallbackDeferred -> RelationCallerAttributionDocument.CallbackDeferred
+    }

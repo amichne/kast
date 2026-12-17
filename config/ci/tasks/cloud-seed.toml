@@ -1,0 +1,170 @@
+# Cloud seed tasks for .github/workflows/cloud-seed.yml. The contract is in config/ci/tasks/ci.toml;
+# config/cloud-seed/README.md describes the seed.
+#
+# Each task works on the committed HEAD: produce clones it, and the image tag is its commit. A seed
+# holds the absolute paths of Kast's store and Gradle home, so produce and verify run in a fresh
+# Ubuntu 24.04 container as root, where HOME is the cloud session's own. verify clones where a
+# session clones; produce uses another checkout path, so verify also proves that path does not matter. Settings, each optional:
+#   CLOUD_SEED_KAST_COMMIT  main commit whose developer build produce installs; default HEAD.
+#   CLOUD_SEED_OUTPUT       build context that produce writes; default build/cloud-seed.
+#   CLOUD_SEED_IMAGE        image that verify restores; default HEAD's tag.
+#   CLOUD_SEED_COLD         1 makes produce start without the previous seed.
+
+["cloud-seed:select"]
+extends = "fixed"
+description = "[github] Name the newest developer build and the commit to seed; on GitHub Actions, write them as step outputs"
+run = '''
+#!/usr/bin/env bash
+# A seed's subject is the commit of the newest developer build, so a session installs the build that
+# made the index. A branch push seeds its own head with that build. An existing seed is not produced
+# again, but the workflow still verifies and promotes it.
+set -euo pipefail
+repository=${GITHUB_REPOSITORY:-amichne/kast}
+tag=$(gh release list --repo "$repository" --limit 30 --json tagName \
+  --jq '[.[] | select(.tagName | startswith("developer-v"))][0].tagName')
+[[ -n $tag ]] || { echo "NO_DEVELOPER_BUILD: $repository has no developer release" >&2; exit 1; }
+build=$(gh release download "$tag" --repo "$repository" --pattern build-record.json --output - | jq -er .sourceRevision)
+if [[ ${GITHUB_EVENT_NAME:-} == push ]]; then revision=${GITHUB_SHA:?MISSING_ENV: GITHUB_SHA}; else revision=$build; fi
+skip=false
+if docker manifest inspect "ghcr.io/amichne/kast-cloud-seed:$revision" >/dev/null 2>&1; then skip=true; fi
+echo "cloud-seed:select build=$tag ($build) revision=$revision skip=$skip"
+if [[ -n ${GITHUB_OUTPUT:-} ]]; then
+  printf 'build=%s\nrevision=%s\nskip=%s\n' "$build" "$revision" "$skip" >> "$GITHUB_OUTPUT"
+fi
+'''
+
+["cloud-seed:produce"]
+extends = "fixed"
+description = "[container] [network] In a fresh Ubuntu container, prepare HEAD with Kast and write the seed's image context to CLOUD_SEED_OUTPUT"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+source config/cloud-seed/settings.sh
+build=${CLOUD_SEED_KAST_COMMIT:-$(git rev-parse HEAD)}
+output=${CLOUD_SEED_OUTPUT:-$PWD/build/cloud-seed}
+if [[ -e $output ]]; then
+  echo "OUTPUT_EXISTS: $output exists; remove it or set CLOUD_SEED_OUTPUT" >&2
+  exit 1
+fi
+mkdir -p "$output"
+# A hosted runner's preinstalled SDKs leave too little disk for the Gradle home and the image.
+if [[ ${GITHUB_ACTIONS:-} == true ]]; then
+  sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+fi
+# The previous seed is the producer's cache: its Gradle home, and its index when the Kast build is
+# the same. The first that exists wins: this branch's own newest seed, the seed of the nearest
+# first-parent ancestor, then latest. Kast indexes again only the files that differ, and Gradle
+# downloads only what the Gradle home lacks. CLOUD_SEED_COLD=1, or no published seed, starts cold.
+from=()
+if [[ ${CLOUD_SEED_COLD:-0} != 1 ]]; then
+  for candidate in $(cloud_seed_branch_tag) $(cloud_seed_ancestor) "$CLOUD_SEED_REPOSITORY:latest"; do
+    if docker manifest inspect "$candidate" >/dev/null 2>&1; then
+      from=(--env "CLOUD_SEED_FROM=$candidate")
+      echo "cloud-seed:produce starts from $candidate"
+      break
+    fi
+  done
+fi
+docker run --rm --init --platform linux/amd64 --volume "$PWD:/mnt/kast:ro" --volume "$output:/out" \
+  --env "CLOUD_SEED_KAST_COMMIT=$build" --env "CLOUD_SEED_CHECKOUT=$CLOUD_SEED_PRODUCE_CHECKOUT" ${from[@]+"${from[@]}"} \
+  --env "KAST_HOST_MAX_HEAP_MIB=$CLOUD_SEED_HOST_HEAP_MIB" "$CLOUD_SEED_BASE" bash -euo pipefail -c '
+    /mnt/kast/config/cloud-seed/kast-cloud-seed container-tools
+    git config --global --add safe.directory "*"
+    git clone --quiet /mnt/kast /tmp/source
+    /tmp/source/config/cloud-seed/kast-cloud-seed produce /tmp/source /out'
+'''
+
+["cloud-seed:build"]
+extends = "fixed"
+description = "[container] Build the seed image of HEAD from CLOUD_SEED_OUTPUT as ghcr.io/amichne/kast-cloud-seed:<commit>"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+output=${CLOUD_SEED_OUTPUT:-$PWD/build/cloud-seed}
+manifest=$output/seed/manifest.json
+[[ -f $manifest ]] || { echo "MISSING_SEED: run mise run cloud-seed:produce first; no $manifest" >&2; exit 1; }
+revision=$(git rev-parse HEAD)
+[[ $(jq -r .sourceRevision "$manifest") == "$revision" ]] || {
+  echo "SEED_REVISION_MISMATCH: $manifest was produced from $(jq -r .sourceRevision "$manifest"), HEAD is $revision" >&2
+  exit 1
+}
+# produce wrote the context as root in its container, with /root closed to others. COPY gives every
+# file to root in the image whoever owns it here, so this user takes ownership to send the context.
+if [[ -n $(find "$output" ! -user "$(id -u)" -print -quit) ]]; then
+  sudo chown -R "$(id -u):$(id -g)" "$output"
+fi
+docker build --file config/cloud-seed/Dockerfile --provenance=false --sbom=false \
+  --build-arg "REVISION=$revision" \
+  --build-arg "KAST_COMMIT=$(jq -r .kastCommit "$manifest")" \
+  --build-arg "SEED_HOME=$(jq -r .home "$manifest")" \
+  --build-arg "SEED_STORE=$(jq -r .storeRoot "$manifest")" \
+  --build-arg "SEED_GRADLE_HOME=$(jq -r .gradleHome "$manifest")" \
+  --build-arg "SEED_FORMAT=$(jq -er .format "$manifest")" \
+  --tag "ghcr.io/amichne/kast-cloud-seed:$revision" "$output"
+docker image ls "ghcr.io/amichne/kast-cloud-seed:$revision"
+'''
+
+["cloud-seed:push"]
+extends = "fixed"
+description = "[container] [github] Push the seed image of HEAD with its commit tag, and off main with its branch tag"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+source config/cloud-seed/settings.sh
+docker push "$CLOUD_SEED_REPOSITORY:$(git rev-parse HEAD)"
+branch_tag=$(cloud_seed_branch_tag)
+if [[ -n $branch_tag ]]; then
+  docker tag "$CLOUD_SEED_REPOSITORY:$(git rev-parse HEAD)" "$branch_tag"
+  docker push "$branch_tag"
+fi
+'''
+
+["cloud-seed:verify"]
+extends = "fixed"
+description = "[container] [network] In a fresh Ubuntu container, restore CLOUD_SEED_IMAGE as a cloud session would, then without a network require that Kast prepares the checkout and indexes no library or JDK file again"
+run = '''
+#!/usr/bin/env bash
+# The restore downloads; the preparation runs with the container's network removed. A session's
+# Gradle and IDE downloads pass a TLS proxy that the Host does not trust, so the seed must already
+# hold everything the import reads.
+set -euo pipefail
+source config/cloud-seed/settings.sh
+image=${CLOUD_SEED_IMAGE:-ghcr.io/amichne/kast-cloud-seed:$(git rev-parse HEAD)}
+container=$(docker run --detach --init --platform linux/amd64 --volume "$PWD:/mnt/kast:ro" \
+  --env "CLOUD_SEED_IMAGE=$image" --env "CHECKOUT=$CLOUD_SEED_SESSION_CHECKOUT" \
+  --env "KAST_HOST_MAX_HEAP_MIB=$CLOUD_SEED_HOST_HEAP_MIB" "$CLOUD_SEED_BASE" sleep infinity)
+trap 'docker rm --force "$container" >/dev/null' EXIT
+docker exec "$container" bash -euo pipefail -c '
+  /mnt/kast/config/cloud-seed/kast-cloud-seed container-tools
+  git config --global --add safe.directory "*"
+  mkdir -p "$(dirname "$CHECKOUT")"
+  git clone --quiet /mnt/kast "$CHECKOUT"
+  "$CHECKOUT/config/cloud-seed/kast-cloud-seed" restore'
+docker network disconnect bridge "$container"
+docker exec "$container" bash -euo pipefail -c '"$CHECKOUT/config/cloud-seed/kast-cloud-seed" verify "$CHECKOUT"'
+'''
+
+["cloud-seed:promote"]
+extends = "fixed"
+description = "[container] [github] Point ghcr.io/amichne/kast-cloud-seed:latest at the verified seed image of HEAD"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+# Copy the seed's manifest bytes to latest. docker buildx imagetools would wrap them in a manifest list.
+repository=amichne/kast-cloud-seed
+revision=$(git rev-parse HEAD)
+types='application/vnd.oci.image.manifest.v1+json,application/vnd.docker.distribution.manifest.v2+json'
+token=$(curl -fsSL -u "${GITHUB_ACTOR:?MISSING_ENV: GITHUB_ACTOR}:${GH_TOKEN:?MISSING_ENV: GH_TOKEN}" \
+  "https://ghcr.io/token?scope=repository:$repository:pull,push" | jq -er .token)
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+registry() { curl -fsSL -H "Authorization: Bearer $token" "$@"; }
+digest() { registry -I -H "Accept: $types" "https://ghcr.io/v2/$repository/manifests/$1" \
+  | tr -d '\r' | awk 'tolower($1) == "docker-content-digest:" { print $2 }'; }
+registry -H "Accept: $types" -o "$work/manifest.json" "https://ghcr.io/v2/$repository/manifests/$revision"
+registry -X PUT -H "Content-Type: $(jq -er .mediaType "$work/manifest.json")" \
+  --data-binary "@$work/manifest.json" "https://ghcr.io/v2/$repository/manifests/latest" > /dev/null
+seed=$(digest "$revision"); latest=$(digest latest)
+[[ -n $seed && $latest == "$seed" ]] || { echo "LATEST_MISMATCH: latest is ${latest:-absent}; the seed of $revision is ${seed:-absent}" >&2; exit 1; }
+echo "cloud-seed:promote latest=$latest ($revision)"
+'''

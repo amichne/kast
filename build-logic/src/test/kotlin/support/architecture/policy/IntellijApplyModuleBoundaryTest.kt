@@ -17,6 +17,7 @@ class IntellijApplyModuleBoundaryTest {
         assertEquals(
             setOf(
                 ModuleId.CHANGE_CONTRACT,
+                ModuleId.CHANGE_MUTATION,
                 ModuleId.CHANGE_RECOVERY,
                 ModuleId.EVIDENCE_CONTRACT,
             ),
@@ -29,10 +30,8 @@ class IntellijApplyModuleBoundaryTest {
         assertEquals(
             setOf(
                 ModuleId.PROTOCOL_CONTRACT,
-                ModuleId.CHANGE_APPLY,
                 ModuleId.CHANGE_CONTRACT,
-                ModuleId.CHANGE_RECOVERY,
-                ModuleId.CHANGE_VERIFY,
+                ModuleId.CHANGE_MUTATION,
                 ModuleId.EVIDENCE_CONTRACT,
                 ModuleId.WORKSPACE_CONTRACT,
                 ModuleId.WORKSPACE_INTELLIJ_READ,
@@ -50,16 +49,14 @@ class IntellijApplyModuleBoundaryTest {
         val target = canonical().modules
 
         assertEquals(
-            setOf(ModuleId.CHANGE_CONTRACT, ModuleId.CHANGE_RECOVERY, ModuleId.EVIDENCE_CONTRACT),
+            setOf(ModuleId.CHANGE_CONTRACT, ModuleId.CHANGE_MUTATION, ModuleId.CHANGE_RECOVERY, ModuleId.EVIDENCE_CONTRACT),
             target.getValue(ModuleId.CHANGE_APPLY).allowedProjectDependencies,
         )
         assertEquals(
             setOf(
                 ModuleId.PROTOCOL_CONTRACT,
-                ModuleId.CHANGE_APPLY,
                 ModuleId.CHANGE_CONTRACT,
-                ModuleId.CHANGE_RECOVERY,
-                ModuleId.CHANGE_VERIFY,
+                ModuleId.CHANGE_MUTATION,
                 ModuleId.EVIDENCE_CONTRACT,
                 ModuleId.WORKSPACE_CONTRACT,
                 ModuleId.WORKSPACE_INTELLIJ_READ,

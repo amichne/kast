@@ -66,7 +66,7 @@ class VerificationGraphTaskTest {
     }
 
     @Test
-    fun `verification graph keeps test fixture consumers and rejects unrelated consumers`() {
+    fun `verification graph keeps test fixture consumers, rejects unrelated consumers, and ignores topology-neutral edits`() {
         fixture()
         val result = runner().build()
         val report = report()
@@ -97,7 +97,110 @@ class VerificationGraphTaskTest {
         val build = directory.resolve("build.gradle")
         build.writeText(build.readText() + "\n// authored graph input changed\n")
         runner().build()
-        assertFalse(report.getValue("inputs") == report().getValue("inputs"))
+        // The graph records topology only: an edit that keeps every dependency needs no regeneration.
+        assertEquals(report, report())
+        assertFalse(report.containsKey("inputs"))
+        assertEquals(2, report.getValue("schemaVersion").jsonPrimitive.content.toInt())
+    }
+
+    @Test
+    fun `authored roots cannot disappear under the owner's relocated output`() {
+        fixture()
+        val module = directory.resolve("kernel/build.gradle")
+        module.writeText(module.readText() + """
+            layout.buildDirectory = layout.projectDirectory.dir('work')
+            sourceSets.main.java.srcDir 'work/handwritten'
+        """.trimIndent())
+        val result = runner().buildAndFail()
+        assertTrue(result.output.contains("Authored source kernel/work/handwritten overlaps output kernel/work"), result.output)
+    }
+
+    @Test
+    fun `authored root cannot hide under a sibling output`() {
+        fixture()
+        val consumer = directory.resolve("symbol/contract/build.gradle")
+        consumer.writeText(consumer.readText() + "\nsourceSets.test.java.srcDir '../../kernel/build/shared'")
+        val result = runner().buildAndFail()
+        assertTrue(result.output.contains("Authored source kernel/build/shared overlaps output kernel/build"), result.output)
+    }
+
+    @Test
+    fun `authored root cannot hide under relocated root output`() {
+        fixture()
+        val build = directory.resolve("build.gradle")
+        build.writeText(build.readText() + "\nlayout.buildDirectory = layout.projectDirectory.dir('out')")
+        val module = directory.resolve("kernel/build.gradle")
+        module.writeText(module.readText() + "\nsourceSets.testFixtures.java.srcDir '../out/fixtures'")
+        val result = runner().buildAndFail()
+        assertTrue(result.output.contains("Authored source out/fixtures overlaps output out"), result.output)
+    }
+
+    @Test
+    fun `a declared generator supplies its source set without becoming an authored input`() {
+        fixture()
+        val module = directory.resolve("kernel/build.gradle")
+        directory.resolve("kernel/Generated.java").writeText("public class Generated {}\n")
+        module.writeText(module.readText() + """
+            def sources = layout.buildDirectory.dir('generated/api')
+            def emit = tasks.register('emit', Copy) {
+                from 'Generated.java'
+                into sources
+            }
+            sourceSets.main.java.srcDir(kastGeneratedSources.from(sources, emit))
+        """.trimIndent())
+        val result = runner().withArguments(
+            "generateVerificationGraph", ":kernel:compileJava", "--isolated-projects", "--console=plain",
+        ).build()
+        assertEquals(TaskOutcome.SUCCESS, result.task(":kernel:emit")?.outcome)
+        assertTrue(java.nio.file.Files.isRegularFile(directory.resolve("kernel/build/classes/java/main/Generated.class")))
+        assertFalse(report().toString().contains("generated/api"))
+    }
+
+    @Test
+    fun `an unrelated producer cannot authorize a directory of sources`() {
+        fixture()
+        val module = directory.resolve("kernel/build.gradle")
+        module.writeText(module.readText() + """
+            def sources = layout.buildDirectory.dir('handwritten')
+            def unrelated = tasks.register('unrelated', Copy) {
+                into layout.buildDirectory.dir('generated/something-else')
+            }
+            sourceSets.main.java.srcDir(kastGeneratedSources.from(sources, unrelated))
+        """.trimIndent())
+        val result = runner().buildAndFail()
+        assertTrue(result.output.contains("must contain an output of :kernel:unrelated"), result.output)
+    }
+
+    @Test
+    fun `remapped roots keep fixture consumers and reproduce across checkouts`() {
+        val parent = directory
+        val reports = listOf("first", "another checkout").map { name ->
+            directory = parent.resolve(name).createDirectories()
+            fixture()
+            val settings = directory.resolve("settings.gradle")
+            settings.writeText(settings.readText() + """
+                project(':symbol').projectDir = file('engine/symbol')
+                project(':symbol:contract').projectDir = file('api/identity')
+            """.trimIndent())
+            directory.resolve("engine/symbol").createDirectories()
+            directory.resolve("api").createDirectories()
+            java.nio.file.Files.move(directory.resolve("symbol/contract"), directory.resolve("api/identity"))
+            runner().build()
+            val owner = report().getValue("consumers").jsonArray.single {
+                it.jsonObject.getValue("owner").jsonPrimitive.content == ":symbol:contract"
+            }.jsonObject
+            assertEquals(
+                listOf(":query:contract", ":source:contract", ":symbol:contract"),
+                owner.getValue("affected").jsonArray.map { it.jsonPrimitive.content },
+            )
+            val roots = owner.getValue("sourceRoots").jsonArray.map { it.jsonPrimitive.content }
+            assertTrue("api/identity/src/testFixtures/java" in roots)
+            assertTrue(roots.all { it.startsWith("api/identity/src/") })
+            val reuse = runner().build()
+            assertTrue(reuse.output.contains("Reusing configuration cache"), reuse.output)
+            directory.resolve("build/reports/ci/verification-graph.json").readText()
+        }
+        assertEquals(reports.first(), reports.last())
     }
 
     private fun fixture() {

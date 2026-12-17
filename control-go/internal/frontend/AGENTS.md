@@ -1,0 +1,31 @@
+---
+type: Engineering Guide
+title: "Control command dispatch"
+description: "Start in Run before changing a command in the JVM parser."
+resource: "repo://control-go/internal/frontend"
+tags: [kast, navigation]
+timestamp: "2026-12-12T10:59:03Z"
+source_revision: 2675dc7b4a4ea1725943d3c185590f4247ef7531
+code_sources:
+  - path: control-go/internal/frontend/run.go
+x-slopsentral-claims: |
+  claim install-routing "The Go `installs` predicate requires an option immediately after `install` and at least one argument claimed by the installer, so `install skill` falls through."
+    in control-go/internal/frontend/AGENTS.md#scope
+    pins lines control-go/internal/frontend/run.go#L187-L190
+
+  claim child-routing "Outside coordinator dispatch, `Run` selects a JVM child only when capture is available and the catalog selects both child execution and presentation."
+    in control-go/internal/frontend/AGENTS.md#scope
+    pins lines control-go/internal/frontend/run.go#L94-L100
+---
+
+# Control command dispatch
+
+## Scope
+
+Start in [Run](run.go) before changing a command in the [JVM parser](../../../kotlin/apps/management/AGENTS.md).
+
+The Go `installs` predicate requires an option immediately after `install` and at least one argument claimed by the installer, so `install skill` falls through.
+Outside coordinator dispatch, `Run` selects a JVM child only when capture is available and the catalog selects both child execution and presentation.
+
+Check [argument classification](invocation.go) and [catalog admission](catalog.go) together. Preserve argv and the caller’s working directory. Cover terminal output and piped output separately.
+Use `mise run frontend` for Go checks and `mise run launcher` to exercise the staged product.

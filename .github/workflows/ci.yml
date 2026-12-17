@@ -28,6 +28,10 @@ env:
   KAST_SEMANTIC_FIXTURES: ${{ vars.KAST_SEMANTIC_FIXTURES || 'false' }}
   KAST_MACOS_CHECKS: ${{ vars.KAST_MACOS_CHECKS || 'false' }}
   KAST_NATIVE_COMPILATION: ${{ vars.KAST_MACOS_CHECKS == 'true' && (vars.KAST_NATIVE_COMPILATION || 'true') || 'false' }}
+  # Remote Gradle build cache (settings.gradle.kts). Empty secrets, as in fork pull requests, disable it.
+  S3_BUILD_CACHE_ENDPOINT: ${{ secrets.GRADLE_CACHE_ENDPOINT }}
+  S3_BUILD_CACHE_ACCESS_KEY_ID: ${{ secrets.GRADLE_CACHE_ACCESS_KEY_ID }}
+  S3_BUILD_CACHE_SECRET_KEY: ${{ secrets.GRADLE_CACHE_SECRET_ACCESS_KEY }}
 
 concurrency:
   group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}${{ inputs.rollout_case && inputs.rollout_case != 'all' && format('-{0}', inputs.rollout_case) || '' }}
@@ -141,21 +145,23 @@ jobs:
       - name: Scan the frontend against the Go advisory database
         run: mise run ci:frontend-vulnerabilities
 
-      # Complete-product qualification also runs this lint, but only on main, where a lint
-      # error costs a full CI cycle (#1557).
+      # Catch assembly command and lint regressions before the installed product jobs on main.
       - name: Lint the composition Python source
         run: mise run composed:lint
+
+      - name: Test the composition and runtime commands
+        run: mise run composed:tests
 
       - name: Validate affected source obligations
         if: needs.scope.outputs.product == 'skip'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           CI_VERIFICATION_PLAN: ${{ needs.scope.outputs.plan }}
-        run: mise run ci:source --affected --base "$BASE_SHA" --event "$GITHUB_EVENT_NAME"
+        run: mise run ci:source --affected --base "$BASE_SHA" --event "$GITHUB_EVENT_NAME" --defer-native-fixtures
 
       - name: Validate complete candidate source obligations
         if: needs.scope.outputs.product == 'run'
-        run: mise run ci:source
+        run: mise run ci:source --defer-native-fixtures
 
       - name: Retain source evidence
         if: always() && (inputs.rollout == '' || inputs.rollout == 'none')
@@ -169,6 +175,75 @@ jobs:
           retention-days: 14
 
   # The Control executable cross-compiles and its JVM payload is portable, so Linux assembles the macOS release.
+  # Each native fixture suite is CPU-bound for minutes. On the source job's 4 vCPUs they only
+  # compete, so each one gets its own runner. A suite outside the selected obligations records
+  # NOT_REQUIRED and succeeds without starting Gradle.
+  native-fixtures:
+    needs: scope
+    if: needs.scope.outputs.source == 'run' && (inputs.rollout == '' || inputs.rollout == 'none')
+    name: Native fixtures (${{ matrix.task }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { task: ":relation:intellij:nativeFixtureShard1", evidence: relation-shard1 }
+          - { task: ":relation:intellij:nativeFixtureShard2", evidence: relation-shard2 }
+          - { task: ":relation:intellij:nativeFixtureShard3", evidence: relation-shard3 }
+          - { task: ":runtime:hosted:nativeFixtureShard1", evidence: hosted-shard1 }
+          - { task: ":runtime:hosted:nativeFixtureShard2", evidence: hosted-shard2 }
+          - { task: ":symbol:intellij:nativeFixtureTest", evidence: symbol }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          ref: ${{ needs.scope.outputs.product == 'run' && github.sha || github.event.pull_request.head.sha || github.sha }}
+      - name: Install the task runner
+        uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          install_args: uv
+
+      - uses: ./.github/actions/source-toolchain
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+        env:
+          # Restore the source job's main entries; these jobs never write the Actions cache.
+          GRADLE_BUILD_ACTION_CACHE_KEY_JOB: source-work
+          GRADLE_BUILD_ACTION_CACHE_KEY_JOB_INSTANCE: linux-source
+        with:
+          validate-wrappers: true
+          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+          cache-read-only: true
+          gradle-home-cache-includes: |
+            caches
+            notifications
+
+      - name: Validate affected native fixture obligations
+        if: needs.scope.outputs.product == 'skip'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          CI_VERIFICATION_PLAN: ${{ needs.scope.outputs.plan }}
+          TASK: ${{ matrix.task }}
+        run: mise run ci:source --affected --base "$BASE_SHA" --event "$GITHUB_EVENT_NAME" --native-fixture "$TASK"
+
+      - name: Validate the complete native fixture obligation
+        if: needs.scope.outputs.product == 'run'
+        env:
+          TASK: ${{ matrix.task }}
+        run: mise run ci:source --native-fixture "$TASK"
+
+      - name: Retain native fixture evidence
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ci-native-fixture-${{ matrix.evidence }}-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}
+          path: |
+            build/reports/ci/source/
+            **/build/test-results/
+          if-no-files-found: ignore
+
   assembly:
     name: Assemble release on Linux
     needs: scope
@@ -206,8 +281,8 @@ jobs:
       - name: Set up the frontend Go toolchain
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: manager/go.mod
-          cache-dependency-path: manager/go.sum
+          go-version-file: control-go/go.mod
+          cache-dependency-path: control-go/go.sum
       - name: Assemble the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -305,7 +380,7 @@ jobs:
             build/reports/tests/publicLauncherTest/
             build/reports/native/reset-checks/
             build/reports/native/qualification/
-            distribution/cli/build/test-results/
+            kotlin/apps/management/build/test-results/
           if-no-files-found: warn
           retention-days: 14
 
@@ -479,7 +554,7 @@ jobs:
 
   source:
     name: Source validation
-    needs: [scope, source-work]
+    needs: [scope, source-work, native-fixtures]
     if: always() && needs.scope.outputs.source == 'run' && (inputs.rollout == '' || inputs.rollout == 'none')
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -518,10 +593,9 @@ jobs:
           CI_NEEDS: ${{ toJSON(needs) }}
         run: mise run ci:required --source-feedback
 
-  # A pull request never reports the check that main requires. Only a queue run on the exact
-  # result for main, or a run on main, has selected the product gate and can report it.
+  # Pull requests give source feedback. Only landing events can qualify the product.
   required:
-    name: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'mergify/merge-queue/') && 'Pull request checks' || 'CI required checks' }}
+    name: ${{ github.event_name == 'pull_request' && 'Pull request checks' || 'CI required checks' }}
     needs: [scope, source, documentation, portable, kotlin, complete-product]
     if: always() && (inputs.rollout == '' || inputs.rollout == 'none')
     runs-on: ubuntu-latest
@@ -601,8 +675,8 @@ jobs:
       - name: Set up the frontend Go toolchain
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: manager/go.mod
-          cache-dependency-path: manager/go.sum
+          go-version-file: control-go/go.mod
+          cache-dependency-path: control-go/go.sum
 
       - name: Set up documentation parser runtime
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0

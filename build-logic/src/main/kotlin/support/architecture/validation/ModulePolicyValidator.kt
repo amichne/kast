@@ -21,6 +21,9 @@ enum class ModuleRoleConvention(
     IDE_HOST(ModuleRole.IDE_HOST, "kast.role.ide-host"),
     INTELLIJ_READ(ModuleRole.INTELLIJ_READ_ADAPTER, "kast.role.intellij-read"),
     INTELLIJ_WRITE(ModuleRole.INTELLIJ_WRITE_ADAPTER, "kast.role.intellij-write"),
+    HEADLESS_LAUNCH(ModuleRole.HEADLESS_LAUNCH, "kast.role.headless-launch"),
+    PROCESS_ADAPTER(ModuleRole.PROCESS_ADAPTER, "kast.role.process"),
+    SOCKET_ADAPTER(ModuleRole.SOCKET_ADAPTER, "kast.role.sockets"),
     FILESYSTEM_WRITE(ModuleRole.FILESYSTEM_WRITE_ADAPTER, "kast.role.filesystem-write"),
     SQLITE(ModuleRole.SQLITE_ADAPTER, "kast.role.sqlite"),
     WORKSPACE(ModuleRole.WORKSPACE_ADAPTER, "kast.role.workspace"),
@@ -169,18 +172,11 @@ internal object KastCleanSlateCrossRoleDependencies {
         ProjectDependencyObservation(ModuleId.DISTRIBUTION_CLI, ModuleId.DISTRIBUTION_OUTPUT),
         ProjectDependencyObservation(ModuleId.CLI, ModuleId.DISTRIBUTION_OUTPUT),
         ProjectDependencyObservation(ModuleId.CHANGE_APPLY, ModuleId.CHANGE_RECOVERY),
-        ProjectDependencyObservation(ModuleId.CHANGE_VERIFY, ModuleId.CHANGE_APPLY),
-        ProjectDependencyObservation(ModuleId.CHANGE_VERIFY, ModuleId.CHANGE_RECOVERY),
         ProjectDependencyObservation(ModuleId.RUNTIME_HOSTED, ModuleId.EVIDENCE_SQLITE),
         // Uninstall delegates settled-state inspection to the durable mutation owner.
         ProjectDependencyObservation(ModuleId.DISTRIBUTION_CLI, ModuleId.EVIDENCE_SQLITE),
-        ProjectDependencyObservation(ModuleId.CHANGE_INTELLIJ, ModuleId.CHANGE_APPLY),
-        ProjectDependencyObservation(ModuleId.CHANGE_INTELLIJ, ModuleId.CHANGE_RECOVERY),
-        ProjectDependencyObservation(ModuleId.CHANGE_INTELLIJ, ModuleId.CHANGE_VERIFY),
         ProjectDependencyObservation(ModuleId.CHANGE_INTELLIJ, ModuleId.WORKSPACE_INTELLIJ_READ),
         ProjectDependencyObservation(ModuleId.WORKSPACE_INTELLIJ, ModuleId.WORKSPACE_INTELLIJ_READ),
-        ProjectDependencyObservation(ModuleId.EVIDENCE_SQLITE, ModuleId.CHANGE_APPLY),
-        ProjectDependencyObservation(ModuleId.EVIDENCE_SQLITE, ModuleId.CHANGE_VERIFY),
         ProjectDependencyObservation(ModuleId.SYMBOL_INTELLIJ, ModuleId.WORKSPACE_INTELLIJ_READ),
         ProjectDependencyObservation(ModuleId.SOURCE_INTELLIJ, ModuleId.WORKSPACE_INTELLIJ_READ),
         ProjectDependencyObservation(ModuleId.RELATION_INTELLIJ, ModuleId.WORKSPACE_INTELLIJ_READ),
@@ -293,6 +289,29 @@ private object ModuleRoleBoundaries {
                 ForbiddenEffect.SOURCE_FILESYSTEM_WRITE,
             ),
         )
+        ModuleRole.HEADLESS_LAUNCH -> boundary(
+            role,
+            ModuleCost.PHYSICAL_EFFECT,
+            ModuleRoleConvention.HEADLESS_LAUNCH,
+            setOf(ModuleRole.KERNEL, ModuleRole.CONTRACT, ModuleRole.FILESYSTEM_WRITE_ADAPTER),
+            setOf(ModuleCost.HOST_NEUTRAL, ModuleCost.PHYSICAL_EFFECT),
+        )
+        ModuleRole.PROCESS_ADAPTER -> boundary(
+            role,
+            ModuleCost.PHYSICAL_EFFECT,
+            ModuleRoleConvention.PROCESS_ADAPTER,
+            setOf(ModuleRole.KERNEL, ModuleRole.CONTRACT, ModuleRole.FILESYSTEM_WRITE_ADAPTER, ModuleRole.HEADLESS_LAUNCH),
+            setOf(ModuleCost.HOST_NEUTRAL, ModuleCost.PHYSICAL_EFFECT),
+            allowedEffects = setOf(ForbiddenEffect.PROCESS_CONTROL),
+        )
+        ModuleRole.SOCKET_ADAPTER -> boundary(
+            role,
+            ModuleCost.PHYSICAL_EFFECT,
+            ModuleRoleConvention.SOCKET_ADAPTER,
+            setOf(ModuleRole.KERNEL),
+            setOf(ModuleCost.HOST_NEUTRAL),
+            allowedScopedEffects = setOf(ForbiddenEffect.PROCESS_CONTROL, ForbiddenEffect.FILESYSTEM_WRITE),
+        )
         ModuleRole.FILESYSTEM_WRITE_ADAPTER -> boundary(
             role,
             ModuleCost.PHYSICAL_EFFECT,
@@ -351,7 +370,7 @@ private object ModuleRoleBoundaries {
             role,
             ModuleCost.RUNTIME_ORCHESTRATION,
             ModuleRoleConvention.APP_SERVER,
-            setOf(ModuleRole.KERNEL, ModuleRole.CONTRACT, ModuleRole.FILESYSTEM_WRITE_ADAPTER),
+            setOf(ModuleRole.SOCKET_ADAPTER, ModuleRole.PROCESS_ADAPTER, ModuleRole.HEADLESS_LAUNCH, ModuleRole.KERNEL, ModuleRole.CONTRACT, ModuleRole.FILESYSTEM_WRITE_ADAPTER),
             setOf(ModuleCost.HOST_NEUTRAL, ModuleCost.PHYSICAL_EFFECT),
             allowedEffects = setOf(ForbiddenEffect.PROCESS_CONTROL),
             allowedScopedEffects = setOf(ForbiddenEffect.FILESYSTEM_WRITE, ForbiddenEffect.INSTALLATION_PARENT_DERIVATION),
@@ -360,7 +379,7 @@ private object ModuleRoleBoundaries {
             role,
             ModuleCost.RUNTIME_ORCHESTRATION,
             ModuleRoleConvention.CLI,
-            setOf(ModuleRole.APP_SERVER, ModuleRole.KERNEL, ModuleRole.CONTRACT, ModuleRole.FILESYSTEM_WRITE_ADAPTER),
+            setOf(ModuleRole.PROCESS_ADAPTER, ModuleRole.APP_SERVER, ModuleRole.KERNEL, ModuleRole.CONTRACT, ModuleRole.FILESYSTEM_WRITE_ADAPTER),
             setOf(ModuleCost.RUNTIME_ORCHESTRATION, ModuleCost.HOST_NEUTRAL, ModuleCost.PHYSICAL_EFFECT),
             allowedEffects = setOf(ForbiddenEffect.PROCESS_CONTROL),
             allowedScopedEffects = setOf(

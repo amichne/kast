@@ -1,0 +1,241 @@
+package io.github.amichne.kast.runtime.hosted.lifecycle
+
+import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
+import io.github.amichne.kast.protocol.contract.IdeLifecycleResult
+import io.github.amichne.kast.protocol.contract.IdeProjectTarget
+import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
+import io.github.amichne.kast.workspace.contract.WorkspaceCapabilityReadiness
+import io.github.amichne.kast.workspace.contract.WorkspaceReadinessFixture
+import io.github.amichne.kast.workspace.contract.WorkspaceReadinessNextAction
+import io.github.amichne.kast.workspace.contract.WorkspaceReadinessReason
+import java.nio.file.Path
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.runTest
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+
+/** Real readiness policy and coroutine deadline; detached observations do not reproduce an IDE. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class IdeLifecycleReadinessTest {
+    @Test
+    fun `indefinite readiness stops when the editor project is disposed`() = runTest {
+        val operation =
+            (NativeWorkspacePreparation.admit("parent", null, { testScheduler.currentTime * NANOS_PER_MILLI })
+                    as Refinement.Refined)
+                .value
+        val result =
+            IdeLifecycleReadiness(
+                    { testScheduler.currentTime >= 200 },
+                    target,
+                    {
+                        WorkspaceCapabilityReadiness.Pending(
+                            facts.identity,
+                            WorkspaceReadinessReason.INDEXING,
+                            WorkspaceReadinessNextAction.OBSERVE_AGAIN,
+                        )
+                    },
+                    { error("Indexing cannot select a reload") },
+                    operation,
+                )
+                .await()
+        assertEquals(IdeLifecycleResult.Blocked(IdeLifecycleFailure.DISPOSED), result)
+        assertEquals(200, testScheduler.currentTime)
+    }
+
+    private val facts =
+        WorkspaceReadinessFixture(
+            (CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")) as Refinement.Refined).value
+        )
+    private val target = IdeProjectTarget("host", "project", "/workspace")
+
+    private fun missing() =
+        WorkspaceCapabilityReadiness.Unavailable(
+            facts.identity,
+            WorkspaceReadinessReason.MODEL_INCOMPLETE,
+            WorkspaceReadinessNextAction.REFRESH_MODEL,
+        )
+
+    @Test
+    fun `settled model obligation gets one reload and fresh admission within remaining parent budget`() = runTest {
+        val operation =
+            (NativeWorkspacePreparation.admit("parent", 1000, { testScheduler.currentTime * NANOS_PER_MILLI })
+                    as Refinement.Refined)
+                .value
+        delay(400)
+        var current: WorkspaceCapabilityReadiness = missing()
+        var reloads = 0
+        val result =
+            IdeLifecycleReadiness(
+                    { false },
+                    target,
+                    { current },
+                    {
+                        reloads++
+                        assertEquals(600, (operation.remaining() as Refinement.Refined).value.protocolMillis())
+                        delay(100)
+                        current = facts.ready()
+                        IdeLifecycleResult.Synced(target)
+                    },
+                    operation,
+                )
+                .await()
+        assertEquals(IdeLifecycleResult.Opened(target), result)
+        assertEquals(1, reloads)
+        // Ready first holds at 500 and must persist through the settle window.
+        assertEquals(700, testScheduler.currentTime)
+    }
+
+    @Test
+    fun `a completed reload cannot admit a project after the parent deadline`() = runTest {
+        var now = 0L
+        val operation = (NativeWorkspacePreparation.admit("parent", 500, { now }) as Refinement.Refined).value
+        var observations = 0
+        val result =
+            IdeLifecycleReadiness(
+                    { false },
+                    target,
+                    { if (++observations == 1) missing() else facts.ready() },
+                    {
+                        now = 500 * NANOS_PER_MILLI
+                        IdeLifecycleResult.Synced(target)
+                    },
+                    operation,
+                )
+                .await()
+        assertEquals(IdeLifecycleResult.Blocked(IdeLifecycleFailure.DEADLINE_EXCEEDED), result)
+        assertEquals(1, observations)
+    }
+
+    @Test
+    fun `indexing observed after a reload waits for new readiness evidence`() = runTest {
+        val operation =
+            (NativeWorkspacePreparation.admit("parent", 1000, { testScheduler.currentTime * NANOS_PER_MILLI })
+                    as Refinement.Refined)
+                .value
+        val indexing =
+            WorkspaceCapabilityReadiness.Pending(
+                facts.identity,
+                WorkspaceReadinessReason.INDEXING,
+                WorkspaceReadinessNextAction.OBSERVE_AGAIN,
+            )
+        val evidence = ArrayDeque(listOf(missing(), indexing, facts.ready()))
+        val observedAt = mutableListOf<Long>()
+        val result =
+            IdeLifecycleReadiness(
+                    { false },
+                    target,
+                    {
+                        observedAt.add(testScheduler.currentTime)
+                        // The last evidence holds through the settle window.
+                        if (evidence.size > 1) evidence.removeFirst() else evidence.first()
+                    },
+                    { IdeLifecycleResult.Synced(target) },
+                    operation,
+                )
+                .await()
+        assertEquals(IdeLifecycleResult.Opened(target), result)
+        assertEquals(listOf(0L, 0L, 100L, 200L, 300L), observedAt)
+    }
+
+    private fun indexing() =
+        WorkspaceCapabilityReadiness.Pending(
+            facts.identity,
+            WorkspaceReadinessReason.INDEXING,
+            WorkspaceReadinessNextAction.OBSERVE_AGAIN,
+        )
+
+    private fun kotlinx.coroutines.test.TestScope.operation(limitMillis: Long?) =
+        (NativeWorkspacePreparation.admit("parent", limitMillis, { testScheduler.currentTime * NANOS_PER_MILLI })
+                as Refinement.Refined)
+            .value
+
+    private suspend fun kotlinx.coroutines.test.TestScope.await(
+        operation: NativeWorkspacePreparation,
+        observe: () -> WorkspaceCapabilityReadiness,
+    ) =
+        IdeLifecycleReadiness({ false }, target, observe, { error("Readiness cannot select a reload") }, operation)
+            .await()
+
+    @Test
+    fun `steady Ready completes preparation after the settle window`() = runTest {
+        val result = await(operation(1000)) { facts.ready() }
+        assertEquals(IdeLifecycleResult.Opened(target), result)
+        assertEquals(200, testScheduler.currentTime)
+    }
+
+    @Test
+    fun `a Ready sample between two indexing cycles does not complete preparation`() = runTest {
+        val result =
+            await(operation(1000)) {
+                if (testScheduler.currentTime == 100L) indexing() else facts.ready()
+            }
+        assertEquals(IdeLifecycleResult.Opened(target), result)
+        // Ready at 0 is discarded by indexing at 100; Ready from 200 settles at 400.
+        assertEquals(400, testScheduler.currentTime)
+    }
+
+    @Test
+    fun `an allowance that ends inside the settle window rejects without manufactured Ready`() = runTest {
+        val result = await(operation(150)) { facts.ready() } as IdeLifecycleResult.Blocked
+        assertEquals(IdeLifecycleFailure.DEADLINE_EXCEEDED, result.reason)
+        assertEquals(150, testScheduler.currentTime)
+    }
+
+    @Test
+    fun `indexing consumes parent allowance without a competing reload`() = runTest {
+        val operation =
+            (NativeWorkspacePreparation.admit("parent", 1000, { testScheduler.currentTime * NANOS_PER_MILLI })
+                    as Refinement.Refined)
+                .value
+        delay(700)
+        var reloads = 0
+        val result =
+            IdeLifecycleReadiness(
+                    { false },
+                    target,
+                    {
+                        WorkspaceCapabilityReadiness.Pending(
+                            facts.identity,
+                            WorkspaceReadinessReason.INDEXING,
+                            WorkspaceReadinessNextAction.OBSERVE_AGAIN,
+                        )
+                    },
+                    {
+                        reloads++
+                        error("Indexing must not trigger an import")
+                    },
+                    operation,
+                )
+                .await() as IdeLifecycleResult.Blocked
+        assertEquals(IdeLifecycleFailure.DEADLINE_EXCEEDED, result.reason)
+        assertEquals(1000, testScheduler.currentTime)
+        assertEquals(0, reloads)
+    }
+
+    @Test
+    fun `a second model obligation ends preparation without another reload or manufactured Ready`() = runTest {
+        val operation =
+            (NativeWorkspacePreparation.admit("parent", 1000, { testScheduler.currentTime * NANOS_PER_MILLI })
+                    as Refinement.Refined)
+                .value
+        var reloads = 0
+        val result =
+            IdeLifecycleReadiness(
+                    { false },
+                    target,
+                    ::missing,
+                    {
+                        reloads++
+                        IdeLifecycleResult.Synced(target)
+                    },
+                    operation,
+                )
+                .await() as IdeLifecycleResult.Blocked
+        assertEquals(IdeLifecycleFailure.MODEL_RELOAD_REQUIRED, result.reason)
+        assertEquals(1, reloads)
+    }
+}
+
+private const val NANOS_PER_MILLI = 1_000_000L

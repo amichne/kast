@@ -3,6 +3,7 @@ package support.architecture.knowledge
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import support.architecture.AcceptedArchitectureVerification
+import support.architecture.ModuleLifecycle
 import support.architecture.ProjectDependencyObservation
 import support.architecture.projection.ArchitectureProjection
 import support.architecture.projection.ArchitectureProjectionDocument
@@ -72,6 +73,7 @@ internal data class RawModuleKnowledgeInput(
     val sourceRevision: String,
     val architectureVerification: AcceptedArchitectureVerification,
     val agentGuides: List<RawAgentGuide>,
+    val moduleDirectories: Map<String, String>,
 )
 
 internal data class RawAgentGuide(
@@ -95,6 +97,8 @@ internal sealed interface ModuleKnowledgeFailure {
 
     data class DuplicateAgentGuidePath(val path: String) : ModuleKnowledgeFailure
 
+    data object InvalidModuleDirectories : ModuleKnowledgeFailure
+
     data object MissingRootAgentGuide : ModuleKnowledgeFailure
 
     data class MissingGoverningAgentGuide(val projectPath: String) : ModuleKnowledgeFailure
@@ -107,7 +111,7 @@ internal object ModuleKnowledgeProjection {
      *
      * Establishes a semantic release identity, an accepted architecture verification report,
      * canonical content-addressed guide paths, and complete governing guide coverage for every
-     * validated module. Architecture and dependency facts arrive only through
+     * active module. Architecture and dependency facts arrive only through
      * [AcceptedArchitectureVerification], so raw Gradle assertions cannot reach serialization.
      * [ModuleKnowledgeProjectionResult.Rejected] is the closed expected failure.
      */
@@ -129,8 +133,14 @@ internal object ModuleKnowledgeProjection {
             is Refinement.Rejected -> return ModuleKnowledgeProjectionResult.Rejected(parsed.failures)
         }
         val policy = ArchitectureProjection.document(architecture)
-        val bindings = policy.modules.map { module ->
-            val moduleDirectory = ModuleDirectory.fromProjectPath(module.projectPath)
+        val active = policy.modules.filter { it.lifecycle == ModuleLifecycle.ACTIVE.name }
+        if (active.map { it.projectPath }.toSet() != input.moduleDirectories.keys ||
+            input.moduleDirectories.values.toSet().size != active.size
+        ) {
+            return ModuleKnowledgeProjectionResult.Rejected(listOf(ModuleKnowledgeFailure.InvalidModuleDirectories))
+        }
+        val bindings = active.map { module ->
+            val moduleDirectory = ModuleDirectory(input.moduleDirectories.getValue(module.projectPath))
             val governing = guides.values.filter { guide -> guide.path.governs(moduleDirectory) }
             if (governing.isEmpty()) {
                 return ModuleKnowledgeProjectionResult.Rejected(
@@ -289,15 +299,8 @@ private value class AgentGuidePath private constructor(val value: String) {
 }
 
 @JvmInline
-private value class ModuleDirectory private constructor(val value: String) {
+private value class ModuleDirectory(val value: String) {
     val segments: List<String> get() = value.split('/')
-
-    companion object {
-        fun fromProjectPath(projectPath: String): ModuleDirectory {
-            val segments = projectPath.removePrefix(":").split(':')
-            return ModuleDirectory(segments.joinToString("/"))
-        }
-    }
 }
 
 private fun <T> List<T>.startsWith(prefix: List<T>): Boolean =

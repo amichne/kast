@@ -50,7 +50,7 @@ export KAST_WORKSPACE_PREPARATION_WAIT=indefinite
 document=$(kast config show --workspace "$checkout" --json 2>&1) || diagnose
 document=$(kast workspace wait --workspace "$checkout") || diagnose
 prepared=$SECONDS
-document=$(kast query --workspace "$checkout" --name KastDirectToolSession --in cli/src/main --source-set main \
+document=$(kast query --workspace "$checkout" --name KastDirectToolSession --in kotlin/apps/control/src/main --source-set main \
   --fields name,location --max-results 2 --json) || diagnose
 result=$document
 python3 - "$result" <<'EOF'
@@ -58,7 +58,7 @@ import json, sys
 document = json.loads(sys.argv[1])
 body = document.get("document", {})
 files = [item.get("location", {}).get("file") for item in body.get("items", [])]
-expected = "cli/src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt"
+expected = "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt"
 if (document.get("type") != "complete" or body.get("failures") != [] or body.get("omissions") != []
         or files != [expected]):
     print("KAST_QUERY_INCOMPLETE: expected one complete result in " + expected, file=sys.stderr)

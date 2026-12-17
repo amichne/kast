@@ -44,7 +44,7 @@ For an installed composed Host, prepare the reusable image and each task separat
    ```sh
    python3 packaging/cloud/verify-kast.py \
      --root /absolute/installed-kast --workspace "$PWD" \
-     --name KastDirectToolSession --in cli/src/main --source-set main \
+     --name KastDirectToolSession --in kotlin/apps/control/src/main --source-set main \
      --expected-qualified-name io.github.amichne.kast.cli.direct.KastDirectToolSession
    ```
 
@@ -82,7 +82,7 @@ well as the main Gradle process.
 
 Bootstrap also checks the IDE build, bundled Kotlin plugin version, and JBR 25+.
 The Host distribution and native test distribution have separate exact pins.
-The optional `--with-control` flag adds Go 1.27.4, the release `manager/go.mod` selects, for Control executable builds.
+The optional `--with-control` flag adds Go 1.27.5, the release `control-go/go.mod` selects, for Control executable builds.
 Activation sets `GOTOOLCHAIN=local`, so Go never downloads another toolchain. The ordinary JDK supplies Gradle and the Control JVM bytecode.
 Kast remains `GPL-3.0-only`; changing its build toolchain does not relicense the project.
 The wrapper owns the Gradle distribution checksum. The generated activation file

@@ -43,6 +43,7 @@ internal object EffectRules {
         caller: JvmMember,
         target: JvmMember,
     ): Set<ForbiddenEffect> = buildSet {
+        AmbientJvmEffects.classify(target)?.let(::add)
         val owner = target.owner.internalName
         val name = target.name.value
         if (

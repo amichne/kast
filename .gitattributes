@@ -4,15 +4,22 @@
 # `mise run generated --write <artifact>`. `mise run generated` proves that each generator writes
 # exactly the files attributed to it, byte for byte, and nothing else.
 
+# checkout-skill
+/.agents/skills/kast/** linguist-generated generator=checkout-skill
+/.claude/skills/kast/** linguist-generated generator=checkout-skill
+
 # glossary
 /docs/GLOSSARY.md linguist-generated generator=glossary
 
 # installer
 /install.sh linguist-generated generator=installer
 
+# overview-figures
+/docs/public/images/value/*.svg linguist-generated generator=overview-figures
+
 # platform-lines
-/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/RecordedPlatformLine.kt linguist-generated generator=platform-lines
-/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/LaunchPlatformLine.kt linguist-generated generator=platform-lines
+/kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/RecordedPlatformLine.kt linguist-generated generator=platform-lines
+/kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/LaunchPlatformLine.kt linguist-generated generator=platform-lines
 
 # query-projections
 /agent-tools/references/query-topics/** linguist-generated generator=query-projections
@@ -22,34 +29,42 @@
 /agent-tools/references/query-row-compatibility.md linguist-generated generator=query-projections
 /agent-tools/references/query-schema.json linguist-generated generator=query-projections
 /agent-tools/references/query-topics.md linguist-generated generator=query-projections
-/app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDiscoveryDocuments.kt linguist-generated generator=query-projections
-/app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDocuments.kt linguist-generated generator=query-projections
-/app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolImpactDocuments.kt linguist-generated generator=query-projections
-/app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolSourceDocuments.kt linguist-generated generator=query-projections
-/app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolTrace.kt linguist-generated generator=query-projections
-/app-server/src/main/resources/io/github/amichne/kast/appserver/query/add_declaration.examples.json linguist-generated generator=query-projections
-/app-server/src/main/resources/io/github/amichne/kast/appserver/query/add_declaration.openai-parameters.json linguist-generated generator=query-projections
-/app-server/src/main/resources/io/github/amichne/kast/appserver/query/add_declaration.parameters.json linguist-generated generator=query-projections
-/app-server/src/main/resources/io/github/amichne/kast/appserver/query/check_diagnostics.examples.json linguist-generated generator=query-projections
-/app-server/src/main/resources/io/github/amichne/kast/appserver/query/check_diagnostics.openai-parameters.json linguist-generated generator=query-projections
-/app-server/src/main/resources/io/github/amichne/kast/appserver/query/check_diagnostics.parameters.json linguist-generated generator=query-projections
-/app-server/src/main/resources/io/github/amichne/kast/appserver/query/query_symbols.common.examples.json linguist-generated generator=query-projections
-/app-server/src/main/resources/io/github/amichne/kast/appserver/query/query_symbols.common.openai-parameters.json linguist-generated generator=query-projections
-/app-server/src/main/resources/io/github/amichne/kast/appserver/query/query_symbols.common.parameters.json linguist-generated generator=query-projections
-/app-server/src/main/resources/io/github/amichne/kast/appserver/query/query_symbols.examples.json linguist-generated generator=query-projections
-/app-server/src/main/resources/io/github/amichne/kast/appserver/query/query_symbols.openai-parameters.json linguist-generated generator=query-projections
-/app-server/src/main/resources/io/github/amichne/kast/appserver/query/query_symbols.parameters.json linguist-generated generator=query-projections
-/app-server/src/main/resources/io/github/amichne/kast/appserver/query/replace_body.examples.json linguist-generated generator=query-projections
-/app-server/src/main/resources/io/github/amichne/kast/appserver/query/replace_body.openai-parameters.json linguist-generated generator=query-projections
-/app-server/src/main/resources/io/github/amichne/kast/appserver/query/replace_body.parameters.json linguist-generated generator=query-projections
-/app-server/src/main/resources/io/github/amichne/kast/appserver/query/tools.app-server.json linguist-generated generator=query-projections
-/app-server/src/main/resources/io/github/amichne/kast/appserver/query/tools.common.app-server.json linguist-generated generator=query-projections
-/app-server/src/main/resources/io/github/amichne/kast/appserver/query/tools.common.responses.json linguist-generated generator=query-projections
-/app-server/src/main/resources/io/github/amichne/kast/appserver/query/tools.responses.json linguist-generated generator=query-projections
-/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QuerySemanticHeaderDocument.kt linguist-generated generator=query-projections
-/protocol/contract/src/main/resources/ide-hosted/query-presentation-header.schema.json linguist-generated generator=query-projections
-/protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/PublicToolIdentity.kt linguist-generated generator=query-projections
-/protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/SupportToolIdentity.kt linguist-generated generator=query-projections
+/kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDiscoveryDocuments.kt linguist-generated generator=query-projections
+/kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDocuments.kt linguist-generated generator=query-projections
+/kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolImpactDocuments.kt linguist-generated generator=query-projections
+/kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolSourceDocuments.kt linguist-generated generator=query-projections
+/kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolTrace.kt linguist-generated generator=query-projections
+/kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/appserver/query/add_declaration.examples.json linguist-generated generator=query-projections
+/kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/appserver/query/add_declaration.openai-parameters.json linguist-generated generator=query-projections
+/kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/appserver/query/add_declaration.parameters.json linguist-generated generator=query-projections
+/kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/appserver/query/check_diagnostics.examples.json linguist-generated generator=query-projections
+/kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/appserver/query/check_diagnostics.openai-parameters.json linguist-generated generator=query-projections
+/kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/appserver/query/check_diagnostics.parameters.json linguist-generated generator=query-projections
+/kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/appserver/query/query_symbols.common.examples.json linguist-generated generator=query-projections
+/kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/appserver/query/query_symbols.common.openai-parameters.json linguist-generated generator=query-projections
+/kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/appserver/query/query_symbols.common.parameters.json linguist-generated generator=query-projections
+/kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/appserver/query/query_symbols.examples.json linguist-generated generator=query-projections
+/kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/appserver/query/query_symbols.openai-parameters.json linguist-generated generator=query-projections
+/kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/appserver/query/query_symbols.parameters.json linguist-generated generator=query-projections
+/kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/appserver/query/replace_body.examples.json linguist-generated generator=query-projections
+/kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/appserver/query/replace_body.openai-parameters.json linguist-generated generator=query-projections
+/kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/appserver/query/replace_body.parameters.json linguist-generated generator=query-projections
+/kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/appserver/query/tools.app-server.json linguist-generated generator=query-projections
+/kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/appserver/query/tools.common.app-server.json linguist-generated generator=query-projections
+/kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/appserver/query/tools.common.responses.json linguist-generated generator=query-projections
+/kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/appserver/query/tools.responses.json linguist-generated generator=query-projections
+/kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QuerySemanticHeaderDocument.kt linguist-generated generator=query-projections
+/kotlin/protocol/contract/src/main/resources/ide-hosted/query-presentation-header.schema.json linguist-generated generator=query-projections
+/kotlin/protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/PublicToolIdentity.kt linguist-generated generator=query-projections
+/kotlin/protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/SupportToolIdentity.kt linguist-generated generator=query-projections
 
 # verification-graph
 /config/ci/verification-graph.json linguist-generated generator=verification-graph
+
+# callback-effect-schemas
+/docs/public/schemas/callback-effect-manifest.schema.json linguist-generated generator=callback-effect-schemas
+/docs/public/schemas/callback-effect-pack.schema.json linguist-generated generator=callback-effect-schemas
+
+# This verbatim Kotlin snapshot links into the upstream generator tree.
+# Keep its original bytes and check Kast-authored links in the surrounding guide.
+/config/kotlin-semantic-coverage/upstream/Readme.md -knowledge-links

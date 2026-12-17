@@ -23,34 +23,89 @@ ROWS=1000
 # find's refusal for too many declarations lists this many candidates; its total counts them all.
 CANDIDATES_SHOWN=20
 
-kast_json() { "$KAST" "$@" --json; }
+# Keep a rejection and its recovery, including the completion basis of a retained question. A preview is not proof.
+REJECTED='{type, document: (.document | del(.rejection.detail.evidence.preview)
+  | if (.rejection.detail.evidence.question | type) == "object" and .rejection.detail.evidence.question.completion
+    then .rejection.detail.evidence.question |= {completion}
+    else del(.rejection.detail.evidence.question) end)}'
+
+# Every Kast call. A --jq program is guarded so that a rejected answer prints as $REJECTED, never as a projection
+# that would read it as rows.
+kast_json() {
+    _kj_left=$# _kj_jq=false
+    while [ "$_kj_left" -gt 0 ]; do
+        _kj_value=$1
+        shift
+        _kj_left=$((_kj_left - 1))
+        if "$_kj_jq"; then
+            _kj_value="if .document.status == \"rejected\" then $REJECTED else ($_kj_value) end"
+        fi
+        if [ "$_kj_value" = --jq ]; then _kj_jq=true; else _kj_jq=false; fi
+        set -- "$@" "$_kj_value"
+    done
+    "$KAST" "$@" --json
+}
 
 usage() {
     cat >&2 <<'EOF'
-Usage (`kast find` runs find; `kast recipe COMMAND` runs any command):
-  Every command prints its answer as text. --json, anywhere in the arguments, prints one compact JSON
-  document per answer instead.
-  kast-recipe find NAME [NAME...] [--in DIR] [--kind KIND] [--locals] [--max-declarations N] [--max-sites N|all]
+Usage: kast VERB, for the agent commands below. Every command prints its answer as text. --json, anywhere in
+  the arguments, prints one compact JSON document per answer instead.
+  kast find NAME [NAME...] [--preview] [--in DIR] [--kind KIND] [--locals] [--max-declarations N] [--max-sites N|all]
                    [--fields lines,tests,ref,verdict,counts] [RELATION_SCOPE_FLAGS...]
       Find every declaration named NAME with its file and line span, and count its compiler-resolved uses in
       each file. Then count per file the ripgrep word matches of NAME that no declaration or resolved use
       accounts for, such as comments, strings and reflection; with no declaration, list their lines. Each list
       shows its first --max-sites files or lines (default 10) and counts all of them. A rejection marks the
       answer or one declaration incomplete and names its reason. Several names print one answer each.
+      --preview shows up to three word matches per name while the compiler starts, then the first confirmed
+      declaration while uses are pending. Both go to stderr, automatically for interactive text. Only
+      --relation-in scopes the text search. Word matches alone cannot establish a declaration or use.
       --fields adds the lines of uses and text matches as "line: text" (a file under src/test*/ or src/*Test/
       keeps its count unless tests is also named), each declaration's ref, its full verdict, or its counts of
       documentation links, imports and callable references. --in and --kind select the declarations;
       RELATION_SCOPE_FLAGS scope the uses and the text search. Refuses with the first 20 candidates when more
       than --max-declarations (default 10) declarations match. Declarations inside function bodies are not
       searched, and the answer says so; --locals searches them too, which reads source and is slower.
-  kast-recipe verdict QUERY_FLAGS...
+  kast callers (--ref REF | --name NAME --file PATH [--line LINE]) [--packs[=ID,...]] [RELATION_SCOPE_FLAGS...]
+      List each caller with its calls as file:line and why Kast names it the caller, with `kast query callers`.
+      An answer that Kast cannot prove, such as CALLBACK_GRAPH_UNPROVEN, keeps the proven callers, names why the
+      rest is open, and lists every source use in the same scope. It exits 10. A source use names where the call
+      text is, not who runs it. --packs applies the callback packs to the callers query only.
+  kast uses (--ref REF | --name NAME --file PATH [--line LINE]) [--dispatch] [FLAGS...]
+      The same as call-sites. --dispatch runs dispatch-sites, with its IMPLEMENTATION_FLAGS and SITE_FLAGS.
+  kast callees (--ref REF | --name NAME --file PATH [--line LINE]) [RELATION_SCOPE_FLAGS...]
+      List the declarations that REF calls, including constructors, with one verdict.
+  kast implementations (--ref REF | --name NAME --file PATH [--line LINE]) [--up] [RELATION_SCOPE_FLAGS...]
+      List the implementations of an interface, an abstract declaration or an open declaration, with one verdict.
+      --up lists the declarations it overrides or implements, and its base classes and interfaces, instead.
+  kast affected --base REVISION [RELATION_SCOPE_FLAGS...]
+      Read the Kotlin and Java changes between REVISION and the working tree, map each changed line to the smallest
+      non-local declaration that holds it and to each constructor that holds it, and list each such declaration's
+      uses outside the diff as file:line,
+      split into production and test files. Callable references are listed uses. A changed override also lists the
+      uses of each member it overrides, as a call bound to that member can run the change.
+      It is complete only when every declaration listing, every supers list and every use
+      list is complete and no untracked source exists, and it counts changed lines inside no declaration. It ends
+      by asking the reader to check each listed use against the diff. Run it from the workspace root.
+  kast impact --ref REF [--seed N] [--flow KOTLIN_FORWARD_V1|KOTLIN_JAVA_FORWARD_V2] [--packs[=ID,...]]
+          [RELATION_SCOPE_FLAGS...]
+      Follow the value produced by the Nth Kotlin call to REF, with `kast query impact`. RELATION_SCOPE_FLAGS
+      select the callers that supply a seed, and N counts only those. --packs applies the callback packs to the
+      callers query that supplies the seed. The impact run does not read packs, so Kast does not send them to it.
+      A run that is not proven complete lists where its paths stop and keeps its exit status.
+  kast check PATH [--max-diagnostics N]
+      Read the compiler diagnostics of a file, or of every file below a directory, with `kast diagnostic check`.
+      Use . for the workspace root. An empty answer that is not complete does not show that the path is clean.
+
+Advanced: `kast recipe COMMAND` runs these and every command above. Prefer the verbs above.
+  kast recipe verdict QUERY_FLAGS...
       Run `kast query QUERY_FLAGS`, read every page, and print one verdict with all rows.
-  kast-recipe call-sites --ref REF [RELATION_SCOPE_FLAGS...]
+  kast recipe call-sites --ref REF [RELATION_SCOPE_FLAGS...]
       List source uses of REF as file and line, excluding documentation links, imports, and callable references.
-  kast-recipe call-sites --name NAME --file PATH [--line LINE] [RELATION_SCOPE_FLAGS...]
+  kast recipe call-sites --name NAME --file PATH [--line LINE] [RELATION_SCOPE_FLAGS...]
       Select a declaration by name and file. Both call-sites and verdict also accept --file PATH --offset N.
-      Example: kast-recipe call-sites --name submit --file src/main/kotlin/Orders.kt --line 42
-  kast-recipe dispatch-sites (--ref REF | --name NAME --file PATH [--line LINE]) [IMPLEMENTATION_FLAGS...] [SITE_FLAGS...]
+      Example: kast recipe call-sites --name submit --file src/main/kotlin/Orders.kt --line 42
+  kast recipe dispatch-sites (--ref REF | --name NAME --file PATH [--line LINE]) [IMPLEMENTATION_FLAGS...] [SITE_FLAGS...]
       List the source uses of a declaration, of every declaration it overrides or implements, and of every
       declaration below it that overrides it. Each site names the target it binds to and that target's role.
       IMPLEMENTATION_FLAGS select the overriding declarations: --impl-in DIR, --impl-package PACKAGE,
@@ -60,16 +115,6 @@ Usage (`kast find` runs find; `kast recipe COMMAND` runs any command):
       --site-production-only or --site-tests-only, and --site-exclude-generated.
       --site-package selects uses in files that declare PACKAGE or a subpackage, across every source root.
       --site-in selects one directory, so it cannot stand for a package that spans source roots.
-  kast-recipe affected --base REVISION [RELATION_SCOPE_FLAGS...]
-      Read the Kotlin and Java changes between REVISION and the working tree, map each changed line to the smallest
-      non-local declaration that holds it and to each constructor that holds it, and list each such declaration's
-      uses outside the diff as file:line,
-      split into production and test files. Callable references are listed uses. It is complete only when every declaration listing and every use
-      list is complete and no untracked source exists, and it counts changed lines inside no declaration. It ends
-      by asking the reader to check each listed use against the diff. Run it from the workspace root.
-  kast-recipe impact --ref REF [--seed N] [--flow KOTLIN_FORWARD_V1|KOTLIN_JAVA_FORWARD_V2]
-      Follow the value produced by the Nth Kotlin call to REF.
-
 QUERY_FLAGS are ordinary `kast query` flags, without --jq or --retain.
 RELATION_SCOPE_FLAGS are --relation-in DIR, --relation-source-set NAME,
 --relation-production-only and --relation-exclude-generated.
@@ -82,7 +127,7 @@ refuse() {
     exit 64
 }
 
-# Print a captured Kast or recipe document unchanged and exit with its status.
+# Print a captured Kast or recipe document unchanged and exit with its status. A Kast rejection arrives as $REJECTED.
 pass_through() {
     printf '%s\n' "$1"
     exit "$2"
@@ -100,7 +145,7 @@ VERDICT="{type, status: .document.status, exhaustive: .document.coverage.exhaust
   failures: .document.original_evidence_summary.failure_count,
   omissions: .document.original_evidence_summary.omission_count,
   total: (.document.row_window.total // (.document.items | length)),
-  excluded_callback_calls: ($EXCLUDED), evidence_complete: ($EVIDENCE)}"
+  excluded_callback_calls: ($EXCLUDED), completion: .document.question.completion, evidence_complete: ($EVIDENCE)}"
 # The declaration that owns a reference occurrence. A local owner, such as a val in a function body, has no
 # qualified name: it is named beside the nearest qualified declaration that contains it.
 LOCAL_OWNER='(if .local.compilerEvidence.signature.type == "ANONYMOUS_OBJECT" then "anonymous object"
@@ -110,11 +155,19 @@ LOCAL_OWNER='(if .local.compilerEvidence.signature.type == "ANONYMOUS_OBJECT" th
 OWNER="(.occurrence.ownership | if .type == \"declaration-owned\" then .declaration.qualifiedIdentity
   elif .type == \"local-declaration-owned\" then .enclosing.qualifiedIdentity + \" (\" + $LOCAL_OWNER + \")\"
   else null end)"
-SYMBOL="if .type == \"exact-symbol\" then {name, signature, ref, file: .location.file}
+# Keep each proof on its own oriented edge. The two exact refs identify the declarations without repeating
+# their full compiler signatures for every occurrence of a call.
+EDGE='{meaning, source: .source.selector, target: .target.selector, occurrence, provenance, coverage, attribution}'
+# A chain retains prior edges on the final symbol. Keep short endpoint names for the text rendering of those paths.
+ENDPOINT_NAMES='{source_name: (.source.qualifiedIdentity // .source.name), target_name: (.target.qualifiedIdentity // .target.name)}'
+SYMBOL="if .type == \"exact-symbol\" then {name, signature, ref, file: .location.file,
+    connections: [(.connections | length) as \$count | .connections[]? | $EDGE
+      + (if \$count > 1 and .meaning == \"callers\" and (.source.qualifiedIdentity // .source.name)
+          then $ENDPOINT_NAMES else {} end)]}
   elif .occurrence then {target: .occurrence.target.qualifiedIdentity, file: .occurrence.occurrence.file,
     context: .occurrence.context, owner: $OWNER}
     + (.occurrence.ownership | if .type == \"unavailable\" then {owner_unavailable: .cause} else {} end)
-  elif .relation.occurrence then {file: .relation.occurrence.file, caller: .ref}
+  elif .relation.occurrence then {file: .relation.occurrence.file, caller: .ref, relation: (.relation | $EDGE)}
   else . end"
 OCCURRENCE='(.occurrence.occurrence.file // .relation.occurrence.file) + "|"
   + (.occurrence.occurrence.candidateSelector // .relation.occurrence.candidateSelector) + "|"
@@ -123,8 +176,24 @@ OCCURRENCE='(.occurrence.occurrence.file // .relation.occurrence.file) + "|"
 
 meta_of() { printf '%s' "$1" | sed -n 's/^\["\([^"]*\)",.*$/\1/p'; }
 
-# The 1-based line of the UTF-16 offset $2 in file $1. In an all-ASCII prefix each byte is one UTF-16 unit, so
-# counting its newlines is exact. Any other prefix, a short file or a missing offset asks Kast to map the selector $3.
+# The completion basis can contain nested packs and rules. Split at the last field of the projection above,
+# not at a brace in the basis. A quoted string cannot contain the unescaped field name.
+verdict_of() {
+    printf '%s' "$1" | sed -n -e 's/^{"verdict"://' -e 's/^\({.*,"evidence_complete":[a-z]*}\),.*$/\1/p'
+}
+
+# First page of a query: metadata, verdict, then either an array of items or a string of joined site rows.
+first_page() {
+    meta=$(meta_of "$1")
+    [ -n "$meta" ] || refuse PAGE_UNREADABLE
+    rest=$(printf '%s' "$1" | sed 's/^\["[^"]*",//')
+    verdict=$(verdict_of "$rest")
+    [ -n "$verdict" ] || refuse PAGE_UNREADABLE
+    payload=${rest#"$verdict",}
+}
+
+# The 1-based line of the UTF-16 offset $2 in file $1. Count bytes only for ASCII without carriage returns:
+# Kast normalizes CRLF to LF. Any other prefix, a short file or a missing offset asks Kast to map the selector $3.
 site_line() {
     case "$2" in
         ''|*[!0-9]*) ;;
@@ -132,7 +201,7 @@ site_line() {
             size=0
             if [ -f "$1" ]; then size=$(wc -c < "$1"); fi
             if [ "$((size))" -ge "$2" ] &&
-                [ "$(head -c "$2" "$1" | LC_ALL=C tr -d '\000-\177' | wc -c)" -eq 0 ]; then
+                [ "$(head -c "$2" "$1" | LC_ALL=C tr -d '\000-\014\016-\177' | wc -c)" -eq 0 ]; then
                 newlines=$(head -c "$2" "$1" | tr -cd '\n' | wc -c)
                 printf '%s' "$((newlines + 1))"
                 return 0
@@ -142,23 +211,43 @@ site_line() {
     kast_json source read --ref "$3" --jq '.document.text.lines.startInclusive'
 }
 
-# The 1-based line that holds the last character before the UTF-16 offset $2 in file $1, by the same rule as
-# site_line. Any other prefix or a missing offset asks Kast for the last line of the declaration $3.
-end_line() {
-    case "$2" in
-        ''|0|*[!0-9]*) ;;
+# Both ends of a nonempty declaration range. Count ASCII bytes in one bounded pass. A final marker lets
+# awk distinguish a short read from a file with no trailing newline. The last character is at END - 1.
+# A BOM, non-ASCII byte or CR needs the normalized UTF-16 positions from the same source observation.
+declaration_span() {
+    case "$2:$3" in
+        :*|*:|*:*:*|*[!0-9:]*) ;;
         *)
-            size=0
-            if [ -f "$1" ]; then size=$(wc -c < "$1"); fi
-            if [ "$((size))" -ge "$2" ] &&
-                [ "$(head -c "$2" "$1" | LC_ALL=C tr -d '\000-\177' | wc -c)" -eq 0 ]; then
-                newlines=$(head -c "$(($2 - 1))" "$1" | tr -cd '\n' | wc -c)
-                printf '%s' "$((newlines + 1))"
+            if [ -f "$1" ] && [ "$2" -lt "$3" ] &&
+                { head -c "$3" < "$1" && printf .; } |
+                    LC_ALL=C awk -v start="$2" -v stop="$3" '
+                        BEGIN { at = -1 }
+                        /[\r\200-\377]/ { unsuitable = 1; exit }
+                        {
+                            at += length($0) + 1
+                            if (!first && start <= at) first = NR
+                            if (!last && stop - 1 <= at) last = NR
+                        }
+                        END {
+                            if (unsuitable || at != stop + 1 || !first || !last) exit 1
+                            if (first == last) print first
+                            else print first "-" last
+                        }'
+            then
                 return 0
             fi
             ;;
     esac
-    kast_json source read --ref "$3" --jq '.document.text.lines.endInclusive'
+    bounds=$(kast_json source read --ref "$4" --jq '[.document.text.lines.startInclusive,.document.text.lines.endInclusive]') ||
+        pass_through "$bounds" $?
+    first=${bounds#\[}
+    first=${first%%,*}
+    last=${bounds#*,}
+    last=${last%\]}
+    case "$first" in ''|0*|*[!0-9]*) refuse LINE_UNAVAILABLE ;; esac
+    case "$last" in ''|0*|*[!0-9]*) refuse LINE_UNAVAILABLE ;; esac
+    [ "$bounds" = "[$first,$last]" ] && [ "$first" -le "$last" ] || refuse LINE_UNAVAILABLE
+    if [ "$first" = "$last" ]; then printf '%s' "$first"; else printf '%s-%s' "$first" "$last"; fi
 }
 
 # An awk function: S as JSON string content, as json_text writes it. Control characters other than tab are dropped.
@@ -187,6 +276,9 @@ locate_rows() {
             if (path in lines) return
             position = 0; n = 0
             while ((getline text < path) > 0) {
+                # The normalized document omits a leading UTF-8 BOM and counts a CRLF as one newline.
+                if (n == 0) sub(/^\357\273\277/, "", text)
+                sub(/\r$/, "", text)
                 n++; offset[path, n] = position; line_text[path, n] = text
                 plain = text; continuation = gsub(/[\200-\277]/, "", plain)
                 plain = text; supplementary = gsub(/[\360-\367]/, "", plain)
@@ -219,19 +311,46 @@ json_text() {
         sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e "s/$(printf '\t')/\\\\t/g"
 }
 
+# A qualified document can signal a semantic limit, incomplete delivery or an expired time grant.
+qualified_exit() {
+    case "$1" in 10|11|124) return 0 ;; *) return 1 ;; esac
+}
+
+# $1 result, $2 row cursor, $3 evidence cursor (empty for rows), then the admitted output and any --fields.
+# QUALIFIED_PAGES=accept admits projected rows and evidence from a qualified answer.
+# Only a caller that reports the qualification itself may set it.
+read_page() {
+    _rp_ref=$1 _rp_row=$2 _rp_evidence=$3
+    shift 3
+    # The result read flags support only these two presentations.
+    case "$1" in
+        symbols|occurrences) set -- --output "$@" ;;
+        *) refuse PAGE_OUTPUT_UNSUPPORTED ;;
+    esac
+    if [ -n "$_rp_evidence" ]; then set -- --evidence-cursor "$_rp_evidence" "$@"; fi
+    status=0
+    page=$(kast_json result read --ref "$_rp_ref" --cursor "$_rp_row" "$@") || status=$?
+    [ "$status" -ne 0 ] || return 0
+    case "${QUALIFIED_PAGES:-}:$page" in
+        'accept:["'*) qualified_exit "$status" && return 0 ;;
+    esac
+    pass_through "$page" "$status"
+}
+
 # A first page presents only the evidence that fits beside its rows, so its evidence_window can say MORE. Read a
 # retained result's evidence from position 0, after its last row, and settle evidence_complete on all of it. Evidence
-# stays incomplete when a page defers an entry. $1 verdict, $2 result, $3 kind.
+# stays incomplete when a page defers an entry. $1 verdict, $2 result, then the same output as the rows.
 settled_verdict() {
-    verdict=$1 ref=$2 kind=$3
+    verdict=$1 ref=$2
+    shift 2
     case "$verdict" in *'"evidence_complete":false}') ;; *) printf '%s' "$verdict"; return 0 ;; esac
     if [ "$ref" = "none" ]; then printf '%s' "$verdict"; return 0; fi
     rows=$(printf '%s' "$verdict" | sed -n 's/^.*"total":\([0-9][0-9]*\),.*$/\1/p')
     [ -n "$rows" ] || refuse PAGE_UNREADABLE
     position=0 complete=false
     while :; do
-        page=$(kast_json result read --ref "$ref" --cursor "$rows" --evidence-cursor "$position" --output "$kind" \
-            --max-returned-bytes "$BUDGET" --jq "$EVIDENCE_PAGE") || pass_through "$page" $?
+        read_page "$ref" "$rows" "$position" "$@" \
+            --max-returned-bytes "$BUDGET" --jq "$EVIDENCE_PAGE"
         meta=$(meta_of "$page")
         [ -n "$meta" ] || refuse PAGE_UNREADABLE
         window=${meta%% *} counts=${meta#* }
@@ -246,22 +365,13 @@ settled_verdict() {
     printf '%s' "$verdict" | sed "s/\"evidence_complete\":false}\$/\"evidence_complete\":$complete}/"
 }
 
-# Items of every page after the first, with the same requested fields as the initial query.
-# QUALIFIED_PAGES=accept admits the proven rows of a qualified page, which Kast projects and exits 10 for.
-# Only a caller that reports the qualification itself may set it.
+# Items of every page after the first, with the same presentation as the first page.
 remaining_items() {
-    ref=$1 cursor=$2 kind=$3 joined=""
-    if [ -n "$4" ]; then set -- --fields "$4"; else set --; fi
+    ref=$1 cursor=$2 joined=""
+    shift 2
     while [ "$cursor" != "null" ]; do
-        status=0
-        page=$(kast_json result read --ref "$ref" --cursor "$cursor" --output "$kind" "$@" \
-            --max-returned-bytes "$BUDGET" --max-results "$ROWS" --jq "[$META, [.document.items[]? | $SYMBOL]]") || status=$?
-        if [ "$status" -ne 0 ]; then
-            case "$status:${QUALIFIED_PAGES:-}:$page" in
-                '10:accept:["'*) ;;
-                *) pass_through "$page" "$status" ;;
-            esac
-        fi
+        read_page "$ref" "$cursor" "" "$@" \
+            --max-returned-bytes "$BUDGET" --max-results "$ROWS" --jq "[$META, [.document.items[]? | $SYMBOL]]"
         meta=$(meta_of "$page")
         [ -n "$meta" ] || refuse PAGE_UNREADABLE
         cursor=${meta%% *}
@@ -273,45 +383,77 @@ remaining_items() {
 
 cmd_verdict() {
     [ "$#" -gt 0 ] || usage
-    kind=symbols previous="" fields="" rows="--max-results $ROWS"
+    kind=symbols previous="" rows="--max-results $ROWS" query_status=0
+    unset fields
     for argument in "$@"; do
         case "$argument" in
             --jq|--jq=*|--retain) refuse FLAG_OWNED_BY_RECIPE ;;
             --fields=*) fields=${argument#--fields=} ;;
+            --output=*) kind=${argument#--output=} ;;
             --max-results|--max-results=*) rows="" ;;
         esac
         if [ "$previous" = "--output" ]; then kind=$argument; fi
         if [ "$previous" = "--fields" ]; then fields=$argument; fi
         previous=$argument
     done
-    projection="[$META, $VERDICT, [.document.items[]? | $SYMBOL]]"
-    if [ "$1" = "--request" ]; then
-        # A request document owns its retention, budget and output; Kast admits no other flag beside it.
-        [ "$#" -eq 2 ] || refuse REQUEST_TAKES_ONE_FILE
-        kind=$(sed -n 's/.*"output":{"type":"\([A-Z_]*\)".*/\1/p' "$2" 2>/dev/null | tr 'A-Z_' 'a-z-')
-        first=$(kast_json query --request "$2" --jq "$projection") || pass_through "$first" $?
-    else
-        # shellcheck disable=SC2086 # $rows is empty or one flag and its number.
-        first=$(kast_json query "$@" --retain --max-returned-bytes "$BUDGET" $rows --jq "$projection") ||
-            pass_through "$first" $?
+    page_meta=$META
+    case "$#:$1" in
+        2:--request|1:--request=*)
+            # A retained read can select a different presentation without changing the original question.
+            # FINAL can describe a suffix, even an empty one. A verdict covers every row and its evidence.
+            page_meta="if ((.document.row_window.start // 0) == 0 and (.document.evidence_window.start // 0) == 0)
+              then $META + \" \" + ((.document.presentation_output // .document.question.output)
+                | .type + \" \" + ((.fields // []) | join(\",\")))
+              else \"suffix\" end"
+            ;;
+        *:--request|*:--request=*) refuse REQUEST_TAKES_ONE_FILE ;;
+        *)
+            # shellcheck disable=SC2086 # $rows is empty or one flag and its number.
+            set -- "$@" --retain --max-returned-bytes "$BUDGET" $rows
+            ;;
+    esac
+    first=$(kast_json query "$@" --jq "[$page_meta, $VERDICT, [.document.items[]? | $SYMBOL]]") || query_status=$?
+    # A qualified answer is projected too. Keep its verdict and exit status through row and evidence reads.
+    if [ "$query_status" -ne 0 ]; then
+        qualified_exit "$query_status" || pass_through "$first" "$query_status"
+        case "$first" in
+            '["'*'",{"type":"qualified","status":"qualified",'*) QUALIFIED_PAGES=accept ;;
+            *) pass_through "$first" "$query_status" ;;
+        esac
     fi
-    [ -n "$kind" ] || kind=symbols
-    # A request document names its fields in its own JSON; a caller that reads more pages supplies them here.
-    [ -n "$fields" ] || fields=${VERDICT_FIELDS:-}
-    meta=$(meta_of "$first")
-    [ -n "$meta" ] || refuse PAGE_UNREADABLE
-    rest=$(printf '%s' "$first" | sed 's/^\["[^"]*",//')
-    verdict=$(printf '%s' "$rest" | sed 's/^\({[^{}]*}\),.*$/\1/')
-    items=$(printf '%s' "$rest" | sed -e 's/^{[^{}]*},\[//' -e 's/\]\]$//')
+    first_page "$first"
+    [ "$meta" != suffix ] || refuse VERDICT_REQUIRES_START
+    items=$(printf '%s' "$payload" | sed -e 's/^\[//' -e 's/\]\]$//')
     cursor=${meta%% *} ref=${meta#* }
+    case "$ref" in
+        *' '*)
+            output=${ref#* } ref=${ref%% *} kind=${output%% *}
+            if [ "$kind" = symbols ]; then fields=${output#* }; fi
+            ;;
+    esac
+    # An explicit empty fields list requests identity and kind only. Omitting --fields selects the defaults.
+    set -- "$kind"
+    if [ "${fields+set}" ]; then set -- "$@" --fields "$fields"; fi
     if [ "$cursor" != "null" ]; then
         [ "$ref" != "none" ] || refuse PAGES_NOT_RETAINED
-        more=$(remaining_items "$ref" "$cursor" "$kind" "$fields") || pass_through "$more" $?
+        more=$(remaining_items "$ref" "$cursor" "$@") || pass_through "$more" $?
         if [ -n "$more" ]; then items=${items:+$items,}$more; fi
     fi
-    verdict=$(settled_verdict "$verdict" "$ref" "$kind") || pass_through "$verdict" $?
+    verdict=$(settled_verdict "$verdict" "$ref" "$@") || pass_through "$verdict" $?
+    # The last evidence page settles only the evidence window. A deferred row on any page still lacks its proof.
+    case "$items" in
+        *'"type":"DEFERRED_DETAIL"'*)
+            verdict=$(printf '%s' "$verdict" | sed 's/"evidence_complete":true}$/"evidence_complete":false}/') ;;
+    esac
     if [ "$ref" = "none" ]; then handle=null; else handle="\"$ref\""; fi
     printf '{"verdict":%s,"result":%s,"items":[%s]}\n' "$verdict" "$handle" "$items"
+    return "$query_status"
+}
+
+# Kast found no source declaration of the name in the file, but the compiler generates one for a class there.
+refuse_generated() {
+    printf '%s\n' '{"type":"recipe_rejected","reason":"COMPILER_GENERATED","explanation":"The name is a member the Kotlin compiler generates for a class declared in the selected file: componentN, copy, equals, hashCode or toString of a data class, or values, valueOf or entries of an enum class. The member exists, but it has no source declaration to select.","recovery":"Select the owning class instead: verdict --name CLASS --file FILE --kind class, then call-sites --ref REF for the code that builds or receives it. For componentN, select the constructor property it returns with --name PROPERTY --kind property. Destructuring sites call componentN, so neither answer is proven to list them."}'
+    exit 64
 }
 
 # Discover through the regular paged verdict. Only opaque exact refs cross
@@ -328,8 +470,13 @@ select_declaration() {
         usage
     fi
     case "$selector_line" in 0*|*[!0-9]*) usage ;; esac
-    discovery=$(SYMBOL='.ref' cmd_verdict "$@" --fields name,signature,location) ||
-        pass_through "$discovery" $?
+    discovery=$(SYMBOL='.ref' cmd_verdict "$@" --fields name,signature,location) || {
+        status=$?
+        case "$discovery" in
+            *'"reason":"discovery-name-compiler-generated"'*) refuse_generated ;;
+        esac
+        pass_through "$discovery" $status
+    }
     case "$discovery" in
         '{"verdict":{"type":"complete","status":"complete","exhaustive":true,"failures":0,"omissions":0,'*'"evidence_complete":true}'*) ;;
         *) refuse SELECTION_INCOMPLETE ;;
@@ -406,6 +553,12 @@ run_selector() {
     }
     if [ "$action" = call-sites ]; then
         cmd_call_sites --ref "$resolved" "$@"
+    elif [ "$action" = callers ]; then
+        cmd_callers --ref "$resolved" "$@"
+    elif [ "$action" = callees ]; then
+        cmd_callees --ref "$resolved" "$@"
+    elif [ "$action" = implementations ]; then
+        cmd_implementations --ref "$resolved" "$@"
     elif [ "$action" = dispatch-sites ]; then
         cmd_dispatch_sites --ref "$resolved" "$@"
     else
@@ -430,201 +583,140 @@ remaining_rows() {
     printf '%s' "$joined"
 }
 
-cmd_call_sites() {
-    [ "${1:-}" = "--ref" ] && [ -n "${2:-}" ] || usage
-    ref=$2
-    shift 2
+# The projection of a `kast query sites` report that call-sites prints: each listed site as its file, line and context.
+# A qualified or rejected Kast document has no verdict field here and passes unchanged.
+SITES='if .verdict then {verdict, sites: [.sites[] | {file, line, context}], documentation_links, import_lines,
+  callable_references, labels} else . end'
+
+# find's view of one declaration's sites. Each file maps to its "line: text" entries, or to the count of its lines
+# when lines are off or it is a test file without tests; site_limit caps the entries in report order, and sites_total
+# counts every listed site. accounted joins each position Kast resolved as "file:line:column", or as "file:line:*" for
+# a line Kast placed itself, so the text search lists only what Kast did not resolve. A path that cannot be a key
+# refuses. The Gradle test source set convention is the one of is_test_path.
+FIND_SITES='if .verdict then . as $report
+| (reduce $report.sites[] as $site ({order: [], body: {}, count: {}, shown: 0};
+    $site.file as $file
+    | if (site_lines | not) or ((site_tests | not) and (("/" + $file) | test("/src/(test/|test[A-Z].*/|.*Tests?/)")))
+      then
+        if .count[$file] then .count[$file] += 1
+        elif .shown >= site_limit then .
+        else .order += [$file] | .count[$file] = 1 | .shown += 1 end
+      elif .shown >= site_limit then .
+      else (if .body[$file] then . else .order += [$file] | .body[$file] = [] end)
+        | .body[$file] += [($site.line | tostring) + ": " + $site.text] | .shown += 1 end)) as $grouped
+| [($report.accounted // [])[] | .file + ":" + (.line | tostring) + ":"
+    + (if .column == null then "*" else (.column | tostring) end)] as $keys
+| if any(($report.sites[], ($report.accounted // [])[]) | .file; test("[\"\\\\[:cntrl:]]"))
+  then {type: "recipe_rejected", reason: "PATH_NOT_REPRESENTABLE"}
+  else {verdict: $report.verdict,
+    sites: (reduce $grouped.order[] as $file ({}; .[$file] = ($grouped.count[$file] // $grouped.body[$file]))),
+    documentation_links: $report.documentation_links, import_lines: $report.import_lines,
+    callable_references: $report.callable_references, labels: $report.labels,
+    sites_total: ($report.sites | length), accounted: ($keys | join("\n"))} end
+else . end'
+
+# The reference sites of one declaration from `kast query sites`, which reads every page, settles the evidence, places
+# each site on its line and classifies it. $@ is the query sites argv after the command; the last argument is the jq
+# projection. A refusal from Kast exits 64, as the recipe's own refusals do.
+reference_sites() {
+    sites=$(kast_json query sites "$@") || {
+        status=$?
+        case "$sites" in '{"type":"recipe_rejected",'*) status=64 ;; esac
+        pass_through "$sites" "$status"
+    }
+    printf '%s\n' "$sites"
+}
+
+# The use lists of call-sites, find and affected accept only these flags of `kast query sites`.
+require_relation_scope() {
     for argument in "$@"; do
         case "$argument" in
             --relation-in|--relation-source-set|--relation-production-only|--relation-exclude-generated) ;;
             --*) refuse FLAG_NOT_A_RELATION_SCOPE ;;
         esac
     done
-    first=$(kast_json query --ref "$ref" --relation references --output occurrences "$@" --retain \
-        --max-returned-bytes "$BUDGET" --max-results "$ROWS" --jq "[$META, $VERDICT, ([.document.items[]? | $OCCURRENCE] | join(\";\"))]") ||
-        pass_through "$first" $?
-    meta=$(meta_of "$first")
-    [ -n "$meta" ] || refuse PAGE_UNREADABLE
-    rest=$(printf '%s' "$first" | sed 's/^\["[^"]*",//')
-    verdict=$(printf '%s' "$rest" | sed 's/^\({[^{}]*}\),.*$/\1/')
-    rows=$(printf '%s' "$rest" | sed -e 's/^{[^{}]*},"//' -e 's/"\]$//')
-    cursor=${meta%% *} retained=${meta#* }
-    if [ "$cursor" != "null" ]; then
-        [ "$retained" != "none" ] || refuse PAGES_NOT_RETAINED
-        more=$(remaining_rows "$retained" "$cursor") || pass_through "$more" $?
-        if [ -n "$more" ]; then rows=${rows:+$rows;}$more; fi
-    fi
-    verdict=$(settled_verdict "$verdict" "$retained" occurrences) || pass_through "$verdict" $?
-    # find sets SITE_LIMIT to list only the first N entries; every site still counts in sites_total.
-    located=$(printf '%s' "$rows" | tr ';' '\n' | awk 'NF' | locate_rows) || refuse LINE_UNAVAILABLE
-    # Kast places the few rows awk cannot; one awk pass then counts every row, so the cost stays linear in the sites.
-    fills=$(printf '%s\n' "$located" | awk -F '|' 'NF && $5 == "" { print NR "|" $0 }' | fill_rows) ||
-        pass_through "$fills" $?
-    counted=$(printf '%s\n' "$located" | count_sites "$fills") || pass_through "$counted" $?
-    printf '{"verdict":%s,%s}\n' "$verdict" "$counted"
 }
 
-# Rows "index|file|candidate|context|start|..." that locate_rows could not place, as "index|line|text": the line from
-# Kast and, for a counted site, its text as JSON string content. A row is checked before Kast is asked, as in
-# count_sites; an import-like row needs a line only for SITE_KEYS.
-fill_rows() {
-    while IFS= read -r row; do
-        [ -n "$row" ] || continue
-        index=${row%%|*}
-        tail=${row#*|}
-        file=${tail%%|*}
-        tail=${tail#*|}
-        candidate=${tail%%|*}
-        tail=${tail#*|}
-        context=${tail%%|*}
-        tail=${tail#*|}
-        start=${tail%%|*}
-        counted_only=false
-        case "$context" in
-            IMPORT|ALIASED_IMPORT|LABEL) counted_only=true ;;
-            CALLABLE_REFERENCE) [ "${SITE_REFERENCES:-}" = list ] || counted_only=true ;;
+cmd_call_sites() {
+    [ "${1:-}" = "--ref" ] && [ -n "${2:-}" ] || usage
+    ref=$2
+    shift 2
+    require_relation_scope "$@"
+    # The projection keeps no line text, so the report leaves it out and grows only with the number of sites.
+    reference_sites --ref "$ref" --omit-line-text "$@" --jq "$SITES"
+}
+
+# The flags of a callers, callees or implementations command after its selection: the relation scope, and for callers
+# the pack selection that Kast applies to the callers query.
+require_relation_flags() {
+    _rf_packs=$1
+    shift
+    for argument in "$@"; do
+        case "$argument" in
+            --relation-in|--relation-source-set|--relation-production-only|--relation-exclude-generated) ;;
+            --packs) "$_rf_packs" || refuse FLAG_NOT_A_RELATION_SCOPE ;;
+            --packs=*)
+                "$_rf_packs" || refuse FLAG_NOT_A_RELATION_SCOPE
+                ids=${argument#--packs=}
+                case ",$ids," in *,,*|*[!A-Za-z0-9._,-]*) refuse PACKS_INVALID ;; esac
+                ;;
+            --*) refuse FLAG_NOT_A_RELATION_SCOPE ;;
         esac
-        if "$counted_only"; then
-            [ -n "${SITE_KEYS:-}" ] || continue
-            line=$(site_line "$file" "$start" "$candidate" < /dev/null) || pass_through "$line" $?
-            case "$line" in ''|*[!0-9]*) refuse LINE_UNAVAILABLE ;; esac
-            printf '%s|%s|\n' "$index" "$line"
-            continue
-        fi
-        case "$file" in *'"'*|*'\'*|'') refuse PATH_NOT_REPRESENTABLE ;; esac
-        case "$candidate" in candidate:*) ;; *) refuse CANDIDATE_MISSING ;; esac
-        case "$context" in *[!A-Z_]*|'') refuse CONTEXT_UNRECOGNIZED ;; esac
-        line=$(site_line "$file" "$start" "$candidate" < /dev/null) || pass_through "$line" $?
-        case "$line" in ''|*[!0-9]*) refuse LINE_UNAVAILABLE ;; esac
-        text=$(sed -n "${line}p" "$file" 2>/dev/null) || refuse SOURCE_LINE_UNREADABLE
-        printf '%s|%s|%s\n' "$index" "$line" "$(json_text "$(printf '%s' "$text" | sed 's/^[[:space:]]*//')")"
     done
 }
 
-# The sites fields of call-sites from the located rows "file|candidate|context|start|line|column|text" on stdin, ordered
-# by file, line and column, with $1 holding fill_rows output for the rows locate_rows left without a line. Import-like
-# rows only count; a line whose text opens a comment counts as a documentation link; every other row is a listed site.
-# With SITE_REFERENCES=list, a callable reference is a listed site too. Each accounted occurrence goes to SITE_KEYS as
-# "file:line:column"; a row that Kast placed has no column and accounts for its whole line as "file:line:*".
-# SITE_FORMAT=grouped maps each file to its lines, or to its count when SITE_LINES is unset or the file is a test file
-# without SITE_TESTS; SITE_LIMIT caps listed entries while sites_total counts them all.
-count_sites() {
-    # The environment carries values unchanged; awk -v would read the backslashes of escaped text as escapes.
-    # Rows arrive in Host order, which differs between pages. Each row gets "file<TAB>line<TAB>column<TAB>index<TAB>"
-    # in front and the rows are sorted by it, so a file lists its lines in ascending order and SITE_LIMIT keeps the
-    # first entries of that order. The index is the row number that fill_rows used. Paths and escaped text hold no tab.
-    SITE_FILLS=$1 LC_ALL=C awk -F '|' '
-        BEGIN {
-            n = split(ENVIRON["SITE_FILLS"], fill, "\n")
-            for (i = 1; i <= n; i++) {
-                if (fill[i] == "") continue
-                split(fill[i], part, "|"); fill_line[part[1]] = part[2]
-            }
-        }
-        NF == 0 { next }
-        {
-            line = (NR in fill_line) ? fill_line[NR] : $5
-            printf "%s\t%s\t%s\t%d\t%s\n", $1, line, $6, NR, $0
-        }' | LC_ALL=C sort -t "$TAB" -k 1,1 -k 2,2n -k 3,3n -k 4,4n |
-    SITE_FILLS=$1 SITE_KEYS=${SITE_KEYS:-} SITE_FORMAT=${SITE_FORMAT:-} SITE_LIMIT=${SITE_LIMIT:-} \
-        SITE_LINES=${SITE_LINES:-} SITE_TESTS=${SITE_TESTS:-} SITE_REFERENCES=${SITE_REFERENCES:-} LC_ALL=C awk -F '|' '
-        function refuse(reason) {
-            printf "{\"type\":\"recipe_rejected\",\"reason\":\"%s\"}\n", reason
-            failed = 1
-            exit 64
-        }
-        # The Gradle test source set convention of is_test_path; a shell * also matches a slash.
-        function is_test(path,   p) {
-            p = "/" path
-            return p ~ /\/src\/test\// || p ~ /\/src\/test[A-Z].*\// || p ~ /\/src\/.*Test\// || p ~ /\/src\/.*Tests\//
-        }
-        function note(f) { if (!(f in seen)) { seen[f] = 1; order[++file_count] = f } }
-        function add(f, entry, count_only) {
-            if (count_only) {
-                if (f in counted_file) { line_count[f]++; return }
-                if (shown >= cap) return
-                counted_file[f] = 1; note(f); line_count[f]++
-            } else {
-                if (shown >= cap) return
-                note(f); entry_count[f]++; listed_line[f, entry_count[f]] = entry
-            }
-            shown++
-        }
-        BEGIN {
-            fills = ENVIRON["SITE_FILLS"]; keys = ENVIRON["SITE_KEYS"]; format = ENVIRON["SITE_FORMAT"]
-            limit = ENVIRON["SITE_LIMIT"]; with_lines = ENVIRON["SITE_LINES"]; with_tests = ENVIRON["SITE_TESTS"]
-            list_references = ENVIRON["SITE_REFERENCES"] == "list"
-            cap = (limit == "") ? 999999999 : limit + 0
-            n = split(fills, fill, "\n")
-            for (i = 1; i <= n; i++) {
-                if (fill[i] == "") continue
-                row = fill[i]; at = row; sub(/\|.*/, "", at)
-                rest = substr(row, length(at) + 2); found = rest; sub(/\|.*/, "", found)
-                fill_line[at] = found; fill_text[at] = substr(rest, length(found) + 2); filled[at] = 1
-            }
-        }
-        {
-            split($0, sort_key, "\t"); row = sort_key[4] + 0
-            sub(/^[^\t]*\t[^\t]*\t[^\t]*\t[^\t]*\t/, "")
-            file = $1; candidate = $2; context = $3; line = $5; column = $6
-            text = $0
-            for (k = 1; k <= 6; k++) sub(/^[^|]*\|/, "", text)
-            if (row in filled) { line = fill_line[row]; column = ""; text = fill_text[row] }
-            if (column !~ /^[0-9]+$/) column = "*"
-            if (context == "IMPORT" || context == "ALIASED_IMPORT" || context == "LABEL" ||
-                (context == "CALLABLE_REFERENCE" && !list_references)) {
-                # Kast resolved these too, so find'"'"'s text search must not list their lines as unresolved.
-                if (keys != "") {
-                    if (line !~ /^[0-9]+$/) refuse("LINE_UNAVAILABLE")
-                    print file ":" line ":" column >> keys
-                }
-                # A callable reference such as ::f names f as a value, and a label such as this@f names its scope;
-                # neither is a call of f.
-                if (context == "CALLABLE_REFERENCE") references++
-                else if (context == "LABEL") labels++
-                else imports++
-                next
-            }
-            if (file == "" || file ~ /["\\]/) refuse("PATH_NOT_REPRESENTABLE")
-            if (candidate !~ /^candidate:/) refuse("CANDIDATE_MISSING")
-            if (context !~ /^[A-Z_]+$/) refuse("CONTEXT_UNRECOGNIZED")
-            if (line !~ /^[0-9]+$/) refuse("LINE_UNAVAILABLE")
-            # find records each accounted occurrence, so its text search can list only what Kast did not resolve.
-            if (keys != "") print file ":" line ":" column >> keys
-            if (text ~ /^\*/ || text ~ /^\/\*/ || text ~ /^\/\//) { documentation++; next }
-            listed++
-            if (format == "grouped") {
-                if (with_lines == "" || (with_tests == "" && is_test(file))) add(file, "", 1)
-                else add(file, line ": " text, 0)
-            } else if (limit == "" || listed <= limit + 0) {
-                site[++kept] = sprintf("{\"file\":\"%s\",\"line\":%s,\"context\":\"%s\"}", file, line, context)
-            }
-        }
-        END {
-            if (failed) exit 64
-            if (format == "grouped") {
-                printf "\"sites\":{"
-                for (i = 1; i <= file_count; i++) {
-                    f = order[i]
-                    printf "%s\"%s\":", (i > 1 ? "," : ""), f
-                    if (line_count[f] > 0) printf "%d", line_count[f]
-                    else {
-                        printf "["
-                        for (j = 1; j <= entry_count[f]; j++) printf "%s\"%s\"", (j > 1 ? "," : ""), listed_line[f, j]
-                        printf "]"
-                    }
-                }
-                printf "}"
-            } else {
-                printf "\"sites\":["
-                for (i = 1; i <= kept; i++) printf "%s%s", (i > 1 ? "," : ""), site[i]
-                printf "]"
-            }
-            printf ",\"documentation_links\":%d,\"import_lines\":%d,\"callable_references\":%d,\"labels\":%d",
-                documentation, imports, references, labels
-            if (limit != "") printf ",\"sites_total\":%d", listed
-            printf "\n"
-        }'
+# The callers of one declaration from `kast query callers`, which reads every page, places each call on its line and,
+# for an answer that Kast cannot prove, keeps the proven callers and lists the source uses in the same scope. An
+# incomplete report keeps its status 10. A refusal from Kast exits 64, as the recipe's own refusals do.
+cmd_callers() {
+    [ "${1:-}" = "--ref" ] && [ -n "${2:-}" ] || usage
+    ref=$2
+    shift 2
+    require_relation_flags true "$@"
+    report=$(kast_json query callers --ref "$ref" "$@") || {
+        status=$?
+        case "$report" in '{"type":"recipe_rejected",'*) status=64 ;; esac
+        pass_through "$report" "$status"
+    }
+    printf '%s\n' "$report"
+}
+
+cmd_callees() {
+    [ "${1:-}" = "--ref" ] && [ -n "${2:-}" ] || usage
+    ref=$2
+    shift 2
+    require_relation_flags false "$@"
+    cmd_verdict --ref "$ref" --relation callees "$@" --fields name,signature,location
+}
+
+# Implementations go down from the declaration; --up climbs to what it overrides or implements.
+cmd_implementations() {
+    [ "${1:-}" = "--ref" ] && [ -n "${2:-}" ] || usage
+    ref=$2 relation=implementations
+    shift 2
+    remaining=$#
+    while [ "$remaining" -gt 0 ]; do
+        remaining=$((remaining - 1))
+        if [ "$1" = --up ]; then relation=supers; else set -- "$@" "$1"; fi
+        shift
+    done
+    require_relation_flags false "$@"
+    cmd_verdict --ref "$ref" --relation "$relation" "$@" --fields name,signature,location
+}
+
+cmd_check() {
+    [ -n "${1:-}" ] || usage
+    case "$1" in --*) usage ;; esac
+    path=$1
+    shift
+    case "$#:${1:-}" in
+        0:) ;;
+        2:--max-diagnostics) case "$2" in ''|0*|*[!0-9]*) usage ;; esac ;;
+        *) usage ;;
+    esac
+    status=0
+    kast_json diagnostic check --path "$path" "$@" || status=$?
+    return "$status"
 }
 
 NEWLINE='
@@ -686,8 +778,7 @@ is_complete() {
     return 1
 }
 
-# The verdict object and the ';'-joined string items of a recipe document {"verdict":..,"result":..,"items":[..]}.
-verdict_of() { printf '%s' "$1" | sed 's/^{"verdict":\({[^{}]*}\),.*$/\1/'; }
+# The ';'-joined string items of a recipe document {"verdict":..,"result":..,"items":[..]}.
 items_of() {
     printf '%s' "$1" | sed -e 's/^.*,"items":\[//' -e 's/\]}$//' -e 's/^"//' -e 's/"$//' -e 's/","/;/g'
 }
@@ -886,7 +977,7 @@ cmd_dispatch_sites() {
     trap 'rm -f "$request"' EXIT
     printf '{"request":{"type":"RUN","source":{"type":"SYMBOL_REFS","symbolRefs":["%s"]},"steps":[{"type":"WALK","relation":"OVERRIDES"%s},{"type":"DISTINCT_SYMBOLS"}],"retention":"RETAIN","terminalStep":{"type":"EMIT","output":{"type":"SYMBOLS","fields":["NAME","SIGNATURE","LOCATION"]}},"executionBudget":{"maxReturnedBytes":%s}}}\n' \
         "$subject" "$(expansion_scope "$impl_in" "$impl_sets" "$impl_policy" "$impl_generated" "$impl_package")" "$BUDGET" > "$request"
-    overrides=$(VERDICT_FIELDS=name,signature,location SYMBOL=$row cmd_verdict --request "$request") ||
+    overrides=$(SYMBOL=$row cmd_verdict --request "$request") ||
         pass_through "$overrides" $?
     excluded=""
     rows=$(items_of "$overrides")
@@ -924,11 +1015,8 @@ cmd_dispatch_sites() {
         "$refs" "$(expansion_scope "$site_in" "$site_sets" "$site_policy" "$site_generated" "$site_package")" "$BUDGET" > "$request"
     first=$(kast_json query --request "$request" --jq "[$META, $VERDICT, ([.document.items[]? | $site] | join(\";\"))]") ||
         pass_through "$first" $?
-    meta=$(meta_of "$first")
-    [ -n "$meta" ] || refuse PAGE_UNREADABLE
-    rest=$(printf '%s' "$first" | sed 's/^\["[^"]*",//')
-    verdict=$(printf '%s' "$rest" | sed 's/^\({[^{}]*}\),.*$/\1/')
-    rows=$(printf '%s' "$rest" | sed -e 's/^{[^{}]*},"//' -e 's/"\]$//')
+    first_page "$first"
+    rows=$(printf '%s' "$payload" | sed -e 's/^"//' -e 's/"\]$//')
     cursor=${meta%% *} retained=${meta#* }
     if [ "$cursor" != "null" ]; then
         [ "$retained" != "none" ] || refuse PAGES_NOT_RETAINED
@@ -980,19 +1068,84 @@ cmd_dispatch_sites() {
 }
 
 # Word matches of NAME $1 below path $2, written to file $3, and the search's exit status to $3.status. Runs beside
-# the Kast calls; find reads it only after they finish.
+# the Kast calls. Only the final answer compares these matches with the compiler result.
 text_search() {
     # A background subshell owns these names, so find's own variables stay untouched.
     searched=$1 below=$2 output=$3
     if command -v rg > /dev/null 2>&1; then
-        set -- rg --no-config --no-heading --color never -n -w -F -g '*.kt' -g '*.kts' -g '*.java' -- "$searched"
+        set -- rg --no-config --no-heading --color never -H -n -w -F -g '*.kt' -g '*.kts' -g '*.java' -- "$searched"
     else
-        set -- grep -rnwF --include='*.kt' --include='*.kts' --include='*.java' -- "$searched"
+        set -- grep -rHnwF --include='*.kt' --include='*.kts' --include='*.java' -- "$searched"
     fi
     # Always name a path: without one, rg searches stdin whenever stdin is not a terminal.
     status=0
     "$@" "$below" > "$output" 2> /dev/null < /dev/null || status=$?
     printf '%s' "$status" > "$output.status"
+    if "$preview" && [ "${#searched}" -le 100 ] && [ "$status" -eq 0 ] && [ ! -f "$work/selected" ]; then
+        # Reuse the same scan. Never send source lines, control characters or unbounded paths to the terminal.
+        # A preview cannot prove absence or stand in for the declaration and reference queries.
+        LC_ALL=C awk -F : -v name="$searched" -v limit="$max_sites" '
+            NR > 100 { exit }
+            $1 ~ /^[[:print:]]+\.(kt|kts|java)$/ && length($1) <= 200 && $2 ~ /^[1-9][0-9]*$/ && length($2) <= 10 {
+                file = $1
+                sub(/^\.\//, "", file)
+                hits = hits (count ? ", " : "") file ":" $2
+                if (++count >= limit || count == 3) exit
+            }
+            END { if (count && name ~ /^[A-Za-z_][A-Za-z0-9_]*$/) print name ": text matches only (compiler pending) — " hits }
+        ' "$output" >&2 || :
+    fi
+}
+
+# A Java constructor declares the class name at a separate token. The exact-name index selects the class only.
+# Ask for constructors in this file and keep only those whose compiler signature names the selected class.
+constructor_names() {
+    projection='(.location.file + "|" + (.signature.qualifiedIdentity // "") + "||"
+        + ((.location.nameOffset // "") | tostring))'
+    status=0
+    listing=$(SYMBOL=$projection cmd_verdict --all --in "$1" --kind constructor --fields signature,location) || status=$?
+    if [ "$status" -ne 0 ]; then
+        case "$listing" in
+            '{"verdict":{"type":"qualified",'*) qualified_exit "$status" && refuse CONSTRUCTOR_SELECTION_INCOMPLETE ;;
+        esac
+        pass_through "$listing" "$status"
+    fi
+    is_complete "$(verdict_of "$listing")" || refuse CONSTRUCTOR_SELECTION_INCOMPLETE
+    items_of "$listing" | tr ';' '\n' | awk -F '|' -v file="$1" -v owner="$2" -v start="$3" -v end="$4" '
+        $1 == file && $2 == owner ".<init>" && $4 ~ /^[0-9]+$/ && start <= $4 && $4 < end { print }'
+}
+
+# The typed reason of a Kast rejection document, as "type/reason" when Kast names a reason, such as
+# execution-rejected/discovery-directory-outside-source-roots, or as the type alone. "unreported" when the document
+# names neither.
+listing_rejection() {
+    rejection=$(printf '%s' "$1" | head -n 1 |
+        sed -n 's/^.*"rejection":{"type":"\([A-Za-z_-]*\)",\("kind":"constructor",\)\{0,1\}"reason":"\([a-z-]*\)".*$/\1\/\3/p')
+    [ -n "$rejection" ] ||
+        rejection=$(printf '%s' "$1" | head -n 1 | sed -n 's/^.*"rejection":{"type":"\([A-Za-z_-]*\)".*$/\1/p')
+    printf '%s' "${rejection:-unreported}"
+}
+
+# Only a recognized query rejection can turn a failed inventory into an incomplete answer.
+constructor_rejection() {
+    case "$2:$1" in
+        '10:{"type":"rejected_document","document":{'*'"status":"rejected"'*)
+            cause=$(listing_rejection "$1")
+            case "$cause" in
+                execution-rejected/?*|source-rejected/?*) printf '%s' "$cause"; return 0 ;;
+            esac ;;
+    esac
+    rejection_reason "$1"
+}
+
+# Selection has a complete verdict and the row has an exact reference. Show just one safe location per name.
+preview_declaration() {
+    [ "${#1}" -le 100 ] && [ "${#2}" -le 200 ] && [ "${#3}" -le 21 ] || return 0
+    case "$1$2" in *[![:print:]]*) return 0 ;; esac
+    case "$2" in
+        *.kt|*.kts|*.java)
+            printf '%s: compiler found a declaration at %s:%s (uses pending)\n' "$1" "$2" "$3" >&2 || : ;;
+    esac
 }
 
 # Compiler answer first, text second. Kast selects every declaration named NAME and lists each one's resolved uses.
@@ -1003,6 +1156,7 @@ find_one() {
     shift
     # An identifier, so the text search receives a literal word and no pattern syntax.
     case "$name" in ''|[0-9]*|*[!A-Za-z0-9_]*) refuse NAME_INVALID ;; esac
+    preview=$interactive_preview
     declaration_in="" kind="" max=10 text_in="" fields="" max_sites=10 locals=exclude remaining=$#
     while [ "$remaining" -gt 0 ]; do
         flag=$1
@@ -1011,6 +1165,7 @@ find_one() {
         case "$flag" in
             # Local declarations sit in function bodies, which no name index covers; reading them costs a source walk.
             --locals) locals=include ;;
+            --preview) preview=true ;;
             --in|--kind|--max-declarations|--relation-in|--fields|--max-sites)
                 [ "$remaining" -gt 0 ] && [ -n "$1" ] || usage
                 case "$1" in *'"'*|*'\'*|*';'*) refuse VALUE_NOT_REPRESENTABLE ;; esac
@@ -1030,38 +1185,42 @@ find_one() {
     done
     case "$max" in ''|0*|*[!0-9]*) refuse MAX_DECLARATIONS_INVALID ;; esac
     case "$max_sites" in all) max_sites=999999999 ;; ''|0*|*[!0-9]*) refuse MAX_SITES_INVALID ;; esac
-    work=$(mktemp -d "${TMPDIR:-/tmp}/kast-find.XXXXXX") || refuse TEMPORARY_FILE_UNAVAILABLE
-    trap 'rm -rf "$work"' EXIT
-    # The text search never narrows the compiler search, so it runs while Kast answers.
-    text_search "$name" "${text_in:-.}" "$work/hits" &
-    searching=$!
     # The default answer is short: declaration spans and per-file counts, capped. --fields adds the rest. Cost is
     # mostly the text an agent reads once, so a lookup that wants only the declaration pays for nothing else.
-    with_ref=false with_verdict=false with_counts=false tests="" lines=""
+    with_ref=false with_verdict=false with_counts=false tests="" lines="" with_lines=false with_tests=false
     for field in $(printf '%s' "$fields" | tr ',' ' '); do
         case "$field" in
             ref) with_ref=true ;;
             verdict) with_verdict=true ;;
             counts) with_counts=true ;;
-            lines) lines=list ;;
+            lines) lines=list with_lines=true ;;
             # Test lines are lines too.
-            tests) tests=list lines=list ;;
+            tests) tests=list lines=list with_tests=true with_lines=true ;;
             *) refuse FIELD_UNKNOWN ;;
         esac
     done
-    site_format=grouped
+    work=$(mktemp -d "${TMPDIR:-/tmp}/kast-find.XXXXXX") || refuse TEMPORARY_FILE_UNAVAILABLE
+    # On early failure, let the background writer finish before removing its directory.
+    searching=""
+    trap 'if [ -n "$searching" ]; then wait "$searching" || :; fi; rm -rf "$work"' EXIT
+    # The text search never narrows the compiler search, so it runs while Kast answers.
+    text_search "$name" "${text_in:-.}" "$work/hits" &
+    searching=$!
 
-    row='(.ref + "|" + .signature.qualifiedIdentity + "|" + .location.file + "|"
-      + ((.location.range.startInclusive // "") | tostring) + "|" + ((.location.range.endExclusive // "") | tostring))'
+    row='(.ref + "|" + (.signature.qualifiedIdentity // "") + "|" + .location.file + "|"
+      + ((.location.range.startInclusive // "") | tostring) + "|" + ((.location.range.endExclusive // "") | tostring) + "|"
+      + ((.location.nameOffset // "") | tostring) + "|" + .kind)'
     # A rejected or incomplete declaration search names its reason and still lists the text matches, never complete.
     rejected="" rows=""
     locals_flag=""
     if [ "$locals" = include ]; then locals_flag=--locals; fi
-    if found=$(SYMBOL=$row cmd_verdict --name "$name" ${locals_flag:+"$locals_flag"} \
-        ${declaration_in:+--in "$declaration_in"} ${kind:+--kind "$kind"} --fields name,signature,location); then
+    status=0
+    found=$(SYMBOL=$row cmd_verdict --name "$name" ${locals_flag:+"$locals_flag"} \
+        ${declaration_in:+--in "$declaration_in"} ${kind:+--kind "$kind"} --fields name,signature,location) || status=$?
+    if "$preview"; then : > "$work/selected"; fi
+    if [ "$status" -eq 0 ]; then
         if is_complete "$(verdict_of "$found")"; then rows=$(items_of "$found"); else rejected=SELECTION_INCOMPLETE; fi
     else
-        status=$?
         rejected=$(rejection_reason "$found") || pass_through "$found" "$status"
     fi
     count=0 probe=$rows
@@ -1071,6 +1230,7 @@ find_one() {
     done
     keys=$work/keys
     : > "$keys"
+    : > "$work/names"
     declarations="" complete=true
     if [ -n "$rejected" ]; then complete=false; fi
     # A refusal for too many declarations shows the first CANDIDATES_SHOWN, grouped by file, and counts them all.
@@ -1081,31 +1241,48 @@ find_one() {
         ref=${entry%%|*} tail=${entry#*|}
         qualified=${tail%%|*} tail=${tail#*|}
         file=${tail%%|*} tail=${tail#*|}
-        case "$tail" in *'|'*) start=${tail%%|*} end=${tail#*|} ;; *) start=$tail end="" ;; esac
+        start=${tail%%|*} tail=${tail#*|}
+        end=${tail%%|*} tail=${tail#*|}
+        name_offset=${tail%%|*} declaration_kind=${tail#*|}
         case "$ref" in exact:v[0-9]*:*) ;; *) refuse EXACT_REF_UNAVAILABLE ;; esac
         case "$qualified$file" in *'\'*|*'"'*|'') refuse NAME_NOT_REPRESENTABLE ;; esac
         if [ "$count" -gt "$max" ] && [ "$shown" -ge "$limit" ]; then continue; fi
-        line=$(site_line "$file" "$start" "$ref") || pass_through "$line" $?
-        case "$line" in ''|*[!0-9]*) refuse LINE_UNAVAILABLE ;; esac
-        if [ "$count" -gt "$max" ]; then
-            add_entry "$file" "$line: ${qualified:-local}" false
-            continue
+        if [ "$count" -gt "$max" ] || [ -z "$end" ]; then
+            span=$(site_line "$file" "$start" "$ref") || pass_through "$span" $?
+            case "$span" in ''|*[!0-9]*) refuse LINE_UNAVAILABLE ;; esac
+            if [ "$count" -gt "$max" ]; then
+                add_entry "$file" "$span: ${qualified:-local}" false
+                continue
+            fi
+        else
+            span=$(declaration_span "$file" "$start" "$end" "$ref") || pass_through "$span" $?
         fi
-        # Kast reports a declaration's range, not its name's position, so a declaration accounts for its first line.
-        printf '%s:%s:*\n' "$file" "$line" >> "$keys"
-        # The span lets a reader open only the declaration's lines. A row without an end keeps its first line.
-        span=$line
-        if [ -n "$end" ]; then
-            last=$(end_line "$file" "$end" "$ref") || pass_through "$last" $?
-            case "$last" in ''|*[!0-9]*) refuse LINE_UNAVAILABLE ;; esac
-            if [ "$last" -gt "$line" ]; then span="$line-$last"; fi
-        fi
+        if "$preview" && [ -z "$declarations" ]; then LC_ALL=C preview_declaration "$name" "$file" "$span"; fi
+        # A declaration accounts for its identifier only. Missing identifiers never stand for a whole line.
+        if [ -n "$name_offset" ]; then printf '%s|||%s\n' "$file" "$name_offset" >> "$work/names"; fi
+        case "$declaration_kind:$file" in
+            classlike:*.java)
+                if constructors=$(constructor_names "$file" "$qualified" "$start" "$end"); then
+                    if [ -n "$constructors" ]; then printf '%s\n' "$constructors" >> "$work/names"; fi
+                else
+                    status=$?
+                    rejected=$(constructor_rejection "$constructors" "$status") || pass_through "$constructors" "$status"
+                    complete=false
+                fi
+                ;;
+        esac
         extra=""
         if "$with_ref"; then extra="$extra,\"ref\":\"$ref\""; fi
         # A rejected use list names its reason; the other declarations still answer.
-        if ! uses=$(SITE_FORMAT=$site_format SITE_LIMIT=$max_sites SITE_LINES=$lines SITE_TESTS=$tests \
-            SITE_KEYS=$keys cmd_call_sites --ref "$ref" "$@"); then
+        status=0
+        # Only a listed line shows its text; without lines the report leaves it out.
+        text_flag=--omit-line-text
+        if "$with_lines"; then text_flag=""; fi
+        uses=$(require_relation_scope "$@" && reference_sites --ref "$ref" --accounted ${text_flag:+"$text_flag"} "$@" \
+            --jq "def site_limit: $max_sites; def site_lines: $with_lines; def site_tests: $with_tests; $FIND_SITES") ||
             status=$?
+        case "$uses" in '{"type":"recipe_rejected",'*) [ "$status" -ne 0 ] || status=64 ;; esac
+        if [ "$status" -ne 0 ]; then
             reason=$(rejection_reason "$uses") || pass_through "$uses" "$status"
             complete=false
             declarations=${declarations:+$declarations,}$(printf '{"declaration":"%s","at":"%s:%s","complete":false,"rejected":"%s"%s}' \
@@ -1117,9 +1294,12 @@ find_one() {
         # Escaped source text cannot contain an unescaped quote, so the last },"documentation_links" ends the sites.
         sites=$(printf '%s' "$uses" | sed 's/^.*,"sites":\({.*}\),"documentation_links".*$/\1/')
         counts=$(printf '%s' "$uses" | sed -n \
-            's/^.*},\("documentation_links":[0-9]*,"import_lines":[0-9]*,"callable_references":[0-9]*,"labels":[0-9]*\)\(,"sites_total":[0-9]*\)\{0,1\}}$/\1/p')
-        sites_total=$(printf '%s' "$uses" | sed -n 's/^.*"labels":[0-9]*,"sites_total":\([0-9]*\)}$/\1/p')
+            's/^.*},\("documentation_links":[0-9]*,"import_lines":[0-9]*,"callable_references":[0-9]*,"labels":[0-9]*\),"sites_total":[0-9]*,"accounted":"[^"]*"}$/\1/p')
+        sites_total=$(printf '%s' "$uses" | sed -n 's/^.*"labels":[0-9]*,"sites_total":\([0-9]*\),"accounted":"[^"]*"}$/\1/p')
         [ -n "$counts" ] && [ -n "$sites_total" ] || refuse PAGE_UNREADABLE
+        # Accounted paths hold no quote, backslash or control character, so each key ends at an escaped newline.
+        printf '%s' "$uses" | sed -n 's/^.*,"accounted":"\([^"]*\)"}$/\1/p' |
+            awk '{ n = split($0, key, /\\n/); for (i = 1; i <= n; i++) if (key[i] != "") print key[i] }' >> "$keys"
         if "$with_verdict"; then extra="$extra,\"verdict\":$verdict"; fi
         if "$with_counts"; then extra="$extra,$counts"; fi
         declarations=${declarations:+$declarations,}$(printf '{"declaration":"%s","at":"%s:%s","complete":%s,"sites_total":%s,"sites":%s%s}' \
@@ -1131,7 +1311,10 @@ find_one() {
         exit 64
     fi
 
+    # Resolve absolute UTF-16 offsets to the same line and column keys used by reference occurrences.
+    locate_rows < "$work/names" | awk -F '|' '$5 != "" && $6 != "" { print $1 ":" $5 ":" $6 }' >> "$keys"
     wait "$searching" || true
+    searching=""
     status=$(cat "$work/hits.status" 2> /dev/null) || refuse TEXT_SEARCH_FAILED
     case "$status" in 0|1) ;; *) refuse TEXT_SEARCH_FAILED ;; esac
     # Each unaccounted hit as "file<TAB>line<TAB>text", file and text as JSON string content, text without leading space.
@@ -1162,6 +1345,7 @@ find_one() {
             split($0, part, ":")
             place = part[1] ":" part[2]
             text = substr($0, length(part[1]) + length(part[2]) + 3)
+            if (part[2] == 1) sub(/^\357\273\277/, "", text)
             if ((place ":*") in seen || accounted(place, text)) next
             sub(/^[[:space:]]+/, "", text)
             print json_text(part[1]) "\t" part[2] "\t" json_text(text)
@@ -1217,376 +1401,103 @@ cmd_find() {
         shift
     done
     [ -n "$names" ] || usage
-    first_status=0
-    answers=$(mktemp -d "${TMPDIR:-/tmp}/kast-find-names.XXXXXX") || refuse TEMPORARY_FILE_UNAVAILABLE
-    trap 'rm -rf "$answers"' EXIT
-    # Names split on spaces only; a name such as * stays literal and find_one refuses it. Each name runs beside the
-    # others, and its answer prints in the order given.
+    # The usual single lookup needs no ordered spool or extra shell invocation.
     set -f
-    count=0
+    if [ "${names#* }" = "$names" ]; then
+        if [ "$form" = json ]; then
+            find_one "$names" "$@"
+        else
+            status=0
+            output=$(find_one "$names" "$@") || status=$?
+            if [ -n "$output" ]; then printf '%s\n' "$output" | render_text; fi
+            return "$status"
+        fi
+        return
+    fi
+
+    answers=$(mktemp -d "${TMPDIR:-/tmp}/kast-find-names.XXXXXX") || refuse TEMPORARY_FILE_UNAVAILABLE
+    trap 'wait; rm -rf "$answers"' EXIT
+    # Start together, then wait in argument order. Each child owns its search and its exit status.
+    count=0 workers=""
     for name in $names; do
         count=$((count + 1))
-        (
-            status=0
-            ( find_one "$name" "$@" ) > "$answers/$count" || status=$?
-            printf '%s' "$status" > "$answers/$count.status"
-        ) &
+        find_one "$name" "$@" > "$answers/$count" &
+        workers="$workers $!"
     done
-    set +f
-    wait
-    index=0
-    while [ "$index" -lt "$count" ]; do
+    index=0 first_status=0
+    for worker in $workers; do
         index=$((index + 1))
-        cat "$answers/$index"
-        status=$(cat "$answers/$index.status")
+        status=0
+        wait "$worker" || status=$?
+        if [ "$form" = json ]; then cat "$answers/$index"; else render_text < "$answers/$index"; fi
         if [ "$first_status" -eq 0 ]; then first_status=$status; fi
     done
     return "$first_status"
 }
 
+# A value impact investigation from `kast query impact`, which reads every callers page, selects the Nth row that
+# carries a producer seed, runs one retained impact investigation from it, and counts where the paths of a run that
+# is not proven complete stop. A refusal from Kast exits 64, as the recipe's own refusals do.
 cmd_impact() {
     [ "${1:-}" = "--ref" ] && [ -n "${2:-}" ] || usage
     ref=$2 seed_index=1 flow=KOTLIN_FORWARD_V1
     shift 2
-    while [ "$#" -gt 0 ]; do
-        [ "$#" -ge 2 ] || usage
+    # Kept flags rotate to the end of "$@": the relation scope and the pack selection, which Kast applies only to the
+    # callers query.
+    remaining=$#
+    while [ "$remaining" -gt 0 ]; do
+        remaining=$((remaining - 1))
         case "$1" in
-            --seed) seed_index=$2 ;;
-            --flow) flow=$2 ;;
+            --seed|--flow|--relation-in|--relation-source-set)
+                [ "$remaining" -ge 1 ] || usage
+                case "$1" in
+                    --seed) seed_index=$2 ;;
+                    --flow) flow=$2 ;;
+                    *) set -- "$@" "$1" "$2" ;;
+                esac
+                shift
+                remaining=$((remaining - 1))
+                ;;
+            --relation-production-only|--relation-exclude-generated) set -- "$@" "$1" ;;
+            --packs) set -- "$@" "$1" ;;
+            --packs=*)
+                ids=${1#--packs=}
+                case ",$ids," in *,,*|*[!A-Za-z0-9._,-]*) refuse PACKS_INVALID ;; esac
+                set -- "$@" "$1"
+                ;;
             *) usage ;;
         esac
-        shift 2
+        shift
     done
     case "$seed_index" in ''|*[!0-9]*|0*) refuse SEED_INDEX_INVALID ;; esac
     case "$flow" in KOTLIN_FORWARD_V1|KOTLIN_JAVA_FORWARD_V2) ;; *) refuse FLOW_INVALID ;; esac
-    # The seed is copied from Kast's own callers row; no offset or range is computed here.
-    # Without one, the reply is "unseeded SEEDS CAUSE:COUNT,..." from the reasons Kast gives per row.
-    seed=$(kast_json query --ref "$ref" --relation callers --output occurrences --max-returned-bytes "$BUDGET" \
-        --jq "[.document.items[]? | select(.producerSeed) | .producerSeed] as \$seeds | (\$seeds | .[$seed_index - 1]) //
-            (\"unseeded \" + (\$seeds | length | tostring) + \" \" + ([.document.items[]? |
-            .producerSeedUnavailable // empty] | group_by(.) | map(.[0] + \":\" + (length | tostring)) | join(\",\")))") ||
-        pass_through "$seed" $?
-    case "$seed" in
-        '"unseeded '*)
-            seeds=$(printf '%s' "$seed" | sed -n 's/^"unseeded \([0-9]*\) .*"$/\1/p')
-            listed=$(printf '%s' "$seed" | sed -n 's/^"unseeded [0-9]* \([A-Z_:0-9,]*\)"$/\1/p')
-            causes=$(printf '%s' "$listed" | tr ',' '\n' |
-                sed -n 's/^\([A-Z_]*\):\([0-9]*\)$/{"cause":"\1","count":\2}/p' | paste -s -d, -)
-            if [ -n "$listed" ]; then
-                recovery="Callers rows invoke it without a seed: $(printf '%s' "$listed" | sed 's/:/ /g; s/,/, /g')."
-                recovery="$recovery CONVENTION_CALL is operator or convention syntax, JAVA_CALL_SITE a call in Java"
-                recovery="$recovery source, CONSTRUCTOR_UNAVAILABLE a constructor without source."
-                recovery="$recovery Seed from a Kotlin call expression that invokes it."
-            else
-                recovery="No callers row invokes it as a call that produces a value."
-            fi
-            [ "${seeds:-0}" -eq 0 ] || recovery="$recovery Only $seeds callers rows carry a seed; choose --seed 1 to $seeds."
-            printf '{"type":"recipe_rejected","reason":"PRODUCER_SEED_UNAVAILABLE","causes":[%s],"recovery":"%s"}\n' \
-                "$causes" "$recovery"
-            exit 64
-            ;;
-    esac
-    [ "$seed" != "null" ] || refuse PRODUCER_SEED_UNAVAILABLE
-    request=$(printf '{"request":{"type":"RUN","source":{"type":"IMPACT","seeds":[%s],"declarations":[],"domain":{"type":"WORKSPACE"},"flow":"%s","models":[]},"steps":[],"terminalStep":{"type":"EMIT","output":{"type":"VALUE_PATHS"}},"retention":"RETAIN","executionBudget":{"maxReturnedBytes":%s}}}' "$seed" "$flow" "$BUDGET")
-    if output=$(printf '%s' "$request" | kast_json query --request - \
-        --jq '{type, status: .document.status, paths: (.document.items | length), result: .document.retention.reference}'); then
-        printf '%s\n' "$output"
-        return 0
-    else
+    # The recipe spells a flow as its contract name; Kast reads the CLI spelling.
+    report=$(kast_json query impact --ref "$ref" --seed "$seed_index" \
+        --flow "$(printf '%s' "$flow" | tr 'A-Z_' 'a-z-')" "$@") || {
         status=$?
-    fi
-    # A qualified investigation retains its paths; summarize where they stopped.
-    # A rejection retains evidence under "evidence"; a qualified answer under "retention".
-    retained=$(printf '%s' "$output" | sed -n \
-        -e 's/.*"evidence":{"type":"RETAINED","result":"\(result:v1:[0-9a-f-]*\)".*/\1/p' \
-        -e 't' \
-        -e 's/.*"retention":{"kind":"retained","reference":"\(result:v1:[0-9a-f-]*\)".*/\1/p')
-    [ -n "$retained" ] || pass_through "$output" "$status"
-    # The findings of a qualified investigation are qualified too, so Kast prints them unprojected.
-    findings=$(printf '{"request":{"type":"READ_RESULT","result":"%s","output":{"type":"IMPACT_WITNESS","section":"FINDINGS"}}}' "$retained" |
-        kast_json query --request -) || true
-    frontiers=$(printf '%s' "$findings" |
-        grep -o '"terminal":{"type":"[A-Z_]*","cause":"[A-Z_]*"' |
-        sed 's/"terminal":{"type":"\([A-Z_]*\)","cause":"\([A-Z_]*\)"/\1:\2/' |
-        sort | uniq -c |
-        sed 's/^ *\([0-9][0-9]*\) \(.*\)$/{"frontier":"\2","count":\1}/' |
-        paste -s -d, -)
-    printf '{"type":"qualified","result":"%s","frontiers":[%s]}\n' "$retained" "$frontiers"
-    exit "$status"
-}
-
-# Changed line ranges of tracked Kotlin and Java files between $1 and the working tree, as "file<TAB>first<TAB>last"
-# rows, and "deleted<TAB>file" for a removed file. A pure deletion is the line before the removed text, or line 1.
-diff_ranges() {
-    git diff --no-ext-diff --no-color --no-renames --relative -U0 "$1" -- '*.kt' '*.kts' '*.java' |
-        awk '
-            /^--- / { old = substr($0, 5); sub(/^a\//, "", old); next }
-            /^\+\+\+ / {
-                file = substr($0, 5)
-                if (file == "/dev/null") { print "deleted\t" old; file = "" } else sub(/^b\//, "", file)
-                next
-            }
-            /^@@ / && file != "" {
-                split($2, removed, ",")
-                split($3, added, ",")
-                first = substr(added[1], 2) + 0
-                count = (2 in added) ? added[2] + 0 : 1
-                if (count == 0) { if (first < 1) first = 1; last = first } else last = first + count - 1
-                # An inserted hunk removes no line, so each of its lines is new text.
-                print file "\t" first "\t" last "\t" ((2 in removed && removed[2] + 0 == 0) ? "inserted" : "changed")
-            }'
-}
-
-# Rows "ref<TAB>kind<TAB>first<TAB>last<TAB>name" of the smallest non-local declaration that holds each changed line of
-# file $1, and of each constructor that holds it, once per declaration, then "unmapped<TAB>N" for changed lines inside
-# none. A constructor's parameters are part of its signature, so a changed constructor property changes the
-# constructor too. An inserted blank line changes no declaration, unless the file has a raw string or text block that
-# it could sit in. $2 holds the file's changed ranges as "first last inserted|changed" lines; stdin holds the file's
-# declarations as "ref|kind|start|end|name" with UTF-16 offsets.
-# A UTF-8 line holds one UTF-16 unit per byte that does not continue a character, and one more per four-byte lead.
-# A declaration inside a function or property is local, so its line maps to the nearest non-local one around it.
-map_declarations() {
-    # BSD awk refuses a newline in a -v value, so the ranges travel in the environment.
-    RANGES=$2 LC_ALL=C awk '
-        FNR == NR {
-            n = split($0, field, "|")
-            if (n < 5) next
-            count++
-            ref[count] = field[1]; kind[count] = field[2]; start[count] = field[3] + 0; end[count] = field[4] + 0
-            name[count] = field[5]
-            for (i = 6; i <= n; i++) name[count] = name[count] "|" field[i]
-            next
-        }
-        {
-            blank[FNR] = $0 ~ /^[ \t\r]*$/
-            if (index($0, "\"\"\"") > 0) raw_string = 1
-            text = $0
-            continuation = gsub(/[\200-\277]/, "", text)
-            text = $0
-            supplementary = gsub(/[\360-\367]/, "", text)
-            offset[FNR] = position
-            position += length($0) - continuation + supplementary + 1
-            lines = FNR
-        }
-        END {
-            for (d = 1; d <= count; d++) {
-                local[d] = 0
-                for (o = 1; o <= count; o++)
-                    if (o != d && (kind[o] == "function" || kind[o] == "property") &&
-                        start[o] <= start[d] && end[d] <= end[o] && (start[o] != start[d] || end[o] != end[d]))
-                        local[d] = 1
-                first[d] = line_of(start[d])
-                last[d] = line_of(end[d] - 1)
-            }
-            n = split(ENVIRON["RANGES"], row, "\n")
-            for (r = 1; r <= n; r++) {
-                if (split(row[r], bound, " ") < 2) continue
-                for (line = bound[1] + 0; line <= bound[2] + 0; line++) {
-                    if (bound[3] == "inserted" && blank[line] && !raw_string) continue
-                    best = 0
-                    for (d = 1; d <= count; d++)
-                        if (!local[d] && first[d] <= line && line <= last[d] &&
-                            (best == 0 || end[d] - start[d] < end[best] - start[best])) best = d
-                    if (best == 0) unmapped++
-                    else emit(best)
-                    for (d = 1; d <= count; d++)
-                        if (kind[d] == "constructor" && !local[d] && first[d] <= line && line <= last[d]) emit(d)
-                }
-            }
-            print "unmapped\t" (unmapped + 0)
-        }
-        function emit(d) {
-            if (d in seen) return
-            seen[d] = 1
-            print ref[d] "\t" kind[d] "\t" first[d] "\t" last[d] "\t" name[d]
-        }
-        function line_of(target,   low, high, middle) {
-            low = 1; high = lines
-            while (low < high) {
-                middle = int((low + high + 1) / 2)
-                if (offset[middle] <= target) low = middle; else high = middle - 1
-            }
-            return low
-        }' - "$1"
-}
-
-# The typed reason of a Kast rejection document, as "type/reason" when Kast names a reason, such as
-# execution-rejected/discovery-directory-outside-source-roots, or as the type alone. "unreported" when the document
-# names neither.
-listing_rejection() {
-    rejection=$(printf '%s' "$1" | head -n 1 |
-        sed -n 's/^.*"rejection":{"type":"\([A-Za-z_-]*\)","reason":"\([a-z-]*\)".*$/\1\/\2/p')
-    [ -n "$rejection" ] ||
-        rejection=$(printf '%s' "$1" | head -n 1 | sed -n 's/^.*"rejection":{"type":"\([A-Za-z_-]*\)".*$/\1/p')
-    printf '%s' "${rejection:-unreported}"
-}
-
-# Kast's reason for a directory that meets no imported source root at all. Discovery reports a directory that meets
-# only roots its policy leaves out with another reason.
-OUTSIDE_EVERY_SOURCE_ROOT=execution-rejected/discovery-directory-outside-source-roots
-
-# One changed file's declarations that hold a changed line, as tab-separated rows in $1/f$2.declarations, with the
-# file's reasons and unmapped line count beside them. It runs in its own subshell, so it only writes files.
-affected_file_declarations() {
-    work=$1 findex=$2 file=$3 changed_ranges=$4
-    reasons="" unmapped=0
-    : > "$work/f$findex.declarations"
-    file_ranges=$(printf '%s\n' "$changed_ranges" | awk -F '\t' -v file="$file" '$1 == file { print $2 " " $3 " " $4 }')
-    row_symbol='.ref + "|" + .kind + "|" + (.location.range.startInclusive|tostring) + "|"
-        + (.location.range.endExclusive|tostring) + "|" + .name'
-    qualified=false
-    # Every kind, as a constructor is listed only on request: it has no name of its own.
-    listing=$(SYMBOL=$row_symbol cmd_verdict --all --in "$file" --kind class --kind constructor --kind enum-entry \
-        --kind function --kind property --kind type-alias --fields name,location) || {
-        # A refused listing keeps the rows it proved. Map with them, and mark every declaration of the file
-        # incomplete: a declaration missing from the rows could hold a changed line.
-        retained=$(printf '%s' "$listing" |
-            sed -n 's/^.*"evidence":{"type":"RETAINED","result":"\(result:v1:[0-9a-f-]*\)".*$/\1/p')
-        proved=""
-        if [ -n "$retained" ]; then
-            proved=$(SYMBOL=$row_symbol QUALIFIED_PAGES=accept remaining_items "$retained" 0 symbols name,location) ||
-                proved=""
-        fi
-        if [ -z "$proved" ]; then
-            rejection=$(listing_rejection "$listing")
-            # A Kotlin script outside every imported source root, such as a build script, is compiled apart from the
-            # sources, so no source file can use its declarations. It is listed on its own and leaves the answer
-            # complete. A script inside a source root keeps the rejection.
-            case "$file" in
-                *.kts)
-                    if [ "$rejection" = "$OUTSIDE_EVERY_SOURCE_ROOT" ]; then
-                        printf '"%s"' "$(json_text "$file")" > "$work/f$findex.script"
-                        : > "$work/f$findex.reasons"
-                        echo 0 > "$work/f$findex.unmapped"
-                        return 0
-                    fi
-                    ;;
-            esac
-            printf '%s' "\"DECLARATIONS_REJECTED:$rejection:$(json_text "$file")\"" > "$work/f$findex.reasons"
-            printf '%s\n' "$file_ranges" | awk '{ n += $2 - $1 + 1 } END { print n + 0 }' > "$work/f$findex.unmapped"
-            return 0
-        fi
-        listing="{\"verdict\":{\"type\":\"qualified\"},\"result\":null,\"items\":[$proved]}"
-        qualified=true
+        case "$report" in '{"type":"recipe_rejected",'*) status=64 ;; esac
+        pass_through "$report" "$status"
     }
-    if "$qualified"; then
-        reasons="\"DECLARATIONS_QUALIFIED:$(json_text "$file")\""
-    elif ! is_complete "$(verdict_of "$listing")"; then
-        qualified=true
-        reasons="\"DECLARATIONS_INCOMPLETE:$(json_text "$file")\""
-    fi
-    rows=$(items_of "$listing" | tr ';' '\n')
-    mapped=$(printf '%s\n' "$rows" | map_declarations "$file" "$file_ranges")
-    unmapped=$(printf '%s\n' "$mapped" | sed -n "s/^unmapped$TAB//p")
-    printf '%s\n' "$mapped" | grep -v "^unmapped$TAB" | awk -v file="$file" -v qualified="$qualified" \
-        'NF { print file "\t" qualified "\t" $0 }' >> "$work/f$findex.declarations" || true
-    printf '%s' "$reasons" > "$work/f$findex.reasons"
-    echo "${unmapped:-0}" > "$work/f$findex.unmapped"
+    printf '%s\n' "$report"
 }
 
-AFFECTED_REQUEST="Check every use listed in changed against the diff. Report each use that the diff breaks as its own finding, at that use's file and line."
-# The same request in the text reply, which lists the uses above it; run d5 measured this wording.
+# The same request as the report's own, in the text reply, which lists the uses above it; run d5 measured this
+# wording.
 AFFECTED_TEXT_REQUEST="Check every use listed above against the diff. Report each use that the diff breaks as its own finding, at that use's file and line."
 
+# The uses outside a diff from `kast query affected`, which reads the diff, maps each changed line to its declarations
+# and their supers, and lists each one's reference sites. A refusal from Kast exits 64, as the recipe's own refusals do.
 cmd_affected() {
     [ "${1:-}" = "--base" ] && [ -n "${2:-}" ] || usage
     base=$2
     shift 2
-    for argument in "$@"; do
-        case "$argument" in
-            --relation-in|--relation-source-set|--relation-production-only|--relation-exclude-generated) ;;
-            --*) refuse FLAG_NOT_A_RELATION_SCOPE ;;
-        esac
-    done
-    command -v git >/dev/null 2>&1 || refuse GIT_UNAVAILABLE
-    git rev-parse --verify --quiet "$base^{commit}" >/dev/null 2>&1 || refuse BASE_UNRESOLVED
-    ranges=$(diff_ranges "$base") || refuse DIFF_UNREADABLE
-    case "$ranges" in *'"'*|*'\'*) refuse PATH_NOT_REPRESENTABLE ;; esac
-    work=$(mktemp -d "${TMPDIR:-/tmp}/kast-affected.XXXXXX") || refuse SCRATCH_UNAVAILABLE
-    trap 'rm -rf "$work"' EXIT
-    changed_ranges=$(printf '%s\n' "$ranges" | grep -v "^deleted$TAB" || true)
-    deleted=$(printf '%s\n' "$ranges" | sed -n "s/^deleted$TAB\\(.*\\)\$/\"\\1\"/p" | paste -s -d, -)
-    untracked=$(git ls-files --others --exclude-standard -- '*.kt' '*.kts' '*.java' | sed 's/^\(.*\)$/"\1"/' |
-        paste -s -d, -)
-    unmapped=0 reasons="" scripts=""
-    : > "$work/declarations"
-    printf '%s\n' "$changed_ranges" | cut -f1 | awk 'NF && !seen[$0]++' > "$work/files"
-    # Each changed file's declarations, eight listings at a time; merged below in file order.
-    findex=0
-    while IFS= read -r file; do
-        findex=$((findex + 1))
-        ( affected_file_declarations "$work" "$findex" "$file" "$changed_ranges" ) &
-        [ $((findex % 8)) -ne 0 ] || wait
-    done < "$work/files"
-    wait
-    index=0
-    while [ "$index" -lt "$findex" ]; do
-        index=$((index + 1))
-        if [ ! -f "$work/f$index.unmapped" ]; then
-            # The listing ended without a result, so none of the file's changed lines is mapped.
-            file=$(sed -n "${index}p" "$work/files")
-            printf '%s' "\"DECLARATIONS_REJECTED:unreported:$(json_text "$file")\"" > "$work/f$index.reasons"
-            printf '%s\n' "$changed_ranges" | awk -F '\t' -v file="$file" '$1 == file { n += $3 - $2 + 1 }
-                END { print n + 0 }' > "$work/f$index.unmapped"
-        fi
-        reason=$(cat "$work/f$index.reasons")
-        reasons="${reasons:+$reasons${reason:+,}}$reason"
-        [ ! -f "$work/f$index.script" ] || scripts="${scripts:+$scripts,}$(cat "$work/f$index.script")"
-        unmapped=$((unmapped + $(cat "$work/f$index.unmapped")))
-        [ ! -f "$work/f$index.declarations" ] || cat "$work/f$index.declarations" >> "$work/declarations"
-    done
-    # Each declaration's uses, eight requests at a time; each keeps its own output and status.
-    count=0
-    while IFS="$TAB" read -r file qualified ref kind first last name; do
-        count=$((count + 1))
-        (
-            # A refusal exits its own subshell, so the status file is always written. A callable reference such as
-            # ::f passes f as a value, and a changed signature breaks it as surely as a call, so it is a listed use.
-            status=0
-            ( SITE_REFERENCES=list cmd_call_sites --ref "$ref" "$@" ) > "$work/$count.out" || status=$?
-            echo "$status" > "$work/$count.status"
-        ) &
-        [ $((count % 8)) -ne 0 ] || wait
-    done < "$work/declarations"
-    wait
-    complete=true entries="" index=0
-    [ -z "$reasons" ] || complete=false
-    if [ -n "$untracked" ]; then complete=false reasons="${reasons:+$reasons,}\"UNTRACKED_SOURCES\""; fi
-    while IFS="$TAB" read -r file qualified ref kind first last name; do
-        index=$((index + 1))
-        output=$(cat "$work/$index.out") status=$(cat "$work/$index.status")
-        production="" tests="" within=0 verdict=null rejection=null entry_complete=false
-        if [ "$status" -eq 0 ]; then
-            verdict=$(verdict_of "$output")
-            if is_complete "$verdict" && [ "$qualified" = false ]; then entry_complete=true; fi
-            printf '%s' "$output" | grep -o '{"file":"[^"]*","line":[0-9]*' |
-                sed "s/^{\"file\":\"\\([^\"]*\\)\",\"line\":\\([0-9]*\\)\$/\\1$TAB\\2/" > "$work/sites"
-            # One pass marks each site inside the diff, in a test file, or in a production file.
-            classified=$(printf '%s\n' "$changed_ranges" | awk -F '\t' '
-                FNR == NR { if (NF >= 3) { file[++n] = $1; low[n] = $2 + 0; high[n] = $3 + 0 }; next }
-                NF >= 2 {
-                    for (i = 1; i <= n; i++) if (file[i] == $1 && low[i] <= $2 + 0 && $2 + 0 <= high[i]) { print "diff"; next }
-                    path = "/" $1
-                    if (path ~ /\/src\/test\// || path ~ /\/src\/test[A-Z][^\/]*\// || path ~ /\/src\/[^\/]*Tests?\//) print "test\t" $1 ":" $2
-                    else print "production\t" $1 ":" $2
-                }' - "$work/sites")
-            within=$(printf '%s\n' "$classified" | grep -c '^diff$' || true)
-            tests=$(printf '%s\n' "$classified" | sed -n "s/^test$TAB\\(.*\\)\$/\"\\1\"/p" | paste -s -d, -)
-            production=$(printf '%s\n' "$classified" | sed -n "s/^production$TAB\\(.*\\)\$/\"\\1\"/p" | paste -s -d, -)
-        else
-            [ -z "$output" ] || rejection=$output
-        fi
-        "$entry_complete" || complete=false
-        entry=$(printf '{"name":"%s","kind":"%s","file":"%s","first":%s,"last":%s,"complete":%s,"production":[%s],"tests":[%s],"uses_in_diff":%s,"verdict":%s,"rejection":%s}' \
-            "$(json_text "$name")" "$kind" "$file" "$first" "$last" "$entry_complete" "$production" "$tests" \
-            "$within" "$verdict" "$rejection")
-        entries=${entries:+$entries,}$entry
-    done < "$work/declarations"
-    # The request is the measured part of this report's value: reviews given it found every omitted call they were
-    # shown, and the same lists without it found three in four (experiments/answer-truth, run d5).
-    printf '{"type":"affected","base":"%s","complete":%s,"incomplete":[%s],"changed":[%s],"unmapped_lines":%s,"deleted_files":[%s],"untracked_sources":[%s],"scripts_outside_source_roots":[%s],"request":"%s"}\n' \
-        "$(json_text "$base")" "$complete" "$reasons" "$entries" "$unmapped" "$deleted" "$untracked" "$scripts" \
-        "$AFFECTED_REQUEST"
+    require_relation_scope "$@"
+    report=$(kast_json query affected --base "$base" "$@") || {
+        status=$?
+        case "$report" in '{"type":"recipe_rejected",'*) status=64 ;; esac
+        pass_through "$report" "$status"
+    }
+    printf '%s\n' "$report"
 }
 
 # The text reply: each JSON line a command prints, read as sentences and lists. JSON stays the form every command
@@ -1675,6 +1586,7 @@ function render(root,    type) {
     type = str(root, "type")
     if (type == "recipe_rejected") refused(root)
     else if (type == "affected") affected(root)
+    else if ((type == "complete" || type == "incomplete") && get(root, "callers")) callers_report(root)
     else if (get(root, "declarations") && get(root, "text_only")) found(root)
     else if (get(root, "verdicts") && get(root, "targets")) dispatched(root)
     else if (get(root, "verdict") && get(root, "items")) verdict_document(root)
@@ -1781,10 +1693,116 @@ function refused(root,    line, candidates, i, c) {
     if (present(root, "recovery")) print str(root, "recovery")
 }
 
+function completion_basis(basis,    packs, i, pack, rules, j, applied) {
+    if (!present(basis, "model")) return
+    print "Model: " str(basis, "model")
+    packs = get(basis, "packs")
+    for (i = 1; i <= C[packs]; i++) {
+        pack = E[packs, i]
+        rules = get(pack, "rules")
+        applied = ""
+        for (j = 1; j <= C[rules]; j++) applied = applied (j > 1 ? ", " : "") str(E[rules, j], "id")
+        print "Selected pack " str(pack, "id") " v" str(pack, "version") " (SHA-256 " str(pack, "sha256") ")" \
+            (applied == "" ? ", no rules applied." : ", applied " applied ".")
+    }
+}
+
+function caller_edge(edge, endpoints,    a, kind, proof, rule, why, site) {
+    if (str(edge, "meaning") != "callers") return
+    a = get(edge, "attribution")
+    kind = str(a, "kind")
+    proof = get(a, "proof")
+    if (kind == "callback-invoker") rule = get(a, "rule")
+    else if (kind == "callback-in-place" && str(proof, "kind") == "pack-rule") rule = get(proof, "rule")
+    if (rule) why = "workspace rule " str(rule, "pack") " / " str(rule, "rule")
+    else if (kind == "lexical" || kind == "callback-deferred") why = "compiler evidence"
+    else if (kind == "callback-in-place") why = str(proof, "kind")
+    site = get(edge, "occurrence")
+    print "  " endpoints kind (why == "" ? "" : " (" why ")") " at " str(site, "file") \
+        ", UTF-16 offset " str(get(site, "range"), "startInclusive")
+}
+
+# Why Kast names a caller: its attribution kind and the proof or rule behind it.
+function attribution_words(a,    kind, proof, rule, why) {
+    kind = str(a, "kind")
+    proof = get(a, "proof")
+    if (kind == "callback-invoker") rule = get(a, "rule")
+    else if (kind == "callback-in-place" && str(proof, "kind") == "pack-rule") rule = get(proof, "rule")
+    if (rule) why = "workspace rule " str(rule, "pack") " / " str(rule, "rule")
+    else if (kind == "lexical" || kind == "callback-deferred") why = "compiler evidence"
+    else if (kind == "callback-in-place") why = str(proof, "kind")
+    return kind (why == "" ? "" : " (" why ")")
+}
+
+# The callers report: each caller with its calls, then for an incomplete answer the gap and the source uses.
+function callers_report(root,    list, gap, i, c, sites, j, site, uses, listed, excluded) {
+    list = get(root, "callers")
+    gap = get(root, "gap")
+    if (str(root, "type") == "complete") print "Callers: complete, " plural(C[list], "caller", "callers") "."
+    else print "Callers: not complete (" str(gap, "type") (present(gap, "cause") ? ", " str(gap, "cause") : "") \
+        "), " plural(C[list], "proven caller", "proven callers") "."
+    completion_basis(get(root, "completion"))
+    excluded = str(root, "excluded_callback_calls") + 0
+    if (excluded > 0) print plural(excluded, "call inside a stored lambda has", "calls inside stored lambdas have") \
+        " no caller row."
+    for (i = 1; i <= C[list]; i++) {
+        c = E[list, i]
+        print "- " str(c, "caller") " (" str(c, "ref") ")"
+        sites = get(c, "sites")
+        for (j = 1; j <= C[sites]; j++) {
+            site = E[sites, j]
+            print "  - " str(site, "file") ":" str(site, "line") " " attribution_words(get(site, "attribution"))
+        }
+    }
+    if (present(root, "source_uses")) {
+        uses = get(root, "source_uses")
+        if (str(uses, "type") == "LISTED") {
+            listed = get(uses, "sites")
+            print "Source uses in the same scope with no proven caller, " plural(C[listed], "use", "uses") \
+                (str(uses, "accounted") + 0 > 0 ? " (" str(uses, "accounted") " more are the calls listed above)" : "") \
+                ". Each names where the call text is, not who runs it:"
+            for (j = 1; j <= C[listed]; j++) print "  - " str(E[listed, j], "file") ":" str(E[listed, j], "line")
+            if (str(uses, "callable_references") + 0 > 0)
+                print plural(str(uses, "callable_references"), "callable reference is", "callable references are") \
+                    " counted, not listed."
+        } else if (str(uses, "type") == "REFUSED") print "Source uses: refused, " str(uses, "reason") "."
+        else print "Source uses: Kast did not prove the references query complete, so none are listed."
+    }
+    if (present(root, "instruction")) print str(root, "instruction")
+    if (present(root, "result")) print "Result: " str(root, "result")
+}
+
+# When a row covers more than one caller pair, identify each pair. Use exact refs for overloaded or unnamed endpoints.
+function caller_connections(edges,    i, edge, pair, previous, show, side, key, name, ref, refs, source, target) {
+    if (C[edges] > 1) for (i = 1; i <= C[edges]; i++) {
+        edge = E[edges, i]
+        if (str(edge, "meaning") != "callers") continue
+        pair = str(edge, "source") SUBSEP str(edge, "target")
+        if (previous != "" && pair != previous) show = 1
+        previous = pair
+        for (side = 0; side < 2; side++) {
+            key = side ? "target" : "source"
+            name = str(edge, key "_name"); ref = str(edge, key)
+            if (!(name in refs)) refs[name] = ref
+            else if (refs[name] != ref) refs[name] = ""
+        }
+    }
+    for (i = 1; i <= C[edges]; i++) {
+        edge = E[edges, i]
+        if (show) {
+            source = str(edge, "source_name"); target = str(edge, "target_name")
+            if (!source || !refs[source]) source = str(edge, "source")
+            if (!target || !refs[target]) target = str(edge, "target")
+        }
+        caller_edge(edge, show ? source " -> " target "  " : "")
+    }
+}
+
 function verdict_document(root,    v, items, i, item) {
     v = get(root, "verdict")
     items = get(root, "items")
     print "Verdict: " verdict_words(v) ", " plural(present(v, "total") ? str(v, "total") : C[items], "row", "rows") "."
+    completion_basis(get(v, "completion"))
     if (present(root, "result")) print "Result: " str(root, "result")
     for (i = 1; i <= C[items]; i++) {
         item = E[items, i]
@@ -1797,9 +1815,11 @@ function verdict_document(root,    v, items, i, item) {
         else if (get(item, "target") && present(item, "owner_unavailable"))
             print "- " str(item, "file") ": " str(item, "context") " use of " str(item, "target") \
                 " in an owner Kast could not prove (" str(item, "owner_unavailable") ")"
-        else if (get(item, "caller") && get(item, "file") && C[item] == 2)
+        else if (get(item, "caller") && get(item, "file") && (C[item] == 2 || get(item, "relation")))
             print "- " str(item, "file") ": from " str(item, "caller")
         else print "- " flat(item)
+        caller_connections(get(item, "connections"))
+        if (get(item, "relation")) caller_edge(get(item, "relation"))
     }
 }
 
@@ -1877,29 +1897,42 @@ function impact(root,    frontiers, i, f) {
 }
 
 # The review form measured in experiments/answer-truth run d4, then the request that run d5 showed carries its value.
-function affected(root,    changed, i, e, uses, j, list, head, reasons, rejection, deleted, untracked, scripts) {
+function affected(root,    changed, i, e, uses, j, list, head, reasons, rejection, deleted, untracked, scripts, removed) {
     reasons = get(root, "incomplete")
     head = "For each declaration this diff changes (base " str(root, "base") "), the code that uses it and that the diff does not edit."
     if (str(root, "complete") != "true") head = head " Not every list is proven complete" (C[reasons] ? ": " joined(reasons) : "") "."
     print head
+    print affected_summary(get(root, "changed"), get(root, "removed"))
     print ""
     changed = get(root, "changed")
     if (C[changed] == 0) print "No changed declaration."
     for (i = 1; i <= C[changed]; i++) {
         e = E[changed, i]
-        head = "- `" str(e, "name") "`, " tolower(str(e, "kind")) " at " str(e, "file") " lines " str(e, "first") "-" str(e, "last") \
-            ", used " plural(str(e, "uses_in_diff"), "time", "times") " inside the diff."
+        if (present(e, "overridden_by"))
+            head = "- `" str(e, "name") "`, " tolower(str(e, "kind")) " at " str(e, "file") ", which `" str(e, "overridden_by") \
+                "` overrides: a call bound to it can run the change. Used " plural(str(e, "uses_in_diff"), "time", "times") " inside the diff."
+        else
+            head = "- `" str(e, "name") "`, " tolower(str(e, "kind")) " at " str(e, "file") " lines " str(e, "first") "-" str(e, "last") \
+                ", used " plural(str(e, "uses_in_diff"), "time", "times") " inside the diff."
         rejection = get(e, "rejection")
-        if (rejection && T[rejection] != "z") { print head " Its uses could not be listed: " reason(rejection) "."; continue }
+        if (rejection && T[rejection] != "z") {
+            print head " Its uses could not be listed: " (present(e, "unproven") ? str(e, "unproven") : reason(rejection)) "."
+            continue
+        }
         uses = C[get(e, "production")] + C[get(e, "tests")]
-        if (uses == 0) { print head " No uses outside the diff were found." (str(e, "complete") == "true" ? "" : " This list may be incomplete."); continue }
-        print head " Uses the diff does not edit:" (str(e, "complete") == "true" ? "" : " This list may be incomplete.")
+        if (uses == 0) { print head " No uses outside the diff were found." unproven(e); continue }
+        print head " Uses the diff does not edit:" unproven(e)
         list = get(e, "production")
         for (j = 1; j <= C[list]; j++) print "  - " V[E[list, j]] " (production)"
         list = get(e, "tests")
         for (j = 1; j <= C[list]; j++) print "  - " V[E[list, j]] " (test)"
     }
-    if (str(root, "unmapped_lines") != "0") print "Changed lines inside no declaration: " str(root, "unmapped_lines") "."
+    removed = get(root, "removed")
+    if (C[removed]) { print ""; print "Declarations this diff removes, and each use outside the diff that no longer compiles:" }
+    for (i = 1; i <= C[removed]; i++) affected_removed(E[removed, i])
+    if (str(root, "unmapped_lines") != "0")
+        print "Changed lines inside no declaration: " str(root, "unmapped_lines") \
+            (C[get(root, "unmapped_ranges")] ? ", at " joined(get(root, "unmapped_ranges")) : "") "."
     deleted = get(root, "deleted_files")
     if (C[deleted]) print "Deleted files: " joined(deleted) "."
     untracked = get(root, "untracked_sources")
@@ -1907,6 +1940,41 @@ function affected(root,    changed, i, e, uses, j, list, head, reasons, rejectio
     scripts = get(root, "scripts_outside_source_roots")
     if (C[scripts]) print "Kotlin scripts outside every source root, whose declarations no source file can use: " joined(scripts) "."
     if (present(root, "request")) { print ""; print affected_request }
+}
+
+# Why a list is not complete, as the end of its line; nothing for a complete list.
+function unproven(e) {
+    if (str(e, "complete") == "true") return ""
+    return " This list may be incomplete" (present(e, "unproven") ? ": " str(e, "unproven") : "") "."
+}
+
+# The rows that need action: those with uses or broken uses, and those that are not proven.
+function affected_summary(changed, removed,    i, used, open, broken, unchecked) {
+    for (i = 1; i <= C[changed]; i++) {
+        if (C[get(E[changed, i], "production")] + C[get(E[changed, i], "tests")]) used++
+        if (str(E[changed, i], "complete") != "true") open++
+    }
+    for (i = 1; i <= C[removed]; i++) {
+        if (C[get(E[removed, i], "production")] + C[get(E[removed, i], "tests")]) broken++
+        if (str(E[removed, i], "complete") != "true") unchecked++
+    }
+    return "Summary: " plural(C[changed] + 0, "changed declaration", "changed declarations") ", " (used + 0) \
+        " with uses outside the diff, " (open + 0) " not proven; " plural(C[removed] + 0, "removed declaration", "removed declarations") \
+        ", " (broken + 0) " with broken uses, " (unchecked + 0) " not proven."
+}
+
+# One removed declaration: every listed use is broken; unchecked names why more uses can be left.
+function affected_removed(e,    head, tail, unchecked, list, j) {
+    head = "- `" str(e, "name") "`, " tolower(str(e, "kind")) " at " str(e, "file") " base line " str(e, "base_line") \
+        ", used " plural(str(e, "uses_in_diff"), "time", "times") " inside the diff."
+    unchecked = get(e, "unchecked")
+    tail = str(e, "complete") == "true" ? "" : " Other uses may be left" (C[unchecked] ? ": " joined(unchecked) : "") "."
+    if (C[get(e, "production")] + C[get(e, "tests")] == 0) { print head " No broken use outside the diff was found." tail; return }
+    print head " Broken uses:" tail
+    list = get(e, "production")
+    for (j = 1; j <= C[list]; j++) print "  - " V[E[list, j]] " (production)"
+    list = get(e, "tests")
+    for (j = 1; j <= C[list]; j++) print "  - " V[E[list, j]] " (test)"
 }
 
 function joined(list,    i, out) {
@@ -1964,23 +2032,43 @@ while [ "$remaining" -gt 0 ]; do
     if [ "$argument" = --json ]; then form=json; else set -- "$@" "$argument"; fi
 done
 [ "$#" -gt 0 ] || usage
+render_text() {
+    awk -v affected_request="$AFFECTED_TEXT_REQUEST" "$TEXT_FORM"
+}
+
+if [ "$1" = find ]; then
+    shift
+    interactive_preview=false
+    if [ "$form" = text ] && [ -t 1 ] && [ -t 2 ]; then interactive_preview=true; fi
+    cmd_find "$@"
+    exit
+fi
 if [ "$form" = text ]; then
     status=0
     output=$(sh "$0" "$@" --json) || status=$?
-    if [ -n "$output" ]; then printf '%s\n' "$output" | awk -v affected_request="$AFFECTED_TEXT_REQUEST" "$TEXT_FORM"; fi
+    if [ -n "$output" ]; then printf '%s\n' "$output" | render_text; fi
     exit "$status"
 fi
 command=$1
 shift
+# uses names call-sites, and dispatch-sites with --dispatch.
+if [ "$command" = uses ]; then
+    command=call-sites remaining=$#
+    while [ "$remaining" -gt 0 ]; do
+        remaining=$((remaining - 1))
+        if [ "$1" = --dispatch ]; then command=dispatch-sites; else set -- "$@" "$1"; fi
+        shift
+    done
+fi
 case "$command" in
-    verdict|call-sites|dispatch-sites)
+    verdict|call-sites|dispatch-sites|callers|callees|implementations)
         has_file=false has_name=false has_line=false has_offset=false
         for flag in "$@"; do
             case "$flag" in --file) has_file=true ;; --name) has_name=true ;; --line) has_line=true ;; --offset) has_offset=true ;; esac
         done
         # A positional verdict with additional query flags keeps its native
         # query semantics. A plain position selects exactly one declaration.
-        if "$has_file" && { [ "$command" = call-sites ] || "$has_name" || "$has_line" || { "$has_offset" && [ "$#" = 4 ]; }; }; then
+        if "$has_file" && { [ "$command" != verdict ] && [ "$command" != dispatch-sites ] || "$has_name" || "$has_line" || { "$has_offset" && [ "$#" = 4 ]; }; }; then
             run_selector "$command" "$@"
             exit
         fi
@@ -1991,7 +2079,10 @@ case "$command" in
     call-sites) cmd_call_sites "$@" ;;
     dispatch-sites) cmd_dispatch_sites "$@" ;;
     impact) cmd_impact "$@" ;;
-    find) cmd_find "$@" ;;
     affected) cmd_affected "$@" ;;
+    callers) cmd_callers "$@" ;;
+    callees) cmd_callees "$@" ;;
+    implementations) cmd_implementations "$@" ;;
+    check) cmd_check "$@" ;;
     *) usage ;;
 esac

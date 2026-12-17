@@ -11,6 +11,7 @@ from enum import Enum
 from pathlib import Path
 
 import verification_plan
+from project_inventory import parse_projects
 
 ROOT = Path(__file__).resolve().parents[3]
 SHA = re.compile(r"[0-9a-f]{40}\Z")
@@ -20,6 +21,7 @@ DOCUMENTATION_PATHS = frozenset(
     {
         "docs/public/index.mdx",
         "docs/public/use.mdx",
+        "docs/public/callbacks.mdx",
         "docs/public/reference.mdx",
     }
 )
@@ -28,8 +30,8 @@ DOCUMENTATION_PATHS = frozenset(
 # verify_documentation.py retains those direct checks without product assembly.
 DOCUMENTATION_CONSUMER_PATHS = frozenset({
     "docs/public/docs.json", "docs/public/sidebar-toggle.js",
-    ".github/scripts/ci/README.md", "README.md", "app-server/README.md",
-    "app-server/docs/public-query-contract.md", "docs/development.md",
+    ".github/scripts/ci/README.md", "README.md", "kotlin/apps/coordinator/README.md",
+    "kotlin/apps/coordinator/docs/public-query-contract.md", "docs/development.md",
     "docs/internal/documentation-structure.md", "docs/hosted-read-configuration.md",
     "docs/static-query-execution.md", "experiments/representation-impact/README.md",
 })
@@ -43,80 +45,38 @@ def documentation_input(path: str) -> bool:
         or (path.startswith("docs/reviews/readability-audit/") and Path(path).suffix in {".md", ".json", ".txt"})
     )
 
-# Bound to settings.gradle.kts by the source-inventory regression. Unknown modules
-# and fixtures must not inherit a narrow plan from a source-set-shaped filename.
-PRODUCT_MODULES = frozenset(
-    {
-        "kernel",
-        "distribution/contract",
-        "distribution/cli",
-        "distribution/managed",
-        "distribution/output",
-        "protocol/contract",
-        "protocol/registry",
-        "protocol/wire",
-        "workspace/contract",
-        "workspace/intellij-read",
-        "symbol/contract",
-        "symbol/service",
-        "symbol/intellij",
-        "source/contract",
-        "source/service",
-        "source/intellij",
-        "relation/contract",
-        "relation/service",
-        "relation/intellij",
-        "traversal/contract",
-        "traversal/service",
-        "query/contract",
-        "query/service",
-        "query/protocol",
-        "diagnostic/contract",
-        "diagnostic/service",
-        "diagnostic/intellij",
-        "change/contract",
-        "change/plan",
-        "change/protocol",
-        "change/apply",
-        "change/verify",
-        "change/recovery",
-        "change/intellij",
-        "evidence/contract",
-        "evidence/sqlite",
-        "runtime/hosted",
-        "app-server",
-        "cli",
-    }
-)
-PRODUCT_SOURCE_PREFIXES = tuple(
-    f"{module}/src/{source_set}/kotlin/" for module in PRODUCT_MODULES for source_set in ("main", "test")
-)
+# Use physical paths for classification and logical IDs for tasks and dependencies.
+PROJECTS = parse_projects((ROOT / "gradle/projects.tsv").read_text())
+PRODUCT_MODULES = frozenset(project.id for project in PROJECTS)
+PRODUCT_SOURCE_PREFIXES = {
+    f"{project.directory}/src/{source_set}/kotlin/": project.id
+    for project in PROJECTS for source_set in ("main", "test")
+}
 
 # Modules compiled into the native Control executable.
 NATIVE_INPUT_MODULES = frozenset({
-    "app-server",
-    "change/apply",
-    "change/contract",
-    "change/recovery",
-    "change/verify",
-    "cli",
-    "diagnostic/contract",
-    "distribution/cli",
-    "distribution/contract",
-    "distribution/managed",
-    "distribution/output",
-    "evidence/contract",
-    "evidence/sqlite",
-    "kernel",
-    "protocol/contract",
-    "protocol/registry",
-    "protocol/wire",
-    "relation/contract",
-    "symbol/contract",
-    "traversal/contract",
-    "workspace/contract",
+    ":app-server",
+    ":change:apply",
+    ":change:contract",
+    ":change:recovery",
+    ":change:verify",
+    ":cli",
+    ":diagnostic:contract",
+    ":distribution:cli",
+    ":distribution:contract",
+    ":distribution:managed",
+    ":distribution:output",
+    ":evidence:contract",
+    ":evidence:sqlite",
+    ":kernel",
+    ":protocol:contract",
+    ":protocol:registry",
+    ":protocol:wire",
+    ":relation:contract",
+    ":symbol:contract",
+    ":traversal:contract",
+    ":workspace:contract",
 })
-QUALIFICATION_MODULES = NATIVE_INPUT_MODULES
 
 
 class Check(str, Enum):
@@ -138,10 +98,6 @@ class NativeCompilation(str, Enum):
     DISABLED = "false"
 
 
-# .mergify.yml sets this prefix for the draft pull requests that hold the exact result for main.
-QUEUE_BRANCH_PREFIX = "mergify/merge-queue/"
-
-
 class Stage(str, Enum):
     """A review run gives feedback. Only a landing run can qualify the product."""
 
@@ -149,9 +105,8 @@ class Stage(str, Enum):
     LANDING = "landing"
 
     @classmethod
-    def of(cls, event: str, head_ref: str) -> "Stage":
-        review = event == "pull_request" and not head_ref.startswith(QUEUE_BRANCH_PREFIX)
-        return cls.REVIEW if review else cls.LANDING
+    def of(cls, event: str) -> "Stage":
+        return cls.REVIEW if event == "pull_request" else cls.LANDING
 
 
 class Scope(str, Enum):
@@ -211,9 +166,10 @@ def path_checks(path: str) -> frozenset[Check]:
         return DOCUMENTATION_CHECKS
     if path.startswith((".", "build-logic/")):
         return ALL_CHECKS
-    if path.endswith(".kt") and path.startswith(PRODUCT_SOURCE_PREFIXES):
-        owner = path.split("/src/", 1)[0]
-        return PRODUCT_CHECKS if owner in QUALIFICATION_MODULES else SOURCE_CHECKS
+    if path.endswith(".kt"):
+        for prefix, owner in PRODUCT_SOURCE_PREFIXES.items():
+            if path.startswith(prefix):
+                return PRODUCT_CHECKS if owner in NATIVE_INPUT_MODULES else SOURCE_CHECKS
     return ALL_CHECKS
 
 
@@ -303,7 +259,7 @@ def select(event: str, base: str, head: str, root: Path = ROOT, *, affected: boo
             basis = subprocess.check_output(["git", "merge-base", base, head], cwd=root, text=True).strip() if event == "pull_request" else base
         except (OSError, subprocess.CalledProcessError):
             return Selection(ALL_CHECKS, Reason.PLAN_REJECTED)
-        plan = verification_plan.plan(root, frozenset(":" + module.replace("/", ":") for module in PRODUCT_MODULES),
+        plan = verification_plan.plan(root, PRODUCT_MODULES,
                                       paths, head, tree, base, basis, event)
         if isinstance(plan, verification_plan.Failure):
             return Selection(ALL_CHECKS, plan)
@@ -323,7 +279,7 @@ def main() -> None:
     args = parser.parse_args()
     native = NativeCompilation(os.environ.get("KAST_NATIVE_COMPILATION", "true"))
     selection = select(args.event, args.base, args.head, affected=True) if args.affected else select(args.event, args.base, args.head)
-    stage = Stage.of(args.event, os.environ.get("GITHUB_HEAD_REF", ""))
+    stage = Stage.of(args.event)
     selection = selection.with_native_compilation(native).at_stage(stage)
     with args.github_output.open("a", encoding="utf-8") as output:
         for check in Check:

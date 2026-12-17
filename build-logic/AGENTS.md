@@ -4,30 +4,45 @@ title: "Kast build-logic"
 description: "Defines Gradle conventions, effect ownership, architecture gates, and generated contracts."
 resource: "repo://build-logic"
 tags: [kast, navigation]
-timestamp: "2026-10-26T11:36:07Z"
-source_revision: 371fb8bfcb7c2c22a12ab373b3d7c49d1fbb528a
+timestamp: "2026-12-12T10:59:03Z"
+source_revision: 2675dc7b4a4ea1725943d3c185590f4247ef7531
 code_sources:
-  - path: build-logic/src/main/kotlin/support/tasks/verification/VerifyDistributionTasks.kt
-  - path: build-logic/src/main/kotlin/support/tasks/nativefixtures/CompileDependencyFixture.kt
   - path: build-logic/build.gradle.kts
-  - path: build-logic/src/main/kotlin/support/tasks/VerificationReportTask.kt
-  - path: build-logic/src/test/kotlin/VerificationReportTaskTest.kt
-  - path: build-logic/src/main/kotlin/support/tasks/SealedVerificationTask.kt
-  - path: build-logic/src/test/kotlin/SealedVerificationTaskTest.kt
   - path: build-logic/src/main/kotlin/conventions/VerifyJsonContractsTask.kt
   - path: build-logic/src/main/kotlin/kast.architecture.gradle.kts
-  - path: build-logic/src/main/kotlin/support/architecture/ModuleImpact.kt
-  - path: build-logic/src/main/kotlin/support/architecture/gradle/TopologyImpactTask.kt
-  - path: build-logic/src/main/kotlin/support/architecture/gradle/GenerateVerificationGraphTask.kt
   - path: build-logic/src/main/kotlin/kast.kotlin-quality.gradle.kts
   - path: build-logic/src/main/kotlin/kast.public-query-contract.gradle.kts
+  - path: build-logic/src/main/kotlin/support/architecture/ModuleImpact.kt
+  - path: build-logic/src/main/kotlin/support/architecture/gradle/GenerateVerificationGraphTask.kt
+  - path: build-logic/src/main/kotlin/support/architecture/gradle/TopologyImpactTask.kt
+  - path: build-logic/src/main/kotlin/support/architecture/knowledge/ModuleKnowledgeProjection.kt
   - path: build-logic/src/main/kotlin/support/architecture/policy/KastCleanSlateModules.kt
+  - path: build-logic/src/main/kotlin/support/tasks/SealedVerificationTask.kt
+  - path: build-logic/src/main/kotlin/support/tasks/VerificationReportTask.kt
+  - path: build-logic/src/main/kotlin/support/tasks/nativefixtures/CompileDependencyFixture.kt
+  - path: build-logic/src/main/kotlin/support/tasks/verification/VerifyDistributionTasks.kt
+  - path: build-logic/src/test/kotlin/SealedVerificationTaskTest.kt
+  - path: build-logic/src/test/kotlin/VerificationReportTaskTest.kt
+x-slopsentral-claims: |
+  claim tracked-guides "`generateKastModuleKnowledge` takes its guide inventory from Git’s index, selecting files named `AGENTS.md`."
+    in build-logic/AGENTS.md#scope
+    pins lines build-logic/src/main/kotlin/kast.architecture.gradle.kts#L54-L61
+    pins lines build-logic/src/main/kotlin/kast.architecture.gradle.kts#L63-L72
+
+  claim module-scope "The projection orders governing guides from the root to the module directory and lists guides strictly below the module separately."
+    in build-logic/AGENTS.md#scope
+    pins lines build-logic/src/main/kotlin/support/architecture/knowledge/ModuleKnowledgeProjection.kt#L136-L159
+    pins lines build-logic/src/main/kotlin/support/architecture/knowledge/ModuleKnowledgeProjection.kt#L275-L282
 ---
 
-<!-- AGENTS.md: generated navigation; keep this file checked in -->
-<!-- generated: 2026-10-14 | hash: bd814345dab3 -->
-
 # build-logic
+
+## Scope
+
+Change Gradle conventions and module policy here. For claim validation use the [ledger workflow](../.agents/marketplaces.md).
+
+`generateKastModuleKnowledge` takes its guide inventory from Git’s index, selecting files named `AGENTS.md`.
+The projection orders governing guides from the root to the module directory and lists guides strictly below the module separately.
 
 ## Purpose
 
@@ -51,6 +66,7 @@ Defines Gradle conventions, effect ownership, architecture gates, generated cont
 
 ## Subdirectories
 
+- [project-layout/](project-layout/) checks Gradle project names and locations before project configuration. Keep settings independent of the product’s Kotlin plugin.
 - [src/main/kotlin/conventions/](src/main/kotlin/conventions/) - shared JVM conventions and verification tasks.
 - [src/main/kotlin/conventions/jsoncontracts/](src/main/kotlin/conventions/jsoncontracts/) - the isolated Kotlin syntax parser.
 - [src/main/kotlin/kast/role/](src/main/kotlin/kast/role/) - module roles and permitted effects.
@@ -61,8 +77,8 @@ Defines Gradle conventions, effect ownership, architecture gates, generated cont
 
 - Root `settings.gradle.kts` includes this separate Gradle build.
 - Keep each project's mutable Gradle model inside its own convention. Share outputs through consumable configurations.
-- Resolve module inventories separately because distinct project paths can share Maven coordinates.
-- Run `mise run gradle -p build-logic test --tests '*VerificationGraphTaskTest'` for the isolated graph tests.
+- Read logical paths, project directories, capabilities and roles from [the project inventory](../gradle/projects.tsv). Resolve project outputs separately because distinct Gradle paths can share Maven coordinates.
+- Run `mise run gradle -p build-logic :test --tests '*VerificationGraphTaskTest'` for the isolated graph tests. Run `mise run gradle -p build-logic :project-layout:test` for the settings tests.
 - The build-logic `check` task includes the separate JSON parser suite. A focused `test` invocation excludes that suite.
 - Run `mise run json` from the repository root for the JSON syntax gate.
 - Run `mise run module :distribution:cli` for one module's quality guards and unit tests. Keep product assembly in the full gate.

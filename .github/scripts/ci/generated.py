@@ -26,6 +26,8 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Protocol
 
+from project_inventory import parse_projects
+
 ROOT = Path(__file__).resolve().parents[3]
 # ship.py matches this word in a failed step's output to name the fix.
 REJECTED = "GENERATED_REJECTED"
@@ -43,6 +45,9 @@ class Artifact(StrEnum):
     GLOSSARY = "glossary"
     VERIFICATION_GRAPH = "verification-graph"
     PLATFORM_LINES = "platform-lines"
+    CALLBACK_EFFECT_SCHEMAS = "callback-effect-schemas"
+    CHECKOUT_SKILL = "checkout-skill"
+    OVERVIEW_FIGURES = "overview-figures"
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,8 +72,8 @@ def generator(artifact: Artifact) -> Generator:
                  "packaging/internal/bootstrap/generate_bootstrap.py"),))
         case Artifact.QUERY_PROJECTIONS:
             return Generator(
-                ("app-server/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json",
-                 "cli/src/main/resources/query-delivery.schema.json"),
+                ("kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json",
+                 "kotlin/apps/control/src/main/resources/query-delivery.schema.json"),
                 (), (("python3", "packaging/internal/query/generate-public-query.py"),))
         case Artifact.GLOSSARY:
             return Generator(("docs/glossary.json",), (), (
@@ -76,9 +81,9 @@ def generator(artifact: Artifact) -> Generator:
                  "--render", "docs/GLOSSARY.md"),
             ))
         case Artifact.VERIFICATION_GRAPH:
-            # The Gradle task reads every module build file; the graph records each with its digest.
-            return Generator(("settings.gradle.kts", "build.gradle.kts", "*/*/build.gradle.kts", "gradle/libs.versions.toml",
-                              "build-logic/"), (), (
+            projects = parse_projects((ROOT / "gradle/projects.tsv").read_text())
+            return Generator(("settings.gradle.kts", "build.gradle.kts", "gradle/projects.tsv", "gradle/libs.versions.toml",
+                              "build-logic/", *(f"{project.directory}/build.gradle.kts" for project in projects)), (), (
                                  ("./gradlew", "--console=plain", "generateVerificationGraph"),
                                  ("python3", ".github/scripts/ci/verification_plan.py",
                                   "--write-generated", "build/reports/ci/verification-graph.json"),
@@ -86,6 +91,19 @@ def generator(artifact: Artifact) -> Generator:
         case Artifact.PLATFORM_LINES:
             return Generator(("packaging/internal/composition/composition_platform.py",), (),
                              (("python3", "packaging/internal/composition/generate_platform_lines.py"),))
+        case Artifact.CALLBACK_EFFECT_SCHEMAS:
+            # The published schemas are generated from the serializers that admit packs and manifests.
+            return Generator(
+                ("kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt",
+                 "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/packs/CallbackEffectPackSchemas.kt"),
+                (), (("./gradlew", "--console=plain", ":cli:generateCallbackEffectPackSchemas"),))
+        case Artifact.CHECKOUT_SKILL:
+            # The checkout copy of the shipped skill, which agents find under `.agents/skills`.
+            return Generator(("agent-tools/skills/kast/",), (), (("python3", ".github/scripts/ci/checkout_skill.py"),))
+        case Artifact.OVERVIEW_FIGURES:
+            # The SVG figures of the overview page, with code highlighted by the pinned Pierre themes.
+            return Generator(("docs/internal/tooling/figures/",), (npm_install("docs/internal/tooling/figures"),),
+                             (("node", "docs/internal/tooling/figures/render.mjs"),))
 
 
 class Executor(Protocol):

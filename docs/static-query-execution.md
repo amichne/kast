@@ -1,7 +1,7 @@
 # Static query execution
 
 This contributor reference explains query execution, callback proof, and their qualification procedures.
-For a first explanation of the results, read [how Kast works](public/explanation.mdx).
+For a first explanation of the results, read [Read an answer](public/use.mdx#read-an-answer).
 The implementation rules and acceptance targets here serve different purposes.
 Only a named test or captured native receipt establishes its stated behavior.
 
@@ -50,8 +50,9 @@ point to retained rows and independent evidence pages. Reading a RETAINED RESULT
 does not run the semantic query again. An exhausted upstream prefix cannot become
 complete merely because its preview fits.
 
-Complete-only execution within `COMPILER_RESOLVED_STATIC_V1` is the sole public
-query policy. RUN has no completion selector. The retained original question
+Complete-only execution is the sole public query policy. Its model is
+`COMPILER_RESOLVED_STATIC_V1`, or `COMPILER_RESOLVED_DECLARED_EFFECTS_V1` when a
+run applies a callback effect pack. RUN has no completion selector. The retained original question
 records the fixed model. Public RESUME accepts only already-produced output;
 semantic page continuation belongs to the internal runner.
 Unproven completion is a closed rejection variant. Investigation failures distinguish
@@ -106,7 +107,7 @@ recursive code terminates at runtime. Missing graph inventory, unproven forwardi
 and exhausted resource grants remain typed rejections.
 
 Kotlin `lazy` initializers use a separate deferred-supply proof with exact compiler mapping and a reviewed set of binary class digests.
-The graph keeps property suppliers and constructor references without an invocation count or a fabricated named caller.
+The graph keeps property suppliers and constructor references without an invocation count. A `by lazy` property delegate is the `callback-deferred` caller of the calls in its initializer; any other use of `lazy` names no caller.
 Unknown binary sets and unsupported supplies keep finite rejections.
 See [the reproduction and proof limits](reviews/lazy-callback-proof.md).
 
@@ -182,7 +183,7 @@ work allowance for both complete runs and retained presentation. The default is
 read, including reuse; increasing a grant does not remove work from the receipt.
 
 A Gradle CLI candidate also needs the source-owned
-`distribution/cli/one-shot-observation-v1` session marker staged at
+`kotlin/apps/management/one-shot-observation-v1` session marker staged at
 `share/kast/one-shot-observation-v1`. The candidate receipt checks its exact
 source and destination hashes. This candidate composition qualifies native
 semantic execution; it does not qualify managed installation or release delivery.

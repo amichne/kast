@@ -39,12 +39,13 @@ class ModuleKnowledgeProjectionTest {
             productVersion = "1.2.3",
             sourceRevision = "a".repeat(40),
             architectureVerification = verification,
+            moduleDirectories = directories(architecture),
             agentGuides = listOf(
                 RawAgentGuide("AGENTS.md", "# Root\n"),
-                RawAgentGuide("symbol/AGENTS.md", "# Symbol\n"),
-                RawAgentGuide("symbol/intellij/AGENTS.md", "# IntelliJ symbol\n"),
+                RawAgentGuide("adapters/AGENTS.md", "# Adapters\n"),
+                RawAgentGuide("adapters/intellij/symbol/AGENTS.md", "# IntelliJ symbol\n"),
                 RawAgentGuide(
-                    "symbol/intellij/src/main/AGENTS.md",
+                    "adapters/intellij/symbol/src/main/AGENTS.md",
                     "# IntelliJ symbol production\n",
                 ),
             ),
@@ -82,16 +83,22 @@ class ModuleKnowledgeProjectionTest {
         assertEquals(4, document.agentGuides.size)
         assertTrue(document.agentGuides.all { it.sha256.matches(SHA256_IDENTITY) })
 
+        assertEquals(activeProjectPaths(architecture).toSet(), document.moduleGuideBindings.map { it.projectPath }.toSet())
+        val missing = input.copy(moduleDirectories = input.moduleDirectories - ":symbol:intellij")
+        assertEquals(
+            ModuleKnowledgeProjectionResult.Rejected(listOf(ModuleKnowledgeFailure.InvalidModuleDirectories)),
+            ModuleKnowledgeProjection.render(missing),
+        )
         val binding = document.moduleGuideBindings.single {
             it.projectPath == ":symbol:intellij"
         }
-        assertEquals("symbol/intellij", binding.moduleDirectory)
+        assertEquals("adapters/intellij/symbol", binding.moduleDirectory)
         assertEquals(
-            listOf("AGENTS.md", "symbol/AGENTS.md", "symbol/intellij/AGENTS.md"),
+            listOf("AGENTS.md", "adapters/AGENTS.md", "adapters/intellij/symbol/AGENTS.md"),
             binding.governingAgentGuidePaths,
         )
         assertEquals(
-            listOf("symbol/intellij/src/main/AGENTS.md"),
+            listOf("adapters/intellij/symbol/src/main/AGENTS.md"),
             binding.descendantAgentGuidePaths,
         )
     }
@@ -108,7 +115,8 @@ class ModuleKnowledgeProjectionTest {
                     productVersion = "1.2.3",
                     sourceRevision = "b".repeat(40),
                     architectureVerification = verification,
-                    agentGuides = listOf(RawAgentGuide("symbol/AGENTS.md", "# Symbol\n")),
+                    moduleDirectories = directories(architecture),
+                    agentGuides = listOf(RawAgentGuide("adapters/AGENTS.md", "# Adapters\n")),
                 ),
             ),
         )
@@ -149,6 +157,7 @@ class ModuleKnowledgeProjectionTest {
             productVersion = "1.2.3",
             sourceRevision = "e".repeat(40),
             architectureVerification = verification,
+            moduleDirectories = directories(architecture),
             agentGuides = listOf(RawAgentGuide("AGENTS.md", "# Root\n")),
         )
         val before = assertInstanceOf<ModuleKnowledgeProjectionResult.Complete>(
@@ -309,6 +318,11 @@ class ModuleKnowledgeProjectionTest {
         architecture.modules.values
             .filter { module -> module.lifecycle == ModuleLifecycle.ACTIVE }
             .map { module -> module.id.projectPath }
+
+    private fun directories(architecture: ValidatedArchitecturePolicy): Map<String, String> =
+        activeProjectPaths(architecture).withIndex().associate { (index, id) ->
+            id to if (id == ":symbol:intellij") "adapters/intellij/symbol" else "logical/fixture-$index"
+        }
 
     private fun roleConventions(architecture: ValidatedArchitecturePolicy): List<String> =
         architecture.modules.values

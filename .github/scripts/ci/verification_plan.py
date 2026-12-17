@@ -38,14 +38,51 @@ SHARED_INPUTS: dict[str, frozenset[str]] = {}
 # neighboring inputs keep their existing owner closure.
 FILE_CONSUMERS = {
     # Public-query generation reads this CLI owner for its protocol header projections.
-    "cli/src/main/resources/query-delivery.schema.json": frozenset({":app-server"}),
+    "kotlin/apps/control/src/main/resources/query-delivery.schema.json": frozenset({":app-server"}),
     # HostedFailureEncodingFixtureTest compares IntelliJ encoder output with this CLI fixture.
-    "cli/src/test/resources/hosted-read-failure-encodings.json": frozenset({":workspace:intellij-read"}),
+    "kotlin/apps/control/src/test/resources/hosted-read-failure-encodings.json": frozenset({":workspace:intellij-read"}),
+    # HostedEndpointEncodingFixtureTest reads the CLI's endpoint failure examples.
+    "kotlin/apps/control/src/test/resources/hosted-endpoint-failure-encodings.json": frozenset({":runtime:hosted"}),
+    # KotlinCallOwnershipTest and the relation dependency compiler read these exact fixtures.
+    "kotlin/apps/control/src/test/resources/stabilization/Fixture.kt": frozenset({":relation:intellij"}),
+    "kotlin/host/intellij/src/nativeTest/resources/semantic-effects/DependencyEffects.kt": frozenset({":relation:intellij"}),
 }
+
+# Root tasks do not appear as project consumers in Gradle's graph. The Go gate
+# compares these generated fields with the installed frontend's constants.
+_CONTROL_SHELL = "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell"
+_COORDINATOR = "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver"
+ROOT_TASKS_BY_INPUT = {
+    f"{_CONTROL_SHELL}/PublicFrontendCatalog.kt": ":frontendTest",
+    f"{_CONTROL_SHELL}/PublicShellExit.kt": ":frontendTest",
+    f"{_COORDINATOR}/PublicInvocationProtocol.kt": ":frontendTest",
+    f"{_COORDINATOR}/BrokerOperationalLimits.kt": ":frontendTest",
+    # The component release schema resolves this external reference in its example validator.
+    "kotlin/protocol/contract/src/main/resources/ide-hosted/hosted-endpoint.schema.json": ":componentReleaseTest",
+}
+
+# Files that can change module dependencies or source roots: a superset of the authored inputs
+# that `generateVerificationGraph` reads. The graph records topology only, never file digests,
+# so an edit that keeps the topology needs no regeneration. A diff that touches one of these
+# paths cannot use the recorded graph: the plan fails closed, and the scope keeps every check.
+# The `:verifyVerificationGraph` source guard, which every plan runs, rejects a recorded graph
+# that differs from the collected topology.
+GRAPH_INPUT_FILES = frozenset(
+    {GRAPH, "settings.gradle.kts", "settings.gradle", "gradle.properties", "mise.toml", "gradle/libs.versions.toml"}
+)
+GRAPH_INPUT_PREFIXES = ("build-logic/", "buildSrc/", "gradle/")
+GRAPH_INPUT_SUFFIXES = (".gradle.kts", ".gradle")
+
+
+def graph_input(path: str) -> bool:
+    return path in GRAPH_INPUT_FILES or path.startswith(GRAPH_INPUT_PREFIXES) or path.endswith(GRAPH_INPUT_SUFFIXES)
 
 
 class Failure(str, Enum):
+    # Only `--check-generated` reports this: the Gradle report differs from the recorded topology.
     STALE_GRAPH = "STALE_GRAPH"
+    # The diff edits a file that can change the topology, so the recorded graph cannot narrow the plan.
+    GRAPH_INPUT_CHANGED = "GRAPH_INPUT_CHANGED"
     INVALID_GRAPH = "INVALID_GRAPH"
     UNKNOWN_OWNER = "UNKNOWN_OWNER"
     INVALID_MANIFEST = "INVALID_MANIFEST"
@@ -53,14 +90,7 @@ class Failure(str, Enum):
 
 
 @dataclass(frozen=True)
-class InputIdentity:
-    path: str
-    sha256: str
-
-
-@dataclass(frozen=True)
 class ConsumerGraph:
-    inputs: tuple[InputIdentity, ...]
     consumers: tuple[tuple[str, tuple[str, ...]], ...]
     source_roots: tuple[tuple[str, tuple[str, ...]], ...]
     digest: str
@@ -122,44 +152,14 @@ def graph(root: Path, modules: frozenset[str]) -> ConsumerGraph | Failure:
     try:
         raw = (root / GRAPH).read_bytes()
         document: object = json.loads(raw, object_pairs_hook=unique_object)
-        if not mapping(document) or set(document) != {
-            "schemaVersion",
-            "evidence",
-            "inputs",
-            "consumers",
-        }:
+        if not mapping(document) or set(document) != {"schemaVersion", "evidence", "consumers"}:
             return Failure.INVALID_GRAPH
-        if type(document["schemaVersion"]) is not int or document["schemaVersion"] != 1:
+        if type(document["schemaVersion"]) is not int or document["schemaVersion"] != 2:
             return Failure.INVALID_GRAPH
         if document["evidence"] != "DECLARED_PRODUCTION_TEST_FIXTURE_CONSUMERS":
             return Failure.INVALID_GRAPH
-        raw_inputs, raw_consumers = document["inputs"], document["consumers"]
-        if not sequence(raw_inputs) or not raw_inputs or not sequence(raw_consumers):
-            return Failure.INVALID_GRAPH
-        inputs: list[InputIdentity] = []
-        for row in raw_inputs:
-            if not mapping(row) or set(row) != {"path", "sha256"}:
-                return Failure.INVALID_GRAPH
-            path, expected = row["path"], row["sha256"]
-            if (
-                not isinstance(path, str)
-                or not isinstance(expected, str)
-                or not re.fullmatch(r"[0-9a-f]{64}", expected)
-            ):
-                return Failure.INVALID_GRAPH
-            if not re.fullmatch(r"[A-Za-z0-9_./-]+", path) or any(
-                part in {"", ".", ".."} for part in path.split("/")
-            ):
-                return Failure.INVALID_GRAPH
-            source = root / path
-            if (
-                source.is_symlink()
-                or not source.is_file()
-                or digest(source.read_bytes()) != expected
-            ):
-                return Failure.STALE_GRAPH
-            inputs.append(InputIdentity(path, expected))
-        if len({item.path for item in inputs}) != len(inputs):
+        raw_consumers = document["consumers"]
+        if not sequence(raw_consumers):
             return Failure.INVALID_GRAPH
         consumers: list[tuple[str, tuple[str, ...]]] = []
         source_roots: list[tuple[str, tuple[str, ...]]] = []
@@ -190,7 +190,7 @@ def graph(root: Path, modules: frozenset[str]) -> ConsumerGraph | Failure:
             source_roots.append((owner, roots))
         if len(consumers) != len(modules) or frozenset(owner for owner, _ in consumers) != modules:
             return Failure.INVALID_GRAPH
-        return ConsumerGraph(tuple(inputs), tuple(consumers), tuple(source_roots), digest(raw))
+        return ConsumerGraph(tuple(consumers), tuple(source_roots), digest(raw))
     except (OSError, ValueError, UnicodeDecodeError):
         return Failure.INVALID_GRAPH
 
@@ -247,12 +247,15 @@ def plan(
     if isinstance(manifest, Failure):
         return manifest
     rows, manifest_digest = manifest
+    if any(
+        not re.fullmatch(r"[A-Za-z0-9_./-]+", path) or any(part in {"", ".", ".."} for part in path.split("/"))
+        for path in paths
+    ):
+        return Failure.UNKNOWN_OWNER
+    if any(graph_input(path) for path in paths):
+        return Failure.GRAPH_INPUT_CHANGED
     owners: set[str] = set()
     for path in paths:
-        if not re.fullmatch(r"[A-Za-z0-9_./-]+", path) or any(
-            part in {"", ".", ".."} for part in path.split("/")
-        ):
-            return Failure.UNKNOWN_OWNER
         owners.update(FILE_CONSUMERS.get(path, ()))
         shared = next(
             (value for prefix, value in SHARED_INPUTS.items() if path.startswith(prefix)), None
@@ -277,6 +280,7 @@ def plan(
     tasks = set(SOURCE_GUARDS) | {
         f"{owner}:{task}" for owner in affected for task in ("check", "scopedCheck")
     }
+    tasks.update(ROOT_TASKS_BY_INPUT[path] for path in paths if path in ROOT_TASKS_BY_INPUT)
     # Each selectable family is an owner's whole fixture population, including its oracles and rejection controls.
     selected = tuple(row for row in rows if row.verification_owner in affected)
     if selected:
@@ -331,7 +335,7 @@ def main(arguments: list[str] | None = None, root: Path = Path(__file__).resolve
         print(f"verification-plan: recorded {GRAPH}")
         return
     if (root / GRAPH).read_bytes() != args.check_generated.read_bytes():
-        raise SystemExit(f"verification-plan: STALE_GRAPH; run `{REGENERATE}`, review the diff, and commit")
+        raise SystemExit(f"verification-plan: {Failure.STALE_GRAPH.value}; run `{REGENERATE}`, review the diff, and commit")
     print("verification-plan: generated graph matches authored build inputs")
 
 

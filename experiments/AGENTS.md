@@ -1,0 +1,31 @@
+---
+type: Engineering Guide
+title: "Agent evaluations"
+description: "Keep evaluation protocols and observations separate from product fixtures."
+resource: "repo://experiments"
+tags: [kast, navigation]
+timestamp: "2026-12-11T20:02:48Z"
+source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
+code_sources:
+  - path: experiments/natural-tasks/protocol.json
+x-slopsentral-claims: |
+  claim evaluation-guardrail "The natural-task protocol compares paired token use per task and uses verified completion as a guardrail."
+    in experiments/AGENTS.md#scope
+    pins key experiments/natural-tasks/protocol.json#/owner_decisions_applied/primary_measure
+---
+
+# Agent evaluations
+
+## Scope
+
+Keep evaluation protocols and observations separate from [product fixtures](../fixtures/AGENTS.md).
+
+The natural-task protocol compares paired token use per task and uses verified completion as a guardrail.
+
+Start with the [natural-task design](natural-tasks/README.md) and [protocol](natural-tasks/protocol.json). Check the episode runner against its [tests](natural-tasks/test_episode_runner.py).
+Keep smoke results separate from analysis data. Treat retired task-access procedures as historical evidence.
+
+## Run on the latest main
+
+Before every evaluation run, update to the latest `main` and install Kast from it. A result from an older
+build is stale: do not report it as current. Record the `main` commit and `kast --version` with each result.

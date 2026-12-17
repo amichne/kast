@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "pack": { "id": "acme-steps", "version": 3 },
+  "callbacks": [
+    {
+      "id": "steps-sequential",
+      "callable": { "owner": "com.acme.flow.Steps", "name": "sequential", "parameters": ["kotlin.Function0"] },
+      "parameter": 0,
+      "effect": { "type": "INVOKED_BY", "member": { "name": "run", "parameters": [] } }
+    }
+  ]
+}

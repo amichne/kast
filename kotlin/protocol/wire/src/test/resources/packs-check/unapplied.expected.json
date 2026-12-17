@@ -1,0 +1,19 @@
+{
+  "status": "qualified",
+  "packs": [
+    {
+      "type": "ADMITTED",
+      "path": "packs/steps.json",
+      "id": "acme-steps",
+      "version": 2,
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "rules": [
+        { "id": "steps-run", "binding": { "type": "CONTRADICTED", "origin": "WORKSPACE" } },
+        { "id": "steps-value", "binding": { "type": "UNPROVEN", "origin": "LIBRARY", "reason": "NOT_A_FUNCTION_PARAMETER" } },
+        { "id": "steps-limit", "binding": { "type": "UNPROVEN", "origin": "WORKSPACE", "reason": "LIMIT_REACHED" } }
+      ]
+    }
+  ],
+  "qualification": "PACKS_REJECTED",
+  "operation": "packs.check"
+}

@@ -1,0 +1,193 @@
+package io.github.amichne.kast.cli.publicshell
+
+import io.github.amichne.kast.cli.rpc.recipeResult
+import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.registry.PublicToolCatalog
+import java.nio.file.Files
+import java.nio.file.Path
+import java.util.concurrent.atomic.AtomicReference
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+
+class PublicAffectedCommandTest {
+    private val budget = listOf("--max-returned-bytes", "16000000", "--max-results", "1000")
+
+    @Test
+    fun `each composed action equals the lowered flags of the query the recipe shell ran`() {
+        val result = recipeResult.value
+        val kinds = listOf("class", "constructor", "enum-entry", "function", "property", "type-alias")
+        val cases =
+            listOf(
+                listingAction("src/main/a.kt") to
+                    listOf("query", "--all", "--in", "src/main/a.kt") +
+                        kinds.flatMap { listOf("--kind", it) } +
+                        listOf("--fields", "name,location", "--retain") +
+                        budget,
+                retainedAction(result) to
+                    listOf("result", "read", "--ref", result, "--cursor", "0", "--output", "symbols") +
+                        listOf("--fields", "name,location") +
+                        budget,
+                supersAction("exact:v5:A") to
+                    listOf(
+                        "query",
+                        "--ref",
+                        "exact:v5:A",
+                        "--relation",
+                        "supers",
+                        "--fields",
+                        "name,signature,location",
+                    ) + listOf("--retain") + budget,
+            )
+        for ((action, argv) in cases) {
+            val composed = flagJson.encodeToJsonElement(CliEnvelope.serializer(), CliEnvelope(action)).jsonObject
+            assertEquals(lowered(argv), composed, argv.joinToString(" "))
+        }
+    }
+
+    @Test
+    fun `affected flags select the base and keep the relation scope`() {
+        val parsed =
+            parsePublicCliArguments(
+                listOf("query", "affected", "--base", "origin/main", "--relation-production-only", "--workspace", "w")
+            )
+
+        assertEquals(
+            PublicCliCommand.Affected(
+                PublicToolCatalog.COMPLETE,
+                PublicCliWorkspace.Selected("w"),
+                AffectedRequest(
+                    "origin/main",
+                    CliSourceDomain(null, null, CliSourcePolicy.PRODUCTION_ONLY, CliGeneratedSources.INCLUDE),
+                ),
+            ),
+            assertRefined(parsed),
+        )
+    }
+
+    @Test
+    fun `affected rejects a missing base and every flag outside its scope`() {
+        val cases =
+            mapOf(
+                listOf("query", "affected") to PublicCliArgumentFailure.MISSING_VALUE,
+                listOf("query", "affected", "--base", "main", "--ref", "exact:v5:A") to
+                    PublicCliArgumentFailure.IRRELEVANT_OPTION,
+                listOf("query", "affected", "--base", "main", "--list-callable-references") to
+                    PublicCliArgumentFailure.IRRELEVANT_OPTION,
+                listOf("query", "--ref", "exact:v5:A", "--base", "main") to PublicCliArgumentFailure.IRRELEVANT_OPTION,
+            )
+        for ((argv, failure) in cases) assertEquals(
+            Refinement.Rejected(failure),
+            parsePublicCliArguments(argv),
+            "$argv",
+        )
+    }
+
+    @Test
+    fun `installed git accepts every fixed flag and reports the working tree against the base`(@TempDir root: Path) {
+        val environment = System.getenv()
+        fun git(vararg arguments: String) {
+            val process =
+                ProcessBuilder(listOf("git", "-c", "user.name=t", "-c", "user.email=t@example.invalid") + arguments)
+                    .directory(root.toFile())
+                    .redirectErrorStream(true)
+                    .start()
+            val output = process.inputStream.readAllBytes().decodeToString()
+            check(process.waitFor() == 0) { "git ${arguments.toList()}: $output" }
+        }
+        Files.createDirectories(root.resolve("src"))
+        Files.writeString(root.resolve("src/A.kt"), "fun a() {\n    call()\n}\n")
+        Files.writeString(root.resolve("src/Gone.kt"), "fun gone() = 1\n")
+        git("init", "-q")
+        git("add", "src")
+        git("-c", "commit.gpgsign=false", "commit", "-q", "-m", "base")
+        Files.writeString(root.resolve("src/A.kt"), "fun a() {\n    call() // changed\n}\n")
+        Files.delete(root.resolve("src/Gone.kt"))
+        Files.writeString(root.resolve("src/New.kt"), "fun new() = 1\n")
+
+        val changes = affectedChanges(AffectedProcessGit(environment).at(root), "HEAD")
+
+        assertEquals(
+            Refinement.Refined(
+                AffectedChanges(
+                    AffectedDiff(
+                        listOf(AffectedRange("src/A.kt", 2, 2, AffectedHunk.CHANGED)),
+                        listOf("src/Gone.kt"),
+                        listOf(
+                            AffectedEdit("src/A.kt", 2, listOf("    call()"), listOf("    call() // changed")),
+                            AffectedEdit("src/Gone.kt", 0, listOf("fun gone() = 1"), emptyList()),
+                        ),
+                    ),
+                    listOf("src/New.kt"),
+                )
+            ),
+            changes,
+        )
+        assertEquals(
+            Refinement.Rejected(AffectedRefusalReason.BASE_UNRESOLVED),
+            affectedChanges(AffectedProcessGit(environment).at(root), "no-such-revision"),
+        )
+    }
+
+    @Test
+    fun `git that is on no absolute PATH entry is unavailable`(@TempDir root: Path) {
+        val git =
+            AffectedProcessGit(mapOf("PATH" to "relative/bin${java.io.File.pathSeparator}${root.resolve("none")}"))
+
+        assertEquals(Refinement.Rejected(AffectedRefusalReason.GIT_UNAVAILABLE), affectedChanges(git.at(root), "HEAD"))
+    }
+
+    @Test
+    fun `an output past the limit is not read`(@TempDir root: Path) {
+        val git = AffectedProcessGit(System.getenv(), limit = 4).at(root)
+
+        assertEquals(AffectedGitRun.OverLimit, git.run(listOf("--version")))
+    }
+
+    @Test
+    fun `an interrupt stops a git that has stalled and reaps it`(@TempDir root: Path) {
+        // The scripted git names its process through a FIFO, then holds its output open and never exits.
+        val bin = Files.createDirectory(root.resolve("bin"))
+        val fifo = root.resolve("started")
+        check(ProcessBuilder("mkfifo", fifo.toString()).start().waitFor() == 0)
+        val script = bin.resolve("git")
+        Files.writeString(script, "#!/bin/sh\necho \$\$ > \"\$STARTED\"\nexec /bin/sleep 600\n")
+        script.toFile().setExecutable(true)
+        val git = AffectedProcessGit(mapOf("PATH" to bin.toString(), "STARTED" to fifo.toString())).at(root)
+        val outcome = AtomicReference<Any>()
+        val runner = Thread { outcome.set(runCatching { git.run(listOf("status")) }.exceptionOrNull()) }
+        runner.start()
+        val child = ProcessHandle.of(Files.readString(fifo).trim().toLong()).orElseThrow()
+        try {
+            runner.interrupt()
+            runner.join(JOIN_BOUND_MILLIS)
+
+            assertFalse(runner.isAlive, "the read did not stop on the interrupt")
+            assertInstanceOf(InterruptedException::class.java, outcome.get())
+            assertFalse(child.isAlive, "the stalled git was not stopped")
+        } finally {
+            child.destroyForcibly()
+        }
+    }
+
+    private fun lowered(argv: List<String>): JsonObject {
+        val lexed = assertRefined(lexPublicCliArguments(argv))
+        val command = PublicCliCommandId.entries.single { it.argv == lexed.words }
+        return assertRefined(lowerFlags(command, lexed))
+    }
+
+    private fun <T> assertRefined(refinement: Refinement<T, *>): T =
+        when (refinement) {
+            is Refinement.Refined -> refinement.value
+            is Refinement.Rejected -> error("Rejected: ${refinement.failure}")
+        }
+
+    private companion object {
+        /** Bounds a broken read only; a working one ends as soon as the child is stopped. */
+        const val JOIN_BOUND_MILLIS = 30_000L
+    }
+}

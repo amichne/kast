@@ -64,6 +64,15 @@ EMPTY_KINDS = (
     'kast_workspace_import {"stage":"IMPORT_CALLBACK","outcome":"FAILED"}',
 )
 
+# Issue 1597: a Linux Host whose composition omitted intellij.platform.ide.osCertificates.
+OS_TRUST_UNAVAILABLE = (
+    "2026-12-10 18:30:30,462 [    982] SEVERE - #c.i.u.n.s.ConfirmingTrustManager - Unable to "
+    "build system trusted certificates manager, only JVM-bundled roots will be used: Cannot "
+    'invoke "com.intellij.util.net.ssl.OsCertificatesService'
+    '.getCustomOsSpecificTrustedCertificates()" because the return value of '
+    '"com.intellij.util.net.ssl.OsCertificatesService.getInstance()" is null'
+)
+
 
 def facts(*lines: str) -> HostLogFacts:
     return boot.read_host_log(lines)
@@ -112,6 +121,15 @@ def test_empty_platform_kind_list_names_the_import_defect() -> None:
     assert boot.judge(read, blocked, ROOT) == BootRejected(BootFailure.PLATFORM_KIND_LIST_EMPTY)
     assert boot.judge(facts(*HEALTHY), blocked, ROOT) == BootRejected(
         BootFailure.IMPORT_BLOCKED, ("IMPORT_FAILED",)
+    )
+
+
+def test_a_trust_manager_without_the_os_trust_store_fails_even_after_an_import() -> None:
+    read = facts(*HEALTHY, OS_TRUST_UNAVAILABLE, IMPORTED)
+    assert read.os_trust_unavailable and read.import_succeeded
+    assert not facts(*HEALTHY, IMPORTED).os_trust_unavailable
+    assert boot.judge(read, LifecycleOpened(ROOT), ROOT) == BootRejected(
+        BootFailure.OS_TRUST_UNAVAILABLE
     )
 
 

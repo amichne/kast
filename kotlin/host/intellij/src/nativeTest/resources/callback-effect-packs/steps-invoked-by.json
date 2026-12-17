@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "pack": { "id": "acme-steps", "version": 1 },
+  "callbacks": [
+    {
+      "id": "steps.step",
+      "callable": { "owner": "steps.Steps", "name": "step", "parameters": ["kotlin.Function0"] },
+      "parameter": 0,
+      "effect": { "type": "INVOKED_BY", "member": { "name": "run", "parameters": [] } }
+    }
+  ]
+}

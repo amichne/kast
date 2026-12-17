@@ -683,13 +683,17 @@ class Probe:
         )
         if observed.workspaceLifetime != lifetime:
             raise ValueError("answering compiler differs from installed Host lifetime")
-        if target.is_linux and any(
-            not Path(library).is_relative_to(home)
+        outside = tuple(
+            library
+            for library in observed.libraries
+            if not Path(library).is_relative_to(home)
             and not (gradle_native is not None and Path(library).is_relative_to(gradle_native))
             and not linux_core_library(Path(library))
-            for library in observed.libraries
-        ):
-            raise ValueError("Host loaded a shared library outside the installed runtime")
+        )
+        if target.is_linux and outside:
+            raise ValueError(
+                "Host loaded a shared library outside the installed runtime: " + ", ".join(outside)
+            )
         return observed
 
     def callers(

@@ -2,6 +2,7 @@
 // Central comes last, behind its mirror. The portal serves its own plugin markers, and the recorded
 // checksums are those, but it redirects other artifacts to Central. So it leads only for markers.
 pluginManagement {
+    includeBuild("build-logic")
     repositories {
         gradlePluginPortal { content { includeModuleByRegex(".*", ".*\\.gradle\\.plugin") } }
         maven("https://maven-central.storage-download.googleapis.com/maven2/")
@@ -11,8 +12,32 @@ pluginManagement {
 }
 
 plugins {
+    id("kast.project-layout") // gradle/projects.tsv maps logical paths to directories.
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
     id("com.gradle.develocity") version "4.6.1"
+    id("com.github.burrunan.s3-build-cache") version "1.9.5"
+}
+
+// The remote build cache is a Cloudflare R2 bucket, reached through the S3 API. The GitHub Actions
+// cache keeps sibling branches apart. In CI every branch with credentials reads and writes this
+// bucket, so a main build can reuse outputs from a pull request. A build without the endpoint and
+// both keys uses the local cache only.
+val remoteBuildCacheEndpoint = providers.environmentVariable("S3_BUILD_CACHE_ENDPOINT").orNull
+val remoteBuildCacheKeys = listOf("S3_BUILD_CACHE_ACCESS_KEY_ID", "S3_BUILD_CACHE_SECRET_KEY")
+    .all { !providers.environmentVariable(it).orNull.isNullOrBlank() }
+if (!remoteBuildCacheEndpoint.isNullOrBlank() && remoteBuildCacheKeys) {
+    buildCache {
+        remote<com.github.burrunan.s3cache.AwsS3BuildCache> {
+            region = "auto"
+            bucket = "kast-gradle-cache"
+            endpoint = remoteBuildCacheEndpoint
+            forcePathStyle = true
+            // R2 has one storage class; the plugin's default reduced-redundancy class is an S3 extension.
+            isReducedRedundancy = false
+            isPush = providers.environmentVariable("GITHUB_ACTIONS").orNull == "true"
+        }
+    }
+    logger.lifecycle("build-cache: remote R2 cache enabled")
 }
 
 val semanticFixturesEnabled = providers.environmentVariable("KAST_SEMANTIC_FIXTURES").map { value ->
@@ -85,8 +110,6 @@ develocity {
 
 rootProject.name = "kast"
 
-includeBuild("build-logic")
-
 dependencyResolutionManagement {
 
     repositories {
@@ -99,50 +122,6 @@ dependencyResolutionManagement {
 
     }
 }
-
-val cleanSlateProjects = listOf(
-    ":kernel",
-    ":distribution:contract",
-    ":distribution:cli",
-    ":distribution:managed",
-    ":distribution:output",
-    ":protocol:contract",
-    ":protocol:registry",
-    ":protocol:wire",
-    ":workspace:contract",
-    ":workspace:intellij-read",
-    ":symbol:contract",
-    ":symbol:service",
-    ":symbol:intellij",
-    ":source:contract",
-    ":source:service",
-    ":source:intellij",
-    ":relation:contract",
-    ":relation:service",
-    ":relation:intellij",
-    ":traversal:contract",
-    ":traversal:service",
-    ":query:contract",
-    ":query:service",
-    ":query:protocol",
-    ":diagnostic:contract",
-    ":diagnostic:service",
-    ":diagnostic:intellij",
-    ":change:contract",
-    ":change:plan",
-    ":change:protocol",
-    ":change:apply",
-    ":change:verify",
-    ":change:recovery",
-    ":change:intellij",
-    ":evidence:contract",
-    ":evidence:sqlite",
-    ":runtime:hosted",
-    ":app-server",
-    ":cli",
-)
-
-include(*cleanSlateProjects.toTypedArray())
 
 run {
     val sourceGroup = providers.gradleProperty("GROUP").get()

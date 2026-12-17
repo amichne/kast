@@ -597,7 +597,7 @@ def test_resource_guard_rejects_source_hash_alias_between_manifests(tmp_path: Pa
 
 def test_assertion_carrier_edits_do_not_change_resource_identity(tmp_path: Path) -> None:
     repository = owned_resource_inputs(tmp_path)
-    carrier = repository / "runtime/hosted/src/nativeTest/kotlin/Assertions.kt"
+    carrier = repository / "kotlin/host/intellij/src/nativeTest/kotlin/Assertions.kt"
     carrier.parent.mkdir(parents=True)
     _ = carrier.write_text("fun assertOld() = Unit\n")
     before = subject.resource_input_guard(repository)
@@ -610,7 +610,8 @@ def test_assertion_carrier_cannot_enter_the_semantic_resource_population(tmp_pat
     repository = owned_resource_inputs(tmp_path)
     identities = repository / subject.R1_ADAPTER_RESOURCES / "input-identities.tsv"
     _ = identities.write_text(
-        identities.read_text() + f"runtime/hosted/src/nativeTest/kotlin/Assertions.kt\t{'0' * 64}\n"
+        identities.read_text()
+        + f"kotlin/host/intellij/src/nativeTest/kotlin/Assertions.kt\t{'0' * 64}\n"
     )
     report = subject.resource_input_guard(repository)
     assert report.status == "FAIL"
@@ -620,12 +621,12 @@ def test_assertion_carrier_cannot_enter_the_semantic_resource_population(tmp_pat
 def reviewed_carrier(repository: Path) -> tuple[Path, subject.ReviewedCarriers]:
     import hashlib  # noqa: PLC0415 -- independent expected hash for a declared carrier
 
-    source = repository / "runtime/hosted/src/nativeTest/kotlin/Requests.kt"
+    source = repository / "kotlin/host/intellij/src/nativeTest/kotlin/Requests.kt"
     source.parent.mkdir(parents=True, exist_ok=True)
     _ = source.write_text("val fixedLimit = 100\n")
     manifest = repository / "reviewed-carriers.tsv"
     _ = manifest.write_text(
-        f"artifact\tsha256\nruntime/hosted/src/nativeTest/kotlin/Requests.kt\t{hashlib.sha256(source.read_bytes()).hexdigest()}\n"
+        f"artifact\tsha256\nkotlin/host/intellij/src/nativeTest/kotlin/Requests.kt\t{hashlib.sha256(source.read_bytes()).hexdigest()}\n"
     )
     parsed = subject.read_carrier_review(manifest)
     assert isinstance(parsed, subject.Accepted)
@@ -643,7 +644,7 @@ def test_reviewed_carrier_matches_its_declared_bytes(tmp_path: Path) -> None:
 def test_changed_reviewed_request_carrier_fails(tmp_path: Path) -> None:
     repository = owned_resource_inputs(tmp_path)
     _, carriers = reviewed_carrier(repository)
-    source = repository / "runtime/hosted/src/nativeTest/kotlin/Requests.kt"
+    source = repository / "kotlin/host/intellij/src/nativeTest/kotlin/Requests.kt"
     _ = source.write_text("val fixedLimit = 101\n")
     report = subject.resource_input_guard(repository, carriers)
     assert report.status == "FAIL"
@@ -656,22 +657,22 @@ def test_changed_carrier_reports_both_digests_and_the_record_command(tmp_path: P
     repository = owned_resource_inputs(tmp_path)
     _, carriers = reviewed_carrier(repository)
     reviewed = carriers.identities[0].sha256
-    _ = (repository / "runtime/hosted/src/nativeTest/kotlin/Requests.kt").write_text(
+    _ = (repository / "kotlin/host/intellij/src/nativeTest/kotlin/Requests.kt").write_text(
         "val fixedLimit = 101\n"
     )
     current = hashlib.sha256(b"val fixedLimit = 101\n").hexdigest()
     report = subject.resource_input_guard(repository, carriers)
     expected = subject.CarrierChange(
-        artifact="runtime/hosted/src/nativeTest/kotlin/Requests.kt",
+        artifact="kotlin/host/intellij/src/nativeTest/kotlin/Requests.kt",
         reviewed_sha256=reviewed,
         current_sha256=current,
     )
     assert report.changed_carriers == (expected,)
     assert subject.carrier_review_guidance(report.changed_carriers) == (
-        f"CARRIER_CHANGED: runtime/hosted/src/nativeTest/kotlin/Requests.kt reviewed {reviewed}, "
+        f"CARRIER_CHANGED: kotlin/host/intellij/src/nativeTest/kotlin/Requests.kt reviewed {reviewed}, "
         f"current {current}\n"
         "Review each change, then record it: mise run semantic-carrier-review "
-        "runtime/hosted/src/nativeTest/kotlin/Requests.kt"
+        "kotlin/host/intellij/src/nativeTest/kotlin/Requests.kt"
     )
 
 
@@ -684,8 +685,8 @@ def test_unchanged_carriers_report_no_change(tmp_path: Path) -> None:
 def two_reviewed_carriers(repository: Path) -> tuple[Path, str, str]:
     import hashlib  # noqa: PLC0415 -- independent expected hashes for declared carriers
 
-    first = repository / "relation/intellij/First.kt"
-    second = repository / "relation/intellij/Second.kt"
+    first = repository / "kotlin/adapters/intellij/relation/First.kt"
+    second = repository / "kotlin/adapters/intellij/relation/Second.kt"
     first.parent.mkdir(parents=True)
     _ = first.write_text("val first = 1\n")
     _ = second.write_text("val second = 2\n")
@@ -694,8 +695,8 @@ def two_reviewed_carriers(repository: Path) -> tuple[Path, str, str]:
     manifest = repository / "reviewed-carriers.tsv"
     _ = manifest.write_text(
         "artifact\tsha256\n"
-        f"relation/intellij/Second.kt\t{second_digest}\n"
-        f"relation/intellij/First.kt\t{first_digest}\n"
+        f"kotlin/adapters/intellij/relation/Second.kt\t{second_digest}\n"
+        f"kotlin/adapters/intellij/relation/First.kt\t{first_digest}\n"
     )
     return manifest, first_digest, second_digest
 
@@ -704,39 +705,45 @@ def test_recording_a_reviewed_carrier_rewrites_only_its_digest_in_place(tmp_path
     import hashlib  # noqa: PLC0415 -- independent expected hash for the reviewed change
 
     manifest, first_digest, second_digest = two_reviewed_carriers(tmp_path)
-    _ = (tmp_path / "relation/intellij/First.kt").write_text("val first = 10\n")
-    _ = (tmp_path / "relation/intellij/Second.kt").write_text("val second = 20\n")
+    _ = (tmp_path / "kotlin/adapters/intellij/relation/First.kt").write_text("val first = 10\n")
+    _ = (tmp_path / "kotlin/adapters/intellij/relation/Second.kt").write_text("val second = 20\n")
     changed = hashlib.sha256(b"val first = 10\n").hexdigest()
-    report = subject.record_carrier_review(tmp_path, manifest, ("relation/intellij/First.kt",))
+    report = subject.record_carrier_review(
+        tmp_path, manifest, ("kotlin/adapters/intellij/relation/First.kt",)
+    )
     assert report.status == "PASS"
     assert report.recorded == (
         subject.CarrierChange(
-            artifact="relation/intellij/First.kt",
+            artifact="kotlin/adapters/intellij/relation/First.kt",
             reviewed_sha256=first_digest,
             current_sha256=changed,
         ),
     )
     assert manifest.read_text() == (
         "artifact\tsha256\n"
-        f"relation/intellij/Second.kt\t{second_digest}\n"
-        f"relation/intellij/First.kt\t{changed}\n"
+        f"kotlin/adapters/intellij/relation/Second.kt\t{second_digest}\n"
+        f"kotlin/adapters/intellij/relation/First.kt\t{changed}\n"
     )
 
 
 def test_recording_rejects_unknown_and_missing_carriers_without_writing(tmp_path: Path) -> None:
     manifest, _, _ = two_reviewed_carriers(tmp_path)
-    _ = (tmp_path / "relation/intellij/First.kt").write_text("val first = 10\n")
-    (tmp_path / "relation/intellij/Second.kt").unlink()
+    _ = (tmp_path / "kotlin/adapters/intellij/relation/First.kt").write_text("val first = 10\n")
+    (tmp_path / "kotlin/adapters/intellij/relation/Second.kt").unlink()
     before = manifest.read_text()
     report = subject.record_carrier_review(
         tmp_path,
         manifest,
-        ("relation/intellij/First.kt", "relation/intellij/Second.kt", "relation/intellij/New.kt"),
+        (
+            "kotlin/adapters/intellij/relation/First.kt",
+            "kotlin/adapters/intellij/relation/Second.kt",
+            "kotlin/adapters/intellij/relation/New.kt",
+        ),
     )
     assert report.status == "FAIL"
     assert [(item.code, item.detail) for item in report.issues] == [
-        (subject.Code.CARRIER_UNKNOWN, "relation/intellij/New.kt"),
-        (subject.Code.CARRIER_MISSING, "relation/intellij/Second.kt"),
+        (subject.Code.CARRIER_UNKNOWN, "kotlin/adapters/intellij/relation/New.kt"),
+        (subject.Code.CARRIER_MISSING, "kotlin/adapters/intellij/relation/Second.kt"),
     ]
     assert report.recorded == ()
     assert manifest.read_text() == before
@@ -745,7 +752,7 @@ def test_recording_rejects_unknown_and_missing_carriers_without_writing(tmp_path
 def test_missing_reviewed_carrier_fails(tmp_path: Path) -> None:
     repository = owned_resource_inputs(tmp_path)
     _, carriers = reviewed_carrier(repository)
-    (repository / "runtime/hosted/src/nativeTest/kotlin/Requests.kt").unlink()
+    (repository / "kotlin/host/intellij/src/nativeTest/kotlin/Requests.kt").unlink()
     report = subject.resource_input_guard(repository, carriers)
     assert report.status == "FAIL"
     assert code_set(report.issues) == {subject.Code.CARRIER_MISSING}
@@ -781,3 +788,48 @@ def test_resource_guard_rejects_duplicate_r2_case_and_unknown_r4_identity(tmp_pa
     unexpected = subject.resource_input_guard(repository)
     assert unexpected.status == "FAIL"
     assert subject.Code.RESOURCE_UNEXPECTED in code_set(unexpected.issues)
+
+
+def test_shared_case_fixtures_check_every_declared_digest(tmp_path: Path) -> None:
+    carriers, first, second = two_reviewed_carriers(tmp_path)
+    cases = tmp_path / subject.SEMANTIC_COVERAGE / "cases.tsv"
+    cases.parent.mkdir(parents=True, exist_ok=True)
+    fixture = "kotlin/adapters/intellij/relation/First.kt"
+    header = "name\tsource_fixture\tinput_sha256\n"
+    _ = cases.write_text(header + f"A\t{fixture}\t{first}\nB\t{fixture}\t{first}\n")
+    assert subject.case_source_issues(tmp_path) == ()
+    _ = cases.write_text(header + f"A\t{fixture}\t{first}\nB\t{fixture}\t{second}\n")
+    assert [problem.code for problem in subject.case_source_issues(tmp_path)] == [
+        subject.Code.SOURCE_CHANGED
+    ]
+    before = carriers.read_bytes()
+    _ = cases.write_text(header + f"C\t../elsewhere.kt\t{second}\n")
+    assert subject.case_source_issues(tmp_path)[0].code == subject.Code.INVALID_INPUT
+    assert subject.record_command(tmp_path, carriers, (fixture,)) == 1
+    assert carriers.read_bytes() == before
+
+
+def test_recording_a_carrier_updates_its_case_digests_but_preserves_the_oracles(
+    tmp_path: Path,
+) -> None:
+    import hashlib  # noqa: PLC0415 -- verify the recorded bytes independently
+
+    carriers, first, second = two_reviewed_carriers(tmp_path)
+    cases = tmp_path / subject.SEMANTIC_COVERAGE / "cases.tsv"
+    cases.parent.mkdir(parents=True, exist_ok=True)
+    left = "kotlin/adapters/intellij/relation/First.kt"
+    right = "kotlin/adapters/intellij/relation/Second.kt"
+    _ = (tmp_path / left).write_text("val first = 10\n")
+    _ = (tmp_path / right).write_text("val second = 20\n")
+    rows = (
+        "oracle\tsource_fixture\tinput_sha256\n"
+        f"retain {first}\t{left}\t{first}\n"
+        f"complete\t{left}\t{first}\n"
+        f"qualified\t{right}\t{second}\n"
+    )
+    _ = cases.write_text(rows)
+    assert subject.record_command(tmp_path, carriers, (left,)) == 0
+    replacement = hashlib.sha256((tmp_path / left).read_bytes()).hexdigest()
+    assert cases.read_text() == rows.replace(f"\t{first}\n", f"\t{replacement}\n")
+    assert len(subject.case_source_issues(tmp_path)) == 1
+    assert subject.case_source_issues(tmp_path)[0].detail.startswith(right)

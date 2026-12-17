@@ -7,8 +7,8 @@ It replays them on the latest `origin/main` in a dedicated detached worktree und
 Uncommitted, untracked, and ignored files in your checkout therefore cannot change the result.
 `ci:scope` then selects the checks from the replayed diff, as it does for a pull request.
 The script first runs `mise run generated`, which proves in under a minute that every generated file is current and correctly attributed.
-It then runs the jobs that `Source feedback` requires: `ci:decisions`, `docs:all`, `ci:frontend-vulnerabilities`, `composed:lint`, `ci:portable`, and `ci:source --affected`, each only when selected.
-`composed:lint` runs with every source selection. It takes seconds, and before it ran here, a lint error first failed in complete-product qualification on `main`.
+It then runs the selected `Source feedback` checks. These include `ci:decisions`, `docs:all`, `ci:frontend-vulnerabilities`, `composed:lint`, `composed:tests`, `ci:portable` and `ci:source --affected`.
+Every source selection includes composition lint and tests. These check the assembly command, runtime archive and managed launch before the installed product jobs on `main`.
 After every selected check passes, the script pushes that exact commit to `main`.
 If `main` moved meanwhile, it replays the commits again and reruns the checks, up to three attempts.
 
@@ -29,6 +29,23 @@ When a step fails, the script compares the log with the known failures in `Known
 For an unmatched failure, it reports that no known failure matched.
 When you find the fix for a recurring failure, add it to `KnownFailure`. The test reads the file that prints the failure message, so a changed message fails the test.
 
+### Ship from a cloud session
+
+A Claude cloud session can push only its own branch, so a direct ship to `main` cannot land there.
+In a cloud session, `mise run ship` therefore fails with `CLOUD_SESSION` before it runs any check.
+Run `mise run ship --pull-request` from the session's branch instead.
+It runs the same checks on the same replayed commit.
+Before the checks, it reads the remote branch once. If that branch holds a commit that `HEAD` lacks, the script fails with `BRANCH_DIVERGED` and replaces nothing.
+After the checks, it pushes the checked commit to the current branch, but only from the value that it read.
+Then it reuses the open pull request from that branch or opens one against `main`, and merges the pull request at that exact head with the REST API.
+GitHub computes mergeability after each push and refuses a merge until then, so the script first waits up to 60 seconds for that result. A conflict fails with `NOT_MERGEABLE`.
+The merge rebases, so each checked commit lands as its own commit with the same tree.
+If `main` moves before the push, the script replays the commits again and reruns the checks.
+The merge API guards only the head, not the base. After the merge, the script proves that `main` holds the checked tree on the checked base.
+If `main` moved during the merge, the script fails with `MERGED_ON_MOVED_BASE`: the integrated tree was not checked, so watch its CI run on `main`.
+If GitHub refuses the merge, the script fails with `MERGE_REFUSED` and names the open pull request, which holds the checked commit.
+`--pull-request` also works outside a cloud session, but it needs a branch other than `main`.
+
 ### Regenerate generated artifacts
 
 `.gitattributes` is the only record of generated files.
@@ -45,24 +62,19 @@ A file that the generator writes without an attribute fails as `WROTE_UNATTRIBUT
 An attributed file that it does not write fails as `NOT_WRITTEN`.
 An output with different bytes fails as `STALE`.
 
-The artifacts are `installer`, `query-projections`, `glossary`, `verification-graph`, and `platform-lines`.
+The artifacts are `installer`, `query-projections`, `glossary`, `verification-graph`, `platform-lines`, `callback-effect-schemas`, `checkout-skill`, and `overview-figures`.
 Recorded evidence that no generator reproduces carries `generator=recorded`, as in `config/kotlin-semantic-coverage/.gitattributes`.
 To add a generator, add its artifact to `generated.py`, then run `mise run generated <artifact>` with no attributes.
 Each file that it writes appears as `WROTE_UNATTRIBUTED`. Attribute those files.
 
 The `.githooks/pre-push` hook rejects any other push to `main`. Pushes to other branches run no local checks.
-Repository administrators bypass the GitHub branch rules for `main`, so those rules accept the direct push.
-Use the merge queue below for a change that must qualify the product before it lands, or that needs review from someone else.
+Direct pushes also require permission to update `main`. Use a pull request when you need review or can push only your own branch.
 
-## Land a pull request through the merge queue
+## Land a pull request
 
-Add the `queue` label, or comment `@mergifyio queue`, to queue a pull request for `main`.
-Comment `@mergifyio dequeue` to remove it.
-A pull request needs `Source feedback` to enter the queue.
-Mergify puts the exact result for `main` on a draft pull request under `mergify/merge-queue/`, waits for `CI required checks` there, and squash-merges the original.
-One pull request is validated at a time.
-The GitHub branch rules for `main` must list the Mergify app as an exempt bypass actor, because the original pull request does not carry the required check.
-`.mergify.yml` owns the queue rules. GitHub's native merge queue needs an organization-owned repository.
+Open a pull request against `main`. Check `Source feedback` and `Pull request checks` on the revision you intend to merge.
+If several changes must land together, put their commits on one branch and review the combined diff.
+After the merge, check the push run on `main` for `CI required checks` and the selected product qualification.
 
 ## Run a CI check locally
 
@@ -84,6 +96,9 @@ Brackets in the task list name what a task needs beyond the pinned toolchain.
 `[github]` needs the GitHub API with an authenticated `gh`, and `[artifacts]` needs outputs of earlier CI jobs.
 `[clean commit]` needs a clean committed tree.
 The task's own command enforces its requirement and fails with a reason.
+
+`mise run fast` and `mise run ci:decisions` first fetch any rollout corpus commit (`config/ci/rollout-corpus.json`) that the checkout lacks, so a shallow clone runs the same decision tests as CI.
+A shallow clone fetches each commit at depth 1. If the fetch fails, the task stops with `MISSING_COMMITS` and names `git fetch --unshallow origin`.
 
 `workflow_contract.py` enforces this in the decisions suite.
 It checks task references in workflows, hooks, and guides. GitHub Actions owns job selection, artifact transfer, and result reporting.
@@ -113,19 +128,18 @@ Before adding a path, inspect its consumers in Gradle, packaging, generators and
 README and public page installer examples run `packaging/tests/test-installer-entrypoint.py` without Gradle.
 Product scripts, build configuration, unknown paths and mixed documentation/product changes select full validation.
 A reviewed documentation script keeps its direct tests instead of selecting Kotlin product qualification.
-Rejected affected plans report their finite failure code, such as `UNKNOWN_OWNER` or `STALE_GRAPH`.
+Rejected affected plans report their finite failure code, such as `UNKNOWN_OWNER` or `GRAPH_INPUT_CHANGED`.
 Regular file edits, additions and deletions keep both endpoints of the diff.
 Renames are read as deletion plus addition, so an excluded endpoint keeps full validation.
 Symlinks, executable modes, type changes and malformed observations select full validation.
 Missing history, invalid revisions and unknown events also keep every check.
 The source plan accepts main/test Kotlin sources outside the native executable and installation owners.
 The product plan covers those release-sensitive owners.
-`NATIVE_INPUT_MODULES` lists the native executable owners by hand; no CI step compares it with the native compilation graph.
-A pull request run omits the product gate, so `PRODUCT` becomes `SOURCE` and `FULL` becomes `SOURCE_FULL`.
-With Mac checks enabled, merge queue runs and main pushes qualify the Mac product for source changes.
-A pull request run reports `Pull request checks`. Only a queue run or a main run reports `CI required checks`, which `main` requires.
-The product gate cannot run on a branch before the queue: sealing rejects a manual run outside `main`.
-A source-inventory test checks that each listed root remains included in `settings.gradle.kts`.
+`NATIVE_INPUT_MODULES` lists logical IDs for the native executable owners. CI checks membership in the project inventory. It does not derive native dependencies from the compilation graph.
+Every pull request reports `Pull request checks` and omits the product gate, so `PRODUCT` becomes `SOURCE` and `FULL` becomes `SOURCE_FULL`.
+Pushes to `main`, GitHub `merge_group` events and manual CI runs report `CI required checks` for their selected scope.
+Product sealing rejects manual runs outside `main`.
+Settings and the CI selector read [the same project inventory](../../../gradle/projects.tsv). The selector classifies physical source roots and requests Gradle tasks by logical ID. An inventory edit selects full checks. Tests compare the inventory with tracked production build scripts and the collected roots in the [verification graph](../../../config/ci/verification-graph.json).
 New modules, fixtures and unknown roots keep full validation until their scope is reviewed.
 
 ## Validation records and publication
@@ -158,6 +172,16 @@ Cleanup runs after successful builds, and existing encrypted configuration-cache
 
 The Linux source job stores source task outputs.
 The macOS native job stores outputs from the reset-adapter suites.
+
+### Remote build cache
+
+`setup-gradle` cannot share pull request entries across sibling branches.
+So `settings.gradle.kts` also uses a remote Gradle build cache in the Cloudflare R2 bucket `kast-gradle-cache`, through the `com.github.burrunan.s3-build-cache` plugin.
+It is active only when `S3_BUILD_CACHE_ENDPOINT`, `S3_BUILD_CACHE_ACCESS_KEY_ID`, and `S3_BUILD_CACHE_SECRET_KEY` are all set.
+`ci.yml` sets them from the repository secrets `GRADLE_CACHE_ENDPOINT`, `GRADLE_CACHE_ACCESS_KEY_ID`, and `GRADLE_CACHE_SECRET_ACCESS_KEY`.
+Every CI branch reads and writes it; a build outside GitHub Actions only reads it.
+Fork pull requests get no secrets, so they use only the local cache.
+A bucket lifecycle rule deletes entries after 14 days.
 
 ### Seed the cache on demand
 
@@ -215,8 +239,8 @@ Cancel an obsolete run and start a new run after changing the setting.
 Workflow changes take effect after the updated workflow is merged.
 These switches control GitHub Actions job selection. They do not disable local Gradle checks.
 
-Mac product checks run in the merge queue, on main pushes, and in manual runs.
-Merge queue runs use hosted Mac runners.
+Mac product checks run on main pushes, GitHub `merge_group` events and manual runs.
+Merge groups use hosted Mac runners.
 A superseded run releases its Mac product jobs.
 The existing `KAST_NATIVE_COMPILATION` variable remains a second switch.
 Set it to `false` to omit native compilation and its dependent product jobs:
@@ -242,24 +266,29 @@ On eligible main runs, other native-compilation values reject the CI selection.
 
 ## Native compiler fixture gate
 
-`check` and `scopedCheck` in `:relation:intellij`, `:symbol:intellij`, and `:runtime:hosted` depend on that module's `nativeFixtureTest`.
+`check` and `scopedCheck` in `:symbol:intellij` depend on that module's `nativeFixtureTest`.
+In `:relation:intellij` (3 shards) and `:runtime:hosted` (2 shards), they depend on the `nativeFixtureShard` tasks instead. The shards divide the same classes by source file name, and the last shard runs every class that no other shard includes. Each shard is a separate IDE process with its own directory, so the shards run in parallel.
+The suites are CPU-bound, so in CI each one runs on its own runner in the `Native fixtures` matrix job: `mise run ci:source --native-fixture <task>`.
+The `Source obligations` job passes `--defer-native-fixtures`, which excludes those tasks with `-x` and records them as `deferredTasks` in `source-execution.json`.
+A matrix entry whose suite is outside the selected obligations records `NOT_REQUIRED` and succeeds without Gradle.
+`Source validation` requires both `Source obligations` and every `Native fixtures` entry.
 Each suite runs every native test class of its module headless in the pinned IntelliJ Platform.
-The `Source obligations` job on Linux runs these suites, because it already provisions the native IDE home for the dependency fixtures.
-`source_validation.py` requires the three task paths in the complete source graph.
+Each `Native fixtures` runner provisions its own native IDE home.
+`source_validation.py` lists the six suite tasks in `NATIVE_FIXTURE_TASKS`; the complete source graph requires them when no job defers them.
 
 Selection follows the affected-owner plan:
 
 - A plan adds `check` and `scopedCheck` for each affected owner, so an owner's suite runs when that owner or one of its dependencies changes.
 - An unaffected owner's suite does not run on that pull request.
 - Unknown ownership, a stale graph, or missing history selects the complete gate, which runs all three suites.
-- Merge queue runs and main pushes of a product change run the complete gate.
+- GitHub `merge_group` events and main pushes of a product change run the complete gate.
 
 The `KAST_SEMANTIC_FIXTURES` switch does not cover these suites.
 They run the semantic case classes too, but only the semantic accountant establishes the exact case population.
 
 On a 2026 Apple silicon laptop with warm compilation, the three suites took 5 minutes 54 seconds of wall time for 783 cases.
 Their test time was 319 seconds for 558 relation cases, 126 seconds for 201 hosted cases, and 57 seconds for 24 symbol cases.
-The relation suite runs in one fork and bounds the wall time.
+Before the split, the relation suite ran in one fork and bounded the wall time.
 In the complete Linux gate of pull request 1376, the relation suite took 15 minutes, the hosted suite 6 minutes, and the symbol suite 2 minutes, with overlap.
 That `Source obligations` job took 22 minutes, against 10 minutes before the gate, within its 60-minute limit.
 
@@ -482,7 +511,7 @@ This preserves type-resolved analysis and obligations that `scopedCheck` alone o
 | Root | JSON contracts, architecture, configuration ingress, documentation, host protocol, component release tests |
 | Semantic manifest when enabled | Declared cases, exact inventory, input hashes, compiler witnesses, rejection controls |
 | Relation and hosted fixtures | Independent copies of the shared dependency archive |
-| Relation, symbol, and hosted IntelliJ owners | The complete `nativeFixtureTest` suite |
+| Relation, symbol, and hosted IntelliJ owners | The complete native fixture suite (`nativeFixtureTest`, or its shards) |
 | CLI | JVM native-adapter tests, query delivery contracts and schemas, presentation |
 | App Server | Public query generation |
 | Installation scripts | Offline lifecycle, recovery, removal, cleanup, system Python, local installation and installer fixtures |
@@ -527,15 +556,19 @@ Main pushes still need candidate qualification before developer promotion.
 `source_validation.py --affected --base <full-sha>` admits an exact plan from the current Git diff.
 The plan binds the source tree, comparison basis, graph digest, manifest digest, tasks, classes, and case identities.
 A supplied `CI_VERIFICATION_PLAN` must equal the recomputed plan.
-Unknown paths, stale graph inputs, and missing history keep broader validation or reject the supplied plan.
+Unknown paths, changed graph inputs, and missing history keep broader validation or reject the supplied plan.
 
 `generateVerificationGraph` collects project dependencies from all configurations and declared source roots.
 The existing `ModuleImpact` owner calculates the consumer closure.
 The production-only `topologyImpact` contract stays separate.
 `verifyVerificationGraph` compares the generated report with `config/ci/verification-graph.json`.
 That file is the `verification-graph` generated artifact: `mise run generated --write verification-graph` refreshes it.
-`mise run module` and the first ship step report a stale graph.
-Source admission examines every recorded input digest before it trusts the graph.
+The file records topology only: each module's consumers and source roots, and no file digests.
+An edit that keeps every dependency and source root, such as a change to an architecture policy file, needs no regeneration.
+Source admission does not trust the graph for a diff that touches a graph input: a build script, `build-logic/`, `buildSrc/`, `gradle/`, settings, `gradle.properties`, `mise.toml`, or the graph itself.
+That plan fails with `GRAPH_INPUT_CHANGED`, and the scope keeps every check.
+Every plan runs `verifyVerificationGraph`, so a recorded graph that differs from the collected topology fails in the same run with `STALE_GRAPH` and the regeneration command.
+`mise run module` and the first ship step report a stale graph earlier.
 Explicit shared-resource consumers cover the natural-task checks and the delivery schema read by public-query generation.
 Hosted protocol consumers include query protocol and CLI checks.
 

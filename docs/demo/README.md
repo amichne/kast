@@ -11,7 +11,7 @@ It uses source revision `f1ad6f4ce7b13be6a574183b2ba505149d92b581`, macOS arm64,
 The project was already imported and prepared.
 No new IDE, build, semantic query, or source change was needed to make this replay.
 
-Check the results against the [public V0 source](../../relation/intellij/testData/request-response/src/main/kotlin/fixture/variants/v0/V0.kt).
+Check the results against the [public V0 source](../../kotlin/adapters/intellij/relation/testData/request-response/src/main/kotlin/fixture/variants/v0/V0.kt).
 Its SHA-256 is `75defdcdc8cb7cca72dd1991f5797ab71d8deb35acd76316813b165b5fec57a6`.
 The existing release audit checked 112 conditions with no mismatches.
 This presentation reuses that audit; it is not a new independent acceptance run.

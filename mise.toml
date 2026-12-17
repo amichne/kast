@@ -3,13 +3,13 @@ uv = "0.12.9"
 java = "temurin-25.0.4+7.0.LTS"
 node = "24.21.0"
 jq = "1.8.2"
-go = "1.27.4"
+go = "1.27.5"
 
 [env]
 _.path = ["{{config_root}}/bin"]
 
 [task_config]
-includes = ["config/ci/tasks/dev.toml", "config/ci/tasks/release.toml", "config/ci/tasks/ci.toml", "config/ci/tasks/docs.toml", "config/ci/tasks/composed.toml", "config/ci/tasks/dev-image.toml", "config/ci/tasks/prepared-checkout.toml"]
+includes = ["config/ci/tasks/dev.toml", "config/ci/tasks/release.toml", "config/ci/tasks/ci.toml", "config/ci/tasks/docs.toml", "config/ci/tasks/composed.toml", "config/ci/tasks/dev-image.toml", "config/ci/tasks/prepared-checkout.toml", "config/ci/tasks/cloud-seed.toml"]
 
 # CI installs the tools each job needs. Running a task must not fetch unrelated tools.
 [settings]

@@ -49,6 +49,10 @@ ROOTS = tuple(
         # 263 declares the idePlatformKind extension point and its JVM, JS, Wasm, Native and
         # common kinds here; Gradle import fails with an empty platform kind list without it.
         "intellij.kotlin.base.jps",
+        # The only provider of the OsCertificatesService application service. No module depends
+        # on it, so the closure omits it unless it is a root; without it ConfirmingTrustManager
+        # trusts only the JBR roots and ignores the OS trust store and javax.net.ssl.trustStore.
+        "intellij.platform.ide.osCertificates",
     )
 ) + (ModuleId("intellij.platform.starter", "$legacy_jps_module"),)
 

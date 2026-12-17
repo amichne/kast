@@ -15,7 +15,8 @@ Usage:
 
 Each source set's classes are read from MODULE_DIR/build/classes/kotlin/SET and, when present,
 MODULE_DIR/build/classes/java/SET; their sources from MODULE_DIR/src/SET/kotlin or MODULE_DIR/src/SET/java.
-Build them before `inventory`.
+Build them before `inventory`. `inventory` also reads the main classes of every other built module of the
+checkout, which the same build produces for the module's dependencies, and records their directories.
 """
 
 from __future__ import annotations
@@ -44,7 +45,9 @@ from callsite_oracle import (  # noqa: E402
     LOCATED,
     Declaration,
     JvmMethod,
+    SourceMap,
     javap,
+    class_source_map,
     line_reader,
     parse_javap_sets,
     report_row,
@@ -140,16 +143,21 @@ class Candidate:
         return f"{self.file}:{self.line}:{self.name}"
 
 
-def _source_index(checkout: Path, roots: Iterable[str]) -> Callable[[str, str], str | None]:
-    """Find a class's source by file name when its directory does not match its package."""
+def _source_index(checkout: Path, roots: Iterable[str]) -> Callable[[str, str, str], str | None]:
+    """Find a class's source by file name when its directory does not match its package.
+
+    Only the sources of the module that owns the class's source root are searched: a class of one
+    module is never compiled from another module's file.
+    """
     by_name: dict[str, list[str]] = {}
     for root in roots:
         for path in sorted((checkout / root).rglob("*")):
             if path.suffix in (".kt", ".java"):
                 by_name.setdefault(path.name, []).append(str(path.relative_to(checkout)))
 
-    def find(package: str, file: str) -> str | None:
-        matches = by_name.get(file, [])
+    def find(package: str, file: str, root: str) -> str | None:
+        module = root.split("/src/", 1)[0] + "/src/"
+        matches = [match for match in by_name.get(file, []) if match.startswith(module)]
         if len(matches) == 1:
             return matches[0]
         declared = f"package {package.replace('/', '.')}"
@@ -168,13 +176,25 @@ def inventory(
     source: Callable[[str], Sequence[str]],
     module: str,
     line_text: Callable[[str, int], str],
+    module_dir: str | None = None,
 ) -> tuple[list[Candidate], Counter[str], Counter[str]]:
-    """Every source function the oracle can answer, the exclusion counts, and the declarations per name."""
+    """Every source function the oracle can answer, the exclusion counts, and the declarations per name.
+
+    With `module_dir`, methods of other modules complete the program but are never candidates,
+    and only call sites inside `module_dir` count.
+    """
     excluded: Counter[str] = Counter()
-    defaults = {method.identity.name.split("$", 1)[0] for method in methods if method.identity.name.endswith("$default")}
+    inside = (lambda path: path.startswith(f"{module_dir}/")) if module_dir else (lambda path: True)
+    defaults = {
+        method.identity.name.split("$", 1)[0]
+        for method in methods
+        if method.identity.name.endswith("$default") and inside(method.path)
+    }
     drafts: dict[tuple[str, int, str], Declaration] = {}
     bodiless_seen: dict[tuple[str, str], list[JvmMethod]] = {}
     for method in methods:
+        if not inside(method.path):
+            continue
         name, owner = method.identity.name, method.identity.owner
         if not _PLAIN_NAME.fullmatch(name):
             excluded[Exclusion.SYNTHETIC.value] += 1
@@ -242,7 +262,7 @@ def inventory(
         if row["status"] != LOCATED:
             excluded[Exclusion.NOT_LOCATED.value] += 1
             continue
-        sites = tuple(cast(list[str], row["callSites"]))
+        sites = tuple(site for site in cast(list[str], row["callSites"]) if inside(site))
         candidates.append(
             Candidate(
                 declaration.name,
@@ -410,12 +430,34 @@ def _run_recipe(recipe: Path, checkout: Path, arguments: Sequence[str]) -> tuple
     return completed.returncode, completed.stdout, time.monotonic() - started
 
 
+def dependency_classes(checkout: Path, module_dir: str) -> list[tuple[Path, str]]:
+    """The main class directories of the checkout's other built modules, each with its source root.
+
+    A class in another module can inherit a declaration of this module, and the compiler can give
+    it a forwarder for that declaration. These classes complete the type hierarchy; none of them
+    is a candidate and none of their calls is a call site of this module.
+    """
+    found: list[tuple[Path, str]] = []
+    for classes in sorted(checkout.glob("**/build/classes/*/main")):
+        parts = classes.relative_to(checkout).parts
+        owner = "/".join(parts[: len(parts) - 4])
+        if owner and owner != module_dir and "build" not in parts[: len(parts) - 4] and not owner.startswith("."):
+            found.append((classes, f"{owner}/src/main/{parts[-2]}"))
+    return found
+
+
 def module_methods(
-    checkout: Path, module_dir: str, source_sets: Sequence[str]
+    checkout: Path, module_dir: str, source_sets: Sequence[str], whole_program: bool = False
 ) -> tuple[list[JvmMethod], Callable[[str], list[str]]]:
-    """The compiled methods of a module's source sets, and a reader of its source lines."""
+    """The compiled methods of a module's source sets, and a reader of its source lines.
+
+    With `whole_program`, the result also holds the methods of the checkout's other built modules,
+    so that calls through their classes resolve, and each invoke in an inlined range is placed
+    through its class's Kotlin source map. Callers keep only this module's candidates and sites.
+    """
     roots: list[str] = []
     outputs: list[tuple[str, str]] = []
+    directories: list[Path] = []
     for source_set in source_sets:
         classes = checkout / module_dir / "build/classes/kotlin" / source_set
         if not classes.is_dir():
@@ -423,10 +465,17 @@ def module_methods(
         root = f"{module_dir}/src/{source_set}/kotlin"
         roots.extend([root, f"{module_dir}/src/{source_set}/java"])
         outputs.append((javap(classes), root))
+        directories.append(classes)
         # Java sources compile separately; their calls into Kotlin are call sites too.
         java_classes = checkout / module_dir / "build/classes/java" / source_set
         if java_classes.is_dir() and any(java_classes.rglob("*.class")):
             outputs.append((javap(java_classes), f"{module_dir}/src/{source_set}/java"))
+    if whole_program:
+        for classes, root in dependency_classes(checkout, module_dir):
+            if any(classes.rglob("*.class")):
+                outputs.append((javap(classes), root))
+                roots.append(root)
+                directories.append(classes)
     files: dict[str, list[str]] = {}
 
     def source(path: str) -> list[str]:
@@ -435,16 +484,31 @@ def module_methods(
             files[path] = file.read_text(encoding="utf-8").splitlines() if file.is_file() else []
         return files[path]
 
-    methods = parse_javap_sets(outputs, lambda path: len(source(path)), _source_index(checkout, roots))
+    maps: dict[str, SourceMap | None] = {}
+
+    def source_map(owner: str) -> SourceMap | None:
+        if owner not in maps:
+            files_found = [directory / f"{owner}.class" for directory in directories]
+            present = [file for file in files_found if file.is_file()]
+            # A class name present in two directories has no single map; place nothing through it.
+            maps[owner] = class_source_map(present[0]) if len(present) == 1 else None
+        return maps[owner]
+
+    methods = parse_javap_sets(
+        outputs,
+        lambda path: len(source(path)),
+        _source_index(checkout, roots),
+        source_map if whole_program else None,
+    )
     return methods, source
 
 
 def command_inventory(arguments: argparse.Namespace) -> None:
     checkout = Path(arguments.checkout).resolve()
     module_dir = arguments.module_dir.strip("/")
-    methods, source = module_methods(checkout, module_dir, arguments.source_set or SOURCE_SETS)
+    methods, source = module_methods(checkout, module_dir, arguments.source_set or SOURCE_SETS, whole_program=True)
     candidates, excluded, sharing = inventory(
-        methods, source, arguments.kotlin_module, line_reader(checkout)
+        methods, source, arguments.kotlin_module, line_reader(checkout), module_dir
     )
     rows = [
         {
@@ -466,6 +530,12 @@ def command_inventory(arguments: argparse.Namespace) -> None:
                 "kotlin_module": arguments.kotlin_module,
                 "source_sets": list(arguments.source_set or SOURCE_SETS),
             },
+            # Other modules' classes that completed the type hierarchy; they add no candidates or sites.
+            "dependency_classes": [
+                str(classes.relative_to(checkout))
+                for classes, _ in dependency_classes(checkout, module_dir)
+                if any(classes.rglob("*.class"))
+            ],
             "excluded": dict(sorted(excluded.items())),
             "strata": dict(sorted(Counter(str(row["stratum"]) for row in rows).items())),
             "candidates": rows,

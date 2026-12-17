@@ -125,11 +125,113 @@ An expired or foreign reference rejects without a new name search or query produ
 The `result resume` command accepts only an issued output continuation.
 The `--detail` value is an issued deferred-entry selector, passed unchanged.
 
-The CLI emits one page and never drains successors implicitly.
+The CLI emits one page and never drains successors implicitly, except for [reference sites](#list-reference-sites).
 A successor cursor means that more output remains.
 It does not make a complete page unsuccessful.
 Row and evidence cursors advance independently.
 A selected row subset keeps its incomplete-input qualification.
+
+## List reference sites
+
+Use `kast query sites` to answer one references question as a whole:
+
+```sh
+kast query sites --ref "$SYMBOL_REF" --relation-in core/src/main/kotlin --json
+```
+
+The command retains its result, then reads each row and evidence page of that result.
+It places each use on its source line and applies the classification of `kast recipe call-sites`.
+Each listed site has its file, line, context, UTF-16 column and line text.
+Kast omits the column when it places the line from the candidate instead of the file.
+The report counts documentation links, imports, callable references and labels without listing them.
+Add `--list-callable-references` to list callable references as sites.
+Add `--accounted` to report each resolved position, so a text search can skip it.
+Add `--omit-line-text` to list each site without its line text. The report then grows with the number of sites and not with the length of their lines.
+The command accepts only the relation scope flags.
+A qualified or rejected page passes through unchanged with its exit status.
+A refusal is `{"type":"recipe_rejected","reason":TOKEN}`. It exits 5 when a source line is unreadable and 6 otherwise.
+
+## List callers with their recovery
+
+Use `kast query callers` to answer one callers question as a whole:
+
+```sh
+kast query callers --ref "$ref" --relation-production-only --json
+```
+
+The command retains one `callers` query of `--ref` and reads each page of its occurrences.
+It groups the calls by the calling declaration. Each call has its file, line and attribution, such as `lexical` or
+`callback-invoker` with its pack and rule.
+A proven answer is `{"type":"complete","callers":[...],"result":RESULT,"completion":...}` and exits 0.
+When Kast cannot prove the answer complete, the report is `{"type":"incomplete","gap":...}` and exits 10.
+The `gap` is `QUALIFIED`, `EVIDENCE_INCOMPLETE` or `UNPROVEN` with its cause, such as `CALLBACK_GRAPH_UNPROVEN`.
+For an unproven rejection, the command reads the retained callers that Kast proved.
+Then it reads the [reference sites](#list-reference-sites) of the same declaration in the same scope.
+`source_uses` lists each site that no proven call accounts for, and counts the sites that a listed call accounts for.
+A listed source use has no proven caller. Do not report the function that encloses it as its caller.
+The relation scope flags apply to both reads. `--packs` applies to the `callers` query.
+A refusal is `{"type":"recipe_rejected","reason":TOKEN}`, with the exit status of its reason.
+
+## List uses outside a diff
+
+Use `kast query affected` to list the uses that a diff leaves unedited:
+
+```sh
+kast query affected --base origin/main --relation-in core/src/main/kotlin --json
+```
+
+The command reads the Git diff from the base commit to the working tree for Kotlin and Java files.
+It maps each changed line to the smallest declaration that holds it and to each constructor that holds it.
+A changed override also lists each member that it overrides.
+For each declaration, it reads the [reference sites](#list-reference-sites) with callable references listed.
+For each file whose hunks remove lines, it rebuilds the base file from the working tree and the hunks.
+A text census of both versions names each declaration that the base declares more often than the working tree.
+The census is proven only when it names exactly the declarations that the compiler lists for the working tree file.
+No compiler lists the base file. Where the census of the base meets syntax that it does not read, it does not guess a
+name, and each removal of the file stays unproven with `REMOVED_CENSUS_UNREAD:FILE:LINE`, at the first such base line.
+For each removed declaration, `git grep` names the source files that spell the name or its accessor names.
+Kast then checks the diagnostics of each such file. An error at a spelling, or at a Kotlin import alias of it, is a
+broken use under `removed`. A removed declaration stays unproven when the name is still declared, when it is an
+operator, an override, a data class property or has a JVM name, or when a type alias spells it
+(`REMOVED_TYPE_ALIASED:NAME:FILE`). A deleted file has no compiler listing, so its census is never proven.
+Text only chooses which files to check. Build-generated sources and library declarations are not searched.
+`--relation-in` limits this search to its directory. `--relation-source-set`, `--relation-production-only` and
+`--relation-exclude-generated` need the compiler's model of the workspace, which this check does not have. With one of
+them, each removed declaration gives `REMOVED_DOMAIN_UNAPPLIED:NAME`. Its uses then come from each file in the
+directory.
+The report is `{"type":"affected", ...}`. It is `complete` only when each listing, use list and removal is complete.
+A complete report exits 0. A report that is not complete still lists every use it found, and exits 10.
+The `incomplete` list names each file listing, supers list, removal or untracked source that keeps the report
+incomplete. It names each use list that is not complete as `USES_INCOMPLETE:NAME:FILE:CAUSE`, such as
+`COMPLETION_UNPROVEN/INCOMPLETE_EXECUTION/PROVIDER_INCOMPLETE`. The row gives the same cause in `unproven`.
+A row of a qualified file gives `DECLARATIONS_QUALIFIED`, which its file's own entry already names.
+`unmapped_ranges` gives at most 64 `FILE:FIRST-LAST` ranges of the lines that `unmapped_lines` counts.
+The command accepts `--base` and the relation scope flags.
+A refusal is `{"type":"recipe_rejected","reason":TOKEN}`, with the exit status of its reason.
+
+## Follow the value of one call
+
+Use `kast query impact` to follow the value that one Kotlin call to a declaration produces:
+
+```sh
+kast query impact --ref "$ref" --seed 1 --flow kotlin-forward-v1 --json
+```
+
+The command reads every page of one retained `callers` query of `--ref`.
+Kast issues a producer seed for each Kotlin call that produces a value. `--seed N` selects the Nth row that carries a
+seed. It defaults to 1. The command copies that seed unchanged into one retained `IMPACT` run.
+`--flow` takes `kotlin-forward-v1`, the default, or `kotlin-java-forward-v2`.
+The relation scope flags and `--packs` apply only to the `callers` query. The run reads no pack rule.
+A proven run is `{"type":"complete","status":"complete","paths":N,"result":RESULT}` and exits 0.
+`paths` counts the value paths of every page.
+A run that is not proven complete is `{"type":"qualified","result":RESULT,"frontiers":[...]}`.
+The command reads the findings of the retained result. Each frontier names one terminal of a finding, and its closed
+reason when the terminal has one, such as `UNRESOLVED_FLOW:EXTERNAL_CALL`, with the number of paths that stop there.
+The report keeps the exit status of the run, such as 10.
+An unproven completion that retains its paths gives the same report with the exit status of its rejection.
+Without a seeded row at the selected position, the refusal is `PRODUCER_SEED_UNAVAILABLE`. It counts each reason
+Kast gave for a call without a seed in `causes`, counts the seeded rows in `seeds`, and exits 2.
+A `callers` page or a run reply that the command cannot read passes through unchanged with its exit status.
 
 ## Read output and exit status
 
@@ -170,11 +272,11 @@ Local cancellation or JVM termination does not prove native settlement.
 
 ## Source owners
 
-- `cli/src/main/kotlin/io/github/amichne/kast/cli/publicshell/` owns public parsing, descriptors, output, and shell exits.
-- `app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolContract.kt` owns public admission.
-- `cli/src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt` owns direct execution composition.
-- `distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/PublicQueryDispatch.kt` owns native delegation.
-- `distribution/output/` admits `--jq` projections as strict JSON.
+- `kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/` owns public parsing, descriptors, output, and shell exits.
+- `kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolContract.kt` owns public admission.
+- `kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt` owns direct execution composition.
+- `kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/PublicQueryDispatch.kt` owns native delegation.
+- `kotlin/distribution/output/` admits `--jq` projections as strict JSON.
 
 These examples describe the interface.
 The implementation report records which examples and native paths ran.

@@ -23,8 +23,13 @@ import support.architecture.ArchitectureVerificationAdmission
 import support.architecture.ArchitectureViolation
 import support.architecture.BytecodeScanFailure
 import support.architecture.BytecodeScanOutcome
+import support.architecture.EvidenceCodecs
+import support.architecture.EvidenceDeclarations
+import support.architecture.ExistingAmbientEffects
 import support.architecture.JvmEffectScanner
 import support.architecture.KastArchitecturePolicy
+import support.architecture.ModuleLifecycle
+import support.architecture.layout.ProjectInventory
 import support.architecture.ObservedArchitecture
 import support.architecture.ObservedProjectGraph
 import support.architecture.ValidatedArchitecturePolicy
@@ -40,14 +45,29 @@ import java.nio.file.LinkOption
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 
-@CacheableTask
-abstract class VerifyKastArchitectureTask : ModuleBuildFactsConsumer() {
+/** Identical bytecode and migration inputs for verification and the published knowledge projection. */
+abstract class CompiledArchitectureTask : ModuleBuildFactsConsumer() {
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val compiledClassDirectories: ConfigurableFileCollection
 
     @get:Internal
     abstract val rootDirectory: DirectoryProperty
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val ambientEffectsFile: RegularFileProperty
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val evidenceCodecsFile: RegularFileProperty
+}
+
+@CacheableTask
+abstract class VerifyKastArchitectureTask : CompiledArchitectureTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val inventoryFile: RegularFileProperty
 
     @get:OutputFile
     abstract val reportFile: RegularFileProperty
@@ -60,6 +80,15 @@ abstract class VerifyKastArchitectureTask : ModuleBuildFactsConsumer() {
             is ArchitecturePolicyValidation.Invalid -> throw GradleException(
                 "Canonical Kast repository architecture policy is invalid: ${policy.failures}",
             )
+        }
+        val inventory = ProjectInventory.parse(inventoryFile.get().asFile.readText())
+        val active = canonical.modules.values.filter { it.lifecycle == ModuleLifecycle.ACTIVE }
+        val roles = active.associate { it.id.projectPath to it.role }
+        val directories = facts.associate { it.projectPath to it.moduleDirectory }
+        if (inventory.modules.associate { it.id to it.role } != roles ||
+            inventory.modules.associate { it.id to it.directory } != directories
+        ) {
+            throw GradleException("Project inventory must match all active policy IDs, roles and observed directories")
         }
         val policy = canonical
         val graph = when (
@@ -80,6 +109,8 @@ abstract class VerifyKastArchitectureTask : ModuleBuildFactsConsumer() {
         val effects = when (
             val scan = scanArchitectureEffects(
                 policy,
+                ambientEffectsFile.get().asFile.readLines(),
+                evidenceCodecsFile.get().asFile.readLines(),
                 facts.flatMap { it.classDirectoryOwners },
                 rootDirectory.get().asFile.toPath(),
             )
@@ -134,7 +165,7 @@ abstract class VerifyKastArchitectureTask : ModuleBuildFactsConsumer() {
 }
 
 @CacheableTask
-abstract class GenerateKastModuleKnowledgeTask : ModuleBuildFactsConsumer() {
+abstract class GenerateKastModuleKnowledgeTask : CompiledArchitectureTask() {
     init {
         agentGuidePaths.convention(emptyList())
     }
@@ -144,10 +175,6 @@ abstract class GenerateKastModuleKnowledgeTask : ModuleBuildFactsConsumer() {
 
     @get:Input
     abstract val sourceRevision: org.gradle.api.provider.Property<String>
-
-    @get:InputFiles
-    @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val compiledClassDirectories: ConfigurableFileCollection
 
     @get:InputFile
     @get:PathSensitive(PathSensitivity.NONE)
@@ -159,9 +186,6 @@ abstract class GenerateKastModuleKnowledgeTask : ModuleBuildFactsConsumer() {
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val agentGuideFiles: ConfigurableFileCollection
-
-    @get:Internal
-    abstract val rootDirectory: DirectoryProperty
 
     @get:OutputFile
     abstract val outputFile: RegularFileProperty
@@ -193,6 +217,8 @@ abstract class GenerateKastModuleKnowledgeTask : ModuleBuildFactsConsumer() {
         val effects = when (
             val scan = scanArchitectureEffects(
                 architecture,
+                ambientEffectsFile.get().asFile.readLines(),
+                evidenceCodecsFile.get().asFile.readLines(),
                 facts.flatMap { it.classDirectoryOwners },
                 root,
             )
@@ -250,6 +276,7 @@ abstract class GenerateKastModuleKnowledgeTask : ModuleBuildFactsConsumer() {
                 sourceRevision = sourceRevision.get(),
                 architectureVerification = verification,
                 agentGuides = guides,
+                moduleDirectories = facts.associate { it.projectPath to it.moduleDirectory },
             ),
         )
         val encoded = when (result) {
@@ -293,6 +320,8 @@ private sealed interface ArchitectureEffectScan {
 
 private fun scanArchitectureEffects(
     policy: ValidatedArchitecturePolicy,
+    ambientEffects: List<String>,
+    evidenceCodecs: List<String>,
     rawDirectoryOwners: List<String>,
     rootDirectory: Path,
 ): ArchitectureEffectScan {
@@ -307,6 +336,15 @@ private fun scanArchitectureEffects(
         grouped.getOrPut(parts[0]) { mutableListOf() }
             .add(rootDirectory.resolve(parts[1]))
     }
+    val evidenceFiles = listOf(
+        support.architecture.ModuleId.EVIDENCE_READ,
+        support.architecture.ModuleId.CHANGE_MUTATION,
+    ).flatMap { owner -> grouped[owner.projectPath].orEmpty().flatMap(::classFiles) }
+    val evidence = EvidenceDeclarations.inspect(evidenceFiles)
+    if (evidence.issues.isNotEmpty()) {
+        return ArchitectureEffectScan.Rejected(evidence.issues.map { finding("INVALID_READ_EVIDENCE_API", it) })
+    }
+    val bindings = EvidenceCodecs(evidence.codecs)
     val effects = linkedSetOf<support.architecture.EffectObservation>()
     for ((projectPath, directories) in grouped) {
         val module = policy.modules.values.singleOrNull { it.id.projectPath == projectPath }
@@ -314,14 +352,23 @@ private fun scanArchitectureEffects(
                 listOf(finding("INVALID_CLASS_DIRECTORY_OWNER", projectPath)),
             )
         val classFiles = directories.flatMap(::classFiles)
-        when (val scan = JvmEffectScanner.scan(module, classFiles)) {
+        when (val scan = JvmEffectScanner.scan(module, classFiles, bindings)) {
             is BytecodeScanOutcome.Scanned -> effects += scan.effects()
             is BytecodeScanOutcome.Failed -> return ArchitectureEffectScan.Rejected(
                 scan.failures().map(::renderScanFailure),
             )
         }
     }
-    return ArchitectureEffectScan.Scanned(effects)
+    val bindingIssues = bindings.issues(evidenceCodecs)
+    if (bindingIssues.isNotEmpty()) {
+        return ArchitectureEffectScan.Rejected(bindingIssues.map { finding("INVALID_EVIDENCE_CODEC", it) })
+    }
+    return when (val review = ExistingAmbientEffects.reconcile(ambientEffects, effects)) {
+        is ExistingAmbientEffects.Review.Accepted -> ArchitectureEffectScan.Scanned(review.remaining)
+        is ExistingAmbientEffects.Review.Rejected -> ArchitectureEffectScan.Rejected(
+            review.issues.map { finding("INVALID_AMBIENT_EFFECT_INVENTORY", it) },
+        )
+    }
 }
 
 private fun classFiles(directory: Path): List<Path> {

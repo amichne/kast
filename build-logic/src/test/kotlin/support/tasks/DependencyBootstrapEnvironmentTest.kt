@@ -32,6 +32,21 @@ class DependencyBootstrapEnvironmentTest {
     }
 
     @Test
+    fun `Go verification reuses only the two named caches`() {
+        val caches = mapOf("GOMODCACHE" to "/mnt/go modules", "GOCACHE" to "/work/build-cache")
+        val supplied = caches + mapOf("GOCACHEPROG" to "custom", "GOFLAGS" to "-v", "HTTPS_PROXY" to "private")
+        val queries = mutableListOf<String>()
+        val actual = DependencyBootstrapEnvironment.goCaches { name ->
+            queries += name
+            supplied[name]
+        }
+        assertEquals(caches, actual)
+        assertEquals(caches.keys, queries.toSet())
+        assertEquals(emptyMap<String, String>(), DependencyBootstrapEnvironment.goCaches { null })
+        assertEquals(emptyMap<String, String>(), DependencyBootstrapEnvironment.goCaches { "" })
+    }
+
+    @Test
     fun `absent and empty settings add no transport configuration`() {
         assertEquals(emptyMap<String, String>(), DependencyBootstrapEnvironment.network { null })
         assertEquals(emptyMap<String, String>(), DependencyBootstrapEnvironment.network { "" })

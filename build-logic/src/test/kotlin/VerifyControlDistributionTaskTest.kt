@@ -192,7 +192,7 @@ class VerifyControlDistributionTaskTest {
         task.maximumInstalledBytes.set(23)
         val root = task.controlDirectory.get().asFile.toPath()
         val entries = listOf(
-            "bin/kast", "bin/kast-codex", "bin/kast-mcp", "bin/kast-query",
+            "bin/kast", "bin/kast-mcp", "bin/kast-query",
             "share/kast/libexec/kast-daemon", "share/kast/libexec/kast-service", "share/kast/libexec/kast-management",
             "share/kast/operation-registry.json", "share/kast/provider-catalog.json",
             "share/kast/configuration-schema.json", "share/kast/wire-schema.json", "share/kast/ide-host.json",

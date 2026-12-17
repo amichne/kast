@@ -7,6 +7,19 @@ import org.junit.jupiter.api.assertInstanceOf
 
 class KastCleanSlatePolicyTest {
     @Test
+    fun `production cycles are rejected even between two contracts`() {
+        val definition = KastArchitecturePolicy.definition()
+        val injected = definition.copy(modules = definition.modules.map { module ->
+            if (module.id == ModuleId.WORKSPACE_CONTRACT) module.copy(
+                allowedProjectDependencies = module.allowedProjectDependencies + ModuleId.SYMBOL_CONTRACT,
+            ) else module
+        })
+        val rejected = assertInstanceOf<ArchitecturePolicyValidation.Invalid>(ArchitecturePolicyValidator.validate(injected))
+        val cycle = rejected.failures.filterIsInstance<ArchitecturePolicyFailure.ModuleDependencyCycle>().single()
+        assertTrue(cycle.members.containsAll(setOf(ModuleId.WORKSPACE_CONTRACT, ModuleId.SYMBOL_CONTRACT)))
+    }
+
+    @Test
     fun `CLI presentation cannot become a hosted dependency`() {
         val definition = KastArchitecturePolicy.definition()
         val injected = definition.copy(modules = definition.modules.map { module ->
@@ -21,12 +34,50 @@ class KastCleanSlatePolicyTest {
     }
 
     @Test
+    fun `Host consumes typed read evidence and cannot bind the wire root provider`() {
+        val definition = KastArchitecturePolicy.definition()
+        val host = definition.modules.single { it.id == ModuleId.RUNTIME_HOSTED }
+        assertTrue(ModuleId.EVIDENCE_READ in host.allowedProjectDependencies)
+        val injected = definition.copy(modules = definition.modules.map { module ->
+            if (module.id == host.id) module.copy(
+                allowedProjectDependencies = module.allowedProjectDependencies + ModuleId.PLATFORM_ROOT_SYNTAX,
+            ) else module
+        })
+        val invalid = assertInstanceOf<ArchitecturePolicyValidation.Invalid>(ArchitecturePolicyValidator.validate(injected))
+        assertTrue(ArchitecturePolicyFailure.InvalidHostedRuntimeDependencies(
+            emptySet(), setOf(ModuleId.PLATFORM_ROOT_SYNTAX),
+        ) in invalid.failures)
+    }
+
+    @Test
+    fun `launch cannot perform file writes and no launch adapter reaches the IDE runtime`() {
+        val definition = KastArchitecturePolicy.definition()
+        val launch = definition.modules.single { it.id == ModuleId.HEADLESS_LAUNCH }
+        assertEquals(emptySet<ForbiddenEffect>(), launch.allowedEffects)
+        val host = definition.modules.single { it.id == ModuleId.RUNTIME_HOSTED }
+        val forbidden = setOf(ModuleId.PLATFORM_SOCKETS, ModuleId.PLATFORM_PROCESS, ModuleId.HEADLESS_LAUNCH, ModuleId.PLATFORM_FILESYSTEM)
+        val injected = definition.copy(modules = definition.modules.map { module ->
+            if (module.id == host.id) module.copy(
+                allowedProjectDependencies = module.allowedProjectDependencies + forbidden,
+            ) else module
+        })
+        val invalid = assertInstanceOf<ArchitecturePolicyValidation.Invalid>(ArchitecturePolicyValidator.validate(injected))
+        assertTrue(ArchitecturePolicyFailure.InvalidHostedRuntimeDependencies(emptySet(), forbidden) in invalid.failures)
+    }
+
+    @Test
     fun `terminal policy contains exactly the clean slate project surface`() {
         val architecture = canonicalArchitecture()
 
         assertEquals(
             setOf(
                 ":kernel",
+                ":evidence:read",
+                ":platform:root-syntax",
+                ":platform:sockets",
+                ":platform:process",
+                ":platform:filesystem",
+                ":headless:launch",
                 ":distribution:contract",
                 ":distribution:cli",
                 ":distribution:managed",
@@ -58,6 +109,7 @@ class KastCleanSlatePolicyTest {
                 ":change:contract",
                 ":change:plan",
                 ":change:protocol",
+                ":change:mutation",
                 ":change:apply",
                 ":change:verify",
                 ":change:recovery",
@@ -136,6 +188,9 @@ class KastCleanSlatePolicyTest {
 
         assertEquals(
             mapOf(
+                ForbiddenEffect.SYSTEM_CLOCK to emptySet(),
+                ForbiddenEffect.PROCESS_ENVIRONMENT to emptySet(),
+                ForbiddenEffect.DEFAULT_FILESYSTEM to emptySet(),
                 ForbiddenEffect.INTELLIJ_PLATFORM to setOf(
                     ModuleId.SYMBOL_INTELLIJ,
                     ModuleId.SOURCE_INTELLIJ,
@@ -155,6 +210,8 @@ class KastCleanSlatePolicyTest {
                 ForbiddenEffect.PROJECT_OPEN to setOf(ModuleId.RUNTIME_HOSTED),
                 ForbiddenEffect.INTELLIJ_WRITE to setOf(ModuleId.CHANGE_INTELLIJ),
                 ForbiddenEffect.FILESYSTEM_WRITE to setOf(
+                    ModuleId.PLATFORM_SOCKETS,
+                    ModuleId.PLATFORM_FILESYSTEM,
                     ModuleId.APP_SERVER,
                     ModuleId.DISTRIBUTION_MANAGED,
                     ModuleId.DISTRIBUTION_CLI,
@@ -175,7 +232,7 @@ class KastCleanSlatePolicyTest {
                 ForbiddenEffect.BLOCKING_WAIT to emptySet(),
                 ForbiddenEffect.WORKSPACE_TRANSITION to emptySet(),
                 ForbiddenEffect.GRAPH_BUILD to emptySet(),
-                ForbiddenEffect.PROCESS_CONTROL to setOf(ModuleId.DISTRIBUTION_CLI, ModuleId.APP_SERVER, ModuleId.CLI),
+                ForbiddenEffect.PROCESS_CONTROL to setOf(ModuleId.PLATFORM_SOCKETS, ModuleId.PLATFORM_PROCESS, ModuleId.DISTRIBUTION_CLI, ModuleId.APP_SERVER, ModuleId.CLI),
                 ForbiddenEffect.ANALYSIS_BACKEND to emptySet(),
                 ForbiddenEffect.MUTATION_AUTHORITY to emptySet(),
                 ForbiddenEffect.ISOLATED_RUNTIME to emptySet(),

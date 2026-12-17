@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "pack": { "id": "acme-flow-value", "version": 1 },
+  "callbacks": [
+    {
+      "id": "flow.value",
+      "callable": { "owner": "flow.Flow", "name": "value", "parameters": ["kotlin.Int"] },
+      "parameter": 0,
+      "effect": { "type": "IN_PLACE", "invocation": "EXACTLY_ONCE" }
+    }
+  ]
+}

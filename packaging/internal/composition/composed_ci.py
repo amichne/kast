@@ -167,7 +167,7 @@ def assembly_plan(
             f"build/cloud-input/{donor}",
         )
     )
-    distributions = repository / "runtime/hosted/build/distributions"
+    distributions = repository / "kotlin/host/intellij/build/distributions"
     bootstrap = (
         distributions
         / f"kast-managed-headless-v{release.version}-idea-{LAUNCH_PLATFORM_LINE.value}.zip"

@@ -1,7 +1,11 @@
+import support.ControlLibraryLayout
+import support.copyControlLibraries
 import support.consumeProjectOutput
 import org.gradle.process.CommandLineArgumentProvider
 import org.gradle.api.tasks.testing.Test
 import support.tasks.nativefixtures.SharedNativeFixtureIdea
+import support.tasks.nativefixtures.requireSemanticReports
+import support.tasks.nativefixtures.semanticReportFiles
 import conventions.registerJsonContractVerification
 import conventions.jsoncontracts.JsonContractScanRequest
 import org.gradle.api.tasks.bundling.Compression
@@ -151,10 +155,10 @@ val buildControlExecutable = tasks.register<Exec>("buildControlExecutable") {
         "linux-aarch64" -> "linux" to "arm64"
         else -> "linux" to "amd64"
     }
-    inputs.files(fileTree("manager") { include("**/*.go", "go.mod", "go.sum") })
+    inputs.files(fileTree("control-go") { include("**/*.go", "go.mod", "go.sum") })
     inputs.property("target", "$goos/$goarch")
     outputs.file(controlExecutableFile)
-    workingDir("manager")
+    workingDir("control-go")
     executable("go")
     args("build", "-trimpath", "-buildvcs=false", "-ldflags=-s -w", "-o", controlExecutableFile.get().asFile.absolutePath, "./cmd/kast")
     environment(mapOf("CGO_ENABLED" to "0", "GOOS" to goos, "GOARCH" to goarch))
@@ -196,16 +200,16 @@ val stageKastControlProduct = tasks.register<Sync>("stageKastControlProduct") {
         into("share/kast/agent-tools")
     }
     from(buildControlExecutable) { into("share/kast/libexec") }
-    from("manager/THIRD_PARTY_NOTICES.txt") { into("share/kast/licenses/frontend") }
-    from(controlLibraryFiles) { into("lib") }
+    from("control-go/THIRD_PARTY_NOTICES.txt") { into("share/kast/licenses/frontend") }
+    copyControlLibraries(files(controlLibraryFiles), ControlLibraryLayout.PRODUCT)
     from(frontendCatalogFiles) { into("share/kast") }
     from(installerSupportDirectory) { into("share/kast") }
-    from("distribution/cli/lifecycle-fence-v1") { into("share/kast") }
-    from("distribution/cli/public-reset-v1") { into("share/kast") }
-    from("distribution/cli/reset-fence-v1") { into("share/kast") }
-    from("distribution/contract/src/main/resources/management/reset-inventory-observation.schema.json") { into("share/kast/schema") }
-    from("distribution/contract/src/main/resources/management/management-lifecycle.schema.json") { into("share/kast/schema") }
-    from("distribution/cli/one-shot-observation-v1") {
+    from("kotlin/apps/management/lifecycle-fence-v1") { into("share/kast") }
+    from("kotlin/apps/management/public-reset-v1") { into("share/kast") }
+    from("kotlin/apps/management/reset-fence-v1") { into("share/kast") }
+    from("kotlin/distribution/contract/src/main/resources/management/reset-inventory-observation.schema.json") { into("share/kast/schema") }
+    from("kotlin/distribution/contract/src/main/resources/management/management-lifecycle.schema.json") { into("share/kast/schema") }
+    from("kotlin/apps/management/one-shot-observation-v1") {
         into("share/kast")
     }
 }
@@ -225,7 +229,6 @@ val assembleKastControlDist = tasks.register<Tar>("assembleKastControlDist") {
     eachFile {
         if (relativePath.pathString in setOf(
                 "bin/kast",
-                "bin/kast-codex",
                 "bin/kast-mcp",
                 "bin/kast-query",
                 "share/kast/libexec/kast-daemon",
@@ -353,17 +356,22 @@ tasks.withType<SealedVerificationTask>().configureEach {
 val frontendTest = tasks.register<VerificationReportTask>("frontendTest") {
     group = "verification"
     description = "Verifies the Go frontend module, formatting, analysis, race tests, and cgo-free release targets."
-    sourceFiles.from(fileTree("manager") { exclude("**/__pycache__/**") })
+    sourceFiles.from(fileTree("control-go") { exclude("**/__pycache__/**") })
     runtimeFiles.from(frontendCatalogFiles)
+    environmentVariables.putAll(providers.provider {
+        support.tasks.DependencyBootstrapEnvironment.goCaches { name ->
+            providers.environmentVariable(name).orNull
+        }
+    })
     executableFile.set(validationExecutable("uv"))
     arguments.set(frontendCatalogFiles.flatMap { it.elements }.map {
-        listOf("run", "--locked", "--script", "manager/check", "gate", "--catalog", it.single().asFile.absolutePath)
+        listOf("run", "--locked", "--script", "control-go/check", "gate", "--catalog", it.single().asFile.absolutePath)
     })
 }
 tasks.named("check") { dependsOn(frontendTest) }
 
 // The release candidate modules import the CI outcome and scope modules.
-val releaseCandidateModules = listOf(".github/scripts/release/*.py", ".github/scripts/ci/*.py")
+val releaseCandidateModules = listOf(".github/scripts/release/*.py", ".github/scripts/ci/*.py", "gradle/projects.tsv")
 
 // The installer bootstrap embeds these support members, so every suite that generates it reads them.
 val installerBootstrapMembers = listOf(
@@ -399,7 +407,7 @@ tasks.withType<SealedVerificationTask>().configureEach {
         rootPathEnvironment.put("PYTHONPATH", packagingTestModules)
         sealedInputs.include(installerBootstrapMembers)
         sealedInputs.include("packaging/tests/*.py")
-        sealedInputs.include("build.gradle.kts", "distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/ControlDistributionLimits.kt")
+        sealedInputs.include("build.gradle.kts", "kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/ControlDistributionLimits.kt")
         inputs.property("installerToolPaths", offlineInstallerTools)
         runtimeFiles.from("/bin/bash", offlineInstallerTools.map { tools -> tools.values.map { path -> java.io.File(path) } })
     }
@@ -486,7 +494,7 @@ val installationSystemPythonTest = tasks.register<SealedVerificationTask>("insta
     group = "verification"
     description = "Proves offline recovery works with macOS system Python, independently of the development interpreter."
     sealedInputs.include("packaging/internal/installation/installation-recovery.py", "packaging/internal/installation/installation-lifecycle.py", "packaging/internal/installation/managed_update_journal.py", "packaging/tests/test-installation-recovery.py")
-    sealedInputs.include("distribution/contract/src/test/resources/replacement-receipt/*.json")
+    sealedInputs.include("kotlin/distribution/contract/src/test/resources/replacement-receipt/*.json")
     executableFile.set(layout.file(providers.provider { java.io.File("/usr/bin/python3") }))
     arguments.set(listOf("packaging/tests/test-installation-recovery.py"))
 }
@@ -494,7 +502,7 @@ val installationSystemPythonTest = tasks.register<SealedVerificationTask>("insta
 val installationRecoveryTest = tasks.register<SealedVerificationTask>("installationRecoveryTest") {
     group = "verification"
     sealedInputs.include("packaging/internal/installation/installation-recovery.py", "packaging/internal/installation/installation-lifecycle.py", "packaging/internal/installation/managed_update_journal.py", "packaging/tests/test-installation-recovery.py")
-    sealedInputs.include("distribution/contract/src/test/resources/replacement-receipt/*.json")
+    sealedInputs.include("kotlin/distribution/contract/src/test/resources/replacement-receipt/*.json")
     executableFile.set(validationExecutable("python3"))
     arguments.set(listOf("packaging/tests/test-installation-recovery.py"))
 }
@@ -576,7 +584,7 @@ val documentationToolingTest = tasks.register<SealedVerificationTask>("documenta
     // The markdown dependencies are a sealed input; the Python task fills uv's cache for the sealed project environment.
     dependsOn(verifyDocumentationMarkdown, documentationPythonDependencies)
     sealedInputs.include("docs/internal/**", "docs/glossary.json", "docs/GLOSSARY.md", ".agents/repository-surfaces.json",
-        "bin/kast-repo", "README.md", "AGENTS.md")
+        "bin/kast-repo", "README.md", "AGENTS.md", "docs/repository-map.md", "gradle/projects.tsv")
     // Repository navigation admits only paths that Git does not ignore.
     sealedInputs.include("**/.gitignore")
     sealedInputs.exclude("**/.git/**", "**/build/**", "**/.gradle/**", "**/.kotlin/**", "**/out/**", "**/.idea/**")
@@ -687,7 +695,15 @@ val configurationIngressTest = tasks.register<Exec>("configurationIngressTest") 
 val kastRecipeTest = tasks.register<SealedVerificationTask>("kastRecipeTest") {
     group = "verification"
     description = "Runs the shipped kast-recipe command against a strictly scripted kast executable."
-    sealedInputs.include("agent-tools/skills/kast/scripts/kast-recipe", "packaging/tests/test-kast-recipe.py")
+    sealedInputs.include(
+        "agent-tools/skills/kast/scripts/kast-recipe",
+        "packaging/tests/test-kast-recipe.py",
+        "kotlin/apps/control/src/test/resources/recipe/*.json",
+        "kotlin/apps/control/src/test/resources/affected/*.expected.json",
+        "kotlin/apps/control/src/test/resources/impact/*.expected.json",
+        "kotlin/apps/control/src/test/resources/callers/*.expected.json",
+        "kotlin/protocol/wire/src/test/resources/caller-attribution/*.expected.json",
+    )
     executableFile.set(validationExecutable("python3"))
     arguments.set(listOf("packaging/tests/test-kast-recipe.py"))
 }
@@ -750,7 +766,7 @@ val componentReleaseTest = tasks.register<Exec>("componentReleaseTest") {
     inputs.files("distribution/release/component_release.py", "distribution/release/test_component_release.py",
         "distribution/release/component-release.schema.json", "distribution/release/resolve_version.py",
         "distribution/release/test_resolve_version.py",
-        "protocol/contract/src/main/resources/ide-hosted/hosted-endpoint.schema.json")
+        "kotlin/protocol/contract/src/main/resources/ide-hosted/hosted-endpoint.schema.json")
     commandLine(pythonTestExecutable.get(), "-m", "unittest", "discover", "-s", "distribution/release", "-p", "test_component_release.py")
 }
 
@@ -769,38 +785,40 @@ val semanticInputGate = tasks.register<Exec>("verifyKotlinSemanticInputs") {
 }
 
 val nativeFixtureIdea = SharedNativeFixtureIdea.select(project, libs.versions.idea.platform.build.get())
+val semanticReports = mapOf(
+    ":relation:intellij" to semanticReportFiles("semanticRelationReports", ":relation:intellij"),
+    ":runtime:hosted" to semanticReportFiles("semanticHostReports", ":runtime:hosted"),
+    ":symbol:intellij" to semanticReportFiles("semanticSymbolReports", ":symbol:intellij"),
+)
 // Inventory accounting and successful traces remain separate admission obligations.
 val semanticInventoryGate = tasks.register<Exec>("verifyKotlinSemanticInventory") {
     group = "verification"
     description = "Examines the pinned FIR population and classified evidence without claiming trace completion."
-    dependsOn(nativeFixtureIdea.contents, ":runtime:hosted:semanticCoverageFixtureTest")
+    dependsOn(nativeFixtureIdea.contents)
     workingDir(semanticCoverageDirectory.dir("tooling"))
     val pluginRoot = nativeFixtureIdea.home.get().asFile.resolve("plugins/Kotlin/lib")
     commandLine("uv", "run", "--locked", "--script", "inventory.py", "audit", "--require-element-correspondence",
         "--plugin-jar", pluginRoot.resolve("kotlin-plugin.jar"),
         "--compiler-common-jar", pluginRoot.resolve("intellij.libraries.kotlinc.kotlin.compiler.common.jar"),
         "--javap", java.nio.file.Path.of(System.getProperty("java.home"), "bin", "javap"),
-        "--required-cases", semanticCoverageDirectory.file("inventory-evidence-cases.tsv"),
-        "--junit", layout.projectDirectory.file("runtime/hosted/build/test-results/semanticCoverageFixtureTest/TEST-io.github.amichne.kast.runtime.hosted.NativeScopedCacheManagerTraceTest.xml"))
+        "--required-cases", semanticCoverageDirectory.file("inventory-evidence-cases.tsv"))
+    requireSemanticReports(semanticReports.getValue(":runtime:hosted"),
+        "io.github.amichne.kast.runtime.hosted.NativeScopedCacheManagerTraceTest")
 }
 val semanticTraceGate = tasks.register<Exec>("verifyKotlinSemanticCoverage") {
     group = "verification"
     description = "Requires the exact semantic case population and successful assertion results."
-    dependsOn(":relation:intellij:semanticCoverageFixtureTest", ":runtime:hosted:semanticCoverageFixtureTest",
-        ":symbol:intellij:semanticCoverageFixtureTest")
     workingDir(semanticCoverageDirectory.dir("tooling"))
     commandLine("uv", "run", "--locked", "--script", "inventory.py", "execution",
-        "--required-cases", semanticCoverageDirectory.file("cases.tsv"),
-        "--junit", layout.projectDirectory.dir("relation/intellij/build/test-results/semanticCoverageFixtureTest"),
-        "--junit", layout.projectDirectory.dir("runtime/hosted/build/test-results/semanticCoverageFixtureTest"),
-        "--junit", layout.projectDirectory.dir("symbol/intellij/build/test-results/semanticCoverageFixtureTest"))
+        "--required-cases", semanticCoverageDirectory.file("cases.tsv"))
+    requireSemanticReports(files(semanticReports.values))
 }
 tasks.named("check") { dependsOn(semanticInputGate, semanticInventoryGate, semanticTraceGate) }
 
 val selectedSemanticOwners = providers.gradleProperty("kastSemanticOwners").map { raw ->
     val owners = raw.split(',')
     require(owners.isNotEmpty() && owners.distinct().size == owners.size && owners.all {
-        it in setOf(":relation:intellij", ":runtime:hosted", ":symbol:intellij")
+        it in semanticReports
     }) { "kastSemanticOwners must name distinct semantic fixture owners" }
     owners
 }.orElse(emptyList())
@@ -808,15 +826,10 @@ val selectedSemanticOwners = providers.gradleProperty("kastSemanticOwners").map 
 tasks.register<Exec>("verifySelectedKotlinSemanticCoverage") {
     group = "verification"
     description = "Requires every case of each selected semantic fixture owner with exact report accounting."
-    dependsOn(selectedSemanticOwners.get().map { "$it:semanticCoverageFixtureTest" })
     workingDir(semanticCoverageDirectory.dir("tooling"))
     val selectedManifest = providers.gradleProperty("kastSemanticSelection")
         .map { file(it) }.orElse(layout.buildDirectory.file("reports/ci/source/missing-selection.tsv").map { it.asFile })
     inputs.file(selectedManifest)
-    val reports = selectedSemanticOwners.map { owners -> owners.map { owner ->
-        layout.projectDirectory.dir(owner.removePrefix(":").replace(':', '/') + "/build/test-results/semanticCoverageFixtureTest")
-    } }
-    inputs.files(reports)
-    commandLine(listOf("uv", "run", "--locked", "--script", "inventory.py", "execution", "--required-cases", selectedManifest.get()) +
-        reports.get().flatMap { listOf("--junit", it.asFile) })
+    commandLine("uv", "run", "--locked", "--script", "inventory.py", "execution", "--required-cases", selectedManifest.get())
+    requireSemanticReports(files(selectedSemanticOwners.get().map(semanticReports::getValue)))
 }

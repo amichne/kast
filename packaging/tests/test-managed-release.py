@@ -269,6 +269,7 @@ class ReleaseAdmissionTest(unittest.TestCase):
                 "query.run",
                 "source.read",
                 "diagnostic.check",
+                "packs.check",
                 "change.plan",
                 "change.apply",
                 "change.recover",

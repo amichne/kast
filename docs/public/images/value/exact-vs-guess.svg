@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="504" height="278" viewBox="0 0 504 278" role="img" aria-labelledby="t d">
+<title id="t">Searching for getTotal versus finding uses of Order.getTotal</title>
+<desc id="d">Text search misses the Kotlin property and includes a comment, a string and a different method. The compiler resolves three uses of the getter.</desc>
+<style>
+  text { font-family: ui-sans-serif, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1B1C1A; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .card { fill: #FFFFFF; stroke: #E4E4DF; }
+  .mut { fill: #575D68; }
+  .acc { fill: #3154C7; }
+  .acc-s { stroke: #3154C7; }
+  .acc-soft { fill: #EEF2FF; }
+  .warn { fill: #B45309; }
+  .warn-s { stroke: #B45309; }
+  .warn-soft { fill: #FDF3E7; }
+  .bad { fill: #B91C1C; }
+  .bad-soft { fill: #FDECEC; }
+  .tick { stroke: #FFFFFF; }
+  .line-s { stroke: #9C9E96; }
+  .panel { fill: #F6F6F3; }
+  @media (prefers-color-scheme: dark) {
+    text { fill: #ECECE8; }
+    .card { fill: #1F201E; stroke: #34352F; }
+    .mut { fill: #A3A59C; }
+    .acc { fill: #8FA7FF; }
+    .acc-s { stroke: #8FA7FF; }
+    .acc-soft { fill: #232A45; }
+    .warn { fill: #F0A35E; }
+    .warn-s { stroke: #F0A35E; }
+    .warn-soft { fill: #3A2A1A; }
+    .bad { fill: #F87171; }
+    .bad-soft { fill: #3D1F1F; }
+    .tick { stroke: #171816; }
+    .line-s { stroke: #6B6D66; }
+    .panel { fill: #262724; }
+  }
+</style>
+<style>
+  .c0 { fill: #D47628; }
+  .c1 { fill: #636363; }
+  .c2 { fill: #693ACF; }
+  .c3 { fill: #0A0A0A; }
+  .c4 { fill: #737373; }
+  .c5 { fill: #199F43; }
+  @media (prefers-color-scheme: dark) {
+    .c0 { fill: #FFA359; }
+    .c1 { fill: #636363; }
+    .c2 { fill: #9D6AFB; }
+    .c3 { fill: #FAFAFA; }
+    .c4 { fill: #737373; }
+    .c5 { fill: #5ECC71; }
+  }
+</style>
+<rect class="card" x="0.5" y="0.5" width="503" height="277" rx="14"/>
+<text x="24" y="34" font-size="16" text-anchor="start" font-weight="600" xml:space="preserve" style="white-space:pre">Source</text>
+<text x="306" y="34" font-size="15" text-anchor="middle" font-weight="600" xml:space="preserve" style="white-space:pre">Text match</text>
+<text x="430" y="34" font-size="15" text-anchor="middle" font-weight="600" xml:space="preserve" style="white-space:pre">Getter use</text>
+<rect x="12" y="119" width="480" height="36" rx="9" class="acc-soft"/>
+<text x="24" y="66" font-size="15" text-anchor="start" class="mono" xml:space="preserve" style="white-space:pre"><tspan class="c0">order</tspan><tspan class="c1">.</tspan><tspan class="c2">getTotal</tspan><tspan class="c1">()</tspan></text>
+<text x="306" y="66" font-size="15" text-anchor="middle" class="mut" font-weight="600" xml:space="preserve" style="white-space:pre">Yes</text>
+<text x="430" y="66" font-size="15" text-anchor="middle" class="acc" font-weight="600" xml:space="preserve" style="white-space:pre">Yes</text>
+<text x="24" y="104" font-size="15" text-anchor="start" class="mono" xml:space="preserve" style="white-space:pre"><tspan class="c0">o</tspan><tspan class="c1">.</tspan><tspan class="c2">getTotal</tspan><tspan class="c1">()</tspan></text>
+<text x="306" y="104" font-size="15" text-anchor="middle" class="mut" font-weight="600" xml:space="preserve" style="white-space:pre">Yes</text>
+<text x="430" y="104" font-size="15" text-anchor="middle" class="acc" font-weight="600" xml:space="preserve" style="white-space:pre">Yes</text>
+<text x="24" y="142" font-size="15" text-anchor="start" class="mono" xml:space="preserve" style="white-space:pre"><tspan class="c3">order.total</tspan></text>
+<text x="306" y="142" font-size="15" text-anchor="middle" class="mut" font-weight="600" xml:space="preserve" style="white-space:pre">Missed</text>
+<text x="430" y="142" font-size="15" text-anchor="middle" class="acc" font-weight="600" xml:space="preserve" style="white-space:pre">Yes</text>
+<text x="24" y="180" font-size="15" text-anchor="start" class="mono" xml:space="preserve" style="white-space:pre"><tspan class="c4">// getTotal is cached</tspan></text>
+<text x="306" y="180" font-size="15" text-anchor="middle" class="mut" font-weight="600" xml:space="preserve" style="white-space:pre">Yes</text>
+<text x="430" y="180" font-size="15" text-anchor="middle" class="acc" font-weight="600" xml:space="preserve" style="white-space:pre">Comment</text>
+<text x="24" y="218" font-size="15" text-anchor="start" class="mono" xml:space="preserve" style="white-space:pre"><tspan class="c5">"getTotal"</tspan></text>
+<text x="306" y="218" font-size="15" text-anchor="middle" class="mut" font-weight="600" xml:space="preserve" style="white-space:pre">Yes</text>
+<text x="430" y="218" font-size="15" text-anchor="middle" class="acc" font-weight="600" xml:space="preserve" style="white-space:pre">String</text>
+<text x="24" y="256" font-size="15" text-anchor="start" class="mono" xml:space="preserve" style="white-space:pre"><tspan class="c0">invoice</tspan><tspan class="c1">.</tspan><tspan class="c2">getTotal</tspan><tspan class="c1">()</tspan></text>
+<text x="306" y="256" font-size="15" text-anchor="middle" class="mut" font-weight="600" xml:space="preserve" style="white-space:pre">Yes</text>
+<text x="430" y="256" font-size="15" text-anchor="middle" class="acc" font-weight="600" xml:space="preserve" style="white-space:pre">Other getter</text>
+</svg>

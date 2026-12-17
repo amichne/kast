@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "pack": { "id": "acme-stdlib", "version": 1 },
+  "callbacks": [
+    {
+      "id": "stdlib.associateWith",
+      "callable": {
+        "owner": "kotlin.collections",
+        "name": "associateWith",
+        "parameters": ["kotlin.Function1"],
+        "receiver": "kotlin.collections.Iterable"
+      },
+      "parameter": 0,
+      "effect": { "type": "IN_PLACE", "invocation": "UNKNOWN" }
+    }
+  ]
+}

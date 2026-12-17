@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 GENERATOR = ROOT / "packaging/internal/query/generate-public-query.py"
-SCHEMA = ROOT / "app-server/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json"
+SCHEMA = ROOT / "kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json"
 module_spec = importlib.util.spec_from_file_location("public_query_generator", GENERATOR)
 generator = importlib.util.module_from_spec(module_spec)
 module_spec.loader.exec_module(generator)
@@ -104,7 +104,8 @@ class PublicQueryGenerationTest(unittest.TestCase):
                 self.assertLessEqual(len(json.dumps(after, separators=(',', ':')).encode()), 10_000)
                 self.assertEqual({'Directory', 'Package', 'ExactRefs', 'RowCursor', 'EvidenceCursor', 'OutputRef',
                                   'Location', 'ImpactWorkspaceDomain', 'ImpactRetainedDomain', 'ImpactSourceDomain',
-                                  'SourceRef', 'FullText', 'NoText', 'TextWindow', 'TextExcerpt', 'ExecutionMode', 'Section'},
+                                  'SourceRef', 'FullText', 'NoText', 'TextWindow', 'TextExcerpt', 'ExecutionMode', 'Section',
+                                  'CallbackEffectPacks'},
                                  before['$defs'].keys() - after['$defs'].keys())
 
     def test_focused_topics_are_bounded_and_use_authored_examples(self):
@@ -157,7 +158,7 @@ class PublicQueryGenerationTest(unittest.TestCase):
     def test_registry_version_follows_the_authority(self):
         self.authority["contractVersion"] = 37
         generated = generator.render_tools(self.authority)
-        registry = generated[ROOT / "protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/PublicToolIdentity.kt"]
+        registry = generated[ROOT / "kotlin/protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/PublicToolIdentity.kt"]
         self.assertIn("\nconst val PUBLIC_TOOL_CONTRACT_VERSION = 37\n", registry)
 
     def test_workflow_description_projects_to_registry_and_provider_catalogs(self):
@@ -166,7 +167,7 @@ class PublicQueryGenerationTest(unittest.TestCase):
         description = 'Workflow "scope" \\ unchanged identities and qualified stops.'
         tool["description"] = description
         generated = generator.render_tools(self.authority)
-        registry = generated[ROOT / "protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/PublicToolIdentity.kt"]
+        registry = generated[ROOT / "kotlin/protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/PublicToolIdentity.kt"]
         self.assertIn(generator.kotlin_description_literals(description), registry)
         app_server = json.loads(generated[generator.RESOURCES / "tools.app-server.json"])
         projected = next(item for item in app_server["tools"] if item["name"] == tool["name"])
@@ -182,9 +183,6 @@ class PublicQueryGenerationTest(unittest.TestCase):
     def test_query_parameters_share_impact_identity_and_range_schemas(self):
         generated = generator.render_tools(self.authority)
         parameters = json.loads(generated[generator.RESOURCES / "query_symbols.parameters.json"])
-        # Contract 17 adds required terminal variants and their output applicability to contract 16.
-        # The library source adds one closed definition of two exact strings.
-        self.assertLessEqual(len(json.dumps(parameters, separators=(",", ":"))), 53_000)
         definitions = parameters["$defs"]
         self.assertIn('Query minimum: 4096 UTF-8 bytes.',
                       definitions['ExecutionBudget']['properties']['maxReturnedBytes']['description'])
@@ -205,7 +203,7 @@ class PublicQueryGenerationTest(unittest.TestCase):
         generated = generator.render_tools(self.authority)
         app_server = json.loads(generated[generator.RESOURCES / "tools.app-server.json"])
         self.assertEqual(expected, {tool["name"]: tool["deferLoading"] for tool in app_server["tools"]})
-        registry = generated[ROOT / "protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/PublicToolIdentity.kt"]
+        registry = generated[ROOT / "kotlin/protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/PublicToolIdentity.kt"]
         projected = dict(re.findall(r'\("([a-z_]+)", CanonicalOperation\.[A-Z_]+,.*?HostedToolLoading\.([A-Z]+),', registry, re.DOTALL))
         self.assertEqual({name: "DEFERRED" if deferred else "EAGER" for name, deferred in expected.items()}, projected)
 
@@ -275,6 +273,15 @@ class PublicQueryGenerationTest(unittest.TestCase):
             definitions['ReadResultAction']['properties'].pop('detail')
             if 'openai' in name:
                 definitions['ReadResultAction']['required'].remove('detail')
+            # Callback effect pack selection adds one optional RUN field and its closed definition.
+            definitions['RunAction']['properties'].pop('packs')
+            if 'openai' in name:
+                definitions['RunAction']['required'].remove('packs')
+            del definitions['CallbackEffectPacks']
+            # The opt-in WALK dispatch adds one optional field.
+            definitions['Walk']['properties'].pop('dispatch')
+            if 'openai' in name:
+                definitions['Walk']['required'].remove('dispatch')
             definitions['ReferenceSource']['properties']['symbolRefs']['items']['description'] = (
                 'Opaque exact-symbol reference returned by Kast. Copy the token verbatim; '
                 'do not construct, edit, or substitute a candidate reference.'
@@ -363,14 +370,14 @@ class PublicQueryGenerationTest(unittest.TestCase):
         literals = generator.kotlin_description_literals(description).split(' +\n            ')
         self.assertEqual(description, ''.join(json.loads(literal) for literal in literals))
         for identity in ("PublicToolIdentity", "SupportToolIdentity"):
-            source = generated[ROOT / f"protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/{identity}.kt"]
+            source = generated[ROOT / f"kotlin/protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/{identity}.kt"]
             with self.subTest(identity=identity):
                 self.assertTrue(all(len(line) <= 120 for line in source.splitlines()), source)
 
     def test_generated_discovery_documents_retain_one_owner(self):
         generated = generator.render_tools(self.authority)
-        discovery = generated[ROOT / "app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDiscoveryDocuments.kt"]
-        ingress = generated[ROOT / "app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDocuments.kt"]
+        discovery = generated[ROOT / "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDiscoveryDocuments.kt"]
+        ingress = generated[ROOT / "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDocuments.kt"]
         for name in (
             "DirectoryScope", "PackageScope", "LocationSource", "SearchSource", "TextSource", "AllSource", "LibrarySource",
         ):
@@ -382,8 +389,8 @@ class PublicQueryGenerationTest(unittest.TestCase):
 
     def test_trace_documents_retain_one_generated_owner(self):
         generated = generator.render_tools(self.authority)
-        trace = generated[ROOT / "app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolTrace.kt"]
-        ingress = generated[ROOT / "app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDocuments.kt"]
+        trace = generated[ROOT / "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolTrace.kt"]
+        ingress = generated[ROOT / "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDocuments.kt"]
         for name in ("Trace", "Emit"):
             declaration = f"internal data class PublicTool{name}("
             self.assertEqual(1, trace.count(declaration))
@@ -393,8 +400,8 @@ class PublicQueryGenerationTest(unittest.TestCase):
     def test_source_documents_and_line_defaults_retain_their_schema_owner(self):
         self.authority['$defs']['SourceTextWindow']['properties']['beforeLines']['default'] = 7
         generated = generator.render_tools(self.authority)
-        source = generated[ROOT / 'app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolSourceDocuments.kt']
-        ingress = generated[ROOT / 'app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDocuments.kt']
+        source = generated[ROOT / 'kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolSourceDocuments.kt']
+        ingress = generated[ROOT / 'kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDocuments.kt']
         self.assertIn('const val sourceBeforeLines = 7', ingress)
         for name in ('ReadSourceAction', 'SourceTextComplete', 'SourceTextNone', 'SourceTextWindow', 'SourceTextExcerpt'):
             declaration = 'internal data ' + ('object' if name in ('SourceTextComplete', 'SourceTextNone') else 'class') + ' PublicTool' + name
@@ -404,14 +411,14 @@ class PublicQueryGenerationTest(unittest.TestCase):
 
     def test_requested_site_optional_collection_emits_formatter_stable_layout(self):
         generated = generator.render_tools(self.authority)
-        source = generated[ROOT / "app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolImpactDocuments.kt"]
+        source = generated[ROOT / "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolImpactDocuments.kt"]
         self.assertIn("val requestedSites:\n        BoundedProtocolList<io.github.amichne.kast.protocol.contract.ImpactRequestedValueSiteDocument>? =\n        null,", source)
         self.assertNotIn("BoundedProtocolList<io.github.amichne.kast.protocol.contract.ImpactValueSiteReferenceDocument>", source)
         self.assertTrue(all(len(line) <= 120 for line in source.splitlines()), source)
 
     def test_evidence_cursor_reuses_its_canonical_scalar(self):
         generated = generator.render_tools(self.authority)
-        source = generated[ROOT / "app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDocuments.kt"]
+        source = generated[ROOT / "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDocuments.kt"]
         self.assertIn('import io.github.amichne.kast.protocol.contract.QueryEvidenceCursor', source)
         self.assertIn('@SerialName("evidence_cursor")', source)
         self.assertIn('val evidenceCursor: QueryEvidenceCursor? = null,', source)

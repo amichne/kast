@@ -8,26 +8,10 @@ enum class ModuleLifecycle {
     RETIRED,
 }
 
-enum class ModuleRole {
-    KERNEL,
-    CONTRACT,
-    SPI,
-    SERVICE,
-    IDE_READ_ONLY,
-    IDE_HOST,
-    INTELLIJ_READ_ADAPTER,
-    INTELLIJ_WRITE_ADAPTER,
-    FILESYSTEM_WRITE_ADAPTER,
-    SQLITE_ADAPTER,
-    WORKSPACE_ADAPTER,
-    COMPOSITION,
-    TRANSPORT,
-    APP_SERVER,
-    CLI,
-    INDEXER_HOST,
-}
-
 enum class ForbiddenEffect {
+    SYSTEM_CLOCK,
+    PROCESS_ENVIRONMENT,
+    DEFAULT_FILESYSTEM,
     INTELLIJ_PLATFORM,
     NATIVE_RELATION_SEARCH,
     PROJECT_FILE_INDEX_AUTHORITY,
@@ -60,6 +44,12 @@ enum class ForbiddenEffect {
 
 enum class ModuleId(val projectPath: String) {
     KERNEL(":kernel"),
+    EVIDENCE_READ(":evidence:read"),
+    PLATFORM_FILESYSTEM(":platform:filesystem"),
+    HEADLESS_LAUNCH(":headless:launch"),
+    PLATFORM_PROCESS(":platform:process"),
+    PLATFORM_SOCKETS(":platform:sockets"),
+    PLATFORM_ROOT_SYNTAX(":platform:root-syntax"),
     DISTRIBUTION_CONTRACT(":distribution:contract"),
     DISTRIBUTION_CLI(":distribution:cli"),
     DISTRIBUTION_MANAGED(":distribution:managed"),
@@ -91,6 +81,7 @@ enum class ModuleId(val projectPath: String) {
     CHANGE_CONTRACT(":change:contract"),
     CHANGE_PLAN(":change:plan"),
     CHANGE_PROTOCOL(":change:protocol"),
+    CHANGE_MUTATION(":change:mutation"),
     CHANGE_APPLY(":change:apply"),
     CHANGE_VERIFY(":change:verify"),
     CHANGE_RECOVERY(":change:recovery"),

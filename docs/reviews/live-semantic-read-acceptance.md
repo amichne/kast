@@ -49,9 +49,9 @@ they do not claim a publication generation.
 
 ## Historical default route and authority
 
-[`selectCliRuntimePath`](../../cli/src/main/kotlin/io/github/amichne/kast/cli/ide/ExistingIdeCli.kt)
+[`selectCliRuntimePath`](../../kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/ide/ExistingIdeCli.kt)
 selected the former query, symbol, source, relation, traversal, and diagnostic commands
-before installed-runtime bootstrap. [`KastCliMain`](../../cli/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/KastCliMain.kt)
+before installed-runtime bootstrap. [`KastCliMain`](../../kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/KastCliMain.kt)
 then used the existing-host socket client. The current closed public read operation set is
 `query.run`, `source.read`, and `diagnostic.check`. Missing hosts reject; these reads do not
 fall back to opening a workspace, importing Gradle, starting a worker, or
@@ -60,12 +60,12 @@ selection, so `kast -- query run` took the same path as `kast query run`; the
 original argument vector still reached Clikt. A focused RED/GREEN check covered
 all seven reads in both spellings without bypassing the existing-host boundary.
 
-[`HostedCanonicalQuery`](../../runtime/hosted/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedCanonicalQuery.kt)
+[`HostedCanonicalQuery`](../../kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedCanonicalQuery.kt)
 composes the pure services and project-bound read ports under the original host's
 admitted authority. Exact source ownership, saved documents, committed PSI,
 freshness, budgets and final content/epoch validation remain admission obligations.
 Reference decoding requires that current owner; it cannot create live authority.
-The [wire binding](../../protocol/wire/src/main/kotlin/io/github/amichne/kast/protocol/wire/OperationWireBinding.kt)
+The [wire binding](../../kotlin/protocol/wire/src/main/kotlin/io/github/amichne/kast/protocol/wire/OperationWireBinding.kt)
 also rejects contradictory envelope/source-snapshot evidence and mismatched live
 traversal roots.
 
@@ -143,8 +143,8 @@ native project/plugin lifecycle observations. The original
 ## Production App Server provider invocation
 
 `/tmp/kast-native-final/provider-child.json` records a successful real process run
-through production [`KastProviderQualifier` and `KastRuntime.invoke`](../../app-server/src/main/kotlin/io/github/amichne/kast/appserver/provider/KastProvider.kt)
-and [`Broker.dispatch`](../../app-server/src/main/kotlin/io/github/amichne/kast/appserver/core/Broker.kt). It qualified the staged CLI, admitted `SEARCH Child`, invoked
+through production [`KastProviderQualifier` and `KastRuntime.invoke`](../../kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/provider/KastProvider.kt)
+and [`Broker.dispatch`](../../kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/core/Broker.kt). It qualified the staged CLI, admitted `SEARCH Child`, invoked
 the actual executable, and validated the completed provider response. The result
 contains one exact `Child` under host `9de9d635-ece5-479c-a7f3-fff95530a227`, epoch 1,
 with saved, committed live evidence and no publication generation.
@@ -158,8 +158,8 @@ below the unchanged 524,288-byte limit.
 provider results for the item and live root, host, epoch, and content evidence.
 Process sampling observed the same IDEA process (PID 70408), the three pre-existing
 Kast workers, and no new relevant IDEA, worker, or Gradle process during the direct
-query. The [route owner](../../cli/src/main/kotlin/io/github/amichne/kast/cli/ide/ExistingIdeCli.kt)
-and [host dependency boundary](../../runtime/hosted/build.gradle.kts) establish the
+query. The [route owner](../../kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/ide/ExistingIdeCli.kt)
+and [host dependency boundary](../../kotlin/host/intellij/build.gradle.kts) establish the
 absence of open/import/worker capabilities more strongly than that process sample.
 `final-control-missing-host.json` records exit 4 with `ide-host-unavailable`; the
 isolated missing-host fixture still contained only its original
@@ -183,7 +183,7 @@ the original project remains open and indexed.
 
 Routine CI retains its existing [Kotlin product job](../../.github/workflows/ci.yml)
 and [documentation job](../../.github/workflows/docs.yml).
-[`verify-checks.py`](../../.github/scripts/ci/verify-checks.py) continues to run the
+[`verify-checks.py`](https://github.com/amichne/kast/blob/2e57c3d7ebecddc740c3b1d47d453d08a0e5a56b/.github/scripts/ci/verify-checks.py) continues to run the
 normal deterministic checks, architecture verification and `productBuildGate`.
 This change adds no synthetic IntelliJ model, fake native-coverage claim, or new
 IDE automation job to CI. Native qualification was performed manually in the
@@ -214,5 +214,5 @@ Remaining limits are explicit: broad discovery can be qualified, traversal can
 stop at its depth bound, live specialist discovery excludes generated sources
 and libraries, and full Codex WebSocket parity is unqualified. Published writes
 and topology/publication flows retain their separate authority and execution paths. The earlier class/supertype demonstration
-history remains in the [hosted-query knowledge page](../../openwiki/flows/hosted-query.md);
+history remains in the [hosted-query knowledge page](https://github.com/amichne/kast/blob/d88daa3d3a6eca60d9db21242cee8e00c5e45aab/openwiki/flows/hosted-query.md);
 it is not used as evidence for the canonical results recorded here.

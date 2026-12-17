@@ -1,0 +1,277 @@
+package io.github.amichne.kast.cli.publicshell
+
+import io.github.amichne.kast.kernel.Refinement
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+
+/**
+ * `kast query affected --base REV [relation scope]`: the base revision is git's, the scope applies to each use list.
+ */
+internal data class AffectedRequest(val base: String, val domain: CliSourceDomain?)
+
+/** Why the answer is not proven complete, as the text of one `incomplete` entry. */
+internal sealed interface AffectedReason {
+    val text: String
+
+    data class DeclarationsRejected(val rejection: AffectedListingRejection, val file: String) : AffectedReason {
+        override val text: String
+            get() = "DECLARATIONS_REJECTED:${rejection.text}:$file"
+    }
+
+    data class DeclarationsQualified(val file: String) : AffectedReason {
+        override val text: String
+            get() = "DECLARATIONS_QUALIFIED:$file"
+    }
+
+    data class DeclarationsIncomplete(val file: String) : AffectedReason {
+        override val text: String
+            get() = "DECLARATIONS_INCOMPLETE:$file"
+    }
+
+    /** The file cannot be numbered as Kast numbers it, or a declaration lies outside it. */
+    data class DeclarationsUnplaced(val file: String) : AffectedReason {
+        override val text: String
+            get() = "DECLARATIONS_UNPLACED:$file"
+    }
+
+    data class SupersIncomplete(val name: String) : AffectedReason {
+        override val text: String
+            get() = "SUPERS_INCOMPLETE:$name"
+    }
+
+    /** A supers row that cannot be named stopped the walk, so no overridden member is listed. */
+    data class SupersRejected(val refusal: AffectedRowRefusal) : AffectedReason {
+        override val text: String
+            get() = "SUPERS_REJECTED:${refusal.name}"
+    }
+
+    /** An untracked source file is in no diff, so its declarations are not read. */
+    data object UntrackedSources : AffectedReason {
+        override val text: String = "UNTRACKED_SOURCES"
+    }
+}
+
+/**
+ * The uses of one target that the diff leaves, or the document that stopped their list. [cause] says why the list is
+ * not complete, and is null when it is.
+ */
+internal data class AffectedUses(
+    val cause: AffectedUsesCause?,
+    val production: List<String>,
+    val tests: List<String>,
+    val inDiff: Int,
+    val verdict: SitesVerdict?,
+    val rejection: JsonElement?,
+)
+
+/** The declarations of every changed file that hold a changed line, before the supers walk. */
+private class AffectedDeclarations {
+    val targets = mutableListOf<AffectedTarget>()
+    val reasons = mutableListOf<AffectedReason>()
+    val scripts = mutableListOf<String>()
+
+    /** For each file whose declarations the compiler listed, the names it listed. */
+    val listed = mutableMapOf<String, Set<String>>()
+
+    /** Each changed line inside no declaration, with its file, in diff order. */
+    val unmapped = mutableListOf<Pair<String, Int>>()
+}
+
+/**
+ * For each declaration a diff changes, the code that uses it and that the diff does not edit. Each use list covers one
+ * declaration through the sites core, with callable references listed: a callable reference such as `::f` passes `f` as
+ * a value, and a changed signature breaks it as surely as a call.
+ */
+internal class AffectedCollector(
+    private val git: AffectedGit,
+    private val tool: SitesTool,
+    private val files: SitesFiles,
+    private val diagnostics: AffectedDiagnostics,
+) {
+    private val pager = RetainedPager(tool)
+
+    fun collect(request: AffectedRequest): Refinement<AffectedReport, AffectedRefusalReason> {
+        val changes =
+            when (val read = affectedChanges(git, request.base)) {
+                is Refinement.Rejected -> return read
+                is Refinement.Refined -> read.value
+            }
+        val declared = declarations(changes.diff.ranges)
+        val reasons = declared.reasons
+        val targets = declared.targets.toMutableList()
+        when (val supers = AffectedSupersWalk(pager, files).walk(declared.targets)) {
+            is AffectedSupers.Rejected -> reasons += AffectedReason.SupersRejected(supers.refusal)
+            is AffectedSupers.Listed -> {
+                reasons += supers.unproven.map(AffectedReason::SupersIncomplete)
+                targets += supers.members
+            }
+        }
+        if (changes.untracked.isNotEmpty()) reasons += AffectedReason.UntrackedSources
+        val entries = mutableListOf<AffectedEntry>()
+        for (target in targets) {
+            val uses =
+                when (val listed = uses(target, request.domain, changes.diff.ranges)) {
+                    is Refinement.Rejected -> return listed
+                    is Refinement.Refined -> listed.value
+                }
+            entries += AffectedEntry.of(target, uses)
+            // A qualified file is named once by its own reason.
+            uses.cause
+                ?.takeUnless { it == AffectedUsesCause.DeclarationsQualified }
+                ?.let { reasons += AffectedUsesIncomplete(target.name, target.file, it) }
+        }
+        val removed = removed(changes.diff, declared, request.domain)
+        reasons += removed.reasons
+        return Refinement.Refined(
+            AffectedReport(
+                base = request.base,
+                complete = reasons.isEmpty() && entries.all(AffectedEntry::complete),
+                incomplete = reasons.map(AffectedReason::text).distinct(),
+                changed = entries,
+                removed = removed.entries,
+                unmappedLines = declared.unmapped.size,
+                unmappedRanges = unmappedRanges(declared.unmapped),
+                deletedFiles = changes.diff.deleted,
+                untrackedSources = changes.untracked,
+                scriptsOutsideSourceRoots = declared.scripts,
+            )
+        )
+    }
+
+    /**
+     * The declarations the diff removes and the uses of each that no longer compile. Past [AFFECTED_REMOVALS], a
+     * removal is listed unchecked. A file whose census is not proven qualifies each removal it names, as one can be
+     * missing.
+     */
+    private fun removed(
+        diff: AffectedDiff,
+        declared: AffectedDeclarations,
+        domain: CliSourceDomain?,
+    ): AffectedRemovedList {
+        val census = affectedRemovals(diff, files, declared.listed, declared.scripts.toSet())
+        val check = AffectedRemovedCheck(git, pager, files, diagnostics, domain)
+        val unproven = census.reasons.map(AffectedCensusReason::file).toSet()
+        val checked =
+            census.removals.filterNot(::unnamedCompanion).mapIndexed { index, removal ->
+                val uses =
+                    if (index < AFFECTED_REMOVALS) check.uses(removal, diff.ranges)
+                    else unchecked(AffectedRemovedReason.CheckLimit(removal.declaration.name))
+                removal to uses
+            }
+        return AffectedRemovedList(
+            checked.map { (removal, uses) -> AffectedRemovedEntry.of(removal, uses, removal.file !in unproven) },
+            census.reasons + checked.flatMap { it.second.reasons },
+        )
+    }
+
+    private fun declarations(ranges: List<AffectedRange>): AffectedDeclarations {
+        val declared = AffectedDeclarations()
+        val listings = AffectedListings(pager)
+        for (file in ranges.map(AffectedRange::file).distinct()) {
+            val changed = ranges.filter { it.file == file }
+            val lines = changed.flatMap { range -> (range.first..range.last).map { file to it } }
+            when (val listing = listings.list(file)) {
+                AffectedListing.ScriptOutsideSourceRoots -> declared.scripts += file
+                is AffectedListing.Rejected -> {
+                    declared.reasons += AffectedReason.DeclarationsRejected(listing.rejection, file)
+                    declared.unmapped += lines
+                }
+                is AffectedListing.Listed -> {
+                    declared.listed[file] = listing.declarations.map(AffectedDeclaration::name).toSet()
+                    val mapping =
+                        files.read(file)?.let(SitesSourceLines::of)?.let { source ->
+                            mapAffectedDeclarations(listing.declarations, source, changed)
+                        }
+                    if (mapping == null) {
+                        declared.reasons += AffectedReason.DeclarationsUnplaced(file)
+                        declared.unmapped += lines
+                        continue
+                    }
+                    when (listing.proof) {
+                        AffectedProof.COMPLETE -> Unit
+                        AffectedProof.QUALIFIED -> declared.reasons += AffectedReason.DeclarationsQualified(file)
+                        AffectedProof.INCOMPLETE -> declared.reasons += AffectedReason.DeclarationsIncomplete(file)
+                    }
+                    declared.unmapped += mapping.unmapped.map { file to it }
+                    declared.targets +=
+                        mapping.mapped.map { mapped ->
+                            AffectedTarget(
+                                ref = mapped.declaration.ref,
+                                kind = mapped.declaration.kind,
+                                file = file,
+                                name = mapped.declaration.name,
+                                change = AffectedChange.Declared(mapped.first, mapped.last),
+                                qualified = listing.proof != AffectedProof.COMPLETE,
+                            )
+                        }
+                }
+            }
+        }
+        return declared
+    }
+
+    private fun uses(
+        target: AffectedTarget,
+        domain: CliSourceDomain?,
+        ranges: List<AffectedRange>,
+    ): Refinement<AffectedUses, AffectedRefusalReason> {
+        // Only each site's position is read, so its line text is left out.
+        val request =
+            SitesRequest(
+                target.ref,
+                domain,
+                SitesCallableReferences.LISTED,
+                SitesAccounting.OMITTED,
+                SitesLineText.OMITTED,
+            )
+        val outcome = SitesCollector(tool, files).collect(request)
+        val rejection =
+            when (outcome) {
+                is SitesOutcome.Reported -> return Refinement.Refined(classified(outcome.report, target, ranges))
+                is SitesStop.Refused ->
+                    sitesReportJson.encodeToJsonElement(
+                        SitesRefusal.serializer(),
+                        SitesRefusal(reason = outcome.reason),
+                    )
+                is SitesStop.Passed ->
+                    try {
+                        Json.parseToJsonElement(outcome.output.text)
+                    } catch (_: SerializationException) {
+                        return Refinement.Rejected(AffectedRefusalReason.USES_UNREADABLE)
+                    }
+            }
+        return Refinement.Refined(AffectedUses(outcome.cause(), emptyList(), emptyList(), 0, null, rejection))
+    }
+}
+
+/** Each site inside a changed range of its file is in the diff; every other site is in a test or production file. */
+private fun classified(report: SitesReport, target: AffectedTarget, ranges: List<AffectedRange>): AffectedUses {
+    val production = mutableListOf<String>()
+    val tests = mutableListOf<String>()
+    var inDiff = 0
+    for (site in report.sites) {
+        when {
+            ranges.any { it.holds(site.file, site.line) } -> inDiff++
+            isTestPath(site.file) -> tests += "${site.file}:${site.line}"
+            else -> production += "${site.file}:${site.line}"
+        }
+    }
+    val verdict = report.verdict
+    val gaps = verdict.gaps()
+    val cause =
+        when {
+            gaps.isNotEmpty() -> AffectedUsesCause.Verdict(gaps)
+            target.qualified -> AffectedUsesCause.DeclarationsQualified
+            else -> null
+        }
+    return AffectedUses(cause, production, tests, inDiff, verdict, null)
+}
+
+/**
+ * A file in a Gradle test source set by the src/SET/ path convention: test, testFixtures, integrationTest, jvmTest and
+ * the like. A file outside the convention counts as production, so its uses stay listed.
+ */
+private val testPath = Regex("/src/(test/|test[A-Z][^/]*/|[^/]*Tests?/)")
+
+internal fun isTestPath(file: String): Boolean = testPath.containsMatchIn("/$file")

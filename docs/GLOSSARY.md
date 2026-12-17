@@ -19,12 +19,12 @@ Keep distinct: Dependency sharing does not share live IDE index storage or conve
 Source evidence:
 
 - [`Revision 9, Phase 1 implementation decisions: dependency sharing`](https://ampcode.com/artifacts/design-opt-in-index-seeding-with-a-shared-gradle-home-c64caf61-e5ae-40e0-922f-4b4092cc4c49), checked 2026-11-14.
-- `distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/WorkspaceDependencySharing.kt`: `WorkspaceDependencySharing`.
-- `distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/ContainerStore.kt`: `ContainerStore`.
+- `kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/WorkspaceDependencySharing.kt`: `WorkspaceDependencySharing`.
+- `kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/ContainerStore.kt`: `ContainerStore`.
 
 ### index seeding
 
-A step that clones the IDE index storage of a compatible stopped Host into a new workspace container or a rebuilt generation. The clone can come from the snapshot that Host saved when it stopped. The Host still validates its project before semantic readiness.
+A step that copies compatible IDE index storage into a new workspace container or a rebuilt generation. The storage comes from a stopped Host or a saved snapshot. The Host still validates its project before semantic readiness.
 
 Example: A SHARED workspace creation records SEEDED with its donor container ID after a copy-on-write clone completes. While every Host runs, it records SNAPSHOT_SEEDED with the container that saved the snapshot. A generation rebuilt after an upgrade records its own container ID.
 Keep distinct: An index seed is copied initial state, not shared live storage, a search seed declaration, or proof of freshness. A snapshot can be older than its donor's current storage.
@@ -32,10 +32,11 @@ Keep distinct: An index seed is copied initial state, not shared live storage, a
 Source evidence:
 
 - [`Revision 9, Phase 1 implementation decisions: donor admission and clone outcomes`](https://ampcode.com/artifacts/design-opt-in-index-seeding-with-a-shared-gradle-home-c64caf61-e5ae-40e0-922f-4b4092cc4c49), checked 2026-11-14.
-- `distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeeding.kt`: `seedWorkspace`.
-- `distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeeding.kt`: `seedGeneration`.
-- `distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeedSnapshot.kt`: `WorkspaceSeedSnapshots`.
-- `distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeedClone.kt`: `cloneWorkspaceSystem`.
+- `kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeeding.kt`: `seedWorkspace`.
+- `kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeeding.kt`: `seedGeneration`.
+- `kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeedSnapshot.kt`: `WorkspaceSeedSnapshots`.
+- `kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeedClone.kt`: `cloneWorkspaceSystem`.
+- `kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeedCopy.kt`: `copyWorkspaceSystem`.
 
 ### idle shutdown
 
@@ -47,8 +48,8 @@ Keep distinct: Idle shutdown ends a Host lifetime, not a client session, trust g
 Source evidence:
 
 - [`HostIdleShutdown`](https://github.com/amichne/kast/blob/ba7bddc2eb89752d04e532e9aea8eef36ec9b515/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/HostIdleShutdown.kt), checked 2026-11-14.
-- `distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/HostIdleShutdown.kt`: `HostIdleShutdown`.
-- `runtime/hosted/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/HostIdleShutdownMonitor.kt`: `HostIdleShutdownMonitor`.
+- `kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/HostIdleShutdown.kt`: `HostIdleShutdown`.
+- `kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/HostIdleShutdownMonitor.kt`: `HostIdleShutdownMonitor`.
 
 ### Host exit record
 
@@ -60,8 +61,8 @@ Keep distinct: The record does not prove completed process exit or flushed index
 Source evidence:
 
 - [`HostExitRecord`](https://github.com/amichne/kast/blob/ba7bddc2eb89752d04e532e9aea8eef36ec9b515/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/HostExitRecord.kt), checked 2026-11-14.
-- `distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/HostExitRecord.kt`: `HostExitRecord`.
-- `runtime/hosted/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/HostExitRecords.kt`: `HostExitRecords`.
+- `kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/HostExitRecord.kt`: `HostExitRecord`.
+- `kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/HostExitRecords.kt`: `HostExitRecords`.
 
 ### workspace container
 
@@ -73,8 +74,8 @@ Keep distinct: This is process and profile separation, not an OS sandbox or a Ko
 Source evidence:
 
 - [`AdmittedContainer`](https://github.com/amichne/kast/blob/7d23a60dcba1afb5f8556fae0f7c0be8d6715d63/distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/ContainerModel.kt), checked 2026-11-11.
-- `distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/ContainerModel.kt`: `AdmittedContainer`.
-- `distribution/cli/src/main/kotlin/io/github/amichne/kast/distribution/cli/ContainerStore.kt`: `ContainerStore`.
+- `kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/ContainerModel.kt`: `AdmittedContainer`.
+- `kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/ContainerStore.kt`: `ContainerStore`.
 
 ### declaration
 
@@ -86,7 +87,7 @@ Keep distinct: A reference points to a declaration. It is not another declaratio
 Source evidence:
 
 - [`CompilerSymbolKind`](https://github.com/amichne/kast/blob/52b5599de559d9b82f990bbd16b882762dbdf402/symbol/contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/exact/SymbolSelector.kt), checked 2026-10-15.
-- `symbol/contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/exact/SymbolSelector.kt`: `CompilerSymbolKind`.
+- `kotlin/engine/symbol/contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/exact/SymbolSelector.kt`: `CompilerSymbolKind`.
 
 ### diagnostic
 
@@ -98,7 +99,7 @@ Keep distinct: A diagnostic describes a source issue. It does not establish that
 Source evidence:
 
 - [`DiagnosticFact`](https://github.com/amichne/kast/blob/52b5599de559d9b82f990bbd16b882762dbdf402/diagnostic/contract/src/main/kotlin/io/github/amichne/kast/diagnostic/contract/DiagnosticFact.kt), checked 2026-10-15.
-- `diagnostic/contract/src/main/kotlin/io/github/amichne/kast/diagnostic/contract/DiagnosticFact.kt`: `DiagnosticFact`.
+- `kotlin/engine/diagnostic/contract/src/main/kotlin/io/github/amichne/kast/diagnostic/contract/DiagnosticFact.kt`: `DiagnosticFact`.
 
 ### Control
 
@@ -110,7 +111,7 @@ Keep distinct: Host supplies the IDEA plugin and semantic runtime. A product rec
 Source evidence:
 
 - [`Recorded release pair and compatibility`](https://github.com/amichne/kast/blob/52b5599de559d9b82f990bbd16b882762dbdf402/docs/public/reference/compatibility.mdx), checked 2026-10-15.
-- `manager/cmd/kast/main.go`: `main`.
+- `control-go/cmd/kast/main.go`: `main`.
 
 ### Host
 
@@ -122,7 +123,7 @@ Keep distinct: Control supplies the command and agent adapters. Host runs inside
 Source evidence:
 
 - [`HostedEndpointService`](https://github.com/amichne/kast/blob/52b5599de559d9b82f990bbd16b882762dbdf402/runtime/hosted/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedEndpointService.kt), checked 2026-10-15.
-- `runtime/hosted/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedEndpointService.kt`: `HostedEndpointService`.
+- `kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedEndpointService.kt`: `HostedEndpointService`.
 
 ### workspace root
 
@@ -134,7 +135,7 @@ Keep distinct: A second worktree has a different root, even when both contain th
 Source evidence:
 
 - [`SemanticReadAuthority`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/epoch/SemanticReadAuthority.kt), checked 2026-10-13.
-- `workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/epoch/SemanticReadAuthority.kt`: `SemanticReadAuthority`.
+- `kotlin/engine/workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/epoch/SemanticReadAuthority.kt`: `SemanticReadAuthority`.
 
 ### exact reference
 
@@ -146,7 +147,7 @@ Keep distinct: A retained result reference identifies a stored result rather tha
 Source evidence:
 
 - [`SymbolSelector`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/symbol/contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/exact/SymbolSelector.kt), checked 2026-10-13.
-- `symbol/contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/exact/SymbolSelector.kt`: `SymbolSelector`.
+- `kotlin/engine/symbol/contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/exact/SymbolSelector.kt`: `SymbolSelector`.
 
 ### canonical identity
 
@@ -158,7 +159,7 @@ Keep distinct: Two functions with the same display name can have different owner
 Source evidence:
 
 - [`SymbolSelector`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/symbol/contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/exact/SymbolSelector.kt), checked 2026-10-13.
-- `symbol/contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/exact/SymbolSelector.kt`: `SymbolSelector`.
+- `kotlin/engine/symbol/contract/src/main/kotlin/io/github/amichne/kast/symbol/contract/exact/SymbolSelector.kt`: `SymbolSelector`.
 
 ### semantic basis
 
@@ -170,7 +171,7 @@ Keep distinct: A provenance record does not itself grant permission to run a que
 Source evidence:
 
 - [`EvidenceEnvelope`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/kernel/src/main/kotlin/io/github/amichne/kast/kernel/EvidenceEnvelope.kt), checked 2026-10-13.
-- `kernel/src/main/kotlin/io/github/amichne/kast/kernel/EvidenceEnvelope.kt`: `EvidenceEnvelope`.
+- `kotlin/engine/evidence/read/src/main/kotlin/io/github/amichne/kast/kernel/EvidenceEnvelope.kt`: `EvidenceEnvelope`.
 
 ### read epoch
 
@@ -182,7 +183,7 @@ Keep distinct: The same epoch does not replace a source-content or compiler iden
 Source evidence:
 
 - [`ProjectReadEpoch`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/epoch/ProjectReadEpoch.kt), checked 2026-10-13.
-- `workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/epoch/ProjectReadEpoch.kt`: `ProjectReadEpoch`.
+- `kotlin/engine/workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/epoch/ProjectReadEpoch.kt`: `ProjectReadEpoch`.
 
 ### discovery scope
 
@@ -194,7 +195,7 @@ Keep distinct: A workspace relationship search can reach declarations outside th
 Source evidence:
 
 - [`PublicToolDiscoveryDocuments`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDiscoveryDocuments.kt), checked 2026-10-13.
-- `app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDiscoveryDocuments.kt`: `PublicToolDiscoveryDocuments`.
+- `kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDiscoveryDocuments.kt`: `PublicToolDiscoveryDocuments`.
 
 ### expansion scope
 
@@ -206,7 +207,7 @@ Keep distinct: A later `WHERE` removes rows after native enumeration.
 Source evidence:
 
 - [`PublicToolExpansionScopeMapping`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolExpansionScopeMapping.kt), checked 2026-10-13.
-- `app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolExpansionScopeMapping.kt`: `PublicToolExpansionScopeMapping`.
+- `kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolExpansionScopeMapping.kt`: `PublicToolExpansionScopeMapping`.
 
 ### complete coverage
 
@@ -218,7 +219,7 @@ Keep distinct: A complete enumeration does not alone discharge callback activati
 Source evidence:
 
 - [`QueryExecution`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryExecution.kt), checked 2026-10-13.
-- `query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryExecution.kt`: `QueryExecution`.
+- `kotlin/engine/query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryExecution.kt`: `QueryExecution`.
 
 ### qualified coverage
 
@@ -230,7 +231,7 @@ Keep distinct: An empty completed search can establish absence in its declared s
 Source evidence:
 
 - [`QueryExecution`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryExecution.kt), checked 2026-10-13.
-- `query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryExecution.kt`: `QueryExecution`.
+- `kotlin/engine/query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryExecution.kt`: `QueryExecution`.
 
 ### known minimum
 
@@ -242,19 +243,58 @@ Keep distinct: An unfiltered discovery candidate count is a different measure.
 Source evidence:
 
 - [`responses`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/docs/public/reference/responses.mdx), checked 2026-10-13.
-- `protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryRunQualification.kt`: `QueryKnownMinimum`.
+- `kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryRunQualification.kt`: `QueryKnownMinimum`.
 
 ### compiler-static model
 
 The fixed `COMPILER_RESOLVED_STATIC_V1` model of source relationships resolved by the compiler. It does not prove that code ran or that a path can run.
 
 Example: A call site supports a compiler-resolved source relationship.
-Keep distinct: A source relationship does not prove that a runtime path executed.
+Keep distinct: A source relationship does not prove that a runtime path executed. A run that applies a callback effect pack uses the declared-effects model instead.
 
 Source evidence:
 
 - [`QueryCompletionDocument`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt), checked 2026-10-13.
-- `protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt`: `QueryCompletionDocument`.
+- `kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt`: `QueryCompletionDocument`.
+
+### declared-effects model
+
+The `COMPILER_RESOLVED_DECLARED_EFFECTS_V1` model of a query that applied at least one callback effect pack. Its completion names each applied pack and rule.
+
+Example: A CALLERS answer that a pack rule closed reports `COMPILER_RESOLVED_DECLARED_EFFECTS_V1` and the rule id.
+Keep distinct: The compiler-static model uses compiler evidence alone. The declared-effects model adds rules the workspace declared, which the compiler did not prove.
+
+Source evidence:
+
+- [`QueryStaticModelDocument`](https://github.com/amichne/kast/blob/83c5074c8387b63e9cc3f0fe23788454483f9218/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt), checked 2026-12-11.
+- `kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt`: `QueryStaticModelDocument`.
+
+### callback effect pack
+
+A workspace JSON file, declared by `kast-packs.json`, whose rules state how a named Kotlin function or compiled Java method uses one parameter that takes a lambda. A query applies packs only under `--packs`; each rule must bind to exactly one function on the current read.
+
+Example: A rule says `Steps.step` stores its lambda and only `Steps.run` invokes it, so CALLERS can name `run` as the invoker under `--packs`.
+Keep distinct: A pack rule supplies only missing effect proof. Compiler evidence that contradicts the rule refutes it, and a binary `callsInPlace` contract outranks it. `kast packs check` lists every pack and rule binding without running a query.
+
+Source evidence:
+
+- [`CallbackEffectPackDocument`](https://github.com/amichne/kast/blob/83c5074c8387b63e9cc3f0fe23788454483f9218/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt), checked 2026-12-11.
+- `kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt`: `CallbackEffectPackDocument`.
+- `kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackIngress.kt`: `CallbackEffectPackIngress`.
+- `kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/PacksCheckDocuments.kt`: `PacksCheckResult`.
+
+### caller attribution
+
+The typed reason that a `CALLERS` row names its declaration: `lexical`, `callback-in-place`, `callback-invoker`, or `callback-deferred`.
+
+Example: A bound `INVOKED_BY` rule gives a `callback-invoker` row that names the rule.
+Keep distinct: An attribution other than `lexical` needs the callback observation that proves it. A call that has no proof has no row and stays in `excluded_callback_calls`.
+
+Source evidence:
+
+- [`RelationCallerAttribution`](https://github.com/amichne/kast/blob/f5a08205891e88a9d0a0198759744db324b6a927/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/RelationCallerAttribution.kt), checked 2026-12-11.
+- `kotlin/engine/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/RelationCallerAttribution.kt`: `RelationCallerAttribution`.
+- `kotlin/engine/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/CallbackCallerRow.kt`: `callerRow`.
 
 ### semantic completion
 
@@ -266,7 +306,7 @@ Keep distinct: A final output page establishes presentation progress rather than
 Source evidence:
 
 - [`QueryCompletionDocument`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt), checked 2026-10-13.
-- `protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt`: `QueryCompletionDocument`.
+- `kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt`: `QueryCompletionDocument`.
 
 ### retained result
 
@@ -278,7 +318,7 @@ Keep distinct: A new `RUN` establishes a separate semantic answer.
 Source evidence:
 
 - [`QueryRetainedResult`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryRetainedResult.kt), checked 2026-10-13.
-- `query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryRetainedResult.kt`: `QueryRetainedResult`.
+- `kotlin/engine/query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryRetainedResult.kt`: `QueryRetainedResult`.
 
 Rejected forms:
 
@@ -295,7 +335,7 @@ Keep distinct: An exact declaration reference belongs to a different token famil
 Source evidence:
 
 - [`QueryResultReferences`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryResultReferences.kt), checked 2026-10-13.
-- `protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryResultReferences.kt`: `QueryResultReferences`.
+- `kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryResultReferences.kt`: `QueryResultReferences`.
 
 Rejected forms:
 
@@ -311,7 +351,7 @@ Keep distinct: A result cursor gives a presentation position rather than row ide
 Source evidence:
 
 - [`QueryResultReferences`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryResultReferences.kt), checked 2026-10-13.
-- `protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryResultReferences.kt`: `QueryResultReferences`.
+- `kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryResultReferences.kt`: `QueryResultReferences`.
 
 ### output continuation
 
@@ -323,7 +363,7 @@ Keep distinct: A historical execution checkpoint does not authorize public seman
 Source evidence:
 
 - [`QueryExecutionContinuation`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryExecutionContinuation.kt), checked 2026-10-13.
-- `protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryExecutionContinuation.kt`: `QueryExecutionContinuation`.
+- `kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryExecutionContinuation.kt`: `QueryExecutionContinuation`.
 
 ### result cursor
 
@@ -335,7 +375,7 @@ Keep distinct: The evidence cursor selects a separate position in saved observat
 Source evidence:
 
 - [`QueryResultReferences`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryResultReferences.kt), checked 2026-10-13.
-- `protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryResultReferences.kt`: `QueryResultReferences`.
+- `kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryResultReferences.kt`: `QueryResultReferences`.
 
 ### evidence cursor
 
@@ -347,7 +387,7 @@ Keep distinct: An evidence-only page can advance without a new row.
 Source evidence:
 
 - [`CanonicalQueryOperationModels`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CanonicalQueryOperationModels.kt), checked 2026-10-13.
-- `protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CanonicalQueryOperationModels.kt`: `CanonicalQueryOperationModels`.
+- `kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CanonicalQueryOperationModels.kt`: `CanonicalQueryOperationModels`.
 
 ### result preview
 
@@ -359,7 +399,7 @@ Keep distinct: Preview truncation does not change the producing query's coverage
 Source evidence:
 
 - [`responses`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/docs/public/reference/responses.mdx), checked 2026-10-13.
-- `protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryInvocationDocument.kt`: `QueryPreviewDocument`.
+- `kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryInvocationDocument.kt`: `QueryPreviewDocument`.
 
 ### query pipeline
 
@@ -371,7 +411,7 @@ Keep distinct: A query pipeline can select declarations, traverse relations, tra
 Source evidence:
 
 - [`RunAction`](https://github.com/amichne/kast/blob/24f4ea89a50f176a88d38b40e6a91e875607e961/app-server/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json), checked 2026-11-10.
-- `app-server/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json`: `RunAction`.
+- `kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json`: `RunAction`.
 
 ### declaration traversal
 
@@ -383,7 +423,7 @@ Keep distinct: A single relation expansion follows one hop. A traversal repeats 
 Source evidence:
 
 - [`Walk`](https://github.com/amichne/kast/blob/24f4ea89a50f176a88d38b40e6a91e875607e961/app-server/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json), checked 2026-11-10.
-- `app-server/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json`: `Walk`.
+- `kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json`: `Walk`.
 
 ### affected-use trace
 
@@ -395,7 +435,7 @@ Keep distinct: TRACE returns grouped symbols with proven connections and occurre
 Source evidence:
 
 - [`Trace`](https://github.com/amichne/kast/blob/24f4ea89a50f176a88d38b40e6a91e875607e961/app-server/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json), checked 2026-11-10.
-- `app-server/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json`: `Trace`.
+- `kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json`: `Trace`.
 
 ### value impact investigation
 
@@ -407,4 +447,4 @@ Keep distinct: IMPACT preserves compiler evidence, model provenance, and unresol
 Source evidence:
 
 - [`ImpactSource`](https://github.com/amichne/kast/blob/24f4ea89a50f176a88d38b40e6a91e875607e961/app-server/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json), checked 2026-11-10.
-- `app-server/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json`: `ImpactSource`.
+- `kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json`: `ImpactSource`.

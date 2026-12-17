@@ -1,9 +1,25 @@
 # Kast recipes
+#surface/recipes #kast
 
-Read the section that a question needs. The [skill](SKILL.md) covers `kast find`, the default lookup.
-Run every command from the workspace root.
+Run commands from the workspace root. Report a claim only when every result in the recipe is complete.
+For `$ref`, `$A` or `$B`, use `kast find NAME --fields ref` and select by file and signature.
 
 ## Find options
+#topic/declarations/find
+
+Use `kast find NAME` for the [default lookup](SKILL.md#find-declarations-and-uses).
+
+An answer is complete only when the declaration search and every use list are complete.
+A name with text matches and no declaration is never complete. It can be a local or a library symbol.
+
+While the first compiler query is pending, `kast find NAME --preview` can show up to three word matches per name on stderr.
+Use the file and line numbers to start reading. A match can be a comment or string. Silence proves nothing about absence.
+Once the compiler completes selection, the preview can show the first confirmed declaration while Kast resolves its uses.
+Interactive text output enables previews automatically when stdout and stderr are terminals.
+For pipes or `--json`, request it explicitly. Only `--relation-in DIR` narrows the text search.
+The final answer on stdout keeps the same scope and completeness checks.
+
+### Example — Read find output
 
 `kast find deleteByPrefix` prints:
 
@@ -16,18 +32,29 @@ Text matches that no declaration or use accounts for, 1:
   - src/main/kotlin/demo/Admin.kt: 1
 ```
 
-- Name several symbols in one call, such as `kast find save load`. Each name prints its own answer.
+### Details — Interpret declaration and use counts
+
+- Name several symbols in one call, such as `kast find save load`. The searches run together.
+  Answers print in name order, so you can read the first answer while later searches finish.
 - The span after `at` is the declaration's file and lines. Read only those lines when that is all you need.
 - Each file below a declaration counts its compiler-resolved uses there.
   The count leaves out imports, documentation links, callable references such as `::deleteByPrefix`, and labels such as `this@save`.
 - A use of a class includes each place where its name stands for its companion: `Verdict.error(x)`, and
   `Gateway(x)` through the companion's `invoke`. An import alias of the class counts in the same way.
   `error(x)` without the class name is a use of `error` only.
+
+### Details — Account for text matches
+
 - The text matches count, per file, the lines with a word match that no declaration or resolved use accounts for,
   such as comments, strings, and reflection. Each match needs its own resolved use: a line with one resolved use and
   one other match is listed.
+  A declaration accounts for its name token even after a comment or annotation. A listed Java class also
+  accounts for its constructors' names. If constructor selection is incomplete, keep the remaining text leads.
   When no declaration matches, the text is the answer, so the lines are listed.
 - A rejected or incomplete search says `not complete` and names its reason, on the answer or on one declaration.
+
+### Details — Choose fields and output limits
+
 - Each list shows its first 10 files or lines and says how many more it leaves out. The totals count every entry.
   Pass `--max-sites N` or `--max-sites all` for more.
 - `--fields` adds data only when you ask for it. Pass a comma-separated list:
@@ -39,6 +66,9 @@ Text matches that no declaration or use accounts for, 1:
   - `counts`: the documentation links, imports, callable references, and labels left out of the counts
 - `--json` prints one JSON line per name for a script: `declarations` with `at`, `sites` and `sites_total`, then
   `text_only` and `text_only_total`.
+
+### Details — Scope declarations and uses
+
 - `--in DIR` and `--kind KIND` select among same-named declarations.
 - Declarations inside function bodies are not searched unless you add `--locals`, which reads source and is slower.
   The answer says `Locals not searched.` when they were left out.
@@ -46,10 +76,8 @@ Text matches that no declaration or use accounts for, 1:
 - `--relation-in DIR`, `--relation-source-set NAME`, `--relation-production-only`, and `--relation-exclude-generated`
   scope the uses. `--relation-in DIR` also scopes the text search.
 
-An answer is complete only when the declaration search and every use list are complete.
-A name with text matches and no declaration is never complete. It can be a local or a library symbol.
-
-## What only Kast can do
+## Choose the evidence for a claim
+#topic/evidence
 
 Choose the strongest capability that answers the task:
 
@@ -60,9 +88,10 @@ Choose the strongest capability that answers the task:
 3. **Map an edit, then verify it.** `TRACE` lists the affected declarations and files before the edit.
    After the edit, `diagnostic check` compiles exactly those files without a Gradle build.
 4. **Follow values.** `IMPACT` follows a produced value forward and records each boundary that it cannot resolve.
-5. **Separate stored lambdas.** Kast separates a call that runs in place from a lambda that later code invokes.
+5. **Separate stored lambdas.** Each `callers` row tells why it is a caller: the call text, a lambda that runs in place, the member that runs a stored lambda, or a `by lazy` property.
 
-## Decide first
+## Decide when to query Kast
+#topic/query
 
 Use Kast for any lookup of a specific symbol, with `find` as the default. Reach for the other recipes when the claim
 depends on resolution or on completeness:
@@ -79,93 +108,167 @@ Source text alone cannot decide that last kind of question. Query Kast before yo
 Read a file directly for its content. Search strings, log messages, comments, docs, and build files with `grep` or `rg`.
 
 ## Run queries through `kast recipe`
+#topic/query/verdict
 
 `kast recipe` runs Kast, reads every result page, and prints one answer as text. `--json` prints the JSON document.
 It runs the `kast-recipe` script in this skill's directory, so `scripts/kast-recipe` takes the same arguments.
+
+Pass ordinary `kast query` flags. The command adds `--retain`, `--jq`, and a large return budget, so do not pass them.
+Read the verdict, its basis and the rows together.
+
+A Kast rejection prints its document as an outline, with Kast's status. A refusal by the recipe prints `Refused:` and its reason.
+Never repeat a query to recover output.
+
+### Example — Query a class by name
 
 ```sh
 kast recipe verdict --name OrderService --in services/orders --source-set main --kind class \
   --fields name,signature,location
 ```
 
-Pass ordinary `kast query` flags. The command adds `--retain`, `--jq`, and a large return budget, so do not pass them.
-Its answer has three parts:
+### Details — Read verdict rows and caller evidence
 
 - The `Verdict:` line says `complete` with the row count, or names what keeps the result from being complete:
   its status, a search that is not exhaustive, failures, omissions, and incomplete evidence.
-  It also counts the stored-lambda calls left out.
+  It also counts the stored-lambda calls that have no caller row.
+- The model and each selected pack show the basis of a caller answer. A selected pack can have no applied rules.
+  With `--json`, inspect `verdict.completion.model` and `verdict.completion.packs[].rules[]`.
+
+### Details — Follow results and caller connections
+
 - The `Result:` line names the retained result. Pass it to `--from` or to a set stage.
-- One line per row, read from every page.
+- Each caller row gives its connections. With `--json`, inspect `items[].connections[].attribution` for symbols
+  or `items[].relation.attribution` for occurrences. Check each connection for callers with several sites.
+
+### Details — Check completeness before claiming absence
 
 A result is **complete** only when its verdict line says `complete`. With `--json`, that means `verdict.type` and
 `verdict.status` are `complete`, `exhaustive` is `true`, `failures` and `omissions` are `0`, and `evidence_complete` is `true`.
+Check text-only matches and unresolved dependencies before inferring absence from the imported model.
 Match the strength of each claim to the verdict:
 
 | Verdict | Claim |
 | --- | --- |
 | Complete with rows | "Exactly these, in this scope." |
-| Complete and empty | "None exist in this scope, under static compiler resolution." |
+| Complete and empty | "None found in this scope and imported model." |
 | Qualified or rejected | "At least these." Report the omissions and failures. Never claim absence. |
 
-A Kast rejection prints its document as an outline, with Kast's status. A refusal by the recipe prints `Refused:` and its reason.
-Never repeat a query to recover output.
-
 ## Select exactly
+#topic/declarations/select
 
-Put each known constraint on the first call:
+Put each known constraint on the first call. Select one row by its file and signature, then copy its `ref` unchanged.
+
+A name can match overloads and declarations in other packages. Never take the first row when several rows match.
+
+### Example — Distinguish function overloads
+
+When you know the parameter types, get the signatures and refs together.
+
+```sh
+kast query --name publish --kind function --fields name,signature,location --json
+```
+
+Match `location.file`, `signature.qualifiedIdentity`, the receiver and `signature.valueParameters` on the same
+`.document.items[]` row. For example, `[]` denotes no value parameters and `["kotlin/Int"]` denotes one `Int`.
+Copy that row's `ref`. If several rows still match, inspect their source before proceeding.
+
+### Example — Select an exact class
 
 ```sh
 kast recipe verdict --name OrderService --in services/orders --source-set main --kind class \
   --fields name,signature,location
 ```
 
-Select one row by its file and signature, then copy its `ref` unchanged.
-When you know the declaration file, pass `--name NAME --file PATH` to `call-sites` or `verdict`. Add `--line LINE` to select the declaration containing that 1-based line, or use `--file PATH --offset N` with a known UTF-16 offset. If several declarations match, the recipe lists each location, signature and ref so you can select the intended row.
-A name can match overloads and declarations in other packages. Never take the first row when several rows match.
+### Details — Select by file or position
+
+For `kast query`, narrow a name search with `--name NAME --in PATH`. Use the file or directory path.
+The combination `--name NAME --file PATH` belongs to the `call-sites` and `verdict` recipes.
+There, add `--line LINE` to select the declaration containing that 1-based line.
+If several declarations match, the recipe lists each location, signature and ref so you can select the intended row.
+
 For a position in a file, use `--file PATH --offset N`. The offset counts UTF-16 code units.
 Copy `N` from the `range` of a Kast result. Do not compute it from the file's bytes.
 
 File paths in results are relative to the workspace root, which `live.root` names. Pass them to `--file` and `--in` unchanged.
 An absolute path is a file outside the workspace, such as a library.
 
-Follow relations from an exact declaration. Each `--relation` adds one hop, in the order given:
+## Follow declaration relations
+#topic/relations
+
+For one hop, use the verb: `kast callers`, `callees`, `implementations` (`--up` for `supers`) or `uses`.
+`callers` keeps proven callers apart from source uses that have no proven caller when Kast cannot prove it complete.
+
+Follow relations from an exact declaration. Each `--relation` adds one hop, in the order given.
+
+Relations are `references`, `callers`, `callees`, `implementations`, `inheritors`, `overrides`, `supers`, and `type-uses`; `supers` climbs from a callable or class to its transitive overridden declarations or base classes and interfaces.
+
+A `callers` row names a calling declaration. Distinguish a lexical call from a `callback-invoker`
+or a `callback-in-place` connection. For a workspace rule, cite the pack and rule and review the claim in source.
+See [calls inside stored lambdas](public-cli.md#calls-inside-stored-lambdas) for the full query and recovery steps.
+When Kast cannot establish who runs a stored lambda, report any proven callers and leave that edge open.
+To list source uses, including calls inside stored lambdas, use `call-sites`.
+
+### Example — Check a signature change
+
+```sh
+kast recipe verdict --ref "$ref" --relation references --output occurrences
+```
+
+Read the `CALLABLE_REFERENCE` rows as well as the `CODE` rows. The shorter `call-sites` list counts callable
+references separately. Follow import aliases and inspect the receiving function type for each `::function`.
+For a parameter reorder, check positional arguments and callback adapters even if diagnostics are clean.
+Named arguments can already preserve the intended mapping. Test with distinct values for same-typed inputs.
+
+For an interface member, [check dispatch sites](#find-uses-through-an-interface-and-its-implementations)
+to include calls bound to the interface or an override. Chaining `--relation implementations --relation callers`
+can miss calls bound to the interface itself.
+
+### Example — Compare callers across implementations
 
 ```sh
 kast recipe verdict --ref "$ref" --relation callers
 kast recipe verdict --ref "$ref" --relation implementations --relation callers
 ```
 
-Relations are `references`, `callers`, `callees`, `implementations`, `inheritors`, `overrides`, `supers`, and `type-uses`; `supers` climbs from a callable or class to its transitive overridden declarations or base classes and interfaces.
+## List call sites
+#topic/relations/sites
 
-A `callers` row names a calling declaration. It is not a call site.
-A call inside a lambda passed to a non-inline parameter runs later, so Kast does not count its enclosing function as a caller.
-The verdict counts those calls as stored-lambda calls left out. The rows leave that many calls out.
-To list call sites, use `call-sites`:
-
-```sh
-kast recipe call-sites --ref "$ref" --relation-in core/src/main/kotlin
-```
+Use `kast uses --ref "$ref"`, or its older name `kast recipe call-sites`, for source uses.
+`kast uses --dispatch` runs [dispatch sites](#find-uses-through-an-interface-and-its-implementations).
 
 Each file lists the lines of its uses, with the context when it is not ordinary code. Kast supplies the line.
+The recipe reads one `kast query sites` report. Use that command when you need each site's column and line text.
 The command omits documentation links and imports, and counts them on its `Left out:` line.
 A callable reference such as `::build` or `PartEvent::content` passes the function as a value and does not call it. The command omits these and counts them as callable references.
 A label such as `this@build` or `return@build` names the function's scope and does not call it. The command omits these and counts them as labels.
 The scope flags are `--relation-in`, `--relation-source-set`, `--relation-production-only`, and `--relation-exclude-generated`.
 
+### Example — Scope call sites by directory
+
+```sh
+kast recipe call-sites --ref "$ref" --relation-in core/src/main/kotlin
+```
+
 ## Build a working set
+#topic/retained/sets
 
-Every `verdict` keeps its result. Record each `Result:` reference with the question that it answers.
+Record each verdict’s `Result:` reference with its question.
 
-For `dispatch-sites`, the final site set is a set. Copy only the recipe's site lines and keep each one's repository-relative `file:line`.
-Remove exact duplicates. Keep no declaration or implementation rows unless the recipe itself reports them as use sites. Return each unique string once.
-A retained result holds every row of the investigation, not only the presented page.
-It is immutable. Later stages reuse it without semantic work.
+Retained results hold every row and are immutable. Later stages reuse them without semantic work.
 
-Start a pipeline from a retained result with `--from`, or enumerate a scope with `--all`:
+Start with `--from RESULT` or enumerate with `--all`.
+
+Retained results and refs belong to the current Host and its read basis.
+They expire after 10 minutes by default.
+After a source edit or a Host transition, expect a basis or authority rejection. Select again on the new basis.
+
+### Example — List public functions in a source set
 
 ```sh
 kast recipe verdict --all --kind function --in services/orders --source-set main --visibility public
 ```
+
+### Details — Combine retained sets
 
 Pipeline flags apply in the order that you write them:
 
@@ -183,6 +286,8 @@ Pipeline flags apply in the order that you write them:
 Confirm that each right side is complete before you use it.
 A retention can fail with a capacity rejection. Narrow the scope, then run the query again.
 
+### Details — Scope each relation hop
+
 Each `--relation` hop searches the whole workspace by default.
 Restrict its destinations with `--relation-in DIR` and `--relation-source-set NAME`.
 Add `--relation-production-only` or `--relation-exclude-generated` to narrow them further.
@@ -190,15 +295,17 @@ These flags apply to every `--relation` hop and to `--terminal trace`.
 Kast applies them before enumeration, so a restricted hop also costs less.
 Without `--relation-source-set`, destinations include all imported source sets in scope.
 
-Retained results and refs belong to the current Host and its read basis.
-They expire after 10 minutes by default.
-After a source edit or a Host transition, expect a basis or authority rejection. Select again on the new basis.
-
 ## Recipes
+#topic/query
 
-Each recipe states its claim. Report the claim only when every result in the recipe is complete.
+Choose a recipe by the claim you need. Check the [verdict](#details--check-completeness-before-claiming-absence) before reporting it.
 
-**Callers of both `A` and `B`:**
+## Find shared callers of A and B
+#topic/relations/callers
+
+Keep the first callers result as `$callersA`. Query callers of B with `--intersect "$callersA"` to keep only the shared declarations.
+
+### Example — Intersect two caller sets
 
 ```sh
 # Save the Result: reference as callersA.
@@ -206,27 +313,42 @@ kast recipe verdict --ref "$A" --relation callers
 kast recipe verdict --ref "$B" --relation callers --intersect "$callersA"
 ```
 
-**A module boundary: nothing in `app/` uses `legacy/`:**
+## Prove no app code uses legacy declarations
+#topic/boundaries
 
 Seed every declaration kind in `legacy/`. Do not add `--kind`.
 `callers` on a class finds its constructions, so a function-only seed misses `LegacyClient()`.
 
 Read occurrences, not symbols. A symbol row needs a declaration owner, so an import-only use has no symbol row.
 
+Each row names the `legacy/` target, the `app/` file, and the context: `CODE`, `TYPE`, or `IMPORT`.
+A complete, empty result proves that no `main` code in `app/` references a declaration from `legacy/`.
+That claim covers calls, constructions, imports, property reads, and type uses.
+`--all` includes Java classes, methods, and fields. A Java enum, record, or annotation type in `legacy/` leaves its kinds unproven.
+Keep `--all`: a fuzzy name selects Kotlin declarations only, so Java source in `legacy/` leaves that seed unproven.
+For calls and constructions only, use `--relation callers`. Its symbol rows name the calling declarations.
+The seed covers classes, enum entries, functions, properties, and type aliases. Constructors count through their class.
+Reflection, dependency injection, and other uses outside static resolution stay outside the claim.
+
+### Example — Check a module boundary
+
 ```sh
 kast recipe verdict --all --in legacy --source-set main --relation references \
   --relation-in app --relation-source-set main --output occurrences
 ```
 
-Each row names the `legacy/` target, the `app/` file, and the context: `CODE`, `TYPE`, or `IMPORT`.
-A complete, empty result proves that no `main` code in `app/` references a declaration from `legacy/`.
-That claim covers calls, constructions, imports, property reads, and type uses.
-`--all` includes Java classes, methods, and fields. A Java enum, record, or annotation type in `legacy/` leaves its kinds unproven.
-For calls and constructions only, use `--relation callers`. Its symbol rows name the calling declarations.
-The seed covers classes, enum entries, functions, properties, and type aliases. Constructors count through their class.
-Reflection, dependency injection, and other uses outside static resolution stay outside the claim.
+## Find public functions without direct test calls
+#topic/tests
 
-**Public functions that no test calls directly:**
+Collect the test callees, then use `--without` to exclude them from the public functions in production.
+
+This proves direct test calls to functions only. Constructors and properties stay outside the claim.
+`--all --kind function` includes Java methods in `services/orders`. A fuzzy name in place of `--all` selects Kotlin
+functions only, so Java source there leaves either result unproven.
+`callees` cannot read a Java method, so a Java test leaves the first result unproven.
+Indirect calls, reflection, and framework entry points also stay outside it.
+
+### Example — Exclude direct test callees
 
 ```sh
 # Save the Result: reference as tested.
@@ -235,53 +357,90 @@ kast recipe verdict --all --kind function --in services/orders --source-set main
   --without "$tested"
 ```
 
-This proves direct test calls to functions only. Constructors and properties stay outside the claim.
-`callees` cannot read a Java method, so a Java test leaves the first result unproven.
-Indirect calls, reflection, and framework entry points also stay outside it.
+## Trace affected files before editing
+#topic/impact/trace
 
-**Blast radius before an edit, then compiler verification after it:**
+Select the declaration and pass `--terminal trace` to `kast recipe verdict`.
+
+`TRACE` collects references, implementations or overrides, direct callers, and one more caller layer.
+
+### Example — Trace a declaration
 
 ```sh
 kast recipe verdict --ref "$ref" --terminal trace
 ```
 
-`TRACE` collects references, implementations or overrides, direct callers, and one more caller layer.
+## Review uses outside a diff
+#topic/review
 
-**Review a change: the uses that a diff leaves unedited:**
+Run `kast affected --base REVISION`. Check every unedited use against the diff and report breaks at the use site.
+
+The recipe reads one `kast query affected` report. Use that command in a script that needs the report alone.
+
+Require complete declarations, complete use lists and no untracked source. The report names files with qualified or rejected listings. A rejected listing keeps the reason
+Kast gave, as in `DECLARATIONS_REJECTED:execution-rejected/discovery-source-set-not-in-model:FILE`, or `unreported`
+when Kast gave none. A qualified listing keeps its proven declarations. It counts changed lines outside any declaration
+and names their ranges. The text starts with a summary of the rows that need action, and each list that is not
+proven names its cause.
+
+### Details — Check removed declarations
+
+A diff that removes or renames a declaration lists it under `Declarations this diff removes`. Each use listed there
+no longer compiles. `Other uses may be left` names why more uses can remain, such as `REMOVED_STILL_DECLARED:NAME`
+when another declaration of the name can take the call, or `REMOVED_TYPE_ALIASED:NAME:FILE` when a type alias carries
+the name into files that need not spell it. A deleted file always gives `REMOVED_CENSUS_UNVERIFIED:FILE`,
+because the compiler cannot list the declarations of a file that is gone. `REMOVED_CENSUS_UNREAD:FILE:LINE` names
+base syntax that the text census does not read, so a removal of that file can be missing. `--relation-in` limits the check of each
+removal to its directory. A source set or source policy flag gives `REMOVED_DOMAIN_UNAPPLIED:NAME`, because the check
+cannot hold a file to it.
+
+### Details — Classify scripts outside source roots
+
+A changed Kotlin script outside every source root, such as `build.gradle.kts`, is listed under
+`Kotlin scripts outside every source root`. Kast compiles it apart from the sources, so no source file can use its
+declarations, and it leaves the report complete. A script that Kast rejects for any other reason, such as one in a
+source root that the scope leaves out, keeps its rejection.
+
+### Example — Limit a diff to one service
 
 ```sh
-kast recipe affected --base main --relation-in services/orders
+kast affected --base main --relation-in services/orders
 ```
+
+### Details — Map changed lines to declarations
 
 The report maps each changed line to the smallest declaration that holds it, and to each constructor that holds it.
 A new constructor property such as `val flagged: Boolean = false` therefore also lists the calls of its constructor,
 which a positional Java call breaks. A Java call that the diff already breaks no longer resolves, so the constructor's
 uses are not complete: check its Java callers. A Java field line maps to the field, not its class. An inserted blank line maps
-to nothing. For each such declaration, it lists the uses outside the diff as `file:line`, each marked production or test, and counts the uses that the diff itself
+to nothing.
+
+### Details — Review unedited references
+
+For each affected declaration, the report lists the uses outside the diff as `file:line`, each marked production or test, and counts the uses that the diff itself
 edits. A callable reference such as `items.any(helper::isEligible)` is a listed use, because a changed signature
-breaks it as it breaks a call. Check every listed use against the diff, as the report's last line asks, and report each use that the diff
+breaks it as it breaks a call. A changed override also lists the uses of each member it overrides, such as calls through
+an interface, because a call bound to that member can run the change. Check every listed use against the diff, as the report's last line asks, and report each use that the diff
 breaks at that use's own file and line. A review that did this found the omitted call in every measured case.
 A review that only read the lists found it in three cases of four.
 
-The report is complete only when every declaration listing and every use list is complete, and no untracked source
-exists. Otherwise it names each file whose listing was qualified or rejected. A rejected listing keeps the reason
-Kast gave, as in `DECLARATIONS_REJECTED:execution-rejected/discovery-source-set-not-in-model:FILE`, or `unreported`
-when Kast gave none. It counts changed lines outside any declaration.
-A changed Kotlin script outside every source root, such as `build.gradle.kts`, is listed under
-`Kotlin scripts outside every source root`. Kast compiles it apart from the sources, so no source file can use its
-declarations, and it leaves the report complete. A script that Kast rejects for any other reason, such as one in a
-source root that the scope leaves out, keeps its rejection.
+## Check diagnostics after editing
+#topic/diagnostics
+
 Record the affected files before the edit. An edit can invalidate refs from this result.
-After the edit, check each affected file or its smallest shared directory:
+After the edit, run `kast diagnostic check --path PATH` for each affected file or its smallest shared directory.
+
+Report the diagnostics and their coverage. An incomplete empty diagnostic result does not prove a clean scope.
+
+### Example — Check the affected Kotlin directory
 
 ```sh
 kast diagnostic check --path services/orders/src/main/kotlin --max-diagnostics 50 \
   --jq '{type, coverage: .document.coverage, diagnostics: .document.diagnostics}'
 ```
 
-Report the diagnostics and their coverage. An incomplete empty diagnostic result does not prove a clean scope.
-
-**Change a signature without rebinding callers**
+## Change a signature without rebinding callers
+#topic/review/signature
 
 Before editing, run `call-sites --name NAME --file PATH --line LINE` on the declaration and keep its complete list of sites.
 Make the edit. Select the changed declaration again at its current name, file and line, and run `call-sites` on that fresh basis.
@@ -289,7 +448,15 @@ With complete results in the same scope, check that every original call still ap
 Inspect any missing call. If it now binds to a local function or another overload, qualify the intended call and check its sites again.
 Run `diagnostic check --path PATH` on the affected files.
 
-**Uses through an interface and its implementations:**
+## Find uses through an interface and its implementations
+#topic/relations/dispatch
+
+Use `kast recipe dispatch-sites` on a function or property to cover the selected member, its supers and overrides.
+Scope overrides with `--impl-package PACKAGE` and uses with `--site-package PACKAGE`. Both include nested packages.
+All three parts must be complete. Static filters cannot rule out a different implementation at runtime.
+
+### Example — Exclude fake overrides
+#topic/relations/dispatch/overrides
 
 A call binds to the declaration its receiver type names. A call through `Store` binds to `Store.save`, and a call on a
 `DiskStore` binds to `DiskStore.save`. `callers` of one declaration misses the other. Use `dispatch-sites` on either one:
@@ -299,10 +466,20 @@ kast recipe dispatch-sites --name save --file src/main/kotlin/demo/Store.kt --li
   --impl-production-only --impl-exclude '*.Fake*'
 ```
 
-It lists the uses of three kinds of target. The `subject` is the selected declaration.
+### Details — Collect unique dispatch sites
+
+For `dispatch-sites`, the final site set is a set. Copy only the recipe's site lines and keep each one's repository-relative `file:line`.
+Remove exact duplicates. Keep no declaration or implementation rows unless the recipe itself reports them as use sites. Return each unique string once.
+
+### Details — Identify dispatch targets
+
+`dispatch-sites` lists the uses of three kinds of target. The `subject` is the selected declaration.
 A `super` is a declaration it overrides or implements. An `override` is a declaration below it that overrides it.
 Each site names its `file:line`, the target it binds to with that target's role, and its caller.
 Select an implementation, such as `FooServiceImpl.process`, to find the uses through its interface.
+
+### Details — Identify local declarations and unsupported subjects
+
 A target without a qualified name, such as an override inside an `object :` expression, is a local declaration.
 Its label names its kind, its name and its `file:line`, as in `local function save at src/test/kotlin/StoreTest.kt:12`.
 A declaration that Kast sends without a signature is refused with `SIGNATURE_UNAVAILABLE`.
@@ -313,12 +490,18 @@ nearest declaration with a qualified name and then the local one, as in `from de
 When Kast cannot prove which declaration owns a use, the site says so and gives the cause, as in
 `from an owner Kast could not prove (ENCLOSING_DECLARATION_UNAVAILABLE)`.
 
+### Details — Filter overrides and use sites
+
 - `--impl-in`, `--impl-source-set`, `--impl-production-only`, `--impl-tests-only` and `--impl-exclude-generated` scope
   the overriding declarations. `--impl-include GLOB` and `--impl-exclude GLOB` select them by qualified name. A local
   override has no qualified name, so `--impl-include` leaves it out and `--impl-exclude` keeps it.
   `Excluded overrides:` lists each one left out and why.
 - `--site-in`, `--site-source-set`, `--site-production-only`, `--site-tests-only` and `--site-exclude-generated` scope
   the uses. Without site flags, uses come from production and test sources.
+
+### Details — Distinguish packages from directories
+#topic/relations/dispatch/packages
+
 - To restrict uses to a package, pass `--site-package PACKAGE`, or `--impl-package PACKAGE` for overrides. Kast reads
   each file's package statement, so the filter covers every source root and includes nested packages. A package usually
   spans `src/main/java`, `src/main/kotlin` and `src/test/java`. `--site-in` takes one directory. Never pass it a
@@ -326,12 +509,18 @@ When Kast cannot prove which declaration owns a use, the site says so and gives 
 - A directory that meets no source root, or a source-set name the build does not define, is rejected with
   `SCOPE_DIRECTORY_OUTSIDE_SOURCE_ROOTS` or `SCOPE_SOURCE_SET_NOT_IN_MODEL`. Correct the scope and run again.
   Never report such a rejection as an empty answer.
-- The answer is complete only when all three parts are complete.
 
 Filters choose which declarations' direct uses to list. A use bound to an interface or abstract declaration can still
 run an excluded implementation, such as a fake, at run time. Static resolution cannot narrow it.
 
-**How many times is `A` used, and by how many functions:**
+## Count use sites and owning declarations
+#topic/relations/counts
+
+Count occurrences for use sites. Expand references and apply `DISTINCT_SYMBOLS` for distinct owners.
+
+A plain `references` query emits one symbol row for each use, so its row count counts uses.
+
+### Example — Compare site and owner counts
 
 ```sh
 kast recipe verdict --ref "$A" --relation references --output occurrences
@@ -349,60 +538,124 @@ Write `owners.json` with the ref of `A`:
 
 The first verdict's row count counts use sites. The second counts the declarations that own them.
 With `--request`, the document owns its retention and budget, so the recipe adds no flag.
-A plain `references` query emits one symbol row for each use, so its row count counts uses.
 
-**Where does the workspace use a library declaration:**
+## Resume a retained result
+#topic/retained/cursors
 
-```sh
-kast recipe verdict --library kotlin.collections --name listOfNotNull --fields name,signature,location
-kast recipe call-sites --ref "$ref"
-```
+For a verdict on a retained result, start both `cursor` and `evidence_cursor` at zero. `VERDICT_REQUIRES_START` means an earlier row or piece of evidence was skipped.
+To read just the remaining pages, use `kast query --request` with the returned cursors.
 
-`--library` takes the exact declaring package. Each overload and each imported library version has its own row.
+### Details — Choose fields on retained pages
+#topic/retained/pages
+
+A `READ_RESULT` request can choose new fields for retained symbols. For example, you can add locations
+after a names-only query. Request occurrences in the initial query if you need use sites.
+The recipe keeps the requested presentation and symbol fields on
+later pages, including an explicit empty field list. In the raw query response, `question.output`
+describes the original query. A changed selection appears in `presentation_output`. On compact
+graph pages, read the selection from `relation_graph.detail.request.output` instead.
+If another presentation needs paging, `PAGE_OUTPUT_UNSUPPORTED` means to read it directly with
+`kast query --request` using the returned cursors and the same output.
+
+## Find uses of a library declaration
+#topic/declarations/library
+
+`--library` takes the exact declaring package. Omit `--kind` when using `--library`.
+Each overload and each imported library version has its own row.
 Select every row that the question covers. One row proves nothing about another overload or version.
 Destinations are workspace source. Operators and data class properties of a library stay qualified.
 A search that meets a Java library declaration rejects, and so does `callees`.
 A package that no dependency declares returns a complete, empty result. Confirm the package first.
 A library ref expires when the read basis moves. Select it again.
 
-**Several hops of one relation:** adapt the installed `WALK` example:
+### Example — Select a library overload
+
+```sh
+kast recipe verdict --library kotlin.collections --name listOfNotNull --fields name,signature,location
+kast recipe call-sites --ref "$ref"
+```
+
+## Walk several hops of one relation
+#topic/relations/walk
+
+Adapt the installed `WALK` example. Save the request with an issued ref as `walk.json`.
+
+### Example — Load a walk request
 
 ```sh
 kast describe query --section examples --jq '[.content[].value | select(.request.steps[0].type == "WALK")] | .[0]'
 kast recipe verdict --request walk.json
 ```
 
-**Value flow from one invocation:** let Kast issue the seed. Never compute an offset or a range.
+### Details — Walk callers through interfaces
 
-```sh
-kast recipe impact --ref "$ref" --seed 1
-```
+A `CALLERS` walk follows only calls that bind to each node.
+A call through an interface binds to the interface member, so a walk from an implementation stops there and can still be complete.
+Add `"dispatch": "THROUGH_SUPERS"` to the `WALK` step to also read the supers of each node.
+Each supers step is its own `SUPERS` record and counts as one hop toward `maximumDepth`.
+A call through a super can run another implementation. Check each caller that the walk finds through a super.
+Only a `CALLERS` walk accepts `THROUGH_SUPERS`.
 
-The command takes the producer seed of the first Kotlin call to `$ref` from Kast's `callers` rows, unchanged, and runs `IMPACT`.
+## Follow value flow from one invocation
+#topic/impact/values
+
+Let Kast issue the seed. Never compute an offset or a range.
+
+With `kast impact`, `--seed 1` takes the producer seed of the first Kotlin call to `$ref` from Kast's `callers` rows, unchanged, and runs `IMPACT`.
 Choose another call with `--seed N`. Add `--flow KOTLIN_JAVA_FORWARD_V2` to follow supported Java static methods.
+Relation scope flags, such as `--relation-production-only`, select the `callers` rows that supply a seed, so `N` counts only those.
+`--packs` or `--packs=ID,ID` applies callback packs to the `callers` query that supplies the seed.
+`IMPACT` reads no pack rule, so Kast does not send the selection to it.
 A complete run reports its path count and `Result:`.
 A qualified run reports its `Result:` and each frontier where paths stopped, with a count. Report those frontiers as limits of the answer.
 A call without a producer seed is refused with `PRODUCER_SEED_UNAVAILABLE`.
+The recipe runs `kast query impact`, which gives the seed unchanged to one retained `IMPACT` run. Kast decodes the seed as its contract type.
+
+### Example — Investigate the first invocation
+
+```sh
+kast impact --ref "$ref" --seed 1
+```
 
 ## Read source
+#topic/source
+
+Run `kast source read --ref "$ref"`. Start with the default anchor region. A body region can be absent.
+
+### Example — Read the anchor and class body
 
 ```sh
 kast source read --ref "$ref" --jq '{type, status: .document.status, text: .document.text.text}'
 kast source read --ref "$ref" --region class-body
 ```
 
-Start with the default anchor region. A body region can be absent.
-
 ## Host settings and memory
+#topic/host
 
+For an out-of-memory failure, [raise the Host heap](#raise-the-host-heap).
 Each workspace runs one Host. It keeps the settings it started with until it stops.
+
+### Details — Inspect Host settings
+
 `kast config explain KEY --workspace . --json` describes one setting: its meaning, accepted values, effective value and source, and the commands that change and apply it.
 `kast config show --workspace . --json` lists every effective setting.
+
+### Details — Resolve conflicting settings
 
 A `CONFIGURATION_CONFLICT` whose `conflict.type` is `HOST_SETTINGS` means this request asks for other values than the running Host uses.
 `conflict.values` lists each public setting with its `prepared` and `requested` value. Run the `kast stop --workspace` command that `recovery` names, then retry once.
 
+## Raise the Host heap
+#topic/host/heap
+
 `KAST_HOST_MAX_HEAP_MIB` sets the Host heap in whole MiB from 1024 to 32768. When it is not set, the Host inherits its IDE heap, or 1536 MiB.
+
+Start from the effective value, or 1536 MiB when it is not set, and double it after each failure.
+Stop at 32768 MiB or at half of the machine's memory, whichever is lower, and report that limit to the user.
+Keep the first value that works. Do not lower it to search for a minimum.
+
+### Example — Change the workspace heap
+
 When the user or a failure reports that the Host ran out of memory, raise the heap and retry:
 
 ```sh
@@ -411,13 +664,12 @@ kast config set KAST_HOST_MAX_HEAP_MIB 4096 --workspace . --json
 kast stop --workspace .
 ```
 
-Start from the effective value, or 1536 MiB when it is not set, and double it after each failure.
-Stop at 32768 MiB or at half of the machine's memory, whichever is lower, and report that limit to the user.
-Keep the first value that works. Do not lower it to search for a minimum.
-
 ## Failures
+#topic/recovery/recipe
 
-A rejection prints its document without the `--jq` projection and exits with a nonzero status.
+A rejected answer exits with a nonzero status. A recipe prints it without its preview rows.
+Check `.document.rejection.detail.cause` and look for [issued recovery requests](public-cli.md#recover-callers-after-callback-rejection)
+under `.document.rejection.detail.evidence`.
 A refusal by `kast recipe` or `kast find` prints `Refused:` and its reason instead.
 Read `.document.rejection`, `.document.failure`, and `.document.next_action`, then use the [failure guide](public-cli.md#failures).
 Never repeat an identical failed call. Change an input or a prerequisite first.
@@ -426,35 +678,64 @@ Exit `124` or a cancellation leaves native work uncertain. Do not retry automati
 If Kast cannot answer, use ordinary source reads and state the limitation.
 
 ## Pitfalls
+#topic/troubleshooting
+
+Check the imported scope, declaration kind and relation before inferring absence.
+
+### Details — Check source roots and included builds
 
 - An `--in` path that does not exist is rejected with `discovery-directory-absent`. A path that exists outside every
   imported source root is rejected with `discovery-directory-outside-source-roots`. Correct the path; neither
   rejection proves an absence. A `--relation-in` path that does not exist fails the relation with
   `SCOPE_DIRECTORY_ABSENT`.
+- Source in a conventional source directory created after the workspace import, such as a new `src/main/java`, is
+  not indexed. A query whose scope holds such source is rejected with `discovery-source-root-not-imported` and
+  `next_action` `reimport_workspace`. Import the Gradle project again, then repeat the query. The rejection proves no
+  absence.
+
 - A Gradle included build, such as `build-logic`, is outside the workspace that Kast imports. `find` lists a name
   declared there as a text match only. Read that source directly and state that Kast did not resolve it.
 - `diagnostic check` covers Kotlin files. A Java file, or a directory that holds only Java files, is rejected with
   `scope-empty`. That rejection does not prove that the Java source compiles.
+
+### Details — Identify compiler generated members
+
+- A member the compiler generates has no source declaration: `componentN`, `copy`, `equals`, `hashCode` and
+  `toString` of a data class, and `values`, `valueOf` and `entries` of an enum class. An exact name with `--in FILE`
+  that selects only such a member of a class declared in that file is rejected with
+  `discovery-name-compiler-generated` and `next_action` `correct_request`; the recipe reports `COMPILER_GENERATED`.
+  The member exists. Select the owning class with `--kind class`, or, for `componentN`, the constructor property it
+  returns. Neither answer is proven to list destructuring sites. A name that no class generates still answers empty.
+
+### Details — Check discovery and relation scope
+
 - `--in` takes a directory or one file. It limits discovery, not relation destinations.
 - `--kind class` includes interfaces, objects, and enums. Read source before you state the declaration form.
 - Each query can issue a new ref for the same declaration. Copy refs unchanged. Compare file and signature instead.
 - Java primitives appear as Kotlin types. Java `relay(int)` has the single parameter `kotlin/Int`.
 - A cursor on a call selects the enclosing declaration, not the callee.
 - Discovery covers all imported source sets in scope by default. Pass each `--source-set` that the task requests.
-- A lambda stored in a constructor or a non-inline parameter has no caller in the enclosing function.
+
+### Details — Recognize implicit calls
+
+- A lambda stored in a constructor or a non-inline parameter has a caller row only when Kast proves who runs it.
   A `CALLERS` stage can reject with `CALLBACK_GRAPH_UNPROVEN`. See [stored lambdas](public-cli.md#calls-inside-stored-lambdas).
-- To count use sites, use `references`. `callers` omits calls in stored lambdas, such as most coroutine builder bodies.
+- To count use sites, use `references`. `callers` omits calls in stored lambdas that Kast cannot attribute, such as most coroutine builder bodies.
 - Operators, loops, destructuring, and delegates call functions without call syntax. `callers` and `callees` include them.
   Incoming reads of operator `next`, `hasNext`, `getValue`, `setValue`, or `set` stay qualified. Report "at least these".
 - Kotlin property syntax calls Java methods: `bean.label` calls `getLabel()`, and `bean.label = x` calls `setLabel(x)`.
   `callees`, `callers`, and `references` include these uses. A compound assignment such as `bean.total += 1` calls
   both accessors; `plusAssign` calls the getter only. A property name that the compiler cannot resolve leaves the
   getter and setter qualified. Report "at least these".
+
+### Details — Distinguish fields constructors and library names
+
 - `--kind property` selects a Java field, as Kotlin reads it.
   `--kind enum-entry` selects an enum entry or Java enum constant; `--kind class` does not.
   `--all` includes Java classes, methods, and fields.
 - `--kind constructor` lists Kotlin and Java constructors, with `--all` only. `--all` without `--kind` leaves them out.
-  A fuzzy name selects Kotlin declarations only.
+  A fuzzy name selects Kotlin declarations only. When its scope holds Java source, the result is qualified with the
+  discovery stop `java-declarations-unread` and proves no absence. Java source outside the scope does not qualify it.
 - `--name` alone finds workspace source only. A library name, such as `listOfNotNull`, then returns a complete, empty result.
   That result says nothing about its uses. Add `--library PACKAGE` to select the library declaration.
 - Static resolution excludes reflection, dependency injection, and runtime dispatch that the compiler cannot see.

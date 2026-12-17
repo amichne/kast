@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="504" height="192" viewBox="0 0 504 192" role="img" aria-labelledby="t d">
+<title id="t">Which public functions have no direct calls from tests?</title>
+<desc id="d">Of nine public functions, tests call six directly. The three remaining functions are cancel, refund and reprice. Each set is complete.</desc>
+<style>
+  text { font-family: ui-sans-serif, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1B1C1A; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .card { fill: #FFFFFF; stroke: #E4E4DF; }
+  .mut { fill: #575D68; }
+  .acc { fill: #3154C7; }
+  .acc-s { stroke: #3154C7; }
+  .acc-soft { fill: #EEF2FF; }
+  .warn { fill: #B45309; }
+  .warn-s { stroke: #B45309; }
+  .warn-soft { fill: #FDF3E7; }
+  .bad { fill: #B91C1C; }
+  .bad-soft { fill: #FDECEC; }
+  .tick { stroke: #FFFFFF; }
+  .line-s { stroke: #9C9E96; }
+  .panel { fill: #F6F6F3; }
+  @media (prefers-color-scheme: dark) {
+    text { fill: #ECECE8; }
+    .card { fill: #1F201E; stroke: #34352F; }
+    .mut { fill: #A3A59C; }
+    .acc { fill: #8FA7FF; }
+    .acc-s { stroke: #8FA7FF; }
+    .acc-soft { fill: #232A45; }
+    .warn { fill: #F0A35E; }
+    .warn-s { stroke: #F0A35E; }
+    .warn-soft { fill: #3A2A1A; }
+    .bad { fill: #F87171; }
+    .bad-soft { fill: #3D1F1F; }
+    .tick { stroke: #171816; }
+    .line-s { stroke: #6B6D66; }
+    .panel { fill: #262724; }
+  }
+</style>
+<rect class="card" x="0.5" y="0.5" width="503" height="191" rx="14"/>
+<rect x="16" y="16" width="136" height="124" rx="9" class="panel"/>
+<text x="84" y="42" font-size="15" text-anchor="middle" font-weight="600" xml:space="preserve" style="white-space:pre">Public functions</text>
+<text x="54" y="98" font-size="42" text-anchor="middle" class="acc" font-weight="600" xml:space="preserve" style="white-space:pre">9</text>
+<circle cx="47" cy="120" r="8" class="acc"/><path d="M43 120 l3 3 l5 -6" fill="none" class="tick" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="62" y="125" font-size="14" text-anchor="start" xml:space="preserve" style="white-space:pre">Complete</text>
+<circle cx="93" cy="66" r="5.5" class="acc"/>
+<circle cx="110" cy="66" r="5.5" class="acc"/>
+<circle cx="127" cy="66" r="5.5" class="acc"/>
+<circle cx="93" cy="82" r="5.5" class="acc"/>
+<circle cx="110" cy="82" r="5.5" class="acc"/>
+<circle cx="127" cy="82" r="5.5" class="acc"/>
+<circle cx="93" cy="98" r="5.5" class="acc"/>
+<circle cx="110" cy="98" r="5.5" class="acc"/>
+<circle cx="127" cy="98" r="5.5" class="acc"/>
+<rect x="184" y="16" width="136" height="124" rx="9" class="panel"/>
+<text x="252" y="42" font-size="15" text-anchor="middle" font-weight="600" xml:space="preserve" style="white-space:pre">Called by tests</text>
+<text x="222" y="98" font-size="42" text-anchor="middle" class="acc" font-weight="600" xml:space="preserve" style="white-space:pre">6</text>
+<circle cx="215" cy="120" r="8" class="acc"/><path d="M211 120 l3 3 l5 -6" fill="none" class="tick" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="230" y="125" font-size="14" text-anchor="start" xml:space="preserve" style="white-space:pre">Complete</text>
+<circle cx="261" cy="66" r="5.5" class="acc"/>
+<circle cx="295" cy="66" r="5.5" class="acc"/>
+<circle cx="278" cy="82" r="5.5" class="acc"/>
+<circle cx="261" cy="98" r="5.5" class="acc"/>
+<circle cx="278" cy="98" r="5.5" class="acc"/>
+<circle cx="295" cy="98" r="5.5" class="acc"/>
+<rect x="352" y="16" width="136" height="124" rx="9" class="acc-soft"/>
+<text x="420" y="42" font-size="15" text-anchor="middle" font-weight="600" xml:space="preserve" style="white-space:pre">No direct call</text>
+<text x="390" y="98" font-size="42" text-anchor="middle" class="acc" font-weight="600" xml:space="preserve" style="white-space:pre">3</text>
+<circle cx="383" cy="120" r="8" class="acc"/><path d="M379 120 l3 3 l5 -6" fill="none" class="tick" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="398" y="125" font-size="14" text-anchor="start" xml:space="preserve" style="white-space:pre">Complete</text>
+<circle cx="446" cy="66" r="5.5" class="acc"/>
+<circle cx="429" cy="82" r="5.5" class="acc"/>
+<circle cx="463" cy="82" r="5.5" class="acc"/>
+<text x="168" y="90" font-size="26" text-anchor="middle" font-weight="600" xml:space="preserve" style="white-space:pre">−</text>
+<text x="336" y="90" font-size="26" text-anchor="middle" font-weight="600" xml:space="preserve" style="white-space:pre">=</text>
+<text x="252" y="172" font-size="15" text-anchor="middle" class="mono acc" font-weight="600" xml:space="preserve" style="white-space:pre">cancel()   refund()   reprice()</text>
+</svg>
