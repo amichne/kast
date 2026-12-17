@@ -10,7 +10,10 @@ import java.io.ByteArrayOutputStream
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlinx.serialization.json.Json
+import net.jpountz.lz4.LZ4Factory
 import net.jpountz.lz4.LZ4FrameOutputStream
+import net.jpountz.util.Native
+import net.jpountz.xxhash.XXHashFactory
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -83,6 +86,8 @@ class ManagedGradleModelRelocationTest {
         assertEquals(listOf("$root/app", "$root/app/src", "$root/app/build/lib.jar", "/elsewhere/kast"), ionTexts())
         assertTrue("file://$root/app/src" in Files.readString(system.resolve(module)))
         assertFalse(donor in Files.readString(system.resolve(identity)))
+        // The installed Host admits no library outside its runtime; the native codec extracts one to a temp file.
+        assertFalse(Native.isLoaded(), "relocation loaded the native LZ4 codec")
     }
 
     @Test
@@ -164,6 +169,9 @@ class ManagedGradleModelRelocationTest {
                         LZ4FrameOutputStream(
                                 output,
                                 LZ4FrameOutputStream.BLOCKSIZE.SIZE_64KB,
+                                -1L,
+                                LZ4Factory.safeInstance().fastCompressor(),
+                                XXHashFactory.safeInstance().hash32(),
                                 LZ4FrameOutputStream.FLG.Bits.BLOCK_INDEPENDENCE,
                             )
                             .use { it.write(ion.toByteArray()) }
