@@ -33,6 +33,9 @@ Keep the starting pages, CLI reference and troubleshooting one click away. Under
 | Reference and help | [`/reference`](../public/reference.mdx) | Look up commands, options and exit statuses. |
 | | [`/fix-errors`](../public/fix-errors.mdx) | Diagnose setup, workspace and query failures. |
 
+`simulator.html` is a self-contained static page outside the sidebar, linked from the overview. It replays documented answers in the browser and runs no Kast.
+Keep its examples, commands and rejection rules in line with [finding uses](../public/find-uses.mdx), [test calls](../public/test-calls.mdx), [value flow](../public/value-flow.mdx) and [troubleshooting](../public/fix-errors.mdx).
+
 ## Source authority
 
 Check each command and claim against its owner before you change a page.
