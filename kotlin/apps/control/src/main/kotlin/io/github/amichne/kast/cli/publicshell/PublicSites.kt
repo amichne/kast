@@ -96,7 +96,7 @@ private fun SitesPageDocument<*>.completeness(evidenceComplete: Boolean): SitesC
         omissions = evidenceSummary?.omissionCount?.value,
         total = rowWindow?.total?.value ?: items.size,
         excludedCallbackCalls = evidenceSummary?.excludedCallbackCalls?.value ?: 0,
-        completion = question.completion,
+        proofModel = question.proofModel,
         evidenceComplete = evidenceComplete,
     )
 

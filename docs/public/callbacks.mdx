@@ -170,7 +170,7 @@ An answer that used a rule reports the model `COMPILER_RESOLVED_DECLARED_EFFECTS
 <div id="compare-pack-digests-and-check-the-limits-of-a-rule" />
 
 <Accordion title="Compare effect set digests and check the limits of a rule">
-  In a JSON answer, each entry of `.document.question.completion.declared_effect_sets[]` gives the set `id`, its `version`, the `sha256` of the effect set file, and the rules that changed the answer. `kast declared-effects check --json` gives the same `id`, `version`, and `sha256` for each set it admits. Compare the digest to confirm which effect set file a report used.
+  In a JSON answer, each entry of `.document.question.proof_model.declared_effect_sets[]` gives the set `id`, its `version`, the `sha256` of the effect set file, and the rules that changed the answer. `kast declared-effects check --json` gives the same `id`, `version`, and `sha256` for each set it admits. Compare the digest to confirm which effect set file a report used.
 
   - For [value impact](/value-flow), declared effects can affect which caller supplies the starting point. The impact run itself uses only compiler evidence.
     Value impact follows a value into a lambda when the dependency binary declares a `callsInPlace` contract, or when the lambda is an inline parameter that is neither `noinline` nor `crossinline`. Only a `returnsResultOf` contract lets the lambda's result flow out of the call.

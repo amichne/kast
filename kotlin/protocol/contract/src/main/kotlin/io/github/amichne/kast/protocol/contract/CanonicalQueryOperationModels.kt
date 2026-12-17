@@ -229,7 +229,7 @@ sealed interface QueryRunRequest : OperationRequest {
          * The completion basis the Host admitted for this run: the selected sets and the bases of every retained result
          * it reads. It never crosses the wire, so a decoded request is always static until Host admission.
          */
-        @kotlinx.serialization.Transient val completionBasis: QueryCompletionDocument = QueryCompletionDocument(),
+        @kotlinx.serialization.Transient val completionBasis: QueryProofModelDocument = QueryProofModelDocument(),
     ) : QueryRunRequest
 
     @Serializable

@@ -28,7 +28,7 @@ internal class CompleteOnlyQueryTest : AutomaticSymbolQueryCase() {
         val result = protocol.execute(completeOnly, fixture.authority, budget, policy()) as OperationOutcome.Complete
         assertEquals(
             QueryStaticModelDocument.COMPILER_RESOLVED_STATIC_V1,
-            result.evidence.payload.question.completion.model,
+            result.evidence.payload.question.proofModel.id,
         )
         script.assertDrained()
     }
@@ -75,7 +75,7 @@ internal class CompleteOnlyQueryTest : AutomaticSymbolQueryCase() {
         assertEquals(1, qualified.evidence.payload.items.values.size)
         assertEquals(
             QueryStaticModelDocument.COMPILER_RESOLVED_STATIC_V1,
-            qualified.evidence.payload.question.completion.model,
+            qualified.evidence.payload.question.proofModel.id,
         )
         script.assertDrained()
     }

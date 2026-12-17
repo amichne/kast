@@ -24,35 +24,33 @@ enum class QueryStaticModelDocument {
 }
 
 /**
- * Completion proof retained with every admitted question. A declared-effects model always names its sets, and a static
- * model never does, so a set basis cannot be dropped from an answer that used one.
+ * The proof model retained with every admitted question: the model its answer is complete under, and the declared
+ * effect sets it applied. A declared-effects model always names its sets, and a static model never does, so a set basis
+ * cannot be dropped from an answer that used one.
  */
 @Serializable
-data class QueryCompletionDocument(
+data class QueryProofModelDocument(
     @kotlinx.serialization.Required
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.ALWAYS)
-    val type: QueryCompletionTypeDocument = QueryCompletionTypeDocument.COMPLETE_ONLY,
-    @kotlinx.serialization.Required
-    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.ALWAYS)
-    val model: QueryStaticModelDocument = QueryStaticModelDocument.COMPILER_RESOLVED_STATIC_V1,
+    val id: QueryStaticModelDocument = QueryStaticModelDocument.COMPILER_RESOLVED_STATIC_V1,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     @ProtocolCollectionConstraint(maximumItems = MAX_DECLARED_EFFECT_SETS, uniqueItems = true)
     @SerialName("declared_effect_sets")
     val declaredEffectSets: BoundedProtocolList<QueryAppliedDeclaredEffectSetDocument> = NO_APPLIED_SETS,
 ) {
     init {
-        val declaresEffects = model == QueryStaticModelDocument.COMPILER_RESOLVED_DECLARED_EFFECTS_V1
+        val declaresEffects = id == QueryStaticModelDocument.COMPILER_RESOLVED_DECLARED_EFFECTS_V1
         require(declaresEffects == declaredEffectSets.values.isNotEmpty()) {
-            "A declared-effects completion names its sets, and a static completion names none"
+            "A declared-effects proof model names its sets, and a static proof model names none"
         }
     }
 
-    /** The union of two completion bases, as a stage that consumes both answers inherits it. */
-    fun union(other: QueryCompletionDocument): QueryCompletionDocument =
+    /** The union of two proof models, as a stage that consumes both answers inherits it. */
+    fun union(other: QueryProofModelDocument): QueryProofModelDocument =
         declaredEffects(declaredEffectSets.values + other.declaredEffectSets.values)
 
     /** The basis an answer reports: each applied set also names the rules its evidence used. */
-    fun withRuleUses(uses: Collection<QueryCallbackEffectRuleUseDocument>): QueryCompletionDocument =
+    fun withRuleUses(uses: Collection<QueryCallbackEffectRuleUseDocument>): QueryProofModelDocument =
         declaredEffects(
             declaredEffectSets.values +
                 uses.map { use ->
@@ -66,8 +64,8 @@ data class QueryCompletionDocument(
         )
 
     companion object {
-        /** A completion basis for [sets]; with no sets this is the static model. */
-        fun declaredEffects(sets: List<QueryAppliedDeclaredEffectSetDocument>): QueryCompletionDocument {
+        /** The proof model for [sets]; with no sets this is the static model. */
+        fun declaredEffects(sets: List<QueryAppliedDeclaredEffectSetDocument>): QueryProofModelDocument {
             val merged =
                 sets
                     .groupBy { Triple(it.id, it.version, it.sha256) }
@@ -83,9 +81,9 @@ data class QueryCompletionDocument(
                             )
                     }
                     .sortedWith(compareBy({ it.id.value }, { it.version.value }, { it.sha256.value }))
-            if (merged.isEmpty()) return QueryCompletionDocument()
-            return QueryCompletionDocument(
-                model = QueryStaticModelDocument.COMPILER_RESOLVED_DECLARED_EFFECTS_V1,
+            if (merged.isEmpty()) return QueryProofModelDocument()
+            return QueryProofModelDocument(
+                id = QueryStaticModelDocument.COMPILER_RESOLVED_DECLARED_EFFECTS_V1,
                 declaredEffectSets = BoundedProtocolList.create(merged).refinedOrDefect(),
             )
         }
@@ -100,11 +98,6 @@ data class QueryCallbackEffectRuleUseDocument(
 
 private val NO_APPLIED_SETS: BoundedProtocolList<QueryAppliedDeclaredEffectSetDocument> =
     BoundedProtocolList.create(emptyList<QueryAppliedDeclaredEffectSetDocument>()).refinedOrDefect()
-
-@Serializable
-enum class QueryCompletionTypeDocument {
-    COMPLETE_ONLY
-}
 
 @Serializable
 enum class QueryCompletionUnsupportedReason {

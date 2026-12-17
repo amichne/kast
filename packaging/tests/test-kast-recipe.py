@@ -366,9 +366,9 @@ class CallerCollectTest(KastRecipeCase):
         return json.dumps(json.loads((FIXTURES / "requests.json").read_text())[name], indent=2)
 
     def assert_basis(self, reply: dict, page: str) -> None:
-        self.assertEqual(canonical(page)["question"]["completion"], reply["completeness"]["completion"])
+        self.assertEqual(canonical(page)["question"]["proof_model"], reply["completeness"]["proof_model"])
 
-    def test_symbols_keep_the_completion_and_each_connection_across_pages(self) -> None:
+    def test_symbols_keep_the_proof_model_and_each_connection_across_pages(self) -> None:
         plan = [
             fixture("symbolsFirst", "query", *self.FLAGS),
             fixture("symbolsLast", *self.NEXT, "--output", "symbols"),
@@ -380,7 +380,7 @@ class CallerCollectTest(KastRecipeCase):
             projection = argv[argv.index("--jq") + 1]
             self.assertIn("attribution", projection)
             if argv[0] == "query":
-                self.assertIn(".document.question.completion", projection)
+                self.assertIn(".document.question.proof_model", projection)
         answer = json.loads(result.stdout)
         self.assert_basis(answer, "symbolsFirst")
         self.assertEqual((2, True), (answer["completeness"]["total"], answer["completeness"]["evidence_complete"]))
@@ -393,7 +393,7 @@ class CallerCollectTest(KastRecipeCase):
                 for key in ("meaning", "occurrence", "provenance", "coverage", "attribution"):
                     self.assertEqual(edge[key], proof[key])
         result, _ = self.run_recipe(plan, "collect", *self.FLAGS, text=True)
-        self.assertIn("Model: COMPILER_RESOLVED_DECLARED_EFFECTS_V1", result.stdout)
+        self.assertIn("Proof model: COMPILER_RESOLVED_DECLARED_EFFECTS_V1", result.stdout)
         self.assertIn("Selected declared effect set acme-steps v1", result.stdout)
         self.assertIn("applied steps.step.", result.stdout)
         self.assertIn("- direct in Steps.kt, ref exact:v5:direct\n"
@@ -553,7 +553,7 @@ class CallerCollectTest(KastRecipeCase):
                 self.assertIn("Completeness: not complete: status complete, evidence incomplete", result.stdout)
                 self.assertIn("DEFERRED_DETAIL", result.stdout)
 
-    def test_a_retained_rejection_keeps_only_the_completion_from_the_question(self) -> None:
+    def test_a_retained_rejection_keeps_only_the_proof_model_from_the_question(self) -> None:
         detail = canonical("rejected")["rejection"]["detail"]
         self.assertTrue(detail["evidence"]["preview"])
         plan = [fixture("rejected", "query", *self.FLAGS, status=10)]
@@ -568,8 +568,8 @@ class CallerCollectTest(KastRecipeCase):
         self.assertNotIn("preview", evidence)
         self.assertEqual("RETAINED", evidence["type"])
         self.assertEqual(RESULT, evidence["result"])
-        self.assertEqual({"completion"}, set(evidence["question"]))
-        self.assertEqual(detail["evidence"]["question"]["completion"], evidence["question"]["completion"])
+        self.assertEqual({"proof_model"}, set(evidence["question"]))
+        self.assertEqual(detail["evidence"]["question"]["proof_model"], evidence["question"]["proof_model"])
 
     def test_empty_applied_rules_are_distinct_from_the_static_model(self) -> None:
         for name, flags in (("emptyEffectSet", self.FLAGS), ("static", self.FLAGS[:-1])):
@@ -580,11 +580,11 @@ class CallerCollectTest(KastRecipeCase):
                 self.assert_basis(json.loads(result.stdout), name)
                 result, _ = self.run_recipe(plan, "collect", *flags, text=True)
                 if name == "emptyEffectSet":
-                    self.assertIn("Model: COMPILER_RESOLVED_DECLARED_EFFECTS_V1", result.stdout)
+                    self.assertIn("Proof model: COMPILER_RESOLVED_DECLARED_EFFECTS_V1", result.stdout)
                     self.assertIn("Selected declared effect set acme-steps v1", result.stdout)
                     self.assertIn("no rules applied.", result.stdout)
                 else:
-                    self.assertIn("Model: COMPILER_RESOLVED_STATIC_V1", result.stdout)
+                    self.assertIn("Proof model: COMPILER_RESOLVED_STATIC_V1", result.stdout)
                     self.assertNotIn("Selected declared effect set", result.stdout)
 
 

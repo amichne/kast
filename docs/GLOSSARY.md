@@ -265,6 +265,18 @@ Rejected forms:
 
 - `verdict`: Replacement. The word named a judgment, not which judgment, and it also named rule check outcomes. The next release renames the summary, its field and its command, with no alias for the old name.
 
+### proof model
+
+The model that an admitted question is answered under, with the declared effect sets that the answer applied. Every admitted question is answered under the complete-only policy, so the proof model names only its model id and its sets.
+
+Example: `"proof_model":{"id":"COMPILER_RESOLVED_STATIC_V1"}` tells an agent that the answer applied no declared effect set.
+Keep distinct: The proof model says what an answer is complete under. Completeness says whether the collected answer is complete. The semantic header keeps its own completion summary of one reply.
+
+Source evidence:
+
+- [`QueryCompletionDocument`](https://github.com/amichne/kast/blob/e7f915248cb5823f020cba5fb9dffa30ab331ab3/kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt), checked 2026-12-17.
+- `kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt`: `QueryProofModelDocument`.
+
 ### compiler-static model
 
 The fixed `COMPILER_RESOLVED_STATIC_V1` model of source relationships resolved by the compiler. It does not prove that code ran or that a path can run.
@@ -275,7 +287,7 @@ Keep distinct: A source relationship does not prove that a runtime path executed
 Source evidence:
 
 - [`QueryCompletionDocument`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt), checked 2026-10-13.
-- `kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt`: `QueryCompletionDocument`.
+- `kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt`: `QueryProofModelDocument`.
 
 ### declared-effects model
 
@@ -331,7 +343,7 @@ Keep distinct: A final output page establishes presentation progress rather than
 Source evidence:
 
 - [`QueryCompletionDocument`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt), checked 2026-10-13.
-- `kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt`: `QueryCompletionDocument`.
+- `kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt`: `QueryProofModelDocument`.
 
 ### retained result
 

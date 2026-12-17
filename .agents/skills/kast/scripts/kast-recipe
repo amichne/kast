@@ -23,10 +23,10 @@ ROWS=1000
 # find's refusal for too many declarations lists this many candidates; its total counts them all.
 CANDIDATES_SHOWN=20
 
-# Keep a rejection and its recovery, including the completion basis of a retained question. A preview is not proof.
+# Keep a rejection and its recovery, including the proof model of a retained question. A preview is not proof.
 REJECTED='{type, document: (.document | del(.rejection.detail.evidence.preview)
-  | if (.rejection.detail.evidence.question | type) == "object" and .rejection.detail.evidence.question.completion
-    then .rejection.detail.evidence.question |= {completion}
+  | if (.rejection.detail.evidence.question | type) == "object" and .rejection.detail.evidence.question.proof_model
+    then .rejection.detail.evidence.question |= {proof_model}
     else del(.rejection.detail.evidence.question) end)}'
 
 # Every Kast call. A --jq program is guarded so that a rejected answer prints as $REJECTED, never as a projection
@@ -145,7 +145,7 @@ COMPLETENESS="{type, status: .document.status, exhaustive: .document.coverage.ex
   failures: .document.original_evidence_summary.failure_count,
   omissions: .document.original_evidence_summary.omission_count,
   total: (.document.row_window.total // (.document.items | length)),
-  excluded_callback_calls: ($EXCLUDED), completion: .document.question.completion, evidence_complete: ($EVIDENCE)}"
+  excluded_callback_calls: ($EXCLUDED), proof_model: .document.question.proof_model, evidence_complete: ($EVIDENCE)}"
 # The declaration that owns a reference occurrence. A local owner, such as a val in a function body, has no
 # qualified name: it is named beside the nearest qualified declaration that contains it.
 LOCAL_OWNER='(if .local.compilerEvidence.signature.type == "ANONYMOUS_OBJECT" then "anonymous object"
@@ -176,7 +176,7 @@ OCCURRENCE='(.occurrence.occurrence.file // .relation.occurrence.file) + "|"
 
 meta_of() { printf '%s' "$1" | sed -n 's/^\["\([^"]*\)",.*$/\1/p'; }
 
-# The completion basis can contain nested declared effect sets and rules. Split at the last field of the projection above,
+# The proof model can contain nested declared effect sets and rules. Split at the last field of the projection above,
 # not at a brace in the basis. A quoted string cannot contain the unescaped field name.
 completeness_of() {
     printf '%s' "$1" | sed -n -e 's/^{"completeness"://' -e 's/^\({.*,"evidence_complete":[a-z]*}\),.*$/\1/p'
@@ -1693,9 +1693,9 @@ function refused(root,    line, candidates, i, c) {
     if (present(root, "recovery")) print str(root, "recovery")
 }
 
-function completion_basis(basis,    sets, i, set, rules, j, applied) {
-    if (!present(basis, "model")) return
-    print "Model: " str(basis, "model")
+function proof_model(basis,    sets, i, set, rules, j, applied) {
+    if (!present(basis, "id")) return
+    print "Proof model: " str(basis, "id")
     sets = get(basis, "declared_effect_sets")
     for (i = 1; i <= C[sets]; i++) {
         set = E[sets, i]
@@ -1741,7 +1741,7 @@ function callers_report(root,    list, gap, i, c, sites, j, site, uses, listed, 
     if (str(root, "type") == "complete") print "Callers: complete, " plural(C[list], "caller", "callers") "."
     else print "Callers: not complete (" str(gap, "type") (present(gap, "cause") ? ", " str(gap, "cause") : "") \
         "), " plural(C[list], "proven caller", "proven callers") "."
-    completion_basis(get(root, "completion"))
+    proof_model(get(root, "proof_model"))
     excluded = str(root, "excluded_callback_calls") + 0
     if (excluded > 0) print plural(excluded, "call inside a stored lambda has", "calls inside stored lambdas have") \
         " no caller row."
@@ -1802,7 +1802,7 @@ function completeness_document(root,    v, items, i, item) {
     v = get(root, "completeness")
     items = get(root, "items")
     print "Completeness: " completeness_words(v) ", " plural(present(v, "total") ? str(v, "total") : C[items], "row", "rows") "."
-    completion_basis(get(v, "completion"))
+    proof_model(get(v, "proof_model"))
     if (present(root, "result")) print "Result: " str(root, "result")
     for (i = 1; i <= C[items]; i++) {
         item = E[items, i]

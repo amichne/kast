@@ -120,7 +120,7 @@ internal class NativeCallbackEffectOverloadTest : NativeDeclaredEffectSetFixture
         val bound = DeclaredEffectsCheckRuleBindingDocument.Applies(DeclaredEffectsCheckRuleOriginDocument.WORKSPACE)
         assertEquals(listOf("mocking.every" to bound), checkedRules(fixture))
         for (selection in listOf(QueryDeclaredEffectSetsDocument.All, named)) {
-            val completion = complete(fixture, sets = selection).question.completion
+            val completion = complete(fixture, sets = selection).question.proofModel
             assertEquals("mocking.every", completion.declaredEffectSets.values.single().rules.values.single().id.value)
         }
     }

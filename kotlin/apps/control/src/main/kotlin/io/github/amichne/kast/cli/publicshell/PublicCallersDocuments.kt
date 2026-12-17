@@ -2,8 +2,8 @@
 
 package io.github.amichne.kast.cli.publicshell
 
-import io.github.amichne.kast.protocol.contract.QueryCompletionDocument
 import io.github.amichne.kast.protocol.contract.QueryCompletionUnprovenReason
+import io.github.amichne.kast.protocol.contract.QueryProofModelDocument
 import io.github.amichne.kast.protocol.wire.presentation.RelationCallerAttributionCliDocument
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.SerialName
@@ -101,7 +101,7 @@ internal sealed interface CallersReport {
         override val callers: List<CallersCaller>,
         /** An issued retained-result reference, copied unchanged. */
         val result: String,
-        val completion: QueryCompletionDocument,
+        @SerialName("proof_model") val proofModel: QueryProofModelDocument,
         @SerialName("excluded_callback_calls") val excludedCallbackCalls: Int,
     ) : CallersReport
 
@@ -113,7 +113,7 @@ internal sealed interface CallersReport {
         override val callers: List<CallersCaller>,
         /** An issued retained-result reference, copied unchanged. */
         val result: String,
-        val completion: QueryCompletionDocument,
+        @SerialName("proof_model") val proofModel: QueryProofModelDocument,
         @SerialName("excluded_callback_calls") val excludedCallbackCalls: Int,
         @SerialName("source_uses") val sourceUses: CallersSourceUses,
     ) : CallersReport {

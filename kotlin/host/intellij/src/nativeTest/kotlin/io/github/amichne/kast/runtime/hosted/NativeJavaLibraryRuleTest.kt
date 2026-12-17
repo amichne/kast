@@ -93,7 +93,7 @@ internal class NativeJavaLibraryRuleTest : NativeDeclaredEffectSetFixtureTest() 
         assertEquals(1, result.items.values.size)
         assertEquals(
             listOf("acme-jdk" to listOf(rule)),
-            result.question.completion.declaredEffectSets.values.map { set ->
+            result.question.proofModel.declaredEffectSets.values.map { set ->
                 set.id.value to set.rules.values.map { applied -> applied.id.value }
             },
         )

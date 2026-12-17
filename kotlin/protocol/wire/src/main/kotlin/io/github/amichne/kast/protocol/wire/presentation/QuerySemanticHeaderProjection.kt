@@ -47,7 +47,7 @@ private class SemanticHeaderProjection(
     private val interpretation = document.objectAt("interpretation")
     private val evidence = detail?.objectAt("evidence")
     private val question = document.objectAt("question") ?: evidence?.objectAt("question")
-    private val completion = question?.objectAt("completion")
+    private val proofModel = question?.objectAt("proof_model")
     private val coverage =
         detail?.objectAt("originalCoverage")
             ?: interpretation?.objectAt("originalCoverage")
@@ -63,7 +63,7 @@ private class SemanticHeaderProjection(
             ?: detail?.objectAt("original_evidence_summary")
             ?: evidence?.objectAt("original_evidence_summary_state")?.objectAt("summary")
     private val cause = detail?.get("cause")?.code() ?: interpretation?.get("cause")?.code()
-    private val model = detail?.stringAt("model") ?: interpretation?.stringAt("model") ?: completion?.stringAt("model")
+    private val model = detail?.stringAt("model") ?: interpretation?.stringAt("model") ?: proofModel?.stringAt("id")
     private val window = document.objectAt("evidence_window")
 
     fun project(): QuerySemanticHeaderDocument =
@@ -80,8 +80,8 @@ private class SemanticHeaderProjection(
 
     private fun completion(): QuerySemanticHeaderDocumentCompletion =
         QuerySemanticHeaderDocumentCompletion(
-            if (completion?.stringAt("type") == "COMPLETE_ONLY")
-                QuerySemanticHeaderDocumentCompletionPolicy.COMPLETE_ONLY
+            // Every admitted question carries a proof model, and every admitted question is complete-only.
+            if (proofModel != null) QuerySemanticHeaderDocumentCompletionPolicy.COMPLETE_ONLY
             else QuerySemanticHeaderDocumentCompletionPolicy.UNAVAILABLE,
             when (model) {
                 "COMPILER_RESOLVED_STATIC_V1" -> QuerySemanticHeaderDocumentCompletionModel.COMPILER_RESOLVED_STATIC_V1

@@ -586,6 +586,31 @@
       ]
     },
     {
+      "id": "proof-model",
+      "term": "proof model",
+      "definition": "The model that an admitted question is answered under, with the declared effect sets that the answer applied. Every admitted question is answered under the complete-only policy, so the proof model names only its model id and its sets.",
+      "scope": "Current Kast documentation and agent instructions. Historical records and literal identifiers keep their original terms.",
+      "example": "`\"proof_model\":{\"id\":\"COMPILER_RESOLVED_STATIC_V1\"}` tells an agent that the answer applied no declared effect set.",
+      "distinction": "The proof model says what an answer is complete under. Completeness says whether the collected answer is complete. The semantic header keeps its own completion summary of one reply.",
+      "justification": "The cited Kast source defines the retained proof basis of every admitted question.",
+      "usage": [
+        {
+          "url": "https://github.com/amichne/kast/blob/e7f915248cb5823f020cba5fb9dffa30ab331ab3/kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt",
+          "locator": "QueryCompletionDocument",
+          "examined": "2026-12-17",
+          "meaning": "The fixed completion policy, the static model and the applied declared effect sets that every admitted question retains."
+        }
+      ],
+      "localSources": [
+        {
+          "path": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt",
+          "locator": "QueryProofModelDocument"
+        }
+      ],
+      "related": ["compiler-static-model", "declared-effects-model", "completeness"],
+      "rejectedForms": []
+    },
+    {
       "id": "compiler-static-model",
       "term": "compiler-static model",
       "definition": "The fixed `COMPILER_RESOLVED_STATIC_V1` model of source relationships resolved by the compiler. It does not prove that code ran or that a path can run.",
@@ -604,7 +629,7 @@
       "localSources": [
         {
           "path": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt",
-          "locator": "QueryCompletionDocument"
+          "locator": "QueryProofModelDocument"
         }
       ],
       "related": ["declared-effects-model"],
@@ -745,7 +770,7 @@
       "localSources": [
         {
           "path": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt",
-          "locator": "QueryCompletionDocument"
+          "locator": "QueryProofModelDocument"
         }
       ],
       "related": [],

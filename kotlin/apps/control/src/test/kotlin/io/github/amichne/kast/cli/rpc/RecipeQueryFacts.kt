@@ -25,7 +25,6 @@ import io.github.amichne.kast.protocol.contract.QueryCallbackGraphSubjectDocumen
 import io.github.amichne.kast.protocol.contract.QueryCallbackObservationOrigin
 import io.github.amichne.kast.protocol.contract.QueryCompletionCauseDocument
 import io.github.amichne.kast.protocol.contract.QueryCompletionCoverageDocument
-import io.github.amichne.kast.protocol.contract.QueryCompletionDocument
 import io.github.amichne.kast.protocol.contract.QueryCompletionEvidenceDocument
 import io.github.amichne.kast.protocol.contract.QueryContainmentDocument
 import io.github.amichne.kast.protocol.contract.QueryDeclarationKindDocument
@@ -36,6 +35,7 @@ import io.github.amichne.kast.protocol.contract.QueryInvocationStop
 import io.github.amichne.kast.protocol.contract.QueryLocalDeclarationsDocument
 import io.github.amichne.kast.protocol.contract.QueryMatchDocument
 import io.github.amichne.kast.protocol.contract.QueryOutputDocument
+import io.github.amichne.kast.protocol.contract.QueryProofModelDocument
 import io.github.amichne.kast.protocol.contract.QueryQuestionDocument
 import io.github.amichne.kast.protocol.contract.QueryReferenceDocument
 import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
@@ -98,7 +98,7 @@ internal object RecipeCallers {
     private val invoker = RelationCallerAttributionDocument.CallbackInvoker(steps)
     private val related = QueryStepDocument.Related(RelationKindDocument.CALLERS)
     private val selected =
-        QueryCompletionDocument.declaredEffects(
+        QueryProofModelDocument.declaredEffects(
             listOf(
                 QueryAppliedDeclaredEffectSetDocument(
                     id = steps.set,
@@ -113,13 +113,13 @@ internal object RecipeCallers {
             from = QueryFromDocument.References(bounded(QueryReferenceDocument.ExactSymbol(target.selector))),
             steps = bounded(related),
             output = symbols(QuerySymbolFieldDocument.NAME, QuerySymbolFieldDocument.LOCATION),
-            completion = selected.withRuleUses(listOf(steps.use("demo.Steps.step(()->kotlin/Unit)"))),
+            proofModel = selected.withRuleUses(listOf(steps.use("demo.Steps.step(()->kotlin/Unit)"))),
         )
-    val emptyEffectSet = question.copy(completion = selected)
+    val emptyEffectSet = question.copy(proofModel = selected)
     val chain = question.copy(steps = bounded(related, related))
     val occurrences = question.copy(output = QueryOutputDocument.Occurrences)
     val proofs =
-        occurrences.copy(completion = selected.withRuleUses(listOf(flow.use("demo.Flow.once(()->kotlin/Unit)"))))
+        occurrences.copy(proofModel = selected.withRuleUses(listOf(flow.use("demo.Flow.once(()->kotlin/Unit)"))))
     val named = question.copy(output = symbols(QuerySymbolFieldDocument.NAME))
     val walk = named.copy(steps = bounded(QueryStepDocument.Walk(RelationKindDocument.CALLERS)))
 
@@ -169,7 +169,7 @@ internal object RecipeCallers {
                     ),
             )
         return QueryRunRejection.CompletionUnproven(
-            model = selected.model,
+            model = selected.id,
             cause = QueryCompletionCauseDocument.CallbackGraphUnproven(failure),
             originalCoverage = QueryCompletionCoverageDocument.Complete,
             stop = QueryInvocationStop.COMPLETED,

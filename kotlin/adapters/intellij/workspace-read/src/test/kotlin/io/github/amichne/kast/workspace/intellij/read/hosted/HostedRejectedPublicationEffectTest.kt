@@ -222,7 +222,7 @@ class HostedRejectedPublicationEffectTest {
                         ) as Refinement.Refined)
                         .value,
                     io.github.amichne.kast.protocol.contract.QueryOutputDocument.Occurrences,
-                    io.github.amichne.kast.protocol.contract.QueryCompletionDocument(),
+                    io.github.amichne.kast.protocol.contract.QueryProofModelDocument(),
                 ),
             )
         )
