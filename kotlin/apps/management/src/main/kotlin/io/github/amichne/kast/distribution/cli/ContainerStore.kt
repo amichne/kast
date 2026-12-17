@@ -353,9 +353,9 @@ private fun ContainerStore.parseCreation(
 internal const val MAXIMUM_CONTAINER_ENTRIES = 1024
 
 /**
- * A configured Gradle home that does not exist yet, as on a fresh machine, is a typed rejection. A
- * shared workspace may name the store's own shared Gradle home, as the Cloud session profile does: that
- * is the default it would get, so it is admitted as that default and not as an external home.
+ * A configured Gradle home that does not exist yet, as on a fresh machine, is a typed rejection. A shared workspace may
+ * name the store's own shared Gradle home, as the Cloud session profile does: that is the default it would get, so it
+ * is admitted as that default and not as an external home.
  */
 private fun ContainerStore.admitExplicitGradleHome(
     requested: Path,
