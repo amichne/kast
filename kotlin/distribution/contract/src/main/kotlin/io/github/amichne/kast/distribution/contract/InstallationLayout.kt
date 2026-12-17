@@ -102,7 +102,7 @@ private constructor(
         val coordinatorReadiness: Path
             get() = coordinator.resolve(READINESS_FILE)
 
-        /** The parent of the per-Codex-home coordinator directories that earlier releases wrote; read to retire them. */
+        /** The parent of the per-Codex-home directories that earlier releases wrote; read only to retire them. */
         val legacyBrokers: Path
             get() = directory.resolve("broker")
 
