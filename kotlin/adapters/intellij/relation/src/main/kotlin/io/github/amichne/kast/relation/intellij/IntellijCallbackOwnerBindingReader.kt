@@ -14,7 +14,7 @@ import org.jetbrains.kotlin.psi.KtFunction
 
 /**
  * Owner evidence uses the ordinary binding and flow readers under the original request allowances. Only the top-level
- * callback read passes the request's pack [effects]; a read whose result can reach a shared summary passes none.
+ * callback read passes the request's set [effects]; a read whose result can reach a shared summary passes none.
  */
 internal class IntellijCallbackOwnerBindingReader(
     private val context: IntellijCallbackFlowContext,

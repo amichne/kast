@@ -31,7 +31,7 @@ class DeclaredCallbackEffectVerdictTest {
             CallbackInvocationFlowCause.STORED_CALLBACK,
             CallbackInvocationFlowCause.RETURNED_CALLBACK,
             CallbackInvocationFlowCause.PARAMETER_ESCAPES,
-            CallbackInvocationFlowCause.PACK_RULE_CONTRADICTED,
+            CallbackInvocationFlowCause.DECLARED_EFFECT_CONTRADICTED,
         )
 
     @Test
@@ -67,7 +67,7 @@ class DeclaredCallbackEffectVerdictTest {
             val expected =
                 when (cause) {
                     in escaping -> DeclaredCallbackEffectVerdict.Closable
-                    CallbackInvocationFlowCause.PACK_RULE_CONTRADICTED ->
+                    CallbackInvocationFlowCause.DECLARED_EFFECT_CONTRADICTED ->
                         DeclaredCallbackEffectVerdict.Contradicted(setOf(cause))
                     else -> DeclaredCallbackEffectVerdict.StillFailing
                 }
@@ -81,11 +81,12 @@ class DeclaredCallbackEffectVerdictTest {
     }
 
     /**
-     * `kast packs check` reads a bodiless callable as missing proof. A query scan of the same callable must reach the
-     * same verdict for each rule kind; an exhaustive empty scan would refute every rule that requires an invocation.
+     * `kast declared-effects check` reads a bodiless callable as missing proof. A query scan of the same callable must
+     * reach the same verdict for each rule kind; an exhaustive empty scan would refute every rule that requires an
+     * invocation.
      */
     @Test
-    fun `a bodiless scan gets the verdict of the pack check for every rule kind`() {
+    fun `a bodiless scan gets the verdict of the set check for every rule kind`() {
         val bodiless =
             DeclaredCallbackEffectEvidence.Scanned(
                 invoked = false,

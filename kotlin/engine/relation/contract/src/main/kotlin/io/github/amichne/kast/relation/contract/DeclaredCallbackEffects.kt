@@ -14,32 +14,32 @@ enum class DeclaredCallbackEffectFailure {
     UNBOUNDED_INVOCATION,
 }
 
-/** The id a workspace pack declares for itself. */
+/** The id a workspace set declares for itself. */
 @JvmInline
-value class DeclaredCallbackEffectPackId private constructor(val value: String) {
+value class DeclaredEffectSetId private constructor(val value: String) {
     companion object {
-        fun parse(raw: String): Refinement<DeclaredCallbackEffectPackId, DeclaredCallbackEffectFailure> =
-            if (raw.matches(DECLARED_IDENTIFIER)) Refinement.Refined(DeclaredCallbackEffectPackId(raw))
+        fun parse(raw: String): Refinement<DeclaredEffectSetId, DeclaredCallbackEffectFailure> =
+            if (raw.matches(DECLARED_IDENTIFIER)) Refinement.Refined(DeclaredEffectSetId(raw))
             else Refinement.Rejected(DeclaredCallbackEffectFailure.INVALID_PACK_ID)
     }
 }
 
 @JvmInline
-value class DeclaredCallbackEffectPackVersion private constructor(val value: Int) {
+value class DeclaredEffectSetVersion private constructor(val value: Int) {
     companion object {
-        fun parse(raw: Int): Refinement<DeclaredCallbackEffectPackVersion, DeclaredCallbackEffectFailure> =
-            if (raw >= 1) Refinement.Refined(DeclaredCallbackEffectPackVersion(raw))
+        fun parse(raw: Int): Refinement<DeclaredEffectSetVersion, DeclaredCallbackEffectFailure> =
+            if (raw >= 1) Refinement.Refined(DeclaredEffectSetVersion(raw))
             else Refinement.Rejected(DeclaredCallbackEffectFailure.INVALID_PACK_VERSION)
     }
 }
 
-/** SHA-256 of the exact pack bytes the Host admitted. */
+/** SHA-256 of the exact set bytes the Host admitted. */
 @JvmInline
-value class DeclaredCallbackEffectPackDigest private constructor(val value: String) {
+value class DeclaredEffectSetDigest private constructor(val value: String) {
     companion object {
-        fun parse(raw: String): Refinement<DeclaredCallbackEffectPackDigest, DeclaredCallbackEffectFailure> =
+        fun parse(raw: String): Refinement<DeclaredEffectSetDigest, DeclaredCallbackEffectFailure> =
             if (raw.length == SHA256_HEX && raw.all { it in '0'..'9' || it in 'a'..'f' })
-                Refinement.Refined(DeclaredCallbackEffectPackDigest(raw))
+                Refinement.Refined(DeclaredEffectSetDigest(raw))
             else Refinement.Rejected(DeclaredCallbackEffectFailure.INVALID_PACK_DIGEST)
     }
 }
@@ -53,17 +53,17 @@ value class DeclaredCallbackEffectRuleId private constructor(val value: String) 
     }
 }
 
-/** One rule of one exact pack: the pack bytes, not only its name, identify the authority. */
+/** One rule of one exact set: the set bytes, not only its name, identify the authority. */
 data class DeclaredCallbackEffectRuleIdentity(
-    val pack: DeclaredCallbackEffectPackId,
-    val version: DeclaredCallbackEffectPackVersion,
-    val digest: DeclaredCallbackEffectPackDigest,
+    val set: DeclaredEffectSetId,
+    val version: DeclaredEffectSetVersion,
+    val digest: DeclaredEffectSetDigest,
     val rule: DeclaredCallbackEffectRuleId,
 )
 
 /** What a rule declares about the bound parameter. */
 sealed interface DeclaredCallbackEffect {
-    /** The callable runs the parameter before it returns. A pack cannot declare an unbounded count. */
+    /** The callable runs the parameter before it returns. A set cannot declare an unbounded count. */
     @ConsistentCopyVisibility
     data class InPlace private constructor(val invocation: CallbackDependencyInvocationKind) : DeclaredCallbackEffect {
         companion object {
@@ -97,7 +97,7 @@ data class DeclaredCallbackEffectRule(
     val effect: DeclaredCallbackEffect,
 )
 
-/** The bound rules one query applies; [None] is every query without `--packs`. */
+/** The bound rules one query applies; [None] is every query without `--declared-effects`. */
 class DeclaredCallbackEffects
 private constructor(private val rules: Map<DeclaredCallbackEffectKey, DeclaredCallbackEffectRule>) {
     val bound: Collection<DeclaredCallbackEffectRule>

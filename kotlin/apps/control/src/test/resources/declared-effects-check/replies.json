@@ -1,0 +1,409 @@
+{
+  "valid": {
+    "status": "complete",
+    "sets": [
+      {
+        "type": "ADMITTED",
+        "path": "kast/effects/steps.json",
+        "id": "acme-steps",
+        "version": 1,
+        "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "rules": [
+          {
+            "id": "steps.step",
+            "binding": {
+              "type": "APPLIES",
+              "origin": "WORKSPACE"
+            }
+          }
+        ]
+      }
+    ],
+    "live": {
+      "root": "/workspace",
+      "host": "00000000-0000-0000-0000-000000000001",
+      "epoch": 7,
+      "contentView": "SAVED_PSI_COMMITTED",
+      "version": 1
+    },
+    "operation": "declared-effects.check"
+  },
+  "invalid": [
+    {
+      "defect": "unknown status",
+      "document": {
+        "status": "qualified",
+        "sets": [
+          {
+            "type": "ADMITTED",
+            "path": "kast/effects/steps.json",
+            "id": "acme-steps",
+            "version": 1,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "rules": [
+              {
+                "id": "steps.step",
+                "binding": {
+                  "type": "APPLIES",
+                  "origin": "WORKSPACE"
+                }
+              }
+            ]
+          }
+        ],
+        "live": {
+          "root": "/workspace",
+          "host": "00000000-0000-0000-0000-000000000001",
+          "epoch": 7,
+          "contentView": "SAVED_PSI_COMMITTED",
+          "version": 1
+        },
+        "operation": "declared-effects.check"
+      }
+    },
+    {
+      "defect": "another operation",
+      "document": {
+        "status": "complete",
+        "sets": [
+          {
+            "type": "ADMITTED",
+            "path": "kast/effects/steps.json",
+            "id": "acme-steps",
+            "version": 1,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "rules": [
+              {
+                "id": "steps.step",
+                "binding": {
+                  "type": "APPLIES",
+                  "origin": "WORKSPACE"
+                }
+              }
+            ]
+          }
+        ],
+        "live": {
+          "root": "/workspace",
+          "host": "00000000-0000-0000-0000-000000000001",
+          "epoch": 7,
+          "contentView": "SAVED_PSI_COMMITTED",
+          "version": 1
+        },
+        "operation": "query.run"
+      }
+    },
+    {
+      "defect": "missing operation",
+      "document": {
+        "status": "complete",
+        "sets": [
+          {
+            "type": "ADMITTED",
+            "path": "kast/effects/steps.json",
+            "id": "acme-steps",
+            "version": 1,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "rules": [
+              {
+                "id": "steps.step",
+                "binding": {
+                  "type": "APPLIES",
+                  "origin": "WORKSPACE"
+                }
+              }
+            ]
+          }
+        ],
+        "live": {
+          "root": "/workspace",
+          "host": "00000000-0000-0000-0000-000000000001",
+          "epoch": 7,
+          "contentView": "SAVED_PSI_COMMITTED",
+          "version": 1
+        }
+      }
+    },
+    {
+      "defect": "unknown set outcome",
+      "document": {
+        "status": "complete",
+        "sets": [
+          {
+            "type": "PENDING",
+            "path": "kast/effects/steps.json",
+            "id": "acme-steps",
+            "version": 1,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "rules": [
+              {
+                "id": "steps.step",
+                "binding": {
+                  "type": "APPLIES",
+                  "origin": "WORKSPACE"
+                }
+              }
+            ]
+          }
+        ],
+        "live": {
+          "root": "/workspace",
+          "host": "00000000-0000-0000-0000-000000000001",
+          "epoch": 7,
+          "contentView": "SAVED_PSI_COMMITTED",
+          "version": 1
+        },
+        "operation": "declared-effects.check"
+      }
+    },
+    {
+      "defect": "unknown rule binding",
+      "document": {
+        "status": "complete",
+        "sets": [
+          {
+            "type": "ADMITTED",
+            "path": "kast/effects/steps.json",
+            "id": "acme-steps",
+            "version": 1,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "rules": [
+              {
+                "id": "steps.step",
+                "binding": {
+                  "type": "SKIPPED"
+                }
+              }
+            ]
+          }
+        ],
+        "live": {
+          "root": "/workspace",
+          "host": "00000000-0000-0000-0000-000000000001",
+          "epoch": 7,
+          "contentView": "SAVED_PSI_COMMITTED",
+          "version": 1
+        },
+        "operation": "declared-effects.check"
+      }
+    },
+    {
+      "defect": "unknown rule origin",
+      "document": {
+        "status": "complete",
+        "sets": [
+          {
+            "type": "ADMITTED",
+            "path": "kast/effects/steps.json",
+            "id": "acme-steps",
+            "version": 1,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "rules": [
+              {
+                "id": "steps.step",
+                "binding": {
+                  "type": "APPLIES",
+                  "origin": "CLASSPATH"
+                }
+              }
+            ]
+          }
+        ],
+        "live": {
+          "root": "/workspace",
+          "host": "00000000-0000-0000-0000-000000000001",
+          "epoch": 7,
+          "contentView": "SAVED_PSI_COMMITTED",
+          "version": 1
+        },
+        "operation": "declared-effects.check"
+      }
+    },
+    {
+      "defect": "admitted set without rules",
+      "document": {
+        "status": "complete",
+        "sets": [
+          {
+            "type": "ADMITTED",
+            "path": "kast/effects/steps.json",
+            "id": "acme-steps",
+            "version": 1,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "rules": []
+          }
+        ],
+        "live": {
+          "root": "/workspace",
+          "host": "00000000-0000-0000-0000-000000000001",
+          "epoch": 7,
+          "contentView": "SAVED_PSI_COMMITTED",
+          "version": 1
+        },
+        "operation": "declared-effects.check"
+      }
+    },
+    {
+      "defect": "unknown compiler proof",
+      "document": {
+        "status": "complete",
+        "sets": [
+          {
+            "type": "ADMITTED",
+            "path": "kast/effects/steps.json",
+            "id": "acme-steps",
+            "version": 1,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "rules": [
+              {
+                "id": "steps.step",
+                "binding": {
+                  "type": "COMPILER_PROVEN",
+                  "origin": "WORKSPACE",
+                  "proof": "GUESS"
+                }
+              }
+            ]
+          }
+        ],
+        "live": {
+          "root": "/workspace",
+          "host": "00000000-0000-0000-0000-000000000001",
+          "epoch": 7,
+          "contentView": "SAVED_PSI_COMMITTED",
+          "version": 1
+        },
+        "operation": "declared-effects.check"
+      }
+    },
+    {
+      "defect": "compiler proven rule without its proof",
+      "document": {
+        "status": "complete",
+        "sets": [
+          {
+            "type": "ADMITTED",
+            "path": "kast/effects/steps.json",
+            "id": "acme-steps",
+            "version": 1,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "rules": [
+              {
+                "id": "steps.step",
+                "binding": {
+                  "type": "COMPILER_PROVEN",
+                  "origin": "WORKSPACE"
+                }
+              }
+            ]
+          }
+        ],
+        "live": {
+          "root": "/workspace",
+          "host": "00000000-0000-0000-0000-000000000001",
+          "epoch": 7,
+          "contentView": "SAVED_PSI_COMMITTED",
+          "version": 1
+        },
+        "operation": "declared-effects.check"
+      }
+    },
+    {
+      "defect": "unknown unproven reason",
+      "document": {
+        "status": "complete",
+        "sets": [
+          {
+            "type": "ADMITTED",
+            "path": "kast/effects/steps.json",
+            "id": "acme-steps",
+            "version": 1,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "rules": [
+              {
+                "id": "steps.step",
+                "binding": {
+                  "type": "NOT_APPLIED",
+                  "origin": "LIBRARY",
+                  "reason": "UNKNOWN"
+                }
+              }
+            ]
+          }
+        ],
+        "live": {
+          "root": "/workspace",
+          "host": "00000000-0000-0000-0000-000000000001",
+          "epoch": 7,
+          "contentView": "SAVED_PSI_COMMITTED",
+          "version": 1
+        },
+        "operation": "declared-effects.check"
+      }
+    },
+    {
+      "defect": "contradicted rule without its origin",
+      "document": {
+        "status": "complete",
+        "sets": [
+          {
+            "type": "ADMITTED",
+            "path": "kast/effects/steps.json",
+            "id": "acme-steps",
+            "version": 1,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "rules": [
+              {
+                "id": "steps.step",
+                "binding": {
+                  "type": "CONTRADICTED"
+                }
+              }
+            ]
+          }
+        ],
+        "live": {
+          "root": "/workspace",
+          "host": "00000000-0000-0000-0000-000000000001",
+          "epoch": 7,
+          "contentView": "SAVED_PSI_COMMITTED",
+          "version": 1
+        },
+        "operation": "declared-effects.check"
+      }
+    },
+    {
+      "defect": "unknown qualification",
+      "document": {
+        "status": "partial",
+        "sets": [
+          {
+            "type": "ADMITTED",
+            "path": "kast/effects/steps.json",
+            "id": "acme-steps",
+            "version": 1,
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "rules": [
+              {
+                "id": "steps.step",
+                "binding": {
+                  "type": "APPLIES",
+                  "origin": "WORKSPACE"
+                }
+              }
+            ]
+          }
+        ],
+        "live": {
+          "root": "/workspace",
+          "host": "00000000-0000-0000-0000-000000000001",
+          "epoch": 7,
+          "contentView": "SAVED_PSI_COMMITTED",
+          "version": 1
+        },
+        "operation": "declared-effects.check",
+        "qualification": "RULES_IGNORED"
+      }
+    }
+  ]
+}

@@ -218,6 +218,6 @@ sealed interface SymbolDiscoveryOutcome {
         val batch: SymbolDiscoveryBatch,
         val qualifications: SymbolDiscoveryQualifications,
         override val progress: SymbolDiscoveryProgress =
-            SymbolDiscoveryProgress.Blocked(SymbolDiscoveryBlockCause.QUALIFIED_PROVIDER),
+            SymbolDiscoveryProgress.Blocked(SymbolDiscoveryBlockCause.PARTIAL_PROVIDER),
     ) : SymbolDiscoveryOutcome
 }

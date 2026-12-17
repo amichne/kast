@@ -1,8 +1,8 @@
 package io.github.amichne.kast.relation.intellij
 
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.protocol.contract.PacksCheckRuleProofDocument
-import io.github.amichne.kast.protocol.contract.PacksCheckRuleUnprovenDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleNotAppliedReasonDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleProofDocument
 import io.github.amichne.kast.relation.contract.CallbackDependencyInvocationKind
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.CallbackInvocationScan
@@ -12,7 +12,9 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryCandidateName
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/** `kast packs check` reports for each rule the verdict a query applies to the same compiler-only evidence. */
+/**
+ * `kast declared-effects check` reports for each rule the verdict a query applies to the same compiler-only evidence.
+ */
 class CallbackEffectRuleVerdictTest {
     private val exactlyOnce = inPlace(CallbackDependencyInvocationKind.EXACTLY_ONCE)
     private val atMostOnce = inPlace(CallbackDependencyInvocationKind.AT_MOST_ONCE)
@@ -51,12 +53,12 @@ class CallbackEffectRuleVerdictTest {
     @Test
     fun `a compiler proof names its source, and the rule changes nothing`() {
         assertEquals(
-            CallbackEffectRuleVerdict.CompilerProven(PacksCheckRuleProofDocument.SCAN),
+            CallbackEffectRuleVerdict.CompilerProven(DeclaredEffectsCheckRuleProofDocument.SCAN),
             DeclaredCallbackEffectEvidence.Scanned(true, emptySet(), CallbackInvocationScan.EXHAUSTIVE)
                 .ruleVerdict(exactlyOnce),
         )
         assertEquals(
-            CallbackEffectRuleVerdict.CompilerProven(PacksCheckRuleProofDocument.BINARY_CONTRACT),
+            CallbackEffectRuleVerdict.CompilerProven(DeclaredEffectsCheckRuleProofDocument.BINARY_CONTRACT),
             DeclaredCallbackEffectEvidence.BinaryContract(CallbackDependencyInvocationKind.EXACTLY_ONCE)
                 .ruleVerdict(exactlyOnce),
         )
@@ -98,12 +100,12 @@ class CallbackEffectRuleVerdictTest {
         for (limit in limits) {
             for (effect in listOf(exactlyOnce, invokedBy)) {
                 assertEquals(
-                    CallbackEffectRuleVerdict.Unproven(PacksCheckRuleUnprovenDocument.LIMIT_REACHED),
+                    CallbackEffectRuleVerdict.Unproven(DeclaredEffectsCheckRuleNotAppliedReasonDocument.LIMIT_REACHED),
                     DeclaredCallbackEffectEvidence.Unavailable(limit).ruleVerdict(effect),
                     "$limit $effect",
                 )
                 assertEquals(
-                    CallbackEffectRuleVerdict.Unproven(PacksCheckRuleUnprovenDocument.LIMIT_REACHED),
+                    CallbackEffectRuleVerdict.Unproven(DeclaredEffectsCheckRuleNotAppliedReasonDocument.LIMIT_REACHED),
                     scanned(false, CallbackInvocationFlowCause.NO_INVOCATION_PROVEN, limit).ruleVerdict(effect),
                     "$limit $effect",
                 )
@@ -115,11 +117,11 @@ class CallbackEffectRuleVerdictTest {
     fun `a failed read or a cause no rule closes leaves the rule unproven`() {
         for (effect in listOf(exactlyOnce, invokedBy)) {
             assertEquals(
-                CallbackEffectRuleVerdict.Unproven(PacksCheckRuleUnprovenDocument.CAUSE_NOT_CLOSED),
+                CallbackEffectRuleVerdict.Unproven(DeclaredEffectsCheckRuleNotAppliedReasonDocument.CAUSE_NOT_CLOSED),
                 DeclaredCallbackEffectEvidence.Failed.ruleVerdict(effect),
             )
             assertEquals(
-                CallbackEffectRuleVerdict.Unproven(PacksCheckRuleUnprovenDocument.CAUSE_NOT_CLOSED),
+                CallbackEffectRuleVerdict.Unproven(DeclaredEffectsCheckRuleNotAppliedReasonDocument.CAUSE_NOT_CLOSED),
                 DeclaredCallbackEffectEvidence.Unavailable(CallbackInvocationFlowCause.ANONYMOUS_IDENTITY_UNAVAILABLE)
                     .ruleVerdict(effect),
             )

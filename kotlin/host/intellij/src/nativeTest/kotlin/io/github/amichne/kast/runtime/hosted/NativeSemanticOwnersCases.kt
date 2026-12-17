@@ -27,7 +27,7 @@ internal enum class NativeSemanticOwnersExecutionKind {
 
 internal enum class NativeSemanticOwnersCompletion {
     COMPLETE,
-    QUALIFIED,
+    PARTIAL,
     REJECTED,
 }
 

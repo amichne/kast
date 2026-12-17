@@ -50,7 +50,7 @@ enum class WireValueRole {
 enum class WireBodyKind {
     REQUEST,
     COMPLETE,
-    QUALIFIED,
+    PARTIAL,
     REJECTED,
 }
 

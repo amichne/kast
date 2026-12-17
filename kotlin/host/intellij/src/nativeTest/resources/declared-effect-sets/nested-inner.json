@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "set": { "id": "acme-nested", "version": 1 },
+  "rules": [
+    {
+      "id": "nested.emitCatching",
+      "callable": { "owner": "nested.Sse", "name": "emitCatching", "parameters": ["kotlin.Function0"] },
+      "parameter": 0,
+      "effect": { "type": "IN_PLACE", "invocation": "EXACTLY_ONCE" }
+    }
+  ]
+}

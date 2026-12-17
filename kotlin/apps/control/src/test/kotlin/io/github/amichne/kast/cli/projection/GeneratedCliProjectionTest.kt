@@ -117,7 +117,7 @@ class GeneratedCliProjectionTest {
 
         val diagnosticsDocument = Json.parseToJsonElement(diagnosticsProjected.document.value).jsonObject
         assertEquals("diagnostic.check", diagnosticsDocument.getValue("operation").jsonPrimitive.content)
-        assertEquals("qualified", diagnosticsDocument.getValue("status").jsonPrimitive.content)
+        assertEquals("partial", diagnosticsDocument.getValue("status").jsonPrimitive.content)
         assertEquals("IDE_FILE_DIAGNOSTICS", diagnosticsDocument.getValue("analysisKind").jsonPrimitive.content)
         assertEquals(1, diagnosticsDocument.getValue("diagnostics").jsonArray.size)
         assertEquals(

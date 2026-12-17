@@ -331,7 +331,7 @@ To measure the text supplied to an agent without invoking one, install the repos
 and regrade the export with the optional flag.
 
 ```bash
-npm ci --ignore-scripts --prefix ../context-map
+npm ci --ignore-scripts
 python3 navigation_report.py --input-sizes "$run_dir/retrieval.json"
 ```
 
@@ -404,7 +404,7 @@ from the previous block, because a collision can come from any declaration with 
 The inspection cost needs the locked tokenizer. Add `--context-lines` to change the window.
 
 ```bash
-npm ci --ignore-scripts --prefix ../context-map
+npm ci --ignore-scripts
 python3 navigation_ceiling.py --inventory "$run_dir/inventory.json" --retrieval "$run_dir/retrieval.json"
 python3 navigation_report.py --inspection-cost "$run_dir/retrieval.json"
 (

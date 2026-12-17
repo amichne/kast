@@ -18,7 +18,7 @@ import org.jetbrains.kotlin.analysis.api.symbols.KaValueParameterSymbol
 import org.jetbrains.kotlin.psi.KtCallElement
 import org.jetbrains.kotlin.psi.KtFunction
 
-/** The callable a literal is supplied to, when a bound pack rule names that exact callable and parameter. */
+/** The callable a literal is supplied to, when a bound set rule names that exact callable and parameter. */
 internal data class DeclaredCallbackSupply(
     val call: KtCallElement,
     val declaration: PsiNamedElement,
@@ -90,7 +90,7 @@ private fun KaSession.declaredRule(
     }
 }
 
-/** The workspace or library declaration a pack contract targets. */
+/** The workspace or library declaration a set contract targets. */
 internal fun KaSession.supplyTarget(
     context: IntellijCallbackFlowContext,
     symbol: KaNamedFunctionSymbol,
@@ -106,7 +106,7 @@ internal fun KaSession.supplyTarget(
     return contractTarget(read, symbol, declaration, file)
 }
 
-/** Builds the pack contract for [supply]; its owner and occurrence are those of the supplying call. */
+/** Builds the set contract for [supply]; its owner and occurrence are those of the supplying call. */
 internal fun IntellijCallbackFlowContext.declaredContract(
     supply: DeclaredCallbackSupply
 ): Refinement<CallbackDependencyContract, CallbackInvocationFlowCause> {
@@ -117,7 +117,7 @@ internal fun IntellijCallbackFlowContext.declaredContract(
         owner(supply.call) ?: return Refinement.Rejected(CallbackInvocationFlowCause.ANONYMOUS_IDENTITY_UNAVAILABLE)
     return when (
         val contract =
-            CallbackDependencyContract.fromPack(
+            CallbackDependencyContract.fromDeclaredEffect(
                 basis = scope.request.subject.lease.identity,
                 occurrence = occurrence,
                 owner = owner,

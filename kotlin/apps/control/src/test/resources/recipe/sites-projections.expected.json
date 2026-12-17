@@ -70,13 +70,6 @@
     "sites_total": 1,
     "accounted": "b.kt:1:16"
   },
-  "3ff626ee6b1eb8851169206e": {
-    "type": "qualified",
-    "document": {
-      "status": "qualified",
-      "items": []
-    }
-  },
   "572245255cc1b1d85156ef6c": {
     "verdict": {
       "type": "complete",
@@ -160,10 +153,10 @@
     "sites_total": 0,
     "accounted": ""
   },
-  "7bb96ff04fa192dc221054e7": {
+  "8716741fa14a9b2f5cd01a0b": {
     "verdict": {
-      "type": "qualified",
-      "status": "qualified",
+      "type": "partial",
+      "status": "partial",
       "exhaustive": false,
       "failures": 1,
       "omissions": 0,
@@ -182,6 +175,13 @@
     "import_lines": 0,
     "callable_references": 0,
     "labels": 0
+  },
+  "89e3c678add9a6a997e69b65": {
+    "type": "partial",
+    "document": {
+      "status": "partial",
+      "items": []
+    }
   },
   "a6b6d15983be010592d08156": {
     "verdict": {

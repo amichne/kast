@@ -118,7 +118,7 @@ object CanonicalAgentToolDefinitions {
             name = "change_apply",
             description =
                 "Apply one stored Kast plan with explicit approval of its exact identity. Verification is " +
-                    "part of apply; preserve its verified receipt or qualified unverified/recovery state.",
+                    "part of apply; preserve its verified receipt or partial unverified/recovery state.",
             approval = HostedApprovalPolicy.EXPLICIT,
         )
     val changeRecover =

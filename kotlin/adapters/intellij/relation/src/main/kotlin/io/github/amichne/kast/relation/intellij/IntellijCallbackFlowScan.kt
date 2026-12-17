@@ -43,7 +43,7 @@ internal class IntellijCallbackFlowScan(
     private val selectedFrames: List<ValueCallFrame> = emptyList(),
 ) {
     private val routes = CallbackValueRoutes(context)
-    // A formal scan can reach a shared summary, so its owner reads apply no pack rule.
+    // A formal scan can reach a shared summary, so its owner reads apply no set rule.
     private val owners = IntellijCallbackOwnerBindingReader(context, summaries, DeclaredCallbackEffects.None)
     private val invocations = mutableListOf<CallbackParameterInvocation>()
     private val obligations = linkedSetOf<CallbackInvocationFlowCause>()
@@ -133,7 +133,7 @@ internal class IntellijCallbackFlowScan(
             }
         when (scanned) {
             // An empty walk of an abstract member is no proof that the parameter never runs: an implementation
-            // decides that. The cause matches `kast packs check`, so a rule closes the same gap in both.
+            // decides that. The cause matches `kast declared-effects check`, so a rule closes the same gap in both.
             CallbackFormalBodyScan.Bodiless -> obligations += CallbackInvocationFlowCause.NO_INVOCATION_PROVEN
             is CallbackFormalBodyScan.Entered ->
                 if (scanned.outcome == CallbackBodyScanOutcome.STOPPED) scanExhausted = false

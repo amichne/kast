@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "set": { "id": "acme-defer", "version": 1 },
+  "rules": [
+    {
+      "id": "defer.block",
+      "callable": { "owner": "proof", "name": "defer", "parameters": ["java.lang.Runnable"] },
+      "parameter": 0,
+      "effect": { "type": "IN_PLACE", "invocation": "AT_MOST_ONCE" }
+    }
+  ]
+}

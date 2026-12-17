@@ -3,7 +3,7 @@ package io.github.amichne.kast.protocol.contract
 import io.github.amichne.kast.kernel.Refinement
 
 /**
- * A pack-declared invoker: the named owner contains the supplying call, the body lies inside it, and the body invokes
+ * A declared invoker: the named owner contains the supplying call, the body lies inside it, and the body invokes
  * nothing itself. The scan is exhaustive, or incomplete with the contradiction that refuted the rule.
  */
 internal fun admitDeclaredInvokerFlow(
@@ -44,7 +44,7 @@ private fun QueryCallbackFlowDocument.Observed.admitsDeclaredInvokerScan(): Bool
     when (scan) {
         QueryCallbackInvocationScanDocument.EXHAUSTIVE -> obligations.values.isEmpty()
         QueryCallbackInvocationScanDocument.INCOMPLETE ->
-            QueryCallbackFlowCauseDocument.PACK_RULE_CONTRADICTED in obligations.values
+            QueryCallbackFlowCauseDocument.DECLARED_EFFECT_CONTRADICTED in obligations.values
         QueryCallbackInvocationScanDocument.NOT_APPLICABLE -> false
     }
 

@@ -21,7 +21,7 @@ internal sealed interface AffectedReason {
 
     data class DeclarationsQualified(val file: String) : AffectedReason {
         override val text: String
-            get() = "DECLARATIONS_QUALIFIED:$file"
+            get() = "DECLARATIONS_PARTIAL:$file"
     }
 
     data class DeclarationsIncomplete(val file: String) : AffectedReason {
@@ -190,7 +190,7 @@ internal class AffectedCollector(
                     }
                     when (listing.proof) {
                         AffectedProof.COMPLETE -> Unit
-                        AffectedProof.QUALIFIED -> declared.reasons += AffectedReason.DeclarationsQualified(file)
+                        AffectedProof.PARTIAL -> declared.reasons += AffectedReason.DeclarationsQualified(file)
                         AffectedProof.INCOMPLETE -> declared.reasons += AffectedReason.DeclarationsIncomplete(file)
                     }
                     declared.unmapped += mapping.unmapped.map { file to it }

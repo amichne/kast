@@ -2,7 +2,7 @@ package io.github.amichne.kast.cli.publicshell
 
 import io.github.amichne.kast.cli.rpc.ToolRpcReply
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPacksDocument
+import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetsDocument
 import io.github.amichne.kast.protocol.contract.QueryResultRetention
 import kotlinx.serialization.json.JsonObject
 
@@ -11,8 +11,8 @@ internal data class CallersRequest(
     val reference: String,
     /** The relation scope of the callers query, and of the source uses that an incomplete answer lists. */
     val domain: CliSourceDomain?,
-    /** The packs of the callers query. The source uses read no pack rule. */
-    val packs: QueryCallbackEffectPacksDocument?,
+    /** The declared effect sets of the callers query. The source uses read no declared effect. */
+    val declaredEffects: QueryDeclaredEffectSetsDocument?,
 )
 
 /** How one callers command ends. Each outcome names its own exit status. */
@@ -41,7 +41,7 @@ internal class CallersCollector(private val tool: SitesTool, private val files: 
                     callersRunAction(request),
                     CliOutput.Occurrences,
                     CallersRowDocument.serializer(),
-                    PageAdmission.QUALIFIED,
+                    PageAdmission.PARTIAL,
                 )
         ) {
             is Refinement.Refined ->
@@ -92,7 +92,7 @@ internal class CallersCollector(private val tool: SitesTool, private val files: 
                     retainedCallersAction(result),
                     CliOutput.Occurrences,
                     CallersRowDocument.serializer(),
-                    PageAdmission.QUALIFIED,
+                    PageAdmission.PARTIAL,
                 )
         ) {
             is Refinement.Rejected -> CallersOutcome.Stopped(read.failure)
@@ -124,9 +124,10 @@ internal class CallersCollector(private val tool: SitesTool, private val files: 
     }
 
     /**
-     * The source uses in the same scope that no listed caller accounts for. Packs do not change which source text uses
-     * the declaration, so the references query reads none. A list is given only when Kast proves the references query
-     * complete: a page that leaves evidence deferred, failed or omitted cannot claim to list every use.
+     * The source uses in the same scope that no listed caller accounts for. Declared effect sets do not change which
+     * source text uses the declaration, so the references query reads none. A list is given only when Kast proves the
+     * references query complete: a page that leaves evidence deferred, failed or omitted cannot claim to list every
+     * use.
      */
     private fun sourceUses(request: CallersRequest, proven: Set<CallersPosition>): CallersSourceUses =
         when (val outcome = SitesCollector(tool, files).collect(SitesRequest(request.reference, request.domain))) {
@@ -217,7 +218,9 @@ private fun completionCause(rejection: AffectedRejectionDocument) =
             ?.type
     }
 
-/** `query --ref R --relation callers --output occurrences [scope] [--packs] --retain` with the page budget. */
+/**
+ * `query --ref R --relation callers --output occurrences [scope] [--declared-effects] --retain` with the page budget.
+ */
 internal fun callersRunAction(request: CallersRequest): CliAction =
     CliAction.Run(
         source = CliSource.References(listOf(request.reference)),
@@ -225,7 +228,7 @@ internal fun callersRunAction(request: CallersRequest): CliAction =
         terminalStep = CliTerminal.Emit(CliOutput.Occurrences),
         retention = CliRetention.RETAIN,
         executionBudget = sitesBudget,
-        packs = request.packs,
+        declaredEffects = request.declaredEffects,
     )
 
 /** `result read --ref RESULT --cursor 0 --output occurrences` with the page budget. */

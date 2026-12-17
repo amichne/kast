@@ -5,6 +5,7 @@ import io.github.amichne.kast.cli.rpc.QueryCostPlanReply
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.contract.SourceReadLimitationDocument
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
+import io.github.amichne.kast.protocol.wire.presentation.CanonicalDeclaredEffectsCheckCliDocuments
 import io.github.amichne.kast.protocol.wire.presentation.cliName
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.serialization.json.JsonArray
@@ -365,14 +366,10 @@ private fun operationDocumentSchema(operation: CanonicalOperation): JsonObject =
                     required = false,
                 ),
             )
-        CanonicalOperation.PACKS_CHECK ->
+        CanonicalOperation.DECLARED_EFFECTS_CHECK ->
             unionSchema(
-                generatedOutputSchema(
-                    io.github.amichne.kast.protocol.wire.presentation.CanonicalPacksCheckCliDocuments.listedSerializer
-                ),
-                generatedOutputSchema(
-                    io.github.amichne.kast.protocol.wire.presentation.CanonicalPacksCheckCliDocuments.rejectedSerializer
-                ),
+                generatedOutputSchema(CanonicalDeclaredEffectsCheckCliDocuments.listedSerializer),
+                generatedOutputSchema(CanonicalDeclaredEffectsCheckCliDocuments.rejectedSerializer),
             )
         CanonicalOperation.CHANGE_PLAN ->
             outcomeSchema(
@@ -500,7 +497,7 @@ internal fun proofQualifiedOutcomeSchema(
         operationOutcomeVariant(operation, "complete", *payload),
         operationOutcomeVariant(
             operation,
-            "qualified",
+            "partial",
             *payload,
             ServerSchemaProperty("qualification", qualificationSchema),
         ),
@@ -827,7 +824,7 @@ internal fun operationOutcomeVariant(
             ServerSchemaProperty("status", constantSchema(status, "Canonical operation outcome.")),
         )
     val published = objectSchema(identity + payload)
-    if (!operation.supportsLiveEvidence() || status !in setOf("complete", "qualified")) return published
+    if (!operation.supportsLiveEvidence() || status !in setOf("complete", "partial")) return published
     val livePayload = payload.map { property ->
         when {
             operation == CanonicalOperation.SOURCE_READ && property.name == "content" ->

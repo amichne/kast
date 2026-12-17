@@ -85,7 +85,7 @@ internal data class AffectedDiagnosticsDocument(
 @Serializable
 internal enum class AffectedDiagnosticsStatus {
     @SerialName("complete") COMPLETE,
-    @SerialName("qualified") QUALIFIED,
+    @SerialName("partial") PARTIAL,
 }
 
 @Serializable

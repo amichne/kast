@@ -9,7 +9,7 @@ sealed interface RelationCallerAttribution {
     /** The source lexically contains the occurrence, and the occurrence runs in its own body. */
     data object Lexical : RelationCallerAttribution
 
-    /** The pack rule [rule] names the source as the member that later runs the stored callback. */
+    /** The set rule [rule] names the source as the member that later runs the stored callback. */
     data class CallbackInvoker(val rule: DeclaredCallbackEffectRuleIdentity) : RelationCallerAttribution
 
     /** The source lexically contains a callback that [proof] shows runs before its callee returns. */
@@ -27,8 +27,8 @@ sealed interface CallbackInPlaceProof {
     /** The dependency binary declares an in-place contract for the parameter. */
     data object BinaryContract : CallbackInPlaceProof
 
-    /** The pack rule [rule] declares that the callee runs the parameter in place. */
-    data class PackRule(val rule: DeclaredCallbackEffectRuleIdentity) : CallbackInPlaceProof
+    /** The set rule [rule] declares that the callee runs the parameter in place. */
+    data class DeclaredEffect(val rule: DeclaredCallbackEffectRuleIdentity) : CallbackInPlaceProof
 }
 
 /** Only a caller fact examines callbacks, so every other relation meaning is [RelationCallerAttribution.Lexical]. */
@@ -50,10 +50,10 @@ internal fun RelationCallerAttribution.canonicalFields(): List<String> =
                 when (val proof = proof) {
                     CallbackInPlaceProof.CompilerScan -> listOf("compiler-scan")
                     CallbackInPlaceProof.BinaryContract -> listOf("binary-contract")
-                    is CallbackInPlaceProof.PackRule -> listOf("pack-rule") + proof.rule.canonicalFields()
+                    is CallbackInPlaceProof.DeclaredEffect -> listOf("declared-effect") + proof.rule.canonicalFields()
                 }
         RelationCallerAttribution.CallbackDeferred -> listOf("callback-deferred")
     }
 
 private fun DeclaredCallbackEffectRuleIdentity.canonicalFields(): List<String> =
-    listOf(pack.value, version.value.toString(), digest.value, rule.value)
+    listOf(set.value, version.value.toString(), digest.value, rule.value)

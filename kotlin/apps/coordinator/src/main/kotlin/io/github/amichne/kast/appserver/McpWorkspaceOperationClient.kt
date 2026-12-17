@@ -19,8 +19,8 @@ import io.github.amichne.kast.distribution.managed.InstalledSavedConfigurationIn
 import io.github.amichne.kast.distribution.managed.InstalledWorkspaceConfigurationIngress
 import io.github.amichne.kast.distribution.managed.SavedConfigurationIngress
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRequest
 import io.github.amichne.kast.protocol.contract.IdeLifecycleResult
-import io.github.amichne.kast.protocol.contract.PacksCheckRequest
 import io.github.amichne.kast.protocol.contract.WorkspaceLifecycleRequest
 import io.github.amichne.kast.protocol.wire.presentation.OperationPreparation
 import io.github.amichne.kast.protocol.wire.presentation.ProjectedOperationOutcome
@@ -255,7 +255,8 @@ internal fun mcpOperation(call: DaemonOperationCall): Refinement<ExistingIdeOper
             is DaemonOperationCall.Canonical ->
                 when (val read = call.read) {
                     is DaemonCanonicalRead.SourceRead -> mcpPreparers.sourceRead.prepare(read.request)
-                    DaemonCanonicalRead.PacksCheck -> mcpPreparers.packsCheck.prepare(PacksCheckRequest)
+                    DaemonCanonicalRead.DeclaredEffectsCheck ->
+                        mcpPreparers.declaredEffectsCheck.prepare(DeclaredEffectsCheckRequest)
                 }
             DaemonOperationCall.WorkspaceStatus -> return Refinement.Refined(ExistingIdeOperation.Status)
             DaemonOperationCall.PrepareWorkspace -> return Refinement.Rejected(ExistingIdeFailure.OPERATION_UNSUPPORTED)

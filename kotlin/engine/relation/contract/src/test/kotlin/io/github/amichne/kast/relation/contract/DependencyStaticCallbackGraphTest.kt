@@ -117,7 +117,7 @@ class DependencyStaticCallbackGraphTest {
                 }
             assertEquals(
                 CallbackInvocationFlowFailure.INVOCATION_OUTSIDE_OWNER,
-                CallbackDeclaredInvoker.fromPack(
+                CallbackDeclaredInvoker.fromDeclaredEffect(
                         lease.identity,
                         occurrence(5_000, 5_010),
                         supplyingOwner,
@@ -139,7 +139,7 @@ class DependencyStaticCallbackGraphTest {
                         binding,
                         setOf(
                             CallbackInvocationFlowCause.STORED_CALLBACK,
-                            CallbackInvocationFlowCause.PACK_RULE_CONTRADICTED,
+                            CallbackInvocationFlowCause.DECLARED_EFFECT_CONTRADICTED,
                         ),
                         CallbackInvocationScan.INCOMPLETE,
                     )
@@ -189,9 +189,9 @@ class DependencyStaticCallbackGraphTest {
         DeclaredCallbackEffectRule(
             identity =
                 DeclaredCallbackEffectRuleIdentity(
-                    pack = DeclaredCallbackEffectPackId.parse("acme-steps").value(),
-                    version = DeclaredCallbackEffectPackVersion.parse(1).value(),
-                    digest = DeclaredCallbackEffectPackDigest.parse("c".repeat(64)).value(),
+                    set = DeclaredEffectSetId.parse("acme-steps").value(),
+                    version = DeclaredEffectSetVersion.parse(1).value(),
+                    digest = DeclaredEffectSetDigest.parse("c".repeat(64)).value(),
                     rule = DeclaredCallbackEffectRuleId.parse("steps.step").value(),
                 ),
             callable = target.evidence.compilerIdentity,
@@ -203,7 +203,7 @@ class DependencyStaticCallbackGraphTest {
         invoker: CompilerGroundedSymbolEvidence,
         rule: DeclaredCallbackEffectRule = invokerRule(invoker = invoker),
     ) =
-        CallbackDeclaredInvoker.fromPack(
+        CallbackDeclaredInvoker.fromDeclaredEffect(
             lease.identity,
             occurrence(20, 80),
             supplyingOwner,

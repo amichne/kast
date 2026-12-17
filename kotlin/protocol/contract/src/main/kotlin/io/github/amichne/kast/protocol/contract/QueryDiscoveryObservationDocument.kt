@@ -75,7 +75,7 @@ enum class QueryDiscoveryBlockDocument {
     @SerialName("partition-capacity") PARTITION_CAPACITY,
     @SerialName("retention-limit") RETENTION_LIMIT,
     @SerialName("provider-unavailable") PROVIDER_UNAVAILABLE,
-    @SerialName("qualified-provider") QUALIFIED_PROVIDER,
+    @SerialName("partial-provider") PARTIAL_PROVIDER,
     @SerialName("insufficient-execution-grant") INSUFFICIENT_EXECUTION_GRANT,
     @SerialName("item-byte-limit") ITEM_BYTE_LIMIT,
     @SerialName("input-revision-exhausted") INPUT_REVISION_EXHAUSTED,

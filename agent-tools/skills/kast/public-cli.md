@@ -60,8 +60,8 @@ A Kast caller is a declaration that runs the call.
 An explicit `CALLERS` query can reject with `CALLBACK_GRAPH_UNPROVEN` when Kast cannot prove who runs a stored lambda.
 A lambda passed to an interface, abstract or open member is a stored lambda for this rule. Kast reads only the body of the declared member, and an implementation or override can run or keep the lambda.
 The rejection cause names the member kind: `UNIMPLEMENTED_CALLEE` for a member with no body, and `OVERRIDABLE_CALLEE` for a member that an override can replace.
-Pass the lambda to a final member, or add a pack rule for the member, to get a caller row.
-Do not report the enclosing function as a caller from that evidence. A pack rule whose invoker is a library member does not close the answer.
+Pass the lambda to a final member, or add a declared effect for the member, to get a caller row.
+Do not report the enclosing function as a caller from that evidence. A declared effect whose invoker is a library member does not close the answer.
 
 ### Details — Interpret caller attribution
 
@@ -70,8 +70,8 @@ A Kast caller is a declaration that runs the call. Each caller row has an `attri
 | `attribution.kind` | The row names | Proof |
 | --- | --- | --- |
 | `"lexical"` | The function that contains the call and runs it in its body, also through an inline lambda. | The compiler. |
-| `"callback-in-place"` | The function that contains a lambda that runs before its callee returns. | `proof.kind` is `compiler-scan`, `binary-contract`, or `pack-rule`. |
-| `"callback-invoker"` | The member that a pack rule names as the code that later runs the stored lambda. | `rule` names the pack rule. |
+| `"callback-in-place"` | The function that contains a lambda that runs before its callee returns. | `proof.kind` is `compiler-scan`, `binary-contract`, or `declared-effect`. |
+| `"callback-invoker"` | The member that a declared effect names as the code that later runs the stored lambda. | `rule` names the declared effect set and rule. |
 | `"callback-deferred"` | The property whose `by lazy` delegate runs the lambda on its first read. | The `kotlin.lazy` binary. |
 
 ### Example — Distinguish registration from invocation
@@ -90,7 +90,7 @@ For a raw `kast query`, inspect `.document.rejection.detail.cause.type` and the 
 `.document.rejection.detail.evidence`.
 Use only requests present in the answer. Preserve the original expansion scope.
 
-- `nextQuery` reads retained evidence. A qualified answer (exit 10) can contain proven callers and omissions.
+- `nextQuery` reads retained evidence. A partial answer (exit 10) can contain proven callers and omissions.
   Zero retained rows leaves the caller question open.
 - `seedQuery` asks for source uses of the same symbols. It can identify the enclosing declaration even when
   Kast cannot establish who executes a callback. An `INCOMPLETE_EXECUTION` rejection can omit this request.
@@ -114,52 +114,52 @@ With a `SOURCE_DOMAIN`, `.document.rejection.detail.proofDependency` names the s
 It is not a destination, and it can lie outside the scope.
 A declaration inside the scope can invoke that lambda, so the lambda decides which callers the scope has.
 
-## Callback effect packs
-#topic/callbacks/packs
+## Declared effect sets
+#topic/callbacks/declared-effects
 
 For `steps.step { target() }`, ask who calls **`target`**. Asking who calls `step` finds the registration site.
 Use `kast find target --fields ref` or [select by signature](recipes.md#select-exactly) for overloads.
 Keep the requested scope on both queries.
-Start without packs. If you only need source uses, follow the [`seedQuery` recovery](#recover-callers-after-callback-rejection).
+Start without declared effect sets. If you only need source uses, follow the [`seedQuery` recovery](#recover-callers-after-callback-rejection).
 
 Review the workspace's claims against source before opting in. Replace `acme-steps` with the reviewed ID.
-Use `--packs=ID,ID` for several packs, with no spaces. Bare `--packs` selects all packs for that query.
+Use `--declared-effects=ID,ID` for several sets, with no spaces. Bare `--declared-effects` selects all sets for that query.
 A file with an unknown identity can block even a named selection.
-If the user asks you to write a pack, [define a rule](#define-a-rule-when-asked).
+If the user asks you to write a declared effect set, [define a rule](#define-a-rule-when-asked).
 
-### Example — Compare callers with a reviewed pack
+### Example — Compare callers with a reviewed set
 
 ```sh
 kast query --ref "$ref" --relation callers --json
-kast packs check --json
-kast query --ref "$ref" --relation callers --packs=acme-steps --json
+kast declared-effects check --json
+kast query --ref "$ref" --relation callers --declared-effects=acme-steps --json
 ```
 
 ### Details — Check rule bindings
 
-`kast packs check` reads **all** packs. Inspect `.document.packs[].rules[].binding` and file failures. Exit `0`
-means all rules are `BOUND`. Exit `10` can mean a missing manifest, a rejected file or any of these other outcomes.
+`kast declared-effects check` reads **all** sets. Inspect `.document.sets[].rules[].binding` and file failures. Exit `0`
+means all rules are `APPLIES`. Exit `10` can mean a missing manifest, a rejected file or any of these other outcomes.
 
-- `BOUND` means the rule can supply missing evidence. A member that only clears a queue can still bind.
+- `APPLIES` means the rule can supply missing evidence. A member that only clears a queue can still apply.
 - `COMPILER_PROVEN` means the compiler already answers the caller question. Verify invocation counts separately.
-- `CONTRADICTED`, `UNPROVEN` and `REJECTED` mean the claim conflicts with evidence, cannot close the gap
-  or failed to bind. Read the reason and leave the unresolved part open.
+- `CONTRADICTED`, `NOT_APPLIED` and `INVALID` mean the claim conflicts with evidence, cannot close the gap
+  or does not bind to exactly one declaration. Read the reason and leave the unresolved part open.
 
 ### Details — Verify callback attribution
 #topic/callbacks/attribution
 
 Use the full query for attribution and callback observations.
-Read `.document.question.completion.model` and `.document.question.completion.packs[].rules[]`.
-Under `COMPILER_RESOLVED_DECLARED_EFFECTS_V1`, cite the pack and applied rule. An empty rule list means
-no rule from that pack was applied. For each `.document.items[].connections[].attribution`, distinguish
-`lexical` from `callback-invoker` and check the proof of `callback-in-place`. A `pack-rule` is a workspace claim.
+Read `.document.question.completion.model` and `.document.question.completion.declared_effect_sets[].rules[]`.
+Under `COMPILER_RESOLVED_DECLARED_EFFECTS_V1`, cite the set and applied rule. An empty rule list means
+no rule from that set was applied. For each `.document.items[].connections[].attribution`, distinguish
+`lexical` from `callback-invoker` and check the proof of `callback-in-place`. A `declared-effect` is a workspace claim.
 Use `--fields name,signature,location` to tell overloaded callers apart.
 
 ### Details — Check callback proof and scope
 
 The callback observation can still show `named_policy.type` as `EXCLUDED` and `navigation.type` as
 `UNPROVEN` after a rule supplies a caller. Look for `DECLARED_INVOKER` or `DECLARED_DEPENDENCY_CONTRACT`
-in `flow.binding.type`. Confirm the verdict, applied rule and connection together. A qualified answer
+in `flow.binding.type`. Confirm the verdict, applied rule and connection together. A partial answer
 with no callers can also show `result_projection.type` as `ADMITTED`.
 
 If the registration and invoker are in different directories, check which one is inside the
@@ -169,36 +169,36 @@ Keep the original scope in your answer.
 ## Define a rule when asked
 #topic/callbacks/rules
 
-Only edit packs when the user asks. Read both workspace file schemas offline with
-`kast describe packs.check --section examples --json`. The check command itself takes no request document.
+Only edit declared effect sets when the user asks. Read both workspace file schemas offline with
+`kast describe declared-effects.check --section examples --json`. The check command itself takes no request document.
 Trace the parameter through storage and every invocation first.
 Follow local aliases in source, including implicit calls such as `val saved = block; saved()`.
 If two members invoke the callback directly, leave the invoker unresolved.
-An overload that only delegates to `drain()` adds no second invoker. A pack declares behavior and runs no code.
+An overload that only delegates to `drain()` adds no second invoker. A declared effect set declares behavior and runs no code.
 
-After editing, [check the pack and compare callers](#callback-effect-packs). Preserve any rejection or incomplete result.
+After editing, [check the set and compare callers](#declared-effect-sets). Preserve any rejection or incomplete result.
 
-### Example — Register a callback pack
+### Example — Register a declared effect set
 
 Suppose `demo.Steps.step(block: () -> Unit)` stores `block` and only `Steps.run()` invokes it.
-Create `kast-packs.json` at the workspace root or add the path to its existing `packs` list.
+Create `kast-declared-effects.json` at the workspace root or add the path to its existing `files` list.
 Preserve other entries and check whether a glob already covers the file.
 
 ```json
-{ "format": 1, "packs": ["kast/packs/steps.json"] }
+{ "format": 1, "files": ["kast/effects/steps.json"] }
 ```
 
 ### Example — Declare an invoker
 
-Use this rule only if `demo.Steps.step` stores its block and only `Steps.run` invokes it. Register the file in [the manifest](#example--register-a-callback-pack).
+Use this rule only if `demo.Steps.step` stores its block and only `Steps.run` invokes it. Register the file in [the manifest](#example--register-a-declared-effect-set).
 
-In `kast/packs/steps.json` use a unique pack ID and a stable rule ID.
+In `kast/effects/steps.json` use a unique set ID and a stable rule ID.
 
 ```json
 {
   "format": 1,
-  "pack": { "id": "acme-steps", "version": 1 },
-  "callbacks": [{
+  "set": { "id": "acme-steps", "version": 1 },
+  "rules": [{
     "id": "steps.step",
     "callable": { "owner": "demo.Steps", "name": "step", "parameters": ["kotlin.Function0"] },
     "parameter": 0,
@@ -319,9 +319,9 @@ Set `KAST_DEBUG=1` to send preparation stages to stderr.
 
 ### Details — Project a rejected answer
 
-`--jq` projects complete, qualified, and rejected answers. The exit status keeps the verdict, so a nonzero status with projected output is still a qualified or rejected answer.
+`--jq` projects complete, partial, and rejected answers. The exit status keeps the verdict, so a nonzero status with projected output is still a partial or rejected answer.
 On a rejected answer, project the cause and its recovery, for example `--jq '.document | {rejection, next_action}'`; a retained rejection names `nextQuery` under `.document.rejection.detail.evidence`.
-If the filter fails on a qualified or rejected answer, Kast prints the original document instead. Command, runtime, I/O, and protocol failures always print their whole document.
+If the filter fails on a partial or rejected answer, Kast prints the original document instead. Command, runtime, I/O, and protocol failures always print their whole document.
 
 ## Interpret CLI exit codes
 #topic/recovery/exit-codes
@@ -333,7 +333,7 @@ A projected answer retains the original exit status. For exit 4, check the [caus
 | 2 | Invalid command, flag, value, or request | Inspect the flag, then correct the call. |
 | 3 | Workspace root rejected, or a path outside it | Use the trusted workspace root. |
 | 4 | Runtime or workspace preparation failure | Act on the cause code below. |
-| 10 | Semantic rejection or qualified result | Report the cause. Act on `next_action`. |
+| 10 | Semantic rejection or partial result | Report the cause. Act on `next_action`. |
 | 11 | Byte limit reached before delivery | Narrow `--fields`, or raise `--max-returned-bytes`. |
 | 124 | Explicit time limit reached | Native work can continue. Do not retry automatically. |
 
@@ -353,7 +353,7 @@ A projected answer retains the original exit status. For exit 4, check the [caus
 | --- | --- | --- |
 | `reacquire_authority` | The `next_action` for a reference that this Host does not accept | Select the declaration again and use the new ref. |
 | `reimport_workspace` | The `next_action` when the query scope holds source in a directory that the imported model does not contain | Tell the user to import the Gradle project again. Repeat the query after that import. |
-| `CALLBACK_GRAPH_UNPROVEN` | Kast cannot prove who runs a stored lambda | Do not name the enclosing function as the caller. Run `seedQuery` for its source uses, or `--packs` when `kast packs check` shows a `BOUND` rule. |
+| `CALLBACK_GRAPH_UNPROVEN` | Kast cannot prove who runs a stored lambda | Do not name the enclosing function as the caller. Run `seedQuery` for its source uses, or `--declared-effects` when `kast declared-effects check` shows an `APPLIES` rule. |
 
 ## Optional MCP tools
 #topic/mcp
@@ -363,8 +363,8 @@ The CLI and MCP share the managed workspace Host and semantic contracts.
 The server lists `query_symbols`, `check_diagnostics`, `add_declaration`, `replace_body`, and `health_check`.
 Read each tool's input schema from `tools/list` before the first call.
 Select an exact declaration with `query_symbols` before a relationship query or a source change.
-Check callback packs with the CLI. Neither MCP catalog lists a pack check tool.
-To select a reviewed pack with `query_symbols`, add `"packs":{"type":"NAMED","ids":["acme-steps"]}` to
+Check declared effect sets with the CLI. Neither MCP catalog lists a declared effect check tool.
+To select a reviewed set with `query_symbols`, add `"declaredEffects":{"type":"NAMED","ids":["acme-steps"]}` to
 `arguments.request`. Read `structuredContent.question.completion` and
 `structuredContent.items[].connections[].attribution`.
 Source changes need the user's request and an issued exact target.

@@ -60,7 +60,7 @@ class McpStructuredResultsTest {
             is io.github.amichne.kast.kernel.Refinement.Rejected -> error("example must be admitted")
         }
         assertTrue(invoked)
-        for (variant in listOf("complete", "qualified", "rejected")) assertTrue(
+        for (variant in listOf("complete", "partial", "rejected")) assertTrue(
             McpStructuredResults.validatesAdvertised(
                 mcpWire.encodeToJsonElement(AdvertisedVariant(status = variant)).jsonObject
             )

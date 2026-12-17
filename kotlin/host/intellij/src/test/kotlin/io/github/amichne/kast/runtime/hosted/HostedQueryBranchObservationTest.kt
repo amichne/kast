@@ -45,7 +45,7 @@ class HostedQueryBranchObservationTest {
                     work,
                     13.milliseconds,
                     QueryCount.parse(2).refined(),
-                    QueryBranchOutcome.QUALIFIED,
+                    QueryBranchOutcome.PARTIAL,
                     setOf(QueryLimitation.RELATION_INCOMPLETE),
                 )
             )
@@ -53,7 +53,7 @@ class HostedQueryBranchObservationTest {
             assertEquals(expectedFields, json.keys)
             assertEquals(readId.toString(), json.getValue("readId").jsonPrimitive.content)
             assertEquals("REFERENCES", json.getValue("branch").jsonPrimitive.content)
-            assertEquals("QUALIFIED", json.getValue("outcome").jsonPrimitive.content)
+            assertEquals("PARTIAL", json.getValue("outcome").jsonPrimitive.content)
             assertEquals(7L, json.getValue("chargedWorkUnits").jsonPrimitive.long)
             assertEquals(13L, json.getValue("elapsedMillis").jsonPrimitive.long)
             assertEquals(2L, json.getValue("emittedFacts").jsonPrimitive.long)

@@ -148,7 +148,7 @@ internal class AffectedRemovedCheck(
     private fun stillDeclared(removal: AffectedRemoval): AffectedRemovedReason? {
         val name = removal.declaration.name
         if (removal.remaining > 0) return AffectedRemovedReason.StillDeclared(name)
-        val read = pager.read(searchAction(name), searchOutput, rowSerializer, PageAdmission.QUALIFIED)
+        val read = pager.read(searchAction(name), searchOutput, rowSerializer, PageAdmission.PARTIAL)
         if (read !is Refinement.Refined) return AffectedRemovedReason.SearchUnproven(name)
         if (read.value.rows.isNotEmpty()) return AffectedRemovedReason.StillDeclared(name)
         if (read.value.qualified || !read.value.first.proven(read.value.evidenceComplete))

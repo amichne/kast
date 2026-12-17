@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="504" height="282" viewBox="0 0 504 282" role="img" aria-labelledby="t d">
 <title id="t">Who calls target inside the stored lambda?</title>
-<desc id="d">register passes the lambda to Steps.step. Steps.run invokes the stored block later. A checked pack rule lets Kast name Steps.run as the caller.</desc>
+<desc id="d">register passes the lambda to Steps.step. Steps.run invokes the stored block later. A checked declared effect lets Kast name Steps.run as the caller.</desc>
 <style>
   text { font-family: ui-sans-serif, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1B1C1A; }
   .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }

@@ -88,7 +88,7 @@ internal class NativeCallbackInvocationFlow(
     }
 
     /**
-     * Applies a pack rule after the compiler-only read, so no rule reaches a shared summary. An inline parameter or a
+     * Applies a set rule after the compiler-only read, so no rule reaches a shared summary. An inline parameter or a
      * compiler proof keeps precedence; a refuting read keeps the rule in its evidence and fails closed.
      */
     private fun declared(compiled: CallbackInvocationFlowRead): CallbackInvocationFlowRead {
@@ -118,7 +118,7 @@ internal class NativeCallbackInvocationFlow(
                     body = body,
                     binding = CallbackBindingEvidence.DependencyContract(contract),
                     invocations = emptyList(),
-                    obligations = verdict.evidence + CallbackInvocationFlowCause.PACK_RULE_CONTRADICTED,
+                    obligations = verdict.evidence + CallbackInvocationFlowCause.DECLARED_EFFECT_CONTRADICTED,
                     scan = io.github.amichne.kast.relation.contract.CallbackInvocationScan.INCOMPLETE,
                 )
             DeclaredCallbackEffectVerdict.CompilerProven,
@@ -141,7 +141,7 @@ internal class NativeCallbackInvocationFlow(
                     emptySet<CallbackInvocationFlowCause>() to
                         io.github.amichne.kast.relation.contract.CallbackInvocationScan.EXHAUSTIVE
                 is DeclaredCallbackEffectVerdict.Contradicted ->
-                    verdict.evidence + CallbackInvocationFlowCause.PACK_RULE_CONTRADICTED to
+                    verdict.evidence + CallbackInvocationFlowCause.DECLARED_EFFECT_CONTRADICTED to
                         io.github.amichne.kast.relation.contract.CallbackInvocationScan.INCOMPLETE
             }
         val binding =

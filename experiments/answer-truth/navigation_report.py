@@ -4,7 +4,7 @@ import argparse
 import hashlib
 import json
 import math
-import sys
+import subprocess
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -460,14 +460,24 @@ def file_lines(root: Path) -> FileLines:
     return read
 
 
-def o200k(questions: list[str]) -> list[int]:
-    sys.path.insert(0, str(nav.ROOT.parent / "context-map"))
-    from context_map import count_tokens
+TOKENIZER = Path(__file__).resolve().with_name("tokens.cjs")
 
-    counts = count_tokens(questions)
-    if not isinstance(counts, list):
-        raise ValueError("Tokenizer unavailable. Run npm ci --ignore-scripts --prefix ../context-map")
-    return counts
+
+def o200k(texts: list[str]) -> list[int]:
+    """Count the o200k_base tokens of each text with the locked tokenizer beside this script."""
+    try:
+        counts = subprocess.run(
+            ["node", str(TOKENIZER)],
+            input=json.dumps(texts).encode(),
+            capture_output=True,
+            check=True,
+            timeout=30,
+        ).stdout.splitlines()
+    except (OSError, subprocess.SubprocessError) as failure:
+        raise ValueError("TOKENIZER_UNAVAILABLE: run npm ci --ignore-scripts in experiments/answer-truth") from failure
+    if len(counts) != len(texts) or not all(count.isdigit() for count in counts):
+        raise ValueError("TOKENIZER_UNAVAILABLE: run npm ci --ignore-scripts in experiments/answer-truth")
+    return [int(count) for count in counts]
 
 
 if __name__ == "__main__":
@@ -479,7 +489,7 @@ if __name__ == "__main__":
     parser.set_defaults(sample="full")
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument(
-        "--input-sizes", action="store_true", help="Tokenize both questions with the context-map encoder"
+        "--input-sizes", action="store_true", help="Tokenize both questions with the locked o200k_base tokenizer"
     )
     modes.add_argument("--evidence", type=Path, help="Original retrieval export, required for agent decisions")
     modes.add_argument(

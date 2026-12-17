@@ -63,7 +63,7 @@ internal sealed interface ToolRpcReply {
 
     @Serializable @SerialName("complete") data class Complete(val document: JsonObject) : ToolRpcReply
 
-    @Serializable @SerialName("qualified") data class Qualified(val document: JsonObject) : ToolRpcReply
+    @Serializable @SerialName("partial") data class Qualified(val document: JsonObject) : ToolRpcReply
 
     @Serializable @SerialName("rejected_document") data class RejectedDocument(val document: JsonObject) : ToolRpcReply
 

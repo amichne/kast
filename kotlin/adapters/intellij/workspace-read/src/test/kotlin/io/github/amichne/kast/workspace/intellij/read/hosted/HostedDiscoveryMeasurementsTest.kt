@@ -75,7 +75,7 @@ class HostedDiscoveryMeasurementsTest {
                 assertEquals(17, encoded.getValue("schemaVersion").jsonPrimitive.int)
                 assertEquals(1, encoded.getValue("pageOrdinal").jsonPrimitive.int)
                 assertEquals(
-                    if (qualified) "QUALIFIED" else "COMPLETE",
+                    if (qualified) "PARTIAL" else "COMPLETE",
                     encoded.getValue("outcome").jsonPrimitive.content,
                 )
                 fields.forEach { assertEquals(value, encoded.getValue(it).jsonPrimitive.long, it) }
@@ -170,7 +170,7 @@ class HostedDiscoveryMeasurementsTest {
         }
             .use {
                 val diagnostic = hostedReadDiagnostics()
-                val semanticOutcome = HostedDiagnosticOutcome.Evaluated(HostedEvaluationOutcome.QUALIFIED)
+                val semanticOutcome = HostedDiagnosticOutcome.Evaluated(HostedEvaluationOutcome.PARTIAL)
                 assertEquals(IntellijDiscoveryPagePublication.FAILED, diagnostic.discoveryPage(measurements(100)))
                 diagnostic.finish(semanticOutcome)
                 assertEquals(1, pageCalls)
@@ -182,7 +182,7 @@ class HostedDiscoveryMeasurementsTest {
                 assertEquals(0, counts.getValue("suppressed").jsonPrimitive.int)
                 assertEquals(0, counts.getValue("unavailable").jsonPrimitive.int)
                 assertEquals(
-                    "QUALIFIED",
+                    "PARTIAL",
                     receipt.getValue("outcome").jsonObject.getValue("outcome").jsonPrimitive.content,
                 )
             }

@@ -98,18 +98,18 @@ object CanonicalOperationWireBindings {
                 ReadRejectionBudgets.diagnostic,
             ),
         )
-    val packsCheck =
+    val declaredEffectsCheck =
         OperationWireBinding(
-            CanonicalOperationDefinitions.packsCheck,
+            CanonicalOperationDefinitions.declaredEffectsCheck,
             GeneratedOperationSerializers(
                 GeneratedWireCodecFactory(wireJson)
-                    .create(io.github.amichne.kast.protocol.contract.PacksCheckRequest.serializer()),
+                    .create(io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRequest.serializer()),
                 GeneratedWireCodecFactory(wireJson)
-                    .create(io.github.amichne.kast.protocol.contract.PacksCheckResult.serializer()),
+                    .create(io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckResult.serializer()),
                 GeneratedWireCodecFactory(wireJson)
-                    .create(io.github.amichne.kast.protocol.contract.PacksCheckQualification.serializer()),
+                    .create(io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckQualification.serializer()),
                 GeneratedWireCodecFactory(wireJson)
-                    .create(io.github.amichne.kast.protocol.contract.PacksCheckRejection.serializer()),
+                    .create(io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRejection.serializer()),
             ),
         )
     val changePlan =
@@ -166,7 +166,7 @@ object CanonicalOperationWireBindings {
                         queryRun,
                         sourceRead,
                         diagnosticCheck,
-                        packsCheck,
+                        declaredEffectsCheck,
                         change,
                         changePlan,
                         changeApply,

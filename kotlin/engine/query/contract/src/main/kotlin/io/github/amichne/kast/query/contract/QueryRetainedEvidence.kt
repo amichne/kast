@@ -21,7 +21,7 @@ internal fun QueryCoverage.copyCoverage(): QueryCoverage =
         is QueryCoverage.Qualified ->
             when (val copied = QueryCoverage.Qualified.create(knownMinimum, limitations.toSet())) {
                 is Refinement.Refined -> copied.value
-                is Refinement.Rejected -> error("A qualified query result lost its limitations")
+                is Refinement.Rejected -> error("A partial query result lost its limitations")
             }
     }
 

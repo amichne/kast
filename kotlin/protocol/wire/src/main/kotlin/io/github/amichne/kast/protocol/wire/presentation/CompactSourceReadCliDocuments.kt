@@ -70,7 +70,7 @@ data class CompactSourceCompleteCliDocument(
 @Serializable
 data class CompactSourceQualifiedCliDocument(
     val operation: String = "source.read",
-    val status: String = "qualified",
+    val status: String = "partial",
     val format: io.github.amichne.kast.protocol.contract.SourceReadFormatDocument =
         io.github.amichne.kast.protocol.contract.SourceReadFormatDocument.COMPACT,
     val content: List<CompactSourceContentDocument>,

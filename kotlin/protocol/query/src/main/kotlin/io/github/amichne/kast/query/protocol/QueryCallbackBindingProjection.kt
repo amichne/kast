@@ -48,8 +48,8 @@ private fun contractAuthority(
                 ProtocolText.parse(value.classDigest.value).callbackValue() ?: return null,
                 value.provenance.protocolCallbackDocument(),
             )
-        is CallbackDependencyContractAuthority.DeclaredByPack ->
-            QueryCallbackDependencyContractAuthorityDocument.DeclaredByPack(
+        is CallbackDependencyContractAuthority.DeclaredByEffectSet ->
+            QueryCallbackDependencyContractAuthorityDocument.DeclaredByEffectSet(
                 value.rule.protocolRuleReference() ?: return null
             )
     }

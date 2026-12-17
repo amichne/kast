@@ -906,7 +906,7 @@ switches the active release. The next semantic request starts the new one.
 
 ## Validate documentation
 
-Kast uses one Mintlify site of four pages: overview and setup, use, callbacks and packs, and reference. The README presents product value and the default installation path.
+Kast uses one Mintlify site of four pages: overview and setup, use, callbacks and declared effects, and reference. The README presents product value and the default installation path.
 
 From the repository root, run:
 

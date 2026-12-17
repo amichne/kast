@@ -14,7 +14,10 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** An impact run from flags carries the issued seed and the pack selection as typed documents, never as text. */
+/**
+ * An impact run from flags carries the issued seed and the declared effect set selection as typed documents, never as
+ * text.
+ */
 class PublicCliImpactFlagsTest {
     /** The one seed of the expected run, so the flag value and the expected shape cannot drift apart. */
     private val seed =
@@ -30,7 +33,7 @@ class PublicCliImpactFlagsTest {
             .toString()
 
     @Test
-    fun `an issued seed with flow, output, retention, packs and budget lowers to the expected run`() {
+    fun `an issued seed with flow, output, retention, declared effects and budget lowers to the expected run`() {
         val lowered =
             arguments(
                 query(
@@ -42,7 +45,7 @@ class PublicCliImpactFlagsTest {
                     "--output",
                     "value-paths",
                     "--retain",
-                    "--packs=acme-steps,acme-mocking",
+                    "--declared-effects=acme-steps,acme-mocking",
                     "--max-returned-bytes",
                     "4096",
                 )
