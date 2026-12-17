@@ -11,53 +11,45 @@ keywords:
 icon: "list-checks"
 ---
 
-Ask your agent in plain language or run queries from a [trusted Gradle project](/#first-query).
+Ask your agent in plain language or run queries from a [trusted Gradle project](/#first-query). Each question below opens a worked example or a procedure.
 
-## Find a declaration and its uses
+## Get started
 
-- [Where is this name used?](/find-uses) Match a declaration to its uses and see <a id="why-a-text-search-gives-different-results" href="/find-uses#why-a-text-search-gives-different-results">why text matches differ</a>.
-- [Does one module still use another?](/module-boundaries) Include imports, constructors and type uses.
+- [How do I install Kast?](/#set-up) Set up the CLI and run your first query.
+- [How do I connect my coding agent?](/agents) Install the plugin and check the connection.
+- <a id="read-an-answer" href="/answers">Can I conclude there are no matches?</a> Check the verdict and scope before reporting “all” or “none.”
+
+## Explore code
+
+- <a id="find-a-declaration-and-its-uses" href="/find-uses">Where is this name used?</a> Match a declaration to its uses and see <a id="why-a-text-search-gives-different-results" href="/find-uses#why-a-text-search-gives-different-results">why text matches differ</a>.
+- <a id="find-callers-and-implementations" href="/callers">Who calls this function?</a> Choose an overload or <a id="find-use-sites-callees-or-implementations" href="/callers#follow-outgoing-calls-or-inspect-uses">follow outgoing calls and inspect uses</a>.
+- [What implements this interface?](/implementations) Include calls through a base type.
+- [Who runs this lambda?](/lambda-callers) Distinguish the function that stores the callback from the one that invokes it.
+- <a id="follow-a-value" href="/value-flow">Where does this return value go?</a> Follow one invocation and see where the path stops.
 
 For a large project, <a id="narrow-the-search-or-show-more-detail" href="/find-uses#narrow-the-search-or-show-more-detail">narrow the search</a> or <a id="read-previews-while-the-compiler-starts" href="/find-uses#read-previews-while-the-compiler-starts">read previews while the compiler starts</a>.
 
-## Read an answer
+## Review changes
 
-[Can I conclude there are no matches?](/answers) Check the verdict, the source sets and the imported project before reporting “all” or “none.”
+- <a id="review-a-change" href="/review-changes">Which uses did my diff leave untouched?</a> Check for callers that still pass the wrong arguments or <a id="what-the-report-includes-and-how-to-look-ahead" href="/review-changes#look-ahead-before-editing">look ahead before editing</a>.
+- [Which public functions have no direct test calls?](/test-calls) Compare production functions with the functions your tests call.
+- [Does one module still use another?](/module-boundaries) Check imports, constructors and type uses.
+- <a id="check-compiler-diagnostics" href="/diagnostics">Does this Kotlin code have errors or warnings?</a> See which files the compiler examined.
+- <a id="make-a-supported-edit" href="/edits">What can my agent change through Kast?</a> Choose a target, check the receipt and verify the diff.
 
-## Find callers and implementations
+## Build queries
 
-- [Who calls this function?](/callers) Choose an overload or <a id="find-use-sites-callees-or-implementations" href="/callers#follow-outgoing-calls-or-inspect-uses">follow outgoing calls and inspect uses</a>.
-- [What implements this interface?](/implementations) Include calls through a base type.
-- [Who runs this lambda?](/lambda-callers) Separate the function that stores the callback from the one that invokes it.
+- <a id="write-a-query-directly" href="/queries">How do I write a custom query?</a> Choose fields, <a id="follow-several-relationships" href="/queries#follow-several-relationships">follow several relationships</a> and read a retained result.
+- <a id="find-callers-that-two-functions-share" href="/shared-callers">Which callers do two functions share?</a> Intersect two sets of calling declarations.
 - [When do I need a declared effect set?](/callbacks) Check a rule against the implementation.
 
-## Review a change
+## Manage Kast
 
-- [Which uses did my diff leave untouched?](/review-changes) Check for callers that still pass the wrong arguments or <a id="what-the-report-includes-and-how-to-look-ahead" href="/review-changes#look-ahead-before-editing">look ahead before editing</a>.
-- [Which public functions have no direct test calls?](/test-calls) Compare production functions with the functions your tests call.
-
-## Follow a value
-
-[Where does this return value go?](/value-flow) Start at one invocation and follow the value until Kast reaches a boundary it cannot resolve.
-
-## Check compiler diagnostics
-
-[Does this Kotlin code have errors or warnings?](/diagnostics) Check a file or directory and see which files the compiler examined.
-
-## Make a supported edit
-
-[What can my agent change through Kast?](/edits) Choose a target, check the change receipt and verify the diff.
-
-## Write a query directly
-
-- <a id="find-callers-that-two-functions-share" href="/shared-callers">Which callers do two functions share?</a> Intersect two sets of calling declarations.
-- [How do I write a custom query?](/queries) Choose fields, <a id="follow-several-relationships" href="/queries#follow-several-relationships">follow several relationships</a> and read a retained result.
-
-## Set up and manage Kast
-
-- [How do I install Kast?](/#set-up) Run a first query or [connect your agent](/agents).
-- [Which command should I use?](/reference) Look up options and exit codes.
-- [How do I update, repair or remove Kast?](/updates) Choose a build or inspect what a reset would delete.
+- <a id="set-up-and-manage-kast" href="/updates">How do I update, repair or remove Kast?</a> Choose a build or inspect what a reset would delete.
 - [How do I change settings for one project?](/workspace-settings) Set a Gradle home or change when the Host stops.
 - [Can I reuse an index on another machine?](/reuse-index) Check compatibility and transfer an index.
-- [Why did my query fail?](/fix-errors) Find a fix by symptom.
+
+## Reference and help
+
+- [Which command should I use?](/reference) Look up options and exit codes.
+- [Why did setup or a query fail?](/fix-errors) Find a fix by symptom.

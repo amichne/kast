@@ -16,6 +16,8 @@ The setup path supports a first installation without a checkout or an existing K
 
 Give each major question a page in the relevant sidebar group. Use a short task label in the sidebar and the reader’s question as the page title. Keep options and exceptions with the task they support.
 
+Keep setup, the question guide, answer interpretation, the CLI reference and troubleshooting visible. Use nested groups under `Guides` for the other tasks. Match the group names and order in the question guide.
+
 Keep the first installation and query on `index.mdx`. Route readers by question from `use.mdx` and by command from `reference.mdx`. Keep callback attribution in `lambda-callers.mdx` and declared effect set authoring in `callbacks.mdx`.
 
 `docs.json` owns navigation and redirects. Preserve published paths and section bookmarks when moving an answer.

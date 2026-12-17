@@ -38,40 +38,58 @@
         ]
       },
       {
-        "group": "Explore code",
+        "group": "Guides",
         "pages": [
-          "find-uses",
-          "callers",
-          "implementations",
-          "lambda-callers",
-          "value-flow"
+          {
+            "group": "Explore code",
+            "icon": "folder-search",
+            "expanded": false,
+            "pages": [
+              "find-uses",
+              "callers",
+              "implementations",
+              "lambda-callers",
+              "value-flow"
+            ]
+          },
+          {
+            "group": "Review changes",
+            "icon": "git-compare",
+            "expanded": false,
+            "pages": [
+              "review-changes",
+              "test-calls",
+              "module-boundaries",
+              "diagnostics",
+              "edits"
+            ]
+          },
+          {
+            "group": "Build queries",
+            "icon": "list-filter",
+            "expanded": false,
+            "pages": [
+              "queries",
+              "shared-callers",
+              "callbacks"
+            ]
+          },
+          {
+            "group": "Manage Kast",
+            "icon": "sliders-horizontal",
+            "expanded": false,
+            "pages": [
+              "updates",
+              "workspace-settings",
+              "reuse-index"
+            ]
+          }
         ]
       },
       {
-        "group": "Review changes",
-        "pages": [
-          "review-changes",
-          "test-calls",
-          "module-boundaries",
-          "diagnostics",
-          "edits"
-        ]
-      },
-      {
-        "group": "Build queries",
-        "pages": [
-          "shared-callers",
-          "queries",
-          "callbacks"
-        ]
-      },
-      {
-        "group": "Manage Kast",
+        "group": "Reference and help",
         "pages": [
           "reference",
-          "updates",
-          "workspace-settings",
-          "reuse-index",
           "fix-errors"
         ]
       }
@@ -79,10 +97,6 @@
   },
   "navbar": {
     "links": [
-      {
-        "label": "Question guide",
-        "href": "/use"
-      },
       {
         "label": "GitHub",
         "href": "https://github.com/amichne/kast"
@@ -121,7 +135,7 @@
         ]
       },
       {
-        "header": "Explore code",
+        "header": "Guides",
         "items": [
           {
             "label": "Find uses",
@@ -142,7 +156,7 @@
         ]
       },
       {
-        "header": "Resources",
+        "header": "Reference and help",
         "items": [
           {
             "label": "CLI reference",

@@ -392,9 +392,13 @@
       }
     },
     "site-pages": {
+      "key docs/public/docs.json#/interaction/drilldown": {
+        "algorithm": "sha256",
+        "sha256": "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"
+      },
       "key docs/public/docs.json#/navigation/groups": {
         "algorithm": "sha256",
-        "sha256": "fb6adcdf9d3515f83aa47361e6a7dbd7bea3a166c4b9b1544ddabff27dc2bfb5"
+        "sha256": "81c14e6bdc6eb9d3d3d2cf57173aa4131644a826eac53c63a93597818809e5b3"
       }
     },
     "source-regions": {

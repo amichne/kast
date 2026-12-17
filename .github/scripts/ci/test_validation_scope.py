@@ -225,8 +225,7 @@ class ValidationScopeTest(unittest.TestCase):
             self.assertEqual(ALL_CHECKS, classify_diff(raw))
 
     def test_audited_independent_pages_select_only_documentation(self):
-        config = json.loads(Path("docs/public/docs.json").read_text())
-        pages = tuple(f"docs/public/{page}.mdx" for group in config["navigation"]["groups"] for page in group["pages"])
+        pages = tuple(path.as_posix() for path in Path("docs/public").glob("*.mdx"))
         self.assertEqual(DOCS, classify_paths(pages))
 
     def test_documentation_consumers_keep_their_checks_without_a_product(self):

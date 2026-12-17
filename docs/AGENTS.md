@@ -4,8 +4,8 @@ title: "Kast docs"
 description: "Routes public questions to Mintlify guides and identifies the owners of contributor documentation and glossary rules."
 resource: "repo://docs"
 tags: [kast, navigation]
-timestamp: "2026-12-17T15:54:13Z"
-source_revision: 1feed583db4cd6991f137316728a758debc21166
+timestamp: "2026-12-17T17:00:32Z"
+source_revision: 853b86eedbfdd2dae5b834bb4c7be7e52650f96e
 code_sources:
   - path: .github/scripts/ci/test_verify_documentation.py
   - path: .github/scripts/ci/validation_scope.py
@@ -28,9 +28,10 @@ code_sources:
   - path: docs/topology-impact.md
   - path: install.sh
 x-slopsentral-claims: |
-  claim site-pages "The public sidebar lists `Get started`, `Explore code`, `Review changes`, `Build queries` and `Manage Kast` in that order."
+  claim site-pages "The public sidebar has four topics that expand in place under `Guides`, between `Get started` and `Reference and help`."
     in docs/AGENTS.md#scope
     pins key docs/public/docs.json#/navigation/groups
+    pins key docs/public/docs.json#/interaction/drilldown
 ---
 
 # docs
@@ -39,7 +40,7 @@ x-slopsentral-claims: |
 
 Choose a public page by reader task. Use [internal guidance](internal/AGENTS.md) for tooling and policy.
 
-The public sidebar lists `Get started`, `Explore code`, `Review changes`, `Build queries` and `Manage Kast` in that order.
+The public sidebar has four topics that expand in place under `Guides`, between `Get started` and `Reference and help`.
 
 ## Purpose
 
