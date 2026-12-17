@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import select
 import shlex
 import shutil
@@ -958,6 +959,9 @@ class DeclarationSelectorTest(KastRecipeCase):
         self.assertIn("data class", rejection["explanation"])
         self.assertIn("no source declaration", rejection["explanation"])
         self.assertIn("--kind class", rejection["recovery"])
+        advertised = RECIPE.read_text(encoding="utf-8")
+        for command in re.findall(r"(?:: |then )([a-z][a-z-]*) --(?:name|ref)\b", rejection["recovery"]):
+            self.assertIn(f"  kast recipe {command} ", advertised, f"recovery names an unsupported command: {command}")
         self.assertEqual(1, len(calls))
 
     def test_incomplete_selection_cannot_authorize_a_relation(self) -> None:
