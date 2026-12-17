@@ -336,14 +336,13 @@ private fun ContainerStore.parseCreation(
             is Refinement.Refined -> parsed.value
         }
     val destination = containers.resolve(id.text)
-    // A configured Gradle home that does not exist yet, as on a fresh machine, is a typed rejection.
     val gradle =
         if (request.gradleHome == null) defaultGradleHome(destination, dependencySharing)
         else
-            Path.of(request.gradleHome).takeIf { Files.isDirectory(it) }?.toRealPath()
-                ?: return Refinement.Rejected(ContainerFailure.INVALID_GRADLE_HOME)
-    if (request.gradleHome != null && !validExternalGradle(gradle))
-        return Refinement.Rejected(ContainerFailure.INVALID_GRADLE_HOME)
+            when (val admitted = admitExplicitGradleHome(Path.of(request.gradleHome), dependencySharing)) {
+                is Refinement.Rejected -> return admitted
+                is Refinement.Refined -> admitted.value
+            }
     val creation = AdmittedContainerCreation(id, name, workspace, destination, gradle, dependencySharing)
     return when (val available = admitAvailableCreation(creation)) {
         is Refinement.Rejected -> available
@@ -352,6 +351,26 @@ private fun ContainerStore.parseCreation(
 }
 
 internal const val MAXIMUM_CONTAINER_ENTRIES = 1024
+
+/**
+ * A configured Gradle home that does not exist yet, as on a fresh machine, is a typed rejection. A
+ * shared workspace may name the store's own shared Gradle home, as the Cloud session profile does: that
+ * is the default it would get, so it is admitted as that default and not as an external home.
+ */
+private fun ContainerStore.admitExplicitGradleHome(
+    requested: Path,
+    sharing: WorkspaceDependencySharing,
+): Refinement<Path, ContainerFailure> {
+    val gradle =
+        requested.takeIf { Files.isDirectory(it) }?.toRealPath()
+            ?: return Refinement.Rejected(ContainerFailure.INVALID_GRADLE_HOME)
+    val admitted =
+        when (sharing) {
+            WorkspaceDependencySharing.SHARED -> gradle == sharedGradleHome || validExternalGradle(gradle)
+            WorkspaceDependencySharing.PRIVATE -> validExternalGradle(gradle)
+        }
+    return if (admitted) Refinement.Refined(gradle) else Refinement.Rejected(ContainerFailure.INVALID_GRADLE_HOME)
+}
 
 internal fun ContainerStore.defaultGradleHome(directory: Path, sharing: WorkspaceDependencySharing): Path =
     when (sharing) {
