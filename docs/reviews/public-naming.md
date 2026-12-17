@@ -1,7 +1,7 @@
 ---
 type: Review
 title: "Public naming review"
-description: "Proposes self-describing names for the verdict and pack flows and for the other public CLI, MCP and JSON names. No name changes yet."
+description: "Proposes self-describing names for the verdict and pack flows and for the other public CLI, MCP and JSON names, and records the decisions and what contract 20 changed."
 resource: "repo://kast/reviews/public-naming"
 tags: [kast, naming, protocol, cli]
 timestamp: "2026-12-17T12:00:00Z"
@@ -26,6 +26,17 @@ code_sources:
 This review lists the public names that do not tell a reader what they do, and proposes a replacement for each one.
 It changes no code. Each section is a decision for the maintainer.
 The findings are in order of impact: the first sections affect every answer that an agent reads.
+
+## Decisions
+
+The maintainer decided these items on 2026-12-17. The next release swaps each name in one step, with no alias for the old name.
+
+| Decision | Status |
+| --- | --- |
+| A callback effect pack becomes a declared effect set: `--declared-effects`, `kast declared-effects check`, `kast-declared-effects.json` with `files`, and effect files with `set` and `rules`. | Done in public contract 20. |
+| The outcome `qualified` becomes `partial` in every public value, such as `status`, coverage type and `DECLARATIONS_PARTIAL`. | Done in public contract 20. Internal Kotlin types such as `OperationOutcome.Qualified` keep their names until a refactor that changes no contract. |
+| `verdict` becomes `completeness`, `kast recipe verdict` becomes `kast recipe collect`, and `completion` becomes `proof_model`. | Not started. It changes the shape of the query question document, so it needs its own contract version. |
+| Casing, the flag renames, the MCP tool names and the lower-impact names. | Deferred to a later change. |
 
 ## Criteria
 
@@ -59,7 +70,7 @@ Some decisions must come before others. Do them in this order:
    Every wire rename below depends on them. If you rename a field before you decide its case, the field changes twice.
 2. **Add the glossary terms** for `completeness`, `proof_model` and the effect-pack terms in `docs/glossary.json`.
    The documentation guide requires a definition before public prose uses a term.
-3. **Change the wire contract, the recipe script, the skill and the public docs in one change**, and increase the public contract version (now 19).
+3. **Change the wire contract, the recipe script, the skill and the public docs in one change**, and increase the public contract version (now 20).
    The recipe script reads the wire with `sed`. For example, `verdict_of()` matches the literal text `{"verdict":` and the field order up to `"evidence_complete"`.
    A rename that misses the script breaks every `kast find`, `kast callers` and `kast affected` answer.
 4. **Rename internal Kotlin types at any time.** They are not public and have no order dependency.
