@@ -11,6 +11,7 @@ Keep the starting pages, CLI reference and troubleshooting one click away. Under
 | Sidebar | Route | Reader action |
 | --- | --- | --- |
 | Get started | [`/`](../public/index.mdx) | Check requirements, install Kast and run a first query. |
+| | [`/simulator`](../public/simulator.mdx) | Try Kast's answers in the browser before installing it. |
 | | [`/agents`](../public/agents.mdx) | Connect an agent and verify its plugin, hook and MCP tools. |
 | | [`/use`](../public/use.mdx) | Choose a guide by question. |
 | | [`/answers`](../public/answers.mdx) | Decide what a verdict proves in the requested scope. |
@@ -33,8 +34,8 @@ Keep the starting pages, CLI reference and troubleshooting one click away. Under
 | Reference and help | [`/reference`](../public/reference.mdx) | Look up commands, options and exit statuses. |
 | | [`/fix-errors`](../public/fix-errors.mdx) | Diagnose setup, workspace and query failures. |
 
-`simulator.html` is a self-contained static page outside the sidebar, linked from the overview. It replays documented answers in the browser and runs no Kast.
-Keep its examples, commands and rejection rules in line with [finding uses](../public/find-uses.mdx), [test calls](../public/test-calls.mdx), [value flow](../public/value-flow.mdx) and [troubleshooting](../public/fix-errors.mdx).
+`/simulator` replays documented answers in the browser and runs no Kast. Its page is generated; [the simulator guide](tooling/simulator/README.md) names its source and the guides its claims must match.
+The hosted site serves no HTML files, so a page that needs its own HTML is generated into MDX.
 
 ## Source authority
 
