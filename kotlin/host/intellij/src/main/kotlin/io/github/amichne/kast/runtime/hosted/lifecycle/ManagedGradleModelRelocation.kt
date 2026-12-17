@@ -233,13 +233,13 @@ private fun IonReader.copyTo(writer: IonWriter, relocation: GradleRootRelocation
     }
 }
 
-@Serializable private data class TrackerState(val projectData: Map<String, Map<String, TrackedProject>> = emptyMap())
+@Serializable internal data class TrackerState(val projectData: Map<String, Map<String, TrackedProject>> = emptyMap())
 
 @Serializable
-private data class TrackedProject(val isDirty: Boolean = false, val settingsTracker: TrackedSettings? = null)
+internal data class TrackedProject(val isDirty: Boolean = false, val settingsTracker: TrackedSettings? = null)
 
 @Serializable
-private data class TrackedSettings(val isDirty: Boolean = false, val settingsFiles: Map<String, Long> = emptyMap())
+internal data class TrackedSettings(val isDirty: Boolean = false, val settingsFiles: Map<String, Long> = emptyMap())
 
 /** The donor's last synchronized Gradle inputs, as its tracker saved them; null unless clean and complete. */
 private fun trackedInputs(text: String, root: CanonicalWorkspaceRoot): RelocatedGradleInputs? {

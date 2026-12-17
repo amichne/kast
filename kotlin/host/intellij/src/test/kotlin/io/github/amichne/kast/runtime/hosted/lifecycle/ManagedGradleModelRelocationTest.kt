@@ -163,9 +163,10 @@ class ManagedGradleModelRelocationTest {
     }
 
     private fun tracker(dirty: Boolean) {
+        val inputs = mapOf("$donor/settings.gradle.kts" to 7L, "/gradle/gradle.properties" to 9L)
+        val project = TrackedProject(settingsTracker = TrackedSettings(isDirty = dirty, settingsFiles = inputs))
         val state =
-            """{"projectData":{"GRADLE":{"$donor":{"settingsTracker":{"isDirty":$dirty,"settingsFiles":""" +
-                """{"$donor/settings.gradle.kts":7,"/gradle/gradle.properties":9}}}}}}"""
+            Json.encodeToString(TrackerState.serializer(), TrackerState(mapOf("GRADLE" to mapOf(donor to project))))
         write(
             cache,
             """<project><component name="ExternalSystemProjectTracker"><![CDATA[$state]]></component></project>""",
