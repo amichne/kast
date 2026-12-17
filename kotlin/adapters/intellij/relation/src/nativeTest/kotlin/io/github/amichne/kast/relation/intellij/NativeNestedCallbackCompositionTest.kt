@@ -54,7 +54,7 @@ class NativeNestedCallbackCompositionTest : NativeReferenceFixtureTest() {
     fun testSourceInsideInlineDependencyWithoutContractComposesItsOwner() =
         assertComplete("listOf(1).map { scope { proof.target() } }", setOf("consumer.scope"))
 
-    // The inner callback binds through a dependency contract, the same route a pack rule for `async` takes.
+    // The inner callback binds through a dependency contract, the same route a set rule for `async` takes.
     fun testDependencyInsideInlineDependencyWithoutContractComposesItsOwner() =
         assertComplete("listOf(1).map { Unit.also { proof.target() } }", emptySet())
 

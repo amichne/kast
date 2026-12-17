@@ -942,10 +942,10 @@
             }
           ]
         },
-        "packs": {
+        "declaredEffects": {
           "anyOf": [
             {
-              "$ref": "#/$defs/CallbackEffectPacks"
+              "$ref": "#/$defs/DeclaredEffectSets"
             },
             {
               "type": "null"
@@ -961,7 +961,7 @@
         "retention",
         "executionBudget",
         "executionMode",
-        "packs"
+        "declaredEffects"
       ],
       "additionalProperties": false,
       "description": "Run a source through zero or more nonterminal steps and exactly one terminalStep object. EMIT accepts every output projection; TRACE accepts only symbols and owns expansionScope. Keep retention and execution controls on RUN. EMIT permits 1000 steps; TRACE permits 999 before its canonical suffix."
@@ -3353,7 +3353,7 @@
       ],
       "description": "RUNNER_CONTROLLED is the default. It runs until completion, caller cancellation, or an explicit maxElapsedMs timeout, without semantic work quotas. BOUNDED is an explicit legacy opt-in."
     },
-    "CallbackEffectPacks": {
+    "DeclaredEffectSets": {
       "anyOf": [
         {
           "type": "object",
@@ -3399,7 +3399,7 @@
           "type": "null"
         }
       ],
-      "description": "Omission applies no pack. ALL applies every pack kast-packs.json declares; NAMED applies the listed ids. The completion then names each applied pack."
+      "description": "Omission applies no declared effect set. ALL applies every set that kast-declared-effects.json declares; NAMED applies the listed set ids. The completion then names each applied set."
     },
     "DetailSection": {
       "type": "string",

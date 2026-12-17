@@ -1,44 +1,44 @@
 package io.github.amichne.kast.runtime.hosted
 
 import com.intellij.openapi.module.JavaModuleType
-import io.github.amichne.kast.protocol.contract.CallbackEffectPackDigest
-import io.github.amichne.kast.protocol.contract.CallbackEffectPackIdDocument
-import io.github.amichne.kast.protocol.contract.CallbackEffectPackIdsDocument
-import io.github.amichne.kast.protocol.contract.CallbackEffectPackVersionDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectSetDigest
+import io.github.amichne.kast.protocol.contract.DeclaredEffectSetIdDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectSetIdsDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectSetVersionDocument
 import io.github.amichne.kast.protocol.contract.CallbackEffectRuleIdDocument
-import io.github.amichne.kast.protocol.contract.PacksCheckRuleBindingDocument
-import io.github.amichne.kast.protocol.contract.PacksCheckRuleOriginDocument
-import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPackFailureDocument
-import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPacksDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleBindingDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleOriginDocument
+import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetFailureDocument
+import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetsDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleReferenceDocument
 import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
 import io.github.amichne.kast.protocol.contract.RelationCallerAttributionDocument
-import io.github.amichne.kast.runtime.hosted.NativePackQuery.resourceBytes
+import io.github.amichne.kast.runtime.hosted.NativeDeclaredEffectQuery.resourceBytes
 import io.github.amichne.kast.runtime.hosted.NativeScopedTraceFixture.Companion.SOURCE_DIRECTORY
 import kotlinx.coroutines.runBlocking
 
 /** A package-qualified rule cannot choose between file-private functions with identical signatures. */
-internal class NativeCallbackEffectPrivateDeclarationTest : NativeCallbackEffectPackFixtureTest() {
+internal class NativeCallbackEffectPrivateDeclarationTest : NativeDeclaredEffectSetFixtureTest() {
     override fun getModuleType() = JavaModuleType.getModuleType()
 
-    private val pack = CallbackEffectPackIdDocument.parse("acme-steps").traceRefined()
+    private val set = DeclaredEffectSetIdDocument.parse("acme-steps").traceRefined()
     private val named =
-        QueryCallbackEffectPacksDocument.Named(CallbackEffectPackIdsDocument.parse(listOf(pack)).traceRefined())
+        QueryDeclaredEffectSetsDocument.Named(DeclaredEffectSetIdsDocument.parse(listOf(set)).traceRefined())
     private val rule =
         QueryCallbackEffectRuleReferenceDocument(
-            pack = pack,
-            version = CallbackEffectPackVersionDocument.parse(1).traceRefined(),
-            sha256 = CallbackEffectPackDigest.of(resourceBytes(STEPS_PACK)),
+            set = set,
+            version = DeclaredEffectSetVersionDocument.parse(1).traceRefined(),
+            sha256 = DeclaredEffectSetDigest.of(resourceBytes(STEPS_PACK)),
             rule = CallbackEffectRuleIdDocument.parse("steps.step").traceRefined(),
         )
 
     fun testOnePrivateStepAndInvokerBind(): Unit = runBlocking {
         val fixture = privateFiles(REGISTERED, "package steps")
-        val bound = PacksCheckRuleBindingDocument.Bound(PacksCheckRuleOriginDocument.WORKSPACE)
+        val bound = DeclaredEffectsCheckRuleBindingDocument.Applies(DeclaredEffectsCheckRuleOriginDocument.WORKSPACE)
         assertEquals(listOf("steps.step" to bound), checkedRules(fixture))
         val root = fixture.workspacePath()
-        for (selection in listOf(QueryCallbackEffectPacksDocument.All, named)) {
-            val row = complete(fixture, packs = selection).items.values.single() as QueryResultItemDocument.ExactSymbol
+        for (selection in listOf(QueryDeclaredEffectSetsDocument.All, named)) {
+            val row = complete(fixture, sets = selection).items.values.single() as QueryResultItemDocument.ExactSymbol
             assertEquals("run", checkNotNull(row.name).value)
             assertEquals(
                 root.resolve("$SOURCE_DIRECTORY/a/Alpha.kt"),
@@ -60,8 +60,8 @@ internal class NativeCallbackEffectPrivateDeclarationTest : NativeCallbackEffect
 
     private fun assertAmbiguous(alpha: String, beta: String): Unit = runBlocking {
         val fixture = privateFiles(alpha, beta)
-        val failure = QueryCallbackEffectPackFailureDocument.RuleAmbiguous(rule)
-        assertEquals(listOf("steps.step" to PacksCheckRuleBindingDocument.Rejected(failure)), checkedRules(fixture))
+        val failure = QueryDeclaredEffectSetFailureDocument.RuleAmbiguous(rule)
+        assertEquals(listOf("steps.step" to DeclaredEffectsCheckRuleBindingDocument.Invalid(failure)), checkedRules(fixture))
         assertEquals(failure, bindingFailure(fixture))
         assertEquals(failure, bindingFailure(fixture, named))
     }

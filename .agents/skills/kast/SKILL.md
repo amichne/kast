@@ -1,6 +1,6 @@
 ---
 name: kast
-description: Find Kotlin and Java callers, implementations, absence proofs, and edit impact in a Gradle workspace. Check or author callback effect packs. For symbol lookup alone, use `kast find NAME` without reading this skill. Read it for relations or after a rejected call.
+description: Find Kotlin and Java callers, implementations, absence proofs, and edit impact in a Gradle workspace. Check or author declared effect sets. For symbol lookup alone, use `kast find NAME` without reading this skill. Read it for relations or after a rejected call.
 ---
 
 # Kast
@@ -45,17 +45,17 @@ kast check src/main/kotlin --max-diagnostics 50
 
 `callers` reads every page. If Kast cannot prove the answer complete, it keeps the proven callers, lists each source
 use in the same scope that has no proven caller, and exits 10. `uses --dispatch` adds calls bound to an interface or
-an override. Each verb accepts the relation scope flags; `callers` also accepts `--packs`.
+an override. Each verb accepts the relation scope flags; `callers` also accepts `--declared-effects`.
 Do not compose `kast query` calls when a verb answers the question. A verb applies the paging, recovery and
 completeness checks for you.
 
 ## Check callback evidence
 #topic/callbacks
 
-`kast callers` recovers proven callers and source uses for you, and names each pack rule it applied.
-For `CALLBACK_GRAPH_UNPROVEN`, read [callback effect packs](public-cli.md#callback-effect-packs), run
-`kast packs check`, and compare `kast callers --ref "$ref"` with `kast callers --ref "$ref" --packs=ID`.
-When asked to write a pack, [trace the callback and define a rule](public-cli.md#define-a-rule-when-asked).
+`kast callers` recovers proven callers and source uses for you, and names each declared effect it applied.
+For `CALLBACK_GRAPH_UNPROVEN`, read [declared effect sets](public-cli.md#declared-effect-sets), run
+`kast declared-effects check`, and compare `kast callers --ref "$ref"` with `kast callers --ref "$ref" --declared-effects=ID`.
+When asked to write a declared effect set, [trace the callback and define a rule](public-cli.md#define-a-rule-when-asked).
 
 ## Review a diff
 #topic/review

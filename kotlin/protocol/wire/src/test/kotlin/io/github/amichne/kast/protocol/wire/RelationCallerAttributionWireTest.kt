@@ -1,9 +1,9 @@
 package io.github.amichne.kast.protocol.wire
 
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.protocol.contract.CallbackEffectPackDigest
-import io.github.amichne.kast.protocol.contract.CallbackEffectPackIdDocument
-import io.github.amichne.kast.protocol.contract.CallbackEffectPackVersionDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectSetDigest
+import io.github.amichne.kast.protocol.contract.DeclaredEffectSetIdDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectSetVersionDocument
 import io.github.amichne.kast.protocol.contract.CallbackEffectRuleIdDocument
 import io.github.amichne.kast.protocol.contract.CallbackInPlaceProofDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleReferenceDocument
@@ -27,8 +27,8 @@ class RelationCallerAttributionWireTest {
                 RelationCallerAttributionDocument.CallbackInPlace(CallbackInPlaceProofDocument.BinaryContract) to
                     "callback-in-place-binary-contract",
                 RelationCallerAttributionDocument.CallbackInPlace(
-                    CallbackInPlaceProofDocument.PackRule(rule("acme-flow", 2, 'd', "flow.once"))
-                ) to "callback-in-place-pack-rule",
+                    CallbackInPlaceProofDocument.DeclaredEffect(rule("acme-flow", 2, 'd', "flow.once"))
+                ) to "callback-in-place-declared-effect",
                 RelationCallerAttributionDocument.CallbackDeferred to "callback-deferred",
             )
         for ((document, name) in cases) {
@@ -65,11 +65,11 @@ class RelationCallerAttributionWireTest {
         }
     }
 
-    private fun rule(pack: String, version: Int, digest: Char, rule: String) =
+    private fun rule(set: String, version: Int, digest: Char, rule: String) =
         QueryCallbackEffectRuleReferenceDocument(
-            pack = refined(CallbackEffectPackIdDocument.parse(pack)),
-            version = refined(CallbackEffectPackVersionDocument.parse(version)),
-            sha256 = refined(CallbackEffectPackDigest.parse(digest.toString().repeat(64))),
+            set = refined(DeclaredEffectSetIdDocument.parse(set)),
+            version = refined(DeclaredEffectSetVersionDocument.parse(version)),
+            sha256 = refined(DeclaredEffectSetDigest.parse(digest.toString().repeat(64))),
             rule = refined(CallbackEffectRuleIdDocument.parse(rule)),
         )
 

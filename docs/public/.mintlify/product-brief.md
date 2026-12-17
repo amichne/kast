@@ -18,7 +18,7 @@ The site has four pages:
 
 - `index.mdx`: what Kast does, installation, agent connection, and the first query.
 - `use.mdx`: the questions you can ask, the command behind each, and what each answer proves.
-- `callbacks.mdx`: who runs a call inside a lambda, callback recovery, and callback effect packs.
+- `callbacks.mdx`: who runs a call inside a lambda, callback recovery, and declared effect sets.
 - `reference.mdx`: commands, agent setup, settings, exit statuses, and troubleshooting.
 
 Keep the site at four pages. Every earlier route redirects to one of them.

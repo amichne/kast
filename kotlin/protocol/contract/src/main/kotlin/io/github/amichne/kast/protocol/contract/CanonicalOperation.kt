@@ -9,7 +9,7 @@ enum class CanonicalOperation(val id: OperationId) {
     QUERY_RUN(canonicalOperationId("query.run")),
     SOURCE_READ(canonicalOperationId("source.read")),
     DIAGNOSTIC_CHECK(canonicalOperationId("diagnostic.check")),
-    PACKS_CHECK(canonicalOperationId("packs.check")),
+    DECLARED_EFFECTS_CHECK(canonicalOperationId("declared-effects.check")),
     CHANGE(canonicalOperationId("change.run")),
     CHANGE_PLAN(canonicalOperationId("change.plan")),
     CHANGE_APPLY(canonicalOperationId("change.apply")),

@@ -10,15 +10,15 @@ import io.github.amichne.kast.relation.contract.CallbackInvocationScan
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffect
 
 /**
- * The compiler-only evidence a rule verdict reads. A query takes it from its callback flow; `kast packs check` takes it
+ * The compiler-only evidence a rule verdict reads. A query takes it from its callback flow; `kast declared-effects check` takes it
  * from one read of the rule's formal parameter. Both apply the same verdict, so the check reports what a query does.
  */
 internal sealed interface DeclaredCallbackEffectEvidence {
     /** A compiled `callsInPlace` contract of the callable, with its invocation kind. */
     data class BinaryContract(val invocation: CallbackDependencyInvocationKind) : DeclaredCallbackEffectEvidence
 
-    /** A contract that a pack rule built; it is no compiler proof. */
-    data object PackContract : DeclaredCallbackEffectEvidence
+    /** A contract that a set rule built; it is no compiler proof. */
+    data object DeclaredEffectContract : DeclaredCallbackEffectEvidence
 
     /** A scan of the callable's body: whether it proved an invocation, the causes it left, and its coverage. */
     data class Scanned(
@@ -49,7 +49,7 @@ private fun CallbackInvocationFlow.declaredEvidence(): DeclaredCallbackEffectEvi
             when (binding.binding.authority) {
                 is CallbackDependencyContractAuthority.Binary ->
                     DeclaredCallbackEffectEvidence.BinaryContract(binding.binding.invocationKind)
-                is CallbackDependencyContractAuthority.DeclaredByPack -> DeclaredCallbackEffectEvidence.PackContract
+                is CallbackDependencyContractAuthority.DeclaredByEffectSet -> DeclaredCallbackEffectEvidence.DeclaredEffectContract
             }
         is CallbackBindingEvidence.Bound,
         is CallbackBindingEvidence.Default,
@@ -84,8 +84,8 @@ internal fun DeclaredCallbackEffectEvidence.inPlaceVerdict(
     when (this) {
         is DeclaredCallbackEffectEvidence.BinaryContract ->
             if (invocation == effect.invocation) DeclaredCallbackEffectVerdict.CompilerProven
-            else DeclaredCallbackEffectVerdict.Contradicted(setOf(CallbackInvocationFlowCause.PACK_RULE_CONTRADICTED))
-        DeclaredCallbackEffectEvidence.PackContract,
+            else DeclaredCallbackEffectVerdict.Contradicted(setOf(CallbackInvocationFlowCause.DECLARED_EFFECT_CONTRADICTED))
+        DeclaredCallbackEffectEvidence.DeclaredEffectContract,
         DeclaredCallbackEffectEvidence.Failed -> DeclaredCallbackEffectVerdict.StillFailing
         is DeclaredCallbackEffectEvidence.Unavailable -> setOf(cause).declaredVerdict()
         is DeclaredCallbackEffectEvidence.Scanned ->
@@ -103,8 +103,8 @@ internal fun DeclaredCallbackEffectEvidence.inPlaceVerdict(
 internal fun DeclaredCallbackEffectEvidence.invokedByVerdict(): DeclaredCallbackEffectVerdict =
     when (this) {
         is DeclaredCallbackEffectEvidence.BinaryContract ->
-            DeclaredCallbackEffectVerdict.Contradicted(setOf(CallbackInvocationFlowCause.PACK_RULE_CONTRADICTED))
-        DeclaredCallbackEffectEvidence.PackContract,
+            DeclaredCallbackEffectVerdict.Contradicted(setOf(CallbackInvocationFlowCause.DECLARED_EFFECT_CONTRADICTED))
+        DeclaredCallbackEffectEvidence.DeclaredEffectContract,
         DeclaredCallbackEffectEvidence.Failed -> DeclaredCallbackEffectVerdict.StillFailing
         is DeclaredCallbackEffectEvidence.Unavailable -> setOf(cause).declaredVerdict(::invokedByClass)
         is DeclaredCallbackEffectEvidence.Scanned ->
@@ -113,12 +113,12 @@ internal fun DeclaredCallbackEffectEvidence.invokedByVerdict(): DeclaredCallback
                 // erased.
                 invoked ->
                     DeclaredCallbackEffectVerdict.Contradicted(
-                        setOf(CallbackInvocationFlowCause.PACK_RULE_CONTRADICTED)
+                        setOf(CallbackInvocationFlowCause.DECLARED_EFFECT_CONTRADICTED)
                     )
                 obligations.isNotEmpty() -> obligations.declaredVerdict(::invokedByClass)
                 scan == CallbackInvocationScan.EXHAUSTIVE ->
                     DeclaredCallbackEffectVerdict.Contradicted(
-                        setOf(CallbackInvocationFlowCause.PACK_RULE_CONTRADICTED)
+                        setOf(CallbackInvocationFlowCause.DECLARED_EFFECT_CONTRADICTED)
                     )
                 else -> DeclaredCallbackEffectVerdict.StillFailing
             }
@@ -172,7 +172,7 @@ private fun CallbackInvocationFlowCause.declaredClass(): DeclaredCauseClass =
         CallbackInvocationFlowCause.STORED_CALLBACK,
         CallbackInvocationFlowCause.RETURNED_CALLBACK,
         CallbackInvocationFlowCause.PARAMETER_ESCAPES,
-        CallbackInvocationFlowCause.PACK_RULE_CONTRADICTED -> DeclaredCauseClass.REFUTES
+        CallbackInvocationFlowCause.DECLARED_EFFECT_CONTRADICTED -> DeclaredCauseClass.REFUTES
         CallbackInvocationFlowCause.NESTED_CALLBACK_EXECUTION -> DeclaredCauseClass.NEUTRAL
         CallbackInvocationFlowCause.FINALLY_UNSUPPORTED,
         CallbackInvocationFlowCause.ABRUPT_COMPLETION,
@@ -207,7 +207,7 @@ private fun invokedByClass(cause: CallbackInvocationFlowCause): DeclaredCauseCla
         CallbackInvocationFlowCause.UNIMPLEMENTED_CALLEE,
         CallbackInvocationFlowCause.OVERRIDABLE_CALLEE,
         CallbackInvocationFlowCause.DEPENDENCY_CONTRACT_EFFECT_UNPROVEN -> DeclaredCauseClass.CLOSABLE
-        CallbackInvocationFlowCause.PACK_RULE_CONTRADICTED -> DeclaredCauseClass.REFUTES
+        CallbackInvocationFlowCause.DECLARED_EFFECT_CONTRADICTED -> DeclaredCauseClass.REFUTES
         // The invoker binding has no owner execution to re-derive, so a nested execution would be erased.
         CallbackInvocationFlowCause.NESTED_CALLBACK_EXECUTION,
         CallbackInvocationFlowCause.FINALLY_UNSUPPORTED,

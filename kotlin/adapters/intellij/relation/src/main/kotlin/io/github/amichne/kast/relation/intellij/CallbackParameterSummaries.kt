@@ -13,7 +13,7 @@ internal class CallbackParameterSummaries(
     val observation: IntellijReadObservation = IntellijReadObservation.None,
     private val cache: io.github.amichne.kast.relation.contract.CallbackSummaryCachePort =
         io.github.amichne.kast.relation.contract.CallbackSummaryCachePort.Disabled,
-    /** Bound pack rules for this request; only the top-level callback read applies them. */
+    /** Bound set rules for this request; only the top-level callback read applies them. */
     val effects: io.github.amichne.kast.relation.contract.DeclaredCallbackEffects =
         io.github.amichne.kast.relation.contract.DeclaredCallbackEffects.None,
     private val supplierReadmit:

@@ -111,7 +111,7 @@ private fun classifyOperation(document: JsonObject, grant: PublicElapsedGrant): 
         PublicSemanticOperation.SOURCE ->
             classifySource(CanonicalSourceReadCliDocuments.classificationFacts(document), grant)
         PublicSemanticOperation.DIAGNOSTIC,
-        PublicSemanticOperation.PACKS ->
+        PublicSemanticOperation.DECLARED_EFFECTS ->
             when (classificationJson.decodeFromJsonElement<PublicDiagnosticFacts>(document).status) {
                 io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus.COMPLETE -> PublicShellExit.COMPLETE
                 io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus.QUALIFIED,
@@ -206,7 +206,7 @@ private enum class PublicSemanticOperation {
     @SerialName("query.run") QUERY,
     @SerialName("source.read") SOURCE,
     @SerialName("diagnostic.check") DIAGNOSTIC,
-    @SerialName("packs.check") PACKS,
+    @SerialName("declared-effects.check") DECLARED_EFFECTS,
 }
 
 /** Narrow typed projections of schema-admitted results. They neither rewrite nor remove output fields. */

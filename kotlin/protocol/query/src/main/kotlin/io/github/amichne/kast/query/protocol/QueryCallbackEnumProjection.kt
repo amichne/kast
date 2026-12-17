@@ -102,7 +102,7 @@ internal fun CallbackInvocationFlowCause.protocolCallbackDocument(): QueryCallba
         CallbackInvocationFlowCause.TIME_LIMIT_REACHED -> QueryCallbackFlowCauseDocument.TIME_LIMIT_REACHED
         CallbackInvocationFlowCause.RESULT_LIMIT_REACHED -> QueryCallbackFlowCauseDocument.RESULT_LIMIT_REACHED
         CallbackInvocationFlowCause.BYTE_LIMIT_REACHED -> QueryCallbackFlowCauseDocument.BYTE_LIMIT_REACHED
-        CallbackInvocationFlowCause.PACK_RULE_CONTRADICTED -> QueryCallbackFlowCauseDocument.PACK_RULE_CONTRADICTED
+        CallbackInvocationFlowCause.DECLARED_EFFECT_CONTRADICTED -> QueryCallbackFlowCauseDocument.DECLARED_EFFECT_CONTRADICTED
     }
 
 internal fun CallbackInvocationFlowFailure.protocolCallbackDocument(): QueryCallbackFlowFailureDocument =
@@ -145,23 +145,23 @@ internal fun CallbackInvocationScan.protocolCallbackDocument(): QueryCallbackInv
         CallbackInvocationScan.NOT_APPLICABLE -> QueryCallbackInvocationScanDocument.NOT_APPLICABLE
     }
 
-/** Relation-owned pack identities re-enter the protocol primitives; a rejection is a projection defect. */
+/** Relation-owned set identities re-enter the protocol primitives; a rejection is a projection defect. */
 internal fun io.github.amichne.kast.relation.contract.DeclaredCallbackEffectRuleIdentity.protocolRuleReference():
     io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleReferenceDocument? {
-    val pack =
-        io.github.amichne.kast.protocol.contract.CallbackEffectPackIdDocument.parse(pack.value).refinedOrNull()
+    val set =
+        io.github.amichne.kast.protocol.contract.DeclaredEffectSetIdDocument.parse(set.value).refinedOrNull()
             ?: return null
     val version =
-        io.github.amichne.kast.protocol.contract.CallbackEffectPackVersionDocument.parse(version.value).refinedOrNull()
+        io.github.amichne.kast.protocol.contract.DeclaredEffectSetVersionDocument.parse(version.value).refinedOrNull()
             ?: return null
     val digest =
-        io.github.amichne.kast.protocol.contract.CallbackEffectPackDigest.parse(digest.value).refinedOrNull()
+        io.github.amichne.kast.protocol.contract.DeclaredEffectSetDigest.parse(digest.value).refinedOrNull()
             ?: return null
     val rule =
         io.github.amichne.kast.protocol.contract.CallbackEffectRuleIdDocument.parse(rule.value).refinedOrNull()
             ?: return null
     return io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleReferenceDocument(
-        pack,
+        set,
         version,
         digest,
         rule,

@@ -24,10 +24,10 @@ import io.github.amichne.kast.query.service.QueryService
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffects
 import io.github.amichne.kast.relation.contract.RelationBudget
 import io.github.amichne.kast.relation.contract.RelationByteLimit
-import io.github.amichne.kast.runtime.hosted.packs.HostedCallbackEffectAdmission
-import io.github.amichne.kast.runtime.hosted.packs.admitCallbackEffectPacks
-import io.github.amichne.kast.runtime.hosted.packs.bind
-import io.github.amichne.kast.runtime.hosted.packs.checkHostedCallbackEffectPacks
+import io.github.amichne.kast.runtime.hosted.effects.HostedCallbackEffectAdmission
+import io.github.amichne.kast.runtime.hosted.effects.admitDeclaredEffectSets
+import io.github.amichne.kast.runtime.hosted.effects.bind
+import io.github.amichne.kast.runtime.hosted.effects.checkHostedDeclaredEffectSets
 import io.github.amichne.kast.source.contract.SourceTextByteLimit
 import io.github.amichne.kast.traversal.contract.TraversalBudget
 import io.github.amichne.kast.traversal.contract.TraversalByteLimit
@@ -105,7 +105,7 @@ internal suspend fun evaluateHostedCanonicalQuery(
             return withHostedServices(project, context, DeclaredCallbackEffects.None) { services ->
                 evaluateHostedDiagnostic(project, services, context, request)
             }
-        is HostedRequest.PacksCheck -> return checkHostedCallbackEffectPacks(project, context)
+        is HostedRequest.DeclaredEffectsCheck -> return checkHostedDeclaredEffectSets(project, context)
     }
 }
 
@@ -120,7 +120,7 @@ private inline fun withHostedServices(
         is Refinement.Rejected -> rejectedHostedEpoch(admitted.failure)
     }
 
-/** Pack files are read and their rules bound before any semantic service exists, so a pack failure costs no read. */
+/** EffectSet files are read and their rules bound before any semantic service exists, so a set failure costs no read. */
 private suspend fun admitHostedCallbackEffects(
     project: Project,
     context: HostedSemanticReadContext,
@@ -128,7 +128,7 @@ private suspend fun admitHostedCallbackEffects(
 ): Refinement<HostedCallbackEffectAdmission, QueryRunRejection> =
     when (
         val selected =
-            request.request.admitCallbackEffectPacks(java.nio.file.Path.of(context.authority.workspaceRoot.value))
+            request.request.admitDeclaredEffectSets(java.nio.file.Path.of(context.authority.workspaceRoot.value))
     ) {
         is Refinement.Refined -> selected.value.bind(project, context.authority.workspaceRoot)
         is Refinement.Rejected -> selected

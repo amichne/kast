@@ -1,4 +1,0 @@
-{
-  "format": 1,
-  "packs": ["kast/packs/*.json", "tools/acme-steps.json"]
-}

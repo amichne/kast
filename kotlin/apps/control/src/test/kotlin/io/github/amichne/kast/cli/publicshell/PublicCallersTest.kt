@@ -9,7 +9,7 @@ import io.github.amichne.kast.cli.rpc.firstRows
 import io.github.amichne.kast.cli.rpc.lastPage
 import io.github.amichne.kast.cli.rpc.recipeResult
 import io.github.amichne.kast.cli.rpc.retained
-import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPacksDocument
+import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetsDocument
 import io.github.amichne.kast.protocol.contract.QueryCompletionUnprovenReason
 import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
 import io.github.amichne.kast.protocol.wire.presentation.RelationCallerAttributionCliDocument
@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Test
 
 class PublicCallersTest {
-    private val request = CallersRequest("exact:v5:T", domain = null, packs = QueryCallbackEffectPacksDocument.All)
+    private val request = CallersRequest("exact:v5:T", domain = null, declaredEffects = QueryDeclaredEffectSetsDocument.All)
 
     /** Three lines of 49 characters: offsets 0..49 are on line 1, 50..99 on line 2 and 100..149 on line 3. */
     private val steps = listOf("a", "b", "c").joinToString("") { it.repeat(49) + "\n" }
@@ -115,7 +115,7 @@ class PublicCallersTest {
     }
 
     @Test
-    fun `the callers query carries the scope and the packs, and the source uses carry only the scope`() {
+    fun `the callers query carries the scope and the sets, and the source uses carry only the scope`() {
         val scoped =
             request.copy(
                 domain = CliSourceDomain(null, "src/main", CliSourcePolicy.PRODUCTION_ONLY, CliGeneratedSources.INCLUDE)
@@ -127,7 +127,7 @@ class PublicCallersTest {
                 terminalStep = CliTerminal.Emit(CliOutput.Occurrences),
                 retention = CliRetention.RETAIN,
                 executionBudget = sitesBudget,
-                packs = QueryCallbackEffectPacksDocument.All,
+                declaredEffects = QueryDeclaredEffectSetsDocument.All,
             ),
             callersRunAction(scoped),
         )

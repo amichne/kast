@@ -93,7 +93,7 @@ private fun CallbackInvocationFlowCause.nativeCallbackInputCause(): ValueFlowUns
         CallbackInvocationFlowCause.NO_INVOCATION_PROVEN,
         CallbackInvocationFlowCause.UNIMPLEMENTED_CALLEE,
         CallbackInvocationFlowCause.OVERRIDABLE_CALLEE,
-        CallbackInvocationFlowCause.PACK_RULE_CONTRADICTED -> ValueFlowUnsupportedCause.NESTED_EXECUTION
+        CallbackInvocationFlowCause.DECLARED_EFFECT_CONTRADICTED -> ValueFlowUnsupportedCause.NESTED_EXECUTION
     }
 
 private fun implementationCapacityCause(

@@ -1,0 +1,27 @@
+{
+  "status": "qualified",
+  "sets": [
+    {
+      "type": "ADMITTED",
+      "path": "effects/steps.json",
+      "id": "acme-steps",
+      "version": 2,
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "rules": [
+        {
+          "id": "steps-run",
+          "binding": {
+            "type": "INVALID",
+            "failure": {
+              "type": "RULE_UNRESOLVED",
+              "rule": { "set": "acme-steps", "version": 2, "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "rule": "steps-run" }
+            }
+          }
+        }
+      ]
+    },
+    { "type": "REJECTED", "path": "effects/broken.json", "failure": { "type": "MALFORMED", "path": "effects/broken.json" } }
+  ],
+  "qualification": "RULES_NOT_APPLIED",
+  "operation": "declared-effects.check"
+}

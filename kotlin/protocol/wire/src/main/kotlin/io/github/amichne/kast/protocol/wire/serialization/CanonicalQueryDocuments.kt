@@ -125,9 +125,9 @@ internal sealed interface QueryRunRejectionWireDocument {
     ) : QueryRunRejectionWireDocument
 
     @Serializable
-    @SerialName("CALLBACK_EFFECT_PACK_REJECTED")
-    data class CallbackEffectPackRejected(
-        val cause: io.github.amichne.kast.protocol.contract.QueryCallbackEffectPackFailureDocument
+    @SerialName("DECLARED_EFFECT_SET_REJECTED")
+    data class DeclaredEffectSetRejected(
+        val cause: io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetFailureDocument
     ) : QueryRunRejectionWireDocument
 
     @Serializable
@@ -425,8 +425,8 @@ private fun QueryRunRejection.toQueryWireDocument(): QueryRunRejectionWireDocume
         is QueryRunRejection.CompletionUnsupported -> QueryRunRejectionWireDocument.CompletionUnsupported(this)
         is QueryRunRejection.CompletionUnproven -> QueryRunRejectionWireDocument.CompletionUnproven(toCompletionWire())
         is QueryRunRejection.ImpactSourceRejected -> QueryRunRejectionWireDocument.ImpactSourceRejected(cause)
-        is QueryRunRejection.CallbackEffectPackRejected ->
-            QueryRunRejectionWireDocument.CallbackEffectPackRejected(cause)
+        is QueryRunRejection.DeclaredEffectSetRejected ->
+            QueryRunRejectionWireDocument.DeclaredEffectSetRejected(cause)
         is QueryRunRejection.ImpactExecutionRejected -> QueryRunRejectionWireDocument.ImpactExecutionRejected(cause)
         is QueryRunRejection.ImpactPresentationRejected ->
             QueryRunRejectionWireDocument.ImpactPresentationRejected(cause)
@@ -459,8 +459,8 @@ private fun QueryRunRejectionWireDocument.toContract(): WireDocumentConversion<Q
         is QueryRunRejectionWireDocument.CompletionUnproven -> detail.toContract()
         is QueryRunRejectionWireDocument.ImpactSourceRejected ->
             WireDocumentConversion.Converted(QueryRunRejection.ImpactSourceRejected(cause))
-        is QueryRunRejectionWireDocument.CallbackEffectPackRejected ->
-            WireDocumentConversion.Converted(QueryRunRejection.CallbackEffectPackRejected(cause))
+        is QueryRunRejectionWireDocument.DeclaredEffectSetRejected ->
+            WireDocumentConversion.Converted(QueryRunRejection.DeclaredEffectSetRejected(cause))
         is QueryRunRejectionWireDocument.ImpactExecutionRejected ->
             WireDocumentConversion.Converted(QueryRunRejection.ImpactExecutionRejected(cause))
         is QueryRunRejectionWireDocument.ImpactPresentationRejected ->

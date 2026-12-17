@@ -15,9 +15,9 @@ import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowRead
 import io.github.amichne.kast.relation.contract.CallbackInvocationScan
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffect
-import io.github.amichne.kast.relation.contract.DeclaredCallbackEffectPackDigest
-import io.github.amichne.kast.relation.contract.DeclaredCallbackEffectPackId
-import io.github.amichne.kast.relation.contract.DeclaredCallbackEffectPackVersion
+import io.github.amichne.kast.relation.contract.DeclaredEffectSetDigest
+import io.github.amichne.kast.relation.contract.DeclaredEffectSetId
+import io.github.amichne.kast.relation.contract.DeclaredEffectSetVersion
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffectRule
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffectRuleId
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffectRuleIdentity
@@ -27,22 +27,22 @@ import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/** A pack contract keeps its exact rule through projection, and an answer that used it names it in its basis. */
+/** A set contract keeps its exact rule through projection, and an answer that used it names it in its basis. */
 internal class QueryDeclaredRuleProjectionTest : CompleteOnlyCallbackQueryCase() {
     @Test
-    fun `a pack contract projects its rule and a workspace target`() {
-        val flow = packFlow(emptySet())
+    fun `a set contract projects its rule and a workspace target`() {
+        val flow = declaredEffectFlow(emptySet())
         val projected =
             (CallbackProjection(fixture.references, fixture.authority).flow(flow) as QueryCallbackFlowDocument.Observed)
                 .binding as QueryCallbackBindingDocument.DependencyContract
-        val authority = projected.authority as QueryCallbackDependencyContractAuthorityDocument.DeclaredByPack
+        val authority = projected.authority as QueryCallbackDependencyContractAuthorityDocument.DeclaredByEffectSet
         assertEquals(listOf("acme-steps", "1", "c".repeat(64), "steps.run"), authority.rule.parts())
         assertEquals(wrapperEvidence().compilerIdentity.value, projected.target.compilerEvidence.identity.value)
     }
 
     @Test
     fun `an answer names each rule its evidence used once, with the declaration and its origin`() {
-        val observation = observation(true, flow = { packFlow(emptySet()) })
+        val observation = observation(true, flow = { declaredEffectFlow(emptySet()) })
         val uses =
             QueryResult(
                     QueryRows.Symbols.of(emptyList()),
@@ -60,20 +60,20 @@ internal class QueryDeclaredRuleProjectionTest : CompleteOnlyCallbackQueryCase()
     @Test
     fun `a contradicted rule stays visible in its evidence and is not an applied rule`() {
         val contradicted =
-            setOf(CallbackInvocationFlowCause.STORED_CALLBACK, CallbackInvocationFlowCause.PACK_RULE_CONTRADICTED)
+            setOf(CallbackInvocationFlowCause.STORED_CALLBACK, CallbackInvocationFlowCause.DECLARED_EFFECT_CONTRADICTED)
         val projected =
-            CallbackProjection(fixture.references, fixture.authority).flow(packFlow(contradicted))
+            CallbackProjection(fixture.references, fixture.authority).flow(declaredEffectFlow(contradicted))
                 as QueryCallbackFlowDocument.Observed
         assertEquals(
-            listOf("STORED_CALLBACK", "PACK_RULE_CONTRADICTED"),
+            listOf("STORED_CALLBACK", "DECLARED_EFFECT_CONTRADICTED"),
             projected.obligations.values.map { it.name },
         )
         val binding = projected.binding as QueryCallbackBindingDocument.DependencyContract
         assertEquals(
             "steps.run",
-            (binding.authority as QueryCallbackDependencyContractAuthorityDocument.DeclaredByPack).rule.rule.value,
+            (binding.authority as QueryCallbackDependencyContractAuthorityDocument.DeclaredByEffectSet).rule.rule.value,
         )
-        val observation = observation(true, contradicted, flow = { packFlow(contradicted) })
+        val observation = observation(true, contradicted, flow = { declaredEffectFlow(contradicted) })
         assertEquals(
             emptyList<Any>(),
             QueryResult(QueryRows.Symbols.of(emptyList()), emptyList(), relationObservations = listOf(observation))
@@ -82,7 +82,7 @@ internal class QueryDeclaredRuleProjectionTest : CompleteOnlyCallbackQueryCase()
     }
 
     @Test
-    fun `an answer without pack contracts names no rule`() {
+    fun `an answer without set contracts names no rule`() {
         assertEquals(
             emptyList<Any>(),
             QueryResult(
@@ -115,7 +115,7 @@ internal class QueryDeclaredRuleProjectionTest : CompleteOnlyCallbackQueryCase()
                 .single()
         assertEquals("steps.step", use.applied.id.value)
         assertEquals("sample.wrapper(()->Unit)", use.applied.declaration.value)
-        val contradicted = setOf(CallbackInvocationFlowCause.PACK_RULE_CONTRADICTED)
+        val contradicted = setOf(CallbackInvocationFlowCause.DECLARED_EFFECT_CONTRADICTED)
         assertEquals(
             emptyList<Any>(),
             QueryResult(
@@ -135,9 +135,9 @@ internal class QueryDeclaredRuleProjectionTest : CompleteOnlyCallbackQueryCase()
         val rule =
             DeclaredCallbackEffectRule(
                 DeclaredCallbackEffectRuleIdentity(
-                    DeclaredCallbackEffectPackId.parse("acme-steps").refined(),
-                    DeclaredCallbackEffectPackVersion.parse(1).refined(),
-                    DeclaredCallbackEffectPackDigest.parse("c".repeat(64)).refined(),
+                    DeclaredEffectSetId.parse("acme-steps").refined(),
+                    DeclaredEffectSetVersion.parse(1).refined(),
+                    DeclaredEffectSetDigest.parse("c".repeat(64)).refined(),
                     DeclaredCallbackEffectRuleId.parse("steps.step").refined(),
                 ),
                 target.compilerIdentity,
@@ -148,7 +148,7 @@ internal class QueryDeclaredRuleProjectionTest : CompleteOnlyCallbackQueryCase()
                 ),
             )
         val binding =
-            CallbackDeclaredInvoker.fromPack(
+            CallbackDeclaredInvoker.fromDeclaredEffect(
                     fixture.authority.identity,
                     occurrence(0, 5),
                     RelationCallableBody.Named.fromCompiler(
@@ -199,15 +199,15 @@ internal class QueryDeclaredRuleProjectionTest : CompleteOnlyCallbackQueryCase()
             )
             .refined()
 
-    private fun packFlow(obligations: Set<CallbackInvocationFlowCause>): CallbackInvocationFlowRead {
+    private fun declaredEffectFlow(obligations: Set<CallbackInvocationFlowCause>): CallbackInvocationFlowRead {
         val source = (boundFlow() as CallbackInvocationFlowRead.Observed).flow
         val target = wrapperEvidence()
         val rule =
             DeclaredCallbackEffectRule(
                 DeclaredCallbackEffectRuleIdentity(
-                    DeclaredCallbackEffectPackId.parse("acme-steps").refined(),
-                    DeclaredCallbackEffectPackVersion.parse(1).refined(),
-                    DeclaredCallbackEffectPackDigest.parse("c".repeat(64)).refined(),
+                    DeclaredEffectSetId.parse("acme-steps").refined(),
+                    DeclaredEffectSetVersion.parse(1).refined(),
+                    DeclaredEffectSetDigest.parse("c".repeat(64)).refined(),
                     DeclaredCallbackEffectRuleId.parse("steps.run").refined(),
                 ),
                 target.compilerIdentity,
@@ -215,7 +215,7 @@ internal class QueryDeclaredRuleProjectionTest : CompleteOnlyCallbackQueryCase()
                 DeclaredCallbackEffect.InPlace.of(CallbackDependencyInvocationKind.EXACTLY_ONCE).refined(),
             )
         val contract =
-            CallbackDependencyContract.fromPack(
+            CallbackDependencyContract.fromDeclaredEffect(
                     fixture.authority.identity,
                     occurrence(0, 5),
                     RelationCallableBody.Named.fromCompiler(
@@ -242,5 +242,5 @@ internal class QueryDeclaredRuleProjectionTest : CompleteOnlyCallbackQueryCase()
     }
 
     private fun io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleReferenceDocument.parts() =
-        listOf(pack.value, version.value.toString(), sha256.value, rule.value)
+        listOf(set.value, version.value.toString(), sha256.value, rule.value)
 }

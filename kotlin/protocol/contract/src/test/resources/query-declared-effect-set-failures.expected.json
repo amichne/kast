@@ -1,0 +1,22 @@
+[
+  { "type": "MANIFEST_MISSING", "manifest": "kast-declared-effects.json" },
+  { "type": "UNREADABLE", "path": "kast-declared-effects.json" },
+  { "type": "OVERSIZED", "path": "kast/effects/a.json" },
+  {
+    "type": "TOO_MANY_RULES",
+    "path": "kast/effects/a.json",
+    "collection": "rules",
+    "maximum": 1000,
+    "hint": "Split the rules across effect set files with distinct set IDs."
+  },
+  { "type": "MALFORMED", "path": "kast/effects/a.json" },
+  { "type": "UNKNOWN_FORMAT", "path": "kast-declared-effects.json" },
+  { "type": "INVALID_PATTERN", "pattern": "kast/**" },
+  { "type": "OUTSIDE_WORKSPACE", "pattern": "../effects/*.json" },
+  { "type": "UNMATCHED_PATTERN", "pattern": "kast/effects/*.json" },
+  { "type": "PATTERN_UNREADABLE", "pattern": "kast/effects/*.json" },
+  { "type": "TOO_MANY_SETS" },
+  { "type": "DUPLICATE_SET_ID", "set": "acme", "first": "kast/effects/a.json", "second": "kast/effects/b.json" },
+  { "type": "DUPLICATE_RULE_ID", "set": "acme", "rule": "every" },
+  { "type": "UNKNOWN_SET_ID", "set": "missing" }
+]

@@ -365,13 +365,13 @@ private fun operationDocumentSchema(operation: CanonicalOperation): JsonObject =
                     required = false,
                 ),
             )
-        CanonicalOperation.PACKS_CHECK ->
+        CanonicalOperation.DECLARED_EFFECTS_CHECK ->
             unionSchema(
                 generatedOutputSchema(
-                    io.github.amichne.kast.protocol.wire.presentation.CanonicalPacksCheckCliDocuments.listedSerializer
+                    io.github.amichne.kast.protocol.wire.presentation.CanonicalDeclaredEffectsCheckCliDocuments.listedSerializer
                 ),
                 generatedOutputSchema(
-                    io.github.amichne.kast.protocol.wire.presentation.CanonicalPacksCheckCliDocuments.rejectedSerializer
+                    io.github.amichne.kast.protocol.wire.presentation.CanonicalDeclaredEffectsCheckCliDocuments.rejectedSerializer
                 ),
             )
         CanonicalOperation.CHANGE_PLAN ->

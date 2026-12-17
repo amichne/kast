@@ -93,7 +93,7 @@ sealed interface DaemonChangeAction {
 sealed interface DaemonCanonicalRead {
     @Serializable @SerialName("source_read") data class SourceRead(val request: SourceReadRequest) : DaemonCanonicalRead
 
-    @Serializable @SerialName("packs_check") data object PacksCheck : DaemonCanonicalRead
+    @Serializable @SerialName("packs_check") data object DeclaredEffectsCheck : DaemonCanonicalRead
 }
 
 @Serializable

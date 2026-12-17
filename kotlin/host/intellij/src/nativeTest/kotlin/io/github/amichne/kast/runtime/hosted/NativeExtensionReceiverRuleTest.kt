@@ -1,23 +1,23 @@
 package io.github.amichne.kast.runtime.hosted
 
-import io.github.amichne.kast.protocol.contract.PacksCheckRuleBindingDocument
-import io.github.amichne.kast.protocol.contract.PacksCheckRuleOriginDocument
-import io.github.amichne.kast.protocol.contract.PacksCheckRuleProofDocument
-import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPackFailureDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleBindingDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleOriginDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleProofDocument
+import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetFailureDocument
 import kotlinx.coroutines.runBlocking
 
 /**
  * Extension overloads that differ only by receiver, such as `kotlin.collections.associateWith` on `Iterable` and on
  * `Array`. Only a rule's `receiver` can select one of them.
  */
-internal class NativeExtensionReceiverRuleTest : NativeCallbackEffectPackFixtureTest() {
+internal class NativeExtensionReceiverRuleTest : NativeDeclaredEffectSetFixtureTest() {
     /** Owner, name and value parameters alone name no extension, so the rule binds nothing and rejects the run. */
     fun testARuleWithoutAReceiverBindsNoExtensionOverload(): Unit = runBlocking {
         val fixture = prepare("stdlib-extension-no-receiver.json")
-        val failure = bindingFailure(fixture) as QueryCallbackEffectPackFailureDocument.RuleUnresolved
+        val failure = bindingFailure(fixture) as QueryDeclaredEffectSetFailureDocument.RuleUnresolved
         assertEquals("stdlib.associateWith", failure.rule.rule.value)
         assertEquals(
-            listOf("stdlib.associateWith" to PacksCheckRuleBindingDocument.Rejected(failure)),
+            listOf("stdlib.associateWith" to DeclaredEffectsCheckRuleBindingDocument.Invalid(failure)),
             checkedRules(fixture),
         )
     }
@@ -35,9 +35,9 @@ internal class NativeExtensionReceiverRuleTest : NativeCallbackEffectPackFixture
         assertEquals(
             listOf(
                 "stdlib.associateWith" to
-                    PacksCheckRuleBindingDocument.CompilerProven(
-                        PacksCheckRuleOriginDocument.LIBRARY,
-                        PacksCheckRuleProofDocument.INLINE_PARAMETER,
+                    DeclaredEffectsCheckRuleBindingDocument.CompilerProven(
+                        DeclaredEffectsCheckRuleOriginDocument.LIBRARY,
+                        DeclaredEffectsCheckRuleProofDocument.INLINE_PARAMETER,
                     )
             ),
             checkedRules(fixture),
@@ -45,7 +45,7 @@ internal class NativeExtensionReceiverRuleTest : NativeCallbackEffectPackFixture
         val result = complete(fixture)
         assertEquals(
             listOf("acme-stdlib" to emptyList<String>()),
-            result.question.completion.packs.values.map { it.id.value to it.rules.values.map { r -> r.id.value } },
+            result.question.completion.declaredEffectSets.values.map { it.id.value to it.rules.values.map { r -> r.id.value } },
         )
         assertEquals(1, result.items.values.size)
     }
@@ -53,13 +53,13 @@ internal class NativeExtensionReceiverRuleTest : NativeCallbackEffectPackFixture
     /** A receiver on a rule for a function without one binds nothing. */
     fun testAReceiverOnAFunctionWithoutOneIsUnresolved(): Unit = runBlocking {
         val fixture = prepare("stdlib-top-level-receiver.json")
-        val failure = bindingFailure(fixture) as QueryCallbackEffectPackFailureDocument.RuleUnresolved
+        val failure = bindingFailure(fixture) as QueryDeclaredEffectSetFailureDocument.RuleUnresolved
         assertEquals("stdlib.runCatching", failure.rule.rule.value)
     }
 
-    private fun prepare(pack: String, caller: String? = null): NativeScopedTraceFixture =
+    private fun prepare(set: String, caller: String? = null): NativeScopedTraceFixture =
         prepare(
             listOfNotNull("Targets.kt" to "package proof\nfun target() = 1\n", caller?.let { "Caller.kt" to it }),
-            pack,
+            set,
         )
 }

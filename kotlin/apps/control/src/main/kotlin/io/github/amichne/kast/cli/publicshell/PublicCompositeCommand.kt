@@ -39,7 +39,7 @@ internal enum class PublicCompositeCommand(val id: PublicCliCommandId, val purpo
         "Select the declaration with an issued exact --ref. --seed N traces the Nth callers row that carries a " +
             "seed; it defaults to 1.\n" +
             "Example: kast query impact --ref REF --flow kotlin-java-forward-v2 --json\n" +
-            "The relation scope flags and --packs apply only to the callers query; the run reads no pack rule.\n" +
+            "The relation scope flags and --declared-effects apply only to the callers query; the run reads no declared effect.\n" +
             "A run that is not proven complete counts where its paths stop in frontiers, and keeps its exit status.",
     ),
     CALLERS(
@@ -50,7 +50,7 @@ internal enum class PublicCompositeCommand(val id: PublicCliCommandId, val purpo
         "Select the declaration with an issued exact --ref. The relation scope flags restrict the callers and the " +
             "source uses.\n" +
             "Example: kast query callers --ref REF --relation-production-only --json\n" +
-            "--packs applies the callback packs to the callers query; the source uses read no pack rule.\n" +
+            "--declared-effects applies the declared effect sets to the callers query; the source uses read no declared effect.\n" +
             "An incomplete report names its gap and exits 10. A source use names where the call text is, not who " +
             "runs it.",
     );

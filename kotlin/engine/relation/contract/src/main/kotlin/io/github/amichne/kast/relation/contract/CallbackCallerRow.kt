@@ -115,8 +115,8 @@ private fun CallbackBindingEvidence.callerRow(
                 RelationCallerAttribution.CallbackInPlace(
                     when (val authority = binding.authority) {
                         is CallbackDependencyContractAuthority.Binary -> CallbackInPlaceProof.BinaryContract
-                        is CallbackDependencyContractAuthority.DeclaredByPack ->
-                            CallbackInPlaceProof.PackRule(authority.rule)
+                        is CallbackDependencyContractAuthority.DeclaredByEffectSet ->
+                            CallbackInPlaceProof.DeclaredEffect(authority.rule)
                     }
                 ),
             )

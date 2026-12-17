@@ -1,12 +1,12 @@
 package io.github.amichne.kast.relation.intellij
 
-import io.github.amichne.kast.protocol.contract.PacksCheckRuleProofDocument
-import io.github.amichne.kast.protocol.contract.PacksCheckRuleUnprovenDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleProofDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleNotAppliedReasonDocument
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffect
 
 /**
- * What a `--packs` query does with one bound rule, from one compiler-only read of the rule's own parameter. A query
+ * What a `--declared-effects` query does with one bound rule, from one compiler-only read of the rule's own parameter. A query
  * reads each call site, so a call that the parameter read cannot see can still give another answer at that site.
  */
 internal sealed interface CallbackEffectRuleVerdict {
@@ -14,13 +14,13 @@ internal sealed interface CallbackEffectRuleVerdict {
     data object Applies : CallbackEffectRuleVerdict
 
     /** The compiler already proves the answer, so the rule changes nothing. */
-    data class CompilerProven(val proof: PacksCheckRuleProofDocument) : CallbackEffectRuleVerdict
+    data class CompilerProven(val proof: DeclaredEffectsCheckRuleProofDocument) : CallbackEffectRuleVerdict
 
     /** The compiler refutes the rule, so a query keeps the rule in its evidence and fails closed. */
     data object Contradicted : CallbackEffectRuleVerdict
 
     /** The rule cannot close what the compiler leaves open. */
-    data class Unproven(val reason: PacksCheckRuleUnprovenDocument) : CallbackEffectRuleVerdict
+    data class Unproven(val reason: DeclaredEffectsCheckRuleNotAppliedReasonDocument) : CallbackEffectRuleVerdict
 }
 
 /**
@@ -39,19 +39,19 @@ internal fun DeclaredCallbackEffectEvidence.ruleVerdict(effect: DeclaredCallback
         is DeclaredCallbackEffectVerdict.Contradicted -> CallbackEffectRuleVerdict.Contradicted
         DeclaredCallbackEffectVerdict.StillFailing ->
             CallbackEffectRuleVerdict.Unproven(
-                if (causes().any { it.isLimit() }) PacksCheckRuleUnprovenDocument.LIMIT_REACHED
-                else PacksCheckRuleUnprovenDocument.CAUSE_NOT_CLOSED
+                if (causes().any { it.isLimit() }) DeclaredEffectsCheckRuleNotAppliedReasonDocument.LIMIT_REACHED
+                else DeclaredEffectsCheckRuleNotAppliedReasonDocument.CAUSE_NOT_CLOSED
             )
     }
 }
 
-private fun DeclaredCallbackEffectEvidence.proof(): PacksCheckRuleProofDocument =
+private fun DeclaredCallbackEffectEvidence.proof(): DeclaredEffectsCheckRuleProofDocument =
     when (this) {
-        is DeclaredCallbackEffectEvidence.BinaryContract -> PacksCheckRuleProofDocument.BINARY_CONTRACT
-        DeclaredCallbackEffectEvidence.PackContract,
+        is DeclaredCallbackEffectEvidence.BinaryContract -> DeclaredEffectsCheckRuleProofDocument.BINARY_CONTRACT
+        DeclaredCallbackEffectEvidence.DeclaredEffectContract,
         is DeclaredCallbackEffectEvidence.Scanned,
         is DeclaredCallbackEffectEvidence.Unavailable,
-        DeclaredCallbackEffectEvidence.Failed -> PacksCheckRuleProofDocument.SCAN
+        DeclaredCallbackEffectEvidence.Failed -> DeclaredEffectsCheckRuleProofDocument.SCAN
     }
 
 private fun DeclaredCallbackEffectEvidence.causes(): Set<CallbackInvocationFlowCause> =
@@ -59,7 +59,7 @@ private fun DeclaredCallbackEffectEvidence.causes(): Set<CallbackInvocationFlowC
         is DeclaredCallbackEffectEvidence.Scanned -> obligations
         is DeclaredCallbackEffectEvidence.Unavailable -> setOf(cause)
         is DeclaredCallbackEffectEvidence.BinaryContract,
-        DeclaredCallbackEffectEvidence.PackContract,
+        DeclaredCallbackEffectEvidence.DeclaredEffectContract,
         DeclaredCallbackEffectEvidence.Failed -> emptySet()
     }
 

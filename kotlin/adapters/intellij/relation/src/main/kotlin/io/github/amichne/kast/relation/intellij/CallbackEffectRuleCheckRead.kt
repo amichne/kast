@@ -12,8 +12,8 @@ import com.intellij.openapi.vfs.VfsUtilCore
 import com.intellij.psi.PsiManager
 import com.intellij.psi.PsiMethod
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.protocol.contract.PacksCheckRuleProofDocument
-import io.github.amichne.kast.protocol.contract.PacksCheckRuleUnprovenDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleProofDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleNotAppliedReasonDocument
 import io.github.amichne.kast.relation.contract.CallbackDependencyContractProvenance
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffect
@@ -41,7 +41,7 @@ import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.psiUtil.containingClassOrObject
 
-/** The lease, scope model, and budget of a query on this read, which `kast packs check` reads each rule with. */
+/** The lease, scope model, and budget of a query on this read, which `kast declared-effects check` reads each rule with. */
 class CallbackEffectRuleCheckRead(
     val authority: SemanticReadAuthority,
     val model: WorkspaceSearchScopeModel,
@@ -60,7 +60,7 @@ internal fun CallbackEffectRuleCheckRead.ruleVerdict(
     bound: CallbackEffectRuleBinding.Bound,
 ): CallbackEffectRuleVerdict =
     when (declaration) {
-        null -> unproven(PacksCheckRuleUnprovenDocument.TARGET_UNGROUNDED)
+        null -> unproven(DeclaredEffectsCheckRuleNotAppliedReasonDocument.TARGET_UNGROUNDED)
         is RuleCallable.Kotlin -> kotlinVerdict(project, declaration.function, bound)
         is RuleCallable.Java -> javaVerdict(declaration.method, bound)
     }
@@ -78,7 +78,7 @@ private fun CallbackEffectRuleCheckRead.kotlinVerdict(
                     (function.symbol as? KaNamedFunctionSymbol)?.let { formal(target, function, it, bound) }
                 }
             CallbackEffectRuleOrigin.LIBRARY -> libraryFormal(project, target, function, bound)
-        } ?: return unproven(PacksCheckRuleUnprovenDocument.TARGET_UNGROUNDED)
+        } ?: return unproven(DeclaredEffectsCheckRuleNotAppliedReasonDocument.TARGET_UNGROUNDED)
     val evidence =
         when (formal) {
             is RuleFormal.Decided -> return formal.verdict
@@ -104,7 +104,7 @@ private fun CallbackEffectRuleCheckRead.javaVerdict(
     bound: CallbackEffectRuleBinding.Bound,
 ): CallbackEffectRuleVerdict {
     val target = CallbackTargetRead(authority.workspaceRoot, observation, budget.resources.workAllowance)
-    val type = method.containingClass ?: return unproven(PacksCheckRuleUnprovenDocument.TARGET_UNGROUNDED)
+    val type = method.containingClass ?: return unproven(DeclaredEffectsCheckRuleNotAppliedReasonDocument.TARGET_UNGROUNDED)
     val takesLambda =
         observation.observedAnalyze(type.kaModule(null)) {
             val symbol =
@@ -114,13 +114,13 @@ private fun CallbackEffectRuleCheckRead.javaVerdict(
                 symbol.valueParameters.getOrNull(bound.declared.position.value) ?: return@observedAnalyze null
             supplyTarget(target, symbol, method) ?: return@observedAnalyze null
             takesLambda(parameter)
-        } ?: return unproven(PacksCheckRuleUnprovenDocument.TARGET_UNGROUNDED)
-    if (!takesLambda) return unproven(PacksCheckRuleUnprovenDocument.NOT_A_FUNCTION_PARAMETER)
+        } ?: return unproven(DeclaredEffectsCheckRuleNotAppliedReasonDocument.TARGET_UNGROUNDED)
+    if (!takesLambda) return unproven(DeclaredEffectsCheckRuleNotAppliedReasonDocument.NOT_A_FUNCTION_PARAMETER)
     return when (val effect = bound.declared.effect) {
         is DeclaredCallbackEffect.InPlace ->
             DeclaredCallbackEffectEvidence.Unavailable(CallbackInvocationFlowCause.EXTERNAL_CALLABLE)
                 .ruleVerdict(effect)
-        is DeclaredCallbackEffect.InvokedBy -> unproven(PacksCheckRuleUnprovenDocument.TARGET_UNGROUNDED)
+        is DeclaredCallbackEffect.InvokedBy -> unproven(DeclaredEffectsCheckRuleNotAppliedReasonDocument.TARGET_UNGROUNDED)
     }
 }
 
@@ -149,11 +149,11 @@ private fun DeclaredCallbackEffectEvidence.invokerVerdict(
     when (val grounded = groundedInvoker(function, effect, target)) {
         is Refinement.Refined ->
             if (grounded.value.inWorkspace()) ruleVerdict(effect)
-            else unproven(PacksCheckRuleUnprovenDocument.CAUSE_NOT_CLOSED)
+            else unproven(DeclaredEffectsCheckRuleNotAppliedReasonDocument.CAUSE_NOT_CLOSED)
         is Refinement.Rejected ->
             if (grounded.failure == CallbackInvocationFlowCause.WORK_LIMIT_REACHED)
-                unproven(PacksCheckRuleUnprovenDocument.LIMIT_REACHED)
-            else unproven(PacksCheckRuleUnprovenDocument.TARGET_UNGROUNDED)
+                unproven(DeclaredEffectsCheckRuleNotAppliedReasonDocument.LIMIT_REACHED)
+            else unproven(DeclaredEffectsCheckRuleNotAppliedReasonDocument.TARGET_UNGROUNDED)
     }
 
 private sealed interface RuleFormal {
@@ -226,10 +226,10 @@ private fun KaSession.formal(
     val parameter = symbol.valueParameters.getOrNull(bound.declared.position.value) ?: return null
     supplyTarget(target, symbol, function) ?: return null
     if (!takesLambda(parameter))
-        return RuleFormal.Decided(unproven(PacksCheckRuleUnprovenDocument.NOT_A_FUNCTION_PARAMETER))
+        return RuleFormal.Decided(unproven(DeclaredEffectsCheckRuleNotAppliedReasonDocument.NOT_A_FUNCTION_PARAMETER))
     if (inlinesCallback(symbol, parameter))
         return RuleFormal.Decided(
-            CallbackEffectRuleVerdict.CompilerProven(PacksCheckRuleProofDocument.INLINE_PARAMETER)
+            CallbackEffectRuleVerdict.CompilerProven(DeclaredEffectsCheckRuleProofDocument.INLINE_PARAMETER)
         )
     return when (bound.origin) {
         CallbackEffectRuleOrigin.WORKSPACE -> RuleFormal.Workspace
@@ -250,7 +250,7 @@ private fun KaSession.libraryFormal(
                     when (value.provenance) {
                         CallbackDependencyContractProvenance.KOTLIN_INLINE_PARAMETER ->
                             RuleFormal.Decided(
-                                CallbackEffectRuleVerdict.CompilerProven(PacksCheckRuleProofDocument.INLINE_PARAMETER)
+                                CallbackEffectRuleVerdict.CompilerProven(DeclaredEffectsCheckRuleProofDocument.INLINE_PARAMETER)
                             )
                         CallbackDependencyContractProvenance.KOTLIN_BINARY_CONTRACT,
                         CallbackDependencyContractProvenance.REVIEWED_KOTLIN_2_4_10_INT_ARRAY_FOR_EACH,
@@ -259,7 +259,7 @@ private fun KaSession.libraryFormal(
                     }
                 NativeDependencyCandidate.Iteration,
                 NativeDependencyCandidate.LazyInitializer ->
-                    RuleFormal.Decided(unproven(PacksCheckRuleUnprovenDocument.REVIEWED_MODEL))
+                    RuleFormal.Decided(unproven(DeclaredEffectsCheckRuleNotAppliedReasonDocument.REVIEWED_MODEL))
             }
     }
 
@@ -271,14 +271,14 @@ private fun CallbackEffectRuleCheckRead.workspaceEvidence(
     project: Project,
     function: KtNamedFunction,
     bound: CallbackEffectRuleBinding.Bound,
-): Refinement<DeclaredCallbackEffectEvidence, PacksCheckRuleUnprovenDocument> {
+): Refinement<DeclaredCallbackEffectEvidence, DeclaredEffectsCheckRuleNotAppliedReasonDocument> {
     if (function.bodyExpression == null)
         return Refinement.Refined(
             DeclaredCallbackEffectEvidence.Unavailable(CallbackInvocationFlowCause.NO_INVOCATION_PROVEN)
         )
     val parameter =
         function.valueParameters.getOrNull(bound.declared.position.value)
-            ?: return Refinement.Rejected(PacksCheckRuleUnprovenDocument.TARGET_UNGROUNDED)
+            ?: return Refinement.Rejected(DeclaredEffectsCheckRuleNotAppliedReasonDocument.TARGET_UNGROUNDED)
     // A query reads the lambda of a function that returns a function as an immutable value, which no rule closes.
     if (returnsCallable(function, observation)) return Refinement.Refined(DeclaredCallbackEffectEvidence.Failed)
     val (context, subject) =
@@ -316,8 +316,8 @@ private fun CallbackEffectRuleCheckRead.workspaceEvidence(
 private fun CallbackEffectRuleCheckRead.scanContext(
     project: Project,
     function: KtNamedFunction,
-): Refinement<Pair<IntellijCallbackFlowContext, RelationEndpoint>, PacksCheckRuleUnprovenDocument> {
-    val ungrounded = Refinement.Rejected(PacksCheckRuleUnprovenDocument.TARGET_UNGROUNDED)
+): Refinement<Pair<IntellijCallbackFlowContext, RelationEndpoint>, DeclaredEffectsCheckRuleNotAppliedReasonDocument> {
+    val ungrounded = Refinement.Rejected(DeclaredEffectsCheckRuleNotAppliedReasonDocument.TARGET_UNGROUNDED)
     val projection =
         IntellijK2RelationProjection(project, authority.workspaceRoot, observation, budget.resources.workAllowance)
     val grounded =
@@ -360,7 +360,7 @@ private fun CallbackEffectRuleCheckRead.scanContext(
     return Refinement.Refined(context to subject)
 }
 
-private fun unproven(reason: PacksCheckRuleUnprovenDocument) = CallbackEffectRuleVerdict.Unproven(reason)
+private fun unproven(reason: DeclaredEffectsCheckRuleNotAppliedReasonDocument) = CallbackEffectRuleVerdict.Unproven(reason)
 
 /** The authored and generated workspace sources a query reads; a bound host never admits library scope. */
 private val RULE_SCOPE =

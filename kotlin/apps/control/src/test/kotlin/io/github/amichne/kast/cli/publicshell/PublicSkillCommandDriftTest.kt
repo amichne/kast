@@ -2,8 +2,8 @@ package io.github.amichne.kast.cli.publicshell
 
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.CallbackEffectDocument
-import io.github.amichne.kast.protocol.contract.CallbackEffectPackDocument
-import io.github.amichne.kast.protocol.contract.CallbackEffectPackManifestDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectSetDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectSetManifestDocument
 import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
 import io.github.amichne.kast.protocol.contract.QueryCompletionUnprovenReason
 import io.github.amichne.kast.protocol.contract.ReadRecoveryAction
@@ -38,27 +38,27 @@ class PublicSkillCommandDriftTest {
         )
 
     @Test
-    fun `the skill selects the pack and invoker its example declares`() {
+    fun `the skill selects the set and invoker its example declares`() {
         val guide = guidance.getValue("public-cli.md")
         val section =
-            guide.substringAfter("\n## Callback effect packs\n").substringBefore("\n## Compose retained results\n")
+            guide.substringAfter("\n## Declared effect sets\n").substringBefore("\n## Compose retained results\n")
         val examples =
             Regex("```json\n(.*?)```", RegexOption.DOT_MATCHES_ALL).findAll(section).map { it.groupValues[1] }.toList()
         assertEquals(2, examples.size)
-        val manifest = Json.decodeFromString<CallbackEffectPackManifestDocument>(examples.first())
-        val pack = Json.decodeFromString<CallbackEffectPackDocument>(examples.last())
-        assertEquals("kast/packs/steps.json", manifest.packs.values.single().value)
-        val selection = "--packs=${pack.pack.id.value}"
+        val manifest = Json.decodeFromString<DeclaredEffectSetManifestDocument>(examples.first())
+        val set = Json.decodeFromString<DeclaredEffectSetDocument>(examples.last())
+        assertEquals("kast/effects/steps.json", manifest.files.values.single().value)
+        val selection = "--declared-effects=${set.set.id.value}"
         assertTrue("kast find target --fields ref" in section)
         assertTrue("kast query --ref \"\$ref\" --relation callers $selection --json" in section)
         val example = "kast query --name target --relation callers $selection"
-        assertTrue(example in publicCliHelp(PublicCliCommandId.PACKS_CHECK))
+        assertTrue(example in publicCliHelp(PublicCliCommandId.DECLARED_EFFECTS_CHECK))
         val page = Files.readString(Path.of("../../../docs/public/callbacks.mdx"))
-        val referenceSection = page.substringAfter("\n## Write a pack\n").substringBefore("\n## ")
-        val publicPack = Regex("```json\n(.*?)```", RegexOption.DOT_MATCHES_ALL).findAll(referenceSection).last()
-        assertEquals(pack, Json.decodeFromString<CallbackEffectPackDocument>(publicPack.groupValues[1]))
+        val referenceSection = page.substringAfter("\n## Write a declared effect set\n").substringBefore("\n## ")
+        val publicEffectSet = Regex("```json\n(.*?)```", RegexOption.DOT_MATCHES_ALL).findAll(referenceSection).last()
+        assertEquals(set, Json.decodeFromString<DeclaredEffectSetDocument>(publicEffectSet.groupValues[1]))
         assertTrue(example in referenceSection)
-        val rule = pack.callbacks.values.single()
+        val rule = set.rules.values.single()
         assertEquals("steps.step", rule.id.value)
         assertEquals("demo.Steps", rule.callable.owner.value)
         assertEquals("step", rule.callable.name.value)
@@ -124,7 +124,7 @@ class PublicSkillCommandDriftTest {
             .flatMap { block -> block.groupValues[1].replace("\\\n", " ").lines() }
             .map(String::trim)
             .mapNotNull(::kastArguments)
-            .filter { it.firstOrNull() in setOf("query", "source", "result", "diagnostic", "packs", "describe") }
+            .filter { it.firstOrNull() in setOf("query", "source", "result", "diagnostic", "declared-effects", "describe") }
             .toList()
 
     /**

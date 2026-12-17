@@ -2,9 +2,9 @@ package io.github.amichne.kast.runtime.hosted
 
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.protocol.contract.CompilerSignatureDocument
-import io.github.amichne.kast.protocol.contract.PacksCheckRuleBindingDocument
-import io.github.amichne.kast.protocol.contract.PacksCheckRuleOriginDocument
-import io.github.amichne.kast.protocol.contract.PacksCheckRuleProofDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleBindingDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleOriginDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleProofDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackBindingDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackDependencyContractAuthorityDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackDependencyContractProvenanceDocument
@@ -15,17 +15,17 @@ import io.github.amichne.kast.protocol.contract.QueryCompletionEvidenceDocument
 import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
 import io.github.amichne.kast.protocol.contract.QueryRunResult
 import io.github.amichne.kast.protocol.contract.RelationCallerAttributionDocument
-import io.github.amichne.kast.runtime.hosted.NativePackQuery.budget
-import io.github.amichne.kast.runtime.hosted.NativePackQuery.policy
-import io.github.amichne.kast.runtime.hosted.NativePackQuery.request
+import io.github.amichne.kast.runtime.hosted.NativeDeclaredEffectQuery.budget
+import io.github.amichne.kast.runtime.hosted.NativeDeclaredEffectQuery.policy
+import io.github.amichne.kast.runtime.hosted.NativeDeclaredEffectQuery.request
 import kotlinx.coroutines.runBlocking
 
 /**
  * A compiled inline callable without a `callsInPlace` contract. The language forbids it to store a parameter that is
- * neither `noinline` nor `crossinline`, so a query proves the lambda runs in place, as `kast packs check` reports.
+ * neither `noinline` nor `crossinline`, so a query proves the lambda runs in place, as `kast declared-effects check` reports.
  */
-internal class NativeInlineLibraryCallbackTest : NativeCallbackEffectPackFixtureTest() {
-    /** `kotlin.runCatching` declares no contract; its inline parameter alone closes the answer, with no pack. */
+internal class NativeInlineLibraryCallbackTest : NativeDeclaredEffectSetFixtureTest() {
+    /** `kotlin.runCatching` declares no contract; its inline parameter alone closes the answer, with no set. */
     fun testAContractFreeInlineParameterCompletesWithoutAPack(): Unit = runBlocking {
         val fixture = prepare(caller("runCatching { proof.target() }"))
         val outcome =
@@ -40,9 +40,9 @@ internal class NativeInlineLibraryCallbackTest : NativeCallbackEffectPackFixture
         assertEquals(
             listOf(
                 "stdlib.runCatching" to
-                    PacksCheckRuleBindingDocument.CompilerProven(
-                        PacksCheckRuleOriginDocument.LIBRARY,
-                        PacksCheckRuleProofDocument.INLINE_PARAMETER,
+                    DeclaredEffectsCheckRuleBindingDocument.CompilerProven(
+                        DeclaredEffectsCheckRuleOriginDocument.LIBRARY,
+                        DeclaredEffectsCheckRuleProofDocument.INLINE_PARAMETER,
                     )
             ),
             checkedRules(fixture),
@@ -51,7 +51,7 @@ internal class NativeInlineLibraryCallbackTest : NativeCallbackEffectPackFixture
         assertInlineParameterProof(result)
         assertEquals(
             listOf("acme-stdlib" to emptyList<String>()),
-            result.question.completion.packs.values.map { it.id.value to it.rules.values.map { r -> r.id.value } },
+            result.question.completion.declaredEffectSets.values.map { it.id.value to it.rules.values.map { r -> r.id.value } },
         )
     }
 

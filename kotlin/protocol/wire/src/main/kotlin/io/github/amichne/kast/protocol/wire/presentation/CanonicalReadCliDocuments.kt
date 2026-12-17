@@ -58,8 +58,8 @@ sealed interface CallbackInPlaceProofCliDocument {
     @Serializable @SerialName("binary-contract") data object BinaryContract : CallbackInPlaceProofCliDocument
 
     @Serializable
-    @SerialName("pack-rule")
-    data class PackRule(val rule: QueryCallbackEffectRuleReferenceDocument) : CallbackInPlaceProofCliDocument
+    @SerialName("declared-effect")
+    data class DeclaredEffect(val rule: QueryCallbackEffectRuleReferenceDocument) : CallbackInPlaceProofCliDocument
 }
 
 @Serializable
@@ -94,7 +94,7 @@ fun RelationCallerAttributionDocument.toCliDocument(): RelationCallerAttribution
                 when (val proof = proof) {
                     CallbackInPlaceProofDocument.CompilerScan -> CallbackInPlaceProofCliDocument.CompilerScan
                     CallbackInPlaceProofDocument.BinaryContract -> CallbackInPlaceProofCliDocument.BinaryContract
-                    is CallbackInPlaceProofDocument.PackRule -> CallbackInPlaceProofCliDocument.PackRule(proof.rule)
+                    is CallbackInPlaceProofDocument.DeclaredEffect -> CallbackInPlaceProofCliDocument.DeclaredEffect(proof.rule)
                 }
             )
         RelationCallerAttributionDocument.CallbackDeferred -> RelationCallerAttributionCliDocument.CallbackDeferred

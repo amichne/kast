@@ -9,7 +9,7 @@ import org.junit.jupiter.api.assertThrows
 
 class QueryCompletionBasisTest {
     @Test
-    fun `a static completion encodes exactly as before packs existed`() {
+    fun `a static completion encodes exactly as before sets existed`() {
         assertEquals(
             expected("/query-completion-static.expected.json"),
             Json.encodeToJsonElement(QueryCompletionDocument.serializer(), QueryCompletionDocument()),
@@ -18,7 +18,7 @@ class QueryCompletionBasisTest {
     }
 
     @Test
-    fun `a declared-effects completion names each applied pack, sorted, with its digest and rules`() {
+    fun `a declared-effects completion names each applied set, sorted, with its digest and rules`() {
         val completion =
             QueryCompletionDocument.declaredEffects(
                 listOf(
@@ -46,78 +46,78 @@ class QueryCompletionBasisTest {
         assertEquals(QueryStaticModelDocument.COMPILER_RESOLVED_DECLARED_EFFECTS_V1, union.model)
         assertEquals(
             listOf("acme-flow" to listOf("flow.run", "flow.sequential"), "acme-mocking" to emptyList()),
-            union.packs.values.map { pack -> pack.id.value to pack.rules.values.map { it.id.value } },
+            union.declaredEffectSets.values.map { set -> set.id.value to set.rules.values.map { it.id.value } },
         )
         assertEquals(left, left.union(QueryCompletionDocument()))
         assertEquals(QueryCompletionDocument(), QueryCompletionDocument().union(QueryCompletionDocument()))
     }
 
     @Test
-    fun `two versions of one pack stay distinct in a union`() {
+    fun `two versions of one set stay distinct in a union`() {
         val union =
             QueryCompletionDocument.declaredEffects(
                 listOf(applied("acme-flow", 1, "1", emptyList()), applied("acme-flow", 2, "3", emptyList()))
             )
-        assertEquals(listOf(1, 2), union.packs.values.map { it.version.value })
+        assertEquals(listOf(1, 2), union.declaredEffectSets.values.map { it.version.value })
     }
 
     @Test
-    fun `a static model cannot carry packs and a declared model cannot omit them`() {
+    fun `a static model cannot carry sets and a declared model cannot omit them`() {
         assertThrows<IllegalArgumentException> {
             QueryCompletionDocument(model = QueryStaticModelDocument.COMPILER_RESOLVED_DECLARED_EFFECTS_V1)
         }
         assertThrows<IllegalArgumentException> {
-            QueryCompletionDocument(packs = bounded(listOf(applied("acme-flow", 1, "1", emptyList()))))
+            QueryCompletionDocument(declaredEffectSets = bounded(listOf(applied("acme-flow", 1, "1", emptyList()))))
         }
     }
 
     @Test
-    fun `every pack failure projects to its own variant naming the file, pattern, pack, or rule`() {
-        val a = refined(CallbackEffectPackPath.parse("kast/packs/a.json"))
-        val b = refined(CallbackEffectPackPath.parse("kast/packs/b.json"))
-        val acme = refined(CallbackEffectPackIdDocument.parse("acme"))
-        fun pattern(raw: String) = refined(CallbackEffectPackPatternDocument.parse(raw))
+    fun `every set failure projects to its own variant naming the file, pattern, set, or rule`() {
+        val a = refined(DeclaredEffectSetPath.parse("kast/effects/a.json"))
+        val b = refined(DeclaredEffectSetPath.parse("kast/effects/b.json"))
+        val acme = refined(DeclaredEffectSetIdDocument.parse("acme"))
+        fun pattern(raw: String) = refined(DeclaredEffectSetPatternDocument.parse(raw))
         val failures =
             listOf(
-                CallbackEffectPackFailure.ManifestMissing,
-                CallbackEffectPackFailure.Unreadable(CallbackEffectDocumentSource.Manifest),
-                CallbackEffectPackFailure.Oversized(CallbackEffectDocumentSource.Pack(a)),
-                CallbackEffectPackFailure.TooManyRules(a),
-                CallbackEffectPackFailure.MalformedDocument(CallbackEffectDocumentSource.Pack(a)),
-                CallbackEffectPackFailure.UnknownFormat(CallbackEffectDocumentSource.Manifest),
-                CallbackEffectPackFailure.InvalidPattern(pattern("kast/**")),
-                CallbackEffectPackFailure.OutsideWorkspace(pattern("../packs/*.json")),
-                CallbackEffectPackFailure.UnmatchedPattern(pattern("kast/packs/*.json")),
-                CallbackEffectPackFailure.PatternUnreadable(pattern("kast/packs/*.json")),
-                CallbackEffectPackFailure.TooManyPacks,
-                CallbackEffectPackFailure.DuplicatePackId(acme, a, b),
-                CallbackEffectPackFailure.DuplicateRuleId(acme, refined(CallbackEffectRuleIdDocument.parse("every"))),
-                CallbackEffectPackFailure.UnknownPackId(refined(CallbackEffectPackIdDocument.parse("missing"))),
+                DeclaredEffectSetFailure.ManifestMissing,
+                DeclaredEffectSetFailure.Unreadable(CallbackEffectDocumentSource.Manifest),
+                DeclaredEffectSetFailure.Oversized(CallbackEffectDocumentSource.EffectSet(a)),
+                DeclaredEffectSetFailure.TooManyRules(a),
+                DeclaredEffectSetFailure.MalformedDocument(CallbackEffectDocumentSource.EffectSet(a)),
+                DeclaredEffectSetFailure.UnknownFormat(CallbackEffectDocumentSource.Manifest),
+                DeclaredEffectSetFailure.InvalidPattern(pattern("kast/**")),
+                DeclaredEffectSetFailure.OutsideWorkspace(pattern("../effects/*.json")),
+                DeclaredEffectSetFailure.UnmatchedPattern(pattern("kast/effects/*.json")),
+                DeclaredEffectSetFailure.PatternUnreadable(pattern("kast/effects/*.json")),
+                DeclaredEffectSetFailure.TooManySets,
+                DeclaredEffectSetFailure.DuplicateSetId(acme, a, b),
+                DeclaredEffectSetFailure.DuplicateRuleId(acme, refined(CallbackEffectRuleIdDocument.parse("every"))),
+                DeclaredEffectSetFailure.UnknownSetId(refined(DeclaredEffectSetIdDocument.parse("missing"))),
             )
         assertEquals(
-            expected("/query-callback-effect-pack-failures.expected.json"),
+            expected("/query-declared-effect-set-failures.expected.json"),
             Json.encodeToJsonElement(
-                kotlinx.serialization.builtins.ListSerializer(QueryCallbackEffectPackFailureDocument.serializer()),
-                failures.map(QueryCallbackEffectPackFailureDocument::from),
+                kotlinx.serialization.builtins.ListSerializer(QueryDeclaredEffectSetFailureDocument.serializer()),
+                failures.map(QueryDeclaredEffectSetFailureDocument::from),
             ),
         )
     }
 
     @Test
-    fun `every rule binding failure names the exact pack rule it concerns`() {
+    fun `every rule binding failure names the exact set rule it concerns`() {
         val first = ruleReference("steps.run")
         val second = ruleReference("steps.again")
         assertEquals(
             expected("/query-callback-effect-rule-failures.expected.json"),
             Json.encodeToJsonElement(
-                kotlinx.serialization.builtins.ListSerializer(QueryCallbackEffectPackFailureDocument.serializer()),
+                kotlinx.serialization.builtins.ListSerializer(QueryDeclaredEffectSetFailureDocument.serializer()),
                 listOf(
-                    QueryCallbackEffectPackFailureDocument.RuleUnresolved(first),
-                    QueryCallbackEffectPackFailureDocument.RuleAmbiguous(first),
-                    QueryCallbackEffectPackFailureDocument.RuleCandidateLimit(first),
-                    QueryCallbackEffectPackFailureDocument.RuleParameterOutOfRange(first),
-                    QueryCallbackEffectPackFailureDocument.RuleTargetDuplicate(first, second),
-                    QueryCallbackEffectPackFailureDocument.RuleBindingUnavailable,
+                    QueryDeclaredEffectSetFailureDocument.RuleUnresolved(first),
+                    QueryDeclaredEffectSetFailureDocument.RuleAmbiguous(first),
+                    QueryDeclaredEffectSetFailureDocument.RuleCandidateLimit(first),
+                    QueryDeclaredEffectSetFailureDocument.RuleParameterOutOfRange(first),
+                    QueryDeclaredEffectSetFailureDocument.RuleTargetDuplicate(first, second),
+                    QueryDeclaredEffectSetFailureDocument.RuleBindingUnavailable,
                 ),
             ),
         )
@@ -125,13 +125,13 @@ class QueryCompletionBasisTest {
 
     @Test
     fun `a bounded candidate search rejects the rule without requesting a retry of the same read`() {
-        val failure = QueryCallbackEffectPackFailureDocument.RuleCandidateLimit(ruleReference("steps.run"))
-        val rejection = QueryRunRejection.CallbackEffectPackRejected(failure)
+        val failure = QueryDeclaredEffectSetFailureDocument.RuleCandidateLimit(ruleReference("steps.run"))
+        val rejection = QueryRunRejection.DeclaredEffectSetRejected(failure)
         assertEquals(ReadRecoveryAction.CORRECT_REQUEST, rejection.recoveryAction())
     }
 
     @Test
-    fun `an answer names each rule its evidence used once, under the pack that declared it`() {
+    fun `an answer names each rule its evidence used once, under the set that declared it`() {
         val basis = QueryCompletionDocument.declaredEffects(listOf(applied("acme-flow", 2, "1", emptyList())))
         val run =
             QueryCallbackEffectRuleUseDocument(ruleReference("flow.run", "acme-flow", 2, "1"), appliedRule("flow.run"))
@@ -150,20 +150,20 @@ class QueryCompletionBasisTest {
     }
 
     @Test
-    fun `a named pack selection decodes sorted and refuses an empty or repeated list`() {
+    fun `a named set selection decodes sorted and refuses an empty or repeated list`() {
         val decoded = selection("named.json")
-        assertEquals(listOf("a", "b"), (decoded.selection() as CallbackEffectPackSelection.Named).ids.map { it.value })
-        assertEquals(CallbackEffectPackSelection.All, selection("all.json").selection())
+        assertEquals(listOf("a", "b"), (decoded.selection() as DeclaredEffectSetSelection.Named).ids.map { it.value })
+        assertEquals(DeclaredEffectSetSelection.All, selection("all.json").selection())
         assertThrows<SerializationException> { selection("named-empty.json") }
         assertThrows<SerializationException> { selection("named-repeated.json") }
     }
 }
 
 private fun applied(id: String, version: Int, digit: String, rules: List<String>) =
-    QueryAppliedCallbackEffectPackDocument(
-        id = refined(CallbackEffectPackIdDocument.parse(id)),
-        version = refined(CallbackEffectPackVersionDocument.parse(version)),
-        sha256 = refined(CallbackEffectPackDigest.parse(digit.repeat(64))),
+    QueryAppliedDeclaredEffectSetDocument(
+        id = refined(DeclaredEffectSetIdDocument.parse(id)),
+        version = refined(DeclaredEffectSetVersionDocument.parse(version)),
+        sha256 = refined(DeclaredEffectSetDigest.parse(digit.repeat(64))),
         rules = bounded(rules.map(::appliedRule)),
     )
 
@@ -182,18 +182,18 @@ private fun appliedRule(id: String) =
             },
     )
 
-private fun ruleReference(rule: String, pack: String = "acme-steps", version: Int = 1, digit: String = "c") =
+private fun ruleReference(rule: String, set: String = "acme-steps", version: Int = 1, digit: String = "c") =
     QueryCallbackEffectRuleReferenceDocument(
-        pack = refined(CallbackEffectPackIdDocument.parse(pack)),
-        version = refined(CallbackEffectPackVersionDocument.parse(version)),
-        sha256 = refined(CallbackEffectPackDigest.parse(digit.repeat(64))),
+        set = refined(DeclaredEffectSetIdDocument.parse(set)),
+        version = refined(DeclaredEffectSetVersionDocument.parse(version)),
+        sha256 = refined(DeclaredEffectSetDigest.parse(digit.repeat(64))),
         rule = refined(CallbackEffectRuleIdDocument.parse(rule)),
     )
 
 private fun selection(name: String) =
     Json.decodeFromString(
-        QueryCallbackEffectPacksDocument.serializer(),
-        checkNotNull(QueryCompletionBasisTest::class.java.getResource("/callback-effect-pack-selection/$name"))
+        QueryDeclaredEffectSetsDocument.serializer(),
+        checkNotNull(QueryCompletionBasisTest::class.java.getResource("/declared-effect-set-selection/$name"))
             .readText(),
     )
 

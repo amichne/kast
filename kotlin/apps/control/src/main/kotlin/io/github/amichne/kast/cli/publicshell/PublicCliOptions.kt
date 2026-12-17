@@ -35,7 +35,7 @@ internal enum class PublicCliFlag(
     OUTPUT("--output"),
     FIELDS("--fields"),
     RETAIN("--retain", false),
-    PACKS("--packs", false, inlineValue = PublicCliInlineValue.COMMA_SEPARATED_PACK_IDS),
+    DECLARED_EFFECTS("--declared-effects", false, inlineValue = PublicCliInlineValue.COMMA_SEPARATED_SET_IDS),
     ALL("--all", false),
     FROM("--from"),
     /** An issued `producerSeed` of a callers occurrence row, copied unchanged and decoded as its contract type. */
@@ -111,7 +111,7 @@ private val queryFlags =
         PublicCliFlag.OUTPUT,
         PublicCliFlag.FIELDS,
         PublicCliFlag.RETAIN,
-        PublicCliFlag.PACKS,
+        PublicCliFlag.DECLARED_EFFECTS,
         PublicCliFlag.MAX_RESULTS,
         PublicCliFlag.MAX_BYTES,
         PublicCliFlag.MAX_ELAPSED,
@@ -167,7 +167,7 @@ private val affectedFlags =
     )
 
 /**
- * `query impact` takes one reference, the seed and flow of its run, and the relation scope and packs of its callers.
+ * `query impact` takes one reference, the seed and flow of its run, and the relation scope and declared effect sets of its callers.
  */
 private val impactFlags =
     setOf(
@@ -178,10 +178,10 @@ private val impactFlags =
         PublicCliFlag.RELATION_SOURCE_SET,
         PublicCliFlag.RELATION_PRODUCTION_ONLY,
         PublicCliFlag.RELATION_EXCLUDE_GENERATED,
-        PublicCliFlag.PACKS,
+        PublicCliFlag.DECLARED_EFFECTS,
     )
 
-/** `query callers` takes one reference, and the relation scope and packs of its callers query. */
+/** `query callers` takes one reference, and the relation scope and declared effect sets of its callers query. */
 private val callersFlags =
     setOf(
         PublicCliFlag.REF,
@@ -189,7 +189,7 @@ private val callersFlags =
         PublicCliFlag.RELATION_SOURCE_SET,
         PublicCliFlag.RELATION_PRODUCTION_ONLY,
         PublicCliFlag.RELATION_EXCLUDE_GENERATED,
-        PublicCliFlag.PACKS,
+        PublicCliFlag.DECLARED_EFFECTS,
     )
 
 internal fun flagsFor(command: PublicCliCommandId): Set<PublicCliFlag> =
@@ -215,7 +215,7 @@ internal fun flagsFor(command: PublicCliCommandId): Set<PublicCliFlag> =
                     PublicCliFlag.VERBOSE,
                 )
         PublicCliCommandId.DIAGNOSTIC_CHECK -> processFlags + diagnosticFlags
-        PublicCliCommandId.PACKS_CHECK -> processFlags
+        PublicCliCommandId.DECLARED_EFFECTS_CHECK -> processFlags
         PublicCliCommandId.QUERY_SITES -> processFlags + sitesFlags
         PublicCliCommandId.QUERY_AFFECTED -> processFlags + affectedFlags
         PublicCliCommandId.QUERY_IMPACT -> processFlags + impactFlags

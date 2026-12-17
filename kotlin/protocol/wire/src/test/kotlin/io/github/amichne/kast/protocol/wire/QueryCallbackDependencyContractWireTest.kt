@@ -1,9 +1,9 @@
 package io.github.amichne.kast.protocol.wire
 
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.protocol.contract.CallbackEffectPackDigest
-import io.github.amichne.kast.protocol.contract.CallbackEffectPackIdDocument
-import io.github.amichne.kast.protocol.contract.CallbackEffectPackVersionDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectSetDigest
+import io.github.amichne.kast.protocol.contract.DeclaredEffectSetIdDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectSetVersionDocument
 import io.github.amichne.kast.protocol.contract.CallbackEffectRuleIdDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackDependencyContractProvenanceDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackDependencyInvocationKindDocument
@@ -167,7 +167,7 @@ class QueryCallbackDependencyContractWireTest {
     }
 
     @Test
-    fun `a pack contract encodes its rule and no binary identity`() {
+    fun `a set contract encodes its rule and no binary identity`() {
         val wire = declaredObservation()
         fixture.assertAdmitted(wire)
         val raw = wireJson.encodeToJsonElement(QueryCallbackObservationWireDocument.serializer(), wire).jsonObject
@@ -178,8 +178,8 @@ class QueryCallbackDependencyContractWireTest {
         )
         assertEquals("DECLARED_DEPENDENCY_CONTRACT", binding.getValue("type").jsonPrimitive.content)
         val rule = binding.getValue("rule").jsonObject
-        assertEquals(setOf("pack", "version", "sha256", "rule"), rule.keys)
-        assertEquals("acme-steps", rule.getValue("pack").jsonPrimitive.content)
+        assertEquals(setOf("set", "version", "sha256", "rule"), rule.keys)
+        assertEquals("acme-steps", rule.getValue("set").jsonPrimitive.content)
         assertEquals(1, rule.getValue("version").jsonPrimitive.content.toInt())
         assertEquals("c".repeat(64), rule.getValue("sha256").jsonPrimitive.content)
         assertEquals("steps.run", rule.getValue("rule").jsonPrimitive.content)
@@ -187,7 +187,7 @@ class QueryCallbackDependencyContractWireTest {
     }
 
     @Test
-    fun `a pack contract keeps its rule only when the compiler contradicts it`() {
+    fun `a set contract keeps its rule only when the compiler contradicts it`() {
         val wire = declaredObservation()
         val flow = fixture.flow(wire)
         val binding = flow.binding as QueryCallbackBindingWireDocument.DeclaredDependencyContract
@@ -198,7 +198,7 @@ class QueryCallbackDependencyContractWireTest {
                         obligations =
                             listOf(
                                 QueryCallbackFlowCauseDocument.STORED_CALLBACK,
-                                QueryCallbackFlowCauseDocument.PACK_RULE_CONTRADICTED,
+                                QueryCallbackFlowCauseDocument.DECLARED_EFFECT_CONTRADICTED,
                             ),
                         scan = QueryCallbackInvocationScanDocument.INCOMPLETE,
                     )
@@ -227,9 +227,9 @@ class QueryCallbackDependencyContractWireTest {
                 .callbackWire()
         val rule =
             QueryCallbackEffectRuleReferenceDocument(
-                pack = refined(CallbackEffectPackIdDocument.parse("acme-steps")),
-                version = refined(CallbackEffectPackVersionDocument.parse(1)),
-                sha256 = refined(CallbackEffectPackDigest.parse("c".repeat(64))),
+                set = refined(DeclaredEffectSetIdDocument.parse("acme-steps")),
+                version = refined(DeclaredEffectSetVersionDocument.parse(1)),
+                sha256 = refined(DeclaredEffectSetDigest.parse("c".repeat(64))),
                 rule = refined(CallbackEffectRuleIdDocument.parse("steps.run")),
             )
         return wire.copy(

@@ -41,7 +41,7 @@ Kast gives coding agents compiler-grounded Kotlin queries, diagnostics and contr
 - The directory policy permits Go source files only under `control-go/`.
   Declare a new top-level directory in `.github/scripts/ci/directory_toolchains.py`.
 - Start with the domain contract, then its service. Open IntelliJ adapters for platform effects. Verify behavior in source and focused tests.
-- Preserve the [completion model and applied packs](kotlin/protocol/AGENTS.md?x-slopsentral-claim=completion-packs#scope) through query delivery. A page alone cannot prove completion.
+- Preserve the [completion model and applied declared effect sets](kotlin/protocol/AGENTS.md?x-slopsentral-claim=completion-effect-sets#scope) through query delivery. A page alone cannot prove completion.
 - Use `settings.gradle.kts` for module membership and `build.gradle.kts` for shared tasks. Define workflows once through `mise.toml` and use their task names in guides, hooks and CI.
 - Edit sources of files marked `linguist-generated generator=<artifact>` in `.gitattributes`. Run `mise run generated --write <artifact>` and inspect the diff. Refresh `verification-graph` after dependency or source-root changes.
 - Keep `install.sh` as the public installer.

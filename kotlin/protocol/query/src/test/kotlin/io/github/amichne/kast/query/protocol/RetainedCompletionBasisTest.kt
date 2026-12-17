@@ -1,10 +1,10 @@
 package io.github.amichne.kast.query.protocol
 
 import io.github.amichne.kast.kernel.OperationOutcome
-import io.github.amichne.kast.protocol.contract.CallbackEffectPackDigest
-import io.github.amichne.kast.protocol.contract.CallbackEffectPackIdDocument
-import io.github.amichne.kast.protocol.contract.CallbackEffectPackVersionDocument
-import io.github.amichne.kast.protocol.contract.QueryAppliedCallbackEffectPackDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectSetDigest
+import io.github.amichne.kast.protocol.contract.DeclaredEffectSetIdDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectSetVersionDocument
+import io.github.amichne.kast.protocol.contract.QueryAppliedDeclaredEffectSetDocument
 import io.github.amichne.kast.protocol.contract.QueryBindingNameDocument
 import io.github.amichne.kast.protocol.contract.QueryCompletionDocument
 import io.github.amichne.kast.protocol.contract.QueryFromDocument
@@ -29,22 +29,22 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Test
 
-/** A pack basis is fixed at admission; these cases prove it survives retention and every retained-input consumer. */
+/** A set basis is fixed at admission; these cases prove it survives retention and every retained-input consumer. */
 internal class RetainedCompletionBasisTest : AutomaticSymbolQueryCase() {
     private val declared =
         QueryCompletionDocument.declaredEffects(
             listOf(
-                QueryAppliedCallbackEffectPackDocument(
-                    CallbackEffectPackIdDocument.parse("acme-flow").refined(),
-                    CallbackEffectPackVersionDocument.parse(2).refined(),
-                    CallbackEffectPackDigest.parse("1".repeat(64)).refined(),
+                QueryAppliedDeclaredEffectSetDocument(
+                    DeclaredEffectSetIdDocument.parse("acme-flow").refined(),
+                    DeclaredEffectSetVersionDocument.parse(2).refined(),
+                    DeclaredEffectSetDigest.parse("1".repeat(64)).refined(),
                     bounded(emptyList()),
                 )
             )
         )
 
     @Test
-    fun `a pack-qualified run publishes its basis and a read of its retained result keeps it`() = runTest {
+    fun `a set-qualified run publishes its basis and a read of its retained result keeps it`() = runTest {
         val protocol = CanonicalQueryProtocol(Script(listOf(listOf(row))).operations, fixture.references)
         val complete =
             execute(protocol, request.copy(completionBasis = declared, retention = QueryRetentionModeDocument.RETAIN))
@@ -63,7 +63,7 @@ internal class RetainedCompletionBasisTest : AutomaticSymbolQueryCase() {
     }
 
     @Test
-    fun `a run without packs that reads a pack-qualified result inherits its basis through each consumer`() = runTest {
+    fun `a run without sets that reads a set-qualified result inherits its basis through each consumer`() = runTest {
         val state = QueryStateStore()
         val source = QueryFromDocument.Result(issue(state, request.copy(completionBasis = declared)))
         val consumers =
@@ -117,7 +117,7 @@ internal class RetainedCompletionBasisTest : AutomaticSymbolQueryCase() {
     }
 
     @Test
-    fun `a run without packs over a static result stays static`() = runTest {
+    fun `a run without sets over a static result stays static`() = runTest {
         val state = QueryStateStore()
         val source = QueryFromDocument.Result(issue(state, request))
         val protocol = CanonicalQueryProtocol(Script(listOf(listOf(row))).operations, fixture.references, state)

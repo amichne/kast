@@ -5,20 +5,20 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.registry.PublicToolCatalog
 import java.nio.file.Path
 
-/** `kast query callers --ref REF [relation scope] [--packs[=IDS]]`. */
+/** `kast query callers --ref REF [relation scope] [--declared-effects[=IDS]]`. */
 internal fun callersCommand(
     arguments: LexicalArguments,
     catalog: PublicToolCatalog,
     workspace: PublicCliWorkspace,
 ): Refinement<PublicCliCommand, PublicCliArgumentFailure> {
     val reference = arguments[PublicCliFlag.REF] ?: return Refinement.Rejected(PublicCliArgumentFailure.MISSING_VALUE)
-    val packs =
-        when (val parsed = parsePacks(arguments)) {
+    val sets =
+        when (val parsed = parseDeclaredEffects(arguments)) {
             is Refinement.Rejected -> return parsed
             is Refinement.Refined -> parsed.value
         }
     return Refinement.Refined(
-        PublicCliCommand.Callers(catalog, workspace, CallersRequest(reference, relationDomain(arguments), packs))
+        PublicCliCommand.Callers(catalog, workspace, CallersRequest(reference, relationDomain(arguments), sets))
     )
 }
 

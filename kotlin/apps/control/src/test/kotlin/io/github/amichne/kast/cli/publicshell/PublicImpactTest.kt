@@ -7,7 +7,7 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.ImpactFindingExecutionStopDocument
 import io.github.amichne.kast.protocol.contract.ImpactFindingTerminalDocument
 import io.github.amichne.kast.protocol.contract.ImpactFlowUnsupportedDocument
-import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPacksDocument
+import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetsDocument
 import io.github.amichne.kast.protocol.contract.QueryDiscoveryCountDocument
 import io.github.amichne.kast.protocol.contract.QueryImpactFlowDocument
 import io.github.amichne.kast.protocol.contract.QueryOccurrenceProducerDocument
@@ -32,7 +32,7 @@ class PublicImpactTest {
             (ImpactSeedIndex.parse(seed.toString()) as Refinement.Refined).value,
             flow,
             scope,
-            QueryCallbackEffectPacksDocument.All,
+            QueryDeclaredEffectSetsDocument.All,
         )
 
     private fun collect(request: ImpactRequest, vararg calls: Pair<CliAction, ToolRpcReply>): ImpactOutcome {
@@ -57,7 +57,7 @@ class PublicImpactTest {
     private fun flow(cause: ImpactFlowUnsupportedDocument) = ImpactFindingTerminalDocument.UnresolvedFlow(cause)
 
     @Test
-    fun `the selected seed starts the run and the scope and packs reach only the callers query`() {
+    fun `the selected seed starts the run and the scope and sets reach only the callers query`() {
         val selected = request(seed = 2, flow = QueryImpactFlowDocument.KOTLIN_JAVA_FORWARD_V2)
         val callers =
             ImpactReplyFixtures.callers(
@@ -88,7 +88,7 @@ class PublicImpactTest {
                 terminalStep = CliTerminal.Emit(CliOutput.Occurrences),
                 retention = CliRetention.RETAIN,
                 executionBudget = sitesBudget,
-                packs = QueryCallbackEffectPacksDocument.All,
+                declaredEffects = QueryDeclaredEffectSetsDocument.All,
             ),
             callersAction(selected),
         )
@@ -182,7 +182,7 @@ class PublicImpactTest {
         parsePublicCliArguments(listOf("query", "impact", "--ref", "exact:v5:A", *flags))
 
     @Test
-    fun `the command reads its seed, flow, scope and packs, and defaults to the first seed and flow`() {
+    fun `the command reads its seed, flow, scope and sets, and defaults to the first seed and flow`() {
         assertEquals(
             Refinement.Refined(
                 PublicCliCommand.Impact(
@@ -209,7 +209,7 @@ class PublicImpactTest {
                         (ImpactSeedIndex.parse("12") as Refinement.Refined).value,
                         QueryImpactFlowDocument.KOTLIN_JAVA_FORWARD_V2,
                         scope,
-                        QueryCallbackEffectPacksDocument.All,
+                        QueryDeclaredEffectSetsDocument.All,
                     ),
                 )
             ),
@@ -221,13 +221,13 @@ class PublicImpactTest {
                 "--relation-in",
                 "src/main",
                 "--relation-production-only",
-                "--packs",
+                "--declared-effects",
             ),
         )
     }
 
     @Test
-    fun `the command rejects any other seed, flow or pack spelling and a missing reference`() {
+    fun `the command rejects any other seed, flow or set spelling and a missing reference`() {
         for (flags in
             listOf(
                 listOf("--seed", "0"),
@@ -235,7 +235,7 @@ class PublicImpactTest {
                 listOf("--seed", "-1"),
                 listOf("--seed", ""),
                 listOf("--flow", "KOTLIN_FORWARD_V1"),
-                listOf("--packs=a,,b"),
+                listOf("--declared-effects=a,,b"),
             )) assertEquals(
             Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE),
             parse(*flags.toTypedArray()),

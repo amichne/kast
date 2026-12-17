@@ -42,7 +42,7 @@ internal fun IntellijCallbackFlowContext.declaredInvoker(
     if (!invoker.inWorkspace()) return Refinement.Rejected(CallbackInvocationFlowCause.EXTERNAL_CALLABLE)
     return when (
         val binding =
-            CallbackDeclaredInvoker.fromPack(
+            CallbackDeclaredInvoker.fromDeclaredEffect(
                 basis = scope.request.subject.lease.identity,
                 occurrence = occurrence,
                 owner = owner,
@@ -58,7 +58,7 @@ internal fun IntellijCallbackFlowContext.declaredInvoker(
 
 /**
  * The one same-owner function with the rule's name whose compiler identity is the rule's member. It reads only the
- * rule's callable, so `kast packs check` grounds the member exactly as a query does.
+ * rule's callable, so `kast declared-effects check` grounds the member exactly as a query does.
  */
 internal fun groundedInvoker(
     function: KtNamedFunction,

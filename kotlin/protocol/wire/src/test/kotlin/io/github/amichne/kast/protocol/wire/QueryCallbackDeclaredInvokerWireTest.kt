@@ -1,9 +1,9 @@
 package io.github.amichne.kast.protocol.wire
 
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.protocol.contract.CallbackEffectPackDigest
-import io.github.amichne.kast.protocol.contract.CallbackEffectPackIdDocument
-import io.github.amichne.kast.protocol.contract.CallbackEffectPackVersionDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectSetDigest
+import io.github.amichne.kast.protocol.contract.DeclaredEffectSetIdDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectSetVersionDocument
 import io.github.amichne.kast.protocol.contract.CallbackEffectRuleIdDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleReferenceDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackFlowCauseDocument
@@ -31,7 +31,7 @@ class QueryCallbackDeclaredInvokerWireTest {
         assertEquals("DECLARED_INVOKER", binding.getValue("type").jsonPrimitive.content)
         assertEquals(0, binding.getValue("position").jsonPrimitive.content.toInt())
         val rule = binding.getValue("rule").jsonObject
-        assertEquals(setOf("pack", "version", "sha256", "rule"), rule.keys)
+        assertEquals(setOf("set", "version", "sha256", "rule"), rule.keys)
         assertEquals("steps.step", rule.getValue("rule").jsonPrimitive.content)
         assertEquals("Steps.kt", binding.getValue("target").jsonObject.getValue("file").jsonPrimitive.content)
         assertEquals(
@@ -68,7 +68,7 @@ class QueryCallbackDeclaredInvokerWireTest {
             wire.copy(
                 flow =
                     flow.copy(
-                        obligations = listOf(QueryCallbackFlowCauseDocument.PACK_RULE_CONTRADICTED),
+                        obligations = listOf(QueryCallbackFlowCauseDocument.DECLARED_EFFECT_CONTRADICTED),
                         scan = QueryCallbackInvocationScanDocument.INCOMPLETE,
                     )
             )
@@ -103,9 +103,9 @@ class QueryCallbackDeclaredInvokerWireTest {
             QueryCallbackWireFixture().callable(invokerFile, 40, 60, "steps.Steps.run", emptyList()).callbackWire()
         val rule =
             QueryCallbackEffectRuleReferenceDocument(
-                pack = refined(CallbackEffectPackIdDocument.parse("acme-steps")),
-                version = refined(CallbackEffectPackVersionDocument.parse(1)),
-                sha256 = refined(CallbackEffectPackDigest.parse("c".repeat(64))),
+                set = refined(DeclaredEffectSetIdDocument.parse("acme-steps")),
+                version = refined(DeclaredEffectSetVersionDocument.parse(1)),
+                sha256 = refined(DeclaredEffectSetDigest.parse("c".repeat(64))),
                 rule = refined(CallbackEffectRuleIdDocument.parse("steps.step")),
             )
         return wire.copy(

@@ -302,7 +302,7 @@
                   }
                 ]
               },
-              "packs": {
+              "declaredEffects": {
                 "anyOf": [
                   {
                     "anyOf": [

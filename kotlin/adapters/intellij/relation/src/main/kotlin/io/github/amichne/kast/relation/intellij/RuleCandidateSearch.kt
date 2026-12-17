@@ -3,7 +3,7 @@ package io.github.amichne.kast.relation.intellij
 import com.intellij.openapi.progress.ProgressManager
 import com.intellij.psi.PsiMethod
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPackFailureDocument
+import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleReferenceDocument
 import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import org.jetbrains.kotlin.psi.KtNamedFunction
@@ -34,11 +34,11 @@ internal class RuleCandidateSearch(val signature: RuleSignature) {
     fun finish(
         reference: QueryCallbackEffectRuleReferenceDocument,
         exhausted: Boolean,
-    ): Refinement<BoundCallable, QueryCallbackEffectPackFailureDocument> =
+    ): Refinement<BoundCallable, QueryDeclaredEffectSetFailureDocument> =
         when {
-            matches.size > 1 -> Refinement.Rejected(QueryCallbackEffectPackFailureDocument.RuleAmbiguous(reference))
-            !exhausted -> Refinement.Rejected(QueryCallbackEffectPackFailureDocument.RuleCandidateLimit(reference))
-            matches.isEmpty() -> Refinement.Rejected(QueryCallbackEffectPackFailureDocument.RuleUnresolved(reference))
+            matches.size > 1 -> Refinement.Rejected(QueryDeclaredEffectSetFailureDocument.RuleAmbiguous(reference))
+            !exhausted -> Refinement.Rejected(QueryDeclaredEffectSetFailureDocument.RuleCandidateLimit(reference))
+            matches.isEmpty() -> Refinement.Rejected(QueryDeclaredEffectSetFailureDocument.RuleUnresolved(reference))
             else -> Refinement.Refined(matches.values.single())
         }
 }
@@ -50,7 +50,7 @@ internal data class BoundCallable(
     val declaration: RuleCallable?,
 )
 
-/** The live declaration a rule bound, which `kast packs check` reads inside the binder's read action. */
+/** The live declaration a rule bound, which `kast declared-effects check` reads inside the binder's read action. */
 internal sealed interface RuleCallable {
     data class Kotlin(val function: KtNamedFunction) : RuleCallable
 

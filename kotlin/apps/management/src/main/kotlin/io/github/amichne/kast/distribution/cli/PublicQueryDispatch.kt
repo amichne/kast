@@ -11,7 +11,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import sun.misc.Signal
 
-internal val publicQueryNamespaces = setOf("query", "result", "source", "diagnostic", "packs", "describe")
+internal val publicQueryNamespaces = setOf("query", "result", "source", "diagnostic", "declared-effects", "describe")
 
 fun isPublicQueryNamespace(name: String?): Boolean = name in publicQueryNamespaces
 
@@ -19,8 +19,8 @@ fun isPublicQueryNamespace(name: String?): Boolean = name in publicQueryNamespac
 fun publicQueryNamespaceNames(): List<String> = publicQueryNamespaces.sorted()
 
 internal class PublicQueryNamespace(private val namespace: String) : ManagementNode(namespace) {
-    // The agent commands compose these namespaces, so root help names only packs. Each stays callable.
-    override val hiddenFromHelp: Boolean = namespace != "packs"
+    // The agent commands compose these namespaces, so root help names only declared-effects. Each stays callable.
+    override val hiddenFromHelp: Boolean = namespace != "declared-effects"
 
     override fun help(context: Context) =
         when (namespace) {
@@ -28,7 +28,7 @@ internal class PublicQueryNamespace(private val namespace: String) : ManagementN
             "result" -> "Read or resume a retained query result."
             "source" -> "Read source from an issued reference."
             "diagnostic" -> "Read compiler diagnostics for a selected path."
-            "packs" -> "List each declared callback effect pack and what a --packs query does with each rule."
+            "declared-effects" -> "List each declared effect set and what a --declared-effects query does with each rule."
             "describe" -> "Discover installed commands, schemas, and examples."
             "hook" -> "Prepare a supported workspace through the shared session hook."
             "workspace" -> "Wait for the selected workspace to become ready."

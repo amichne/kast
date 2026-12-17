@@ -91,7 +91,7 @@ internal object RecipePageFixtures {
             put("invoker", complete(retained(question, listOf(invokerRow))))
             put("proofs", complete(retained(proofs, proofRows)))
             put("rejected", project(OperationOutcome.Rejected(rejection(recipeResult))))
-            put("emptyPack", complete(retained(emptyPack, emptyList())))
+            put("emptyEffectSet", complete(retained(emptyEffectSet, emptyList())))
             put("static", complete(retained(question.copy(completion = QueryCompletionDocument()), emptyList())))
         }
         addRetainedReads()
@@ -112,7 +112,7 @@ internal object RecipePageFixtures {
         put("deliveryLast", delivery(occurrences.lastPage()))
         put("timeoutFirst", timeout(occurrences.firstPage()))
         put("timeoutLast", timeout(occurrences.lastPage()))
-        val original = RecipeCallers.named.copy(completion = RecipeCallers.emptyPack.completion)
+        val original = RecipeCallers.named.copy(completion = RecipeCallers.emptyEffectSet.completion)
         val rows = listOf(RecipeCallers.fields("first"), RecipeCallers.fields("second"))
         val selected = retained(original, rows, fields)
         put("fieldsFirst", complete(selected.firstPage()))

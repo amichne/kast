@@ -131,8 +131,8 @@ kast recipe verdict --name OrderService --in services/orders --source-set main -
 - The `Verdict:` line says `complete` with the row count, or names what keeps the result from being complete:
   its status, a search that is not exhaustive, failures, omissions, and incomplete evidence.
   It also counts the stored-lambda calls that have no caller row.
-- The model and each selected pack show the basis of a caller answer. A selected pack can have no applied rules.
-  With `--json`, inspect `verdict.completion.model` and `verdict.completion.packs[].rules[]`.
+- The model and each selected declared effect set show the basis of a caller answer. A selected set can have no applied rules.
+  With `--json`, inspect `verdict.completion.model` and `verdict.completion.declared_effect_sets[].rules[]`.
 
 ### Details — Follow results and caller connections
 
@@ -203,7 +203,7 @@ Follow relations from an exact declaration. Each `--relation` adds one hop, in t
 Relations are `references`, `callers`, `callees`, `implementations`, `inheritors`, `overrides`, `supers`, and `type-uses`; `supers` climbs from a callable or class to its transitive overridden declarations or base classes and interfaces.
 
 A `callers` row names a calling declaration. Distinguish a lexical call from a `callback-invoker`
-or a `callback-in-place` connection. For a workspace rule, cite the pack and rule and review the claim in source.
+or a `callback-in-place` connection. For a workspace rule, cite the set and rule and review the claim in source.
 See [calls inside stored lambdas](public-cli.md#calls-inside-stored-lambdas) for the full query and recovery steps.
 When Kast cannot establish who runs a stored lambda, report any proven callers and leave that edge open.
 To list source uses, including calls inside stored lambdas, use `call-sites`.
@@ -604,8 +604,8 @@ Let Kast issue the seed. Never compute an offset or a range.
 With `kast impact`, `--seed 1` takes the producer seed of the first Kotlin call to `$ref` from Kast's `callers` rows, unchanged, and runs `IMPACT`.
 Choose another call with `--seed N`. Add `--flow KOTLIN_JAVA_FORWARD_V2` to follow supported Java static methods.
 Relation scope flags, such as `--relation-production-only`, select the `callers` rows that supply a seed, so `N` counts only those.
-`--packs` or `--packs=ID,ID` applies callback packs to the `callers` query that supplies the seed.
-`IMPACT` reads no pack rule, so Kast does not send the selection to it.
+`--declared-effects` or `--declared-effects=ID,ID` applies declared effect sets to the `callers` query that supplies the seed.
+`IMPACT` reads no declared effect, so Kast does not send the selection to it.
 A complete run reports its path count and `Result:`.
 A qualified run reports its `Result:` and each frontier where paths stopped, with a count. Report those frontiers as limits of the answer.
 A call without a producer seed is refused with `PRODUCER_SEED_UNAVAILABLE`.

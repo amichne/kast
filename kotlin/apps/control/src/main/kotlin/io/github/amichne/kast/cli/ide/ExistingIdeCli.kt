@@ -115,7 +115,7 @@ internal fun executeExistingIdeCli(
     }
 }
 
-/** A canonical read with no public tool, such as `kast packs check`, goes to the daemon as its typed request. */
+/** A canonical read with no public tool, such as `kast declared-effects check`, goes to the daemon as its typed request. */
 internal fun executeCanonicalRead(
     read: io.github.amichne.kast.appserver.DaemonCanonicalRead,
     start: Path,

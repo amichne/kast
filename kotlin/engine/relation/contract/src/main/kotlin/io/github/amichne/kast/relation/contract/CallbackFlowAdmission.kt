@@ -30,7 +30,7 @@ internal fun admitCallbackFlowEvidence(
         is CallbackBindingEvidence.Unavailable -> admitUnboundCallbackFlow(binding, invocations, obligations)
     }
 
-/** A contract or pack binding names the supplying call; the body must lie inside it and invoke nothing itself. */
+/** A contract or declared effect binding names the supplying call; the body must lie inside it and invoke nothing itself. */
 private fun admitSuppliedCallbackFlow(
     basis: SemanticReadIdentity,
     body: RelationCallableBody.Anonymous,
@@ -66,7 +66,7 @@ internal fun admitCallbackScan(
                     scan.admitsOwnerGap(obligations) ||
                     binding.binding.admitsContradiction(scan, obligations)
             is CallbackBindingEvidence.DeclaredInvoker ->
-                scan == CallbackInvocationScan.EXHAUSTIVE || admitsPackContradiction(scan, obligations)
+                scan == CallbackInvocationScan.EXHAUSTIVE || admitsDeclaredEffectContradiction(scan, obligations)
             is CallbackBindingEvidence.Direct ->
                 scan == CallbackInvocationScan.NOT_APPLICABLE || scan.admitsOwnerGap(obligations)
             is CallbackBindingEvidence.Unavailable -> scan == CallbackInvocationScan.INCOMPLETE
@@ -77,16 +77,16 @@ internal fun admitCallbackScan(
     return Refinement.Refined(Unit)
 }
 
-/** A contradicted pack rule stays in the evidence, so the rejection names the rule the compiler refuted. */
+/** A contradicted declared effect stays in the evidence, so the rejection names the rule the compiler refuted. */
 private fun CallbackDependencyContract.admitsContradiction(
     scan: CallbackInvocationScan,
     obligations: Set<CallbackInvocationFlowCause>,
 ): Boolean =
-    authority is CallbackDependencyContractAuthority.DeclaredByPack && admitsPackContradiction(scan, obligations)
+    authority is CallbackDependencyContractAuthority.DeclaredByEffectSet && admitsDeclaredEffectContradiction(scan, obligations)
 
-/** A refuted pack rule stays in the evidence only as an incomplete scan that names the contradiction. */
-private fun admitsPackContradiction(scan: CallbackInvocationScan, obligations: Set<CallbackInvocationFlowCause>) =
-    scan == CallbackInvocationScan.INCOMPLETE && CallbackInvocationFlowCause.PACK_RULE_CONTRADICTED in obligations
+/** A refuted declared effect stays in the evidence only as an incomplete scan that names the contradiction. */
+private fun admitsDeclaredEffectContradiction(scan: CallbackInvocationScan, obligations: Set<CallbackInvocationFlowCause>) =
+    scan == CallbackInvocationScan.INCOMPLETE && CallbackInvocationFlowCause.DECLARED_EFFECT_CONTRADICTED in obligations
 
 private fun CallbackInvocationScan.admitsOwnerGap(obligations: Set<CallbackInvocationFlowCause>): Boolean =
     this == CallbackInvocationScan.INCOMPLETE &&

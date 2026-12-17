@@ -20,7 +20,7 @@ import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 
-/** The pack rules that closed a callback flow: each names its rule and the declaration the compiler bound it to. */
+/** The set rules that closed a callback flow: each names its rule and the declaration the compiler bound it to. */
 internal fun QueryResult.declaredRuleUses(): List<QueryCallbackEffectRuleUseDocument> =
     declaredRuleUses(relationObservations, walkObservations)
 
@@ -57,10 +57,10 @@ private fun declaredRuleUse(
     obligations: Set<CallbackInvocationFlowCause>,
 ): QueryCallbackEffectRuleUseDocument? {
     // A refuted rule stays in the evidence that refuted it; it did not supply the answer, so it is not a use.
-    if (CallbackInvocationFlowCause.PACK_RULE_CONTRADICTED in obligations) return null
+    if (CallbackInvocationFlowCause.DECLARED_EFFECT_CONTRADICTED in obligations) return null
     val (identity, target) = binding.declaredRule() ?: return null
-    // Dropping a use would erase the pack basis of an answer that depends on it, so a rejection is a defect.
-    val rule = identity.protocolRuleReference() ?: error("Admitted pack rule $identity has no protocol form")
+    // Dropping a use would erase the set basis of an answer that depends on it, so a rejection is a defect.
+    val rule = identity.protocolRuleReference() ?: error("Admitted set rule $identity has no protocol form")
     val declaration = ProtocolText.parse(target.declarationText()).refinedOrDefect()
     val origin =
         when (val file = target.file) {
@@ -74,13 +74,13 @@ private fun declaredRuleUse(
     )
 }
 
-/** The pack rule a binding applied, with the declaration it bound; compiler and binary bindings applied none. */
+/** The set rule a binding applied, with the declaration it bound; compiler and binary bindings applied none. */
 private fun CallbackBindingEvidence.declaredRule():
     Pair<DeclaredCallbackEffectRuleIdentity, CompilerGroundedSymbolEvidence>? =
     when (this) {
         is CallbackBindingEvidence.DependencyContract ->
             when (val authority = binding.authority) {
-                is CallbackDependencyContractAuthority.DeclaredByPack -> authority.rule to binding.target
+                is CallbackDependencyContractAuthority.DeclaredByEffectSet -> authority.rule to binding.target
                 is CallbackDependencyContractAuthority.Binary -> null
             }
         is CallbackBindingEvidence.DeclaredInvoker -> binding.rule to binding.target

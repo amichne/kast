@@ -48,8 +48,8 @@ internal fun RelationCallerAttribution.protocolDocument(): RelationCallerAttribu
                 when (val proof = proof) {
                     CallbackInPlaceProof.CompilerScan -> CallbackInPlaceProofDocument.CompilerScan
                     CallbackInPlaceProof.BinaryContract -> CallbackInPlaceProofDocument.BinaryContract
-                    is CallbackInPlaceProof.PackRule ->
-                        CallbackInPlaceProofDocument.PackRule(proof.rule.protocolRuleReference() ?: return null)
+                    is CallbackInPlaceProof.DeclaredEffect ->
+                        CallbackInPlaceProofDocument.DeclaredEffect(proof.rule.protocolRuleReference() ?: return null)
                 }
             )
         RelationCallerAttribution.CallbackDeferred -> RelationCallerAttributionDocument.CallbackDeferred

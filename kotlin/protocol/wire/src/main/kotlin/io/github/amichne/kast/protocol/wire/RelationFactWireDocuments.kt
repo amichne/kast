@@ -47,8 +47,8 @@ internal sealed interface CallbackInPlaceProofWireDocument {
     @Serializable @SerialName("binary-contract") data object BinaryContract : CallbackInPlaceProofWireDocument
 
     @Serializable
-    @SerialName("pack-rule")
-    data class PackRule(val rule: QueryCallbackEffectRuleReferenceDocument) : CallbackInPlaceProofWireDocument
+    @SerialName("declared-effect")
+    data class DeclaredEffect(val rule: QueryCallbackEffectRuleReferenceDocument) : CallbackInPlaceProofWireDocument
 }
 
 internal fun RelationFactDocument.toWireDocument(): RelationFactWireDocument =
@@ -94,7 +94,7 @@ internal fun RelationCallerAttributionDocument.toWireDocument(): RelationCallerA
                 when (val proof = proof) {
                     CallbackInPlaceProofDocument.CompilerScan -> CallbackInPlaceProofWireDocument.CompilerScan
                     CallbackInPlaceProofDocument.BinaryContract -> CallbackInPlaceProofWireDocument.BinaryContract
-                    is CallbackInPlaceProofDocument.PackRule -> CallbackInPlaceProofWireDocument.PackRule(proof.rule)
+                    is CallbackInPlaceProofDocument.DeclaredEffect -> CallbackInPlaceProofWireDocument.DeclaredEffect(proof.rule)
                 }
             )
         RelationCallerAttributionDocument.CallbackDeferred -> RelationCallerAttributionWireDocument.CallbackDeferred
@@ -110,7 +110,7 @@ internal fun RelationCallerAttributionWireDocument.toContract(): RelationCallerA
                 when (val proof = proof) {
                     CallbackInPlaceProofWireDocument.CompilerScan -> CallbackInPlaceProofDocument.CompilerScan
                     CallbackInPlaceProofWireDocument.BinaryContract -> CallbackInPlaceProofDocument.BinaryContract
-                    is CallbackInPlaceProofWireDocument.PackRule -> CallbackInPlaceProofDocument.PackRule(proof.rule)
+                    is CallbackInPlaceProofWireDocument.DeclaredEffect -> CallbackInPlaceProofDocument.DeclaredEffect(proof.rule)
                 }
             )
         RelationCallerAttributionWireDocument.CallbackDeferred -> RelationCallerAttributionDocument.CallbackDeferred

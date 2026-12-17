@@ -105,7 +105,7 @@ class PublicQueryGenerationTest(unittest.TestCase):
                 self.assertEqual({'Directory', 'Package', 'ExactRefs', 'RowCursor', 'EvidenceCursor', 'OutputRef',
                                   'Location', 'ImpactWorkspaceDomain', 'ImpactRetainedDomain', 'ImpactSourceDomain',
                                   'SourceRef', 'FullText', 'NoText', 'TextWindow', 'TextExcerpt', 'ExecutionMode', 'Section',
-                                  'CallbackEffectPacks'},
+                                  'DeclaredEffectSets'},
                                  before['$defs'].keys() - after['$defs'].keys())
 
     def test_focused_topics_are_bounded_and_use_authored_examples(self):
@@ -273,11 +273,11 @@ class PublicQueryGenerationTest(unittest.TestCase):
             definitions['ReadResultAction']['properties'].pop('detail')
             if 'openai' in name:
                 definitions['ReadResultAction']['required'].remove('detail')
-            # Callback effect pack selection adds one optional RUN field and its closed definition.
-            definitions['RunAction']['properties'].pop('packs')
+            # Declared effect set selection adds one optional RUN field and its closed definition.
+            definitions['RunAction']['properties'].pop('declaredEffects')
             if 'openai' in name:
-                definitions['RunAction']['required'].remove('packs')
-            del definitions['CallbackEffectPacks']
+                definitions['RunAction']['required'].remove('declaredEffects')
+            del definitions['DeclaredEffectSets']
             # The opt-in WALK dispatch adds one optional field.
             definitions['Walk']['properties'].pop('dispatch')
             if 'openai' in name:

@@ -49,5 +49,5 @@ internal data class PublicCliFlagDescriptor(
 
 @Serializable
 internal enum class PublicCliInlineValue {
-    @SerialName("=ID[,ID...]") COMMA_SEPARATED_PACK_IDS
+    @SerialName("=ID[,ID...]") COMMA_SEPARATED_SET_IDS
 }

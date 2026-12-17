@@ -1,65 +1,65 @@
 package io.github.amichne.kast.runtime.hosted
 
 import com.intellij.openapi.module.JavaModuleType
-import io.github.amichne.kast.protocol.contract.CallbackEffectPackDigest
-import io.github.amichne.kast.protocol.contract.CallbackEffectPackIdDocument
-import io.github.amichne.kast.protocol.contract.CallbackEffectPackIdsDocument
-import io.github.amichne.kast.protocol.contract.CallbackEffectPackVersionDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectSetDigest
+import io.github.amichne.kast.protocol.contract.DeclaredEffectSetIdDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectSetIdsDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectSetVersionDocument
 import io.github.amichne.kast.protocol.contract.CallbackEffectRuleIdDocument
-import io.github.amichne.kast.protocol.contract.PacksCheckRuleBindingDocument
-import io.github.amichne.kast.protocol.contract.PacksCheckRuleOriginDocument
-import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPackFailureDocument
-import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPacksDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleBindingDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleOriginDocument
+import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetFailureDocument
+import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetsDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleReferenceDocument
-import io.github.amichne.kast.runtime.hosted.NativePackQuery.resourceBytes
+import io.github.amichne.kast.runtime.hosted.NativeDeclaredEffectQuery.resourceBytes
 import kotlinx.coroutines.runBlocking
 
 /**
- * A pack selects erased value parameters and the extension receiver. Callbacks that differ only by a type argument,
+ * A set selects erased value parameters and the extension receiver. Callbacks that differ only by a type argument,
  * such as `() -> Unit` and `() -> Int`, erase to the same classifier.
  */
-internal class NativeCallbackEffectOverloadTest : NativeCallbackEffectPackFixtureTest() {
+internal class NativeCallbackEffectOverloadTest : NativeDeclaredEffectSetFixtureTest() {
     override fun getModuleType() = JavaModuleType.getModuleType()
 
     fun testTheSixtyFifthDeclarationCanStillProveAmbiguity(): Unit = runBlocking {
         assertRejected(
             topLevel(TEXT + overloads(CANDIDATE_LIMIT - 1) + NUMBER),
-            QueryCallbackEffectPackFailureDocument.RuleAmbiguous(rule()),
+            QueryDeclaredEffectSetFailureDocument.RuleAmbiguous(rule()),
         )
     }
 
     fun testTheSixtyFifthDeclarationCanProveAmbiguityInReverseOrder(): Unit = runBlocking {
         assertRejected(
             topLevel(NUMBER + overloads(CANDIDATE_LIMIT - 1) + TEXT),
-            QueryCallbackEffectPackFailureDocument.RuleAmbiguous(rule()),
+            QueryDeclaredEffectSetFailureDocument.RuleAmbiguous(rule()),
         )
     }
 
     fun testOneMatchBeforeTheSixtySixthDeclarationCannotBind(): Unit = runBlocking {
         assertRejected(
             topLevel(TEXT + overloads(CANDIDATE_LIMIT) + NUMBER),
-            QueryCallbackEffectPackFailureDocument.RuleCandidateLimit(rule()),
+            QueryDeclaredEffectSetFailureDocument.RuleCandidateLimit(rule()),
         )
     }
 
     fun testReversingReceiversDoesNotSelectADifferentMatch(): Unit = runBlocking {
         assertRejected(
             topLevel(NUMBER + overloads(CANDIDATE_LIMIT) + TEXT),
-            QueryCallbackEffectPackFailureDocument.RuleCandidateLimit(rule()),
+            QueryDeclaredEffectSetFailureDocument.RuleCandidateLimit(rule()),
         )
     }
 
     fun testAUniqueMatchInTheOverflowSlotCannotBind(): Unit = runBlocking {
         assertRejected(
             topLevel(overloads(CANDIDATE_LIMIT) + TEXT),
-            QueryCallbackEffectPackFailureDocument.RuleCandidateLimit(rule()),
+            QueryDeclaredEffectSetFailureDocument.RuleCandidateLimit(rule()),
         )
     }
 
     fun testAUniqueMatchAfterTheLimitIsNotUnresolved(): Unit = runBlocking {
         assertRejected(
             topLevel(overloads(CANDIDATE_LIMIT + 1) + TEXT),
-            QueryCallbackEffectPackFailureDocument.RuleCandidateLimit(rule()),
+            QueryDeclaredEffectSetFailureDocument.RuleCandidateLimit(rule()),
         )
     }
 
@@ -70,7 +70,7 @@ internal class NativeCallbackEffectOverloadTest : NativeCallbackEffectPackFixtur
     fun testNoMatchAtTheLimitIsUnresolvedAfterExhaustion(): Unit = runBlocking {
         val source = "package mocking\n${overloads(CANDIDATE_LIMIT)}"
         val fixture = prepare(listOf("Mocking.kt" to source), TOP_LEVEL_PACK)
-        assertRejected(fixture, QueryCallbackEffectPackFailureDocument.RuleUnresolved(rule()))
+        assertRejected(fixture, QueryDeclaredEffectSetFailureDocument.RuleUnresolved(rule()))
     }
 
     fun testWrongArityDoesNotSpendCandidateCapacity(): Unit = runBlocking {
@@ -80,7 +80,7 @@ internal class NativeCallbackEffectOverloadTest : NativeCallbackEffectPackFixtur
     fun testProofOfAmbiguitySurvivesALaterLimit(): Unit = runBlocking {
         assertRejected(
             topLevel(TEXT + NUMBER + overloads(CANDIDATE_LIMIT)),
-            QueryCallbackEffectPackFailureDocument.RuleAmbiguous(rule()),
+            QueryDeclaredEffectSetFailureDocument.RuleAmbiguous(rule()),
         )
     }
 
@@ -89,36 +89,36 @@ internal class NativeCallbackEffectOverloadTest : NativeCallbackEffectPackFixtur
             overloads(CANDIDATE_LIMIT + 1) +
                 "fun every(block: () -> Unit) = java.util.Optional.empty<Unit>().orElseGet(block)"
         val fixture = prepare(listOf("Mocking.kt" to "package mocking\nobject Mocking {\n$members\n}"), "mocking.json")
-        assertRejected(fixture, QueryCallbackEffectPackFailureDocument.RuleCandidateLimit(rule("mocking.json")))
+        assertRejected(fixture, QueryDeclaredEffectSetFailureDocument.RuleCandidateLimit(rule("mocking.json")))
     }
 
-    private val pack = CallbackEffectPackIdDocument.parse("acme-mocking").traceRefined()
+    private val set = DeclaredEffectSetIdDocument.parse("acme-mocking").traceRefined()
     private val named =
-        QueryCallbackEffectPacksDocument.Named(CallbackEffectPackIdsDocument.parse(listOf(pack)).traceRefined())
+        QueryDeclaredEffectSetsDocument.Named(DeclaredEffectSetIdsDocument.parse(listOf(set)).traceRefined())
 
-    private fun rule(packFile: String = TOP_LEVEL_PACK) =
+    private fun rule(effectSetFile: String = TOP_LEVEL_PACK) =
         QueryCallbackEffectRuleReferenceDocument(
-            pack = pack,
-            version = CallbackEffectPackVersionDocument.parse(1).traceRefined(),
-            sha256 = CallbackEffectPackDigest.of(resourceBytes(packFile)),
+            set = set,
+            version = DeclaredEffectSetVersionDocument.parse(1).traceRefined(),
+            sha256 = DeclaredEffectSetDigest.of(resourceBytes(effectSetFile)),
             rule = CallbackEffectRuleIdDocument.parse("mocking.every").traceRefined(),
         )
 
     private suspend fun assertRejected(
         fixture: NativeScopedTraceFixture,
-        failure: QueryCallbackEffectPackFailureDocument,
+        failure: QueryDeclaredEffectSetFailureDocument,
     ) {
-        assertEquals(listOf("mocking.every" to PacksCheckRuleBindingDocument.Rejected(failure)), checkedRules(fixture))
+        assertEquals(listOf("mocking.every" to DeclaredEffectsCheckRuleBindingDocument.Invalid(failure)), checkedRules(fixture))
         assertEquals(failure, bindingFailure(fixture))
         assertEquals(failure, bindingFailure(fixture, named))
     }
 
     private suspend fun assertBound(fixture: NativeScopedTraceFixture) {
-        val bound = PacksCheckRuleBindingDocument.Bound(PacksCheckRuleOriginDocument.WORKSPACE)
+        val bound = DeclaredEffectsCheckRuleBindingDocument.Applies(DeclaredEffectsCheckRuleOriginDocument.WORKSPACE)
         assertEquals(listOf("mocking.every" to bound), checkedRules(fixture))
-        for (selection in listOf(QueryCallbackEffectPacksDocument.All, named)) {
-            val completion = complete(fixture, packs = selection).question.completion
-            assertEquals("mocking.every", completion.packs.values.single().rules.values.single().id.value)
+        for (selection in listOf(QueryDeclaredEffectSetsDocument.All, named)) {
+            val completion = complete(fixture, sets = selection).question.completion
+            assertEquals("mocking.every", completion.declaredEffectSets.values.single().rules.values.single().id.value)
         }
     }
 

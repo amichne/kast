@@ -110,13 +110,13 @@ class DeclaredCallbackValueTest {
     }
 
     @Test
-    fun `a pack rule never admits value execution whatever its result effect`() {
+    fun `a set rule never admits value execution whatever its result effect`() {
         val f = DeclaredValueFixture()
-        val pack = f.packContract()
+        val set = f.packContract()
         for (effect in DeclaredCallbackResultEffect.entries) {
             assertEquals(
                 Refinement.Rejected(DeclaredCallbackValueFailure.DECLARED_CONTRACT_UNAVAILABLE),
-                DeclaredCallbackValueBinding.admit(f.owner, f.body, pack, effect),
+                DeclaredCallbackValueBinding.admit(f.owner, f.body, set, effect),
             )
         }
     }
@@ -274,7 +274,7 @@ private class DeclaredValueFixture(generation: Long = 1) {
             .flowRefined()
 
     fun packContract(): CallbackDependencyContract =
-        CallbackDependencyContract.fromPack(
+        CallbackDependencyContract.fromDeclaredEffect(
                 owner.lease.identity,
                 RelationOccurrence.fromBoundary(owner.file, 20, 90).flowRefined(),
                 RelationCallableBody.Named.fromCompiler(owner.evidence).flowRefined(),
@@ -282,9 +282,9 @@ private class DeclaredValueFixture(generation: Long = 1) {
                 DeclaredCallbackEffectRule(
                     identity =
                         DeclaredCallbackEffectRuleIdentity(
-                            pack = DeclaredCallbackEffectPackId.parse("acme-steps").flowRefined(),
-                            version = DeclaredCallbackEffectPackVersion.parse(1).flowRefined(),
-                            digest = DeclaredCallbackEffectPackDigest.parse("c".repeat(64)).flowRefined(),
+                            set = DeclaredEffectSetId.parse("acme-steps").flowRefined(),
+                            version = DeclaredEffectSetVersion.parse(1).flowRefined(),
+                            digest = DeclaredEffectSetDigest.parse("c".repeat(64)).flowRefined(),
                             rule = DeclaredCallbackEffectRuleId.parse("steps.step").flowRefined(),
                         ),
                     callable = target.compilerIdentity,

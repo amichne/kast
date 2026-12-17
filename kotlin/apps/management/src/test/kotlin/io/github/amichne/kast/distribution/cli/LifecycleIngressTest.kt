@@ -100,7 +100,7 @@ class LifecycleIngressTest {
                 "versions",
                 "upgrade",
                 "uninstall",
-                "packs",
+                "declared-effects",
                 "find",
                 "callers",
                 "uses",

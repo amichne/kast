@@ -120,7 +120,7 @@ internal sealed interface CallersReport {
         @EncodeDefault(EncodeDefault.Mode.ALWAYS)
         val instruction: String =
             "These callers are proven; others can exist. Each listed source use has no proven caller. Do not report " +
-                "the function that encloses it as its caller. Read its source, or select a reviewed pack with --packs."
+                "the function that encloses it as its caller. Read its source, or select a reviewed declared effect set with --declared-effects."
     }
 }
 

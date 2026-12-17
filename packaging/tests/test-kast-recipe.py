@@ -353,7 +353,7 @@ class VerdictTest(KastRecipeCase):
 
 
 class CallerVerdictTest(KastRecipeCase):
-    FLAGS = ("--ref", "exact:v5:T", "--relation", "callers", "--packs=acme-steps")
+    FLAGS = ("--ref", "exact:v5:T", "--relation", "callers", "--declared-effects=acme-steps")
     NEXT = ("result", "read", "--ref", RESULT, "--cursor", "1")
 
     @staticmethod
@@ -394,7 +394,7 @@ class CallerVerdictTest(KastRecipeCase):
                     self.assertEqual(edge[key], proof[key])
         result, _ = self.run_recipe(plan, "verdict", *self.FLAGS, text=True)
         self.assertIn("Model: COMPILER_RESOLVED_DECLARED_EFFECTS_V1", result.stdout)
-        self.assertIn("Selected pack acme-steps v1", result.stdout)
+        self.assertIn("Selected declared effect set acme-steps v1", result.stdout)
         self.assertIn("applied steps.step.", result.stdout)
         self.assertIn("- direct in Steps.kt, ref exact:v5:direct\n"
                       "  lexical (compiler evidence) at Steps.kt, UTF-16 offset 100\n", result.stdout)
@@ -481,7 +481,7 @@ class CallerVerdictTest(KastRecipeCase):
         self.assertEqual(64, result.returncode, result.stderr)
         self.assertIn("PAGE_OUTPUT_UNSUPPORTED", result.stdout + result.stderr)
 
-    def test_pack_only_invoker_keeps_its_rule_without_a_direct_caller(self) -> None:
+    def test_declared_effect_only_invoker_keeps_its_rule_without_a_direct_caller(self) -> None:
         result, _ = self.run_recipe([fixture("invoker", "query", *self.FLAGS)], "verdict", *self.FLAGS)
         self.assertEqual(0, result.returncode, result.stderr)
         answer = json.loads(result.stdout)
@@ -490,10 +490,10 @@ class CallerVerdictTest(KastRecipeCase):
         self.assertEqual(self.attribution("callback-invoker"), answer["items"][0]["connections"][0]["attribution"])
 
     def test_in_place_and_deferred_proofs_stay_with_their_occurrences(self) -> None:
-        proofs = ["callback-in-place-pack-rule", "callback-in-place-compiler-scan",
+        proofs = ["callback-in-place-declared-effect", "callback-in-place-compiler-scan",
                   "callback-in-place-binary-contract", "callback-deferred"]
         plan = [fixture("proofs", "query")]
-        args = ("verdict", *self.FLAGS[:-1], "--packs", "--output", "occurrences")
+        args = ("verdict", *self.FLAGS[:-1], "--declared-effects", "--output", "occurrences")
         result, _ = self.run_recipe(plan, *args)
         self.assertEqual(0, result.returncode, result.stderr)
         answer = json.loads(result.stdout)
@@ -572,20 +572,20 @@ class CallerVerdictTest(KastRecipeCase):
         self.assertEqual(detail["evidence"]["question"]["completion"], evidence["question"]["completion"])
 
     def test_empty_applied_rules_are_distinct_from_the_static_model(self) -> None:
-        for name, flags in (("emptyPack", self.FLAGS), ("static", self.FLAGS[:-1])):
+        for name, flags in (("emptyEffectSet", self.FLAGS), ("static", self.FLAGS[:-1])):
             with self.subTest(name=name):
                 plan = [fixture(name, "query", *flags)]
                 result, _ = self.run_recipe(plan, "verdict", *flags)
                 self.assertEqual(0, result.returncode, result.stderr)
                 self.assert_basis(json.loads(result.stdout), name)
                 result, _ = self.run_recipe(plan, "verdict", *flags, text=True)
-                if name == "emptyPack":
+                if name == "emptyEffectSet":
                     self.assertIn("Model: COMPILER_RESOLVED_DECLARED_EFFECTS_V1", result.stdout)
-                    self.assertIn("Selected pack acme-steps v1", result.stdout)
+                    self.assertIn("Selected declared effect set acme-steps v1", result.stdout)
                     self.assertIn("no rules applied.", result.stdout)
                 else:
                     self.assertIn("Model: COMPILER_RESOLVED_STATIC_V1", result.stdout)
-                    self.assertNotIn("Selected pack", result.stdout)
+                    self.assertNotIn("Selected declared effect set", result.stdout)
 
 
 class CallSitesTest(KastRecipeCase):
@@ -1909,26 +1909,26 @@ class TextReplyTest(KastRecipeCase):
         self.assertEqual(f"Impact complete: 0 value paths.\nResult: {RESULT}\n", result.stdout)
 
 class ImpactScopeTest(KastRecipeCase):
-    """Kast applies the relation scope and packs to the callers query only; the recipe passes them unchanged."""
+    """Kast applies the relation scope and declared effect sets to the callers query only; the recipe passes them unchanged."""
 
     def plan(self) -> list[dict]:
         return [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("traced")}]
 
-    def test_the_relation_scope_and_named_packs_reach_kast_unchanged(self) -> None:
+    def test_the_relation_scope_and_named_declared_effect_sets_reach_kast_unchanged(self) -> None:
         result, calls = self.run_recipe(
             self.plan(), "impact", "--ref", "exact:v5:A", "--relation-production-only", "--seed", "1",
-            "--relation-in", "src/main", "--packs=acme-steps,acme-mocking")
+            "--relation-in", "src/main", "--declared-effects=acme-steps,acme-mocking")
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual(
             ["query", "impact", "--ref", "exact:v5:A", "--seed", "1", "--flow", "kotlin-forward-v1",
-             "--relation-production-only", "--relation-in", "src/main", "--packs=acme-steps,acme-mocking", "--json"],
+             "--relation-production-only", "--relation-in", "src/main", "--declared-effects=acme-steps,acme-mocking", "--json"],
             calls[0]["argv"])
 
-    def test_a_pack_selection_reaches_kast_as_given(self) -> None:
-        for selection in (["--packs"], ["--packs=acme-steps"], []):
+    def test_a_declared_effect_set_selection_reaches_kast_as_given(self) -> None:
+        for selection in (["--declared-effects"], ["--declared-effects=acme-steps"], []):
             result, calls = self.run_recipe(self.plan(), "impact", "--ref", "exact:v5:A", *selection)
             self.assertEqual(0, result.returncode, (selection, result.stderr))
-            self.assertEqual(selection, [word for word in calls[0]["argv"] if word.startswith("--packs")])
+            self.assertEqual(selection, [word for word in calls[0]["argv"] if word.startswith("--declared-effects")])
 
     def test_the_flow_reaches_kast_in_the_cli_spelling(self) -> None:
         _, calls = self.run_recipe(self.plan(), "impact", "--ref", "exact:v5:A", "--flow", "KOTLIN_JAVA_FORWARD_V2")
@@ -1936,7 +1936,7 @@ class ImpactScopeTest(KastRecipeCase):
         self.assertEqual("kotlin-java-forward-v2", run[run.index("--flow") + 1])
 
     def test_a_malformed_selection_or_flag_runs_no_query(self) -> None:
-        for arguments in (["--packs=a,,b"], ["--packs=a\"b"], ["--packs="], ["--relation-in"], ["--tests-only"]):
+        for arguments in (["--declared-effects=a,,b"], ["--declared-effects=a\"b"], ["--declared-effects="], ["--relation-in"], ["--tests-only"]):
             result, _ = self.run_recipe([], "impact", "--ref", "exact:v5:A", *arguments)
             self.assertEqual(64, result.returncode, arguments)
 
@@ -1950,16 +1950,16 @@ def callers_report(name: str) -> str:
 
 
 class CallersTest(KastRecipeCase):
-    """The recipe passes the declaration, scope and packs to `kast query callers` and prints its report unchanged."""
+    """The recipe passes the declaration, scope and declared effect sets to `kast query callers` and prints its report unchanged."""
 
     COMMAND = ["query", "callers", "--ref", "exact:v5:A"]
 
-    def test_the_scope_and_packs_reach_kast_and_a_complete_report_passes_unchanged(self) -> None:
+    def test_the_scope_and_declared_effect_sets_reach_kast_and_a_complete_report_passes_unchanged(self) -> None:
         report = callers_report("complete")
-        plan = [{"prefix": [*self.COMMAND, "--relation-production-only", "--packs=acme-steps", "--json"],
+        plan = [{"prefix": [*self.COMMAND, "--relation-production-only", "--declared-effects=acme-steps", "--json"],
                  "stdout": report}]
         result, _ = self.run_recipe(plan, "callers", "--ref", "exact:v5:A", "--relation-production-only",
-                                    "--packs=acme-steps")
+                                    "--declared-effects=acme-steps")
         self.assertEqual((0, json.loads(report)), (result.returncode, json.loads(result.stdout)), result.stderr)
 
     def test_an_incomplete_report_keeps_status_10_and_a_kast_refusal_exits_64(self) -> None:
@@ -1970,10 +1970,10 @@ class CallersTest(KastRecipeCase):
                 result, _ = self.run_recipe(plan, "callers", "--ref", "exact:v5:A")
                 self.assertEqual((expected, json.loads(stdout)), (result.returncode, json.loads(result.stdout)))
 
-    def test_flags_outside_the_relation_scope_or_malformed_packs_run_no_query(self) -> None:
+    def test_flags_outside_the_relation_scope_or_malformed_set_ids_run_no_query(self) -> None:
         for arguments, reason in ((["--in", "src"], "FLAG_NOT_A_RELATION_SCOPE"),
                                   (["--relation", "callees"], "FLAG_NOT_A_RELATION_SCOPE"),
-                                  (["--packs=a,,b"], "PACKS_INVALID")):
+                                  (["--declared-effects=a,,b"], "DECLARED_EFFECT_SET_IDS_INVALID")):
             with self.subTest(arguments=arguments):
                 result, _ = self.run_recipe([], "callers", "--ref", "exact:v5:A", *arguments)
                 self.assertEqual((64, reason), (result.returncode, json.loads(result.stdout)["reason"]))
@@ -2018,9 +2018,9 @@ class RelationVerbTest(KastRecipeCase):
                 self.assertEqual(0, result.returncode, result.stderr)
                 self.assertEqual(["first"], [row["name"] for row in json.loads(result.stdout)["items"]])
 
-    def test_relation_verbs_refuse_packs_and_flags_outside_the_relation_scope(self) -> None:
+    def test_relation_verbs_refuse_declared_effects_and_flags_outside_the_relation_scope(self) -> None:
         for verb in ("callees", "implementations"):
-            for flag in ("--packs", "--name", "--relation"):
+            for flag in ("--declared-effects", "--name", "--relation"):
                 with self.subTest(verb=verb, flag=flag):
                     result, _ = self.run_recipe([], verb, "--ref", "exact:v5:A", flag)
                     self.assertEqual((64, "FLAG_NOT_A_RELATION_SCOPE"),

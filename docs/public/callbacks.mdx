@@ -1,20 +1,20 @@
 ---
-title: "Callbacks and packs"
-sidebarTitle: "Callbacks and packs"
+title: "Callbacks and declared effects"
+sidebarTitle: "Callbacks and declared effects"
 description: "Trace a call inside a Kotlin lambda. Recover proven callers and source uses, then decide whether you need a rule to describe a stored callback."
 keywords:
   - "callback"
   - "lambda"
   - "closure"
   - "callers"
-  - "pack"
-  - "kast-packs.json"
+  - "declared effect"
+  - "kast-declared-effects.json"
 icon: "workflow"
 ---
 
 **Who calls `target()`?** In this example, `register` creates the lambda and `Steps.step` stores it. Only `Steps.run` invokes it later. Kast needs evidence for that last step before it can name a caller.
 
-<img src="/images/value/lambda-callers.svg" alt="register passes a lambda to Steps.step. Steps.run invokes it later. With a checked pack rule, Kast attributes target to Steps.run." />
+<img src="/images/value/lambda-callers.svg" alt="register passes a lambda to Steps.step. Steps.run invokes it later. With a checked declared effect, Kast attributes target to Steps.run." />
 
 Run `kast find target --fields ref` and [save the reference](/use#find-callers-and-implementations) as `ref`. Querying `step` would show who registered the callback.
 
@@ -22,9 +22,9 @@ Run `kast find target --fields ref` and [save the reference](/use#find-callers-a
 kast callers --ref "$ref"
 ```
 
-If the result gives you the source locations you need, stop here. To identify an unknown caller, [decide if you need a pack](#decide-if-you-need-a-pack).
+If the result gives you the source locations you need, stop here. To identify an unknown caller, [decide if you need a declared effect set](#decide-if-you-need-a-declared-effect-set).
 
-## What Kast proves without a pack
+## What Kast proves without a declared effect
 
 Kast can attribute ordinary calls, inline lambdas and some library callbacks on its own. For example, the function containing `list.map { target() }` runs the inline lambda. A stored lambda can run after that function returns.
 
@@ -34,15 +34,15 @@ When the invoker is unknown, Kast counts the call in `excluded_callback_calls` a
   Each row’s `attribution.kind` describes the evidence for its caller.
 
   - `lexical` identifies the function that runs the call in its body, including through an inline lambda.
-  - `callback-in-place` identifies the function containing a lambda that runs before the callee returns. Check `proof.kind` for `compiler-scan`, `binary-contract` or `pack-rule`.
-  - `callback-invoker` identifies the member that runs a stored lambda. The `rule` field names the pack rule.
+  - `callback-in-place` identifies the function containing a lambda that runs before the callee returns. Check `proof.kind` for `compiler-scan`, `binary-contract` or `declared-effect`.
+  - `callback-invoker` identifies the member that runs a stored lambda. The `rule` field names the declared effect set and rule.
   - `callback-deferred` identifies a property whose `by lazy` delegate runs the lambda on first read. The evidence comes from the `kotlin.lazy` binary.
 
   Look in `relation_observations[].callback_observations` for excluded calls. A non-inline argument can have `named_policy.type` set to `EXCLUDED` with reason `NON_INLINE_ARGUMENT`.
 </Accordion>
 
 <Accordion title="How Kast checks inline and nested lambdas">
-  Kast gives a `callback-in-place` row without a pack in these cases:
+  Kast gives a `callback-in-place` row without a declared effect in these cases:
 
   - `compiler-scan`: Kast reads the callee body and finds every invocation of the parameter before it returns.
   - `binary-contract`: the dependency binary declares a `callsInPlace` contract for the parameter.
@@ -50,7 +50,7 @@ When the invoker is unknown, Kast counts the call in `excluded_callback_calls` a
   An inline parameter runs its argument in place, so its calls are `lexical`.
   A lambda inside an inline lambda gets the same proof for the outer step. In `ids.map { async { target() } }`, `map` is inline, so its lambda runs in place, and only the `async` lambda needs a proof.
   The callback observation records the outer step with provenance `KOTLIN_INLINE_PARAMETER`. A `noinline` or `crossinline` parameter gets no such proof, and neither does a function that stores its lambda, such as `Sequence.map`.
-  Kast also reads some library functions with its own reviewed model. A pack cannot change that model.
+  Kast also reads some library functions with its own reviewed model. A declared effect cannot change that model.
 </Accordion>
 
 ## Recover after a callback rejection
@@ -76,9 +76,9 @@ If `kast callers` exits `10` with an incomplete list, keep the proven callers an
   Keep the original scope and the original verdict when you report the rows.
 </Accordion>
 
-## Decide if you need a pack
+## Decide if you need a declared effect set
 
-A callback effect pack records your claim about how a function uses a lambda. Write one only if all three conditions hold.
+A declared effect set records your claim about how a function uses a lambda. Write one only if all three conditions hold.
 
 1. The query reports `CALLBACK_GRAPH_UNPROVEN` or counts excluded callback calls.
 2. You need to know who runs the lambda. A list of source uses alone is insufficient.
@@ -86,9 +86,9 @@ A callback effect pack records your claim about how a function uses a lambda. Wr
 
 If two members invoke the stored lambda directly, leave the caller unresolved.
 
-## Write a pack
+## Write a declared effect set
 
-For the `Steps` example, first verify that only `run` invokes the stored block. A query uses a pack only when you pass `--packs`.
+For the `Steps` example, first verify that only `run` invokes the stored block. A query uses a declared effect set only when you pass `--declared-effects`.
 
 <Accordion title="Inspect the Kotlin implementation">
   Suppose a class stores the block it receives and only `run` invokes it.
@@ -107,19 +107,19 @@ For the `Steps` example, first verify that only `run` invokes the stored block. 
   ```
 </Accordion>
 
-Create `kast-packs.json` at the workspace root. List the pack files as workspace-relative paths or glob patterns (`*`, `?`, `**`).
+Create `kast-declared-effects.json` at the workspace root. List the effect set files as workspace-relative paths or glob patterns (`*`, `?`, `**`).
 
 ```json
-{ "format": 1, "packs": ["kast/packs/*.json"] }
+{ "format": 1, "files": ["kast/effects/*.json"] }
 ```
 
-Save this rule in `kast/packs/steps.json`. It names the first parameter of `step` and the only member that invokes it.
+Save this rule in `kast/effects/steps.json`. It names the first parameter of `step` and the only member that invokes it.
 
 ```json
 {
   "format": 1,
-  "pack": { "id": "acme-steps", "version": 1 },
-  "callbacks": [
+  "set": { "id": "acme-steps", "version": 1 },
+  "rules": [
     {
       "id": "steps.step",
       "callable": { "owner": "demo.Steps", "name": "step", "parameters": ["kotlin.Function0"] },
@@ -150,41 +150,41 @@ Find `target` and copy its reference into `ref`.
 kast find target --fields ref
 ```
 
-Compare callers before and after you [check the pack](#check-a-pack).
+Compare callers before and after you [check the declared effects](#check-declared-effects).
 
 ```shell
 kast callers --ref "$ref"
-kast packs check
-kast callers --ref "$ref" --packs=acme-steps
+kast declared-effects check
+kast callers --ref "$ref" --declared-effects=acme-steps
 ```
 
-With the pack, look for `run` as a caller and `steps.step` as the rule.
+With the set, look for `run` as a caller and `steps.step` as the rule.
 
 <Accordion title="Verify the rule in JSON and look up the schemas">
   To read the attribution of each row, run the query directly and add `--json`:
 
   ```shell
-  kast query --name target --relation callers --packs=acme-steps --json
+  kast query --name target --relation callers --declared-effects=acme-steps --json
   ```
 
-  Look for `run` with `connections[].attribution.kind` equal to `callback-invoker` and rule `steps.step`. For an overloaded target, use `--ref "$ref"` in place of `--name target`. `kast recipe verdict` passes `--packs` to its query and prints the pack basis with its verdict.
+  Look for `run` with `connections[].attribution.kind` equal to `callback-invoker` and rule `steps.step`. For an overloaded target, use `--ref "$ref"` in place of `--name target`. `kast recipe verdict` passes `--declared-effects` to its query and prints the declared effect basis with its verdict.
 
-  Read both file schemas offline with `kast describe packs.check --section examples --json`.
-  The [manifest schema](https://github.com/amichne/kast/blob/main/docs/public/schemas/callback-effect-manifest.schema.json) and [pack schema](https://github.com/amichne/kast/blob/main/docs/public/schemas/callback-effect-pack.schema.json) define both files.
+  Read both file schemas offline with `kast describe declared-effects.check --section examples --json`.
+  The [manifest schema](https://github.com/amichne/kast/blob/main/docs/public/schemas/declared-effect-manifest.schema.json) and [effect set schema](https://github.com/amichne/kast/blob/main/docs/public/schemas/declared-effect-set.schema.json) define both files.
 </Accordion>
 
-## Check a pack
+## Check declared effects
 
-Run `kast packs check` after changing a dependency or a pack. Exit `0` means every rule is `BOUND`. Each rule closes a question the compiler leaves open. Exit `10` means you need to inspect the result, even if the compiler now proves a rule itself.
+Run `kast declared-effects check` after changing a dependency or an effect set. Exit `0` means every rule is `APPLIES`. Each rule closes a question the compiler leaves open. Exit `10` means you need to inspect the result, even if the compiler now proves a rule itself.
 
 | Result | What to do |
 | --- | --- |
 | `COMPILER_PROVEN` | Remove the redundant rule or keep it as a record. Check `proof` for `SCAN`, `BINARY_CONTRACT` or `INLINE_PARAMETER`. |
 | `CONTRADICTED` | Read the implementation again, then correct or remove the rule. Compiler evidence refutes it. |
-| `REJECTED` | Make `callable` match exactly one function, with `receiver` for an extension function. Keep one rule for each parameter. |
-| `UNPROVEN` | Check the reason below. The rule cannot resolve this case. |
+| `INVALID` | Make `callable` match exactly one function, with `receiver` for an extension function. Keep one rule for each parameter. |
+| `NOT_APPLIED` | Check the reason below. The rule cannot resolve this case. |
 
-<Accordion title="Resolve an UNPROVEN result">
+<Accordion title="Resolve a NOT_APPLIED result">
 
 | Reason | What to do |
 | --- | --- |
@@ -192,27 +192,27 @@ Run `kast packs check` after changing a dependency or a pack. Exit `0` means eve
 | `TARGET_UNGROUNDED` | Check `callable.owner`, `name`, `parameters`, and `receiver`, and the member of an `INVOKED_BY` effect, against the declaration. The compiler could not find them. |
 | `REVIEWED_MODEL` | Remove the rule. Kast reads this library function with its own reviewed model, and that model takes precedence. |
 | `CAUSE_NOT_CLOSED` | Read the implementation again. The compiler leaves a cause that the rule's effect does not close. If no effect describes the function, leave the question open. |
-| `LIMIT_REACHED` | The read reached its work or time limit before it found the answer. The rule stays unproven on this read. |
+| `LIMIT_REACHED` | The read reached its work or time limit before it found the answer. The rule stays not applied on this read. |
 
 </Accordion>
 
-The check also exits `10` for a missing or invalid manifest. `RULES_COMPILER_PROVEN` means all rules bind and the compiler proves at least one. `PACKS_REJECTED` means a pack or rule was rejected, contradicted or unproven.
+The check also exits `10` for a missing or invalid manifest. `RULES_COMPILER_PROVEN` means all rules bind and the compiler proves at least one. `RULES_NOT_APPLIED` means a set was rejected, or a rule is invalid, contradicted or not applied.
 
-<Accordion title="Why a query can differ from the pack check">
+<Accordion title="Why a query can differ from the check">
   The check reads each rule's parameter one time, with the budget of a query. A query reads each call site. At a call that the parameter read cannot see, a query can give a different answer.
-  A bare `--packs` applies every declared pack; `--packs=ID,ID` applies the named packs. A query rejects if a selected pack fails to load or one of its rules does not bind to exactly one function. A pack file that fails before Kast reads its pack id rejects every `--packs` query, because that file can declare any pack. A broken pack that `--packs=ID,ID` does not name does not reject the query.
+  A bare `--declared-effects` applies every declared effect set; `--declared-effects=ID,ID` applies the named sets. A query rejects if a selected set fails to load or one of its rules does not bind to exactly one function. An effect set file that fails before Kast reads its set id rejects every `--declared-effects` query, because that file can declare any set. A broken set that `--declared-effects=ID,ID` does not name does not reject the query.
 </Accordion>
 
-## What a pack changes
+## What a declared effect changes
 
 A rule can fill a gap in compiler evidence. If the compiler contradicts the rule, Kast rejects it. A compiled `callsInPlace` contract takes precedence.
-An answer that used a rule reports the model `COMPILER_RESOLVED_DECLARED_EFFECTS_V1` and names each pack and rule it applied. Cite the pack and rule when you report that answer.
+An answer that used a rule reports the model `COMPILER_RESOLVED_DECLARED_EFFECTS_V1` and names each declared effect set and rule it applied. Cite the set and rule when you report that answer.
 
-<Accordion title="Compare pack digests and check the limits of a rule">
-  In a JSON answer, each entry of `.document.question.completion.packs[]` gives the pack `id`, its `version`, the `sha256` of the pack file, and the rules that changed the answer. `kast packs check --json` gives the same `id`, `version`, and `sha256` for each pack it admits. Compare the digest to confirm which pack file a report used.
+<Accordion title="Compare effect set digests and check the limits of a rule">
+  In a JSON answer, each entry of `.document.question.completion.declared_effect_sets[]` gives the set `id`, its `version`, the `sha256` of the effect set file, and the rules that changed the answer. `kast declared-effects check --json` gives the same `id`, `version`, and `sha256` for each set it admits. Compare the digest to confirm which effect set file a report used.
 
-  - Packs change `callers` answers. [Value impact](/use#follow-a-value) uses compiler proof only, so a pack does not change a `kast impact` answer, and the recipe does not send `--packs` to its impact run.
+  - Declared effects change `callers` answers. [Value impact](/use#follow-a-value) uses compiler proof only, so a declared effect does not change a `kast impact` answer, and the recipe does not send `--declared-effects` to its impact run.
     Value impact follows a value into a lambda when the dependency binary declares a `callsInPlace` contract, or when the lambda is an inline parameter that is neither `noinline` nor `crossinline`. Only a `returnsResultOf` contract lets the lambda's result flow out of the call.
-  - The MCP `query_symbols` tool runs a query, as `kast query` does. `kast packs check` has no MCP tool. Run it from the CLI.
-  - A pack rule whose invoker is a library member does not close the answer.
+  - The MCP `query_symbols` tool runs a query, as `kast query` does. `kast declared-effects check` has no MCP tool. Run it from the CLI.
+  - A declared effect whose invoker is a library member does not close the answer.
 </Accordion>
