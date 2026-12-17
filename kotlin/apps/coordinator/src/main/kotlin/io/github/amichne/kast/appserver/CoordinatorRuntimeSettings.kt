@@ -115,9 +115,16 @@ class RequestedRuntimeSettings private constructor(internal val wire: DaemonRunt
             val selected = environment[GradleImportEnvironment.VARIABLES_SETTING]
             if (selected != null) return project(environment, selected)
             val resolved = InstalledWorkspaceConfigurationIngress.resolve(installation, root, environment)
-            val names = (resolved as? Refinement.Refined)?.value?.gradleImportVariableSelection().orEmpty()
-            return project(environment, names)
+            return when (resolved) {
+                is Refinement.Refined -> fromConfiguration(environment, resolved.value)
+                is Refinement.Rejected -> project(environment, "")
+            }
         }
+
+        fun fromConfiguration(
+            environment: Map<String, String>,
+            configuration: ResolvedKastConfiguration,
+        ): RequestedRuntimeSettings = project(environment, configuration.gradleImportVariableSelection())
 
         fun fromEnvironment(environment: Map<String, String>): RequestedRuntimeSettings =
             project(environment, environment[GradleImportEnvironment.VARIABLES_SETTING].orEmpty())
