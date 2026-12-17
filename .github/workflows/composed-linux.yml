@@ -75,7 +75,7 @@ jobs:
 
       # The pinned task runner comes first: every later step runs a `composed:` task.
       - name: Set up pinned tools
-        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
 
       - name: Admit source and version
         env:
@@ -100,7 +100,7 @@ jobs:
         run: mise run composed:linux-support --target "$TARGET"
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
         with:
           validate-wrappers: true
           cache-read-only: true
