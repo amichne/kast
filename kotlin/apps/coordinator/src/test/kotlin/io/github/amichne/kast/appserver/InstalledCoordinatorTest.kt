@@ -75,8 +75,7 @@ class InstalledCoordinatorTest {
     @Test
     fun `coordinator admission needs no Codex home or executable`() = withPayload { root, kast ->
         assertTrue(
-            InstalledCoordinatorConfiguration.admit(kast, root, emptyMap())
-                is Refinement.Refined,
+            InstalledCoordinatorConfiguration.admit(kast, root, emptyMap()) is Refinement.Refined,
             "workspace coordinator must admit an installed payload without any Codex input",
         )
         assertFalse(Files.exists(root.resolve(".codex")))
@@ -156,9 +155,7 @@ class InstalledCoordinatorTest {
     }
 
     private fun privateOptions(kast: Path, root: Path): InstalledCoordinatorOptions =
-        (InstalledCoordinatorConfiguration.admit(kast, root, emptyMap())
-                as Refinement.Refined)
-            .value
+        (InstalledCoordinatorConfiguration.admit(kast, root, emptyMap()) as Refinement.Refined).value
 
     private fun withPayload(test: (Path, Path) -> Unit) {
         val root = Files.createTempDirectory(Path.of("/tmp").toRealPath(), "kast-c-").toRealPath()
