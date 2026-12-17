@@ -11,30 +11,44 @@ keywords:
 icon: "search"
 ---
 
-Run `kast find` from your project root with a function, class or property name. Kast groups compiler-resolved uses under each declaration and lists the remaining text matches separately.
+**Which line calls the Java method `Order.getTotal()`?**
+
+```kotlin Checkout.kt
+fun due(order: Order) = order.total
+fun paid(invoice: Invoice) = invoice.getTotal()
+// getTotal
+```
+
+It’s the first line. Kotlin lets you read a Java getter as a property. The second line calls a method on `Invoice`, and the third is a comment.
+
+Run `kast find` from your project root with a function, class or property name. Add `--fields lines` to see the source beside each use.
 
 ```shell
-kast find deleteByPrefix
+kast find getTotal --fields lines
 ```
 
 ```text Example answer
-deleteByPrefix: complete.
-- demo.Store.deleteByPrefix at src/main/kotlin/demo/Store.kt lines 12-30, used 3 times.
-  - src/main/kotlin/demo/Cleanup.kt: 1
-  - src/test/kotlin/demo/StoreTest.kt: 2
+getTotal: complete. Locals not searched.
+- shop.Invoice.getTotal at app/src/main/java/shop/Invoice.java line 3, used 1 time.
+  - app/src/main/kotlin/app/Checkout.kt:
+      7: fun paid(invoice: Invoice) = invoice.getTotal()
+- shop.Order.getTotal at app/src/main/java/shop/Order.java line 3, used 1 time.
+  - app/src/main/kotlin/app/Checkout.kt:
+      6: fun due(order: Order) = order.total
 Text matches that no declaration or use accounts for, 1:
-  - src/main/kotlin/demo/Admin.kt: 1
+  - app/src/main/kotlin/app/Checkout.kt:
+      8: // getTotal
 ```
 
-Start with the declaration in `Store.kt`. The compiler found three uses across two files. Inspect `Admin.kt` separately. The name there could be a comment, string or reflective lookup.
+Read the uses under the declaration you care about. Inspect any remaining text matches separately. A string could be a label or a name used for reflection.
 
 <AccordionGroup>
   <Accordion title="Why a text search gives different results">
-    Kotlin can call the Java getter `getTotal()` by reading `order.total`. Searching for the method name misses that use and can include unrelated declarations.
+    Searching for the word `getTotal` misses the property read. Here are six lines you might have to sort through when both Java and Kotlin use the getter.
 
     <img src="/images/value/exact-vs-guess.svg" alt="Two Java calls and a Kotlin property access use Order.getTotal. Text search misses the property and includes a comment, a string and a different getter." />
 
-    The counts from `kast find` exclude imports, documentation links, labels and callable references such as `::deleteByPrefix`. Use `--fields counts` to see those totals.
+    The counts from `kast find` exclude imports, documentation links, labels and callable references such as `::getTotal`. Use `--fields counts` to see those totals.
   </Accordion>
   <Accordion title="Narrow the search or show more detail">
     | Option | Effect |

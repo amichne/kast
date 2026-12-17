@@ -12,7 +12,9 @@ keywords:
 icon: "circle-check"
 ---
 
-Kast can rule out a match only when the answer is complete for the question you asked. Check the verdict before saying “all” or “none,” even when `kast find --json` exits with status `0`.
+You’re removing a dependency. [Does production code in `app` still reference `legacy`?](/module-boundaries) Kast returns no matches.
+
+**Check whether the answer is complete.** If it is, you can rule out static references from `app` to `legacy` in the production sources you checked. If it isn’t, the same empty list leaves the question open.
 
 <img src="/images/value/three-answers.svg" alt="Complete with rows means exactly these. Complete and empty means none in scope. An incomplete answer establishes only the rows shown." />
 
@@ -25,11 +27,13 @@ Kast can rule out a match only when the answer is complete for the question you 
 | Not complete | Report the proven matches and what Kast could not establish. Zero proven matches leaves the question open. |
 | Rejected | Read the cause and [change the input or prerequisite](/fix-errors#a-query-does-not-finish) before trying again. |
 
-For `kast find --json`, check `complete` on each answer. For `kast recipe verdict`, read the `Verdict:` line and any omissions or failures. A preview or a single [page of results](/queries#read-a-retained-result) cannot establish completeness.
+For `kast find --json`, check `complete` on each answer even when the command exits with status `0`. For `kast recipe verdict`, read the `Verdict:` line and any omissions or failures. A preview or a single [page of results](/queries#read-a-retained-result) cannot establish completeness.
 
 ## Check what you asked for
 
-For example, a [module boundary check](/module-boundaries) limited to `main` says nothing about uses in tests. Check the directories, source sets and kinds you selected. A Gradle included build can sit outside the imported workspace.
+If you checked only `main`, a test can still import `legacy`. If you checked only functions, you could miss a constructor call such as `LegacyClient()`.
+
+Check the directories, source sets and declaration kinds you selected. A Gradle included build can sit outside the imported workspace.
 
 If the source suggests a missing use, inspect the text matches and [check diagnostics](/diagnostics) for unresolved dependencies. For calls inside a lambda, [check who invokes it](/lambda-callers). If a rule contributed to the answer, cite the [declared effect set and rule](/callbacks#what-a-declared-effect-changes).
 

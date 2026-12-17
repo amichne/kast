@@ -31,8 +31,10 @@ kast recipe verdict --all --in legacy --source-set main \
 
 Each row names the target in `legacy`, the file in `app` and the context, such as `CODE`, `TYPE` or `IMPORT`. Inspect those locations before removing the dependency.
 
-A [complete, empty answer](/answers) rules out static references between these two scopes in the imported Gradle model. It leaves runtime uses through reflection or dependency injection open. If a declaration kind is unproven, such as a Java record in `legacy`, report the limitation.
+A [complete, empty answer](/answers) rules out static references from `app` to `legacy` in the selected sources of the imported Gradle project. It leaves runtime uses through reflection or dependency injection open. If a declaration kind is unproven, such as a Java record in `legacy`, report the limitation.
 
 ## Check it yourself
 
-In a disposable branch, start with a complete, empty answer. Add a valid import of a class from `legacy` to a production file in `app`. Run the query again and look for the file and line of the import. Undo the change after comparing the answers.
+On a disposable branch, start with `Verdict: complete, 0 rows.` Add a valid import of a class from `legacy` to a production file in `app`. Leave the rest of the file alone.
+
+Run the query again. Look for `Verdict: complete, 1 row.` and an `IMPORT` entry naming the file and class. The import alone crosses the boundary. Undo the change after comparing the answers.
