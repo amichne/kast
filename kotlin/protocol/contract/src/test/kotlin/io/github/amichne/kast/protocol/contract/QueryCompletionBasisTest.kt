@@ -12,15 +12,15 @@ class QueryCompletionBasisTest {
     fun `a static completion encodes exactly as before sets existed`() {
         assertEquals(
             expected("/query-completion-static.expected.json"),
-            Json.encodeToJsonElement(QueryCompletionDocument.serializer(), QueryCompletionDocument()),
+            Json.encodeToJsonElement(QueryProofModelDocument.serializer(), QueryProofModelDocument()),
         )
-        assertEquals(QueryCompletionDocument(), QueryCompletionDocument.declaredEffects(emptyList()))
+        assertEquals(QueryProofModelDocument(), QueryProofModelDocument.declaredEffects(emptyList()))
     }
 
     @Test
     fun `a declared-effects completion names each applied set, sorted, with its digest and rules`() {
         val completion =
-            QueryCompletionDocument.declaredEffects(
+            QueryProofModelDocument.declaredEffects(
                 listOf(
                     applied("acme-mocking", 1, "2", emptyList()),
                     applied("acme-flow", 2, "1", listOf("flow.sequential", "flow.run")),
@@ -28,34 +28,34 @@ class QueryCompletionBasisTest {
             )
         assertEquals(
             expected("/query-completion-declared-effects.expected.json"),
-            Json.encodeToJsonElement(QueryCompletionDocument.serializer(), completion),
+            Json.encodeToJsonElement(QueryProofModelDocument.serializer(), completion),
         )
     }
 
     @Test
     fun `a consuming stage inherits the union of the bases it reads`() {
-        val left = QueryCompletionDocument.declaredEffects(listOf(applied("acme-flow", 2, "1", listOf("flow.run"))))
+        val left = QueryProofModelDocument.declaredEffects(listOf(applied("acme-flow", 2, "1", listOf("flow.run"))))
         val right =
-            QueryCompletionDocument.declaredEffects(
+            QueryProofModelDocument.declaredEffects(
                 listOf(
                     applied("acme-flow", 2, "1", listOf("flow.sequential")),
                     applied("acme-mocking", 1, "2", emptyList()),
                 )
             )
         val union = left.union(right)
-        assertEquals(QueryStaticModelDocument.COMPILER_RESOLVED_DECLARED_EFFECTS_V1, union.model)
+        assertEquals(QueryStaticModelDocument.COMPILER_RESOLVED_DECLARED_EFFECTS_V1, union.id)
         assertEquals(
             listOf("acme-flow" to listOf("flow.run", "flow.sequential"), "acme-mocking" to emptyList()),
             union.declaredEffectSets.values.map { set -> set.id.value to set.rules.values.map { it.id.value } },
         )
-        assertEquals(left, left.union(QueryCompletionDocument()))
-        assertEquals(QueryCompletionDocument(), QueryCompletionDocument().union(QueryCompletionDocument()))
+        assertEquals(left, left.union(QueryProofModelDocument()))
+        assertEquals(QueryProofModelDocument(), QueryProofModelDocument().union(QueryProofModelDocument()))
     }
 
     @Test
     fun `two versions of one set stay distinct in a union`() {
         val union =
-            QueryCompletionDocument.declaredEffects(
+            QueryProofModelDocument.declaredEffects(
                 listOf(applied("acme-flow", 1, "1", emptyList()), applied("acme-flow", 2, "3", emptyList()))
             )
         assertEquals(listOf(1, 2), union.declaredEffectSets.values.map { it.version.value })
@@ -64,10 +64,10 @@ class QueryCompletionBasisTest {
     @Test
     fun `a static model cannot carry sets and a declared model cannot omit them`() {
         assertThrows<IllegalArgumentException> {
-            QueryCompletionDocument(model = QueryStaticModelDocument.COMPILER_RESOLVED_DECLARED_EFFECTS_V1)
+            QueryProofModelDocument(id = QueryStaticModelDocument.COMPILER_RESOLVED_DECLARED_EFFECTS_V1)
         }
         assertThrows<IllegalArgumentException> {
-            QueryCompletionDocument(declaredEffectSets = bounded(listOf(applied("acme-flow", 1, "1", emptyList()))))
+            QueryProofModelDocument(declaredEffectSets = bounded(listOf(applied("acme-flow", 1, "1", emptyList()))))
         }
     }
 
@@ -132,7 +132,7 @@ class QueryCompletionBasisTest {
 
     @Test
     fun `an answer names each rule its evidence used once, under the set that declared it`() {
-        val basis = QueryCompletionDocument.declaredEffects(listOf(applied("acme-flow", 2, "1", emptyList())))
+        val basis = QueryProofModelDocument.declaredEffects(listOf(applied("acme-flow", 2, "1", emptyList())))
         val run =
             QueryCallbackEffectRuleUseDocument(ruleReference("flow.run", "acme-flow", 2, "1"), appliedRule("flow.run"))
         val sequential =
@@ -141,7 +141,7 @@ class QueryCompletionBasisTest {
                 appliedRule("flow.sequential"),
             )
         assertEquals(
-            QueryCompletionDocument.declaredEffects(
+            QueryProofModelDocument.declaredEffects(
                 listOf(applied("acme-flow", 2, "1", listOf("flow.run", "flow.sequential")))
             ),
             basis.withRuleUses(listOf(sequential, run, run)),

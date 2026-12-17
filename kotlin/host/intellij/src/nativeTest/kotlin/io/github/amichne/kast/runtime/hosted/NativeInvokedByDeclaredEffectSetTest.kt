@@ -60,7 +60,7 @@ internal class NativeInvokedByDeclaredEffectSetTest : NativeDeclaredEffectSetFix
         for (output in listOf(NativeDeclaredEffectQuery.symbols, QueryOutputDocument.Occurrences)) {
             val result = complete(fixture, output = output, destination = destination)
             assertTrue(result.items.values.isEmpty())
-            assertTrue(result.question.completion.declaredEffectSets.values.single().rules.values.isEmpty())
+            assertTrue(result.question.proofModel.declaredEffectSets.values.single().rules.values.isEmpty())
         }
     }
 
@@ -87,7 +87,7 @@ internal class NativeInvokedByDeclaredEffectSetTest : NativeDeclaredEffectSetFix
         assertEquals(root.resolve("$SOURCE_DIRECTORY/$invoker/Steps.kt"), root.resolve(row.source.file.value))
         assertEquals(root.resolve("$SOURCE_DIRECTORY/$registration/Caller.kt"), root.resolve(row.occurrence.file.value))
         assertEquals(symbol.connections.values.single().attribution, row.attribution)
-        assertEquals(symbols.question.completion, occurrences.question.completion)
+        assertEquals(symbols.question.proofModel, occurrences.question.proofModel)
     }
 
     private fun scopedFixture(invoker: String, registration: String): NativeScopedTraceFixture {
@@ -159,7 +159,7 @@ internal class NativeInvokedByDeclaredEffectSetTest : NativeDeclaredEffectSetFix
         // The refuted rule supplied nothing, so the basis names the set and no rule.
         assertEquals(
             listOf("acme-steps" to emptyList<String>()),
-            result.question.completion.declaredEffectSets.values.map { set ->
+            result.question.proofModel.declaredEffectSets.values.map { set ->
                 set.id.value to set.rules.values.map { rule -> rule.id.value }
             },
         )
@@ -266,8 +266,8 @@ internal class NativeInvokedByDeclaredEffectSetTest : NativeDeclaredEffectSetFix
         assertEquals(binding.invoker.range, site.range)
         assertEquals("consumer.build", declaredIdentity(binding.owner.compilerTarget.compilerEvidence.signature))
         assertEquals("steps.step", binding.rule.rule.value)
-        val completion = complete.question.completion
-        assertEquals(QueryStaticModelDocument.COMPILER_RESOLVED_DECLARED_EFFECTS_V1, completion.model)
+        val completion = complete.question.proofModel
+        assertEquals(QueryStaticModelDocument.COMPILER_RESOLVED_DECLARED_EFFECTS_V1, completion.id)
         val rule = completion.declaredEffectSets.values.single().rules.values.single()
         assertEquals("steps.step", rule.id.value)
         assertEquals("${names.step}(()->kotlin/Unit)", rule.declaration.value)

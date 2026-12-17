@@ -7,7 +7,7 @@
     "omissions": 0,
     "total": 2,
     "excluded_callback_calls": 0,
-    "completion": { "type": "COMPLETE_ONLY", "model": "COMPILER_RESOLVED_STATIC_V1" },
+    "proof_model": { "id": "COMPILER_RESOLVED_STATIC_V1" },
     "evidence_complete": true
   },
   "sites": [

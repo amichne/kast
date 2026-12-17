@@ -6,8 +6,6 @@ import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.ImpactWitnessSectionDocument
 import io.github.amichne.kast.protocol.contract.ProtocolCount
 import io.github.amichne.kast.protocol.contract.ProtocolText
-import io.github.amichne.kast.protocol.contract.QueryCompletionDocument
-import io.github.amichne.kast.protocol.contract.QueryCompletionTypeDocument
 import io.github.amichne.kast.protocol.contract.QueryContainmentDocument
 import io.github.amichne.kast.protocol.contract.QueryDeclarationKindDocument
 import io.github.amichne.kast.protocol.contract.QueryExecutionContinuation
@@ -18,6 +16,7 @@ import io.github.amichne.kast.protocol.contract.QueryOutputDocument
 import io.github.amichne.kast.protocol.contract.QueryPredicateDocument
 import io.github.amichne.kast.protocol.contract.QueryPrimitiveFieldDocument
 import io.github.amichne.kast.protocol.contract.QueryPrimitiveOperatorDocument
+import io.github.amichne.kast.protocol.contract.QueryProofModelDocument
 import io.github.amichne.kast.protocol.contract.QueryQuestionDocument
 import io.github.amichne.kast.protocol.contract.QueryRetentionModeDocument
 import io.github.amichne.kast.protocol.contract.QueryRunRequest
@@ -170,11 +169,8 @@ class PublicToolRecipeTest {
     fun `complete impact findings uses fixed completion and preserves meaningful empty inputs`() {
         val run = query("completeImpactFindings") as QueryRunRequest.Run
         assertEquals(
-            QueryCompletionDocument(
-                QueryCompletionTypeDocument.COMPLETE_ONLY,
-                QueryStaticModelDocument.COMPILER_RESOLVED_STATIC_V1,
-            ),
-            QueryQuestionDocument.from(run).completion,
+            QueryProofModelDocument(QueryStaticModelDocument.COMPILER_RESOLVED_STATIC_V1),
+            QueryQuestionDocument.from(run).proofModel,
         )
         assertTrue(run.steps.values.isEmpty())
         assertEquals(QueryRetentionModeDocument.RETAIN, run.retention)

@@ -39,17 +39,13 @@ class QueryCompletionContractTest {
                 QueryRunRequest.Run.serializer(),
                 json.encodeToString(DefaultCompletionRun.serializer(), input),
             )
-        assertFalse(
-            json.encodeToJsonElement(QueryRunRequest.Run.serializer(), request).jsonObject.containsKey("completion")
-        )
+        val run = json.encodeToJsonElement(QueryRunRequest.Run.serializer(), request).jsonObject
+        assertFalse(run.containsKey("completion") || run.containsKey("proof_model"))
         val question = Json.encodeToJsonElement(QueryQuestionDocument.serializer(), QueryQuestionDocument.from(request))
-        assertEquals(
-            "COMPLETE_ONLY",
-            question.jsonObject.getValue("completion").jsonObject.getValue("type").jsonPrimitive.content,
-        )
+        assertFalse(question.jsonObject.containsKey("completion"))
         assertEquals(
             "COMPILER_RESOLVED_STATIC_V1",
-            question.jsonObject.getValue("completion").jsonObject.getValue("model").jsonPrimitive.content,
+            question.jsonObject.getValue("proof_model").jsonObject.getValue("id").jsonPrimitive.content,
         )
         val missing =
             json.encodeToString(
@@ -62,27 +58,26 @@ class QueryCompletionContractTest {
     }
 
     @Test
-    fun `complete only has required explicit discriminator and model`() {
-        val policy = QueryCompletionDocument()
-        val encoded = Json.encodeToJsonElement(QueryCompletionDocument.serializer(), policy).jsonObject
-        assertEquals(setOf("type", "model"), encoded.keys)
-        assertEquals("COMPLETE_ONLY", encoded.getValue("type").jsonPrimitive.content)
-        assertEquals("COMPILER_RESOLVED_STATIC_V1", encoded.getValue("model").jsonPrimitive.content)
+    fun `proof model has a required explicit id and no policy discriminator`() {
+        val proofModel = QueryProofModelDocument()
+        val encoded = Json.encodeToJsonElement(QueryProofModelDocument.serializer(), proofModel).jsonObject
+        assertEquals(setOf("id"), encoded.keys)
+        assertEquals("COMPILER_RESOLVED_STATIC_V1", encoded.getValue("id").jsonPrimitive.content)
         for (invalid in
             listOf(
-                InvalidPolicy(),
-                InvalidPolicy("COMPLETE_ONLY"),
-                InvalidPolicy("complete_only", "COMPILER_RESOLVED_STATIC_V1"),
-                InvalidPolicy("COMPLETE_ONLY", "UNKNOWN"),
-                InvalidPolicy("PROGRESSIVE", "COMPILER_RESOLVED_STATIC_V1"),
+                InvalidProofModel(),
+                InvalidProofModel("compiler_resolved_static_v1"),
+                InvalidProofModel("UNKNOWN"),
+                InvalidProofModel("COMPILER_RESOLVED_STATIC_V1", type = "COMPLETE_ONLY"),
+                InvalidProofModel(type = "COMPLETE_ONLY", model = "COMPILER_RESOLVED_STATIC_V1"),
             )) {
             for (raw in
                 listOf(
-                    Json.encodeToString(InvalidPolicy.serializer(), invalid),
-                    json.encodeToString(InvalidPolicy.serializer(), invalid),
+                    Json.encodeToString(InvalidProofModel.serializer(), invalid),
+                    json.encodeToString(InvalidProofModel.serializer(), invalid),
                 )) {
                 assertThrows(SerializationException::class.java) {
-                    json.decodeFromString(QueryCompletionDocument.serializer(), raw)
+                    json.decodeFromString(QueryProofModelDocument.serializer(), raw)
                 }
             }
         }
@@ -144,6 +139,10 @@ class QueryCompletionContractTest {
 
 /** Deliberately invalid typed boundary fixture; nullable fields exercise absence. */
 @Serializable private data class InvalidPolicy(val type: String? = null, val model: String? = null)
+
+/** Deliberately invalid proof model; `type` and `model` are the removed completion fields. */
+@Serializable
+private data class InvalidProofModel(val id: String? = null, val type: String? = null, val model: String? = null)
 
 /** Boundary input has exactly the current canonical run fields. */
 @Serializable

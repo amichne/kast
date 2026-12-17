@@ -51,7 +51,7 @@ internal class NativeLibraryDeclaredEffectSetTest : NativeDeclaredEffectSetFixtu
             assertEquals(archive.classDigest, authority.classDigest.value)
             assertEquals(
                 listOf("acme-effects" to emptyList<String>()),
-                result.question.completion.declaredEffectSets.values.map { set ->
+                result.question.proofModel.declaredEffectSets.values.map { set ->
                     set.id.value to set.rules.values.map { rule -> rule.id.value }
                 },
             )
@@ -172,7 +172,7 @@ internal class NativeLibraryDeclaredEffectSetTest : NativeDeclaredEffectSetFixtu
             listOf(inPlace(CallbackInPlaceProofDocument.DeclaredEffect(result.appliedRule()))),
             result.rows().map { it.second },
         )
-        val rule = result.question.completion.declaredEffectSets.values.single().rules.values.single()
+        val rule = result.question.proofModel.declaredEffectSets.values.single().rules.values.single()
         assertEquals("effects.string", rule.id.value)
         assertEquals("effects.exactlyOnce(kotlin/String,()->kotlin/Unit)", rule.declaration.value)
         val origin = rule.origin as QueryAppliedCallbackEffectOriginDocument.Library

@@ -4,7 +4,6 @@ import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.CompilerReceiverDocument
 import io.github.amichne.kast.protocol.contract.CompilerSignatureDocument
 import io.github.amichne.kast.protocol.contract.CompilerTypeParameterCountDocument
-import io.github.amichne.kast.protocol.contract.QueryCompletionDocument
 import io.github.amichne.kast.protocol.contract.QueryContainmentDocument
 import io.github.amichne.kast.protocol.contract.QueryDeclarationKindDocument
 import io.github.amichne.kast.protocol.contract.QueryDirectoryScopeDocument
@@ -12,6 +11,7 @@ import io.github.amichne.kast.protocol.contract.QueryExactLocationDocument
 import io.github.amichne.kast.protocol.contract.QueryExecutionRejectionDocument
 import io.github.amichne.kast.protocol.contract.QueryFromDocument
 import io.github.amichne.kast.protocol.contract.QueryMatchDocument
+import io.github.amichne.kast.protocol.contract.QueryProofModelDocument
 import io.github.amichne.kast.protocol.contract.QueryQuestionDocument
 import io.github.amichne.kast.protocol.contract.QueryReferenceDocument
 import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
@@ -51,7 +51,7 @@ internal object AffectedReplyFixtures {
                     QuerySymbolFieldDocument.SIGNATURE,
                     QuerySymbolFieldDocument.LOCATION,
                 ),
-            completion = QueryCompletionDocument(),
+            proofModel = QueryProofModelDocument(),
         )
 
     fun declaration(

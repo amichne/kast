@@ -27,9 +27,9 @@ x-slopsentral-claims: |
     in kotlin/protocol/AGENTS.md#scope
     pins symbol kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CanonicalOperation.kt::CanonicalOperation
 
-  claim completion-effect-sets "`QueryCompletionDocument` requires a nonempty declared effect set list exactly when the model is `COMPILER_RESOLVED_DECLARED_EFFECTS_V1`."
+  claim completion-effect-sets "`QueryProofModelDocument` requires a nonempty declared effect set list exactly when its `id` is `COMPILER_RESOLVED_DECLARED_EFFECTS_V1`."
     in kotlin/protocol/AGENTS.md#scope
-    pins symbol kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt::QueryCompletionDocument
+    pins symbol kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt::QueryProofModelDocument
 ---
 
 # protocol
@@ -40,7 +40,7 @@ Change permanent operation identities in the contract before updating registry b
 
 `CanonicalOperation` distinguishes `change.run`, `change.plan`, `change.apply` and `change.recover`.
 
-`QueryCompletionDocument` requires a nonempty declared effect set list exactly when the model is `COMPILER_RESOLVED_DECLARED_EFFECTS_V1`.
+`QueryProofModelDocument` requires a nonempty declared effect set list exactly when its `id` is `COMPILER_RESOLVED_DECLARED_EFFECTS_V1`.
 
 ## Purpose
 
@@ -52,7 +52,7 @@ Defines canonical operations, public tool identities, compatibility evidence, an
 - [ReadOutcomeClassificationFacts.kt](wire/src/main/kotlin/io/github/amichne/kast/protocol/wire/presentation/ReadOutcomeClassificationFacts.kt) - typed facts from schema-admitted query and source-read outcomes.
 - [CanonicalOperation.kt](contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CanonicalOperation.kt) - the canonical operation domain.
 - [CanonicalQueryOperationModels.kt](contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CanonicalQueryOperationModels.kt) - query requests and outputs.
-- [QueryCompletionDocument.kt](contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt) - `COMPLETE_ONLY`, the compiler-static model, and finite completion failures.
+- [QueryCompletionDocument.kt](contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt) - the `proof_model` of an admitted question, the compiler-static model, and finite completion failures.
 - [QueryResultDocuments.kt](contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryResultDocuments.kt) - query rows, omissions, and item failures.
 - [HostedContract.kt](contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/HostedContract.kt) - hosted contract identities and compatibility policy.
 - [CanonicalOperationDefinitions.kt](registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/CanonicalOperationDefinitions.kt) - the authoritative operation catalog and grants.

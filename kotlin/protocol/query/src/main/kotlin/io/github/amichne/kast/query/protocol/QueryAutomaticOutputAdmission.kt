@@ -15,7 +15,7 @@ internal fun automaticOutputAdmission(request: QueryRunRequest): Refinement<Unit
     else
         Refinement.Rejected(
             QueryRunRejection.CompletionUnsupported(
-                request.completionBasis.model,
+                request.completionBasis.id,
                 QueryCompletionUnsupportedReason.UNSUPPORTED_OUTPUT,
             )
         )

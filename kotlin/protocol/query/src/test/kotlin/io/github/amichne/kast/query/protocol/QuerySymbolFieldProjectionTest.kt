@@ -154,10 +154,9 @@ class QuerySymbolFieldProjectionTest {
         val json = Json { encodeDefaults = true }
         assertEquals(json.encodeToJsonElement(ExpectedFieldRow.serializer(), expected), row)
         assertEquals(setOf("type", "ref", "kind", "name", "location", "signature", "connections"), row.keys)
-        val completion = document.getValue("question").jsonObject.getValue("completion").jsonObject
-        assertEquals(setOf("type", "model"), completion.keys)
-        assertEquals("COMPLETE_ONLY", completion.getValue("type").jsonPrimitive.content)
-        assertEquals("COMPILER_RESOLVED_STATIC_V1", completion.getValue("model").jsonPrimitive.content)
+        val proofModel = document.getValue("question").jsonObject.getValue("proof_model").jsonObject
+        assertEquals(setOf("id"), proofModel.keys)
+        assertEquals("COMPILER_RESOLVED_STATIC_V1", proofModel.getValue("id").jsonPrimitive.content)
     }
 
     private data class FieldCase(val fields: List<QuerySymbolFieldDocument>, val expected: ExpectedFieldRow)

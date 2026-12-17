@@ -38,10 +38,10 @@ class InstalledQueryMetadataSchemaTest {
     }
 
     @Test
-    fun `shared metadata keeps completion summary and selector constraints necessary`() {
+    fun `shared metadata keeps the proof model, summary and selector constraints necessary`() {
         val definitions = installedServerOutputSchema(CanonicalOperation.QUERY_RUN).getValue("\$defs").jsonObject
         assertEquals(
-            setOf("from", "steps", "output", "completion"),
+            setOf("from", "steps", "output", "proof_model"),
             definitions.getValue("queryQuestion").requiredNames(),
         )
         assertEquals(

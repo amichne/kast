@@ -73,7 +73,7 @@ class QueryCompletionGuidanceTest {
                 assertEquals(
                     "Retained output is available. " +
                         "Use nextQuery to read it without another semantic read. " +
-                        "Keep the original incomplete verdict when you report these rows.",
+                        "Report these rows as an incomplete answer.",
                     evidence.getValue("instruction").jsonPrimitive.content,
                 )
                 val next = evidence.getValue("nextQuery").jsonObject.getValue("request").jsonObject

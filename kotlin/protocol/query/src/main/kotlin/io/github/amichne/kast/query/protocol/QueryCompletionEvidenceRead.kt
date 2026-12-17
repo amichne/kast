@@ -56,7 +56,7 @@ internal fun completionEvidenceRead(
                 envelope.payload.copy(
                     interpretation =
                         QueryResultInterpretationDocument.EvidenceOnly(
-                            request.completionBasis.model,
+                            request.completionBasis.id,
                             failure.protocolCompletionCause(),
                             originalCoverage,
                         )
