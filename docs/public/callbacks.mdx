@@ -50,8 +50,9 @@ An explicit `callers` query can then reject with `CALLBACK_GRAPH_UNPROVEN`. Do n
 
 ## Recover after a callback rejection
 
-A rejection is not an empty answer. It names what Kast could not prove, and it can include requests that you run next.
-Read `.document.rejection.detail.cause.type` and the requests under `.document.rejection.detail.evidence`:
+`kast callers --ref "$ref"` does the recovery for you. When Kast cannot prove the list complete, it keeps the proven callers, lists apart each source use in the same scope that has no proven caller, and exits `10`. A source use names the enclosing declaration of the use, not the code that runs it.
+
+A raw `kast query` rejection is not an empty answer. It names what Kast could not prove, and it can include requests that you run next. Read `.document.rejection.detail.cause.type` and the requests under `.document.rejection.detail.evidence`:
 
 | Request | Use it to |
 | --- | --- |
@@ -73,7 +74,7 @@ Keep the original scope and the original verdict when you report the rows.
 A pack is your claim, not compiler proof. Use one only when all of these are true:
 
 1. A `callers` answer rejects with `CALLBACK_GRAPH_UNPROVEN`, or counts excluded callback calls that you must attribute.
-2. Source uses alone do not answer your question. If they do, use `seedQuery`.
+2. Source uses alone do not answer your question. If they do, use the source uses that `kast callers` lists.
 3. You read the implementation and can name how the function uses the lambda: it runs the lambda before it returns, or it stores the lambda and exactly one member of the same owner runs it.
 
 If two members run the stored lambda directly, a pack cannot name one invoker. Leave the question open.
@@ -136,15 +137,21 @@ After checking the implementation, put this pack in `kast/packs/steps.json`. Eac
 For `steps.step { target() }`, query the function **inside** the lambda. Querying `step` finds the code that registers it.
 
 ```shell
-kast query --name target --relation callers
+kast find target --fields ref
+kast callers --ref "$ref"
 kast packs check
-kast query --name target --relation callers --packs
-kast query --name target --relation callers --packs=acme-steps
+kast callers --ref "$ref" --packs=acme-steps
 ```
 
-When the rule supplies the answer, look for `run` with `connections[].attribution.kind` equal to `callback-invoker` and rule `steps.step`.
-For an overloaded target, use `kast find target --fields ref` and select its exact ref.
-`kast recipe verdict` passes `--packs` to its query and prints the pack basis with its verdict.
+Compare the two `kast callers` answers. With the pack, `run` is a caller, and the answer names rule `steps.step`.
+
+To read the attribution of each row, run the query directly and add `--json`:
+
+```shell
+kast query --name target --relation callers --packs=acme-steps --json
+```
+
+Look for `run` with `connections[].attribution.kind` equal to `callback-invoker` and rule `steps.step`. For an overloaded target, use `--ref "$ref"` in place of `--name target`. `kast recipe verdict` passes `--packs` to its query and prints the pack basis with its verdict.
 
 Read both file schemas offline with `kast describe packs.check --section examples --json`.
 The [manifest schema](https://github.com/amichne/kast/blob/main/docs/public/schemas/callback-effect-manifest.schema.json) and [pack schema](https://github.com/amichne/kast/blob/main/docs/public/schemas/callback-effect-pack.schema.json) define both files.
@@ -161,6 +168,19 @@ The [manifest schema](https://github.com/amichne/kast/blob/main/docs/public/sche
 | `UNPROVEN` | The rule cannot close what the compiler leaves open. `reason` is `NOT_A_FUNCTION_PARAMETER`, `TARGET_UNGROUNDED`, `REVIEWED_MODEL`, `CAUSE_NOT_CLOSED`, or `LIMIT_REACHED`. |
 | `REJECTED` | The rule does not bind to exactly one function, or another rule binds the same parameter. |
 
+Each result other than `BOUND` points to one action:
+
+| Result | What to do |
+| --- | --- |
+| `COMPILER_PROVEN` | Remove the rule, or keep it as a record. The compiler gives the same answer without it. |
+| `CONTRADICTED` | Read the implementation again, then correct or remove the rule. Compiler evidence refutes it. |
+| `REJECTED` | Make `callable` match exactly one function, with `receiver` for an extension function. Keep one rule for each parameter. |
+| `UNPROVEN`, `NOT_A_FUNCTION_PARAMETER` | Set `parameter` to the position of the lambda. The parameter at that position has no function type and no functional interface type. |
+| `UNPROVEN`, `TARGET_UNGROUNDED` | Check `callable.owner`, `name`, `parameters`, and `receiver`, and the member of an `INVOKED_BY` effect, against the declaration. The compiler could not find them. |
+| `UNPROVEN`, `REVIEWED_MODEL` | Remove the rule. Kast reads this library function with its own reviewed model, and that model takes precedence. |
+| `UNPROVEN`, `CAUSE_NOT_CLOSED` | Read the implementation again. The compiler leaves a cause that the rule's effect does not close. If no effect describes the function, leave the question open. |
+| `UNPROVEN`, `LIMIT_REACHED` | The read reached its work or time limit before it found the answer. The rule stays unproven on this read. |
+
 It exits `0` when every rule is `BOUND`. It exits `10`, and names each cause, in all other cases: the qualification is `RULES_COMPILER_PROVEN` when every rule binds and the compiler proves at least one; it is `PACKS_REJECTED` when a pack or rule is rejected, contradicted, or unproven. It also exits `10` when the manifest is missing or invalid.
 Run it in CI after a dependency or pack change, so that a rule that no longer binds fails before a query uses it.
 
@@ -171,6 +191,8 @@ A bare `--packs` applies every declared pack; `--packs=ID,ID` applies the named 
 
 A rule supplies only proof that the compiler lacks: compiler evidence that contradicts a rule refutes it, and a compiled `callsInPlace` contract outranks it.
 An answer that used a rule reports the model `COMPILER_RESOLVED_DECLARED_EFFECTS_V1` and names each pack and rule it applied. Cite the pack and rule when you report that answer.
+
+In a JSON answer, each entry of `.document.question.completion.packs[]` gives the pack `id`, its `version`, the `sha256` of the pack file, and the rules that changed the answer. `kast packs check --json` gives the same `id`, `version`, and `sha256` for each pack it admits. Compare the digest to confirm which pack file a report used.
 
 - Packs change `callers` answers. [Value impact](/use#follow-a-value) uses compiler proof only, so a pack does not change a `kast impact` answer, and the recipe does not send `--packs` to its impact run.
   Value impact follows a value into a lambda when the dependency binary declares a `callsInPlace` contract, or when the lambda is an inline parameter that is neither `noinline` nor `crossinline`. Only a `returnsResultOf` contract lets the lambda's result flow out of the call.
