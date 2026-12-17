@@ -38,21 +38,20 @@
     .panel { fill: #262724; }
   }
 </style>
-
 <style>
-  .c0 { fill: #d47628; }
+  .c0 { fill: #D47628; }
   .c1 { fill: #636363; }
-  .c2 { fill: #693acf; }
+  .c2 { fill: #693ACF; }
   .c3 { fill: #737373; }
-  .c4 { fill: #199f43; }
-  .c5 { fill: #0a0a0a; }
+  .c4 { fill: #199F43; }
+  .c5 { fill: #0A0A0A; }
   @media (prefers-color-scheme: dark) {
-    .c0 { fill: #ffa359; }
+    .c0 { fill: #FFA359; }
     .c1 { fill: #636363; }
-    .c2 { fill: #9d6afb; }
+    .c2 { fill: #9D6AFB; }
     .c3 { fill: #737373; }
-    .c4 { fill: #5ecc71; }
-    .c5 { fill: #fafafa; }
+    .c4 { fill: #5ECC71; }
+    .c5 { fill: #FAFAFA; }
   }
 </style>
 <rect class="card" x="0.5" y="0.5" width="959" height="419" rx="14"/>

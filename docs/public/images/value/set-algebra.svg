@@ -38,7 +38,6 @@
     .panel { fill: #262724; }
   }
 </style>
-
 <rect class="card" x="0.5" y="0.5" width="959" height="415" rx="14"/>
 <text x="160" y="58" font-size="15" text-anchor="middle" font-weight="600" xml:space="preserve" style="white-space:pre">Public functions</text>
 <text x="160" y="77" font-size="12" text-anchor="middle" class="mut" xml:space="preserve" style="white-space:pre">in orders/, production code</text>
