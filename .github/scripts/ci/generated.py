@@ -47,6 +47,7 @@ class Artifact(StrEnum):
     PLATFORM_LINES = "platform-lines"
     CALLBACK_EFFECT_SCHEMAS = "callback-effect-schemas"
     CHECKOUT_SKILL = "checkout-skill"
+    OVERVIEW_FIGURES = "overview-figures"
 
 
 @dataclass(frozen=True, slots=True)
@@ -99,6 +100,10 @@ def generator(artifact: Artifact) -> Generator:
         case Artifact.CHECKOUT_SKILL:
             # The checkout copy of the shipped skill, which agents find under `.agents/skills`.
             return Generator(("agent-tools/skills/kast/",), (), (("python3", ".github/scripts/ci/checkout_skill.py"),))
+        case Artifact.OVERVIEW_FIGURES:
+            # The SVG figures of the overview page, with code highlighted by the pinned Pierre themes.
+            return Generator(("docs/internal/tooling/figures/",), (npm_install("docs/internal/tooling/figures"),),
+                             (("node", "docs/internal/tooling/figures/render.mjs"),))
 
 
 class Executor(Protocol):
