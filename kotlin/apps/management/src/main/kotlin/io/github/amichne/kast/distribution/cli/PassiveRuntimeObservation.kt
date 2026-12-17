@@ -171,7 +171,7 @@ private fun observeBroker(installation: Path, exchange: (Path, String) -> String
         }
     val readinessRaw =
         readBoundedFile(
-            layout.state.readiness(CoordinatorHostProfile.of(manifest.codexHome)),
+            layout.state.legacyReadiness(CoordinatorHostProfile.of(manifest.codexHome)),
             MAXIMUM_RUNTIME_RECORD_BYTES,
         ) ?: return PassiveRuntimeObservation.Rejected(RuntimeObservationFailure.READINESS_UNAVAILABLE)
     val readiness =

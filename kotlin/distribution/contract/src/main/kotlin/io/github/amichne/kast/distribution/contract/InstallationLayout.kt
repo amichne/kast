@@ -95,8 +95,15 @@ private constructor(
         val epoch: Path
             get() = directory.resolve("epoch.json")
 
-        /** The parent of every per-host coordinator state directory. */
-        val brokers: Path
+        /** The semantic coordinator's own state: its readiness record, start lock, and service log. */
+        val coordinator: Path
+            get() = directory.resolve("coordinator")
+
+        val coordinatorReadiness: Path
+            get() = coordinator.resolve(READINESS_FILE)
+
+        /** The parent of the per-Codex-home coordinator directories that earlier releases wrote; read to retire them. */
+        val legacyBrokers: Path
             get() = directory.resolve("broker")
 
         val run: Run
@@ -106,13 +113,14 @@ private constructor(
         val legacyWorkers: Path
             get() = directory.resolve("workers")
 
-        fun broker(profile: CoordinatorHostProfile): Path = brokers.resolve(profile.value)
+        /** The readiness record that an earlier release published for one Codex home. */
+        fun legacyReadiness(profile: CoordinatorHostProfile): Path =
+            legacyBrokers.resolve(profile.value).resolve(READINESS_FILE)
 
-        fun readiness(profile: CoordinatorHostProfile): Path = broker(profile).resolve(READINESS_FILE)
-
-        /** Whether [path] names the readiness record of some per-host coordinator directory beneath [brokers]. */
+        /** Whether [path] names the coordinator's readiness record or one that an earlier release published. */
         fun holdsReadiness(path: Path): Boolean =
-            path.fileName?.toString() == READINESS_FILE && path.parent?.parent == brokers
+            path == coordinatorReadiness ||
+                (path.fileName?.toString() == READINESS_FILE && path.parent?.parent == legacyBrokers)
     }
 
     /** `state/run`: runtime sockets and live invocation records, derived from the owned-root relative forms. */

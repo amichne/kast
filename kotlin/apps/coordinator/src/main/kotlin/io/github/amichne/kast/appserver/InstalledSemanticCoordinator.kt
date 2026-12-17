@@ -1,5 +1,6 @@
 package io.github.amichne.kast.appserver
 
+import io.github.amichne.kast.distribution.contract.CoordinatorHostProfile
 import io.github.amichne.kast.distribution.contract.InstallationLayout
 import io.github.amichne.kast.distribution.managed.CanonicalRoot
 import io.github.amichne.kast.kernel.Refinement
@@ -21,9 +22,13 @@ private constructor(
     ): DaemonOperationResult = client.exchange(root, call, settings)
 
     companion object {
-        fun readinessPath(installation: Path, home: Path): Path =
-            BrokerInstallationLayout.from(InstallationLayout.of(installation).payload.kast, home.resolve(".codex"))
-                .readiness
+        fun readinessPath(installation: Path): Path = InstallationLayout.of(installation).state.coordinatorReadiness
+
+        /** The readiness record that an earlier release published, keyed by the default Codex home under [home]. */
+        fun legacyReadinessPath(installation: Path, home: Path): Path =
+            InstallationLayout.of(installation)
+                .state
+                .legacyReadiness(CoordinatorHostProfile.of(home.resolve(".codex").toString()))
 
         suspend fun observe(
             installation: Path,
@@ -60,7 +65,7 @@ private constructor(
         ): Refinement<InstalledSemanticCoordinator, SemanticCoordinatorStartupFailure> =
             connect(
                 installation,
-                readinessPath(installation, home),
+                readinessPath(installation),
                 controlRuntimeExecutable(),
                 submit,
                 BrokerOperationalLimits.serviceStartup.value,

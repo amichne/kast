@@ -159,7 +159,7 @@ internal object BrokerServiceStartLock {
         val fileMode = PosixFilePermissions.fromString("rw-------")
         val owner = Files.getOwner(command.installation, LinkOption.NOFOLLOW_LINKS)
         val state = InstallationLayout.of(command.installation).state
-        val dirs = listOf(state.directory, state.brokers, command.state)
+        val dirs = listOf(state.directory, command.state)
         for (directory in dirs) {
             try {
                 Files.createDirectory(directory, PosixFilePermissions.asFileAttribute(directoryMode))
@@ -236,8 +236,14 @@ internal object BrokerServiceStartLock {
             BrokerServiceLockAttempt.Rejected
         }
 
-    /** Consume only the stopped private semantic service's files under the installation fence. */
-    internal fun removeRetiredSemanticState(installation: Path, home: Path): Boolean {
+    /**
+     * Consume only the stopped private semantic service's files under the installation fence: the coordinator's own
+     * directory, then the Codex-home-keyed directory that an earlier release used.
+     */
+    internal fun removeRetiredSemanticState(installation: Path, home: Path): Boolean =
+        removeCurrentSemanticState(installation, home) && removeLegacySemanticState(installation, home)
+
+    private fun removeCurrentSemanticState(installation: Path, home: Path): Boolean {
         return try {
             if (!semanticStateFenced(installation)) return false
             val command = SemanticServiceLaunch.admit(installation, home, emptyMap()) ?: return false
@@ -253,6 +259,41 @@ internal object BrokerServiceStartLock {
         } catch (_: SecurityException) {
             false
         }
+    }
+
+    /**
+     * An earlier release kept the semantic service's files beneath `state/broker/<Codex home key>`, sometimes beside
+     * App Server files. Its launchd job carries that readiness path, so it is withdrawn here. Only the semantic files
+     * are removed; the directory stays while any other file remains.
+     */
+    private fun removeLegacySemanticState(installation: Path, home: Path): Boolean {
+        return try {
+            if (!semanticStateFenced(installation)) return false
+            val readiness = InstalledSemanticCoordinator.legacyReadinessPath(installation, home)
+            val command = SemanticServiceLaunch.admit(installation, home, emptyMap(), readiness) ?: return false
+            val owner = Files.getOwner(installation, NOFOLLOW_LINKS)
+            if (Files.notExists(command.state, NOFOLLOW_LINKS)) return true
+            if (!ownedDirectory(command.state, owner) || !ownedDirectory(command.state.parent, owner)) return false
+            val locked = withAcquired(command.lock) { removeLockedSemanticState(command, owner) }
+            if (locked != BrokerServiceLockExecution.Executed(true)) return false
+            for (name in semanticStateNames) {
+                val file = command.state.resolve(name)
+                if (Files.notExists(file, NOFOLLOW_LINKS)) continue
+                if (!ownedFile(file, owner)) return false
+                Files.delete(file)
+            }
+            removeEmptyDirectory(command.state)
+            removeEmptyDirectory(command.state.parent)
+            true
+        } catch (_: IOException) {
+            false
+        } catch (_: SecurityException) {
+            false
+        }
+    }
+
+    private fun removeEmptyDirectory(directory: Path) {
+        if (Files.newDirectoryStream(directory).use { !it.iterator().hasNext() }) Files.delete(directory)
     }
 
     private fun removeSemanticProfileState(command: SemanticServiceLaunch, owner: UserPrincipal): Boolean {
@@ -271,7 +312,6 @@ internal object BrokerServiceStartLock {
 
     private fun removeSemanticProfile(profile: Path): Boolean {
         Files.delete(profile)
-        if (Files.newDirectoryStream(profile.parent).use { !it.iterator().hasNext() }) Files.delete(profile.parent)
         return true
     }
 

@@ -39,7 +39,7 @@ class InstalledSemanticStartupTest {
     fun `a concurrent client joins the in-progress generation without a competing submission`() =
         withCoordinatorPayload { root, kast ->
             runBlocking {
-                val readiness = InstalledSemanticCoordinator.readinessPath(root, root)
+                val readiness = InstalledSemanticCoordinator.readinessPath(root)
                 val starting = CountDownLatch(1)
                 val release = CountDownLatch(1)
                 val sink = BrokerStartupActivitySink { activity ->
@@ -479,13 +479,13 @@ private fun writeReady(
             VENDORED_BROKER_VERSION,
             peer,
         )
-        .also { writeServiceState(InstalledSemanticCoordinator.readinessPath(root, root), it) }
+        .also { writeServiceState(InstalledSemanticCoordinator.readinessPath(root), it) }
 
 private fun writeStarting(root: Path, generation: UUID) =
-    writeServiceState(InstalledSemanticCoordinator.readinessPath(root, root), starting(root, generation))
+    writeServiceState(InstalledSemanticCoordinator.readinessPath(root), starting(root, generation))
 
 private fun replaceStarting(root: Path, generation: UUID) {
-    val readiness = InstalledSemanticCoordinator.readinessPath(root, root)
+    val readiness = InstalledSemanticCoordinator.readinessPath(root)
     val staging = readiness.resolveSibling(".replacement.partial")
     writeServiceState(staging, starting(root, generation))
     Files.move(staging, readiness, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
@@ -508,7 +508,7 @@ private fun options(
     val environment =
         mapOf(
             "BROKER_SERVICE_IDENTITY" to identity(root),
-            "BROKER_READINESS_FILE" to InstalledSemanticCoordinator.readinessPath(root, root).toString(),
+            "BROKER_READINESS_FILE" to InstalledSemanticCoordinator.readinessPath(root).toString(),
         )
     return (InstalledCoordinatorConfiguration.admit(kast, root, environment, sink) as Refinement.Refined).value
 }

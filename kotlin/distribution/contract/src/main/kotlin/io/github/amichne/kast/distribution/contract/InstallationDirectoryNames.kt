@@ -5,7 +5,10 @@ import java.nio.file.Path
 import java.security.MessageDigest
 import java.util.HexFormat
 
-/** The 16-hex per-host coordinator directory name: a prefix of SHA-256 over the selected Codex home path. */
+/**
+ * The 16-hex coordinator directory name that earlier releases derived from a Codex home path: a prefix of SHA-256 over
+ * that path. Only retirement of an earlier coordinator reads it.
+ */
 @JvmInline
 value class CoordinatorHostProfile private constructor(val value: String) {
     companion object {

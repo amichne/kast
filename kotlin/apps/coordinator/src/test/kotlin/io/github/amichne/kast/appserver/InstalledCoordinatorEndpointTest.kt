@@ -285,7 +285,7 @@ class InstalledCoordinatorEndpointTest {
 
     private fun managedOptions(kast: Path, root: Path, sink: BrokerStartupActivitySink): InstalledCoordinatorOptions {
         val readiness =
-            BrokerInstallationLayout.from(kast, root.resolve(".codex")).broker.resolve("service-readiness.json")
+            BrokerInstallationLayout.from(kast).broker.resolve("service-readiness.json")
         val environment =
             mapOf(
                 "PATH" to "/usr/bin:/bin",

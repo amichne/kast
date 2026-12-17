@@ -25,23 +25,43 @@ enum class SemanticCoordinatorRetirement {
 suspend fun retireFencedSemanticCoordinator(installation: Path, home: Path): SemanticCoordinatorRetirement {
     if (InstallationLifecycleFence.observe(installation) != InstallationLifecycleStartAdmission.TRANSITION_IN_PROGRESS)
         return SemanticCoordinatorRetirement.UNFENCED
-    val readiness = InstalledSemanticCoordinator.readinessPath(installation, home)
     val executable = controlRuntimeExecutable()
+    // An earlier release published its readiness under a Codex-home key; that coordinator retires the same way.
+    val outcomes =
+        listOf(
+                InstalledSemanticCoordinator.readinessPath(installation),
+                InstalledSemanticCoordinator.legacyReadinessPath(installation, home),
+            )
+            .map { readiness -> retireAt(installation, readiness, executable) }
+    outcomes.firstOrNull { !it.settled() }?.let { return it }
     val retired =
-        when (val state = SemanticPublicationState.inspectOwned(installation, readiness, executable)) {
-            SemanticPublicationState.Missing -> SemanticCoordinatorRetirement.ABSENT
-            is SemanticPublicationState.Stale -> SemanticCoordinatorRetirement.EXITED
-            is SemanticPublicationState.Published -> retirePublished(installation, state.publication)
-            is SemanticPublicationState.Starting,
-            is SemanticPublicationState.Rejected -> SemanticCoordinatorRetirement.OWNERSHIP_UNPROVEN
-        }
-    if (retired != SemanticCoordinatorRetirement.ABSENT && retired != SemanticCoordinatorRetirement.EXITED)
-        return retired
+        if (SemanticCoordinatorRetirement.EXITED in outcomes) SemanticCoordinatorRetirement.EXITED
+        else SemanticCoordinatorRetirement.ABSENT
     return runInterruptible(Dispatchers.IO) {
         if (BrokerServiceStartLock.removeRetiredSemanticState(installation, home)) retired
         else SemanticCoordinatorRetirement.OWNERSHIP_UNPROVEN
     }
 }
+
+private suspend fun retireAt(installation: Path, readiness: Path, executable: Path): SemanticCoordinatorRetirement =
+    when (val state = SemanticPublicationState.inspectOwned(installation, readiness, executable)) {
+        SemanticPublicationState.Missing -> SemanticCoordinatorRetirement.ABSENT
+        is SemanticPublicationState.Stale -> SemanticCoordinatorRetirement.EXITED
+        is SemanticPublicationState.Published -> retirePublished(installation, state.publication)
+        is SemanticPublicationState.Starting,
+        is SemanticPublicationState.Rejected -> SemanticCoordinatorRetirement.OWNERSHIP_UNPROVEN
+    }
+
+/** Whether the coordinator at one readiness record no longer runs. */
+private fun SemanticCoordinatorRetirement.settled(): Boolean =
+    when (this) {
+        SemanticCoordinatorRetirement.ABSENT,
+        SemanticCoordinatorRetirement.EXITED -> true
+        SemanticCoordinatorRetirement.UNFENCED,
+        SemanticCoordinatorRetirement.OWNERSHIP_UNPROVEN,
+        SemanticCoordinatorRetirement.SHUTDOWN_UNOBSERVED,
+        SemanticCoordinatorRetirement.EXIT_UNOBSERVED -> false
+    }
 
 private suspend fun retirePublished(
     installation: Path,

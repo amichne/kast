@@ -43,11 +43,7 @@ internal object InstalledCoordinatorConfiguration {
         return try {
             if (user.toRealPath() != user || !Files.isDirectory(user, LinkOption.NOFOLLOW_LINKS))
                 return reject(InstalledBrokerServerConfigurationFailure.USER_HOME_REJECTED)
-            val rawCodexHome = configuration.ownerInputs(ConfigurationOwner.APP_SERVER)["CODEX_HOME"]
-            val codexHome = rawCodexHome?.let { Path.of(it) } ?: user.resolve(".codex")
-            if (!codexHome.isAbsolute || codexHome.normalize() != codexHome)
-                return reject(InstalledBrokerServerConfigurationFailure.CODEX_HOME_REJECTED)
-            val layout = BrokerInstallationLayout.from(executable, codexHome)
+            val layout = BrokerInstallationLayout.from(executable)
             for (directory in listOf(layout.broker, layout.run)) {
                 Files.createDirectories(directory)
                 if (directory.toRealPath() != directory || !Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS))

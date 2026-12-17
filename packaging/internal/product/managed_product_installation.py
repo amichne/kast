@@ -464,6 +464,23 @@ def admit_live_semantic_broker(broker: Path) -> None:
             raise install.reject_state(component, contract.Failure.UNOWNED_STATE_ENTRY, unowned)
 
 
+def admit_live_semantic_coordinator(coordinator: Path) -> None:
+    """Admit only the files a semantic coordinator publishes in its own directory; retirement removes them."""
+    component = contract.StateComponent.SEMANTIC_COORDINATOR_STATE
+    immutable_store.physical(coordinator)
+    unowned: list[str] = []
+    for entry in coordinator.iterdir():
+        observed = entry.lstat()
+        if (
+            entry.name not in SEMANTIC_PROFILE_FILES
+            or not stat.S_ISREG(observed.st_mode)
+            or observed.st_uid != os.getuid()
+        ):
+            unowned.append(f"state/coordinator/{entry.name}")
+    if unowned:
+        raise install.reject_state(component, contract.Failure.UNOWNED_STATE_ENTRY, unowned)
+
+
 def verify_replacement_state(control: Path, *, live_coordinator: bool = False) -> None:
     """Before retirement a running coordinator may own state; afterwards none may remain."""
     _ = verify_client_configuration(control)
@@ -473,7 +490,8 @@ def verify_replacement_state(control: Path, *, live_coordinator: bool = False) -
     state = control / "state"
     if not os.path.lexists(state):
         return
-    admitted = {"run", "broker"} if live_coordinator else {"run"}
+    # Earlier releases kept the coordinator's files beneath state/broker; both are admitted while one runs.
+    admitted = {"run", "coordinator", "broker"} if live_coordinator else {"run"}
     if unowned := {child.name for child in state.iterdir()} - admitted:
         # After retirement a coordinator's state/broker is no longer admitted, and names itself.
         raise install.reject_state(
@@ -483,6 +501,8 @@ def verify_replacement_state(control: Path, *, live_coordinator: bool = False) -
         )
     if live_coordinator and os.path.lexists(state / "broker"):
         admit_live_semantic_broker(state / "broker")
+    if live_coordinator and os.path.lexists(state / "coordinator"):
+        admit_live_semantic_coordinator(state / "coordinator")
 
 
 def materialize_client_entries(stage: Path, active: Path) -> None:
