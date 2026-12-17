@@ -106,7 +106,7 @@ request=$(jq -ec '.document.rejection.detail.evidence.nextQuery' answer.json) &&
   printf '%s\n' "$request" | kast query --request - --json
 ```
 
-For source uses, substitute `seedQuery` for `nextQuery` when present. Check the returned verdict on each read.
+For source uses, substitute `seedQuery` for `nextQuery` when present. Check the returned completeness on each read.
 
 ### Details — Check a proof dependency outside the scope
 
@@ -159,7 +159,7 @@ Use `--fields name,signature,location` to tell overloaded callers apart.
 
 The callback observation can still show `named_policy.type` as `EXCLUDED` and `navigation.type` as
 `UNPROVEN` after a rule supplies a caller. Look for `DECLARED_INVOKER` or `DECLARED_DEPENDENCY_CONTRACT`
-in `flow.binding.type`. Confirm the verdict, applied rule and connection together. A partial answer
+in `flow.binding.type`. Confirm the completeness, applied rule and connection together. A partial answer
 with no callers can also show `result_projection.type` as `ADMITTED`.
 
 If the registration and invoker are in different directories, check which one is inside the
@@ -319,7 +319,7 @@ Set `KAST_DEBUG=1` to send preparation stages to stderr.
 
 ### Details — Project a rejected answer
 
-`--jq` projects complete, partial, and rejected answers. The exit status keeps the verdict, so a nonzero status with projected output is still a partial or rejected answer.
+`--jq` projects complete, partial, and rejected answers. The exit status keeps the completeness, so a nonzero status with projected output is still a partial or rejected answer.
 On a rejected answer, project the cause and its recovery, for example `--jq '.document | {rejection, next_action}'`; a retained rejection names `nextQuery` under `.document.rejection.detail.evidence`.
 If the filter fails on a partial or rejected answer, Kast prints the original document instead. Command, runtime, I/O, and protocol failures always print their whole document.
 

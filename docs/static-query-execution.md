@@ -60,14 +60,14 @@ missing original evidence, incomplete original path selection, and unresolved re
 obligations. Mutable flow, cyclic path expansion, unsupported transfers, and exhausted
 budgets still reject strict completion; retained evidence preserves their qualifications.
 Rejected prefixes retain their full evidence when bounded storage admits them;
-storage rejection is explicit. Evidence reads retain the policy verdict and
+storage rejection is explicit. Evidence reads retain the completeness and
 original coverage separately. A historical producer checkpoint does not grant a
 new strict execution allowance.
 
 A retained policy rejection is published only when its fitted rejection matches
 the prepared page exactly. Host freshness, deadline, and lifetime failures still
-revoke unpublished evidence. Publishing the evidence preserves the rejected
-verdict.
+revoke unpublished evidence. Publishing the evidence preserves the
+rejection.
 
 ## Callback evidence
 
@@ -214,7 +214,7 @@ means the native PSI inventory drained, not that callback activation was proven.
 
 Missing counters reject qualification; they are never interpreted as zero.
 Retained row and evidence reads must report zero callback work. Semantic witnesses
-and verdicts must remain equal across the two grants before interpreting work or
+and completeness must remain equal across the two grants before interpreting work or
 timing evidence. Fixture-integrity and scripted runner tests validate this oracle
 and acceptance boundary; only an exact pinned native receipt establishes live K2
 behavior for these cases.

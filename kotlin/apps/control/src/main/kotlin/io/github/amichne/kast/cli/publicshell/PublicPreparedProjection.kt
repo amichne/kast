@@ -4,7 +4,7 @@ import io.github.amichne.kast.kernel.Refinement
 
 /**
  * Projects the prepared output of [command] through its --jq filter, when it has one. A failed filter keeps a qualified
- * or rejected answer's own document; stderr states the verdict that the exit status keeps.
+ * or rejected answer's own document; stderr states the completeness that the exit status keeps.
  */
 internal fun prepareProjectedPublicCli(
     command: PublicCliCommand,
@@ -47,8 +47,8 @@ private fun Refinement<PublicPreparedOutput, PublicJqRejection>.presented():
 }
 
 /**
- * A failed filter on a qualified or rejected answer prints that answer's own document, with its verdict, exit status,
- * and recovery. Any other answer prints the jq rejection.
+ * A failed filter on a partial or rejected answer prints that answer's own document, with its completeness, exit
+ * status, and recovery. Any other answer prints the jq rejection.
  */
 private fun PublicPreparedOutput.afterProjectionFailure(
     failure: PublicJqRejection,
@@ -66,7 +66,7 @@ private fun PublicPreparedOutput.afterProjectionFailure(
         }
     }
 
-/** A projection drops the document's own verdict, so stderr states the verdict the exit status keeps. */
+/** A projection drops the document's own completeness, so stderr states the completeness the exit status keeps. */
 private fun PublicPreparedOutput.alsoNoteAnswer(diagnostic: (String) -> Unit): PublicPreparedOutput {
     when (answer) {
         PublicSemanticAnswer.PARTIAL ->

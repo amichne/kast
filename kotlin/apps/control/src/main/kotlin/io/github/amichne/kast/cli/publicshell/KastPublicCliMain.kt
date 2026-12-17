@@ -301,7 +301,7 @@ internal fun preparePublicReply(
     }
 }
 
-/** A document whose verdict fails classification is protocol evidence, never an answer to project. */
+/** A document whose completeness fails classification is protocol evidence, never an answer to project. */
 private fun semanticAnswer(reply: ToolRpcReply, classified: PublicShellExit): PublicSemanticAnswer =
     if (classified == PublicShellExit.PROTOCOL) PublicSemanticAnswer.ABSENT
     else

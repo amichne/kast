@@ -14,7 +14,7 @@ Keep the starting pages, CLI reference and troubleshooting one click away. Under
 | | [`/simulator`](../public/simulator.mdx) | Try Kast's answers in the browser before installing it. |
 | | [`/agents`](../public/agents.mdx) | Connect an agent and verify its plugin, hook and MCP tools. |
 | | [`/use`](../public/use.mdx) | Choose a guide by question. |
-| | [`/answers`](../public/answers.mdx) | Decide what a verdict proves in the requested scope. |
+| | [`/answers`](../public/answers.mdx) | Decide what a completeness summary proves in the requested scope. |
 | Guides → Explore code | [`/find-uses`](../public/find-uses.mdx) | Locate a declaration, distinguish uses from text matches and select an overload. |
 | | [`/callers`](../public/callers.mdx) | Follow incoming and outgoing calls. |
 | | [`/implementations`](../public/implementations.mdx) | Find overrides and uses through an interface. |

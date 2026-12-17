@@ -1,18 +1,18 @@
 ---
 title: "What does a complete answer prove?"
 sidebarTitle: "Read an answer"
-description: "Tell a complete result from a partial answer or a rejection. Check the search scope, verdict and omissions before saying that no uses exist."
+description: "Tell a complete result from a partial answer or a rejection. Check the search scope, completeness and omissions before saying that no uses exist."
 keywords:
   - "complete"
   - "not complete"
-  - "verdict"
+  - "completeness"
   - "empty result"
   - "scope"
   - "omissions"
 icon: "circle-check"
 ---
 
-Kast can rule out a match only when the answer is complete for the question you asked. Check the verdict before saying “all” or “none,” even when `kast find --json` exits with status `0`.
+Kast can rule out a match only when the answer is complete for the question you asked. Check completeness before saying “all” or “none,” even when `kast find --json` exits with status `0`.
 
 <img src="/images/value/three-answers.svg" alt="Complete with rows means exactly these. Complete and empty means none in scope. An incomplete answer establishes only the rows shown." />
 
@@ -25,7 +25,7 @@ Kast can rule out a match only when the answer is complete for the question you 
 | Not complete | Report the proven matches and what Kast could not establish. Zero proven matches leaves the question open. |
 | Rejected | Read the cause and [change the input or prerequisite](/fix-errors#a-query-does-not-finish) before trying again. |
 
-For `kast find --json`, check `complete` on each answer. For `kast recipe verdict`, read the `Verdict:` line and any omissions or failures. A preview or a single [page of results](/queries#read-a-retained-result) cannot establish completeness.
+For `kast find --json`, check `complete` on each answer. For `kast recipe collect`, read the `Completeness:` line and any omissions or failures. A preview or a single [page of results](/queries#read-a-retained-result) cannot establish completeness.
 
 ## Check what you asked for
 

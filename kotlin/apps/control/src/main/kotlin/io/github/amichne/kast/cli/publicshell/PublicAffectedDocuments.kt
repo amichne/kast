@@ -130,7 +130,7 @@ private constructor(
     val production: List<String>,
     val tests: List<String>,
     @SerialName("uses_in_diff") val usesInDiff: Int,
-    val verdict: SitesVerdict?,
+    val completeness: SitesCompleteness?,
     val rejection: JsonElement?,
 ) {
     companion object {
@@ -152,7 +152,7 @@ private constructor(
                 uses.production,
                 uses.tests,
                 uses.inDiff,
-                uses.verdict,
+                uses.completeness,
                 uses.rejection,
             )
         }
