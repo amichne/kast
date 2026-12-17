@@ -2,6 +2,7 @@
 """The docs lane retains the parser, terminology tests, and installer-example checks."""
 
 import json
+import re
 import unittest
 from pathlib import Path
 
@@ -16,14 +17,53 @@ class DocumentationProofTest(unittest.TestCase):
         )
         self.assertEqual([], [command for command in commands(()) if "gradlew" in command[0]])
 
-    def test_navigation_lists_exactly_the_four_public_pages(self):
-        config = json.loads(Path("docs/public/docs.json").read_text())
-        pages = [page for group in config["navigation"]["groups"] for page in group["pages"]]
-        self.assertEqual(["index", "use", "callbacks", "reference"], pages)
-        for page in pages:
-            self.assertTrue(Path("docs/public", f"{page}.mdx").is_file(), page)
+    def test_navigation_reaches_every_public_page_once(self):
+        public = Path("docs/public")
+        config = json.loads((public / "docs.json").read_text())
+        pages = []
+        for group in config["navigation"]["groups"]:
+            self.assertTrue(group["pages"], group["group"])
+            for item in group["pages"]:
+                if isinstance(item, str):
+                    pages.append(item)
+                else:
+                    self.assertTrue(item["pages"], item["group"])
+                    pages.extend(item["pages"])
+        self.assertEqual("index", pages[0])
+        self.assertCountEqual(pages, [path.stem for path in public.glob("*.mdx")])
+
+        routes = {"/" if page == "index" else f"/{page}" for page in pages}
+        self.assertTrue({"/", "/use", "/callbacks", "/reference"} <= routes)
         for redirect in config["redirects"]:
-            self.assertIn(redirect["destination"], {"/", "/use", "/callbacks", "/reference"}, redirect["source"])
+            self.assertNotIn(redirect["source"], routes)
+            self.assertIn(redirect["destination"], routes, redirect["source"])
+
+    def test_sidebar_keeps_entry_points_visible_and_expands_guides_in_place(self):
+        public = Path("docs/public")
+        config = json.loads((public / "docs.json").read_text())
+        items = [item for group in config["navigation"]["groups"] for item in group["pages"]]
+        direct = {item for item in items if isinstance(item, str)}
+        self.assertTrue({"index", "agents", "use", "answers", "reference", "fix-errors"} <= direct)
+        self.assertIs(config["interaction"]["drilldown"], False)
+
+        topics = [item for item in items if isinstance(item, dict)]
+        self.assertTrue(topics)
+        guide = (public / "use.mdx").read_text()
+        # Match the primary links in each topic, excluding links to individual sections.
+        for topic in topics:
+            with self.subTest(topic=topic["group"]):
+                self.assertIs(topic["expanded"], False)
+                _, heading, guide = guide.partition(f'\n## {topic["group"]}\n')
+                self.assertTrue(heading, topic["group"])
+                section = guide.partition("\n## ")[0]
+                links = re.findall(r'(?:\]\(|href=")/([\w-]+)[)"]', section)
+                self.assertEqual(topic["pages"], links)
+
+    def test_readme_links_directly_to_the_featured_examples(self):
+        readme = Path("README.md").read_text()
+        for page in ("test-calls", "module-boundaries", "review-changes", "value-flow", "lambda-callers"):
+            with self.subTest(page=page):
+                self.assertIn(f"](https://kast.michne.com/{page})", readme)
 
     def test_glossary_proof_retains_all_consumed_prose_and_projection_checks(self):
         self.assertEqual(

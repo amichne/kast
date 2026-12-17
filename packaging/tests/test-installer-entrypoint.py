@@ -16,8 +16,7 @@ INSTALLER = ROOT / "install.sh"
 ACCEPTANCE = Path(__file__).parents[1] / "internal/verification/run-installed-product.py"
 DOCUMENTS = (
     ROOT / "README.md",
-    ROOT / "docs/public/index.mdx",
-    ROOT / "docs/public/reference.mdx",
+    *sorted((ROOT / "docs/public").glob("*.mdx")),
 )
 CANONICAL_PREFIX = '/bin/bash -c "$(curl -fsSL '
 

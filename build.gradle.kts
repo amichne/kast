@@ -465,7 +465,7 @@ val testCheckoutInstaller = tasks.register<SealedVerificationTask>("testCheckout
 val installerEntrypointTest = tasks.register<SealedVerificationTask>("installerEntrypointTest") {
     group = "verification"
     description = "Pins the documented Bash -c installer invocation and argument delivery contract."
-    sealedInputs.include("install.sh", "README.md", "docs/public/index.mdx", "docs/public/reference.mdx",
+    sealedInputs.include("install.sh", "README.md", "docs/public/*.mdx",
         "packaging/tests/test-installer-entrypoint.py")
     // Installed-product acceptance cases import the shipped candidate modules.
     sealedInputs.include(releaseCandidateModules)

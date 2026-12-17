@@ -1,0 +1,37 @@
+---
+title: "Does this Kotlin code have errors or warnings?"
+sidebarTitle: "Check diagnostics"
+description: "Check IntelliJ IDEA diagnostics for a Kotlin file or directory without running a Gradle build. Verify which files Kast examined and whether the check finished."
+keywords:
+  - "kast check"
+  - "diagnostics"
+  - "Kotlin compiler"
+  - "warnings"
+  - "scope-empty"
+icon: "stethoscope"
+---
+
+Run `kast check` from the project root to see compiler findings for saved Kotlin code. For example, after a change in `checkout`, check the smallest directory that contains the affected Kotlin files.
+
+```shell
+kast check checkout/src/main/kotlin --max-diagnostics 50
+```
+
+Replace the path with one Kotlin file or a directory in your project. Use `.` to check the workspace root.
+
+## Verify the scope
+
+Read the list of files Kast checked alongside the findings. Only a [complete, empty answer](/answers) establishes that the selected scope has no reported diagnostics. A Java file or a Java-only directory returns `scope-empty`.
+
+If the compiler cannot resolve a dependency, check the [Gradle import](/fix-errors#the-project-is-not-ready) before trusting an empty search for uses.
+
+## Inspect the result in a script
+
+Use the underlying diagnostic command to select coverage and findings together.
+
+```shell
+kast diagnostic check --path checkout/src/main/kotlin --max-diagnostics 50 \
+  --jq '{type, coverage: .document.coverage, diagnostics: .document.diagnostics}'
+```
+
+Keep the [exit status](/reference#exit-status) even if the filter prints output. Kast reads IDEA’s diagnostics without running the Gradle build or tests. For a signature change, also [review calls outside the diff](/review-changes). Swapping two arguments of the same type can compile cleanly.

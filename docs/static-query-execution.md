@@ -1,7 +1,7 @@
 # Static query execution
 
 This contributor reference explains query execution, callback proof, and their qualification procedures.
-For a first explanation of the results, read [Read an answer](public/use.mdx#read-an-answer).
+For a first explanation of the results, see [What does a complete answer prove?](public/answers.mdx).
 The implementation rules and acceptance targets here serve different purposes.
 Only a named test or captured native receipt establishes its stated behavior.
 
