@@ -47,26 +47,13 @@ class CliCommandGraphContractTest {
     }
 
     @Test
-    fun `public service diagnostics use the parser and setup commands are absent`() {
+    fun `retired App Server and broker commands are absent from the parser`() {
         val graph = commandGraphFactory()
-        val publicCommand = listOf("app-server", "status")
-        assertTrue(graph.parse(publicCommand) is CliCommandParsing.Parsed)
-        assertTrue(graph.parse(publicCommand + "--help") is CliCommandParsing.Help)
-        assertTrue(graph.parse(publicCommand + "unexpected") is CliCommandParsing.Rejected)
         assertTrue(graph.parse(listOf("broker", "serve")) is CliCommandParsing.Rejected)
-        assertTrue(graph.parse(listOf("app-server", "bootstrap")) is CliCommandParsing.Rejected)
-        assertTrue(graph.parse(listOf("app-server", "register")) is CliCommandParsing.Rejected)
-        assertTrue(graph.parse(listOf("app-server", "enable")) is CliCommandParsing.Rejected)
-        assertTrue(graph.parse(listOf("app-server", "disable")) is CliCommandParsing.Rejected)
+        for (command in listOf("status", "bootstrap", "register", "enable", "disable", "stop")) {
+            assertTrue(graph.parse(listOf("app-server", command)) is CliCommandParsing.Rejected, command)
+        }
         assertTrue(graph.parse(listOf("app-server", "repair", "--destructive")) is CliCommandParsing.Rejected)
-        assertTrue(graph.parse(listOf("app-server", "stop")) is CliCommandParsing.Rejected)
-        assertTrue(
-            graph.parse(listOf("app-server", "control", "claim", "thread", "connection")) is CliCommandParsing.Rejected
-        )
-        assertTrue(
-            graph.parse(listOf("app-server", "control", "release", "thread", "connection"))
-                is CliCommandParsing.Rejected
-        )
     }
 
     @Test
@@ -83,9 +70,10 @@ class CliCommandGraphContractTest {
 
         assertTrue(rootHelp is CliExit.Complete)
         assertTrue(nestedHelp is CliExit.Complete)
-        for (command in listOf("app-server", "product", "ide")) {
+        for (command in listOf("product", "ide")) {
             assertTrue(Regex("(?m)^\\s+" + command + "\\s").containsMatchIn(rootHelp.document.value), command)
         }
+        assertFalse(Regex("(?m)^\\s+app-server\\s").containsMatchIn(rootHelp.document.value))
         assertFalse(Regex("(?m)^\\s+workspace\\s").containsMatchIn(rootHelp.document.value))
         assertFalse(Regex("(?m)^\\s+broker\\s").containsMatchIn(rootHelp.document.value))
         assertTrue(nestedHelp.document.value.contains("standard input"))

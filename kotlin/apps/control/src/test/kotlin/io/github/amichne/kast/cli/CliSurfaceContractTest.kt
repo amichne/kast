@@ -90,7 +90,7 @@ class CliSurfaceContractTest {
         assertFalse(helpText.lineSequence().any { it.trimStart().startsWith("query ") })
         assertTrue(helpText.contains("workspace"))
         assertTrue(helpText.contains("change"))
-        assertTrue(helpText.contains("app-server"))
+        assertFalse(helpText.lineSequence().any { it.trimStart().startsWith("app-server ") })
         assertTrue(helpText.lineSequence().any { it.trimStart().startsWith("ide ") })
         assertFalse(helpText.lineSequence().any { it.trimStart().startsWith("index ") })
         listOf("start", "stop", "status").forEach { command ->

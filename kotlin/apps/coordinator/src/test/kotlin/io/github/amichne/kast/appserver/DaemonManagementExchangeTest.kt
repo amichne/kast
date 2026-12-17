@@ -23,8 +23,7 @@ class DaemonManagementExchangeTest {
         )
 
     @Test
-    fun `lost replies and failed sends remain unobserved and are not retried`(@TempDir directory: Path) = runBlocking {
-        val root = checkNotNull(CanonicalBrokerDirectory.admit(directory.toRealPath()))
+    fun `lost replies and failed sends remain unobserved and are not retried`() = runBlocking {
         val cases =
             listOf(
                 BrokerUpstreamSend.REJECTED to BrokerUpstreamFrame.Closed,
@@ -40,7 +39,7 @@ class DaemonManagementExchangeTest {
                     override suspend fun send(message: String): BrokerUpstreamSend {
                         sends++
                         assertEquals(
-                            DaemonManagementRequest.RegisterWorkspace(target, root.path.toString()),
+                            DaemonManagementRequest.Sessions(target),
                             DaemonManagementProtocol.json.decodeFromString<DaemonManagementRequest>(message),
                         )
                         return sent
@@ -57,7 +56,7 @@ class DaemonManagementExchangeTest {
                 }
             assertEquals(
                 Refinement.Rejected(DaemonManagementRejection.Protocol(DaemonManagementFailure.OUTCOME_UNOBSERVED)),
-                exchangeDaemonRegistration(connection, target, root),
+                exchangeDaemonManagement(connection, DaemonManagementRequest.Sessions(target)),
             )
             assertEquals(1, sends)
             assertEquals(if (sent == BrokerUpstreamSend.SENT) 1 else 0, receives)

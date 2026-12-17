@@ -38,31 +38,3 @@ enum class PersistentBrokerServiceFailure {
     INTERRUPTED,
     DISABLED,
 }
-
-internal fun BrokerServerFailure.persistentServiceFailure(): PersistentBrokerServiceFailure =
-    when (this) {
-        BrokerServerFailure.ARGUMENTS_REJECTED -> PersistentBrokerServiceFailure.ARGUMENTS_REJECTED
-        BrokerServerFailure.UNAVAILABLE -> PersistentBrokerServiceFailure.UNAVAILABLE
-        BrokerServerFailure.CONFIGURATION_REJECTED -> PersistentBrokerServiceFailure.CONFIGURATION_REJECTED
-        BrokerServerFailure.KAST_EXECUTABLE_REJECTED -> PersistentBrokerServiceFailure.KAST_EXECUTABLE_UNAVAILABLE
-        BrokerServerFailure.USER_HOME_REJECTED -> PersistentBrokerServiceFailure.USER_HOME_REJECTED
-        BrokerServerFailure.CODEX_EXECUTABLE_REJECTED -> PersistentBrokerServiceFailure.CODEX_EXECUTABLE_UNAVAILABLE
-        BrokerServerFailure.CODEX_HOME_REJECTED -> PersistentBrokerServiceFailure.CODEX_HOME_REJECTED
-        BrokerServerFailure.PAYLOAD_LIMIT_EXCEEDED -> PersistentBrokerServiceFailure.PAYLOAD_LIMIT_EXCEEDED
-        BrokerServerFailure.STATE_DIRECTORY_REJECTED -> PersistentBrokerServiceFailure.STATE_DIRECTORY_REJECTED
-        BrokerServerFailure.SOCKET_PATH_REJECTED -> PersistentBrokerServiceFailure.SOCKET_PATH_REJECTED
-        BrokerServerFailure.PROVIDER_CONFIGURATION_REJECTED ->
-            PersistentBrokerServiceFailure.PROVIDER_CONFIGURATION_REJECTED
-        BrokerServerFailure.PROTOCOL_CONFIGURATION_REJECTED ->
-            PersistentBrokerServiceFailure.PROTOCOL_CONFIGURATION_REJECTED
-        BrokerServerFailure.KAST_QUALIFICATION_REJECTED -> PersistentBrokerServiceFailure.KAST_QUALIFICATION_REJECTED
-        BrokerServerFailure.CATALOG_REJECTED -> PersistentBrokerServiceFailure.CATALOG_REJECTED
-        BrokerServerFailure.CODEX_QUALIFICATION_REJECTED -> PersistentBrokerServiceFailure.CODEX_QUALIFICATION_REJECTED
-        BrokerServerFailure.THREAD_STORE_REJECTED -> PersistentBrokerServiceFailure.THREAD_STORE_REJECTED
-        BrokerServerFailure.UPSTREAM_REJECTED -> PersistentBrokerServiceFailure.UPSTREAM_REJECTED
-        BrokerServerFailure.SERVER_REJECTED -> PersistentBrokerServiceFailure.SERVER_REJECTED
-        BrokerServerFailure.NATIVE_PROTOCOL_REJECTED -> PersistentBrokerServiceFailure.NATIVE_PROTOCOL_REJECTED
-        BrokerServerFailure.DESKTOP_DISCOVERY_REJECTED -> PersistentBrokerServiceFailure.DESKTOP_DISCOVERY_REJECTED
-        BrokerServerFailure.READINESS_REJECTED -> PersistentBrokerServiceFailure.READINESS_REJECTED
-        BrokerServerFailure.INTERRUPTED -> PersistentBrokerServiceFailure.INTERRUPTED
-    }

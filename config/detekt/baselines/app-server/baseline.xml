@@ -34,8 +34,8 @@
     <ID>CognitiveComplexMethod:KastQueryInput.kt:internal fun KastInvocationInput.encodeFor: Refinement&lt;JsonElement, KastToolInputFailure></ID>
     <ID>CognitiveComplexMethod:KtorBrokerServer.kt:KtorBrokerServer.Companion$private suspend fun startTransport: KtorBrokerServerStart</ID>
     <ID>CognitiveComplexMethod:MacOsPersistentBrokerServiceHost.kt:BrokerServiceStartLock$fun withAcquired: BrokerServiceLockExecution</ID>
-    <ID>CognitiveComplexMethod:MacOsPersistentBrokerServiceHost.kt:JdkBrokerSocketPathObserver$override fun observe: BrokerSocketPathObservation</ID>
-    <ID>CognitiveComplexMethod:MacOsPersistentBrokerServiceHost.kt:JdkBrokerSocketPathObserver$private fun admitParent: BrokerSocketParentAdmission</ID>
+    <ID>CognitiveComplexMethod:BrokerSocketProbe.kt:JdkBrokerSocketPathObserver$override fun observe: BrokerSocketPathObservation</ID>
+    <ID>CognitiveComplexMethod:BrokerSocketProbe.kt:JdkBrokerSocketPathObserver$private fun admitParent: BrokerSocketParentAdmission</ID>
     <ID>CognitiveComplexMethod:MacOsPersistentBrokerServiceHost.kt:MacOsPersistentBrokerServiceHost$internal fun destructiveReset: PersistentBrokerServiceAdmission</ID>
     <ID>CognitiveComplexMethod:MacOsPersistentBrokerServiceHost.kt:MacOsPersistentBrokerServiceHost$internal fun stop: PersistentBrokerServiceAdmission</ID>
     <ID>CognitiveComplexMethod:MacOsPersistentBrokerServiceHost.kt:MacOsPersistentBrokerServiceHost$private fun awaitReadiness: PersistentBrokerServiceAdmission</ID>
@@ -120,7 +120,7 @@
     <ID>CyclomaticComplexMethod:KastProvider.kt:KastProviderQualifier$private fun admitProjection: QualifiedKastProjection?</ID>
     <ID>CyclomaticComplexMethod:KastProvider.kt:KastProviderQualifier$private fun admitTool: QualifiedKastTool?</ID>
     <ID>CyclomaticComplexMethod:KastProvider.kt:KastProviderQualifier$private suspend fun qualifyContract: KastContractQualification</ID>
-    <ID>CyclomaticComplexMethod:MacOsPersistentBrokerServiceHost.kt:JdkBrokerSocketPathObserver$override fun observe: BrokerSocketPathObservation</ID>
+    <ID>CyclomaticComplexMethod:BrokerSocketProbe.kt:JdkBrokerSocketPathObserver$override fun observe: BrokerSocketPathObservation</ID>
     <ID>CyclomaticComplexMethod:MacOsPersistentBrokerServiceHost.kt:MacOsPersistentBrokerServiceHost$internal fun destructiveReset: PersistentBrokerServiceAdmission</ID>
     <ID>CyclomaticComplexMethod:MacOsPersistentBrokerServiceHost.kt:MacOsPersistentBrokerServiceHost$internal fun stop: PersistentBrokerServiceAdmission</ID>
     <ID>CyclomaticComplexMethod:MacOsPersistentBrokerServiceHost.kt:MacOsPersistentBrokerServiceHost$private fun observeReadiness: BrokerReadinessObservation</ID>
@@ -313,7 +313,7 @@
     <ID>NestedBlockDepth:WorkspaceEnrollment.kt:WorkspaceEnrollmentStore$internal fun snapshot: WorkspaceRegistryRead</ID>
     <ID>TooGenericExceptionCaught:BrokerSessionHub.kt:BrokerSessionHub$failure: Exception</ID>
     <ID>TooGenericExceptionCaught:BrokerSessionHub.kt:BrokerSessionHub.Session$failure: Exception</ID>
-    <ID>TooGenericExceptionCaught:MacOsPersistentBrokerServiceHost.kt:JdkBrokerSocketProbe$failure: Exception</ID>
+    <ID>TooGenericExceptionCaught:BrokerSocketProbe.kt:JdkBrokerSocketProbe$failure: Exception</ID>
     <ID>UnusedParameter:CodexProtocolAdapter.kt:CodexProtocolAdapter$message: String</ID>
     <ID>UnusedParameter:KtorBrokerServerTest.kt:KtorBrokerServerTest$@TempDir temporary: Path</ID>
     <ID>WildcardImport:AppServerManagement.kt:import io.github.amichne.kast.appserver.runtime.*</ID>
