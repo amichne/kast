@@ -4,7 +4,7 @@
 
 **Compiler understanding for your coding agent.**
 
-Kast gives your coding agent a private IntelliJ analysis runtime for your Kotlin Gradle project.
+Kast gives your coding agent a private IntelliJ analysis runtime for the Kotlin and Java code in your Gradle project.
 The agent gets resolved declarations, callers, and IDEA diagnostics instead of text matches.
 Each answer says whether the search finished, so the agent can tell "none found" from "not fully searched".
 
@@ -12,7 +12,7 @@ Each answer says whether the search finished, so the agent can tell "none found"
 
 You need:
 
-- An Apple silicon Mac or a Linux x86-64 machine, and a Kotlin Gradle project.
+- An Apple silicon Mac or a Linux x86-64 machine, and a Gradle project with Kotlin or Java sources.
 - A coding agent, such as Claude Code or Codex.
 
 Kast supplies its runtime. You do not need desktop IDEA, Python, or uv.
