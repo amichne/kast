@@ -297,6 +297,22 @@ private fun seedFromStoppedDonor(
     )
         return Refinement.Refined(WorkspaceSeedResult.NoEligibleDonor)
     val seeded = cloneSeed(donor, staged.staging, WorkspaceSeedScope.INDEX, affinity, clone)
+    // A checkout of the same repository likely imported the same model; the Host still compares its inputs.
+    // The model is useful only beside the donor's index, which already holds its library and source entries.
+    when (affinity) {
+        WorkspaceSeedAffinity.SAME_BUILD_INPUTS,
+        WorkspaceSeedAffinity.SAME_REPOSITORY ->
+            if (seeded is WorkspaceSeedResult.Seeded)
+                seedSiblingGradleModel(
+                    donor,
+                    donor.state.resolve("system"),
+                    staged.container,
+                    staged.staging.resolve("state/system"),
+                )
+        WorkspaceSeedAffinity.SAME_WORKSPACE,
+        WorkspaceSeedAffinity.COMPATIBLE,
+        WorkspaceSeedAffinity.UNRECORDED -> Unit
+    }
     WorkspaceSeedSnapshots(store).capture(donor, clone)
     return Refinement.Refined(seeded)
 }
