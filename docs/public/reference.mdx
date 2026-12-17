@@ -40,6 +40,8 @@ Run `kast COMMAND --help` for the options of any command, and `kast describe` fo
 | `kast versions`, `kast upgrade` | List published builds and install one. |
 | `kast uninstall`, `kast reset` | Remove Kast, or reset a damaged installation. |
 
+`kast --help` lists the agent commands first. It does not list `kast query`, `kast result read`, `kast source read`, `kast diagnostic check`, or `kast describe`. Each of them still runs. Use them to compose your own query or to read a stored result.
+
 On a terminal, commands print text. Add `--json` for one JSON document, or `--jq FILTER` to project it with the bundled jq engine.
 
 ### Exit status
@@ -148,7 +150,18 @@ Where the filesystem can clone files (APFS, btrfs, XFS with reflink), the copy s
 
 Before restarting a stopped Host, Kast can save its settled index for the next worktree. If cloning fails because the filesystem does not support it, Kast makes a private copy only when there is no usable snapshot. The copy can use up to 1 GiB and at most half the available space. This limit applies only to saving an extra copy. A new worktree can still copy the index directly from a compatible stopped Host.
 
-If the original Host has never stopped, [import an index](#reuse-an-index-on-another-machine) before opening the worktree to skip library and JDK indexing. Each worktree still needs its own Gradle model and source scan.
+Kast keeps one saved snapshot for each Git repository, for at most three repositories. When it saves a fourth, it removes the snapshot of the repository used least recently. A checkout outside Git and an [imported index](#reuse-an-index-on-another-machine) use one shared snapshot.
+
+A new workspace starts from the source that saves it the most work, in this order:
+
+1. A saved Gradle model of the same checkout.
+2. A workspace with the same Gradle build files.
+3. Another checkout of the same Git repository.
+4. Any other compatible workspace.
+
+A new worktree of the same repository also receives the Gradle model of the other worktree, from its stopped Host or from its saved snapshot. Kast moves the model to the new root. Before the project opens, the Host compares the Gradle inputs of the new worktree with those of the model. If they match, the worktree skips the Gradle import. If they do not match, Kast imports the build. Each worktree still scans its own sources.
+
+If the original Host has never stopped, Kast has no saved snapshot. [Import an index](#reuse-an-index-on-another-machine) before opening the worktree to skip library and JDK indexing.
 
 ## Callback effect packs
 
@@ -159,7 +172,7 @@ A callback effect pack declares how a named Kotlin function uses a lambda that t
 | Manifest | `kast-packs.json` at the workspace root. [Schema](https://github.com/amichne/kast/blob/main/docs/public/schemas/callback-effect-manifest.schema.json). |
 | Pack file | A path or glob that the manifest lists. [Schema](https://github.com/amichne/kast/blob/main/docs/public/schemas/callback-effect-pack.schema.json). |
 | Check every pack | `kast packs check`. Exit `0` when every rule is `BOUND`, otherwise `10`. |
-| Apply packs | `--packs` for all packs, or `--packs=ID,ID`, on `kast query`. |
+| Apply packs | `--packs` for all packs, or `--packs=ID,ID`, on `kast callers` or `kast query`. |
 | Offline schemas and examples | `kast describe packs.check --section examples --json` |
 
 ## Reuse an index on another machine
@@ -179,7 +192,7 @@ Export stops the workspace Host and requires a settled index. By default it writ
 
 The [Kast cloud setup](https://github.com/amichne/kast/blob/main/config/cloud-seed/README.md#download-only-the-index) offers an optional index for Linux x86-64 with `HOME=/root` and the default paths. Run `config/cloud-seed/kast-cloud-seed restore-index` from the Kast repository before opening the first workspace. The index layer is limited to 1 GB. Ordinary upgrades, checkouts and queries never download it.
 
-Skip the download if you already have a usable snapshot. Import replaces the snapshot for the matching IDE distribution and Gradle home, including any private project model saved there.
+Skip the download if you already have a usable snapshot. Import replaces the shared snapshot for the matching IDE distribution and Gradle home, including any private project model saved there. It does not change the snapshots that Kast saved for each Git repository.
 
 An index records absolute paths. The import applies only where these facts are the same as on the machine that exported it:
 

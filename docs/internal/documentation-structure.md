@@ -17,9 +17,10 @@ Every earlier route redirects to one of the four pages. Keep those redirects so 
 Check each command and claim against its owner before you change a page:
 
 - `install.sh` and `packaging/` own installation.
-- `agent-tools/skills/kast/` owns `kast find` and `kast recipe`. The pages follow the skill's wording and limits.
+- `agent-tools/skills/kast/` owns the agent commands, such as `kast find` and `kast callers`, and `kast recipe`. The pages follow the skill's wording and limits.
 - `kast COMMAND --help` and `kast describe` own command forms. The Go Control executable in `control-go/` owns `kast agent`.
 - `kotlin/protocol/registry` owns the MCP tool names and descriptions.
+- `kotlin/apps/management` owns workspace seeding: the snapshot for each repository, the order of seed sources, and the Gradle model that a new worktree receives.
 - `agent-tools/skills/kast/public-cli.md` owns caller attribution, callback recovery, and pack authoring. `kotlin/protocol/contract` owns the pack documents, attribution kinds, and `packs check` outcomes. `PublicSkillCommandDriftTest` compares the pack example in `callbacks.mdx` with the skill.
 
 The pages describe current behavior only. Do not add a claim that the source or an installed command cannot show.
