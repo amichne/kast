@@ -118,7 +118,7 @@ With the set, look for `run` as a caller and `steps.step` as the rule.
   kast query --name target --relation callers --declared-effects=acme-steps --json
   ```
 
-  Look for `run` with `connections[].attribution.kind` equal to `callback-invoker` and rule `steps.step`. For an overloaded target, use `--ref "$ref"` in place of `--name target`. `kast recipe verdict` passes `--declared-effects` to its query and reports which sets it used.
+  Look for `run` with `connections[].attribution.kind` equal to `callback-invoker` and rule `steps.step`. For an overloaded target, use `--ref "$ref"` in place of `--name target`. `kast recipe collect` passes `--declared-effects` to its query and reports which sets it used.
 
   Read both file schemas offline with `kast describe declared-effects.check --section examples --json`.
   The [manifest schema](https://github.com/amichne/kast/blob/main/docs/public/schemas/declared-effect-manifest.schema.json) and [effect set schema](https://github.com/amichne/kast/blob/main/docs/public/schemas/declared-effect-set.schema.json) define both files.

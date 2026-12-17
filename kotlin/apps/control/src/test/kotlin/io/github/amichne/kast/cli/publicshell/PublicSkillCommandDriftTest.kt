@@ -130,7 +130,7 @@ class PublicSkillCommandDriftTest {
             .toList()
 
     /**
-     * The arguments that reach the shipped CLI. `kast recipe verdict` forwards its flags to `kast query`; `kast recipe
+     * The arguments that reach the shipped CLI. `kast recipe collect` forwards its flags to `kast query`; `kast recipe
      * call-sites --ref R` and `kast recipe uses --ref R` run a references query with the forwarded relation scope;
      * `kast recipe callers` runs `kast query callers`; `kast recipe check PATH` runs `kast diagnostic check`. Other
      * recipes, such as `kast find`, are not CLI parser commands.
@@ -144,7 +144,7 @@ class PublicSkillCommandDriftTest {
 
     private fun recipeArguments(line: String): List<String>? =
         when {
-            line.startsWith("$RECIPE verdict ") -> listOf("query") + shellWords(line).drop(3)
+            line.startsWith("$RECIPE collect ") -> listOf("query") + shellWords(line).drop(3)
             line.startsWith("$RECIPE callers ") -> listOf("query", "callers") + shellWords(line).drop(3)
             line.startsWith("$RECIPE callees ") -> relationQuery(shellWords(line).drop(3), "callees")
             line.startsWith("$RECIPE implementations ") -> {

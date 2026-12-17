@@ -93,8 +93,8 @@ STAGES = (
     # Entry points: one recipe command per question.
     Stage("recipe-impact", Flow.VALUE, "kast recipe impact", RECIPE, "cmd_impact", "kast query argv",
           "Takes the Nth producer seed from a callers query, then starts a forward value-flow query from it.", Form.SHELL),
-    Stage("recipe-verdict", Flow.AFFECTED, "kast recipe verdict --terminal trace", RECIPE, "cmd_verdict", "kast query argv",
-          "Runs a retained trace query, reads every page and settles one verdict line.", Form.SHELL),
+    Stage("recipe-collect", Flow.AFFECTED, "kast recipe collect --terminal trace", RECIPE, "cmd_collect", "kast query argv",
+          "Runs a retained trace query, reads every page and settles one completeness line.", Form.SHELL),
     Stage("recipe-affected", Flow.AFFECTED, "kast recipe affected", RECIPE, "cmd_affected", "kast query affected argv",
           "Passes `query affected --base REV` through unchanged.", Form.SHELL),
     # Shared transport and admission.
@@ -184,7 +184,7 @@ EDGES = (
     Edge("path-projection", "public-reply", Flow.VALUE, "ImpactPathDocument"),
     Edge("public-reply", "recipe-impact", Flow.VALUE, "exit 10: frontier summary from retained findings"),
     # Affected-use trace.
-    Edge("recipe-verdict", "control-dispatch", Flow.AFFECTED, "query --ref --terminal trace --retain"),
+    Edge("recipe-collect", "control-dispatch", Flow.AFFECTED, "query --ref --terminal trace --retain"),
     Edge("canonical-protocol", "plan-compiler", Flow.AFFECTED, "QueryPlanSyntax"),
     Edge("query-service", "trace-fanout", Flow.AFFECTED, "PipelineTask.Symbol(Trace)"),
     Edge("trace-fanout", "relation-read", Flow.AFFECTED, "RelationRequest per meaning"),
@@ -192,7 +192,7 @@ EDGES = (
     Edge("k2-relation-search", "relation-read", Flow.AFFECTED, "RelationCompilation"),
     Edge("relation-read", "query-service", Flow.AFFECTED, "RelationReadResult: next phase tasks"),
     Edge("query-service", "completion-proof", Flow.AFFECTED, "QueryExecutionResult"),
-    Edge("public-reply", "recipe-verdict", Flow.AFFECTED, "pages, then result read settles the verdict"),
+    Edge("public-reply", "recipe-collect", Flow.AFFECTED, "pages, then result read settles the completeness"),
     # Affected uses of a diff.
     Edge("recipe-affected", "control-dispatch", Flow.AFFECTED, "query affected --base REV"),
     Edge("cli-lowering", "affected-report", Flow.AFFECTED, "PublicCliCommand.Affected"),

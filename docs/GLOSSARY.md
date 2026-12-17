@@ -249,6 +249,22 @@ Source evidence:
 - [`responses`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/docs/public/reference/responses.mdx), checked 2026-10-13.
 - `kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryRunQualification.kt`: `QueryKnownMinimum`.
 
+### completeness
+
+The summary that `kast recipe collect` and the answers built on it print beside the rows they read: the reply status, whether the search was exhaustive, its failure and omission counts, its row total, and whether every evidence page was read. An answer is complete only when this summary proves every row and its evidence.
+
+Example: `Completeness: complete, 12 rows.` lets an agent report that no other row exists in the requested scope.
+Keep distinct: Complete coverage and partial coverage describe one reply. Completeness summarizes every page of one collected answer, including its deferred evidence.
+
+Source evidence:
+
+- [`SitesVerdict`](https://github.com/amichne/kast/blob/e7f915248cb5823f020cba5fb9dffa30ab331ab3/kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicSitesDocuments.kt), checked 2026-12-17.
+- `kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicSitesDocuments.kt`: `SitesCompleteness`.
+
+Rejected forms:
+
+- `verdict`: Replacement. The word named a judgment, not which judgment, and it also named rule check outcomes. The next release renames the summary, its field and its command, with no alias for the old name.
+
 ### compiler-static model
 
 The fixed `COMPILER_RESOLVED_STATIC_V1` model of source relationships resolved by the compiler. It does not prove that code ran or that a path can run.

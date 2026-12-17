@@ -18,7 +18,7 @@ Use Kast to check a dependency before you remove it. Suppose production code in 
 Run this from the project root. Replace `legacy` with the directory that declares the code and `app` with the directory that might use it.
 
 ```shell
-kast recipe verdict --all --in legacy --source-set main \
+kast recipe collect --all --in legacy --source-set main \
   --relation references --relation-in app \
   --relation-source-set main --output occurrences
 ```
@@ -27,7 +27,7 @@ kast recipe verdict --all --in legacy --source-set main \
 - `--relation-in app` limits the uses to `app`. The two source set flags keep both sides in `main`.
 - `--output occurrences` includes uses that have no enclosing declaration, such as an import.
 
-## Read the verdict
+## Read the completeness
 
 Each row names the target in `legacy`, the file in `app` and the context, such as `CODE`, `TYPE` or `IMPORT`. Inspect those locations before removing the dependency.
 

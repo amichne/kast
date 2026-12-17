@@ -184,7 +184,7 @@ class PublicSitesTest {
     }
 
     @Test
-    fun `a first page with more evidence settles the verdict on the evidence after the last row`() {
+    fun `a first page with more evidence settles the completeness on the evidence after the last row`() {
         val rows =
             listOf(
                 SitesReplyFixtures.reference("A.kt", at(a, 3)),
@@ -205,7 +205,7 @@ class PublicSitesTest {
             assertInstanceOf(SitesOutcome.Reported::class.java, SitesCollector(tool, files(files)).collect(request))
 
         tool.assertConsumed()
-        assertTrue(outcome.report.verdict.evidenceComplete)
+        assertTrue(outcome.report.completeness.evidenceComplete)
         assertEquals(2, outcome.report.sites.size)
     }
 
@@ -213,7 +213,7 @@ class PublicSitesTest {
         val reported = assertInstanceOf(SitesOutcome.Reported::class.java, outcome)
         val presented = presentSites(reported)
         assertEquals(PublicShellExit.COMPLETE, presented.exit)
-        // Exact compact text: the recipe shell matches the verdict fields in this order.
+        // Exact compact text: the recipe shell matches the completeness fields in this order.
         assertEquals(Json.encodeToString(Json.parseToJsonElement(resource(resource))), presented.text)
     }
 

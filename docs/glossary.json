@@ -549,6 +549,43 @@
       "rejectedForms": []
     },
     {
+      "id": "completeness",
+      "term": "completeness",
+      "definition": "The summary that `kast recipe collect` and the answers built on it print beside the rows they read: the reply status, whether the search was exhaustive, its failure and omission counts, its row total, and whether every evidence page was read. An answer is complete only when this summary proves every row and its evidence.",
+      "scope": "Current Kast documentation and agent instructions. Historical records and literal identifiers keep their original terms.",
+      "example": "`Completeness: complete, 12 rows.` lets an agent report that no other row exists in the requested scope.",
+      "distinction": "Complete coverage and partial coverage describe one reply. Completeness summarizes every page of one collected answer, including its deferred evidence.",
+      "justification": "The cited Kast source defines the summary fields and the order in which the recipe shell reads them.",
+      "usage": [
+        {
+          "url": "https://github.com/amichne/kast/blob/e7f915248cb5823f020cba5fb9dffa30ab331ab3/kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicSitesDocuments.kt",
+          "locator": "SitesVerdict",
+          "examined": "2026-12-17",
+          "meaning": "The summary fields of one collected answer, in the order that the recipe shell matches them."
+        }
+      ],
+      "localSources": [
+        {
+          "path": "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicSitesDocuments.kt",
+          "locator": "SitesCompleteness"
+        }
+      ],
+      "related": ["complete-coverage", "partial-coverage", "known-minimum"],
+      "rejectedForms": [
+        {
+          "type": "REPLACE",
+          "form": "verdict",
+          "reason": "The word named a judgment, not which judgment, and it also named rule check outcomes. The next release renames the summary, its field and its command, with no alias for the old name.",
+          "evidence": [
+            {
+              "type": "JUSTIFICATION",
+              "text": "Recipe documents carry the summary under the key `completeness`, and `kast recipe collect` prints it as `Completeness:`."
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "compiler-static-model",
       "term": "compiler-static model",
       "definition": "The fixed `COMPILER_RESOLVED_STATIC_V1` model of source relationships resolved by the compiler. It does not prove that code ran or that a path can run.",

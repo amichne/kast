@@ -99,9 +99,9 @@ internal data class SitesOccurrenceDocument(
 
 @Serializable internal data class SitesSourceLinesDocument(val startInclusive: Int)
 
-/** The verdict fields in the order the recipe shell matches them. */
+/** The completeness fields in the order the recipe shell matches them. */
 @Serializable
-internal data class SitesVerdict(
+internal data class SitesCompleteness(
     val type: SitesReplyType,
     /** The first page's status, which is complete: a complete read admits no other. */
     val status: SitesReplyType,
@@ -114,7 +114,7 @@ internal data class SitesVerdict(
     @SerialName("evidence_complete") val evidenceComplete: Boolean,
 )
 
-/** The reply type and status of the first page. Only a complete reply reaches the verdict. */
+/** The reply type and status of the first page. Only a complete reply reaches the completeness summary. */
 @Serializable
 internal enum class SitesReplyType {
     @SerialName("complete") COMPLETE
@@ -145,7 +145,7 @@ internal data class SitesAccountedPosition(
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
 internal data class SitesReport(
-    val verdict: SitesVerdict,
+    val completeness: SitesCompleteness,
     val sites: List<SitesSite>,
     @SerialName("documentation_links") val documentationLinks: Int,
     @SerialName("import_lines") val importLines: Int,

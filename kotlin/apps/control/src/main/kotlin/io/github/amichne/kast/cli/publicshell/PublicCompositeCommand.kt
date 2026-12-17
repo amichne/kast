@@ -11,8 +11,8 @@ internal enum class PublicCompositeCommand(val id: PublicCliCommandId, val purpo
     SITES(
         PublicCliCommandId.QUERY_SITES,
         "List the reference sites of one declaration: every page of one retained references query, each " +
-            "occurrence on its source line, and a verdict settled on all of its evidence. Imports, labels and " +
-            "callable references only count; a comment line counts as a documentation link.",
+            "occurrence on its source line, and a completeness summary settled on all of its evidence. Imports, " +
+            "labels and callable references only count; a comment line counts as a documentation link.",
         "Select the declaration with an issued exact --ref. The relation scope flags restrict the sites.\n" +
             "Example: kast query sites --ref REF --relation-production-only --json\n" +
             "--accounted adds each resolved position; --list-callable-references lists ::f as a site.\n" +
@@ -23,12 +23,12 @@ internal enum class PublicCompositeCommand(val id: PublicCliCommandId, val purpo
         PublicCliCommandId.QUERY_AFFECTED,
         "List, for each declaration that the diff against a git base revision changes, the code that uses it " +
             "and that the diff does not edit, split into production and test files. A member that a changed " +
-            "override overrides is listed too. Each list keeps its verdict; the report names every reason the " +
+            "override overrides is listed too. Each list keeps its completeness; the report names every reason the " +
             "answer is not proven complete.",
         "Name the git revision to compare the working tree with in --base. The relation scope flags restrict " +
             "the uses.\n" +
             "Example: kast query affected --base origin/main --json\n" +
-            "Each changed declaration lists its production and test uses outside the diff, with its verdict.\n" +
+            "Each changed declaration lists its production and test uses outside the diff, with its completeness.\n" +
             "A list that is not proven complete names its reason in incomplete, and the command exits 10.",
     ),
     IMPACT(
