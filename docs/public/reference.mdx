@@ -1,7 +1,7 @@
 ---
 title: "Reference"
 sidebarTitle: "Reference"
-description: "Kast commands, agent setup, installation and workspace settings, exit statuses, and troubleshooting."
+description: "Look up Kast commands and exit codes, fix setup and query errors, configure a workspace, or reuse an index between checkouts and machines."
 keywords:
   - "CLI"
   - "MCP"
@@ -10,65 +10,138 @@ keywords:
 icon: "book-open"
 ---
 
-Run `kast COMMAND --help` for the options of any command, and `kast describe` for the installed query contract.
+Run `kast COMMAND --help` for options or `kast describe` for the installed query contract. If something failed, start with the [exit status](#exit-status) or [troubleshoot by symptom](#troubleshooting).
+
+[Updates](#install-and-update) · [Agent setup](#agent-setup) · [Workspace settings](#workspace-settings) · [Index reuse](#reuse-an-index-on-another-machine) · [Uninstall](#stop-remove-and-reset)
 
 ## Commands
 
 | Command | Purpose |
 | --- | --- |
-| `kast find NAME...` | List each declaration of a name, with its line span and its uses per file. |
-| `kast callers --ref REF` | List each caller with its calls, and the source uses that have no proven caller. |
+| [`kast find NAME...`](/use#find-a-declaration-and-its-uses) | List each declaration of a name, with its line span and its uses per file. |
+| [`kast callers --ref REF`](/use#find-callers-and-implementations) | List each caller with its calls, and the source uses that have no proven caller. |
 | `kast uses --ref REF` | List each source use. `--dispatch` adds calls through overrides and supers. |
 | `kast callees --ref REF` | List the declarations that a declaration calls. |
 | `kast implementations --ref REF` | List the implementations. `--up` lists what the declaration overrides. |
-| `kast affected --base REVISION` | List the uses that a diff leaves unedited. |
-| `kast impact --ref REF` | Follow the value of one call to a declaration. |
-| `kast check PATH` | Read compiler diagnostics for a file or directory. |
-| `kast recipe COMMAND` | Run an advanced [recipe](/use): `verdict`, `call-sites`, or `dispatch-sites`. |
-| `kast query` | Select declarations, follow relations, trace affected uses, or follow values. |
-| `kast result read` | Read or resume a stored query result. |
-| `kast source read` | Read source from a reference that Kast issued. |
-| `kast diagnostic check` | Read compiler diagnostics for a file or directory. |
-| `kast packs check` | List each declared [callback effect pack](/callbacks) and what a `--packs` query does with each rule, without running a query. |
-| `kast describe` | Show installed commands, schemas, and examples. |
-| `kast agent install`, `refresh`, `remove` | Connect, update, or disconnect coding agents. |
-| `kast install skill` | Export the Kast skill for an agent without a Kast plugin. |
-| `kast status` | Show installation and workspace state without starting anything. |
-| `kast config` | Show, explain, and edit the saved settings of one workspace. |
-| `kast stop` | Stop workspace Hosts. The next query starts them again. |
-| `kast index export`, `kast index import` | Save a workspace's index, optionally with its Gradle model, or install the file for new workspaces. |
-| `kast versions`, `kast upgrade` | List published builds and install one. |
-| `kast uninstall`, `kast reset` | Remove Kast, or reset a damaged installation. |
+| [`kast affected --base REVISION`](/use#review-a-change) | List the uses that a diff leaves unedited. |
+| [`kast impact --ref REF`](/use#follow-a-value) | Follow the value of one call to a declaration. |
+| [`kast check PATH`](/use#check-compiler-diagnostics) | Read compiler diagnostics for a file or directory. |
 
-`kast --help` lists the agent commands first. It does not list `kast query`, `kast result read`, `kast source read`, `kast diagnostic check`, or `kast describe`. Each of them still runs. Use them to compose your own query or to read a stored result.
+<Accordion title="Queries, stored results and callback packs">
+  | Command | Purpose |
+  | --- | --- |
+  | `kast recipe COMMAND` | Run an advanced [recipe](/use): `verdict`, `call-sites`, or `dispatch-sites`. |
+  | `kast query` | Select declarations, follow relations, trace affected uses, or follow values. |
+  | `kast result read` | Read or resume a stored query result. |
+  | `kast source read` | Read source from a reference that Kast issued. |
+  | `kast diagnostic check` | Read compiler diagnostics for a file or directory. |
+  | `kast packs check` | List each declared [callback effect pack](/callbacks) and what a `--packs` query does with each rule, without running a query. |
+  | `kast describe` | Show installed commands, schemas, and examples. |
+</Accordion>
 
-On a terminal, commands print text. Add `--json` for one JSON document, or `--jq FILTER` to project it with the bundled jq engine.
+<Accordion title="Installation, agents and workspace commands">
+  | Command | Purpose |
+  | --- | --- |
+  | `kast agent install`, `refresh`, `remove` | Connect, update, or disconnect coding agents. |
+  | `kast install skill` | Export the Kast skill for an agent without a Kast plugin. |
+  | `kast status` | Show installation and workspace state without starting anything. |
+  | `kast config` | Show, explain, and edit the saved settings of one workspace. |
+  | `kast stop` | Stop workspace Hosts. The next query starts them again. |
+  | `kast index export`, `kast index import` | Save a workspace's index, optionally with its Gradle model, or install the file for new workspaces. |
+  | `kast versions`, `kast upgrade` | List published builds and install one. |
+  | `kast uninstall`, `kast reset` | Remove Kast, or reset a damaged installation. |
+</Accordion>
+
+Use `--json` for structured output. `kast find` prints one JSON line per name. Use `--jq FILTER` to select fields from a query. [Advanced commands](/use#write-a-query-directly) such as `kast query` and `kast describe` still run even though `kast --help` omits them.
 
 ### Exit status
 
 | Status | Meaning |
 | --- | --- |
-| `0` | The search finished, and its output is available. |
+| `0` | The command finished. For `kast find --json`, still check `complete` before claiming absence. |
 | `10` | Kast did not prove the answer complete. Read its cause. |
 | `11` | The search finished, but Kast did not deliver or save the rest of the output. |
-| `124` | The `--max-elapsed-ms` or `--wait` budget ran out. Native work may still be running; do not retry automatically. |
+| `124` | The `--max-elapsed-ms` or `--wait` budget ran out. Native work may still be running. Avoid automatic retries. |
 | `130`, `143` | Cancelled or terminated. |
 | `1` to `9` | A command, runtime, input, or setup failure, such as invalid arguments (`2`) or a path outside the workspace (`3`). Read the output and stderr. |
 
+## Troubleshooting
+
+Start with `kast status`. It reports installation and workspace state without starting a Host.
+
+### Your agent does not use Kast
+
+1. Run `kast find NAME` yourself from the project root. If it fails, fix that first.
+2. Check that your agent lists the Kast plugin, for example with `claude plugin list` or `codex --disable remote_plugin plugin list`.
+3. Start a new agent session in the project and ask again.
+
+### The project is not ready
+
+Look for the failed preparation stage. If indexing is still in progress, wait and check `kast status` again.
+
+<Accordion title="Fix trust, Gradle import, network or JDK failures">
+  | Cause | What to do |
+  | --- | --- |
+  | Not trusted | Run a query from the exact project root. Only an explicit query grants trust. |
+  | `IMPORT_FAILED` | Fix the build or its credentials. `BUILD_FAILED` names the build file and line; `PARTIAL_MODEL` names the first sync error. |
+  | `NETWORK_UNREACHABLE`, `TLS_REJECTED` | Set the proxy and trust store in the workspace Gradle home. `kast status --json` names it as `gradleHome`. |
+  | `GRADLE_DISTRIBUTION_UNAVAILABLE` | Add a usable `gradle/wrapper/gradle-wrapper.properties`. |
+  | `GRADLE_JVM_UNAVAILABLE` | Check `.document.failure.cause.gradleJvm.reason`. The setting to inspect appears in `.document.recovery`. |
+
+  For `DECLARED_HOME_INVALID`, point the setting to a full JDK with `java` and `javac`.
+  For `DECLARED_JAVA_UNSUPPORTED`, select a JDK version the Gradle wrapper supports.
+  For `NO_COMPATIBLE_LOCAL_JDK`, install a compatible JDK or set `org.gradle.java.home` to one.
+
+  The Host log is `state/log/idea.log` and the Gradle output is `state/log/gradle-import.log` in the workspace directory that `kast status --json` names.
+  Gradle reads init scripts from `init.d` and properties from `gradle.properties` in the workspace Gradle home.
+</Accordion>
+
+### The workspace runs an old build
+
+Run `kast status`. If an update is unfinished, run the command it names first.
+Otherwise run `kast stop` in that workspace and query again. If installed files are missing or damaged, run `kast upgrade --repair`.
+
+### A query does not finish
+
+- If the search is too broad, narrow it with `--in DIR`, `--kind` or a relation scope flag.
+- If a reference expires, select the declaration again. References expire after 10 minutes by default or when the source changes.
+- If there are more results, pass the result reference to `kast result read`. Rerunning the query repeats the whole search.
+- If the Host runs out of memory, [raise the heap limit](#workspace-settings), stop the Host and query again.
+
+An answer that is not complete and has no matches does not show that nothing exists.
+
+### The coordinator cannot start after a restore
+
+If the recorded process has exited, a query can remove its matching socket only while Kast holds the ownership lock and finds no listener.
+If the socket is busy, wait for the other session to finish and retry the query.
+
+A replacement socket or one without a matching ownership record stays in place. Leave it there and run `kast reset` to preview what a reset would stop and delete before deciding whether to reinstall.
+
+### Get help
+
+Report a bug or ask a question in [GitHub issues](https://github.com/amichne/kast/issues). Report security issues through [private vulnerability reporting](https://github.com/amichne/kast/security/advisories/new).
+
 ## Install and update
 
+For a first installation, follow [setup](/#set-up). Before updating, save work in your agent. An upgrade can end running sessions.
+
 ```shell
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/amichne/kast/main/install.sh)"
+kast upgrade
 ```
 
-The installer downloads one complete build, checks each file against its record, and then activates it.
-It installs to `~/.local/share/kast` and writes the command to `~/.local/bin/kast`.
-It does not edit shell profiles. Add `-- --channel preview` for the latest preview build, or `-- --dry-run` to see the build and its size without installing.
+<Accordion title="Installer paths, preview builds and dry runs">
+  ```shell
+  /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/amichne/kast/main/install.sh)"
+  ```
+
+  The installer downloads one complete build, checks each file against its record, and then activates it.
+  It installs to `~/.local/share/kast` and writes the command to `~/.local/bin/kast`.
+  It does not edit shell profiles. Add `-- --channel preview` for the latest preview build, or `-- --dry-run` to see the build and its size without installing.
+</Accordion>
 
 | Task | Command |
 | --- | --- |
 | List published builds | `kast versions` |
-| Update on your channel | `kast upgrade` |
 | Switch channel | `kast upgrade --channel preview` or `--channel stable` |
 | Pin a build | `kast upgrade --version VERSION` or `--commit REVISION` |
 | Restore the installed build | `kast upgrade --repair` |
@@ -76,16 +149,17 @@ It does not edit shell profiles. Add `-- --channel preview` for the latest previ
 A pin stays until you select a channel again. `kast upgrade` also updates the Kast plugin in each agent that has it.
 If an update reports unfinished work, `kast status` names the command that finishes it. Run that command before another install or upgrade.
 
-On Linux, an upgrade can copy matching files from an older runtime in the same store. Kast checks the size and SHA-256 of each copy against the new runtime manifest. If the check fails, Kast extracts the file from the verified archive. This saves local extraction time. The installer still needs the release archives.
+<Accordion title="How upgrades reuse runtime files on Linux">
+  On Linux, an upgrade can copy matching files from an older runtime in the same store. Kast checks the size and SHA-256 of each copy against the new runtime manifest. If the check fails, Kast extracts the file from the verified archive. This saves local extraction time. The installer still needs the release archives.
+</Accordion>
 
 ## Agent setup
 
 ```shell
-kast agent install            # select from the agents on your PATH
-kast agent install claude     # or codex, copilot, pi
+kast agent install
 ```
 
-The plugin for Claude Code, Codex, GitHub Copilot, and Pi holds the Kast skill, a session hook, and the Kast MCP server. `kast agent` runs each agent's own plugin commands.
+Select from the agents on your `PATH` or name one directly, for example `kast agent install claude`. The plugin for Claude Code, Codex, GitHub Copilot, and Pi holds the Kast skill, a session hook, and the Kast MCP server. `kast agent` runs each agent's own plugin commands.
 Start a new agent session after you install or update it.
 
 - **Codex** skips a new hook until you trust it. Run `/hooks` in a session and review the Kast hook.
@@ -93,19 +167,24 @@ Start a new agent session after you install or update it.
 - `--without-mcp` installs only the skill and hook.
 - `kast agent refresh` updates the plugin if an upgrade reports an older copy. `kast agent remove` disconnects agents.
 
-Each stable release also publishes the plugin to the [`amichne/kast-plugins`](https://github.com/amichne/kast-plugins) marketplace, for agents that fetch plugins from GitHub. Keep that plugin and Kast at the same release.
+<Accordion title="Install from a GitHub marketplace">
+  Each stable release also publishes the plugin to the [`amichne/kast-plugins`](https://github.com/amichne/kast-plugins) marketplace, for agents that fetch plugins from GitHub. Keep that plugin and Kast at the same release.
+</Accordion>
 
-**Other agents.** Export the skill to `.agents/skills/kast` from your repository root, then register the stdio MCP server as your agent's documentation describes:
+<Accordion title="Connect an agent without a Kast plugin">
+  From your repository root, export the skill to `.agents/skills/kast`.
 
-```shell
-kast install skill
-kast --internal-entrypoint=mcp
-```
+  ```shell
+  kast install skill
+  ```
 
-On Linux and macOS, export needs a filesystem that can publish a directory atomically without replacing an existing one.
-Use `kast install skill --output DIR` to put the skill in `DIR/kast` on a supported filesystem.
-An identical export leaves the directory unchanged. Kast refuses to overwrite edits.
-Agents that support the Kast plugin can use `kast agent install` instead. Installing both lists the skill twice.
+  Follow your agent’s instructions to register `kast --internal-entrypoint=mcp` as its stdio MCP server.
+
+  On Linux and macOS, export needs a filesystem that can publish a directory atomically without replacing an existing one.
+  Use `kast install skill --output DIR` to put the skill in `DIR/kast` on a supported filesystem.
+  An identical export leaves the directory unchanged. Kast refuses to overwrite edits.
+  Agents that support the Kast plugin can use `kast agent install` instead. Installing both lists the skill twice.
+</Accordion>
 
 ### MCP tools
 
@@ -117,218 +196,186 @@ Agents that support the Kast plugin can use `kast agent install` instead. Instal
 | `replace_body` | Replace the body of a supported function and return a change receipt. |
 | `health_check` | Report the workspace binding and whether it is indexed. It does not check answers. |
 
-The server's `tools/list` carries the input and output schema of each tool.
-While one query, diagnostic, or health check waits for the workspace, the server can still answer `ping` and `tools/list`.
-Match each reply to its request ID. Tool calls run one at a time, so send the next `tools/call` after the current one finishes.
-A ping confirms that the server can respond. Use `health_check` to check workspace readiness.
+<Accordion title="Check schemas and readiness during a request">
+  The server's `tools/list` carries the input and output schema of each tool.
+  While one query, diagnostic, or health check waits for the workspace, the server can still answer `ping` and `tools/list`.
+  Match each reply to its request ID. Tool calls run one at a time, so send the next `tools/call` after the current one finishes.
+  A ping confirms that the server can respond. Use `health_check` to check workspace readiness.
+</Accordion>
 
 ## Workspace settings
 
-Each project root gets its own private Host, home directory, and IDE profile. This separates processes and profiles; it is not a sandbox. The build runs with your user permissions.
+Each project root gets its own private Host, home directory, and IDE profile. This isolates profiles, but the Host is not a sandbox. The build runs with your user permissions.
 
 ```shell
 kast config show --workspace .
 kast config explain KAST_HOST_MAX_HEAP_MIB --workspace .
+```
+
+A running Host keeps its settings. To change the heap to 8192 MiB, save the setting and stop the Host. The next query starts it with the new value.
+
+```shell
 kast config set KAST_HOST_MAX_HEAP_MIB 8192 --workspace .
 kast stop --workspace .
 ```
 
-A running Host keeps its settings. Stop it to apply a change at the next query.
+| Setting | Values and defaults |
+| --- | --- |
+| `KAST_HOST_MAX_HEAP_MIB` | 1024 to 32768 whole MiB. Defaults to the IDE heap or 1536. |
+| `KAST_HOST_IDLE_SHUTDOWN` | 5 to 1440 minutes or `off`. Defaults to 30 minutes. |
+| `KAST_WORKSPACE_DEPENDENCY_SHARING` | `SHARED` or `PRIVATE`. New workspaces default to `SHARED`. |
 
-| Setting | Values | Default |
-| --- | --- | --- |
-| `KAST_HOST_MAX_HEAP_MIB` | Whole MiB from 1024 to 32768. | The IDE heap, or 1536. |
-| `KAST_HOST_IDLE_SHUTDOWN` | Minutes from 5 to 1440, or `off`. | `30` |
-| `KAST_WORKSPACE_DEPENDENCY_SHARING` | `SHARED` or `PRIVATE`. | `SHARED` for a new workspace. |
+<Accordion title="Gradle homes and idle shutdown">
+  `SHARED` keeps Gradle distributions, dependencies, and build cache in one Kast-owned Gradle home across workspaces. `PRIVATE` gives the workspace its own.
+  Setting `GRADLE_USER_HOME` selects your own Gradle home instead. Treat it as trusted input: it can hold credentials and init scripts.
+  For either Kast-owned home, the managed Host asks Gradle to expire a new import daemon after three idle minutes. Gradle checks periodically and keeps active builds running. Reusing an existing daemon leaves its lifetime unchanged. Kast omits this timeout when you select your own Gradle home.
+  A current saved model lets the Host answer semantic queries after the import daemon exits. A changed build input can require another import and a new daemon. The Host has its own idle clock. Set `KAST_HOST_IDLE_SHUTDOWN` to `5` for short-lived workspaces if you can afford the next Host start.
+</Accordion>
 
-`SHARED` keeps Gradle distributions, dependencies, and build cache in one Kast-owned Gradle home across workspaces. `PRIVATE` gives the workspace its own.
-Setting `GRADLE_USER_HOME` selects your own Gradle home instead. Treat it as trusted input: it can hold credentials and init scripts.
-For either Kast-owned home, the managed Host asks Gradle to expire a new import daemon after three idle minutes. Gradle checks periodically and keeps active builds running. Reusing an existing daemon leaves its lifetime unchanged. Kast omits this timeout when you select your own Gradle home.
-A current saved model lets the Host answer semantic queries after the import daemon exits. A changed build input can require another import and a new daemon. The Host has its own idle clock. Set `KAST_HOST_IDLE_SHUTDOWN` to `5` for short-lived workspaces if you can afford the next Host start.
-A new workspace can start from the index of a stopped, compatible workspace, so it skips indexing its libraries again.
-Where the filesystem can clone files (APFS, btrfs, XFS with reflink), the copy shares disk blocks. On other filesystems, such as ext4, Kast copies the bytes.
+<Accordion title="How a new worktree reuses a local index and Gradle model">
+  A new workspace can start from the index of a stopped, compatible workspace, so it skips indexing its libraries again.
+  Where the filesystem can clone files (APFS, btrfs, XFS with reflink), the copy shares disk blocks. On other filesystems, such as ext4, Kast copies the bytes.
 
-Before restarting a stopped Host, Kast can save its settled index for the next worktree. If cloning fails because the filesystem does not support it, Kast makes a private copy only when there is no usable snapshot. The copy can use up to 1 GiB and at most half the available space. This limit applies only to saving an extra copy. A new worktree can still copy the index directly from a compatible stopped Host.
+  Before restarting a stopped Host, Kast can save its settled index for the next worktree. If cloning fails because the filesystem does not support it, Kast makes a private copy only when there is no usable snapshot. The copy can use up to 1 GiB and at most half the available space. This limit applies only to saving an extra copy. A new worktree can still copy the index directly from a compatible stopped Host.
 
-Kast keeps one saved snapshot for each Git repository, for at most three repositories. When it saves a fourth, it removes the snapshot of the repository used least recently. A checkout outside Git and an [imported index](#reuse-an-index-on-another-machine) use one shared snapshot.
+  Kast keeps one saved snapshot for each Git repository, for at most three repositories. When it saves a fourth, it removes the snapshot of the repository used least recently. A checkout outside Git and an [imported index](#reuse-an-index-on-another-machine) use one shared snapshot.
 
-A new workspace starts from the source that saves it the most work, in this order:
+  A new workspace starts from the source that saves it the most work, in this order:
 
-1. A saved Gradle model of the same checkout.
-2. A workspace with the same Gradle build files.
-3. Another checkout of the same Git repository.
-4. Any other compatible workspace.
+  1. A saved Gradle model of the same checkout.
+  2. A workspace with the same Gradle build files.
+  3. Another checkout of the same Git repository.
+  4. Any other compatible workspace.
 
-A new worktree of the same repository also receives the Gradle model of the other worktree, from its stopped Host or from its saved snapshot. Kast moves the model to the new root. Before the project opens, the Host compares the Gradle inputs of the new worktree with those of the model. If they match, the worktree skips the Gradle import. If they do not match, Kast imports the build. Each worktree still scans its own sources.
+  A new worktree of the same repository also receives the Gradle model of the other worktree, from its stopped Host or from its saved snapshot. Kast moves the model to the new root. Before the project opens, the Host compares the Gradle inputs of the new worktree with those of the model. If they match, the worktree skips the Gradle import. If they do not match, Kast imports the build. Each worktree still scans its own sources.
 
-If the original Host has never stopped, Kast has no saved snapshot. [Import an index](#reuse-an-index-on-another-machine) before opening the worktree to skip library and JDK indexing.
+  If the original Host has never stopped, Kast has no saved snapshot. [Import an index](#reuse-an-index-on-another-machine) before opening the worktree to skip library and JDK indexing.
+</Accordion>
 
 ## Callback effect packs
 
-A callback effect pack declares how a named Kotlin function uses a lambda that the compiler cannot follow. [Callbacks and packs](/callbacks) explains when to write one, the file formats, and how to check it.
+A callback effect pack declares how a function uses a lambda when the compiler cannot establish that behavior. [Callbacks and packs](/callbacks) explains when to write one, the file formats, and how to check it.
 
-| Item | Location |
-| --- | --- |
-| Manifest | `kast-packs.json` at the workspace root. [Schema](https://github.com/amichne/kast/blob/main/docs/public/schemas/callback-effect-manifest.schema.json). |
-| Pack file | A path or glob that the manifest lists. [Schema](https://github.com/amichne/kast/blob/main/docs/public/schemas/callback-effect-pack.schema.json). |
-| Check every pack | `kast packs check`. Exit `0` when every rule is `BOUND`, otherwise `10`. |
-| Apply packs | `--packs` for all packs, or `--packs=ID,ID`, on `kast callers` or `kast query`. |
-| Offline schemas and examples | `kast describe packs.check --section examples --json` |
+<Accordion title="Pack files, schemas and command flags">
+  | Item | Location |
+  | --- | --- |
+  | Manifest | `kast-packs.json` at the workspace root. [Schema](https://github.com/amichne/kast/blob/main/docs/public/schemas/callback-effect-manifest.schema.json). |
+  | Pack file | A path or glob that the manifest lists. [Schema](https://github.com/amichne/kast/blob/main/docs/public/schemas/callback-effect-pack.schema.json). |
+  | Check every pack | `kast packs check`. Exit `0` when every rule is `BOUND`, otherwise `10`. |
+  | Apply packs | `--packs` for all packs, or `--packs=ID,ID`, on `kast callers` or `kast query`. |
+  | Offline schemas and examples | `kast describe packs.check --section examples --json` |
+</Accordion>
 
 ## Reuse an index on another machine
 
-`kast index export` writes the index of one workspace to a single file. `kast index import` installs that file, and the next workspace that Kast prepares starts from it. Use this to index a project once, for example in CI on `main`, and to skip that work on other machines.
+Use an index from CI to skip library and JDK indexing in a new workspace with shared dependencies. **Only import files from a trusted producer.** Keep archives private. They can reveal source, dependency and project information.
+
+Export stops the Host and requires a settled index. On the source machine, run both commands in the project root.
 
 ```shell
 kast workspace wait                        # index the workspace
 kast index export --output kast-index.zip  # stop its Host, then write the file
+```
 
-# On another machine, before the first query in the workspace:
+Copy the archive to the other machine. Before the first query in a new workspace, import it and wait for the workspace to open.
+
+```shell
 kast index import --input kast-index.zip
 kast workspace wait
 ```
 
-Export stops the workspace Host and requires a settled index. By default it writes an index-only archive. Import installs a seed for new workspaces with shared dependencies. It neither creates a workspace nor grants trust. An existing workspace keeps its own storage.
+Import does not create a workspace or grant trust. Existing workspaces keep their storage. Import replaces the shared snapshot for the matching IDE distribution and Gradle home, including any private project model saved there. It preserves each Git repository’s snapshot.
 
-The [Kast cloud setup](https://github.com/amichne/kast/blob/main/config/cloud-seed/README.md#download-only-the-index) offers an optional index for Linux x86-64 with `HOME=/root` and the default paths. Run `config/cloud-seed/kast-cloud-seed restore-index` from the Kast repository before opening the first workspace. The index layer is limited to 1 GB. Ordinary upgrades, checkouts and queries never download it.
+<Accordion title="Use the optional Linux cloud index">
+  The [Kast cloud setup](https://github.com/amichne/kast/blob/main/config/cloud-seed/README.md#download-only-the-index) offers an optional index for Linux x86-64 with `HOME=/root` and the default paths. Run `config/cloud-seed/kast-cloud-seed restore-index` from the Kast repository before opening the first workspace. The index layer is limited to 1 GB. Ordinary upgrades, checkouts and queries never download it.
+</Accordion>
 
-Skip the download if you already have a usable snapshot. Import replaces the shared snapshot for the matching IDE distribution and Gradle home, including any private project model saved there. It does not change the snapshots that Kast saved for each Git repository.
+<Accordion title="Check compatibility before moving an index">
+  An index records absolute paths. The import applies only where these facts are the same as on the machine that exported it:
 
-An index records absolute paths. The import applies only where these facts are the same as on the machine that exported it:
+  | Fact | Usually the same when |
+  | --- | --- |
+  | IDE distribution | Both machines run the same Kast build on the same operating system and processor. |
+  | Workspace store | Both machines use the same home directory, such as `/home/runner` on GitHub-hosted runners. |
+  | Gradle home | Both machines use the same `GRADLE_USER_HOME` setting, or both use the default. |
 
-| Fact | Usually the same when |
-| --- | --- |
-| IDE distribution | Both machines run the same Kast build on the same operating system and processor. |
-| Workspace store | Both machines use the same home directory, such as `/home/runner` on GitHub-hosted runners. |
-| Gradle home | Both machines use the same `GRADLE_USER_HOME` setting, or both use the default. |
-
-If a fact differs, import names each difference and installs nothing. The checkout can move. Kast can still reuse the library and JDK indexes, then import the build and index the checkout's sources.
+  If a fact differs, import names each difference and installs nothing. The checkout can move. Kast can still reuse the library and JDK indexes, then import the build and index the checkout's sources.
+</Accordion>
 
 ### Reuse the Gradle model at the same path
 
 For a private build cache where the checkout has the same canonical path on both machines, add `--include-project` to the export. Supply the same Gradle distribution, dependencies and JDKs separately.
 
-The original Gradle import tells IntelliJ which modules, source roots, libraries and JDKs belong to the build. If the saved model is current, Kast can start a new Host without starting a Gradle daemon. The Host refreshes the changed source files and uses IntelliJ to resolve Kotlin references. An index alone cannot supply the build model.
+<Accordion title="Export a prepared model and check when Kast can reuse it">
+  The original Gradle import tells IntelliJ which modules, source roots, libraries and JDKs belong to the build. If the saved model is current, Kast can start a new Host without starting a Gradle daemon. The Host refreshes the changed source files and uses IntelliJ to resolve Kotlin references. An index alone cannot supply the build model.
 
-```shell
-# On the producer
-kast workspace wait
-kast index export --include-project --output prepared.zip --json
+  ```shell
+  # On the producer
+  kast workspace wait
+  kast index export --include-project --output prepared.zip --json
 
-# On the recipient, before the first request for this checkout
-kast index import --input prepared.zip
-# Make your source changes, then run the first analysis
-kast affected --base HEAD --json
-```
+  # On the recipient, before the first request for this checkout
+  kast index import --input prepared.zip
+  # Make your source changes, then run the first analysis
+  kast affected --base HEAD --json
+  ```
 
-In the export result, `manifest.project.root` names the checkout whose model was included. Prepared archives use version 2 and require a Kast build that supports `--include-project`. If the Host did not save a complete supported model, export writes a version 1 index-only archive. Existing index-only archives still work.
+  In the export result, `manifest.project.root` names the checkout whose model was included. Prepared archives use version 2 and require a Kast build that supports `--include-project`. If the Host did not save a complete supported model, export writes a version 1 index-only archive. Existing index-only archives still work.
 
-The first request runs the usual trust and readiness checks. Kast can reuse the saved model across Kotlin source edits. If new file events arrive as the project opens, Kast can check the Gradle inputs once more before deciding whether to import.
+  The first request runs the usual trust and readiness checks. Kast can reuse the saved model across Kotlin source edits. If new file events arrive as the project opens, Kast can check the Gradle inputs once more before deciding whether to import.
 
-Keep Gradle's cached dependencies at the same paths, and restore them before you import the index. Export records a SHA-256 digest of each cached JAR. Import keeps the library indexes of each JAR whose bytes match, even when its modification time differs. IntelliJ indexes a JAR with other bytes again during the first query, and also each JAR that was absent at import.
+  Keep Gradle's cached dependencies at the same paths, and restore them before you import the index. Export records a SHA-256 digest of each cached JAR. Import keeps the library indexes of each JAR whose bytes match, even when its modification time differs. IntelliJ indexes a JAR with other bytes again during the first query, and also each JAR that was absent at import.
 
-If Kast finds a required JAR missing from the Gradle cache during workspace creation, it copies only the index and imports the build. The snapshot keeps the prepared model. Kast also checks for missing JARs before reusing a model in an existing workspace.
+  If Kast finds a required JAR missing from the Gradle cache during workspace creation, it copies only the index and imports the build. The snapshot keeps the prepared model. Kast also checks for missing JARs before reusing a model in an existing workspace.
 
-Changes to the checkout path, Gradle import environment, Gradle JVM, build inputs or Gradle user properties can also require another import.
+  Changes to the checkout path, Gradle import environment, Gradle JVM, build inputs or Gradle user properties can also require another import.
 
-If a project file declared in the ZIP is missing or fails its integrity check, `kast index import` rejects the archive and keeps the previous seed.
+  If a project file declared in the ZIP is missing or fails its integrity check, `kast index import` rejects the archive and keeps the previous seed.
 
-Only import files from a trusted producer. Indexes can reveal source and dependency information. Prepared archives also contain absolute project paths and Gradle model data. Keep them private. New exports omit the IDE's file content cache, the rest of its profile, trust decisions and the Gradle home. Older archives can contain cached file contents.
+  Prepared archives include absolute project paths and Gradle model data. New exports omit the IDE's file content cache, the rest of its profile, trust decisions and the Gradle home. Older archives can contain cached file contents.
+</Accordion>
 
 ### Publish an index from GitHub Actions
 
 This job indexes each commit on `main` and uploads the index as a workflow artifact. The repository variable `KAST_VERSION` pins the Kast release, so that a job that restores the index installs the same IDE distribution.
 
-```yaml
-jobs:
-  kast-index:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: |
-          /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/amichne/kast/main/install.sh)"
-      - run: ~/.local/bin/kast upgrade --version "${{ vars.KAST_VERSION }}"
-      - run: ~/.local/bin/kast workspace wait
-      - run: ~/.local/bin/kast index export --output kast-index.zip
-      - uses: actions/upload-artifact@v4
-        with:
-          name: kast-index-${{ github.sha }}
-          path: kast-index.zip
-```
+<Accordion title="Example workflow and restore steps">
+  ```yaml
+  jobs:
+    kast-index:
+      runs-on: ubuntu-latest
+      steps:
+        - uses: actions/checkout@v4
+        - run: |
+            /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/amichne/kast/main/install.sh)"
+        - run: ~/.local/bin/kast upgrade --version "${{ vars.KAST_VERSION }}"
+        - run: ~/.local/bin/kast workspace wait
+        - run: ~/.local/bin/kast index export --output kast-index.zip
+        - uses: actions/upload-artifact@v4
+          with:
+            name: kast-index-${{ github.sha }}
+            path: kast-index.zip
+  ```
 
-To restore it, install the same Kast build, download the artifact for the commit you check out, and run `kast index import --input kast-index.zip` before the first query.
+  To restore it, install the same Kast build, download the artifact for the commit you check out, and run `kast index import --input kast-index.zip` before the first query.
+</Accordion>
 
 ## Stop, remove, and reset
 
-```shell
-kast stop                       # this workspace's Host
-kast stop --all                 # every workspace Host
-kast uninstall
-```
+Run `kast stop` to stop the current workspace’s Host or `kast stop --all` to stop every Host. A Host finishes running work before it stops. It refuses to stop while it holds an unsettled change.
 
-A Host finishes its running work before it stops. A Host that holds an unsettled change refuses to stop.
+<Accordion title="Resolve a profile lock after restoring a workspace">
+  `kast status` can find no live Host while a profile lock remains. Run `kast stop --workspace PATH` for the affected project.
+  A clean stop records the Host's process ID and lifetime. If a restored lock matches that record, its process ID is unused, and both Host endpoints are idle, Kast can confirm that the Host stopped. The IDE handles the lock on its next launch. You can retry `kast upgrade --repair` without resetting other workspaces.
 
-`kast status` can find no live Host while a profile lock remains. Run `kast stop --workspace PATH` for the affected project.
-A clean stop records the Host's process ID and lifetime. If a restored lock matches that record, its process ID is unused, and both Host endpoints are idle, Kast can confirm that the Host stopped. The IDE handles the lock on its next launch. You can retry `kast upgrade --repair` without resetting other workspaces.
+  If stop reports `PROFILE_LOCK_UNPROVEN`, Kast could not verify that the lock is stale. Leave the lock, sockets and endpoint records in place. Let any active Host finish, then retry the workspace stop before upgrading.
+  A restored profile can still have endpoint records even if no process answers. Older stop records may lack the Host identity. If a restore lost either ownership lock under `/tmp`, Kast cannot verify that both endpoints are idle.
+  If you can return to the original installation, stop the workspace there before taking a new backup. Otherwise, report the failure code and Kast version. Keep the private files local.
+</Accordion>
 
-If stop reports `PROFILE_LOCK_UNPROVEN`, Kast could not verify that the lock is stale. Leave the lock, sockets and endpoint records in place. Let any active Host finish, then retry the workspace stop before upgrading.
-A restored profile can still have endpoint records even if no process answers. Older stop records may lack the Host identity. If a restore lost either ownership lock under `/tmp`, Kast cannot verify that both endpoints are idle.
-If you can return to the original installation, stop the workspace there before taking a new backup. Otherwise, report the failure code and Kast version. Keep the private files local.
+To disconnect your agents, run `kast agent remove` before uninstalling.
 
 `kast uninstall` stops every Host, backs up client configuration and change records to `~/.local/share/kast-reset-backup-*`, and removes the installation and workspace state.
-It leaves your repositories, your own Gradle home, and agent configuration. Run `kast agent remove` first to disconnect agents.
+It leaves your repositories, your own Gradle home, and agent configuration.
 
 To reset a damaged installation, run `kast reset` to see what it would stop and delete. If you decide to proceed, run `kast reset --yes` from a terminal that Kast did not start. Then run the installer again.
-
-## Troubleshooting
-
-### The coordinator cannot start after a restore
-
-Run `kast status` to check the coordinator without starting it. If the recorded process has exited, a query can remove its matching socket only while Kast holds the ownership lock and finds no listener.
-If the socket is busy, wait for the other session to finish and retry the query.
-
-A replacement socket or one without a matching ownership record stays in place. Leave it there and run `kast reset` to preview what a reset would stop and delete before deciding whether to reinstall.
-
-### Your agent does not use Kast
-
-1. Run `kast find NAME` yourself from the project root. If it fails, fix that first.
-2. Check that your agent lists the Kast plugin, for example with `claude plugin list` or `codex --disable remote_plugin plugin list`.
-3. Start a new agent session in the project and ask again.
-
-### The project is not ready
-
-The answer names the failed preparation stage.
-
-| Cause | What to do |
-| --- | --- |
-| Not trusted | Run a query from the exact project root. Only an explicit query grants trust. |
-| `IMPORT_FAILED` | Fix the build or its credentials. `BUILD_FAILED` names the build file and line; `PARTIAL_MODEL` names the first sync error. |
-| `NETWORK_UNREACHABLE`, `TLS_REJECTED` | Set the proxy and trust store in the workspace Gradle home. `kast status --json` names it as `gradleHome`. |
-| `GRADLE_DISTRIBUTION_UNAVAILABLE` | Add a usable `gradle/wrapper/gradle-wrapper.properties`. |
-| `GRADLE_JVM_UNAVAILABLE` | Check `.document.failure.cause.gradleJvm.reason`. The setting to inspect appears in `.document.recovery`. |
-| Indexing | Wait, then ask again. `kast status` shows the current step. |
-
-For `DECLARED_HOME_INVALID`, point the setting to a full JDK with `java` and `javac`.
-For `DECLARED_JAVA_UNSUPPORTED`, select a JDK version the Gradle wrapper supports.
-For `NO_COMPATIBLE_LOCAL_JDK`, install a compatible JDK or set `org.gradle.java.home` to one.
-
-The Host log is `state/log/idea.log` and the Gradle output is `state/log/gradle-import.log` in the workspace directory that `kast status --json` names.
-Gradle reads init scripts from `init.d` and properties from `gradle.properties` in the workspace Gradle home.
-
-### The workspace runs an old build
-
-Run `kast status`. If an update is unfinished, run the command it names first.
-Otherwise run `kast stop` in that workspace and query again. If installed files are missing or damaged, run `kast upgrade --repair`.
-
-### A query does not finish
-
-- **Too broad:** narrow it with `--in DIR`, `--kind`, or a relation scope flag.
-- **Reference expired:** select the declaration again. References expire after 10 minutes or a source change.
-- **More output:** use the result reference in the answer with `kast result read`. Running the query again repeats the whole search.
-- **Out of memory:** raise `KAST_HOST_MAX_HEAP_MIB`, stop the Host, and query again.
-
-An answer that is not complete and has no matches does not show that nothing exists.
-
-### Get help
-
-Report a bug or ask a question in [GitHub issues](https://github.com/amichne/kast/issues). Report security issues through [private vulnerability reporting](https://github.com/amichne/kast/security/advisories/new).

@@ -1,0 +1,117 @@
+:root {
+  --content-width: 44rem;
+  --sidebar-width: 17rem;
+}
+
+/* Wrap the rendered lines, leaving indentation and the copied source intact. */
+#content pre,
+#content pre code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  width: 100%;
+  padding-inline-end: 0 !important;
+}
+
+/* Clear the floating actions on the first line only. */
+#content [data-has-floating-buttons] pre code::before {
+  content: "";
+  float: right;
+  width: 4.5rem;
+  height: 1.5rem;
+}
+
+/* Wrapped lines have no offscreen text for the horizontal fade to indicate. */
+#content [data-has-floating-buttons] [data-fade-overlay] {
+  display: none;
+}
+
+#content :not(pre) > code,
+#content table :is(th, td) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+#content :not(pre) > code {
+  white-space: normal;
+  box-decoration-break: slice;
+  padding-inline: .35em;
+}
+
+#content img {
+  width: 100%;
+  margin-block: 1.25rem;
+  color-scheme: light;
+}
+
+html.dark #content img {
+  color-scheme: dark;
+}
+
+/* Keep short flags together. Long paths can still break inside a token. */
+#content pre[language="shellscript"] .line > span {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: top;
+  word-break: break-all;
+}
+
+@media (max-width: 30rem) {
+  #content pre {
+    font-size: .8125rem;
+  }
+}
+
+/* Maple owns the mobile menu. The desktop button comes from sidebar-toggle.js. */
+#kast-sidebar-toggle {
+  display: none;
+}
+
+@media (min-width: 64rem) {
+  #kast-sidebar-toggle {
+    position: fixed;
+    z-index: 40;
+    top: 1.4rem;
+    left: calc(var(--sidebar-width) - 1rem);
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border: 1px solid #e1e3e8;
+    border-radius: .6rem;
+    background: #fbfbf9;
+    color: #575d6a;
+    cursor: pointer;
+  }
+
+  html.dark #kast-sidebar-toggle {
+    background: #171816;
+    border-color: #404247;
+    color: #c9ccd3;
+  }
+
+  #kast-sidebar-toggle:is(:hover, :focus-visible) {
+    color: #3154c7;
+    border-color: currentColor;
+  }
+
+  html.dark #kast-sidebar-toggle:is(:hover, :focus-visible) {
+    color: #8fa7ff;
+  }
+
+  html.kast-sidebar-collapsed {
+    --sidebar-width: 0rem;
+  }
+
+  .kast-sidebar-collapsed #sidebar {
+    display: none;
+  }
+
+  .kast-sidebar-collapsed #kast-sidebar-toggle {
+    left: .5rem;
+  }
+
+  .kast-sidebar-collapsed #kast-sidebar-toggle svg {
+    transform: rotate(180deg);
+  }
+}
