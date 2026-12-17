@@ -73,7 +73,6 @@ internal fun ConfigurationParameter.baseDeclaration(): ConfigurationDeclaration 
             ConfigurationParameter.GRADLE_IMPORT_VARIABLES,
             ConfigurationParameter.GRADLE_IMPORT_PATH,
             ConfigurationParameter.GRADLE_USER_HOME -> ConfigurationImpact.MODEL
-            ConfigurationParameter.CODEX_HOME -> ConfigurationImpact.ROUTING
             else -> ConfigurationImpact.LAUNCH_ONLY
         },
         disclosure,

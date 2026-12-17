@@ -9,14 +9,13 @@ import java.nio.file.attribute.PosixFilePermissions
 import kotlin.concurrent.thread
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 
 class PersistentBrokerServiceTest {
     @Test
-    fun `coordinator service admission does not require an available Codex host`(@TempDir temporary: Path) {
+    fun `coordinator service admission needs only the installation and its Java runtime`(@TempDir temporary: Path) {
         val fixture = installedFixture(temporary)
         val result =
             BrokerServiceLaunchCommand.resolveCoordinator(
@@ -40,7 +39,6 @@ class PersistentBrokerServiceTest {
                 fixture.environment + ("KAST_CONFIGURATION_FILE" to saved.toString()),
             ),
         )
-        assertTrue(!Files.exists(fixture.userHome.resolve(".codex")))
     }
 
     @Test
@@ -77,31 +75,35 @@ class PersistentBrokerServiceTest {
     }
 
     @Test
-    fun `explicit invalid codex executable fails closed instead of searching path`(@TempDir temporary: Path) {
+    fun `a saved Codex input is retired rather than ignored`(@TempDir temporary: Path) {
         val fixture = installedFixture(temporary)
-
-        assertEquals(
-            BrokerServiceLaunchCommandResolution.Rejected(PersistentBrokerServiceFailure.CODEX_EXECUTABLE_UNAVAILABLE),
-            BrokerServiceLaunchCommand.resolve(
-                fixture.kast,
-                fixture.userHome,
-                fixture.environment + ("CODEX_EXECUTABLE" to "relative/codex"),
-            ),
-        )
+        for (setting in listOf("CODEX_HOME=/codex", "CODEX_EXECUTABLE=/codex", "KAST_REAL_CODEX_EXECUTABLE=/codex")) {
+            val saved = Files.writeString(temporary.toRealPath().resolve("environment"), "$setting\n")
+            assertEquals(
+                BrokerServiceLaunchCommandResolution.Rejected(PersistentBrokerServiceFailure.CONFIGURATION_REJECTED),
+                BrokerServiceLaunchCommand.resolve(
+                    fixture.kast,
+                    fixture.userHome,
+                    fixture.environment + ("KAST_CONFIGURATION_FILE" to saved.toString()),
+                ),
+                setting,
+            )
+        }
     }
 
     @Test
-    fun `explicit invalid codex home fails closed instead of using user default`(@TempDir temporary: Path) {
+    fun `an ambient Codex home or executable does not select the coordinator`(@TempDir temporary: Path) {
         val fixture = installedFixture(temporary)
-
-        assertEquals(
-            BrokerServiceLaunchCommandResolution.Rejected(PersistentBrokerServiceFailure.CODEX_HOME_REJECTED),
-            BrokerServiceLaunchCommand.resolve(
-                fixture.kast,
-                fixture.userHome,
-                fixture.environment + ("CODEX_HOME" to "relative-codex-home"),
-            ),
-        )
+        val plain = resolvedCommand(fixture)
+        val ambient =
+            resolvedCommand(
+                fixture.copy(
+                    environment =
+                        fixture.environment + mapOf("CODEX_HOME" to "relative", "CODEX_EXECUTABLE" to "relative/codex")
+                )
+            )
+        assertEquals(plain.readinessFile, ambient.readinessFile)
+        assertEquals(plain.publicSocket, ambient.publicSocket)
     }
 
     @Test
@@ -116,78 +118,6 @@ class PersistentBrokerServiceTest {
                 fixture.environment,
             ),
         )
-    }
-
-    @Test
-    fun `homebrew style executable symlink refines to physical codex target`(@TempDir temporary: Path) {
-        val fixture = installedFixture(temporary)
-        val links = Files.createDirectory(temporary.resolve("tool-links"))
-        val tools = Path.of(fixture.environment.getValue("PATH"))
-        Files.createSymbolicLink(links.resolve("codex"), tools.resolve("codex"))
-
-        val resolution =
-            BrokerServiceLaunchCommand.resolve(
-                fixture.kast,
-                fixture.userHome,
-                mapOf("PATH" to links.toString()) + selectedBrokerJbr(temporary),
-            ) as BrokerServiceLaunchCommandResolution.Resolved
-
-        assertEquals(
-            tools.resolve("codex").toRealPath(),
-            (resolution.command.host as BrokerHostSelection.Selected).executable.path,
-        )
-        assertEquals(
-            links.toRealPath().toString(),
-            resolution.command.executableSearchPath.value.substringBefore(':'),
-        )
-    }
-
-    @Test
-    fun `Codex launcher directory participates in persistent service identity`(@TempDir temporary: Path) {
-        val fixture = installedFixture(temporary)
-        val tools = Path.of(fixture.environment.getValue("PATH"))
-        val firstLinks = Files.createDirectory(temporary.resolve("first-links"))
-        val secondLinks = Files.createDirectory(temporary.resolve("second-links"))
-        Files.createSymbolicLink(firstLinks.resolve("codex"), tools.resolve("codex"))
-        Files.createSymbolicLink(secondLinks.resolve("codex"), tools.resolve("codex"))
-
-        val first =
-            BrokerServiceLaunchCommand.resolve(
-                fixture.kast,
-                fixture.userHome,
-                mapOf("PATH" to firstLinks.toString()) + selectedBrokerJbr(temporary),
-            ) as BrokerServiceLaunchCommandResolution.Resolved
-        val second =
-            BrokerServiceLaunchCommand.resolve(
-                fixture.kast,
-                fixture.userHome,
-                mapOf("PATH" to secondLinks.toString()) + selectedBrokerJbr(temporary),
-            ) as BrokerServiceLaunchCommandResolution.Resolved
-
-        assertNotEquals(first.command.identity, second.command.identity)
-    }
-
-    @Test
-    fun `identity includes user home while label remains scoped to codex home`(@TempDir temporary: Path) {
-        val fixture = installedFixture(temporary)
-        val otherHome = Files.createDirectory(temporary.resolve("other-home")).toRealPath()
-        val sharedCodexHome = temporary.resolve("shared-codex-home")
-        val environment = fixture.environment + ("CODEX_HOME" to sharedCodexHome.toString())
-        val first =
-            BrokerServiceLaunchCommand.resolve(
-                fixture.kast,
-                fixture.userHome,
-                environment,
-            ) as BrokerServiceLaunchCommandResolution.Resolved
-        val second =
-            BrokerServiceLaunchCommand.resolve(
-                fixture.kast,
-                otherHome,
-                environment,
-            ) as BrokerServiceLaunchCommandResolution.Resolved
-
-        assertNotEquals(first.command.identity, second.command.identity)
-        assertEquals(first.command.serviceLabel, second.command.serviceLabel)
     }
 
     @Test
@@ -210,16 +140,13 @@ class PersistentBrokerServiceTest {
             Files.createDirectories(product.resolve("share/kast/libexec")).resolve("kast-daemon"),
             "#!/bin/sh\nexit 0\n",
         )
-        val tools = Files.createDirectories(temporary.resolve("tools")).toRealPath()
-        executable(tools.resolve("codex"), "#!/bin/sh\nexit 0\n")
         val userHome = Files.createDirectories(temporary.resolve("home")).toRealPath()
         return InstalledFixture(
             kast,
             userHome,
             mapOf(
-                "PATH" to tools.toString(),
+                "PATH" to "/usr/bin:/bin",
                 "KAST_RUNTIME_DIRECTORY" to userHome.resolve("runtime").toString(),
-                "KAST_APP_SERVER_PUBLIC_ENDPOINT" to "private",
             ) + selectedBrokerJbr(temporary),
         )
     }
@@ -236,14 +163,6 @@ class PersistentBrokerServiceTest {
             is BrokerServiceLaunchCommandResolution.Resolved -> resolution.command
             is BrokerServiceLaunchCommandResolution.Rejected -> error(resolution.failure)
         }
-
-    private fun writeReadiness(command: BrokerServiceLaunchCommand) {
-        Files.createDirectories(command.readinessFile.parent)
-        Files.writeString(command.readinessFile, readyStateDocument(command))
-    }
-
-    private fun readyStateDocument(command: BrokerServiceLaunchCommand): String =
-        """{"state":"ready","schemaVersion":$BROKER_SERVICE_STATE_SCHEMA_VERSION,"serviceIdentity":"${command.identity.value}","serviceInstanceId":"123e4567-e89b-42d3-a456-426614174000","brokerVersion":"$VENDORED_BROKER_VERSION"}"""
 
     private fun executable(path: Path, content: String): Path {
         Files.writeString(path, content)

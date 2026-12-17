@@ -128,7 +128,6 @@ class NativeCoordinatorCompositionTest {
                                 "HOME" to fixture.home.toString(),
                                 "PATH" to "/usr/bin:/bin",
                                 "CODEX_HOME" to codex.toString(),
-                                "KAST_APP_SERVER_PUBLIC_ENDPOINT" to "private",
                                 "BROKER_SERVICE_IDENTITY" to identity,
                                 "BROKER_READINESS_FILE" to readiness.toString(),
                             )

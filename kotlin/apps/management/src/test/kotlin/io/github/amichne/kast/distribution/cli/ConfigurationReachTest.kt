@@ -2,7 +2,6 @@ package io.github.amichne.kast.distribution.cli
 
 import io.github.amichne.kast.distribution.contract.InstallationLayout
 import io.github.amichne.kast.distribution.contract.WorkspaceConfigurationConflict
-import io.github.amichne.kast.distribution.contract.configuration.BrokerPublicEndpointMode
 import io.github.amichne.kast.distribution.contract.configuration.ConfigurationParameter
 import io.github.amichne.kast.distribution.contract.configuration.ConfigurationSource
 import io.github.amichne.kast.distribution.contract.configuration.WorkspaceDependencySharing
@@ -32,15 +31,15 @@ class ConfigurationReachTest {
     }
 
     @Test
-    fun `the passive runtime observes the endpoint saved in the layout's configuration file`() {
+    fun `the passive runtime checks the layout's configuration file`() {
         val layout = layout()
-        assertEquals(Refinement.Refined(BrokerPublicEndpointMode.PRIVATE), runtimeEndpointMode(layout.version.path))
+        assertEquals(Refinement.Refined(Unit), runtimeConfiguration(layout.version.path))
 
-        save(layout, "KAST_APP_SERVER_PUBLIC_ENDPOINT=codex-control\n")
+        save(layout, "KAST_NOT_A_SETTING=1\n")
 
         assertEquals(
-            Refinement.Refined(BrokerPublicEndpointMode.CODEX_CONTROL),
-            runtimeEndpointMode(layout.version.path),
+            Refinement.Rejected(RuntimeObservationFailure.CONFIGURATION_REJECTED),
+            runtimeConfiguration(layout.version.path),
         )
     }
 

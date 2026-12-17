@@ -1,6 +1,5 @@
 package io.github.amichne.kast.cli
 
-import io.github.amichne.kast.appserver.AdmittedAppServerConfiguration
 import io.github.amichne.kast.appserver.AppliedConfigurationInspection
 import io.github.amichne.kast.appserver.AppliedConfigurationUnavailable
 import io.github.amichne.kast.appserver.InstalledConfigurationAppliedInspection
@@ -162,19 +161,6 @@ internal object ConfigurationCliInspection {
                     )
             }
         if (validationFile != null) {
-            when (val owner = AdmittedAppServerConfiguration.admit(resolved)) {
-                is Refinement.Refined -> Unit
-                is Refinement.Rejected ->
-                    return finish(
-                        failureFactory.create(
-                            ConfigurationInspectionFailureDocument(
-                                operation = operation,
-                                reason = owner.failure.name,
-                            )
-                        ),
-                        rejectedValidation = true,
-                    )
-            }
             return complete(
                 validationFactory.create(
                     ConfigurationValidationDocument(
