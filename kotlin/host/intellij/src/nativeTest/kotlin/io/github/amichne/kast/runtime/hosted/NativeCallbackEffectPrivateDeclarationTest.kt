@@ -1,16 +1,16 @@
 package io.github.amichne.kast.runtime.hosted
 
 import com.intellij.openapi.module.JavaModuleType
+import io.github.amichne.kast.protocol.contract.CallbackEffectRuleIdDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetDigest
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetIdDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetIdsDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetVersionDocument
-import io.github.amichne.kast.protocol.contract.CallbackEffectRuleIdDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleBindingDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleOriginDocument
+import io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleReferenceDocument
 import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetsDocument
-import io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleReferenceDocument
 import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
 import io.github.amichne.kast.protocol.contract.RelationCallerAttributionDocument
 import io.github.amichne.kast.runtime.hosted.NativeDeclaredEffectQuery.resourceBytes

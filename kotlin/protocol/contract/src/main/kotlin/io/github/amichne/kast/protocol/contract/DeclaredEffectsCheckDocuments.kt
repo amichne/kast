@@ -97,8 +97,7 @@ sealed interface DeclaredEffectsCheckRuleBindingDocument {
     data class CompilerProven(
         val origin: DeclaredEffectsCheckRuleOriginDocument,
         val proof: DeclaredEffectsCheckRuleProofDocument,
-    ) :
-        DeclaredEffectsCheckRuleBindingDocument
+    ) : DeclaredEffectsCheckRuleBindingDocument
 
     /** The compiler refutes the rule, so a query keeps the rule in its evidence and fails closed. */
     @Serializable
@@ -112,8 +111,7 @@ sealed interface DeclaredEffectsCheckRuleBindingDocument {
     data class NotApplied(
         val origin: DeclaredEffectsCheckRuleOriginDocument,
         val reason: DeclaredEffectsCheckRuleNotAppliedReasonDocument,
-    ) :
-        DeclaredEffectsCheckRuleBindingDocument
+    ) : DeclaredEffectsCheckRuleBindingDocument
 
     /** The rule does not bind to exactly one declaration, so a query that selects its set rejects. */
     @Serializable

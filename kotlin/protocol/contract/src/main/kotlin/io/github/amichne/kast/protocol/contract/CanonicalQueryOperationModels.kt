@@ -226,8 +226,8 @@ sealed interface QueryRunRequest : OperationRequest {
         /** Absent applies no declared effect set and leaves the answer unchanged. */
         @EncodeDefault(EncodeDefault.Mode.NEVER) val declaredEffects: QueryDeclaredEffectSetsDocument? = null,
         /**
-         * The completion basis the Host admitted for this run: the selected sets and the bases of every retained
-         * result it reads. It never crosses the wire, so a decoded request is always static until Host admission.
+         * The completion basis the Host admitted for this run: the selected sets and the bases of every retained result
+         * it reads. It never crosses the wire, so a decoded request is always static until Host admission.
          */
         @kotlinx.serialization.Transient val completionBasis: QueryCompletionDocument = QueryCompletionDocument(),
     ) : QueryRunRequest

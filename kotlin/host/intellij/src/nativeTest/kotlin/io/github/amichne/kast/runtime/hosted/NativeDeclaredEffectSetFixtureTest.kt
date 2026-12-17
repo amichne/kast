@@ -15,11 +15,11 @@ import com.intellij.testFramework.IndexingTestUtil
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.CALLBACK_EFFECT_MANIFEST_FILE
-import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckSetDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleBindingDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckSetDocument
+import io.github.amichne.kast.protocol.contract.QueryCompletionUnprovenReason
 import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetsDocument
-import io.github.amichne.kast.protocol.contract.QueryCompletionUnprovenReason
 import io.github.amichne.kast.protocol.contract.QueryDirectoryScopeDocument
 import io.github.amichne.kast.protocol.contract.QueryOutputDocument
 import io.github.amichne.kast.protocol.contract.QueryRunRejection

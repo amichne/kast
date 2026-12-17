@@ -5,8 +5,8 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.AdmittedDeclaredEffectSets
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetIngress
 import io.github.amichne.kast.protocol.contract.QueryAppliedDeclaredEffectSetDocument
-import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryCompletionDocument
+import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryRunRejection
 import io.github.amichne.kast.protocol.contract.QueryRunRequest
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffects

@@ -425,8 +425,7 @@ private fun QueryRunRejection.toQueryWireDocument(): QueryRunRejectionWireDocume
         is QueryRunRejection.CompletionUnsupported -> QueryRunRejectionWireDocument.CompletionUnsupported(this)
         is QueryRunRejection.CompletionUnproven -> QueryRunRejectionWireDocument.CompletionUnproven(toCompletionWire())
         is QueryRunRejection.ImpactSourceRejected -> QueryRunRejectionWireDocument.ImpactSourceRejected(cause)
-        is QueryRunRejection.DeclaredEffectSetRejected ->
-            QueryRunRejectionWireDocument.DeclaredEffectSetRejected(cause)
+        is QueryRunRejection.DeclaredEffectSetRejected -> QueryRunRejectionWireDocument.DeclaredEffectSetRejected(cause)
         is QueryRunRejection.ImpactExecutionRejected -> QueryRunRejectionWireDocument.ImpactExecutionRejected(cause)
         is QueryRunRejection.ImpactPresentationRejected ->
             QueryRunRejectionWireDocument.ImpactPresentationRejected(cause)

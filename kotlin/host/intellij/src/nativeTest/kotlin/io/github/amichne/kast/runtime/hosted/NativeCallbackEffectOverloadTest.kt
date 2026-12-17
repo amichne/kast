@@ -1,22 +1,22 @@
 package io.github.amichne.kast.runtime.hosted
 
 import com.intellij.openapi.module.JavaModuleType
+import io.github.amichne.kast.protocol.contract.CallbackEffectRuleIdDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetDigest
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetIdDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetIdsDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetVersionDocument
-import io.github.amichne.kast.protocol.contract.CallbackEffectRuleIdDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleBindingDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleOriginDocument
+import io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleReferenceDocument
 import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetsDocument
-import io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleReferenceDocument
 import io.github.amichne.kast.runtime.hosted.NativeDeclaredEffectQuery.resourceBytes
 import kotlinx.coroutines.runBlocking
 
 /**
- * A set selects erased value parameters and the extension receiver. Callbacks that differ only by a type argument,
- * such as `() -> Unit` and `() -> Int`, erase to the same classifier.
+ * A set selects erased value parameters and the extension receiver. Callbacks that differ only by a type argument, such
+ * as `() -> Unit` and `() -> Int`, erase to the same classifier.
  */
 internal class NativeCallbackEffectOverloadTest : NativeDeclaredEffectSetFixtureTest() {
     override fun getModuleType() = JavaModuleType.getModuleType()

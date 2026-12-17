@@ -1,7 +1,7 @@
 package io.github.amichne.kast.relation.intellij
 
-import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleProofDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleNotAppliedReasonDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleProofDocument
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffect
 

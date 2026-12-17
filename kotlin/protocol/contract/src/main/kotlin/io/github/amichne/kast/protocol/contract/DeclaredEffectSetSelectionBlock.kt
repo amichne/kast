@@ -36,8 +36,7 @@ enum class DeclaredEffectSetSelectionBlock {
     companion object {
         /**
          * A bare selection applies every set, so every rejected file blocks it. A named selection is blocked by a file
-         * that declares a named set, and by a file whose set id is unknown, because that file can declare a named
-         * set.
+         * that declares a named set, and by a file whose set id is unknown, because that file can declare a named set.
          */
         fun of(
             selection: DeclaredEffectSetSelection,

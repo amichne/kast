@@ -3,10 +3,10 @@
 package io.github.amichne.kast.protocol.wire.presentation
 
 import io.github.amichne.kast.kernel.OperationOutcome
-import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckSetDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckQualification
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRejection
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckResult
+import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckSetDocument
 import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetFailureDocument
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.SerialName
@@ -24,11 +24,12 @@ object CanonicalDeclaredEffectsCheckCliDocuments {
         get() = DeclaredEffectsCheckRejectedCliDocument.serializer()
 
     fun project(
-        outcome: OperationOutcome<
-            DeclaredEffectsCheckResult,
-            DeclaredEffectsCheckQualification,
-            DeclaredEffectsCheckRejection,
-        >,
+        outcome:
+            OperationOutcome<
+                DeclaredEffectsCheckResult,
+                DeclaredEffectsCheckQualification,
+                DeclaredEffectsCheckRejection,
+            >
     ) =
         projectClosedOutcome(
             outcome,

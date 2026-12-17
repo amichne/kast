@@ -4,29 +4,29 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.AdmittedDeclaredEffectSet
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.CallbackEffectDocumentSource
+import io.github.amichne.kast.protocol.contract.CallbackEffectRuleIdDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetFailure
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetIngress
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetLoad
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetPath
-import io.github.amichne.kast.protocol.contract.CallbackEffectRuleIdDocument
-import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckSetDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckResult
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleBindingDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleNotAppliedReasonDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleOriginDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleProofDocument
-import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleNotAppliedReasonDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckSetDocument
 import io.github.amichne.kast.protocol.contract.ProtocolText
-import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleReferenceDocument
+import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetFailureDocument
 import io.github.amichne.kast.relation.contract.CallbackDependencyInvocationKind
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffect
-import io.github.amichne.kast.relation.contract.DeclaredEffectSetDigest
-import io.github.amichne.kast.relation.contract.DeclaredEffectSetId
-import io.github.amichne.kast.relation.contract.DeclaredEffectSetVersion
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffectRule
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffectRuleId
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffectRuleIdentity
+import io.github.amichne.kast.relation.contract.DeclaredEffectSetDigest
+import io.github.amichne.kast.relation.contract.DeclaredEffectSetId
+import io.github.amichne.kast.relation.contract.DeclaredEffectSetVersion
 import io.github.amichne.kast.relation.contract.ValueArgumentPosition
 import io.github.amichne.kast.symbol.contract.CompilerSymbolIdentity
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -272,8 +272,8 @@ class DeclaredEffectSetCheckTest {
             set.document.set.version,
             set.digest,
             BoundedProtocolList.create(
-                rules.map { (id, binding) -> DeclaredEffectsCheckRuleDocument(ruleId(id), binding) }
-            )
+                    rules.map { (id, binding) -> DeclaredEffectsCheckRuleDocument(ruleId(id), binding) }
+                )
                 .refined(),
         )
 

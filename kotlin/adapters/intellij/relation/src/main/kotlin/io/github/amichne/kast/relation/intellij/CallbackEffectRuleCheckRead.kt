@@ -12,8 +12,8 @@ import com.intellij.openapi.vfs.VfsUtilCore
 import com.intellij.psi.PsiManager
 import com.intellij.psi.PsiMethod
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleProofDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleNotAppliedReasonDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleProofDocument
 import io.github.amichne.kast.relation.contract.CallbackDependencyContractProvenance
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffect
@@ -42,8 +42,7 @@ import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.psiUtil.containingClassOrObject
 
 /**
- * The lease, scope model, and budget of a query on this read, which `kast declared-effects check` reads each rule
- * with.
+ * The lease, scope model, and budget of a query on this read, which `kast declared-effects check` reads each rule with.
  */
 class CallbackEffectRuleCheckRead(
     val authority: SemanticReadAuthority,

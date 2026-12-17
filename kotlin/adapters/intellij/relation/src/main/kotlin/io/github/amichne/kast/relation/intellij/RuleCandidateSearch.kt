@@ -3,8 +3,8 @@ package io.github.amichne.kast.relation.intellij
 import com.intellij.openapi.progress.ProgressManager
 import com.intellij.psi.PsiMethod
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleReferenceDocument
+import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetFailureDocument
 import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import org.jetbrains.kotlin.psi.KtNamedFunction
 

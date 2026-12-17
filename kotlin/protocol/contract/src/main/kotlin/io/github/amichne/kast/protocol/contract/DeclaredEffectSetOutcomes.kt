@@ -9,8 +9,8 @@ sealed interface CallbackEffectDocumentSource {
 
 /**
  * Every way the declared sets can fail to load. A manifest failure rejects every query that applies sets. A
- * [DeclaredEffectSetFileFailure] rejects only a query whose selection the file can block; Kast never runs without a
- * set it selected.
+ * [DeclaredEffectSetFileFailure] rejects only a query whose selection the file can block; Kast never runs without a set
+ * it selected.
  */
 sealed interface DeclaredEffectSetFailure {
     data object ManifestMissing : DeclaredEffectSetFailure

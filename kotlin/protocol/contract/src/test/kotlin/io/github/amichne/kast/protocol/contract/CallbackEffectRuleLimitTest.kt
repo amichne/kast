@@ -8,10 +8,10 @@ import io.github.amichne.kast.protocol.contract.DeclaredEffectSetFixtures.invoke
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetFixtures.manifest
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetFixtures.name
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetFixtures.named
-import io.github.amichne.kast.protocol.contract.DeclaredEffectSetFixtures.set
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetFixtures.path
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetFixtures.refined
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetFixtures.ruleId
+import io.github.amichne.kast.protocol.contract.DeclaredEffectSetFixtures.set
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetFixtures.simple
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetFixtures.withFlow
 import kotlinx.serialization.Serializable

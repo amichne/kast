@@ -6,11 +6,11 @@ import io.github.amichne.kast.protocol.contract.DeclaredEffectSetFixtures.bytes
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetFixtures.inPlace
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetFixtures.manifest
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetFixtures.named
-import io.github.amichne.kast.protocol.contract.DeclaredEffectSetFixtures.set
-import io.github.amichne.kast.protocol.contract.DeclaredEffectSetFixtures.setId
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetFixtures.path
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetFixtures.refined
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetFixtures.ruleId
+import io.github.amichne.kast.protocol.contract.DeclaredEffectSetFixtures.set
+import io.github.amichne.kast.protocol.contract.DeclaredEffectSetFixtures.setId
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetFixtures.withFlow
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test

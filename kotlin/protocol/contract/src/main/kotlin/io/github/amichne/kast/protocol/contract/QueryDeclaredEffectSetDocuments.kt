@@ -70,9 +70,7 @@ internal object DeclaredEffectSetIdsSerializer : kotlinx.serialization.KSerializ
         when (val parsed = DeclaredEffectSetIdsDocument.parse(delegate.deserialize(decoder))) {
             is Refinement.Refined -> parsed.value
             is Refinement.Rejected ->
-                throw kotlinx.serialization.SerializationException(
-                    "Declared effect set ids rejected ${parsed.failure}"
-                )
+                throw kotlinx.serialization.SerializationException("Declared effect set ids rejected ${parsed.failure}")
         }
 }
 
@@ -185,8 +183,7 @@ sealed interface QueryDeclaredEffectSetFailureDocument {
 
     @Serializable
     @SerialName("PATTERN_UNREADABLE")
-    data class PatternUnreadable(val pattern: DeclaredEffectSetPatternDocument) :
-        QueryDeclaredEffectSetFailureDocument
+    data class PatternUnreadable(val pattern: DeclaredEffectSetPatternDocument) : QueryDeclaredEffectSetFailureDocument
 
     @Serializable @SerialName("TOO_MANY_SETS") data object TooManySets : QueryDeclaredEffectSetFailureDocument
 
@@ -216,8 +213,7 @@ sealed interface QueryDeclaredEffectSetFailureDocument {
     /** More than one declaration matches the rule. */
     @Serializable
     @SerialName("RULE_AMBIGUOUS")
-    data class RuleAmbiguous(val rule: QueryCallbackEffectRuleReferenceDocument) :
-        QueryDeclaredEffectSetFailureDocument
+    data class RuleAmbiguous(val rule: QueryCallbackEffectRuleReferenceDocument) : QueryDeclaredEffectSetFailureDocument
 
     /** The candidate limit prevented proving either a unique match or the absence of any match. */
     @Serializable

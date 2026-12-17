@@ -1,8 +1,8 @@
 package io.github.amichne.kast.relation.intellij
 
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleProofDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleNotAppliedReasonDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleProofDocument
 import io.github.amichne.kast.relation.contract.CallbackDependencyInvocationKind
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.CallbackInvocationScan
@@ -13,8 +13,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 /**
- * `kast declared-effects check` reports for each rule the verdict a query applies to the same compiler-only
- * evidence.
+ * `kast declared-effects check` reports for each rule the verdict a query applies to the same compiler-only evidence.
  */
 class CallbackEffectRuleVerdictTest {
     private val exactlyOnce = inPlace(CallbackDependencyInvocationKind.EXACTLY_ONCE)

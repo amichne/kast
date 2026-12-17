@@ -4,16 +4,16 @@ import com.intellij.openapi.project.Project
 import io.github.amichne.kast.kernel.EvidenceEnvelope
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.protocol.contract.DeclaredEffectSetIngress
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
+import io.github.amichne.kast.protocol.contract.DeclaredEffectSetIngress
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckQualification
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRejection
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckResult
 import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetFailureDocument
 import io.github.amichne.kast.protocol.wire.CanonicalOperationWireBindings
 import io.github.amichne.kast.query.protocol.evidenceBasis
-import io.github.amichne.kast.relation.intellij.DeclaredEffectSetCheck
 import io.github.amichne.kast.relation.intellij.CallbackEffectRuleCheckRead
+import io.github.amichne.kast.relation.intellij.DeclaredEffectSetCheck
 import io.github.amichne.kast.relation.intellij.IntellijCallbackEffectRuleBinder
 import io.github.amichne.kast.runtime.hosted.HostedResponse
 import io.github.amichne.kast.runtime.hosted.HostedSemanticBudgets
@@ -32,11 +32,12 @@ internal suspend fun checkHostedDeclaredEffectSets(
 ): HostedResponse {
     fun envelope(result: DeclaredEffectsCheckResult) =
         EvidenceEnvelope(CanonicalOperation.DECLARED_EFFECTS_CHECK.id, context.authority.evidenceBasis(), result)
-    val outcome: OperationOutcome<
-        DeclaredEffectsCheckResult,
-        DeclaredEffectsCheckQualification,
-        DeclaredEffectsCheckRejection,
-    > =
+    val outcome:
+        OperationOutcome<
+            DeclaredEffectsCheckResult,
+            DeclaredEffectsCheckQualification,
+            DeclaredEffectsCheckRejection,
+        > =
         when (val check = declaredEffectSetCheck(project, context.ruleCheckRead())) {
             is DeclaredEffectSetCheck.Applicable -> OperationOutcome.Complete(envelope(check.result))
             is DeclaredEffectSetCheck.CompilerProven ->

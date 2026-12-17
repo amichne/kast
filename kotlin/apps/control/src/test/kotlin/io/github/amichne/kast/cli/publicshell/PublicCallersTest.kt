@@ -9,8 +9,8 @@ import io.github.amichne.kast.cli.rpc.firstRows
 import io.github.amichne.kast.cli.rpc.lastPage
 import io.github.amichne.kast.cli.rpc.recipeResult
 import io.github.amichne.kast.cli.rpc.retained
-import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetsDocument
 import io.github.amichne.kast.protocol.contract.QueryCompletionUnprovenReason
+import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetsDocument
 import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
 import io.github.amichne.kast.protocol.wire.presentation.RelationCallerAttributionCliDocument
 import kotlinx.serialization.json.Json

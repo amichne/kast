@@ -2,12 +2,12 @@ package io.github.amichne.kast.relation.intellij
 
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetIdDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetLoad
-import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckSetDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckResult
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleBindingDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleDocument
-import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleOriginDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleNotAppliedReasonDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleOriginDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckSetDocument
 import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetFailureDocument
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffectRuleIdentity
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffects
@@ -31,9 +31,9 @@ sealed interface DeclaredEffectSetCheck {
 }
 
 /**
- * Lists each set in path order with its rules in set order. A rule that binds a parameter an earlier rule already
- * binds is listed as rejected beside that earlier rule, because a run that selects both refuses them. A bound rule
- * reports its [verdicts] entry; a bound rule with no entry is unproven, because nothing read it.
+ * Lists each set in path order with its rules in set order. A rule that binds a parameter an earlier rule already binds
+ * is listed as rejected beside that earlier rule, because a run that selects both refuses them. A bound rule reports
+ * its [verdicts] entry; a bound rule with no entry is unproven, because nothing read it.
  */
 internal fun declaredEffectSetCheck(
     loads: List<DeclaredEffectSetLoad>,
@@ -93,7 +93,7 @@ private fun CallbackEffectRuleBinding.document(
     }
 
 private fun CallbackEffectRuleVerdict.document(
-    origin: DeclaredEffectsCheckRuleOriginDocument,
+    origin: DeclaredEffectsCheckRuleOriginDocument
 ): DeclaredEffectsCheckRuleBindingDocument =
     when (this) {
         CallbackEffectRuleVerdict.Applies -> DeclaredEffectsCheckRuleBindingDocument.Applies(origin)

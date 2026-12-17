@@ -2,20 +2,20 @@ package io.github.amichne.kast.cli.rpc
 
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
-import io.github.amichne.kast.protocol.contract.DeclaredEffectSetDigest
-import io.github.amichne.kast.protocol.contract.DeclaredEffectSetIdDocument
-import io.github.amichne.kast.protocol.contract.DeclaredEffectSetVersionDocument
 import io.github.amichne.kast.protocol.contract.CallbackEffectRuleIdDocument
 import io.github.amichne.kast.protocol.contract.CallbackInPlaceProofDocument
 import io.github.amichne.kast.protocol.contract.CompilerReceiverDocument
 import io.github.amichne.kast.protocol.contract.CompilerSignatureDocument
 import io.github.amichne.kast.protocol.contract.CompilerSymbolEvidenceDocument
 import io.github.amichne.kast.protocol.contract.CompilerTypeParameterCountDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectSetDigest
+import io.github.amichne.kast.protocol.contract.DeclaredEffectSetIdDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectSetVersionDocument
 import io.github.amichne.kast.protocol.contract.ProtocolOffset
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryAppliedCallbackEffectOriginDocument
-import io.github.amichne.kast.protocol.contract.QueryAppliedDeclaredEffectSetDocument
 import io.github.amichne.kast.protocol.contract.QueryAppliedCallbackEffectRuleDocument
+import io.github.amichne.kast.protocol.contract.QueryAppliedDeclaredEffectSetDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleReferenceDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleUseDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackGraphBoundaryDocument

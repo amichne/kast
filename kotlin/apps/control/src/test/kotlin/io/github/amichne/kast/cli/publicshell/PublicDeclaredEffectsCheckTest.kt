@@ -12,10 +12,10 @@ import io.github.amichne.kast.kernel.EvidenceEnvelope
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
-import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckSetDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckQualification
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRejection
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckResult
+import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckSetDocument
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetFailureDocument
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalDeclaredEffectsCheckCliDocuments
@@ -85,10 +85,8 @@ class PublicDeclaredEffectsCheckTest {
         return listOf(
             CanonicalDeclaredEffectsCheckCliDocuments.project(OperationOutcome.Complete(envelope(emptyList()))) to
                 Expected(PublicShellExit.COMPLETE, "complete"),
-            CanonicalDeclaredEffectsCheckCliDocuments.project(partial) to
-                Expected(PublicShellExit.SEMANTIC, "partial"),
-            CanonicalDeclaredEffectsCheckCliDocuments.project(proven) to
-                Expected(PublicShellExit.SEMANTIC, "partial"),
+            CanonicalDeclaredEffectsCheckCliDocuments.project(partial) to Expected(PublicShellExit.SEMANTIC, "partial"),
+            CanonicalDeclaredEffectsCheckCliDocuments.project(proven) to Expected(PublicShellExit.SEMANTIC, "partial"),
             CanonicalDeclaredEffectsCheckCliDocuments.project(missing) to
                 Expected(PublicShellExit.SEMANTIC, "rejected", "rejected_document"),
         )

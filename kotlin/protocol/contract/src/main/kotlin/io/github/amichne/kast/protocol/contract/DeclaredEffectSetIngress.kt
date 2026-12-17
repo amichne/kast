@@ -241,8 +241,7 @@ object DeclaredEffectSetIngress {
                 is Refinement.Refined -> paths += matched.value
                 is Refinement.Rejected -> return matched
             }
-            if (paths.size > MAX_DECLARED_EFFECT_SETS)
-                return Refinement.Rejected(DeclaredEffectSetFailure.TooManySets)
+            if (paths.size > MAX_DECLARED_EFFECT_SETS) return Refinement.Rejected(DeclaredEffectSetFailure.TooManySets)
         }
         return Refinement.Refined(paths.toList())
     }

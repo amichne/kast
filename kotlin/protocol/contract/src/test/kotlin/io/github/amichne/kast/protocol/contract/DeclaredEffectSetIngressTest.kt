@@ -7,12 +7,12 @@ import io.github.amichne.kast.protocol.contract.DeclaredEffectSetFixtures.expect
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetFixtures.inPlace
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetFixtures.manifest
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetFixtures.named
-import io.github.amichne.kast.protocol.contract.DeclaredEffectSetFixtures.set
-import io.github.amichne.kast.protocol.contract.DeclaredEffectSetFixtures.setId
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetFixtures.path
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetFixtures.pattern
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetFixtures.refined
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetFixtures.ruleId
+import io.github.amichne.kast.protocol.contract.DeclaredEffectSetFixtures.set
+import io.github.amichne.kast.protocol.contract.DeclaredEffectSetFixtures.setId
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetFixtures.sha256
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -220,9 +220,7 @@ class DeclaredEffectSetIngressTest {
                 mapOf("a.json" to bytes(set(id = "same")), "b.json" to bytes(set(id = "same", version = 2))),
             )
         assertEquals(
-            Refinement.Rejected(
-                DeclaredEffectSetFailure.DuplicateSetId(setId("same"), path("a.json"), path("b.json"))
-            ),
+            Refinement.Rejected(DeclaredEffectSetFailure.DuplicateSetId(setId("same"), path("a.json"), path("b.json"))),
             DeclaredEffectSetIngress.load(files, DeclaredEffectSetSelection.All),
         )
     }

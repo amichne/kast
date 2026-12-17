@@ -6,26 +6,26 @@ import io.github.amichne.kast.kernel.EvidenceEnvelope
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
+import io.github.amichne.kast.protocol.contract.CallbackEffectRuleIdDocument
+import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetDigest
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetIdDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetVersionDocument
-import io.github.amichne.kast.protocol.contract.CallbackEffectRuleIdDocument
-import io.github.amichne.kast.protocol.contract.CanonicalOperation
-import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckSetDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckQualification
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRejection
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckResult
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleBindingDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleNotAppliedReasonDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleOriginDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleProofDocument
-import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleNotAppliedReasonDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckSetDocument
 import io.github.amichne.kast.protocol.contract.ProtocolText
-import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleReferenceDocument
+import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetFailureDocument
 import io.github.amichne.kast.protocol.contract.ToolOutputDetail
-import io.github.amichne.kast.protocol.wire.presentation.CanonicalJsonDocument
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalDeclaredEffectsCheckCliDocuments
+import io.github.amichne.kast.protocol.wire.presentation.CanonicalJsonDocument
 import io.github.amichne.kast.protocol.wire.presentation.ProjectedOperationOutcome
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -178,9 +178,8 @@ class DeclaredEffectsCheckCliDocumentTest {
         steps("steps-run" to ruleBinding)
 
     private fun steps(
-        vararg rules: Pair<String, DeclaredEffectsCheckRuleBindingDocument>,
+        vararg rules: Pair<String, DeclaredEffectsCheckRuleBindingDocument>
     ): DeclaredEffectsCheckSetDocument =
-
         DeclaredEffectsCheckSetDocument.Admitted(
             text("effects/steps.json"),
             DeclaredEffectSetIdDocument.parse("acme-steps").refined(),

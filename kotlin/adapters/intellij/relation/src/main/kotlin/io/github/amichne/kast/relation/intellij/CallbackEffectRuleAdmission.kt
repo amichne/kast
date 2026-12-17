@@ -5,11 +5,11 @@ import io.github.amichne.kast.protocol.contract.CallbackEffectInvocationDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleReferenceDocument
 import io.github.amichne.kast.relation.contract.CallbackDependencyInvocationKind
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffect
+import io.github.amichne.kast.relation.contract.DeclaredCallbackEffectRuleId
+import io.github.amichne.kast.relation.contract.DeclaredCallbackEffectRuleIdentity
 import io.github.amichne.kast.relation.contract.DeclaredEffectSetDigest
 import io.github.amichne.kast.relation.contract.DeclaredEffectSetId
 import io.github.amichne.kast.relation.contract.DeclaredEffectSetVersion
-import io.github.amichne.kast.relation.contract.DeclaredCallbackEffectRuleId
-import io.github.amichne.kast.relation.contract.DeclaredCallbackEffectRuleIdentity
 
 /** Declared effect set primitives were admitted by ingress with the same grammar, so a rejection here is a defect. */
 internal fun QueryCallbackEffectRuleReferenceDocument.admittedRuleIdentity(): DeclaredCallbackEffectRuleIdentity =

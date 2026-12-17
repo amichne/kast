@@ -15,12 +15,12 @@ import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowRead
 import io.github.amichne.kast.relation.contract.CallbackInvocationScan
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffect
-import io.github.amichne.kast.relation.contract.DeclaredEffectSetDigest
-import io.github.amichne.kast.relation.contract.DeclaredEffectSetId
-import io.github.amichne.kast.relation.contract.DeclaredEffectSetVersion
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffectRule
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffectRuleId
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffectRuleIdentity
+import io.github.amichne.kast.relation.contract.DeclaredEffectSetDigest
+import io.github.amichne.kast.relation.contract.DeclaredEffectSetId
+import io.github.amichne.kast.relation.contract.DeclaredEffectSetVersion
 import io.github.amichne.kast.relation.contract.RelationCallableBody
 import io.github.amichne.kast.relation.contract.ValueArgumentPosition
 import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature

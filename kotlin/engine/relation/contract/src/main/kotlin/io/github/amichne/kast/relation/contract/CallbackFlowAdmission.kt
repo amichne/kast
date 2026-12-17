@@ -92,8 +92,7 @@ private fun CallbackDependencyContract.admitsContradiction(
 private fun admitsDeclaredEffectContradiction(
     scan: CallbackInvocationScan,
     obligations: Set<CallbackInvocationFlowCause>,
-) =
-    scan == CallbackInvocationScan.INCOMPLETE && CallbackInvocationFlowCause.DECLARED_EFFECT_CONTRADICTED in obligations
+) = scan == CallbackInvocationScan.INCOMPLETE && CallbackInvocationFlowCause.DECLARED_EFFECT_CONTRADICTED in obligations
 
 private fun CallbackInvocationScan.admitsOwnerGap(obligations: Set<CallbackInvocationFlowCause>): Boolean =
     this == CallbackInvocationScan.INCOMPLETE &&

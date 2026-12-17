@@ -3,11 +3,11 @@ package io.github.amichne.kast.runtime.hosted
 import com.intellij.openapi.module.JavaModuleType
 import io.github.amichne.kast.protocol.contract.CALLBACK_EFFECT_MANIFEST_FILE
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetDigest
-import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckSetDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleBindingDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleNotAppliedReasonDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleOriginDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleProofDocument
-import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleNotAppliedReasonDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckSetDocument
 import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetFailureDocument
 import io.github.amichne.kast.relation.intellij.DeclaredEffectSetCheck
 import io.github.amichne.kast.runtime.hosted.NativeDeclaredEffectQuery.resourceBytes

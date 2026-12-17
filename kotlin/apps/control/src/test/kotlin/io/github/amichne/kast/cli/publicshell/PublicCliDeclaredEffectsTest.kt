@@ -29,11 +29,9 @@ class PublicCliDeclaredEffectsTest {
         val sets = run("query", "--name", "Steps", "--declared-effects=acme-steps,acme-mocking").declaredEffects
         assertEquals(
             listOf("acme-mocking", "acme-steps"),
-            ((sets as QueryDeclaredEffectSetsDocument.Named).selection() as DeclaredEffectSetSelection.Named)
-                .ids
-                .map {
-                    it.value
-                },
+            ((sets as QueryDeclaredEffectSetsDocument.Named).selection() as DeclaredEffectSetSelection.Named).ids.map {
+                it.value
+            },
         )
     }
 

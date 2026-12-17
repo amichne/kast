@@ -9,20 +9,20 @@ import io.github.amichne.kast.kernel.LiveReadContentView
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
+import io.github.amichne.kast.protocol.contract.CallbackEffectRuleIdDocument
+import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetDigest
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetIdDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetVersionDocument
-import io.github.amichne.kast.protocol.contract.CallbackEffectRuleIdDocument
-import io.github.amichne.kast.protocol.contract.CanonicalOperation
-import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckSetDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckQualification
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRejection
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckResult
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleBindingDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleNotAppliedReasonDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleOriginDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleProofDocument
-import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleNotAppliedReasonDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckSetDocument
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryRunRejection
@@ -41,8 +41,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * `kast declared-effects check` admits a Host reply only when the installed `declared-effects.check` schema accepts
- * it.
+ * `kast declared-effects check` admits a Host reply only when the installed `declared-effects.check` schema accepts it.
  */
 class DeclaredEffectsCheckReplySchemaTest {
     private val live =
@@ -103,8 +102,8 @@ class DeclaredEffectsCheckReplySchemaTest {
     fun `an unknown outcome, set, or binding is not a sets check reply`() {
         val replies =
             Json.parseToJsonElement(
-                checkNotNull(javaClass.getResource("/declared-effects-check/replies.json")).readText()
-            )
+                    checkNotNull(javaClass.getResource("/declared-effects-check/replies.json")).readText()
+                )
                 .jsonObject
         val valid = replies.getValue("valid").jsonObject
         assertTrue(McpStructuredResults.validatesOperation(CanonicalOperation.DECLARED_EFFECTS_CHECK, valid))

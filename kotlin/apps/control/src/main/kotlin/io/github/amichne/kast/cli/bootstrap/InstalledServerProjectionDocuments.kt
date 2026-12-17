@@ -368,12 +368,8 @@ private fun operationDocumentSchema(operation: CanonicalOperation): JsonObject =
             )
         CanonicalOperation.DECLARED_EFFECTS_CHECK ->
             unionSchema(
-                generatedOutputSchema(
-                    CanonicalDeclaredEffectsCheckCliDocuments.listedSerializer
-                ),
-                generatedOutputSchema(
-                    CanonicalDeclaredEffectsCheckCliDocuments.rejectedSerializer
-                ),
+                generatedOutputSchema(CanonicalDeclaredEffectsCheckCliDocuments.listedSerializer),
+                generatedOutputSchema(CanonicalDeclaredEffectsCheckCliDocuments.rejectedSerializer),
             )
         CanonicalOperation.CHANGE_PLAN ->
             outcomeSchema(
