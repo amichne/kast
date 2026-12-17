@@ -45,7 +45,7 @@ The first command lists the declarations this function calls, including construc
 If you plan to change the signature, include callable references such as `::submitOrder`. The ordinary use list counts those separately. Read the `CALLABLE_REFERENCE` rows alongside the `CODE` rows in this query.
 
 ```shell
-kast recipe verdict --ref "$ref" --relation references --output occurrences
+kast recipe collect --ref "$ref" --relation references --output occurrences
 ```
 
 To compare two functions, [find their shared callers](/shared-callers). To go beyond a direct call, [follow several relationships](/queries#follow-several-relationships).

@@ -31,9 +31,9 @@ Each probe ran once, on this repository only, against a warm Host.
 | Probe | Command | Result |
 | --- | --- | --- |
 | Uses of two changed functions | `kast find registerManagedJbr prepareProjectJbr --fields ref,lines` | Complete, 5.2 s |
-| Affected uses of one changed function | `kast recipe verdict --ref REF --terminal trace` | Complete, 4 rows, 0.6 s |
-| Everything the workspace calls | `kast recipe verdict --all --relation callees` | Rejected with `COMPLETION_UNPROVEN` after 42 s |
-| Declarations in `kernel` | `kast recipe verdict --all --in kernel --source-set main` | Complete, 332 declarations, 1.4 s |
+| Affected uses of one changed function | `kast recipe collect --ref REF --terminal trace` | Complete, 4 rows, 0.6 s |
+| Everything the workspace calls | `kast recipe collect --all --relation callees` | Rejected with `COMPLETION_UNPROVEN` after 42 s |
+| Declarations in `kernel` | `kast recipe collect --all --in kernel --source-set main` | Complete, 332 declarations, 1.4 s |
 | References to those declarations | the same command with `--relation references --output occurrences` | No answer after 33 minutes; stopped |
 
 Findings:
@@ -84,7 +84,7 @@ kast recipe affected --base REVISION [RELATION_SCOPE_FLAGS...]
 3. Run `TRACE` for each changed declaration.
 4. Print one JSON document:
    - the changed declarations;
-   - a verdict for each;
+   - the completeness of each;
    - the use sites outside the diff as `file:line`, split into production and test files;
    - one overall `complete` that is true only when every part is complete.
 

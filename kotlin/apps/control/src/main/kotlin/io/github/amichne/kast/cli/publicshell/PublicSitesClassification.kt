@@ -3,7 +3,7 @@ package io.github.amichne.kast.cli.publicshell
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.RelationReferenceContextDocument
 
-/** The classified occurrences of every page, before the verdict joins them. */
+/** The classified occurrences of every page, before the completeness summary joins them. */
 internal data class SitesClassified(
     val sites: List<SitesSite>,
     val documentationLinks: Int,
@@ -12,9 +12,9 @@ internal data class SitesClassified(
     val labels: Int,
     val accounted: List<SitesAccountedPosition>,
 ) {
-    fun report(verdict: SitesVerdict, accounting: SitesAccounting): SitesReport =
+    fun report(completeness: SitesCompleteness, accounting: SitesAccounting): SitesReport =
         SitesReport(
-            verdict,
+            completeness,
             sites,
             documentationLinks,
             importLines,

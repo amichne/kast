@@ -51,7 +51,7 @@ usage() {
 Usage: kast VERB, for the agent commands below. Every command prints its answer as text. --json, anywhere in
   the arguments, prints one compact JSON document per answer instead.
   kast find NAME [NAME...] [--preview] [--in DIR] [--kind KIND] [--locals] [--max-declarations N] [--max-sites N|all]
-                   [--fields lines,tests,ref,verdict,counts] [RELATION_SCOPE_FLAGS...]
+                   [--fields lines,tests,ref,completeness,counts] [RELATION_SCOPE_FLAGS...]
       Find every declaration named NAME with its file and line span, and count its compiler-resolved uses in
       each file. Then count per file the ripgrep word matches of NAME that no declaration or resolved use
       accounts for, such as comments, strings and reflection; with no declaration, list their lines. Each list
@@ -61,8 +61,8 @@ Usage: kast VERB, for the agent commands below. Every command prints its answer 
       declaration while uses are pending. Both go to stderr, automatically for interactive text. Only
       --relation-in scopes the text search. Word matches alone cannot establish a declaration or use.
       --fields adds the lines of uses and text matches as "line: text" (a file under src/test*/ or src/*Test/
-      keeps its count unless tests is also named), each declaration's ref, its full verdict, or its counts of
-      documentation links, imports and callable references. --in and --kind select the declarations;
+      keeps its count unless tests is also named), each declaration's ref, its full completeness summary, or its
+      counts of documentation links, imports and callable references. --in and --kind select the declarations;
       RELATION_SCOPE_FLAGS scope the uses and the text search. Refuses with the first 20 candidates when more
       than --max-declarations (default 10) declarations match. Declarations inside function bodies are not
       searched, and the answer says so; --locals searches them too, which reads source and is slower.
@@ -74,9 +74,9 @@ Usage: kast VERB, for the agent commands below. Every command prints its answer 
   kast uses (--ref REF | --name NAME --file PATH [--line LINE]) [--dispatch] [FLAGS...]
       The same as call-sites. --dispatch runs dispatch-sites, with its IMPLEMENTATION_FLAGS and SITE_FLAGS.
   kast callees (--ref REF | --name NAME --file PATH [--line LINE]) [RELATION_SCOPE_FLAGS...]
-      List the declarations that REF calls, including constructors, with one verdict.
+      List the declarations that REF calls, including constructors, with one completeness summary.
   kast implementations (--ref REF | --name NAME --file PATH [--line LINE]) [--up] [RELATION_SCOPE_FLAGS...]
-      List the implementations of an interface, an abstract declaration or an open declaration, with one verdict.
+      List the implementations of an interface, an abstract declaration or an open declaration, with one completeness summary.
       --up lists the declarations it overrides or implements, and its base classes and interfaces, instead.
   kast affected --base REVISION [RELATION_SCOPE_FLAGS...]
       Read the Kotlin and Java changes between REVISION and the working tree, map each changed line to the smallest
@@ -98,12 +98,12 @@ Usage: kast VERB, for the agent commands below. Every command prints its answer 
       Use . for the workspace root. An empty answer that is not complete does not show that the path is clean.
 
 Advanced: `kast recipe COMMAND` runs these and every command above. Prefer the verbs above.
-  kast recipe verdict QUERY_FLAGS...
-      Run `kast query QUERY_FLAGS`, read every page, and print one verdict with all rows.
+  kast recipe collect QUERY_FLAGS...
+      Run `kast query QUERY_FLAGS`, read every page, and print all rows with one completeness summary.
   kast recipe call-sites --ref REF [RELATION_SCOPE_FLAGS...]
       List source uses of REF as file and line, excluding documentation links, imports, and callable references.
   kast recipe call-sites --name NAME --file PATH [--line LINE] [RELATION_SCOPE_FLAGS...]
-      Select a declaration by name and file. Both call-sites and verdict also accept --file PATH --offset N.
+      Select a declaration by name and file. Both call-sites and collect also accept --file PATH --offset N.
       Example: kast recipe call-sites --name submit --file src/main/kotlin/Orders.kt --line 42
   kast recipe dispatch-sites (--ref REF | --name NAME --file PATH [--line LINE]) [IMPLEMENTATION_FLAGS...] [SITE_FLAGS...]
       List the source uses of a declaration, of every declaration it overrides or implements, and of every
@@ -141,7 +141,7 @@ EXCLUDED='.document.original_evidence_summary.excluded_callback_calls // 0'
 EVIDENCE_PAGE='[(.document.evidence_window.type // "FINAL") + " " + ((.document.evidence_window.end // 0)|tostring)
   + " " + ((.document.deferred_evidence // []) | length | tostring), null]'
 EVIDENCE='((.document.evidence_window.type // "FINAL") == "FINAL") and ((.document.deferred_evidence // []) | length == 0)'
-VERDICT="{type, status: .document.status, exhaustive: .document.coverage.exhaustive,
+COMPLETENESS="{type, status: .document.status, exhaustive: .document.coverage.exhaustive,
   failures: .document.original_evidence_summary.failure_count,
   omissions: .document.original_evidence_summary.omission_count,
   total: (.document.row_window.total // (.document.items | length)),
@@ -178,18 +178,18 @@ meta_of() { printf '%s' "$1" | sed -n 's/^\["\([^"]*\)",.*$/\1/p'; }
 
 # The completion basis can contain nested declared effect sets and rules. Split at the last field of the projection above,
 # not at a brace in the basis. A quoted string cannot contain the unescaped field name.
-verdict_of() {
-    printf '%s' "$1" | sed -n -e 's/^{"verdict"://' -e 's/^\({.*,"evidence_complete":[a-z]*}\),.*$/\1/p'
+completeness_of() {
+    printf '%s' "$1" | sed -n -e 's/^{"completeness"://' -e 's/^\({.*,"evidence_complete":[a-z]*}\),.*$/\1/p'
 }
 
-# First page of a query: metadata, verdict, then either an array of items or a string of joined site rows.
+# First page of a query: metadata, completeness, then either an array of items or a string of joined site rows.
 first_page() {
     meta=$(meta_of "$1")
     [ -n "$meta" ] || refuse PAGE_UNREADABLE
     rest=$(printf '%s' "$1" | sed 's/^\["[^"]*",//')
-    verdict=$(verdict_of "$rest")
-    [ -n "$verdict" ] || refuse PAGE_UNREADABLE
-    payload=${rest#"$verdict",}
+    completeness=$(completeness_of "$rest")
+    [ -n "$completeness" ] || refuse PAGE_UNREADABLE
+    payload=${rest#"$completeness",}
 }
 
 # The 1-based line of the UTF-16 offset $2 in file $1. Count bytes only for ASCII without carriage returns:
@@ -339,13 +339,13 @@ read_page() {
 
 # A first page presents only the evidence that fits beside its rows, so its evidence_window can say MORE. Read a
 # retained result's evidence from position 0, after its last row, and settle evidence_complete on all of it. Evidence
-# stays incomplete when a page defers an entry. $1 verdict, $2 result, then the same output as the rows.
-settled_verdict() {
-    verdict=$1 ref=$2
+# stays incomplete when a page defers an entry. $1 completeness, $2 result, then the same output as the rows.
+settled_completeness() {
+    completeness=$1 ref=$2
     shift 2
-    case "$verdict" in *'"evidence_complete":false}') ;; *) printf '%s' "$verdict"; return 0 ;; esac
-    if [ "$ref" = "none" ]; then printf '%s' "$verdict"; return 0; fi
-    rows=$(printf '%s' "$verdict" | sed -n 's/^.*"total":\([0-9][0-9]*\),.*$/\1/p')
+    case "$completeness" in *'"evidence_complete":false}') ;; *) printf '%s' "$completeness"; return 0 ;; esac
+    if [ "$ref" = "none" ]; then printf '%s' "$completeness"; return 0; fi
+    rows=$(printf '%s' "$completeness" | sed -n 's/^.*"total":\([0-9][0-9]*\),.*$/\1/p')
     [ -n "$rows" ] || refuse PAGE_UNREADABLE
     position=0 complete=false
     while :; do
@@ -362,7 +362,7 @@ settled_verdict() {
             *) break ;;
         esac
     done
-    printf '%s' "$verdict" | sed "s/\"evidence_complete\":false}\$/\"evidence_complete\":$complete}/"
+    printf '%s' "$completeness" | sed "s/\"evidence_complete\":false}\$/\"evidence_complete\":$complete}/"
 }
 
 # Items of every page after the first, with the same presentation as the first page.
@@ -381,7 +381,7 @@ remaining_items() {
     printf '%s' "$joined"
 }
 
-cmd_verdict() {
+cmd_collect() {
     [ "$#" -gt 0 ] || usage
     kind=symbols previous="" rows="--max-results $ROWS" query_status=0
     unset fields
@@ -400,7 +400,7 @@ cmd_verdict() {
     case "$#:$1" in
         2:--request|1:--request=*)
             # A retained read can select a different presentation without changing the original question.
-            # FINAL can describe a suffix, even an empty one. A verdict covers every row and its evidence.
+            # FINAL can describe a suffix, even an empty one. A completeness summary covers every row and its evidence.
             page_meta="if ((.document.row_window.start // 0) == 0 and (.document.evidence_window.start // 0) == 0)
               then $META + \" \" + ((.document.presentation_output // .document.question.output)
                 | .type + \" \" + ((.fields // []) | join(\",\")))
@@ -412,8 +412,8 @@ cmd_verdict() {
             set -- "$@" --retain --max-returned-bytes "$BUDGET" $rows
             ;;
     esac
-    first=$(kast_json query "$@" --jq "[$page_meta, $VERDICT, [.document.items[]? | $SYMBOL]]") || query_status=$?
-    # A partial answer is projected too. Keep its verdict and exit status through row and evidence reads.
+    first=$(kast_json query "$@" --jq "[$page_meta, $COMPLETENESS, [.document.items[]? | $SYMBOL]]") || query_status=$?
+    # A partial answer is projected too. Keep its completeness and exit status through row and evidence reads.
     if [ "$query_status" -ne 0 ]; then
         partial_exit "$query_status" || pass_through "$first" "$query_status"
         case "$first" in
@@ -422,7 +422,7 @@ cmd_verdict() {
         esac
     fi
     first_page "$first"
-    [ "$meta" != suffix ] || refuse VERDICT_REQUIRES_START
+    [ "$meta" != suffix ] || refuse COLLECT_REQUIRES_START
     items=$(printf '%s' "$payload" | sed -e 's/^\[//' -e 's/\]\]$//')
     cursor=${meta%% *} ref=${meta#* }
     case "$ref" in
@@ -439,24 +439,24 @@ cmd_verdict() {
         more=$(remaining_items "$ref" "$cursor" "$@") || pass_through "$more" $?
         if [ -n "$more" ]; then items=${items:+$items,}$more; fi
     fi
-    verdict=$(settled_verdict "$verdict" "$ref" "$@") || pass_through "$verdict" $?
+    completeness=$(settled_completeness "$completeness" "$ref" "$@") || pass_through "$completeness" $?
     # The last evidence page settles only the evidence window. A deferred row on any page still lacks its proof.
     case "$items" in
         *'"type":"DEFERRED_DETAIL"'*)
-            verdict=$(printf '%s' "$verdict" | sed 's/"evidence_complete":true}$/"evidence_complete":false}/') ;;
+            completeness=$(printf '%s' "$completeness" | sed 's/"evidence_complete":true}$/"evidence_complete":false}/') ;;
     esac
     if [ "$ref" = "none" ]; then handle=null; else handle="\"$ref\""; fi
-    printf '{"verdict":%s,"result":%s,"items":[%s]}\n' "$verdict" "$handle" "$items"
+    printf '{"completeness":%s,"result":%s,"items":[%s]}\n' "$completeness" "$handle" "$items"
     return "$query_status"
 }
 
 # Kast found no source declaration of the name in the file, but the compiler generates one for a class there.
 refuse_generated() {
-    printf '%s\n' '{"type":"recipe_rejected","reason":"COMPILER_GENERATED","explanation":"The name is a member the Kotlin compiler generates for a class declared in the selected file: componentN, copy, equals, hashCode or toString of a data class, or values, valueOf or entries of an enum class. The member exists, but it has no source declaration to select.","recovery":"Select the owning class instead: verdict --name CLASS --file FILE --kind class, then call-sites --ref REF for the code that builds or receives it. For componentN, select the constructor property it returns with --name PROPERTY --kind property. Destructuring sites call componentN, so neither answer is proven to list them."}'
+    printf '%s\n' '{"type":"recipe_rejected","reason":"COMPILER_GENERATED","explanation":"The name is a member the Kotlin compiler generates for a class declared in the selected file: componentN, copy, equals, hashCode or toString of a data class, or values, valueOf or entries of an enum class. The member exists, but it has no source declaration to select.","recovery":"Select the owning class instead: completeness --name CLASS --file FILE --kind class, then call-sites --ref REF for the code that builds or receives it. For componentN, select the constructor property it returns with --name PROPERTY --kind property. Destructuring sites call componentN, so neither answer is proven to list them."}'
     exit 64
 }
 
-# Discover through the regular paged verdict. Only opaque exact refs cross
+# Discover through the regular paged collect. Only opaque exact refs cross
 # the shell list boundary. Kast's JSON encoder owns file names and signatures.
 select_declaration() {
     selector_file=$1 selector_name=$2 selector_line=$3 selector_offset=$4
@@ -470,7 +470,7 @@ select_declaration() {
         usage
     fi
     case "$selector_line" in 0*|*[!0-9]*) usage ;; esac
-    discovery=$(SYMBOL='.ref' cmd_verdict "$@" --fields name,signature,location) || {
+    discovery=$(SYMBOL='.ref' cmd_collect "$@" --fields name,signature,location) || {
         status=$?
         case "$discovery" in
             *'"reason":"discovery-name-compiler-generated"'*) refuse_generated ;;
@@ -478,13 +478,13 @@ select_declaration() {
         pass_through "$discovery" $status
     }
     case "$discovery" in
-        '{"verdict":{"type":"complete","status":"complete","exhaustive":true,"failures":0,"omissions":0,'*'"evidence_complete":true}'*) ;;
+        '{"completeness":{"type":"complete","status":"complete","exhaustive":true,"failures":0,"omissions":0,'*'"evidence_complete":true}'*) ;;
         *) refuse SELECTION_INCOMPLETE ;;
     esac
     refs=$(printf '%s' "$discovery" | sed -e 's/^.*,"items":\[//' -e 's/\]}$//')
     if [ -z "$refs" ]; then
         [ -n "$selector_name" ] || refuse NO_DECLARATION
-        printf '%s\n' '{"type":"recipe_rejected","reason":"NO_DECLARATION","recovery":"Check the declaration name, file, and imported source sets. On older Kast builds that limit the default scope to main and test, use verdict --name NAME --in FILE --source-set SET --fields name,signature,location. Use the matching ref with call-sites --ref REF and repeat --relation-source-set SET for each requested destination set."}'
+        printf '%s\n' '{"type":"recipe_rejected","reason":"NO_DECLARATION","recovery":"Check the declaration name, file, and imported source sets. On older Kast builds that limit the default scope to main and test, use collect --name NAME --in FILE --source-set SET --fields name,signature,location. Use the matching ref with call-sites --ref REF and repeat --relation-source-set SET for each requested destination set."}'
         exit 64
     fi
     matches=0 selected="" choices="" matched_choices=""
@@ -563,7 +563,7 @@ run_selector() {
         cmd_dispatch_sites --ref "$resolved" "$@"
     else
         if [ "$#" -eq 0 ]; then set -- --fields name,signature,location; fi
-        cmd_verdict --ref "$resolved" "$@"
+        cmd_collect --ref "$resolved" "$@"
     fi
 }
 
@@ -584,8 +584,8 @@ remaining_rows() {
 }
 
 # The projection of a `kast query sites` report that call-sites prints: each listed site as its file, line and context.
-# A partial or rejected Kast document has no verdict field here and passes unchanged.
-SITES='if .verdict then {verdict, sites: [.sites[] | {file, line, context}], documentation_links, import_lines,
+# A partial or rejected Kast document has no completeness field here and passes unchanged.
+SITES='if .completeness then {completeness, sites: [.sites[] | {file, line, context}], documentation_links, import_lines,
   callable_references, labels} else . end'
 
 # find's view of one declaration's sites. Each file maps to its "line: text" entries, or to the count of its lines
@@ -593,7 +593,7 @@ SITES='if .verdict then {verdict, sites: [.sites[] | {file, line, context}], doc
 # counts every listed site. accounted joins each position Kast resolved as "file:line:column", or as "file:line:*" for
 # a line Kast placed itself, so the text search lists only what Kast did not resolve. A path that cannot be a key
 # refuses. The Gradle test source set convention is the one of is_test_path.
-FIND_SITES='if .verdict then . as $report
+FIND_SITES='if .completeness then . as $report
 | (reduce $report.sites[] as $site ({order: [], body: {}, count: {}, shown: 0};
     $site.file as $file
     | if (site_lines | not) or ((site_tests | not) and (("/" + $file) | test("/src/(test/|test[A-Z].*/|.*Tests?/)")))
@@ -608,7 +608,7 @@ FIND_SITES='if .verdict then . as $report
     + (if .column == null then "*" else (.column | tostring) end)] as $keys
 | if any(($report.sites[], ($report.accounted // [])[]) | .file; test("[\"\\\\[:cntrl:]]"))
   then {type: "recipe_rejected", reason: "PATH_NOT_REPRESENTABLE"}
-  else {verdict: $report.verdict,
+  else {completeness: $report.completeness,
     sites: (reduce $grouped.order[] as $file ({}; .[$file] = ($grouped.count[$file] // $grouped.body[$file]))),
     documentation_links: $report.documentation_links, import_lines: $report.import_lines,
     callable_references: $report.callable_references, labels: $report.labels,
@@ -686,7 +686,7 @@ cmd_callees() {
     ref=$2
     shift 2
     require_relation_flags false "$@"
-    cmd_verdict --ref "$ref" --relation callees "$@" --fields name,signature,location
+    cmd_collect --ref "$ref" --relation callees "$@" --fields name,signature,location
 }
 
 # Implementations go down from the declaration; --up climbs to what it overrides or implements.
@@ -701,7 +701,7 @@ cmd_implementations() {
         shift
     done
     require_relation_flags false "$@"
-    cmd_verdict --ref "$ref" --relation "$relation" "$@" --fields name,signature,location
+    cmd_collect --ref "$ref" --relation "$relation" "$@" --fields name,signature,location
 }
 
 cmd_check() {
@@ -769,7 +769,7 @@ group_by_file() {
         }'
 }
 
-# True for a verdict object that proves a complete answer.
+# True for a completeness summary that proves a complete answer.
 is_complete() {
     case "$1" in
         '{"type":"complete","status":"complete","exhaustive":true,"failures":0,"omissions":0,'*'"evidence_complete":true}')
@@ -778,7 +778,7 @@ is_complete() {
     return 1
 }
 
-# The ';'-joined string items of a recipe document {"verdict":..,"result":..,"items":[..]}.
+# The ';'-joined string items of a recipe document {"completeness":..,"result":..,"items":[..]}.
 items_of() {
     printf '%s' "$1" | sed -e 's/^.*,"items":\[//' -e 's/\]}$//' -e 's/^"//' -e 's/"$//' -e 's/","/;/g'
 }
@@ -942,9 +942,9 @@ cmd_dispatch_sites() {
     # The subject, and every declaration it overrides or implements. A call bound to one of those can dispatch to
     # the subject at run time. Each target is known by its file and start, which every use names for its target.
     targets="" refs="" bindings=""
-    own=$(SYMBOL="(.kind + \"|\" + $row)" cmd_verdict --ref "$subject" --fields name,signature,location) ||
+    own=$(SYMBOL="(.kind + \"|\" + $row)" cmd_collect --ref "$subject" --fields name,signature,location) ||
         pass_through "$own" $?
-    is_complete "$(verdict_of "$own")" || refuse SUBJECT_INCOMPLETE
+    is_complete "$(completeness_of "$own")" || refuse SUBJECT_INCOMPLETE
     own_row=$(items_of "$own")
     # Only a function or a property can override or be overridden. Every other kind is refused here, before any
     # relation read: a walk over its overrides would end incomplete without this reason.
@@ -961,7 +961,7 @@ cmd_dispatch_sites() {
     subject_name=$row_label
     row_ref=$subject
     bind_target subject
-    supers=$(SYMBOL=$row cmd_verdict --ref "$subject" --relation supers --fields name,signature,location) ||
+    supers=$(SYMBOL=$row cmd_collect --ref "$subject" --relation supers --fields name,signature,location) ||
         pass_through "$supers" $?
     rows=$(items_of "$supers")
     while [ -n "$rows" ]; do
@@ -977,7 +977,7 @@ cmd_dispatch_sites() {
     trap 'rm -f "$request"' EXIT
     printf '{"request":{"type":"RUN","source":{"type":"SYMBOL_REFS","symbolRefs":["%s"]},"steps":[{"type":"WALK","relation":"OVERRIDES"%s},{"type":"DISTINCT_SYMBOLS"}],"retention":"RETAIN","terminalStep":{"type":"EMIT","output":{"type":"SYMBOLS","fields":["NAME","SIGNATURE","LOCATION"]}},"executionBudget":{"maxReturnedBytes":%s}}}\n' \
         "$subject" "$(expansion_scope "$impl_in" "$impl_sets" "$impl_policy" "$impl_generated" "$impl_package")" "$BUDGET" > "$request"
-    overrides=$(SYMBOL=$row cmd_verdict --request "$request") ||
+    overrides=$(SYMBOL=$row cmd_collect --request "$request") ||
         pass_through "$overrides" $?
     excluded=""
     rows=$(items_of "$overrides")
@@ -1013,7 +1013,7 @@ cmd_dispatch_sites() {
       + ((.occurrence.occurrence.range.startInclusive // "") | tostring)'
     printf '{"request":{"type":"RUN","source":{"type":"SYMBOL_REFS","symbolRefs":[%s]},"steps":[{"type":"EXPAND_RELATION","relation":"REFERENCES"%s}],"retention":"RETAIN","terminalStep":{"type":"EMIT","output":{"type":"OCCURRENCES"}},"executionBudget":{"maxReturnedBytes":%s}}}\n' \
         "$refs" "$(expansion_scope "$site_in" "$site_sets" "$site_policy" "$site_generated" "$site_package")" "$BUDGET" > "$request"
-    first=$(kast_json query --request "$request" --jq "[$META, $VERDICT, ([.document.items[]? | $site] | join(\";\"))]") ||
+    first=$(kast_json query --request "$request" --jq "[$META, $COMPLETENESS, ([.document.items[]? | $site] | join(\";\"))]") ||
         pass_through "$first" $?
     first_page "$first"
     rows=$(printf '%s' "$payload" | sed -e 's/^"//' -e 's/"\]$//')
@@ -1023,7 +1023,7 @@ cmd_dispatch_sites() {
         more=$(OCCURRENCE=$site remaining_rows "$retained" "$cursor") || pass_through "$more" $?
         if [ -n "$more" ]; then rows=${rows:+$rows;}$more; fi
     fi
-    verdict=$(settled_verdict "$verdict" "$retained" occurrences) || pass_through "$verdict" $?
+    completeness=$(settled_completeness "$completeness" "$retained" occurrences) || pass_through "$completeness" $?
     sites="" documentation=0 imports=0 references=0 labels=0
     while [ -n "$rows" ]; do
         entry=${rows%%;*}
@@ -1059,11 +1059,11 @@ cmd_dispatch_sites() {
                 "$file" "$line" "$context" "$target" "$role" "$caller" "$owner_detail") ;;
         esac
     done
-    supers_verdict=$(verdict_of "$supers") overrides_verdict=$(verdict_of "$overrides")
+    supers_completeness=$(completeness_of "$supers") overrides_completeness=$(completeness_of "$overrides")
     complete=false
-    if is_complete "$supers_verdict" && is_complete "$overrides_verdict" && is_complete "$verdict"; then complete=true; fi
-    printf '{"complete":%s,"verdicts":{"supers":%s,"overrides":%s,"sites":%s},"subject":"%s","targets":[%s],"excluded_overrides":[%s],"sites":[%s],"documentation_links":%s,"import_lines":%s,"callable_references":%s,"labels":%s}\n' \
-        "$complete" "$supers_verdict" "$overrides_verdict" "$verdict" "$subject_name" "$targets" "$excluded" "$sites" \
+    if is_complete "$supers_completeness" && is_complete "$overrides_completeness" && is_complete "$completeness"; then complete=true; fi
+    printf '{"complete":%s,"completeness_by_list":{"supers":%s,"overrides":%s,"sites":%s},"subject":"%s","targets":[%s],"excluded_overrides":[%s],"sites":[%s],"documentation_links":%s,"import_lines":%s,"callable_references":%s,"labels":%s}\n' \
+        "$complete" "$supers_completeness" "$overrides_completeness" "$completeness" "$subject_name" "$targets" "$excluded" "$sites" \
         "$documentation" "$imports" "$references" "$labels"
 }
 
@@ -1103,14 +1103,14 @@ constructor_names() {
     projection='(.location.file + "|" + (.signature.qualifiedIdentity // "") + "||"
         + ((.location.nameOffset // "") | tostring))'
     status=0
-    listing=$(SYMBOL=$projection cmd_verdict --all --in "$1" --kind constructor --fields signature,location) || status=$?
+    listing=$(SYMBOL=$projection cmd_collect --all --in "$1" --kind constructor --fields signature,location) || status=$?
     if [ "$status" -ne 0 ]; then
         case "$listing" in
-            '{"verdict":{"type":"partial",'*) partial_exit "$status" && refuse CONSTRUCTOR_SELECTION_INCOMPLETE ;;
+            '{"completeness":{"type":"partial",'*) partial_exit "$status" && refuse CONSTRUCTOR_SELECTION_INCOMPLETE ;;
         esac
         pass_through "$listing" "$status"
     fi
-    is_complete "$(verdict_of "$listing")" || refuse CONSTRUCTOR_SELECTION_INCOMPLETE
+    is_complete "$(completeness_of "$listing")" || refuse CONSTRUCTOR_SELECTION_INCOMPLETE
     items_of "$listing" | tr ';' '\n' | awk -F '|' -v file="$1" -v owner="$2" -v start="$3" -v end="$4" '
         $1 == file && $2 == owner ".<init>" && $4 ~ /^[0-9]+$/ && start <= $4 && $4 < end { print }'
 }
@@ -1138,7 +1138,7 @@ constructor_rejection() {
     rejection_reason "$1"
 }
 
-# Selection has a complete verdict and the row has an exact reference. Show just one safe location per name.
+# The selection is proven complete and the row has an exact reference. Show just one safe location per name.
 preview_declaration() {
     [ "${#1}" -le 100 ] && [ "${#2}" -le 200 ] && [ "${#3}" -le 21 ] || return 0
     case "$1$2" in *[![:print:]]*) return 0 ;; esac
@@ -1187,11 +1187,11 @@ find_one() {
     case "$max_sites" in all) max_sites=999999999 ;; ''|0*|*[!0-9]*) refuse MAX_SITES_INVALID ;; esac
     # The default answer is short: declaration spans and per-file counts, capped. --fields adds the rest. Cost is
     # mostly the text an agent reads once, so a lookup that wants only the declaration pays for nothing else.
-    with_ref=false with_verdict=false with_counts=false tests="" lines="" with_lines=false with_tests=false
+    with_ref=false with_completeness=false with_counts=false tests="" lines="" with_lines=false with_tests=false
     for field in $(printf '%s' "$fields" | tr ',' ' '); do
         case "$field" in
             ref) with_ref=true ;;
-            verdict) with_verdict=true ;;
+            completeness) with_completeness=true ;;
             counts) with_counts=true ;;
             lines) lines=list with_lines=true ;;
             # Test lines are lines too.
@@ -1215,11 +1215,11 @@ find_one() {
     locals_flag=""
     if [ "$locals" = include ]; then locals_flag=--locals; fi
     status=0
-    found=$(SYMBOL=$row cmd_verdict --name "$name" ${locals_flag:+"$locals_flag"} \
+    found=$(SYMBOL=$row cmd_collect --name "$name" ${locals_flag:+"$locals_flag"} \
         ${declaration_in:+--in "$declaration_in"} ${kind:+--kind "$kind"} --fields name,signature,location) || status=$?
     if "$preview"; then : > "$work/selected"; fi
     if [ "$status" -eq 0 ]; then
-        if is_complete "$(verdict_of "$found")"; then rows=$(items_of "$found"); else rejected=SELECTION_INCOMPLETE; fi
+        if is_complete "$(completeness_of "$found")"; then rows=$(items_of "$found"); else rejected=SELECTION_INCOMPLETE; fi
     else
         rejected=$(rejection_reason "$found") || pass_through "$found" "$status"
     fi
@@ -1289,8 +1289,8 @@ find_one() {
                 "$qualified" "$file" "$span" "$reason" "$extra")
             continue
         fi
-        verdict=$(verdict_of "$uses")
-        if is_complete "$verdict"; then listed_complete=true; else listed_complete=false complete=false; fi
+        completeness=$(completeness_of "$uses")
+        if is_complete "$completeness"; then listed_complete=true; else listed_complete=false complete=false; fi
         # Escaped source text cannot contain an unescaped quote, so the last },"documentation_links" ends the sites.
         sites=$(printf '%s' "$uses" | sed 's/^.*,"sites":\({.*}\),"documentation_links".*$/\1/')
         counts=$(printf '%s' "$uses" | sed -n \
@@ -1300,7 +1300,7 @@ find_one() {
         # Accounted paths hold no quote, backslash or control character, so each key ends at an escaped newline.
         printf '%s' "$uses" | sed -n 's/^.*,"accounted":"\([^"]*\)"}$/\1/p' |
             awk '{ n = split($0, key, /\\n/); for (i = 1; i <= n; i++) if (key[i] != "") print key[i] }' >> "$keys"
-        if "$with_verdict"; then extra="$extra,\"verdict\":$verdict"; fi
+        if "$with_completeness"; then extra="$extra,\"completeness\":$completeness"; fi
         if "$with_counts"; then extra="$extra,$counts"; fi
         declarations=${declarations:+$declarations,}$(printf '{"declaration":"%s","at":"%s:%s","complete":%s,"sites_total":%s,"sites":%s%s}' \
             "$qualified" "$file" "$span" "$listed_complete" "$sites_total" "$sites" "$extra")
@@ -1588,16 +1588,16 @@ function render(root,    type) {
     else if (type == "affected") affected(root)
     else if ((type == "complete" || type == "incomplete") && get(root, "callers")) callers_report(root)
     else if (get(root, "declarations") && get(root, "text_only")) found(root)
-    else if (get(root, "verdicts") && get(root, "targets")) dispatched(root)
-    else if (get(root, "verdict") && get(root, "items")) verdict_document(root)
-    else if (get(root, "verdict") && get(root, "sites")) call_sites(root)
+    else if (get(root, "completeness_by_list") && get(root, "targets")) dispatched(root)
+    else if (get(root, "completeness") && get(root, "items")) completeness_document(root)
+    else if (get(root, "completeness") && get(root, "sites")) call_sites(root)
     else if (get(root, "frontiers") || get(root, "paths")) impact(root)
     else outline(root, "")
 }
 
-# The verdict as words: "complete", or what keeps it from being complete.
-function verdict_words(v,    words, excluded) {
-    if (!v || T[v] != "o") return "no verdict"
+# The completeness summary as words: "complete", or what keeps it from being complete.
+function completeness_words(v,    words, excluded) {
+    if (!v || T[v] != "o") return "completeness unknown"
     if (str(v, "type") == "complete" && str(v, "status") == "complete" && str(v, "exhaustive") == "true" &&
         str(v, "failures") == "0" && str(v, "omissions") == "0" && str(v, "evidence_complete") == "true")
         words = "complete"
@@ -1658,7 +1658,7 @@ function found(root,    name, rejected, declarations, i, d, total, head, shown, 
             print head "."
         }
         if (present(d, "ref")) print "  ref: " str(d, "ref")
-        if (present(d, "verdict")) print "  verdict: " verdict_words(get(d, "verdict"))
+        if (present(d, "completeness")) print "  completeness: " completeness_words(get(d, "completeness"))
         if (present(d, "documentation_links"))
             print "  left out: " plural(str(d, "documentation_links"), "documentation link", "documentation links") ", " \
                 plural(str(d, "import_lines"), "import", "imports") ", " \
@@ -1798,10 +1798,10 @@ function caller_connections(edges,    i, edge, pair, previous, show, side, key, 
     }
 }
 
-function verdict_document(root,    v, items, i, item) {
-    v = get(root, "verdict")
+function completeness_document(root,    v, items, i, item) {
+    v = get(root, "completeness")
     items = get(root, "items")
-    print "Verdict: " verdict_words(v) ", " plural(present(v, "total") ? str(v, "total") : C[items], "row", "rows") "."
+    print "Completeness: " completeness_words(v) ", " plural(present(v, "total") ? str(v, "total") : C[items], "row", "rows") "."
     completion_basis(get(v, "completion"))
     if (present(root, "result")) print "Result: " str(root, "result")
     for (i = 1; i <= C[items]; i++) {
@@ -1832,7 +1832,7 @@ function site_owner(site) {
 
 function call_sites(root,    sites, i, site, file, previous, line) {
     sites = get(root, "sites")
-    print "Uses: " verdict_words(get(root, "verdict")) ", " plural(C[sites], "site", "sites") (C[sites] ? ":" : ".")
+    print "Uses: " completeness_words(get(root, "completeness")) ", " plural(C[sites], "site", "sites") (C[sites] ? ":" : ".")
     previous = ""
     for (i = 1; i <= C[sites]; i++) {
         site = E[sites, i]
@@ -1852,12 +1852,12 @@ function left_out(root) {
         (present(root, "labels") ? ", " plural(str(root, "labels"), "label", "labels") : "") "."
 }
 
-function dispatched(root,    verdicts, targets, excluded, sites, i, t, site) {
-    verdicts = get(root, "verdicts")
+function dispatched(root,    by_list, targets, excluded, sites, i, t, site) {
+    by_list = get(root, "completeness_by_list")
     print "Dispatch sites of " str(root, "subject") ": " (str(root, "complete") == "true" ? "complete." : "not complete.")
     if (str(root, "complete") != "true")
-        print "  supers " verdict_words(get(verdicts, "supers")) "; overrides " verdict_words(get(verdicts, "overrides")) \
-            "; sites " verdict_words(get(verdicts, "sites"))
+        print "  supers " completeness_words(get(by_list, "supers")) "; overrides " completeness_words(get(by_list, "overrides")) \
+            "; sites " completeness_words(get(by_list, "sites"))
     targets = get(root, "targets")
     print "Targets:"
     for (i = 1; i <= C[targets]; i++) {
@@ -2061,21 +2061,21 @@ if [ "$command" = uses ]; then
     done
 fi
 case "$command" in
-    verdict|call-sites|dispatch-sites|callers|callees|implementations)
+    collect|call-sites|dispatch-sites|callers|callees|implementations)
         has_file=false has_name=false has_line=false has_offset=false
         for flag in "$@"; do
             case "$flag" in --file) has_file=true ;; --name) has_name=true ;; --line) has_line=true ;; --offset) has_offset=true ;; esac
         done
-        # A positional verdict with additional query flags keeps its native
+        # A positional collect with additional query flags keeps its native
         # query semantics. A plain position selects exactly one declaration.
-        if "$has_file" && { [ "$command" != verdict ] && [ "$command" != dispatch-sites ] || "$has_name" || "$has_line" || { "$has_offset" && [ "$#" = 4 ]; }; }; then
+        if "$has_file" && { [ "$command" != collect ] && [ "$command" != dispatch-sites ] || "$has_name" || "$has_line" || { "$has_offset" && [ "$#" = 4 ]; }; }; then
             run_selector "$command" "$@"
             exit
         fi
         ;;
 esac
 case "$command" in
-    verdict) cmd_verdict "$@" ;;
+    collect) cmd_collect "$@" ;;
     call-sites) cmd_call_sites "$@" ;;
     dispatch-sites) cmd_dispatch_sites "$@" ;;
     impact) cmd_impact "$@" ;;

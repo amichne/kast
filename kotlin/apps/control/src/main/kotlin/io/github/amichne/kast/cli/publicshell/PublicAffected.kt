@@ -61,7 +61,7 @@ internal data class AffectedUses(
     val production: List<String>,
     val tests: List<String>,
     val inDiff: Int,
-    val verdict: SitesVerdict?,
+    val completeness: SitesCompleteness?,
     val rejection: JsonElement?,
 )
 
@@ -257,15 +257,15 @@ private fun classified(report: SitesReport, target: AffectedTarget, ranges: List
             else -> production += "${site.file}:${site.line}"
         }
     }
-    val verdict = report.verdict
-    val gaps = verdict.gaps()
+    val completeness = report.completeness
+    val gaps = completeness.gaps()
     val cause =
         when {
-            gaps.isNotEmpty() -> AffectedUsesCause.Verdict(gaps)
+            gaps.isNotEmpty() -> AffectedUsesCause.Incomplete(gaps)
             target.qualified -> AffectedUsesCause.DeclarationsQualified
             else -> null
         }
-    return AffectedUses(cause, production, tests, inDiff, verdict, null)
+    return AffectedUses(cause, production, tests, inDiff, completeness, null)
 }
 
 /**

@@ -51,7 +51,7 @@ fun absent() = resend(4)
             (0, "{}"),
             (2, json.dumps(refused)),
             (10, "not json"),
-            (0, '{"sites":[],"verdict":{}}'),
+            (0, '{"sites":[],"completeness":{}}'),
         ]:
             with self.subTest(status=status, reply=text), self.assertRaises(ValueError):
                 nav.semantic_answer(status, text)
@@ -124,7 +124,7 @@ class RecipeTest(unittest.TestCase):
         site = {"file": "core/core/src/main/kotlin/A.kt", "line": 13}
 
         def decode(update, sites, status=0):
-            return nav.semantic_answer(status, json.dumps({"verdict": verdict | update, "sites": sites}))
+            return nav.semantic_answer(status, json.dumps({"completeness": verdict | update, "sites": sites}))
 
         self.assertEqual({site["file"] + ":13"}, decode({}, [site, site]).sites)
         self.assertFalse(decode({"evidence_complete": False}, []).complete)

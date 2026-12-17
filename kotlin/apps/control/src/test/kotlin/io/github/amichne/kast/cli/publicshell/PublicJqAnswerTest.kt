@@ -91,7 +91,7 @@ class PublicJqAnswerTest {
                 boundary(CliBoundaryExitStatus.RUNTIME) to PublicShellExit.RUNTIME,
                 boundary(CliBoundaryExitStatus.TRANSPORT) to PublicShellExit.IO,
                 boundary(CliBoundaryExitStatus.PROTOCOL) to PublicShellExit.PROTOCOL,
-                // A qualified reply whose verdict fails classification is protocol evidence, not an answer.
+                // A qualified reply whose completeness fails classification is protocol evidence, not an answer.
                 ToolRpcReply.Qualified(document("diagnostic", "partial")) to PublicShellExit.PROTOCOL,
             )
         for ((reply, exit) in failures) {

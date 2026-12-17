@@ -42,10 +42,10 @@ internal sealed interface AffectedUsesCause {
             get() = reason.name
     }
 
-    /** Every page was read, but the verdict proves less than every use. */
-    data class Verdict(val gaps: List<AffectedVerdictGap>) : AffectedUsesCause {
+    /** Every page was read, but the completeness summary proves less than every use. */
+    data class Incomplete(val gaps: List<AffectedCompletenessGap>) : AffectedUsesCause {
         override val text: String
-            get() = "VERDICT/" + gaps.joinToString("+")
+            get() = "INCOMPLETE/" + gaps.joinToString("+")
     }
 
     /** The list is proven, but the declarations of its file are qualified, so the declaration itself is not. */
@@ -54,20 +54,20 @@ internal sealed interface AffectedUsesCause {
     }
 }
 
-/** What a read verdict lacks. */
-internal enum class AffectedVerdictGap {
+/** What a read completeness summary lacks. */
+internal enum class AffectedCompletenessGap {
     NOT_EXHAUSTIVE,
     FAILURES,
     OMISSIONS,
     EVIDENCE_INCOMPLETE,
 }
 
-/** The gaps of a verdict; none when it proves every use. */
-internal fun SitesVerdict.gaps(): List<AffectedVerdictGap> = buildList {
-    if (!exhaustive) add(AffectedVerdictGap.NOT_EXHAUSTIVE)
-    if (failures != 0) add(AffectedVerdictGap.FAILURES)
-    if (omissions != 0) add(AffectedVerdictGap.OMISSIONS)
-    if (!evidenceComplete) add(AffectedVerdictGap.EVIDENCE_INCOMPLETE)
+/** The gaps of a completeness summary; none when it proves every use. */
+internal fun SitesCompleteness.gaps(): List<AffectedCompletenessGap> = buildList {
+    if (!exhaustive) add(AffectedCompletenessGap.NOT_EXHAUSTIVE)
+    if (failures != 0) add(AffectedCompletenessGap.FAILURES)
+    if (omissions != 0) add(AffectedCompletenessGap.OMISSIONS)
+    if (!evidenceComplete) add(AffectedCompletenessGap.EVIDENCE_INCOMPLETE)
 }
 
 /** The cause of a use list that stopped before its report. */

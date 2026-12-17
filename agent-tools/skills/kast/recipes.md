@@ -61,8 +61,8 @@ Text matches that no declaration or use accounts for, 1:
   - `lines`: each use and text match as `line: text`, grouped by file.
     A file under a Gradle test source set, such as `src/test/` or `src/integrationTest/`, keeps its count.
   - `tests`: the lines of test files too
-  - `ref`: each declaration's exact ref, for `kast recipe call-sites` and `kast recipe verdict`
-  - `verdict`: the verdict of each use list
+  - `ref`: each declaration's exact ref, for `kast recipe call-sites` and `kast recipe collect`
+  - `completeness`: the completeness summary of each use list
   - `counts`: the documentation links, imports, callable references, and labels left out of the counts
 - `--json` prints one JSON line per name for a script: `declarations` with `at`, `sites` and `sites_total`, then
   `text_only` and `text_only_total`.
@@ -108,13 +108,13 @@ Source text alone cannot decide that last kind of question. Query Kast before yo
 Read a file directly for its content. Search strings, log messages, comments, docs, and build files with `grep` or `rg`.
 
 ## Run queries through `kast recipe`
-#topic/query/verdict
+#topic/query/completeness
 
 `kast recipe` runs Kast, reads every result page, and prints one answer as text. `--json` prints the JSON document.
 It runs the `kast-recipe` script in this skill's directory, so `scripts/kast-recipe` takes the same arguments.
 
 Pass ordinary `kast query` flags. The command adds `--retain`, `--jq`, and a large return budget, so do not pass them.
-Read the verdict, its basis and the rows together.
+Read the completeness, its basis and the rows together.
 
 A Kast rejection prints its document as an outline, with Kast's status. A refusal by the recipe prints `Refused:` and its reason.
 Never repeat a query to recover output.
@@ -122,17 +122,17 @@ Never repeat a query to recover output.
 ### Example — Query a class by name
 
 ```sh
-kast recipe verdict --name OrderService --in services/orders --source-set main --kind class \
+kast recipe collect --name OrderService --in services/orders --source-set main --kind class \
   --fields name,signature,location
 ```
 
-### Details — Read verdict rows and caller evidence
+### Details — Read collected rows and caller evidence
 
-- The `Verdict:` line says `complete` with the row count, or names what keeps the result from being complete:
+- The `Completeness:` line says `complete` with the row count, or names what keeps the result from being complete:
   its status, a search that is not exhaustive, failures, omissions, and incomplete evidence.
   It also counts the stored-lambda calls that have no caller row.
 - The model and each selected declared effect set show the basis of a caller answer. A selected set can have no applied rules.
-  With `--json`, inspect `verdict.completion.model` and `verdict.completion.declared_effect_sets[].rules[]`.
+  With `--json`, inspect `completeness.completion.model` and `completeness.completion.declared_effect_sets[].rules[]`.
 
 ### Details — Follow results and caller connections
 
@@ -142,12 +142,12 @@ kast recipe verdict --name OrderService --in services/orders --source-set main -
 
 ### Details — Check completeness before claiming absence
 
-A result is **complete** only when its verdict line says `complete`. With `--json`, that means `verdict.type` and
-`verdict.status` are `complete`, `exhaustive` is `true`, `failures` and `omissions` are `0`, and `evidence_complete` is `true`.
+A result is **complete** only when its completeness line says `complete`. With `--json`, that means `completeness.type` and
+`completeness.status` are `complete`, `exhaustive` is `true`, `failures` and `omissions` are `0`, and `evidence_complete` is `true`.
 Check text-only matches and unresolved dependencies before inferring absence from the imported model.
-Match the strength of each claim to the verdict:
+Match the strength of each claim to the completeness:
 
-| Verdict | Claim |
+| Completeness | Claim |
 | --- | --- |
 | Complete with rows | "Exactly these, in this scope." |
 | Complete and empty | "None found in this scope and imported model." |
@@ -175,14 +175,14 @@ Copy that row's `ref`. If several rows still match, inspect their source before 
 ### Example — Select an exact class
 
 ```sh
-kast recipe verdict --name OrderService --in services/orders --source-set main --kind class \
+kast recipe collect --name OrderService --in services/orders --source-set main --kind class \
   --fields name,signature,location
 ```
 
 ### Details — Select by file or position
 
 For `kast query`, narrow a name search with `--name NAME --in PATH`. Use the file or directory path.
-The combination `--name NAME --file PATH` belongs to the `call-sites` and `verdict` recipes.
+The combination `--name NAME --file PATH` belongs to the `call-sites` and `collect` recipes.
 There, add `--line LINE` to select the declaration containing that 1-based line.
 If several declarations match, the recipe lists each location, signature and ref so you can select the intended row.
 
@@ -211,7 +211,7 @@ To list source uses, including calls inside stored lambdas, use `call-sites`.
 ### Example — Check a signature change
 
 ```sh
-kast recipe verdict --ref "$ref" --relation references --output occurrences
+kast recipe collect --ref "$ref" --relation references --output occurrences
 ```
 
 Read the `CALLABLE_REFERENCE` rows as well as the `CODE` rows. The shorter `call-sites` list counts callable
@@ -226,8 +226,8 @@ can miss calls bound to the interface itself.
 ### Example — Compare callers across implementations
 
 ```sh
-kast recipe verdict --ref "$ref" --relation callers
-kast recipe verdict --ref "$ref" --relation implementations --relation callers
+kast recipe collect --ref "$ref" --relation callers
+kast recipe collect --ref "$ref" --relation implementations --relation callers
 ```
 
 ## List call sites
@@ -252,7 +252,7 @@ kast recipe call-sites --ref "$ref" --relation-in core/src/main/kotlin
 ## Build a working set
 #topic/retained/sets
 
-Record each verdict’s `Result:` reference with its question.
+Record the `Result:` reference of each collected result with its question.
 
 Retained results hold every row and are immutable. Later stages reuse them without semantic work.
 
@@ -265,7 +265,7 @@ After a source edit or a Host transition, expect a basis or authority rejection.
 ### Example — List public functions in a source set
 
 ```sh
-kast recipe verdict --all --kind function --in services/orders --source-set main --visibility public
+kast recipe collect --all --kind function --in services/orders --source-set main --visibility public
 ```
 
 ### Details — Combine retained sets
@@ -298,7 +298,7 @@ Without `--relation-source-set`, destinations include all imported source sets i
 ## Recipes
 #topic/query
 
-Choose a recipe by the claim you need. Check the [verdict](#details--check-completeness-before-claiming-absence) before reporting it.
+Choose a recipe by the claim you need. Check the [completeness](#details--check-completeness-before-claiming-absence) before reporting it.
 
 ## Find shared callers of A and B
 #topic/relations/callers
@@ -309,8 +309,8 @@ Keep the first callers result as `$callersA`. Query callers of B with `--interse
 
 ```sh
 # Save the Result: reference as callersA.
-kast recipe verdict --ref "$A" --relation callers
-kast recipe verdict --ref "$B" --relation callers --intersect "$callersA"
+kast recipe collect --ref "$A" --relation callers
+kast recipe collect --ref "$B" --relation callers --intersect "$callersA"
 ```
 
 ## Prove no app code uses legacy declarations
@@ -333,7 +333,7 @@ Reflection, dependency injection, and other uses outside static resolution stay 
 ### Example — Check a module boundary
 
 ```sh
-kast recipe verdict --all --in legacy --source-set main --relation references \
+kast recipe collect --all --in legacy --source-set main --relation references \
   --relation-in app --relation-source-set main --output occurrences
 ```
 
@@ -352,22 +352,22 @@ Indirect calls, reflection, and framework entry points also stay outside it.
 
 ```sh
 # Save the Result: reference as tested.
-kast recipe verdict --all --kind function --in services/orders --source-set test --relation callees
-kast recipe verdict --all --kind function --in services/orders --source-set main --visibility public \
+kast recipe collect --all --kind function --in services/orders --source-set test --relation callees
+kast recipe collect --all --kind function --in services/orders --source-set main --visibility public \
   --without "$tested"
 ```
 
 ## Trace affected files before editing
 #topic/impact/trace
 
-Select the declaration and pass `--terminal trace` to `kast recipe verdict`.
+Select the declaration and pass `--terminal trace` to `kast recipe collect`.
 
 `TRACE` collects references, implementations or overrides, direct callers, and one more caller layer.
 
 ### Example — Trace a declaration
 
 ```sh
-kast recipe verdict --ref "$ref" --terminal trace
+kast recipe collect --ref "$ref" --terminal trace
 ```
 
 ## Review uses outside a diff
@@ -523,8 +523,8 @@ A plain `references` query emits one symbol row for each use, so its row count c
 ### Example — Compare site and owner counts
 
 ```sh
-kast recipe verdict --ref "$A" --relation references --output occurrences
-kast recipe verdict --request owners.json
+kast recipe collect --ref "$A" --relation references --output occurrences
+kast recipe collect --request owners.json
 ```
 
 Write `owners.json` with the ref of `A`:
@@ -536,13 +536,13 @@ Write `owners.json` with the ref of `A`:
   "terminalStep":{"type":"EMIT","output":{"type":"SYMBOLS","fields":["NAME"]}}}}
 ```
 
-The first verdict's row count counts use sites. The second counts the declarations that own them.
+The first result's row count counts use sites. The second counts the declarations that own them.
 With `--request`, the document owns its retention and budget, so the recipe adds no flag.
 
 ## Resume a retained result
 #topic/retained/cursors
 
-For a verdict on a retained result, start both `cursor` and `evidence_cursor` at zero. `VERDICT_REQUIRES_START` means an earlier row or piece of evidence was skipped.
+To collect a retained result, start both `cursor` and `evidence_cursor` at zero. `COLLECT_REQUIRES_START` means an earlier row or piece of evidence was skipped.
 To read just the remaining pages, use `kast query --request` with the returned cursors.
 
 ### Details — Choose fields on retained pages
@@ -571,7 +571,7 @@ A library ref expires when the read basis moves. Select it again.
 ### Example — Select a library overload
 
 ```sh
-kast recipe verdict --library kotlin.collections --name listOfNotNull --fields name,signature,location
+kast recipe collect --library kotlin.collections --name listOfNotNull --fields name,signature,location
 kast recipe call-sites --ref "$ref"
 ```
 
@@ -584,7 +584,7 @@ Adapt the installed `WALK` example. Save the request with an issued ref as `walk
 
 ```sh
 kast describe query --section examples --jq '[.content[].value | select(.request.steps[0].type == "WALK")] | .[0]'
-kast recipe verdict --request walk.json
+kast recipe collect --request walk.json
 ```
 
 ### Details — Walk callers through interfaces

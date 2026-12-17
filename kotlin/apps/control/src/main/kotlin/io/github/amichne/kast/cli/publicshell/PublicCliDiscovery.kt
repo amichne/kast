@@ -372,7 +372,7 @@ internal fun publicCliDescription(command: PublicCliCommandId, catalog: PublicTo
                 PublicToolIdentity.QUERY_SYMBOLS.descriptionFor(catalog)
         PublicCliCommandId.RESULT_READ ->
             "Present one page of retained evidence without semantic replay. Preserve the original output kind, " +
-                "result reference, row and evidence cursors, completion verdict and qualifications. " +
+                "result reference, row and evidence cursors, completeness and qualifications. " +
                 "Canonical detail reads also require the original output kind."
         PublicCliCommandId.RESULT_RESUME ->
             "Deliver produced output using an issued query-output continuation; no new semantic execution. " +
@@ -382,7 +382,7 @@ internal fun publicCliDescription(command: PublicCliCommandId, catalog: PublicTo
                 "relationships or investigate value flow. Stale selectors reject."
         PublicCliCommandId.DIAGNOSTIC_CHECK ->
             "Read compiler diagnostics for one workspace-relative file or directory; preserve coverage and " +
-                "incomplete verdicts. This does not perform a declaration traversal, trace or impact investigation."
+                "incomplete answers. This does not perform a declaration traversal, trace or impact investigation."
         PublicCliCommandId.DECLARED_EFFECTS_CHECK ->
             "List each declared effect set the workspace manifest declares, with each rule's binding on the " +
                 "current read. Runs no query and applies no rule; a set or rule that a --declared-effects run " +

@@ -4,7 +4,7 @@ sidebarTitle: "Custom queries"
 description: "Select fields with kast query, follow several relationships, combine retained results and read additional output without repeating the original search."
 keywords:
   - "kast query"
-  - "kast recipe verdict"
+  - "kast recipe collect"
   - "retained result"
   - "kast result read"
   - "kast source read"
@@ -29,7 +29,7 @@ To inspect the declaration itself, copy the [exact reference](/find-uses#select-
 Each `--relation` adds a step. For example, with `ref` set to an interface member, find implementations and then their callers.
 
 ```shell
-kast recipe verdict --ref "$ref" --relation implementations --relation callers
+kast recipe collect --ref "$ref" --relation implementations --relation callers
 ```
 
 This chain can miss calls bound to the interface itself. [Include dispatch sites](/implementations#include-calls-through-the-interface) when you need those too.
@@ -37,14 +37,14 @@ This chain can miss calls bound to the interface itself. [Include dispatch sites
 Choose from `references`, `callers`, `callees`, `implementations`, `inheritors`, `overrides`, `supers` and `type-uses`. The flags `--in` and `--source-set` select the starting declarations. Use `--relation-in` and `--relation-source-set` to limit destinations on every hop.
 
 <Accordion title="Repeat one relationship with WALK">
-  Run `kast describe query --section examples` and adapt a `WALK` request. Replace the placeholder with an issued reference. Save the request as `walk.json` and run `kast recipe verdict --request walk.json`.
+  Run `kast describe query --section examples` and adapt a `WALK` request. Replace the placeholder with an issued reference. Save the request as `walk.json` and run `kast recipe collect --request walk.json`.
 
   For a callers walk, `"dispatch": "THROUGH_SUPERS"` also follows the supers of each node. A walk from `DiskStore.save` can then reach calls through `Store.save`. Each step to a super counts toward `maximumDepth`.
 </Accordion>
 
 ## Combine results
 
-`kast recipe verdict` reads every page and prints one verdict. It retains the result for you. Save the reference after `Result:` as `RESULT_REF`. To keep the result of a raw `kast query`, add `--retain`.
+`kast recipe collect` reads every page and prints one completeness summary. It retains the result for you. Save the reference after `Result:` as `RESULT_REF`. To keep the result of a raw `kast query`, add `--retain`.
 
 | Flag | What it keeps |
 | --- | --- |
