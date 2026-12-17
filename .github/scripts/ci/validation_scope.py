@@ -36,6 +36,7 @@ DOCUMENTATION_PATHS = frozenset(
         "docs/public/reuse-index.mdx",
         "docs/public/review-changes.mdx",
         "docs/public/shared-callers.mdx",
+        "docs/public/simulator.html",
         "docs/public/test-calls.mdx",
         "docs/public/updates.mdx",
         "docs/public/use.mdx",
