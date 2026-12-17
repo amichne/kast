@@ -4,7 +4,6 @@ import io.github.amichne.kast.appserver.protocol.ThreadBindingOwner
 import io.github.amichne.kast.appserver.provider.BrokerExecutable
 import io.github.amichne.kast.appserver.runtime.*
 import io.github.amichne.kast.distribution.contract.InstallationLayout
-import io.github.amichne.kast.distribution.contract.configuration.ConfigurationOwner
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.Validation
 import java.nio.file.Files
@@ -33,21 +32,16 @@ internal object InstalledCoordinatorConfiguration {
         val fence = InstallationLifecycleFence.observe(installation.version.path)
         if (fence != InstallationLifecycleStartAdmission.AVAILABLE)
             return reject(InstalledBrokerServerConfigurationFailure.STATE_DIRECTORY_REJECTED)
-        val admittedConfiguration =
+        val configuration =
             when (val admission = InstalledBrokerConfigurationIngress.admit(environment)) {
                 is Refinement.Refined -> admission.value
                 is Refinement.Rejected ->
                     return reject(InstalledBrokerServerConfigurationFailure.PROVIDER_CONFIGURATION_REJECTED)
             }
-        val configuration = admittedConfiguration.configuration
         return try {
             if (user.toRealPath() != user || !Files.isDirectory(user, LinkOption.NOFOLLOW_LINKS))
                 return reject(InstalledBrokerServerConfigurationFailure.USER_HOME_REJECTED)
-            val rawCodexHome = configuration.ownerInputs(ConfigurationOwner.APP_SERVER)["CODEX_HOME"]
-            val codexHome = rawCodexHome?.let { Path.of(it) } ?: user.resolve(".codex")
-            if (!codexHome.isAbsolute || codexHome.normalize() != codexHome)
-                return reject(InstalledBrokerServerConfigurationFailure.CODEX_HOME_REJECTED)
-            val layout = BrokerInstallationLayout.from(executable, codexHome)
+            val layout = BrokerInstallationLayout.from(executable)
             for (directory in listOf(layout.broker, layout.run)) {
                 Files.createDirectories(directory)
                 if (directory.toRealPath() != directory || !Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS))
@@ -60,10 +54,8 @@ internal object InstalledCoordinatorConfiguration {
                     BrokerServiceReadinessAdmission.Rejected ->
                         return reject(InstalledBrokerServerConfigurationFailure.READINESS_REJECTED)
                 }
-            val publicEndpoint =
-                BrokerPublicEndpoint.select(layout, codexHome, admittedConfiguration.publicEndpointMode)
             val socket =
-                when (val admission = publicEndpoint.prepare()) {
+                when (val admission = BrokerSocketPath.prepareInstalled(layout.run.resolve("c.sock"))) {
                     is Validation.Validated -> admission.value
                     is Validation.Rejected ->
                         return reject(InstalledBrokerServerConfigurationFailure.SOCKET_PATH_REJECTED)
@@ -75,7 +67,6 @@ internal object InstalledCoordinatorConfiguration {
                     environment.toMap(),
                     installation,
                     socket,
-                    publicEndpoint,
                     layout.broker,
                     readiness,
                     configuration,
@@ -125,31 +116,23 @@ private constructor(
     companion object {
         suspend fun start(
             options: InstalledCoordinatorOptions,
-            desktopDiscovery: DesktopDaemonDiscovery = DesktopDaemonDiscovery(),
-            semantic: CoordinatorOperationExecutor? = null,
-        ): InstalledCoordinatorStart =
-            start(options, desktopDiscovery, semantic?.let { CoordinatorSemantic.LaunchBound(it) })
+            semantic: CoordinatorOperationExecutor,
+        ): InstalledCoordinatorStart = start(options, CoordinatorSemantic.LaunchBound(semantic))
 
         suspend fun start(
             options: InstalledCoordinatorOptions,
             requests: CoordinatorRequestExecutor,
-            desktopDiscovery: DesktopDaemonDiscovery = DesktopDaemonDiscovery(),
             invocations: PublicInvocations? = null,
-        ): InstalledCoordinatorStart =
-            start(options, desktopDiscovery, CoordinatorSemantic.RequestBound(requests, invocations))
+        ): InstalledCoordinatorStart = start(options, CoordinatorSemantic.RequestBound(requests, invocations))
 
         @Suppress("LongMethod")
         internal suspend fun start(
             options: InstalledCoordinatorOptions,
-            desktopDiscovery: DesktopDaemonDiscovery,
-            selected: CoordinatorSemantic?,
+            selected: CoordinatorSemantic,
         ): InstalledCoordinatorStart {
-            if (selected != null && options.publicEndpoint !is BrokerPublicEndpoint.Private)
-                return InstalledCoordinatorStart.Rejected(BrokerServerFailure.PROTOCOL_CONFIGURATION_REJECTED)
             // The launch-bound executor resolves only this environment, so its stated tier is the conflict authority.
             val semantic =
-                when (val execution = selected?.execution(options.environment)) {
-                    null -> null
+                when (val execution = selected.execution(options.environment)) {
                     is Refinement.Refined -> execution.value
                     is Refinement.Rejected ->
                         return InstalledCoordinatorStart.Rejected(BrokerServerFailure.PROTOCOL_CONFIGURATION_REJECTED)
@@ -183,11 +166,8 @@ private constructor(
                     BrokerServiceReadiness.Standalone -> BrokerServiceGeneration.fresh()
                 }
             val installation = options.installation.version.path
-            val ownership =
-                if (semantic == null) BrokerInstallationState.admit(installation)
-                else BrokerInstallationState.admitSemantic(installation, generation)
             val owner =
-                when (ownership) {
+                when (val ownership = BrokerInstallationState.admitSemantic(installation, generation)) {
                     is Refinement.Refined -> ownership.value
                     is Refinement.Rejected -> return reject(ownership.failure.serverFailure())
                 }
@@ -195,7 +175,6 @@ private constructor(
             val preparation =
                 InstalledWorkspacePreparation(options.userHome, options.configuration, owner.installationId.value)
             val registryPath = options.installation.configuration.workspaceRegistry
-            val frontend = deferredFrontend(options, preparation, activity)
             val retirement = CompletableDeferred<Unit>()
             stage = BrokerStartupStage.WORKER_CONTROL
             activity.started(stage)
@@ -208,18 +187,16 @@ private constructor(
                             generation,
                             options.configuration,
                             stoppedMarker = options.serviceDirectory.resolve("stopped"),
-                            hostObservation = frontend::observe,
-                            sessions = frontend,
+                            sessions = CoordinatorSessions(),
                             preparations = preparation.operations,
                             hostedServices = { preparation.hostedServices(registryPath) },
-                            privateEndpoint = options.publicEndpoint is BrokerPublicEndpoint.Private,
+                            privateEndpoint = true,
                             semantic = semantic,
                             requestRetirement = { retirement.complete(Unit) },
                         )
                 ) {
                     is Refinement.Refined -> admission.value
                     is Refinement.Rejected -> {
-                        frontend.close()
                         preparation.operations.close()
                         return reject(BrokerServerFailure.STATE_DIRECTORY_REJECTED)
                     }
@@ -228,160 +205,34 @@ private constructor(
             stage = BrokerStartupStage.PUBLIC_SERVER
             activity.started(stage)
             val server =
-                when (val started = KtorBrokerServer.startCoordinator(options.socket, control, frontend)) {
+                when (val started = KtorBrokerServer.startCoordinator(options.socket, control)) {
                     is KtorBrokerServerStart.Started -> started.server
                     is KtorBrokerServerStart.Rejected -> {
-                        frontend.close()
                         control.drain()
                         return reject(BrokerServerFailure.SERVER_REJECTED)
                     }
                 }
             activity.completed(stage)
-            val semanticOwner = if (semantic == null) null else owner
-            return completeStartup(options, server, readiness, activity, desktopDiscovery, semanticOwner, retirement)
-        }
-
-        private fun deferredFrontend(
-            options: InstalledCoordinatorOptions,
-            preparation: InstalledWorkspacePreparation,
-            activity: BrokerStartupActivityPublisher,
-        ): DeferredBrokerFrontend = DeferredBrokerFrontend { upgrades ->
-            activity.started(BrokerStartupStage.HOST_ADMISSION)
-            when (val configuration = options.admitHost(preparation.demand)) {
-                is InstalledBrokerServerConfiguration.Rejected -> {
-                    activity.rejected(
-                        BrokerStartupStage.HOST_ADMISSION,
-                        BrokerStartupRejection.HostAdmission(configuration.failure),
-                    )
-                    BrokerFrontendAdmission.Rejected
-                }
-                is InstalledBrokerServerConfiguration.Configured -> {
-                    activity.completed(BrokerStartupStage.HOST_ADMISSION)
-                    when (
-                        val prepared =
-                            InstalledBrokerHost.prepare(
-                                configuration.options.copy(startupActivitySink = options.activitySink)
-                            )
-                    ) {
-                        is InstalledBrokerHostStart.Rejected -> BrokerFrontendAdmission.Rejected
-                        is InstalledBrokerHostStart.Prepared ->
-                            when (
-                                val admission =
-                                    KtorBrokerServer.frontend(prepared.options, upgrades) {
-                                        prepared.upstream.close()
-                                    }
-                            ) {
-                                is BrokerFrontendAdmission.Prepared -> admission
-                                BrokerFrontendAdmission.Rejected -> {
-                                    prepared.upstream.close()
-                                    admission
-                                }
-                            }
-                    }
-                }
-            }
+            return completeStartup(server, readiness, activity, owner, retirement)
         }
 
         private suspend fun completeStartup(
-            options: InstalledCoordinatorOptions,
             server: KtorBrokerServer,
             readiness: OwnedBrokerServiceReadiness?,
             activity: BrokerStartupActivityPublisher,
-            desktopDiscovery: DesktopDaemonDiscovery,
-            semanticOwner: ThreadBindingOwner.Installation?,
+            owner: ThreadBindingOwner.Installation,
             retirement: CompletableDeferred<Unit>,
         ): InstalledCoordinatorStart {
             val peer =
-                if (semanticOwner != null && readiness != null) {
-                    server.semanticPeer(semanticOwner.installationId.value)
+                if (readiness != null) {
+                    server.semanticPeer(owner.installationId.value)
                         ?: run {
                             server.close()
                             readiness.reject(BrokerServerFailure.READINESS_REJECTED)
                             return InstalledCoordinatorStart.Rejected(BrokerServerFailure.READINESS_REJECTED)
                         }
                 } else null
-            if (provePublicReadiness(options, activity) == PublicReadinessGate.REJECTED) {
-                server.close()
-                activity.rejected(
-                    BrokerStartupStage.NATIVE_PROTOCOL,
-                    BrokerStartupRejection.Coordinator(BrokerServerFailure.NATIVE_PROTOCOL_REJECTED),
-                )
-                readiness?.reject(BrokerServerFailure.NATIVE_PROTOCOL_REJECTED)
-                return InstalledCoordinatorStart.Rejected(BrokerServerFailure.NATIVE_PROTOCOL_REJECTED)
-            }
-            when (publishDesktopDiscovery(DesktopDiscoveryTarget.from(options), activity, desktopDiscovery)) {
-                DesktopDiscoveryOutcome.Ready -> Unit
-                is DesktopDiscoveryOutcome.Rejected -> {
-                    server.close()
-                    readiness?.reject(BrokerServerFailure.DESKTOP_DISCOVERY_REJECTED)
-                    return InstalledCoordinatorStart.Rejected(BrokerServerFailure.DESKTOP_DISCOVERY_REJECTED)
-                }
-            }
-            return publishReadiness(
-                server,
-                readiness,
-                activity,
-                DesktopDiscoveryTarget.from(options),
-                desktopDiscovery,
-                peer,
-                retirement,
-            )
-        }
-
-        internal fun publishDesktopDiscovery(
-            target: DesktopDiscoveryTarget,
-            activity: BrokerStartupActivityPublisher,
-            discovery: DesktopDaemonDiscovery,
-        ): DesktopDiscoveryOutcome {
-            if (target == DesktopDiscoveryTarget.NotRequired) return DesktopDiscoveryOutcome.Ready
-            activity.started(BrokerStartupStage.DESKTOP_DISCOVERY)
-            return when (val outcome = discovery.enable(target)) {
-                DesktopDiscoveryOutcome.Ready -> {
-                    activity.completed(BrokerStartupStage.DESKTOP_DISCOVERY)
-                    outcome
-                }
-                is DesktopDiscoveryOutcome.Rejected -> {
-                    activity.rejected(
-                        BrokerStartupStage.DESKTOP_DISCOVERY,
-                        BrokerStartupRejection.DesktopDiscovery(outcome.failure),
-                    )
-                    when (outcome.rollback) {
-                        DesktopDiscoveryRollback.NOT_REQUIRED -> outcome
-                        DesktopDiscoveryRollback.REQUIRED ->
-                            when (val cleanup = CoordinatorReadinessPublisher.rollback(target, discovery, activity)) {
-                                DesktopDiscoveryOutcome.Ready -> outcome
-                                is DesktopDiscoveryOutcome.Rejected -> cleanup
-                            }
-                    }
-                }
-            }
-        }
-
-        private suspend fun provePublicReadiness(
-            options: InstalledCoordinatorOptions,
-            activity: BrokerStartupActivityPublisher,
-        ): PublicReadinessGate {
-            if (options.publicEndpoint is BrokerPublicEndpoint.Private) return PublicReadinessGate.NOT_REQUIRED
-            activity.started(BrokerStartupStage.NATIVE_PROTOCOL)
-            val observed =
-                NativeCodexReadiness.observe(options.socket.path, BrokerOperationalLimits.serviceChildPhases.value)
-            if (observed == NativeCodexReadiness.READY) activity.completed(BrokerStartupStage.NATIVE_PROTOCOL)
-            return when (observed) {
-                NativeCodexReadiness.READY -> PublicReadinessGate.PROVEN
-                NativeCodexReadiness.REJECTED -> PublicReadinessGate.REJECTED
-            }
-        }
-
-        private suspend fun publishReadiness(
-            server: KtorBrokerServer,
-            readiness: OwnedBrokerServiceReadiness?,
-            activity: BrokerStartupActivityPublisher,
-            target: DesktopDiscoveryTarget,
-            discovery: DesktopDaemonDiscovery,
-            peer: SemanticCoordinatorPeer?,
-            retirement: CompletableDeferred<Unit>,
-        ): InstalledCoordinatorStart =
-            when (val outcome = CoordinatorReadinessPublisher.publish(readiness, target, discovery, activity, peer)) {
+            return when (val outcome = CoordinatorReadinessPublisher.publish(readiness, activity, peer)) {
                 CoordinatorReadinessPublication.Ready ->
                     InstalledCoordinatorStart.Started(InstalledCoordinator(server, readiness, retirement))
                 is CoordinatorReadinessPublication.Rejected -> {
@@ -389,11 +240,6 @@ private constructor(
                     InstalledCoordinatorStart.Rejected(outcome.failure)
                 }
             }
+        }
     }
-}
-
-private enum class PublicReadinessGate {
-    NOT_REQUIRED,
-    PROVEN,
-    REJECTED,
 }

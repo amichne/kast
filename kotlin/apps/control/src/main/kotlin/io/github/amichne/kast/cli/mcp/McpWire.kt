@@ -68,7 +68,7 @@ private const val KAST_MCP_INSTRUCTIONS =
         "Search classes or functions by name first, preserve returned symbol references verbatim, then use " +
         "query_symbols with a related step and occurrences output for exact relation facts. " +
         "Relation destinations may be in other packages. " +
-        "Read both the outer invocation status and inner semantic status: qualified results are a known minimum, " +
+        "Read both the outer invocation status and inner semantic status: partial results are a known minimum, " +
         "never proof of absence. Inspect limitations and omission reasons such as UNSUPPORTED_ITEM; resume only when " +
         "a continuation is returned. " +
         "For BUDGET_EXCEEDED inspect the reported stage and execution_budget. A MODEL_CAPTURE timeout " +
@@ -182,7 +182,7 @@ internal data class McpCallEvent(
 @Serializable
 internal enum class McpResultVariant {
     COMPLETE,
-    QUALIFIED,
+    PARTIAL,
     REJECTED,
     HOST_REJECTED,
     UNKNOWN,

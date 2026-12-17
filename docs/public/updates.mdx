@@ -1,0 +1,61 @@
+---
+title: "How do I update, repair or remove Kast?"
+sidebarTitle: "Updates and removal"
+description: "Upgrade Kast, pin a version or restore an installed build. Stop a workspace Host, resolve a profile lock and check what uninstall or reset will remove."
+keywords:
+  - "kast upgrade"
+  - "pin version"
+  - "repair"
+  - "kast stop"
+  - "uninstall"
+  - "reset"
+icon: "refresh-cw"
+---
+
+To update Kast, save your work in the agent first. An upgrade can end running sessions. For a first installation, follow [setup](/#set-up).
+
+```shell
+kast upgrade
+```
+
+## Choose a build
+
+| Task | Command |
+| --- | --- |
+| List published builds | `kast versions` |
+| Switch channel | `kast upgrade --channel preview` or `--channel stable` |
+| Pin a build | `kast upgrade --version VERSION` or `--commit REVISION` |
+| Restore the installed build | `kast upgrade --repair` |
+
+A pin stays until you select a channel again. `kast upgrade` also updates the Kast plugin in each agent that has it.
+If an update reports unfinished work, `kast status` names the command that finishes it. Run that command before another install or upgrade.
+
+Start a new [agent session](/agents#verify-the-connection) after upgrading. If you exported a standalone skill, export it again.
+
+<Accordion title="How upgrades reuse runtime files on Linux">
+  On Linux, an upgrade can copy matching files from an older runtime in the same store. Kast checks the size and SHA-256 of each copy against the new runtime manifest. If the check fails, Kast extracts the file from the verified archive. This saves local extraction time. The installer still needs the release archives.
+</Accordion>
+
+## Stop a workspace Host
+
+Run `kast stop` to stop the current workspace’s Host or `kast stop --all` to stop every Host. A Host finishes running work before it stops. It refuses to stop while it holds an unsettled change.
+
+<Accordion title="Resolve a profile lock after restoring a workspace">
+  `kast status` can find no live Host while a profile lock remains. Run `kast stop --workspace PATH` for the affected project.
+  A clean stop records the Host's process ID and lifetime. If a restored lock matches that record, its process ID is unused, and both Host endpoints are idle, Kast can confirm that the Host stopped. The IDE handles the lock on its next launch. You can retry `kast upgrade --repair` without resetting other workspaces.
+
+  If stop reports `PROFILE_LOCK_UNPROVEN`, Kast could not verify that the lock is stale. Leave the lock, sockets and endpoint records in place. Let any active Host finish, then retry the workspace stop before upgrading.
+  A restored profile can still have endpoint records even if no process answers. Older stop records may lack the Host identity. If a restore lost either ownership lock under `/tmp`, Kast cannot verify that both endpoints are idle.
+  If you can return to the original installation, stop the workspace there before taking a new backup. Otherwise, report the failure code and Kast version. Keep the private files local.
+</Accordion>
+
+## Remove the installation
+
+To disconnect your agents, run `kast agent remove` before uninstalling.
+
+`kast uninstall` stops every Host, backs up client configuration and change records to `~/.local/share/kast-reset-backup-*`, and removes the installation and workspace state.
+It leaves your repositories, your own Gradle home, and agent configuration.
+
+## Preview a reset
+
+For a damaged installation, run `kast reset` to see what it would stop and delete. If you decide to proceed, run `kast reset --yes` from a terminal that Kast did not start. Then [run the installer again](/#install).

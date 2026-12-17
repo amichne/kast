@@ -43,7 +43,7 @@ object CanonicalDiagnosticCliDocuments {
                 diagnosticQualifiedFactory.create(
                     DiagnosticQualifiedCliDocument(
                         operation = CanonicalOperation.DIAGNOSTIC_CHECK.id.value,
-                        status = "qualified",
+                        status = "partial",
                         diagnostics = result.diagnostics.values.map { it.toCliDocument() },
                         progress = result.progress,
                         qualification = qualification.toCliDocument(),

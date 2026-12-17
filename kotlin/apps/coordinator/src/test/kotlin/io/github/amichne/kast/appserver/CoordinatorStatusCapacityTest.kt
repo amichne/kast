@@ -50,7 +50,7 @@ class CoordinatorStatusCapacityTest {
             val engine = statusServer(command, document)
             engine.startSuspend(wait = false)
             try {
-                val observed = withTimeout(5_000) { InstalledCoordinatorClient(kast).status(command) }
+                val observed = withTimeout(5_000) { InstalledCoordinatorClient(kast).incumbentStatus(command) }
                 assertTrue(observed is CoordinatorStatusRead.Observed, "valid bounded status was rejected: $observed")
                 assertEquals(0, (observed as CoordinatorStatusRead.Observed).snapshot.workers.size)
                 assertEquals(
@@ -77,7 +77,7 @@ class CoordinatorStatusCapacityTest {
                 BrokerServiceStateDocument.serializer(),
                 BrokerServiceStateDocument.Ready(
                     BROKER_SERVICE_STATE_SCHEMA_VERSION,
-                    command.identity.value,
+                    semanticServiceIdentity(command.kast.parent.parent),
                     generation,
                     VENDORED_BROKER_VERSION,
                 ),

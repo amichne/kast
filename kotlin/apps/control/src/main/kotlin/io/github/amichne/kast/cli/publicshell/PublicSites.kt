@@ -15,12 +15,22 @@ internal enum class SitesAccounting {
     REPORTED,
 }
 
+/**
+ * Whether each listed site carries its line text. A caller that reads only positions omits it, so the report grows with
+ * the number of sites and not with the length of their lines.
+ */
+internal enum class SitesLineText {
+    LISTED,
+    OMITTED,
+}
+
 internal data class SitesRequest(
     /** An issued exact reference, copied unchanged; query admission owns its syntax. */
     val reference: String,
     val domain: CliSourceDomain?,
     val callableReferences: SitesCallableReferences = SitesCallableReferences.COUNTED,
     val accounting: SitesAccounting = SitesAccounting.OMITTED,
+    val lineText: SitesLineText = SitesLineText.LISTED,
 )
 
 /** One call of the installed query tool: its reply and the output the public shell prints for that reply. */

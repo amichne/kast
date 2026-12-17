@@ -49,10 +49,10 @@ sealed interface QueryRunRejection : QueryRunFailure {
 
     @Serializable @SerialName("WORKSPACE_NOT_READY") data object WorkspaceNotReady : QueryOriginalFailureDocument
 
-    /** A selected callback effect pack could not be loaded or applied; Kast never answers without it. */
+    /** A selected declared effect set could not be loaded or applied; Kast never answers without it. */
     @Serializable
-    @SerialName("CALLBACK_EFFECT_PACK")
-    data class CallbackEffectPackRejected(val cause: QueryCallbackEffectPackFailureDocument) :
+    @SerialName("DECLARED_EFFECT_SET")
+    data class DeclaredEffectSetRejected(val cause: QueryDeclaredEffectSetFailureDocument) :
         QueryOriginalFailureDocument
 
     @Serializable(with = QueryReferenceRejectedSerializer::class)

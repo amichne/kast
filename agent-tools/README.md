@@ -42,7 +42,7 @@ Pi has no MCP server in a package, so the command registers it with `pi mcp add`
 
 Start a fresh agent session. A completed plugin installation does not establish content in an existing agent session.
 Codex runs the session hook only after the user trusts it. Copilot runs it only in a trusted folder.
-The [agent setup reference](../docs/public/reference.mdx#agent-setup) gives the complete procedure.
+The [agent setup guide](../docs/public/agents.mdx) gives the complete procedure.
 
 ## Workspace preparation
 
@@ -84,8 +84,6 @@ Its [recipes](skills/kast/recipes.md) own issued references, qualifications, can
 The [public CLI guide](skills/kast/public-cli.md) supplies shell examples.
 
 ## Development evidence
-
-Use the [context map pilot](../experiments/context-map/README.md) for a starter index and bounded task, example and detail reads.
 
 Run `./gradlew -p build-logic :test --tests '*GenerateAgentToolsTaskTest'` for composition and resource admission.
 Run `./gradlew :distribution:cli:test --tests '*SkillExportTest'` for skill export.

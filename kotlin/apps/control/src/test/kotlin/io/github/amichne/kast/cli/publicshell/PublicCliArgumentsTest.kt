@@ -181,31 +181,31 @@ class PublicCliArgumentsTest {
         cases.forEach { assertTrue(parsePublicCliArguments(it) is Refinement.Rejected, it.toString()) }
     }
 
-    /** `kast packs check` reads every declared pack, so it takes no query, selection, or request input. */
+    /** `kast declared-effects check` reads every declared set, so it takes no query, selection, or request input. */
     @Test
-    fun `packs check takes only a workspace and rejects query input`() {
+    fun `declared-effects check takes only a workspace and rejects query input`() {
         assertEquals(
-            Refinement.Refined(PublicCliCommand.PacksCheck(PublicCliWorkspace.Current)),
-            parsePublicCliArguments(listOf("packs", "check")),
+            Refinement.Refined(PublicCliCommand.DeclaredEffectsCheck(PublicCliWorkspace.Current)),
+            parsePublicCliArguments(listOf("declared-effects", "check")),
         )
         assertEquals(
-            Refinement.Refined(PublicCliCommand.PacksCheck(PublicCliWorkspace.Selected("../other"))),
-            parsePublicCliArguments(listOf("packs", "check", "--workspace", "../other")),
+            Refinement.Refined(PublicCliCommand.DeclaredEffectsCheck(PublicCliWorkspace.Selected("../other"))),
+            parsePublicCliArguments(listOf("declared-effects", "check", "--workspace", "../other")),
         )
         for (argv in
             listOf(
-                listOf("packs"),
-                listOf("packs", "check", "--packs"),
-                listOf("packs", "check", "--name", "A"),
-                listOf("packs", "check", "--request", "-"),
-                listOf("packs", "list"),
+                listOf("declared-effects"),
+                listOf("declared-effects", "check", "--declared-effects"),
+                listOf("declared-effects", "check", "--name", "A"),
+                listOf("declared-effects", "check", "--request", "-"),
+                listOf("declared-effects", "list"),
             )) assertTrue(parsePublicCliArguments(argv) is Refinement.Rejected, argv.toString())
     }
 
-    /** The reference page shows these two queries beside `kast packs check`. */
+    /** The reference page shows these two queries beside `kast declared-effects check`. */
     @Test
-    fun `documented pack queries pass public admission`() {
-        for (selection in listOf(listOf("--packs"), listOf("--packs=acme-steps"))) {
+    fun `documented declared effect queries pass public admission`() {
+        for (selection in listOf(listOf("--declared-effects"), listOf("--declared-effects=acme-steps"))) {
             val command =
                 query(*(listOf("query", "--name", "step", "--relation", "callers") + selection).toTypedArray())
             assertTrue(admission(arguments(command)) is Refinement.Refined, selection.toString())

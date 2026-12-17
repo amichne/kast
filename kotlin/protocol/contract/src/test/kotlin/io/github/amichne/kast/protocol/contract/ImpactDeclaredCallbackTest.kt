@@ -83,6 +83,57 @@ class ImpactDeclaredCallbackTest {
     }
 
     @Test
+    fun `an inline parameter admits execution with an unknown count and no result effect`() {
+        val f = DeclaredDocumentFixture()
+        val inline = f.inlineBinding()
+        assertTrue(inline.admits(inline.enclosing))
+        val source = f.transfer.source.copy(executionOwner = ImpactExecutionOwnerDocument.DeclaredCallback(inline))
+        assertTrue(source.admitsExecutionOwner())
+        assertFalse(f.transfer.copy(source = source, evidence = proof(inline)).admitsEvidence())
+        val contract = Json.parseToJsonElement(Json.encodeToString(inline)).jsonObject
+        assertEquals("UNSPECIFIED", contract.getValue("resultEffect").jsonPrimitive.content)
+        val encoded = contract.getValue("contract").jsonObject
+        assertEquals("KOTLIN_INLINE_PARAMETER", encoded.getValue("provenance").jsonPrimitive.content)
+        assertEquals("UNKNOWN", encoded.getValue("invocationKind").jsonPrimitive.content)
+    }
+
+    @Test
+    fun `an inline parameter with a result effect or a count and a reviewed iteration are refused`() {
+        val f = DeclaredDocumentFixture()
+        val inline = f.inlineBinding()
+        val refused =
+            listOf(
+                inline.copy(resultEffect = ImpactDeclaredCallbackResultEffectDocument.RETURNS_RESULT_OF),
+                inline.copy(
+                    contract =
+                        inline.contract.copy(
+                            invocationKind = QueryCallbackDependencyInvocationKindDocument.EXACTLY_ONCE
+                        )
+                ),
+                inline.copy(
+                    contract =
+                        inline.contract.copy(
+                            invocationKind = QueryCallbackDependencyInvocationKindDocument.ZERO_OR_MORE
+                        )
+                ),
+            ) +
+                listOf(
+                        QueryCallbackDependencyContractProvenanceDocument.REVIEWED_KOTLIN_2_4_10_INT_ARRAY_FOR_EACH,
+                        QueryCallbackDependencyContractProvenanceDocument.REVIEWED_KOTLIN_2_4_10_ITERABLE_FOR_EACH,
+                    )
+                    .flatMap { provenance ->
+                        QueryCallbackDependencyInvocationKindDocument.entries.map { kind ->
+                            inline.copy(contract = inline.contract.copy(provenance = provenance, invocationKind = kind))
+                        }
+                    }
+        for (binding in refused) {
+            assertFalse(binding.admits(binding.enclosing), binding.contract.provenance.name)
+            val owner = ImpactExecutionOwnerDocument.DeclaredCallback(binding)
+            assertFalse(f.transfer.source.copy(executionOwner = owner).admitsExecutionOwner())
+        }
+    }
+
+    @Test
     fun `transfer rejects wrong body supplier formal digest target and prerequisite origin`() {
         val f = DeclaredDocumentFixture()
         val binding = f.binding
@@ -219,6 +270,17 @@ private class DeclaredDocumentFixture {
         )
 
     fun range(start: Int, end: Int) = ImpactSourceRangeDocument(base.offset(start), base.offset(end))
+
+    /** An inline parameter that is neither noinline nor crossinline proves only that its lambda runs in place. */
+    fun inlineBinding(): ImpactDeclaredCallbackValueBindingDocument =
+        binding.copy(
+            contract =
+                binding.contract.copy(
+                    provenance = QueryCallbackDependencyContractProvenanceDocument.KOTLIN_INLINE_PARAMETER,
+                    invocationKind = QueryCallbackDependencyInvocationKindDocument.UNKNOWN,
+                ),
+            resultEffect = ImpactDeclaredCallbackResultEffectDocument.UNSPECIFIED,
+        )
 }
 
 private fun <T, F> Refinement<T, F>.declaredValue(): T =

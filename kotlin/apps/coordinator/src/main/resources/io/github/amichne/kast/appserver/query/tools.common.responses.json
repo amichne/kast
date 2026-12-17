@@ -301,7 +301,7 @@
                 }
               ]
             },
-            "packs": {
+            "declaredEffects": {
               "anyOf": [
                 {
                   "anyOf": [
@@ -364,7 +364,7 @@
             "retention",
             "executionBudget",
             "executionMode",
-            "packs"
+            "declaredEffects"
           ],
           "additionalProperties": false
         },

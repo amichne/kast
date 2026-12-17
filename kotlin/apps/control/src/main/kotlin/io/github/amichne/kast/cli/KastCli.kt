@@ -1,9 +1,5 @@
 package io.github.amichne.kast.cli
 
-import io.github.amichne.kast.appserver.diagnosticCode
-import io.github.amichne.kast.appserver.host.CodexClientLaunch
-import io.github.amichne.kast.appserver.host.CodexClientLauncher
-import io.github.amichne.kast.appserver.host.UnavailableCodexClientLauncher
 import io.github.amichne.kast.appserver.ide.ExistingIdeClient
 import io.github.amichne.kast.appserver.ide.ExistingIdeExchange
 import io.github.amichne.kast.appserver.ide.ExistingIdeFailure
@@ -30,9 +26,6 @@ internal constructor(
     private val rootDiscovery: CanonicalRootDiscoverer,
     private val localMetadata: CliLocalMetadata,
     private val productVersion: io.github.amichne.kast.protocol.contract.KastPluginVersion,
-    private val appServerManager: io.github.amichne.kast.appserver.AppServerManager =
-        io.github.amichne.kast.appserver.UnavailableAppServerManager,
-    private val codexClientLauncher: CodexClientLauncher = UnavailableCodexClientLauncher,
     private val existingIdeClient: io.github.amichne.kast.appserver.ide.ExistingIdeClient =
         io.github.amichne.kast.appserver.ide.ExistingIdeClient { _, _ ->
             io.github.amichne.kast.appserver.ide.ExistingIdeExchange.Rejected(
@@ -88,24 +81,6 @@ internal constructor(
             CliAction.Local.Inspect,
             CliAction.Local.ProductInspect ->
                 CliExit.Complete(ProductInspectionDocuments.complete(productVersion, rootDiscovery.discover(start)))
-            is CliAction.Local.AppServer ->
-                when (val result = appServerManager.execute(action.action, start)) {
-                    is io.github.amichne.kast.appserver.AppServerManagementResult.Completed ->
-                        when (val document = CliTextDocument.admit(result.document.toString())) {
-                            is CliTextDocumentAdmission.Admitted -> CliExit.Complete(document.document)
-                            is CliTextDocumentAdmission.Rejected ->
-                                boundaryExit(CliBoundaryExitStatus.RUNTIME, "app-server-output-rejected")
-                        }
-                    is io.github.amichne.kast.appserver.AppServerManagementResult.DaemonRejected ->
-                        boundaryExit(CliBoundaryExitStatus.RUNTIME, result.reason.diagnosticCode())
-                    is io.github.amichne.kast.appserver.AppServerManagementResult.Rejected ->
-                        boundaryExit(
-                            CliBoundaryExitStatus.RUNTIME,
-                            (result.serviceFailure?.name ?: result.failure.name).lowercase().replace('_', '-'),
-                        )
-                }
-            CliAction.Local.CodexCli -> launchCodex(codexClientLauncher, CodexClientLaunch.Cli)
-            CliAction.Local.CodexDesktop -> launchCodex(codexClientLauncher, CodexClientLaunch.Desktop)
             is CliAction.Local.ExistingIde ->
                 io.github.amichne.kast.cli.ide.executeExistingIdeAction(action, start, rootDiscovery, existingIdeClient)
             is CliAction.Semantic -> boundaryExit(CliBoundaryExitStatus.USAGE, "existing-ide-command-required")

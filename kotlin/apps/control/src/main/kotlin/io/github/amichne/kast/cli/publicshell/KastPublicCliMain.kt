@@ -90,6 +90,9 @@ object KastPublicCliMain {
 
 internal fun nativeControlEnvironment(): Map<String, String> = System.getenv()
 
+private fun helpOutput(help: String): PublicPreparedOutput =
+    PublicPreparedOutput(help.trimEnd(), PublicShellExit.COMPLETE, PublicOutputContent.HELP)
+
 internal fun preparePublicCli(
     argv: List<String>,
     input: InputStream,
@@ -114,22 +117,15 @@ internal fun preparePublicCli(
             is Refinement.Refined ->
                 prepareProjectedPublicCli(parsed.value, jqExecutor, diagnostic) {
                     when (val command = parsed.value) {
-                        is PublicCliCommand.Help ->
-                            PublicPreparedOutput(
-                                publicCliHelp(command.command).trimEnd(),
-                                PublicShellExit.COMPLETE,
-                                PublicOutputContent.HELP,
-                            )
-                        is PublicCliCommand.NamespaceHelp ->
-                            PublicPreparedOutput(
-                                publicCliHelp(command.namespace.commands).trimEnd(),
-                                PublicShellExit.COMPLETE,
-                                PublicOutputContent.HELP,
-                            )
+                        is PublicCliCommand.Help -> helpOutput(publicCliHelp(command.command))
+                        is PublicCliCommand.NamespaceHelp -> helpOutput(publicCliHelp(command.namespace.commands))
                         is PublicCliCommand.Describe -> preparePublicDescriptor(command)
-                        is PublicCliCommand.PacksCheck -> preparePacksCheck(command, directory, session)
+                        is PublicCliCommand.DeclaredEffectsCheck ->
+                            prepareDeclaredEffectsCheck(command, directory, session)
                         is PublicCliCommand.Sites -> prepareSites(command, directory, session)
                         is PublicCliCommand.Affected -> prepareAffected(command, directory, session, git)
+                        is PublicCliCommand.Impact -> prepareImpact(command, directory, session)
+                        is PublicCliCommand.Callers -> prepareCallers(command, directory, session)
                         is PublicCliCommand.Query ->
                             prepareQuery(
                                 command.input,
@@ -310,7 +306,7 @@ private fun semanticAnswer(reply: ToolRpcReply, classified: PublicShellExit): Pu
     if (classified == PublicShellExit.PROTOCOL) PublicSemanticAnswer.ABSENT
     else
         when (reply) {
-            is ToolRpcReply.Qualified -> PublicSemanticAnswer.QUALIFIED
+            is ToolRpcReply.Qualified -> PublicSemanticAnswer.PARTIAL
             is ToolRpcReply.RejectedDocument ->
                 if (isSemanticRejection(reply.document)) PublicSemanticAnswer.REJECTED else PublicSemanticAnswer.ABSENT
             is ToolRpcReply.Catalog,

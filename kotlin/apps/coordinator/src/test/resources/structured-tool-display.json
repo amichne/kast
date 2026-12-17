@@ -9,7 +9,7 @@
   "contentItems": [
     {
       "type": "inputText",
-      "text": "{\"status\":\"completed\",\"document\":{\"status\":\"qualified\",\"items\":[],\"qualifications\":[\"bounded\"]}}"
+      "text": "{\"status\":\"completed\",\"document\":{\"status\":\"partial\",\"items\":[],\"qualifications\":[\"bounded\"]}}"
     }
   ]
 }

@@ -34,7 +34,6 @@ import io.github.amichne.kast.workspace.intellij.read.hosted.HostedSemanticReadR
 import java.nio.file.Path
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
 /** Native IDEA effects preserve trust and normal project closure. */
@@ -160,14 +159,7 @@ internal class IdeLifecycleNative(
         val observed = observeOwned(project, root, IdeProjectOwnership.BORROWED)
         val target = observed.target
         val endpoint = project.getService(HostedEndpointService::class.java)
-        if (
-            !awaitLifecycleCondition(operation.deadline, operation.nanoTime) {
-                project.isDisposed || endpoint.lifecycleRefreshReady()
-            }
-        )
-            return blocked(IdeLifecycleFailure.DEADLINE_EXCEEDED)
-        if (project.isDisposed) return blocked(IdeLifecycleFailure.DISPOSED)
-        lifecycleVfsFailure(endpoint, operation)?.let {
+        openingVfsFailure(project, endpoint, operation)?.let {
             return blocked(it)
         }
         val link = withContext(Dispatchers.EDT) { gradleLinkObservation(project, root) }
@@ -179,7 +171,7 @@ internal class IdeLifecycleNative(
                     awaitInitialWorkspaceImport(project, endpoint, root, operation, emptyList()) { initial, resume ->
                         awaitRefresh(endpoint, target, operation, initial, resume)
                     }
-                openedAfterImport(imported, target) { awaitReady(project, target, operation) }
+                openedAfterImport(imported) { awaitReady(project, target, operation, reloadAllowed = it) }
             }
         }
     }
@@ -212,6 +204,7 @@ internal class IdeLifecycleNative(
         val importScopes = mutableListOf<InitialImportScope>()
         try {
             if (operation.remaining() is Refinement.Rejected) return blocked(IdeLifecycleFailure.DEADLINE_EXCEEDED)
+            relocateSeededGradleModelBeforeOpen(root)
             val project =
                 when (val opened = openNative(root, importScopes)) {
                     is Refinement.Refined -> opened.value
@@ -219,14 +212,7 @@ internal class IdeLifecycleNative(
                 }
             val target = observeOwned(project, root, IdeProjectOwnership.MANAGED).target
             val endpoint = project.getService(HostedEndpointService::class.java)
-            if (
-                !awaitLifecycleCondition(operation.deadline, operation.nanoTime) {
-                    project.isDisposed || (project.isInitialized && endpoint.lifecycleRefreshReady())
-                }
-            )
-                return blocked(IdeLifecycleFailure.DEADLINE_EXCEEDED)
-            if (project.isDisposed) return blocked(IdeLifecycleFailure.DISPOSED)
-            lifecycleVfsFailure(endpoint, operation)?.let {
+            openingVfsFailure(project, endpoint, operation, project::isInitialized)?.let {
                 return blocked(it)
             }
             state.progress(LifecycleRequest(operation.requestId), operation.enter(IdeLifecycleStage.IMPORTING))
@@ -235,17 +221,26 @@ internal class IdeLifecycleNative(
                 ImportedModelRestore.DISPOSED -> return blocked(IdeLifecycleFailure.DISPOSED)
                 ImportedModelRestore.DEADLINE_EXCEEDED -> return blocked(IdeLifecycleFailure.DEADLINE_EXCEEDED)
             }
-            if (admitManagedImportReuse(project, root, endpoint) == ManagedImportReuse.CURRENT) {
-                importScopes.forEach(InitialImportScope::resumeScanning)
-                return awaitReady(project, target, operation)
+            val reuse = admitManagedImportReuse(project, root, endpoint)
+            if (reuse == ManagedImportReuse.CURRENT) {
+                closeInitialImportScopes(importScopes)
+                val recheckInputs = managedInputRecheck(project, root, endpoint, operation)
+                return awaitReady(project, target, operation, recheckInputs)
             }
             val imported =
                 awaitInitialWorkspaceImport(project, endpoint, root, operation, importScopes) { initial, resume ->
                     awaitRefresh(endpoint, target, operation, initial, resume)
                 }
-            return openedAfterImport(imported, target) { awaitReady(project, target, operation) }
+            val refreshLibraries: suspend () -> GradleLibraryRefresh = {
+                if (reuse == ManagedImportReuse.NO_IMPORTED_MODEL) GradleLibraryRefresh.UNCHANGED
+                else refreshManagedGradleLibraries(project, root)
+            }
+            closeInitialImportScopes(importScopes)
+            return openedAfterImport(imported, refreshLibraries) {
+                awaitReady(project, target, operation, reloadAllowed = it)
+            }
         } finally {
-            withContext(NonCancellable + Dispatchers.EDT) { importScopes.forEach(InitialImportScope::close) }
+            closeInitialImportScopes(importScopes)
         }
     }
 
@@ -253,6 +248,8 @@ internal class IdeLifecycleNative(
         project: Project,
         target: IdeProjectTarget,
         operation: NativeWorkspacePreparation,
+        recheckInputs: ManagedInputRecheck? = null,
+        reloadAllowed: Boolean = true,
     ): IdeLifecycleResult {
         if (!TrustedProjects.isProjectTrusted(project)) return blocked(IdeLifecycleFailure.TRUST_REQUIRED)
         val root =
@@ -269,15 +266,20 @@ internal class IdeLifecycleNative(
                         ?: project.getService(HostedQueryService::class.java).workspaceReadiness(root)
                 },
                 reloadModel = {
-                    sync(
-                        project,
-                        target,
-                        operation,
-                        WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD,
-                        UUID.randomUUID().toString(),
-                    )
+                    // This open already ran its one Kast-owned import; another obligation ends preparation.
+                    if (!reloadAllowed) blocked(IdeLifecycleFailure.MODEL_RELOAD_REQUIRED)
+                    else
+                        sync(
+                                project,
+                                target,
+                                operation,
+                                WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD,
+                                UUID.randomUUID().toString(),
+                            )
+                            .also { if (it is IdeLifecycleResult.Synced) refreshManagedGradleLibraries(project, root) }
                 },
                 operation = operation,
+                recheckInputs = recheckInputs,
             )
             .await()
     }

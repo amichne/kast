@@ -5,9 +5,12 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.registry.PublicToolCatalog
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.concurrent.atomic.AtomicReference
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 
@@ -111,7 +114,14 @@ class PublicAffectedCommandTest {
         assertEquals(
             Refinement.Refined(
                 AffectedChanges(
-                    AffectedDiff(listOf(AffectedRange("src/A.kt", 2, 2, AffectedHunk.CHANGED)), listOf("src/Gone.kt")),
+                    AffectedDiff(
+                        listOf(AffectedRange("src/A.kt", 2, 2, AffectedHunk.CHANGED)),
+                        listOf("src/Gone.kt"),
+                        listOf(
+                            AffectedEdit("src/A.kt", 2, listOf("    call()"), listOf("    call() // changed")),
+                            AffectedEdit("src/Gone.kt", 0, listOf("fun gone() = 1"), emptyList()),
+                        ),
+                    ),
                     listOf("src/New.kt"),
                 )
             ),
@@ -138,6 +148,32 @@ class PublicAffectedCommandTest {
         assertEquals(AffectedGitRun.OverLimit, git.run(listOf("--version")))
     }
 
+    @Test
+    fun `an interrupt stops a git that has stalled and reaps it`(@TempDir root: Path) {
+        // The scripted git names its process through a FIFO, then holds its output open and never exits.
+        val bin = Files.createDirectory(root.resolve("bin"))
+        val fifo = root.resolve("started")
+        check(ProcessBuilder("mkfifo", fifo.toString()).start().waitFor() == 0)
+        val script = bin.resolve("git")
+        Files.writeString(script, "#!/bin/sh\necho \$\$ > \"\$STARTED\"\nexec /bin/sleep 600\n")
+        script.toFile().setExecutable(true)
+        val git = AffectedProcessGit(mapOf("PATH" to bin.toString(), "STARTED" to fifo.toString())).at(root)
+        val outcome = AtomicReference<Any>()
+        val runner = Thread { outcome.set(runCatching { git.run(listOf("status")) }.exceptionOrNull()) }
+        runner.start()
+        val child = ProcessHandle.of(Files.readString(fifo).trim().toLong()).orElseThrow()
+        try {
+            runner.interrupt()
+            runner.join(JOIN_BOUND_MILLIS)
+
+            assertFalse(runner.isAlive, "the read did not stop on the interrupt")
+            assertInstanceOf(InterruptedException::class.java, outcome.get())
+            assertFalse(child.isAlive, "the stalled git was not stopped")
+        } finally {
+            child.destroyForcibly()
+        }
+    }
+
     private fun lowered(argv: List<String>): JsonObject {
         val lexed = assertRefined(lexPublicCliArguments(argv))
         val command = PublicCliCommandId.entries.single { it.argv == lexed.words }
@@ -149,4 +185,9 @@ class PublicAffectedCommandTest {
             is Refinement.Refined -> refinement.value
             is Refinement.Rejected -> error("Rejected: ${refinement.failure}")
         }
+
+    private companion object {
+        /** Bounds a broken read only; a working one ends as soon as the child is stopped. */
+        const val JOIN_BOUND_MILLIS = 30_000L
+    }
 }

@@ -111,6 +111,6 @@ its invocation journal and thread store before separately approved recovery.
 It does not clear the fence in production or revive an attempted plan.
 
 Stock Codex Desktop and TUI compatibility remains the separate gate in the
-[App Server compatibility record](../../kotlin/apps/coordinator/docs/compatibility.md).
+[App Server compatibility record](https://github.com/amichne/kast/blob/dc889bca1819108ae7ea5c3febe7759171bda3d8/kotlin/apps/coordinator/docs/compatibility.md).
 Native protocol-controller success cannot establish that client UI/history
 boundary.

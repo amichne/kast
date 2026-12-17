@@ -29,12 +29,68 @@
   "navigation": {
     "groups": [
       {
-        "group": "Kast",
+        "group": "Get started",
         "pages": [
           "index",
+          "agents",
           "use",
-          "callbacks",
-          "reference"
+          "answers"
+        ]
+      },
+      {
+        "group": "Guides",
+        "pages": [
+          {
+            "group": "Explore code",
+            "icon": "folder-search",
+            "expanded": false,
+            "pages": [
+              "find-uses",
+              "callers",
+              "implementations",
+              "lambda-callers",
+              "value-flow"
+            ]
+          },
+          {
+            "group": "Review changes",
+            "icon": "git-compare",
+            "expanded": false,
+            "pages": [
+              "review-changes",
+              "test-calls",
+              "module-boundaries",
+              "diagnostics",
+              "edits"
+            ]
+          },
+          {
+            "group": "Build queries",
+            "icon": "list-filter",
+            "expanded": false,
+            "pages": [
+              "queries",
+              "shared-callers",
+              "callbacks"
+            ]
+          },
+          {
+            "group": "Manage Kast",
+            "icon": "sliders-horizontal",
+            "expanded": false,
+            "pages": [
+              "updates",
+              "workspace-settings",
+              "reuse-index"
+            ]
+          }
+        ]
+      },
+      {
+        "group": "Reference and help",
+        "pages": [
+          "reference",
+          "fix-errors"
         ]
       }
     ]
@@ -58,23 +114,61 @@
     },
     "links": [
       {
-        "header": "Kast",
+        "header": "Get started",
         "items": [
           {
             "label": "Overview and setup",
             "href": "/"
           },
           {
-            "label": "Use Kast",
+            "label": "Connect an agent",
+            "href": "/agents"
+          },
+          {
+            "label": "Question guide",
             "href": "/use"
           },
           {
-            "label": "Callbacks and packs",
+            "label": "Read an answer",
+            "href": "/answers"
+          }
+        ]
+      },
+      {
+        "header": "Guides",
+        "items": [
+          {
+            "label": "Find uses",
+            "href": "/find-uses"
+          },
+          {
+            "label": "Trace callers",
+            "href": "/callers"
+          },
+          {
+            "label": "Follow a value",
+            "href": "/value-flow"
+          },
+          {
+            "label": "Review a diff",
+            "href": "/review-changes"
+          }
+        ]
+      },
+      {
+        "header": "Reference and help",
+        "items": [
+          {
+            "label": "CLI reference",
+            "href": "/reference"
+          },
+          {
+            "label": "Declared effect sets",
             "href": "/callbacks"
           },
           {
-            "label": "Reference",
-            "href": "/reference"
+            "label": "Troubleshooting",
+            "href": "/fix-errors"
           },
           {
             "label": "Security",
@@ -113,7 +207,7 @@
   "redirects": [
     {
       "source": "/glossary",
-      "destination": "/use"
+      "destination": "/answers"
     },
     {
       "source": "/reference/api",
@@ -121,7 +215,7 @@
     },
     {
       "source": "/reference/callback-observations",
-      "destination": "/callbacks"
+      "destination": "/lambda-callers"
     },
     {
       "source": "/reference/callbacks",
@@ -129,7 +223,7 @@
     },
     {
       "source": "/reference/change",
-      "destination": "/use"
+      "destination": "/edits"
     },
     {
       "source": "/reference/cli",
@@ -137,51 +231,51 @@
     },
     {
       "source": "/reference/compatibility",
-      "destination": "/reference"
+      "destination": "/"
     },
     {
       "source": "/reference/composition",
-      "destination": "/use"
+      "destination": "/queries"
     },
     {
       "source": "/reference/evidence-boundaries",
-      "destination": "/use"
+      "destination": "/answers"
     },
     {
       "source": "/reference/installation",
-      "destination": "/reference"
+      "destination": "/"
     },
     {
       "source": "/reference/integrations",
-      "destination": "/reference"
+      "destination": "/agents"
     },
     {
       "source": "/reference/lifecycles",
-      "destination": "/reference"
+      "destination": "/workspace-settings"
     },
     {
       "source": "/reference/limits",
-      "destination": "/reference"
+      "destination": "/answers"
     },
     {
       "source": "/reference/management",
-      "destination": "/reference"
+      "destination": "/updates"
     },
     {
       "source": "/reference/mcp-catalog",
-      "destination": "/reference"
+      "destination": "/agents"
     },
     {
       "source": "/reference/program-tracing",
-      "destination": "/use"
+      "destination": "/value-flow"
     },
     {
       "source": "/reference/query-pipelines",
-      "destination": "/use"
+      "destination": "/queries"
     },
     {
       "source": "/reference/responses",
-      "destination": "/use"
+      "destination": "/answers"
     },
     {
       "source": "/reference/schemas",
@@ -189,7 +283,7 @@
     },
     {
       "source": "/reference/search",
-      "destination": "/use"
+      "destination": "/find-uses"
     },
     {
       "source": "/reference/source-map",
@@ -197,15 +291,15 @@
     },
     {
       "source": "/reference/staleness",
-      "destination": "/use"
+      "destination": "/queries"
     },
     {
       "source": "/reference/symbols",
-      "destination": "/use"
+      "destination": "/find-uses"
     },
     {
       "source": "/reference/troubleshooting",
-      "destination": "/reference"
+      "destination": "/fix-errors"
     },
     {
       "source": "/reference/walkthrough",
@@ -213,7 +307,7 @@
     },
     {
       "source": "/search",
-      "destination": "/use"
+      "destination": "/find-uses"
     },
     {
       "source": "/start",
@@ -221,19 +315,19 @@
     },
     {
       "source": "/troubleshooting",
-      "destination": "/reference"
+      "destination": "/fix-errors"
     },
     {
       "source": "/change",
-      "destination": "/use"
+      "destination": "/review-changes"
     },
     {
       "source": "/query-pipelines",
-      "destination": "/use"
+      "destination": "/queries"
     },
     {
       "source": "/workspaces",
-      "destination": "/reference"
+      "destination": "/workspace-settings"
     },
     {
       "source": "/developers",
@@ -241,7 +335,7 @@
     },
     {
       "source": "/agent-harnesses",
-      "destination": "/reference"
+      "destination": "/agents"
     },
     {
       "source": "/architecture/:slug*",

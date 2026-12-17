@@ -16,7 +16,6 @@ import java.nio.file.Path
 import java.nio.file.StandardWatchEventKinds.ENTRY_CREATE
 import java.nio.file.StandardWatchEventKinds.ENTRY_MODIFY
 import java.nio.file.attribute.PosixFilePermissions
-import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -72,7 +71,7 @@ class NativeCoordinatorCompositionTest {
     }
 
     private fun unadmittedReadiness(fixture: NativePublicFixture): Path {
-        val readiness = InstalledSemanticCoordinator.readinessPath(fixture.installation, fixture.home)
+        val readiness = InstalledSemanticCoordinator.readinessPath(fixture.installation)
         Files.createDirectories(readiness.parent, PosixFilePermissions.asFileAttribute(privateDirectory))
         Files.writeString(readiness, "{")
         Files.setPosixFilePermissions(readiness, PosixFilePermissions.fromString("rw-------"))
@@ -80,9 +79,7 @@ class NativeCoordinatorCompositionTest {
     }
 
     @Test
-    fun `native daemon serves management before optional host admission and removes its state on termination`(
-        @TempDir evidence: Path
-    ) {
+    fun `native daemon serves management status and removes its state on termination`(@TempDir evidence: Path) {
         NativePublicFixture(evidence).use { fixture ->
             val child = startCoordinator(fixture, evidence)
             try {
@@ -105,18 +102,17 @@ class NativeCoordinatorCompositionTest {
     private fun startCoordinator(fixture: NativePublicFixture, evidence: Path): CoordinatorChild {
         val kast = Files.writeString(fixture.installation.resolve("bin/kast"), "#!/bin/sh\nexit 0\n")
         assertTrue(kast.toFile().setExecutable(true))
-        val codex = Files.createDirectory(fixture.home.resolve("codex"))
-        val profile =
-            MessageDigest.getInstance("SHA-256")
-                .digest(codex.toString().toByteArray())
-                .joinToString("") { "%02x".format(it) }
-                .take(16)
-        val readiness = fixture.installation.resolve("state/broker/$profile/service-readiness.json")
-        Files.createDirectories(readiness.parent)
+        val readiness = InstalledSemanticCoordinator.readinessPath(fixture.installation)
+        Files.createDirectories(readiness.parent, PosixFilePermissions.asFileAttribute(privateDirectory))
         val identity = "sha256:" + "a".repeat(64)
         val error = evidence.resolve("daemon.stderr")
         val process =
-            ProcessBuilder(fixture.payload.toString(), "-Duser.home=${fixture.home}", "--internal-entrypoint=daemon")
+            ProcessBuilder(
+                    fixture.payload.toString(),
+                    "-Duser.home=${fixture.home}",
+                    "--internal-entrypoint=daemon",
+                    "--semantic",
+                )
                 .directory(fixture.home.toFile())
                 .redirectOutput(evidence.resolve("daemon.stdout").toFile())
                 .redirectError(error.toFile())
@@ -127,8 +123,6 @@ class NativeCoordinatorCompositionTest {
                             mapOf(
                                 "HOME" to fixture.home.toString(),
                                 "PATH" to "/usr/bin:/bin",
-                                "CODEX_HOME" to codex.toString(),
-                                "KAST_APP_SERVER_PUBLIC_ENDPOINT" to "private",
                                 "BROKER_SERVICE_IDENTITY" to identity,
                                 "BROKER_READINESS_FILE" to readiness.toString(),
                             )
@@ -173,7 +167,7 @@ class NativeCoordinatorCompositionTest {
         }) {
             send(NativeCoordinatorProbe.statusRequest())
             val response = assertInstanceOf(Frame.Text::class.java, incoming.receive())
-            NativeCoordinatorProbe.assertReadyWithPendingHost(response.readText())
+            NativeCoordinatorProbe.assertReady(response.readText())
         }
     }
 

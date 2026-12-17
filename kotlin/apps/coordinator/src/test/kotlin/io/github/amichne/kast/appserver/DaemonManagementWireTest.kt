@@ -8,7 +8,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
 
 class DaemonManagementWireTest {
@@ -47,7 +46,6 @@ class DaemonManagementWireTest {
             listOf(
                 DaemonManagementRejection.Protocol(DaemonManagementFailure.IDENTITY_REJECTED) to "protocol",
                 DaemonManagementRejection.Coordinator(WorkerControlFailure.SERVICE_IDENTITY_REJECTED) to "coordinator",
-                DaemonManagementRejection.Enrollment(EnrollmentFailure.DOCUMENT_REJECTED) to "enrollment",
             )
         variants.forEach { (reason, type) ->
             val rejected = Json.parseToJsonElement(encode(DaemonManagementResponse.Rejected(reason))).jsonObject
@@ -70,9 +68,7 @@ class DaemonManagementWireTest {
                 },
                 status = { status },
                 sessions = UnavailableDaemonSessions,
-            ) {
-                error("unexpected enrollment")
-            }
+            )
         val missing = Json.encodeToString(UnversionedRequest("status"))
         val unknown = Json.encodeToString(UnknownOperationRequest("unsupported", 1))
         listOf(missing, unknown).forEach { request ->
@@ -93,24 +89,9 @@ class DaemonManagementWireTest {
             "PENDING",
             statusDocument.getValue("coordinator").jsonObject.getValue("hostAttachment").jsonPrimitive.content,
         )
-        val document =
-            Json.parseToJsonElement(
-                    encode(
-                        DaemonManagementResponse.Registered(
-                            target = target,
-                            workspaceId = "c".repeat(64),
-                            root = "/workspace",
-                            revision = 3,
-                        )
-                    )
-                )
-                .jsonObject
-        assertEquals(setOf("type", "target", "workspaceId", "root", "revision"), document.keys)
-        assertEquals("registered", document.getValue("type").jsonPrimitive.content)
-        assertEquals("/workspace", document.getValue("root").jsonPrimitive.content)
-        assertEquals("c".repeat(64), document.getValue("workspaceId").jsonPrimitive.content)
-        assertEquals("3", document.getValue("revision").jsonPrimitive.content)
-        assertFalse(document.getValue("revision").jsonPrimitive.isString)
+        val document = Json.parseToJsonElement(encode(DaemonManagementResponse.Retiring(target))).jsonObject
+        assertEquals(setOf("type", "target"), document.keys)
+        assertEquals("retiring", document.getValue("type").jsonPrimitive.content)
         assertEquals(
             setOf("installationId", "stateEpoch", "serviceGeneration", "configurationIdentity"),
             document.getValue("target").jsonObject.keys,

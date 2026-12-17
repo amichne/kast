@@ -2,9 +2,9 @@ package io.github.amichne.kast.cli.publicshell
 
 import io.github.amichne.kast.appserver.query.PublicToolContract
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.protocol.contract.CallbackEffectPackIdDocument
-import io.github.amichne.kast.protocol.contract.CallbackEffectPackIdsDocument
-import io.github.amichne.kast.protocol.contract.QueryCallbackEffectPacksDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectSetIdDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectSetIdsDocument
+import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetsDocument
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -92,9 +92,11 @@ private fun lowerAction(
         PublicCliCommandId.SOURCE_READ -> lowerReadSource(arguments, budget)
         PublicCliCommandId.DESCRIBE,
         PublicCliCommandId.DIAGNOSTIC_CHECK,
-        PublicCliCommandId.PACKS_CHECK,
+        PublicCliCommandId.DECLARED_EFFECTS_CHECK,
         PublicCliCommandId.QUERY_SITES,
-        PublicCliCommandId.QUERY_AFFECTED -> Refinement.Rejected(PublicCliArgumentFailure.INVALID_COMMAND)
+        PublicCliCommandId.QUERY_AFFECTED,
+        PublicCliCommandId.QUERY_IMPACT,
+        PublicCliCommandId.QUERY_CALLERS -> Refinement.Rejected(PublicCliArgumentFailure.INVALID_COMMAND)
     }
 
 private fun lowerRun(
@@ -120,8 +122,8 @@ private fun lowerRun(
         }
     if (domain != null && steps.none { it is CliExpandRelation } && terminal !is CliTerminal.Trace)
         return Refinement.Rejected(PublicCliArgumentFailure.IRRELEVANT_OPTION)
-    val packs =
-        when (val parsed = parsePacks(arguments)) {
+    val sets =
+        when (val parsed = parseDeclaredEffects(arguments)) {
             is Refinement.Rejected -> return parsed
             is Refinement.Refined -> parsed.value
         }
@@ -132,24 +134,26 @@ private fun lowerRun(
             terminal,
             if (arguments.has(PublicCliFlag.RETAIN)) CliRetention.RETAIN else null,
             budget,
-            packs,
+            sets,
         )
     )
 }
 
-/** `--packs` applies every declared pack; `--packs=ID[,ID...]` applies only those, each named once. */
-private fun parsePacks(
+/**
+ * `--declared-effects` applies every declared set; `--declared-effects=ID[,ID...]` applies only those, each named once.
+ */
+internal fun parseDeclaredEffects(
     arguments: LexicalArguments
-): Refinement<QueryCallbackEffectPacksDocument?, PublicCliArgumentFailure> {
-    val raw = arguments[PublicCliFlag.PACKS] ?: return Refinement.Refined(null)
-    if (raw.isEmpty()) return Refinement.Refined(QueryCallbackEffectPacksDocument.All)
-    val ids = mutableListOf<CallbackEffectPackIdDocument>()
-    for (name in raw.split(',')) when (val id = CallbackEffectPackIdDocument.parse(name)) {
+): Refinement<QueryDeclaredEffectSetsDocument?, PublicCliArgumentFailure> {
+    val raw = arguments[PublicCliFlag.DECLARED_EFFECTS] ?: return Refinement.Refined(null)
+    if (raw.isEmpty()) return Refinement.Refined(QueryDeclaredEffectSetsDocument.All)
+    val ids = mutableListOf<DeclaredEffectSetIdDocument>()
+    for (name in raw.split(',')) when (val id = DeclaredEffectSetIdDocument.parse(name)) {
         is Refinement.Refined -> ids += id.value
         is Refinement.Rejected -> return Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
     }
-    return when (val named = CallbackEffectPackIdsDocument.parse(ids)) {
-        is Refinement.Refined -> Refinement.Refined(QueryCallbackEffectPacksDocument.Named(named.value))
+    return when (val named = DeclaredEffectSetIdsDocument.parse(ids)) {
+        is Refinement.Refined -> Refinement.Refined(QueryDeclaredEffectSetsDocument.Named(named.value))
         is Refinement.Rejected -> Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
     }
 }

@@ -20,9 +20,9 @@ class RelationProducerTest {
     private val attribution =
         RelationCallerAttribution.CallbackInvoker(
             DeclaredCallbackEffectRuleIdentity(
-                DeclaredCallbackEffectPackId.parse("acme-steps").value(),
-                DeclaredCallbackEffectPackVersion.parse(1).value(),
-                DeclaredCallbackEffectPackDigest.parse("c".repeat(64)).value(),
+                DeclaredEffectSetId.parse("acme-steps").value(),
+                DeclaredEffectSetVersion.parse(1).value(),
+                DeclaredEffectSetDigest.parse("c".repeat(64)).value(),
                 DeclaredCallbackEffectRuleId.parse("steps.step").value(),
             )
         )

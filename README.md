@@ -2,57 +2,82 @@
 
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/amichne/kast)
 
-**Compiler understanding for your coding agent.**
+**Ask your Kotlin and Java code questions that search cannot answer, and get answers you can check.**
 
-Kast gives your coding agent a private IntelliJ analysis runtime for your Kotlin Gradle project.
-The agent gets resolved declarations, callers, and IDEA diagnostics instead of text matches.
-Each answer says whether the search finished, so the agent can tell "none found" from "not fully searched".
+Kast runs IntelliJ IDEA's analysis of your Gradle project, with no IDE window, for your coding agent and your terminal.
+Each answer is a set that the compiler resolves, and each answer says if that set is complete.
+Complete sets combine: you can subtract, intersect, and join them, and the result is exact too.
+
+![Nine public functions in orders, minus six functions that tests call, gives three public functions that no test calls. Each set is complete.](docs/public/images/value/set-algebra.svg)
+
+## Questions you can now ask
+
+- **[Which public functions have no direct test calls?](https://kast.michne.com/test-calls)** Subtract the functions your tests call from the public functions in production.
+- **[Does `app/` still use `legacy/`?](https://kast.michne.com/module-boundaries)** Check imports, constructors and type uses across a module boundary.
+- **[Which uses did my diff leave untouched?](https://kast.michne.com/review-changes)** `kast affected --base main` lists each one by file and line.
+- **[Where does this value go?](https://kast.michne.com/value-flow)** Follow it through returns, arguments and property reads, and see where the path stops.
+- **[Which code runs this lambda?](https://kast.michne.com/lambda-callers)** Distinguish the function that stores it from the one that invokes it.
+
+When Kast cannot prove an answer complete, the answer says so and names the reason. It does not guess.
+[Browse all questions](https://kast.michne.com/use) to find the command and what its answer proves.
+
+## Measured, with a method you can run
+
+On 673 declarations in [http4k](https://github.com/http4k/http4k) `core/core`, compared with the uses that the Kotlin compiler itself reports:
+
+- Kast gave 659 complete answers, and 0 were wrong. The other 14 said that they were not complete, and why.
+- Whole-word text search found the exact set of uses for 227 of the 673.
+
+The [answer-truth suite](experiments/answer-truth/README.md) records the build, the cases, and the commands to run it again.
+
+## Check it on your code
+
+Add a function's name to a comment, then add a real call. Run `kast find NAME` after each change.
+The comment shows up as a text match. Only the call adds a use.
+[Check it yourself](https://kast.michne.com/#check-it-yourself) gives two more tests: plant a use across a module boundary, and leave one call out of a diff.
 
 ## Get started
 
-You need:
-
-- An Apple silicon Mac or a Linux x86-64 machine, and a Kotlin Gradle project.
-- A coding agent, such as Claude Code or Codex.
-
+You need an Apple silicon Mac or a Linux x86-64 machine, a Gradle project with Kotlin or Java sources, and a coding agent such as Claude Code or Codex.
 Kast supplies its runtime. You do not need desktop IDEA, Python, or uv.
 
-Setup takes three steps.
-
-1. Install Kast from any directory.
+1. Install Kast:
 
    ```shell
    /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/amichne/kast/main/install.sh)"
    ```
 
-   The installer selects one complete build. Step 2 connects your agent.
    If your shell cannot find `kast`, add the directory that the installer prints to your `PATH`, then open a new terminal.
 
-2. Connect your agent. The installation includes one plugin for Claude Code, Codex, GitHub Copilot, and Pi, with the Kast skill, session hook, and MCP server:
+2. Connect your agent. The plugin for Claude Code, Codex, GitHub Copilot, and Pi holds the Kast skill, a session hook, and the MCP server:
 
    ```shell
    kast agent install
    ```
 
-   The command lists the agents it finds, and you select them. [Agent setup](https://kast.michne.com/reference#agent-setup) gives the steps for other agents.
-   Start a new agent session in your project. Agent setup does not start the runtime or grant trust.
+   Then start a new agent session in your project. [Agent setup](https://kast.michne.com/agents) covers other agents.
 
-3. Query from a project root whose build code you trust. The first explicit semantic request grants trust to that exact root and starts its private Host. Replace `submitOrder` with a class or function in your project.
+3. From a project root whose build code you trust, ask about one of your declarations:
 
    ```shell
    kast find submitOrder
    ```
 
-   Look for `complete` and that declaration's file and line span. A first query can take several minutes for Gradle import and indexing.
+   The first query grants trust to that exact root and starts its private Host. It can take several minutes for Gradle import and indexing.
 
 [Set up Kast](https://kast.michne.com/#set-up) explains each step.
 Queries use installed runtime bytes without contacting release servers. Your Gradle build can still need network access.
 
+## Limits
+
+Kast answers from static compiler resolution. Reflection, dependency injection, and other uses that only exist at run time are outside every answer.
+It reads Gradle projects, not Maven projects.
+
 ## Learn more
 
-- [Use Kast](https://kast.michne.com/use): the questions you can ask and what each answer proves
-- [Callbacks and packs](https://kast.michne.com/callbacks): who runs a call inside a lambda, and how to declare it
-- [Reference](https://kast.michne.com/reference): commands, settings, and troubleshooting
+- [Read an answer](https://kast.michne.com/answers) before reporting a complete list or an empty result.
+- [Write and check a declared effect set](https://kast.michne.com/callbacks) for a verified callback.
+- [Look up commands and exit codes](https://kast.michne.com/reference) or [troubleshoot a failure](https://kast.michne.com/fix-errors).
 - [Contribute to Kast](docs/development.md)
 
 Kast uses the [GNU General Public License v3.0 only](LICENSE).

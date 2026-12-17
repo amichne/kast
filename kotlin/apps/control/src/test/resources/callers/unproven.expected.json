@@ -1,0 +1,59 @@
+{
+  "type": "incomplete",
+  "gap": {
+    "type": "UNPROVEN",
+    "cause": "CALLBACK_GRAPH_UNPROVEN"
+  },
+  "callers": [
+    {
+      "caller": "demo.Steps.run",
+      "ref": "exact:v5:run",
+      "sites": [
+        {
+          "file": "Steps.kt",
+          "line": 1,
+          "attribution": {
+            "kind": "lexical"
+          }
+        }
+      ]
+    }
+  ],
+  "result": "result:v1:0d6e2c5a-7b3f-4c1d-9e8a-6f5b4a3c2d1e",
+  "completion": {
+    "type": "COMPLETE_ONLY",
+    "model": "COMPILER_RESOLVED_DECLARED_EFFECTS_V1",
+    "declared_effect_sets": [
+      {
+        "id": "acme-steps",
+        "version": 1,
+        "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "rules": [
+          {
+            "id": "steps.step",
+            "declaration": "demo.Steps.step(()->kotlin/Unit)",
+            "origin": {
+              "type": "WORKSPACE"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "excluded_callback_calls": 0,
+  "source_uses": {
+    "type": "LISTED",
+    "sites": [
+      {
+        "file": "Steps.kt",
+        "line": 3,
+        "context": "CODE",
+        "column": 20,
+        "text": "ccccccccccccccccccccccccccccccccccccccccccccccccc"
+      }
+    ],
+    "accounted": 1,
+    "callable_references": 0
+  },
+  "instruction": "These callers are proven; others can exist. Each listed source use has no proven caller. Do not report the function that encloses it as its caller. Read its source, or select a reviewed declared effect set with --declared-effects."
+}

@@ -28,7 +28,7 @@ class CliSurfaceContractTest {
                             CanonicalOperation.WORKSPACE_LIFECYCLE,
                             CanonicalOperation.QUERY_RUN,
                             CanonicalOperation.DIAGNOSTIC_CHECK,
-                            CanonicalOperation.PACKS_CHECK,
+                            CanonicalOperation.DECLARED_EFFECTS_CHECK,
                             CanonicalOperation.CHANGE,
                         )
                 },
@@ -90,7 +90,7 @@ class CliSurfaceContractTest {
         assertFalse(helpText.lineSequence().any { it.trimStart().startsWith("query ") })
         assertTrue(helpText.contains("workspace"))
         assertTrue(helpText.contains("change"))
-        assertTrue(helpText.contains("app-server"))
+        assertFalse(helpText.lineSequence().any { it.trimStart().startsWith("app-server ") })
         assertTrue(helpText.lineSequence().any { it.trimStart().startsWith("ide ") })
         assertFalse(helpText.lineSequence().any { it.trimStart().startsWith("index ") })
         listOf("start", "stop", "status").forEach { command ->

@@ -23,10 +23,13 @@ object NativeCoordinatorProbe {
             is BrokerServiceStateDocument.Rejected -> error("Native coordinator rejected: ${state.failure}")
         }
 
-    fun assertReadyWithPendingHost(raw: String) {
+    /** A semantic-only coordinator observes no host attachment; the field stays only for wire compatibility. */
+    fun assertReady(raw: String) {
         val response = DaemonManagementProtocol.json.decodeFromString<DaemonManagementResponse>(raw)
         check(response is DaemonManagementResponse.Status) { "Expected coordinator status: $response" }
-        check(response.coordinator.status == CoordinatorServiceState.READY)
-        check(response.coordinator.hostAttachment == CoordinatorHostAttachment.PENDING)
+        check(response.coordinator.status == CoordinatorServiceState.READY) { "Expected READY: $response" }
+        check(response.coordinator.hostAttachment == CoordinatorHostAttachment.UNOBSERVED) {
+            "Expected an unobserved host attachment: $response"
+        }
     }
 }

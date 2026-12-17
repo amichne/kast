@@ -40,8 +40,8 @@ enum class CallbackInvocationFlowCause {
     RESULT_LIMIT_REACHED,
     BYTE_LIMIT_REACHED,
 
-    /** Compiler evidence for the callable contradicts the pack rule the query applied to it. */
-    PACK_RULE_CONTRADICTED,
+    /** Compiler evidence for the callable contradicts the declared effect the query applied to it. */
+    DECLARED_EFFECT_CONTRADICTED,
 }
 
 sealed interface CallbackBindingEvidence {
@@ -55,7 +55,7 @@ sealed interface CallbackBindingEvidence {
 
     data class DeferredDependency(val binding: CallbackDeferredDependency) : CallbackBindingEvidence
 
-    /** A pack rule names the member that later runs the stored callback. */
+    /** A declared effect names the member that later runs the stored callback. */
     data class DeclaredInvoker(val binding: CallbackDeclaredInvoker) : CallbackBindingEvidence
 
     data class Unavailable(val cause: CallbackInvocationFlowCause) : CallbackBindingEvidence

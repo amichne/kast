@@ -6,10 +6,10 @@ This map helps you choose which part of Kast to investigate and where to test a 
 
 ## Scope
 
-Read the [repository guide](../AGENTS.md#scope) first. Then follow the directory path to the file you plan to edit.
+Read the [repository guide](../AGENTS.md#always) first. Then follow the directory path to the file you plan to edit.
 For example, a change to public query syntax goes through the [App Server guide](../kotlin/apps/coordinator/AGENTS.md#scope)
 and the [public query guide](../kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/AGENTS.md#scope).
-The [host guide](../kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/host/AGENTS.md#scope) applies when you change how a client connects.
+The [App Server guide](../kotlin/apps/coordinator/AGENTS.md#scope) also applies when you change how the coordinator connects to an IDE.
 
 To find a project by Gradle ID, read [the inventory](../gradle/projects.tsv) with `bin/kast-repo read gradle/projects.tsv`.
 Use its directory column to open sources and its ID to run checks.
@@ -81,7 +81,7 @@ After [preparing the toolchain](development.md#prepare-the-toolchain), choose th
 | Several areas and need a first pass | `mise run fast` |
 
 For a failing test, use the [scoped edit loop](development.md#use-the-scoped-edit-loop).
-For code that depends on compiler behavior, check [which tests are enabled](../AGENTS.md#testing) before drawing a conclusion.
+For code that depends on compiler behavior, check [which tests are enabled](../guidance/testing.md#rules) before drawing a conclusion.
 
 ## Navigation Hints
 
@@ -92,6 +92,6 @@ If the traversal found it, compare the original result with the [retained page](
 
 **A guide looks out of date.** Open the guide at the linked heading. The sentence is in the body.
 The `x-slopsentral-claims` block above it gives the claim ID, section and evidence to inspect.
-For example, follow the [fixture switch](../AGENTS.md#testing) and find `fixture-selection` in the root guide.
+For example, follow the [fixture switch](../guidance/testing.md#rules) and find `fixture-selection` in the root guide.
 Use the [ledger workflow](../.agents/marketplaces.md#ledger-workflow) to run `ledger why fixture-selection`.
 Read the cited source before confirming a change. A matching digest only tells you that the reviewed evidence is unchanged.

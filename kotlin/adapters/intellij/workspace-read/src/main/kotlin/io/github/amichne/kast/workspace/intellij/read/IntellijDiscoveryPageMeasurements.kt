@@ -21,7 +21,7 @@ private constructor(
             val (batch, kind) =
                 when (outcome) {
                     is SymbolDiscoveryOutcome.Complete -> outcome.batch to IntellijDiscoveryPageOutcome.COMPLETE
-                    is SymbolDiscoveryOutcome.Qualified -> outcome.batch to IntellijDiscoveryPageOutcome.QUALIFIED
+                    is SymbolDiscoveryOutcome.Qualified -> outcome.batch to IntellijDiscoveryPageOutcome.PARTIAL
                 }
             return IntellijDiscoveryPageMeasurements(
                 kind,
@@ -39,7 +39,7 @@ private constructor(
 
 enum class IntellijDiscoveryPageOutcome {
     COMPLETE,
-    QUALIFIED,
+    PARTIAL,
 }
 
 enum class IntellijDiscoveryPagePublication {

@@ -39,8 +39,8 @@ internal sealed interface PublicCliCommand {
         override val projection: PublicOutputProjection = PublicOutputProjection.Unfiltered,
     ) : PublicCliCommand
 
-    /** Lists each declared callback effect pack and rule with its binding on the current read; runs no query. */
-    data class PacksCheck(
+    /** Lists each declared effect set and rule with its binding on the current read; runs no query. */
+    data class DeclaredEffectsCheck(
         val workspace: PublicCliWorkspace,
         override val projection: PublicOutputProjection = PublicOutputProjection.Unfiltered,
     ) : PublicCliCommand
@@ -61,6 +61,22 @@ internal sealed interface PublicCliCommand {
         override val projection: PublicOutputProjection = PublicOutputProjection.Unfiltered,
     ) : PublicCliCommand
 
+    /** Traces the value of one seeded call of a declaration, and names where an unproven run's paths stop. */
+    data class Impact(
+        val catalog: PublicToolCatalog,
+        val workspace: PublicCliWorkspace,
+        val request: ImpactRequest,
+        override val projection: PublicOutputProjection = PublicOutputProjection.Unfiltered,
+    ) : PublicCliCommand
+
+    /** Lists the callers of one declaration; an unproven answer keeps its proven callers and lists source uses. */
+    data class Callers(
+        val catalog: PublicToolCatalog,
+        val workspace: PublicCliWorkspace,
+        val request: CallersRequest,
+        override val projection: PublicOutputProjection = PublicOutputProjection.Unfiltered,
+    ) : PublicCliCommand
+
     data class Help(val command: PublicCliCommandId?) : PublicCliCommand
 
     data class NamespaceHelp(val namespace: PublicCliNamespace) : PublicCliCommand
@@ -70,7 +86,7 @@ internal enum class PublicCliNamespace(val word: String, val commands: List<Publ
     SOURCE("source", listOf(PublicCliCommandId.SOURCE_READ)),
     RESULT("result", listOf(PublicCliCommandId.RESULT_READ, PublicCliCommandId.RESULT_RESUME)),
     DIAGNOSTIC("diagnostic", listOf(PublicCliCommandId.DIAGNOSTIC_CHECK)),
-    PACKS("packs", listOf(PublicCliCommandId.PACKS_CHECK)),
+    DECLARED_EFFECTS("declared-effects", listOf(PublicCliCommandId.DECLARED_EFFECTS_CHECK)),
 }
 
 @Serializable
@@ -79,11 +95,14 @@ internal enum class PublicCliCommandId(val argv: List<String>, val id: String) {
     @SerialName("query.plan") QUERY_PLAN(listOf("query", "plan"), "query.plan"),
     @SerialName("query.sites") QUERY_SITES(listOf("query", "sites"), "query.sites"),
     @SerialName("query.affected") QUERY_AFFECTED(listOf("query", "affected"), "query.affected"),
+    @SerialName("query.impact") QUERY_IMPACT(listOf("query", "impact"), "query.impact"),
+    @SerialName("query.callers") QUERY_CALLERS(listOf("query", "callers"), "query.callers"),
     @SerialName("result.read") RESULT_READ(listOf("result", "read"), "result.read"),
     @SerialName("result.resume") RESULT_RESUME(listOf("result", "resume"), "result.resume"),
     @SerialName("source.read") SOURCE_READ(listOf("source", "read"), "source.read"),
     @SerialName("diagnostic.check") DIAGNOSTIC_CHECK(listOf("diagnostic", "check"), "diagnostic.check"),
-    @SerialName("packs.check") PACKS_CHECK(listOf("packs", "check"), "packs.check"),
+    @SerialName("declared-effects.check")
+    DECLARED_EFFECTS_CHECK(listOf("declared-effects", "check"), "declared-effects.check"),
     @SerialName("describe") DESCRIBE(listOf("describe"), "describe"),
 }
 
@@ -132,9 +151,11 @@ private fun projectCommand(arguments: LexicalArguments): Refinement<PublicCliCom
         is PublicCliCommand.Query -> Refinement.Refined(command.copy(projection = projection))
         is PublicCliCommand.Plan -> Refinement.Refined(command.copy(projection = projection))
         is PublicCliCommand.Describe -> Refinement.Refined(command.copy(projection = projection))
-        is PublicCliCommand.PacksCheck -> Refinement.Refined(command.copy(projection = projection))
+        is PublicCliCommand.DeclaredEffectsCheck -> Refinement.Refined(command.copy(projection = projection))
         is PublicCliCommand.Sites -> Refinement.Refined(command.copy(projection = projection))
         is PublicCliCommand.Affected -> Refinement.Refined(command.copy(projection = projection))
+        is PublicCliCommand.Impact -> Refinement.Refined(command.copy(projection = projection))
+        is PublicCliCommand.Callers -> Refinement.Refined(command.copy(projection = projection))
         is PublicCliCommand.Help,
         is PublicCliCommand.NamespaceHelp ->
             if (projection == PublicOutputProjection.Unfiltered) Refinement.Refined(command)
@@ -187,9 +208,13 @@ private fun executionCommand(
     catalog: PublicToolCatalog,
 ): Refinement<PublicCliCommand, PublicCliArgumentFailure> {
     val workspace = arguments[PublicCliFlag.WORKSPACE]?.let(PublicCliWorkspace::Selected) ?: PublicCliWorkspace.Current
-    if (command == PublicCliCommandId.PACKS_CHECK) return Refinement.Refined(PublicCliCommand.PacksCheck(workspace))
+    if (command == PublicCliCommandId.DECLARED_EFFECTS_CHECK) {
+        return Refinement.Refined(PublicCliCommand.DeclaredEffectsCheck(workspace))
+    }
     if (command == PublicCliCommandId.QUERY_SITES) return sitesCommand(arguments, catalog, workspace)
     if (command == PublicCliCommandId.QUERY_AFFECTED) return affectedCommand(arguments, catalog, workspace)
+    if (command == PublicCliCommandId.QUERY_IMPACT) return impactCommand(arguments, catalog, workspace)
+    if (command == PublicCliCommandId.QUERY_CALLERS) return callersCommand(arguments, catalog, workspace)
     val input =
         when (val parsed = commandInput(command, arguments)) {
             is Refinement.Rejected -> return parsed

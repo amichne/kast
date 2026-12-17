@@ -167,7 +167,7 @@ internal class DeclaredTraceCase(
 
 internal enum class DeclaredTraceCompletion {
     COMPLETE,
-    QUALIFIED,
+    PARTIAL,
 }
 
 internal sealed interface DeclaredTraceEdge {
@@ -215,7 +215,7 @@ class DeclaredEffectTraceOracleTest : TestCase() {
         val changedEffect =
             expected.map { if (it is DeclaredTraceEdge.Contract) it.copy(effect = "EXACTLY_ONCE") else it }.toSet()
         assertFalse(case.accepts(actual.copy(edges = changedEffect), digest))
-        assertFalse(case.accepts(actual.copy(completion = DeclaredTraceCompletion.QUALIFIED), digest))
+        assertFalse(case.accepts(actual.copy(completion = DeclaredTraceCompletion.PARTIAL), digest))
         assertFalse(case.accepts(actual.copy(namedCallers = setOf("consumer.${case.owner}")), digest))
         assertFalse(case.accepts(actual, "1".repeat(R1_ORACLE_DIGEST_HEX_LENGTH)))
     }

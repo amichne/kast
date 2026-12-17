@@ -5,25 +5,20 @@ import io.github.amichne.kast.appserver.BrokerServiceGeneration
 import io.github.amichne.kast.appserver.CoordinatorControlAction
 import io.github.amichne.kast.appserver.CoordinatorControlRequest
 import io.github.amichne.kast.appserver.CoordinatorExecution
-import io.github.amichne.kast.appserver.CoordinatorHostAttachment
 import io.github.amichne.kast.appserver.CoordinatorServiceState
 import io.github.amichne.kast.appserver.CoordinatorStatusDocument
 import io.github.amichne.kast.appserver.CoordinatorStatusProtocol
 import io.github.amichne.kast.appserver.DaemonManagementTarget
-import io.github.amichne.kast.appserver.EnrollmentFailure
 import io.github.amichne.kast.appserver.InstallationLifecycleFence
 import io.github.amichne.kast.appserver.InstallationLifecycleStartAdmission
 import io.github.amichne.kast.appserver.ManagementRuntimeProjection
 import io.github.amichne.kast.appserver.WorkerControlFailure
-import io.github.amichne.kast.appserver.WorkspaceEnrollmentStore
 import io.github.amichne.kast.appserver.coordinatorConfigurationIdentity
 import io.github.amichne.kast.appserver.protocol.ThreadBindingOwner
 import io.github.amichne.kast.appserver.rejectedCoordinatorControl
 import io.github.amichne.kast.distribution.contract.HostedServiceStatus
 import io.github.amichne.kast.distribution.contract.InstallationLayout
 import io.github.amichne.kast.distribution.contract.configuration.ResolvedKastConfiguration
-import io.github.amichne.kast.distribution.managed.CanonicalRootDiscovery
-import io.github.amichne.kast.distribution.managed.FilesystemCanonicalRootDiscovery
 import io.github.amichne.kast.kernel.Refinement
 import io.ktor.server.websocket.DefaultWebSocketServerSession
 import io.ktor.websocket.Frame
@@ -49,7 +44,6 @@ private constructor(
     private val generation: BrokerServiceGeneration,
     private val configuration: ResolvedKastConfiguration,
     private val stoppedMarker: Path,
-    private val hostObservation: () -> BrokerFrontendObservation,
     private val sessions: DaemonSessions,
     private val preparations: WorkspacePreparations,
     private val hostedServices: () -> List<HostedServiceStatus>,
@@ -77,15 +71,6 @@ private constructor(
             ManagedDaemonWorkspacePreparation(preparations),
             ::managementProjection,
             requestRetirement?.let { ::retire },
-            { root ->
-                when (val discovered = FilesystemCanonicalRootDiscovery.discover(root.path)) {
-                    is CanonicalRootDiscovery.Discovered ->
-                        if (discovered.root.path == root.path)
-                            WorkspaceEnrollmentStore(installation.configuration.workspaceRegistry).enroll(root)
-                        else Refinement.Rejected(EnrollmentFailure.PATH_REJECTED)
-                    is CanonicalRootDiscovery.Rejected -> Refinement.Rejected(EnrollmentFailure.PATH_REJECTED)
-                }
-            },
         )
 
     private fun status() =
@@ -98,7 +83,6 @@ private constructor(
             0,
             0,
             emptyList(),
-            CoordinatorHostAttachment.valueOf(hostObservation().name),
         )
 
     private fun managementProjection(): ManagementRuntimeProjection {
@@ -177,7 +161,6 @@ private constructor(
                             owner.stateEpoch.value.toString(),
                             generation.value.toString(),
                             coordinatorConfigurationIdentity(configuration),
-                            CoordinatorHostAttachment.valueOf(hostObservation().name),
                         )
                     else rejectedCoordinatorControl(WorkerControlFailure.LIFECYCLE_TRANSITION)
                 CoordinatorControlAction.DEMAND,
@@ -211,7 +194,6 @@ private constructor(
             generation: BrokerServiceGeneration,
             configuration: ResolvedKastConfiguration,
             stoppedMarker: Path,
-            hostObservation: () -> BrokerFrontendObservation = { BrokerFrontendObservation.PENDING },
             sessions: DaemonSessions = UnavailableDaemonSessions,
             preparations: WorkspacePreparations,
             hostedServices: () -> List<HostedServiceStatus> = { emptyList() },
@@ -239,7 +221,6 @@ private constructor(
                                 generation,
                                 configuration,
                                 stoppedMarker,
-                                hostObservation,
                                 sessions,
                                 preparations,
                                 hostedServices,

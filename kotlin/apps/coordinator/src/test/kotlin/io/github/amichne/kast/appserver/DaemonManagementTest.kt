@@ -1,23 +1,20 @@
 package io.github.amichne.kast.appserver
 
-import io.github.amichne.kast.appserver.core.CanonicalBrokerDirectory
 import io.github.amichne.kast.appserver.runtime.DaemonManagement
 import io.github.amichne.kast.appserver.runtime.DaemonRetirementAdmission
+import io.github.amichne.kast.appserver.runtime.DaemonWorkspacePreparation
 import io.github.amichne.kast.appserver.runtime.UnavailableDaemonSessions
+import io.github.amichne.kast.appserver.runtime.WorkspacePreparationDocument
 import io.github.amichne.kast.kernel.Refinement
-import java.nio.file.Files
-import java.nio.file.Path
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.io.TempDir
 
 class DaemonManagementTest {
     private val target =
@@ -48,9 +45,7 @@ class DaemonManagementTest {
                 available = { true },
                 status = { status },
                 sessions = UnavailableDaemonSessions,
-            ) {
-                error("update admission must not enroll a workspace")
-            }
+            )
         val request =
             UpdateAdmissionRequest(type = "prepare_update", version = 1, target = target, candidate = "c".repeat(64))
         val result = Json.parseToJsonElement(management.exchange(Json.encodeToString(request))).jsonObject
@@ -76,9 +71,7 @@ class DaemonManagementTest {
                         DaemonRetirementAdmission.ACCEPTED
                     } else DaemonRetirementAdmission.UNFENCED
                 },
-            ) {
-                error("unexpected enrollment")
-            }
+            )
         val exact = DaemonManagementRequest.Retire(target.serviceGeneration)
         assertEquals(rejection(DaemonManagementFailure.LIFECYCLE_UNFENCED), management.execute(exact))
         fenced = true
@@ -113,18 +106,16 @@ class DaemonManagementTest {
     )
 
     @Test
-    fun `foreign identity dimensions reject before enrollment or path observation`() {
-        var effects = 0
+    fun `foreign identity dimensions reject before workspace preparation or path observation`() {
+        val preparation = CountingPreparation()
         val management =
             DaemonManagement(
                 target = target,
                 available = { true },
                 status = { status },
                 sessions = UnavailableDaemonSessions,
-            ) {
-                effects++
-                error("unexpected enrollment")
-            }
+                preparation = preparation,
+            )
         val foreign =
             listOf(
                 target.copy(installationId = "other"),
@@ -135,15 +126,16 @@ class DaemonManagementTest {
         foreign.forEach { identity ->
             assertEquals(
                 rejection(DaemonManagementFailure.IDENTITY_REJECTED),
-                management.execute(DaemonManagementRequest.RegisterWorkspace(identity, "\u0000")),
+                management.execute(DaemonManagementRequest.PrepareWorkspace(identity, "\u0000")),
             )
         }
-        assertEquals(0, effects)
+        assertEquals(0, preparation.effects)
     }
 
     @Test
     fun `unknown version and lifecycle fence reject before effects`() {
         var effects = 0
+        val preparation = CountingPreparation()
         val management =
             DaemonManagement(
                 target = target,
@@ -153,10 +145,8 @@ class DaemonManagementTest {
                     status
                 },
                 sessions = UnavailableDaemonSessions,
-            ) {
-                effects++
-                error("unexpected enrollment")
-            }
+                preparation = preparation,
+            )
         assertEquals(
             rejection(DaemonManagementFailure.UNSUPPORTED_VERSION),
             management.execute(DaemonManagementRequest.Status(version = 2)),
@@ -167,9 +157,9 @@ class DaemonManagementTest {
         )
         assertEquals(
             rejection(DaemonManagementFailure.LIFECYCLE_TRANSITION),
-            management.execute(DaemonManagementRequest.RegisterWorkspace(target, "/workspace")),
+            management.execute(DaemonManagementRequest.PrepareWorkspace(target, "/workspace")),
         )
-        assertEquals(0, effects)
+        assertEquals(0, effects + preparation.effects)
     }
 
     @Test
@@ -184,10 +174,7 @@ class DaemonManagementTest {
                 },
                 status = { status },
                 sessions = UnavailableDaemonSessions,
-            ) {
-                effects++
-                error("unexpected enrollment")
-            }
+            )
         fun exchange(raw: String) =
             DaemonManagementProtocol.json.decodeFromString<DaemonManagementResponse>(management.exchange(raw))
         assertEquals(
@@ -201,128 +188,20 @@ class DaemonManagementTest {
         assertEquals(0, effects)
     }
 
-    @Test
-    fun `registration preserves root revision and idempotence`(@TempDir directory: Path) {
-        val root = Files.createDirectory(directory.resolve("workspace")).toRealPath()
-        val store = WorkspaceEnrollmentStore(directory.toRealPath().resolve("registry/workspaces.json"))
-        val management =
-            DaemonManagement(
-                target = target,
-                available = { true },
-                status = { status },
-                sessions = UnavailableDaemonSessions,
-            ) {
-                store.enroll(it)
-            }
-        val request = DaemonManagementRequest.RegisterWorkspace(target, root.toString())
-        val response = management.execute(request)
-        assertTrue(response is DaemonManagementResponse.Registered)
-        response as DaemonManagementResponse.Registered
-        assertEquals(root.toString(), response.root)
-        assertEquals(1L, response.revision)
-        assertEquals(target, response.target)
-        assertEquals(response, management.execute(request))
-        val admitted =
-            admitDaemonRegistration(encode(response), target, checkNotNull(CanonicalBrokerDirectory.admit(root)))
-        assertTrue(admitted is Refinement.Refined)
-        val snapshot = (store.snapshot() as WorkspaceRegistryRead.Read).snapshot
-        assertEquals(1L, snapshot.revision.value)
-        assertEquals(root, snapshot.workspaces.single().root.path)
-        val document =
-            Json.parseToJsonElement(Files.readString(directory.toRealPath().resolve("registry/workspaces.json")))
-                .jsonObject
-        assertEquals(setOf("schemaVersion", "revision", "roots"), document.keys)
-        assertEquals("2", document.getValue("schemaVersion").jsonPrimitive.content)
-        assertEquals("1", document.getValue("revision").jsonPrimitive.content)
-        assertEquals(listOf(root.toString()), document.getValue("roots").jsonArray.map { it.jsonPrimitive.content })
-    }
+    /** Records every workspace preparation effect; admission must reject before any of them. */
+    private class CountingPreparation : DaemonWorkspacePreparation {
+        var effects = 0
+            private set
 
-    @Test
-    fun `enrollment failures retain exact codes`(@TempDir directory: Path) {
-        val root = directory.toRealPath()
-        EnrollmentFailure.entries.forEach { failure ->
-            var calls = 0
-            val management =
-                DaemonManagement(
-                    target = target,
-                    available = { true },
-                    status = { status },
-                    sessions = UnavailableDaemonSessions,
-                ) { workspace ->
-                    calls++
-                    assertEquals(root, workspace.path)
-                    Refinement.Rejected(failure)
-                }
-            val response = management.execute(DaemonManagementRequest.RegisterWorkspace(target, root.toString()))
-            assertEquals(DaemonManagementResponse.Rejected(DaemonManagementRejection.Enrollment(failure)), response)
-            assertEquals(1, calls)
+        override fun prepare(root: String): Refinement<WorkspacePreparationDocument, DaemonManagementRejection> {
+            effects++
+            return DaemonWorkspacePreparation.Unavailable.prepare(root)
         }
-    }
 
-    @Test
-    fun `invalid workspace path rejects without changing registry`(@TempDir directory: Path) {
-        var calls = 0
-        val management =
-            DaemonManagement(
-                target = target,
-                available = { true },
-                status = { status },
-                sessions = UnavailableDaemonSessions,
-            ) {
-                calls++
-                error("unexpected enrollment")
-            }
-        listOf("relative", "\u0000", directory.resolve("missing").toString()).forEach { root ->
-            assertEquals(
-                DaemonManagementResponse.Rejected(
-                    DaemonManagementRejection.Enrollment(EnrollmentFailure.PATH_REJECTED)
-                ),
-                management.execute(DaemonManagementRequest.RegisterWorkspace(target, root)),
-            )
+        override fun observe(requestId: String): Refinement<WorkspacePreparationDocument, DaemonManagementRejection> {
+            effects++
+            return DaemonWorkspacePreparation.Unavailable.observe(requestId)
         }
-        assertEquals(0, calls)
-        assertFalse(Files.exists(directory.resolve("registry")))
-    }
-
-    @Test
-    fun `client rejects changed targets roots ids and invalid revisions`(@TempDir directory: Path) {
-        val root = checkNotNull(CanonicalBrokerDirectory.admit(directory.toRealPath()))
-        val valid =
-            DaemonManagementResponse.Registered(
-                target = target,
-                workspaceId = WorkspaceRegistration(root).id.value,
-                root = root.path.toString(),
-                revision = 1,
-            )
-        listOf(
-                valid.copy(target = target.copy(serviceGeneration = "other")),
-                valid.copy(root = "/other"),
-                valid.copy(workspaceId = "other"),
-                valid.copy(revision = 0),
-                valid.copy(revision = -1),
-            )
-            .forEach { response ->
-                assertEquals(
-                    Refinement.Rejected(DaemonManagementRejection.Protocol(DaemonManagementFailure.RESPONSE_REJECTED)),
-                    admitDaemonRegistration(encode(response), target, root),
-                )
-            }
-        assertEquals(
-            Refinement.Rejected(DaemonManagementRejection.Protocol(DaemonManagementFailure.RESPONSE_REJECTED)),
-            admitDaemonRegistration(encode(DaemonManagementResponse.Status(status)), target, root),
-        )
-        assertEquals(
-            Refinement.Rejected(DaemonManagementRejection.Enrollment(EnrollmentFailure.WRITE_REJECTED)),
-            admitDaemonRegistration(
-                encode(
-                    DaemonManagementResponse.Rejected(
-                        DaemonManagementRejection.Enrollment(EnrollmentFailure.WRITE_REJECTED)
-                    )
-                ),
-                target,
-                root,
-            ),
-        )
     }
 
     private fun encode(response: DaemonManagementResponse) =

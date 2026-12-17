@@ -229,7 +229,6 @@ val assembleKastControlDist = tasks.register<Tar>("assembleKastControlDist") {
     eachFile {
         if (relativePath.pathString in setOf(
                 "bin/kast",
-                "bin/kast-codex",
                 "bin/kast-mcp",
                 "bin/kast-query",
                 "share/kast/libexec/kast-daemon",
@@ -466,7 +465,7 @@ val testCheckoutInstaller = tasks.register<SealedVerificationTask>("testCheckout
 val installerEntrypointTest = tasks.register<SealedVerificationTask>("installerEntrypointTest") {
     group = "verification"
     description = "Pins the documented Bash -c installer invocation and argument delivery contract."
-    sealedInputs.include("install.sh", "README.md", "docs/public/index.mdx", "docs/public/reference.mdx",
+    sealedInputs.include("install.sh", "README.md", "docs/public/*.mdx",
         "packaging/tests/test-installer-entrypoint.py")
     // Installed-product acceptance cases import the shipped candidate modules.
     sealedInputs.include(releaseCandidateModules)
@@ -701,6 +700,8 @@ val kastRecipeTest = tasks.register<SealedVerificationTask>("kastRecipeTest") {
         "packaging/tests/test-kast-recipe.py",
         "kotlin/apps/control/src/test/resources/recipe/*.json",
         "kotlin/apps/control/src/test/resources/affected/*.expected.json",
+        "kotlin/apps/control/src/test/resources/impact/*.expected.json",
+        "kotlin/apps/control/src/test/resources/callers/*.expected.json",
         "kotlin/protocol/wire/src/test/resources/caller-attribution/*.expected.json",
     )
     executableFile.set(validationExecutable("python3"))

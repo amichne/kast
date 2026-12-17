@@ -24,7 +24,7 @@ Source evidence:
 
 ### index seeding
 
-A step that clones the IDE index storage of a compatible stopped Host into a new workspace container or a rebuilt generation. The clone can come from the snapshot that Host saved when it stopped. The Host still validates its project before semantic readiness.
+A step that copies compatible IDE index storage into a new workspace container or a rebuilt generation. The storage comes from a stopped Host or a saved snapshot. The Host still validates its project before semantic readiness.
 
 Example: A SHARED workspace creation records SEEDED with its donor container ID after a copy-on-write clone completes. While every Host runs, it records SNAPSHOT_SEEDED with the container that saved the snapshot. A generation rebuilt after an upgrade records its own container ID.
 Keep distinct: An index seed is copied initial state, not shared live storage, a search seed declaration, or proof of freshness. A snapshot can be older than its donor's current storage.
@@ -36,6 +36,7 @@ Source evidence:
 - `kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeeding.kt`: `seedGeneration`.
 - `kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeedSnapshot.kt`: `WorkspaceSeedSnapshots`.
 - `kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeedClone.kt`: `cloneWorkspaceSystem`.
+- `kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeedCopy.kt`: `copyWorkspaceSystem`.
 
 ### idle shutdown
 
@@ -220,7 +221,7 @@ Source evidence:
 - [`QueryExecution`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryExecution.kt), checked 2026-10-13.
 - `kotlin/engine/query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryExecution.kt`: `QueryExecution`.
 
-### qualified coverage
+### partial coverage
 
 Evidence of a proved minimum, with stated limits or work still to do. An empty result with this status does not prove absence.
 
@@ -231,6 +232,10 @@ Source evidence:
 
 - [`QueryExecution`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryExecution.kt), checked 2026-10-13.
 - `kotlin/engine/query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryExecution.kt`: `QueryExecution`.
+
+Rejected forms:
+
+- `qualified coverage`: Replacement. The next release renames the public outcome qualified to partial in CLI, wire and document values, with no alias for the old name.
 
 ### known minimum
 
@@ -249,7 +254,7 @@ Source evidence:
 The fixed `COMPILER_RESOLVED_STATIC_V1` model of source relationships resolved by the compiler. It does not prove that code ran or that a path can run.
 
 Example: A call site supports a compiler-resolved source relationship.
-Keep distinct: A source relationship does not prove that a runtime path executed. A run that applies a callback effect pack uses the declared-effects model instead.
+Keep distinct: A source relationship does not prove that a runtime path executed. A run that applies a declared effect set uses the declared-effects model instead.
 
 Source evidence:
 
@@ -258,9 +263,9 @@ Source evidence:
 
 ### declared-effects model
 
-The `COMPILER_RESOLVED_DECLARED_EFFECTS_V1` model of a query that applied at least one callback effect pack. Its completion names each applied pack and rule.
+The `COMPILER_RESOLVED_DECLARED_EFFECTS_V1` model of a query that applied at least one declared effect set. Its completion names each applied declared effect set and rule.
 
-Example: A CALLERS answer that a pack rule closed reports `COMPILER_RESOLVED_DECLARED_EFFECTS_V1` and the rule id.
+Example: A CALLERS answer that a declared effect closed reports `COMPILER_RESOLVED_DECLARED_EFFECTS_V1` and the rule id.
 Keep distinct: The compiler-static model uses compiler evidence alone. The declared-effects model adds rules the workspace declared, which the compiler did not prove.
 
 Source evidence:
@@ -268,19 +273,24 @@ Source evidence:
 - [`QueryStaticModelDocument`](https://github.com/amichne/kast/blob/83c5074c8387b63e9cc3f0fe23788454483f9218/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt), checked 2026-12-11.
 - `kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt`: `QueryStaticModelDocument`.
 
-### callback effect pack
+### declared effect set
 
-A workspace JSON file, declared by `kast-packs.json`, whose rules state how a named Kotlin function or compiled Java method uses one parameter that takes a lambda. A query applies packs only under `--packs`; each rule must bind to exactly one function on the current read.
+A workspace JSON file, declared by `kast-declared-effects.json`, whose rules state how a named Kotlin function or compiled Java method uses one parameter that takes a lambda. A query applies declared effect sets only under `--declared-effects`; each rule must bind to exactly one function on the current read.
 
-Example: A rule says `Steps.step` stores its lambda and only `Steps.run` invokes it, so CALLERS can name `run` as the invoker under `--packs`.
-Keep distinct: A pack rule supplies only missing effect proof. Compiler evidence that contradicts the rule refutes it, and a binary `callsInPlace` contract outranks it. `kast packs check` lists every pack and rule binding without running a query.
+Example: A rule says `Steps.step` stores its lambda and only `Steps.run` invokes it, so CALLERS can name `run` as the invoker under `--declared-effects`.
+Keep distinct: A declared effect supplies only missing effect proof. Compiler evidence that contradicts the rule refutes it, and a binary `callsInPlace` contract outranks it. `kast declared-effects check` lists every set and rule binding without running a query.
 
 Source evidence:
 
 - [`CallbackEffectPackDocument`](https://github.com/amichne/kast/blob/83c5074c8387b63e9cc3f0fe23788454483f9218/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt), checked 2026-12-11.
-- `kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt`: `CallbackEffectPackDocument`.
-- `kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackIngress.kt`: `CallbackEffectPackIngress`.
-- `kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/PacksCheckDocuments.kt`: `PacksCheckResult`.
+- `kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/DeclaredEffectSetDocuments.kt`: `DeclaredEffectSetDocument`.
+- `kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/DeclaredEffectSetIngress.kt`: `DeclaredEffectSetIngress`.
+- `kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/DeclaredEffectsCheckDocuments.kt`: `DeclaredEffectsCheckResult`.
+
+Rejected forms:
+
+- `callback effect pack`: Replacement. The next release renames the workspace file and its CLI, wire and file names to declared effect set, with no alias for the old name.
+- `pack rule`: Replacement. One rule of a declared effect set is a declared effect.
 
 ### caller attribution
 

@@ -101,8 +101,8 @@ private fun io.github.amichne.kast.workspace.intellij.read.hosted.HostedEvaluati
         io.github.amichne.kast.workspace.intellij.read.hosted.HostedEvaluationOutcome.EVALUATED,
         io.github.amichne.kast.workspace.intellij.read.hosted.HostedEvaluationOutcome.COMPLETE ->
             HostedEndpointOutcome.COMPLETED
-        io.github.amichne.kast.workspace.intellij.read.hosted.HostedEvaluationOutcome.QUALIFIED ->
-            HostedEndpointOutcome.QUALIFIED
+        io.github.amichne.kast.workspace.intellij.read.hosted.HostedEvaluationOutcome.PARTIAL ->
+            HostedEndpointOutcome.PARTIAL
         io.github.amichne.kast.workspace.intellij.read.hosted.HostedEvaluationOutcome.REJECTED ->
             HostedEndpointOutcome.REJECTED
     }

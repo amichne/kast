@@ -23,7 +23,7 @@ Tasks without a Kotlin semantic question need no Kast call.
 Chain discovery, exact selection, and reference expansion inside one supported host code call.
 Keep intermediate results inside it.
 Expose task findings with scope, completion, omissions, and recovery facts.
-Keep requested matches and failures. Ambiguity needs a qualified stop, never the first overload.
+Keep requested matches and failures. Ambiguity needs a partial stop, never the first overload.
 Stop when evidence answers the task.
 
 In Pi `codemode`, filter large structured results before `text()` or `store()`.
@@ -55,7 +55,7 @@ If tools, readiness, or scope block a query, use ordinary reads and state the li
 
 Do not repeat discovery or failures without new evidence or changed prerequisites.
 Incomplete results and scope qualifications do not prove absence. Preserve them.
-Public tool contract: `19`. The installed schema governs.
+Public tool contract: `20`. The installed schema governs.
 
 Use `find` with a simple `name`, known `kind`, and declaration `directory` or `package`.
 Use `source_sets` to select exact imported Gradle source sets. Omit it to include all imported source sets in scope.

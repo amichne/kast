@@ -94,7 +94,7 @@ class HostedQueryPresentationHeaderTest {
                     )
             )
         val header = encodeHeader(captured).getValue("semantic").jsonObject
-        assertEquals("qualified", header.getValue("original_outcome").jsonPrimitive.content)
+        assertEquals("partial", header.getValue("original_outcome").jsonPrimitive.content)
         assertEquals("1", header.getValue("blockers").jsonObject.getValue("failure_count").jsonPrimitive.content)
         assertZeroPresented(header)
         val unknown = encodeHeader(qualified).getValue("semantic").jsonObject.getValue("blockers").jsonObject

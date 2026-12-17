@@ -59,16 +59,16 @@ class PublicJqAnswerTest {
     }
 
     @Test
-    fun `a qualified answer is projected and keeps its exit status`() {
-        val original = preparePublicReply(ToolRpcReply.Qualified(document("diagnostic.check", "qualified")))
+    fun `a partial answer is projected and keeps its exit status`() {
+        val original = preparePublicReply(ToolRpcReply.Qualified(document("diagnostic.check", "partial")))
         assertEquals(PublicShellExit.SEMANTIC, original.exit)
-        assertEquals(PublicSemanticAnswer.QUALIFIED, original.answer)
+        assertEquals(PublicSemanticAnswer.PARTIAL, original.answer)
 
         val diagnostics = mutableListOf<String>()
-        val prepared = query(original, ".document.status", "\"qualified\"\n", diagnostics)
-        assertEquals("\"qualified\"", prepared.text)
+        val prepared = query(original, ".document.status", "\"partial\"\n", diagnostics)
+        assertEquals("\"partial\"", prepared.text)
         assertEquals(PublicShellExit.SEMANTIC, prepared.exit)
-        assertTrue(diagnostics.single().contains("qualified document"), diagnostics.toString())
+        assertTrue(diagnostics.single().contains("partial document"), diagnostics.toString())
     }
 
     @Test
@@ -92,7 +92,7 @@ class PublicJqAnswerTest {
                 boundary(CliBoundaryExitStatus.TRANSPORT) to PublicShellExit.IO,
                 boundary(CliBoundaryExitStatus.PROTOCOL) to PublicShellExit.PROTOCOL,
                 // A qualified reply whose verdict fails classification is protocol evidence, not an answer.
-                ToolRpcReply.Qualified(document("diagnostic", "qualified")) to PublicShellExit.PROTOCOL,
+                ToolRpcReply.Qualified(document("diagnostic", "partial")) to PublicShellExit.PROTOCOL,
             )
         for ((reply, exit) in failures) {
             val original = preparePublicReply(reply)
@@ -126,15 +126,15 @@ class PublicJqAnswerTest {
     }
 
     @Test
-    fun `a filter failure on a qualified answer keeps the original document`() {
-        val original = preparePublicReply(ToolRpcReply.Qualified(document("diagnostic.check", "qualified")))
+    fun `a filter failure on a partial answer keeps the original document`() {
+        val original = preparePublicReply(ToolRpcReply.Qualified(document("diagnostic.check", "partial")))
         val diagnostics = mutableListOf<String>()
         val executor = ScriptedAnswerJq(listOf(PublicJqCapture(0, ""), PublicJqCapture(22, "")))
         val prepared = run(original, ".x", executor, diagnostics)
         assertSame(original, prepared)
         assertEquals(PublicShellExit.SEMANTIC, prepared.exit)
         assertTrue(diagnostics.first().contains("EVALUATION_FAILED"), diagnostics.toString())
-        assertTrue(diagnostics.last().contains("original qualified document"), diagnostics.toString())
+        assertTrue(diagnostics.last().contains("original partial document"), diagnostics.toString())
         executor.settled()
     }
 

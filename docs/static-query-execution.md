@@ -1,7 +1,7 @@
 # Static query execution
 
 This contributor reference explains query execution, callback proof, and their qualification procedures.
-For a first explanation of the results, read [Read an answer](public/use.mdx#read-an-answer).
+For a first explanation of the results, see [What does a complete answer prove?](public/answers.mdx).
 The implementation rules and acceptance targets here serve different purposes.
 Only a named test or captured native receipt establishes its stated behavior.
 
@@ -52,7 +52,7 @@ complete merely because its preview fits.
 
 Complete-only execution is the sole public query policy. Its model is
 `COMPILER_RESOLVED_STATIC_V1`, or `COMPILER_RESOLVED_DECLARED_EFFECTS_V1` when a
-run applies a callback effect pack. RUN has no completion selector. The retained original question
+run applies a declared effect set. RUN has no completion selector. The retained original question
 records the fixed model. Public RESUME accepts only already-produced output;
 semantic page continuation belongs to the internal runner.
 Unproven completion is a closed rejection variant. Investigation failures distinguish

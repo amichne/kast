@@ -62,8 +62,8 @@ private class QueryFlagSchemas(private val input: JsonObject, private val catalo
             PublicCliFlag.FIELDS -> property("SymbolsOutput", "Symbols", "fields")
             PublicCliFlag.RELATION -> property("ExpandRelation", "Relation", "relation")
             PublicCliFlag.RETAIN -> property("RunAction", "Run", "retention")
-            PublicCliFlag.PACKS ->
-                definitions["CallbackEffectPacks"] as? JsonObject ?: property("RunAction", "Run", "packs")
+            PublicCliFlag.DECLARED_EFFECTS ->
+                definitions["DeclaredEffectSets"] as? JsonObject ?: property("RunAction", "Run", "declaredEffects")
             PublicCliFlag.MAX_RESULTS -> property("ExecutionBudget", "ExecutionBudget", "maxResults")
             PublicCliFlag.MAX_BYTES -> property("ExecutionBudget", "ExecutionBudget", "maxReturnedBytes")
             PublicCliFlag.MAX_ELAPSED -> property("ExecutionBudget", "ExecutionBudget", "maxElapsedMs")
@@ -109,9 +109,12 @@ private class QueryFlagSchemas(private val input: JsonObject, private val catalo
             PublicCliFlag.MAX_DIAGNOSTICS -> null
             // Presentation choices of the sites command; no query field carries them.
             PublicCliFlag.ACCOUNTED,
-            PublicCliFlag.LIST_CALLABLE_REFERENCES -> null
+            PublicCliFlag.LIST_CALLABLE_REFERENCES,
+            PublicCliFlag.OMIT_LINE_TEXT -> null
             // The affected command reads its base revision with git; no query field carries it.
             PublicCliFlag.BASE -> null
+            // The impact command selects one of its callers rows by position; no query field carries it.
+            PublicCliFlag.SEED -> null
         }
 }
 

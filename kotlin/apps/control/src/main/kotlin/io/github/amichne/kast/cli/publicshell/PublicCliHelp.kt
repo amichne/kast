@@ -14,9 +14,11 @@ internal fun publicCliHelp(commands: List<PublicCliCommandId>): String =
             flagsFor(selected).joinToString(" ") { it.usage() } +
             "\n" +
             when (selected) {
-                PublicCliCommandId.PACKS_CHECK,
+                PublicCliCommandId.DECLARED_EFFECTS_CHECK,
                 PublicCliCommandId.QUERY_SITES,
-                PublicCliCommandId.QUERY_AFFECTED ->
+                PublicCliCommandId.QUERY_AFFECTED,
+                PublicCliCommandId.QUERY_IMPACT,
+                PublicCliCommandId.QUERY_CALLERS ->
                     publicCliDescription(selected, io.github.amichne.kast.protocol.registry.PublicToolCatalog.COMPLETE)
                 else ->
                     selected
@@ -27,7 +29,7 @@ internal fun publicCliHelp(commands: List<PublicCliCommandId>): String =
             "\nSchema page: kast describe ${selected.id} --section input --pointer '' --json"
     } +
         "\nUse --json for JSON stdout. Progress and diagnostics use stderr.\n" +
-        "--jq FILTER uses bundled jackson-jq $embeddedJqVersion on complete, qualified and rejected answers; " +
+        "--jq FILTER uses bundled jackson-jq $embeddedJqVersion on complete, partial and rejected answers; " +
         "the exit status keeps the verdict. Return exactly one JSON value; collect generators with [FILTER].\n" +
         "No external jq is needed. --jq-timeout-ms defaults to 5000 (1..60000); " +
         "--jq-max-bytes defaults to 16777216 (1..67108864). Limits are independent of semantic work.\n" +
@@ -62,19 +64,21 @@ private fun otherNotes(commands: List<PublicCliCommandId>): String =
                 "--relation-in DIR, --relation-source-set NAME, --relation-production-only, and " +
                 "--relation-exclude-generated restrict destinations of every --relation hop and trace before " +
                 "enumeration across all imported source sets, with test and generated sources included.\n" +
-                "Use --packs for all callback packs or --packs=ID,ID for reviewed IDs without spaces.\n" +
+                "Use --declared-effects for all declared effect sets or --declared-effects=ID,ID for reviewed IDs " +
+                "without spaces.\n" +
                 "Use kast describe query --section examples --json for request documents."
         commands.any { it == PublicCliCommandId.RESULT_READ || it == PublicCliCommandId.RESULT_RESUME } ->
             "Use issued result references, both cursors, or an issued output continuation.\n" +
                 "One command reads one bounded page; it does not drain later pages or rerun the query."
-        commands.singleOrNull() == PublicCliCommandId.PACKS_CHECK ->
-            "Reads kast-packs.json at the workspace root and every pack it declares. " +
-                "No --packs selection applies.\n" +
-                "Example: kast packs check --json\n" +
-                "Read both workspace file schemas offline with kast describe packs.check --section examples --json.\n" +
-                "Query the call inside the lambda before and after selecting the reviewed pack.\n" +
+        commands.singleOrNull() == PublicCliCommandId.DECLARED_EFFECTS_CHECK ->
+            "Reads kast-declared-effects.json at the workspace root and every declared effect set it declares. " +
+                "No --declared-effects selection applies.\n" +
+                "Example: kast declared-effects check --json\n" +
+                "Read both workspace file schemas offline with " +
+                "kast describe declared-effects.check --section examples --json.\n" +
+                "Query the call inside the lambda before and after selecting the reviewed declared effect set.\n" +
                 "kast query --name target --relation callers --json\n" +
-                "kast query --name target --relation callers --packs=acme-steps --json\n" +
+                "kast query --name target --relation callers --declared-effects=acme-steps --json\n" +
                 "Check .document.question.completion and .document.items[].connections[].attribution."
         commands.singleOrNull() == PublicCliCommandId.DESCRIBE ->
             "Use --section input or output with --pointer '' for the root, or a returned JSON Pointer.\n" +

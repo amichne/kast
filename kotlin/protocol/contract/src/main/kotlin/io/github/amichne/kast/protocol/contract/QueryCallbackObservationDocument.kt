@@ -176,7 +176,7 @@ enum class QueryCallbackFlowCauseDocument {
     TIME_LIMIT_REACHED,
     RESULT_LIMIT_REACHED,
     BYTE_LIMIT_REACHED,
-    PACK_RULE_CONTRADICTED,
+    DECLARED_EFFECT_CONTRADICTED,
 }
 
 @Serializable
@@ -209,23 +209,23 @@ enum class QueryCallbackDependencyContractProvenanceDocument {
     REVIEWED_KOTLIN_2_4_10_ITERABLE_FOR_EACH,
 }
 
-/** The binary that states a contract, or the exact pack rule a query applied. */
+/** The binary that states a contract, or the exact set rule a query applied. */
 sealed interface QueryCallbackDependencyContractAuthorityDocument {
     data class Binary(
         val classDigest: ProtocolText,
         val provenance: QueryCallbackDependencyContractProvenanceDocument,
     ) : QueryCallbackDependencyContractAuthorityDocument
 
-    data class DeclaredByPack(val rule: QueryCallbackEffectRuleReferenceDocument) :
+    data class DeclaredByEffectSet(val rule: QueryCallbackEffectRuleReferenceDocument) :
         QueryCallbackDependencyContractAuthorityDocument
 }
 
-/** One rule of one exact pack, identified by the pack bytes as well as its name. */
+/** One rule of one exact set, identified by the set bytes as well as its name. */
 @Serializable
 data class QueryCallbackEffectRuleReferenceDocument(
-    val pack: CallbackEffectPackIdDocument,
-    val version: CallbackEffectPackVersionDocument,
-    val sha256: CallbackEffectPackDigest,
+    val set: DeclaredEffectSetIdDocument,
+    val version: DeclaredEffectSetVersionDocument,
+    val sha256: DeclaredEffectSetDigest,
     val rule: CallbackEffectRuleIdDocument,
 )
 
@@ -291,7 +291,7 @@ sealed interface QueryCallbackBindingDocument {
         val invocationKind: QueryCallbackDependencyInvocationKindDocument,
     ) : QueryCallbackBindingDocument
 
-    /** A pack rule says [invoker], a member of [target]'s owner, later runs the callback [owner] supplied. */
+    /** A set rule says [invoker], a member of [target]'s owner, later runs the callback [owner] supplied. */
     data class DeclaredInvoker(
         val basis: ImpactSemanticBasisDocument,
         val occurrence: RelationOccurrenceDocument,

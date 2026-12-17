@@ -12,6 +12,7 @@ code_sources:
   - path: docs/internal/navigation.py
   - path: docs/internal/tests/test_navigation.py
   - path: docs/internal/tooling/check_glossary.py
+  - path: docs/internal/tooling/figures/render.mjs
 x-slopsentral-claims: |
   claim discovery-defaults "The argument parser defaults to a list limit of 100 and a read limit of 65,536 bytes."
     in docs/internal/AGENTS.md#scope
@@ -28,6 +29,7 @@ The argument parser defaults to a list limit of 100 and a read limit of 65,536 b
 
 - [The documentation policy](documentation-structure.md) defines source owners and qualification.
 - [The tooling guide](tooling/README.md) routes the Markdown parser and glossary checks.
+- [The figure renderer](tooling/figures/README.md) generates the figures of the overview page.
 - [Native inventory evidence](reviews/native-library-classification.md) records the pinned Linux payload and its limits.
 
 ## Repository navigation

@@ -258,7 +258,7 @@ internal data class PublicToolRunAction(
     val retention: PublicToolRetention? = null,
     val executionBudget: PublicToolExecutionBudget? = null,
     val executionMode: QueryExecutionModeDocument? = null,
-    val packs: io.github.amichne.kast.protocol.contract.QueryCallbackEffectPacksDocument? = null,
+    val declaredEffects: io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetsDocument? = null,
 ) : PublicToolAction
 
 @Serializable

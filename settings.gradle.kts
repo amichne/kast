@@ -14,8 +14,8 @@ pluginManagement {
 plugins {
     id("kast.project-layout") // gradle/projects.tsv maps logical paths to directories.
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
-    id("com.gradle.develocity") version "4.6.1"
-    id("com.github.burrunan.s3-build-cache") version "1.9.5"
+    id("com.gradle.develocity") version "4.6.2"
+    id("com.github.burrunan.s3-build-cache") version "1.9.12"
 }
 
 // The remote build cache is a Cloudflare R2 bucket, reached through the S3 API. The GitHub Actions
@@ -132,12 +132,16 @@ run {
     }.standardOutput.asText.map { raw ->
         val trimmed = raw.trim()
         val regex = Regex("""^v?(\d+\.\d+\.\d+)-(\d+)-g([0-9a-f]+)$""")
+        // A shallow clone can reach no release tag, and `--always` then prints the bare commit. Give it the
+        // describe form on base 0.0.0, which the Host plugin version format admits.
+        val untagged = Regex("""^[0-9a-f]{7,40}$""")
         regex.matchEntire(trimmed)?.let { m ->
             val base = m.groupValues[1]
             val distance = m.groupValues[2].toInt()
             val sha = m.groupValues[3]
             if (distance == 0) base else "$base-${m.groupValues[2]}-g$sha"
-        } ?: trimmed.removePrefix("v").ifEmpty { "0.0.0-unknown" }
+        } ?: untagged.matchEntire(trimmed)?.let { "0.0.0-0-g$trimmed" }
+            ?: trimmed.removePrefix("v").ifEmpty { "0.0.0-unknown" }
     }
     val sourceVersion = providers.gradleProperty("version")
         .orElse(providers.gradleProperty("VERSION"))

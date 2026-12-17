@@ -54,11 +54,11 @@
     {
       "id": "index-seeding",
       "term": "index seeding",
-      "definition": "A step that clones the IDE index storage of a compatible stopped Host into a new workspace container or a rebuilt generation. The clone can come from the snapshot that Host saved when it stopped. The Host still validates its project before semantic readiness.",
+      "definition": "A step that copies compatible IDE index storage into a new workspace container or a rebuilt generation. The storage comes from a stopped Host or a saved snapshot. The Host still validates its project before semantic readiness.",
       "scope": "Current Kast documentation and agent instructions.",
       "example": "A SHARED workspace creation records SEEDED with its donor container ID after a copy-on-write clone completes. While every Host runs, it records SNAPSHOT_SEEDED with the container that saved the snapshot. A generation rebuilt after an upgrade records its own container ID.",
       "distinction": "An index seed is copied initial state, not shared live storage, a search seed declaration, or proof of freshness. A snapshot can be older than its donor's current storage.",
-      "justification": "seedWorkspace and seedGeneration own donor admission, creation evidence, and safe empty fallback; WorkspaceSeedSnapshots owns saved snapshots; cloneWorkspaceSystem owns filesystem cloning.",
+      "justification": "seedWorkspace and seedGeneration admit donors and record outcomes. WorkspaceSeedSnapshots saves snapshots. cloneWorkspaceSystem and copyWorkspaceSystem transfer the files.",
       "usage": [
         {
           "url": "https://ampcode.com/artifacts/design-opt-in-index-seeding-with-a-shared-gradle-home-c64caf61-e5ae-40e0-922f-4b4092cc4c49",
@@ -83,6 +83,10 @@
         {
           "path": "kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeedClone.kt",
           "locator": "cloneWorkspaceSystem"
+        },
+        {
+          "path": "kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceSeedCopy.kt",
+          "locator": "copyWorkspaceSystem"
         }
       ],
       "related": ["dependency-sharing", "host-exit-record", "workspace-container"],
@@ -483,8 +487,8 @@
       "rejectedForms": []
     },
     {
-      "id": "qualified-coverage",
-      "term": "qualified coverage",
+      "id": "partial-coverage",
+      "term": "partial coverage",
       "definition": "Evidence of a proved minimum, with stated limits or work still to do. An empty result with this status does not prove absence.",
       "scope": "Current Kast documentation and agent instructions. Historical records and literal identifiers keep their original terms.",
       "example": "A stopped search reports its known rows and the unfinished work.",
@@ -505,7 +509,19 @@
         }
       ],
       "related": [],
-      "rejectedForms": []
+      "rejectedForms": [
+        {
+          "type": "REPLACE",
+          "form": "qualified coverage",
+          "reason": "The next release renames the public outcome qualified to partial in CLI, wire and document values, with no alias for the old name.",
+          "evidence": [
+            {
+              "type": "JUSTIFICATION",
+              "text": "Public documents carry the status value `partial` for a proved minimum with stated limits."
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "known-minimum",
@@ -538,7 +554,7 @@
       "definition": "The fixed `COMPILER_RESOLVED_STATIC_V1` model of source relationships resolved by the compiler. It does not prove that code ran or that a path can run.",
       "scope": "Current Kast documentation and agent instructions. Historical records and literal identifiers keep their original terms.",
       "example": "A call site supports a compiler-resolved source relationship.",
-      "distinction": "A source relationship does not prove that a runtime path executed. A run that applies a callback effect pack uses the declared-effects model instead.",
+      "distinction": "A source relationship does not prove that a runtime path executed. A run that applies a declared effect set uses the declared-effects model instead.",
       "justification": "The cited Kast source supplies this term and definition. The display term uses its established prose spelling.",
       "usage": [
         {
@@ -560,11 +576,11 @@
     {
       "id": "declared-effects-model",
       "term": "declared-effects model",
-      "definition": "The `COMPILER_RESOLVED_DECLARED_EFFECTS_V1` model of a query that applied at least one callback effect pack. Its completion names each applied pack and rule.",
+      "definition": "The `COMPILER_RESOLVED_DECLARED_EFFECTS_V1` model of a query that applied at least one declared effect set. Its completion names each applied declared effect set and rule.",
       "scope": "Current Kast documentation and agent instructions. Historical records and literal identifiers keep their original terms.",
-      "example": "A CALLERS answer that a pack rule closed reports `COMPILER_RESOLVED_DECLARED_EFFECTS_V1` and the rule id.",
+      "example": "A CALLERS answer that a declared effect closed reports `COMPILER_RESOLVED_DECLARED_EFFECTS_V1` and the rule id.",
       "distinction": "The compiler-static model uses compiler evidence alone. The declared-effects model adds rules the workspace declared, which the compiler did not prove.",
-      "justification": "The cited Kast source records the model beside the applied packs in each query completion.",
+      "justification": "The cited Kast source records the model beside the applied declared effect sets in each query completion.",
       "usage": [
         {
           "url": "https://github.com/amichne/kast/blob/83c5074c8387b63e9cc3f0fe23788454483f9218/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt",
@@ -581,18 +597,18 @@
       ],
       "related": [
         "compiler-static-model",
-        "callback-effect-pack"
+        "declared-effect-set"
       ],
       "rejectedForms": []
     },
     {
-      "id": "callback-effect-pack",
-      "term": "callback effect pack",
-      "definition": "A workspace JSON file, declared by `kast-packs.json`, whose rules state how a named Kotlin function or compiled Java method uses one parameter that takes a lambda. A query applies packs only under `--packs`; each rule must bind to exactly one function on the current read.",
+      "id": "declared-effect-set",
+      "term": "declared effect set",
+      "definition": "A workspace JSON file, declared by `kast-declared-effects.json`, whose rules state how a named Kotlin function or compiled Java method uses one parameter that takes a lambda. A query applies declared effect sets only under `--declared-effects`; each rule must bind to exactly one function on the current read.",
       "scope": "Current Kast documentation and agent instructions. Historical records and literal identifiers keep their original terms.",
-      "example": "A rule says `Steps.step` stores its lambda and only `Steps.run` invokes it, so CALLERS can name `run` as the invoker under `--packs`.",
-      "distinction": "A pack rule supplies only missing effect proof. Compiler evidence that contradicts the rule refutes it, and a binary `callsInPlace` contract outranks it. `kast packs check` lists every pack and rule binding without running a query.",
-      "justification": "The cited Kast source defines the pack documents, their admission, and per-query application.",
+      "example": "A rule says `Steps.step` stores its lambda and only `Steps.run` invokes it, so CALLERS can name `run` as the invoker under `--declared-effects`.",
+      "distinction": "A declared effect supplies only missing effect proof. Compiler evidence that contradicts the rule refutes it, and a binary `callsInPlace` contract outranks it. `kast declared-effects check` lists every set and rule binding without running a query.",
+      "justification": "The cited Kast source defines the effect set documents, their admission, and per-query application.",
       "usage": [
         {
           "url": "https://github.com/amichne/kast/blob/83c5074c8387b63e9cc3f0fe23788454483f9218/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt",
@@ -603,23 +619,46 @@
       ],
       "localSources": [
         {
-          "path": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt",
-          "locator": "CallbackEffectPackDocument"
+          "path": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/DeclaredEffectSetDocuments.kt",
+          "locator": "DeclaredEffectSetDocument"
         },
         {
-          "path": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackIngress.kt",
-          "locator": "CallbackEffectPackIngress"
+          "path": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/DeclaredEffectSetIngress.kt",
+          "locator": "DeclaredEffectSetIngress"
         },
         {
-          "path": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/PacksCheckDocuments.kt",
-          "locator": "PacksCheckResult"
+          "path": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/DeclaredEffectsCheckDocuments.kt",
+          "locator": "DeclaredEffectsCheckResult"
         }
       ],
       "related": [
         "declared-effects-model",
         "compiler-static-model"
       ],
-      "rejectedForms": []
+      "rejectedForms": [
+        {
+          "type": "REPLACE",
+          "form": "callback effect pack",
+          "reason": "The next release renames the workspace file and its CLI, wire and file names to declared effect set, with no alias for the old name.",
+          "evidence": [
+            {
+              "type": "JUSTIFICATION",
+              "text": "DeclaredEffectSetDocument names the file's identity key `set` and its rule list `rules`."
+            }
+          ]
+        },
+        {
+          "type": "REPLACE",
+          "form": "pack rule",
+          "reason": "One rule of a declared effect set is a declared effect.",
+          "evidence": [
+            {
+              "type": "JUSTIFICATION",
+              "text": "CallbackInPlaceProof.DeclaredEffect and the `declared-effect` attribution proof name a rule that a query applied."
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "caller-attribution",
@@ -647,7 +686,7 @@
           "locator": "callerRow"
         }
       ],
-      "related": ["callback-effect-pack"],
+      "related": ["declared-effect-set"],
       "rejectedForms": []
     },
     {

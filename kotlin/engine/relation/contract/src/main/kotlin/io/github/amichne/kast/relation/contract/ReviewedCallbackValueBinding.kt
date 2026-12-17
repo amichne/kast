@@ -284,7 +284,7 @@ private constructor(
             is CallbackDependencyContractAuthority.Binary ->
                 if (authority.classDigest.value != artifact.facadeSha256)
                     return Refinement.Rejected(ValueFlowUnsupportedCause.NESTED_EXECUTION)
-            is CallbackDependencyContractAuthority.DeclaredByPack ->
+            is CallbackDependencyContractAuthority.DeclaredByEffectSet ->
                 return Refinement.Rejected(ValueFlowUnsupportedCause.NESTED_EXECUTION)
         }
         return Refinement.Refined(

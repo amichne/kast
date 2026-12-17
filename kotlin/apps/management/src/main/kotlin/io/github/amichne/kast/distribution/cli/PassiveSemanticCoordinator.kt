@@ -1,6 +1,5 @@
 package io.github.amichne.kast.distribution.cli
 
-import io.github.amichne.kast.distribution.contract.CoordinatorHostProfile
 import io.github.amichne.kast.distribution.contract.InstallationLayout
 import io.github.amichne.kast.distribution.managed.endpoint.CoordinatorSocketEvidence
 import io.github.amichne.kast.kernel.Refinement
@@ -59,23 +58,17 @@ private data class RecordedPeer(
     val socketKey: String? = null,
 )
 
-/**
- * Observes the coordinator that serves semantic requests through its own readiness record and status exchange. Null
- * leaves the observation to the Codex broker, whose records these are not.
- */
+/** Observes the coordinator that serves semantic requests through its own readiness record and status exchange. */
 internal fun observeSemanticCoordinator(
     installation: Path,
     exchange: (Path, String) -> String?,
-): PassiveRuntimeObservation? {
-    val manifest =
-        when (val read = readRuntimeManifest(installation)) {
-            is Refinement.Refined -> read.value
-            is Refinement.Rejected -> return null
-        }
-    val state = InstallationLayout.of(installation).state
-    val path = state.readiness(CoordinatorHostProfile.of(manifest.codexHome))
-    if (Files.notExists(path, NOFOLLOW_LINKS))
-        return if (Files.notExists(state.epoch, NOFOLLOW_LINKS)) inactiveCoordinator(installation, null) else null
+): PassiveRuntimeObservation {
+    when (val read = readRuntimeManifest(installation)) {
+        is Refinement.Refined -> Unit
+        is Refinement.Rejected -> return rejected(read.failure)
+    }
+    val path = InstallationLayout.of(installation).state.coordinatorReadiness
+    if (Files.notExists(path, NOFOLLOW_LINKS)) return inactiveCoordinator(installation, null)
     val raw =
         readBoundedFile(path, MAXIMUM_RUNTIME_RECORD_BYTES)
             ?: return rejected(RuntimeObservationFailure.READINESS_UNAVAILABLE)
@@ -85,7 +78,8 @@ internal fun observeSemanticCoordinator(
         } catch (_: SerializationException) {
             return rejected(RuntimeObservationFailure.READINESS_REJECTED)
         }
-    if (record.serviceIdentity != "sha256:${sha256Text(installation.toString())}") return null
+    if (record.serviceIdentity != "sha256:${sha256Text(installation.toString())}")
+        return rejected(RuntimeObservationFailure.READINESS_REJECTED)
     if (record.schemaVersion != READINESS_SCHEMA_VERSION) return rejected(RuntimeObservationFailure.READINESS_REJECTED)
     return when (record) {
         is CoordinatorReadiness.Rejected -> rejected(RuntimeObservationFailure.COORDINATOR_STARTUP_REJECTED)

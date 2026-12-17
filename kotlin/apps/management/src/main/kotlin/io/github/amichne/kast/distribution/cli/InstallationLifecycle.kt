@@ -55,9 +55,10 @@ private constructor(
 
     private fun retireSemanticService(): LifecycleEffect {
         val state = InstallationLayout.of(installation).state
-        // Service startup must publish under state/broker before it creates its socket.
+        // Service startup must publish under state/coordinator (state/broker before) before it creates its socket.
         if (
-            Files.notExists(state.brokers, NOFOLLOW_LINKS) &&
+            Files.notExists(state.coordinator, NOFOLLOW_LINKS) &&
+                Files.notExists(state.legacyBrokers, NOFOLLOW_LINKS) &&
                 Files.notExists(state.run.coordinatorSocket, NOFOLLOW_LINKS)
         )
             return LifecycleEffect.Completed

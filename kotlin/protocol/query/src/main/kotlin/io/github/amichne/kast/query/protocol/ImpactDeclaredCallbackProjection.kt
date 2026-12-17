@@ -32,12 +32,12 @@ internal fun DeclaredCallbackValueBinding.impactDocument():
         )
     }
 
-/** Impact value flow admits only binary contracts; a pack contract never reaches impact evidence. */
+/** Impact value flow admits only binary in-place proof; a declared effect contract never reaches impact evidence. */
 private fun CallbackDependencyContract.impactDocument(): ImpactProjected<ImpactCallbackDependencyContractDocument> {
     val binary =
         when (val authority = authority) {
             is io.github.amichne.kast.relation.contract.CallbackDependencyContractAuthority.Binary -> authority
-            is io.github.amichne.kast.relation.contract.CallbackDependencyContractAuthority.DeclaredByPack ->
+            is io.github.amichne.kast.relation.contract.CallbackDependencyContractAuthority.DeclaredByEffectSet ->
                 return io.github.amichne.kast.kernel.Refinement.Rejected(
                     ImpactPathProjectionFailure.CLASSIFICATION_MISMATCH
                 )

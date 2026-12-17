@@ -39,7 +39,6 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -50,7 +49,8 @@ class InstalledCoordinatorEndpointTest {
         withCoordinatorPayload { root, kast ->
             runBlocking {
                 val options = privateOptions(kast, root)
-                val started = InstalledCoordinator.start(options) as InstalledCoordinatorStart.Started
+                val started =
+                    InstalledCoordinator.start(options, unusedSemanticExecutor) as InstalledCoordinatorStart.Started
                 try {
                     val target = semanticTarget(options.socket.path)
                     val request =
@@ -264,7 +264,7 @@ class InstalledCoordinatorEndpointTest {
                     incumbent.bind(java.net.UnixDomainSocketAddress.of(native))
                     val inode = Files.getAttribute(native, "unix:ino")
                     val options = privateOptions(kast, root)
-                    val start = InstalledCoordinator.start(options)
+                    val start = InstalledCoordinator.start(options, unusedSemanticExecutor)
                     assertTrue(start is InstalledCoordinatorStart.Started, start.toString())
                     val running = (start as InstalledCoordinatorStart.Started).coordinator
                     try {
@@ -283,68 +283,11 @@ class InstalledCoordinatorEndpointTest {
             }
         }
 
-    @Test
-    fun `canonical service cannot publish readiness without native Codex protocol`() =
-        withCoordinatorPayload { root, kast ->
-            runBlocking {
-                val activities = java.util.concurrent.CopyOnWriteArrayList<BrokerStartupActivity>()
-                val sink = BrokerStartupActivitySink { activity ->
-                    activities += activity
-                    BrokerStartupActivityPublication.PUBLISHED
-                }
-                val options = managedOptions(kast, root, sink)
-                val discovery =
-                    DesktopDaemonDiscovery(
-                        object : DesktopDaemonEnvironment {
-                            override fun readHome(): DesktopDaemonHomeRead =
-                                throw AssertionError("Unexpected home observation before native readiness")
-
-                            override fun read(): DesktopDaemonEnvironmentRead =
-                                throw AssertionError("Unexpected discovery observation before native readiness")
-
-                            override fun enable(): DesktopDiscoveryOutcome =
-                                throw AssertionError("Unexpected discovery publication before native readiness")
-
-                            override fun remove(): DesktopDiscoveryOutcome =
-                                throw AssertionError("Unexpected discovery cleanup")
-                        }
-                    )
-                val started = InstalledCoordinator.start(options, discovery)
-                try {
-                    assertEquals(
-                        InstalledCoordinatorStart.Rejected(BrokerServerFailure.NATIVE_PROTOCOL_REJECTED),
-                        started,
-                    )
-                    assertFalse(activities.any { it.stage == BrokerStartupStage.DESKTOP_DISCOVERY })
-                    assertFalse(
-                        activities.contains(BrokerStartupActivity.Completed(BrokerStartupStage.READINESS_PUBLICATION))
-                    )
-                    assertFalse(Files.exists(options.socket.path))
-                } finally {
-                    if (started is InstalledCoordinatorStart.Started) started.coordinator.close()
-                }
-            }
-        }
-
-    @Test
-    fun `semantic execution requires the installation private endpoint`() = withCoordinatorPayload { root, kast ->
-        runBlocking {
-            val options = managedOptions(kast, root) { error("Unexpected startup activity") }
-            assertEquals(
-                InstalledCoordinatorStart.Rejected(BrokerServerFailure.PROTOCOL_CONFIGURATION_REJECTED),
-                InstalledCoordinator.start(options, semantic = { _, _ -> error("Unexpected semantic execution") }),
-            )
-            assertFalse(Files.exists(options.socket.path))
-        }
-    }
-
     private fun managedOptions(kast: Path, root: Path, sink: BrokerStartupActivitySink): InstalledCoordinatorOptions {
-        val readiness =
-            BrokerInstallationLayout.from(kast, root.resolve(".codex")).broker.resolve("service-readiness.json")
+        val readiness = BrokerInstallationLayout.from(kast).broker.resolve("service-readiness.json")
         val environment =
             mapOf(
                 "PATH" to "/usr/bin:/bin",
-                "KAST_APP_SERVER_PUBLIC_ENDPOINT" to "codex-control",
                 "BROKER_SERVICE_IDENTITY" to "sha256:${"b".repeat(64)}",
                 "BROKER_READINESS_FILE" to readiness.toString(),
             )

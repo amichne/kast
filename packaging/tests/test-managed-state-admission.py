@@ -116,6 +116,37 @@ class StateAdmissionTest(unittest.TestCase):
             [f"state/broker/{PROFILE}/heap.hprof"],
         )
 
+    def coordinator_state(self) -> Path:
+        coordinator = self.state / "coordinator"
+        coordinator.mkdir(mode=0o700)
+        for name in ("semantic-service.plist", "semantic-service.log", "service-readiness.json"):
+            _ = (coordinator / name).write_bytes(b"")
+        return coordinator
+
+    def test_live_coordinator_directory_is_admitted(self) -> None:
+        _ = self.coordinator_state()
+        with contextlib.redirect_stderr(io.StringIO()):
+            activation.verify_replacement_state(self.control, live_coordinator=True)
+
+    def test_unknown_coordinator_directory_file_is_named(self) -> None:
+        coordinator = self.coordinator_state()
+        _ = (coordinator / "heap.hprof").write_bytes(b"")
+        self.assert_rejection(
+            lambda: activation.verify_replacement_state(self.control, live_coordinator=True),
+            contract.StateComponent.SEMANTIC_COORDINATOR_STATE,
+            contract.Failure.UNOWNED_STATE_ENTRY,
+            ["state/coordinator/heap.hprof"],
+        )
+
+    def test_coordinator_directory_after_retirement_names_itself(self) -> None:
+        _ = self.coordinator_state()
+        self.assert_rejection(
+            lambda: activation.verify_replacement_state(self.control, live_coordinator=False),
+            contract.StateComponent.INSTALLATION_STATE,
+            contract.Failure.UNOWNED_STATE_ENTRY,
+            ["state/coordinator"],
+        )
+
     def test_coordinator_profile_limit_is_typed(self) -> None:
         broker = self.state / "broker"
         broker.mkdir(mode=0o700)

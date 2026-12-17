@@ -11,9 +11,11 @@ import kotlinx.serialization.Serializable
 internal enum class ReplayOperation {
     EXECUTE,
     PLAN,
-    PACKS_CHECK,
+    DECLARED_EFFECTS_CHECK,
     SITES,
     AFFECTED,
+    IMPACT,
+    CALLERS,
 }
 
 @Serializable

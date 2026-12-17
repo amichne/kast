@@ -1,126 +1,119 @@
 ---
-title: "Compiler understanding for your coding agent"
+title: "Get started with Kast"
 sidebarTitle: "Overview and setup"
-description: "Kast lets your coding agent ask IntelliJ IDEA about your Kotlin and Java code. Install it, connect your agent, and run your first query."
+description: "Ask your coding agent about Kotlin and Java code in a Gradle project. Kast uses IntelliJ IDEA’s compiler analysis and tells you when an answer is complete."
 keywords:
   - "Kotlin"
+  - "Java"
   - "coding agents"
   - "callers"
+  - "code review"
   - "setup"
 icon: "scan-search"
 ---
 
-Kast gives your coding agent a private IntelliJ analysis runtime for your Kotlin Gradle project.
-The agent gets resolved declarations, callers, and IDEA diagnostics instead of text matches.
-Each answer says whether the search finished, so the agent can tell "none found" from "not fully searched".
+**Which public functions in `orders` have no direct calls from tests?** In this example, subtracting the six that tests call leaves three.
 
-| Question | Text search | Kast |
-| --- | --- | --- |
-| Which `send` does this call use? | Every line that contains `send`. | The one declaration that the compiler resolves. |
-| Who calls `submitOrder`? | Lines that contain the name. | Resolved uses, per file, with comments and strings counted apart. |
-| Are there no callers? | An empty search proves nothing. | A complete, empty answer proves that none exist in the stated scope. |
+<img src="/images/value/set-algebra.svg" alt="Of nine public functions, tests call six directly. The three left are cancel, refund and reprice." />
 
-## Before you start
-
-You need:
-
-- An Apple silicon Mac or a Linux x86-64 machine.
-- A Kotlin Gradle project.
-- A coding agent, such as Claude Code, Codex, GitHub Copilot, or Pi.
-
-Kast supplies its own Java and IntelliJ runtime. You do not need desktop IDEA, Python, or uv.
+[Set up Kast](#set-up) · [Run this example](/test-calls) · [Explore questions](/use)
 
 ## Set up
 
+Use an Apple silicon Mac or Linux x86-64. Kast supplies Java and the IntelliJ runtime. You can run queries from a terminal without opening an IDE.
+
 <Steps titleSize="h3">
   <Step title="Install Kast" id="install">
-    Run this command from any directory:
+    Run the installer from any directory to get the latest stable build.
 
     ```shell
     /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/amichne/kast/main/install.sh)"
     ```
 
-    The installer selects the latest stable build and checks every file before it activates the build.
-    If your shell cannot find `kast`, add the directory that the installer prints to your `PATH`, then open a new terminal.
-
-    <Accordion title="Already installed? Update instead">
-      Save your work in your agent first. An update can end running Kast sessions.
-
-      ```shell
-      kast upgrade
-      ```
-
-      See [Install and update](/reference#install-and-update) to select a channel or pin a version.
-    </Accordion>
+    If your shell cannot find `kast`, add the directory the installer prints to your `PATH` and open a new terminal.
+    Already installed? [Update Kast](/updates).
   </Step>
 
   <Step title="Connect your agent" id="connect">
-    The installer offers to connect the agents it finds. To connect them later, run:
+    If you skipped this during installation, use this command to select Claude Code, Codex, GitHub Copilot or Pi. Terminal users can [skip to the first query](#first-query).
 
     ```shell
     kast agent install
     ```
 
-    The plugin holds the Kast skill, a session hook, and the Kast MCP server.
-    Start a new agent session in your project to load it.
-    [Agent setup](/reference#agent-setup) covers other agents.
+    Start a new agent session in your project to load the skill, hook and MCP server.
+    See [agent setup](/agents) for hook permissions and other agents.
   </Step>
 
   <Step title="Run your first query" id="first-query">
-    From the root of a project whose build code you trust, replace `submitOrder` with a class or function in your project:
+    **Choose a Gradle project whose build code you trust.** The first query grants trust to that exact root. Gradle runs with your user permissions.
+
+    From the project root, replace `submitOrder` with a function or class you know.
 
     ```shell
     kast find submitOrder
     ```
 
-    The first query can take several minutes while Kast imports the Gradle project and builds its index.
-    In a terminal, `kast find` can show matching files and lines while you wait.
-    These are text matches. Wait for the compiler answer to confirm declarations and uses.
-    The answer names each declaration, its line span, and its uses per file:
+    The first import and indexing can take several minutes. Look for the declaration, its line range and the number of uses in each file.
 
-    ```text
+    ```text Example answer
     submitOrder: complete.
     - shop.Checkout.submitOrder at src/main/kotlin/shop/Checkout.kt lines 12-30, used 3 times.
       - src/main/kotlin/shop/CartController.kt: 1
       - src/test/kotlin/shop/CheckoutTest.kt: 2
     ```
 
-    If the answer says `not complete` or the command prints an error, it names the cause. See [Troubleshooting](/reference#troubleshooting).
+    Ask your agent the same question using your function’s name. If the answer says `not complete`, [check what it proves](/answers). If the command fails, [troubleshoot setup](/fix-errors).
   </Step>
 </Steps>
 
-## What Kast does on your machine
+<Accordion title="What Kast runs on your machine">
+  Installation, agent setup and hooks grant no trust. The first query starts a private analysis Host for the project. It stops after 30 idle minutes by default and starts again on the next query.
 
-- **Trust.** The first query in a project root grants that exact root trust, then starts its private analysis Host.
-  Installation, agent setup, and session hooks never grant trust. Use Kast only in projects whose build code you trust.
-  The Gradle build runs with your user permissions.
-- **Network.** Queries use the installed runtime and never contact release servers. Gradle can still need network access and build credentials.
-- **Resources.** Each project has its own Host. A Host stops itself after 30 minutes without work and starts again on the next query.
+  Queries use the installed runtime without contacting release servers. Gradle may need network access and credentials. For CI or a cloud workspace, you can [reuse an index](/reuse-index).
+</Accordion>
 
-## What you can do with Kast
+## Combine answers like sets
 
-| Task | Start with | Page |
-| --- | --- | --- |
-| Find a declaration and its uses | `kast find` | [Use Kast](/use#find-a-declaration-and-its-uses) |
-| Find callers and implementations | `kast recipe verdict`, `dispatch-sites` | [Use Kast](/use#find-callers-and-implementations) |
-| Review a change | `kast recipe affected` | [Use Kast](/use#review-a-change) |
-| Follow a value | `kast recipe impact` | [Use Kast](/use#follow-a-value) |
-| Check compiler diagnostics | `kast diagnostic check` | [Use Kast](/use#check-compiler-diagnostics) |
-| Make a supported edit | MCP `add_declaration`, `replace_body` | [Use Kast](/use#make-a-supported-edit) |
-| Attribute calls inside lambdas, and declare callback effects | `kast packs check`, `--packs` | [Callbacks and packs](/callbacks) |
-| Compose your own query | `kast query`, `kast describe` | [Use Kast](/use#write-a-query-directly) |
-| Install, configure, and share an index | `kast agent`, `kast config`, `kast index` | [Reference](/reference) |
+To [run the opening example](/test-calls), collect the functions your tests call and subtract them from the public functions in production. To find [callers that two functions share](/shared-callers), intersect their caller lists instead. In both cases, [check the verdict](/answers) before drawing a conclusion.
+
+## Check it yourself
+
+Try one change on a disposable branch. Compare the answers, then undo the change.
+
+- <a id="distinguish-a-call-from-a-comment" href="/find-uses#check-it-yourself">Distinguish a call from a comment</a> by adding a real call, a comment and a string that use the same name.
+- <a id="check-a-module-boundary" href="/module-boundaries#check-it-yourself">Check a module boundary</a> by adding an import where you expect no uses.
+- <a id="find-a-call-you-missed-in-a-diff" href="/review-changes#try-a-parameter-swap">Find a call you missed in a diff</a> by swapping two same-typed parameters.
+
+Kast covers static relationships in the imported Gradle model. It cannot see uses that exist only at runtime, such as reflection or dependency injection. Maven projects are unsupported. [Compiler diagnostics](/diagnostics) cover Kotlin files only.
+
+## Measured on a public project
+
+On 673 declarations in [http4k](https://github.com/http4k/http4k) `core/core`, all 659 complete answers agreed with the Kotlin compiler. Kast gave a reason for each of the 14 incomplete answers. Whole-word search found the exact set of uses for 227 declarations.
+
+<Accordion title="How the comparison worked">
+  The [answer-truth suite](https://github.com/amichne/kast/tree/main/experiments/answer-truth) compares Kast with the uses the Kotlin compiler reports at a pinned revision. On this build, the median query took 0.57 seconds with a running Host.
+
+  Most incomplete answers involved operator calls or overrides of `toString` and `equals`. For example, `store[key]` can call `get` without naming it. The [compiler comparison](https://github.com/amichne/kast/blob/main/experiments/answer-truth/compiler-oracle.md) also explains why 91% of the whole-word matches were unrelated to the selected declaration.
+</Accordion>
+
+If a complete answer is wrong, [report it with a reproduction](https://github.com/amichne/kast/issues).
 
 ## Next
 
 <Columns cols={2}>
-  <Card title="Use Kast" icon="search" href="/use">
-    The questions you can ask, and what each answer proves.
+  <Card title="Review a change" icon="git-pull-request" href="/review-changes">
+    Find uses outside your diff that still need review.
   </Card>
-  <Card title="Callbacks and packs" icon="workflow" href="/callbacks">
-    Who runs a call inside a lambda, and how to declare it.
+  <Card title="Follow a value" icon="route" href="/value-flow">
+    Trace a return value and see where the path stops.
   </Card>
-  <Card title="Reference" icon="book-open" href="/reference">
-    Commands, agent setup, settings, and troubleshooting.
+  <Card title="Trace a callback" icon="workflow" href="/lambda-callers">
+    Find out which function runs a stored lambda.
+  </Card>
+  <Card title="Look up a command" icon="book-open" href="/reference">
+    Check options, exit statuses and recovery steps.
   </Card>
 </Columns>
+
+[Browse all questions](/use) · [Troubleshoot a failed query](/fix-errors)

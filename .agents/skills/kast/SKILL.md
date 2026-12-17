@@ -1,6 +1,6 @@
 ---
 name: kast
-description: Find Kotlin and Java callers, implementations, absence proofs, and edit impact in a Gradle workspace. Check or author callback effect packs. For symbol lookup alone, use `kast find NAME` without reading this skill. Read it for relations or after a rejected call.
+description: Find Kotlin and Java callers, implementations, absence proofs, and edit impact in a Gradle workspace. Check or author declared effect sets. For symbol lookup alone, use `kast find NAME` without reading this skill. Read it for relations or after a rejected call.
 ---
 
 # Kast
@@ -27,7 +27,7 @@ Each list shows 10 files and says how many it leaves out; the totals count every
 
 For callers, implementations, or the files that an edit affects, get a ref with `kast find NAME --fields ref`.
 For overloaded functions, [select by signature](recipes.md#select-exactly) before copying a ref.
-Every `kast find` and `kast recipe` answer is text; add `--json` when a script reads it.
+Every agent command prints text; add `--json` when a script reads it. Run `kast --help` for the list.
 
 Before changing a signature, [check callable references](recipes.md#follow-declaration-relations).
 A complete list of direct calls can omit `::function` uses that still compile after a parameter swap.
@@ -35,25 +35,32 @@ A complete list of direct calls can omit `::function` uses that still compile af
 ### Example — Inspect a selected declaration
 
 ```sh
-kast recipe call-sites --ref "$ref"
-kast recipe verdict --ref "$ref" --relation callers
-kast recipe verdict --ref "$ref" --relation implementations
-kast recipe verdict --ref "$ref" --terminal trace
-kast diagnostic check --path src/main/kotlin --max-diagnostics 50
+kast callers --ref "$ref"
+kast uses --ref "$ref"
+kast callees --ref "$ref"
+kast implementations --ref "$ref"
+kast implementations --ref "$ref" --up
+kast check src/main/kotlin --max-diagnostics 50
 ```
+
+`callers` reads every page. If Kast cannot prove the answer complete, it keeps the proven callers, lists each source
+use in the same scope that has no proven caller, and exits 10. `uses --dispatch` adds calls bound to an interface or
+an override. Each verb accepts the relation scope flags; `callers` also accepts `--declared-effects`.
+Do not compose `kast query` calls when a verb answers the question. A verb applies the paging, recovery and
+completeness checks for you.
 
 ## Check callback evidence
 #topic/callbacks
 
-If callers are incomplete, [recover proven callers and source uses separately](public-cli.md#recover-callers-after-callback-rejection).
-For `CALLBACK_GRAPH_UNPROVEN`, read [callback effect packs](public-cli.md#callback-effect-packs).
-When asked to write a pack, [trace the callback and define a rule](public-cli.md#define-a-rule-when-asked).
-Use `kast query` to inspect the applied rules and the evidence behind each caller.
+`kast callers` recovers proven callers and source uses for you, and names each declared effect it applied.
+For `CALLBACK_GRAPH_UNPROVEN`, read [declared effect sets](public-cli.md#declared-effect-sets), run
+`kast declared-effects check`, and compare `kast callers --ref "$ref"` with `kast callers --ref "$ref" --declared-effects=ID`.
+When asked to write a declared effect set, [trace the callback and define a rule](public-cli.md#define-a-rule-when-asked).
 
 ## Review a diff
 #topic/review
 
-To review a change, run `kast recipe affected --base REVISION`. It lists the uses that the diff does not edit, for
+To review a change, run `kast affected --base REVISION`. It lists the uses that the diff does not edit, for
 each declaration that the diff changes. Check every listed use against the diff, and report each use that the diff
 breaks at that use's file and line.
 

@@ -1,6 +1,5 @@
 package io.github.amichne.kast.appserver.runtime
 
-import io.github.amichne.kast.appserver.AppServerAction
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -11,15 +10,17 @@ internal interface DaemonSessions {
     fun upgradeBlockers(): Set<UpgradeBlocker> = emptySet()
 
     fun inspectSessions(): DaemonSessionInspection
-
-    fun controlSession(action: AppServerAction.Control): ControlResult
 }
 
 internal object UnavailableDaemonSessions : DaemonSessions {
     override fun inspectSessions(): DaemonSessionInspection = DaemonSessionInspection.Pending
+}
 
-    override fun controlSession(action: AppServerAction.Control): ControlResult =
-        ControlResult.Rejected(ControlFailure.HOST_UNAVAILABLE)
+/** The semantic coordinator hosts no client sessions; it owns only the daemon upgrade gate. */
+internal class CoordinatorSessions : DaemonSessions {
+    override val upgrades = DaemonUpgradeGate()
+
+    override fun inspectSessions(): DaemonSessionInspection = DaemonSessionInspection.Pending
 }
 
 @Serializable
@@ -55,16 +56,3 @@ internal enum class DaemonTaskActivity {
     ACTIVE,
     RECONCILIATION_REQUIRED,
 }
-
-internal fun TaskSessionView.document() =
-    DaemonTaskDocument(
-        thread.value,
-        controller?.value,
-        lease?.value,
-        when (activity) {
-            TaskActivity.Idle -> DaemonTaskActivity.IDLE
-            is TaskActivity.Active -> DaemonTaskActivity.ACTIVE
-            is TaskActivity.ReconciliationRequired -> DaemonTaskActivity.RECONCILIATION_REQUIRED
-        },
-        pendingRequests,
-    )

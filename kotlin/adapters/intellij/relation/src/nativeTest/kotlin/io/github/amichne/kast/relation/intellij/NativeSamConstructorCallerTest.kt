@@ -53,7 +53,7 @@ class NativeSamConstructorCallerTest : NativeReferenceFixtureTest() {
         val sam = callbacks.getValue(SAM_SOURCE.indexOf("target()", SAM_SOURCE.indexOf("fun samCaller")))
         val flow = (sam.flow as CallbackInvocationFlowRead.Observed).flow
         assertEquals(setOf(CallbackInvocationFlowCause.EXTERNAL_CALLABLE), flow.obligations)
-        // No Java method declares when it runs a `Supplier`, so only a pack rule can close this lambda.
+        // No Java method declares when it runs a `Supplier`, so only a declared effect can close this lambda.
         val java = callbacks.getValue(SAM_SOURCE.indexOf("target()", SAM_SOURCE.indexOf("fun javaSamCaller")))
         val javaFlow = (java.flow as CallbackInvocationFlowRead.Observed).flow
         assertEquals(setOf(CallbackInvocationFlowCause.EXTERNAL_CALLABLE), javaFlow.obligations)

@@ -45,11 +45,13 @@ class InstallationLayoutTest {
         assertPaths(
             "state.directory" to ("$installation/state" to layout.state.directory),
             "state.epoch" to ("$installation/state/epoch.json" to layout.state.epoch),
-            "state.brokers" to ("$installation/state/broker" to layout.state.brokers),
-            "state.broker" to ("$installation/state/broker/f9cc2b730341a2cf" to layout.state.broker(profile)),
-            "state.readiness" to
+            "state.coordinator" to ("$installation/state/coordinator" to layout.state.coordinator),
+            "state.coordinatorReadiness" to
+                ("$installation/state/coordinator/service-readiness.json" to layout.state.coordinatorReadiness),
+            "state.legacyBrokers" to ("$installation/state/broker" to layout.state.legacyBrokers),
+            "state.legacyReadiness" to
                 ("$installation/state/broker/f9cc2b730341a2cf/service-readiness.json" to
-                    layout.state.readiness(profile)),
+                    layout.state.legacyReadiness(profile)),
             "state.legacyWorkers" to ("$installation/state/workers" to layout.state.legacyWorkers),
             "state.run.directory" to ("$installation/state/run" to layout.state.run.directory),
             "state.run.coordinatorSocket" to ("$installation/state/run/c.sock" to layout.state.run.coordinatorSocket),

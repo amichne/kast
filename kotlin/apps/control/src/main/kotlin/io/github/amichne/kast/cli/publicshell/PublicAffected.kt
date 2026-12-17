@@ -21,7 +21,7 @@ internal sealed interface AffectedReason {
 
     data class DeclarationsQualified(val file: String) : AffectedReason {
         override val text: String
-            get() = "DECLARATIONS_QUALIFIED:$file"
+            get() = "DECLARATIONS_PARTIAL:$file"
     }
 
     data class DeclarationsIncomplete(val file: String) : AffectedReason {
@@ -52,9 +52,12 @@ internal sealed interface AffectedReason {
     }
 }
 
-/** The uses of one target that the diff leaves, or the document that stopped their list. */
+/**
+ * The uses of one target that the diff leaves, or the document that stopped their list. [cause] says why the list is
+ * not complete, and is null when it is.
+ */
 internal data class AffectedUses(
-    val complete: Boolean,
+    val cause: AffectedUsesCause?,
     val production: List<String>,
     val tests: List<String>,
     val inDiff: Int,
@@ -67,7 +70,12 @@ private class AffectedDeclarations {
     val targets = mutableListOf<AffectedTarget>()
     val reasons = mutableListOf<AffectedReason>()
     val scripts = mutableListOf<String>()
-    var unmapped = 0
+
+    /** For each file whose declarations the compiler listed, the names it listed. */
+    val listed = mutableMapOf<String, Set<String>>()
+
+    /** Each changed line inside no declaration, with its file, in diff order. */
+    val unmapped = mutableListOf<Pair<String, Int>>()
 }
 
 /**
@@ -79,6 +87,7 @@ internal class AffectedCollector(
     private val git: AffectedGit,
     private val tool: SitesTool,
     private val files: SitesFiles,
+    private val diagnostics: AffectedDiagnostics,
 ) {
     private val pager = RetainedPager(tool)
 
@@ -107,18 +116,52 @@ internal class AffectedCollector(
                     is Refinement.Refined -> listed.value
                 }
             entries += AffectedEntry.of(target, uses)
+            // A qualified file is named once by its own reason.
+            uses.cause
+                ?.takeUnless { it == AffectedUsesCause.DeclarationsQualified }
+                ?.let { reasons += AffectedUsesIncomplete(target.name, target.file, it) }
         }
+        val removed = removed(changes.diff, declared, request.domain)
+        reasons += removed.reasons
         return Refinement.Refined(
             AffectedReport(
                 base = request.base,
                 complete = reasons.isEmpty() && entries.all(AffectedEntry::complete),
-                incomplete = reasons.map(AffectedReason::text),
+                incomplete = reasons.map(AffectedReason::text).distinct(),
                 changed = entries,
-                unmappedLines = declared.unmapped,
+                removed = removed.entries,
+                unmappedLines = declared.unmapped.size,
+                unmappedRanges = unmappedRanges(declared.unmapped),
                 deletedFiles = changes.diff.deleted,
                 untrackedSources = changes.untracked,
                 scriptsOutsideSourceRoots = declared.scripts,
             )
+        )
+    }
+
+    /**
+     * The declarations the diff removes and the uses of each that no longer compile. Past [AFFECTED_REMOVALS], a
+     * removal is listed unchecked. A file whose census is not proven qualifies each removal it names, as one can be
+     * missing.
+     */
+    private fun removed(
+        diff: AffectedDiff,
+        declared: AffectedDeclarations,
+        domain: CliSourceDomain?,
+    ): AffectedRemovedList {
+        val census = affectedRemovals(diff, files, declared.listed, declared.scripts.toSet())
+        val check = AffectedRemovedCheck(git, pager, files, diagnostics, domain)
+        val unproven = census.reasons.map(AffectedCensusReason::file).toSet()
+        val checked =
+            census.removals.filterNot(::unnamedCompanion).mapIndexed { index, removal ->
+                val uses =
+                    if (index < AFFECTED_REMOVALS) check.uses(removal, diff.ranges)
+                    else unchecked(AffectedRemovedReason.CheckLimit(removal.declaration.name))
+                removal to uses
+            }
+        return AffectedRemovedList(
+            checked.map { (removal, uses) -> AffectedRemovedEntry.of(removal, uses, removal.file !in unproven) },
+            census.reasons + checked.flatMap { it.second.reasons },
         )
     }
 
@@ -127,7 +170,7 @@ internal class AffectedCollector(
         val listings = AffectedListings(pager)
         for (file in ranges.map(AffectedRange::file).distinct()) {
             val changed = ranges.filter { it.file == file }
-            val lines = changed.sumOf { it.last - it.first + 1 }
+            val lines = changed.flatMap { range -> (range.first..range.last).map { file to it } }
             when (val listing = listings.list(file)) {
                 AffectedListing.ScriptOutsideSourceRoots -> declared.scripts += file
                 is AffectedListing.Rejected -> {
@@ -135,6 +178,7 @@ internal class AffectedCollector(
                     declared.unmapped += lines
                 }
                 is AffectedListing.Listed -> {
+                    declared.listed[file] = listing.declarations.map(AffectedDeclaration::name).toSet()
                     val mapping =
                         files.read(file)?.let(SitesSourceLines::of)?.let { source ->
                             mapAffectedDeclarations(listing.declarations, source, changed)
@@ -146,10 +190,10 @@ internal class AffectedCollector(
                     }
                     when (listing.proof) {
                         AffectedProof.COMPLETE -> Unit
-                        AffectedProof.QUALIFIED -> declared.reasons += AffectedReason.DeclarationsQualified(file)
+                        AffectedProof.PARTIAL -> declared.reasons += AffectedReason.DeclarationsQualified(file)
                         AffectedProof.INCOMPLETE -> declared.reasons += AffectedReason.DeclarationsIncomplete(file)
                     }
-                    declared.unmapped += mapping.unmapped
+                    declared.unmapped += mapping.unmapped.map { file to it }
                     declared.targets +=
                         mapping.mapped.map { mapped ->
                             AffectedTarget(
@@ -172,9 +216,18 @@ internal class AffectedCollector(
         domain: CliSourceDomain?,
         ranges: List<AffectedRange>,
     ): Refinement<AffectedUses, AffectedRefusalReason> {
-        val request = SitesRequest(target.ref, domain, SitesCallableReferences.LISTED, SitesAccounting.OMITTED)
+        // Only each site's position is read, so its line text is left out.
+        val request =
+            SitesRequest(
+                target.ref,
+                domain,
+                SitesCallableReferences.LISTED,
+                SitesAccounting.OMITTED,
+                SitesLineText.OMITTED,
+            )
+        val outcome = SitesCollector(tool, files).collect(request)
         val rejection =
-            when (val outcome = SitesCollector(tool, files).collect(request)) {
+            when (outcome) {
                 is SitesOutcome.Reported -> return Refinement.Refined(classified(outcome.report, target, ranges))
                 is SitesStop.Refused ->
                     sitesReportJson.encodeToJsonElement(
@@ -188,7 +241,7 @@ internal class AffectedCollector(
                         return Refinement.Rejected(AffectedRefusalReason.USES_UNREADABLE)
                     }
             }
-        return Refinement.Refined(AffectedUses(false, emptyList(), emptyList(), 0, null, rejection))
+        return Refinement.Refined(AffectedUses(outcome.cause(), emptyList(), emptyList(), 0, null, rejection))
     }
 }
 
@@ -205,8 +258,14 @@ private fun classified(report: SitesReport, target: AffectedTarget, ranges: List
         }
     }
     val verdict = report.verdict
-    val proven = verdict.exhaustive && verdict.failures == 0 && verdict.omissions == 0 && verdict.evidenceComplete
-    return AffectedUses(proven && !target.qualified, production, tests, inDiff, verdict, null)
+    val gaps = verdict.gaps()
+    val cause =
+        when {
+            gaps.isNotEmpty() -> AffectedUsesCause.Verdict(gaps)
+            target.qualified -> AffectedUsesCause.DeclarationsQualified
+            else -> null
+        }
+    return AffectedUses(cause, production, tests, inDiff, verdict, null)
 }
 
 /**

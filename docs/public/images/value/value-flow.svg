@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="504" height="314" viewBox="0 0 504 314" role="img" aria-labelledby="t d">
+<title id="t">Follow one value through the code</title>
+<desc id="d">The customer returned by loadCustomer goes to render. Its email address goes to Transport.send. The compiler cannot follow this external call.</desc>
+<style>
+  text { font-family: ui-sans-serif, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1B1C1A; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .card { fill: #FFFFFF; stroke: #E4E4DF; }
+  .mut { fill: #575D68; }
+  .acc { fill: #3154C7; }
+  .acc-s { stroke: #3154C7; }
+  .acc-soft { fill: #EEF2FF; }
+  .warn { fill: #B45309; }
+  .warn-s { stroke: #B45309; }
+  .warn-soft { fill: #FDF3E7; }
+  .bad { fill: #B91C1C; }
+  .bad-soft { fill: #FDECEC; }
+  .tick { stroke: #FFFFFF; }
+  .line-s { stroke: #9C9E96; }
+  .panel { fill: #F6F6F3; }
+  @media (prefers-color-scheme: dark) {
+    text { fill: #ECECE8; }
+    .card { fill: #1F201E; stroke: #34352F; }
+    .mut { fill: #A3A59C; }
+    .acc { fill: #8FA7FF; }
+    .acc-s { stroke: #8FA7FF; }
+    .acc-soft { fill: #232A45; }
+    .warn { fill: #F0A35E; }
+    .warn-s { stroke: #F0A35E; }
+    .warn-soft { fill: #3A2A1A; }
+    .bad { fill: #F87171; }
+    .bad-soft { fill: #3D1F1F; }
+    .tick { stroke: #171816; }
+    .line-s { stroke: #6B6D66; }
+    .panel { fill: #262724; }
+  }
+</style>
+<style>
+  .c0 { fill: #693ACF; }
+  .c1 { fill: #0A0A0A; }
+  .c2 { fill: #D32A61; }
+  @media (prefers-color-scheme: dark) {
+    .c0 { fill: #9D6AFB; }
+    .c1 { fill: #FAFAFA; }
+    .c2 { fill: #FF678D; }
+  }
+</style>
+<rect class="card" x="0.5" y="0.5" width="503" height="313" rx="14"/>
+<path d="M50 52 v16 m-5 -5 l5 5 5 -5" fill="none" class="line-s" stroke-width="2"/>
+<path d="M50 104 v16 m-5 -5 l5 5 5 -5" fill="none" class="line-s" stroke-width="2"/>
+<path d="M50 156 v16 m-5 -5 l5 5 5 -5" fill="none" class="line-s" stroke-width="2"/>
+<path d="M50 208 v16 m-5 -5 l5 5 5 -5" fill="none" class="line-s" stroke-width="2"/>
+<rect x="16" y="16" width="222" height="36" rx="9" class="acc-soft"/>
+<text x="32" y="39" font-size="15" text-anchor="start" class="mono" xml:space="preserve" style="white-space:pre"><tspan class="c0">loadCustomer</tspan><tspan class="c1">()</tspan></text>
+<text x="258" y="39" font-size="16" text-anchor="start" xml:space="preserve" style="white-space:pre">Produces a customer</text>
+<rect x="16" y="68" width="222" height="36" rx="9" class="panel"/>
+<text x="32" y="91" font-size="15" text-anchor="start" class="mono" xml:space="preserve" style="white-space:pre"><tspan class="c2">val</tspan><tspan class="c1"> customer</tspan></text>
+<text x="258" y="91" font-size="16" text-anchor="start" xml:space="preserve" style="white-space:pre">Stores the return value</text>
+<rect x="16" y="120" width="222" height="36" rx="9" class="panel"/>
+<text x="32" y="143" font-size="15" text-anchor="start" class="mono" xml:space="preserve" style="white-space:pre"><tspan class="c0">render</tspan><tspan class="c1">(customer)</tspan></text>
+<text x="258" y="143" font-size="16" text-anchor="start" xml:space="preserve" style="white-space:pre">Passes an argument</text>
+<rect x="16" y="172" width="222" height="36" rx="9" class="panel"/>
+<text x="32" y="195" font-size="15" text-anchor="start" class="mono" xml:space="preserve" style="white-space:pre"><tspan class="c1">customer.email</tspan></text>
+<text x="258" y="195" font-size="16" text-anchor="start" xml:space="preserve" style="white-space:pre">Reads a property</text>
+<rect x="16" y="224" width="222" height="36" rx="9" class="warn-soft"/>
+<text x="32" y="247" font-size="15" text-anchor="start" class="mono" xml:space="preserve" style="white-space:pre"><tspan class="c1">Transport.</tspan><tspan class="c0">send</tspan><tspan class="c1">(to)</tspan></text>
+<text x="258" y="247" font-size="16" text-anchor="start" xml:space="preserve" style="white-space:pre">Passes the email address</text>
+<text x="20" y="294" font-size="16" text-anchor="start" class="warn" font-weight="600" xml:space="preserve" style="white-space:pre">Stop</text>
+<text x="80" y="294" font-size="15" text-anchor="start" class="mono warn" xml:space="preserve" style="white-space:pre">UNRESOLVED_FLOW:EXTERNAL_CALL</text>
+</svg>

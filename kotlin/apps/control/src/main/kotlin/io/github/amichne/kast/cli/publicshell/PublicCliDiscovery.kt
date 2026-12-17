@@ -2,9 +2,9 @@ package io.github.amichne.kast.cli.publicshell
 
 import io.github.amichne.kast.appserver.query.PublicToolContract
 import io.github.amichne.kast.appserver.query.PublicToolExample
+import io.github.amichne.kast.cli.effects.DeclaredEffectSetSchemas
 import io.github.amichne.kast.cli.generatedRequestSchema
 import io.github.amichne.kast.cli.mcp.McpStructuredResults
-import io.github.amichne.kast.cli.packs.CallbackEffectPackSchemas
 import io.github.amichne.kast.cli.projection.CliBoundaryDocuments
 import io.github.amichne.kast.cli.queryPlanOutputSchema
 import io.github.amichne.kast.cli.rpc.ToolRpcReply
@@ -176,13 +176,17 @@ private fun inputSchema(command: PublicCliCommandId, catalog: PublicToolCatalog)
         // The flags lower to one references RUN; later reads follow its retained result.
         PublicCliCommandId.QUERY_SITES,
         // Each listing, supers read and use list lowers to one RUN; later reads follow its retained result.
-        PublicCliCommandId.QUERY_AFFECTED -> actionInputSchema("RUN", catalog)
+        PublicCliCommandId.QUERY_AFFECTED,
+        // The callers query and the impact run each lower to one RUN; the findings follow the run's retained result.
+        PublicCliCommandId.QUERY_IMPACT,
+        // The callers query, its retained read and the source uses each lower to one RUN or READ_RESULT.
+        PublicCliCommandId.QUERY_CALLERS -> actionInputSchema("RUN", catalog)
         PublicCliCommandId.RESULT_READ -> actionInputSchema("READ_RESULT", catalog)
         PublicCliCommandId.RESULT_RESUME -> actionInputSchema("RESUME", catalog)
         PublicCliCommandId.SOURCE_READ -> actionInputSchema("READ_SOURCE", catalog)
         PublicCliCommandId.DIAGNOSTIC_CHECK ->
             PublicToolContract.parameters(PublicToolIdentity.CHECK_DIAGNOSTICS, catalog)
-        PublicCliCommandId.PACKS_CHECK -> generatedRequestSchema(PacksCheckInput.serializer())
+        PublicCliCommandId.DECLARED_EFFECTS_CHECK -> generatedRequestSchema(DeclaredEffectsCheckInput.serializer())
     }
 
 private fun actionInputSchema(action: String, catalog: PublicToolCatalog): JsonObject {
@@ -217,10 +221,10 @@ private fun outputSchema(command: PublicCliCommandId): JsonObject =
                     )
                 )
                 .jsonObject
-        PublicCliCommandId.PACKS_CHECK ->
+        PublicCliCommandId.DECLARED_EFFECTS_CHECK ->
             semanticReplySchema(
                 io.github.amichne.kast.cli.installedSemanticResultSchema(
-                    io.github.amichne.kast.protocol.contract.CanonicalOperation.PACKS_CHECK
+                    io.github.amichne.kast.protocol.contract.CanonicalOperation.DECLARED_EFFECTS_CHECK
                 )
             )
         else ->
@@ -230,7 +234,7 @@ private fun outputSchema(command: PublicCliCommandId): JsonObject =
 
 internal fun semanticReplySchema(semantic: JsonObject): JsonObject {
     val variants =
-        listOf("complete", "qualified", "rejected_document").map { outcome ->
+        listOf("complete", "partial", "rejected_document").map { outcome ->
             val payload =
                 if (outcome == "rejected_document")
                     discoveryJson
@@ -276,16 +280,20 @@ private fun examples(command: PublicCliCommandId, catalog: PublicToolCatalog): L
                     .toList()
             PublicCliCommandId.DESCRIBE,
             PublicCliCommandId.QUERY_SITES,
-            PublicCliCommandId.QUERY_AFFECTED -> return emptyList()
-            PublicCliCommandId.PACKS_CHECK ->
+            PublicCliCommandId.QUERY_AFFECTED,
+            PublicCliCommandId.QUERY_IMPACT,
+            PublicCliCommandId.QUERY_CALLERS -> return emptyList()
+            PublicCliCommandId.DECLARED_EFFECTS_CHECK ->
                 // This command has no request body. Its inputs are workspace files.
-                return CallbackEffectPackSchemas.Published.entries.map { file ->
+                return DeclaredEffectSetSchemas.Published.entries.map { file ->
                     val role =
                         when (file) {
-                            CallbackEffectPackSchemas.Published.MANIFEST -> "kast-packs.json at the workspace root"
-                            CallbackEffectPackSchemas.Published.PACK -> "each callback pack listed by kast-packs.json"
+                            DeclaredEffectSetSchemas.Published.MANIFEST ->
+                                "kast-declared-effects.json at the workspace root"
+                            DeclaredEffectSetSchemas.Published.SET ->
+                                "each declared effect set listed by kast-declared-effects.json"
                         }
-                    PublicToolExample("Workspace file schema for $role", CallbackEffectPackSchemas.schema(file))
+                    PublicToolExample("Workspace file schema for $role", DeclaredEffectSetSchemas.schema(file))
                 }
         }
     return PublicToolContract.examples(PublicToolIdentity.QUERY_SYMBOLS, catalog).examples.values.filter { example ->
@@ -324,7 +332,7 @@ private data class ReplyDocumentSchema(
 @Serializable private data class ActionInputProperties(val request: ReplyTypeSchema)
 
 /** The check reads only the workspace; it has no request document of its own. */
-@Serializable private data object PacksCheckInput
+@Serializable private data object DeclaredEffectsCheckInput
 
 @Serializable
 private data class DescribeInput(
@@ -375,19 +383,14 @@ internal fun publicCliDescription(command: PublicCliCommandId, catalog: PublicTo
         PublicCliCommandId.DIAGNOSTIC_CHECK ->
             "Read compiler diagnostics for one workspace-relative file or directory; preserve coverage and " +
                 "incomplete verdicts. This does not perform a declaration traversal, trace or impact investigation."
-        PublicCliCommandId.PACKS_CHECK ->
-            "List each callback effect pack the workspace manifest declares, with each rule's binding on the " +
-                "current read. Runs no query and applies no rule; a pack or rule that a --packs run would reject " +
-                "qualifies the answer. The examples section contains the two workspace file schemas."
-        PublicCliCommandId.QUERY_SITES ->
-            "List the reference sites of one declaration: every page of one retained references query, each " +
-                "occurrence on its source line, and a verdict settled on all of its evidence. Imports, labels and " +
-                "callable references only count; a comment line counts as a documentation link."
-        PublicCliCommandId.QUERY_AFFECTED ->
-            "List, for each declaration that the diff against a git base revision changes, the code that uses it " +
-                "and that the diff does not edit, split into production and test files. A member that a changed " +
-                "override overrides is listed too. Each list keeps its verdict; the report names every reason the " +
-                "answer is not proven complete."
+        PublicCliCommandId.DECLARED_EFFECTS_CHECK ->
+            "List each declared effect set the workspace manifest declares, with each rule's binding on the " +
+                "current read. Runs no query and applies no rule; a set or rule that a --declared-effects run " +
+                "would reject makes the answer partial. The examples section contains the two workspace file schemas."
+        PublicCliCommandId.QUERY_SITES -> PublicCompositeCommand.SITES.purpose
+        PublicCliCommandId.QUERY_AFFECTED -> PublicCompositeCommand.AFFECTED.purpose
+        PublicCliCommandId.QUERY_IMPACT -> PublicCompositeCommand.IMPACT.purpose
+        PublicCliCommandId.QUERY_CALLERS -> PublicCompositeCommand.CALLERS.purpose
         PublicCliCommandId.DESCRIBE ->
             "Read the installed command purposes, schemas and examples offline. No workspace preparation " +
                 "or semantic execution. Choose the operation from its purpose before inspecting its syntax."

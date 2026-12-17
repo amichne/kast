@@ -11,7 +11,7 @@ code_sources:
 x-slopsentral-claims: |
   claim install-routing "The Go `installs` predicate requires an option immediately after `install` and at least one argument claimed by the installer, so `install skill` falls through."
     in control-go/internal/frontend/AGENTS.md#scope
-    pins lines control-go/internal/frontend/run.go#L187-L190
+    pins lines control-go/internal/frontend/run.go#L191-L194
 
   claim child-routing "Outside coordinator dispatch, `Run` selects a JVM child only when capture is available and the catalog selects both child execution and presentation."
     in control-go/internal/frontend/AGENTS.md#scope

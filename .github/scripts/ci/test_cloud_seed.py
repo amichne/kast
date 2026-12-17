@@ -1,0 +1,322 @@
+"""Run the optional index download against a local registry fixture and an installed command."""
+
+from __future__ import annotations
+
+import hashlib
+import io
+import json
+import os
+import shutil
+import subprocess
+import tarfile
+import tempfile
+import unittest
+import zipfile
+from dataclasses import asdict, dataclass
+from pathlib import Path
+
+SCRIPT = Path(__file__).resolve().parents[3] / "config/cloud-seed/kast-cloud-seed"
+INDEX = "opt/kast-cloud-seed/kast-index.zip"
+
+
+@dataclass
+class Descriptor:
+    digest: str
+    size: int
+    mediaType: str
+
+
+@dataclass
+class Manifest:
+    config: Descriptor
+    layers: list[Descriptor]
+    mediaType: str = "application/vnd.oci.image.manifest.v1+json"
+
+
+@dataclass
+class Config:
+    Labels: dict[str, str]
+
+
+@dataclass
+class Image:
+    config: Config
+    os: str = "linux"
+    architecture: str = "amd64"
+
+
+@dataclass
+class Token:
+    token: str = "fixture"
+
+
+@dataclass
+class Index:
+    schemaVersion: int
+
+
+@unittest.skipUnless(all(shutil.which(cmd) for cmd in ("jq", "sha256sum")), "cloud seed tests require jq and sha256sum")
+class CloudIndexTest(unittest.TestCase):
+    def setUp(self) -> None:
+        temp = tempfile.TemporaryDirectory(prefix="kast seed ")
+        self.addCleanup(temp.cleanup)
+        self.home: Path = Path(temp.name).resolve()
+        self.checkout: Path = self.home / "checkout & tools"
+        self.checkout.mkdir()
+        self.settings: Path = self.checkout / "settings.gradle.kts"
+        self.settings.touch()
+        self.store: Path = self.home / ".local/share/kast-workspaces"
+        self.gradle: Path = self.store / "shared/gradle"
+        self.gradle.mkdir(parents=True)
+        self.properties: Path = self.gradle / "gradle.properties"
+        self.properties.write_text("keep=1\n")
+        self.files: Path = self.home / "registry"
+        self.files.mkdir()
+        self.scratch: Path = self.home / "scratch"
+        self.scratch.mkdir()
+        self.bin: Path = self.home / ".local/bin"
+        self.bin.mkdir(parents=True)
+        self.command("uname", "echo 'Linux x86_64'")
+        self.command(
+            "curl",
+            r"""
+url=${!#}
+case "$url" in
+  */token\?*) name=token ;;
+  */manifests/latest) name=manifest ;;
+  */manifests/sha256:* | */blobs/*) name=${url##*/} ;;
+  *) exit 91 ;;
+esac
+echo "$name" >> "$HOME/requests"
+cat "$HOME/registry/$name"
+""",
+        )
+        self.command(
+            "kast",
+            """
+printf '%s\\n' "$@" > "$HOME/invocation"
+cp "$6" "$HOME/imported"
+""",
+        )
+        self.labels: dict[str, str] = {
+            "io.github.amichne.kast.seed.home": str(self.home),
+            "io.github.amichne.kast.seed.store": str(self.store),
+            "io.github.amichne.kast.seed.gradle-home": str(self.gradle),
+            "io.github.amichne.kast.seed.kast-commit": "a" * 40,
+            "io.github.amichne.kast.seed.format": "2",
+        }
+        self.image: Image = Image(Config(self.labels))
+        (self.files / "token").write_text(json.dumps(asdict(Token())))
+
+    def command(self, name: str, body: str) -> None:
+        script = self.bin / name
+        script.write_text("#!/bin/bash\nset -eu\n" + body)
+        script.chmod(0o700)
+
+    def blob(self, data: bytes, kind: str) -> Descriptor:
+        digest = "sha256:" + hashlib.sha256(data).hexdigest()
+        (self.files / digest).write_bytes(data)
+        return Descriptor(digest, len(data), f"application/vnd.oci.image.{kind}")
+
+    def layer(self, version: int = 1, name: str = INDEX) -> Descriptor:
+        archive = io.BytesIO()
+        with zipfile.ZipFile(archive, "w") as z:
+            z.writestr("kast-index.json", json.dumps(asdict(Index(version))))
+        self.index = archive.getvalue()
+        layer = io.BytesIO()
+        with tarfile.open(fileobj=layer, mode="w:gz") as tar:
+            entry = tarfile.TarInfo(name)
+            entry.size = len(self.index)
+            tar.addfile(entry, io.BytesIO(self.index))
+        return self.blob(layer.getvalue(), "layer.v1.tar+gzip")
+
+    def restore(
+        self,
+        layer: Descriptor,
+        mode: str = "restore-index",
+        *,
+        platform_list: bool = False,
+        bad_config: bool = False,
+    ) -> subprocess.CompletedProcess[str]:
+        config = self.blob(json.dumps(asdict(self.image)).encode() + b"\n", "config.v1+json")
+        if bad_config:
+            (self.files / config.digest).write_bytes(json.dumps(asdict(self.image)).encode() + b" ")
+        dependencies = self.blob(b"do not fetch", "layer.v1.tar+gzip")
+        manifest = json.dumps(asdict(Manifest(config, [dependencies] * 4 + [layer])))
+        if platform_list:
+            child = self.blob(manifest.encode(), "manifest.v1+json")
+            manifest = json.dumps(
+                {
+                    "mediaType": "application/vnd.oci.image.index.v1+json",
+                    "manifests": [{**asdict(child), "platform": {"os": "linux", "architecture": "amd64"}}],
+                }
+            )
+        (self.files / "manifest").write_text(manifest)
+        result = subprocess.run(
+            ["bash", SCRIPT, mode, self.checkout],
+            cwd=self.home,
+            env={
+                "HOME": str(self.home),
+                "PATH": f"{self.bin}:{os.environ['PATH']}",
+                "TMPDIR": str(self.scratch),
+                "CLOUD_SEED_TEMP": str(self.checkout),
+            },
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        self.assertEqual(self.properties.read_text(), "keep=1\n")
+        self.assertEqual(list(self.scratch.iterdir()), [])
+        self.assertEqual(list(self.checkout.iterdir()), [self.settings])
+        self.assertEqual(list(self.store.iterdir()), [self.store / "shared"])
+        if result.returncode:
+            self.assertFalse((self.home / "invocation").exists())
+        return result
+
+    def test_only_the_index_reaches_the_installed_import_command(self) -> None:
+        layer = self.layer()
+        result = self.restore(layer)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        requests = (self.home / "requests").read_text().splitlines()
+        self.assertEqual(len(requests), 4)
+        self.assertEqual(requests[-1], layer.digest)
+        args = (self.home / "invocation").read_text().splitlines()
+        self.assertEqual(args[:5], ["index", "import", "--workspace", str(self.checkout), "--input"])
+        self.assertTrue(Path(args[5]).is_relative_to(self.scratch))
+        self.assertEqual(args[6:], ["--json"])
+        self.assertEqual((self.home / "imported").read_bytes(), self.index)
+
+    def test_linux_image_can_be_selected_from_an_image_index(self) -> None:
+        layer = self.layer()
+        result = self.restore(layer, platform_list=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        requests = (self.home / "requests").read_text().splitlines()
+        self.assertEqual(len(requests), 5)
+        self.assertEqual(requests[-1], layer.digest)
+
+    def test_image_labels_must_match_the_advertised_config_digest(self) -> None:
+        layer = self.layer()
+        self.assertIn("SEED_UNREACHABLE", self.restore(layer, bad_config=True).stderr)
+        self.assertNotIn(layer.digest, (self.home / "requests").read_text())
+
+    def test_paths_are_checked_before_downloading(self) -> None:
+        self.labels["io.github.amichne.kast.seed.store"] = "/different"
+        layer = self.layer()
+        self.assertIn("SEED_PATH_MISMATCH", self.restore(layer).stderr)
+        self.assertNotIn(layer.digest, (self.home / "requests").read_text())
+
+    def test_incompatible_image_platform_never_downloads_a_layer(self) -> None:
+        self.image.architecture = "arm64"
+        layer = self.layer()
+        self.assertIn("SEED_PLATFORM_MISSING", self.restore(layer).stderr)
+        self.assertNotIn(layer.digest, (self.home / "requests").read_text())
+
+    def test_missing_kast_never_uses_the_network(self) -> None:
+        (self.bin / "kast").unlink()
+        self.assertIn("KAST_MISSING", self.restore(self.layer()).stderr)
+        self.assertFalse((self.home / "requests").exists())
+
+    def test_an_unsupported_format_never_downloads_a_layer(self) -> None:
+        self.labels["io.github.amichne.kast.seed.format"] = "3"
+        layer = self.layer()
+        self.assertIn("SEED_FORMAT_UNSUPPORTED", self.restore(layer).stderr)
+        self.assertNotIn(layer.digest, (self.home / "requests").read_text())
+
+    def test_large_layer_is_refused_before_downloading(self) -> None:
+        layer = self.layer()
+        layer.size = 1_000_000_001
+        self.assertIn("SEED_INDEX_DESCRIPTOR", self.restore(layer).stderr)
+        self.assertNotIn(layer.digest, (self.home / "requests").read_text())
+
+    def test_download_must_match_the_advertised_size(self) -> None:
+        layer = self.layer()
+        layer.size -= 1
+        self.assertIn("SEED_INDEX_DOWNLOAD", self.restore(layer).stderr)
+
+    def test_download_must_match_the_digest(self) -> None:
+        layer = self.layer()
+        (self.files / layer.digest).write_bytes(b"x" * layer.size)
+        self.assertIn("SEED_DIGEST_MISMATCH", self.restore(layer).stderr)
+
+    def test_private_models_do_not_enter_a_public_seed(self) -> None:
+        self.assertIn("SEED_INDEX_INVALID", self.restore(self.layer(version=2)).stderr)
+
+    def test_only_the_named_index_can_leave_the_tar(self) -> None:
+        self.assertIn("SEED_INDEX_INVALID", self.restore(self.layer(name="../unexpected")).stderr)
+
+    def test_a_link_with_the_expected_name_cannot_reach_import(self) -> None:
+        layer = io.BytesIO()
+        with tarfile.open(fileobj=layer, mode="w:gz") as tar:
+            entry = tarfile.TarInfo(INDEX)
+            entry.type = tarfile.SYMTYPE
+            entry.linkname = str(self.properties)
+            tar.addfile(entry)
+        self.assertIn("SEED_INDEX_INVALID", self.restore(self.blob(layer.getvalue(), "layer.v1.tar+gzip")).stderr)
+
+    def test_kast_still_decides_whether_the_index_is_compatible(self) -> None:
+        self.command("kast", "echo MISMATCHED && exit 1")
+        self.assertIn("KAST_IMPORT_FAILED: MISMATCHED", self.restore(self.layer()).stderr)
+
+    def test_full_restore_still_rejects_existing_gradle_home(self) -> None:
+        self.assertIn("SEED_TARGET_EXISTS", self.restore(self.layer(), "restore").stderr)
+
+
+class ContainerToolsTest(unittest.TestCase):
+    """Install the container packages against stub apt-get, curl and sleep commands."""
+
+    def setUp(self) -> None:
+        temp = tempfile.TemporaryDirectory(prefix="kast seed tools ")
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name).resolve()
+        self.bin = self.root / "bin"
+        self.bin.mkdir()
+        self.calls = self.root / "calls"
+        for name in ("curl", "sleep"):
+            self.command(name, f'echo "{name} $*" >> "{self.calls}"')
+
+    def command(self, name: str, body: str) -> None:
+        path = self.bin / name
+        path.write_text(f"#!/usr/bin/env bash\n{body}\n")
+        path.chmod(0o755)
+
+    def apt_failing(self, failures: int) -> None:
+        count = self.root / "apt-count"
+        self.command(
+            "apt-get",
+            f"""echo "apt-get $1" >> "{self.calls}"
+[[ $1 == install ]] || exit 0
+n=$(( $(cat "{count}" 2>/dev/null || echo 0) + 1 ))
+echo "$n" > "{count}"
+(( n > {failures} )) || {{ echo "E: Failed to fetch 404 Not Found" >&2; exit 100; }}""",
+        )
+
+    def run_tools(self) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            ["bash", SCRIPT, "container-tools"],
+            env={"HOME": str(self.root), "PATH": f"{self.bin}:{os.environ['PATH']}"},
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+
+    def calls_made(self) -> list[str]:
+        return [line.split()[0] + " " + line.split()[1] for line in self.calls.read_text().splitlines()]
+
+    def test_a_failed_install_updates_the_index_and_tries_again(self) -> None:
+        self.apt_failing(2)
+        result = self.run_tools()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr.count("APT_RETRY"), 2)
+        self.assertEqual(
+            self.calls_made(),
+            ["apt-get update", "apt-get install", "sleep 30"] * 2
+            + ["apt-get update", "apt-get install", "curl -LsSf"],
+        )
+
+    def test_three_failed_attempts_stop_with_the_apt_exit_code(self) -> None:
+        self.apt_failing(3)
+        result = self.run_tools()
+        self.assertEqual(result.returncode, 100)
+        self.assertIn("APT_UNAVAILABLE", result.stderr)
+        self.assertEqual(self.calls_made().count("apt-get install"), 3)
+        self.assertNotIn("curl -LsSf", self.calls_made())

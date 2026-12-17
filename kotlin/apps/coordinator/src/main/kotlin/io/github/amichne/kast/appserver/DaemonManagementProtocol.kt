@@ -1,6 +1,5 @@
 package io.github.amichne.kast.appserver
 
-import io.github.amichne.kast.appserver.runtime.ControlFailure
 import io.github.amichne.kast.appserver.runtime.DaemonSessionInspection
 import io.github.amichne.kast.appserver.runtime.WorkspacePreparationDocument
 import io.github.amichne.kast.appserver.runtime.WorkspacePreparationFailure
@@ -45,16 +44,6 @@ internal sealed interface DaemonManagementRequest {
     @SerialName("sessions")
     data class Sessions(
         val target: DaemonManagementTarget,
-        @Required override val version: Int = DaemonManagementProtocol.version,
-    ) : DaemonManagementRequest
-
-    @Serializable
-    @SerialName("control")
-    data class Control(
-        val target: DaemonManagementTarget,
-        val operation: ControlOperation,
-        val threadId: String,
-        val connectionId: String,
         @Required override val version: Int = DaemonManagementProtocol.version,
     ) : DaemonManagementRequest
 
@@ -106,14 +95,6 @@ internal sealed interface DaemonManagementRequest {
         @Required override val version: Int = DaemonManagementProtocol.version,
     ) : DaemonManagementRequest
 
-    @Serializable
-    @SerialName("register_workspace")
-    data class RegisterWorkspace(
-        val target: DaemonManagementTarget,
-        val root: String,
-        @Required override val version: Int = DaemonManagementProtocol.version,
-    ) : DaemonManagementRequest
-
     /**
      * Installation lifecycle retirement. The status route is fenced at this point, so the caller names the exact
      * generation from the owned readiness record instead of a status-derived target.
@@ -148,27 +129,9 @@ internal sealed interface DaemonManagementResponse {
         DaemonManagementResponse
 
     @Serializable
-    @SerialName("registered")
-    data class Registered(
-        val target: DaemonManagementTarget,
-        val workspaceId: String,
-        val root: String,
-        val revision: Long,
-    ) : DaemonManagementResponse
-
-    @Serializable
     @SerialName("sessions")
     data class Sessions(val target: DaemonManagementTarget, val inspection: DaemonSessionInspection) :
         DaemonManagementResponse
-
-    @Serializable
-    @SerialName("controlled")
-    data class Controlled(
-        val target: DaemonManagementTarget,
-        val operation: ControlOperation,
-        val threadId: String,
-        val connectionId: String,
-    ) : DaemonManagementResponse
 
     /** Admission is closed; the coordinator settles admitted operations and then terminates. */
     @Serializable
@@ -212,12 +175,6 @@ sealed interface DaemonManagementRejection {
     @Serializable
     @SerialName("coordinator")
     data class Coordinator(val failure: WorkerControlFailure) : DaemonManagementRejection
-
-    @Serializable
-    @SerialName("enrollment")
-    data class Enrollment(val failure: EnrollmentFailure) : DaemonManagementRejection
-
-    @Serializable @SerialName("control") data class Control(val failure: ControlFailure) : DaemonManagementRejection
 }
 
 @Serializable
@@ -233,14 +190,6 @@ enum class DaemonManagementFailure {
     LIFECYCLE_UNFENCED,
 }
 
-@Serializable
-internal data class WorkspaceRegistrationDocument(
-    val workspaceId: String,
-    val root: String,
-    val revision: Long,
-    val operation: String = "app-server.register",
-)
-
 fun DaemonManagementRejection.diagnosticCode(): String =
     when (this) {
             is DaemonManagementRejection.Upgrade -> "daemon-upgrade-${failure.name}"
@@ -248,8 +197,6 @@ fun DaemonManagementRejection.diagnosticCode(): String =
             is DaemonManagementRejection.Preparation -> "workspace-preparation-${failure.name}"
             is DaemonManagementRejection.Protocol -> "daemon-management-${failure.name}"
             is DaemonManagementRejection.Coordinator -> "coordinator-${failure.name}"
-            is DaemonManagementRejection.Control -> "control-${failure.name}"
-            is DaemonManagementRejection.Enrollment -> "enrollment-${failure.name}"
         }
         .lowercase()
         .replace('_', '-')

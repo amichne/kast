@@ -123,7 +123,7 @@ private data class PreparedEndpointDocument(
             "QUERY_RUN",
             "SOURCE_READ",
             "DIAGNOSTIC_CHECK",
-            "PACKS_CHECK",
+            "DECLARED_EFFECTS_CHECK",
             "CHANGE_PLAN",
             "CHANGE_APPLY",
             "CHANGE_RECOVER",

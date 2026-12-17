@@ -20,6 +20,33 @@ import org.junit.jupiter.api.io.TempDir
 
 class WorkspaceIndexPreparedTest {
     @Test
+    fun `missing Gradle binaries leave a portable seed until the cache is populated`(@TempDir temporary: Path) {
+        val store = artifactStore(temporary)
+        val runtime = containerRuntimeFixture(store)
+        val donor = create(store, temporary, "donor", runtime)
+        recordExit(donor)
+        val zip = temporary.resolve("prepared.zip")
+        val binaries = cachedLibraryArtifact(store, donor, zip)
+        deleteTree(store.containers)
+        assertEquals(
+            WorkspaceIndexImport.Installed(donor.id.text),
+            importWorkspaceIndex(store, runtime, store.sharedGradleHome, zip),
+        )
+        for (jar in binaries) {
+            val seeded = create(store, temporary, "donor", runtime)
+            assertEquals("index", Files.readString(seeded.state.resolve("system/index/saved")))
+            assertFalse(Files.exists(seeded.state.resolve("system/projects")))
+            assertFalse(Files.exists(seeded.state.resolve("system/kast-projects")))
+            deleteTree(store.containers)
+            Files.createDirectories(jar.parent)
+            Files.createFile(jar)
+        }
+        val restored = create(store, temporary, "donor", runtime)
+        assertTrue(Files.isDirectory(restored.state.resolve("system/projects")))
+        assertTrue(Files.isDirectory(restored.state.resolve("system/kast-projects")))
+    }
+
+    @Test
     fun `neither export includes VFS content that may cache Gradle user properties`(@TempDir temporary: Path) {
         val store = artifactStore(temporary)
         val runtime = containerRuntimeFixture(store)
@@ -96,6 +123,12 @@ class WorkspaceIndexPreparedTest {
         assertFalse(Files.exists(other.state.resolve("system/projects")))
         assertFalse(Files.exists(other.state.resolve("system/kast-projects")))
         recordExit(other)
+        assertEquals(
+            WorkspaceSeedSnapshotOutcome.Unchanged,
+            WorkspaceSeedSnapshots(store).capture(other) { _, _ ->
+                error("A local index cannot evict a prepared model")
+            },
+        )
         val same = create(store, temporary, "donor", runtime)
         for ((path, expected) in project) assertTrue(
             Files.readString(same.state.resolve(path)).contains(expected),
@@ -326,7 +359,11 @@ class WorkspaceIndexArtifactTest {
         )
         val recipient = create(consumer, temporary, "recipient", runtime)
         assertEquals(
-            WorkspaceSeedResult.SnapshotSeeded(donor.id.text, WorkspaceSeedTransfer.Cloned),
+            WorkspaceSeedResult.SnapshotSeeded(
+                donor.id.text,
+                WorkspaceSeedTransfer.Cloned,
+                WorkspaceSeedAffinity.COMPATIBLE,
+            ),
             seedResult(recipient),
         )
         assertEquals("settled", Files.readString(recipient.state.resolve("system/index/library-index")))
@@ -356,6 +393,7 @@ class WorkspaceIndexArtifactTest {
             WorkspaceSeedResult.SnapshotSeeded(
                 donor,
                 WorkspaceSeedTransfer.Copied(WorkspaceSeedCloneUnsupported.REFLINK_REFUSED),
+                WorkspaceSeedAffinity.COMPATIBLE,
             ),
             seedResult(recipient),
         )
@@ -463,7 +501,7 @@ class WorkspaceIndexArtifactTest {
 
 private const val LIFETIME = "123e4567-e89b-12d3-a456-426614174000"
 
-private fun artifactStore(temporary: Path): ContainerStore =
+internal fun artifactStore(temporary: Path): ContainerStore =
     ContainerStore(
         temporary.toRealPath().resolve("store"),
         (ContainerPlatform.current() as Refinement.Refined).value,
@@ -471,7 +509,7 @@ private fun artifactStore(temporary: Path): ContainerStore =
         ::copyStorage,
     )
 
-private fun exportedArtifact(store: ContainerStore, temporary: Path, runtime: AdmittedContainerRuntime): Path {
+internal fun exportedArtifact(store: ContainerStore, temporary: Path, runtime: AdmittedContainerRuntime): Path {
     val donor = create(store, temporary, "donor", runtime)
     recordExit(donor)
     Files.writeString(donor.state.resolve("system/index/library-index"), "settled")
@@ -483,7 +521,7 @@ private fun exportedArtifact(store: ContainerStore, temporary: Path, runtime: Ad
 }
 
 /** Rewrites an artifact's entries in order; a name ending in `/` is a directory. */
-private fun rewritten(
+internal fun rewritten(
     source: Path,
     target: Path,
     edit: MutableList<Pair<String, String>>.() -> Unit,
@@ -506,7 +544,7 @@ private fun rewritten(
     return target
 }
 
-private fun snapshots(store: ContainerStore): List<String> {
+internal fun snapshots(store: ContainerStore): List<String> {
     val seeds = store.root.resolve("shared/seeds")
     if (Files.notExists(seeds)) return emptyList()
     return Files.list(seeds)
@@ -514,7 +552,7 @@ private fun snapshots(store: ContainerStore): List<String> {
         .filter { !it.endsWith(".lock") }
 }
 
-private fun deleteTree(root: Path) {
+internal fun deleteTree(root: Path) {
     if (Files.notExists(root)) return
     Files.walk(root).use { paths -> for (path in paths.sorted(Comparator.reverseOrder()).toList()) Files.delete(path) }
 }
@@ -560,8 +598,3 @@ private fun markRunning(container: AdmittedContainer) {
     val plugins = SelectedIdeInstallation.pluginRoot(launch, container.home) as Refinement.Refined
     Files.writeString(plugins.value.value.parent.resolve(".lock"), "running")
 }
-
-private fun seedResult(container: AdmittedContainer): WorkspaceSeedResult =
-    (readContainerRecord<WorkspaceSeedRecord>(container.state.resolve("workspace-seed.json")) as Refinement.Refined)
-        .value
-        .result

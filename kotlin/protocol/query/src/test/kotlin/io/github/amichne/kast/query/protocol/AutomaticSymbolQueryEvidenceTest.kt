@@ -113,7 +113,7 @@ internal class AutomaticSymbolQueryEvidenceTest : AutomaticSymbolQueryCase() {
             assertWindow(lastDocument, "evidence_window", "FINAL", 1000, 1100, 1100)
             assertFalse(firstDocument.containsKey("next_cursor"))
             assertFalse(lastDocument.containsKey("next_cursor"))
-            assertEquals("qualified", firstDocument.getValue("status").jsonPrimitive.content)
+            assertEquals("partial", firstDocument.getValue("status").jsonPrimitive.content)
             assertEquals(firstDocument["qualification"], lastDocument["qualification"])
         }
         script.assertDrained()

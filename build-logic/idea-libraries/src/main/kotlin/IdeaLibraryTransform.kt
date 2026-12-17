@@ -1,7 +1,6 @@
 import org.gradle.api.GradleException
 import org.gradle.api.Project
 import org.gradle.api.artifacts.Configuration
-import org.gradle.api.artifacts.transform.CacheableTransform
 import org.gradle.api.artifacts.transform.InputArtifact
 import org.gradle.api.artifacts.transform.TransformAction
 import org.gradle.api.artifacts.transform.TransformOutputs
@@ -14,8 +13,11 @@ import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
+import org.gradle.work.DisableCachingByDefault
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.attribute.FileTime
+import java.time.Instant
 import java.util.zip.ZipFile
 
 /** One plugin or platform library family of an IntelliJ IDEA distribution archive. */
@@ -64,12 +66,16 @@ enum class IdeaLibraryFamily {
     }
 }
 
+// Gradle gives different SDK contents different transform paths. Use the Cloud Native Buildpacks
+// timestamp for fresh outputs so extracting the same archive again keeps IntelliJ's JAR indexes current.
+private val libraryModificationTime = FileTime.from(Instant.parse("1980-01-01T00:00:01Z"))
+
 /**
  * Unpacks one library family from an IDEA distribution archive while its consumer configuration resolves. IDE Gradle
  * sync resolves configurations without running tasks, so jars produced here, unlike task outputs, are present in the
  * imported project model.
  */
-@CacheableTransform
+@DisableCachingByDefault(because = "Build cache unpacking loses JAR timestamps. Gradle reuses the local transform outputs.")
 abstract class ExtractIdeaLibrariesTransform : TransformAction<ExtractIdeaLibrariesTransform.Parameters> {
     interface Parameters : TransformParameters {
         @get:Input val family: Property<IdeaLibraryFamily>
@@ -92,6 +98,7 @@ abstract class ExtractIdeaLibrariesTransform : TransformAction<ExtractIdeaLibrar
                 val target = outputs.file("${family.name.lowercase()}/$relative").toPath()
                 Files.createDirectories(target.parent)
                 zip.getInputStream(entry).use { input -> Files.copy(input, target) }
+                Files.setLastModifiedTime(target, libraryModificationTime)
                 extracted++
             }
         }

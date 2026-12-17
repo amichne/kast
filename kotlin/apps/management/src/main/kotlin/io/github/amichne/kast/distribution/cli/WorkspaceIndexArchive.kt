@@ -1,5 +1,6 @@
 package io.github.amichne.kast.distribution.cli
 
+import io.github.amichne.kast.distribution.contract.GradleLibraryStamps
 import io.github.amichne.kast.kernel.Refinement
 import java.io.BufferedOutputStream
 import java.io.IOException
@@ -69,13 +70,23 @@ private fun writeIndexStorage(container: AdmittedContainer, files: List<Path>, z
         when {
             name.startsWith(VFS_CONTENT) -> continue
             name == VFS_RECORDS -> {
-                val ready = withDetachedRecords(container, system) { writeStorageEntry(zip, name, it) }
+                val ready =
+                    withDetachedRecords(container, system) { copy ->
+                        writeStorageEntry(zip, name, copy.resolve(RECORDS_FILE))
+                        writeLibraryStamps(container, copy, zip)
+                    }
                 if (!ready) return false
             }
             else -> writeStorageEntry(zip, name, path)
         }
     }
     return true
+}
+
+internal fun writeStorageFile(zip: ZipOutputStream, name: String, path: Path) {
+    zip.putNextEntry(ZipEntry(name))
+    Files.newInputStream(path, NOFOLLOW_LINKS).use { it.copyTo(zip) }
+    zip.closeEntry()
 }
 
 /** Writes one selected path of `system` as a directory entry or a file entry with its bytes. */
@@ -96,50 +107,73 @@ private fun writeStorageEntry(zip: ZipOutputStream, relative: String, path: Path
  */
 internal fun refreshLegacyIndex(container: AdmittedContainer, system: Path): Boolean {
     if (Files.notExists(system.resolve(VFS_CONTENT), NOFOLLOW_LINKS)) return true
-    return withDetachedRecords(container, system) { repaired ->
-        Files.move(repaired, system.resolve(VFS_RECORDS), StandardCopyOption.REPLACE_EXISTING)
+    return withDetachedRecords(container, system) { copy ->
+        Files.move(copy.resolve(RECORDS_FILE), system.resolve(VFS_RECORDS), StandardCopyOption.REPLACE_EXISTING)
         Files.newDirectoryStream(system.resolve("caches"), "content.dat*").use { entries ->
             entries.forEach(Files::delete)
         }
+        true
     }
 }
 
 /** Never ship the VFS content store. The matching IDE must clear its references in a copy of the file table. */
-private fun withDetachedRecords(container: AdmittedContainer, system: Path, use: (Path) -> Unit): Boolean {
+private fun withDetachedRecords(container: AdmittedContainer, system: Path, use: (Path) -> Boolean): Boolean =
+    withRecordsCopy(container.runtime, system) { copy ->
+        val detached =
+            runRecordsTool(
+                container.runtime,
+                container.home,
+                DETACH_TOOL,
+                listOf(copy.toString(), container.workspace.toString()),
+            )
+        detached is ProcessObservation.Exited && detached.code == 0 && use(copy)
+    }
+
+/** Gives [use] a private directory beneath [system] that holds copies of the VFS file and name tables. */
+internal fun withRecordsCopy(runtime: AdmittedContainerRuntime, system: Path, use: (Path) -> Boolean): Boolean {
     val source = system.resolve(VFS_RECORDS)
-    val runtime = container.runtime
     if (java.io.File.pathSeparatorChar in runtime.root.toString()) return false
-    val names = source.resolveSibling("names.dat")
+    val names = source.resolveSibling(NAMES_FILE)
     if (!Files.isRegularFile(names, NOFOLLOW_LINKS)) return false
     val copy = Files.createTempDirectory(system, "index-records-", privateDirectory)
     try {
         for (file in listOf(source, names)) {
             Files.newInputStream(file, NOFOLLOW_LINKS).use { Files.copy(it, copy.resolve(file.fileName)) }
         }
-        val libraries = runtime.home.resolve("lib/*")
-        val plugin = runtime.plugins.resolve("kast-ide-hosted/lib/kast-ide-hosted.jar")
-        val command =
-            listOf(
-                runtime.root.resolve(runtime.manifest.platform.javaHome).resolve("bin/java").toString(),
-                "-cp",
-                "$libraries${java.io.File.pathSeparator}$plugin",
-                "io.github.amichne.kast.runtime.hosted.lifecycle.WorkspaceIndexRecords",
-                copy.toString(),
-                container.workspace.toString(),
-            )
-        // A standalone storage operation needs no inherited Gradle credentials or JVM option variables.
-        val child = ProcessBuilder(command)
-        child.environment().keys.retainAll(setOf("LANG", "LC_ALL", "LC_CTYPE"))
-        child.environment()["HOME"] = container.home.toString()
-        val result = runBounded(child)
-        if (result !is ProcessObservation.Exited || result.code != 0) return false
-        use(copy.resolve(source.fileName))
-        return true
+        return use(copy)
     } finally {
-        Files.deleteIfExists(copy.resolve(source.fileName))
-        Files.deleteIfExists(copy.resolve(names.fileName))
-        Files.deleteIfExists(copy)
+        Files.walk(copy).use { paths -> paths.sorted(Comparator.reverseOrder()).toList().forEach(Files::delete) }
     }
+}
+
+/**
+ * The plugin's own libraries come first, as its class loader resolves them: the tools need its contract types and its
+ * serialization version. The IDE's libraries then supply the platform storage classes.
+ */
+private fun recordsToolClasspath(runtime: AdmittedContainerRuntime): String =
+    listOf(runtime.plugins.resolve("kast-ide-hosted/lib/*"), runtime.home.resolve("lib/*"))
+        .joinToString(java.io.File.pathSeparator)
+
+/** Runs one storage tool of the installed Host plugin with the IDE's libraries and none of the caller's options. */
+internal fun runRecordsTool(
+    runtime: AdmittedContainerRuntime,
+    home: Path,
+    tool: String,
+    arguments: List<String>,
+    seconds: Long = DETACH_SECONDS,
+): ProcessObservation {
+    val command =
+        listOf(
+            runtime.root.resolve(runtime.manifest.platform.javaHome).resolve("bin/java").toString(),
+            "-cp",
+            recordsToolClasspath(runtime),
+            tool,
+        ) + arguments
+    // A standalone storage operation needs no inherited Gradle credentials or JVM option variables.
+    val child = ProcessBuilder(command)
+    child.environment().keys.retainAll(setOf("LANG", "LC_ALL", "LC_CTYPE"))
+    child.environment()["HOME"] = home.toString()
+    return runBounded(child, seconds)
 }
 
 /** Reading the artifact and writing the store fail for different reasons, so they stay apart. */
@@ -201,8 +235,9 @@ internal fun extractIndexStorage(
     zip: ZipInputStream,
     system: Path,
     manifest: AdmittedIndexManifest,
-): Refinement<Unit, IndexExtraction> {
+): Refinement<ArtifactLibraryStamps, IndexExtraction> {
     val staging = system.parent
+    var stamps: ArtifactLibraryStamps = ArtifactLibraryStamps.Absent
     var entries = 0L
     while (true) {
         val entry =
@@ -216,12 +251,35 @@ internal fun extractIndexStorage(
             }
         if (++entries > MAXIMUM_PROFILE_FILES)
             return Refinement.Rejected(IndexExtraction.Defect(IndexArtifactDefect.CAPACITY_EXCEEDED))
-        when (val extracted = extractEntry(zip, staging, entry, manifest.layout)) {
-            is Refinement.Rejected -> return extracted
-            is Refinement.Refined -> Unit
-        }
+        stamps =
+            when (val step = extractArtifactEntry(zip, staging, entry, manifest, stamps)) {
+                is Refinement.Rejected -> return Refinement.Rejected(step.failure)
+                is Refinement.Refined -> step.value
+            }
     }
-    return verifyIndexStorage(system, manifest)
+    return when (val verified = verifyIndexStorage(system, manifest)) {
+        is Refinement.Rejected -> verified
+        is Refinement.Refined -> Refinement.Refined(stamps)
+    }
+}
+
+/** Extracts one storage entry or reads the stamp table, and returns the artifact's stamp table so far. */
+private fun extractArtifactEntry(
+    zip: ZipInputStream,
+    staging: Path,
+    entry: ZipEntry,
+    manifest: AdmittedIndexManifest,
+    stamps: ArtifactLibraryStamps,
+): Refinement<ArtifactLibraryStamps, IndexExtraction> {
+    if (entry.name == GradleLibraryStamps.ENTRY)
+        return when (val read = readStampEntry(zip, stamps)) {
+            is Refinement.Rejected -> Refinement.Rejected(IndexExtraction.Defect(read.failure))
+            is Refinement.Refined -> Refinement.Refined(read.value)
+        }
+    return when (val extracted = extractEntry(zip, staging, entry, manifest.layout)) {
+        is Refinement.Rejected -> Refinement.Rejected(extracted.failure)
+        is Refinement.Refined -> Refinement.Refined(stamps)
+    }
 }
 
 private fun verifyIndexStorage(system: Path, manifest: AdmittedIndexManifest): Refinement<Unit, IndexExtraction> {
@@ -301,14 +359,18 @@ internal class IndexEntryPath private constructor(val segments: List<String>, va
             else Refinement.Rejected(IndexArtifactDefect.ENTRY_REJECTED)
         }
 
-        private fun plainName(name: String) =
+        fun plainName(name: String) =
             name.isNotEmpty() && name != "." && name != ".." && '\\' !in name && '\u0000' !in name
     }
 }
 
 private val privateDirectory = PosixFilePermissions.asFileAttribute(containerDirectoryMode)
 private val privateFile = PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------"))
-private const val VFS_RECORDS = "caches/records.dat"
+internal const val VFS_RECORDS = "caches/records.dat"
+internal const val RECORDS_FILE = "records.dat"
+private const val NAMES_FILE = "names.dat"
+private const val DETACH_TOOL = "io.github.amichne.kast.runtime.hosted.lifecycle.WorkspaceIndexRecords"
+private const val DETACH_SECONDS = 8L
 private const val VFS_CONTENT = "caches/content.dat"
 private const val MAXIMUM_MANIFEST_BYTES = 64 * 1024
 private const val COPY_BUFFER_BYTES = 64 * 1024

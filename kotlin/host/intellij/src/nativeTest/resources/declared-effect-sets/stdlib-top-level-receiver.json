@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "set": { "id": "acme-stdlib", "version": 1 },
+  "rules": [
+    {
+      "id": "stdlib.runCatching",
+      "callable": {
+        "owner": "kotlin",
+        "name": "runCatching",
+        "parameters": ["kotlin.Function0"],
+        "receiver": "kotlin.Any"
+      },
+      "parameter": 0,
+      "effect": { "type": "IN_PLACE", "invocation": "EXACTLY_ONCE" }
+    }
+  ]
+}

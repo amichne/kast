@@ -22,7 +22,7 @@ internal data class PublicCliProjectionContract(
     @Required val cardinality: String = "Exactly one JSON value; collect generators explicitly with [FILTER].",
     @Required
     val scope: String =
-        "Complete, qualified and rejected semantic answers keep their exit status. " +
+        "Complete, partial and rejected semantic answers keep their exit status. " +
             "Command, runtime, I/O and protocol failures pass through unchanged. " +
             "Unfiltered output_schema does not describe a user projection.",
     @Required @SerialName("default_timeout_ms") val timeout: Long = PublicJqLimits.DEFAULT_TIMEOUT_MILLIS,
@@ -49,5 +49,5 @@ internal data class PublicCliFlagDescriptor(
 
 @Serializable
 internal enum class PublicCliInlineValue {
-    @SerialName("=ID[,ID...]") COMMA_SEPARATED_PACK_IDS
+    @SerialName("=ID[,ID...]") COMMA_SEPARATED_SET_IDS
 }

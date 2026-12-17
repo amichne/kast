@@ -179,7 +179,6 @@ internal sealed class OwnedLifecycleProcess private constructor(val snapshot: Li
                 NativeControlEntry.JQ,
                 NativeControlEntry.SERVICE,
                 NativeControlEntry.DAEMON,
-                NativeControlEntry.CODEX,
                 NativeControlEntry.ARCHIVE_TRAINING,
                 NativeControlEntry.INSTALLER -> false
             }
@@ -349,7 +348,7 @@ internal fun installationLifecycleEnvironment(
     environment: Map<String, String>,
 ): Map<String, String> =
     environment.filterKeys {
-        it in setOf("PATH", "JAVA_HOME", "CODEX_EXECUTABLE", "TMPDIR", "KAST_MANAGED_HEADLESS_STATE")
+        it in setOf("PATH", "JAVA_HOME", "TMPDIR", "KAST_MANAGED_HEADLESS_STATE")
     } +
         mapOf(
             "HOME" to home.toString(),

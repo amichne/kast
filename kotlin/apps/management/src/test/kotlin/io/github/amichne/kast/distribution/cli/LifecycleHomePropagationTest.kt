@@ -32,7 +32,6 @@ class LifecycleHomePropagationTest {
                 "HOME" to home.toString(),
                 "PATH" to "/usr/bin:/bin",
                 "JAVA_HOME" to "/selected/java",
-                "CODEX_EXECUTABLE" to "/selected/codex",
                 "TMPDIR" to "/selected/tmp",
                 "KAST_MANAGED_HEADLESS_STATE" to "/selected/private-state",
                 "KAST_CONFIGURATION_FILE" to "/selected/installation/config/environment",

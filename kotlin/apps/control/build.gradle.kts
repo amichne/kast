@@ -125,15 +125,6 @@ configurations.consumable("publicLauncherTestRuntimeElements") {
     }
 }
 
-val codexIntegrationStartScripts =
-    tasks.register<CreateStartScripts>("codexIntegrationStartScripts") {
-        applicationName = "kast-codex"
-        mainClass = "io.github.amichne.kast.cli.KastCodexMain"
-        outputDir = layout.buildDirectory.dir("codex-integration-scripts").get().asFile
-        classpath = tasks.named<CreateStartScripts>("startScripts").get().classpath
-        dependsOn(tasks.named("jar"))
-    }
-
 val mcpStartScripts =
     tasks.register<CreateStartScripts>("mcpStartScripts") {
         applicationName = "kast-mcp"
@@ -177,11 +168,6 @@ distributions.main {
             exclude("*.bat")
             filePermissions { unix("755") }
         }
-        from(codexIntegrationStartScripts) {
-            into("bin")
-            exclude("*.bat")
-            filePermissions { unix("755") }
-        }
         from(mcpStartScripts) {
             into("bin")
             exclude("*.bat")
@@ -200,27 +186,27 @@ tasks.register<support.tasks.WriteJavaProcessOutputTask>("generateConfigurationC
     outputFile.set(layout.buildDirectory.file("generated/configuration/configuration-schema.json"))
 }
 
-// Published callback effect pack schemas; `mise run generated --write callback-effect-schemas` refreshes the copies.
-val callbackEffectPackSchemaTasks =
-    listOf("PACK" to "callback-effect-pack.schema.json", "MANIFEST" to "callback-effect-manifest.schema.json").map {
+// Published declared effect set schemas; `mise run generated --write declared-effect-schemas` refreshes the copies.
+val declaredEffectSetSchemaTasks =
+    listOf("SET" to "declared-effect-set.schema.json", "MANIFEST" to "declared-effect-manifest.schema.json").map {
         (schema, file) ->
         tasks.register<support.tasks.WriteJavaProcessOutputTask>(
             "generateCallbackEffect${schema.lowercase().replaceFirstChar(Char::uppercase)}Schema"
         ) {
             group = "build"
-            description = "Writes the published $file from the callback effect pack serializers."
+            description = "Writes the published $file from the declared effect set serializers."
             dependsOn(tasks.named("classes"))
             classpath.from(sourceSets.main.get().runtimeClasspath)
-            mainClass.set("io.github.amichne.kast.cli.packs.CallbackEffectPackSchemas")
+            mainClass.set("io.github.amichne.kast.cli.effects.DeclaredEffectSetSchemas")
             arguments.set(listOf(schema))
             outputFile.set(repositoryRoot.file("docs/public/schemas/$file"))
         }
     }
 
-tasks.register("generateCallbackEffectPackSchemas") {
+tasks.register("generateDeclaredEffectSetSchemas") {
     group = "build"
-    description = "Writes both published callback effect pack schemas."
-    dependsOn(callbackEffectPackSchemaTasks)
+    description = "Writes both published declared effect set schemas."
+    dependsOn(declaredEffectSetSchemaTasks)
 }
 
 // Pure schema projection at build time; App Server never launches Kast for qualification.

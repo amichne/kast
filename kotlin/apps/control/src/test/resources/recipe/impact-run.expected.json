@@ -30,7 +30,7 @@
         "executionBudget": {
             "maxReturnedBytes": 4096
         },
-        "packs": {
+        "declaredEffects": {
             "type": "NAMED",
             "ids": [
                 "acme-mocking",

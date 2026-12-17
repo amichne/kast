@@ -35,7 +35,7 @@ class PublicAffectedMappingTest {
         val mapping = mapAffectedDeclarations(declarations, lines(text), listOf(changed(3), changed(6)))
 
         assertEquals(listOf(Triple("a", 2, 4), Triple("b", 6, 6)), mapped(mapping))
-        assertEquals(0, checkNotNull(mapping).unmapped)
+        assertEquals(emptyList<Int>(), checkNotNull(mapping).unmapped)
     }
 
     @Test
@@ -68,7 +68,7 @@ class PublicAffectedMappingTest {
         val mapping = mapAffectedDeclarations(declarations, lines(text), listOf(inserted(3, 4)))
 
         assertEquals(listOf(Triple("g", 4, 4)), mapped(mapping))
-        assertEquals(0, checkNotNull(mapping).unmapped)
+        assertEquals(emptyList<Int>(), checkNotNull(mapping).unmapped)
     }
 
     @Test
@@ -109,7 +109,7 @@ class PublicAffectedMappingTest {
         val mapping = mapAffectedDeclarations(declarations, lines(text), listOf(changed(1, 4)))
 
         assertEquals(listOf(Triple("a", 3, 4)), mapped(mapping))
-        assertEquals(2, checkNotNull(mapping).unmapped)
+        assertEquals(listOf(1, 2), checkNotNull(mapping).unmapped)
     }
 
     @Test

@@ -31,8 +31,8 @@
     <ID>CognitiveComplexMethod:KastQueryInput.kt:internal fun KastInvocationInput.encodeFor: Refinement&lt;JsonElement, KastToolInputFailure></ID>
     <ID>CognitiveComplexMethod:KtorBrokerServer.kt:KtorBrokerServer.Companion$private suspend fun startTransport: KtorBrokerServerStart</ID>
     <ID>CognitiveComplexMethod:MacOsPersistentBrokerServiceHost.kt:BrokerServiceStartLock$fun withAcquired: BrokerServiceLockExecution</ID>
-    <ID>CognitiveComplexMethod:MacOsPersistentBrokerServiceHost.kt:JdkBrokerSocketPathObserver$override fun observe: BrokerSocketPathObservation</ID>
-    <ID>CognitiveComplexMethod:MacOsPersistentBrokerServiceHost.kt:JdkBrokerSocketPathObserver$private fun admitParent: BrokerSocketParentAdmission</ID>
+    <ID>CognitiveComplexMethod:BrokerSocketProbe.kt:JdkBrokerSocketPathObserver$override fun observe: BrokerSocketPathObservation</ID>
+    <ID>CognitiveComplexMethod:BrokerSocketProbe.kt:JdkBrokerSocketPathObserver$private fun admitParent: BrokerSocketParentAdmission</ID>
     <ID>CognitiveComplexMethod:MacOsPersistentBrokerServiceHost.kt:MacOsPersistentBrokerServiceHost$internal fun destructiveReset: PersistentBrokerServiceAdmission</ID>
     <ID>CognitiveComplexMethod:MacOsPersistentBrokerServiceHost.kt:MacOsPersistentBrokerServiceHost$internal fun stop: PersistentBrokerServiceAdmission</ID>
     <ID>CognitiveComplexMethod:MacOsPersistentBrokerServiceHost.kt:MacOsPersistentBrokerServiceHost$private fun awaitReadiness: PersistentBrokerServiceAdmission</ID>
@@ -117,7 +117,7 @@
     <ID>CyclomaticComplexMethod:KastProvider.kt:KastProviderQualifier$private fun admitProjection: QualifiedKastProjection?</ID>
     <ID>CyclomaticComplexMethod:KastProvider.kt:KastProviderQualifier$private fun admitTool: QualifiedKastTool?</ID>
     <ID>CyclomaticComplexMethod:KastProvider.kt:KastProviderQualifier$private suspend fun qualifyContract: KastContractQualification</ID>
-    <ID>CyclomaticComplexMethod:MacOsPersistentBrokerServiceHost.kt:JdkBrokerSocketPathObserver$override fun observe: BrokerSocketPathObservation</ID>
+    <ID>CyclomaticComplexMethod:BrokerSocketProbe.kt:JdkBrokerSocketPathObserver$override fun observe: BrokerSocketPathObservation</ID>
     <ID>CyclomaticComplexMethod:MacOsPersistentBrokerServiceHost.kt:MacOsPersistentBrokerServiceHost$internal fun destructiveReset: PersistentBrokerServiceAdmission</ID>
     <ID>CyclomaticComplexMethod:MacOsPersistentBrokerServiceHost.kt:MacOsPersistentBrokerServiceHost$internal fun stop: PersistentBrokerServiceAdmission</ID>
     <ID>CyclomaticComplexMethod:MacOsPersistentBrokerServiceHost.kt:MacOsPersistentBrokerServiceHost$private fun observeReadiness: BrokerReadinessObservation</ID>
@@ -140,7 +140,7 @@
     <ID>InjectDispatcher:CodexProtocolAdapter.kt:CodexProtocolAdapter$Default</ID>
     <ID>InjectDispatcher:DesktopStdioHost.kt:DesktopStdioHost$IO</ID>
     <ID>InjectDispatcher:InstalledBrokerServer.kt:InstalledBrokerServer$Default</ID>
-    <ID>InjectDispatcher:MacOsPersistentBrokerServiceHost.kt:JdkBrokerSocketProbe$IO</ID>
+    <ID>InjectDispatcher:BrokerSocketProbe.kt:JdkBrokerSocketProbe$IO</ID>
     <ID>InjectDispatcher:ManagedCodexUpstream.kt:JdkCodexAppServerProcess$IO</ID>
     <ID>InjectDispatcher:ManagedCodexUpstream.kt:JdkCodexAppServerProcessLauncher$IO</ID>
     <ID>LargeClass:AppServerManagement.kt:InstalledAppServerManager : AppServerManager</ID>
@@ -368,7 +368,7 @@
     <ID>NamedArguments:KastObserverProjector.kt:KastObserverProjector$admitTraversalNode( candidate as? JsonObject ?: return null, canonicalRoot, observerDirectory.path, proofs, )</ID>
     <ID>NamedArguments:KastObserverProjector.kt:KastObserverProjector.ObserverEvidence.Companion$create( root, host, raw.strictLong("epoch") ?: return null, contentView, raw.strictInt("version") ?: return null, )</ID>
     <ID>NamedArguments:KastProvider.kt:KastProviderOptions.Companion$KastProviderOptions( admittedExecutable, admittedDirectory, processExecutor, qualificationTimeoutMillis, toolSelection, readLimits, )</ID>
-    <ID>NamedArguments:KastProvider.kt:KastProviderQualifier$BrokerTool( name, description, if (deferLoading) ToolLoading.DEFERRED else ToolLoading.EAGER, definition, outputSchema, invoke = { runtime, input, context -> runtime.invoke(this, input, context) }, encode = KastInvocationOutput::document, invocationBudget = executionBudget.invocation, inputGuidance = { failure -> val guidance = when (failure) { is io.github.amichne.kast.appserver.schema.JsonDomainAdmissionFailure.Constraint -> if (inputBinding is AgentToolInputBinding.Facade) listOf( io.github.amichne.kast.appserver.query.PublicToolInputFailure.SchemaRejected .explanation() ) else emptyList() is io.github.amichne.kast.appserver.schema.JsonDomainAdmissionFailure.Domain -> when (val reason = failure.failure) { is KastToolInputFailure.Facade -> listOf(reason.reason.explanation()) KastToolInputFailure.NotObject, KastToolInputFailure.SchemaMismatch, is KastToolInputFailure.Query -> emptyList() } } guidance.map { message -> when (val admitted = ToolDescription.admit(message)) { is Refinement.Refined -> admitted.value is Refinement.Rejected -> error("Static tool guidance exceeded its bound") } } }, present = { output -> val envelope = output.document val semantic = (envelope["document"] as? JsonObject)?.get("status") as? JsonPrimitive val status = when (semantic?.content) { "complete", "qualified", "rejected", "cancelled", "uncertain" -> semantic.content else -> if (output.success) "completed" else "rejected" } ToolPresentation.outcome( "Kast · ${operation.value} · $status", canonicalJson(envelope), success = output.success, ) }, )</ID>
+    <ID>NamedArguments:KastProvider.kt:KastProviderQualifier$BrokerTool( name, description, if (deferLoading) ToolLoading.DEFERRED else ToolLoading.EAGER, definition, outputSchema, invoke = { runtime, input, context -> runtime.invoke(this, input, context) }, encode = KastInvocationOutput::document, invocationBudget = executionBudget.invocation, inputGuidance = { failure -> val guidance = when (failure) { is io.github.amichne.kast.appserver.schema.JsonDomainAdmissionFailure.Constraint -> if (inputBinding is AgentToolInputBinding.Facade) listOf( io.github.amichne.kast.appserver.query.PublicToolInputFailure.SchemaRejected .explanation() ) else emptyList() is io.github.amichne.kast.appserver.schema.JsonDomainAdmissionFailure.Domain -> when (val reason = failure.failure) { is KastToolInputFailure.Facade -> listOf(reason.reason.explanation()) KastToolInputFailure.NotObject, KastToolInputFailure.SchemaMismatch, is KastToolInputFailure.Query -> emptyList() } } guidance.map { message -> when (val admitted = ToolDescription.admit(message)) { is Refinement.Refined -> admitted.value is Refinement.Rejected -> error("Static tool guidance exceeded its bound") } } }, present = { output -> val envelope = output.document val semantic = (envelope["document"] as? JsonObject)?.get("status") as? JsonPrimitive val status = when (semantic?.content) { "complete", "partial", "rejected", "cancelled", "uncertain" -> semantic.content else -> if (output.success) "completed" else "rejected" } ToolPresentation.outcome( "Kast · ${operation.value} · $status", canonicalJson(envelope), success = output.success, ) }, )</ID>
     <ID>NamedArguments:KastProvider.kt:KastProviderQualifier$KastQualificationEvidence( cliVersion, KastContractDigest.derive(rawDocument), capability.schemaVersion, capability.serverProjection.schemaVersion, )</ID>
     <ID>NamedArguments:KastProvider.kt:KastProviderQualifier$QualifiedKastTool( operation, executionBudget, name, description, tool.deferLoading, HostedToolDefinition( canonicalOperation, canonicalDefinition.name, canonicalDefinition.description, inputSchema, outputSchema, canonicalDefinition.operation.effect, canonicalDefinition.approval, executionBudget, canonicalDefinition.loading, when (inputBinding) { is AgentToolInputBinding.Facade -> PublicToolContract.generationParameters(inputBinding.identity) AgentToolInputBinding.Canonical -> inputDocument }, ), inputSchema, outputSchema, cliInvocation.invocation.command, canonicalDefinition.inputBinding, )</ID>
     <ID>NamedArguments:KastProvider.kt:KastProviderQualifier$admit( options.executable, arguments, options.qualificationDirectory, maximumOutputBytes, options.qualificationTimeoutMillis, )</ID>
@@ -417,7 +417,7 @@
     <ID>RedundantSuspendModifier:KastCodexMain.kt:suspend</ID>
     <ID>TooGenericExceptionCaught:BrokerSessionHub.kt:BrokerSessionHub$failure: Exception</ID>
     <ID>TooGenericExceptionCaught:BrokerSessionHub.kt:BrokerSessionHub.Session$failure: Exception</ID>
-    <ID>TooGenericExceptionCaught:MacOsPersistentBrokerServiceHost.kt:JdkBrokerSocketProbe$failure: Exception</ID>
+    <ID>TooGenericExceptionCaught:BrokerSocketProbe.kt:JdkBrokerSocketProbe$failure: Exception</ID>
     <ID>UnnecessarySafeCall:BrokerSessionHub.kt:BrokerSessionHub.Session$params?.text("turnId")</ID>
     <ID>UnnecessarySafeCall:BrokerSessionHub.kt:BrokerSessionHub.Session$result?.get("thread")</ID>
     <ID>UnreachableCatchBlock:InstalledBrokerServer.kt:OwnedBrokerServiceReadiness$catch (_: SecurityException) { return }</ID>

@@ -204,6 +204,9 @@ def sites_reply(ref: str, *flags: str, sites: tuple | list = (), accounted: list
 
     COUNTS are the documentation links, import lines, callable references and labels it counted, not listed.
     """
+    # Kast leaves each site's line text out on request.
+    if "--omit-line-text" in flags:
+        sites = [{key: value for key, value in listed.items() if key != "text"} for listed in sites]
     report = {"verdict": json.loads(verdict), "sites": list(sites),
               **dict(zip(("documentation_links", "import_lines", "callable_references", "labels"), counts))}
     if accounted is not None:
@@ -350,7 +353,7 @@ class VerdictTest(KastRecipeCase):
 
 
 class CallerVerdictTest(KastRecipeCase):
-    FLAGS = ("--ref", "exact:v5:T", "--relation", "callers", "--packs=acme-steps")
+    FLAGS = ("--ref", "exact:v5:T", "--relation", "callers", "--declared-effects=acme-steps")
     NEXT = ("result", "read", "--ref", RESULT, "--cursor", "1")
 
     @staticmethod
@@ -391,7 +394,7 @@ class CallerVerdictTest(KastRecipeCase):
                     self.assertEqual(edge[key], proof[key])
         result, _ = self.run_recipe(plan, "verdict", *self.FLAGS, text=True)
         self.assertIn("Model: COMPILER_RESOLVED_DECLARED_EFFECTS_V1", result.stdout)
-        self.assertIn("Selected pack acme-steps v1", result.stdout)
+        self.assertIn("Selected declared effect set acme-steps v1", result.stdout)
         self.assertIn("applied steps.step.", result.stdout)
         self.assertIn("- direct in Steps.kt, ref exact:v5:direct\n"
                       "  lexical (compiler evidence) at Steps.kt, UTF-16 offset 100\n", result.stdout)
@@ -409,7 +412,7 @@ class CallerVerdictTest(KastRecipeCase):
         self.assertIn("exact:v5:run -> demo.target  callback-invoker", result.stdout)
         self.assertIn("exact:v5:outer -> exact:v5:run  lexical", result.stdout)
 
-    def test_retained_occurrences_preserve_qualified_exits_and_each_proof(self) -> None:
+    def test_retained_occurrences_preserve_partial_exits_and_each_proof(self) -> None:
         request = self.directory / "read.json"
         request.write_text(self.request("occurrences"))
         for stem, status in (("occurrences", 0), ("delivery", 11), ("timeout", 124)):
@@ -427,7 +430,7 @@ class CallerVerdictTest(KastRecipeCase):
                 self.assertNotIn("--fields", calls[1]["argv"])
                 self.assertEqual(status, result.returncode, result.stderr)
                 answer = json.loads(result.stdout)
-                self.assertEqual("qualified" if status else "complete", answer["verdict"]["type"])
+                self.assertEqual("partial" if status else "complete", answer["verdict"]["type"])
                 self.assert_basis(answer, first)
                 self.assertEqual([self.attribution("lexical"), self.attribution("callback-invoker")],
                                  [item["relation"]["attribution"] for item in answer["items"]])
@@ -478,7 +481,7 @@ class CallerVerdictTest(KastRecipeCase):
         self.assertEqual(64, result.returncode, result.stderr)
         self.assertIn("PAGE_OUTPUT_UNSUPPORTED", result.stdout + result.stderr)
 
-    def test_pack_only_invoker_keeps_its_rule_without_a_direct_caller(self) -> None:
+    def test_declared_effect_only_invoker_keeps_its_rule_without_a_direct_caller(self) -> None:
         result, _ = self.run_recipe([fixture("invoker", "query", *self.FLAGS)], "verdict", *self.FLAGS)
         self.assertEqual(0, result.returncode, result.stderr)
         answer = json.loads(result.stdout)
@@ -487,10 +490,10 @@ class CallerVerdictTest(KastRecipeCase):
         self.assertEqual(self.attribution("callback-invoker"), answer["items"][0]["connections"][0]["attribution"])
 
     def test_in_place_and_deferred_proofs_stay_with_their_occurrences(self) -> None:
-        proofs = ["callback-in-place-pack-rule", "callback-in-place-compiler-scan",
+        proofs = ["callback-in-place-declared-effect", "callback-in-place-compiler-scan",
                   "callback-in-place-binary-contract", "callback-deferred"]
         plan = [fixture("proofs", "query")]
-        args = ("verdict", *self.FLAGS[:-1], "--packs", "--output", "occurrences")
+        args = ("verdict", *self.FLAGS[:-1], "--declared-effects", "--output", "occurrences")
         result, _ = self.run_recipe(plan, *args)
         self.assertEqual(0, result.returncode, result.stderr)
         answer = json.loads(result.stdout)
@@ -504,7 +507,7 @@ class CallerVerdictTest(KastRecipeCase):
         self.assertIn("callback-deferred (compiler evidence)", result.stdout)
 
 
-    def test_only_an_invoker_and_deferred_evidence_are_preserved_on_a_qualified_occurrence(self) -> None:
+    def test_only_an_invoker_and_deferred_evidence_are_preserved_on_a_partial_occurrence(self) -> None:
         plan = [
             fixture("qualifiedOccurrence", "query", *self.FLAGS, "--output=occurrences", status=10),
             fixture("qualifiedEvidence", *self.NEXT, "--evidence-cursor", "0", "--output", "occurrences", status=10),
@@ -515,13 +518,13 @@ class CallerVerdictTest(KastRecipeCase):
         projected = json.loads(result.stdout)
         verdict = projected["verdict"]
         self.assert_basis(projected, "qualifiedOccurrence")
-        self.assertEqual(("qualified", False, False), (verdict["status"], verdict["exhaustive"], verdict["evidence_complete"]))
+        self.assertEqual(("partial", False, False), (verdict["status"], verdict["exhaustive"], verdict["evidence_complete"]))
         edge = projected["items"][0]["relation"]
         self.assertEqual(self.attribution("callback-invoker"), edge["attribution"])
         self.assertEqual(canonical("qualifiedOccurrence")["items"][0]["relation"]["occurrence"], edge["occurrence"])
         result, _ = self.run_recipe(plan, *args, text=True)
         self.assertEqual(10, result.returncode)
-        self.assertIn("Verdict: not complete: status qualified, not exhaustive, evidence incomplete", result.stdout)
+        self.assertIn("Verdict: not complete: status partial, not exhaustive, evidence incomplete", result.stdout)
         self.assertIn("callback-invoker (workspace rule acme-steps / steps.step)", result.stdout)
 
     def test_deferred_rows_keep_their_detail_selector_and_leave_evidence_incomplete(self) -> None:
@@ -569,25 +572,25 @@ class CallerVerdictTest(KastRecipeCase):
         self.assertEqual(detail["evidence"]["question"]["completion"], evidence["question"]["completion"])
 
     def test_empty_applied_rules_are_distinct_from_the_static_model(self) -> None:
-        for name, flags in (("emptyPack", self.FLAGS), ("static", self.FLAGS[:-1])):
+        for name, flags in (("emptyEffectSet", self.FLAGS), ("static", self.FLAGS[:-1])):
             with self.subTest(name=name):
                 plan = [fixture(name, "query", *flags)]
                 result, _ = self.run_recipe(plan, "verdict", *flags)
                 self.assertEqual(0, result.returncode, result.stderr)
                 self.assert_basis(json.loads(result.stdout), name)
                 result, _ = self.run_recipe(plan, "verdict", *flags, text=True)
-                if name == "emptyPack":
+                if name == "emptyEffectSet":
                     self.assertIn("Model: COMPILER_RESOLVED_DECLARED_EFFECTS_V1", result.stdout)
-                    self.assertIn("Selected pack acme-steps v1", result.stdout)
+                    self.assertIn("Selected declared effect set acme-steps v1", result.stdout)
                     self.assertIn("no rules applied.", result.stdout)
                 else:
                     self.assertIn("Model: COMPILER_RESOLVED_STATIC_V1", result.stdout)
-                    self.assertNotIn("Selected pack", result.stdout)
+                    self.assertNotIn("Selected declared effect set", result.stdout)
 
 
 class CallSitesTest(KastRecipeCase):
     def test_the_relation_scope_reaches_kast_and_each_site_keeps_its_file_line_and_context(self) -> None:
-        reply = sites_reply("exact:v5:A", "--relation-in", "src", "--jq",
+        reply = sites_reply("exact:v5:A", "--omit-line-text", "--relation-in", "src", "--jq",
                             sites=[site("a.kt", 2, "call()", 0), site("b.kt", 1, "class B : A", 10, "TYPE")],
                             counts=(1, 2, 3, 4))
         result, _ = self.run_recipe([reply], "call-sites", "--ref", "exact:v5:A", "--relation-in", "src")
@@ -601,15 +604,15 @@ class CallSitesTest(KastRecipeCase):
 
     def test_a_refusal_from_kast_exits_as_a_recipe_refusal(self) -> None:
         refusal = '{"type":"recipe_rejected","reason":"LINE_UNAVAILABLE"}'
-        plan = [{"prefix": ["query", "sites", "--ref", "exact:v5:A", "--jq"], "stdout": refusal, "status": 6}]
+        plan = [{"prefix": ["query", "sites", "--ref", "exact:v5:A", "--omit-line-text", "--jq"], "stdout": refusal, "status": 6}]
         result, _ = self.run_recipe(plan, "call-sites", "--ref", "exact:v5:A")
         self.assertEqual((64, refusal), (result.returncode, result.stdout.strip()))
 
-    def test_a_qualified_answer_passes_unchanged_with_its_status(self) -> None:
-        qualified = {"type": "qualified", "document": {"status": "qualified", "items": []}}
-        plan = [{"prefix": ["query", "sites", "--ref", "exact:v5:A", "--jq"], "report": qualified, "status": 10}]
+    def test_a_partial_answer_passes_unchanged_with_its_status(self) -> None:
+        partial = {"type": "partial", "document": {"status": "partial", "items": []}}
+        plan = [{"prefix": ["query", "sites", "--ref", "exact:v5:A", "--omit-line-text", "--jq"], "report": partial, "status": 10}]
         result, _ = self.run_recipe(plan, "call-sites", "--ref", "exact:v5:A")
-        self.assertEqual((10, qualified), (result.returncode, json.loads(result.stdout)))
+        self.assertEqual((10, partial), (result.returncode, json.loads(result.stdout)))
 
     def test_flags_outside_the_relation_scope_are_refused(self) -> None:
         for flag in ("--in", "--accounted", "--list-callable-references"):
@@ -624,7 +627,7 @@ EMPTY_VERDICT = (
     '"total":0,"excluded_callback_calls":0,"evidence_complete":true}'
 )
 QUALIFIED_VERDICT = (
-    '{"type":"qualified","status":"qualified","exhaustive":false,"failures":1,"omissions":0,'
+    '{"type":"partial","status":"partial","exhaustive":false,"failures":1,"omissions":0,'
     '"total":0,"excluded_callback_calls":0,"evidence_complete":true}'
 )
 
@@ -890,7 +893,7 @@ class DeclarationSelectorTest(KastRecipeCase):
         ]
 
     def test_line_selects_second_ref_and_preserves_relation_scope(self) -> None:
-        sites = sites_reply("exact:v5:B", "--relation-in", "src", "--jq")
+        sites = sites_reply("exact:v5:B", "--omit-line-text", "--relation-in", "src", "--jq")
         result, _ = self.run_recipe([self.discovery, *self.lines, sites], "call-sites", "--relation-in", "src",
                                     "--file", "A File.kt", "--line", "44", "--name", "submit")
         self.assertEqual(0, result.returncode, result.stderr)
@@ -900,7 +903,7 @@ class DeclarationSelectorTest(KastRecipeCase):
         # Kast 0.0.5209 issues `exact:v3:PAYLOAD:DIGEST`; the selector once refused the second colon.
         ref = "exact:v3:eyJyb290Ijoi-_x:3fb545b5e546"
         self.discovery["stdout"] = f'["null {RESULT}",{VERDICT},["{ref}"]]'
-        sites = sites_reply(ref)
+        sites = sites_reply(ref, "--omit-line-text")
         result, _ = self.run_recipe([self.discovery, sites], "call-sites", "--file", "A File.kt", "--name", "submit")
         self.assertEqual(0, result.returncode, result.stdout)
         self.assertEqual([], json.loads(result.stdout)["sites"])
@@ -921,7 +924,7 @@ class DeclarationSelectorTest(KastRecipeCase):
     def test_offset_copies_the_single_ref_and_empty_selection_stops(self) -> None:
         discovery = {"prefix": ["query", "--file", "A File.kt", "--offset", "0"],
                      "stdout": f'["null {RESULT}",{VERDICT},["exact:v5:A"]]'}
-        sites = sites_reply("exact:v5:A")
+        sites = sites_reply("exact:v5:A", "--omit-line-text")
         result, _ = self.run_recipe([discovery, sites], "call-sites", "--file", "A File.kt", "--offset", "0")
         self.assertEqual(0, result.returncode)
         selected = {"prefix": ["query", "--ref", "exact:v5:A", "--fields", "name,signature,location"],
@@ -1257,7 +1260,7 @@ class FindTest(KastRecipeCase):
 
     def test_locals_are_searched_only_on_request_and_the_answer_says_which(self) -> None:
         (self.directory / "a.kt").write_text("fun value() = 1\n")
-        uses = sites_reply("exact:v5:A", "--accounted", accounted=[])
+        uses = sites_reply("exact:v5:A", "--accounted", "--omit-line-text", accounted=[])
         declared = VALUE_ROW
         result, _ = self.run_recipe([self.declarations(declared), uses], "find", "value")
         self.assertEqual(0, result.returncode, result.stderr)
@@ -1365,8 +1368,10 @@ class FindTest(KastRecipeCase):
                            accounted=[at("b.kt", 1, 8)])
         # The declaration spans offsets 13 to 32: "fun value() =" on line 2 through "1" on line 3.
         plan = [self.declarations("exact:v5:A|demo.value|a.kt|13|32|17|function"), uses]
-        result, _ = self.run_recipe(plan, "find", "value")
+        result, calls = self.run_recipe(plan, "find", "value")
         self.assertEqual(0, result.returncode, result.stderr)
+        # Without lines no line text is read, so the report leaves it out.
+        self.assertIn("--omit-line-text", calls[-1]["argv"])
         # The default answer is short: each declaration's span and the files that use it, with counts, and the
         # files of unresolved text matches, with counts.
         self.assertEqual(
@@ -1377,8 +1382,9 @@ class FindTest(KastRecipeCase):
              "text_only": {"b.kt": 2}},
             json.loads(result.stdout),
         )
-        result, _ = self.run_recipe(plan, "find", "value", "--fields", "lines")
+        result, calls = self.run_recipe(plan, "find", "value", "--fields", "lines")
         self.assertEqual(0, result.returncode, result.stderr)
+        self.assertNotIn("--omit-line-text", calls[-1]["argv"])
         document = json.loads(result.stdout)
         self.assertEqual({"b.kt": ["1: val x = value()"]}, document["declarations"][0]["sites"])
         self.assertEqual({"b.kt": ["2: // value is documented here", '3: val s = "value"']}, document["text_only"])
@@ -1386,7 +1392,7 @@ class FindTest(KastRecipeCase):
     def test_several_names_print_one_line_each_and_a_refusal_leaves_the_others(self) -> None:
         (self.directory / "a.kt").write_text("fun value() = 1\n")
         empty = {"prefix": ["query", "--name", "other", *FIND_FIELDS], "stdout": f'["null {RESULT}",{VERDICT},[]]'}
-        uses = sites_reply("exact:v5:A", "--accounted", accounted=[])
+        uses = sites_reply("exact:v5:A", "--accounted", "--omit-line-text", accounted=[])
         # The names run concurrently, so their calls may interleave; the answers still print in the order given.
         plan = [{**entry, "unordered": True} for entry in [self.declarations(VALUE_ROW), uses, empty]]
         result, _ = self.run_recipe(plan, "find", "value", "a.b", "other")
@@ -1399,7 +1405,7 @@ class FindTest(KastRecipeCase):
     def test_a_non_ascii_declaration_asks_kast_for_its_last_line(self) -> None:
         # "é" is two UTF-8 bytes and one UTF-16 unit, so byte arithmetic would misplace the end.
         (self.directory / "a.kt").write_text('fun value() =\n    "é"\n')
-        uses = sites_reply("exact:v5:A", "--accounted", accounted=[])
+        uses = sites_reply("exact:v5:A", "--accounted", "--omit-line-text", accounted=[])
         last = {"prefix": ["source", "read", "--ref", "exact:v5:A"], "stdout": "[1,2]"}
         result, _ = self.run_recipe([self.declarations("exact:v5:A|demo.value|a.kt|0|21|4|function"), last, uses],
                                     "find", "value")
@@ -1472,7 +1478,7 @@ class FindTest(KastRecipeCase):
         (self.directory / "a.kt").write_text("fun value() = 1\n")
         (self.directory / "src" / "b.kt").write_text("val x = value\n")
         (self.directory / "c.kt").write_text("val y = value\n")
-        uses = sites_reply("exact:v5:A", "--accounted", "--relation-in", "src", accounted=[])
+        uses = sites_reply("exact:v5:A", "--accounted", "--omit-line-text", "--relation-in", "src", accounted=[])
         result, calls = self.run_recipe([self.declarations(VALUE_ROW), uses],
                                         "find", "value", "--relation-in", "src")
         self.assertEqual(0, result.returncode, result.stderr)
@@ -1536,8 +1542,8 @@ class FindTest(KastRecipeCase):
 
     def test_unrecognized_reference_failures_keep_the_child_status_and_output(self) -> None:
         (self.directory / "a.kt").write_text("fun value() = 1\n")
-        qualified = '{"type":"qualified","document":{"status":"qualified"}}'
-        for status, output in ((3, '{"type":"other"}'), (4, ""), (10, qualified)):
+        partial = '{"type":"partial","document":{"status":"partial"}}'
+        for status, output in ((3, '{"type":"other"}'), (4, ""), (10, partial)):
             with self.subTest(status=status):
                 failed = {"prefix": ["query", "sites", "--ref", "exact:v5:A"], "stdout": output, "status": status}
                 result, _ = self.run_recipe([self.declarations(VALUE_ROW), failed], "find", "value")
@@ -1603,7 +1609,8 @@ class AffectedTest(KastRecipeCase):
     def test_a_kast_refusal_exits_64_and_any_other_rejection_keeps_its_status(self) -> None:
         refusal = json.dumps(json.loads((AFFECTED / "refusal.expected.json").read_text()), separators=(",", ":"))
         rejected = '{"type":"rejected_document","document":{"status":"rejected"}}'
-        for stdout, status, expected in ((refusal, 2, 64), (rejected, 10, 10)):
+        unproven = json.dumps(affected_report(complete=False, incomplete=["UNTRACKED_SOURCES"]))
+        for stdout, status, expected in ((refusal, 2, 64), (rejected, 10, 10), (unproven, 10, 10)):
             with self.subTest(stdout=stdout):
                 plan = [{"prefix": ["query", "affected", "--base", "main"], "stdout": stdout, "status": status}]
                 result, _ = self.run_recipe(plan, "affected", "--base", "main")
@@ -1638,65 +1645,89 @@ class AffectedTest(KastRecipeCase):
             result.stdout,
         )
 
+    def test_the_text_reply_names_why_each_list_is_unproven_and_where_lines_are_unmapped(self) -> None:
+        row = {**affected_report()["changed"][0], "complete": False, "unproven": "VERDICT/OMISSIONS"}
+        rejected = {**row, "name": "b", "unproven": "COMPLETION_UNPROVEN/INCOMPLETE_EXECUTION/PROVIDER_INCOMPLETE",
+                    "rejection": {"type": "rejected_document", "document": {"status": "rejected"}}}
+        report = affected_report(complete=False, changed=[row, rejected], unmapped_lines=3,
+                                 unmapped_ranges=["src/main/a.kt:5-6", "src/main/b.kt:2-2"])
+        # `kast query affected` exits 10 for a report it cannot prove complete; the text still renders the report.
+        plan = [{"prefix": ["query", "affected", "--base", "main"], "stdout": json.dumps(report), "status": 10}]
+        result, _ = self.run_recipe(plan, "affected", "--base", "main", text=True)
+        self.assertEqual(10, result.returncode, result.stderr)
+        for line in (
+                "Summary: 2 changed declarations, 2 with uses outside the diff, 2 not proven; 0 removed declarations, "
+                "0 with broken uses, 0 not proven.\n",
+                "used 0 times inside the diff. Uses the diff does not edit: This list may be incomplete: "
+                "VERDICT/OMISSIONS.\n",
+                "- `b`, function at src/main/a.kt lines 1-3, used 0 times inside the diff. Its uses could not be listed: "
+                "COMPLETION_UNPROVEN/INCOMPLETE_EXECUTION/PROVIDER_INCOMPLETE.\n",
+                "Changed lines inside no declaration: 3, at src/main/a.kt:5-6, src/main/b.kt:2-2.\n"):
+            with self.subTest(line=line):
+                self.assertIn(line, result.stdout)
+
+    def test_the_text_reply_lists_the_broken_uses_of_each_removed_declaration(self) -> None:
+        report = json.loads((AFFECTED / "rename.expected.json").read_text())
+        unproven = {**report["removed"][0], "name": "gone", "complete": False, "production": [],
+                    "unchecked": ["REMOVED_STILL_DECLARED:gone"]}
+        report["removed"].append(unproven)
+        plan = [{"prefix": ["query", "affected", "--base", "main"], "stdout": json.dumps(report)}]
+        result, _ = self.run_recipe(plan, "affected", "--base", "main", text=True)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn(
+            "\nDeclarations this diff removes, and each use outside the diff that no longer compiles:\n"
+            "- `old`, function at src/main/a.kt base line 1, used 0 times inside the diff. Broken uses:\n"
+            "  - src/main/Use.kt:1 (production)\n"
+            "- `gone`, function at src/main/a.kt base line 1, used 0 times inside the diff. No broken use outside "
+            "the diff was found. Other uses may be left: REMOVED_STILL_DECLARED:gone.\n",
+            result.stdout,
+        )
+
+
+IMPACT = ROOT / "kotlin/apps/control/src/test/resources/impact"
+
+
+def impact_report(name: str) -> str:
+    """A report that the Kotlin tests expect `kast query impact` to encode, as Kast prints it."""
+    return json.dumps(json.loads((IMPACT / f"{name}.expected.json").read_text()), separators=(",", ":"))
+
 
 class ImpactTest(KastRecipeCase):
-    def test_issued_seed_is_copied_unchanged_and_a_qualified_run_reports_its_frontiers(self) -> None:
-        seed = '{"enclosing":"exact:v5:e","callable":"exact:v5:c","anchor":{"start":10,"end":25}}'
-        qualified = ('{"type":"qualified","document":{"retention":{"kind":"retained",'
-                     '"reference":"result:v1:5f0b6c1e-2a3d-4e5f-8a9b-0c1d2e3f4a5b"}}}')
-        terminal = '"terminal":{"type":"UNRESOLVED_FLOW","cause":"%s"}'
-        findings = "{%s,%s,%s}" % (terminal % "EXTERNAL_CALL", terminal % "EXTERNAL_CALL", terminal % "UNSUPPORTED_PROPERTY")
-        plan = [
-            {"prefix": ["query", "--ref", "exact:v5:A", "--relation", "callers", "--output", "occurrences",
-                        "--max-returned-bytes", BUDGET, "--jq"], "stdout": seed},
-            {"prefix": ["query", "--impact-seed", seed, "--flow", "kotlin-forward-v1", "--output", "value-paths",
-                        "--retain", "--max-returned-bytes", BUDGET, "--jq"], "stdout": qualified, "status": 10},
-            {"prefix": ["query", "--request", "-", "--json"], "stdout": findings, "status": 10},
-        ]
-        result, calls = self.run_recipe(plan, "impact", "--ref", "exact:v5:A")
-        self.assertEqual(10, result.returncode, result.stderr)
-        self.assertEqual("result:v1:5f0b6c1e-2a3d-4e5f-8a9b-0c1d2e3f4a5b", json.loads(calls[2]["stdin"])["request"]["result"])
-        self.assertEqual(
-            {"type": "qualified", "result": "result:v1:5f0b6c1e-2a3d-4e5f-8a9b-0c1d2e3f4a5b", "frontiers": [
-                {"frontier": "UNRESOLVED_FLOW:EXTERNAL_CALL", "count": 2},
-                {"frontier": "UNRESOLVED_FLOW:UNSUPPORTED_PROPERTY", "count": 1}]},
-            json.loads(result.stdout),
-        )
+    """The recipe passes the seed, flow and scope to `kast query impact` and prints its report unchanged."""
 
-    def test_no_seed_and_invalid_inputs_are_refused(self) -> None:
-        plan = [{"prefix": ["query"], "stdout": "null"}]
-        result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", "--seed", "3")
-        self.assertEqual("PRODUCER_SEED_UNAVAILABLE", json.loads(result.stdout)["reason"])
-        plan = [{"prefix": ["query"], "stdout": '"unseeded 0 "'}]
+    COMMAND = ["query", "impact", "--ref", "exact:v5:A", "--seed", "1", "--flow", "kotlin-forward-v1"]
+
+    def test_a_partial_report_passes_unchanged_and_keeps_its_semantic_status(self) -> None:
+        report = impact_report("partial")
+        plan = [{"prefix": [*self.COMMAND, "--json"], "stdout": report, "status": 10}]
         result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A")
-        self.assertEqual(64, result.returncode)
-        self.assertEqual(
-            {"type": "recipe_rejected", "reason": "PRODUCER_SEED_UNAVAILABLE", "causes": [],
-             "recovery": "No callers row invokes it as a call that produces a value."},
-            json.loads(result.stdout),
-        )
-        for arguments, reason in ((("--seed", "0"), "SEED_INDEX_INVALID"), (("--flow", "JAVA"), "FLOW_INVALID")):
-            result, _ = self.run_recipe([], "impact", "--ref", "exact:v5:A", *arguments)
-            self.assertEqual(64, result.returncode)
-            self.assertEqual(reason, json.loads(result.stdout)["reason"])
+        self.assertEqual((10, json.loads(report)), (result.returncode, json.loads(result.stdout)), result.stderr)
+
+    def test_a_kast_refusal_exits_64_and_any_other_rejection_keeps_its_status(self) -> None:
+        rejected = '{"type":"rejected_document","document":{"status":"rejected"}}'
+        for stdout, status, expected in ((impact_report("unseeded"), 2, 64), (rejected, 10, 10),
+                                         (impact_report("traced"), 0, 0)):
+            with self.subTest(stdout=stdout):
+                plan = [{"prefix": self.COMMAND, "stdout": stdout, "status": status}]
+                result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A")
+                self.assertEqual((expected, json.loads(stdout)), (result.returncode, json.loads(result.stdout)))
+
+    def test_invalid_inputs_are_refused_without_a_query(self) -> None:
+        for arguments, reason in ((("--seed", "0"), "SEED_INDEX_INVALID"), (("--seed", "01"), "SEED_INDEX_INVALID"),
+                                  (("--flow", "JAVA"), "FLOW_INVALID")):
+            with self.subTest(arguments=arguments):
+                result, _ = self.run_recipe([], "impact", "--ref", "exact:v5:A", *arguments)
+                self.assertEqual((64, reason), (result.returncode, json.loads(result.stdout)["reason"]))
 
     def test_a_missing_seed_reports_why_kast_issued_none_for_each_invoking_row(self) -> None:
-        plan = [{"prefix": ["query"], "stdout": '"unseeded 1 CONVENTION_CALL:1,JAVA_CALL_SITE:2"'}]
-        result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", "--seed", "2")
-        self.assertEqual(64, result.returncode)
-        document = json.loads(result.stdout)
-        self.assertEqual(
-            ("PRODUCER_SEED_UNAVAILABLE",
-             [{"cause": "CONVENTION_CALL", "count": 1}, {"cause": "JAVA_CALL_SITE", "count": 2}]),
-            (document["reason"], document["causes"]),
-        )
-        self.assertIn("Callers rows invoke it without a seed: CONVENTION_CALL 1, JAVA_CALL_SITE 2.", document["recovery"])
-        self.assertIn("Only 1 callers rows carry a seed; choose --seed 1 to 1.", document["recovery"])
+        plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A", "--seed", "2"],
+                 "stdout": impact_report("unseeded"), "status": 2}]
         result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", "--seed", "2", text=True)
         self.assertEqual(64, result.returncode)
         self.assertEqual("Refused: PRODUCER_SEED_UNAVAILABLE.", result.stdout.splitlines()[0])
-        self.assertIn("JAVA_CALL_SITE 2", result.stdout.splitlines()[1])
-
+        self.assertIn("Callers rows invoke it without a seed: CONVENTION_CALL 1, JAVA_CALL_SITE 2.",
+                      result.stdout.splitlines()[1])
+        self.assertIn("Only 1 callers rows carry a seed; choose --seed 1 to 1.", result.stdout.splitlines()[1])
 
 
 class TextReplyTest(KastRecipeCase):
@@ -1779,12 +1810,12 @@ class TextReplyTest(KastRecipeCase):
             "- first in a.kt, ref exact:v5:F\n",
             result.stdout,
         )
-        plan = [sites_reply("exact:v5:A", sites=[site("a.kt", 2, "call()")], counts=(1, 0, 0, 0),
+        plan = [sites_reply("exact:v5:A", "--omit-line-text", sites=[site("a.kt", 2, "call()")], counts=(1, 0, 0, 0),
                             verdict=QUALIFIED_VERDICT)]
         result, _ = self.run_recipe(plan, "call-sites", "--ref", "exact:v5:A", text=True)
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual(
-            "Uses: not complete: status qualified, not exhaustive, 1 failure, 1 site:\n"
+            "Uses: not complete: status partial, not exhaustive, 1 failure, 1 site:\n"
             "- a.kt: 2\n"
             "Left out: 1 documentation link, 0 imports, 0 callable references, 0 labels.\n",
             result.stdout,
@@ -1845,6 +1876,8 @@ class TextReplyTest(KastRecipeCase):
         self.assertEqual(
             "For each declaration this diff changes (base main), the code that uses it and that the diff does not "
             "edit.\n"
+            "Summary: 1 changed declaration, 1 with uses outside the diff, 0 not proven; 0 removed declarations, "
+            "0 with broken uses, 0 not proven.\n"
             "\n"
             "- `a`, function at src/main/a.kt lines 1-3, used 0 times inside the diff. Uses the diff does not edit:\n"
             "  - src/main/Use.kt:1 (production)\n"
@@ -1855,61 +1888,171 @@ class TextReplyTest(KastRecipeCase):
             result.stdout,
         )
 
-    def test_a_qualified_impact_names_where_its_paths_stop(self) -> None:
-        seed = '{"enclosing":"exact:v5:e","callable":"exact:v5:c","anchor":{"start":10,"end":25}}'
-        retained = "result:v1:5f0b6c1e-2a3d-4e5f-8a9b-0c1d2e3f4a5b"
-        qualified = f'{{"type":"qualified","document":{{"retention":{{"kind":"retained","reference":"{retained}"}}}}}}'
-        findings = '{"terminal":{"type":"UNRESOLVED_FLOW","cause":"EXTERNAL_CALL"}}'
-        plan = [{"prefix": ["query", "--ref", "exact:v5:A"], "stdout": seed},
-                {"prefix": ["query", "--impact-seed", seed], "stdout": qualified, "status": 10},
-                {"prefix": ["query", "--request", "-", "--json"], "stdout": findings, "status": 10}]
+    def test_a_partial_impact_names_where_its_paths_stop(self) -> None:
+        plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("partial"),
+                 "status": 10}]
         result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", text=True)
         self.assertEqual(10, result.returncode, result.stderr)
         self.assertEqual(
-            "Impact qualified; the paths stop at:\n"
-            "  - UNRESOLVED_FLOW:EXTERNAL_CALL: 1\n"
-            f"Result: {retained}\n",
+            "Impact partial; the paths stop at:\n"
+            "  - EXECUTION_STOP: 1\n"
+            "  - UNRESOLVED_FLOW:EXTERNAL_CALL: 2\n"
+            "  - UNRESOLVED_FLOW:UNSUPPORTED_PROPERTY: 1\n"
+            f"Result: {RESULT}\n",
             result.stdout,
         )
 
+    def test_a_traced_impact_counts_its_value_paths(self) -> None:
+        plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("traced")}]
+        result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", text=True)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(f"Impact complete: 0 value paths.\nResult: {RESULT}\n", result.stdout)
+
 class ImpactScopeTest(KastRecipeCase):
-    SEED = '{"enclosing":"exact:v5:e","callable":"exact:v5:c","anchor":{"start":10,"end":25}}'
-    COMPLETE = '{"type":"complete","status":"complete","paths":1,"result":"result:v1:1"}'
+    """Kast applies the relation scope and declared effect sets to the callers query only; the recipe passes them unchanged."""
 
     def plan(self) -> list[dict]:
-        return [{"prefix": ["query", "--ref", "exact:v5:A", "--relation", "callers"], "stdout": self.SEED},
-                {"prefix": ["query", "--impact-seed", self.SEED], "stdout": self.COMPLETE}]
+        return [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("traced")}]
 
-    def test_the_relation_scope_and_named_packs_reach_the_seed_query_and_the_run(self) -> None:
+    def test_the_relation_scope_and_named_declared_effect_sets_reach_kast_unchanged(self) -> None:
         result, calls = self.run_recipe(
             self.plan(), "impact", "--ref", "exact:v5:A", "--relation-production-only", "--seed", "1",
-            "--relation-in", "src/main", "--packs=acme-steps,acme-mocking")
+            "--relation-in", "src/main", "--declared-effects=acme-steps,acme-mocking")
         self.assertEqual(0, result.returncode, result.stderr)
-        seed = calls[0]["argv"]
         self.assertEqual(
-            ["--relation-production-only", "--relation-in", "src/main", "--packs=acme-steps,acme-mocking"],
-            seed[seed.index("occurrences") + 1:seed.index("--max-returned-bytes")])
-        run = calls[1]["argv"]
-        self.assertEqual(
-            ["--retain", "--packs=acme-steps,acme-mocking", "--max-returned-bytes"],
-            run[run.index("value-paths") + 1:run.index(BUDGET)])
+            ["query", "impact", "--ref", "exact:v5:A", "--seed", "1", "--flow", "kotlin-forward-v1",
+             "--relation-production-only", "--relation-in", "src/main", "--declared-effects=acme-steps,acme-mocking", "--json"],
+            calls[0]["argv"])
 
-    def test_every_pack_reaches_the_run_and_no_selection_sends_none(self) -> None:
-        _, calls = self.run_recipe(self.plan(), "impact", "--ref", "exact:v5:A", "--packs")
-        self.assertIn("--packs", calls[0]["argv"])
-        self.assertIn("--packs", calls[1]["argv"])
-        _, calls = self.run_recipe(self.plan(), "impact", "--ref", "exact:v5:A")
-        self.assertFalse([word for word in calls[1]["argv"] if word.startswith("--packs")])
+    def test_a_declared_effect_set_selection_reaches_kast_as_given(self) -> None:
+        for selection in (["--declared-effects"], ["--declared-effects=acme-steps"], []):
+            result, calls = self.run_recipe(self.plan(), "impact", "--ref", "exact:v5:A", *selection)
+            self.assertEqual(0, result.returncode, (selection, result.stderr))
+            self.assertEqual(selection, [word for word in calls[0]["argv"] if word.startswith("--declared-effects")])
 
-    def test_the_flow_reaches_the_run_in_the_cli_spelling(self) -> None:
+    def test_the_flow_reaches_kast_in_the_cli_spelling(self) -> None:
         _, calls = self.run_recipe(self.plan(), "impact", "--ref", "exact:v5:A", "--flow", "KOTLIN_JAVA_FORWARD_V2")
-        run = calls[1]["argv"]
+        run = calls[0]["argv"]
         self.assertEqual("kotlin-java-forward-v2", run[run.index("--flow") + 1])
 
     def test_a_malformed_selection_or_flag_runs_no_query(self) -> None:
-        for arguments in (["--packs=a,,b"], ["--packs=a\"b"], ["--packs="], ["--relation-in"], ["--tests-only"]):
+        for arguments in (["--declared-effects=a,,b"], ["--declared-effects=a\"b"], ["--declared-effects="], ["--relation-in"], ["--tests-only"]):
             result, _ = self.run_recipe([], "impact", "--ref", "exact:v5:A", *arguments)
             self.assertEqual(64, result.returncode, arguments)
+
+
+CALLERS = ROOT / "kotlin/apps/control/src/test/resources/callers"
+
+
+def callers_report(name: str) -> str:
+    """A report that the Kotlin tests expect `kast query callers` to encode, as Kast prints it."""
+    return json.dumps(json.loads((CALLERS / f"{name}.expected.json").read_text()), separators=(",", ":"))
+
+
+class CallersTest(KastRecipeCase):
+    """The recipe passes the declaration, scope and declared effect sets to `kast query callers` and prints its report unchanged."""
+
+    COMMAND = ["query", "callers", "--ref", "exact:v5:A"]
+
+    def test_the_scope_and_declared_effect_sets_reach_kast_and_a_complete_report_passes_unchanged(self) -> None:
+        report = callers_report("complete")
+        plan = [{"prefix": [*self.COMMAND, "--relation-production-only", "--declared-effects=acme-steps", "--json"],
+                 "stdout": report}]
+        result, _ = self.run_recipe(plan, "callers", "--ref", "exact:v5:A", "--relation-production-only",
+                                    "--declared-effects=acme-steps")
+        self.assertEqual((0, json.loads(report)), (result.returncode, json.loads(result.stdout)), result.stderr)
+
+    def test_an_incomplete_report_keeps_status_10_and_a_kast_refusal_exits_64(self) -> None:
+        refusal = '{"type":"recipe_rejected","reason":"RESULT_NOT_RETAINED"}'
+        for stdout, status, expected in ((callers_report("unproven"), 10, 10), (refusal, 6, 64)):
+            with self.subTest(status=status):
+                plan = [{"prefix": self.COMMAND, "stdout": stdout, "status": status}]
+                result, _ = self.run_recipe(plan, "callers", "--ref", "exact:v5:A")
+                self.assertEqual((expected, json.loads(stdout)), (result.returncode, json.loads(result.stdout)))
+
+    def test_flags_outside_the_relation_scope_or_malformed_set_ids_run_no_query(self) -> None:
+        for arguments, reason in ((["--in", "src"], "FLAG_NOT_A_RELATION_SCOPE"),
+                                  (["--relation", "callees"], "FLAG_NOT_A_RELATION_SCOPE"),
+                                  (["--declared-effects=a,,b"], "DECLARED_EFFECT_SET_IDS_INVALID")):
+            with self.subTest(arguments=arguments):
+                result, _ = self.run_recipe([], "callers", "--ref", "exact:v5:A", *arguments)
+                self.assertEqual((64, reason), (result.returncode, json.loads(result.stdout)["reason"]))
+
+    def test_a_complete_report_names_each_caller_and_why_each_site_calls(self) -> None:
+        plan = [{"prefix": self.COMMAND, "stdout": callers_report("complete")}]
+        result, _ = self.run_recipe(plan, "callers", "--ref", "exact:v5:A", text=True)
+        self.assertEqual(0, result.returncode, result.stderr)
+        lines = result.stdout.splitlines()
+        self.assertEqual("Callers: complete, 1 caller.", lines[0])
+        self.assertIn("- demo.Steps.run (exact:v5:run)", lines)
+        self.assertTrue(any(line.startswith("  - Steps.kt:1 ") for line in lines), lines)
+        self.assertTrue(any(line.startswith("  - Steps.kt:2 ") and "steps.step" in line for line in lines), lines)
+        self.assertEqual(f"Result: {RESULT}", lines[-1])
+
+    def test_an_unproven_report_lists_each_use_without_a_proven_caller_and_the_instruction(self) -> None:
+        plan = [{"prefix": self.COMMAND, "stdout": callers_report("unproven"), "status": 10}]
+        result, _ = self.run_recipe(plan, "callers", "--ref", "exact:v5:A", text=True)
+        self.assertEqual(10, result.returncode, result.stderr)
+        lines = result.stdout.splitlines()
+        self.assertEqual("Callers: not complete (UNPROVEN, CALLBACK_GRAPH_UNPROVEN), 1 proven caller.", lines[0])
+        self.assertIn("Source uses in the same scope with no proven caller, 1 use (1 more are the calls listed above)."
+                      " Each names where the call text is, not who runs it:", lines)
+        self.assertIn("  - Steps.kt:3", lines)
+        self.assertIn(json.loads(callers_report("unproven"))["instruction"], lines)
+
+
+class RelationVerbTest(KastRecipeCase):
+    """callees and implementations are one relation query each; uses and check name existing commands."""
+
+    def relation_plan(self, relation: str, *scope: str) -> list[dict]:
+        return [{"prefix": ["query", "--ref", "exact:v5:A", "--relation", relation, *scope,
+                            "--fields", "name,signature,location", "--retain"],
+                 "stdout": f'["null {RESULT}",{VERDICT},[{{"name":"first"}}]]'}]
+
+    def test_callees_and_implementations_query_their_relation_with_the_scope(self) -> None:
+        for verb, extra, relation in (("callees", [], "callees"), ("implementations", [], "implementations"),
+                                      ("implementations", ["--up"], "supers")):
+            with self.subTest(verb=verb, extra=extra):
+                plan = self.relation_plan(relation, "--relation-in", "src")
+                result, _ = self.run_recipe(plan, verb, "--ref", "exact:v5:A", *extra, "--relation-in", "src")
+                self.assertEqual(0, result.returncode, result.stderr)
+                self.assertEqual(["first"], [row["name"] for row in json.loads(result.stdout)["items"]])
+
+    def test_relation_verbs_refuse_declared_effects_and_flags_outside_the_relation_scope(self) -> None:
+        for verb in ("callees", "implementations"):
+            for flag in ("--declared-effects", "--name", "--relation"):
+                with self.subTest(verb=verb, flag=flag):
+                    result, _ = self.run_recipe([], verb, "--ref", "exact:v5:A", flag)
+                    self.assertEqual((64, "FLAG_NOT_A_RELATION_SCOPE"),
+                                     (result.returncode, json.loads(result.stdout)["reason"]))
+
+    def test_uses_names_call_sites_and_dispatch_sites(self) -> None:
+        # The same report as the call-sites case, so its recorded projection serves both.
+        reply = sites_reply("exact:v5:A", "--omit-line-text", "--relation-in", "src", "--jq",
+                            sites=[site("a.kt", 2, "call()", 0), site("b.kt", 1, "class B : A", 10, "TYPE")],
+                            counts=(1, 2, 3, 4))
+        result, _ = self.run_recipe([reply], "uses", "--ref", "exact:v5:A", "--relation-in", "src")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(["a.kt", "b.kt"], [listed["file"] for listed in json.loads(result.stdout)["sites"]])
+        # A class subject has no dispatch sites, so dispatch-sites refuses it after its own declaration read.
+        dispatch = [{"prefix": ["query", "--ref", "exact:v5:S", "--fields", "name,signature,location", "--retain"],
+                     "stdout": f'["null {RESULT}",{VERDICT},["classlike|exact:v5:S|qualified|demo.Store|src/main/Store.kt|10"]]'}]
+        result, _ = self.run_recipe(dispatch, "uses", "--dispatch", "--ref", "exact:v5:S")
+        self.assertEqual((64, "SUBJECT_NOT_OVERRIDABLE"),
+                         (result.returncode, json.loads(result.stdout)["reason"]), result.stdout)
+
+    def test_check_runs_the_diagnostic_check_and_keeps_its_status(self) -> None:
+        document = '{"type":"diagnostics","document":{"diagnostics":[]}}'
+        plan = [{"prefix": ["diagnostic", "check", "--path", "src/A.kt", "--max-diagnostics", "5", "--json"],
+                 "stdout": document, "status": 10}]
+        result, _ = self.run_recipe(plan, "check", "src/A.kt", "--max-diagnostics", "5")
+        self.assertEqual((10, json.loads(document)), (result.returncode, json.loads(result.stdout)))
+
+    def test_check_refuses_a_missing_path_or_an_invalid_limit_without_a_query(self) -> None:
+        for arguments in ([], ["--path"], ["src/A.kt", "--max-diagnostics", "0"], ["src/A.kt", "--other"]):
+            with self.subTest(arguments=arguments):
+                result, _ = self.run_recipe([], "check", *arguments)
+                self.assertNotEqual(0, result.returncode)
 
 
 if __name__ == "__main__":

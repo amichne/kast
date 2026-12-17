@@ -2,6 +2,7 @@ package io.github.amichne.kast.cli.publicshell
 
 import io.github.amichne.kast.appserver.DaemonOperationFailure
 import io.github.amichne.kast.cli.direct.ClientInstallationFailure
+import io.github.amichne.kast.distribution.contract.configuration.ConfigurationFailure
 import io.github.amichne.kast.distribution.managed.CanonicalRoot
 import io.github.amichne.kast.distribution.managed.CanonicalRootDiscovery
 import io.github.amichne.kast.distribution.managed.CanonicalRootFailure
@@ -64,6 +65,10 @@ internal sealed interface HookPreparationFailure {
     @Serializable
     @SerialName("installation")
     data class Installation(val failure: ClientInstallationFailure) : HookPreparationFailure
+
+    @Serializable
+    @SerialName("configuration")
+    data class Configuration(val key: String, val failure: ConfigurationFailure) : HookPreparationFailure
 
     @Serializable @SerialName("stopped") data object Stopped : HookPreparationFailure
 
@@ -268,6 +273,7 @@ private fun HookPreparationFailure.isPreparationTimeout(): Boolean =
             result.reason == io.github.amichne.kast.protocol.contract.IdeLifecycleFailure.DEADLINE_EXCEEDED
         is HookPreparationFailure.Managed ->
             failure == io.github.amichne.kast.distribution.cli.ContainerFailure.PREPARATION_WAIT_EXPIRED
+        is HookPreparationFailure.Configuration,
         is HookPreparationFailure.Installation,
         HookPreparationFailure.Stopped,
         HookPreparationFailure.Unproven -> false

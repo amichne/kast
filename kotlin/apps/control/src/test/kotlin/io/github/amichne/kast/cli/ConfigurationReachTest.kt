@@ -29,14 +29,6 @@ class ConfigurationReachTest {
     private val other = InstallationLayout.of(Path.of("/owned/other/.local/share/kast/installation"))
 
     @Test
-    fun `service control defaults the selector to the layout's configuration file`() {
-        assertEquals(
-            layout.configuration.environment.toString(),
-            serviceControlEnvironment(layout.payload.kast, emptyMap()).getValue(CONFIGURATION_FILE),
-        )
-    }
-
-    @Test
     fun `managed shutdown reads the Host that a container profile's configuration file selects`() {
         val container = "/owned/home/.local/share/kast-workspaces/containers/${"a".repeat(64)}"
         for (profile in listOf(container, "$container/generations/b2088245-73e9-4603-9939-ce4556f8e5f9")) assertEquals(

@@ -3,11 +3,14 @@ package io.github.amichne.kast.relation.intellij
 import com.intellij.openapi.externalSystem.service.project.ProjectDataManager
 import com.intellij.openapi.roots.ModuleRootModificationUtil
 import com.intellij.openapi.roots.OrderRootType
+import io.github.amichne.kast.relation.contract.CallbackDependencyContractAuthority
+import io.github.amichne.kast.relation.contract.CallbackDependencyContractProvenance
 import io.github.amichne.kast.relation.contract.CallbackDependencyInvocationKind
 import io.github.amichne.kast.relation.contract.DeclaredCallbackResultEffect
 import io.github.amichne.kast.relation.contract.RelationByteLimit
 import io.github.amichne.kast.relation.contract.RelationSearchBoundary
 import io.github.amichne.kast.relation.contract.ValueCondition
+import io.github.amichne.kast.relation.contract.ValueExecutionContext
 import io.github.amichne.kast.relation.contract.ValueFlowRead
 import io.github.amichne.kast.relation.contract.ValueFlowRequest
 import io.github.amichne.kast.relation.contract.ValueFlowStep
@@ -23,7 +26,10 @@ import kotlinx.coroutines.runBlocking
 import org.jetbrains.kotlin.cli.common.arguments.K2JVMCompilerArguments
 import org.jetbrains.kotlin.idea.facet.getOrCreateConfiguredFacet
 
-/** Original callback producers cross a binary-only declared result effect, never a decompiled body. */
+/**
+ * Original callback producers cross a binary-only declared result effect, never a decompiled body. A contract-free
+ * inline parameter lets a value into its lambda, but never its result out of the call.
+ */
 class NativeBinaryResultValueTest : NativePacketValueFixtureTest() {
     override val fixtureSdkName = "binary-result-value-jdk"
 
@@ -59,6 +65,41 @@ class NativeBinaryResultValueTest : NativePacketValueFixtureTest() {
     fun testBinaryUnlistedParameterDoesNotAcquireAnotherParametersResultEffect() = assertUnsupported("binaryUnlisted")
 
     fun testCallsInPlaceAloneDoesNotInventABinaryResultDependency() = assertUnsupported("binaryDiscarded")
+
+    fun testContractFreeInlineParameterCarriesACapturedValueIntoItsLambda() {
+        val fixture = fixture()
+        val owner = declaration("binaryInlineCapture")
+        val steps = trace(fixture, owner, IntellijReadTermination.VALUE_DECLARED_CALLBACK_ADMITTED)
+        val expected = fixture.markedExpression(owner, "selected")
+        assertTrue("Captured value did not enter the inline lambda", reached(steps, expected))
+        val obligations = steps.flatMap { it.obligations }
+        assertTrue("Inline capture retained obligations: $obligations", obligations.isEmpty())
+        val site = steps.single { it.source.range == expected.anchor && it.source.role == ValueRole.LocalRead }.source
+        val owned = site.executionOwner.context as ValueExecutionContext.DeclaredCallback
+        val authority = owned.binding.contract.authority as CallbackDependencyContractAuthority.Binary
+        assertEquals(CallbackDependencyContractProvenance.KOTLIN_INLINE_PARAMETER, authority.provenance)
+        assertEquals(CallbackDependencyInvocationKind.UNKNOWN, owned.binding.contract.invocationKind)
+        assertEquals(DeclaredCallbackResultEffect.UNSPECIFIED, owned.binding.resultEffect)
+        assertEquals(fixture.lease.identity, owned.binding.basis)
+    }
+
+    fun testContractFreeInlineParameterDoesNotInventAResultDependency() = assertUnsupported("binaryInlineResult")
+
+    fun testCrossinlineParameterKeepsItsCapturedValueOutsideTheLambda() {
+        val fixture = fixture()
+        val owner = declaration("binaryCrossinlineCapture")
+        val observation = ValueReturnTestObservation()
+        val steps = traceSteps(fixture, owner, observation)
+        assertFalse(
+            "A crossinline lambda was proven in place",
+            reached(steps, fixture.markedExpression(owner, "selected")),
+        )
+        assertFalse(IntellijReadTermination.VALUE_DECLARED_CALLBACK_ADMITTED in observation.terminations)
+        assertEquals(
+            setOf(ValueFlowUnsupportedCause.NESTED_EXECUTION),
+            steps.flatMap { it.obligations }.map { it.cause }.toSet(),
+        )
+    }
 
     private fun assertConditionalResult(
         fixture: NativePacketValueFixture,
@@ -128,8 +169,23 @@ class NativeBinaryResultValueTest : NativePacketValueFixtureTest() {
         fixture: NativePacketValueFixture,
         owner: PacketDeclaration,
         result: IntellijReadTermination,
-    ): List<ValueFlowStep> = runBlocking {
+    ): List<ValueFlowStep> {
         val observation = ValueReturnTestObservation()
+        val steps = traceSteps(fixture, owner, observation)
+        assertTrue(IntellijReadTermination.VALUE_DECLARED_CALLBACK_ADMITTED in observation.terminations)
+        assertTrue(result in observation.terminations)
+        assertEquals(
+            observation.calls[IntellijReadCall.VALUE_DECLARED_CALLBACK_ADMISSION],
+            observation.returns[IntellijReadCall.VALUE_DECLARED_CALLBACK_ADMISSION],
+        )
+        return steps
+    }
+
+    private fun traceSteps(
+        fixture: NativePacketValueFixture,
+        owner: PacketDeclaration,
+        observation: ValueReturnTestObservation,
+    ): List<ValueFlowStep> = runBlocking {
         val adapter = IntellijValueFlowCompilerAdapter(observation = observation)
         val seed =
             adapter.seed(
@@ -164,12 +220,6 @@ class NativeBinaryResultValueTest : NativePacketValueFixtureTest() {
             steps += step
             step.transfers.forEach { pending.addLast(it.target) }
         }
-        assertTrue(IntellijReadTermination.VALUE_DECLARED_CALLBACK_ADMITTED in observation.terminations)
-        assertTrue(result in observation.terminations)
-        assertEquals(
-            observation.calls[IntellijReadCall.VALUE_DECLARED_CALLBACK_ADMISSION],
-            observation.returns[IntellijReadCall.VALUE_DECLARED_CALLBACK_ADMISSION],
-        )
         steps
     }
 

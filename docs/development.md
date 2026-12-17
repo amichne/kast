@@ -1,7 +1,7 @@
 # Develop and validate Kast
 
 Use this guide to change Kast itself, select tests, and prepare a reviewable commit.
-For a first query in your Kotlin project, use [Find a declaration and its uses](public/use.mdx#find-a-declaration-and-its-uses).
+For a first query in your Kotlin project, use [Find a declaration and its uses](public/find-uses.mdx).
 
 Choose the route that matches your change:
 
@@ -205,7 +205,7 @@ Kast's default testing approach is to virtualize the dependencies of one named
 behavior and run its real production implementation. A behavior is an externally
 meaningful rule or transition; it can span several functions. Start with its minimum
 facts, explicit effects and an independently specified expected result. The
-[root testing rules](../AGENTS.md#testing) apply to every module; domain-specific
+[root testing rules](../guidance/testing.md#rules) apply to every module; domain-specific
 fixtures add only the authority needed for their assertions.
 
 ### Choose the execution boundary
@@ -881,7 +881,7 @@ Keep source workspaces, the IDEA application, and unrelated agent assets outside
 Artifact identity, checksums, contracts, and finite failure outcomes remain necessary.
 A rollback or recovery result does not complete an update to the latest build.
 After recovery succeeds, resolve the latest build again and complete its installation and Host activation.
-The [installation reference](public/reference.mdx#install-and-update) owns remote installation commands and current restart behavior.
+The [installation reference](public/reference.mdx#install-and-update) covers the remote installer. See [updates and removal](public/updates.mdx) for restart behavior.
 
 ### Install a local build
 
@@ -901,14 +901,12 @@ A host release packages its own runtime dependencies. `assembleRelease` remains
 one fresh-install convenience for a selected pair. Changing a control version
 does not change the host version or hosted contract.
 
-Persistent installation stops the previous installed App Server and enables
-the new login service. This requires the App Server’s
-[Codex prerequisites](../kotlin/apps/coordinator/docs/compatibility.md). Service enablement
-failure leaves the installation available and reports failure.
+Installation retires the previous release's semantic coordinator before it
+switches the active release. The next semantic request starts the new one.
 
 ## Validate documentation
 
-Kast uses one Mintlify site of four pages: overview and setup, use, callbacks and packs, and reference. The README presents product value and the default installation path.
+Kast uses one Mintlify site. Give each major reader question a page and list it in the appropriate sidebar group. Keep the README focused on what Kast does and the default installation path.
 
 From the repository root, run:
 
@@ -919,7 +917,7 @@ mise run docs:mintlify-links
 mise run docs-preview --port 3000
 ```
 
-Open `http://localhost:3000` and examine the four pages and their links. Edit the MDX pages and `docs.json` together. Use the [documentation policy](internal/documentation-structure.md) for page purposes and source owners.
+Open `http://localhost:3000` and follow the sidebar, [question guide](public/use.mdx) and [CLI reference](public/reference.mdx) to each changed guide. Edit the MDX pages and `docs.json` together. Use the [documentation policy](internal/documentation-structure.md) for page purposes and source owners.
 
 For an interrupted installation, rerun the installer: it resumes the recorded replacement journal or reports `RECOVERY_REQUIRED`.
 
@@ -1013,7 +1011,7 @@ filesystem, Git, import, or registration fixture.
 
 ## Compare complete engineering tasks
 
-Use this procedure for a controlled budget comparison, after the ordinary [change review](public/use.mdx#review-a-change) succeeds.
+Use this procedure for a controlled budget comparison, after the ordinary [change review](public/review-changes.mdx) succeeds.
 It defines a comparison, without a claim of measured time, heap use, or a completed native trial.
 
 Keep source revisions, requests, fixtures, and host conditions fixed.

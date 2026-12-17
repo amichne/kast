@@ -149,7 +149,7 @@ class ExistingIdeResponseShapeTest {
             WireFailure.InvalidOperationIdentity(PermanentIdentityFailure.INVALID_FORMAT),
             WireFailure.UnknownOperation(CanonicalOperation.QUERY_RUN.id),
             WireFailure.UnexpectedOperation(CanonicalOperation.QUERY_RUN, CanonicalOperation.SOURCE_READ),
-            WireFailure.UnexpectedBody(setOf(WireBodyKind.QUALIFIED), WireBodyKind.COMPLETE),
+            WireFailure.UnexpectedBody(setOf(WireBodyKind.PARTIAL), WireBodyKind.COMPLETE),
             WireFailure.InvalidEvidenceGeneration(EvidenceGenerationFailure.NEGATIVE),
             WireFailure.InvalidPayload(WireValueRole.RESULT),
             WireFailure.PayloadEncodingFailed(WireValueRole.REJECTION),

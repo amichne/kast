@@ -265,7 +265,7 @@ internal data class HostedReadDiagnosticReceipt(
 enum class HostedEvaluationOutcome {
     EVALUATED,
     COMPLETE,
-    QUALIFIED,
+    PARTIAL,
     REJECTED,
 }
 

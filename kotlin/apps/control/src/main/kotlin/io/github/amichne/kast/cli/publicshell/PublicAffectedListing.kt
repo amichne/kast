@@ -60,7 +60,7 @@ internal enum class AffectedRowRefusal {
 /** What proves a listing: all of it, its rows only, or neither its coverage nor all of its evidence. */
 internal enum class AffectedProof {
     COMPLETE,
-    QUALIFIED,
+    PARTIAL,
     INCOMPLETE,
 }
 
@@ -82,7 +82,7 @@ internal sealed interface AffectedListing {
  */
 internal class AffectedListings(private val pager: RetainedPager) {
     fun list(file: String): AffectedListing =
-        when (val read = pager.read(listingAction(file), listingOutput, rowSerializer, PageAdmission.QUALIFIED)) {
+        when (val read = pager.read(listingAction(file), listingOutput, rowSerializer, PageAdmission.PARTIAL)) {
             is Refinement.Refined -> listed(file, read.value.rows, proofOf(read.value))
             is Refinement.Rejected ->
                 when (val stop = read.failure) {
@@ -107,24 +107,14 @@ internal class AffectedListings(private val pager: RetainedPager) {
                     return AffectedListing.Rejected(AffectedListingRejection.Refused(PAGE_UNREADABLE))
                 is Refinement.Refined -> decoded.value.rejection
             } ?: return AffectedListing.Rejected(AffectedListingRejection.Unreported)
-        retained(rejection)?.let { result ->
-            val proven = pager.read(retainedAction(result), listingOutput, rowSerializer, PageAdmission.QUALIFIED)
+        retainedCompletion(rejection)?.let { result ->
+            val proven = pager.read(retainedAction(result), listingOutput, rowSerializer, PageAdmission.PARTIAL)
             if (proven is Refinement.Refined && proven.value.rows.isNotEmpty())
-                return listed(file, proven.value.rows, AffectedProof.QUALIFIED)
+                return listed(file, proven.value.rows, AffectedProof.PARTIAL)
         }
         val named = kastRejection(rejection)
         if (file.endsWith(".kts") && named == outsideEverySourceRoot) return AffectedListing.ScriptOutsideSourceRoots
         return AffectedListing.Rejected(named)
-    }
-
-    private fun retained(rejection: AffectedRejectionDocument): String? {
-        if (rejection.type != COMPLETION_UNPROVEN) return null
-        val detail = rejection.detail as? JsonObject ?: return null
-        val evidence =
-            (decode(detail, AffectedCompletionDetailDocument.serializer(), PAGE_UNREADABLE) as? Refinement.Refined)
-                ?.value
-                ?.evidence
-        return evidence?.result?.takeIf { evidence.type == AffectedEvidenceType.RETAINED }
     }
 
     private fun listed(file: String, rows: List<AffectedRowDocument>, proof: AffectedProof): AffectedListing =
@@ -136,6 +126,17 @@ internal class AffectedListings(private val pager: RetainedPager) {
 
 private val PAGE_UNREADABLE = SitesRefusalReason.PAGE_UNREADABLE
 private const val COMPLETION_UNPROVEN = "COMPLETION_UNPROVEN"
+
+/** Where an unproven completion retains its proven rows; null for any other rejection, or when none is retained. */
+internal fun retainedCompletion(rejection: AffectedRejectionDocument): String? {
+    if (rejection.type != COMPLETION_UNPROVEN) return null
+    val detail = rejection.detail as? JsonObject ?: return null
+    val evidence =
+        (decode(detail, AffectedCompletionDetailDocument.serializer(), PAGE_UNREADABLE) as? Refinement.Refined)
+            ?.value
+            ?.evidence
+    return evidence?.result?.takeIf { evidence.type == AffectedEvidenceType.RETAINED }
+}
 
 /** Kast's reason for a directory that meets no imported source root at all. */
 private val outsideEverySourceRoot =
@@ -153,7 +154,7 @@ private fun kastRejection(rejection: AffectedRejectionDocument): AffectedListing
 
 private fun proofOf(read: RetainedRows<AffectedRowDocument>): AffectedProof =
     when {
-        read.qualified -> AffectedProof.QUALIFIED
+        read.qualified -> AffectedProof.PARTIAL
         read.first.proven(read.evidenceComplete) -> AffectedProof.COMPLETE
         else -> AffectedProof.INCOMPLETE
     }

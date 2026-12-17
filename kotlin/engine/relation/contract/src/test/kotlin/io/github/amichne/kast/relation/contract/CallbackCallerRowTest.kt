@@ -18,9 +18,9 @@ class CallbackCallerRowTest {
     private val sink = fixture.endpoint("sink", 610, 700, emptyList())
     private val rule =
         DeclaredCallbackEffectRuleIdentity(
-            pack = DeclaredCallbackEffectPackId.parse("acme-steps").value(),
-            version = DeclaredCallbackEffectPackVersion.parse(1).value(),
-            digest = DeclaredCallbackEffectPackDigest.parse("c".repeat(64)).value(),
+            set = DeclaredEffectSetId.parse("acme-steps").value(),
+            version = DeclaredEffectSetVersion.parse(1).value(),
+            digest = DeclaredEffectSetDigest.parse("c".repeat(64)).value(),
             rule = DeclaredCallbackEffectRuleId.parse("steps.step").value(),
         )
 
@@ -249,7 +249,7 @@ class CallbackCallerRowTest {
                         ),
                 )
             val binding =
-                CallbackDeclaredInvoker.fromPack(
+                CallbackDeclaredInvoker.fromDeclaredEffect(
                         lease.identity,
                         occurrence(20, 80),
                         supplyingOwner,

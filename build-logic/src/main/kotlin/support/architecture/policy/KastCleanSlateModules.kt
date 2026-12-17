@@ -87,10 +87,14 @@ internal object KastCleanSlateModules {
                 JvmClassName("io/github/amichne/kast/distribution/cli/WorkspaceSeedingKt"),
                 JvmClassName("io/github/amichne/kast/distribution/cli/WorkspaceSeedCloneKt"),
                 JvmClassName("io/github/amichne/kast/distribution/cli/WorkspaceSeedCopyKt"),
+                // A stopped sibling's selected model files, written only into an unpublished recipient's system staging.
+                JvmClassName("io/github/amichne/kast/distribution/cli/WorkspaceSeedModelKt"),
                 // Index snapshots and JDK copies publish whole private directories beside the shared Gradle cache.
                 JvmClassName("io/github/amichne/kast/distribution/cli/WorkspaceSeedSnapshots"),
                 // A portable index writes its archive atomically and extracts admitted entries into snapshot staging.
                 JvmClassName("io/github/amichne/kast/distribution/cli/WorkspaceIndexArchiveKt"),
+                // Library stamps write their table into a private records copy and stage the restored records.
+                JvmClassName("io/github/amichne/kast/distribution/cli/WorkspaceIndexLibraryStampsKt"),
                 JvmClassName("io/github/amichne/kast/distribution/cli/SharedJdkStore"),
                 JvmClassName("io/github/amichne/kast/distribution/cli/ManagedWorkspaceRemovalKt"),
                 JvmClassName("io/github/amichne/kast/distribution/cli/WorkspaceReclamationKt"),
@@ -472,6 +476,10 @@ internal object KastCleanSlateModules {
                 JvmClassName("io/github/amichne/kast/runtime/hosted/lifecycle/HostStateFile"),
                 // Empty watch barrier cookies, written only into one directory of the Host's private system path.
                 JvmClassName("io/github/amichne/kast/runtime/hosted/workspace/NativeWatchCookies"),
+                // The library stamp table, written only into the private records copy of a stopped Host.
+                JvmClassName("io/github/amichne/kast/runtime/hosted/lifecycle/WorkspaceLibraryStamps"),
+                // A seeded sibling model, rewritten in place only inside the Host's private system directory.
+                JvmClassName("io/github/amichne/kast/runtime/hosted/lifecycle/GradleModelRelocationFiles"),
             ),
                 // Reads are confined to endpoint ownership; the digest names the canonical root.
                 ForbiddenEffect.PHYSICAL_SOURCE_READ to setOf(
@@ -479,10 +487,18 @@ internal object KastCleanSlateModules {
                     JvmClassName("io/github/amichne/kast/runtime/hosted/DeadHostedEndpointOwner\$Companion"),
                     // Only the two gradle.properties files of a managed import, for a trust store they already name.
                     JvmClassName("io/github/amichne/kast/runtime/hosted/workspace/ManagedGradleTrustStoreKt"),
-                    // Only the callback effect pack manifest and the pack files its globs name, inside the root.
-                    JvmClassName("io/github/amichne/kast/runtime/hosted/packs/HostedCallbackEffectPackFiles"),
+                    // Only the declared effect set manifest and the set files its globs name, inside the root.
+                    JvmClassName("io/github/amichne/kast/runtime/hosted/effects/HostedDeclaredEffectSetFiles"),
+                    // Only the stamp table and the Gradle home archives that a stopped Host's VFS records name.
+                    JvmClassName("io/github/amichne/kast/runtime/hosted/lifecycle/WorkspaceLibraryStamps"),
+                    // Only the relocation record and the project files it names in the Host's private system directory.
+                    JvmClassName("io/github/amichne/kast/runtime/hosted/lifecycle/GradleModelRelocationFiles"),
                 ),
-                ForbiddenEffect.SOURCE_CONTENT_HASH to setOf(JvmClassName("io/github/amichne/kast/runtime/hosted/OwnedHostedEndpoint\$Companion")),
+                ForbiddenEffect.SOURCE_CONTENT_HASH to setOf(
+                    JvmClassName("io/github/amichne/kast/runtime/hosted/OwnedHostedEndpoint\$Companion"),
+                    // SHA-256 of those Gradle home archives, so another machine can prove it holds the same bytes.
+                    JvmClassName("io/github/amichne/kast/runtime/hosted/lifecycle/WorkspaceLibraryStamps"),
+                ),
                 ForbiddenEffect.GRADLE_IMPORT to setOf(HostedWorkspaceRefreshAuthority.owner, HostedWorkspaceRefreshAuthority.specOwner),
                 ForbiddenEffect.PROJECT_OPEN to setOf(
                     JvmClassName("io/github/amichne/kast/runtime/hosted/lifecycle/HostNativeSettlementKt"),
@@ -491,7 +507,7 @@ internal object KastCleanSlateModules {
                 ForbiddenEffect.RECURSIVE_VFS_REFRESH to setOf(HostedWorkspaceRefreshAuthority.owner, HostedWorkspaceRefreshAuthority.bundleOwner),
                 ForbiddenEffect.REPOSITORY_TRAVERSAL to setOf(
                     HostedWorkspaceRefreshAuthority.childrenOwner,
-                    HostedWorkspaceRefreshAuthority.packFilesOwner,
+                    HostedWorkspaceRefreshAuthority.effectSetFilesOwner,
                 ),
                 ForbiddenEffect.INSTALLATION_PARENT_DERIVATION to InstallationParentDerivationOwners.hostedEndpoint,
             ),

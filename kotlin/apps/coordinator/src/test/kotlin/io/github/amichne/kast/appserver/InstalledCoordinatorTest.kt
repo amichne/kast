@@ -21,14 +21,14 @@ import org.junit.jupiter.api.Test
 
 class InstalledCoordinatorTest {
     @Test
-    fun `management status works without admitting optional Codex host`() = withPayload { root, kast ->
+    fun `management status reports no host attachment`() = withPayload { root, kast ->
         runBlocking {
             val activities = java.util.concurrent.CopyOnWriteArrayList<BrokerStartupActivity>()
             val options =
                 (InstalledCoordinatorConfiguration.admit(
                         kast = kast,
                         user = root,
-                        environment = mapOf("PATH" to "/usr/bin:/bin", "KAST_APP_SERVER_PUBLIC_ENDPOINT" to "private"),
+                        environment = mapOf("PATH" to "/usr/bin:/bin"),
                         activitySink =
                             BrokerStartupActivitySink {
                                 activities += it
@@ -36,7 +36,9 @@ class InstalledCoordinatorTest {
                             },
                     ) as Refinement.Refined)
                     .value
-            val running = (InstalledCoordinator.start(options) as InstalledCoordinatorStart.Started).coordinator
+            val running =
+                (InstalledCoordinator.start(options, unusedSemanticExecutor) as InstalledCoordinatorStart.Started)
+                    .coordinator
             val client = HttpClient(CIO) { install(WebSockets) }
             try {
                 withTimeout(5_000) {
@@ -56,7 +58,7 @@ class InstalledCoordinatorTest {
                             )
                         assertTrue(reply is DaemonManagementResponse.Status, reply.toString())
                         assertEquals(
-                            CoordinatorHostAttachment.PENDING,
+                            CoordinatorHostAttachment.UNOBSERVED,
                             (reply as DaemonManagementResponse.Status).coordinator.hostAttachment,
                         )
                     }
@@ -71,129 +73,21 @@ class InstalledCoordinatorTest {
     }
 
     @Test
-    fun `coordinator admission does not require a Codex executable`() = withPayload { root, kast ->
+    fun `coordinator admission needs no Codex home or executable`() = withPayload { root, kast ->
         assertTrue(
-            InstalledCoordinatorConfiguration.admit(kast, root, mapOf("KAST_APP_SERVER_PUBLIC_ENDPOINT" to "private"))
-                is Refinement.Refined,
-            "workspace coordinator must admit an installed payload before any optional Codex host exists",
+            InstalledCoordinatorConfiguration.admit(kast, root, emptyMap()) is Refinement.Refined,
+            "workspace coordinator must admit an installed payload without any Codex input",
         )
         assertFalse(Files.exists(root.resolve(".codex")))
     }
 
     @Test
-    fun `lazy host admission retains coordinator managed service generation`() = withPayload { root, kast ->
-        val codex = Files.writeString(root.resolve("codex"), "#!/bin/sh\nexit 0\n")
-        Files.setPosixFilePermissions(codex, PosixFilePermissions.fromString("rwx------"))
-        val codexHome = root.resolve("codex-home")
-        val readiness = BrokerInstallationLayout.from(kast, codexHome).broker.resolve("service-readiness.json")
-        val environment =
-            mapOf(
-                "CODEX_HOME" to codexHome.toString(),
-                "CODEX_EXECUTABLE" to codex.toString(),
-                "BROKER_SERVICE_IDENTITY" to "sha256:${"b".repeat(64)}",
-                "BROKER_READINESS_FILE" to readiness.toString(),
-                "PATH" to "/usr/bin:/bin",
-            )
-        val coordinator = (InstalledCoordinatorConfiguration.admit(kast, root, environment) as Refinement.Refined).value
-        val demand =
-            io.github.amichne.kast.appserver.runtime.WorkspaceDemand { _, _ -> error("unexpected semantic demand") }
-        val host = coordinator.admitHost(demand)
-        assertTrue(host is InstalledBrokerServerConfiguration.Configured, host.toString())
-        val prepared = (host as InstalledBrokerServerConfiguration.Configured).options
-        assertSame(demand, prepared.kastOptions.workspaceDemand)
-        assertSame(
-            coordinator.readiness,
-            prepared.readiness,
-            "lazy frontend must retain the already published generation instead of minting a second identity",
-        )
-    }
-
-    @Test
-    fun `runtime socket serves qualified status before and after unavailable frontend without launching a host`() =
-        withPayload { root, kast ->
-            runBlocking {
-                val activities = java.util.concurrent.CopyOnWriteArrayList<BrokerStartupActivity>()
-                val sink = BrokerStartupActivitySink {
-                    activities += it
-                    BrokerStartupActivityPublication.PUBLISHED
-                }
-                val options =
-                    (InstalledCoordinatorConfiguration.admit(
-                            kast = kast,
-                            user = root,
-                            environment = mapOf("KAST_APP_SERVER_PUBLIC_ENDPOINT" to "private"),
-                            activitySink = sink,
-                        ) as Refinement.Refined)
-                        .value
-                val start = InstalledCoordinator.start(options)
-                assertTrue(start is InstalledCoordinatorStart.Started, start.toString())
-                val running = (start as InstalledCoordinatorStart.Started).coordinator
-                val client = HttpClient(CIO) { install(WebSockets) }
-                try {
-                    suspend fun status(): JsonObject {
-                        var reply = ""
-                        withTimeout(5_000) {
-                            client.webSocket({
-                                url("ws://localhost/kast-runtime")
-                                unixSocket(options.socket.path.toString())
-                            }) {
-                                send("""{"action":"STATUS","root":""}""")
-                                reply = (incoming.receive() as Frame.Text).readText()
-                            }
-                        }
-                        return Json.parseToJsonElement(reply).jsonObject
-                    }
-                    val before = status()
-                    assertTrue(
-                        activities.contains(BrokerStartupActivity.Completed(BrokerStartupStage.READINESS_PUBLICATION))
-                    )
-                    assertFalse(activities.any { it.stage == BrokerStartupStage.HOST_ADMISSION })
-                    assertEquals(BrokerSocketReachability.REACHABLE, JdkBrokerSocketProbe.probe(options.socket.path))
-                    assertEquals("READY", before["status"]?.jsonPrimitive?.content)
-                    assertTrue(before["installationId"]?.jsonPrimitive?.content?.isNotEmpty() == true)
-                    assertFalse(Files.exists(root.resolve(".codex")))
-                    assertFalse(Files.exists(root.resolve("state/run/u.sock")))
-                    withTimeout(5_000) {
-                        client.webSocket({
-                            url("ws://localhost/rpc")
-                            unixSocket(options.socket.path.toString())
-                        }) {
-                            assertTrue(incoming.receiveCatching().isClosed)
-                        }
-                    }
-                    val after = status()
-                    assertEquals(
-                        before.filterKeys { it != "hostAttachment" },
-                        after.filterKeys { it != "hostAttachment" },
-                        "optional host failure must not replace the coordinator generation",
-                    )
-                    assertEquals("PENDING", before["hostAttachment"]?.jsonPrimitive?.content)
-                    assertEquals("REJECTED", after["hostAttachment"]?.jsonPrimitive?.content)
-                    assertTrue(
-                        activities.contains(
-                            BrokerStartupActivity.Rejected(
-                                BrokerStartupStage.HOST_ADMISSION,
-                                BrokerStartupRejection.HostAdmission(
-                                    InstalledBrokerServerConfigurationFailure.CODEX_EXECUTABLE_REJECTED
-                                ),
-                            )
-                        )
-                    )
-                    assertFalse(Files.exists(root.resolve(".codex")))
-                    assertFalse(Files.exists(root.resolve("state/run/u.sock")))
-                } finally {
-                    client.close()
-                    running.close()
-                }
-                assertFalse(Files.exists(options.socket.physicalPath))
-            }
-        }
-
-    @Test
     fun `management refuses stale generation and stopped service before registry writes`() = withPayload { root, kast ->
         runBlocking {
             val options = privateOptions(kast, root)
-            val running = (InstalledCoordinator.start(options) as InstalledCoordinatorStart.Started).coordinator
+            val running =
+                (InstalledCoordinator.start(options, unusedSemanticExecutor) as InstalledCoordinatorStart.Started)
+                    .coordinator
             val client = HttpClient(CIO) { install(WebSockets) }
             try {
                 suspend fun exchange(request: DaemonManagementRequest): DaemonManagementResponse {
@@ -232,7 +126,7 @@ class InstalledCoordinatorTest {
                         DaemonManagementRejection.Protocol(DaemonManagementFailure.IDENTITY_REJECTED)
                     ),
                     exchange(
-                        DaemonManagementRequest.RegisterWorkspace(
+                        DaemonManagementRequest.PrepareWorkspace(
                             target.copy(serviceGeneration = "stale"),
                             workspace.toString(),
                         )
@@ -244,7 +138,7 @@ class InstalledCoordinatorTest {
                     DaemonManagementResponse.Rejected(
                         DaemonManagementRejection.Protocol(DaemonManagementFailure.LIFECYCLE_TRANSITION)
                     ),
-                    exchange(DaemonManagementRequest.RegisterWorkspace(target, workspace.toString())),
+                    exchange(DaemonManagementRequest.PrepareWorkspace(target, workspace.toString())),
                 )
                 assertEquals(
                     DaemonManagementResponse.Rejected(
@@ -261,9 +155,7 @@ class InstalledCoordinatorTest {
     }
 
     private fun privateOptions(kast: Path, root: Path): InstalledCoordinatorOptions =
-        (InstalledCoordinatorConfiguration.admit(kast, root, mapOf("KAST_APP_SERVER_PUBLIC_ENDPOINT" to "private"))
-                as Refinement.Refined)
-            .value
+        (InstalledCoordinatorConfiguration.admit(kast, root, emptyMap()) as Refinement.Refined).value
 
     private fun withPayload(test: (Path, Path) -> Unit) {
         val root = Files.createTempDirectory(Path.of("/tmp").toRealPath(), "kast-c-").toRealPath()

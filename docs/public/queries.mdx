@@ -1,0 +1,68 @@
+---
+title: "How do I write a custom query?"
+sidebarTitle: "Custom queries"
+description: "Select fields with kast query, follow several relationships, combine retained results and read additional output without repeating the original search."
+keywords:
+  - "kast query"
+  - "kast recipe verdict"
+  - "retained result"
+  - "kast result read"
+  - "kast source read"
+  - "WALK"
+icon: "terminal"
+---
+
+Use `kast query` when you need specific fields or a chain of relationships. For a single lookup, [find uses](/find-uses) or [trace callers](/callers) directly. Run the examples from your project root.
+
+## Select fields
+
+Replace `OrderService` with a class in your project. Add `--json` for a script.
+
+```shell
+kast query --name OrderService --kind class --fields name,signature,location
+```
+
+To inspect the declaration itself, copy the [exact reference](/find-uses#select-an-overload) into `ref` and run `kast source read --ref "$ref"`.
+
+## Follow several relationships
+
+Each `--relation` adds a step. For example, with `ref` set to an interface member, find implementations and then their callers.
+
+```shell
+kast recipe verdict --ref "$ref" --relation implementations --relation callers
+```
+
+This chain can miss calls bound to the interface itself. [Include dispatch sites](/implementations#include-calls-through-the-interface) when you need those too.
+
+Choose from `references`, `callers`, `callees`, `implementations`, `inheritors`, `overrides`, `supers` and `type-uses`. The flags `--in` and `--source-set` select the starting declarations. Use `--relation-in` and `--relation-source-set` to limit destinations on every hop.
+
+<Accordion title="Repeat one relationship with WALK">
+  Run `kast describe query --section examples` and adapt a `WALK` request. Replace the placeholder with an issued reference. Save the request as `walk.json` and run `kast recipe verdict --request walk.json`.
+
+  For a callers walk, `"dispatch": "THROUGH_SUPERS"` also follows the supers of each node. A walk from `DiskStore.save` can then reach calls through `Store.save`. Each step to a super counts toward `maximumDepth`.
+</Accordion>
+
+## Combine results
+
+`kast recipe verdict` reads every page and prints one verdict. It retains the result for you. Save the reference after `Result:` as `RESULT_REF`. To keep the result of a raw `kast query`, add `--retain`.
+
+| Flag | What it keeps |
+| --- | --- |
+| `--from RESULT` | Start with the retained rows. |
+| `--intersect RESULT` | Declarations common to both sets, such as [shared callers](/shared-callers). |
+| `--union RESULT` | Declarations from either set. |
+| `--minus RESULT` | Declarations absent from the other set. |
+| `--with RESULT` | Left rows with a match in the other result. |
+| `--without RESULT` | Left rows with no match, such as [functions without direct test calls](/test-calls). |
+
+Use the reference in place of `RESULT`. Kast applies the stages in order. Both `--minus` and `--without` require a complete right side.
+
+## Read a retained result
+
+```shell
+kast result read --ref "$RESULT_REF"
+```
+
+This returns one page of stored evidence. Use the returned cursors for additional pages. If Kast gives you an output continuation, pass that token to `kast result resume --continuation TOKEN`. A page alone cannot tell you [whether the answer is complete](/answers).
+
+References expire after 10 minutes by default. After a source edit or Host restart, select the declarations again and rebuild any sets you need.

@@ -2,8 +2,8 @@ package io.github.amichne.kast.cli.publicshell
 
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.CallbackEffectDocument
-import io.github.amichne.kast.protocol.contract.CallbackEffectPackDocument
-import io.github.amichne.kast.protocol.contract.CallbackEffectPackManifestDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectSetDocument
+import io.github.amichne.kast.protocol.contract.DeclaredEffectSetManifestDocument
 import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
 import io.github.amichne.kast.protocol.contract.QueryCompletionUnprovenReason
 import io.github.amichne.kast.protocol.contract.ReadRecoveryAction
@@ -38,27 +38,27 @@ class PublicSkillCommandDriftTest {
         )
 
     @Test
-    fun `the skill selects the pack and invoker its example declares`() {
+    fun `the skill selects the set and invoker its example declares`() {
         val guide = guidance.getValue("public-cli.md")
         val section =
-            guide.substringAfter("\n## Callback effect packs\n").substringBefore("\n## Compose retained results\n")
+            guide.substringAfter("\n## Declared effect sets\n").substringBefore("\n## Compose retained results\n")
         val examples =
             Regex("```json\n(.*?)```", RegexOption.DOT_MATCHES_ALL).findAll(section).map { it.groupValues[1] }.toList()
         assertEquals(2, examples.size)
-        val manifest = Json.decodeFromString<CallbackEffectPackManifestDocument>(examples.first())
-        val pack = Json.decodeFromString<CallbackEffectPackDocument>(examples.last())
-        assertEquals("kast/packs/steps.json", manifest.packs.values.single().value)
-        val selection = "--packs=${pack.pack.id.value}"
+        val manifest = Json.decodeFromString<DeclaredEffectSetManifestDocument>(examples.first())
+        val set = Json.decodeFromString<DeclaredEffectSetDocument>(examples.last())
+        assertEquals("kast/effects/steps.json", manifest.files.values.single().value)
+        val selection = "--declared-effects=${set.set.id.value}"
         assertTrue("kast find target --fields ref" in section)
         assertTrue("kast query --ref \"\$ref\" --relation callers $selection --json" in section)
         val example = "kast query --name target --relation callers $selection"
-        assertTrue(example in publicCliHelp(PublicCliCommandId.PACKS_CHECK))
+        assertTrue(example in publicCliHelp(PublicCliCommandId.DECLARED_EFFECTS_CHECK))
         val page = Files.readString(Path.of("../../../docs/public/callbacks.mdx"))
-        val referenceSection = page.substringAfter("\n## Write a pack\n").substringBefore("\n## ")
-        val publicPack = Regex("```json\n(.*?)```", RegexOption.DOT_MATCHES_ALL).findAll(referenceSection).last()
-        assertEquals(pack, Json.decodeFromString<CallbackEffectPackDocument>(publicPack.groupValues[1]))
+        val referenceSection = page.substringAfter("\n## Write a declared effect set\n").substringBefore("\n## ")
+        val publicEffectSet = Regex("```json\n(.*?)```", RegexOption.DOT_MATCHES_ALL).findAll(referenceSection).last()
+        assertEquals(set, Json.decodeFromString<DeclaredEffectSetDocument>(publicEffectSet.groupValues[1]))
         assertTrue(example in referenceSection)
-        val rule = pack.callbacks.values.single()
+        val rule = set.rules.values.single()
         assertEquals("steps.step", rule.id.value)
         assertEquals("demo.Steps", rule.callable.owner.value)
         assertEquals("step", rule.callable.name.value)
@@ -124,18 +124,36 @@ class PublicSkillCommandDriftTest {
             .flatMap { block -> block.groupValues[1].replace("\\\n", " ").lines() }
             .map(String::trim)
             .mapNotNull(::kastArguments)
-            .filter { it.firstOrNull() in setOf("query", "source", "result", "diagnostic", "packs", "describe") }
+            .filter {
+                it.firstOrNull() in setOf("query", "source", "result", "diagnostic", "declared-effects", "describe")
+            }
             .toList()
 
     /**
      * The arguments that reach the shipped CLI. `kast recipe verdict` forwards its flags to `kast query`; `kast recipe
-     * call-sites --ref R` runs a references query with the forwarded relation scope. Other recipes, such as `kast
-     * find`, are not CLI parser commands.
+     * call-sites --ref R` and `kast recipe uses --ref R` run a references query with the forwarded relation scope;
+     * `kast recipe callers` runs `kast query callers`; `kast recipe check PATH` runs `kast diagnostic check`. Other
+     * recipes, such as `kast find`, are not CLI parser commands.
      */
-    private fun kastArguments(line: String): List<String>? =
+    private fun kastArguments(line: String): List<String>? = recipeArguments(asRecipe(line))
+
+    /** `kast VERB ...` for an agent verb is `kast recipe VERB ...`, which the Go Control runs. */
+    private fun asRecipe(line: String): String =
+        AGENT_VERBS.firstOrNull { line.startsWith("kast $it ") }?.let { "$RECIPE ${line.removePrefix("kast ")}" }
+            ?: line
+
+    private fun recipeArguments(line: String): List<String>? =
         when {
             line.startsWith("$RECIPE verdict ") -> listOf("query") + shellWords(line).drop(3)
-            line.startsWith("$RECIPE call-sites ") -> {
+            line.startsWith("$RECIPE callers ") -> listOf("query", "callers") + shellWords(line).drop(3)
+            line.startsWith("$RECIPE callees ") -> relationQuery(shellWords(line).drop(3), "callees")
+            line.startsWith("$RECIPE implementations ") -> {
+                val forwarded = shellWords(line).drop(3)
+                relationQuery(forwarded - "--up", if ("--up" in forwarded) "supers" else "implementations")
+            }
+            line.startsWith("$RECIPE check ") ->
+                shellWords(line).drop(3).let { listOf("diagnostic", "check", "--path") + it }
+            line.startsWith("$RECIPE uses ") || line.startsWith("$RECIPE call-sites ") -> {
                 val forwarded = shellWords(line).drop(3)
                 listOf("query") +
                     forwarded.take(2) +
@@ -145,6 +163,10 @@ class PublicSkillCommandDriftTest {
             line.startsWith("kast ") -> shellWords(line).drop(1)
             else -> null
         }
+
+    /** `kast recipe callees|implementations --ref R` runs one relation query of R with the forwarded scope. */
+    private fun relationQuery(forwarded: List<String>, relation: String): List<String> =
+        listOf("query") + forwarded.take(2) + listOf("--relation", relation) + forwarded.drop(2)
 
     /** Sufficient for the guidance's quoting: bare words, single quotes, and double quotes around one variable. */
     private fun shellWords(line: String): List<String> {
@@ -191,5 +213,6 @@ class PublicSkillCommandDriftTest {
 
     private companion object {
         const val RECIPE = "kast recipe"
+        val AGENT_VERBS = listOf("callers", "callees", "implementations", "uses", "check")
     }
 }

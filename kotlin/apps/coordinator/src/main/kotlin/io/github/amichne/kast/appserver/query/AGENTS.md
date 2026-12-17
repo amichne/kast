@@ -43,7 +43,7 @@ Reject unsupported variants before native work.
 Public query output budgets need at least `PUBLIC_QUERY_OUTPUT_MINIMUM_BYTES` bytes.
 Smaller requests return `OUTPUT_ALLOWANCE_REJECTED` with the supported allowance before native work.
 
-Follow the root Engineering Dictum.
+Follow the [Engineering Dictum](../../../../../../../../../../../../guidance/engineering-dictum.md).
 The authored schema owns parameter metadata and defaults; generated files are not
 editable authorities. Run `:app-server:verifyPublicQueryGeneration` after schema
 changes, and focused PublicTool contract/schema tests after admission changes.
@@ -128,8 +128,8 @@ supports a weaker generation schema. Passing a JSON Schema is not a capability.
 
 ## Completion and trace
 
-Public `RUN` uses `COMPLETE_ONLY`. Keep the default `COMPILER_RESOLVED_STATIC_V1` model unless the run applies a callback effect pack.
-Follow the [pack requirement](../../../../../../../../../../../protocol/AGENTS.md?x-slopsentral-claim=completion-packs#scope) and retain the rules used by each pack.
+Public `RUN` uses `COMPLETE_ONLY`. Keep the default `COMPILER_RESOLVED_STATIC_V1` model unless the run applies a declared effect set.
+Follow the [declared effect set requirement](../../../../../../../../../../../protocol/AGENTS.md?x-slopsentral-claim=completion-effect-sets#scope) and retain the rules used by each set.
 Completion needs exhausted execution, no item failures, and no omitted evidence.
 Callback graphs and original impact investigations keep their own proof obligations.
 Unproved completion preserves typed rejection and recovery evidence.

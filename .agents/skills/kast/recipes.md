@@ -131,8 +131,8 @@ kast recipe verdict --name OrderService --in services/orders --source-set main -
 - The `Verdict:` line says `complete` with the row count, or names what keeps the result from being complete:
   its status, a search that is not exhaustive, failures, omissions, and incomplete evidence.
   It also counts the stored-lambda calls that have no caller row.
-- The model and each selected pack show the basis of a caller answer. A selected pack can have no applied rules.
-  With `--json`, inspect `verdict.completion.model` and `verdict.completion.packs[].rules[]`.
+- The model and each selected declared effect set show the basis of a caller answer. A selected set can have no applied rules.
+  With `--json`, inspect `verdict.completion.model` and `verdict.completion.declared_effect_sets[].rules[]`.
 
 ### Details — Follow results and caller connections
 
@@ -151,7 +151,7 @@ Match the strength of each claim to the verdict:
 | --- | --- |
 | Complete with rows | "Exactly these, in this scope." |
 | Complete and empty | "None found in this scope and imported model." |
-| Qualified or rejected | "At least these." Report the omissions and failures. Never claim absence. |
+| Partial or rejected | "At least these." Report the omissions and failures. Never claim absence. |
 
 ## Select exactly
 #topic/declarations/select
@@ -195,12 +195,15 @@ An absolute path is a file outside the workspace, such as a library.
 ## Follow declaration relations
 #topic/relations
 
+For one hop, use the verb: `kast callers`, `callees`, `implementations` (`--up` for `supers`) or `uses`.
+`callers` keeps proven callers apart from source uses that have no proven caller when Kast cannot prove it complete.
+
 Follow relations from an exact declaration. Each `--relation` adds one hop, in the order given.
 
 Relations are `references`, `callers`, `callees`, `implementations`, `inheritors`, `overrides`, `supers`, and `type-uses`; `supers` climbs from a callable or class to its transitive overridden declarations or base classes and interfaces.
 
 A `callers` row names a calling declaration. Distinguish a lexical call from a `callback-invoker`
-or a `callback-in-place` connection. For a workspace rule, cite the pack and rule and review the claim in source.
+or a `callback-in-place` connection. For a workspace rule, cite the set and rule and review the claim in source.
 See [calls inside stored lambdas](public-cli.md#calls-inside-stored-lambdas) for the full query and recovery steps.
 When Kast cannot establish who runs a stored lambda, report any proven callers and leave that edge open.
 To list source uses, including calls inside stored lambdas, use `call-sites`.
@@ -230,7 +233,8 @@ kast recipe verdict --ref "$ref" --relation implementations --relation callers
 ## List call sites
 #topic/relations/sites
 
-Use `kast recipe call-sites --ref "$ref"` for source uses.
+Use `kast uses --ref "$ref"`, or its older name `kast recipe call-sites`, for source uses.
+`kast uses --dispatch` runs [dispatch sites](#find-uses-through-an-interface-and-its-implementations).
 
 Each file lists the lines of its uses, with the context when it is not ordinary code. Kast supplies the line.
 The recipe reads one `kast query sites` report. Use that command when you need each site's column and line text.
@@ -278,7 +282,7 @@ Pipeline flags apply in the order that you write them:
 | `--with RESULT` | semi join | the left rows with a match in `RESULT` |
 | `--without RESULT` | anti join | the left rows with no match in `RESULT` |
 
-`--minus` and `--without` need complete coverage of `RESULT`. A qualified right side rejects the stage.
+`--minus` and `--without` need complete coverage of `RESULT`. A partial right side rejects the stage.
 Confirm that each right side is complete before you use it.
 A retention can fail with a capacity rejection. Narrow the scope, then run the query again.
 
@@ -369,13 +373,26 @@ kast recipe verdict --ref "$ref" --terminal trace
 ## Review uses outside a diff
 #topic/review
 
-Run `kast recipe affected --base REVISION`. Check every unedited use against the diff and report breaks at the use site.
+Run `kast affected --base REVISION`. Check every unedited use against the diff and report breaks at the use site.
 
 The recipe reads one `kast query affected` report. Use that command in a script that needs the report alone.
 
-Require complete declarations, complete use lists and no untracked source. The report names files with qualified or rejected listings. A rejected listing keeps the reason
+Require complete declarations, complete use lists and no untracked source. The report names files with partial or rejected listings. A rejected listing keeps the reason
 Kast gave, as in `DECLARATIONS_REJECTED:execution-rejected/discovery-source-set-not-in-model:FILE`, or `unreported`
-when Kast gave none. A qualified listing keeps its proven declarations. It counts changed lines outside any declaration.
+when Kast gave none. A partial listing keeps its proven declarations. It counts changed lines outside any declaration
+and names their ranges. The text starts with a summary of the rows that need action, and each list that is not
+proven names its cause.
+
+### Details — Check removed declarations
+
+A diff that removes or renames a declaration lists it under `Declarations this diff removes`. Each use listed there
+no longer compiles. `Other uses may be left` names why more uses can remain, such as `REMOVED_STILL_DECLARED:NAME`
+when another declaration of the name can take the call, or `REMOVED_TYPE_ALIASED:NAME:FILE` when a type alias carries
+the name into files that need not spell it. A deleted file always gives `REMOVED_CENSUS_UNVERIFIED:FILE`,
+because the compiler cannot list the declarations of a file that is gone. `REMOVED_CENSUS_UNREAD:FILE:LINE` names
+base syntax that the text census does not read, so a removal of that file can be missing. `--relation-in` limits the check of each
+removal to its directory. A source set or source policy flag gives `REMOVED_DOMAIN_UNAPPLIED:NAME`, because the check
+cannot hold a file to it.
 
 ### Details — Classify scripts outside source roots
 
@@ -387,7 +404,7 @@ source root that the scope leaves out, keeps its rejection.
 ### Example — Limit a diff to one service
 
 ```sh
-kast recipe affected --base main --relation-in services/orders
+kast affected --base main --relation-in services/orders
 ```
 
 ### Details — Map changed lines to declarations
@@ -546,7 +563,7 @@ If another presentation needs paging, `PAGE_OUTPUT_UNSUPPORTED` means to read it
 `--library` takes the exact declaring package. Omit `--kind` when using `--library`.
 Each overload and each imported library version has its own row.
 Select every row that the question covers. One row proves nothing about another overload or version.
-Destinations are workspace source. Operators and data class properties of a library stay qualified.
+Destinations are workspace source. Operators and data class properties of a library stay partial.
 A search that meets a Java library declaration rejects, and so does `callees`.
 A package that no dependency declares returns a complete, empty result. Confirm the package first.
 A library ref expires when the read basis moves. Select it again.
@@ -584,19 +601,20 @@ Only a `CALLERS` walk accepts `THROUGH_SUPERS`.
 
 Let Kast issue the seed. Never compute an offset or a range.
 
-With `kast recipe impact`, `--seed 1` takes the producer seed of the first Kotlin call to `$ref` from Kast's `callers` rows, unchanged, and runs `IMPACT`.
+With `kast impact`, `--seed 1` takes the producer seed of the first Kotlin call to `$ref` from Kast's `callers` rows, unchanged, and runs `IMPACT`.
 Choose another call with `--seed N`. Add `--flow KOTLIN_JAVA_FORWARD_V2` to follow supported Java static methods.
 Relation scope flags, such as `--relation-production-only`, select the `callers` rows that supply a seed, so `N` counts only those.
-`--packs` or `--packs=ID,ID` applies callback packs to the `callers` query and to `IMPACT`.
+`--declared-effects` or `--declared-effects=ID,ID` applies declared effect sets to the `callers` query that supplies the seed.
+`IMPACT` reads no declared effect, so Kast does not send the selection to it.
 A complete run reports its path count and `Result:`.
-A qualified run reports its `Result:` and each frontier where paths stopped, with a count. Report those frontiers as limits of the answer.
+A partial run reports its `Result:` and each frontier where paths stopped, with a count. Report those frontiers as limits of the answer.
 A call without a producer seed is refused with `PRODUCER_SEED_UNAVAILABLE`.
-The recipe gives the seed unchanged to `kast query --impact-seed SEED --output value-paths --retain`. Kast decodes the seed as its contract type.
+The recipe runs `kast query impact`, which gives the seed unchanged to one retained `IMPACT` run. Kast decodes the seed as its contract type.
 
 ### Example — Investigate the first invocation
 
 ```sh
-kast recipe impact --ref "$ref" --seed 1
+kast impact --ref "$ref" --seed 1
 ```
 
 ## Read source
@@ -704,11 +722,11 @@ Check the imported scope, declaration kind and relation before inferring absence
   A `CALLERS` stage can reject with `CALLBACK_GRAPH_UNPROVEN`. See [stored lambdas](public-cli.md#calls-inside-stored-lambdas).
 - To count use sites, use `references`. `callers` omits calls in stored lambdas that Kast cannot attribute, such as most coroutine builder bodies.
 - Operators, loops, destructuring, and delegates call functions without call syntax. `callers` and `callees` include them.
-  Incoming reads of operator `next`, `hasNext`, `getValue`, `setValue`, or `set` stay qualified. Report "at least these".
+  Incoming reads of operator `next`, `hasNext`, `getValue`, `setValue`, or `set` stay partial. Report "at least these".
 - Kotlin property syntax calls Java methods: `bean.label` calls `getLabel()`, and `bean.label = x` calls `setLabel(x)`.
   `callees`, `callers`, and `references` include these uses. A compound assignment such as `bean.total += 1` calls
   both accessors; `plusAssign` calls the getter only. A property name that the compiler cannot resolve leaves the
-  getter and setter qualified. Report "at least these".
+  uses of the getter and setter partial. Report "at least these".
 
 ### Details — Distinguish fields constructors and library names
 
@@ -716,8 +734,8 @@ Check the imported scope, declaration kind and relation before inferring absence
   `--kind enum-entry` selects an enum entry or Java enum constant; `--kind class` does not.
   `--all` includes Java classes, methods, and fields.
 - `--kind constructor` lists Kotlin and Java constructors, with `--all` only. `--all` without `--kind` leaves them out.
-  A fuzzy name selects Kotlin declarations only. When its scope holds Java source, the result is qualified with the
-  discovery stop `java-declarations-unread` and proves no absence. Java source outside the scope does not qualify it.
+  A fuzzy name selects Kotlin declarations only. When its scope holds Java source, the result is partial with the
+  discovery stop `java-declarations-unread` and proves no absence. Java source outside the scope does not make it partial.
 - `--name` alone finds workspace source only. A library name, such as `listOfNotNull`, then returns a complete, empty result.
   That result says nothing about its uses. Add `--library PACKAGE` to select the library declaration.
 - Static resolution excludes reflection, dependency injection, and runtime dispatch that the compiler cannot see.

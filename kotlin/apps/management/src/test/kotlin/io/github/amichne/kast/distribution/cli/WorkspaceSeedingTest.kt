@@ -1,7 +1,6 @@
 package io.github.amichne.kast.distribution.cli
 
 import io.github.amichne.kast.distribution.contract.HostExitIndexState
-import io.github.amichne.kast.distribution.contract.HostExitReason
 import io.github.amichne.kast.distribution.contract.HostExitRecord
 import io.github.amichne.kast.distribution.contract.configuration.WorkspaceDependencySharing
 import io.github.amichne.kast.distribution.managed.DependencyCacheRejection
@@ -156,7 +155,7 @@ class WorkspaceSeedingTest {
             is WorkspaceSeedClone.Failed -> fail("the native clone probe reports only completion or refusal")
         }
         assertEquals(
-            nativeSeedExpectation(temporary) { WorkspaceSeedResult.Seeded(donor.id.text, it) },
+            nativeSeedExpectation(temporary) { compatibleSeed(donor.id.text, it) },
             seedResult(recipient),
         )
         assertFalse(Files.exists(HostExitRecord.path(recipient.state)))
@@ -205,7 +204,7 @@ class WorkspaceSeedingTest {
                 .value
         assertEquals(1, probes)
         val result = seedResult(recipient)
-        assertEquals(nativeSeedExpectation(temporary) { WorkspaceSeedResult.Seeded(eligible.id.text, it) }, result)
+        assertEquals(nativeSeedExpectation(temporary) { compatibleSeed(eligible.id.text, it) }, result)
     }
 
     @Test
@@ -233,7 +232,7 @@ class WorkspaceSeedingTest {
         donor("other-ide", containerRuntimeFixture(store, "other Host", distribution = "b".repeat(64)))
         assertEquals(WorkspaceSeedResult.NoEligibleDonor, seeded("first"))
         val same = donor("same-ide", containerRuntimeFixture(store, "earlier Host"))
-        assertEquals(WorkspaceSeedResult.Seeded(same.id.text, WorkspaceSeedTransfer.Cloned), seeded("second"))
+        assertEquals(compatibleSeed(same.id.text), seeded("second"))
     }
 
     @Test
@@ -311,16 +310,13 @@ class WorkspaceSeedingTest {
             (store.create(creation(store, temporary, "tied", gradle, WorkspaceDependencySharing.SHARED), runtime)
                     as Refinement.Refined)
                 .value
-        assertEquals(WorkspaceSeedResult.Seeded(donors.first().id.text, WorkspaceSeedTransfer.Cloned), seedResult(tied))
+        assertEquals(compatibleSeed(donors.first().id.text), seedResult(tied))
         Files.setLastModifiedTime(HostExitRecord.path(donors.last().state), FileTime.fromMillis(2000))
         val newest =
             (store.create(creation(store, temporary, "newest", gradle, WorkspaceDependencySharing.SHARED), runtime)
                     as Refinement.Refined)
                 .value
-        assertEquals(
-            WorkspaceSeedResult.Seeded(donors.last().id.text, WorkspaceSeedTransfer.Cloned),
-            seedResult(newest),
-        )
+        assertEquals(compatibleSeed(donors.last().id.text), seedResult(newest))
     }
 }
 
@@ -387,7 +383,7 @@ class WorkspaceSeedFallbackTest {
             assertEquals(
                 if (name == "failed") WorkspaceSeedResult.CloneFailed(WorkspaceSeedCloneStage.CLONE)
                 else
-                    WorkspaceSeedResult.Seeded(
+                    compatibleSeed(
                         donor.id.text,
                         WorkspaceSeedTransfer.Copied(WorkspaceSeedCloneUnsupported.REFLINK_REFUSED),
                     ),
@@ -454,7 +450,7 @@ class WorkspaceSeedFallbackTest {
             when (name) {
                 "SEEDED",
                 "SNAPSHOT_SEEDED" -> {
-                    assertEquals(setOf("type", "donor", "transfer"), payload.keys)
+                    assertEquals(SEED_KEYS, payload.keys)
                     val transfer = payload.getValue("transfer").jsonObject
                     when (payload.getValue("donor").jsonPrimitive.content) {
                         "a".repeat(64) ->
@@ -527,7 +523,6 @@ class WorkspaceSeedFallbackTest {
     }
 }
 
-/** The state region that Gradle keeps at the start of modules-2.lock; sequence zero marks a write in progress. */
 /** The recipient changes its own index copy, and gets neither the donor's other state nor its project model. */
 private fun assertOwnIndexStorage(donor: AdmittedContainer, recipient: AdmittedContainer) {
     val copied = recipient.state.resolve("system/index/library-index")
@@ -538,24 +533,15 @@ private fun assertOwnIndexStorage(donor: AdmittedContainer, recipient: AdmittedC
     assertFalse(Files.exists(recipient.state.resolve("system/projects")))
 }
 
+/** The state region that Gradle keeps at the start of modules-2.lock; sequence zero marks a write in progress. */
 private fun gradleWriteState(sequence: Long): ByteArray =
     ByteBuffer.allocate(17).put(3).putLong(1).putLong(sequence).array()
 
-private fun platform(): ContainerPlatform = (ContainerPlatform.current() as Refinement.Refined).value
+private val SEED_KEYS = setOf("type", "donor", "transfer", "affinity")
 
-private fun exitRecord(): HostExitRecord =
-    HostExitRecord(HostExitReason.IDLE, HostExitIndexState.SMART, "123e4567-e89b-12d3-a456-426614174000")
-
-private fun replaceExit(container: AdmittedContainer, record: HostExitRecord) {
-    for (storage in listOf("caches", "index")) Files.createDirectories(container.state.resolve("system/$storage"))
-    Files.deleteIfExists(HostExitRecord.path(container.state))
-    writeContainerRecord(HostExitRecord.path(container.state), record)
-}
-
-private fun seedResult(container: AdmittedContainer): WorkspaceSeedResult =
-    (readContainerRecord<WorkspaceSeedRecord>(container.state.resolve("workspace-seed.json")) as Refinement.Refined)
-        .value
-        .result
+/** A seed from a donor that shares only the gates with its recipient. */
+private fun compatibleSeed(donor: String, transfer: WorkspaceSeedTransfer = WorkspaceSeedTransfer.Cloned) =
+    WorkspaceSeedResult.Seeded(donor, transfer, WorkspaceSeedAffinity.COMPATIBLE)
 
 private fun excludedDonors(store: ContainerStore): List<Pair<String, (AdmittedContainer) -> Unit>> =
     listOf(
@@ -576,16 +562,3 @@ private fun excludedDonors(store: ContainerStore): List<Pair<String, (AdmittedCo
                 Files.writeString(store.containers.resolve(".removing-${it.id.text}.json"), "removal pending")
             },
     )
-
-private fun creation(
-    store: ContainerStore,
-    temporary: Path,
-    name: String,
-    gradle: Path?,
-    sharing: WorkspaceDependencySharing,
-): AdmittedContainerCreation {
-    val workspace = Files.createDirectory(temporary.resolve(name)).toRealPath()
-    return (store.admitCreation(ContainerCommand.Create(name, null, gradle?.toString(), false), workspace, sharing)
-            as Refinement.Refined)
-        .value
-}

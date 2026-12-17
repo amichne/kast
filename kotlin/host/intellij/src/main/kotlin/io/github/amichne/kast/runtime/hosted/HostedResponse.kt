@@ -69,7 +69,7 @@ internal sealed interface HostedResponse {
         override val outcome =
             when (semantic) {
                 is OperationOutcome.Complete -> HostedEvaluationOutcome.COMPLETE
-                is OperationOutcome.Qualified -> HostedEvaluationOutcome.QUALIFIED
+                is OperationOutcome.Qualified -> HostedEvaluationOutcome.PARTIAL
                 is OperationOutcome.Rejected -> HostedEvaluationOutcome.REJECTED
             }
 

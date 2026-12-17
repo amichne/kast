@@ -35,7 +35,7 @@ internal enum class PublicCliFlag(
     OUTPUT("--output"),
     FIELDS("--fields"),
     RETAIN("--retain", false),
-    PACKS("--packs", false, inlineValue = PublicCliInlineValue.COMMA_SEPARATED_PACK_IDS),
+    DECLARED_EFFECTS("--declared-effects", false, inlineValue = PublicCliInlineValue.COMMA_SEPARATED_SET_IDS),
     ALL("--all", false),
     FROM("--from"),
     /** An issued `producerSeed` of a callers occurrence row, copied unchanged and decoded as its contract type. */
@@ -55,8 +55,12 @@ internal enum class PublicCliFlag(
     ACCOUNTED("--accounted", false),
     /** `query sites` lists a callable reference such as `::f` as a site instead of only counting it. */
     LIST_CALLABLE_REFERENCES("--list-callable-references", false),
+    /** `query sites` lists each site without its line text. */
+    OMIT_LINE_TEXT("--omit-line-text", false),
     /** `query affected` compares the working tree with this git revision. */
     BASE("--base"),
+    /** `query impact` traces the seed of this seeded callers row, counted from 1. */
+    SEED("--seed"),
     MAX_RESULTS("--max-results"),
     MAX_BYTES("--max-returned-bytes"),
     MAX_ELAPSED("--max-elapsed-ms"),
@@ -107,7 +111,7 @@ private val queryFlags =
         PublicCliFlag.OUTPUT,
         PublicCliFlag.FIELDS,
         PublicCliFlag.RETAIN,
-        PublicCliFlag.PACKS,
+        PublicCliFlag.DECLARED_EFFECTS,
         PublicCliFlag.MAX_RESULTS,
         PublicCliFlag.MAX_BYTES,
         PublicCliFlag.MAX_ELAPSED,
@@ -125,6 +129,20 @@ private val diagnosticFlags =
         PublicCliFlag.VERBOSE,
     )
 
+/** `result read` takes one retained result, its cursors, an issued detail selector and the output to present. */
+private val resultReadFlags =
+    setOf(
+        PublicCliFlag.REF,
+        PublicCliFlag.CURSOR,
+        PublicCliFlag.EVIDENCE_CURSOR,
+        PublicCliFlag.DETAIL,
+        PublicCliFlag.OUTPUT,
+        PublicCliFlag.FIELDS,
+        PublicCliFlag.MAX_RESULTS,
+        PublicCliFlag.MAX_BYTES,
+        PublicCliFlag.VERBOSE,
+    )
+
 /** `query sites` takes one reference, the relation scope and the two report selections. */
 private val sitesFlags =
     setOf(
@@ -135,6 +153,7 @@ private val sitesFlags =
         PublicCliFlag.RELATION_EXCLUDE_GENERATED,
         PublicCliFlag.ACCOUNTED,
         PublicCliFlag.LIST_CALLABLE_REFERENCES,
+        PublicCliFlag.OMIT_LINE_TEXT,
     )
 
 /** `query affected` takes the base revision and the relation scope of every use list. */
@@ -147,23 +166,38 @@ private val affectedFlags =
         PublicCliFlag.RELATION_EXCLUDE_GENERATED,
     )
 
+/**
+ * `query impact` takes one reference, the seed and flow of its run, and the relation scope and declared effect sets of
+ * its callers.
+ */
+private val impactFlags =
+    setOf(
+        PublicCliFlag.REF,
+        PublicCliFlag.SEED,
+        PublicCliFlag.FLOW,
+        PublicCliFlag.RELATION_IN,
+        PublicCliFlag.RELATION_SOURCE_SET,
+        PublicCliFlag.RELATION_PRODUCTION_ONLY,
+        PublicCliFlag.RELATION_EXCLUDE_GENERATED,
+        PublicCliFlag.DECLARED_EFFECTS,
+    )
+
+/** `query callers` takes one reference, and the relation scope and declared effect sets of its callers query. */
+private val callersFlags =
+    setOf(
+        PublicCliFlag.REF,
+        PublicCliFlag.RELATION_IN,
+        PublicCliFlag.RELATION_SOURCE_SET,
+        PublicCliFlag.RELATION_PRODUCTION_ONLY,
+        PublicCliFlag.RELATION_EXCLUDE_GENERATED,
+        PublicCliFlag.DECLARED_EFFECTS,
+    )
+
 internal fun flagsFor(command: PublicCliCommandId): Set<PublicCliFlag> =
     when (command) {
         PublicCliCommandId.QUERY,
         PublicCliCommandId.QUERY_PLAN -> processFlags + queryFlags
-        PublicCliCommandId.RESULT_READ ->
-            processFlags +
-                setOf(
-                    PublicCliFlag.REF,
-                    PublicCliFlag.CURSOR,
-                    PublicCliFlag.EVIDENCE_CURSOR,
-                    PublicCliFlag.DETAIL,
-                    PublicCliFlag.OUTPUT,
-                    PublicCliFlag.FIELDS,
-                    PublicCliFlag.MAX_RESULTS,
-                    PublicCliFlag.MAX_BYTES,
-                    PublicCliFlag.VERBOSE,
-                )
+        PublicCliCommandId.RESULT_READ -> processFlags + resultReadFlags
         PublicCliCommandId.RESULT_RESUME ->
             processFlags +
                 setOf(
@@ -182,9 +216,11 @@ internal fun flagsFor(command: PublicCliCommandId): Set<PublicCliFlag> =
                     PublicCliFlag.VERBOSE,
                 )
         PublicCliCommandId.DIAGNOSTIC_CHECK -> processFlags + diagnosticFlags
-        PublicCliCommandId.PACKS_CHECK -> processFlags
+        PublicCliCommandId.DECLARED_EFFECTS_CHECK -> processFlags
         PublicCliCommandId.QUERY_SITES -> processFlags + sitesFlags
         PublicCliCommandId.QUERY_AFFECTED -> processFlags + affectedFlags
+        PublicCliCommandId.QUERY_IMPACT -> processFlags + impactFlags
+        PublicCliCommandId.QUERY_CALLERS -> processFlags + callersFlags
         PublicCliCommandId.DESCRIBE ->
             jqFlags +
                 setOf(
