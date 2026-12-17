@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="280" viewBox="0 0 960 280" role="img" aria-labelledby="t d">
+<title id="t">The three kinds of Kast answer</title>
+<desc id="d">A complete answer with rows means exactly these. A complete empty answer proves that none exist in the scope. An answer that is not complete means at least these, and it names why it stopped.</desc>
+<style>
+  text { font-family: ui-sans-serif, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1B1C1A; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .card { fill: #FFFFFF; stroke: #E4E4DF; }
+  .mut { fill: #6B6D66; }
+  .acc { fill: #3154C7; }
+  .acc-s { stroke: #3154C7; }
+  .acc-soft { fill: #EEF2FF; }
+  .warn { fill: #B45309; }
+  .warn-s { stroke: #B45309; }
+  .warn-soft { fill: #FDF3E7; }
+  .bad { fill: #B91C1C; }
+  .bad-s { stroke: #B91C1C; }
+  .bad-soft { fill: #FDECEC; }
+  .off { fill: #C9CAC4; }
+  .off-s { stroke: #C9CAC4; }
+  .line-s { stroke: #9C9E96; }
+  .panel { fill: #F6F6F3; }
+  @media (prefers-color-scheme: dark) {
+    text { fill: #ECECE8; }
+    .card { fill: #1F201E; stroke: #34352F; }
+    .mut { fill: #A3A59C; }
+    .acc { fill: #8FA7FF; }
+    .acc-s { stroke: #8FA7FF; }
+    .acc-soft { fill: #232A45; }
+    .warn { fill: #F0A35E; }
+    .warn-s { stroke: #F0A35E; }
+    .warn-soft { fill: #3A2A1A; }
+    .bad { fill: #F87171; }
+    .bad-s { stroke: #F87171; }
+    .bad-soft { fill: #3D1F1F; }
+    .off { fill: #4A4B46; }
+    .off-s { stroke: #4A4B46; }
+    .line-s { stroke: #6B6D66; }
+    .panel { fill: #262724; }
+  }
+</style>
+
+<rect class="card" x="0.5" y="0.5" width="959" height="279" rx="14"/>
+<rect x="30" y="30" width="270" height="150" rx="22" fill="none" class="acc-s" stroke-width="2"/>
+<circle cx="100" cy="85" r="7" class="acc"/>
+<circle cx="170" cy="105" r="7" class="acc"/>
+<circle cx="235" cy="80" r="7" class="acc"/>
+<circle cx="140" cy="150" r="7" class="acc"/>
+<circle cx="220" cy="150" r="7" class="acc"/>
+<circle cx="274" cy="160" r="8" class="acc"/><path d="M270 160 l3 3 l5 -6" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="30" y="214" font-size="15" text-anchor="start" font-weight="600" xml:space="preserve" style="white-space:pre">Exactly these</text>
+<text x="30" y="236" font-size="12.5" text-anchor="start" class="mut" xml:space="preserve" style="white-space:pre">Complete, with rows.</text>
+<text x="30" y="255" font-size="12.5" text-anchor="start" class="mut" xml:space="preserve" style="white-space:pre">Claim: these, and no others, in this scope.</text>
+<rect x="345" y="30" width="270" height="150" rx="22" fill="none" class="acc-s" stroke-width="2"/>
+<text x="480.0" y="118" font-size="40" text-anchor="middle" class="acc" font-weight="300" xml:space="preserve" style="white-space:pre">∅</text>
+<circle cx="589" cy="160" r="8" class="acc"/><path d="M585 160 l3 3 l5 -6" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="345" y="214" font-size="15" text-anchor="start" font-weight="600" xml:space="preserve" style="white-space:pre">None</text>
+<text x="345" y="236" font-size="12.5" text-anchor="start" class="mut" xml:space="preserve" style="white-space:pre">Complete and empty.</text>
+<text x="345" y="255" font-size="12.5" text-anchor="start" class="mut" xml:space="preserve" style="white-space:pre">Claim: none exist in this scope. A proof.</text>
+<path d="M810 30 H682 a22 22 0 0 0 -22 22 V158 a22 22 0 0 0 22 22 H908 a22 22 0 0 0 22 -22 V96" fill="none" class="acc-s" stroke-width="2" stroke-dasharray="6 6"/>
+<circle cx="720" cy="80" r="7" class="acc"/>
+<circle cx="790" cy="105" r="7" class="acc"/>
+<circle cx="740" cy="145" r="7" class="acc"/>
+<rect x="810" y="44" width="112" height="24" rx="12" class="warn-soft"/><text x="866" y="60" font-size="11.5" text-anchor="middle" class="warn" font-weight="600" xml:space="preserve" style="white-space:pre">stopped: reason</text>
+<text x="660" y="214" font-size="15" text-anchor="start" font-weight="600" xml:space="preserve" style="white-space:pre">At least these</text>
+<text x="660" y="236" font-size="12.5" text-anchor="start" class="mut" xml:space="preserve" style="white-space:pre">Not complete. It names why.</text>
+<text x="660" y="255" font-size="12.5" text-anchor="start" class="mut" xml:space="preserve" style="white-space:pre">Claim: at least these. Never absence.</text>
+</svg>
