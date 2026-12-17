@@ -10,7 +10,7 @@ import io.github.amichne.kast.relation.contract.DeclaredCallbackEffect
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-class DeclaredCallbackEffectVerdictTest {
+class EffectRuleApplicationTest {
     private val exactlyOnce =
         (DeclaredCallbackEffect.InPlace.of(CallbackDependencyInvocationKind.EXACTLY_ONCE) as Refinement.Refined).value
 
@@ -39,13 +39,13 @@ class DeclaredCallbackEffectVerdictTest {
         for (cause in CallbackInvocationFlowCause.entries) {
             val expected =
                 when (cause) {
-                    in closable -> DeclaredCallbackEffectVerdict.Closable
-                    in refuting -> DeclaredCallbackEffectVerdict.Contradicted(setOf(cause))
-                    else -> DeclaredCallbackEffectVerdict.StillFailing
+                    in closable -> EffectRuleApplication.Closable
+                    in refuting -> EffectRuleApplication.Contradicted(setOf(cause))
+                    else -> EffectRuleApplication.StillFailing
                 }
             assertEquals(
                 expected,
-                CallbackInvocationFlowRead.Unavailable(cause).declaredVerdict(exactlyOnce),
+                CallbackInvocationFlowRead.Unavailable(cause).declaredApplication(exactlyOnce),
                 cause.name,
             )
         }
@@ -66,27 +66,27 @@ class DeclaredCallbackEffectVerdictTest {
         for (cause in CallbackInvocationFlowCause.entries) {
             val expected =
                 when (cause) {
-                    in escaping -> DeclaredCallbackEffectVerdict.Closable
+                    in escaping -> EffectRuleApplication.Closable
                     CallbackInvocationFlowCause.DECLARED_EFFECT_CONTRADICTED ->
-                        DeclaredCallbackEffectVerdict.Contradicted(setOf(cause))
-                    else -> DeclaredCallbackEffectVerdict.StillFailing
+                        EffectRuleApplication.Contradicted(setOf(cause))
+                    else -> EffectRuleApplication.StillFailing
                 }
-            assertEquals(expected, CallbackInvocationFlowRead.Unavailable(cause).invokedByVerdict(), cause.name)
+            assertEquals(expected, CallbackInvocationFlowRead.Unavailable(cause).invokedByApplication(), cause.name)
         }
         assertEquals(
-            DeclaredCallbackEffectVerdict.StillFailing,
+            EffectRuleApplication.StillFailing,
             CallbackInvocationFlowRead.ContractRejected(CallbackInvocationFlowFailure.INVALID_DEPENDENCY_CONTRACT)
-                .invokedByVerdict(),
+                .invokedByApplication(),
         )
     }
 
     /**
      * `kast declared-effects check` reads a bodiless callable as missing proof. A query scan of the same callable must
-     * reach the same verdict for each rule kind; an exhaustive empty scan would refute every rule that requires an
+     * reach the same outcome for each rule kind; an exhaustive empty scan would refute every rule that requires an
      * invocation.
      */
     @Test
-    fun `a bodiless scan gets the verdict of the set check for every rule kind`() {
+    fun `a bodiless scan gets the outcome of the set check for every rule kind`() {
         val bodiless =
             DeclaredCallbackEffectEvidence.Scanned(
                 invoked = false,
@@ -94,27 +94,27 @@ class DeclaredCallbackEffectVerdictTest {
                 scan = CallbackInvocationScan.INCOMPLETE,
             )
         val check = DeclaredCallbackEffectEvidence.Unavailable(CallbackInvocationFlowCause.NO_INVOCATION_PROVEN)
-        // ZERO_OR_MORE is no admissible in-place rule, so only the admitted kinds have a verdict.
+        // ZERO_OR_MORE is no admissible in-place rule, so only the admitted kinds have an outcome.
         for (kind in CallbackDependencyInvocationKind.entries) {
             val effect = (DeclaredCallbackEffect.InPlace.of(kind) as? Refinement.Refined)?.value ?: continue
-            assertEquals(DeclaredCallbackEffectVerdict.Closable, bodiless.inPlaceVerdict(effect), kind.name)
-            assertEquals(check.inPlaceVerdict(effect), bodiless.inPlaceVerdict(effect), kind.name)
+            assertEquals(EffectRuleApplication.Closable, bodiless.inPlaceApplication(effect), kind.name)
+            assertEquals(check.inPlaceApplication(effect), bodiless.inPlaceApplication(effect), kind.name)
         }
-        assertEquals(DeclaredCallbackEffectVerdict.Closable, bodiless.invokedByVerdict())
-        assertEquals(check.invokedByVerdict(), bodiless.invokedByVerdict())
+        assertEquals(EffectRuleApplication.Closable, bodiless.invokedByApplication())
+        assertEquals(check.invokedByApplication(), bodiless.invokedByApplication())
         assertEquals(
-            DeclaredCallbackEffectVerdict.Contradicted(setOf(CallbackInvocationFlowCause.NO_INVOCATION_PROVEN)),
+            EffectRuleApplication.Contradicted(setOf(CallbackInvocationFlowCause.NO_INVOCATION_PROVEN)),
             DeclaredCallbackEffectEvidence.Scanned(false, emptySet(), CallbackInvocationScan.EXHAUSTIVE)
-                .inPlaceVerdict(exactlyOnce),
+                .inPlaceApplication(exactlyOnce),
         )
     }
 
     @Test
     fun `a rejected contract read is never closed by a rule`() {
         assertEquals(
-            DeclaredCallbackEffectVerdict.StillFailing,
+            EffectRuleApplication.StillFailing,
             CallbackInvocationFlowRead.ContractRejected(CallbackInvocationFlowFailure.INVALID_DEPENDENCY_CONTRACT)
-                .declaredVerdict(exactlyOnce),
+                .declaredApplication(exactlyOnce),
         )
     }
 }
