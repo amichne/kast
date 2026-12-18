@@ -1018,6 +1018,15 @@ def product_main(arguments: list[str]) -> int:
         else:
             if not all((args.source_tag, args.record_sha256, args.public_version)):
                 return 1
+            # The version names the notes file, so it is admitted before any path is read.
+            if len(args.public_version) > 64 or not catalog.product.VERSION.fullmatch(
+                args.public_version
+            ):
+                print(
+                    f"publish-stable: {build_candidate.Failure.INVALID_IDENTITY.value}",
+                    file=sys.stderr,
+                )
+                return 1
             if args.release_notes is None:
                 print(f"publish-stable: {ReleaseNotesFailure.ABSENT.value}", file=sys.stderr)
                 return 1

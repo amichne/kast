@@ -666,6 +666,33 @@ class ProductCandidateTest(unittest.TestCase):
                 with self.subTest(path=path.name):
                     self.assertEqual(expected, publisher.read_release_notes(path))
 
+    def test_stable_command_refuses_an_invalid_version_before_reading_notes(self) -> None:
+        with (
+            patch.dict("os.environ", {"GITHUB_REPOSITORY": product.REPOSITORY, "GH_TOKEN": "t"}),
+            patch.object(
+                publisher, "read_release_notes", side_effect=AssertionError("version precedes read")
+            ),
+            patch.object(
+                candidate, "fetch_release", side_effect=AssertionError("version precedes download")
+            ),
+            redirect_stderr(io.StringIO()) as errors,
+        ):
+            for version in ("../x", "1.0", "v1.0.0", "1.0.0/../../etc"):
+                with self.subTest(version=version):
+                    arguments = [
+                        "stable",
+                        "--source-tag",
+                        "developer-v0.0.123",
+                        "--record-sha256",
+                        "a" * 64,
+                        "--public-version",
+                        version,
+                        "--release-notes",
+                        f"docs/releases/{version}.md",
+                    ]
+                    self.assertEqual(1, publisher.main(arguments))
+            self.assertEqual(4, errors.getvalue().count("INVALID_IDENTITY"))
+
     def test_stable_command_refuses_missing_notes_before_any_download(self) -> None:
         with (
             tempfile.TemporaryDirectory() as temporary,

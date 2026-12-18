@@ -13,6 +13,7 @@ code_sources:
   - path: agent-tools/skills/kast/recipes.md
   - path: agent-tools/skills/kast/public-cli.md
   - path: docs/development.md
+  - path: docs/release-checklist.md
   - path: docs/glossary.json
   - path: docs/hosted-read-configuration.md
   - path: docs/internal/documentation-structure.md
