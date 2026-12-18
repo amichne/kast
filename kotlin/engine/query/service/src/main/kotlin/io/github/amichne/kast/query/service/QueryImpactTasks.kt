@@ -8,6 +8,7 @@ import io.github.amichne.kast.query.contract.QueryImpactExecutionFailure
 import io.github.amichne.kast.query.contract.QueryImpactExecutionStop
 import io.github.amichne.kast.query.contract.QueryImpactLedger
 import io.github.amichne.kast.query.contract.QueryImpactPath
+import io.github.amichne.kast.query.contract.QueryImpactPlacementAnswer
 import io.github.amichne.kast.query.contract.QueryImpactPlacements
 import io.github.amichne.kast.query.contract.QueryImpactReadRejection
 import io.github.amichne.kast.query.contract.QueryImpactRetainedGraph
@@ -26,6 +27,7 @@ import io.github.amichne.kast.relation.contract.ValueFlowRequest
 import io.github.amichne.kast.relation.contract.ValueFlowStep
 import io.github.amichne.kast.relation.contract.ValueFlowSuspensionCause
 import io.github.amichne.kast.relation.contract.ValueFlowWorkReceipt
+import io.github.amichne.kast.relation.contract.ValueSitePlacementRequest
 
 internal sealed interface QueryImpactTaskTransition {
     data object Advanced : QueryImpactTaskTransition
@@ -189,9 +191,23 @@ internal class QueryImpactTasks(
             return QueryImpactTaskTransition.Advanced
         }
 
-        /** The Host reads each site's line and column under the authority of the investigation. */
+        /**
+         * The Host reads each site's line, column and excerpt under the authority of the investigation. Each read is
+         * charged to the query's grant, as each value flow read is; a read that the grant withholds leaves its sites
+         * unplaced with the limitation.
+         */
         private suspend fun QueryImpactLedger.placed(): QueryImpactLedger =
-            withPlacements(QueryImpactPlacements.of(QueryImpactPlacements.requests(paths).map { it to port.place(it) }))
+            withPlacements(QueryImpactPlacements.of(QueryImpactPlacements.requests(paths).map { it to place(it) }))
+
+        private suspend fun place(request: ValueSitePlacementRequest): QueryImpactPlacementAnswer =
+            when (val admitted = state.admitHostRead()) {
+                is Refinement.Rejected -> QueryImpactPlacementAnswer.Withheld(admitted.failure)
+                is Refinement.Refined ->
+                    port.place(request).let { read ->
+                        state.consume(read.examinedWorkUnits.value)
+                        QueryImpactPlacementAnswer.Read(read)
+                    }
+            }
 
         private fun observed(
             route: QueryImpactRoute,
@@ -377,17 +393,11 @@ internal class QueryImpactTasks(
     }
 }
 
-private fun <V, F> Refinement<V, F>.impactRefined(): V =
-    when (this) {
-        is Refinement.Refined -> value
-        is Refinement.Rejected -> error("A proven impact invariant was rejected: $failure")
-    }
-
 internal val unavailableValueFlowPort = ValueFlowCompilerPort.withoutPlacement {
     ValueFlowRead.Rejected(
         ValueFlowRejection.Native.PortUnconfigured(
             io.github.amichne.kast.relation.contract.ValueNativeOperation.FLOW_READ
         ),
-        RelationWorkCount.parse(0).impactRefined(),
+        RelationWorkCount.NONE,
     )
 }

@@ -250,7 +250,8 @@ internal fun QueryImpactPath.usesDeclaredModels(
             is QueryImpactTerminal.ExplicitScopeExclusion -> true
         }
 
-private fun QueryImpactPath.requiredObligations(): List<QueryImpactRequiredObligation> {
+/** Each obligation that this path leaves open: the facts that its completion still needs. */
+fun QueryImpactPath.requiredObligations(): List<QueryImpactRequiredObligation> {
     val currentUnknown =
         when (val current = representation) {
             QueryImpactRepresentation.NotModeled -> emptyList()

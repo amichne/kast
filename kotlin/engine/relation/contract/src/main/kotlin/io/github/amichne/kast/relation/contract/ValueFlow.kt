@@ -230,7 +230,7 @@ interface ValueFlowCompilerPort {
                 override suspend fun read(request: ValueFlowRequest): ValueFlowRead = flow(request)
 
                 override suspend fun place(request: ValueSitePlacementRequest): ValueSitePlacementRead =
-                    ValueSitePlacementRead.Unplaced(ValueSitePlacementFailure.PORT_UNCONFIGURED)
+                    ValueSitePlacementRead.Unplaced(ValueSitePlacementFailure.PORT_UNCONFIGURED, RelationWorkCount.NONE)
             }
     }
 }

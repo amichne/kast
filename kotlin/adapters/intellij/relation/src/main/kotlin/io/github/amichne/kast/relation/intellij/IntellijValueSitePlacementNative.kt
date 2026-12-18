@@ -12,10 +12,12 @@ import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiManager
 import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.relation.contract.RelationWorkCount
 import io.github.amichne.kast.relation.contract.ValueSitePlacement
 import io.github.amichne.kast.relation.contract.ValueSitePlacementFailure
 import io.github.amichne.kast.relation.contract.ValueSitePlacementRead
 import io.github.amichne.kast.relation.contract.ValueSitePlacementRequest
+import io.github.amichne.kast.relation.contract.ValueSourceExcerpt
 import io.github.amichne.kast.relation.contract.ValueSourcePosition
 import io.github.amichne.kast.symbol.contract.ExactDeclarationTextRange
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
@@ -30,8 +32,9 @@ import io.github.amichne.kast.workspace.intellij.read.call
 import kotlinx.coroutines.CancellationException
 
 /**
- * Reads the line and column of each requested range from the committed document that the PSI offsets index, under the
- * read authority that produced the ranges. The column counts UTF-16 code units, as the offsets do.
+ * Reads the line, the column and the excerpt of each requested range from the committed document that the PSI offsets
+ * index, under the read authority that produced the ranges. The column counts UTF-16 code units, as the offsets do.
+ * The read counts one work unit for the authority and the file, and one for each range it places.
  */
 internal class IntellijValueSitePlacementNative(
     private val observation: IntellijReadObservation,
@@ -44,13 +47,13 @@ internal class IntellijValueSitePlacementNative(
         request: ValueSitePlacementRequest,
     ): ValueSitePlacementRead {
         if (current != request.lease || !current.isCurrentPlacementAuthority())
-            return ValueSitePlacementRead.Unplaced(ValueSitePlacementFailure.AUTHORITY_MOVED)
+            return unplaced(ValueSitePlacementFailure.AUTHORITY_MOVED)
         return try {
             if (project.isDisposed || DumbService.isDumb(project))
-                return ValueSitePlacementRead.Unplaced(ValueSitePlacementFailure.HOST_UNAVAILABLE)
+                return unplaced(ValueSitePlacementFailure.HOST_UNAVAILABLE)
             val read = readAction { placeCommitted(project, request) }
             if (current.isCurrentPlacementAuthority()) read
-            else ValueSitePlacementRead.Unplaced(ValueSitePlacementFailure.AUTHORITY_MOVED)
+            else ValueSitePlacementRead.Unplaced(ValueSitePlacementFailure.AUTHORITY_MOVED, read.examinedWorkUnits)
         } catch (cancelled: ProcessCanceledException) {
             throw cancelled
         } catch (cancelled: CancellationException) {
@@ -64,22 +67,30 @@ internal class IntellijValueSitePlacementNative(
 
     private fun placeCommitted(project: Project, request: ValueSitePlacementRequest): ValueSitePlacementRead {
         val file =
-            virtualFile(request.file)
-                ?: return ValueSitePlacementRead.Unplaced(ValueSitePlacementFailure.DOCUMENT_UNAVAILABLE)
+            virtualFile(request.file) ?: return unplaced(ValueSitePlacementFailure.DOCUMENT_UNAVAILABLE, FILE_WORK)
         val psi =
             PsiManager.getInstance(project).findFile(file)
-                ?: return ValueSitePlacementRead.Unplaced(ValueSitePlacementFailure.DOCUMENT_UNAVAILABLE)
+                ?: return unplaced(ValueSitePlacementFailure.DOCUMENT_UNAVAILABLE, FILE_WORK)
         val document =
             PsiDocumentManager.getInstance(project).getLastCommittedDocument(psi)
-                ?: return ValueSitePlacementRead.Unplaced(ValueSitePlacementFailure.DOCUMENT_UNAVAILABLE)
+                ?: return unplaced(ValueSitePlacementFailure.DOCUMENT_UNAVAILABLE, FILE_WORK)
+        val text = document.immutableCharSequence
         val placements = LinkedHashMap<ExactDeclarationTextRange, ValueSitePlacement>()
         for (range in request.ranges) {
-            if (range.endExclusive > document.textLength)
-                return ValueSitePlacementRead.Unplaced(ValueSitePlacementFailure.RANGE_OUTSIDE_DOCUMENT)
+            val work = FILE_WORK + placements.size + 1L
+            val excerpt =
+                when (val read = ValueSourceExcerpt.of(text, range)) {
+                    is Refinement.Refined -> read.value
+                    is Refinement.Rejected -> return unplaced(ValueSitePlacementFailure.RANGE_OUTSIDE_DOCUMENT, work)
+                }
             placements[range] =
-                ValueSitePlacement(document.position(range.startInclusive), document.position(range.endExclusive))
+                ValueSitePlacement(
+                    document.position(range.startInclusive),
+                    document.position(range.endExclusive),
+                    excerpt,
+                )
         }
-        return ValueSitePlacementRead.Placed.of(request, placements)
+        return ValueSitePlacementRead.Placed.of(request, placements, placementWork(FILE_WORK + placements.size))
     }
 
     private fun virtualFile(identity: SymbolDiscoveryFileIdentity): VirtualFile? =
@@ -96,9 +107,21 @@ internal class IntellijValueSitePlacementNative(
 
     private fun unexpected(failure: Throwable): ValueSitePlacementRead {
         observation.unexpected(IntellijReadUnexpectedFailure.capture(IntellijReadStage.VALUE_FLOW, failure, limits))
-        return ValueSitePlacementRead.Unplaced(ValueSitePlacementFailure.UNEXPECTED_FAILURE)
+        return unplaced(ValueSitePlacementFailure.UNEXPECTED_FAILURE)
     }
 }
+
+/** The authority check and the file lookup that each placement read spends. */
+private const val FILE_WORK = 1L
+
+private fun unplaced(failure: ValueSitePlacementFailure, work: Long = FILE_WORK): ValueSitePlacementRead =
+    ValueSitePlacementRead.Unplaced(failure, placementWork(work))
+
+private fun placementWork(work: Long): RelationWorkCount =
+    when (val count = RelationWorkCount.parse(work)) {
+        is Refinement.Refined -> count.value
+        is Refinement.Rejected -> error("Placement work counts from 1")
+    }
 
 /** A document offset at most its length; the line and column count from 1. */
 private fun Document.position(offset: Int): ValueSourcePosition {

@@ -8,7 +8,9 @@ import io.github.amichne.kast.kernel.WorkUnitLimit
 import io.github.amichne.kast.protocol.contract.ImpactPathDocument
 import io.github.amichne.kast.query.contract.QueryImpactFlowSemantics
 import io.github.amichne.kast.query.contract.QueryImpactLedger
+import io.github.amichne.kast.query.contract.QueryHostReadLimit
 import io.github.amichne.kast.query.contract.QueryImpactPath
+import io.github.amichne.kast.query.contract.QueryImpactPlacementAnswer
 import io.github.amichne.kast.query.contract.QueryImpactPlacements
 import io.github.amichne.kast.query.contract.QueryImpactProducer
 import io.github.amichne.kast.query.contract.QueryImpactRepresentation
@@ -21,6 +23,7 @@ import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.relation.contract.RelationRequest
 import io.github.amichne.kast.relation.contract.RelationSearchBoundary
 import io.github.amichne.kast.relation.contract.RelationWorkCount
+import io.github.amichne.kast.relation.contract.ValueFlowExpressionKind
 import io.github.amichne.kast.relation.contract.ValueFlowObligation
 import io.github.amichne.kast.relation.contract.ValueFlowStep
 import io.github.amichne.kast.relation.contract.ValueFlowTerminal
@@ -29,9 +32,11 @@ import io.github.amichne.kast.relation.contract.ValueRole
 import io.github.amichne.kast.relation.contract.ValueSitePlacement
 import io.github.amichne.kast.relation.contract.ValueSitePlacementFailure
 import io.github.amichne.kast.relation.contract.ValueSitePlacementRead
+import io.github.amichne.kast.relation.contract.ValueSourceExcerpt
 import io.github.amichne.kast.relation.contract.ValueSourcePosition
 import io.github.amichne.kast.relation.contract.ValueTransfer
 import io.github.amichne.kast.relation.contract.ValueTransferKind
+import io.github.amichne.kast.symbol.contract.ExactDeclarationTextRange
 import io.github.amichne.kast.symbol.contract.SymbolSelector
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -43,7 +48,18 @@ class ImpactPathPositionProjectionTest {
     private val f = ImpactPathProjectionFixture()
     private val binding = f.site(50, 60, ValueRole.LocalBinding)
     private val edge = ValueTransfer.fromCompiler(f.producer, binding, ValueTransferKind.LOCAL_BINDING).refined()
-    private val obligation = ValueFlowObligation(binding, ValueFlowUnsupportedCause.EXTERNAL_CALL)
+    private val call = ExactDeclarationTextRange.parse(62, 72).refined()
+    private val obligation =
+        ValueFlowObligation.fromExpression(
+                binding,
+                ValueFlowUnsupportedCause.EXTERNAL_CALL,
+                ValueFlowExpressionKind.fromCompiler("KtCallExpression").refined(),
+                call,
+            )
+            .refined()
+    /** The Host document: the producer call, the local binding and the external call where the path stops. */
+    private val document =
+        " ".repeat(200).replaceRange(30, 40, "encrypt(x)").replaceRange(50, 60, "val sealed").replaceRange(62, 72, "assertThat")
     private val domain =
         RelationRequest.start(
             (f.owner as RelationEndpoint.Resolved).let { SymbolSelector.issue(it.lease, it.scope, it.evidence) },
@@ -83,18 +99,24 @@ class ImpactPathPositionProjectionTest {
             .refined()
 
     @Test
-    fun `each site a path names carries the Host line and column beside its range`() {
+    fun `each site a path names and its stop expression carry the Host line, column and excerpt`() {
         val request = QueryImpactPlacements.requests(ledger.paths).single()
+        assertEquals(listOf(f.producer.range, binding.range, call), request.ranges)
         val placed =
             ValueSitePlacementRead.Placed.of(
                 request,
                 mapOf(
-                    f.producer.range to ValueSitePlacement(position(3, 9), position(3, 19)),
-                    binding.range to ValueSitePlacement(position(4, 5), position(4, 15)),
+                    f.producer.range to placement(f.producer.range, position(3, 9), position(3, 19)),
+                    binding.range to placement(binding.range, position(4, 5), position(4, 15)),
+                    call to placement(call, position(4, 17), position(4, 27)),
                 ),
+                RelationWorkCount.parse(4).refined(),
             )
         val document =
-            path.impactDocument(ledger.withPlacements(QueryImpactPlacements.of(listOf(request to placed))).placements)
+            path.impactDocument(
+                ledger.withPlacements(QueryImpactPlacements.of(listOf(request to QueryImpactPlacementAnswer.Read(placed))))
+                    .placements
+            )
         assertEquals(
             expected("placed"),
             positions(document),
@@ -104,13 +126,33 @@ class ImpactPathPositionProjectionTest {
     @Test
     fun `a site the Host could not place keeps the Host cause`() {
         val request = QueryImpactPlacements.requests(ledger.paths).single()
-        val unplaced = ValueSitePlacementRead.Unplaced(ValueSitePlacementFailure.AUTHORITY_MOVED)
+        val unplaced =
+            ValueSitePlacementRead.Unplaced(ValueSitePlacementFailure.AUTHORITY_MOVED, RelationWorkCount.NONE)
         val document =
-            path.impactDocument(ledger.withPlacements(QueryImpactPlacements.of(listOf(request to unplaced))).placements)
+            path.impactDocument(
+                ledger.withPlacements(QueryImpactPlacements.of(listOf(request to QueryImpactPlacementAnswer.Read(unplaced))))
+                    .placements
+            )
         assertEquals(
             expected("unplaced"),
             positions(document),
         )
+    }
+
+    @Test
+    fun `a placement that the query grant withheld names the limit for each site`() {
+        val request = QueryImpactPlacements.requests(ledger.paths).single()
+        val document =
+            path.impactDocument(
+                ledger
+                    .withPlacements(
+                        QueryImpactPlacements.of(
+                            listOf(request to QueryImpactPlacementAnswer.Withheld(QueryHostReadLimit.WORK_LIMIT_REACHED))
+                        )
+                    )
+                    .placements
+            )
+        assertEquals(expected("withheld"), positions(document))
     }
 
     @Test
@@ -148,6 +190,12 @@ class ImpactPathPositionProjectionTest {
             .refined()
 
     private fun position(line: Int, column: Int) = ValueSourcePosition.of(line, column).refined()
+
+    private fun placement(
+        range: ExactDeclarationTextRange,
+        start: ValueSourcePosition,
+        end: ValueSourcePosition,
+    ) = ValueSitePlacement(start, end, ValueSourceExcerpt.of(document, range).refined())
 
     private fun <S, F> Refinement<S, F>.refined(): S =
         when (this) {

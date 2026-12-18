@@ -2,10 +2,13 @@ package io.github.amichne.kast.query.service
 
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.query.contract.QueryExecutionResult
+import io.github.amichne.kast.query.contract.QueryHostReadLimit
 import io.github.amichne.kast.query.contract.QueryImpactPlacementFailure
 import io.github.amichne.kast.query.contract.QueryImpactSitePlacement
 import io.github.amichne.kast.query.contract.QueryRows
+import io.github.amichne.kast.query.contract.QueryWorkUsage
 import io.github.amichne.kast.query.contract.placements
+import io.github.amichne.kast.relation.contract.RelationWorkCount
 import io.github.amichne.kast.relation.contract.ValueFlowCompilerPort
 import io.github.amichne.kast.relation.contract.ValueFlowRequest
 import io.github.amichne.kast.relation.contract.ValueRole
@@ -13,8 +16,10 @@ import io.github.amichne.kast.relation.contract.ValueSitePlacement
 import io.github.amichne.kast.relation.contract.ValueSitePlacementFailure
 import io.github.amichne.kast.relation.contract.ValueSitePlacementRead
 import io.github.amichne.kast.relation.contract.ValueSitePlacementRequest
+import io.github.amichne.kast.relation.contract.ValueSourceExcerpt
 import io.github.amichne.kast.relation.contract.ValueSourcePosition
 import io.github.amichne.kast.relation.contract.ValueTransferKind
+import io.github.amichne.kast.symbol.contract.ExactDeclarationTextRange
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -41,29 +46,56 @@ class QueryImpactPlacementTest {
 
                 override suspend fun place(request: ValueSitePlacementRequest): ValueSitePlacementRead {
                     requests += request
-                    return ValueSitePlacementRead.Placed.of(
-                        request,
-                        request.ranges.associateWith {
-                            ValueSitePlacement(position(it.startInclusive), position(it.endExclusive))
-                        },
-                    )
+                    return placed(request)
                 }
             }
 
         val rows = valuePaths(f.service(port).run(f.request()))
 
         assertEquals(listOf(listOf(a.range, b.range)), requests.map { it.ranges })
+        assertEquals(QueryImpactSitePlacement.Placed(placement(a.range)), rows.placements.placement(a))
+        assertEquals(QueryImpactSitePlacement.Placed(placement(b.range)), rows.placements.placement(b))
+        script.assertConsumed()
+    }
+
+    @Test
+    fun `the query charges each placement read to its work grant`() = runTest {
+        val f = QueryImpactExecutionFixture()
+        val a = f.producer.site
+        val unplacedRun = f.service(f.script(listOf(ImpactReadExpectation(a))).port).run(f.request())
+        val placing = f.script(listOf(ImpactReadExpectation(a)))
+        val port =
+            object : ValueFlowCompilerPort {
+                override suspend fun read(request: ValueFlowRequest) = placing.port.read(request)
+
+                override suspend fun place(request: ValueSitePlacementRequest) = placed(request)
+            }
+
+        val placedRun = f.service(port).run(f.request())
+
+        assertEquals(work(unplacedRun) + PLACEMENT_WORK, work(placedRun))
+    }
+
+    @Test
+    fun `a spent work grant withholds the placement read and says so for each site`() = runTest {
+        val f = QueryImpactExecutionFixture()
+        val a = f.producer.site
+        val script = f.script(listOf(ImpactReadExpectation(a, work = 3)))
+        val port =
+            object : ValueFlowCompilerPort {
+                override suspend fun read(request: ValueFlowRequest) = script.port.read(request)
+
+                override suspend fun place(request: ValueSitePlacementRequest): ValueSitePlacementRead =
+                    error("A spent grant must not read the Host document")
+            }
+
+        val rows = rows(f.service(port).run(f.request(work = 3)))
+
         assertEquals(
-            QueryImpactSitePlacement.Placed(
-                ValueSitePlacement(position(a.range.startInclusive), position(a.range.endExclusive))
+            QueryImpactSitePlacement.Unplaced(
+                QueryImpactPlacementFailure.Withheld(QueryHostReadLimit.WORK_LIMIT_REACHED)
             ),
             rows.placements.placement(a),
-        )
-        assertEquals(
-            QueryImpactSitePlacement.Placed(
-                ValueSitePlacement(position(b.range.startInclusive), position(b.range.endExclusive))
-            ),
-            rows.placements.placement(b),
         )
         script.assertConsumed()
     }
@@ -87,10 +119,43 @@ class QueryImpactPlacementTest {
     private fun valuePaths(result: QueryExecutionResult): QueryRows.ValuePaths =
         assertInstanceOf(QueryExecutionResult.Complete::class.java, result).result.rows as QueryRows.ValuePaths
 
+    /** The value paths of a complete or a partial run. */
+    private fun rows(result: QueryExecutionResult): QueryRows.ValuePaths =
+        when (result) {
+            is QueryExecutionResult.Complete -> result.result.rows as QueryRows.ValuePaths
+            is QueryExecutionResult.Qualified -> result.result.rows as QueryRows.ValuePaths
+            else -> error("Expected value paths: $result")
+        }
+
+    private fun work(result: QueryExecutionResult): Long =
+        assertInstanceOf(QueryWorkUsage.Observed::class.java, result.workUsage).count.value
+
+    /** Each requested range at its recognisable position, with the work of one file and each range. */
+    private fun placed(request: ValueSitePlacementRequest): ValueSitePlacementRead =
+        ValueSitePlacementRead.Placed.of(
+            request,
+            request.ranges.associateWith(::placement),
+            RelationWorkCount.parse(PLACEMENT_WORK).refined(),
+        )
+
+    private fun placement(range: ExactDeclarationTextRange) =
+        ValueSitePlacement(
+            position(range.startInclusive),
+            position(range.endExclusive),
+            ValueSourceExcerpt.of("x".repeat(range.endExclusive), range).refined(),
+        )
+
     /** A distinct, recognisable line and column for each offset. */
     private fun position(offset: Int): ValueSourcePosition =
-        when (val position = ValueSourcePosition.of(offset / 10 + 1, offset % 10 + 1)) {
-            is Refinement.Refined -> position.value
-            is Refinement.Rejected -> error("Fixture position rejected: ${position.failure}")
+        ValueSourcePosition.of(offset / 10 + 1, offset % 10 + 1).refined()
+
+    private fun <V, F> Refinement<V, F>.refined(): V =
+        when (this) {
+            is Refinement.Refined -> value
+            is Refinement.Rejected -> error("Fixture value rejected: $failure")
         }
+
+    private companion object {
+        const val PLACEMENT_WORK = 7L
+    }
 }
