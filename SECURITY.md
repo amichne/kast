@@ -12,7 +12,7 @@ source from attachments.
 
 Security fixes target the latest supported release. Before 1.0, older 0.x
 versions may require an upgrade. The 1.x contract covers macOS on Apple silicon
-and Linux x86-64, the platforms that `install.sh` installs. It also covers
+and Linux x86-64, the platforms that `install.sh` supports. It also covers
 Gradle repositories with Kotlin or Java sources, within the Java limits that
 the public documentation states, and the documented IntelliJ platform line.
 
