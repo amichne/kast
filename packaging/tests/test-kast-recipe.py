@@ -599,7 +599,7 @@ class CallerCollectTest(KastRecipeCase):
 
 class CallSitesTest(KastRecipeCase):
     def test_the_relation_scope_reaches_kast_and_each_site_keeps_its_file_line_and_context(self) -> None:
-        reply = sites_reply("exact:v5:A", "--omit-line-text", "--relation-in", "src", "--jq",
+        reply = sites_reply("exact:v5:A", "--omit-line-text", "--list-callable-references", "--relation-in", "src", "--jq",
                             sites=[site("a.kt", 2, "call()", 0), site("b.kt", 1, "class B : A", 10, "TYPE")],
                             counts=(1, 2, 3, 4))
         result, _ = self.run_recipe([reply], "call-sites", "--ref", "exact:v5:A", "--relation-in", "src")
@@ -607,19 +607,35 @@ class CallSitesTest(KastRecipeCase):
         self.assertEqual(
             {"completeness": json.loads(COMPLETENESS),
              "sites": [{"file": "a.kt", "line": 2, "context": "CODE"}, {"file": "b.kt", "line": 1, "context": "TYPE"}],
+             "callable_reference_sites": [],
              "documentation_links": 1, "import_lines": 2, "callable_references": 3, "labels": 4},
             json.loads(result.stdout),
         )
 
+    def test_callable_references_are_listed_apart_from_the_sites(self) -> None:
+        reply = sites_reply("exact:v5:A", "--omit-line-text", "--list-callable-references", "--jq",
+                            sites=[site("a.kt", 2, "call()", 0), site("a.kt", 5, "xs.forEach(::call)", 11,
+                                                                       "CALLABLE_REFERENCE")])
+        result, _ = self.run_recipe([dict(reply)], "call-sites", "--ref", "exact:v5:A")
+        self.assertEqual(0, result.returncode, result.stderr)
+        listed = json.loads(result.stdout)
+        self.assertEqual(([{"file": "a.kt", "line": 2, "context": "CODE"}], [{"file": "a.kt", "line": 5}], 1),
+                         (listed["sites"], listed["callable_reference_sites"], listed["callable_references"]))
+        result, _ = self.run_recipe([dict(reply)], "call-sites", "--ref", "exact:v5:A", text=True)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(["Uses: complete; 4 stored-lambda calls left out, 1 site:", "- a.kt: 2",
+                          "Callable references, 1, which a signature change breaks as it breaks a call:", "- a.kt: 5",
+                          "Left out: 0 documentation links, 0 imports, 0 labels."], result.stdout.splitlines())
+
     def test_a_refusal_from_kast_exits_as_a_recipe_refusal(self) -> None:
         refusal = '{"type":"recipe_rejected","reason":"LINE_UNAVAILABLE"}'
-        plan = [{"prefix": ["query", "sites", "--ref", "exact:v5:A", "--omit-line-text", "--jq"], "stdout": refusal, "status": 6}]
+        plan = [{"prefix": ["query", "sites", "--ref", "exact:v5:A", "--omit-line-text", "--list-callable-references", "--jq"], "stdout": refusal, "status": 6}]
         result, _ = self.run_recipe(plan, "call-sites", "--ref", "exact:v5:A")
         self.assertEqual((64, refusal), (result.returncode, result.stdout.strip()))
 
     def test_a_partial_answer_passes_unchanged_with_its_status(self) -> None:
         partial = {"type": "partial", "document": {"status": "partial", "items": []}}
-        plan = [{"prefix": ["query", "sites", "--ref", "exact:v5:A", "--omit-line-text", "--jq"], "report": partial, "status": 10}]
+        plan = [{"prefix": ["query", "sites", "--ref", "exact:v5:A", "--omit-line-text", "--list-callable-references", "--jq"], "report": partial, "status": 10}]
         result, _ = self.run_recipe(plan, "call-sites", "--ref", "exact:v5:A")
         self.assertEqual((10, partial), (result.returncode, json.loads(result.stdout)))
 
@@ -644,10 +660,11 @@ class DispatchSitesTest(KastRecipeCase):
     # "file|candidate|context|target file|target start|owner|start"; a site binds to the target at that file and start.
     # The owner is "type/payload": "declaration/<qualified name>", "local/<enclosing qualified name>/<variant>/<name>",
     # "file/<context>", "unavailable/<cause>" or "none/".
-    def plan(self, supers_completeness: str = EMPTY_COMPLETENESS, supers_rows: str = "") -> list[dict]:
+    def plan(self, supers_completeness: str = EMPTY_COMPLETENESS, supers_rows: str = "",
+             extra_sites: str = "") -> list[dict]:
         sites = ("src/main/Use.kt|candidate:v5:i|CODE|src/main/Store.kt|10|declaration/demo.viaInterface|;"
                  "src/test/UseTest.kt|candidate:v5:d|CODE|src/main/Disk.kt|20|declaration/demo.testViaDisk|;"
-                 "src/main/Use.kt|candidate:v5:imp|IMPORT|src/main/Disk.kt|20|file/IMPORT|")
+                 "src/main/Use.kt|candidate:v5:imp|IMPORT|src/main/Disk.kt|20|file/IMPORT|" + extra_sites)
         return [
             {"prefix": ["query", "--ref", "exact:v5:S", "--fields", "name,signature,location", "--retain"],
              "stdout": f'["null {RESULT}",{COMPLETENESS},["function|exact:v5:S|qualified|demo.Store.save|src/main/Store.kt|10"]]'},
@@ -699,8 +716,19 @@ class DispatchSitesTest(KastRecipeCase):
                        "target_role": "subject", "caller": "demo.viaInterface"},
                       {"file": "src/test/UseTest.kt", "line": 1, "context": "CODE", "target": "demo.DiskStore.save",
                        "target_role": "override", "caller": "demo.testViaDisk"}],
+            "callable_reference_sites": [],
             "documentation_links": 0, "import_lines": 1, "callable_references": 0, "labels": 0,
         }, json.loads(result.stdout))
+
+    def test_callable_references_are_listed_apart_by_file_and_line(self) -> None:
+        self.write_sources()
+        # Offset 13 is the start of line 2 of Use.kt, after "package demo\n".
+        reference = ";src/main/Use.kt|candidate:v5:r|CALLABLE_REFERENCE|src/main/Store.kt|10|declaration/demo.viaInterface|13"
+        result, _ = self.run_recipe(self.plan(extra_sites=reference), "dispatch-sites", "--ref", "exact:v5:S")
+        self.assertEqual(0, result.returncode, result.stderr)
+        listed = json.loads(result.stdout)
+        self.assertEqual(([{"file": "src/main/Use.kt", "line": 2}], 1, 2),
+                         (listed["callable_reference_sites"], listed["callable_references"], len(listed["sites"])))
 
     def test_package_flags_scope_each_hop_by_the_destination_package(self) -> None:
         # A package spans source roots, so it scopes a hop where one --site-in directory cannot.
@@ -899,7 +927,7 @@ class DeclarationSelectorTest(KastRecipeCase):
         ]
 
     def test_line_selects_second_ref_and_preserves_relation_scope(self) -> None:
-        sites = sites_reply("exact:v5:B", "--omit-line-text", "--relation-in", "src", "--jq")
+        sites = sites_reply("exact:v5:B", "--omit-line-text", "--list-callable-references", "--relation-in", "src", "--jq")
         result, _ = self.run_recipe([self.discovery, *self.lines, sites], "call-sites", "--relation-in", "src",
                                     "--file", "A File.kt", "--line", "44", "--name", "submit")
         self.assertEqual(0, result.returncode, result.stderr)
@@ -909,7 +937,7 @@ class DeclarationSelectorTest(KastRecipeCase):
         # Kast 0.0.5209 issues `exact:v3:PAYLOAD:DIGEST`; the selector once refused the second colon.
         ref = "exact:v3:eyJyb290Ijoi-_x:3fb545b5e546"
         self.discovery["stdout"] = f'["null {RESULT}",{COMPLETENESS},["{ref}"]]'
-        sites = sites_reply(ref, "--omit-line-text")
+        sites = sites_reply(ref, "--omit-line-text", "--list-callable-references")
         result, _ = self.run_recipe([self.discovery, sites], "call-sites", "--file", "A File.kt", "--name", "submit")
         self.assertEqual(0, result.returncode, result.stdout)
         self.assertEqual([], json.loads(result.stdout)["sites"])
@@ -930,7 +958,7 @@ class DeclarationSelectorTest(KastRecipeCase):
     def test_offset_copies_the_single_ref_and_empty_selection_stops(self) -> None:
         discovery = {"prefix": ["query", "--file", "A File.kt", "--offset", "0"],
                      "stdout": f'["null {RESULT}",{COMPLETENESS},["exact:v5:A"]]'}
-        sites = sites_reply("exact:v5:A", "--omit-line-text")
+        sites = sites_reply("exact:v5:A", "--omit-line-text", "--list-callable-references")
         result, _ = self.run_recipe([discovery, sites], "call-sites", "--file", "A File.kt", "--offset", "0")
         self.assertEqual(0, result.returncode)
         selected = {"prefix": ["query", "--ref", "exact:v5:A", "--fields", "name,signature,location"],
@@ -1817,14 +1845,14 @@ class TextReplyTest(KastRecipeCase):
             "- first in a.kt, ref exact:v5:F\n",
             result.stdout,
         )
-        plan = [sites_reply("exact:v5:A", "--omit-line-text", sites=[site("a.kt", 2, "call()")], counts=(1, 0, 0, 0),
+        plan = [sites_reply("exact:v5:A", "--omit-line-text", "--list-callable-references", sites=[site("a.kt", 2, "call()")], counts=(1, 0, 0, 0),
                             completeness=PARTIAL_COMPLETENESS)]
         result, _ = self.run_recipe(plan, "call-sites", "--ref", "exact:v5:A", text=True)
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual(
             "Uses: not complete: partial reply, not exhaustive, 1 failure, 1 site:\n"
             "- a.kt: 2\n"
-            "Left out: 1 documentation link, 0 imports, 0 callable references, 0 labels.\n",
+            "Left out: 1 documentation link, 0 imports, 0 labels.\n",
             result.stdout,
         )
 
@@ -1861,7 +1889,7 @@ class TextReplyTest(KastRecipeCase):
             "Sites, 2:\n"
             "  - src/main/Use.kt:2 binds demo.Store.save (subject) from demo.viaInterface\n"
             "  - src/test/UseTest.kt:1 binds demo.DiskStore.save (override) from demo.testViaDisk\n"
-            "Left out: 0 documentation links, 1 import, 0 callable references, 0 labels.\n",
+            "Left out: 0 documentation links, 1 import, 0 labels.\n",
             result.stdout,
         )
 
@@ -2025,6 +2053,35 @@ class RelationVerbTest(KastRecipeCase):
                 self.assertEqual(0, result.returncode, result.stderr)
                 self.assertEqual(["first"], [row["name"] for row in json.loads(result.stdout)["items"]])
 
+    def test_relation_rows_name_each_declaration_at_its_line(self) -> None:
+        # UTF-16 offsets: "é" is one unit in two bytes, so line 3 starts at offset 12, which is byte 13.
+        (self.directory / "A.kt").write_text("é = 1\nfun f\nclass B\n", encoding="utf-8")
+        rows = [
+            {"name": "B", "signature": {"type": "class-like", "qualifiedIdentity": "demo.B"},
+             "ref": "exact:v5:B", "file": "A.kt", "start": 12},
+            {"name": "<anonymous-object>", "signature": {"type": "ANONYMOUS_OBJECT", "address": {"kind": "x"}},
+             "ref": "exact:v5:O", "file": "A.kt", "start": 6},
+            {"name": "f", "signature": {"type": "function", "qualifiedIdentity": "demo.f",
+                                        "valueParameters": ["kotlin/collections/List<kotlin/String>", "kotlin/Int"]},
+             "ref": "exact:v5:F", "file": "A.kt", "start": 7},
+            {"name": "lib", "signature": {"type": "class-like", "qualifiedIdentity": "lib.Lib"},
+             "ref": "exact:v5:L", "file": "/absent/lib.kt", "start": 0},
+        ]
+        plan = [{"prefix": ["query", "--ref", "exact:v5:A", "--relation", "implementations",
+                            "--fields", "name,signature,location", "--retain"],
+                 "stdout": f'["null {RESULT}",{COMPLETENESS},{json.dumps(rows, separators=(",", ":"))}]'}]
+        result, _ = self.run_recipe(plan, "implementations", "--ref", "exact:v5:A")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual([3, 2, 2, None], [row.get("line") for row in json.loads(result.stdout)["items"]])
+        plan_text = [dict(plan[0])]
+        result, _ = self.run_recipe(plan_text, "implementations", "--ref", "exact:v5:A", text=True)
+        self.assertEqual(0, result.returncode, result.stderr)
+        lines = result.stdout.splitlines()
+        self.assertIn("- demo.B at A.kt:3, ref exact:v5:B", lines)
+        self.assertIn("- anonymous object at A.kt:2, ref exact:v5:O", lines)
+        self.assertIn("- demo.f(List<String>, Int) at A.kt:2, ref exact:v5:F", lines)
+        self.assertTrue(any(line.startswith("- lib ") and "/absent/lib.kt" in line for line in lines), lines)
+
     def test_relation_verbs_refuse_declared_effects_and_flags_outside_the_relation_scope(self) -> None:
         for verb in ("callees", "implementations"):
             for flag in ("--declared-effects", "--name", "--relation"):
@@ -2035,7 +2092,7 @@ class RelationVerbTest(KastRecipeCase):
 
     def test_uses_names_call_sites_and_dispatch_sites(self) -> None:
         # The same report as the call-sites case, so its recorded projection serves both.
-        reply = sites_reply("exact:v5:A", "--omit-line-text", "--relation-in", "src", "--jq",
+        reply = sites_reply("exact:v5:A", "--omit-line-text", "--list-callable-references", "--relation-in", "src", "--jq",
                             sites=[site("a.kt", 2, "call()", 0), site("b.kt", 1, "class B : A", 10, "TYPE")],
                             counts=(1, 2, 3, 4))
         result, _ = self.run_recipe([reply], "uses", "--ref", "exact:v5:A", "--relation-in", "src")

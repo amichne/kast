@@ -72,7 +72,8 @@ Usage: kast VERB, for the agent commands below. Every command prints its answer 
       rest is open, and lists every source use in the same scope. It exits 10. A source use names where the call
       text is, not who runs it. --declared-effects applies the declared effect sets to the callers query only.
   kast uses (--ref REF | --name NAME --file PATH [--line LINE]) [--dispatch] [FLAGS...]
-      The same as call-sites. --dispatch runs dispatch-sites, with its IMPLEMENTATION_FLAGS and SITE_FLAGS.
+      The same as call-sites: each use as file:line, then each callable reference such as ::f apart, since a
+      signature change breaks both. --dispatch runs dispatch-sites, with its IMPLEMENTATION_FLAGS and SITE_FLAGS.
   kast callees (--ref REF | --name NAME --file PATH [--line LINE]) [RELATION_SCOPE_FLAGS...]
       List the declarations that REF calls, including constructors, with one completeness summary.
   kast implementations (--ref REF | --name NAME --file PATH [--line LINE]) [--up] [RELATION_SCOPE_FLAGS...]
@@ -101,7 +102,8 @@ Advanced: `kast recipe COMMAND` runs these and every command above. Prefer the v
   kast recipe collect QUERY_FLAGS...
       Run `kast query QUERY_FLAGS`, read every page, and print all rows with one completeness summary.
   kast recipe call-sites --ref REF [RELATION_SCOPE_FLAGS...]
-      List source uses of REF as file and line, excluding documentation links, imports, and callable references.
+      List source uses of REF as file and line, then its callable references such as ::f apart. Documentation
+      links, imports and labels are counted, not listed.
   kast recipe call-sites --name NAME --file PATH [--line LINE] [RELATION_SCOPE_FLAGS...]
       Select a declaration by name and file. Both call-sites and collect also accept --file PATH --offset N.
       Example: kast recipe call-sites --name submit --file src/main/kotlin/Orders.kt --line 42
@@ -608,9 +610,14 @@ remaining_rows() {
 }
 
 # The projection of a `kast query sites` report that call-sites prints: each listed site as its file, line and context.
+# The report lists callable references as sites too. They stay out of sites, which lists the uses that run the
+# declaration, and each one is listed apart by file and line, because a signature change breaks it as it breaks a call.
 # A partial or rejected Kast document has no completeness field here and passes unchanged.
-SITES='if .completeness then {completeness, sites: [.sites[] | {file, line, context}], documentation_links, import_lines,
-  callable_references, labels} else . end'
+SITES='if .completeness then
+  [.sites[] | select(.context == "CALLABLE_REFERENCE") | {file, line}] as $references
+  | {completeness, sites: [.sites[] | select(.context != "CALLABLE_REFERENCE") | {file, line, context}],
+  callable_reference_sites: $references, documentation_links, import_lines,
+  callable_references: (.callable_references + ($references | length)), labels} else . end'
 
 # find's view of one declaration's sites. Each file maps to its "line: text" entries, or to the count of its lines
 # when lines are off or it is a test file without tests; site_limit caps the entries in report order, and sites_total
@@ -667,7 +674,7 @@ cmd_call_sites() {
     shift 2
     require_relation_scope "$@"
     # The projection keeps no line text, so the report leaves it out and grows only with the number of sites.
-    reference_sites --ref "$ref" --omit-line-text "$@" --jq "$SITES"
+    reference_sites --ref "$ref" --omit-line-text --list-callable-references "$@" --jq "$SITES"
 }
 
 # The flags of a callers, callees or implementations command after its selection: the relation scope, and for callers
@@ -705,12 +712,73 @@ cmd_callers() {
     printf '%s\n' "$report"
 }
 
+# The SYMBOL projection with each declaration's UTF-16 start offset beside its file, for add_row_lines.
+LOCATED_SYMBOL=$(printf '%s\n' "$SYMBOL" |
+    sed 's/file: \.location\.file,$/file: .location.file, start: .location.range.startInclusive,/')
+
+# A collected document with "line" after each row's "file" and "start": the 1-based line that holds the start.
+# A row whose file this checkout cannot read, such as a library, or whose start is past its end keeps no line.
+# Paths that hold a quote or backslash never reach this text; Kast's encoder writes "start" as a bare integer.
+add_row_lines() {
+    LC_ALL=C awk '
+        function load(path,   text, plain, continuation, supplementary, position, n) {
+            if (path in lines) return
+            position = 0; n = 0
+            while ((getline text < path) > 0) {
+                if (n == 0) sub(/^\357\273\277/, "", text)
+                sub(/\r$/, "", text)
+                n++; offset[path, n] = position
+                plain = text; continuation = gsub(/[\200-\277]/, "", plain)
+                plain = text; supplementary = gsub(/[\360-\367]/, "", plain)
+                position += length(text) - continuation + supplementary + 1
+            }
+            close(path)
+            lines[path] = n; size[path] = position
+        }
+        function line_of(path, start,    low, high, middle) {
+            load(path)
+            if (lines[path] == 0 || start + 0 > size[path]) return ""
+            low = 1; high = lines[path]
+            while (low < high) {
+                middle = int((low + high + 1) / 2)
+                if (offset[path, middle] <= start + 0) low = middle; else high = middle - 1
+            }
+            return low
+        }
+        {
+            out = ""; rest = $0
+            while (match(rest, /"file":"[^"\\]*","start":[0-9]+/)) {
+                pair = substr(rest, RSTART, RLENGTH)
+                out = out substr(rest, 1, RSTART + RLENGTH - 1)
+                rest = substr(rest, RSTART + RLENGTH)
+                path = pair; sub(/^"file":"/, "", path); sub(/","start":[0-9]+$/, "", path)
+                start = pair; sub(/^.*"start":/, "", start)
+                line = line_of(path, start)
+                if (line != "") out = out ",\"line\":" line
+            }
+            print out rest
+        }'
+}
+
+# One relation hop from a declaration whose rows name their declarations at file:line. $1 is the ref and $2 the
+# relation, then the scope flags.
+located_relation() {
+    located_ref=$1 located_hop=$2
+    shift 2
+    status=0
+    located=$(SYMBOL=$LOCATED_SYMBOL cmd_collect --ref "$located_ref" --relation "$located_hop" "$@" \
+        --fields name,signature,location) ||
+        status=$?
+    printf '%s\n' "$located" | add_row_lines
+    return "$status"
+}
+
 cmd_callees() {
     [ "${1:-}" = "--ref" ] && [ -n "${2:-}" ] || usage
     ref=$2
     shift 2
     require_relation_flags false "$@"
-    cmd_collect --ref "$ref" --relation callees "$@" --fields name,signature,location
+    located_relation "$ref" callees "$@"
 }
 
 # Implementations go down from the declaration; --up climbs to what it overrides or implements.
@@ -725,7 +793,7 @@ cmd_implementations() {
         shift
     done
     require_relation_flags false "$@"
-    cmd_collect --ref "$ref" --relation "$relation" "$@" --fields name,signature,location
+    located_relation "$ref" "$relation" "$@"
 }
 
 cmd_check() {
@@ -1048,7 +1116,7 @@ cmd_dispatch_sites() {
         if [ -n "$more" ]; then rows=${rows:+$rows;}$more; fi
     fi
     completeness=$(settled_completeness "$completeness" "$retained" occurrences) || pass_through "$completeness" $?
-    sites="" documentation=0 imports=0 references=0 labels=0
+    sites="" documentation=0 imports=0 references=0 labels=0 reference_sites=""
     while [ -n "$rows" ]; do
         entry=${rows%%;*}
         case "$rows" in *';'*) rows=${rows#*;} ;; *) rows="" ;; esac
@@ -1061,7 +1129,15 @@ cmd_dispatch_sites() {
         case "$tail" in *'|'*) start=${tail#*|} ;; *) start="" ;; esac
         case "$context" in
             IMPORT|ALIASED_IMPORT) imports=$((imports + 1)); continue ;;
-            CALLABLE_REFERENCE) references=$((references + 1)); continue ;;
+            CALLABLE_REFERENCE)
+                # A signature change breaks a callable reference as it breaks a call, so its line is listed apart.
+                references=$((references + 1))
+                case "$file" in ''|*'"'*|*'\'*|*"$TAB"*) refuse PATH_NOT_REPRESENTABLE ;; esac
+                line=$(site_line "$file" "$start" "$candidate") || pass_through "$line" $?
+                case "$line" in ''|*[!0-9]*) refuse LINE_UNAVAILABLE ;; esac
+                reference_sites=${reference_sites:+$reference_sites,}$(printf '{"file":"%s","line":%s}' "$file" "$line")
+                continue
+                ;;
             LABEL) labels=$((labels + 1)); continue ;;
         esac
         case "$file$target_file$owner" in *'"'*|*'\'*|*"$TAB"*) refuse PATH_NOT_REPRESENTABLE ;; esac
@@ -1086,9 +1162,9 @@ cmd_dispatch_sites() {
     supers_completeness=$(completeness_of "$supers") overrides_completeness=$(completeness_of "$overrides")
     complete=false
     if is_complete "$supers_completeness" && is_complete "$overrides_completeness" && is_complete "$completeness"; then complete=true; fi
-    printf '{"complete":%s,"completeness_by_list":{"supers":%s,"overrides":%s,"sites":%s},"subject":"%s","targets":[%s],"excluded_overrides":[%s],"sites":[%s],"documentation_links":%s,"import_lines":%s,"callable_references":%s,"labels":%s}\n' \
+    printf '{"complete":%s,"completeness_by_list":{"supers":%s,"overrides":%s,"sites":%s},"subject":"%s","targets":[%s],"excluded_overrides":[%s],"sites":[%s],"callable_reference_sites":[%s],"documentation_links":%s,"import_lines":%s,"callable_references":%s,"labels":%s}\n' \
         "$complete" "$supers_completeness" "$overrides_completeness" "$completeness" "$subject_name" "$targets" "$excluded" "$sites" \
-        "$documentation" "$imports" "$references" "$labels"
+        "$reference_sites" "$documentation" "$imports" "$references" "$labels"
 }
 
 # Word matches of NAME $1 below path $2, written to file $3, and the search's exit status to $3.status. Runs beside
@@ -1325,7 +1401,12 @@ find_one() {
         printf '%s' "$uses" | sed -n 's/^.*,"accounted":"\([^"]*\)"}$/\1/p' |
             awk '{ n = split($0, key, /\\n/); for (i = 1; i <= n; i++) if (key[i] != "") print key[i] }' >> "$keys"
         if "$with_completeness"; then extra="$extra,\"completeness\":$completeness"; fi
-        if "$with_counts"; then extra="$extra,$counts"; fi
+        if "$with_counts"; then extra="$extra,$counts"
+        else
+            # A signature change breaks a callable reference as it breaks a call, so its count is never silent.
+            callable=$(printf '%s' "$counts" | sed -n 's/^.*"callable_references":\([0-9]*\),.*$/\1/p')
+            case "$callable" in ''|0) ;; *) extra="$extra,\"callable_references\":$callable" ;; esac
+        fi
         declarations=${declarations:+$declarations,}$(printf '{"declaration":"%s","at":"%s:%s","complete":%s,"sites_total":%s,"sites":%s%s}' \
             "$qualified" "$file" "$span" "$listed_complete" "$sites_total" "$sites" "$extra")
     done
@@ -1694,6 +1775,9 @@ function found(root,    name, rejected, declarations, i, d, total, head, shown, 
                 plural(str(d, "import_lines"), "import", "imports") ", " \
                 plural(str(d, "callable_references"), "callable reference", "callable references") \
                 (present(d, "labels") ? ", " plural(str(d, "labels"), "label", "labels") : "")
+        else if (present(d, "callable_references"))
+            print "  " plural(str(d, "callable_references"), "callable reference, such as ::name, is", "callable references, such as ::name, are") \
+                " not counted; kast uses lists them."
         if (present(d, "sites")) more(by_file(get(d, "sites"), "  "), total, "  ")
     }
     total = str(root, "text_only_total")
@@ -1837,6 +1921,8 @@ function completeness_document(root,    v, items, i, item) {
     for (i = 1; i <= C[items]; i++) {
         item = E[items, i]
         if (T[item] != "o") print "- " V[item]
+        else if (get(item, "ref") && get(item, "line") && get(item, "name"))
+            print "- " declaration_label(item) " at " str(item, "file") ":" str(item, "line") ", ref " str(item, "ref")
         else if (get(item, "ref") && get(item, "file") && get(item, "name"))
             print "- " str(item, "name") (present(item, "signature") ? " " flat(get(item, "signature")) : "") \
                 " in " str(item, "file") ", ref " str(item, "ref")
@@ -1851,6 +1937,26 @@ function completeness_document(root,    v, items, i, item) {
         caller_connections(get(item, "connections"))
         if (get(item, "relation")) caller_edge(get(item, "relation"))
     }
+}
+
+# The declaration of a located row, as a reader names it: its qualified name with the simple names of its value parameter
+# types for a function, or its kind and simple name for a local declaration or an anonymous object.
+function declaration_label(item,    signature, type, label, parameters, i, parameter) {
+    signature = get(item, "signature")
+    type = signature ? str(signature, "type") : ""
+    if (type == "ANONYMOUS_OBJECT") return "anonymous object"
+    if (type == "LOCAL_FUNCTION") return "local function " str(item, "name")
+    if (type == "LOCAL_PROPERTY") return "local property " str(item, "name")
+    label = signature && present(signature, "qualifiedIdentity") ? str(signature, "qualifiedIdentity") : str(item, "name")
+    if (type != "function") return label
+    parameters = get(signature, "valueParameters")
+    label = label "("
+    for (i = 1; parameters && i <= C[parameters]; i++) {
+        parameter = V[E[parameters, i]]
+        gsub(/[A-Za-z0-9_$]+\//, "", parameter)
+        label = label (i > 1 ? ", " : "") parameter
+    }
+    return label ")"
 }
 
 # Where a dispatch site sits: its qualified caller, the local declaration inside it, or the reason Kast could not
@@ -1872,13 +1978,31 @@ function call_sites(root,    sites, i, site, file, previous, line) {
         line = line str(site, "line") (str(site, "context") == "CODE" ? "" : " (" str(site, "context") ")")
     }
     if (line != "") print line
+    callable_reference_sites(get(root, "callable_reference_sites"))
     left_out(root)
 }
 
+# The callable references of a call-sites report, such as ::build, by file. Each one passes the declaration as a value.
+function callable_reference_sites(references,    i, reference, file, previous, line) {
+    if (!references || C[references] == 0) return
+    print "Callable references, " C[references] ", which a signature change breaks as it breaks a call:"
+    previous = ""; line = ""
+    for (i = 1; i <= C[references]; i++) {
+        reference = E[references, i]
+        file = str(reference, "file")
+        if (file != previous) { if (line != "") print line; line = "- " file ": "; previous = file }
+        else line = line ", "
+        line = line str(reference, "line")
+    }
+    if (line != "") print line
+}
+
+# The uses a report counts and does not list. A report that lists its callable references leaves none of them out.
 function left_out(root) {
     print "Left out: " plural(str(root, "documentation_links"), "documentation link", "documentation links") ", " \
-        plural(str(root, "import_lines"), "import", "imports") ", " \
-        plural(str(root, "callable_references"), "callable reference", "callable references") \
+        plural(str(root, "import_lines"), "import", "imports") \
+        (get(root, "callable_reference_sites") ? "" \
+            : ", " plural(str(root, "callable_references"), "callable reference", "callable references")) \
         (present(root, "labels") ? ", " plural(str(root, "labels"), "label", "labels") : "") "."
 }
 
@@ -1909,6 +2033,7 @@ function dispatched(root,    by_list, targets, excluded, sites, i, t, site) {
         print "  - " str(site, "file") ":" str(site, "line") " binds " str(site, "target") " (" str(site, "target_role") ")" \
             " from " site_owner(site) (str(site, "context") == "CODE" ? "" : " (" str(site, "context") ")")
     }
+    callable_reference_sites(get(root, "callable_reference_sites"))
     left_out(root)
 }
 

@@ -39,6 +39,7 @@ Text matches that no declaration or use accounts for, 1:
 - The span after `at` is the declaration's file and lines. Read only those lines when that is all you need.
 - Each file below a declaration counts its compiler-resolved uses there.
   The count leaves out imports, documentation links, callable references such as `::deleteByPrefix`, and labels such as `this@save`.
+  A declaration with callable references says how many it has. `kast uses --ref REF` lists them by file and line.
 - A use of a class includes each place where its name stands for its companion: `Verdict.error(x)`, and
   `Gateway(x)` through the companion's `invoke`. An import alias of the class counts in the same way.
   `error(x)` without the class name is a use of `error` only.
@@ -212,11 +213,12 @@ To list source uses, including calls inside stored lambdas, use `call-sites`.
 ### Example — Check a signature change
 
 ```sh
-kast recipe collect --ref "$ref" --relation references --output occurrences
+kast uses --ref "$ref"
 ```
 
-Read the `CALLABLE_REFERENCE` rows as well as the `CODE` rows. The shorter `call-sites` list counts callable
-references separately. Follow import aliases and inspect the receiving function type for each `::function`.
+The answer lists the uses, then the callable references such as `forEach(::upstreamLimit)` apart. A changed parameter
+list breaks both. Follow import aliases and inspect the receiving function type for each `::function`.
+For each use's owner as well, run `kast recipe collect --ref "$ref" --relation references --output occurrences`.
 For a parameter reorder, check positional arguments and callback adapters even if diagnostics are clean.
 Named arguments can already preserve the intended mapping. Test with distinct values for same-typed inputs.
 
@@ -240,7 +242,8 @@ Use `kast uses --ref "$ref"`, or its older name `kast recipe call-sites`, for so
 Each file lists the lines of its uses, with the context when it is not ordinary code. Kast supplies the line.
 The recipe reads one `kast query sites` report. Use that command when you need each site's column and line text.
 The command omits documentation links and imports, and counts them on its `Left out:` line.
-A callable reference such as `::build` or `PartEvent::content` passes the function as a value and does not call it. The command omits these and counts them as callable references.
+A callable reference such as `::build` or `PartEvent::content` passes the function as a value and does not call it.
+The command lists these apart, under `Callable references`, by file and line. With `--json`, read `callable_reference_sites`.
 A label such as `this@build` or `return@build` names the function's scope and does not call it. The command omits these and counts them as labels.
 The scope flags are `--relation-in`, `--relation-source-set`, `--relation-production-only`, and `--relation-exclude-generated`.
 
@@ -693,6 +696,9 @@ Check the imported scope, declaration kind and relation before inferring absence
   not indexed. A query whose scope holds such source is rejected with `discovery-source-root-not-imported` and
   `next_action` `reimport_workspace`. Import the Gradle project again, then repeat the query. The rejection proves no
   absence.
+  A Gradle build can create such a directory after the import, such as a generated source root under `build/`.
+  A query without `--in` is then rejected. Pass `--in DIR` with a directory outside the new source, and report that the
+  answer excludes it. Restarting the Host with `kast stop` does not import the project again.
 
 - A Gradle included build, such as `build-logic`, is outside the workspace that Kast imports. `find` lists a name
   declared there as a text match only. Read that source directly and state that Kast did not resolve it.
