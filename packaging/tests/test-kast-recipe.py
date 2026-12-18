@@ -953,6 +953,25 @@ class DeclarationSelectorTest(KastRecipeCase):
             self.assertEqual({"type": "recipe_rejected", "reason": reason, "candidates": candidates},
                              json.loads(result.stdout))
 
+    def test_each_candidate_is_named_like_a_relation_row(self) -> None:
+        def signature(owner: str, parameters: list[str]) -> dict:
+            return {"type": "function", "qualifiedIdentity": f"demo.{owner}.submit",
+                    "receiver": {"type": "absent"}, "contextReceivers": [], "valueParameters": parameters,
+                    "typeParameterCount": 0}
+        candidates = [
+            {"location": "A File.kt:10", "signature": signature("Queue", []), "ref": "exact:v5:A"},
+            {"location": "A File.kt:42", "signature": signature("Store", ["kotlin/Int", "demo/Order"]),
+             "ref": "exact:v5:B"},
+        ]
+        details = [{"prefix": ["query", "--ref", c["ref"]], "stdout": json.dumps(c)} for c in candidates]
+        result, _ = self.run_recipe([self.discovery, *self.lines, *details],
+                                    "collect", "--name", "submit", "--file", "A File.kt", text=True)
+        self.assertEqual((64, "Refused: AMBIGUOUS_DECLARATION.\n"
+                              "Candidates:\n"
+                              "  - demo.Queue.submit() at A File.kt:10, ref exact:v5:A\n"
+                              "  - demo.Store.submit(Int, Order) at A File.kt:42, ref exact:v5:B\n"),
+                         (result.returncode, result.stdout))
+
     def test_offset_copies_the_single_ref_and_empty_selection_stops(self) -> None:
         discovery = {"prefix": ["query", "--file", "A File.kt", "--offset", "0"],
                      "stdout": f'["null {RESULT}",{COMPLETENESS},["exact:v5:A"]]'}

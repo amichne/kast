@@ -1794,7 +1794,7 @@ function more(shown, total, indent) {
     if (shown < total + 0) print indent "(" (total - shown) " more not shown; pass --max-sites all to list them.)"
 }
 
-function refused(root,    line, candidates, i, c) {
+function refused(root,    line, candidates, i, c, signature) {
     line = "Refused" (present(root, "name") ? " " str(root, "name") : "") ": " str(root, "reason")
     if (present(root, "total")) line = line ", " plural(str(root, "total"), "declaration", "declarations")
     if (present(root, "kind")) line = line ", kind " str(root, "kind")
@@ -1805,8 +1805,11 @@ function refused(root,    line, candidates, i, c) {
         print "Candidates:"
         for (i = 1; i <= C[candidates]; i++) {
             c = E[candidates, i]
-            print "  - " str(c, "location") (present(c, "ref") ? " ref " str(c, "ref") : "") \
-                (present(c, "signature") ? " " flat(get(c, "signature")) : "")
+            signature = get(c, "signature")
+            # The same label as a relation row: the qualified name, and simple parameter types for a function.
+            print "  - " (signature && T[signature] == "o" ? declaration_label(c) " at " : "") str(c, "location") \
+                (present(c, "ref") ? ", ref " str(c, "ref") : "") \
+                (signature && T[signature] != "o" ? " " flat(signature) : "")
         }
     }
     if (present(root, "recovery")) print str(root, "recovery")
