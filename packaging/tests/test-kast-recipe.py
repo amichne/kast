@@ -187,6 +187,7 @@ def with_gaps(summary: str, *gaps: str) -> str:
     return summary.replace('{"state":"complete",', '{"state":"partial",').replace('"gaps":[]', f'"gaps":[{listed}]')
 
 RESULT = "result:v1:0d6e2c5a-7b3f-4c1d-9e8a-6f5b4a3c2d1e"
+LIVE_BASIS = "Live basis: /workspace, Host b41c43b0-1f11-4ca9-9ec0-b6fc88cd31c4, epoch 7.\n"
 
 
 def site(file: str, line: int, text: str, column: int | None = None, context: str = "CODE") -> dict:
@@ -1974,6 +1975,7 @@ class TextReplyTest(KastRecipeCase):
             "  - EXECUTION_STOP: 1\n"
             "  - UNRESOLVED_FLOW:EXTERNAL_CALL: 2\n"
             "  - UNRESOLVED_FLOW:UNSUPPORTED_PROPERTY: 1\n"
+            f"{LIVE_BASIS}"
             "Path 1: /workspace/File.kt:2:1 `encrypt(secret)` -LOCAL_BINDING-> /workspace/File.kt:3:5 `res`"
             " -LOCAL_READ-> /workspace/File.kt:4:16 `res`,"
             " stops at UNRESOLVED_FLOW:EXTERNAL_CALL in /workspace/File.kt:4:5 `assertThat(res)`\n"
@@ -1989,6 +1991,7 @@ class TextReplyTest(KastRecipeCase):
         self.assertEqual(
             "Impact partial, not complete; the paths stop at:\n"
             "  - EXECUTION_STOP: 1\n"
+            f"{LIVE_BASIS}"
             "Path 1: /workspace/File.kt@10 (no line: AUTHORITY_MOVED), stops at EXECUTION_STOP\n"
             f"Result: {RESULT}\n",
             result.stdout,
@@ -1998,7 +2001,7 @@ class TextReplyTest(KastRecipeCase):
         plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("traced")}]
         result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", text=True)
         self.assertEqual(0, result.returncode, result.stderr)
-        self.assertEqual(f"Impact complete: 0 value paths.\nResult: {RESULT}\n", result.stdout)
+        self.assertEqual(f"Impact complete: 0 value paths.\n{LIVE_BASIS}Result: {RESULT}\n", result.stdout)
 
     def test_each_value_path_prints_its_sites_edges_and_stop(self) -> None:
         plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("traced-paths")}]
@@ -2006,6 +2009,7 @@ class TextReplyTest(KastRecipeCase):
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual(
             "Impact complete: 2 value paths.\n"
+            f"{LIVE_BASIS}"
             "Path 1: /workspace/File.kt:2:1 `encrypt(secret)` -LOCAL_BINDING-> /workspace/File.kt:3:5 `res`"
             " -LOCAL_READ-> /workspace/File.kt:4:16 `res`,"
             " stops at UNRESOLVED_FLOW:EXTERNAL_CALL in /workspace/File.kt:4:5 `assertThat(res)`\n"
@@ -2026,6 +2030,7 @@ class TextReplyTest(KastRecipeCase):
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual(
             "Impact complete: 1 value path.\n"
+            f"{LIVE_BASIS}"
             "Path 1: /workspace/File.kt:2:1 `encrypt(`... -LOCAL_BINDING-> /workspace/File.kt@30"
             " (no line: WORK_LIMIT_REACHED) -LOCAL_READ-> /workspace/File.kt:4:16 `res`,"
             " stops at UNRESOLVED_FLOW:EXTERNAL_CALL in /workspace/File.kt:4:5 `assertThat(res)`\n"
@@ -2042,6 +2047,7 @@ class TextReplyTest(KastRecipeCase):
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual(
             "Impact complete: 2 value paths.\n"
+            f"{LIVE_BASIS}"
             "Path 1: /workspace/File.kt@10 (no line: AUTHORITY_MOVED), stops at EXECUTION_STOP\n"
             "33 more value paths are not shown.\n"
             f"Result: {RESULT}\n",
@@ -2063,6 +2069,7 @@ class TextReplyTest(KastRecipeCase):
         self.assertNotIn("--path", calls[0]["argv"])
         self.assertEqual(
             "Impact complete: 2 value paths.\n"
+            f"{LIVE_BASIS}"
             "Path 1 of 2:\n"
             "  from /workspace/File.kt:2:1 `encrypt(secret)`\n"
             "  -LOCAL_BINDING-> /workspace/File.kt:3:5 `res`\n"
@@ -2082,11 +2089,28 @@ class TextReplyTest(KastRecipeCase):
             "  - EXECUTION_STOP: 1\n"
             "  - UNRESOLVED_FLOW:EXTERNAL_CALL: 2\n"
             "  - UNRESOLVED_FLOW:UNSUPPORTED_PROPERTY: 1\n"
+            f"{LIVE_BASIS}"
             "Path 1 of 1:\n"
             "  from /workspace/File.kt:2:1 `encrypt(secret)`\n"
             "  -LOCAL_BINDING-> /workspace/File.kt:3:5 `res`\n"
             "  -LOCAL_READ-> /workspace/File.kt:4:16 `res`\n"
             "  stops at UNRESOLVED_FLOW:EXTERNAL_CALL in /workspace/File.kt:4:5 `assertThat(res)`\n"
+            f"Result: {RESULT}\n",
+            result.stdout,
+        )
+
+    def test_a_site_on_another_basis_prints_its_own_basis(self) -> None:
+        plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("partial-peer"),
+                 "status": 10}]
+        result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", text=True)
+        self.assertEqual(10, result.returncode, result.stderr)
+        self.assertEqual(
+            "Impact partial, not complete; the paths stop at:\n"
+            "  - UNRESOLVED_FLOW:EXTERNAL_CALL: 1\n"
+            f"{LIVE_BASIS}"
+            "Path 1: /workspace/File.kt:2:1 `encrypt(secret)`,"
+            " stops at UNRESOLVED_FLOW:EXTERNAL_CALL in /peer/Peer.kt:5:1 `f(res)`"
+            " [basis: /workspace, Host 00000000-0000-0000-0000-0000000000aa, epoch 7]\n"
             f"Result: {RESULT}\n",
             result.stdout,
         )
@@ -2129,7 +2153,8 @@ class TextReplyTest(KastRecipeCase):
         result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", text=True)
         self.assertEqual(0, result.returncode, result.stderr)
         lines = result.stdout.splitlines()
-        self.assertTrue(lines[1].startswith("Seed listing: not complete (UNPROVEN, CALLBACK_GRAPH_UNPROVEN). Kast did not"),
+        self.assertEqual(LIVE_BASIS.rstrip("\n"), lines[1])
+        self.assertTrue(lines[2].startswith("Seed listing: not complete (UNPROVEN, CALLBACK_GRAPH_UNPROVEN). Kast did not"),
                         lines)
 
 

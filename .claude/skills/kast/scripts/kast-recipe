@@ -2398,10 +2398,25 @@ function impact(root,    frontiers, i, f) {
             print "  - " str(f, "frontier") ": " str(f, "count")
         }
     }
+    if (impact_view != "findings") live_basis(get(root, "live"))
     seed_listing(get(root, "seed_listing"))
     if (impact_view == "path") value_path(get(root, "value_paths"), impact_path + 0)
     else if (impact_view == "paths") value_paths(get(root, "value_paths"), str(root, "value_paths_left"))
     if (present(root, "result")) print "Result: " str(root, "result")
+}
+
+# The live basis that the report states once before its paths. A site on another basis prints its own after its place.
+function live_basis(live) {
+    if (!live) return
+    print "Live basis: " str(live, "root") ", Host " str(live, "host") ", epoch " str(live, "epoch") "."
+}
+
+# The basis of a site that is not on the stated live basis: its Host and epoch, or its published generation.
+function site_basis(basis) {
+    if (!basis) return ""
+    if (str(basis, "type") == "LIVE")
+        return " [basis: " str(basis, "root") ", Host " str(basis, "host") ", epoch " str(basis, "epoch") "]"
+    return " [basis: " str(basis, "root") ", generation " str(basis, "generation") "]"
 }
 
 # Whether the callers listing that numbers the seeds is complete. An incomplete one still seeds a proven call.
@@ -2415,15 +2430,17 @@ function seed_listing(listing,    gap) {
 # One value-path site at the line and column that the Host gives, then the start of its text that the Host read, in
 # backticks. "..." follows an excerpt that the Host cut at a line break or at its stated bound. A site that the Host
 # did not place keeps its UTF-16 start and the reason the Host gives; the recipe computes no line and reads no file.
+# A site on a basis other than the stated live basis ends with that basis.
 function value_site(site,    placement, start, excerpt) {
     placement = get(site, "placement")
     if (str(placement, "type") == "PLACED") {
         start = get(placement, "start")
         excerpt = get(placement, "excerpt")
         return str(site, "file") ":" str(start, "line") ":" str(start, "column") " `" str(excerpt, "text") "`" \
-            (str(excerpt, "extent") == "CUT" ? "..." : "")
+            (str(excerpt, "extent") == "CUT" ? "..." : "") site_basis(get(site, "basis"))
     }
-    return str(site, "file") "@" str(site, "start") " (no line: " str(placement, "cause") ")"
+    return str(site, "file") "@" str(site, "start") " (no line: " str(placement, "cause") ")" \
+        site_basis(get(site, "basis"))
 }
 
 # Where a path stops: its frontier, then the expression where the flow stops when Kast names one, else the site of

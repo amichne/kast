@@ -46,7 +46,8 @@ class CallbackSchemaReuseTest {
         }
     }
 
-    private fun assertEquivalent(expected: JsonElement, actual: JsonElement, definitions: JsonObject) {
+    private fun assertEquivalent(generated: JsonElement, actual: JsonElement, definitions: JsonObject) {
+        val expected = PresentedBasisSchema.presented(generated)
         if (expected is JsonObject && "\$ref" in expected) {
             assertEquals(expected, actual)
             return

@@ -29,6 +29,8 @@ internal data class SitesPageDocument<Row>(
     val question: SitesQuestionDocument,
     @SerialName("evidence_window") val evidenceWindow: QueryEvidenceWindowDocument? = null,
     @SerialName("deferred_evidence") val deferredEvidence: List<SitesDeferredEntryDocument> = emptyList(),
+    /** The live basis that the page states once for its rows, when it reads live evidence. */
+    val live: io.github.amichne.kast.protocol.wire.presentation.LiveReadCliEvidence? = null,
 )
 
 /**

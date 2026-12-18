@@ -1,0 +1,56 @@
+{
+  "type": "partial",
+  "result": "result:v1:0d6e2c5a-7b3f-4c1d-9e8a-6f5b4a3c2d1e",
+  "live": {"root": "/workspace", "host": "b41c43b0-1f11-4ca9-9ec0-b6fc88cd31c4", "epoch": 7, "contentView": "SAVED_PSI_COMMITTED", "version": 1},
+  "frontiers": [
+    {"frontier": "UNRESOLVED_FLOW:EXTERNAL_CALL", "count": 1}
+  ],
+  "seed_listing": {"type": "COMPLETE"},
+  "value_paths": [
+    {
+      "from": {
+        "file": "/workspace/File.kt",
+        "start": 10,
+        "end": 25,
+        "placement": {
+          "type": "PLACED",
+          "start": {"line": 2, "column": 1},
+          "end": {"line": 2, "column": 16},
+          "excerpt": {"text": "encrypt(secret)", "extent": "WHOLE", "limit": 80, "limit_unit": "UTF16_CODE_UNIT"},
+          "column_unit": "UTF16_CODE_UNIT"
+        }
+      },
+      "steps": [],
+      "stop": {
+        "frontier": "UNRESOLVED_FLOW:EXTERNAL_CALL",
+        "at": {
+          "file": "/peer/Peer.kt",
+          "start": 50,
+          "end": 53,
+          "placement": {
+            "type": "PLACED",
+            "start": {"line": 5, "column": 3},
+            "end": {"line": 5, "column": 6},
+            "excerpt": {"text": "res", "extent": "WHOLE", "limit": 80, "limit_unit": "UTF16_CODE_UNIT"},
+            "column_unit": "UTF16_CODE_UNIT"
+          },
+          "basis": {"type": "LIVE", "root": "/workspace", "host": "00000000-0000-0000-0000-0000000000aa", "epoch": 7, "contentView": "SAVED_PSI_COMMITTED", "referenceVersion": 1}
+        },
+        "expression": {
+          "file": "/peer/Peer.kt",
+          "start": 48,
+          "end": 54,
+          "placement": {
+            "type": "PLACED",
+            "start": {"line": 5, "column": 1},
+            "end": {"line": 5, "column": 7},
+            "excerpt": {"text": "f(res)", "extent": "WHOLE", "limit": 80, "limit_unit": "UTF16_CODE_UNIT"},
+            "column_unit": "UTF16_CODE_UNIT"
+          },
+          "basis": {"type": "LIVE", "root": "/workspace", "host": "00000000-0000-0000-0000-0000000000aa", "epoch": 7, "contentView": "SAVED_PSI_COMMITTED", "referenceVersion": 1}
+        }
+      }
+    }
+  ],
+  "value_paths_left": 0
+}
