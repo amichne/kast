@@ -2,6 +2,7 @@
 
 package io.github.amichne.kast.cli.publicshell
 
+import io.github.amichne.kast.protocol.contract.QueryCallableReferenceReasonDocument
 import io.github.amichne.kast.protocol.contract.QueryCompletionUnprovenReason
 import io.github.amichne.kast.protocol.contract.QueryProofModelDocument
 import io.github.amichne.kast.protocol.wire.presentation.RelationCallerAttributionCliDocument
@@ -53,6 +54,17 @@ internal data class CallersSite(
     val attribution: RelationCallerAttributionCliDocument,
 )
 
+/**
+ * A callable reference such as `::f` to the declaration that no caller row credits, on its line, with Kast's reason.
+ * The compiler passes it as a function object, so the function that encloses it does not call the declaration there.
+ */
+@Serializable
+internal data class CallersCallableReference(
+    val file: String,
+    val line: Int,
+    val reason: QueryCallableReferenceReasonDocument,
+)
+
 /** Why a callers answer is not proven complete. */
 @Serializable
 internal sealed interface CallersGap {
@@ -70,16 +82,15 @@ internal sealed interface CallersGap {
 @Serializable
 internal sealed interface CallersSourceUses {
     /**
-     * Every source use of the declaration in the same scope that no listed call accounts for, on its line. A use names
-     * where the call text is, not who runs it. Callable references such as `::f` are only counted.
+     * Every source use of the declaration in the same scope that no listed call or listed callable reference accounts
+     * for, on its line. A use names where the call text is, not who runs it.
      */
     @Serializable
     @SerialName("LISTED")
     data class Listed(
         val sites: List<SitesSite>,
-        /** The uses at the position of a listed call, which the callers already account for. */
+        /** The uses at the position of a listed call or a listed callable reference, which the report accounts for. */
         val accounted: Int,
-        @SerialName("callable_references") val callableReferences: Int,
     ) : CallersSourceUses
 
     /** The sites command refused to list them, for [reason]. */
@@ -94,6 +105,12 @@ internal sealed interface CallersSourceUses {
 internal sealed interface CallersReport {
     val callers: List<CallersCaller>
 
+    /** Every callable reference to the declaration that no caller row credits, in file and offset order. */
+    val callableReferenceSites: List<CallersCallableReference>
+
+    /** The callable references past the protocol collection limit, which Kast counts and does not list. */
+    val unlistedCallableReferences: Int
+
     /** Every caller in the requested scope. */
     @Serializable
     @SerialName("complete")
@@ -103,6 +120,8 @@ internal sealed interface CallersReport {
         val result: String,
         @SerialName("proof_model") val proofModel: QueryProofModelDocument,
         @SerialName("excluded_callback_calls") val excludedCallbackCalls: Int,
+        @SerialName("callable_reference_sites") override val callableReferenceSites: List<CallersCallableReference>,
+        @SerialName("unlisted_callable_references") override val unlistedCallableReferences: Int,
     ) : CallersReport
 
     /** The proven callers, the reason the rest is open, and every source use in the same scope. */
@@ -115,12 +134,14 @@ internal sealed interface CallersReport {
         val result: String,
         @SerialName("proof_model") val proofModel: QueryProofModelDocument,
         @SerialName("excluded_callback_calls") val excludedCallbackCalls: Int,
+        @SerialName("callable_reference_sites") override val callableReferenceSites: List<CallersCallableReference>,
+        @SerialName("unlisted_callable_references") override val unlistedCallableReferences: Int,
         @SerialName("source_uses") val sourceUses: CallersSourceUses,
     ) : CallersReport {
         @EncodeDefault(EncodeDefault.Mode.ALWAYS)
         val instruction: String =
-            "These callers are proven; others can exist. Each listed source use has no proven caller. Do not report " +
-                "the function that encloses it as its caller. Read its source, or select a reviewed declared effect set with --declared-effects."
+            "These callers are proven; others can exist. Each listed source use and callable reference has no proven " +
+                "caller. Do not report the function that encloses it as its caller. Read its source, or select a reviewed declared effect set with --declared-effects."
     }
 }
 
@@ -135,5 +156,7 @@ internal data class CallersRefusal(
 @Serializable
 internal enum class CallersRefusalReason(val exit: PublicShellExit) {
     /** A read retained no result, though the command asked for one. */
-    RESULT_NOT_RETAINED(PublicShellExit.PROTOCOL)
+    RESULT_NOT_RETAINED(PublicShellExit.PROTOCOL),
+    /** A page carried no evidence summary, so the callable references that no caller row credits are unknown. */
+    EVIDENCE_SUMMARY_MISSING(PublicShellExit.PROTOCOL),
 }

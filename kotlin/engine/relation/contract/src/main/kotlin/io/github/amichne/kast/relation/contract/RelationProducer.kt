@@ -11,7 +11,10 @@ sealed interface RelationProducer {
     /** The relation meaning does not examine invocations. */
     data object Unassessed : RelationProducer
 
-    /** The occurrence names the subject without invoking it to produce a value, as a callable reference does. */
+    /**
+     * The occurrence names the subject without invoking it to produce a value, as a callable reference does that the
+     * compiler passes as a function object.
+     */
     data object NotInvocation : RelationProducer
 
     /**
@@ -40,6 +43,12 @@ enum class RelationProducerUnseedable {
 
     /** The invocation creates an instance through a constructor that has no source declaration to select. */
     CONSTRUCTOR_UNAVAILABLE,
+
+    /**
+     * The compiler inlines a callable reference into its inline call, so the reference invokes the subject, but no call
+     * expression of the subject exists for a producer seed to select.
+     */
+    INLINED_CALLABLE_REFERENCE,
 }
 
 /**

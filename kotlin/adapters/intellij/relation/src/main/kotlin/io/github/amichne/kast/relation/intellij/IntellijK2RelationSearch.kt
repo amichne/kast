@@ -202,19 +202,14 @@ internal class IntellijK2RelationSearch(
         }
 
         private fun processKotlinReference(plan: IntellijRelationPlan.References, reference: KtReference): Boolean {
-            if (
-                request.meaning == RelationMeaning.Callers &&
-                    plan.confirmation is IntellijReferenceConfirmationPlan.ExactSymbol &&
-                    (reference.element.parent as? org.jetbrains.kotlin.psi.KtCallableReferenceExpression)
-                        ?.callableReference === reference.element
-            )
-                return callableEmitter.retainNamedReference(
-                    CalleeProviderItem.Reference(reference, reference.element.nearestDeclaration())
-                )
             val admitted =
-                when (val admission = plan.admit(reference, observation)) {
-                    IntellijRelationReferenceAdmission.Skipped -> return collector.dismissProviderItem()
-                    is IntellijRelationReferenceAdmission.Admitted -> admission
+                when (val admission = plan.admitKotlin(reference, request.meaning, observation)) {
+                    CallerReferenceAdmission.CallableValue ->
+                        return callableEmitter.retainNamedReference(
+                            CalleeProviderItem.Reference(reference, reference.element.nearestDeclaration())
+                        )
+                    CallerReferenceAdmission.Skipped -> return collector.dismissProviderItem()
+                    is CallerReferenceAdmission.Admitted -> admission.admitted
                 }
             if (request.meaning == RelationMeaning.References || request.meaning == RelationMeaning.TypeUses) {
                 return referenceEmitter.confirm(

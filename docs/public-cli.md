@@ -167,8 +167,12 @@ When Kast cannot prove the answer complete, the report is `{"type":"incomplete",
 The `gap` is `PARTIAL`, `EVIDENCE_INCOMPLETE` or `UNPROVEN` with its cause, such as `CALLBACK_GRAPH_UNPROVEN`.
 For an unproven rejection, the command reads the retained callers that Kast proved.
 Then it reads the [reference sites](#list-reference-sites) of the same declaration in the same scope.
-`source_uses` lists each site that no proven call accounts for, and counts the sites that a listed call accounts for.
-A listed source use has no proven caller. Do not report the function that encloses it as its caller.
+Both reports list `callable_reference_sites`: each callable reference such as `::f` that no caller row credits, with
+its file, line and `reason`. A callable reference that an inline call runs is a `lexical` call instead.
+`unlisted_callable_references` counts the references past the list limit.
+`source_uses` lists each site that no proven call or listed callable reference accounts for, and counts the others.
+A listed source use or callable reference has no proven caller. Do not report the function that encloses it as its
+caller.
 The relation scope flags apply to both reads. `--declared-effects` applies to the `callers` query.
 A refusal is `{"type":"recipe_rejected","reason":TOKEN}`, with the exit status of its reason.
 

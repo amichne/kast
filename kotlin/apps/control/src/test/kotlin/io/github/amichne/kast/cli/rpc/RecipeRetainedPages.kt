@@ -1,6 +1,11 @@
 package io.github.amichne.kast.cli.rpc
 
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
+import io.github.amichne.kast.protocol.contract.ProtocolOffset
+import io.github.amichne.kast.protocol.contract.ProtocolText
+import io.github.amichne.kast.protocol.contract.QueryCallableReferenceDocument
+import io.github.amichne.kast.protocol.contract.QueryCallableReferenceReasonDocument
+import io.github.amichne.kast.protocol.contract.QueryCallableReferences
 import io.github.amichne.kast.protocol.contract.QueryDeferredDetailDocument
 import io.github.amichne.kast.protocol.contract.QueryDiscoveryInclusionPolicyDocument
 import io.github.amichne.kast.protocol.contract.QueryDiscoverySourcePolicyDocument
@@ -65,6 +70,25 @@ internal fun retained(
         )
     return result.copy(
         originalEvidenceSummary = QueryEvidenceSummaryState.Captured(QueryOriginalEvidenceSummaryDocument.from(result))
+    )
+}
+
+/** One uncredited callable reference at [start] in [file], as Kast summarizes it. */
+internal fun callableReference(file: String, start: Int, reason: QueryCallableReferenceReasonDocument) =
+    QueryCallableReferenceDocument(
+        ProtocolText.parse(file).fixtureValue(),
+        ProtocolOffset.parse(start).fixtureValue(),
+        reason,
+    )
+
+/** The result with [references] as the uncredited callable references of its captured evidence summary. */
+internal fun QueryRunResult.withCallableReferences(vararg references: QueryCallableReferenceDocument): QueryRunResult {
+    val captured = originalEvidenceSummary as QueryEvidenceSummaryState.Captured
+    return copy(
+        originalEvidenceSummary =
+            QueryEvidenceSummaryState.Captured(
+                captured.summary.copy(callableReferences = QueryCallableReferences.of(references.toList()))
+            )
     )
 }
 

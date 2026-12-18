@@ -317,4 +317,6 @@ private fun RelationProducerUnseedable.document(): QueryProducerSeedUnavailableD
         RelationProducerUnseedable.JAVA_CALL_SITE -> QueryProducerSeedUnavailableDocument.JAVA_CALL_SITE
         RelationProducerUnseedable.CONSTRUCTOR_UNAVAILABLE ->
             QueryProducerSeedUnavailableDocument.CONSTRUCTOR_UNAVAILABLE
+        RelationProducerUnseedable.INLINED_CALLABLE_REFERENCE ->
+            QueryProducerSeedUnavailableDocument.INLINED_CALLABLE_REFERENCE
     }

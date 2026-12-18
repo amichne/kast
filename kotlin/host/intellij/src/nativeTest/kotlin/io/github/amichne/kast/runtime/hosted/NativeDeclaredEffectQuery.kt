@@ -31,7 +31,7 @@ import io.github.amichne.kast.query.contract.QueryBudget
 import io.github.amichne.kast.query.contract.QueryByteLimit
 import io.github.amichne.kast.query.protocol.QueryInvocationPolicy
 
-/** The CALLERS-of-`proof.target` query, its budget, and the set resources the effect set tests share. */
+/** The CALLERS query of `proof.target` or another named declaration, its budget, and the shared set resources. */
 internal object NativeDeclaredEffectQuery {
     fun resourceBytes(name: String): ByteArray =
         checkNotNull(javaClass.classLoader.getResourceAsStream("declared-effect-sets/$name")).use { it.readBytes() }
@@ -58,17 +58,19 @@ internal object NativeDeclaredEffectQuery {
         sets: QueryDeclaredEffectSetsDocument? = null,
         output: QueryOutputDocument = symbols,
         destination: QueryDirectoryScopeDocument = directory(),
+        name: String = "target",
+        kind: QueryDeclarationKindDocument = QueryDeclarationKindDocument.FUNCTION,
     ) =
         QueryRunRequest.Run(
             from =
                 QueryFromDocument.Symbols(
                     QueryMatchDocument.Name(
-                        effectSetText("target"),
+                        effectSetText(name),
                         SymbolDiscoveryMatchDocument.EXACT_NAME,
                         QueryLocalDeclarationsDocument.EXCLUDE,
                     ),
                     QueryScopeDocument(effectSetBounded(listOf(effectSetText("main"))), directory(), null),
-                    effectSetBounded(listOf(QueryDeclarationKindDocument.FUNCTION)),
+                    effectSetBounded(listOf(kind)),
                 ),
             steps =
                 effectSetBounded(listOf(QueryStepDocument.Related(RelationKindDocument.CALLERS, domain(destination)))),

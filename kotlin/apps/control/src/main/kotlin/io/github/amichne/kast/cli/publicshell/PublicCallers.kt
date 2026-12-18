@@ -2,6 +2,7 @@ package io.github.amichne.kast.cli.publicshell
 
 import io.github.amichne.kast.cli.rpc.ToolRpcReply
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.QueryCallableReferences
 import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetsDocument
 import io.github.amichne.kast.protocol.contract.QueryResultRetention
 import kotlinx.serialization.KSerializer
@@ -47,18 +48,29 @@ internal class CallersCollector(private val tool: SitesTool, private val files: 
 
     private fun complete(read: RetainedRows<CallersRowDocument>): CallersOutcome {
         val result = retainedResult(read) ?: return CallersOutcome.Refused(CallersRefusalReason.RESULT_NOT_RETAINED)
-        return when (val callers = callers(read.rows)) {
-            is Refinement.Rejected -> CallersOutcome.Stopped(callers.failure)
-            is Refinement.Refined ->
-                CallersOutcome.Reported(
-                    CallersReport.Complete(
-                        callers = callers.value.callers,
-                        result = result,
-                        proofModel = read.first.question.proofModel,
-                        excludedCallbackCalls = read.first.excludedCallbackCalls(),
-                    )
-                )
-        }
+        val summary =
+            read.first.evidenceSummary ?: return CallersOutcome.Refused(CallersRefusalReason.EVIDENCE_SUMMARY_MISSING)
+        val lines = CallersLines(files, pager)
+        val placed =
+            when (val grouped = callers(read.rows, lines)) {
+                is Refinement.Rejected -> return CallersOutcome.Stopped(grouped.failure)
+                is Refinement.Refined -> grouped.value
+            }
+        val references =
+            when (val listed = callableReferences(summary.callableReferences, lines)) {
+                is Refinement.Rejected -> return CallersOutcome.Stopped(listed.failure)
+                is Refinement.Refined -> listed.value
+            }
+        return CallersOutcome.Reported(
+            CallersReport.Complete(
+                callers = placed.callers,
+                result = result,
+                proofModel = read.first.question.proofModel,
+                excludedCallbackCalls = summary.excludedCallbackCalls.value,
+                callableReferenceSites = references.sites,
+                unlistedCallableReferences = references.unlisted,
+            )
+        )
     }
 
     private fun incomplete(
@@ -67,10 +79,18 @@ internal class CallersCollector(private val tool: SitesTool, private val files: 
         gap: CallersGap,
     ): CallersOutcome {
         val result = retainedResult(read) ?: return CallersOutcome.Refused(CallersRefusalReason.RESULT_NOT_RETAINED)
+        val summary =
+            read.first.evidenceSummary ?: return CallersOutcome.Refused(CallersRefusalReason.EVIDENCE_SUMMARY_MISSING)
+        val lines = CallersLines(files, pager)
         val placed =
-            when (val grouped = callers(read.rows)) {
+            when (val grouped = callers(read.rows, lines)) {
                 is Refinement.Rejected -> return CallersOutcome.Stopped(grouped.failure)
                 is Refinement.Refined -> grouped.value
+            }
+        val references =
+            when (val listed = callableReferences(summary.callableReferences, lines)) {
+                is Refinement.Rejected -> return CallersOutcome.Stopped(listed.failure)
+                is Refinement.Refined -> listed.value
             }
         return CallersOutcome.Reported(
             CallersReport.Incomplete(
@@ -78,32 +98,62 @@ internal class CallersCollector(private val tool: SitesTool, private val files: 
                 callers = placed.callers,
                 result = result,
                 proofModel = read.first.question.proofModel,
-                excludedCallbackCalls = read.first.excludedCallbackCalls(),
-                sourceUses = sourceUses(request, placed.positions),
+                excludedCallbackCalls = summary.excludedCallbackCalls.value,
+                callableReferenceSites = references.sites,
+                unlistedCallableReferences = references.unlisted,
+                sourceUses = sourceUses(request, placed.positions + references.positions),
             )
         )
     }
 
     /**
-     * The source uses in the same scope that no listed caller accounts for. Declared effect sets do not change which
-     * source text uses the declaration, so the references query reads none. A list is given only when Kast proves the
-     * references query complete: a page that leaves evidence deferred, failed or omitted cannot claim to list every
-     * use.
+     * The source uses in the same scope that no listed call or listed callable reference accounts for. Declared effect
+     * sets do not change which source text uses the declaration, so the references query reads none. The uses include
+     * callable references, so one that Kast neither credits nor lists stays a use without a proven caller. A list is
+     * given only when Kast proves the references query complete: a page that leaves evidence deferred, failed or
+     * omitted cannot claim to list every use.
      */
-    private fun sourceUses(request: CallersRequest, proven: Set<CallersPosition>): CallersSourceUses =
-        when (val outcome = SitesCollector(tool, files).collect(SitesRequest(request.reference, request.domain))) {
+    private fun sourceUses(request: CallersRequest, accounted: Set<CallersPosition>): CallersSourceUses =
+        when (
+            val outcome =
+                SitesCollector(tool, files)
+                    .collect(SitesRequest(request.reference, request.domain, SitesCallableReferences.LISTED))
+        ) {
             is SitesOutcome.Reported ->
                 if (outcome.report.completeness.proven()) {
-                    val (accounted, open) = outcome.report.sites.partition { it.accountedBy(proven) }
-                    CallersSourceUses.Listed(open, accounted.size, outcome.report.callableReferences)
+                    val (listed, open) = outcome.report.sites.partition { it.accountedBy(accounted) }
+                    CallersSourceUses.Listed(open, listed.size)
                 } else CallersSourceUses.NotComplete
             is SitesStop.Refused -> CallersSourceUses.Refused(outcome.reason)
             is SitesStop.Passed -> CallersSourceUses.NotComplete
         }
 
+    /**
+     * Each callable reference that Kast lists as uncredited, placed on its line from the workspace file. Kast gives
+     * only the offset, so a file that cannot place it stops the report.
+     */
+    private fun callableReferences(
+        references: QueryCallableReferences,
+        lines: CallersLines,
+    ): Refinement<CallersReferencesPlaced, SitesStop> {
+        val sites = mutableListOf<CallersCallableReference>()
+        val positions = HashSet<CallersPosition>()
+        for (reference in references.listed.values) {
+            val position =
+                when (val placed = lines.place(reference.file.value, reference.start.value)) {
+                    is Refinement.Rejected -> return placed
+                    is Refinement.Refined -> placed.value
+                }
+            positions += position
+            sites += CallersCallableReference(position.file, position.line, reference.reason)
+        }
+        return Refinement.Refined(
+            CallersReferencesPlaced(sites, references.total.value - references.listed.values.size, positions)
+        )
+    }
+
     /** One entry per caller, in the order Kast first lists it, each with its calls on their source lines. */
-    private fun callers(rows: List<CallersRowDocument>): Refinement<CallersPlaced, SitesStop> {
-        val lines = CallersLines(files, pager)
+    private fun callers(rows: List<CallersRowDocument>, lines: CallersLines): Refinement<CallersPlaced, SitesStop> {
         val grouped = LinkedHashMap<String, MutableList<CallersSite>>()
         val names = HashMap<String, String>()
         val positions = HashSet<CallersPosition>()
@@ -190,6 +240,12 @@ private fun <Row> RetainedPager.unprovenListing(
 
 private data class CallersPlaced(val callers: List<CallersCaller>, val positions: Set<CallersPosition>)
 
+private data class CallersReferencesPlaced(
+    val sites: List<CallersCallableReference>,
+    val unlisted: Int,
+    val positions: Set<CallersPosition>,
+)
+
 /** Where a call is: its file, its line, and its UTF-16 column when the workspace file placed it. */
 private sealed interface CallersPosition {
     val file: String
@@ -221,9 +277,14 @@ private class CallersLines(private val files: SitesFiles, private val pager: Ret
             is Refinement.Refined -> Refinement.Refined(CallersPosition.Line(occurrence.file, line.value))
         }
     }
-}
 
-private fun SitesPageDocument<*>.excludedCallbackCalls(): Int = evidenceSummary?.excludedCallbackCalls?.value ?: 0
+    /** A position that Kast gives only as an offset, which only the workspace file can place. */
+    fun place(file: String, offset: Int): Refinement<CallersPosition, SitesStop> {
+        val source = sources.getOrPut(file) { files.read(file)?.let(SitesSourceLines::of) }
+        val placed = source?.place(offset) ?: return refused(SitesRefusalReason.LINE_UNAVAILABLE)
+        return Refinement.Refined(CallersPosition.Column(file, placed.line, placed.column))
+    }
+}
 
 /** Kast's reason that the completion is unproven, or null when the detail does not name one. */
 private fun completionCause(rejection: AffectedRejectionDocument) =

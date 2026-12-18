@@ -199,6 +199,8 @@ An absolute path is a file outside the workspace, such as a library.
 
 For one hop, use the verb: `kast callers`, `callees`, `implementations` (`--up` for `supers`) or `uses`.
 `callers` keeps proven callers apart from source uses that have no proven caller when Kast cannot prove it complete.
+It lists each callable reference that has no caller row under `Callable references with no caller row`, by file and
+line with its reason. With `--json`, read `callable_reference_sites`.
 
 Follow relations from an exact declaration. Each `--relation` adds one hop, in the order given.
 

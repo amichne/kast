@@ -43,8 +43,9 @@ Choose the verb by the question:
 | What does it call? | `kast callees --ref "$ref"` |
 
 `uses` lists calls, type uses and other uses in production and test sources by `file:line`, then each callable
-reference such as `::name` apart. `callers` counts callable references; `uses` and `uses --dispatch` list them.
-A signature change breaks a callable reference as it breaks a call.
+reference such as `::name` apart. A signature change breaks a callable reference as it breaks a call.
+In `callers`, a callable reference that an inline call runs, such as `xs.forEach(::name)`, makes the enclosing
+function a caller. `callers` lists each other callable reference by `file:line` with the reason it has no caller row.
 `implementations` is transitive. It includes anonymous objects, and members of local declarations as `local function`.
 Each `implementations` and `callees` row names its declaration at `file:line`.
 

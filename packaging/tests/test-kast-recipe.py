@@ -2067,7 +2067,20 @@ class CallersTest(KastRecipeCase):
         self.assertIn("- demo.Steps.run (exact:v5:run)", lines)
         self.assertTrue(any(line.startswith("  - Steps.kt:1 ") for line in lines), lines)
         self.assertTrue(any(line.startswith("  - Steps.kt:2 ") and "steps.step" in line for line in lines), lines)
+        self.assertIn("Callable references with no caller row, 1. The compiler passes each as a function object, so"
+                      " the function that encloses it does not call the declaration there:", lines)
+        self.assertIn("  - Steps.kt:3 function value", lines)
         self.assertEqual(f"Result: {RESULT}", lines[-1])
+
+    def test_callable_references_past_the_listing_limit_are_counted(self) -> None:
+        report = json.loads(callers_report("complete"))
+        report["unlisted_callable_references"] = 2
+        plan = [{"prefix": self.COMMAND, "stdout": json.dumps(report)}]
+        result, _ = self.run_recipe(plan, "callers", "--ref", "exact:v5:A", text=True)
+        self.assertEqual(0, result.returncode, result.stderr)
+        lines = result.stdout.splitlines()
+        self.assertTrue(any(line.startswith("Callable references with no caller row, 3.") for line in lines), lines)
+        self.assertIn("2 more callable references are counted, not listed.", lines)
 
     def test_an_unproven_report_lists_each_use_without_a_proven_caller_and_the_instruction(self) -> None:
         plan = [{"prefix": self.COMMAND, "stdout": callers_report("unproven"), "status": 10}]
@@ -2075,9 +2088,11 @@ class CallersTest(KastRecipeCase):
         self.assertEqual(10, result.returncode, result.stderr)
         lines = result.stdout.splitlines()
         self.assertEqual("Callers: not complete (UNPROVEN, CALLBACK_GRAPH_UNPROVEN), 1 proven caller.", lines[0])
-        self.assertIn("Source uses in the same scope with no proven caller, 1 use (1 more are the calls listed above)."
+        self.assertIn("  - Steps.kt:2 unproven (UNAVAILABLE: UNSUPPORTED_CALLBACK_SUPPLY)", lines)
+        self.assertIn("Source uses in the same scope with no proven caller, 1 use (2 more are listed above)."
                       " Each names where the call text is, not who runs it:", lines)
         self.assertIn("  - Steps.kt:3", lines)
+        self.assertFalse(any("counted, not listed" in line for line in lines), lines)
         self.assertIn(json.loads(callers_report("unproven"))["instruction"], lines)
 
 

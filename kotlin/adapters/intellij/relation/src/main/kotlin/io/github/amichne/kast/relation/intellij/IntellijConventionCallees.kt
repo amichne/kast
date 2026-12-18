@@ -78,6 +78,11 @@ internal fun IntellijK2RelationProjection.producer(
     if (element is com.intellij.psi.PsiJavaCodeReferenceElement) return javaCallSiteProducer(element)
     // A convention site is never the callee of the call expression that encloses it.
     if (element.isConventionCallSite()) return RelationProducer.Unseedable(RelationProducerUnseedable.CONVENTION_CALL)
+    // Only an inlined callable reference reaches a caller fact; a reference passed as a value never does.
+    if (
+        reference is org.jetbrains.kotlin.idea.references.KtReference && reference.callableReferenceExpression() != null
+    )
+        return RelationProducer.Unseedable(RelationProducerUnseedable.INLINED_CALLABLE_REFERENCE)
     val call = calleeInvocation(element) ?: return RelationProducer.NotInvocation
     val invocation = sourceValueRange(call.valueInvocationExpression())
     return when (target) {
