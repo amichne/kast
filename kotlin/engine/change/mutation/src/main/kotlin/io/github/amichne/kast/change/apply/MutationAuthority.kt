@@ -217,10 +217,10 @@ fun interface AddDeclarationSourceWriter {
     ): SourceWriteResult
 }
 
-/** Exact recovery-only source effect requiring both authority and its durable applied record. */
+/** Exact recovery-only source effect requiring both authority and its durable rollback reservation. */
 fun interface AddDeclarationSourceRollback {
     /**
-     * Proof transition: `(MutationAuthority, AppliedWritesDurable) -> AddDeclarationRollbackResult`.
+     * Proof transition: `(MutationAuthority, RollbackIntentDurable) -> AddDeclarationRollbackResult`.
      *
      * RolledBack establishes the authority's exact preimage without overwriting divergent source. Expected failure is
      * closed by `AddDeclarationRollbackFailure`. Raw preimage bytes may leave only inside the IntelliJ recovery
@@ -228,6 +228,6 @@ fun interface AddDeclarationSourceRollback {
      */
     fun rollback(
         authority: MutationAuthority,
-        record: MutationRecoveryRecord.AppliedWritesDurable,
+        record: MutationRecoveryRecord.RollbackIntentDurable,
     ): AddDeclarationRollbackResult
 }

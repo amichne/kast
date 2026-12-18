@@ -53,9 +53,13 @@ When the invoker is unknown, Kast counts the call in `excluded_callback_calls` a
   An explicit `callers` query then rejects with `CALLBACK_GRAPH_UNPROVEN`, and the cause names the member kind: `UNIMPLEMENTED_CALLEE` for a member with no body, or `OVERRIDABLE_CALLEE` for a member that an override can replace.
   To get a caller row, pass the lambda to a final member, or add a [declared effect](/callbacks) rule for the member.
 
-  An inline parameter runs its argument in place, so its calls are `lexical`.
+  An inline parameter runs its argument in place, so its calls are `lexical`. This includes a callable reference: in `xs.forEach(::target)`, the enclosing function is a `lexical` caller of `target`.
   A lambda inside an inline lambda gets the same proof for the outer step. In `ids.map { async { target() } }`, `map` is inline, so its lambda runs in place, and only the `async` lambda needs a proof.
   The callback observation records the outer step with provenance `KOTLIN_INLINE_PARAMETER`. A `noinline` or `crossinline` parameter gets no such proof, and neither does a function that stores its lambda, such as `Sequence.map`.
+  A callable reference that is stored, returned or passed to such a parameter is not a call. `kast callers` lists it under `callable_reference_sites` with its `reason`: `UNPROVEN` with its `causes`, `FUNCTION_VALUE`, `INVOKED_BY_CALLEE`, `DEPENDENCY_CONTRACT` or `INVOKED_IN_PLACE`.
+  A constructor reference such as `::Widget` follows the same rules for the class and for the constructor that the compiler selects. This includes a reference through a typealias, to a nested or inner class, or to a Java constructor.
+  A class with no declared constructor has an implicit constructor, which has no declaration of its own. A reference to it that is not inlined stays `UNPROVEN`.
+  A callable reference outside a function body, such as `val make = ::Widget` at top level, has no function to list it under. The answer stays incomplete with an `UNSUPPORTED_ITEM` omission at that reference.
   Kast also reads some library functions with its own reviewed model. A declared effect cannot change that model.
 </Accordion>
 

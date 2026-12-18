@@ -53,8 +53,10 @@ class AddDeclarationRecoveryService(
      * Proof transition: `(MutationPlanBinding, AddDeclarationRollbackPort) -> AddDeclarationRecoveryOutcome`.
      *
      * Resolves only to prior state, durably `RolledBack`, or explicitly `RecoveryRequired`. Evidence absence,
-     * corruption, and unavailability never become mutation success. Raw preimage extraction is delegated only to the
-     * supplied rollback capability.
+     * corruption, and unavailability never become mutation success. The rollback capability runs only under a durable
+     * rollback reservation that this owner holds, so a lost terminal record leaves an unresolved reservation rather
+     * than the applied claim, and a resumed reservation is claimed before the source is touched. Raw preimage
+     * extraction is delegated only to the supplied rollback capability.
      */
     fun recover(
         binding: MutationPlanBinding,
@@ -93,37 +95,69 @@ class AddDeclarationRecoveryService(
                     is RecoveryPreWriteObservation.Rejected ->
                         AddDeclarationRecoveryOutcome.RecoveryRequired(RecoveryRequiredEvidence.PreWrite(record))
                 }
-            is MutationRecoveryRecord.AppliedWritesDurable -> recoverApplied(record, rollback)
+            is MutationRecoveryRecord.AppliedWritesDurable -> reserveRollback(record, rollback)
+            // An earlier owner stopped between reservation and terminal record; the source may be in either image.
+            is MutationRecoveryRecord.RollbackIntentDurable -> resumeRollback(record, rollback)
             is MutationRecoveryRecord.RolledBack -> AddDeclarationRecoveryOutcome.RolledBack(record)
             is MutationRecoveryRecord.RecoveryRequired ->
                 AddDeclarationRecoveryOutcome.RecoveryRequired(RecoveryRequiredEvidence.Durable(record))
         }
 
-    private fun recoverApplied(
+    private fun reserveRollback(
         applied: MutationRecoveryRecord.AppliedWritesDurable,
         rollback: AddDeclarationRollbackPort,
+    ): AddDeclarationRecoveryOutcome {
+        val intent = MutationRecoveryRecord.reserveRollback(applied)
+        return when (val reserved = evidence.reserveRollback(intent).confirmedFor(intent)) {
+            is MutationRecoveryPersistResult.Durable -> rollBack(reserved.record, rollback)
+            is MutationRecoveryPersistResult.Rejected ->
+                AddDeclarationRecoveryOutcome.RecoveryRequired(
+                    RecoveryRequiredEvidence.Undurable(
+                        applied.binding,
+                        UndurableRecoveryRequirement.ROLLBACK_INTENT_PERSISTENCE_FAILED,
+                    )
+                )
+        }
+    }
+
+    /** Only the holder of an unresolved reservation restores the source, so two owners never both act on it. */
+    private fun resumeRollback(
+        intent: MutationRecoveryRecord.RollbackIntentDurable,
+        rollback: AddDeclarationRollbackPort,
     ): AddDeclarationRecoveryOutcome =
-        when (rollback.rollback(applied)) {
+        when (val claimed = evidence.claimRollback(intent).confirmedFor(intent)) {
+            is MutationRecoveryPersistResult.Durable -> rollBack(claimed.record, rollback)
+            is MutationRecoveryPersistResult.Rejected ->
+                AddDeclarationRecoveryOutcome.RecoveryRequired(
+                    RecoveryRequiredEvidence.Undurable(intent.binding, claimed.failure.toClaimRequirement())
+                )
+        }
+
+    private fun rollBack(
+        intent: MutationRecoveryRecord.RollbackIntentDurable,
+        rollback: AddDeclarationRollbackPort,
+    ): AddDeclarationRecoveryOutcome =
+        when (rollback.rollback(intent)) {
             AddDeclarationRollbackResult.RolledBack -> {
-                val terminal = MutationRecoveryRecord.rolledBack(applied)
-                when (val persisted = evidence.recordTerminal(applied, terminal).confirmedFor(terminal)) {
+                val terminal = MutationRecoveryRecord.rolledBack(intent)
+                when (val persisted = evidence.recordTerminal(intent, terminal).confirmedFor(terminal)) {
                     is MutationRecoveryPersistResult.Durable ->
                         AddDeclarationRecoveryOutcome.RolledBack(persisted.record)
-                    is MutationRecoveryPersistResult.Rejected -> undurableTerminal(applied.binding)
+                    is MutationRecoveryPersistResult.Rejected -> undurableTerminal(intent.binding)
                 }
             }
             is AddDeclarationRollbackResult.Rejected -> {
                 val terminal =
                     MutationRecoveryRecord.recoveryRequired(
-                        applied,
+                        intent,
                         RecoveryRequirement.ROLLBACK_REJECTED,
                     )
-                when (val persisted = evidence.recordTerminal(applied, terminal).confirmedFor(terminal)) {
+                when (val persisted = evidence.recordTerminal(intent, terminal).confirmedFor(terminal)) {
                     is MutationRecoveryPersistResult.Durable ->
                         AddDeclarationRecoveryOutcome.RecoveryRequired(
                             RecoveryRequiredEvidence.Durable(persisted.record)
                         )
-                    is MutationRecoveryPersistResult.Rejected -> undurableTerminal(applied.binding)
+                    is MutationRecoveryPersistResult.Rejected -> undurableTerminal(intent.binding)
                 }
             }
         }
@@ -139,9 +173,19 @@ class AddDeclarationRecoveryService(
     private fun MutationRecoveryEvidenceFailure.toRequirement(): UndurableRecoveryRequirement =
         when (this) {
             MutationRecoveryEvidenceFailure.CORRUPT_RECORD -> UndurableRecoveryRequirement.EVIDENCE_CORRUPT
+            MutationRecoveryEvidenceFailure.RESERVATION_HELD -> UndurableRecoveryRequirement.ROLLBACK_RESERVATION_HELD
             MutationRecoveryEvidenceFailure.STORAGE_UNAVAILABLE,
             MutationRecoveryEvidenceFailure.PLAN_BINDING_COLLISION,
             MutationRecoveryEvidenceFailure.PRIOR_STATE_MISMATCH -> UndurableRecoveryRequirement.EVIDENCE_UNAVAILABLE
+        }
+
+    private fun MutationRecoveryEvidenceFailure.toClaimRequirement(): UndurableRecoveryRequirement =
+        when (this) {
+            MutationRecoveryEvidenceFailure.RESERVATION_HELD -> UndurableRecoveryRequirement.ROLLBACK_RESERVATION_HELD
+            MutationRecoveryEvidenceFailure.CORRUPT_RECORD -> UndurableRecoveryRequirement.EVIDENCE_CORRUPT
+            MutationRecoveryEvidenceFailure.STORAGE_UNAVAILABLE,
+            MutationRecoveryEvidenceFailure.PLAN_BINDING_COLLISION,
+            MutationRecoveryEvidenceFailure.PRIOR_STATE_MISMATCH -> UndurableRecoveryRequirement.ROLLBACK_CLAIM_FAILED
         }
 }
 

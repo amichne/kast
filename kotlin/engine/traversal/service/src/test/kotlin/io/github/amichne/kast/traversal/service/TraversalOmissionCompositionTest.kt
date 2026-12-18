@@ -79,6 +79,7 @@ class TraversalOmissionCompositionTest {
                                         .refined()
                                 )
                             ),
+                            io.github.amichne.kast.relation.contract.RelationOmissionCause.Unattributed,
                         )
                         .refined()
                 io.github.amichne.kast.relation.contract.RelationReadResult.Qualified(
@@ -193,6 +194,7 @@ class TraversalOmissionCompositionTest {
                             .refined()
                     }
                 ),
+                io.github.amichne.kast.relation.contract.RelationOmissionCause.Unattributed,
             )
             .refined()
 

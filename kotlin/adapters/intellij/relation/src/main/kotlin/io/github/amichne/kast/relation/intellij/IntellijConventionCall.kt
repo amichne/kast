@@ -15,6 +15,7 @@ import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.projectStructure.KaBuiltinsModule
 import org.jetbrains.kotlin.analysis.api.projectStructure.KaLibraryModule
 import org.jetbrains.kotlin.analysis.api.projectStructure.KaModule
+import org.jetbrains.kotlin.analysis.api.symbols.KaConstructorSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbol
 import org.jetbrains.kotlin.idea.references.KtInvokeFunctionReference
@@ -210,7 +211,8 @@ internal fun KaSession.resolvedSymbolDeclaration(
     symbol: KaSymbol,
     observation: IntellijReadObservation,
 ): IntellijK2ResolvedDeclaration {
-    val psi = symbol.psi
+    // A call through a typealias resolves to a typealiased constructor; its declaration is the class's constructor.
+    val psi = (if (symbol is KaConstructorSymbol) declaredConstructor(symbol) else symbol).psi
     val declaration = psi as? PsiNamedElement
     return when {
         psi == null -> {

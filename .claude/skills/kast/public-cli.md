@@ -274,7 +274,8 @@ These flags reject when the query has no relation stage and no trace.
 ## Request documents
 #topic/query/request
 
-For `WALK`, `IMPACT`, retention, or composition, adapt one installed example.
+To walk one relation, run [`kast walk`](recipes.md#walk-several-hops-of-one-relation); it writes the request.
+For any other `WALK`, `IMPACT`, retention, or composition, adapt one installed example.
 
 Replace each placeholder ref with an issued ref. For a `RUN` request, set `request.executionBudget.maxResults`.
 Pass the document with `kast query --request FILE`, or with `--request -` when stdin holds it.
@@ -352,7 +353,7 @@ A projected answer retains the original exit status. For exit 4, check the [caus
 | Code | Meaning | Action |
 | --- | --- | --- |
 | `reacquire_authority` | The `next_action` for a reference that this Host does not accept | Select the declaration again and use the new ref. |
-| `reimport_workspace` | The `next_action` when the query scope holds source in a directory that the imported model does not contain | Tell the user to import the Gradle project again. Repeat the query after that import. |
+| `reimport_workspace` | The `next_action` when the query scope holds source in a directory that the imported model does not contain | Run the rejection's `recovery_command`, such as `kast stop --workspace /repo`, then repeat the query. The next Host start imports the Gradle project again. |
 | `CALLBACK_GRAPH_UNPROVEN` | Kast cannot prove who runs a stored lambda | Do not name the enclosing function as the caller. Run `seedQuery` for its source uses, or `--declared-effects` when `kast declared-effects check` shows an `APPLIES` rule. |
 
 ## Optional MCP tools

@@ -2,6 +2,8 @@ package io.github.amichne.kast.evidence.sqlite
 
 import io.github.amichne.kast.evidence.contract.AppliedRecoveryWriteSet
 import io.github.amichne.kast.evidence.contract.MutationPlanBinding
+import io.github.amichne.kast.evidence.contract.MutationRecoveryEvidenceStore
+import io.github.amichne.kast.evidence.contract.MutationRecoveryPersistResult
 import io.github.amichne.kast.evidence.contract.MutationRecoveryPreparation
 import io.github.amichne.kast.evidence.contract.MutationRecoveryRecord
 import io.github.amichne.kast.evidence.contract.PlannedRecoveryWrite
@@ -29,12 +31,28 @@ internal class MutationRecoveryEvidenceFixture(discriminator: Char = 'a') {
             )
             .refined()
     val applied = MutationRecoveryRecord.recordApplied(prepared, writeSet).refined()
-    val rolledBack = MutationRecoveryRecord.rolledBack(applied)
+    val intent = MutationRecoveryRecord.reserveRollback(applied)
+    val rolledBack = MutationRecoveryRecord.rolledBack(intent)
     val recoveryRequired =
         MutationRecoveryRecord.recoveryRequired(
-            applied,
+            intent,
             RecoveryRequirement.ROLLBACK_REJECTED,
         )
+}
+
+/** Reserves and resolves a rollback in the order the recovery service uses, failing the test on any rejection. */
+internal fun MutationRecoveryEvidenceStore.recordRollback(
+    applied: MutationRecoveryRecord.AppliedWritesDurable,
+    terminal: (MutationRecoveryRecord.RollbackIntentDurable) -> MutationRecoveryRecord.Terminal =
+        MutationRecoveryRecord::rolledBack,
+): MutationRecoveryRecord.Terminal {
+    val intent = MutationRecoveryRecord.reserveRollback(applied)
+    val reserved = reserveRollback(intent)
+    check(reserved is MutationRecoveryPersistResult.Durable) { "Reservation rejected: $reserved" }
+    val record = terminal(intent)
+    val recorded = recordTerminal(intent, record)
+    check(recorded is MutationRecoveryPersistResult.Durable) { "Terminal rejected: $recorded" }
+    return record
 }
 
 internal fun <Strong, Failure> Refinement<Strong, Failure>.refined(): Strong =

@@ -12,6 +12,9 @@ import io.github.amichne.kast.protocol.contract.ImpactPathStepDocument
 import io.github.amichne.kast.protocol.contract.ImpactPathTerminalDocument
 import io.github.amichne.kast.protocol.contract.ImpactRepresentationEvidenceDocument
 import io.github.amichne.kast.protocol.contract.ImpactSemanticBasisDocument
+import io.github.amichne.kast.protocol.contract.ImpactSitePlacementDocument
+import io.github.amichne.kast.protocol.contract.ImpactSitePositionDocument
+import io.github.amichne.kast.protocol.contract.ImpactSourcePositionDocument
 import io.github.amichne.kast.protocol.contract.ImpactSourceRangeDocument
 import io.github.amichne.kast.protocol.contract.ImpactValueConditionDocument
 import io.github.amichne.kast.protocol.contract.ImpactValueConditionOriginDocument
@@ -131,9 +134,17 @@ class ImpactPathWireTest {
                 BoundedProtocolList.create(emptyList<ImpactPathStepDocument>()).refined(),
                 ImpactRepresentationEvidenceDocument.NotModeled,
                 ImpactPathTerminalDocument.UnresolvedFlow(site, ImpactFlowUnsupportedDocument.EXTERNAL_CALL),
+                BoundedProtocolList.create(listOf(placed(site))).refined(),
             )
         )
     }
+
+    private fun placed(site: ImpactValueSiteReferenceDocument) =
+        ImpactSitePositionDocument(
+            site.enclosing.file,
+            site.range,
+            ImpactSitePlacementDocument.Placed(ImpactSourcePositionDocument(2, 5), ImpactSourcePositionDocument(2, 6)),
+        )
 
     private fun text(raw: String) = ProtocolText.parse(raw).refined()
 

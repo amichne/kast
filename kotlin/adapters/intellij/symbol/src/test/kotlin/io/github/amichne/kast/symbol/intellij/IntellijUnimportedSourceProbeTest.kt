@@ -58,10 +58,17 @@ class IntellijUnimportedSourceProbeTest {
 
         val result = compile(selected = setOf("main", "integrationTest"), admitted = emptySet())
 
-        assertEquals(
-            setOf(IntellijSearchScopeFailure.SourceRootNotImported),
-            (result as IntellijSearchScopeCompilation.Rejected).failures,
-        )
+        assertEquals(listOf("app/src/integration"), result.unimportedRoots())
+    }
+
+    @Test
+    fun `the rejection names every unimported root that holds its own source`() {
+        write(integrationRoot.resolve("Test.kt"))
+        write(mainRoot.resolve("demo/Main.kt"))
+
+        val result = compile(selected = setOf("main", "integrationTest"), admitted = emptySet())
+
+        assertEquals(listOf("app/src", "app/src/integration"), result.unimportedRoots())
     }
 
     @Test
@@ -80,10 +87,7 @@ class IntellijUnimportedSourceProbeTest {
 
         val result = compile(selected = setOf("main"), admitted = setOf(integrationRoot))
 
-        assertEquals(
-            setOf(IntellijSearchScopeFailure.SourceRootNotImported),
-            (result as IntellijSearchScopeCompilation.Rejected).failures,
-        )
+        assertEquals(listOf("app/src"), result.unimportedRoots())
     }
 
     @Test
@@ -141,10 +145,7 @@ class IntellijUnimportedSourceProbeTest {
                 observer = DiskUnimportedSourceObserver({ false }, budget = 4, cancellation = {}),
             )
 
-        assertEquals(
-            setOf(IntellijSearchScopeFailure.SourceRootNotImported),
-            (result as IntellijSearchScopeCompilation.Rejected).failures,
-        )
+        assertEquals(listOf("app/src"), result.unimportedRoots())
     }
 
     @Test
@@ -243,4 +244,13 @@ class IntellijUnimportedSourceProbeTest {
                 override fun isSearchInLibraries(): Boolean = false
             }
     }
+
+    private fun IntellijSearchScopeCompilation.unimportedRoots(): List<String> =
+        (this as IntellijSearchScopeCompilation.Rejected)
+            .failures
+            .filterIsInstance<IntellijSearchScopeFailure.SourceRootNotImported>()
+            .single()
+            .roots
+            .roots
+            .map { it.workspaceRelativeRoot.value }
 }

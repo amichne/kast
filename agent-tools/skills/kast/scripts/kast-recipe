@@ -7,13 +7,23 @@
 # Each command builds one compact JSON document per answer and prints it as text
 # on stdout; --json prints the document itself. A Kast rejection passes through
 # with Kast's exit status. A recipe refusal is {"type":"recipe_rejected",
-# "reason":TOKEN}, printed as "Refused: TOKEN.", and exits 64.
+# "reason":TOKEN} and the fields that recipe-rejections.schema.json defines for
+# TOKEN. It is printed as "Refused: TOKEN." and exits 64.
 #
 # Every Kast call passes --json: the parsers below read JSON whatever form a
 # command's reply takes by default.
 #
 # Requires only the installed `kast` command and POSIX sh, sed, grep, sort, uniq, paste and awk.
 set -eu
+
+# refuse REASON [VALUE...] prints each recipe refusal and exits 64. The file is generated from the rejection schema
+# and lies next to this command.
+case $0 in */*) recipe_directory=${0%/*} ;; *) recipe_directory=. ;; esac
+if [ ! -r "$recipe_directory/recipe-rejections.sh" ]; then
+    printf 'kast-recipe: %s/recipe-rejections.sh is missing. Reinstall Kast.\n' "$recipe_directory" >&2
+    exit 70
+fi
+. "$recipe_directory/recipe-rejections.sh"
 
 KAST=${KAST_RECIPE_KAST:-kast}
 # Large enough that evidence is inlined instead of deferred; a deferred entry is reported, never guessed.
@@ -70,14 +80,24 @@ Usage: kast VERB, for the agent commands below. Every command prints its answer 
       List each caller with its calls as file:line and why Kast names it the caller, with `kast query callers`.
       An answer that Kast cannot prove, such as CALLBACK_GRAPH_UNPROVEN, keeps the proven callers, names why the
       rest is open, and lists every source use in the same scope. It exits 10. A source use names where the call
-      text is, not who runs it. --declared-effects applies the declared effect sets to the callers query only.
+      text is, not who runs it. A callable reference such as ::f that an inline call runs is a call of the
+      function that encloses it. Each other callable reference is listed apart as file:line with the reason that
+      no caller row credits it. --declared-effects applies the declared effect sets to the callers query only.
   kast uses (--ref REF | --name NAME --file PATH [--line LINE]) [--dispatch] [FLAGS...]
-      The same as call-sites. --dispatch runs dispatch-sites, with its IMPLEMENTATION_FLAGS and SITE_FLAGS.
+      The same as call-sites: each use as file:line, then each callable reference such as ::f apart, since a
+      signature change breaks both. --dispatch runs dispatch-sites, with its IMPLEMENTATION_FLAGS and SITE_FLAGS.
   kast callees (--ref REF | --name NAME --file PATH [--line LINE]) [RELATION_SCOPE_FLAGS...]
       List the declarations that REF calls, including constructors, with one completeness summary.
   kast implementations (--ref REF | --name NAME --file PATH [--line LINE]) [--up] [RELATION_SCOPE_FLAGS...]
       List the implementations of an interface, an abstract declaration or an open declaration, with one completeness summary.
       --up lists the declarations it overrides or implements, and its base classes and interfaces, instead.
+  kast walk (--ref REF | --name NAME --file PATH [--line LINE]) --relation callers|callees|references|overrides|supers
+          --depth N [--through-supers] [RELATION_SCOPE_FLAGS...]
+      Run one WALK of the relation through N hops (1 to 1000) and read every page. Each record names its depth,
+      its file:line, the declaration and the edge that reached it, in depth order. --depth bounds the answer.
+      Without RELATION_SCOPE_FLAGS each hop searches the workspace. A walk that Kast rejects with retained records
+      lists them as an incomplete answer, with Kast's cause and each relation limitation as an omission, and exits
+      10. --through-supers lets a callers walk also follow calls through the supers of each node.
   kast affected --base REVISION [RELATION_SCOPE_FLAGS...]
       Read the Kotlin and Java changes between REVISION and the working tree, map each changed line to the smallest
       non-local declaration that holds it and to each constructor that holds it, and list each such declaration's
@@ -88,11 +108,14 @@ Usage: kast VERB, for the agent commands below. Every command prints its answer 
       list is complete and no untracked source exists, and it counts changed lines inside no declaration. It ends
       by asking the reader to check each listed use against the diff. Run it from the workspace root.
   kast impact --ref REF [--seed N] [--flow KOTLIN_FORWARD_V1|KOTLIN_JAVA_FORWARD_V2] [--declared-effects[=ID,...]]
-          [RELATION_SCOPE_FLAGS...]
+          [--path N | --findings] [RELATION_SCOPE_FLAGS...]
       Follow the value produced by the Nth Kotlin call to REF, with `kast query impact`. RELATION_SCOPE_FLAGS
       select the callers that supply a seed, and N counts only those. --declared-effects applies the declared effect sets to the
       callers query that supplies the seed. The impact run does not read declared effect sets, so Kast does not send them to it.
+      Each value path prints as one line: each site at the file, line and column that the Host gives, and each edge.
       A run that is not proven complete lists where its paths stop and keeps its exit status.
+      --path N prints the Nth printed path in full, one step per line. --findings prints where the paths stop,
+      without the paths. Both select the text reply only: --json prints Kast's report unchanged.
   kast check PATH [--max-diagnostics N]
       Read the compiler diagnostics of a file, or of every file below a directory, with `kast diagnostic check`.
       Use . for the workspace root. An empty answer that is not complete does not show that the path is clean.
@@ -101,7 +124,8 @@ Advanced: `kast recipe COMMAND` runs these and every command above. Prefer the v
   kast recipe collect QUERY_FLAGS...
       Run `kast query QUERY_FLAGS`, read every page, and print all rows with one completeness summary.
   kast recipe call-sites --ref REF [RELATION_SCOPE_FLAGS...]
-      List source uses of REF as file and line, excluding documentation links, imports, and callable references.
+      List source uses of REF as file and line, then its callable references such as ::f apart. Documentation
+      links, imports and labels are counted, not listed.
   kast recipe call-sites --name NAME --file PATH [--line LINE] [RELATION_SCOPE_FLAGS...]
       Select a declaration by name and file. Both call-sites and collect also accept --file PATH --offset N.
       Example: kast recipe call-sites --name submit --file src/main/kotlin/Orders.kt --line 42
@@ -119,11 +143,6 @@ QUERY_FLAGS are ordinary `kast query` flags, without --jq or --retain.
 RELATION_SCOPE_FLAGS are --relation-in DIR, --relation-source-set NAME,
 --relation-production-only and --relation-exclude-generated.
 EOF
-    exit 64
-}
-
-refuse() {
-    printf '{"type":"recipe_rejected","reason":"%s"}\n' "$1"
     exit 64
 }
 
@@ -474,12 +493,6 @@ cmd_collect() {
     return "$query_status"
 }
 
-# Kast found no source declaration of the name in the file, but the compiler generates one for a class there.
-refuse_generated() {
-    printf '%s\n' '{"type":"recipe_rejected","reason":"COMPILER_GENERATED","explanation":"The name is a member the Kotlin compiler generates for a class declared in the selected file: componentN, copy, equals, hashCode or toString of a data class, or values, valueOf or entries of an enum class. The member exists, but it has no source declaration to select.","recovery":"Select the owning class instead: collect --name CLASS --file FILE --kind class, then call-sites --ref REF for the code that builds or receives it. For componentN, select the constructor property it returns with --name PROPERTY --kind property. Destructuring sites call componentN, so neither answer is proven to list them."}'
-    exit 64
-}
-
 # Discover through the regular paged collect. Only opaque exact refs cross
 # the shell list boundary. Kast's JSON encoder owns file names and signatures.
 select_declaration() {
@@ -497,7 +510,7 @@ select_declaration() {
     discovery=$(SYMBOL='.ref' cmd_collect "$@" --fields name,signature,location) || {
         status=$?
         case "$discovery" in
-            *'"reason":"discovery-name-compiler-generated"'*) refuse_generated ;;
+            *'"reason":"discovery-name-compiler-generated"'*) refuse COMPILER_GENERATED ;;
         esac
         pass_through "$discovery" $status
     }
@@ -507,9 +520,7 @@ select_declaration() {
     esac
     refs=$(printf '%s' "$discovery" | sed -e 's/^.*,"items":\[//' -e 's/\]}$//')
     if [ -z "$refs" ]; then
-        [ -n "$selector_name" ] || refuse NO_DECLARATION
-        printf '%s\n' '{"type":"recipe_rejected","reason":"NO_DECLARATION","recovery":"Check the declaration name, file, and imported source sets. On older Kast builds that limit the default scope to main and test, use collect --name NAME --in FILE --source-set SET --fields name,signature,location. Use the matching ref with call-sites --ref REF and repeat --relation-source-set SET for each requested destination set."}'
-        exit 64
+        refuse NO_DECLARATION
     fi
     matches=0 selected="" choices="" matched_choices=""
     while [ -n "$refs" ]; do
@@ -531,8 +542,7 @@ select_declaration() {
         fi
     done
     if [ "$matches" -eq 1 ]; then printf '%s' "$selected"; return; fi
-    reason=AMBIGUOUS_DECLARATION
-    if [ "$matches" -eq 0 ]; then reason=NO_DECLARATION_AT_LINE; else choices=$matched_choices; fi
+    if [ "$matches" -gt 0 ]; then choices=$matched_choices; fi
     rows=""
     for choice in $choices; do
         ref=${choice%@*} line=${choice##*@}
@@ -541,8 +551,8 @@ select_declaration() {
             pass_through "$row" $?
         rows=${rows:+$rows,}$row
     done
-    printf '{"type":"recipe_rejected","reason":"%s","candidates":[%s]}\n' "$reason" "$rows"
-    exit 64
+    if [ "$matches" -eq 0 ]; then refuse NO_DECLARATION_AT_LINE "[$rows]"; fi
+    refuse AMBIGUOUS_DECLARATION "[$rows]"
 }
 
 # Rotate the original arguments once, keeping relation flags and values in order.
@@ -585,6 +595,8 @@ run_selector() {
         cmd_implementations --ref "$resolved" "$@"
     elif [ "$action" = dispatch-sites ]; then
         cmd_dispatch_sites --ref "$resolved" "$@"
+    elif [ "$action" = walk ]; then
+        cmd_walk --ref "$resolved" "$@"
     else
         if [ "$#" -eq 0 ]; then set -- --fields name,signature,location; fi
         cmd_collect --ref "$resolved" "$@"
@@ -608,9 +620,14 @@ remaining_rows() {
 }
 
 # The projection of a `kast query sites` report that call-sites prints: each listed site as its file, line and context.
+# The report lists callable references as sites too. They stay out of sites, which lists the uses that run the
+# declaration, and each one is listed apart by file and line, because a signature change breaks it as it breaks a call.
 # A partial or rejected Kast document has no completeness field here and passes unchanged.
-SITES='if .completeness then {completeness, sites: [.sites[] | {file, line, context}], documentation_links, import_lines,
-  callable_references, labels} else . end'
+SITES='if .completeness then
+  [.sites[] | select(.context == "CALLABLE_REFERENCE") | {file, line}] as $references
+  | {completeness, sites: [.sites[] | select(.context != "CALLABLE_REFERENCE") | {file, line, context}],
+  callable_reference_sites: $references, documentation_links, import_lines,
+  callable_references: (.callable_references + ($references | length)), labels} else . end'
 
 # find's view of one declaration's sites. Each file maps to its "line: text" entries, or to the count of its lines
 # when lines are off or it is a test file without tests; site_limit caps the entries in report order, and sites_total
@@ -667,7 +684,7 @@ cmd_call_sites() {
     shift 2
     require_relation_scope "$@"
     # The projection keeps no line text, so the report leaves it out and grows only with the number of sites.
-    reference_sites --ref "$ref" --omit-line-text "$@" --jq "$SITES"
+    reference_sites --ref "$ref" --omit-line-text --list-callable-references "$@" --jq "$SITES"
 }
 
 # The flags of a callers, callees or implementations command after its selection: the relation scope, and for callers
@@ -705,12 +722,73 @@ cmd_callers() {
     printf '%s\n' "$report"
 }
 
+# The SYMBOL projection with each declaration's UTF-16 start offset beside its file, for add_row_lines.
+LOCATED_SYMBOL=$(printf '%s\n' "$SYMBOL" |
+    sed 's/file: \.location\.file,$/file: .location.file, start: .location.range.startInclusive,/')
+
+# A collected document with "line" after each row's "file" and "start": the 1-based line that holds the start.
+# A row whose file this checkout cannot read, such as a library, or whose start is past its end keeps no line.
+# Paths that hold a quote or backslash never reach this text; Kast's encoder writes "start" as a bare integer.
+add_row_lines() {
+    LC_ALL=C awk '
+        function load(path,   text, plain, continuation, supplementary, position, n) {
+            if (path in lines) return
+            position = 0; n = 0
+            while ((getline text < path) > 0) {
+                if (n == 0) sub(/^\357\273\277/, "", text)
+                sub(/\r$/, "", text)
+                n++; offset[path, n] = position
+                plain = text; continuation = gsub(/[\200-\277]/, "", plain)
+                plain = text; supplementary = gsub(/[\360-\367]/, "", plain)
+                position += length(text) - continuation + supplementary + 1
+            }
+            close(path)
+            lines[path] = n; size[path] = position
+        }
+        function line_of(path, start,    low, high, middle) {
+            load(path)
+            if (lines[path] == 0 || start + 0 > size[path]) return ""
+            low = 1; high = lines[path]
+            while (low < high) {
+                middle = int((low + high + 1) / 2)
+                if (offset[path, middle] <= start + 0) low = middle; else high = middle - 1
+            }
+            return low
+        }
+        {
+            out = ""; rest = $0
+            while (match(rest, /"file":"[^"\\]*","start":[0-9]+/)) {
+                pair = substr(rest, RSTART, RLENGTH)
+                out = out substr(rest, 1, RSTART + RLENGTH - 1)
+                rest = substr(rest, RSTART + RLENGTH)
+                path = pair; sub(/^"file":"/, "", path); sub(/","start":[0-9]+$/, "", path)
+                start = pair; sub(/^.*"start":/, "", start)
+                line = line_of(path, start)
+                if (line != "") out = out ",\"line\":" line
+            }
+            print out rest
+        }'
+}
+
+# One relation hop from a declaration whose rows name their declarations at file:line. $1 is the ref and $2 the
+# relation, then the scope flags.
+located_relation() {
+    located_ref=$1 located_hop=$2
+    shift 2
+    status=0
+    located=$(SYMBOL=$LOCATED_SYMBOL cmd_collect --ref "$located_ref" --relation "$located_hop" "$@" \
+        --fields name,signature,location) ||
+        status=$?
+    printf '%s\n' "$located" | add_row_lines
+    return "$status"
+}
+
 cmd_callees() {
     [ "${1:-}" = "--ref" ] && [ -n "${2:-}" ] || usage
     ref=$2
     shift 2
     require_relation_flags false "$@"
-    cmd_collect --ref "$ref" --relation callees "$@" --fields name,signature,location
+    located_relation "$ref" callees "$@"
 }
 
 # Implementations go down from the declaration; --up climbs to what it overrides or implements.
@@ -725,7 +803,7 @@ cmd_implementations() {
         shift
     done
     require_relation_flags false "$@"
-    cmd_collect --ref "$ref" --relation "$relation" "$@" --fields name,signature,location
+    located_relation "$ref" "$relation" "$@"
 }
 
 cmd_check() {
@@ -919,14 +997,6 @@ require_package_name() {
     esac
 }
 
-# Refuse a dispatch-sites subject of kind $1, which $2 names for a reader. Only a function or a property takes part
-# in overriding, so no call can dispatch to any other kind.
-refuse_subject_kind() {
-    printf '{"type":"recipe_rejected","reason":"SUBJECT_NOT_OVERRIDABLE","kind":"%s","recovery":"The subject is %s. Select a function or a property; for a type, select each member whose calls you need."}\n' \
-        "$1" "$2"
-    exit 64
-}
-
 cmd_dispatch_sites() {
     [ "${1:-}" = "--ref" ] && [ -n "${2:-}" ] || usage
     subject=$2
@@ -975,10 +1045,8 @@ cmd_dispatch_sites() {
     subject_kind=${own_row%%|*}
     case "$subject_kind" in
         function|property) ;;
-        classlike) refuse_subject_kind "$subject_kind" "a class, interface or object" ;;
-        constructor) refuse_subject_kind "$subject_kind" "a constructor" ;;
-        enum-entry) refuse_subject_kind "$subject_kind" "an enum entry" ;;
-        type-alias) refuse_subject_kind "$subject_kind" "a type alias" ;;
+        # Only a function or a property takes part in overriding, so no call can dispatch to any other kind.
+        classlike|constructor|enum-entry|type-alias) refuse SUBJECT_NOT_OVERRIDABLE "$subject_kind" ;;
         *) refuse SUBJECT_KIND_UNRECOGNIZED ;;
     esac
     parse_row "${own_row#*|}"
@@ -1048,7 +1116,7 @@ cmd_dispatch_sites() {
         if [ -n "$more" ]; then rows=${rows:+$rows;}$more; fi
     fi
     completeness=$(settled_completeness "$completeness" "$retained" occurrences) || pass_through "$completeness" $?
-    sites="" documentation=0 imports=0 references=0 labels=0
+    sites="" documentation=0 imports=0 references=0 labels=0 reference_sites=""
     while [ -n "$rows" ]; do
         entry=${rows%%;*}
         case "$rows" in *';'*) rows=${rows#*;} ;; *) rows="" ;; esac
@@ -1061,7 +1129,15 @@ cmd_dispatch_sites() {
         case "$tail" in *'|'*) start=${tail#*|} ;; *) start="" ;; esac
         case "$context" in
             IMPORT|ALIASED_IMPORT) imports=$((imports + 1)); continue ;;
-            CALLABLE_REFERENCE) references=$((references + 1)); continue ;;
+            CALLABLE_REFERENCE)
+                # A signature change breaks a callable reference as it breaks a call, so its line is listed apart.
+                references=$((references + 1))
+                case "$file" in ''|*'"'*|*'\'*|*"$TAB"*) refuse PATH_NOT_REPRESENTABLE ;; esac
+                line=$(site_line "$file" "$start" "$candidate") || pass_through "$line" $?
+                case "$line" in ''|*[!0-9]*) refuse LINE_UNAVAILABLE ;; esac
+                reference_sites=${reference_sites:+$reference_sites,}$(printf '{"file":"%s","line":%s}' "$file" "$line")
+                continue
+                ;;
             LABEL) labels=$((labels + 1)); continue ;;
         esac
         case "$file$target_file$owner" in *'"'*|*'\'*|*"$TAB"*) refuse PATH_NOT_REPRESENTABLE ;; esac
@@ -1086,9 +1162,9 @@ cmd_dispatch_sites() {
     supers_completeness=$(completeness_of "$supers") overrides_completeness=$(completeness_of "$overrides")
     complete=false
     if is_complete "$supers_completeness" && is_complete "$overrides_completeness" && is_complete "$completeness"; then complete=true; fi
-    printf '{"complete":%s,"completeness_by_list":{"supers":%s,"overrides":%s,"sites":%s},"subject":"%s","targets":[%s],"excluded_overrides":[%s],"sites":[%s],"documentation_links":%s,"import_lines":%s,"callable_references":%s,"labels":%s}\n' \
+    printf '{"complete":%s,"completeness_by_list":{"supers":%s,"overrides":%s,"sites":%s},"subject":"%s","targets":[%s],"excluded_overrides":[%s],"sites":[%s],"callable_reference_sites":[%s],"documentation_links":%s,"import_lines":%s,"callable_references":%s,"labels":%s}\n' \
         "$complete" "$supers_completeness" "$overrides_completeness" "$completeness" "$subject_name" "$targets" "$excluded" "$sites" \
-        "$documentation" "$imports" "$references" "$labels"
+        "$reference_sites" "$documentation" "$imports" "$references" "$labels"
 }
 
 # Word matches of NAME $1 below path $2, written to file $3, and the search's exit status to $3.status. Runs beside
@@ -1325,14 +1401,17 @@ find_one() {
         printf '%s' "$uses" | sed -n 's/^.*,"accounted":"\([^"]*\)"}$/\1/p' |
             awk '{ n = split($0, key, /\\n/); for (i = 1; i <= n; i++) if (key[i] != "") print key[i] }' >> "$keys"
         if "$with_completeness"; then extra="$extra,\"completeness\":$completeness"; fi
-        if "$with_counts"; then extra="$extra,$counts"; fi
+        if "$with_counts"; then extra="$extra,$counts"
+        else
+            # A signature change breaks a callable reference as it breaks a call, so its count is never silent.
+            callable=$(printf '%s' "$counts" | sed -n 's/^.*"callable_references":\([0-9]*\),.*$/\1/p')
+            case "$callable" in ''|0) ;; *) extra="$extra,\"callable_references\":$callable" ;; esac
+        fi
         declarations=${declarations:+$declarations,}$(printf '{"declaration":"%s","at":"%s:%s","complete":%s,"sites_total":%s,"sites":%s%s}' \
             "$qualified" "$file" "$span" "$listed_complete" "$sites_total" "$sites" "$extra")
     done
     if [ "$count" -gt "$max" ]; then
-        printf '{"type":"recipe_rejected","reason":"TOO_MANY_DECLARATIONS","name":"%s","total":%s,"candidates":%s,"recovery":"Select with --in DIR or --kind KIND, or raise --max-declarations N."}\n' \
-            "$name" "$count" "$(printf '%s' "$entries" | group_by_file)"
-        exit 64
+        refuse TOO_MANY_DECLARATIONS "$name" "$count" "$(printf '%s' "$entries" | group_by_file)"
     fi
 
     # Resolve absolute UTF-16 offsets to the same line and column keys used by reference occurrences.
@@ -1396,8 +1475,24 @@ $unaccounted
 EOF
     text_only=$(printf '%s' "$entries" | group_by_file)
     if [ -n "$rejected" ]; then rejected=",\"rejected\":\"$rejected\""; fi
-    printf '{"name":"%s","complete":%s%s,"locals":"%s","declarations":[%s],"text_only_total":%s,"text_only":%s}\n' \
-        "$name" "$complete" "$rejected" "$locals" "$declarations" "$total" "$text_only"
+    # A Gradle included build is outside the imported model, so its matches are never resolved uses. Name each one
+    # that holds a match, so a reader does not take its text for an unresolved use of the workspace.
+    builds=""
+    for build in $(included_builds); do
+        case "$unaccounted" in "$build/"*|*"$NEWLINE$build/"*) builds="${builds:+$builds,}\"$build\"" ;; esac
+    done
+    if [ -n "$builds" ]; then builds=",\"included_builds\":[$builds]"; fi
+    printf '{"name":"%s","complete":%s%s,"locals":"%s","declarations":[%s],"text_only_total":%s,"text_only":%s%s}\n' \
+        "$name" "$complete" "$rejected" "$locals" "$declarations" "$total" "$text_only" "$builds"
+}
+
+# The directories of the Gradle builds that the workspace settings include with includeBuild("DIR"), relative to the
+# workspace root, one per line. A path that holds a quote, backslash, space or glob character is skipped.
+included_builds() {
+    for settings in settings.gradle.kts settings.gradle; do
+        [ -f "$settings" ] || continue
+        sed -n "s/^.*includeBuild( *[\"']\([^\"']*\)[\"'] *).*$/\1/p" "$settings"
+    done | sed -e 's|^\./||' -e 's|/*$||' | grep -v -e '^$' -e '[][*?\\ ]' -e '^\.\.' | sort -u
 }
 
 # A rejection as one short reason: a recipe refusal's reason, or Kast's rejection type with its limitations joined
@@ -1464,7 +1559,7 @@ cmd_find() {
 # is not proven complete stop. A refusal from Kast exits 64, as the recipe's own refusals do.
 cmd_impact() {
     [ "${1:-}" = "--ref" ] && [ -n "${2:-}" ] || usage
-    ref=$2 seed_index=1 flow=KOTLIN_FORWARD_V1
+    ref=$2 seed_index=1 flow=KOTLIN_FORWARD_V1 path_index= findings=false
     shift 2
     # Kept flags rotate to the end of "$@": the relation scope and the declared effect set selection, which Kast applies only to the
     # callers query.
@@ -1472,16 +1567,18 @@ cmd_impact() {
     while [ "$remaining" -gt 0 ]; do
         remaining=$((remaining - 1))
         case "$1" in
-            --seed|--flow|--relation-in|--relation-source-set)
+            --seed|--flow|--path|--relation-in|--relation-source-set)
                 [ "$remaining" -ge 1 ] || usage
                 case "$1" in
                     --seed) seed_index=$2 ;;
                     --flow) flow=$2 ;;
+                    --path) path_index=$2 ;;
                     *) set -- "$@" "$1" "$2" ;;
                 esac
                 shift
                 remaining=$((remaining - 1))
                 ;;
+            --findings) findings=true ;;
             --relation-production-only|--relation-exclude-generated) set -- "$@" "$1" ;;
             --declared-effects) set -- "$@" "$1" ;;
             --declared-effects=*)
@@ -1495,14 +1592,223 @@ cmd_impact() {
     done
     case "$seed_index" in ''|*[!0-9]*|0*) refuse SEED_INDEX_INVALID ;; esac
     case "$flow" in KOTLIN_FORWARD_V1|KOTLIN_JAVA_FORWARD_V2) ;; *) refuse FLOW_INVALID ;; esac
+    if [ -n "$path_index" ]; then
+        case "$path_index" in *[!0-9]*|0*) refuse PATH_INDEX_INVALID ;; esac
+        ! "$findings" || refuse IMPACT_VIEW_CONFLICT
+    fi
     # The recipe spells a flow as its contract name; Kast reads the CLI spelling.
+    status=0
     report=$(kast_json query impact --ref "$ref" --seed "$seed_index" \
-        --flow "$(printf '%s' "$flow" | tr 'A-Z_' 'a-z-')" "$@") || {
-        status=$?
-        case "$report" in '{"type":"recipe_rejected",'*) status=64 ;; esac
-        pass_through "$report" "$status"
-    }
-    printf '%s\n' "$report"
+        --flow "$(printf '%s' "$flow" | tr 'A-Z_' 'a-z-')" "$@") || status=$?
+    case "$status:$report" in [!0]*:'{"type":"recipe_rejected",'*) pass_through "$report" 64 ;; esac
+    # A report names its paths as Kast prints them: each one's producer site opens with "from":{"file":.
+    case "$path_index:$report" in
+        ?*:'{"type":"complete",'*|?*:'{"type":"partial",'*)
+            shown=$(printf '%s' "$report" | grep -o '"from":{"file":' | wc -l | tr -d ' ')
+            [ "$path_index" -le "$shown" ] || refuse PATH_NOT_SHOWN "$path_index" "$shown"
+            ;;
+    esac
+    # Kast's report passes unchanged: each site already carries the Host's line and column, or why it has none.
+    pass_through "$report" "$status"
+}
+
+# One traversal record as the declaration it reaches. Kast's ref names that declaration, which is the source or the
+# target of the edge by the relation's orientation; the other endpoint is the declaration the edge reached it from.
+# The reached declaration keeps its UTF-16 start beside its file, and the edge's site too, for add_row_lines. A record
+# whose ref names neither endpoint, or a deferred detail, is kept as Kast sent it.
+WALK_ENDPOINT_NAME='(if .compilerEvidence.signature.type == "ANONYMOUS_OBJECT" then "anonymous object"
+  elif .compilerEvidence.signature.type == "LOCAL_FUNCTION" then "local function " + .name
+  elif .compilerEvidence.signature.type == "LOCAL_PROPERTY" then "local property " + .name
+  else (.qualifiedIdentity // .name // .selector) end)'
+WALK_RECORD="if .type == \"traversal_record\"
+    and (.record.relation.source.selector == .ref or .record.relation.target.selector == .ref) then
+  .ref as \$ref | .record.relation as \$edge
+  | (if \$edge.source.selector == \$ref then [\$edge.source, \$edge.target] else [\$edge.target, \$edge.source] end)
+    as \$ends
+  | {depth: .record.depth, ref: \$ref, kind: \$ends[0].kind, name: \$ends[0].name,
+    signature: \$ends[0].compilerEvidence.signature, file: \$ends[0].file, start: \$ends[0].range.startInclusive,
+    edge: {meaning: \$edge.meaning, from: \$ends[1].selector, from_name: (\$ends[1] | $WALK_ENDPOINT_NAME),
+      site: (if \$edge.occurrence then {file: \$edge.occurrence.file, start: \$edge.occurrence.range.startInclusive}
+        else null end),
+      attribution: \$edge.attribution}}
+else . end"
+# The first page of a walk: the row cursor, the result, the bound Kast read the walk under as TYPE:DEPTH, and for a
+# read of a rejected walk's rows the cause and limitations that Kast keeps for them. Each is one token.
+WALK_META='(.document.next_cursor|tostring) + " " + (.document.retention.reference // "none") + " "
+  + ([.document.question.steps[]? | select(.type == "walk") | .extent | .type + ":" + ((.maximum_depth // 0) | tostring)]
+    | if length == 1 then .[0] else "unknown" end) + " "
+  + (.document.interpretation.cause.type // "none") + " "
+  + ((.document.qualification.limitations // []) | if length == 0 then "none" else join(",") end)'
+# The walk's own evidence on one evidence page: each observation of the walk, as its checkpoint, coverage and deepest
+# hop; each relation limitation that Kast keeps as an omission; and each item failure.
+WALK_EVIDENCE='[(.document.evidence_window.type // "FINAL") + " " + ((.document.evidence_window.end // 0)|tostring)
+  + " " + ((.document.deferred_evidence // []) | length | tostring),
+  [(.document.walk_observations[]? | {type: "coverage", subject, relation, coverage,
+      checkpoint: .progress.checkpointSequence, maximum_depth_reached: .progress.maximumDepthReached}),
+    (.document.omissions[]? | {type: "omission", subject, relation, reason: .evidence.reason,
+      provider: .evidence.provider, cause: .evidence.cause, remediation: .evidence.remediation}),
+    (.document.failures[]? | {type: "failure", failure: .})]]'
+
+# Write the READ_RESULT request of retained walk $1 at row cursor $2, and at evidence cursor $3 when it is given.
+walk_read_request() {
+    case "$1" in result:v1:*[!A-Za-z0-9:-]*) refuse PAGE_UNREADABLE ;; result:v1:?*) ;; *) refuse PAGE_UNREADABLE ;; esac
+    case "$2" in ''|*[!0-9]*) refuse PAGE_UNREADABLE ;; esac
+    _wr_evidence=""
+    if [ "$#" -ge 3 ]; then
+        case "$3" in ''|*[!0-9]*) refuse PAGE_UNREADABLE ;; esac
+        _wr_evidence=,'"evidence_cursor":'$3
+    fi
+    printf '{"request":{"type":"READ_RESULT","result":"%s","cursor":%s%s,"output":{"type":"TRAVERSAL_RECORDS"},"executionBudget":{"maxReturnedBytes":%s,"maxResults":%s}}}\n' \
+        "$1" "$2" "$_wr_evidence" "$BUDGET" "$ROWS" > "$walk_request"
+}
+
+# One page of the walk request in $walk_request, projected by $1, into $page. A partial page is accepted only after a
+# partial first page, whose completeness already names the gap; its status becomes the walk's.
+walk_page() {
+    _wp_status=0
+    page=$(kast_json query --request "$walk_request" --jq "$1") || _wp_status=$?
+    [ "$_wp_status" -ne 0 ] || return 0
+    case "$walk_partial:$page" in
+        'true:["'*) partial_exit "$_wp_status" && { walk_status=$_wp_status; return 0; } ;;
+    esac
+    pass_through "$page" "$_wp_status"
+}
+
+# The declarations that one WALK reaches from REF through depth N, with every record and evidence page read. A walk
+# that Kast rejects with retained rows, as the complete-only policy does for a walk that ends on a relation limitation,
+# is read as an incomplete answer that keeps its cause and each omission. Any other rejection passes through.
+cmd_walk() {
+    [ "${1:-}" = "--ref" ] && [ -n "${2:-}" ] || usage
+    subject=$2
+    shift 2
+    case "$subject" in exact:v[0-9]*:*) ;; *) refuse EXACT_REF_UNAVAILABLE ;; esac
+    case "$subject" in *'"'*|*'\'*) refuse VALUE_NOT_REPRESENTABLE ;; esac
+    relation="" depth="" dispatch="" scope_in="" scope_sets="" scope_policy="" scope_generated=""
+    while [ "$#" -gt 0 ]; do
+        case "$1" in
+            --through-supers) dispatch=',"dispatch":"THROUGH_SUPERS"'; shift; continue ;;
+            --relation-production-only) scope_policy=PRODUCTION_ONLY; shift; continue ;;
+            --relation-exclude-generated) scope_generated=EXCLUDE; shift; continue ;;
+            --relation|--depth|--relation-in|--relation-source-set) ;;
+            *) refuse FLAG_NOT_A_RELATION_SCOPE ;;
+        esac
+        if [ "$#" -lt 2 ]; then set -- "$1" ""; fi
+        case "$1" in
+            --relation) [ -z "$relation" ] || usage; relation=$2 ;;
+            --depth) [ -z "$depth" ] || usage; depth=$2 ;;
+            *)
+                [ -n "$2" ] || usage
+                case "$2" in *'"'*|*'\'*|*';'*) refuse VALUE_NOT_REPRESENTABLE ;; esac
+                if [ "$1" = --relation-in ]; then
+                    [ -z "$scope_in" ] || usage
+                    scope_in=$2
+                else
+                    scope_sets=${scope_sets:+$scope_sets;}$2
+                fi
+                ;;
+        esac
+        shift 2
+    done
+    case "$relation" in
+        callers|callees|references|overrides|supers) kind=$(printf '%s' "$relation" | tr 'a-z' 'A-Z') ;;
+        *) refuse WALK_RELATION_INVALID ;;
+    esac
+    case "$depth" in ''|0*|*[!0-9]*|?????*) refuse WALK_DEPTH_INVALID ;; esac
+    [ "$depth" -le 1000 ] || refuse WALK_DEPTH_INVALID
+    if [ -n "$dispatch" ] && [ "$kind" != CALLERS ]; then refuse WALK_DISPATCH_REQUIRES_CALLERS; fi
+
+    # A WALK with a depth and no expansion scope searches only the scope of its seed. Without relation scope flags the
+    # walk searches the workspace, as one hop of the relation verbs does.
+    scope=$(expansion_scope "$scope_in" "$scope_sets" "$scope_policy" "$scope_generated")
+    if [ -z "$scope" ]; then scope=',"expansionScope":{"type":"WORKSPACE"}'; fi
+    walk_request=$(mktemp "${TMPDIR:-/tmp}/kast-walk.XXXXXX") || refuse TEMPORARY_FILE_UNAVAILABLE
+    trap 'rm -f "$walk_request"' EXIT
+    printf '{"request":{"type":"RUN","source":{"type":"SYMBOL_REFS","symbolRefs":["%s"]},"steps":[{"type":"WALK","relation":"%s","maximumDepth":%s%s%s}],"retention":"RETAIN","terminalStep":{"type":"EMIT","output":{"type":"TRAVERSAL_RECORDS"}},"executionBudget":{"maxReturnedBytes":%s,"maxResults":%s}}}\n' \
+        "$subject" "$kind" "$depth" "$dispatch" "$scope" "$BUDGET" "$ROWS" > "$walk_request"
+    first_projection="[$WALK_META, $COMPLETENESS, [.document.items[]? | $WALK_RECORD]]"
+    walk_status=0 walk_partial=false
+    first=$(kast_json query --request "$walk_request" --jq "$first_projection") || walk_status=$?
+    if [ "$walk_status" -ne 0 ]; then
+        case "$first" in
+            '["'*) partial_exit "$walk_status" || pass_through "$first" "$walk_status" ;;
+            *)
+                # Kast retained the rows of the rejected walk and asks that they be reported as an incomplete
+                # answer. Reading them performs no semantic replay and keeps the original rejection's cause.
+                retained=$(printf '%s' "$first" |
+                    sed -n 's/^.*"evidence":{"type":"RETAINED","result":"\(result:v1:[A-Za-z0-9-]*\)".*$/\1/p')
+                [ -n "$retained" ] || pass_through "$first" "$walk_status"
+                walk_read_request "$retained" 0
+                walk_status=0
+                first=$(kast_json query --request "$walk_request" --jq "$first_projection") || walk_status=$?
+                case "$walk_status:$first" in
+                    0:*) ;;
+                    *:'["'*) partial_exit "$walk_status" || pass_through "$first" "$walk_status" ;;
+                    *) pass_through "$first" "$walk_status" ;;
+                esac
+                ;;
+        esac
+        walk_partial=true
+    fi
+    first_page "$first"
+    records=$(printf '%s' "$payload" | sed -e 's/^\[//' -e 's/\]\]$//')
+    set -f
+    # shellcheck disable=SC2086 # The metadata is five tokens without spaces.
+    set -- $meta
+    set +f
+    [ "$#" -eq 5 ] || refuse PAGE_UNREADABLE
+    cursor=$1 result=$2 bound=$3 cause=$4 limitations=$5
+    # The answer states what bounds it only when Kast read the walk under the requested depth.
+    [ "$bound" = "THROUGH_DEPTH:$depth" ] || refuse WALK_BOUND_UNCONFIRMED
+    # The walk's own evidence is read from the retained result, so a walk without one cannot keep it.
+    [ "$result" != none ] || refuse PAGES_NOT_RETAINED
+    case "$cause$limitations" in *[!A-Za-z0-9_,-]*) refuse PAGE_UNREADABLE ;; esac
+    while [ "$cursor" != null ]; do
+        walk_read_request "$result" "$cursor"
+        walk_page "[(.document.next_cursor|tostring), [.document.items[]? | $WALK_RECORD]]"
+        cursor=$(meta_of "$page")
+        [ -n "$cursor" ] || refuse PAGE_UNREADABLE
+        more=$(printf '%s' "$page" | sed -e 's/^\["[^"]*",\[//' -e 's/\]\]$//')
+        if [ -n "$more" ]; then records=${records:+$records,}$more; fi
+    done
+
+    # Every evidence page after the last row, from position 0: each walk observation, omission and failure. The
+    # evidence gap settles only when the last page is final and defers no entry.
+    rows=$(printf '%s' "$completeness" | sed -n 's/^.*"total":\([0-9][0-9]*\),.*$/\1/p')
+    [ -n "$rows" ] || refuse PAGE_UNREADABLE
+    position=0 evidence="" settled=false
+    while :; do
+        walk_read_request "$result" "$rows" "$position"
+        walk_page "$WALK_EVIDENCE"
+        window=$(meta_of "$page")
+        [ -n "$window" ] || refuse PAGE_UNREADABLE
+        entries=$(printf '%s' "$page" | sed -e 's/^\["[^"]*",\[//' -e 's/\]\]$//')
+        if [ -n "$entries" ]; then evidence=${evidence:+$evidence,}$entries; fi
+        end=${window#* } deferred=${window##* }
+        end=${end%% *} window=${window%% *}
+        [ "$deferred" = 0 ] || break
+        case "$window" in
+            FINAL) settled=true; break ;;
+            MORE) [ "$end" -gt "$position" ] || refuse EVIDENCE_CURSOR_STALLED; position=$end ;;
+            *) break ;;
+        esac
+    done
+    if "$settled"; then completeness=$(evidence_settled "$completeness")
+    else completeness=$(evidence_unsettled "$completeness"); fi
+    case "$records" in *'"type":"DEFERRED_DETAIL"'*) completeness=$(evidence_unsettled "$completeness") ;; esac
+
+    unproven=null
+    if [ "$cause:$limitations" != none:none ]; then
+        if [ "$cause" = none ]; then cause=null; else cause="\"$cause\""; fi
+        if [ "$limitations" = none ]; then limitations=""
+        else limitations="\"$(printf '%s' "$limitations" | sed 's/,/","/g')\""; fi
+        unproven="{\"cause\":$cause,\"limitations\":[$limitations]}"
+    fi
+    through=false
+    if [ -n "$dispatch" ]; then through=true; fi
+    printf '{"walk":{"subject":"%s","relation":"%s","depth":%s,"through_supers":%s},"completeness":%s,"unproven":%s,"records":[%s],"evidence":[%s],"result":"%s"}\n' \
+        "$subject" "$relation" "$depth" "$through" "$completeness" "$unproven" "$records" "$evidence" "$result" |
+        add_row_lines
+    return "$walk_status"
 }
 
 # The same request as the report's own, in the text reply, which lists the uses above it; run d5 measured this
@@ -1613,6 +1919,7 @@ function render(root,    type) {
     else if ((type == "complete" || type == "incomplete") && get(root, "callers")) callers_report(root)
     else if (get(root, "declarations") && get(root, "text_only")) found(root)
     else if (get(root, "completeness_by_list") && get(root, "targets")) dispatched(root)
+    else if (get(root, "walk") && get(root, "records")) walked(root)
     else if (get(root, "completeness") && get(root, "items")) completeness_document(root)
     else if (get(root, "completeness") && get(root, "sites")) call_sites(root)
     else if (get(root, "frontiers") || get(root, "paths")) impact(root)
@@ -1694,21 +2001,28 @@ function found(root,    name, rejected, declarations, i, d, total, head, shown, 
                 plural(str(d, "import_lines"), "import", "imports") ", " \
                 plural(str(d, "callable_references"), "callable reference", "callable references") \
                 (present(d, "labels") ? ", " plural(str(d, "labels"), "label", "labels") : "")
+        else if (present(d, "callable_references"))
+            print "  " plural(str(d, "callable_references"), "callable reference, such as ::name, is", "callable references, such as ::name, are") \
+                " not counted; kast uses lists them."
         if (present(d, "sites")) more(by_file(get(d, "sites"), "  "), total, "  ")
     }
     total = str(root, "text_only_total")
     if (total + 0 == 0) { if (C[declarations] > 0) print "No other text matches."; return }
     print (C[declarations] > 0 ? "Text matches that no declaration or use accounts for" : "Text matches") ", " total ":"
     more(by_file(get(root, "text_only"), "  "), total, "  ")
+    builds = get(root, "included_builds")
+    for (i = 1; builds && i <= C[builds]; i++)
+        print "Kast does not import the included build " V[E[builds, i]] ". Read its matches in source, and state that Kast did not resolve them."
 }
 
 function more(shown, total, indent) {
     if (shown < total + 0) print indent "(" (total - shown) " more not shown; pass --max-sites all to list them.)"
 }
 
-function refused(root,    line, candidates, i, c) {
+function refused(root,    line, candidates, i, c, signature) {
     line = "Refused" (present(root, "name") ? " " str(root, "name") : "") ": " str(root, "reason")
     if (present(root, "total")) line = line ", " plural(str(root, "total"), "declaration", "declarations")
+    if (present(root, "kind")) line = line ", kind " str(root, "kind")
     print line "."
     candidates = get(root, "candidates")
     if (candidates && T[candidates] == "o") { print "Candidates:"; by_file(candidates, "  ") }
@@ -1716,8 +2030,11 @@ function refused(root,    line, candidates, i, c) {
         print "Candidates:"
         for (i = 1; i <= C[candidates]; i++) {
             c = E[candidates, i]
-            print "  - " str(c, "location") (present(c, "ref") ? " ref " str(c, "ref") : "") \
-                (present(c, "signature") ? " " flat(get(c, "signature")) : "")
+            signature = get(c, "signature")
+            # The same label as a relation row: the qualified name, and simple parameter types for a function.
+            print "  - " (signature && T[signature] == "o" ? declaration_label(c) " at " : "") str(c, "location") \
+                (present(c, "ref") ? ", ref " str(c, "ref") : "") \
+                (signature && T[signature] != "o" ? " " flat(signature) : "")
         }
     }
     if (present(root, "recovery")) print str(root, "recovery")
@@ -1765,7 +2082,7 @@ function attribution_words(a,    kind, proof, rule, why) {
 }
 
 # The callers report: each caller with its calls, then for an incomplete answer the gap and the source uses.
-function callers_report(root,    list, gap, i, c, sites, j, site, uses, listed, excluded) {
+function callers_report(root,    list, gap, i, c, sites, j, site, uses, listed, excluded, references, unlisted) {
     list = get(root, "callers")
     gap = get(root, "gap")
     if (str(root, "type") == "complete") print "Callers: complete, " plural(C[list], "caller", "callers") "."
@@ -1784,22 +2101,56 @@ function callers_report(root,    list, gap, i, c, sites, j, site, uses, listed, 
             print "  - " str(site, "file") ":" str(site, "line") " " attribution_words(get(site, "attribution"))
         }
     }
+    references = get(root, "callable_reference_sites")
+    unlisted = str(root, "unlisted_callable_references") + 0
+    if (C[references] > 0 || unlisted > 0) {
+        print "Callable references with no caller row, " C[references] + unlisted ". The compiler passes each as" \
+            " a function object, so the function that encloses it does not call the declaration there:"
+        for (j = 1; j <= C[references]; j++)
+            print "  - " str(E[references, j], "file") ":" str(E[references, j], "line") " " \
+                callable_reason(get(E[references, j], "reason"))
+        if (unlisted > 0) print plural(unlisted, "more callable reference is", "more callable references are") \
+            " counted, not listed."
+    }
     if (present(root, "source_uses")) {
         uses = get(root, "source_uses")
         if (str(uses, "type") == "LISTED") {
             listed = get(uses, "sites")
             print "Source uses in the same scope with no proven caller, " plural(C[listed], "use", "uses") \
-                (str(uses, "accounted") + 0 > 0 ? " (" str(uses, "accounted") " more are the calls listed above)" : "") \
+                (str(uses, "accounted") + 0 > 0 ? " (" str(uses, "accounted") " more are listed above)" : "") \
                 ". Each names where the call text is, not who runs it:"
             for (j = 1; j <= C[listed]; j++) print "  - " str(E[listed, j], "file") ":" str(E[listed, j], "line")
-            if (str(uses, "callable_references") + 0 > 0)
-                print plural(str(uses, "callable_references"), "callable reference is", "callable references are") \
-                    " counted, not listed."
         } else if (str(uses, "type") == "REFUSED") print "Source uses: refused, " str(uses, "reason") "."
         else print "Source uses: Kast did not prove the references query complete, so none are listed."
     }
     if (present(root, "instruction")) print str(root, "instruction")
     if (present(root, "result")) print "Result: " str(root, "result")
+}
+
+# Why no caller row credits a callable reference. An unproven one names the graph cause that keeps it open.
+function callable_reason(reason,    type) {
+    type = str(reason, "type")
+    if (type == "UNPROVEN") return "unproven (" graph_cause_words(get(reason, "cause")) ")"
+    if (type == "FUNCTION_VALUE") return "function value"
+    if (type == "INVOKED_BY_CALLEE") return "invoked by the callee"
+    if (type == "DEPENDENCY_CONTRACT") return "run by a dependency contract"
+    if (type == "INVOKED_IN_PLACE") return "invoked in place"
+    if (type == "SOURCE_REFERENCE") return "traced as a source reference"
+    return type
+}
+
+# A callback graph cause as its type and, when it has one, its detail: a cause, the obligations or the policy.
+function graph_cause_words(cause,    words, detail, obligations, policy, i) {
+    words = str(cause, "type")
+    if (present(cause, "cause")) detail = str(cause, "cause")
+    else if (present(cause, "obligations")) {
+        obligations = get(cause, "obligations")
+        for (i = 1; i <= C[obligations]; i++) detail = detail (i > 1 ? ", " : "") V[E[obligations, i]]
+    } else if (present(cause, "policy")) {
+        policy = get(cause, "policy")
+        detail = str(policy, "type") " " (present(policy, "cause") ? str(policy, "cause") : str(policy, "reason"))
+    }
+    return words (detail == "" ? "" : ": " detail)
 }
 
 # When a row covers more than one caller pair, identify each pair. Use exact refs for overloaded or unnamed endpoints.
@@ -1837,6 +2188,8 @@ function completeness_document(root,    v, items, i, item) {
     for (i = 1; i <= C[items]; i++) {
         item = E[items, i]
         if (T[item] != "o") print "- " V[item]
+        else if (get(item, "ref") && get(item, "line") && get(item, "name"))
+            print "- " declaration_label(item) " at " str(item, "file") ":" str(item, "line") ", ref " str(item, "ref")
         else if (get(item, "ref") && get(item, "file") && get(item, "name"))
             print "- " str(item, "name") (present(item, "signature") ? " " flat(get(item, "signature")) : "") \
                 " in " str(item, "file") ", ref " str(item, "ref")
@@ -1851,6 +2204,26 @@ function completeness_document(root,    v, items, i, item) {
         caller_connections(get(item, "connections"))
         if (get(item, "relation")) caller_edge(get(item, "relation"))
     }
+}
+
+# The declaration of a located row, as a reader names it: its qualified name with the simple names of its value parameter
+# types for a function, or its kind and simple name for a local declaration or an anonymous object.
+function declaration_label(item,    signature, type, label, parameters, i, parameter) {
+    signature = get(item, "signature")
+    type = signature ? str(signature, "type") : ""
+    if (type == "ANONYMOUS_OBJECT") return "anonymous object"
+    if (type == "LOCAL_FUNCTION") return "local function " str(item, "name")
+    if (type == "LOCAL_PROPERTY") return "local property " str(item, "name")
+    label = signature && present(signature, "qualifiedIdentity") ? str(signature, "qualifiedIdentity") : str(item, "name")
+    if (type != "function") return label
+    parameters = get(signature, "valueParameters")
+    label = label "("
+    for (i = 1; parameters && i <= C[parameters]; i++) {
+        parameter = V[E[parameters, i]]
+        gsub(/[A-Za-z0-9_$]+\//, "", parameter)
+        label = label (i > 1 ? ", " : "") parameter
+    }
+    return label ")"
 }
 
 # Where a dispatch site sits: its qualified caller, the local declaration inside it, or the reason Kast could not
@@ -1872,13 +2245,31 @@ function call_sites(root,    sites, i, site, file, previous, line) {
         line = line str(site, "line") (str(site, "context") == "CODE" ? "" : " (" str(site, "context") ")")
     }
     if (line != "") print line
+    callable_reference_sites(get(root, "callable_reference_sites"))
     left_out(root)
 }
 
+# The callable references of a call-sites report, such as ::build, by file. Each one passes the declaration as a value.
+function callable_reference_sites(references,    i, reference, file, previous, line) {
+    if (!references || C[references] == 0) return
+    print "Callable references, " C[references] ", which a signature change breaks as it breaks a call:"
+    previous = ""; line = ""
+    for (i = 1; i <= C[references]; i++) {
+        reference = E[references, i]
+        file = str(reference, "file")
+        if (file != previous) { if (line != "") print line; line = "- " file ": "; previous = file }
+        else line = line ", "
+        line = line str(reference, "line")
+    }
+    if (line != "") print line
+}
+
+# The uses a report counts and does not list. A report that lists its callable references leaves none of them out.
 function left_out(root) {
     print "Left out: " plural(str(root, "documentation_links"), "documentation link", "documentation links") ", " \
-        plural(str(root, "import_lines"), "import", "imports") ", " \
-        plural(str(root, "callable_references"), "callable reference", "callable references") \
+        plural(str(root, "import_lines"), "import", "imports") \
+        (get(root, "callable_reference_sites") ? "" \
+            : ", " plural(str(root, "callable_references"), "callable reference", "callable references")) \
         (present(root, "labels") ? ", " plural(str(root, "labels"), "label", "labels") : "") "."
 }
 
@@ -1909,21 +2300,158 @@ function dispatched(root,    by_list, targets, excluded, sites, i, t, site) {
         print "  - " str(site, "file") ":" str(site, "line") " binds " str(site, "target") " (" str(site, "target_role") ")" \
             " from " site_owner(site) (str(site, "context") == "CODE" ? "" : " (" str(site, "context") ")")
     }
+    callable_reference_sites(get(root, "callable_reference_sites"))
     left_out(root)
 }
 
+# A walk: what bounds it and why it is incomplete, then each reached declaration by depth with the edge that reached it.
+function walked(root,    w, v, records, evidence, unproven, i, r, e, edge, names, subjects, last, count, deepest, d, name, line) {
+    w = get(root, "walk"); v = get(root, "completeness"); records = get(root, "records"); evidence = get(root, "evidence")
+    for (i = 1; i <= C[records]; i++) {
+        edge = get(E[records, i], "edge")
+        if (edge && present(edge, "from_name") && !(str(edge, "from") in names)) names[str(edge, "from")] = str(edge, "from_name")
+        if (str(E[records, i], "depth") + 0 > deepest) deepest = str(E[records, i], "depth") + 0
+    }
+    name = str(w, "subject") in names ? names[str(w, "subject")] : str(w, "subject")
+    print "Walk " str(w, "relation") " of " name " through depth " str(w, "depth") \
+        (str(w, "through_supers") == "true" ? ", through supers" : "") ": " completeness_words(v) "; " \
+        plural(C[records], "record", "records") "."
+    print "--depth " str(w, "depth") " bounds this answer: it covers declarations within " str(w, "depth") \
+        " hops and reads none beyond them."
+    proof_model(get(v, "proof_model"))
+    unproven = get(root, "unproven")
+    if (unproven && T[unproven] == "o")
+        print "Kast did not prove the walk complete: " (present(unproven, "cause") ? str(unproven, "cause") : "no cause named") \
+            (C[get(unproven, "limitations")] ? " (" joined(get(unproven, "limitations")) ")" : "") \
+            ". Report these records as an incomplete answer."
+    for (i = 1; i <= C[evidence]; i++) {
+        e = E[evidence, i]
+        if (str(e, "type") == "coverage") {
+            if (!(str(e, "subject") in last)) subjects[++count] = str(e, "subject")
+            last[str(e, "subject")] = e
+        } else if (str(e, "type") == "omission")
+            print "Omission: " str(e, "relation") " of " (str(e, "subject") in names ? names[str(e, "subject")] : str(e, "subject")) \
+                ", " str(e, "reason") " from " str(e, "provider") \
+                (present(e, "cause") && str(get(e, "cause"), "type") != "unattributed" ? " (" flat(get(e, "cause")) ")" : "") \
+                "; remediation " str(e, "remediation") "."
+        else print "Failure: " flat(get(e, "failure") ? get(e, "failure") : e)
+    }
+    # Each observation is a checkpoint of the walk; the last one per subject is the coverage of the whole walk.
+    for (i = 1; i <= count; i++) {
+        e = last[subjects[i]]
+        print "Walk coverage of " (subjects[i] in names ? names[subjects[i]] : subjects[i]) ": " walk_coverage(get(e, "coverage")) \
+            ", deepest hop " str(e, "maximum_depth_reached") "."
+    }
+    for (d = 1; d <= deepest; d++) for (i = 1; i <= C[records]; i++) {
+        r = E[records, i]
+        if (str(r, "depth") + 0 == d) print walk_record(r)
+    }
+    for (i = 1; i <= C[records]; i++) {
+        r = E[records, i]
+        if (T[r] != "o" || !present(r, "depth") || str(r, "depth") + 0 < 1) print "- " flat(r)
+    }
+    if (present(root, "result")) print "Result: " str(root, "result")
+}
+
+function walk_coverage(c,    out, list) {
+    out = str(c, "kind")
+    list = get(c, "limitations")
+    if (C[list]) out = out " (" joined(list)
+    if (C[get(c, "relation_limitations")]) out = out (C[list] ? "; " : " (") "relation limitations " joined(get(c, "relation_limitations"))
+    return out ((C[list] || C[get(c, "relation_limitations")]) ? ")" : "")
+}
+
+# One reached declaration: its depth, file:line and name, and the edge that reached it. Kast names the reached
+# declaration a member of the relation, named by the edge, of the declaration it was reached from.
+function walk_record(r,    edge, meaning, from, words, site) {
+    edge = get(r, "edge")
+    meaning = str(edge, "meaning")
+    from = str(edge, "from_name")
+    if (meaning == "callers") words = "calls " from
+    else if (meaning == "callees") words = "called by " from
+    else if (meaning == "references") words = "refers to " from
+    else if (meaning == "overrides") words = "overrides " from
+    else if (meaning == "supers") words = "is a super of " from
+    else words = meaning " of " from
+    site = get(edge, "site")
+    if (site && T[site] == "o" && present(site, "file")) words = words " at " walk_site(site)
+    if (present(edge, "attribution")) words = words ", " attribution_words(get(edge, "attribution"))
+    return "- depth " str(r, "depth") ", " walk_site(r) ", " declaration_label(r) ": " words ", ref " str(r, "ref")
+}
+
+# A walk record or its edge site: file:line where the recipe placed it on a line, else file@offset.
+function walk_site(site) {
+    return str(site, "file") (present(site, "line") ? ":" str(site, "line") : "@" str(site, "start"))
+}
+
+# A complete run counts its paths; any other run says it is not complete and counts where its paths stop. The view
+# then prints every path, the Nth path in full, or nothing more.
 function impact(root,    frontiers, i, f) {
     if (present(root, "paths")) {
         print "Impact " str(root, "status") ": " plural(str(root, "paths"), "value path", "value paths") "."
+        if (impact_view == "findings") print "No stop findings: the investigation is complete."
     } else {
-        print "Impact " str(root, "type") "; the paths stop at:"
+        print "Impact " str(root, "type") ", not complete; the paths stop at:"
         frontiers = get(root, "frontiers")
         for (i = 1; i <= C[frontiers]; i++) {
             f = E[frontiers, i]
             print "  - " str(f, "frontier") ": " str(f, "count")
         }
     }
+    seed_listing(get(root, "seed_listing"))
+    if (impact_view == "path") value_path(get(root, "value_paths"), impact_path + 0)
+    else if (impact_view == "paths") value_paths(get(root, "value_paths"), str(root, "value_paths_left"))
     if (present(root, "result")) print "Result: " str(root, "result")
+}
+
+# Whether the callers listing that numbers the seeds is complete. An incomplete one still seeds a proven call.
+function seed_listing(listing,    gap) {
+    if (!listing || str(listing, "type") != "INCOMPLETE") return
+    gap = get(listing, "gap")
+    print "Seed listing: not complete (" str(gap, "type") (present(gap, "cause") ? ", " str(gap, "cause") : "") "). " \
+        str(listing, "instruction")
+}
+
+# One value-path site at the line and column that the Host gives. A site that the Host did not place keeps its
+# UTF-16 start and the reason the Host gives; the recipe computes no line itself.
+function value_site(site,    placement, start) {
+    placement = get(site, "placement")
+    if (str(placement, "type") == "PLACED") {
+        start = get(placement, "start")
+        return str(site, "file") ":" str(start, "line") ":" str(start, "column")
+    }
+    return str(site, "file") "@" str(site, "start") " (no line: " str(placement, "cause") ")"
+}
+
+# The Nth value path in full: its producer, then each edge and the site it reaches on its own line, then its stop.
+function value_path(paths, n,    path, steps, j, step, stop) {
+    path = E[paths, n]
+    print "Path " n " of " C[paths] ":"
+    print "  from " value_site(get(path, "from"))
+    steps = get(path, "steps")
+    for (j = 1; steps && j <= C[steps]; j++) {
+        step = E[steps, j]
+        print "  -" str(step, "edge") "->" (get(step, "to") ? " " value_site(get(step, "to")) : "")
+    }
+    stop = get(path, "stop")
+    print "  stops at " str(stop, "frontier") (get(stop, "at") ? " (" value_site(get(stop, "at")) ")" : "")
+}
+
+# Each value path as its producer, each edge and the site it reaches, then where and why it stops.
+function value_paths(paths, left,    i, path, steps, j, step, line, stop) {
+    for (i = 1; paths && i <= C[paths]; i++) {
+        path = E[paths, i]
+        line = "Path " i ": " value_site(get(path, "from"))
+        steps = get(path, "steps")
+        for (j = 1; steps && j <= C[steps]; j++) {
+            step = E[steps, j]
+            line = line " -" str(step, "edge") "->" (get(step, "to") ? " " value_site(get(step, "to")) : "")
+        }
+        stop = get(path, "stop")
+        if (stop) line = line ", stops at " str(stop, "frontier") (get(stop, "at") ? " (" value_site(get(stop, "at")) ")" : "")
+        print line
+    }
+    if (left != "" && left + 0 > 0) print plural(left, "more value path is", "more value paths are") " not shown."
 }
 
 # The review form measured in experiments/answer-truth run d4, then the request that run d5 showed carries its value.
@@ -2062,8 +2590,21 @@ while [ "$remaining" -gt 0 ]; do
     if [ "$argument" = --json ]; then form=json; else set -- "$@" "$argument"; fi
 done
 [ "$#" -gt 0 ] || usage
+# The text view of an impact reply: every path, one path in full (--path N), or where the paths stop (--findings).
+impact_view=paths impact_path=0
+if [ "${1:-}" = impact ]; then
+    previous=
+    for argument in "$@"; do
+        case "$previous:$argument" in
+            --path:*) impact_view=path impact_path=$argument ;;
+            *:--findings) impact_view=findings ;;
+        esac
+        previous=$argument
+    done
+fi
 render_text() {
-    awk -v affected_request="$AFFECTED_TEXT_REQUEST" "$TEXT_FORM"
+    awk -v affected_request="$AFFECTED_TEXT_REQUEST" -v impact_view="$impact_view" -v impact_path="$impact_path" \
+        "$TEXT_FORM"
 }
 
 if [ "$1" = find ]; then
@@ -2091,7 +2632,7 @@ if [ "$command" = uses ]; then
     done
 fi
 case "$command" in
-    collect|call-sites|dispatch-sites|callers|callees|implementations)
+    collect|call-sites|dispatch-sites|callers|callees|implementations|walk)
         has_file=false has_name=false has_line=false has_offset=false
         for flag in "$@"; do
             case "$flag" in --file) has_file=true ;; --name) has_name=true ;; --line) has_line=true ;; --offset) has_offset=true ;; esac
@@ -2114,5 +2655,6 @@ case "$command" in
     callees) cmd_callees "$@" ;;
     implementations) cmd_implementations "$@" ;;
     check) cmd_check "$@" ;;
+    walk) cmd_walk "$@" ;;
     *) usage ;;
 esac

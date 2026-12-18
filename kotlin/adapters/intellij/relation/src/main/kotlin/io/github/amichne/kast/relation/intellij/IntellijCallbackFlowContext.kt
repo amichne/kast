@@ -129,7 +129,10 @@ internal class IntellijCallbackFlowContext(
             IntellijRelationDeclarationProjection.Unsupported -> null
         }
 
-    fun target(function: KtNamedFunction): Refinement<RelationEndpoint.Resolved, CallbackInvocationFlowCause> {
+    /** A function, or a constructor that a constructor reference names. */
+    fun target(
+        function: com.intellij.psi.PsiNamedElement
+    ): Refinement<RelationEndpoint.Resolved, CallbackInvocationFlowCause> {
         when (scope.constraints.packageName.admitPackage { function.relationPackageEvidence() }) {
             IntellijRelationPackageAdmission.ADMITTED -> Unit
             IntellijRelationPackageAdmission.OUTSIDE_SCOPE ->
@@ -141,7 +144,9 @@ internal class IntellijCallbackFlowContext(
     }
 
     /** Compiler-mapped target inside the separately admitted callback source universe. */
-    fun bindingTarget(function: KtNamedFunction): Refinement<RelationEndpoint.Resolved, CallbackInvocationFlowCause> {
+    fun bindingTarget(
+        function: com.intellij.psi.PsiNamedElement
+    ): Refinement<RelationEndpoint.Resolved, CallbackInvocationFlowCause> {
         val evidence =
             when (val result = projection.project(function)) {
                 is IntellijRelationDeclarationProjection.Projected -> result.evidence

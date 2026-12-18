@@ -216,7 +216,7 @@ class QueryImpactExecutionTest {
         var count = 0
         val service =
             f.service(
-                ValueFlowCompilerPort {
+                ValueFlowCompilerPort.withoutPlacement {
                     count++
                     ValueFlowRead.Rejected(ValueFlowRejection.AUTHORITY_MOVED, RelationWorkCount.parse(3).value())
                 }
@@ -338,7 +338,7 @@ class QueryImpactExecutionTest {
         val f = QueryImpactExecutionFixture()
         val foreign = f.site(30, ValueRole.LocalRead)
         val native = f.script(listOf(ImpactReadExpectation(foreign, work = 2)))
-        val port = ValueFlowCompilerPort { input -> native.port.read(input.copy(source = foreign)) }
+        val port = ValueFlowCompilerPort.withoutPlacement { input -> native.port.read(input.copy(source = foreign)) }
         val result = assertInstanceOf(QueryExecutionResult.Qualified::class.java, f.service(port).run(f.request()))
         val rows = result.result.rows as QueryRows.ValuePaths
         val rejection =

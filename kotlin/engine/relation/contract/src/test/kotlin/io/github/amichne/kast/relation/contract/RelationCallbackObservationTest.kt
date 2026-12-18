@@ -117,6 +117,7 @@ class RelationCallbackObservationTest {
                             io.github.amichne.kast.relation.contract.CallbackResultProjection.Unproven(
                                 io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause.OUTSIDE_DOMAIN
                             ),
+                        subject = NamedReferenceSubject.CALLABLE,
                     ),
                 )
                 .refined()

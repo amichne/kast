@@ -1,0 +1,1 @@
+{"provider":"INTELLIJ_REFERENCES_V2","reason":"PROVIDER_INCOMPLETE","measurement":{"type":"unmeasured_on_page"},"samples":{"type":"complete","locations":[]},"cause":{"type":"convention_search","gap":{"type":"type_link","role":"GET_VALUE","location":{"type":"located","file":"src/lens/path.kt","range":{"startInclusive":2410,"endExclusive":2418}}}},"remediation":"REPAIR_PROVIDER"}

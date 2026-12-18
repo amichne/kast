@@ -70,7 +70,8 @@ class QueryCompletionCauseDocumentTest {
                         (QueryImpactRequiredObligationsDocument.from(
                                 listOf(ImpactRequiredObligationDocument.NATIVE_FLOW)
                             ) as Refinement.Refined)
-                            .value
+                            .value,
+                        stops(),
                     ),
             )
         for ((type, failure) in failures) {
@@ -82,7 +83,7 @@ class QueryCompletionCauseDocumentTest {
             assertEquals(type, detail.getValue("type").jsonPrimitive.content)
             assertEquals(
                 if (failure is QueryInvestigationCompletionFailureDocument.ObligationsUnresolved)
-                    setOf("type", "required")
+                    setOf("type", "required", "stops")
                 else setOf("type"),
                 detail.keys,
             )
@@ -102,6 +103,46 @@ class QueryCompletionCauseDocumentTest {
             assertThrows(SerializationException::class.java) {
                 Json.decodeFromJsonElement(QueryInvestigationCompletionFailureDocument.serializer(), encoded)
             }
+        }
+    }
+
+    @Test
+    fun `unresolved obligations name each distinct stop and its count`() {
+        val failure =
+            QueryInvestigationCompletionFailureDocument.ObligationsUnresolved(
+                (QueryImpactRequiredObligationsDocument.from(listOf(ImpactRequiredObligationDocument.NATIVE_FLOW))
+                        as Refinement.Refined)
+                    .value,
+                stops(
+                    QueryImpactStopCountDocument(
+                        QueryImpactStopDocument.UnresolvedFlow(ImpactFlowUnsupportedDocument.EXTERNAL_CALL),
+                        2,
+                    ),
+                    QueryImpactStopCountDocument(
+                        QueryImpactStopDocument.UnresolvedFlow(ImpactFlowUnsupportedDocument.UNSUPPORTED_EXPRESSION),
+                        1,
+                    ),
+                    QueryImpactStopCountDocument(
+                        QueryImpactStopDocument.UnresolvedNativeRead(ImpactNativeReadRejectionDocument.STALE_SITE),
+                        1,
+                    ),
+                    QueryImpactStopCountDocument(
+                        QueryImpactStopDocument.ExecutionStop(ImpactExecutionStopKindDocument.CYCLE),
+                        3,
+                    ),
+                ),
+            )
+        val encoded = Json.encodeToJsonElement(QueryInvestigationCompletionFailureDocument.serializer(), failure)
+        assertEquals(stopCounts("impact-stop-counts.expected.json"), encoded)
+        assertEquals(
+            failure,
+            Json.decodeFromJsonElement(QueryInvestigationCompletionFailureDocument.serializer(), encoded),
+        )
+        assertThrows(IllegalArgumentException::class.java) {
+            Json.decodeFromJsonElement(
+                QueryInvestigationCompletionFailureDocument.serializer(),
+                stopCounts("impact-stop-counts.invalid.json"),
+            )
         }
     }
 
@@ -165,7 +206,19 @@ private data class MissingGraphSubject(
 private data class InvalidCompletionCause(val type: String, val graphFailure: QueryCallbackGraphFailureDocument? = null)
 
 @Serializable
-private data class InvalidInvestigationFailure(val type: String, val required: List<ImpactRequiredObligationDocument>)
+private data class InvalidInvestigationFailure(
+    val type: String,
+    val required: List<ImpactRequiredObligationDocument>,
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.ALWAYS)
+    val stops: List<QueryImpactStopCountDocument> = emptyList(),
+)
+
+/** Reads one hand-written stop-count document from the test resources. */
+private fun stopCounts(name: String) =
+    Json.parseToJsonElement(checkNotNull(QueryImpactStopCountDocument::class.java.getResource("/$name")).readText())
+
+private fun stops(vararg counts: QueryImpactStopCountDocument): BoundedProtocolList<QueryImpactStopCountDocument> =
+    (BoundedProtocolList.create(counts.toList()) as Refinement.Refined).value
 
 /** Negative storage-cause fixture omits or supplies an unknown finite detail. */
 @Serializable

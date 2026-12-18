@@ -9,10 +9,13 @@ import io.github.amichne.kast.protocol.contract.ExecutionBudgetReport
 import io.github.amichne.kast.protocol.contract.ProtocolOffset
 import io.github.amichne.kast.protocol.contract.QueryDeclarationKindDocument
 import io.github.amichne.kast.protocol.contract.QueryExecutionRejectionDocument
+import io.github.amichne.kast.protocol.contract.QueryExecutionRejectionEvidenceFailure
 import io.github.amichne.kast.protocol.contract.QueryReferenceRejectionReason
 import io.github.amichne.kast.protocol.contract.QueryRunFailure
 import io.github.amichne.kast.protocol.contract.QueryRunRejection
 import io.github.amichne.kast.protocol.contract.QuerySourceRejectionReason
+import io.github.amichne.kast.protocol.contract.QueryUnimportedSourceRootsDocument
+import io.github.amichne.kast.protocol.contract.QueryUnimportedSourceRootsFailure
 import io.github.amichne.kast.protocol.contract.ReadRecoveryAction
 import io.github.amichne.kast.protocol.contract.SourceReadRejection
 import io.github.amichne.kast.protocol.contract.recoveryAction
@@ -26,6 +29,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -90,24 +94,82 @@ class ReadRecoveryActionTest {
     }
 
     @Test
-    fun `source outside the imported model names its reason and asks for a new import`() {
+    fun `source outside the imported model names each root and the command that imports it again`() {
+        val roots =
+            QueryUnimportedSourceRootsDocument.of(
+                    workspace = "/home/user/my project",
+                    roots =
+                        listOf(
+                            "kotlin/apps/management/build/generated/sources/management-version/kotlin",
+                            "app/src/main/java",
+                        ),
+                )
+                .refined()
         val outcome =
             CanonicalQueryCliDocuments.project(
-                OperationOutcome.Rejected(
-                    QueryRunRejection.ExecutionRejected(
-                        QueryExecutionRejectionDocument.DISCOVERY_SOURCE_ROOT_NOT_IMPORTED
-                    )
-                )
+                OperationOutcome.Rejected(QueryRunRejection.ExecutionRejected.sourceRootsNotImported(roots))
             )
         with(LiveReadOutputSchemaTest()) {
             val document = outcome.document()
             val rejection = document.getValue("rejection").jsonObject
             assertEquals("rejected", document.getValue("status").jsonPrimitive.content)
+            assertEquals(
+                setOf("type", "reason", "unimported_source_roots", "recovery_command"),
+                rejection.keys,
+            )
             assertEquals("execution-rejected", rejection.getValue("type").jsonPrimitive.content)
             assertEquals("discovery-source-root-not-imported", rejection.getValue("reason").jsonPrimitive.content)
+            assertEquals(
+                listOf(
+                    "kotlin/apps/management/build/generated/sources/management-version/kotlin",
+                    "app/src/main/java",
+                ),
+                rejection.getValue("unimported_source_roots").jsonArray.map { it.jsonPrimitive.content },
+            )
+            assertEquals(
+                "kast stop --workspace '/home/user/my project'",
+                rejection.getValue("recovery_command").jsonPrimitive.content,
+            )
             assertEquals("reimport_workspace", document.getValue("next_action").jsonPrimitive.content)
             assertAdmits(CanonicalOperation.QUERY_RUN, document)
         }
+    }
+
+    @Test
+    fun `the Host wire rejects a source root rejection that does not name its roots`() {
+        val binding = CanonicalOperationWireBindings.queryRun
+        val unnamed =
+            binding.encodeOutcome(
+                OperationOutcome.Rejected(
+                    QueryRunRejection.ExecutionRejected(
+                        QueryExecutionRejectionDocument.DISCOVERY_SOURCE_ROOT_NOT_IMPORTED
+                    )
+                )
+            ) as WireEncoding.Encoded
+        assertEquals(true, binding.decodeOutcome(unnamed.document) is WireDecoding.Rejected)
+        assertEquals(
+            Refinement.Rejected(QueryExecutionRejectionEvidenceFailure.SOURCE_ROOTS_UNEXPECTED),
+            QueryRunRejection.ExecutionRejected.admit(
+                QueryExecutionRejectionDocument.RELATION_SEED_EMPTY,
+                QueryUnimportedSourceRootsDocument.of("/workspace", listOf("app/src/main/java")).refined(),
+            ),
+        )
+    }
+
+    @Test
+    fun `an unimported source root rejection names at least one relative root`() {
+        assertEquals(
+            Refinement.Rejected(QueryUnimportedSourceRootsFailure.NO_ROOTS),
+            QueryUnimportedSourceRootsDocument.of("/workspace", emptyList()),
+        )
+        assertEquals(
+            Refinement.Rejected(QueryUnimportedSourceRootsFailure.ROOT_NOT_RELATIVE),
+            QueryUnimportedSourceRootsDocument.of("/workspace", listOf("/workspace/src/main/java")),
+        )
+        assertEquals(
+            Refinement.Rejected(QueryUnimportedSourceRootsFailure.WORKSPACE_NOT_ABSOLUTE),
+            QueryUnimportedSourceRootsDocument.of("workspace", listOf("src/main/java")),
+        )
     }
 
     @Test
@@ -144,7 +206,12 @@ class ReadRecoveryActionTest {
                 ),
             ) +
                 QueryReferenceRejectionReason.entries.map { QueryRunRejection.ReferenceRejected(offset, it) } +
-                QueryExecutionRejectionDocument.entries.map { QueryRunRejection.ExecutionRejected(it) }
+                (QueryExecutionRejectionDocument.entries -
+                        QueryExecutionRejectionDocument.DISCOVERY_SOURCE_ROOT_NOT_IMPORTED)
+                    .map { QueryRunRejection.ExecutionRejected(it) } +
+                QueryRunRejection.ExecutionRejected.sourceRootsNotImported(
+                    QueryUnimportedSourceRootsDocument.of("/workspace", listOf("app/src/main/java")).refined()
+                )
         val binding = CanonicalOperationWireBindings.queryRun
         with(LiveReadOutputSchemaTest()) {
             for (reason in reasons) {
@@ -190,4 +257,10 @@ class ReadRecoveryActionTest {
             .recoveryAction() == ReadRecoveryAction.REACQUIRE_AUTHORITY
 
     private data class Case(val operation: CanonicalOperation, val projected: ProjectedOperationOutcome)
+
+    private fun <Value, Failure> Refinement<Value, Failure>.refined(): Value =
+        when (this) {
+            is Refinement.Refined -> value
+            is Refinement.Rejected -> error("Expected refinement: $failure")
+        }
 }

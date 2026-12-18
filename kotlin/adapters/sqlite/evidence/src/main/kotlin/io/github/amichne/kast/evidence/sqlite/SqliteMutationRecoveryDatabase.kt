@@ -49,8 +49,12 @@ internal enum class MutationRecoveryFaultPoint {
     AFTER_PREPARE_COMMIT,
     AFTER_APPLIED_WRITE,
     AFTER_APPLIED_COMMIT,
+    AFTER_ROLLBACK_INTENT_WRITE,
+    AFTER_ROLLBACK_INTENT_COMMIT,
     AFTER_TERMINAL_WRITE,
     AFTER_TERMINAL_COMMIT,
+    /** Between the recovery row and the rows that complete it; a concurrent commit may land here. */
+    AFTER_RECOVERY_ROW_READ,
 }
 
 internal fun interface MutationRecoveryFaultInjector {
@@ -164,4 +168,16 @@ internal const val MUTATION_RECOVERY_APPLIED_WRITE_SCHEMA =
                     source_path TEXT NOT NULL,
                     PRIMARY KEY(plan_binding, ordinal),
                     UNIQUE(plan_binding, source_path)
+                ) WITHOUT ROWID"""
+
+/**
+ * Created only when a rollback is first reserved, so stores written before reservations existed keep their exact
+ * schema. A row exists only while its plan is still `APPLIED_WRITES_DURABLE`; the terminal transaction deletes it.
+ */
+internal const val MUTATION_RECOVERY_ROLLBACK_INTENT_SCHEMA =
+    """CREATE TABLE IF NOT EXISTS mutation_recovery_rollback_intent (
+                    plan_binding TEXT PRIMARY KEY NOT NULL REFERENCES mutation_recovery(plan_binding),
+                    applied_digest TEXT NOT NULL CHECK(length(applied_digest) = 64),
+                    intent_digest TEXT NOT NULL CHECK(length(intent_digest) = 64),
+                    owner TEXT NOT NULL CHECK(length(owner) BETWEEN 1 AND 64)
                 ) WITHOUT ROWID"""

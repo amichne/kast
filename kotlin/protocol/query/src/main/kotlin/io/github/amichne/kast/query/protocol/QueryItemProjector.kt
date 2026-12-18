@@ -28,6 +28,7 @@ import io.github.amichne.kast.query.contract.QueryRows
 import io.github.amichne.kast.query.contract.QuerySymbol
 import io.github.amichne.kast.query.contract.QuerySymbolSource
 import io.github.amichne.kast.query.contract.QueryWalkArrival
+import io.github.amichne.kast.query.contract.placements
 import io.github.amichne.kast.relation.contract.RelationProducer
 import io.github.amichne.kast.relation.contract.RelationProducerUnseedable
 import io.github.amichne.kast.symbol.contract.CanonicalSymbolId
@@ -78,7 +79,8 @@ internal class QueryItemProjector(private val authority: QueryReferenceAuthority
 
     private fun projectValuePaths(rows: QueryRows.ValuePaths): QueryProjection<QueryResultItemDocument> {
         val documents = mutableListOf<QueryResultItemDocument>()
-        for (path in rows.values) when (val projected = path.impactDocument()) {
+        val placements = rows.placements
+        for (path in rows.values) when (val projected = path.impactDocument(placements)) {
             is io.github.amichne.kast.kernel.Refinement.Refined ->
                 documents += QueryResultItemDocument.ValuePath(projected.value)
             is io.github.amichne.kast.kernel.Refinement.Rejected ->
@@ -317,4 +319,6 @@ private fun RelationProducerUnseedable.document(): QueryProducerSeedUnavailableD
         RelationProducerUnseedable.JAVA_CALL_SITE -> QueryProducerSeedUnavailableDocument.JAVA_CALL_SITE
         RelationProducerUnseedable.CONSTRUCTOR_UNAVAILABLE ->
             QueryProducerSeedUnavailableDocument.CONSTRUCTOR_UNAVAILABLE
+        RelationProducerUnseedable.INLINED_CALLABLE_REFERENCE ->
+            QueryProducerSeedUnavailableDocument.INLINED_CALLABLE_REFERENCE
     }

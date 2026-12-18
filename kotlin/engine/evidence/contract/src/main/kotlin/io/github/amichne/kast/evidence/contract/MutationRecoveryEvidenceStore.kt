@@ -5,6 +5,7 @@ enum class MutationRecoveryEvidenceFailure {
     PLAN_BINDING_COLLISION,
     PRIOR_STATE_MISMATCH,
     CORRUPT_RECORD,
+    RESERVATION_HELD,
 }
 
 sealed interface MutationRecoveryPersistResult<out Record : MutationRecoveryRecord> {
@@ -48,14 +49,36 @@ interface MutationRecoveryEvidenceStore {
     ): MutationRecoveryPersistResult<MutationRecoveryRecord.AppliedWritesDurable>
 
     /**
-     * Proof transition: `(AppliedWritesDurable, Terminal) -> MutationRecoveryPersistResult<Terminal>`.
+     * Proof transition: `RollbackIntentDurable -> MutationRecoveryPersistResult<RollbackIntentDurable>`.
      *
-     * A durable result proves an atomic exact-prior transition to `RolledBack` or `RecoveryRequired`.
-     * [MutationRecoveryEvidenceFailure] is the closed expected failure. JDBC and raw columns remain inside the
-     * persistence adapter.
+     * A durable result proves that this caller reserved rollback of the exact applied set it carries, before any source
+     * is restored. An existing reservation is a [MutationRecoveryEvidenceFailure.PRIOR_STATE_MISMATCH], so concurrent
+     * owners cannot both reserve. JDBC and raw columns remain inside the persistence adapter.
+     */
+    fun reserveRollback(
+        record: MutationRecoveryRecord.RollbackIntentDurable
+    ): MutationRecoveryPersistResult<MutationRecoveryRecord.RollbackIntentDurable>
+
+    /**
+     * Proof transition: `RollbackIntentDurable -> MutationRecoveryPersistResult<RollbackIntentDurable>`.
+     *
+     * A durable result proves that this caller now holds the exact unresolved reservation, so it alone may restore the
+     * source and resolve it. A holder that may still act keeps it: the claim is a
+     * [MutationRecoveryEvidenceFailure.RESERVATION_HELD]. A taken-over holder can no longer resolve the reservation.
+     */
+    fun claimRollback(
+        record: MutationRecoveryRecord.RollbackIntentDurable
+    ): MutationRecoveryPersistResult<MutationRecoveryRecord.RollbackIntentDurable>
+
+    /**
+     * Proof transition: `(RollbackIntentDurable, Terminal) -> MutationRecoveryPersistResult<Terminal>`.
+     *
+     * A durable result proves that one transaction resolved the exact reservation this caller holds and recorded
+     * `RolledBack` or `RecoveryRequired`. [MutationRecoveryEvidenceFailure] is the closed expected failure. JDBC and
+     * raw columns remain inside the persistence adapter.
      */
     fun <Record : MutationRecoveryRecord.Terminal> recordTerminal(
-        prior: MutationRecoveryRecord.AppliedWritesDurable,
+        prior: MutationRecoveryRecord.RollbackIntentDurable,
         record: Record,
     ): MutationRecoveryPersistResult<Record>
 

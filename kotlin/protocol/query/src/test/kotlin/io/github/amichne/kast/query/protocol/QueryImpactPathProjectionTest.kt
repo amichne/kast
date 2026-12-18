@@ -24,6 +24,7 @@ import io.github.amichne.kast.protocol.contract.QueryRelationRequestedDomainDocu
 import io.github.amichne.kast.protocol.contract.reason
 import io.github.amichne.kast.query.contract.QueryImpactExecutionStop
 import io.github.amichne.kast.query.contract.QueryImpactPath
+import io.github.amichne.kast.query.contract.QueryImpactPlacements
 import io.github.amichne.kast.query.contract.QueryImpactReadRejection
 import io.github.amichne.kast.query.contract.QueryImpactRepresentation
 import io.github.amichne.kast.query.contract.QueryImpactStep
@@ -61,7 +62,10 @@ class QueryImpactPathProjectionTest {
     fun `modeled path never defaults to exact correspondence`() {
         val fixture = ImpactPathProjectionFixture()
         val encoded =
-            Json.encodeToJsonElement(ImpactPathDocument.serializer(), boundaryPath(fixture).impactDocument().refined())
+            Json.encodeToJsonElement(
+                    ImpactPathDocument.serializer(),
+                    boundaryPath(fixture).impactDocument(QueryImpactPlacements.NONE).refined(),
+                )
                 .jsonObject
         assertEquals("NOT_ESTABLISHED", encoded["classification"]?.jsonObject?.get("type")?.jsonPrimitive?.content)
     }
@@ -71,8 +75,15 @@ class QueryImpactPathProjectionTest {
         val fixture = ImpactPathProjectionFixture()
         val path = consumerPath(fixture)
         val encoded =
-            Json.encodeToJsonElement(ImpactPathDocument.serializer(), path.impactDocument().refined()).jsonObject
-        assertEquals(setOf("producer", "steps", "representation", "terminal", "classification"), encoded.keys)
+            Json.encodeToJsonElement(
+                    ImpactPathDocument.serializer(),
+                    path.impactDocument(QueryImpactPlacements.NONE).refined(),
+                )
+                .jsonObject
+        assertEquals(
+            setOf("producer", "steps", "representation", "terminal", "classification", "positions"),
+            encoded.keys,
+        )
         assertEquals(
             "COMPILER",
             encoded.getValue("steps").jsonArray.single().jsonObject.getValue("type").jsonPrimitive.content,
@@ -112,7 +123,7 @@ class QueryImpactPathProjectionTest {
     fun `modeled boundary keeps two bases obligations and unknown current without erasing origin`() {
         val fixture = ImpactPathProjectionFixture()
         val path = boundaryPath(fixture)
-        val projected = path.impactDocument().refined()
+        val projected = path.impactDocument(QueryImpactPlacements.NONE).refined()
         val current =
             (projected.representation as ImpactRepresentationEvidenceDocument.Present).branches.values.single().current
         assertEquals(
@@ -186,7 +197,9 @@ class QueryImpactPathProjectionTest {
                 )
                 .refined()
         val projected =
-            (path.impactDocument().refined().terminal as ImpactPathTerminalDocument.SupportedDomainEnd).observation
+            (path.impactDocument(QueryImpactPlacements.NONE).refined().terminal
+                    as ImpactPathTerminalDocument.SupportedDomainEnd)
+                .observation
         assertEquals(domain.scopeFingerprint.value, projected.domain.fingerprint.value)
         assertEquals(QueryRelationRequestedDomainDocument.WORKSPACE, projected.domain.requestedDomain)
         assertEquals(5, projected.examinedWorkUnits.value)
@@ -217,7 +230,9 @@ class QueryImpactPathProjectionTest {
                         QueryImpactTerminal.Unresolved.ReadRejected(rejected),
                     )
                     .refined()
-            val terminal = path.impactDocument().refined().terminal as ImpactPathTerminalDocument.UnresolvedRead
+            val terminal =
+                path.impactDocument(QueryImpactPlacements.NONE).refined().terminal
+                    as ImpactPathTerminalDocument.UnresolvedRead
             val evidence = terminal.rejection as ImpactReadRejectionDocument.Native
             assertEquals(fixture.producer.impactDocument().refined(), evidence.source)
             assertEquals(ImpactRequestedBoundaryDocument.Workspace, evidence.domain)
@@ -262,8 +277,9 @@ class QueryImpactPathProjectionTest {
                 )
                 .refined()
         val projected =
-            (path.impactDocument().refined().terminal as ImpactPathTerminalDocument.ExecutionStop).stop
-                as ImpactExecutionStopDocument.Cycle
+            (path.impactDocument(QueryImpactPlacements.NONE).refined().terminal
+                    as ImpactPathTerminalDocument.ExecutionStop)
+                .stop as ImpactExecutionStopDocument.Cycle
         assertEquals(0L, projected.repeatedAt.value)
         assertEquals(route.map { it.impactDocument().refined() }, projected.prefix.values)
         assertEquals(fixture.producer.impactDocument().refined(), projected.source)

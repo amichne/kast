@@ -135,6 +135,23 @@ internal sealed interface IntellijRelationReferenceAdmission {
                     } else {
                         Skipped
                     }
+
+                /** The compiler inlines `::Type` into its inline call, so the reference constructs as a call does. */
+                fun inlined(
+                    supply: CallableReferenceSupply.Inlined,
+                    selectedClass: PsiNamedElement,
+                    endpoint: RelationEndpoint,
+                ): ClassConstruction = ClassConstruction(supply.reference, selectedClass, endpoint)
+
+                /**
+                 * A constructor reference that the compiler passes as a function object names a constructor without
+                 * calling it. Confirmation proves the constructor's class; the reference stays a callable value.
+                 */
+                fun callableValue(
+                    supply: CallableReferenceSupply.Value,
+                    selectedClass: PsiNamedElement,
+                    endpoint: RelationEndpoint,
+                ): ClassConstruction = ClassConstruction(supply.reference, selectedClass, endpoint)
             }
         }
     }
@@ -237,6 +254,23 @@ private fun PsiElement.isCallCallee(): Boolean {
     val call = PsiTreeUtil.getParentOfType(this, KtCallElement::class.java, false) ?: return false
     return call.calleeExpression?.textRange?.contains(textRange) == true
 }
+
+/**
+ * Proof transition: `(IntellijRelationPlan.References, CallableReferenceSupply.Inlined) -> Admitted`.
+ *
+ * An inlined callable reference is a call of its callable in the function that encloses the inline call, so it takes
+ * the call shape without a call expression. K2 confirmation still proves the selected target.
+ */
+internal fun IntellijRelationPlan.References.admitInlined(
+    supply: CallableReferenceSupply.Inlined,
+    observation: IntellijReadObservation = IntellijReadObservation.None,
+): IntellijRelationReferenceAdmission.Admitted =
+    when (confirmation) {
+        is IntellijReferenceConfirmationPlan.ExactSymbol ->
+            IntellijRelationReferenceAdmission.Admitted.ExactSymbol(supply.reference, this)
+        IntellijReferenceConfirmationPlan.ClassConstruction ->
+            IntellijRelationReferenceAdmission.Admitted.ClassConstruction.inlined(supply, subject, endpoint)
+    }.also { observation.count(IntellijReadCounter.RELATION_REFERENCE_SHAPES_ADMITTED) }
 
 /** Shape filtering remains separate from Java resolution and K2 identity confirmation. */
 internal fun IntellijRelationPlan.References.admitsJava(reference: com.intellij.psi.PsiReference): Boolean =

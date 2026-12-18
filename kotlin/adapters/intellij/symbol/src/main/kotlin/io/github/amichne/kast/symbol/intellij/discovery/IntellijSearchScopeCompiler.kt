@@ -15,6 +15,7 @@ import io.github.amichne.kast.symbol.contract.SymbolSearchScopeRequest
 import io.github.amichne.kast.symbol.contract.SymbolSourceKindPolicy
 import io.github.amichne.kast.workspace.contract.ModelOwnedSourceRoot
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
+import io.github.amichne.kast.workspace.contract.UnimportedSourceRoots
 import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModelCompilation
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootKind
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
@@ -209,18 +210,22 @@ internal class IntellijSearchScopeCompiler(
                     sourceRootAdmission(Path.of(it.sourceRoot.value))
                 }
             }
-        if (
-            unimportedRoots.holdsSource(
+        val unimported =
+            unimportedRoots.holdingSource(
                 request.lease.workspaceRoot,
                 constraints.directory,
                 constrainedRoots - readableRoots.toSet(),
                 model.sourceRoots,
                 observation,
             )
-        ) {
+        if (unimported.isNotEmpty()) {
             // Gradle owns the root, but the IDE never imported it, so no index covers its files. A probe that could
             // not finish within its budget fails closed here too.
-            return rejected(IntellijSearchScopeFailure.SourceRootNotImported)
+            return rejected(
+                IntellijSearchScopeFailure.SourceRootNotImported(
+                    UnimportedSourceRoots.of(model, unimported.first(), unimported.drop(1))
+                )
+            )
         }
         if (readableRoots.isEmpty() && request.scope.libraryPolicy() == SymbolLibraryPolicy.EXCLUDE) {
             observation.count(IntellijReadCounter.SCOPE_KNOWN_EMPTY)

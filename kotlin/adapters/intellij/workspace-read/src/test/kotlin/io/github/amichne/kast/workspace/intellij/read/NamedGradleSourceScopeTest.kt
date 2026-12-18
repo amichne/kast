@@ -153,6 +153,31 @@ class NamedGradleSourceScopeTest {
     }
 
     @Test
+    fun `reuse admission names every owned root the IDE model lacks, whatever its source set or provenance`() {
+        val generated = entry("main", "build/generated/version", provenance = WorkspaceSourceRootProvenance.GENERATED)
+        val unimported = entry("main", "build/generated/sources/version/kotlin")
+        val excluded = entry("main", "code/excluded")
+        val entries = listOf(main, custom, generated, unimported, excluded)
+        val admitted =
+            NamedGradleSourceScope.admit(
+                    root,
+                    NamedGradleModelObservation.Captured(entries, setOf(excluded.sourceRoot)),
+                    listOf(ide(main), ide(custom), ide(excluded)),
+                )
+                .value()
+
+        val admission = ImportedSourceRootAdmission(admitted)
+
+        assertEquals(
+            listOf(unimported.sourceRoot, generated.sourceRoot, excluded.sourceRoot),
+            admission.unadmitted.map { Path.of(it.sourceRoot.value) },
+        )
+        assertEquals(admitted.model.sourceRoots, admission.owners)
+        assertTrue(admission.excludes(Path.of("/workspace/code/excluded/Hidden.kt")))
+        assertFalse(admission.excludes(Path.of("/workspace/code/Visible.kt")))
+    }
+
+    @Test
     fun `inconsistent IDE and imported root classifications reject`() {
         val rootObservation = ide(main).copy(provenance = WorkspaceSourceRootProvenance.GENERATED)
         assertEquals(

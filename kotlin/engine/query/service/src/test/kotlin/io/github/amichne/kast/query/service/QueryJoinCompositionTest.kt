@@ -353,6 +353,7 @@ class QueryJoinBoundaryTest {
                                 RelationLimitation.UNSUPPORTED_ITEM,
                                 RelationOmissionMeasurement.UnmeasuredOnPage,
                                 io.github.amichne.kast.relation.contract.RelationOmissionSamples.Empty,
+                                io.github.amichne.kast.relation.contract.RelationOmissionCause.Unattributed,
                             )
                             .refined(),
                     )
@@ -475,6 +476,7 @@ private fun QueryExecutionResult.bindingRows(): List<QueryBindingRow> =
         is QueryExecutionResult.Complete -> result.bindingRows()
         is QueryExecutionResult.Qualified -> result.bindingRows()
         is QueryExecutionResult.ImpactRejected -> error("Unexpected impact rejection")
+        is QueryExecutionResult.SourceRootsNotImported -> error("Unexpected unimported source roots")
         is QueryExecutionResult.Rejected -> error("Unexpected rejection: $reason")
     }
 

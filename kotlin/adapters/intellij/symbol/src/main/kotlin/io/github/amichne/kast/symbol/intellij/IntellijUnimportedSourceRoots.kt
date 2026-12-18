@@ -76,31 +76,30 @@ internal sealed interface IntellijUnimportedRootCheck {
     data class Observed(val observer: IntellijUnimportedSourceObserver) : IntellijUnimportedRootCheck
 
     /**
-     * Whether a selected root that the IDE model does not admit holds source on disk inside the directory restriction,
-     * or could not be proven free of it. Only roots that already passed ownership, policy, and source-set selection
-     * reach this check; [owners] are every imported root, so deeper owners keep their files.
+     * The selected roots that the IDE model does not admit and that hold source on disk inside the directory
+     * restriction, or could not be proven free of it, in [unadmitted] order. Only roots that already passed ownership,
+     * policy, and source-set selection reach this check; [owners] are every imported root, so deeper owners keep their
+     * files. Every root is probed for the files whose deepest owner it is, so a rejection names each one.
      */
-    fun holdsSource(
+    fun holdingSource(
         workspace: CanonicalWorkspaceRoot,
         directory: SymbolDiscoveryDirectoryConstraint?,
         unadmitted: List<ModelOwnedSourceRoot>,
         owners: List<ModelOwnedSourceRoot>,
         observation: IntellijReadObservation,
-    ): Boolean {
+    ): List<ModelOwnedSourceRoot> {
         val observer =
             when (this) {
-                NotRequired -> return false
+                NotRequired -> return emptyList()
                 is Observed -> observer
             }
-        if (unadmitted.isEmpty()) return false
-        val ownership =
-            IntellijUnimportedSourceOwnership(
-                unadmitted.map { Path.of(it.sourceRoot.value) },
-                owners.map { Path.of(it.sourceRoot.value) },
-            )
+        if (unadmitted.isEmpty()) return emptyList()
+        val ownerPaths = (owners + unadmitted).map { Path.of(it.sourceRoot.value) }.distinct()
         val requested = directory?.let { Path.of(workspace.value).resolve(it.directory.value).normalize() }
-        return unadmitted.any { root ->
+        return unadmitted.filter { root ->
             val path = Path.of(root.sourceRoot.value)
+            // Each root answers for its own files only, so a deeper unimported root is named, not its ancestor.
+            val ownership = IntellijUnimportedSourceOwnership(listOf(path), ownerPaths)
             val selection =
                 when {
                     directory == null || requested == null -> path to SymbolDiscoveryContainment.DESCENDANTS
@@ -115,6 +114,27 @@ internal sealed interface IntellijUnimportedRootCheck {
                 } != IntellijUnimportedSourcePresence.ABSENT
         }
     }
+}
+
+/**
+ * The Host's view of the check for its saved-import reuse decision: the owned roots outside the IDE model that hold
+ * source on disk, by the same evidence rule and budget a discovery scope applies. A reused model that leaves such a
+ * root out would reject every query whose scope meets it, so the Host imports again instead.
+ */
+object IntellijUnimportedSourceRoots {
+    /**
+     * Each of [unadmitted] that holds source its own ownership assigns to it, or whose probe spent its budget first.
+     * [excluded] names paths outside every read; [cancellation] throws to stop the walk.
+     */
+    fun holdingSource(
+        workspace: CanonicalWorkspaceRoot,
+        unadmitted: List<ModelOwnedSourceRoot>,
+        owners: List<ModelOwnedSourceRoot>,
+        excluded: (Path) -> Boolean,
+        cancellation: () -> Unit,
+    ): List<ModelOwnedSourceRoot> =
+        IntellijUnimportedRootCheck.Observed(DiskUnimportedSourceObserver(excluded, cancellation = cancellation))
+            .holdingSource(workspace, null, unadmitted, owners, IntellijReadObservation.None)
 }
 
 /**

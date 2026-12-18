@@ -110,6 +110,22 @@ private constructor(
         return false
     }
 
+    /**
+     * Owned roots the IDE model does not admit as code roots, whatever their source set or provenance, in model order.
+     * Each root is judged at the path the scope already keys it by.
+     */
+    fun unadmittedRoots(): List<ModelOwnedSourceRoot> {
+        val unadmitted =
+            ownersByPath
+                .filterKeys {
+                    !contains(it, SymbolDiscoverySourceSets.All, generatedSources = SymbolGeneratedSourcePolicy.INCLUDE)
+                }
+                .values
+                .flatten()
+                .toSet()
+        return model.sourceRoots.filter { it in unadmitted }
+    }
+
     /** Whether [path] is an excluded root or lies under one, as the IDE file index reports exclusions. */
     fun excludes(path: Path): Boolean = generateSequence(path) { it.parent }.any { it in excludedRoots }
 

@@ -173,9 +173,31 @@ sealed interface ValueFlowRead {
         ValueFlowRead
 }
 
-/** One-hop compiler work; existing query tasks own scheduling, grants, retention and continuations. */
-fun interface ValueFlowCompilerPort {
+/**
+ * One-hop compiler work; existing query tasks own scheduling, grants, retention and continuations.
+ *
+ * Both reads are abstract, so no implementation can drop placement by accident. A port that has no Host documents
+ * states that with [withoutPlacement].
+ */
+interface ValueFlowCompilerPort {
     suspend fun read(request: ValueFlowRequest): ValueFlowRead
+
+    /** Reads the line and column of each requested range from the Host document under the same read authority. */
+    suspend fun place(request: ValueSitePlacementRequest): ValueSitePlacementRead
+
+    companion object {
+        /**
+         * A port that reads value flow with [flow] and places no site: each placement is
+         * [ValueSitePlacementFailure.PORT_UNCONFIGURED].
+         */
+        fun withoutPlacement(flow: suspend (ValueFlowRequest) -> ValueFlowRead): ValueFlowCompilerPort =
+            object : ValueFlowCompilerPort {
+                override suspend fun read(request: ValueFlowRequest): ValueFlowRead = flow(request)
+
+                override suspend fun place(request: ValueSitePlacementRequest): ValueSitePlacementRead =
+                    ValueSitePlacementRead.Unplaced(ValueSitePlacementFailure.PORT_UNCONFIGURED)
+            }
+    }
 }
 
 /** Each version fixes which native transfers a query can use. */

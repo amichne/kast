@@ -56,7 +56,12 @@ enum class QueryImpactRequiredObligation {
 sealed interface QueryImpactClosure {
     data object Discharged : QueryImpactClosure
 
-    class Unresolved internal constructor(val required: Set<QueryImpactRequiredObligation>) : QueryImpactClosure
+    /** [stops] names each distinct cause where an original path stops unresolved, with its count. */
+    class Unresolved
+    internal constructor(
+        val required: Set<QueryImpactRequiredObligation>,
+        val stops: List<QueryImpactStopCount>,
+    ) : QueryImpactClosure
 }
 
 /**
@@ -79,7 +84,31 @@ private constructor(
     val requestedSites: List<QueryImpactRequestedSite>,
     val peerBoundaries: List<QueryImpactPeerBoundary>,
     val siteAccounting: List<QueryImpactSiteAccounting>,
+    /**
+     * The Host's line and column for each site that a path names; [QueryImpactPlacements.NONE] until it places them.
+     */
+    val placements: QueryImpactPlacements = QueryImpactPlacements.NONE,
 ) {
+    /** The same evidence with the Host's positions for the sites its paths name. */
+    fun withPlacements(placements: QueryImpactPlacements): QueryImpactLedger =
+        QueryImpactLedger(
+            seeds,
+            producerEvidence,
+            domain,
+            semantics,
+            representationModels,
+            boundaryModels,
+            observations,
+            readReceipts,
+            readRejections,
+            paths,
+            closure,
+            requestedSites,
+            peerBoundaries,
+            siteAccounting,
+            placements,
+        )
+
     companion object {
         fun fromEvidence(
             seeds: List<ValueSite>,
@@ -163,7 +192,7 @@ private fun investigationClosure(
                 else emptyList())
             .toSet()
     return if (required.isEmpty()) QueryImpactClosure.Discharged
-    else QueryImpactClosure.Unresolved(Collections.unmodifiableSet(required))
+    else QueryImpactClosure.Unresolved(Collections.unmodifiableSet(required), impactStops(paths))
 }
 
 internal fun QueryImpactTerminal.isEstablishedBy(observed: ValueFlowStep): Boolean =

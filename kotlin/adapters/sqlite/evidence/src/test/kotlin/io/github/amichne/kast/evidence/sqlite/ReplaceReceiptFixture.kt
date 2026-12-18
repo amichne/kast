@@ -48,6 +48,11 @@ internal class ReplaceReceiptFixture(private val stores: SqliteHostedChangeStore
             )
             .valueOrFail()
     private val basis = plan.basis.observation
+
+    /** The exact bytes the verified write leaves in the source. */
+    val postimage: ByteArray
+        get() = plan.preservation.postimage.toByteArray()
+
     private val owner = MovingLiveReadAuthorityFixture(basis.reference.workspaceRoot, UUID(0L, 1L))
 
     @OptIn(ReceiptCodec::class)

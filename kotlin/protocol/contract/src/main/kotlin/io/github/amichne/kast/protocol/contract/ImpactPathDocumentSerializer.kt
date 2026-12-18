@@ -16,7 +16,14 @@ private data class EncodedImpactPath(
     val representation: ImpactRepresentationEvidenceDocument,
     val terminal: ImpactPathTerminalDocument,
     val classification: ImpactPathClassificationDocument,
+    val positions: BoundedProtocolList<ImpactSitePositionDocument>,
 )
+
+/** Positions present sites, so each distinct file and range appears once, starting with the producer. */
+private fun ImpactPathDocument.positionsNameEachSiteOnce(): Boolean {
+    val keys = positions.values.map { it.file to it.range }
+    return keys.size == keys.toSet().size && keys.firstOrNull() == (producer.enclosing.file to producer.range)
+}
 
 object ImpactPathDocumentSerializer : KSerializer<ImpactPathDocument> {
     override val descriptor = EncodedImpactPath.serializer().descriptor
@@ -30,6 +37,7 @@ object ImpactPathDocumentSerializer : KSerializer<ImpactPathDocument> {
                 representation = value.representation,
                 terminal = value.terminal,
                 classification = value.classification,
+                positions = value.positions,
             ),
         )
 
@@ -41,9 +49,12 @@ object ImpactPathDocumentSerializer : KSerializer<ImpactPathDocument> {
                 steps = encoded.steps,
                 representation = encoded.representation,
                 terminal = encoded.terminal,
+                positions = encoded.positions,
             )
         if (encoded.classification != path.classification)
             throw SerializationException("Path classification does not match its retained steps")
+        if (!path.positionsNameEachSiteOnce())
+            throw SerializationException("Path positions must name the producer and each site once")
         return path
     }
 }

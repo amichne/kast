@@ -1,0 +1,38 @@
+{
+  "type": "REQUIRED_OBLIGATIONS_UNRESOLVED",
+  "required": [
+    "NATIVE_FLOW"
+  ],
+  "stops": [
+    {
+      "stop": {
+        "type": "UNRESOLVED_FLOW",
+        "cause": "EXTERNAL_CALL"
+      },
+      "count": 2
+    },
+    {
+      "stop": {
+        "type": "UNRESOLVED_FLOW",
+        "cause": "UNSUPPORTED_EXPRESSION"
+      },
+      "count": 1
+    },
+    {
+      "stop": {
+        "type": "UNRESOLVED_NATIVE_READ",
+        "cause": {
+          "type": "STALE_SITE"
+        }
+      },
+      "count": 1
+    },
+    {
+      "stop": {
+        "type": "EXECUTION_STOP",
+        "kind": "CYCLE"
+      },
+      "count": 3
+    }
+  ]
+}

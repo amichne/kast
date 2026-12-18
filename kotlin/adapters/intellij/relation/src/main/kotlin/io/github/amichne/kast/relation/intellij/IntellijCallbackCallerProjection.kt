@@ -30,14 +30,24 @@ internal class IntellijCallbackCallerProjection(
     fun read(plan: IntellijRelationPlan.References, reference: PsiReference): Boolean {
         val kotlin =
             reference as? KtReference ?: return collector.examineIncomplete(RelationLimitation.UNSUPPORTED_ITEM)
-        if ((reference.element.parent as? KtCallableReferenceExpression)?.callableReference === reference.element)
-            return callables.retainNamedReference(
-                CalleeProviderItem.Reference(kotlin, reference.element.nearestDeclaration())
-            )
+        val supply = kotlin.callableReferenceExpression()?.let { classifyCallableReferenceSupply(kotlin, observation) }
         val admitted =
-            when (val admission = plan.admit(kotlin, observation)) {
-                IntellijRelationReferenceAdmission.Skipped -> return collector.dismissProviderItem()
-                is IntellijRelationReferenceAdmission.Admitted -> admission
+            when (supply) {
+                is CallableReferenceSupply.Value ->
+                    return callables.retainNamedReference(
+                        CalleeProviderItem.Reference(kotlin, reference.element.nearestDeclaration()),
+                        plan.valueIdentity(supply),
+                    )
+                // An inlined reference is a call. Outside the destination, only a callback body can make it evidence.
+                is CallableReferenceSupply.Inlined ->
+                    if (reference.element.nearestDeclaration() is ContainingDeclaration.Deferred)
+                        plan.admitInlined(supply, observation)
+                    else return collector.dismissProviderItem()
+                null ->
+                    when (val admission = plan.admit(kotlin, observation)) {
+                        IntellijRelationReferenceAdmission.Skipped -> return collector.dismissProviderItem()
+                        is IntellijRelationReferenceAdmission.Admitted -> admission
+                    }
             }
         val confirmation = projection.confirmTarget(admitted).observedBy(observation)
         when (confirmation) {

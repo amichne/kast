@@ -153,11 +153,11 @@ sealed interface AddDeclarationRollbackResult {
 /** Narrow capability that performs only rollback of an exact persisted applied write set. */
 fun interface AddDeclarationRollbackPort {
     /**
-     * Proof transition: `AppliedWritesDurable -> AddDeclarationRollbackResult`.
+     * Proof transition: `RollbackIntentDurable -> AddDeclarationRollbackResult`.
      *
-     * A rolled-back result establishes restoration of every exact persisted preimage. [AddDeclarationRollbackFailure]
-     * is the closed expected failure. Raw bytes may be extracted only inside the physical recovery adapter implementing
-     * this boundary.
+     * The caller must hold a durable reservation for the exact applied set. A rolled-back result establishes
+     * restoration of every exact persisted preimage. [AddDeclarationRollbackFailure] is the closed expected failure.
+     * Raw bytes may be extracted only inside the physical recovery adapter implementing this boundary.
      */
-    fun rollback(record: MutationRecoveryRecord.AppliedWritesDurable): AddDeclarationRollbackResult
+    fun rollback(record: MutationRecoveryRecord.RollbackIntentDurable): AddDeclarationRollbackResult
 }

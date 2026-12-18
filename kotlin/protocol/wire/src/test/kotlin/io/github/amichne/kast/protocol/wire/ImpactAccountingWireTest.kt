@@ -20,6 +20,9 @@ import io.github.amichne.kast.protocol.contract.ImpactPathDocument
 import io.github.amichne.kast.protocol.contract.ImpactPathTerminalDocument
 import io.github.amichne.kast.protocol.contract.ImpactRepresentationEvidenceDocument
 import io.github.amichne.kast.protocol.contract.ImpactSemanticBasisDocument
+import io.github.amichne.kast.protocol.contract.ImpactSitePlacementDocument
+import io.github.amichne.kast.protocol.contract.ImpactSitePlacementFailureDocument
+import io.github.amichne.kast.protocol.contract.ImpactSitePositionDocument
 import io.github.amichne.kast.protocol.contract.ImpactSourceRangeDocument
 import io.github.amichne.kast.protocol.contract.ImpactValueRoleDocument
 import io.github.amichne.kast.protocol.contract.ImpactValueSiteReferenceDocument
@@ -219,6 +222,7 @@ class ImpactAccountingWireTest {
                     bounded(emptyList()),
                     ImpactRepresentationEvidenceDocument.NotModeled,
                     ImpactPathTerminalDocument.UnresolvedFlow(site, ImpactFlowUnsupportedDocument.EXTERNAL_CALL),
+                    bounded(listOf(unplaced(site))),
                 )
             )
         return QueryRunResult(
@@ -259,4 +263,11 @@ class ImpactAccountingWireTest {
     private fun <T> bounded(raw: List<T>) = BoundedProtocolList.create(raw).value()
 
     private fun <T> Refinement<T, *>.value(): T = (this as Refinement.Refined).value
+
+    private fun unplaced(site: ImpactValueSiteReferenceDocument) =
+        ImpactSitePositionDocument(
+            site.enclosing.file,
+            site.range,
+            ImpactSitePlacementDocument.Unplaced(ImpactSitePlacementFailureDocument.NOT_PLACED),
+        )
 }
