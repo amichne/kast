@@ -47,8 +47,14 @@ class IntellijUnimportedSourceRootTest {
         val result = compile(observer, observation = observation)
 
         assertEquals(
-            setOf(IntellijSearchScopeFailure.SourceRootNotImported),
-            (result as IntellijSearchScopeCompilation.Rejected).failures,
+            listOf("app/src/main/java"),
+            (result as IntellijSearchScopeCompilation.Rejected)
+                .failures
+                .filterIsInstance<IntellijSearchScopeFailure.SourceRootNotImported>()
+                .single()
+                .roots
+                .roots
+                .map { it.workspaceRelativeRoot.value },
         )
         assertEquals(listOf(JAVA_ROOT to SymbolDiscoveryContainment.DESCENDANTS), observer.asked)
         assertEquals(
@@ -65,8 +71,14 @@ class IntellijUnimportedSourceRootTest {
         val result = compile(observer, directory("app/src/main/java/demo"))
 
         assertEquals(
-            setOf(IntellijSearchScopeFailure.SourceRootNotImported),
-            (result as IntellijSearchScopeCompilation.Rejected).failures,
+            listOf("app/src/main/java"),
+            (result as IntellijSearchScopeCompilation.Rejected)
+                .failures
+                .filterIsInstance<IntellijSearchScopeFailure.SourceRootNotImported>()
+                .single()
+                .roots
+                .roots
+                .map { it.workspaceRelativeRoot.value },
         )
         assertEquals(listOf(requested to SymbolDiscoveryContainment.DESCENDANTS), observer.asked)
     }

@@ -1,5 +1,6 @@
 package io.github.amichne.kast.symbol.intellij
 
+import io.github.amichne.kast.workspace.contract.UnimportedSourceRoots
 import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModelFailure
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter
 
@@ -40,9 +41,10 @@ sealed interface IntellijSearchScopeFailure {
     /**
      * A selected source root that the imported Gradle model owns holds source files on disk, but the captured IDE model
      * does not contain that root, so no index covers those files. This happens when a conventional source directory is
-     * created after the workspace import. Emptiness would be vacuous until the workspace is imported again.
+     * created after the workspace import. Emptiness would be vacuous until the workspace is imported again. [roots]
+     * names each such root.
      */
-    data object SourceRootNotImported : IntellijSearchScopeFailure
+    data class SourceRootNotImported(val roots: UnimportedSourceRoots) : IntellijSearchScopeFailure
 }
 
 internal fun IntellijSearchScopeFailure.counter(): IntellijReadCounter =
@@ -59,5 +61,6 @@ internal fun IntellijSearchScopeFailure.counter(): IntellijReadCounter =
         IntellijSearchScopeFailure.DirectoryInExcludedSourceRoots ->
             IntellijReadCounter.SCOPE_REJECTED_DIRECTORY_IN_EXCLUDED_SOURCE_ROOTS
         IntellijSearchScopeFailure.DirectoryAbsent -> IntellijReadCounter.SCOPE_REJECTED_DIRECTORY_ABSENT
-        IntellijSearchScopeFailure.SourceRootNotImported -> IntellijReadCounter.SCOPE_REJECTED_SOURCE_ROOT_NOT_IMPORTED
+        is IntellijSearchScopeFailure.SourceRootNotImported ->
+            IntellijReadCounter.SCOPE_REJECTED_SOURCE_ROOT_NOT_IMPORTED
     }
