@@ -4,14 +4,21 @@ import io.github.amichne.kast.cli.rpc.RecipeCallers
 import io.github.amichne.kast.cli.rpc.RecipePageFixtures
 import io.github.amichne.kast.cli.rpc.SitesReplyFixtures
 import io.github.amichne.kast.cli.rpc.ToolRpcReply
+import io.github.amichne.kast.cli.rpc.callableReference
 import io.github.amichne.kast.cli.rpc.deferObservation
 import io.github.amichne.kast.cli.rpc.firstRows
 import io.github.amichne.kast.cli.rpc.lastPage
 import io.github.amichne.kast.cli.rpc.recipeResult
 import io.github.amichne.kast.cli.rpc.retained
+import io.github.amichne.kast.cli.rpc.withCallableReferences
+import io.github.amichne.kast.protocol.contract.QueryCallableReferenceDocument
+import io.github.amichne.kast.protocol.contract.QueryCallableReferenceReasonDocument
+import io.github.amichne.kast.protocol.contract.QueryCallbackFlowCauseDocument
+import io.github.amichne.kast.protocol.contract.QueryCallbackGraphCauseDocument
 import io.github.amichne.kast.protocol.contract.QueryCompletionUnprovenReason
 import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetsDocument
 import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
+import io.github.amichne.kast.protocol.contract.RelationReferenceContextDocument
 import io.github.amichne.kast.protocol.wire.presentation.RelationCallerAttributionCliDocument
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -33,17 +40,34 @@ class PublicCallersTest {
         return outcome
     }
 
-    private fun occurrences(rows: List<QueryResultItemDocument>): ToolRpcReply =
-        RecipePageFixtures.complete(retained(RecipeCallers.occurrences, rows).firstRows(rows.size))
+    private fun occurrences(
+        rows: List<QueryResultItemDocument>,
+        vararg references: QueryCallableReferenceDocument,
+    ): ToolRpcReply =
+        RecipePageFixtures.complete(
+            retained(RecipeCallers.occurrences, rows).withCallableReferences(*references).firstRows(rows.size)
+        )
+
+    private val unsupported =
+        QueryCallableReferenceReasonDocument.Unproven(
+            QueryCallbackGraphCauseDocument.Unavailable(QueryCallbackFlowCauseDocument.UNSUPPORTED_CALLBACK_SUPPLY)
+        )
 
     private fun sitesOf(report: CallersReport): List<Pair<Int, RelationCallerAttributionCliDocument>> =
         report.callers.single().sites.map { it.line to it.attribution }
 
     @Test
     fun `a complete answer groups each caller's calls on their lines with their attribution`() {
-        val outcome = collect(callersRunAction(request) to occurrences(RecipeCallers.occurrenceRows))
+        val reference = callableReference("Steps.kt", 120, QueryCallableReferenceReasonDocument.FunctionValue)
+        val outcome = collect(callersRunAction(request) to occurrences(RecipeCallers.occurrenceRows, reference))
 
         val report = assertInstanceOf(CallersReport.Complete::class.java, (outcome as CallersOutcome.Reported).report)
+        // A callable reference that no caller row credits is listed on its line with Kast's reason.
+        assertEquals(
+            listOf(CallersCallableReference("Steps.kt", 3, QueryCallableReferenceReasonDocument.FunctionValue)),
+            report.callableReferenceSites,
+        )
+        assertEquals(0, report.unlistedCallableReferences)
         assertEquals("demo.Steps.run", report.callers.single().caller)
         assertEquals("exact:v5:run", report.callers.single().ref)
         assertEquals(recipeResult.value, report.result)
@@ -60,10 +84,19 @@ class PublicCallersTest {
         val outcome =
             collect(
                 callersRunAction(request) to RecipePageFixtures.rejected(RecipeCallers.rejection(recipeResult)),
-                retainedCallersAction(recipeResult.value) to occurrences(listOf(RecipeCallers.occurrenceRows.first())),
+                retainedCallersAction(recipeResult.value) to
+                    occurrences(
+                        listOf(RecipeCallers.occurrenceRows.first()),
+                        callableReference("Steps.kt", 60, unsupported),
+                    ),
                 firstAction(SitesRequest(request.reference, request.domain)) to
                     SitesReplyFixtures.page(
                         SitesReplyFixtures.reference("Steps.kt", 20),
+                        SitesReplyFixtures.reference(
+                            "Steps.kt",
+                            60,
+                            RelationReferenceContextDocument.CALLABLE_REFERENCE,
+                        ),
                         SitesReplyFixtures.reference("Steps.kt", 120),
                     ),
             )
@@ -71,12 +104,40 @@ class PublicCallersTest {
         val report = assertInstanceOf(CallersReport.Incomplete::class.java, (outcome as CallersOutcome.Reported).report)
         assertEquals(CallersGap.Unproven(QueryCompletionUnprovenReason.CALLBACK_GRAPH_UNPROVEN), report.gap)
         assertEquals(listOf(1 to RelationCallerAttributionCliDocument.Lexical), sitesOf(report))
+        assertEquals(listOf(CallersCallableReference("Steps.kt", 2, unsupported)), report.callableReferenceSites)
         val uses = assertInstanceOf(CallersSourceUses.Listed::class.java, report.sourceUses)
-        // The use at the proven call is accounted for; only the use without a proven caller is listed.
+        // The uses at the proven call and at the listed callable reference are accounted for; only the use without a
+        // proven caller is listed.
         assertEquals(listOf("Steps.kt" to 3), uses.sites.map { it.file to it.line })
-        assertEquals(1, uses.accounted)
+        assertEquals(2, uses.accounted)
         assertEquals(PublicShellExit.SEMANTIC, presentCallers(outcome).exit)
         assertEquals(compact(resource("callers/unproven.expected.json")), presentCallers(outcome).text)
+    }
+
+    @Test
+    fun `a callable reference that Kast neither credits nor lists stays a source use without a proven caller`() {
+        val outcome =
+            collect(
+                callersRunAction(request) to RecipePageFixtures.rejected(RecipeCallers.rejection(recipeResult)),
+                retainedCallersAction(recipeResult.value) to occurrences(listOf(RecipeCallers.occurrenceRows.first())),
+                firstAction(SitesRequest(request.reference, request.domain)) to
+                    SitesReplyFixtures.page(
+                        SitesReplyFixtures.reference("Steps.kt", 20),
+                        SitesReplyFixtures.reference(
+                            "Steps.kt",
+                            120,
+                            RelationReferenceContextDocument.CALLABLE_REFERENCE,
+                        ),
+                    ),
+            )
+
+        val report = assertInstanceOf(CallersReport.Incomplete::class.java, (outcome as CallersOutcome.Reported).report)
+        assertEquals(emptyList<CallersCallableReference>(), report.callableReferenceSites)
+        val uses = assertInstanceOf(CallersSourceUses.Listed::class.java, report.sourceUses)
+        assertEquals(
+            listOf(Triple("Steps.kt", 3, RelationReferenceContextDocument.CALLABLE_REFERENCE)),
+            uses.sites.map { Triple(it.file, it.line, it.context) },
+        )
     }
 
     @Test

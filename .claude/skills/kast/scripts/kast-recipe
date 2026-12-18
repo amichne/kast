@@ -80,7 +80,9 @@ Usage: kast VERB, for the agent commands below. Every command prints its answer 
       List each caller with its calls as file:line and why Kast names it the caller, with `kast query callers`.
       An answer that Kast cannot prove, such as CALLBACK_GRAPH_UNPROVEN, keeps the proven callers, names why the
       rest is open, and lists every source use in the same scope. It exits 10. A source use names where the call
-      text is, not who runs it. --declared-effects applies the declared effect sets to the callers query only.
+      text is, not who runs it. A callable reference such as ::f that an inline call runs is a call of the
+      function that encloses it. Each other callable reference is listed apart as file:line with the reason that
+      no caller row credits it. --declared-effects applies the declared effect sets to the callers query only.
   kast uses (--ref REF | --name NAME --file PATH [--line LINE]) [--dispatch] [FLAGS...]
       The same as call-sites: each use as file:line, then each callable reference such as ::f apart, since a
       signature change breaks both. --dispatch runs dispatch-sites, with its IMPLEMENTATION_FLAGS and SITE_FLAGS.
@@ -2066,7 +2068,7 @@ function attribution_words(a,    kind, proof, rule, why) {
 }
 
 # The callers report: each caller with its calls, then for an incomplete answer the gap and the source uses.
-function callers_report(root,    list, gap, i, c, sites, j, site, uses, listed, excluded) {
+function callers_report(root,    list, gap, i, c, sites, j, site, uses, listed, excluded, references, unlisted) {
     list = get(root, "callers")
     gap = get(root, "gap")
     if (str(root, "type") == "complete") print "Callers: complete, " plural(C[list], "caller", "callers") "."
@@ -2085,22 +2087,56 @@ function callers_report(root,    list, gap, i, c, sites, j, site, uses, listed, 
             print "  - " str(site, "file") ":" str(site, "line") " " attribution_words(get(site, "attribution"))
         }
     }
+    references = get(root, "callable_reference_sites")
+    unlisted = str(root, "unlisted_callable_references") + 0
+    if (C[references] > 0 || unlisted > 0) {
+        print "Callable references with no caller row, " C[references] + unlisted ". The compiler passes each as" \
+            " a function object, so the function that encloses it does not call the declaration there:"
+        for (j = 1; j <= C[references]; j++)
+            print "  - " str(E[references, j], "file") ":" str(E[references, j], "line") " " \
+                callable_reason(get(E[references, j], "reason"))
+        if (unlisted > 0) print plural(unlisted, "more callable reference is", "more callable references are") \
+            " counted, not listed."
+    }
     if (present(root, "source_uses")) {
         uses = get(root, "source_uses")
         if (str(uses, "type") == "LISTED") {
             listed = get(uses, "sites")
             print "Source uses in the same scope with no proven caller, " plural(C[listed], "use", "uses") \
-                (str(uses, "accounted") + 0 > 0 ? " (" str(uses, "accounted") " more are the calls listed above)" : "") \
+                (str(uses, "accounted") + 0 > 0 ? " (" str(uses, "accounted") " more are listed above)" : "") \
                 ". Each names where the call text is, not who runs it:"
             for (j = 1; j <= C[listed]; j++) print "  - " str(E[listed, j], "file") ":" str(E[listed, j], "line")
-            if (str(uses, "callable_references") + 0 > 0)
-                print plural(str(uses, "callable_references"), "callable reference is", "callable references are") \
-                    " counted, not listed."
         } else if (str(uses, "type") == "REFUSED") print "Source uses: refused, " str(uses, "reason") "."
         else print "Source uses: Kast did not prove the references query complete, so none are listed."
     }
     if (present(root, "instruction")) print str(root, "instruction")
     if (present(root, "result")) print "Result: " str(root, "result")
+}
+
+# Why no caller row credits a callable reference. An unproven one names the graph cause that keeps it open.
+function callable_reason(reason,    type) {
+    type = str(reason, "type")
+    if (type == "UNPROVEN") return "unproven (" graph_cause_words(get(reason, "cause")) ")"
+    if (type == "FUNCTION_VALUE") return "function value"
+    if (type == "INVOKED_BY_CALLEE") return "invoked by the callee"
+    if (type == "DEPENDENCY_CONTRACT") return "run by a dependency contract"
+    if (type == "INVOKED_IN_PLACE") return "invoked in place"
+    if (type == "SOURCE_REFERENCE") return "traced as a source reference"
+    return type
+}
+
+# A callback graph cause as its type and, when it has one, its detail: a cause, the obligations or the policy.
+function graph_cause_words(cause,    words, detail, obligations, policy, i) {
+    words = str(cause, "type")
+    if (present(cause, "cause")) detail = str(cause, "cause")
+    else if (present(cause, "obligations")) {
+        obligations = get(cause, "obligations")
+        for (i = 1; i <= C[obligations]; i++) detail = detail (i > 1 ? ", " : "") V[E[obligations, i]]
+    } else if (present(cause, "policy")) {
+        policy = get(cause, "policy")
+        detail = str(policy, "type") " " (present(policy, "cause") ? str(policy, "cause") : str(policy, "reason"))
+    }
+    return words (detail == "" ? "" : ": " detail)
 }
 
 # When a row covers more than one caller pair, identify each pair. Use exact refs for overloaded or unnamed endpoints.

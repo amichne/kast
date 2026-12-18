@@ -217,8 +217,8 @@ private fun seedRecovery(causes: List<ImpactSeedCause>, seeds: Int): String {
             "Callers rows invoke it without a seed: " +
                 causes.joinToString(", ") { "${it.cause.name} ${it.count}" } +
                 ". CONVENTION_CALL is operator or convention syntax, JAVA_CALL_SITE a call in Java source, " +
-                "CONSTRUCTOR_UNAVAILABLE a constructor without source. Seed from a Kotlin call expression that " +
-                "invokes it."
+                "CONSTRUCTOR_UNAVAILABLE a constructor without source, INLINED_CALLABLE_REFERENCE a callable " +
+                "reference that an inline call runs. Seed from a Kotlin call expression that invokes it."
     return if (seeds == 0) reasons else "$reasons Only $seeds callers rows carry a seed; choose --seed 1 to $seeds."
 }
 
