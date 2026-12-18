@@ -56,6 +56,20 @@ class HostInstallationLifecycleContractTest {
     }
 
     @Test
+    fun `only an explicit idle stop can skip the ordinary settlement exchange`() {
+        val command = IdeLifecycleCommand.StopHost("host", "seed", IdeHostStopRequirement.IDLE)
+        val encoded = json.encodeToString<IdeLifecycleCommand>(command)
+        assertEquals("IDLE", json.parseToJsonElement(encoded).jsonObject.getValue("requirement").jsonPrimitive.content)
+        assertEquals(command, json.decodeFromString<IdeLifecycleCommand>(encoded))
+        assertThrows<SerializationException> {
+            json.decodeFromString<IdeLifecycleCommand>(encoded.replace("IDLE", "FORCE"))
+        }
+        val ordinary = json.encodeToString<IdeLifecycleCommand>(IdeLifecycleCommand.StopHost("host", "update"))
+        val decoded = json.decodeFromString<IdeLifecycleCommand>(ordinary) as IdeLifecycleCommand.StopHost
+        assertEquals(IdeHostStopRequirement.SETTLED, decoded.requirement)
+    }
+
+    @Test
     fun `settlement and stop acknowledgment carry distinct finite evidence`() {
         val settling =
             json

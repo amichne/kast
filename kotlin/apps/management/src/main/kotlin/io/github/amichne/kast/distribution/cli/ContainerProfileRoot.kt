@@ -12,6 +12,10 @@ value class ContainerProfileRoot private constructor(val path: Path) {
     val configuration: Path
         get() = path.resolve("config/environment")
 
+    /** The IntelliJ system directory used for both the index and its project model. */
+    internal val system: Path
+        get() = path.resolve("state/system")
+
     /** The Host launch this profile selected. */
     val selectedIde: Path
         get() = path.resolve("config/selected-ide.json")

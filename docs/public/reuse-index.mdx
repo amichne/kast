@@ -11,7 +11,9 @@ keywords:
 icon: "archive-restore"
 ---
 
-Kast can reuse a compatible index from CI to skip library and JDK indexing in a new workspace with shared dependencies. For a worktree on the same machine, first check [what Kast reuses automatically](/workspace-settings).
+For another worktree on this machine, run your query as usual. With shared dependencies, Kast [automatically looks for a compatible local index and Gradle model](/workspace-settings).
+
+Use an archive to bring an index from a trusted CI job or another machine. A compatible index can save a new workspace the cost of indexing its libraries and JDK.
 
 <Warning>
   Only import files from a trusted producer. Keep archives private. They can reveal source, dependency and project information.

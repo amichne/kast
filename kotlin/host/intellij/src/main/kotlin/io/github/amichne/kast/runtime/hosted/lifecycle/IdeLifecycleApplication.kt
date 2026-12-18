@@ -10,6 +10,7 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.project.ProjectManager
 import com.intellij.openapi.project.ProjectManagerListener
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.IdeHostStopRequirement
 import io.github.amichne.kast.protocol.contract.IdeLifecycleCommand
 import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
 import io.github.amichne.kast.protocol.contract.IdeLifecycleResult
@@ -206,14 +207,22 @@ class IdeLifecycleApplication(private val scope: CoroutineScope) : Disposable {
     private fun parse(raw: String, connection: LifecycleConnectionAttempt): LifecycleReply =
         decodeLifecycleReply(raw, json) { command ->
             connection.dispatch(command)
-            if (!lifecycleHostModeSupported()) {
-                LifecycleReply.immediate(IdeLifecycleResult.Blocked(IdeLifecycleFailure.UNSUPPORTED_HOST_MODE))
-            } else {
-                val result = submit(command)
-                if (result is IdeLifecycleResult.HostStopRequested) exit.stopReply(result)
-                else LifecycleReply.immediate(result)
-            }
+            reply(command)
         }
+
+    private fun reply(command: IdeLifecycleCommand): LifecycleReply {
+        fun unsupported() =
+            LifecycleReply.immediate(IdeLifecycleResult.Blocked(IdeLifecycleFailure.UNSUPPORTED_HOST_MODE))
+
+        if (!lifecycleHostModeSupported()) return unsupported()
+        if (command is IdeLifecycleCommand.StopHost && command.requirement == IdeHostStopRequirement.IDLE) {
+            if (ManagedHeadlessHost.current() == null) return unsupported()
+            return settlement.stopIfIdle(command, ::observeHostIndexing, exit::stopReply)
+        }
+        val result = submit(command)
+        return if (result is IdeLifecycleResult.HostStopRequested) exit.stopReply(result)
+        else LifecycleReply.immediate(result)
+    }
 
     private fun submit(received: IdeLifecycleCommand): IdeLifecycleResult {
         if (received is IdeLifecycleCommand.Inspect)
