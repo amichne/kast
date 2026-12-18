@@ -80,7 +80,7 @@ class SqliteRollbackReservationTest {
         execute(
             database,
             "INSERT INTO mutation_recovery_rollback_intent VALUES " +
-                "('${misplaced.binding.value}', '${misplaced.prepared.digest.value}', '${"1".repeat(64)}')",
+                "('${misplaced.binding.value}', '${misplaced.prepared.digest.value}', '${"1".repeat(64)}', 'pid:1:1')",
         )
         assertRejected(MutationRecoveryEvidenceFailure.CORRUPT_RECORD, open(database).load(misplaced.binding))
     }

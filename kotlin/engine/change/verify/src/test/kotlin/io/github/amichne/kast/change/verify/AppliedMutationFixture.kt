@@ -86,6 +86,10 @@ private class InMemoryVerificationRecoveryStore : MutationRecoveryEvidenceStore 
         record: MutationRecoveryRecord.RollbackIntentDurable
     ): MutationRecoveryPersistResult<MutationRecoveryRecord.RollbackIntentDurable> = transition(record.applied, record)
 
+    override fun claimRollback(
+        record: MutationRecoveryRecord.RollbackIntentDurable
+    ): MutationRecoveryPersistResult<MutationRecoveryRecord.RollbackIntentDurable> = transition(record, record)
+
     override fun <Record : MutationRecoveryRecord.Terminal> recordTerminal(
         prior: MutationRecoveryRecord.RollbackIntentDurable,
         record: Record,

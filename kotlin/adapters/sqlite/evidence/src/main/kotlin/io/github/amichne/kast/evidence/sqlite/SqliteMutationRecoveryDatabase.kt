@@ -178,5 +178,6 @@ internal const val MUTATION_RECOVERY_ROLLBACK_INTENT_SCHEMA =
     """CREATE TABLE IF NOT EXISTS mutation_recovery_rollback_intent (
                     plan_binding TEXT PRIMARY KEY NOT NULL REFERENCES mutation_recovery(plan_binding),
                     applied_digest TEXT NOT NULL CHECK(length(applied_digest) = 64),
-                    intent_digest TEXT NOT NULL CHECK(length(intent_digest) = 64)
+                    intent_digest TEXT NOT NULL CHECK(length(intent_digest) = 64),
+                    owner TEXT NOT NULL CHECK(length(owner) BETWEEN 1 AND 64)
                 ) WITHOUT ROWID"""
