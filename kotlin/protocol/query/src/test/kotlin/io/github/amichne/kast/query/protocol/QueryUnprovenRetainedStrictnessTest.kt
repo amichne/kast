@@ -20,6 +20,8 @@ import io.github.amichne.kast.protocol.contract.QueryJoinModeDocument
 import io.github.amichne.kast.protocol.contract.QueryMatchDocument
 import io.github.amichne.kast.protocol.contract.QueryOutputDocument
 import io.github.amichne.kast.protocol.contract.QueryResultReference
+import io.github.amichne.kast.protocol.contract.QueryResultRetention
+import io.github.amichne.kast.protocol.contract.QueryRetentionModeDocument
 import io.github.amichne.kast.protocol.contract.QueryRunRejection
 import io.github.amichne.kast.protocol.contract.QueryRunRequest
 import io.github.amichne.kast.protocol.contract.QueryScopeDocument
@@ -46,6 +48,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDescription
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
 /**
@@ -106,6 +109,60 @@ class QueryUnprovenRetainedStrictnessTest {
                 rejection.reason,
                 "$step accepted $name when the run accepts $accepted",
             )
+        }
+    }
+
+    /**
+     * The partial page that a run accepting a partial answer returns keeps the same strictness. A callback graph that
+     * is not proven leaves the coverage complete, so only the completion proof keeps its retained rows out of a step
+     * that needs a complete input.
+     */
+    @Nested
+    internal inner class PartialAnswerPage : CompleteOnlyCallbackQueryCase() {
+        @Test
+        fun `a partial page never becomes the complete right input of a set difference or anti join`() = runTest {
+            val script =
+                Script(
+                    listOf(listOf(row)),
+                    resultForPage = { rows, _ ->
+                        QueryResult(
+                            QueryRows.Symbols.of(rows),
+                            emptyList(),
+                            relationObservations = listOf(observation(false)),
+                        )
+                    },
+                )
+            val protocol = CanonicalQueryProtocol(script.operations, fixture.references)
+            val run =
+                strict.copy(
+                    retention = QueryRetentionModeDocument.RETAIN,
+                    acceptedCompleteness = QueryAcceptedCompletenessDocument.PARTIAL,
+                )
+            val page = protocol.execute(run, fixture.authority, budget, policy()) as OperationOutcome.Qualified
+            val right =
+                QueryFromDocument.Result(
+                    assertInstanceOf(QueryResultRetention.Retained::class.java, page.evidence.payload.retention)
+                        .reference
+                )
+            val steps =
+                listOf(
+                    QueryStepDocument.Difference(right),
+                    QueryStepDocument.Join(QueryJoinModeDocument.Anti, right),
+                )
+            for (step in steps) for (accepted in QueryAcceptedCompletenessDocument.entries) {
+                val request = strict.copy(steps = bounded(listOf(step)), acceptedCompleteness = accepted)
+                val rejection =
+                    assertInstanceOf(
+                        OperationOutcome.Rejected::class.java,
+                        protocol.executePage(request, fixture.authority, budget),
+                    )
+                assertEquals(
+                    QueryRunRejection.ExecutionRejected(QueryExecutionRejectionDocument.RIGHT_INPUT_INCOMPLETE),
+                    rejection.reason,
+                    "$step accepted a partial page when the run accepts $accepted",
+                )
+            }
+            assertEquals(1, script.calls)
         }
     }
 
