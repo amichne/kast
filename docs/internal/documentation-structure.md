@@ -13,7 +13,7 @@ Keep the starting pages, CLI reference and troubleshooting one click away. Under
 | Get started | [`/`](../public/index.mdx) | Check requirements, install Kast and run a first query. |
 | | [`/simulator`](../public/simulator.mdx) | Try Kast's answers in the browser before installing it. |
 | | [`/project-map`](../public/project-map.mdx) | Walk how Kast is built, one layer at a time. |
-| | [`/agents`](../public/agents.mdx) | Connect an agent and verify its plugin, hook and MCP tools. |
+| | [`/agents`](../public/agents.mdx) | Connect an agent and verify its plugin and hook. |
 | | [`/use`](../public/use.mdx) | Choose a guide by question. |
 | | [`/answers`](../public/answers.mdx) | Decide what a completeness summary proves in the requested scope. |
 | Guides → Explore code | [`/find-uses`](../public/find-uses.mdx) | Locate a declaration, distinguish uses from text matches and select an overload. |
@@ -25,7 +25,7 @@ Keep the starting pages, CLI reference and troubleshooting one click away. Under
 | | [`/test-calls`](../public/test-calls.mdx) | Find public functions with no direct test calls. |
 | | [`/module-boundaries`](../public/module-boundaries.mdx) | Check whether one module still references another. |
 | | [`/diagnostics`](../public/diagnostics.mdx) | Check Kotlin compiler diagnostics and coverage. |
-| | [`/edits`](../public/edits.mdx) | Choose and verify a supported edit through MCP. |
+| | [`/edits`](../public/edits.mdx) | Choose and verify a controlled edit with `kast edit`. |
 | Guides → Build queries | [`/queries`](../public/queries.mdx) | Select fields, combine stages and read retained results. |
 | | [`/shared-callers`](../public/shared-callers.mdx) | Intersect two caller sets. |
 | | [`/callbacks`](../public/callbacks.mdx) | Write and check a declared effect set. |
@@ -46,7 +46,7 @@ Check each command and claim against its owner before you change a page.
 - `install.sh` and `packaging/` own installation.
 - `agent-tools/skills/kast/` owns the agent commands, such as `kast find` and `kast callers`, and `kast recipe`. The pages follow the skill's wording and limits.
 - `kast COMMAND --help` and `kast describe` own command forms. The Go Control executable in `control-go/` owns `kast agent`.
-- `kotlin/protocol/registry` owns the MCP tool names and descriptions.
+- `kotlin/protocol/registry` owns the public tool descriptions that `kast describe` and `kast edit --help` print.
 - `kotlin/apps/management` owns the snapshot for each repository, the order of seed sources and the Gradle model that a new worktree receives.
 - `agent-tools/skills/kast/public-cli.md` owns caller attribution, callback recovery, and declared effect set authoring. `kotlin/protocol/contract` owns the effect set documents, attribution kinds, and `declared-effects check` outcomes. `PublicSkillCommandDriftTest` compares the effect set example in `callbacks.mdx` with the skill.
 

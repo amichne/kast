@@ -172,7 +172,7 @@ transport ceiling. The current [configuration reference](hosted-read-configurati
 owns its defaults, including `KAST_READ_HOST_RESPONSE_BYTES` at 2,147,483,646 bytes.
 This representation ceiling does not promise enough memory for a response of that size.
 Alias forwarding keeps four more transfer witnesses and can exceed a smaller configured envelope.
-For native qualification, set matching envelope limits on the owned IDE and MCP client.
+For native qualification, set matching envelope limits on the owned IDE and the CLI client.
 The outer `KAST_READ_PROVIDER_OUTPUT_BYTES` envelope must also admit that value.
 Keep the exact configuration in the pin.
 Preserve the smaller-envelope rejection alongside the larger-envelope result.

@@ -213,7 +213,7 @@ private fun prepareQuery(
                     PublicInputReadFailure.IO ->
                         preparePublicReply(
                             presentToolRpcExit(
-                                PublicToolIdentity.QUERY_SYMBOLS.toolName,
+                                PublicToolIdentity.QUERY_SYMBOLS,
                                 boundaryExit(CliBoundaryExitStatus.TRANSPORT, "request-input-io"),
                             )
                         )
@@ -237,7 +237,7 @@ internal fun invokePublicSession(session: KastDirectToolSession, admitted: Admit
     when {
         session.admission() != InstalledToolAdmission.AVAILABLE -> publicFailure(ToolRpcFailure.INSTALLATION_STOPPED)
         admitted.catalog != session.queryCatalog -> publicFailure(ToolRpcFailure.INVALID_ARGUMENTS)
-        !session.supports(admitted.identity.toolName) -> publicFailure(ToolRpcFailure.UNKNOWN_TOOL)
+        !session.supports(admitted.identity) -> publicFailure(ToolRpcFailure.UNKNOWN_TOOL)
         else ->
             when (val root = session.root()) {
                 is CanonicalRootDiscovery.Rejected -> publicFailure(ToolRpcFailure.OUT_OF_SCOPE)
@@ -249,7 +249,7 @@ internal fun invokePublicSession(session: KastDirectToolSession, admitted: Admit
 
 private fun prepareSessionExit(exit: io.github.amichne.kast.cli.CliExit, admitted: AdmittedPublicTool) =
     preparePublicReply(
-            presentToolRpcExit(admitted.identity.toolName, exit),
+            presentToolRpcExit(admitted.identity, exit),
             elapsedGrant(admitted),
             classifier(admitted),
         )
@@ -304,7 +304,7 @@ internal fun preparePublicReply(
     return if (text.toByteArray(Charsets.UTF_8).size > BrokerOperationalLimits.maximumToolRpcResponseBytes) {
         val failure =
             presentToolRpcExit(
-                PublicToolIdentity.QUERY_SYMBOLS.toolName,
+                PublicToolIdentity.QUERY_SYMBOLS,
                 boundaryExit(CliBoundaryExitStatus.TRANSPORT, "response-output-limit"),
             )
         PublicPreparedOutput(publicShellJson.encodeToString(ToolRpcReply.serializer(), failure), PublicShellExit.IO)

@@ -25,7 +25,7 @@ def render_presentation_schema(schema: dict, public_read_schema: dict) -> str:
 
 
 def render_semantic_kotlin(schema: dict) -> str:
-    """Keep the MCP carrier and the portable header under the same closed schema."""
+    """Keep the Kotlin semantic header carrier and the portable header under one closed schema."""
     declarations = []
 
     def name(value):

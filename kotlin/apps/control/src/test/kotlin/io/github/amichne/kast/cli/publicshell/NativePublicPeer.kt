@@ -165,11 +165,10 @@ internal class NativePublicPeer(private val fixture: NativePublicFixture, privat
             queryStarted.get(20, TimeUnit.SECONDS)
         } catch (failure: java.util.concurrent.TimeoutException) {
             val evidence =
-                listOf("semantic.stderr", "mcp.stderr", "socket.stderr", "socket.stdout", "fixture-host.stderr")
-                    .mapNotNull { name ->
-                        val path = fixture.evidence.resolve(name)
-                        if (Files.exists(path)) "$name: ${Files.readString(path).takeLast(8192)}" else null
-                    }
+                listOf("semantic.stderr", "socket.stderr", "socket.stdout", "fixture-host.stderr").mapNotNull { name ->
+                    val path = fixture.evidence.resolve(name)
+                    if (Files.exists(path)) "$name: ${Files.readString(path).takeLast(8192)}" else null
+                }
             throw AssertionError(evidence.joinToString("\n"), failure)
         }
     }

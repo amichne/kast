@@ -52,7 +52,7 @@ It cannot select a Java field yet, it does not list the calls inside a Java meth
 
    If your shell cannot find `kast`, add the directory that the installer prints to your `PATH`, then open a new terminal.
 
-2. Connect your agent. The plugin for Claude Code, Codex, GitHub Copilot, and Pi holds the Kast skill, a session hook, and the MCP server:
+2. Connect your agent. The plugin for Claude Code, Codex, GitHub Copilot, and Pi holds the Kast skill and a session hook:
 
    ```shell
    kast agent install

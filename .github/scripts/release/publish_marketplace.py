@@ -27,7 +27,8 @@ if __package__ in (None, ""):
 import managed_release as product
 
 TARGET = "linux-x86_64"
-COMPOSITION = "compositions/mcp/"
+# The archive root is the one shipped composition; a second composition is not admitted.
+RETIRED_COMPOSITIONS = "compositions/"
 EXECUTABLE_DIRECTORY = "plugins/kast/skills/kast/scripts/"
 MAXIMUM_FILES = 128
 MAXIMUM_FILE_BYTES = 1_048_576
@@ -85,16 +86,17 @@ class Marketplace:
 
 
 def marketplace_files(archive: bytes) -> tuple[MarketplaceFile, ...] | Rejected:
-    """Select the MCP composition. Every shipped skill command must keep its executable mode."""
+    """Admit the archive's single composition. Every skill command must keep its executable mode."""
     selected: list[MarketplaceFile] = []
     with zipfile.ZipFile(io.BytesIO(archive)) as bundle:
         for entry in bundle.infolist():
-            if not entry.filename.startswith(COMPOSITION) or entry.is_dir():
+            if entry.is_dir():
                 continue
-            relative = PurePosixPath(entry.filename.removeprefix(COMPOSITION))
+            relative = PurePosixPath(entry.filename)
             mode = entry.external_attr >> 16
             if (
                 relative.is_absolute()
+                or entry.filename.startswith(RETIRED_COMPOSITIONS)
                 or any(part in ("", ".", "..", ".git") for part in relative.parts)
                 or "\\" in entry.filename
                 or not stat.S_ISREG(mode)
@@ -108,7 +110,7 @@ def marketplace_files(archive: bytes) -> tuple[MarketplaceFile, ...] | Rejected:
             selected.append(MarketplaceFile(relative, bundle.read(entry), executable))
     required = {".claude-plugin/marketplace.json", ".agents/plugins/marketplace.json"}
     if not required <= {item.path.as_posix() for item in selected}:
-        return Rejected(Failure.MARKETPLACE_MISSING, COMPOSITION)
+        return Rejected(Failure.MARKETPLACE_MISSING, ", ".join(sorted(required)))
     return tuple(sorted(selected, key=lambda item: item.path.as_posix()))
 
 

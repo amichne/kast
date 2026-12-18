@@ -20,9 +20,9 @@ code_sources:
   - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/installation/ManagedProcessCapture.kt
   - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/installation/ManagedProcessObservation.kt
   - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/installation/ManagedProcessState.kt
-  - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/mcp/KastMcpMain.kt
-  - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/mcp/McpRunnerInvocationOwner.kt
-  - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/mcp/McpStructuredResults.kt
+  - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/direct/ControlledEdit.kt
+  - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/rpc/ToolResults.kt
+  - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/rpc/ToolResultSchemas.kt
   - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/KastPublicCliMain.kt
   - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicCliArguments.kt
   - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicCliDiagnostics.kt
@@ -72,11 +72,10 @@ Owns the public semantic CLI, private process modes, direct tool sessions, insta
 - [PublicCliDiagnostics.kt](src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicCliDiagnostics.kt) - bounded stderr guidance for argument and input failures.
 - [PublicInvocationOwner.kt](src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicInvocationOwner.kt) - public terminal-event precedence and output delivery.
 - [PublicShellExit.kt](src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicShellExit.kt) - public shell status codes and outcome classification.
-- [KastMcpMain.kt](src/main/kotlin/io/github/amichne/kast/cli/mcp/KastMcpMain.kt) - the client-owned stdio MCP process.
-- [McpRunnerInvocationOwner.kt](src/main/kotlin/io/github/amichne/kast/cli/mcp/McpRunnerInvocationOwner.kt) - one query worker, exact cancellation, and worker cleanup.
+- [ControlledEdit.kt](src/main/kotlin/io/github/amichne/kast/cli/direct/ControlledEdit.kt) - one controlled edit: plan, apply, verification and recovery phases.
 - [QueryCostPlan.kt](src/main/kotlin/io/github/amichne/kast/cli/rpc/QueryCostPlan.kt) - request-shape advice before installation access or host effects.
 - [KastDirectToolSession.kt](src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt) - shared direct tool admission and existing-IDE composition.
-- [McpStructuredResults.kt](src/main/kotlin/io/github/amichne/kast/cli/mcp/McpStructuredResults.kt) - schema-backed MCP result projection.
+- [ToolResults.kt](src/main/kotlin/io/github/amichne/kast/cli/rpc/ToolResults.kt) and [ToolResultSchemas.kt](src/main/kotlin/io/github/amichne/kast/cli/rpc/ToolResultSchemas.kt) - packaged semantic result schemas and their validation.
 - [ManagedHeadlessShutdown.kt](src/main/kotlin/io/github/amichne/kast/cli/installation/ManagedHeadlessShutdown.kt) - settle and stop the exact managed headless Host, then await its exit.
 - [KastCliMain.kt](src/main/kotlin/io/github/amichne/kast/cli/bootstrap/KastCliMain.kt) - the private installer version entry.
 - [KastServiceMain.kt](src/main/kotlin/io/github/amichne/kast/cli/KastServiceMain.kt) - private installed service control.
@@ -87,7 +86,6 @@ Owns the public semantic CLI, private process modes, direct tool sessions, insta
 
 - [src/main/kotlin/io/github/amichne/kast/cli/publicshell/](src/main/kotlin/io/github/amichne/kast/cli/publicshell/) - public semantic parsing, discovery, output, exit policy, and invocation lifecycle.
 - [src/main/kotlin/io/github/amichne/kast/cli/direct/](src/main/kotlin/io/github/amichne/kast/cli/direct/) - shared native tool composition.
-- [src/main/kotlin/io/github/amichne/kast/cli/mcp/](src/main/kotlin/io/github/amichne/kast/cli/mcp/) - MCP transport and support tools.
 - [src/main/kotlin/io/github/amichne/kast/cli/rpc/](src/main/kotlin/io/github/amichne/kast/cli/rpc/) - the public reply document, cost advice, and rejection details.
 - [src/main/kotlin/io/github/amichne/kast/cli/installation/](src/main/kotlin/io/github/amichne/kast/cli/installation/) - installation and recovery workflows.
 - [src/main/kotlin/io/github/amichne/kast/cli/command/](src/main/kotlin/io/github/amichne/kast/cli/command/) - private command graph and migration code.
@@ -134,16 +132,13 @@ Owns the public semantic CLI, private process modes, direct tool sessions, insta
 - `source --help` and `result --help` list their commands without workspace preparation.
 - Keep parser diagnostics on stderr. Preserve the response contract and exclude request payloads and paths from those diagnostics.
 - Packaged discovery and request planning use installed contracts before workspace or host composition.
-- Keep `publicshell` exit and signal policy separate from MCP behavior.
 - `PublicInvocationOwner` accepts the first terminal event. `PublicCliInvocation` owns its worker and signal handling.
 - Cancellation requests and child exit do not prove native semantic settlement.
-- Direct MCP sessions default to `COMMON`. Select `--catalog=COMPLETE` before the command for advanced grammar.
 - Keep the selected catalog stable through discovery, public admission, and retained reads.
 
-- Trace MCP through `KastDirectToolSession`. The MCP transport does not start an App Server broker.
+- Trace public tool calls and controlled edits through `KastDirectToolSession`. The direct session does not start an App Server broker.
 - Fresh and replacement installations select private endpoints and do not enable a daemon. Legacy retirement and recovery keep their ownership rules.
-- MCP initialization is passive. Its first explicit semantic request uses the same exact-root managed admission as the CLI; semantic calls wait for that workspace endpoint.
-- In `RUNNER_CONTROLLED`, the caller owns semantic cancellation. The input owner accepts `notifications/cancelled` for the exact request identifier. End-of-input cancels the active query and drains its worker. A cancelled query emits no MCP response.
+- Kast serves no MCP. `NativeControlEntry.RETIRED_MCP` exists only so reset and shutdown recognize a process that an earlier Control started; `KastControlMain` refuses it.
 - For query output, trace canonical types into `InstalledServerProjectionDocuments`.
 - For source reads and session rejection, examine `QuerySessionRejectionDetail`. Issued selectors keep their current authority.
 - Read the [root guide](../../../AGENTS.md) for engineering rules.

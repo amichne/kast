@@ -4,9 +4,9 @@ import io.github.amichne.kast.appserver.query.PublicToolContract
 import io.github.amichne.kast.appserver.query.PublicToolExample
 import io.github.amichne.kast.cli.effects.DeclaredEffectSetSchemas
 import io.github.amichne.kast.cli.generatedRequestSchema
-import io.github.amichne.kast.cli.mcp.McpStructuredResults
 import io.github.amichne.kast.cli.projection.CliBoundaryDocuments
 import io.github.amichne.kast.cli.queryPlanOutputSchema
+import io.github.amichne.kast.cli.rpc.ToolResults
 import io.github.amichne.kast.cli.rpc.ToolRpcReply
 import io.github.amichne.kast.protocol.registry.PUBLIC_TOOL_CONTRACT_VERSION
 import io.github.amichne.kast.protocol.registry.PublicToolCatalog
@@ -237,7 +237,7 @@ private fun outputSchema(command: PublicCliCommandId): JsonObject =
             )
         else ->
             PublicCompositeCommand.of(command)?.outputSchema()
-                ?: semanticReplySchema(McpStructuredResults.semanticSchemaFor(command.toolIdentity().toolName))
+                ?: semanticReplySchema(ToolResults.semanticSchemaFor(command.toolIdentity()))
     }
 
 internal fun semanticReplySchema(semantic: JsonObject): JsonObject {

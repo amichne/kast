@@ -19,25 +19,25 @@ tasks.named<ProcessResources>("processResources") {
     from(jqEngineMetadata)
 }
 
-val mcpResultSchemaDirectory = layout.buildDirectory.dir("generated/mcp-result-schemas")
-val mcpResultSchemas =
-    tasks.register<support.tasks.WriteJavaProcessOutputTask>("generateMcpResultSchemas") {
+val toolResultSchemaDirectory = layout.buildDirectory.dir("generated/tool-result-schemas")
+val toolResultSchemas =
+    tasks.register<support.tasks.WriteJavaProcessOutputTask>("generateToolResultSchemas") {
         group = "build"
         // The generator consumes compiled owners and ordinary resources, never its own generated output.
         classpath.from(sourceSets.main.get().output.classesDirs)
         classpath.from(tasks.named<ProcessResources>("processResources").map { it.destinationDir })
         classpath.from(configurations.runtimeClasspath)
-        mainClass.set("io.github.amichne.kast.cli.mcp.McpResultSchemas")
-        outputFile.set(layout.buildDirectory.file("generated/mcp-result-schema-archive/mcp-result-schemas.zip"))
+        mainClass.set("io.github.amichne.kast.cli.rpc.ToolResultSchemas")
+        outputFile.set(layout.buildDirectory.file("generated/tool-result-schema-archive/tool-result-schemas.zip"))
     }
-val mcpResultSchemaResources =
-    tasks.register<Sync>("unpackMcpResultSchemas") {
-        from(zipTree(mcpResultSchemas.flatMap { it.outputFile }))
-        into(mcpResultSchemaDirectory)
+val toolResultSchemaResources =
+    tasks.register<Sync>("unpackToolResultSchemas") {
+        from(zipTree(toolResultSchemas.flatMap { it.outputFile }))
+        into(toolResultSchemaDirectory)
     }
 
 sourceSets.main {
-    output.dir(mapOf("builtBy" to mcpResultSchemaResources), mcpResultSchemaDirectory)
+    output.dir(mapOf("builtBy" to toolResultSchemaResources), toolResultSchemaDirectory)
 }
 
 application {
@@ -58,7 +58,6 @@ dependencies {
     testImplementation(project(":query:protocol"))
     testImplementation(testFixtures(project(":query:protocol")))
     implementation(libs.json.schema.validator)
-    implementation(libs.mcp.kotlin.core)
     // Preserve the version previously selected by the broker's direct Ktor dependency.
     constraints {
         implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
@@ -125,15 +124,6 @@ configurations.consumable("publicLauncherTestRuntimeElements") {
     }
 }
 
-val mcpStartScripts =
-    tasks.register<CreateStartScripts>("mcpStartScripts") {
-        applicationName = "kast-mcp"
-        mainClass = "io.github.amichne.kast.cli.mcp.KastMcpMain"
-        outputDir = layout.buildDirectory.dir("mcp-scripts").get().asFile
-        classpath = tasks.named<CreateStartScripts>("startScripts").get().classpath
-        dependsOn(tasks.named("jar"))
-    }
-
 val daemonStartScripts =
     tasks.register<CreateStartScripts>("daemonStartScripts") {
         applicationName = "kast-daemon"
@@ -165,11 +155,6 @@ distributions.main {
         }
         from(daemonStartScripts) {
             into("share/kast/libexec")
-            exclude("*.bat")
-            filePermissions { unix("755") }
-        }
-        from(mcpStartScripts) {
-            into("bin")
             exclude("*.bat")
             filePermissions { unix("755") }
         }

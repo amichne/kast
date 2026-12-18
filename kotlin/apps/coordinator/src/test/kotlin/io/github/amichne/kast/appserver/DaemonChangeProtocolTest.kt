@@ -29,7 +29,7 @@ class DaemonChangeProtocolTest {
                 DaemonOperationProtocol.json.encodeToString(DaemonChangeAction.serializer(), action),
             )
             val operation =
-                (mcpOperation(DaemonOperationCall.Change(action)) as Refinement.Refined).value
+                (directOperation(DaemonOperationCall.Change(action)) as Refinement.Refined).value
                     as ExistingIdeOperation.Mutation
             assertEquals(kind, operation.kind)
             assertEquals(identity, operation.identity.value)

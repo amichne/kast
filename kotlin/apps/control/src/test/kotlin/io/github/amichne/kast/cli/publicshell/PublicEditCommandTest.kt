@@ -1,11 +1,9 @@
 package io.github.amichne.kast.cli.publicshell
 
 import io.github.amichne.kast.cli.CliExit
-import io.github.amichne.kast.cli.direct.DirectToolRegistration
+import io.github.amichne.kast.cli.direct.ControlledEdit
+import io.github.amichne.kast.cli.direct.ControlledEditPhase
 import io.github.amichne.kast.cli.direct.KastDirectToolSession
-import io.github.amichne.kast.cli.direct.directToolName
-import io.github.amichne.kast.cli.mcp.McpChangePhase
-import io.github.amichne.kast.cli.mcp.McpSingleChangeTool
 import io.github.amichne.kast.distribution.managed.CanonicalRootDiscovery
 import io.github.amichne.kast.distribution.managed.canonicalRootFixture
 import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
@@ -68,22 +66,22 @@ class PublicEditCommandTest {
 
     @Test
     fun `add declaration prints the verified change receipt`(@TempDir temporary: Path) {
-        val phases = mutableListOf<McpChangePhase>()
+        val phases = mutableListOf<ControlledEditPhase>()
         val output =
             invoke(temporary, listOf("edit", "add-declaration", "--request", "-", "--json"), ADD) { phase, arguments ->
                 phases += phase
                 when (phase) {
-                    McpChangePhase.PLAN -> {
+                    ControlledEditPhase.PLAN -> {
                         val intent = arguments.getValue("intent").jsonObject
                         assertEquals("fun added() = Unit", intent.getValue("declaration").jsonPrimitive.content)
                         complete(TestPlan())
                     }
-                    McpChangePhase.APPLY -> complete(TestApplication())
-                    McpChangePhase.RECOVER -> error("a verified apply never recovers")
+                    ControlledEditPhase.APPLY -> complete(TestApplication())
+                    ControlledEditPhase.RECOVER -> error("a verified apply never recovers")
                 }
             }
         assertEquals(PublicShellExit.COMPLETE, output.exit)
-        assertEquals(listOf(McpChangePhase.PLAN, McpChangePhase.APPLY), phases)
+        assertEquals(listOf(ControlledEditPhase.PLAN, ControlledEditPhase.APPLY), phases)
         val reply = Json.parseToJsonElement(output.text).jsonObject
         assertEquals("complete", reply.getValue("type").jsonPrimitive.content)
         val document = reply.getValue("document").jsonObject
@@ -100,13 +98,13 @@ class PublicEditCommandTest {
         val output =
             invoke(temporary, listOf("edit", "replace-body", "--request", "edit.json"), "") { phase, arguments ->
                 when (phase) {
-                    McpChangePhase.PLAN -> {
+                    ControlledEditPhase.PLAN -> {
                         val intent = arguments.getValue("intent").jsonObject
                         assertEquals("replace-body", intent.getValue("kind").jsonPrimitive.content)
                         complete(TestPlan())
                     }
-                    McpChangePhase.APPLY -> complete(TestApplication())
-                    McpChangePhase.RECOVER -> error("a verified apply never recovers")
+                    ControlledEditPhase.APPLY -> complete(TestApplication())
+                    ControlledEditPhase.RECOVER -> error("a verified apply never recovers")
                 }
             }
         assertEquals(PublicShellExit.COMPLETE, output.exit)
@@ -116,18 +114,18 @@ class PublicEditCommandTest {
 
     @Test
     fun `a lost apply answer recovers and never claims a verified edit`(@TempDir temporary: Path) {
-        val phases = mutableListOf<McpChangePhase>()
+        val phases = mutableListOf<ControlledEditPhase>()
         val output =
             invoke(temporary, listOf("edit", "add-declaration", "--request", "-"), ADD) { phase, _ ->
                 phases += phase
                 when (phase) {
-                    McpChangePhase.PLAN -> complete(TestPlan())
-                    McpChangePhase.APPLY -> error("transport lost after an attempted write")
-                    McpChangePhase.RECOVER -> rolledBack()
+                    ControlledEditPhase.PLAN -> complete(TestPlan())
+                    ControlledEditPhase.APPLY -> error("transport lost after an attempted write")
+                    ControlledEditPhase.RECOVER -> rolledBack()
                 }
             }
         assertNotEquals(PublicShellExit.COMPLETE, output.exit)
-        assertEquals(listOf(McpChangePhase.PLAN, McpChangePhase.APPLY, McpChangePhase.RECOVER), phases)
+        assertEquals(listOf(ControlledEditPhase.PLAN, ControlledEditPhase.APPLY, ControlledEditPhase.RECOVER), phases)
         val error = errorOf(output)
         assertEquals("APPLY_UNVERIFIED", error.getValue("code").jsonPrimitive.content)
         assertEquals("rolled-back", error.getValue("recovery").jsonObject.getValue("state").jsonPrimitive.content)
@@ -135,14 +133,14 @@ class PublicEditCommandTest {
 
     @Test
     fun `a planning rejection never reaches the write`(@TempDir temporary: Path) {
-        val phases = mutableListOf<McpChangePhase>()
+        val phases = mutableListOf<ControlledEditPhase>()
         val output =
             invoke(temporary, listOf("edit", "add-declaration", "--request", "-"), ADD) { phase, _ ->
                 phases += phase
                 CliExit.OperationRejected(document(TestPlanningRejection()))
             }
         assertNotEquals(PublicShellExit.COMPLETE, output.exit)
-        assertEquals(listOf(McpChangePhase.PLAN), phases)
+        assertEquals(listOf(ControlledEditPhase.PLAN), phases)
         assertEquals("PLANNING_REJECTED", errorOf(output).getValue("code").jsonPrimitive.content)
     }
 
@@ -190,21 +188,13 @@ class PublicEditCommandTest {
         temporary: Path,
         argv: List<String>,
         stdin: String,
-        operation: (McpChangePhase, JsonObject) -> CliExit,
+        operation: (ControlledEditPhase, JsonObject) -> CliExit,
     ): PublicPreparedOutput {
         val root = temporary.toRealPath()
-        val changes = McpSingleChangeTool(operation)
+        val changes = ControlledEdit(operation)
         val session =
             KastDirectToolSession(
-                registration =
-                    DirectToolRegistration(
-                        setOf(
-                            directToolName(PublicToolIdentity.ADD_DECLARATION.toolName),
-                            directToolName(PublicToolIdentity.REPLACE_BODY.toolName),
-                        )
-                    ) {
-                        emptyList()
-                    },
+                tools = setOf(PublicToolIdentity.ADD_DECLARATION, PublicToolIdentity.REPLACE_BODY),
                 root = { CanonicalRootDiscovery.Discovered(canonicalRootFixture(root)) },
                 invokePublic = changes::invoke,
                 beginInvocation = { AutoCloseable {} },

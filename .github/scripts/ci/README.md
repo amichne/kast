@@ -516,7 +516,7 @@ This preserves type-resolved analysis and obligations that `scopedCheck` alone o
 | App Server | Public query generation |
 | Installation scripts | Offline lifecycle, recovery, removal, cleanup, system Python, local installation and installer fixtures |
 | Included build | Build-logic tests and quality rules |
-| Portable container | Onboarding, cloud environment, MCP registration, developer publication, Git attribution, host installation and shared adapter suites |
+| Portable container | Onboarding, cloud environment, developer publication, Git attribution, host installation and shared adapter suites |
 
 The graph rejects native compilation, installed-product composition, release runtime admission, hosted-plugin assembly, and release assembly.
 Candidate qualification keeps those tasks, actual release versions, acceptance, sealing, and exact identity admission.

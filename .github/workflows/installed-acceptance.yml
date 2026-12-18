@@ -70,7 +70,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: mise run ci:acceptance-inputs --target "$TARGET"
-      - name: Exercise installed CLI MCP and lifecycle against retained bytes
+      - name: Exercise installed CLI and lifecycle against retained bytes
         run: mise run ci:acceptance --target "$TARGET" --part "$PART" --receipt "build/acceptance-${TARGET}-${PART}.part.json"
       - uses: actions/upload-artifact@v7.0.2
         with:

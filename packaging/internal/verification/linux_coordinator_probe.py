@@ -108,12 +108,9 @@ def lifecycle(probe: Probe, workspace: Path, record: product.LocalProductRecord)
     probe.warm_coordinator_reuse(workspace, project)
     peer = warm_coordinator_call((probe.evidence / "coordinator-warm-second.stderr").read_bytes())
     host = probe.observe_host("owned-host", workspace, project, record.targets[0].runtime.sha256)
-    try:
-        probe.mcp(workspace, project)
-    finally:
-        _ = probe.run(
-            "retire", workspace, ("--internal-install", "managed-retire"), launcher=probe.control
-        )
+    _ = probe.run(
+        "retire", workspace, ("--internal-install", "managed-retire"), launcher=probe.control
+    )
     probe.stopped_endpoints(host)
     for pid in (peer.coordinator, host.pid):
         try:

@@ -1,22 +1,18 @@
 @file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
 
-package io.github.amichne.kast.cli.mcp
+package io.github.amichne.kast.cli.direct
 
 import io.github.amichne.kast.appserver.query.AdmittedPublicTool
 import io.github.amichne.kast.appserver.query.PublicToolCanonical
-import io.github.amichne.kast.appserver.query.PublicToolContract
-import io.github.amichne.kast.cli.CliBoundaryExitStatus
 import io.github.amichne.kast.cli.CliExit
-import io.github.amichne.kast.cli.boundaryExit
 import io.github.amichne.kast.cli.command.CliRequestDocumentInput
-import io.github.amichne.kast.cli.direct.present
 import io.github.amichne.kast.cli.ide.ExistingIdeCliCapabilities
 import io.github.amichne.kast.cli.ide.executeExistingIdeCli
-import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.ChangePlanRequest
 import io.github.amichne.kast.protocol.contract.ChangeRejection
 import io.github.amichne.kast.protocol.contract.ChangeRunDocument
 import io.github.amichne.kast.protocol.contract.ChangeRunError
+import io.github.amichne.kast.protocol.registry.OperationExecutionBudget
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import io.github.amichne.kast.protocol.wire.presentation.ChangeRecoveryCliState
 import io.github.amichne.kast.protocol.wire.presentation.ChangeRunCliDocuments
@@ -31,18 +27,8 @@ import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
 
-/** Public one-call mutation; native plan, write, verification, and recovery remain separate effects. */
-internal class McpSingleChangeTool(private val operation: (McpChangePhase, JsonObject) -> CliExit) {
-    fun invoke(arguments: JsonObject): CliExit {
-        val admitted =
-            when (val result = PublicToolContract.admit(PublicToolIdentity.ADD_DECLARATION, arguments)) {
-                is Refinement.Refined -> result.value
-                is Refinement.Rejected ->
-                    return boundaryExit(CliBoundaryExitStatus.USAGE, "invalid-add-declaration-arguments")
-            }
-        return invoke(admitted)
-    }
-
+/** One controlled edit; native plan, write, verification, and recovery remain separate effects. */
+internal class ControlledEdit(private val operation: (ControlledEditPhase, JsonObject) -> CliExit) {
     fun invoke(admitted: AdmittedPublicTool): CliExit = invokeFull(admitted).present(admitted.outputDetail)
 
     private fun invokeFull(admitted: AdmittedPublicTool): CliExit {
@@ -50,17 +36,17 @@ internal class McpSingleChangeTool(private val operation: (McpChangePhase, JsonO
         val request = (admitted.canonical as PublicToolCanonical.Change).request
         val planArguments =
             changeJson.encodeToJsonElement(ChangePlanRequest.serializer(), ChangePlanRequest(request.intent)).jsonObject
-        val planned = operation(McpChangePhase.PLAN, planArguments)
+        val planned = operation(ControlledEditPhase.PLAN, planArguments)
         val planDocument = document(planned) ?: return rejected(ChangeRejection.PLANNING_REJECTED)
         if (planned !is CliExit.Complete && planned !is CliExit.Qualified)
             return rejected(ChangeRejection.PLANNING_REJECTED, plan = planDocument)
         val plan =
             try {
-                changeJson.decodeFromJsonElement<McpStoredPlan>(planDocument)
+                changeJson.decodeFromJsonElement<EditStoredPlan>(planDocument)
             } catch (_: SerializationException) {
                 return rejected(ChangeRejection.PLANNING_REJECTED, plan = planDocument)
             }
-        if (plan.status != McpPlanStatus.COMPLETE || !PLAN_ID.matches(plan.planIdentity))
+        if (plan.status != EditPlanStatus.COMPLETE || !PLAN_ID.matches(plan.planIdentity))
             return rejected(ChangeRejection.PLANNING_REJECTED, plan = planDocument)
 
         return apply(plan.planIdentity, planDocument)
@@ -69,7 +55,7 @@ internal class McpSingleChangeTool(private val operation: (McpChangePhase, JsonO
     private fun apply(identity: String, planDocument: JsonObject): CliExit {
         val applied =
             try {
-                operation(McpChangePhase.APPLY, planIdentityArguments(identity))
+                operation(ControlledEditPhase.APPLY, planIdentityArguments(identity))
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: RuntimeException) {
@@ -80,14 +66,14 @@ internal class McpSingleChangeTool(private val operation: (McpChangePhase, JsonO
             return rejected(ChangeRejection.APPLY_REJECTED, identity, planDocument, application)
         val state =
             try {
-                changeJson.decodeFromJsonElement<McpApplicationState>(application)
+                changeJson.decodeFromJsonElement<EditApplicationState>(application)
             } catch (_: SerializationException) {
                 return recover(identity, planDocument, application)
             }
         if (
             applied is CliExit.Complete &&
-                state.status == McpApplicationStatus.COMPLETE &&
-                state.state == McpApplicationOutcome.VERIFIED
+                state.status == EditApplicationStatus.COMPLETE &&
+                state.state == EditApplicationOutcome.VERIFIED
         )
             return CliExit.Complete(
                 ChangeRunCliDocuments.project(ChangeRunDocument.Complete(identity, planDocument, application))
@@ -100,14 +86,14 @@ internal class McpSingleChangeTool(private val operation: (McpChangePhase, JsonO
         plan: JsonObject,
         application: JsonObject?,
     ): CliExit {
-        val recovered = recoverObservation { operation(McpChangePhase.RECOVER, planIdentityArguments(identity)) }
+        val recovered = recoverObservation { operation(ControlledEditPhase.RECOVER, planIdentityArguments(identity)) }
         val recovery = recovered?.let(::document)
         val resolved =
             if (recovered !is CliExit.Complete || recovery == null) false
             else
                 try {
-                    val state = changeJson.decodeFromJsonElement<McpRecoveryState>(recovery)
-                    state.status == McpRecoveryStatus.COMPLETE &&
+                    val state = changeJson.decodeFromJsonElement<EditRecoveryState>(recovery)
+                    state.status == EditRecoveryStatus.COMPLETE &&
                         state.state in setOf(ChangeRecoveryCliState.PRIOR_STATE, ChangeRecoveryCliState.ROLLED_BACK)
                 } catch (_: SerializationException) {
                     false
@@ -159,15 +145,15 @@ internal class McpSingleChangeTool(private val operation: (McpChangePhase, JsonO
         fun installed(
             root: Path,
             capabilities: ExistingIdeCliCapabilities,
-        ): McpSingleChangeTool =
-            McpSingleChangeTool({ phase, arguments ->
+        ): ControlledEdit =
+            ControlledEdit({ phase, arguments ->
                 val argv =
                     when (phase) {
-                        McpChangePhase.PLAN -> listOf("change", "plan")
-                        McpChangePhase.APPLY -> listOf("change", "apply")
-                        McpChangePhase.RECOVER -> listOf("change", "recover")
+                        ControlledEditPhase.PLAN -> listOf("change", "plan")
+                        ControlledEditPhase.APPLY -> listOf("change", "apply")
+                        ControlledEditPhase.RECOVER -> listOf("change", "recover")
                     }
-                observeMcpChange(phase) {
+                observeControlledEdit(phase) {
                     executeExistingIdeCli(
                         argv = argv,
                         start = root,
@@ -182,44 +168,45 @@ internal class McpSingleChangeTool(private val operation: (McpChangePhase, JsonO
     }
 }
 
-internal enum class McpChangePhase {
+internal enum class ControlledEditPhase {
     PLAN,
     APPLY,
     RECOVER,
 }
 
-@Serializable private data class McpPlanIdentityInput(val planIdentity: String)
+@Serializable private data class EditPlanIdentityInput(val planIdentity: String)
 
 private fun planIdentityArguments(identity: String): JsonObject =
-    changeJson.encodeToJsonElement(McpPlanIdentityInput(identity)) as JsonObject
+    changeJson.encodeToJsonElement(EditPlanIdentityInput(identity)) as JsonObject
 
-@Serializable private data class McpStoredPlan(val status: McpPlanStatus, val planIdentity: String)
-
-@Serializable
-private enum class McpPlanStatus {
-    @SerialName("complete") COMPLETE,
-    @SerialName("partial") PARTIAL,
-}
-
-@Serializable private data class McpApplicationState(val status: McpApplicationStatus, val state: McpApplicationOutcome)
+@Serializable private data class EditStoredPlan(val status: EditPlanStatus, val planIdentity: String)
 
 @Serializable
-private enum class McpApplicationStatus {
+private enum class EditPlanStatus {
     @SerialName("complete") COMPLETE,
     @SerialName("partial") PARTIAL,
 }
 
 @Serializable
-private enum class McpApplicationOutcome {
+private data class EditApplicationState(val status: EditApplicationStatus, val state: EditApplicationOutcome)
+
+@Serializable
+private enum class EditApplicationStatus {
+    @SerialName("complete") COMPLETE,
+    @SerialName("partial") PARTIAL,
+}
+
+@Serializable
+private enum class EditApplicationOutcome {
     @SerialName("verified") VERIFIED,
     @SerialName("applied_unverified") APPLIED_UNVERIFIED,
     @SerialName("recovery_required") RECOVERY_REQUIRED,
 }
 
-@Serializable private data class McpRecoveryState(val status: McpRecoveryStatus, val state: ChangeRecoveryCliState)
+@Serializable private data class EditRecoveryState(val status: EditRecoveryStatus, val state: ChangeRecoveryCliState)
 
 @Serializable
-private enum class McpRecoveryStatus {
+private enum class EditRecoveryStatus {
     @SerialName("complete") COMPLETE,
     @SerialName("partial") PARTIAL,
     @SerialName("rejected") REJECTED,
@@ -228,4 +215,43 @@ private enum class McpRecoveryStatus {
 private val changeJson = Json {
     encodeDefaults = true
     ignoreUnknownKeys = true
+}
+
+internal enum class ControlledEditOutcome {
+    STARTED,
+    RETURNED,
+    CANCELLED,
+    FAILED,
+}
+
+internal data class ControlledEditObservation(
+    val phase: ControlledEditPhase,
+    val outcome: ControlledEditOutcome,
+    val elapsedNanos: Long,
+)
+
+internal inline fun <T> observeControlledEdit(
+    phase: ControlledEditPhase,
+    clock: () -> Long = System::nanoTime,
+    publish: (ControlledEditObservation) -> Unit = ::logControlledEdit,
+    block: () -> T,
+): T {
+    val started = clock()
+    publish(ControlledEditObservation(phase, ControlledEditOutcome.STARTED, 0))
+    var outcome = ControlledEditOutcome.FAILED
+    try {
+        return block().also { outcome = ControlledEditOutcome.RETURNED }
+    } catch (cancelled: CancellationException) {
+        outcome = ControlledEditOutcome.CANCELLED
+        throw cancelled
+    } finally {
+        publish(ControlledEditObservation(phase, outcome, (clock() - started).coerceAtLeast(0)))
+    }
+}
+
+internal fun logControlledEdit(value: ControlledEditObservation) {
+    System.err.println(
+        "kast_change stage=${value.phase.name} outcome=${value.outcome.name}" +
+            " elapsedNanos=${value.elapsedNanos} deadlineMs=${OperationExecutionBudget.SEMANTIC_READ.operation.value}"
+    )
 }

@@ -16,7 +16,7 @@ class WorkspaceQueryEnvironment(environment: Map<String, String>, val delegated:
     val values = environment + delegated.processVariables()
 }
 
-/** One admitted semantic request owns this lease, never an MCP or RPC session. */
+/** One admitted semantic request owns this lease, never an RPC session. */
 class ManagedWorkspaceQuery
 private constructor(
     private val lease: ContainerQueryLease,

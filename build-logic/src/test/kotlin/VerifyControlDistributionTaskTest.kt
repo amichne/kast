@@ -102,7 +102,7 @@ class VerifyControlDistributionTaskTest {
     }
 
     @Test
-    fun `CLI default and complete optional MCP composition satisfy the product layout`(@TempDir directory: Path) {
+    fun `the CLI composition satisfies the product layout`(@TempDir directory: Path) {
         guidanceFixture(directory).verify()
     }
 
@@ -123,19 +123,11 @@ class VerifyControlDistributionTaskTest {
     }
 
     @Test
-    fun `optional MCP composition needs its native launcher`(@TempDir directory: Path) {
-        val task = guidanceFixture(directory)
-        Files.delete(task.controlDirectory.get().asFile.toPath().resolve(
-            "share/kast/agent-tools/compositions/mcp/plugins/kast/.mcp.json"))
-        assertEquals("control product is missing required entries",
-            assertThrows(IllegalStateException::class.java, task::verify).message)
-    }
-
-    @Test
-    fun `each composition needs the manifests of both agents`(@TempDir directory: Path) {
+    fun `the composition needs the manifests of both agents`(@TempDir directory: Path) {
         val task = guidanceFixture(directory)
         val root = task.controlDirectory.get().asFile.toPath().resolve("share/kast/agent-tools")
-        for (composition in listOf("", "compositions/mcp/")) {
+        run {
+            val composition = ""
             for (name in listOf(
                 ".claude-plugin/marketplace.json", "plugins/kast/.claude-plugin/plugin.json",
                 ".agents/plugins/marketplace.json", "plugins/kast/.codex-plugin/plugin.json",
@@ -164,14 +156,20 @@ class VerifyControlDistributionTaskTest {
     }
 
     @Test
-    fun `default MCP transport and private environments reject`(@TempDir directory: Path) {
+    fun `a server registration, a second composition and private environments reject`(@TempDir directory: Path) {
         val task = guidanceFixture(directory)
         val root = task.controlDirectory.get().asFile.toPath()
-        val defaultTransport = root.resolve("share/kast/agent-tools/plugins/kast/.mcp.json")
-        Files.write(defaultTransport, byteArrayOf())
-        assertEquals("default guidance contains automatic MCP transport",
-            assertThrows(IllegalStateException::class.java, task::verify).message)
-        Files.delete(defaultTransport)
+        for (entry in listOf("plugins/kast/.mcp.json", "plugins/kast/mcp.json", "compositions/mcp/plugins/kast/SKILL.md")) {
+            val path = root.resolve("share/kast/agent-tools/$entry")
+            Files.createDirectories(path.parent)
+            Files.write(path, byteArrayOf())
+            assertEquals("agent guidance contains a server registration or a second composition",
+                assertThrows(IllegalStateException::class.java, task::verify).message, entry)
+            Files.delete(path)
+        }
+        Files.walk(root.resolve("share/kast/agent-tools/compositions")).use { paths ->
+            paths.sorted(Comparator.reverseOrder()).forEach(Files::delete)
+        }
         val environment = Files.createDirectories(root.resolve("share/kast/.venv"))
         Files.write(environment.resolve("pyvenv.cfg"), byteArrayOf())
         assertEquals("control product contains a private environment or Python cache",
@@ -192,20 +190,20 @@ class VerifyControlDistributionTaskTest {
         task.maximumInstalledBytes.set(23)
         val root = task.controlDirectory.get().asFile.toPath()
         val entries = listOf(
-            "bin/kast", "bin/kast-mcp", "bin/kast-query",
+            "bin/kast", "bin/kast-query",
             "share/kast/libexec/kast-daemon", "share/kast/libexec/kast-service", "share/kast/libexec/kast-management",
             "share/kast/operation-registry.json", "share/kast/provider-catalog.json",
             "share/kast/configuration-schema.json", "share/kast/wire-schema.json", "share/kast/ide-host.json",
             "share/kast/licenses/LICENSE", "share/kast/frontend.json", "lib/kast-cli.jar",
             "share/kast/licenses/frontend/THIRD_PARTY_NOTICES.txt",
-        ) + listOf("", "compositions/mcp/").flatMap { composition ->
-            val prefix = "share/kast/agent-tools/$composition"
+        ) + run {
+            val prefix = "share/kast/agent-tools/"
             listOf(".agents/plugins/marketplace.json", "plugins/kast/.codex-plugin/plugin.json",
                 ".claude-plugin/marketplace.json", "plugins/kast/.claude-plugin/plugin.json",
                 "plugins/kast/skills/kast/SKILL.md", "plugins/kast/skills/kast/public-cli.md",
                 "plugins/kast/hooks/hooks.json",
                 "plugins/kast/references/onboarding.md", "plugins/kast/references/query-examples.json").map { prefix + it }
-        } + "share/kast/agent-tools/compositions/mcp/plugins/kast/.mcp.json"
+        }
         for (entry in entries) {
             val file = root.resolve(entry)
             Files.createDirectories(file.parent)
