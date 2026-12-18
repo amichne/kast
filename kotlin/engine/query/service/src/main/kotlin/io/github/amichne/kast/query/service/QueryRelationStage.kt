@@ -52,10 +52,11 @@ internal enum class QueryRelationHopExtent {
             REFUSED_BEFORE_READ -> REFUSED_BEFORE_READ
         }
 
-    fun terminalReason(): QueryTerminalReason? =
+    /** A refusal ends the query only after every queued omission that names its cause is delivered. */
+    fun terminalReason(queued: Collection<PipelineTask>): QueryTerminalReason? =
         when (this) {
             READ -> null
-            REFUSED_BEFORE_READ -> QueryTerminalReason.COMPLETENESS_KNOWN_PARTIAL
+            REFUSED_BEFORE_READ -> if (queued.isEmpty()) QueryTerminalReason.COMPLETENESS_KNOWN_PARTIAL else null
         }
 }
 

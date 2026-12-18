@@ -88,7 +88,7 @@ class QueryService(
         private val discoveryTasks = QueryDiscoveryTasks(state, tasks)
         private var progressed = false
         private var terminal: QueryTerminalReason? = null
-        private var extent = QueryRelationHopExtent.READ
+        private var extent = checkpoint?.relationExtent ?: QueryRelationHopExtent.READ
         private var rejection: QueryExecutionResult.Rejection? = null
         private val callbackOutput =
             QueryCallbackEvidenceTasks(presentation, tasks, ::emit) { rejection = QueryExecutionResult.Rejected(it) }
@@ -368,7 +368,7 @@ class QueryService(
         }
 
         private fun continuation(emittedCount: QueryCount): QueryContinuationState {
-            val reason = terminal ?: extent.terminalReason()
+            val reason = terminal ?: extent.terminalReason(tasks)
             if (reason != null) return QueryContinuationState.Terminal(reason)
             if (tasks.isEmpty()) return QueryContinuationState.Terminal(QueryTerminalReason.UPSTREAM_INCOMPLETE)
             if (!progressed) return QueryContinuationState.Terminal(QueryTerminalReason.NO_PROGRESS)
@@ -393,6 +393,7 @@ class QueryService(
                 emittedCount,
                 if (request.plan is AdmittedQueryPlan.Impact) impactTasks.snapshot() else null,
                 relationSeed,
+                extent,
             )
     }
 }

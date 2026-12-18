@@ -2,6 +2,7 @@ package io.github.amichne.kast.query.service
 
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.query.contract.QueryAcceptedCompleteness
+import io.github.amichne.kast.query.contract.QueryCheckpoint
 import io.github.amichne.kast.query.contract.QueryContinuationState
 import io.github.amichne.kast.query.contract.QueryExecutionRequest
 import io.github.amichne.kast.query.contract.QueryExecutionResult
@@ -35,6 +36,8 @@ class QueryKnownPartialRefusalTest {
     private val fixture = QueryServiceTest()
     private val seed = fixture.selector(fixture.selection())
     private val cause = RelationOmissionCause.ConventionSearch(ConventionSearchGap.CompiledDeclaration)
+    private val gap = RelationLimitation.PROVIDER_INCOMPLETE to cause
+    private val unresolved = RelationLimitation.UNRESOLVED_TARGET to RelationOmissionCause.Unattributed
 
     @Test
     fun `a complete-only query stops at a hop that refuses before its read and keeps the cause`() = runTest {
@@ -62,20 +65,51 @@ class QueryKnownPartialRefusalTest {
         assertEquals(listOf(cause), qualified.result.omissions.map { it.evidence.cause })
     }
 
-    private fun request(completeness: QueryAcceptedCompleteness): QueryExecutionRequest {
+    /** A page that stops before every omission of a refusal is delivered keeps the rest for the next page. */
+    @Test
+    fun `a refusal whose omissions pass the page delivers every omission before it ends`() = runTest {
+        val accepted = mutableListOf<RelationAcceptedCompleteness>()
+        val service = service(accepted, listOf(unresolved, gap))
+        val first = service.run(request(QueryAcceptedCompleteness.COMPLETE, resultLimit = 1))
+
+        val page = assertInstanceOf(QueryExecutionResult.Qualified::class.java, first)
+        val resumable = assertInstanceOf(QueryContinuationState.Resumable::class.java, page.continuation)
+        val last = service.run(request(QueryAcceptedCompleteness.COMPLETE, resultLimit = 1, resumable.checkpoint))
+        val final = assertInstanceOf(QueryExecutionResult.Qualified::class.java, last)
+
+        assertEquals(
+            QueryContinuationState.Terminal(QueryTerminalReason.COMPLETENESS_KNOWN_PARTIAL),
+            final.continuation,
+        )
+        assertEquals(
+            listOf(unresolved, gap),
+            (page.result.omissions + final.result.omissions).map { it.evidence.reason to it.evidence.cause },
+        )
+        assertEquals(listOf(RelationAcceptedCompleteness.COMPLETE), accepted)
+    }
+
+    private fun request(
+        completeness: QueryAcceptedCompleteness,
+        resultLimit: Int = 8,
+        checkpoint: QueryCheckpoint? = null,
+    ): QueryExecutionRequest {
         val plan = fixture.exactReferencePlan(listOf(seed), listOf(QueryStepSyntax.Related(RelationMeaning.References)))
-        val base = fixture.request(plan, 100L)
+        val base = fixture.request(plan, 100L, resultLimit)
         return QueryExecutionRequest.create(
                 plan = base.plan,
                 lease = base.lease,
                 budget = base.budget,
+                checkpoint = checkpoint,
                 acceptedCompleteness = completeness,
             )
             .refined()
     }
 
     /** The provider refuses a complete-only read and reads a partial one, as the native convention search does. */
-    private fun service(accepted: MutableList<RelationAcceptedCompleteness>): QueryService =
+    private fun service(
+        accepted: MutableList<RelationAcceptedCompleteness>,
+        causes: List<Pair<RelationLimitation, RelationOmissionCause>> = listOf(gap),
+    ): QueryService =
         QueryService(
             fixture.discoveryEmpty(false),
             fixture.exactOperations(
@@ -85,8 +119,8 @@ class QueryKnownPartialRefusalTest {
             io.github.amichne.kast.source.contract.SourceReadOperations { error("No source expected") },
             RelationOperations { child ->
                 accepted += child.acceptedCompleteness
-                val limitations = setOf(RelationLimitation.PROVIDER_INCOMPLETE)
-                val batch = attributedBatch(child)
+                val limitations = causes.mapTo(linkedSetOf()) { (reason, _) -> reason }
+                val batch = attributedBatch(child, causes)
                 val qualified =
                     when (child.acceptedCompleteness) {
                         RelationAcceptedCompleteness.COMPLETE ->
@@ -101,16 +135,20 @@ class QueryKnownPartialRefusalTest {
             clock = QueryNanoClock { 0L },
         )
 
-    private fun attributedBatch(request: RelationRequest): RelationBatch {
-        val omission =
+    private fun attributedBatch(
+        request: RelationRequest,
+        causes: List<Pair<RelationLimitation, RelationOmissionCause>>,
+    ): RelationBatch {
+        val omissions = causes.map { (reason, cause) ->
             RelationOmissionEvidence.fromObservedPage(
                     request.providerCursor.provider,
-                    RelationLimitation.PROVIDER_INCOMPLETE,
+                    reason,
                     RelationOmissionMeasurement.UnmeasuredOnPage,
                     RelationOmissionSamples.Empty,
                     cause,
                 )
                 .refined()
+        }
         return RelationBatch.create(
                 request,
                 emptyList(),
@@ -119,7 +157,7 @@ class QueryKnownPartialRefusalTest {
                 RelationResultCount.parse(0).refined(),
             )
             .refined()
-            .withOmissions(listOf(omission))
+            .withOmissions(omissions)
             .refined()
     }
 
