@@ -1,13 +1,16 @@
 package io.github.amichne.kast.appserver.ide
 
+import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.HostedCompatibilityDocument
 import io.github.amichne.kast.protocol.contract.HostedContractDocument
 import io.github.amichne.kast.protocol.contract.IdeHostBuildIdentity
 import io.github.amichne.kast.protocol.contract.IdeHostRuntimeIdentity
+import io.github.amichne.kast.protocol.contract.IdeHostStopRequirement
 import io.github.amichne.kast.protocol.contract.IdeLifecycleCapabilityName
 import io.github.amichne.kast.protocol.contract.IdeLifecycleCommand
 import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
 import io.github.amichne.kast.protocol.contract.IdeLifecycleResult
+import io.github.amichne.kast.protocol.wire.CanonicalHostedContract
 import java.nio.file.Path
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -37,6 +40,43 @@ class IdeInstallationManagementTest {
             IdeLifecycleResult.Blocked(IdeLifecycleFailure.WRONG_HOST),
             manageInspectedInstallation(inspected, IdeLifecycleCommand.ResumeHost("foreign", "update")) { _, _ ->
                 error("A foreign Host must not receive a second exchange")
+            },
+        )
+    }
+
+    @Test
+    fun `normal stop support on a prior Host does not authorize an idle-only stop`() {
+        val prior =
+            inspected(Path.of("/owned/idea")).copy(capabilities = setOf(IdeLifecycleCapabilityName.HOST_NORMAL_STOP))
+        val ordinary = IdeLifecycleCommand.StopHost(prior.host, "update")
+        val idle = ordinary.copy(requirement = IdeHostStopRequirement.IDLE)
+        val expected = IdeLifecycleResult.HostStopRequested(prior.host, "update", checkNotNull(prior.runtimeIdentity))
+
+        assertEquals(expected, manageInspectedInstallation(prior, ordinary) { _, _ -> expected })
+        assertEquals(
+            IdeLifecycleResult.Blocked(IdeLifecycleFailure.COMPATIBILITY_REJECTED),
+            manageInspectedInstallation(prior, idle) { _, _ ->
+                error("Prior Host must not receive an idle-only request")
+            },
+        )
+
+        val policy = requiredHostedCompatibilityPolicy()
+        check(policy is Refinement.Refined)
+        val current =
+            prior.copy(
+                compatibility =
+                    HostedCompatibilityDocument(
+                        policy.value.ideBuild.value,
+                        policy.value.kotlinPluginBuild.value,
+                        "1.2.3",
+                        CanonicalHostedContract.document,
+                    )
+            )
+        assertEquals(
+            expected,
+            manageInspectedInstallation(current, idle) { _, sent ->
+                assertEquals(idle, sent)
+                expected
             },
         )
     }

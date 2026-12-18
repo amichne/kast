@@ -23,6 +23,9 @@ enum class WorkspaceSeedEndpoint {
 /** The CLI supplies its existing lifecycle transport; distribution owns donor selection and the lease. */
 fun interface WorkspaceSeedHostProbe {
     fun inspect(runtime: Path, state: Path, home: Path): WorkspaceSeedEndpoint
+
+    /** Only an explicit semantic request provides idle shutdown. Inspection alone never authorizes it. */
+    fun stopIfIdle(target: WorkspaceSeedTarget): WorkspaceSeedStop = WorkspaceSeedStop.DECLINED
 }
 
 internal fun seedWorkspace(
@@ -34,7 +37,7 @@ internal fun seedWorkspace(
     val result =
         when (staged.creation.dependencySharing) {
             WorkspaceDependencySharing.PRIVATE -> WorkspaceSeedResult.NotRequested
-            WorkspaceDependencySharing.SHARED -> selectWorkspaceSeed(store, staged, probe, clone)
+            WorkspaceDependencySharing.SHARED -> WorkspaceSeedSelection(store, staged, probe, clone).select()
         }
     recordWorkspaceSeed(staged.staging, result)
 }
@@ -42,7 +45,7 @@ internal fun seedWorkspace(
 /**
  * A rebuilt generation starts from the index and project storage of its own retired one, under any sharing policy, so
  * it keeps the imported Gradle model when its inputs still match. Retirement proves that the exact Host stopped, and
- * the preparation lock excludes another reader. The snapshot for other workspaces keeps index storage only.
+ * the preparation lock excludes another reader. A shared snapshot keeps the local model separate from its index.
  */
 internal fun seedGeneration(
     store: ContainerStore,
@@ -111,7 +114,7 @@ internal fun captureStoppedHostSnapshot(
 private fun recordWorkspaceSeed(staging: Path, result: WorkspaceSeedResult): Refinement<Unit, ContainerFailure> {
     when (result) {
         is WorkspaceSeedResult.CloneFailed -> {
-            val cleanup = containerFiles { discardWorkspaceSeed(staging.resolve("state/system")) }
+            val cleanup = containerFiles { discardWorkspaceSeed(ContainerProfileRoot.of(staging).system) }
             when (cleanup) {
                 is Refinement.Rejected -> {
                     System.err.println(
@@ -226,94 +229,135 @@ internal data class WorkspaceSeedRecord(val result: WorkspaceSeedResult, @Requir
 @Serializable
 private data class WorkspaceSeedProgress(val result: WorkspaceSeedResult, val event: String = "kast_workspace_seed")
 
-private fun selectWorkspaceSeed(
-    store: ContainerStore,
-    staged: StagedContainerCreation,
-    probe: WorkspaceSeedHostProbe,
-    clone: (Path, Path, WorkspaceSeedScope) -> WorkspaceSeedClone,
-): WorkspaceSeedResult {
-    val entries =
-        when (val read = store.enumerate()) {
-            is Refinement.Rejected -> return WorkspaceSeedResult.SelectionRejected(read.failure)
-            is Refinement.Refined -> read.value
-        }
-    val compatible =
-        entries
-            .filterIsInstance<ContainerStoreEntry.Admitted>()
-            .map { it.workspace }
-            .filter { it.gradleHome == staged.creation.gradleHome }
-    val candidates =
-        rankSeedCandidates(
-            seedCandidates(store, compatible, staged.container.runtime),
-            WorkspaceSeedIdentity.of(staged.creation.workspace),
-        )
-    val snapshots = WorkspaceSeedSnapshots(store)
-    if (candidates.isNotEmpty())
-        snapshots.seed(staged, clone, projectOnly = true)?.let {
-            return it
-        }
-    val indexClone = clone.scoped(WorkspaceSeedScope.INDEX)
-    var busy = false
-    for (ranked in candidates) {
-        val selected =
-            ContainerQueryLease.whileIdle(ranked.candidate.container) {
-                containerFiles {
-                    seedFromStoppedDonor(
-                        store,
-                        ranked.candidate.container.owned,
-                        staged,
-                        probe,
-                        indexClone,
-                        ranked.affinity,
-                    )
+/** One recipient, one checkout observation, and at most one transfer into its unpublished system directory. */
+private class WorkspaceSeedSelection(
+    private val store: ContainerStore,
+    private val staged: StagedContainerCreation,
+    private val probe: WorkspaceSeedHostProbe,
+    private val clone: (Path, Path, WorkspaceSeedScope) -> WorkspaceSeedClone,
+) {
+    private val snapshots = WorkspaceSeedSnapshots(store)
+    private val indexClone = clone.scoped(WorkspaceSeedScope.INDEX)
+    private var busy = false
+
+    fun select(): WorkspaceSeedResult {
+        val entries =
+            when (val read = store.enumerate()) {
+                is Refinement.Rejected -> return WorkspaceSeedResult.SelectionRejected(read.failure)
+                is Refinement.Refined -> read.value
+            }
+        val compatible =
+            entries
+                .filterIsInstance<ContainerStoreEntry.Admitted>()
+                .map { it.workspace }
+                .filter { it.gradleHome == staged.creation.gradleHome }
+        val recipient = WorkspaceSeedIdentity.of(staged.creation.workspace)
+        val candidates = rankSeedCandidates(seedCandidates(store, compatible, staged.container.runtime), recipient)
+        val sources = (candidates + snapshots.ranked(staged, recipient)).groupBy { it.affinity }
+        // An index alone from this checkout should not hide a full model of the same build from another checkout.
+        val matches =
+            sources[WorkspaceSeedAffinity.SAME_WORKSPACE].orEmpty() +
+                sources[WorkspaceSeedAffinity.SAME_BUILD_INPUTS].orEmpty()
+        return preferModel(matches)
+            ?: (if (matches.none { it is RankedSnapshotSlot }) tryIdle(compatible, recipient) else null)
+            ?: preferModel(sources[WorkspaceSeedAffinity.SAME_REPOSITORY].orEmpty())
+            ?: sources[WorkspaceSeedAffinity.COMPATIBLE]?.firstNotNullOfOrNull {
+                trySeed(it, SeedRequirement.INDEX_SUFFICES)
+            }
+            ?: if (busy) WorkspaceSeedResult.DonorsBusy else WorkspaceSeedResult.NoEligibleDonor
+    }
+
+    /** A busy or refusing Host stays available. Stop at most one matching Host to serve this request. */
+    private fun tryIdle(compatible: List<AdmittedWorkspace>, recipient: WorkspaceSeedIdentity): WorkspaceSeedResult? {
+        for (owned in compatible) {
+            val host = store.idleSeedHost(owned, staged.container.runtime, recipient) ?: continue
+            val selected =
+                ContainerQueryLease.whileIdle(host.container) {
+                    containerFiles { seedFromIdle(host, recipient) }
+                }
+            when (selected) {
+                is Refinement.Rejected -> {
+                    if (selected.failure != ContainerFailure.BUSY) return null
+                    busy = true
+                }
+                is Refinement.Refined -> {
+                    val result = selected.value
+                    if (result != null) return result.takeUnless { it == WorkspaceSeedResult.NoEligibleDonor }
                 }
             }
-        when (selected) {
-            is Refinement.Refined -> if (selected.value != WorkspaceSeedResult.NoEligibleDonor) return selected.value
-            is Refinement.Rejected -> busy = busy || selected.failure == ContainerFailure.BUSY
         }
+        return null
     }
-    return snapshots.seed(staged, clone)
-        ?: if (busy) WorkspaceSeedResult.DonorsBusy else WorkspaceSeedResult.NoEligibleDonor
-}
 
-private fun seedFromStoppedDonor(
-    store: ContainerStore,
-    owned: AdmittedWorkspace,
-    staged: StagedContainerCreation,
-    probe: WorkspaceSeedHostProbe,
-    clone: (Path, Path) -> WorkspaceSeedClone,
-    affinity: WorkspaceSeedAffinity,
-): Refinement<WorkspaceSeedResult, ContainerFailure> {
-    // Lease acquisition re-admits durable ownership; re-read the generation and exit record too.
-    val donor =
-        when (val current = seedCandidate(store, owned, staged.container.runtime)) {
-            is Refinement.Rejected -> return current
-            is Refinement.Refined -> current.value.container
-        }
-    if (
-        !ideStopped(donor) ||
-            probe.inspect(donor.runtime.home, donor.state, donor.home) != WorkspaceSeedEndpoint.HOST_UNAVAILABLE
-    )
-        return Refinement.Refined(WorkspaceSeedResult.NoEligibleDonor)
-    val seeded = cloneSeed(donor, staged.staging, WorkspaceSeedScope.INDEX, affinity, clone)
-    // A checkout of the same repository likely imported the same model; the Host still compares its inputs.
-    // The model is useful only beside the donor's index, which already holds its library and source entries.
-    when (affinity) {
-        WorkspaceSeedAffinity.SAME_BUILD_INPUTS,
-        WorkspaceSeedAffinity.SAME_REPOSITORY ->
-            if (seeded is WorkspaceSeedResult.Seeded)
-                seedSiblingGradleModel(
-                    SavedGradleModel(donor.workspace, donor.state.resolve("system"), donor.owned.gradleHome),
-                    staged.container,
-                    staged.staging.resolve("state/system"),
+    private fun seedFromIdle(
+        host: WorkspaceSeedTarget,
+        recipient: WorkspaceSeedIdentity,
+    ): Refinement<WorkspaceSeedResult?, ContainerFailure> =
+        when (store.stopIdleSeedHost(host, recipient, probe)) {
+            WorkspaceSeedStop.DECLINED -> Refinement.Refined(null)
+            WorkspaceSeedStop.UNCONFIRMED -> Refinement.Refined(WorkspaceSeedResult.NoEligibleDonor)
+            WorkspaceSeedStop.EXITED ->
+                seedFromStopped(
+                    host.container.owned,
+                    WorkspaceSeedAffinity.SAME_BUILD_INPUTS,
+                    SeedRequirement.INDEX_SUFFICES,
                 )
-        WorkspaceSeedAffinity.SAME_WORKSPACE,
-        WorkspaceSeedAffinity.COMPATIBLE,
-        WorkspaceSeedAffinity.UNRECORDED -> Unit
+        }
+
+    /** Avoid a second probe when the only source can supply just an index. */
+    private fun preferModel(sources: List<RankedWorkspaceSeed>): WorkspaceSeedResult? {
+        if (sources.size > 1) {
+            val result = sources.firstNotNullOfOrNull { trySeed(it, SeedRequirement.WITH_MODEL) }
+            if (result != null) return result
+        }
+        return sources.firstNotNullOfOrNull { trySeed(it, SeedRequirement.INDEX_SUFFICES) }
     }
-    WorkspaceSeedSnapshots(store).capture(donor, clone)
-    return Refinement.Refined(seeded)
+
+    private fun trySeed(source: RankedWorkspaceSeed, requirement: SeedRequirement): WorkspaceSeedResult? =
+        when (source) {
+            is RankedSnapshotSlot -> snapshots.seedFrom(source, staged, requirement, clone)
+            is RankedSeedCandidate -> {
+                val selected =
+                    ContainerQueryLease.whileIdle(source.candidate.container) {
+                        containerFiles {
+                            seedFromStopped(source.candidate.container.owned, source.affinity, requirement)
+                        }
+                    }
+                when (selected) {
+                    is Refinement.Refined -> selected.value.takeUnless { it == WorkspaceSeedResult.NoEligibleDonor }
+                    is Refinement.Rejected -> {
+                        if (selected.failure == ContainerFailure.BUSY) busy = true
+                        null
+                    }
+                }
+            }
+        }
+
+    private fun seedFromStopped(
+        owned: AdmittedWorkspace,
+        affinity: WorkspaceSeedAffinity,
+        requirement: SeedRequirement,
+    ): Refinement<WorkspaceSeedResult, ContainerFailure> {
+        // Lease acquisition re-admits durable ownership. Re-read the settled generation under the lease too.
+        val donor =
+            when (val current = seedCandidate(store, owned, staged.container.runtime)) {
+                is Refinement.Rejected -> return current
+                is Refinement.Refined -> current.value.container
+            }
+        if (
+            !ideStopped(donor) ||
+                probe.inspect(donor.runtime.home, donor.state, donor.home) != WorkspaceSeedEndpoint.HOST_UNAVAILABLE
+        )
+            return Refinement.Refined(WorkspaceSeedResult.NoEligibleDonor)
+        val model = SavedGradleModel(donor.workspace, donor.state.resolve("system"), donor.gradleHome)
+        val contents = model.contents(affinity)
+        if (requirement == SeedRequirement.WITH_MODEL && contents == SeedContents.Index)
+            return Refinement.Refined(WorkspaceSeedResult.NoEligibleDonor)
+        val transfer = cloneSeed(donor, staged.staging, WorkspaceSeedScope.INDEX, affinity, indexClone)
+        val seeded = contents.completeSeed(staged, affinity, transfer)
+        if (seeded is WorkspaceSeedResult.Seeded) snapshots.capture(donor, indexClone)
+        return Refinement.Refined(seeded)
+    }
 }
 
 private fun cloneSeed(
@@ -323,7 +367,7 @@ private fun cloneSeed(
     affinity: WorkspaceSeedAffinity,
     clone: (Path, Path) -> WorkspaceSeedClone,
 ): WorkspaceSeedResult =
-    transferSeed(donor.state.resolve("system"), staging.resolve("state/system"), scope, clone) {
+    transferSeed(donor.state.resolve("system"), ContainerProfileRoot.of(staging).system, scope, clone) {
         WorkspaceSeedResult.Seeded(donor.id.text, it, affinity)
     }
 

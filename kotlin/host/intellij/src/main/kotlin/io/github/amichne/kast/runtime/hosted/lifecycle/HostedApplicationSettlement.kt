@@ -1,6 +1,7 @@
 package io.github.amichne.kast.runtime.hosted.lifecycle
 
 import io.github.amichne.kast.protocol.contract.IdeHostRuntimeIdentity
+import io.github.amichne.kast.protocol.contract.IdeHostStopRequirement
 import io.github.amichne.kast.protocol.contract.IdeLifecycleCommand
 import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
 import io.github.amichne.kast.protocol.contract.IdeLifecycleResult
@@ -78,12 +79,63 @@ internal class HostedApplicationSettlement(
     @Synchronized
     fun stop(command: IdeLifecycleCommand.StopHost): IdeLifecycleResult {
         if (command.host != identity.hostLifetime) return blocked(IdeLifecycleFailure.WRONG_HOST)
+        if (command.requirement != IdeHostStopRequirement.SETTLED) return blocked(IdeLifecycleFailure.INVALID_REQUEST)
         val acknowledged = acknowledgment.get()
         if (!admission.settledFor(command.transaction) || inspect() != HostNativeSettlement.Settled)
             return blocked(IdeLifecycleFailure.PROJECT_BUSY)
         if (acknowledged !is Acknowledgment.Admitted || acknowledged.transaction != command.transaction)
             return blocked(IdeLifecycleFailure.PROJECT_BUSY)
         return IdeLifecycleResult.HostStopRequested(command.host, command.transaction, identity)
+    }
+
+    /**
+     * Check before fencing so a pending recovery can still run. Repeat inside the fence because native work, a request
+     * or another shutdown may have intervened. The acknowledgment alone may request normal IDE exit.
+     */
+    @Synchronized
+    fun stopIfIdle(
+        command: IdeLifecycleCommand.StopHost,
+        indexing: () -> Boolean,
+        stopReply: (IdeLifecycleResult.HostStopRequested) -> LifecycleReply,
+    ): LifecycleReply {
+        fun refuse(reason: IdeLifecycleFailure) = LifecycleReply.immediate(blocked(reason))
+        if (command.host != identity.hostLifetime) return refuse(IdeLifecycleFailure.WRONG_HOST)
+        val transaction = command.transaction
+        if (command.requirement != IdeHostStopRequirement.IDLE || !TRANSACTION.matches(transaction))
+            return refuse(IdeLifecycleFailure.INVALID_REQUEST)
+        if (!admission.idleFor(0L)) return refuse(IdeLifecycleFailure.PROJECT_BUSY)
+        val before = idleRejection(indexing)
+        if (before != null) return refuse(before)
+        if (admission.fenceIfIdle(transaction, 0L) != HostedApplicationAdmission.IdleFence.Fenced)
+            return refuse(IdeLifecycleFailure.PROJECT_BUSY)
+        var transferred = false
+        try {
+            val after = idleRejection(indexing)
+            if (after != null) return refuse(after)
+            val result = IdeLifecycleResult.HostStopRequested(command.host, transaction, identity)
+            val reply = stopReply(result).onWriteFailure { releaseIdleStop(transaction) }
+            acknowledgment.set(Acknowledgment.Admitted(transaction))
+            transferred = true
+            return reply
+        } finally {
+            if (!transferred) releaseIdleStop(transaction)
+        }
+    }
+
+    private fun idleRejection(indexing: () -> Boolean): IdeLifecycleFailure? {
+        if (hasPreparation() || indexing()) return IdeLifecycleFailure.PROJECT_BUSY
+        return when (inspect()) {
+            HostNativeSettlement.Busy -> IdeLifecycleFailure.PROJECT_BUSY
+            HostNativeSettlement.UnresolvedMutation -> IdeLifecycleFailure.MUTATION_RECOVERY_REQUIRED
+            HostNativeSettlement.Settled -> null
+        }
+    }
+
+    @Synchronized
+    private fun releaseIdleStop(transaction: String) {
+        if (!admission.settledFor(transaction)) return
+        acknowledgment.set(Acknowledgment.Absent)
+        resumeIdleFence(IdeLifecycleCommand.ResumeHost(identity.hostLifetime, transaction))
     }
 
     /** The synchronous unload veto does no SQLite or filesystem work on the EDT. */

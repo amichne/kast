@@ -49,11 +49,16 @@ internal class WorkspaceSeedSnapshotSlots(private val root: Path) {
                     val affinity =
                         if (record.donor == recipientId) WorkspaceSeedAffinity.SAME_WORKSPACE
                         else recipient.affinity(record.identity(root.fileSystem))
-                    RankedSnapshotSlot(slot, affinity, lastUse(slot))
+                    RankedSnapshotSlot(slot, affinity, lastUse(slot), record)
                 }
             }
             .sortedWith(
-                compareBy<RankedSnapshotSlot> { it.affinity.ordinal }.thenByDescending { it.used }.thenBy { it.key }
+                compareBy<RankedSnapshotSlot> { it.affinity.ordinal }
+                    .thenByDescending {
+                        it.affinity == WorkspaceSeedAffinity.SAME_WORKSPACE && it.record.project != null
+                    }
+                    .thenByDescending { it.used }
+                    .thenBy { it.key }
             )
 
     /** The repository slots of [base] to remove so that at most [MAXIMUM_REPOSITORY_SLOTS] remain with [kept]. */
@@ -84,4 +89,9 @@ internal class WorkspaceSeedSnapshotSlots(private val root: Path) {
 }
 
 /** A complete slot with the work its donor saves a recipient and the time of its last use. */
-internal class RankedSnapshotSlot(val key: String, val affinity: WorkspaceSeedAffinity, val used: FileTime)
+internal class RankedSnapshotSlot(
+    val key: String,
+    override val affinity: WorkspaceSeedAffinity,
+    val used: FileTime,
+    val record: WorkspaceSeedSnapshotRecord,
+) : RankedWorkspaceSeed

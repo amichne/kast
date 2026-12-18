@@ -15,17 +15,27 @@ internal class LifecycleReply
 private constructor(
     val result: IdeLifecycleResult,
     private val acknowledged: () -> Unit,
+    private val failed: () -> Unit = {},
 ) {
     suspend fun write(
         writer: suspend (IdeLifecycleResult) -> Refinement<Unit, HostedEndpointFailure>
     ): Refinement<Unit, HostedEndpointFailure> {
-        val written = writer(result)
-        if (written is Refinement.Refined) acknowledged()
-        return written
+        var delivered = false
+        try {
+            val written = writer(result)
+            delivered = written is Refinement.Refined
+            if (delivered) acknowledged()
+            return written
+        } finally {
+            if (!delivered) failed()
+        }
     }
 
+    /** A one-shot idle request has no later settlement exchange that could release its admission fence. */
+    fun onWriteFailure(release: () -> Unit): LifecycleReply = LifecycleReply(result, acknowledged, release)
+
     companion object {
-        fun immediate(result: IdeLifecycleResult): LifecycleReply = LifecycleReply(result) {}
+        fun immediate(result: IdeLifecycleResult): LifecycleReply = LifecycleReply(result, {})
 
         fun afterAcknowledgment(result: IdeLifecycleResult, action: () -> Unit): LifecycleReply =
             LifecycleReply(result, action)

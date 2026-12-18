@@ -237,7 +237,7 @@ internal class InstalledWorkspaceAcquisition(private val context: InstalledClien
             is Refinement.Refined ->
                 when (admission) {
                     WorkspaceOperationAdmission.PREPARE ->
-                        ManagedWorkspaceQuery.open(admitted.value, root, environment, ::inspectWorkspaceSeedHost)
+                        ManagedWorkspaceQuery.open(admitted.value, root, environment, WorkspaceSeedHost)
                     WorkspaceOperationAdmission.EXISTING_AUTHORITY ->
                         ManagedWorkspaceQuery.openExisting(admitted.value, root, environment)
                 }

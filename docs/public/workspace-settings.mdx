@@ -46,23 +46,25 @@ kast stop --workspace .
 </Accordion>
 
 <Accordion title="How a new worktree reuses a local index and Gradle model">
-  A new workspace can start from the index of a stopped, compatible workspace, so it skips indexing its libraries again.
-  Where the filesystem can clone files (APFS, btrfs, XFS with reflink), the copy shares disk blocks. On other filesystems, such as ext4, Kast copies the bytes.
+  With the default `SHARED` policy, run your first query in the new worktree as usual. Kast looks for a settled index from the same IDE distribution and Gradle home. No export or import command is needed.
 
-  Before restarting a stopped Host, Kast can save its settled index for the next worktree. If cloning fails because the filesystem does not support it, Kast makes a private copy only when there is no usable snapshot. The copy can use up to 1 GiB and at most half the available space. This limit applies only to saving an extra copy. A new worktree can still copy the index directly from a compatible stopped Host.
+  Kast looks first for a stopped workspace or saved snapshot of this checkout or a worktree with the same Gradle build files. It prefers a complete model with its index. A snapshot lets the original Host keep running.
 
-  Kast keeps one saved snapshot for each Git repository, for at most three repositories. When it saves a fourth, it removes the snapshot of the repository used least recently. A checkout outside Git and an [imported index](/reuse-index) use one shared snapshot.
+  If no matching source is available, Kast can ask an idle Host in the same Git repository to stop gracefully. The Gradle build files, runtime and Gradle home must match. Both workspaces must use `SHARED`. Kast skips active queries, preparation, indexing and unresolved edits. It copies only after confirming that the Host exited and saved a settled index.
 
-  Kast checks the available sources in this order.
+  <Note>
+    Stopping an idle Host expires its old query handles. Run a fresh query in the original worktree to restart it and get new handles.
+  </Note>
 
-  1. A saved Gradle model of the same checkout.
-  2. A workspace with the same Gradle build files.
-  3. Another checkout of the same Git repository.
-  4. Any other compatible workspace.
+  Otherwise Kast looks for another checkout of the same Git repository, then for compatible JDK and library indexes from other projects. With no suitable source, Kast prepares the workspace from scratch.
 
-  A new worktree of the same repository also receives the Gradle model of the other worktree, from its stopped Host or from its saved snapshot. Kast moves the model to the new root. Before the project opens, the Host compares the Gradle inputs of the new worktree with those of the model. If they match, the worktree skips the Gradle import. If they do not match, Kast imports the build. Each worktree still scans its own sources.
+  Kast checks the Gradle model against the current settings, build inputs, cached libraries and source roots. If a fresh IDE profile lacks a module JDK, Kast can register the JDK when the saved toolchains agree with the explicit Gradle Java home and the modules can load its classes. If these checks fail, Kast imports the build. Each worktree scans its own sources.
 
-  If the original Host has never stopped, Kast has no saved snapshot. [Import an index](/reuse-index) before opening the worktree to skip library and JDK indexing.
+  Kast can save a snapshot when a stopped Host supplies an index, before the Host restarts or when its worktree disappears.
+
+  Where the filesystem supports cloning, the copy shares disk blocks. Otherwise a snapshot copy is limited to 1 GiB and half the available space. If the full index exceeds that budget, Kast tries the same index without cached file contents, clearing their references in a private copy. The budget applies only to the extra snapshot. A new worktree can still copy the full index from a compatible stopped Host.
+
+  Kast keeps a snapshot for each of up to three Git repositories. When it saves a fourth, it removes the least recently used repository snapshot. Checkouts outside Git and [imported indexes](/reuse-index) use a shared slot. Run `kast status` in the new worktree to see which source Kast selected.
 </Accordion>
 
 To move an index between machines or prepare a cache for CI, [export and import an index](/reuse-index).
