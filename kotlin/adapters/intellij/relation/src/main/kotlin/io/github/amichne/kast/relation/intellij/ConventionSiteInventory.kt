@@ -286,10 +286,10 @@ internal sealed interface ConventionSiteSearch {
             val sites = mutableListOf<PsiElement>()
             PsiTreeUtil.processElements(file) { element ->
                 ProgressManager.checkCanceled()
+                admission.check()
                 if (syntax.admits(element)) sites += element
                 true
             }
-            admission.check()
             return sites
         }
 

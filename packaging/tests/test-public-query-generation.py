@@ -278,6 +278,10 @@ class PublicQueryGenerationTest(unittest.TestCase):
             if 'openai' in name:
                 definitions['RunAction']['required'].remove('declaredEffects')
             del definitions['DeclaredEffectSets']
+            # Accepted completeness adds one optional RUN field.
+            definitions['RunAction']['properties'].pop('acceptedCompleteness')
+            if 'openai' in name:
+                definitions['RunAction']['required'].remove('acceptedCompleteness')
             # The opt-in WALK dispatch adds one optional field.
             definitions['Walk']['properties'].pop('dispatch')
             if 'openai' in name:

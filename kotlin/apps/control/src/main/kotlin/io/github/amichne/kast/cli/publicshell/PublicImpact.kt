@@ -126,11 +126,14 @@ internal class ImpactCollector(private val tool: SitesTool) {
         val result =
             (page.retention as? QueryResultRetention.Retained)?.reference?.value
                 ?: return ImpactOutcome.Refused(ImpactRefusalReason.RESULT_NOT_RETAINED)
-        val shown = ImpactPathsShown.of(page)
+        val shown =
+            ImpactPathsShown.of(page)
+                ?: return ImpactOutcome.Stopped(SitesStop.Refused(SitesRefusalReason.PAGE_UNREADABLE))
         return ImpactOutcome.Traced(
             ImpactTracedReport(
                 paths = page.rowWindow?.total?.value ?: page.items.size,
                 result = result,
+                live = shown.live,
                 seedListing = listing,
                 valuePaths = shown.paths,
                 valuePathsLeft = shown.left,
@@ -138,7 +141,10 @@ internal class ImpactCollector(private val tool: SitesTool) {
         )
     }
 
-    /** The retained result of a qualified run and its proven paths, or null when the run retained none. */
+    /**
+     * The retained result of a qualified run and its proven paths, or null when the run retained none or names a stated
+     * basis that it does not state.
+     */
     private fun retainedPaths(document: JsonObject): RetainedPaths? =
         when (
             val decoded =
@@ -151,7 +157,7 @@ internal class ImpactCollector(private val tool: SitesTool) {
             is Refinement.Rejected -> null
             is Refinement.Refined ->
                 (decoded.value.retention as? QueryResultRetention.Retained)?.reference?.value?.let { result ->
-                    RetainedPaths(result, ImpactPathsShown.of(decoded.value))
+                    ImpactPathsShown.of(decoded.value)?.let { RetainedPaths(result, it) }
                 }
         }
 
@@ -159,7 +165,9 @@ internal class ImpactCollector(private val tool: SitesTool) {
     private fun unproven(result: String, exit: PublicShellExit, listing: ImpactSeedListing): ImpactOutcome =
         when (val page = pager.first(pathsAction(result), ImpactPathRow.serializer(), PageAdmission.PARTIAL)) {
             is Refinement.Rejected -> ImpactOutcome.Stopped(page.failure)
-            is Refinement.Refined -> qualified(result, exit, listing, ImpactPathsShown.of(page.value))
+            is Refinement.Refined ->
+                ImpactPathsShown.of(page.value)?.let { qualified(result, exit, listing, it) }
+                    ?: ImpactOutcome.Stopped(SitesStop.Refused(SitesRefusalReason.PAGE_UNREADABLE))
         }
 
     /** The retained result of an unproven completion, or null for any other rejection. */
@@ -190,6 +198,7 @@ internal class ImpactCollector(private val tool: SitesTool) {
                 ImpactOutcome.Qualified(
                     ImpactQualifiedReport(
                         result = result,
+                        live = shown.live,
                         frontiers = frontiers(read.value.rows),
                         seedListing = listing,
                         valuePaths = shown.paths,

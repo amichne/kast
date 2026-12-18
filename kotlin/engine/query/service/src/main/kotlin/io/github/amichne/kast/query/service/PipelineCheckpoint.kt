@@ -46,6 +46,8 @@ internal data class PipelineCheckpoint(
     val emittedCount: io.github.amichne.kast.query.contract.QueryCount,
     val impact: QueryImpactSnapshot? = null,
     val relationSeed: QueryRelationSeed = QueryRelationSeed.initial(seed.plan),
+    /** A refused hop stays refused on the page that delivers the rest of its omissions. */
+    val relationExtent: QueryRelationHopExtent = QueryRelationHopExtent.READ,
 ) : QueryCheckpointPartialSymbols {
     // Summaries select equality candidates; only full equality establishes a repeated state.
     override fun hashCode(): Int = 31 * (31 * emittedCount.hashCode() + tasks.size) + (impact?.progressHash() ?: 0)

@@ -17,6 +17,11 @@ enum class ReadRecoveryAction {
     @SerialName("save_source") SAVE_SOURCE,
     /** Retained rows of an unproven answer are available. Read them with the issued `nextQuery` as a partial answer. */
     @SerialName("read_retained_result") READ_RETAINED_RESULT,
+    /**
+     * The run accepts only a complete answer and stopped before a read that it knew could not be complete. Send the
+     * same request again with `acceptedCompleteness` set to `PARTIAL` to read its confirmed rows as a partial answer.
+     */
+    @SerialName("rerun_accepting_partial") RERUN_ACCEPTING_PARTIAL,
     @SerialName("report_failure") REPORT_FAILURE,
 }
 

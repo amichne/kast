@@ -17,7 +17,9 @@ internal enum class PublicCompositeCommand(val id: PublicCliCommandId, val purpo
             "Example: kast query sites --ref REF --relation-production-only --json\n" +
             "--accounted adds each resolved position; --list-callable-references lists ::f as a site.\n" +
             "--omit-line-text lists each site without its line text.\n" +
-            "A query reply that is not complete is printed unchanged with its exit status.",
+            "A query reply that is not complete is printed unchanged with its exit status.\n" +
+            "--accepted-completeness=partial lists the confirmed sites of an incomplete answer; " +
+            "completeness.state is then partial and gaps names each reason. Absence is not proven.",
     ),
     AFFECTED(
         PublicCliCommandId.QUERY_AFFECTED,
@@ -59,7 +61,9 @@ internal enum class PublicCompositeCommand(val id: PublicCliCommandId, val purpo
             "--declared-effects applies the declared effect sets to the callers query; the source uses read no " +
             "declared effect.\n" +
             "An incomplete report names its gap and exits 10. A source use names where the call text is, not who " +
-            "runs it.",
+            "runs it.\n" +
+            "A callers query that is known to be partial before its read refuses at once. " +
+            "--accepted-completeness=partial runs the read and keeps the callers it proved.",
     );
 
     /** Its report, its refusal, and what else it passes through. */

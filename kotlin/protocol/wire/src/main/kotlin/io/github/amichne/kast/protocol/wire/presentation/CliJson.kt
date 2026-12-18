@@ -1,5 +1,6 @@
 package io.github.amichne.kast.protocol.wire.presentation
 
+import io.github.amichne.kast.protocol.contract.PresentedLiveBasis
 import io.github.amichne.kast.protocol.contract.PresentedWorkspaceRoot
 import io.github.amichne.kast.protocol.contract.ToolOutputDetail
 import java.io.OutputStream
@@ -7,6 +8,7 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.encodeToStream
+import kotlinx.serialization.modules.SerializersModule
 
 private val cliJson = Json {
     encodeDefaults = true
@@ -16,7 +18,18 @@ private val cliJson = Json {
     classDiscriminator = "type"
 }
 
-private fun cliJson(root: PresentedWorkspaceRoot): Json = Json(cliJson) { serializersModule = root.serializersModule() }
+/** The presentation bindings of one document. Each binding changes only the values that its serializer owns. */
+internal data class CliBindings(val root: PresentedWorkspaceRoot? = null, val basis: PresentedLiveBasis? = null) {
+    val json: Json =
+        if (root == null && basis == null) cliJson
+        else
+            Json(cliJson) {
+                serializersModule = SerializersModule {
+                    root?.let { include(it.serializersModule()) }
+                    basis?.let { include(it.serializersModule()) }
+                }
+            }
+}
 
 interface OutputDocument {
     val value: String
@@ -26,17 +39,21 @@ interface OutputDocument {
 class CanonicalJsonDocument
 private constructor(
     private val detail: ToolOutputDetail,
-    private val json: Json,
+    private val bindings: CliBindings,
     private val render: (ToolOutputDetail, Json) -> String,
 ) : OutputDocument {
-    override val value: String = render(detail, json)
+    override val value: String = render(detail, bindings.json)
 
     /** The owner projects typed data; transports never remove arbitrary JSON keys. */
-    fun present(detail: ToolOutputDetail): CanonicalJsonDocument = CanonicalJsonDocument(detail, json, render)
+    fun present(detail: ToolOutputDetail): CanonicalJsonDocument = CanonicalJsonDocument(detail, bindings, render)
 
     /** Presents each file below one canonical root relative to it, as file inputs require. */
     fun relativeTo(root: PresentedWorkspaceRoot): CanonicalJsonDocument =
-        CanonicalJsonDocument(detail, cliJson(root), render)
+        CanonicalJsonDocument(detail, bindings.copy(root = root), render)
+
+    /** Presents each site basis equal to the live basis that this document states once by reference to it. */
+    internal fun stating(basis: PresentedLiveBasis): CanonicalJsonDocument =
+        CanonicalJsonDocument(detail, bindings.copy(basis = basis), render)
 
     companion object {
         /** Byte measurement uses the process document's serializer settings before paths become relative. */
@@ -66,7 +83,7 @@ private constructor(
                     },
                 )
             }
-            return CanonicalJsonDocument(ToolOutputDetail.VERBOSE, cliJson, render)
+            return CanonicalJsonDocument(ToolOutputDetail.VERBOSE, CliBindings(), render)
         }
     }
 }
@@ -92,6 +109,14 @@ sealed interface ProjectedOperationOutcome {
             is Complete -> Complete(document.relativeTo(root))
             is Qualified -> Qualified(document.relativeTo(root))
             is Rejected -> Rejected(document.relativeTo(root))
+        }
+
+    /** A rejection states no live basis, so its bases keep every field. */
+    fun stating(basis: PresentedLiveBasis): ProjectedOperationOutcome =
+        when (this) {
+            is Complete -> Complete(document.stating(basis))
+            is Qualified -> Qualified(document.stating(basis))
+            is Rejected -> this
         }
 
     data class Complete(val document: CanonicalJsonDocument) : ProjectedOperationOutcome

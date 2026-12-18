@@ -4,10 +4,27 @@ import java.util.IdentityHashMap
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
+
+/**
+ * A query document states its live basis once, so the installed basis definition adds a variant with the `LIVE` type
+ * alone after the generated variants. Every other generated shape is installed unchanged.
+ */
+internal object PresentedBasisSchema {
+    private val generated =
+        generatedOutputSchema(io.github.amichne.kast.protocol.contract.ImpactSemanticBasisDocument.serializer())
+    private val presented =
+        unionSchema(
+            generated.getValue("anyOf").jsonArray.map { it.jsonObject } +
+                objectSchema(ServerSchemaProperty("type", constantSchema("LIVE", STATED_LIVE_BASIS_DESCRIPTION)))
+        )
+
+    fun presented(shape: JsonElement): JsonElement = if (shape == generated) presented else shape
+}
 
 internal data class IndependentSchemaGraph(val root: JsonObject, val definitions: Map<String, JsonElement>)
 
@@ -31,7 +48,7 @@ internal class LocalSchemaGraphAssertions(
     }
 
     private fun compare(left: JsonElement, right: JsonElement, path: String, allowDefinitions: Boolean = false) {
-        val expectedShape = resolve(left, expected.definitions)
+        val expectedShape = PresentedBasisSchema.presented(resolve(left, expected.definitions))
         val actualShape = resolve(right, definitions)
         if (compared.getOrPut(expectedShape) { IdentityHashMap() }.put(actualShape, true) != null) return
         when (expectedShape) {

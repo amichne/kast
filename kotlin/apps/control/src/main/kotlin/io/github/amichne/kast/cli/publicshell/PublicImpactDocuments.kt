@@ -9,6 +9,7 @@ import io.github.amichne.kast.protocol.contract.ImpactScopeExclusionDocument
 import io.github.amichne.kast.protocol.contract.QueryImpactProducerDocument
 import io.github.amichne.kast.protocol.contract.QueryOccurrenceProducerDocument
 import io.github.amichne.kast.protocol.contract.QueryProducerSeedUnavailableDocument
+import io.github.amichne.kast.protocol.wire.presentation.LiveReadCliEvidence
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -136,6 +137,8 @@ internal data class ImpactTracedReport(
     val paths: Int,
     /** An issued retained-result reference, copied unchanged. */
     val result: String,
+    /** The live basis of the printed paths, stated once; a site on another basis prints its own. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val live: LiveReadCliEvidence? = null,
     @SerialName("seed_listing") val seedListing: ImpactSeedListing,
     /** At most [IMPACT_PATHS_SHOWN] paths of the first page, in the order Kast lists them. */
     @SerialName("value_paths") val valuePaths: List<ImpactPathReport>,
@@ -154,6 +157,8 @@ internal data class ImpactQualifiedReport(
     @EncodeDefault(EncodeDefault.Mode.ALWAYS) val type: ImpactQualifiedType = ImpactQualifiedType.PARTIAL,
     /** An issued retained-result reference, copied unchanged. */
     val result: String,
+    /** The live basis of the printed paths, stated once; a site on another basis prints its own. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val live: LiveReadCliEvidence? = null,
     val frontiers: List<ImpactFrontierCount>,
     @SerialName("seed_listing") val seedListing: ImpactSeedListing,
     /** At most [IMPACT_PATHS_SHOWN] proven paths of the first retained page, in the order Kast lists them. */

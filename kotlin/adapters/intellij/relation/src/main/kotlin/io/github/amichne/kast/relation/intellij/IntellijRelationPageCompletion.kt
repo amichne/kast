@@ -50,6 +50,7 @@ internal data class IntellijRelationPageCompletion(
                 IntellijRelationTermination.Terminal -> return
                 is IntellijRelationTermination.TerminalIncomplete -> termination.limitations
                 is IntellijRelationTermination.Resumable -> termination.limitations
+                is IntellijRelationTermination.Refused -> termination.limitations
             }
         limitations += additional.ifEmpty {
             if (limitations.isEmpty()) setOf(RelationLimitation.PROVIDER_INCOMPLETE) else emptySet()
@@ -136,7 +137,16 @@ internal data class IntellijRelationPageCompletion(
 
     private fun compilerContractRejected() = Refinement.Rejected(RelationCompilerRejection.COMPILER_CONTRACT_VIOLATION)
 
-    private fun qualify(batch: RelationBatch, termination: IntellijRelationTermination): RelationCompilation {
+    private fun qualify(batch: RelationBatch, termination: IntellijRelationTermination): RelationCompilation =
+        if (termination is IntellijRelationTermination.Refused) refused(batch) else qualifyRead(batch, termination)
+
+    /** A refusal before the read keeps the limitations that the provider knew, and no row. */
+    private fun refused(batch: RelationBatch): RelationCompilation {
+        observation.terminated(IntellijReadTermination.RELATION_COMPLETENESS_KNOWN_PARTIAL)
+        return RelationCompilation.qualifiedRefused(batch, limitations).refinedOrReject() ?: contractRejected()
+    }
+
+    private fun qualifyRead(batch: RelationBatch, termination: IntellijRelationTermination): RelationCompilation {
         // Canonical order is unproven after overflow; a continuation cannot promise progress.
         val retainedWork = providerState?.hasUnfinishedWork == true
         val boundedStop =

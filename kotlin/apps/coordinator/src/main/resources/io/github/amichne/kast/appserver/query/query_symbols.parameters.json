@@ -983,6 +983,18 @@
               "type": "null"
             }
           ]
+        },
+        "acceptedCompleteness": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "COMPLETE",
+            "PARTIAL",
+            null
+          ],
+          "description": "Omission or null selects COMPLETE: the run returns only a complete answer. When Kast knows before a read that the answer cannot be complete, it refuses at once without the read, names each gap and its cause, and recovers with rerun_accepting_partial. PARTIAL runs the read and returns its confirmed rows as a partial answer with its limitations and omissions. A partial answer never proves that a use is absent, and a set or join step never accepts it as a complete right input."
         }
       },
       "required": [

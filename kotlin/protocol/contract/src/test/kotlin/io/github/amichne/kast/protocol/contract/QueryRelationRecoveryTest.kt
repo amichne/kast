@@ -138,6 +138,54 @@ class QueryRelationRecoveryTest {
         }
     }
 
+    @Test
+    fun `a refusal before the read names the same request that accepts a partial answer`() {
+        val correctable = captured(relationOnly(QueryRelationFailureDocument.UNSUPPORTED_SUBJECT))
+        val expected =
+            listOf(
+                QueryEvidenceSummaryState.Uncaptured to ReadRecoveryAction.RERUN_ACCEPTING_PARTIAL,
+                captured(relationOnly(QueryRelationFailureDocument.COMPILER_RUNTIME_FAILURE)) to
+                    ReadRecoveryAction.RERUN_ACCEPTING_PARTIAL,
+                correctable to ReadRecoveryAction.CORRECT_REQUEST,
+            )
+        for ((summary, action) in expected) {
+            val refused = QueryCompletionEvidenceDocument.Refused(bounded(listOf(conventionGap())), summary)
+            val rejection =
+                QueryRunRejection.CompletionUnproven(
+                    QueryStaticModelDocument.COMPILER_RESOLVED_STATIC_V1,
+                    QueryCompletionCauseDocument.IncompleteExecution,
+                    QueryCompletionCoverageDocument.Complete,
+                    QueryInvocationStop.TERMINAL_INCOMPLETE,
+                    refused,
+                )
+            assertEquals(action, (rejection as QueryRunFailure).recoveryAction(), summary.toString())
+        }
+        val original =
+            QueryRunRequest.Run(
+                QueryFromDocument.Location((ProtocolText.parse("Fixture.kt") as Refinement.Refined).value, offset(0)),
+                bounded(emptyList()),
+                QueryOutputDocument.Occurrences,
+                QueryExecutionDocument(QueryExecutionKindDocument.EXHAUSTIVE, QueryExecutionBudgetDocument.INTERACTIVE),
+            )
+        assertEquals(QueryAcceptedCompletenessDocument.COMPLETE, original.acceptedCompleteness)
+        val rerun = QueryCompletionEvidenceDocument.Refused(bounded(listOf(conventionGap()))).rerunRequest(original)
+        assertEquals(original.copy(acceptedCompleteness = QueryAcceptedCompletenessDocument.PARTIAL), rerun)
+    }
+
+    private fun conventionGap() =
+        QueryRelationOmissionDocument(
+            QueryReferenceDocument.ExactSymbol((ProtocolText.parse("exact:v2:opaque") as Refinement.Refined).value),
+            RelationKindDocument.REFERENCES,
+            (RelationOmissionDocument.create(
+                    RelationProviderDocument.INTELLIJ_REFERENCES_V2,
+                    RelationLimitationDocument.PROVIDER_INCOMPLETE,
+                    RelationOmissionMeasurementDocument.UnmeasuredOnPage,
+                    (RelationOmissionSamplesDocument.complete(bounded(emptyList())) as Refinement.Refined).value,
+                    RelationOmissionCauseDocument.ConventionSearch(ConventionSearchGapDocument.CompiledDeclaration),
+                ) as Refinement.Refined)
+                .value,
+        )
+
     private fun captured(summary: QueryOriginalEvidenceSummaryDocument) = QueryEvidenceSummaryState.Captured(summary)
 
     private fun relationOnly(vararg reasons: QueryRelationFailureDocument) =

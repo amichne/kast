@@ -36,6 +36,8 @@ internal enum class PublicCliFlag(
     FIELDS("--fields"),
     RETAIN("--retain", false),
     DECLARED_EFFECTS("--declared-effects", false, inlineValue = PublicCliInlineValue.COMMA_SEPARATED_SET_IDS),
+    /** `complete` (the default) or `partial`: the answer that the run accepts. */
+    ACCEPTED_COMPLETENESS("--accepted-completeness"),
     ALL("--all", false),
     FROM("--from"),
     /** An issued `producerSeed` of a callers occurrence row, copied unchanged and decoded as its contract type. */
@@ -112,6 +114,7 @@ private val queryFlags =
         PublicCliFlag.FIELDS,
         PublicCliFlag.RETAIN,
         PublicCliFlag.DECLARED_EFFECTS,
+        PublicCliFlag.ACCEPTED_COMPLETENESS,
         PublicCliFlag.MAX_RESULTS,
         PublicCliFlag.MAX_BYTES,
         PublicCliFlag.MAX_ELAPSED,
@@ -143,10 +146,11 @@ private val resultReadFlags =
         PublicCliFlag.VERBOSE,
     )
 
-/** `query sites` takes one reference, the relation scope and the two report selections. */
+/** `query sites` takes one reference, the relation scope, the accepted answer and the report selections. */
 private val sitesFlags =
     setOf(
         PublicCliFlag.REF,
+        PublicCliFlag.ACCEPTED_COMPLETENESS,
         PublicCliFlag.RELATION_IN,
         PublicCliFlag.RELATION_SOURCE_SET,
         PublicCliFlag.RELATION_PRODUCTION_ONLY,
@@ -182,10 +186,14 @@ private val impactFlags =
         PublicCliFlag.DECLARED_EFFECTS,
     )
 
-/** `query callers` takes one reference, and the relation scope and declared effect sets of its callers query. */
+/**
+ * `query callers` takes one reference, and the relation scope, declared effect sets and accepted answer of its callers
+ * query.
+ */
 private val callersFlags =
     setOf(
         PublicCliFlag.REF,
+        PublicCliFlag.ACCEPTED_COMPLETENESS,
         PublicCliFlag.RELATION_IN,
         PublicCliFlag.RELATION_SOURCE_SET,
         PublicCliFlag.RELATION_PRODUCTION_ONLY,

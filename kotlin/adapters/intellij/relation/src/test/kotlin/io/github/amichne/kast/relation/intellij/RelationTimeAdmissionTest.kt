@@ -54,6 +54,7 @@ class RelationTimeAdmissionTest {
                 assertEquals(0, prefixSize)
                 assertTrue(RelationLimitation.PROVIDER_STALLED !in coverage.limitations)
             }
+            is RelationIncompleteCoverage.Refused -> error("A read that reached its time limit did not refuse")
         }
     }
 }

@@ -4,6 +4,7 @@
 #
 # refuse REASON [VALUE...] prints the rejection that the schema defines for REASON and exits
 # 64. It takes one VALUE for each property that is not a constant, in document order:
+#   refuse ACCEPTED_COMPLETENESS_INVALID
 #   refuse AMBIGUOUS_DECLARATION CANDIDATES
 #   refuse CANDIDATE_MISSING
 #   refuse COLLECT_REQUIRES_START
@@ -80,6 +81,9 @@ rejection_misuse() {
 refuse() {
     rejection_call="$*"
     case "${1:-}" in
+        ACCEPTED_COMPLETENESS_INVALID)
+            [ "$#" -eq 1 ] || rejection_misuse
+            printf '%s\n' '{"type":"recipe_rejected","reason":"ACCEPTED_COMPLETENESS_INVALID"}' ;;
         AMBIGUOUS_DECLARATION)
             [ "$#" -eq 2 ] || rejection_misuse
             case "$2" in '['*']') ;; *) rejection_misuse ;; esac

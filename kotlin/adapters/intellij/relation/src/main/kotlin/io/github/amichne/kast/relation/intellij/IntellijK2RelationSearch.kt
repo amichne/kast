@@ -9,6 +9,7 @@ import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.PsiReference
 import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.relation.contract.RelationAcceptedCompleteness
 import io.github.amichne.kast.relation.contract.RelationLimitation
 import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.relation.contract.RelationOmissionSample
@@ -122,7 +123,12 @@ internal class IntellijK2RelationSearch(
                     is ConventionSearchCoverage.Incomplete -> {
                         limitations += RelationLimitation.PROVIDER_INCOMPLETE
                         collector.attribute(coverage.gap)
-                        ConventionSiteSearch.None
+                        // The answer cannot be complete, so a reader that needs a complete answer waits for no read.
+                        when (request.acceptedCompleteness) {
+                            RelationAcceptedCompleteness.COMPLETE ->
+                                return IntellijRelationTermination.Refused(limitations)
+                            RelationAcceptedCompleteness.PARTIAL -> ConventionSiteSearch.None
+                        }
                     }
                 }
             return readReferences(plan, sites)
@@ -601,11 +607,7 @@ internal class IntellijK2RelationSearch(
         private fun incompleteItem(limitation: RelationLimitation, reference: PsiReference): Boolean =
             incompleteItem(limitation, reference.element, reference.rangeInElement)
 
-        private fun termination(provider: ProviderTermination): IntellijRelationTermination =
-            when {
-                provider == ProviderTermination.HALTED -> IntellijRelationTermination.Resumable(limitations)
-                limitations.isNotEmpty() -> IntellijRelationTermination.TerminalIncomplete(limitations)
-                else -> IntellijRelationTermination.Terminal
-            }
+        private fun termination(provider: ProviderTermination) =
+            IntellijRelationTermination.after(provider, limitations)
     }
 }

@@ -6,7 +6,7 @@
     {
       "type": "function",
       "name": "query_symbols",
-      "description": "Choose the operation before execution. QUERY is the pipeline envelope, not a separate analysis algorithm.\n\nSELECT: use SEARCH_DECLARATIONS, ALL_DECLARATIONS, AT_LOCATION or issued SYMBOL_REFS to return declarations; no relationship expansion is implicit.\n\nRELATION/TRAVERSAL: EXPAND_RELATION follows one compiler-confirmed relationship hop; WALK repeats one selected relation to an explicit maximumDepth and returns depth-bearing TRAVERSAL_RECORDS. CALLERS follows incoming calls; CALLEES follows outgoing calls, including constructors.\n\nTRACE: a fixed affected-use recipe over exact declarations: references, implementations or overrides, direct callers, and one further caller layer. It returns grouped SYMBOLS with proven connections and occurrences; it has no arbitrary depth control and does not follow runtime values.\n\nIMPACT: a forward Kotlin value investigation from an exact producer invocation, requiring enclosing and callable refs plus the whole invocation range. It returns VALUE_PATHS or IMPACT_WITNESS; model-assisted transfers and unresolved boundaries keep their qualifications. It is not a general declaration dependency walk.\n\nExpansion scope restricts destinations independently of discovery scope. None of these proves runtime behavior or unrestricted transitive reachability.\n\nREAD_RESULT and RESUME only deliver produced evidence; READ_SOURCE reads source under an issued selector. Use simple exact-name flags for discovery; use one JSON RUN request for WALK or IMPACT. Inspect only the needed syntax after choosing the operation.\n\nEvery RUN uses the complete-only policy. Its proof model is COMPILER_RESOLVED_STATIC_V1, or COMPILER_RESOLVED_DECLARED_EFFECTS_V1 when the run applies a declared effect set. Preserve incomplete answers and recovery evidence. Presentation limits do not reduce the semantic question. Copy issued references unchanged; inspect overload signatures before exact selection.",
+      "description": "Choose the operation before execution. QUERY is the pipeline envelope, not a separate analysis algorithm.\n\nSELECT: use SEARCH_DECLARATIONS, ALL_DECLARATIONS, AT_LOCATION or issued SYMBOL_REFS to return declarations; no relationship expansion is implicit.\n\nRELATION/TRAVERSAL: EXPAND_RELATION follows one compiler-confirmed relationship hop; WALK repeats one selected relation to an explicit maximumDepth and returns depth-bearing TRAVERSAL_RECORDS. CALLERS follows incoming calls; CALLEES follows outgoing calls, including constructors.\n\nTRACE: a fixed affected-use recipe over exact declarations: references, implementations or overrides, direct callers, and one further caller layer. It returns grouped SYMBOLS with proven connections and occurrences; it has no arbitrary depth control and does not follow runtime values.\n\nIMPACT: a forward Kotlin value investigation from an exact producer invocation, requiring enclosing and callable refs plus the whole invocation range. It returns VALUE_PATHS or IMPACT_WITNESS; model-assisted transfers and unresolved boundaries keep their qualifications. It is not a general declaration dependency walk.\n\nExpansion scope restricts destinations independently of discovery scope. None of these proves runtime behavior or unrestricted transitive reachability.\n\nREAD_RESULT and RESUME only deliver produced evidence; READ_SOURCE reads source under an issued selector. Use simple exact-name flags for discovery; use one JSON RUN request for WALK or IMPACT. Inspect only the needed syntax after choosing the operation.\n\nEvery RUN uses the complete-only policy unless it sets acceptedCompleteness to PARTIAL. A complete-only RUN that is known to be partial before its read refuses at once. Its proof model is COMPILER_RESOLVED_STATIC_V1, or COMPILER_RESOLVED_DECLARED_EFFECTS_V1 when the run applies a declared effect set. Preserve incomplete answers and recovery evidence. Presentation limits do not reduce the semantic question. Copy issued references unchanged; inspect overload signatures before exact selection.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -992,6 +992,18 @@
                     "type": "null"
                   }
                 ]
+              },
+              "acceptedCompleteness": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "COMPLETE",
+                  "PARTIAL",
+                  null
+                ],
+                "description": "Omission or null selects COMPLETE: the run returns only a complete answer. When Kast knows before a read that the answer cannot be complete, it refuses at once without the read, names each gap and its cause, and recovers with rerun_accepting_partial. PARTIAL runs the read and returns its confirmed rows as a partial answer with its limitations and omissions. A partial answer never proves that a use is absent, and a set or join step never accepts it as a complete right input."
               }
             },
             "required": [

@@ -94,6 +94,26 @@ class ManagedCoordinatorOperationsTest {
     }
 
     @Test
+    fun `a preparation whose only caller was cancelled keeps running and the next caller joins it`() = runBlocking {
+        val workspaces = ScriptedWorkspaces().blockPreparation(rootA)
+        ManagedCoordinatorOperations(SERVICE, workspaces).use { operations ->
+            val cancelled = async(Dispatchers.Default) { operations.execute(rootA, defaults, prepareRead) }
+            workspaces.awaitPreparationStart()
+            withTimeout(WAIT) { cancelled.cancelAndJoin() }
+            // The cancelled caller holds no lease. Only the lease of the preparation itself remains.
+            assertEquals(1, workspaces.openLeases.get())
+            assertEquals(WorkspacePhase.PREPARING, operations.phase(rootA))
+
+            val next = async(Dispatchers.Default) { operations.execute(rootA, defaults, prepareRead) }
+            workspaces.releasePreparation(rootA)
+            assertEquals("a#1", host(withTimeout(WAIT) { next.await() }))
+            assertEquals(listOf(rootA), workspaces.preparations.toList())
+            assertEquals(0, workspaces.interruptedPreparations.get())
+            assertEquals(0, workspaces.openLeases.get())
+        }
+    }
+
+    @Test
     fun `closing the coordinator interrupts a preparation whose only caller was cancelled`() = runBlocking {
         val workspaces = ScriptedWorkspaces().blockPreparation(rootA)
         val operations = ManagedCoordinatorOperations(SERVICE, workspaces)

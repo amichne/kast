@@ -3,6 +3,7 @@
 package io.github.amichne.kast.protocol.contract
 
 import io.github.amichne.kast.evidence.read.PositiveGeneration
+import kotlinx.serialization.KeepGeneratedSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonClassDiscriminator
@@ -24,7 +25,9 @@ sealed interface ImpactSemanticBasisDocument {
     data class Published(override val root: ProtocolText, val generation: PositiveGeneration) :
         ImpactSemanticBasisDocument
 
-    @Serializable
+    /** A document that states its live basis once presents an equal site basis by reference. */
+    @Serializable(with = ImpactLiveBasisSerializer::class)
+    @KeepGeneratedSerializer
     @SerialName("LIVE")
     data class Live(
         override val root: ProtocolText,

@@ -66,6 +66,8 @@ private fun otherNotes(commands: List<PublicCliCommandId>): String =
                 "enumeration across all imported source sets, with test and generated sources included.\n" +
                 "Use --declared-effects for all declared effect sets or --declared-effects=ID,ID for reviewed IDs " +
                 "without spaces.\n" +
+                "A run accepts only a complete answer, and refuses at once when it is known to be partial before " +
+                "its read. --accepted-completeness=partial runs the read and keeps the confirmed rows.\n" +
                 "Use kast describe query --section examples --json for request documents."
         commands.any { it == PublicCliCommandId.RESULT_READ || it == PublicCliCommandId.RESULT_RESUME } ->
             "Use issued result references, both cursors, or an issued output continuation.\n" +

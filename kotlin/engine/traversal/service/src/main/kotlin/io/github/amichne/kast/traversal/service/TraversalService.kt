@@ -195,7 +195,7 @@ class TraversalService internal constructor(private val reader: OneHopRelationRe
                     val coverage = relationResult.coverage
                     val remainder =
                         if (
-                            coverage is RelationIncompleteCoverage.TerminalIncomplete ||
+                            coverage !is RelationIncompleteCoverage.Resumable ||
                                 plan.strategy is TraversalStrategy.BoundedFanOut
                         )
                             TraversalExpansionRemainder.NOT_EXPLORED
@@ -218,13 +218,13 @@ class TraversalService internal constructor(private val reader: OneHopRelationRe
                     }
 
                     if (
-                        coverage is RelationIncompleteCoverage.TerminalIncomplete ||
+                        coverage !is RelationIncompleteCoverage.Resumable ||
                             plan.strategy is TraversalStrategy.BoundedFanOut
                     ) {
                         state.pending = TraversalPendingState.None
                         state.terminalRelationLimitations += coverage.limitations
                     } else {
-                        val continuation = (coverage as RelationIncompleteCoverage.Resumable).continuation
+                        val continuation = coverage.continuation
                         val pending =
                             when (
                                 val pending =

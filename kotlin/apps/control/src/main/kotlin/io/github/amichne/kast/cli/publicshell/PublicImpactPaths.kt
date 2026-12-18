@@ -6,9 +6,11 @@ import io.github.amichne.kast.protocol.contract.ImpactBoundaryUnresolvedDocument
 import io.github.amichne.kast.protocol.contract.ImpactFlowUnsupportedDocument
 import io.github.amichne.kast.protocol.contract.ImpactPeerContinuationReasonDocument
 import io.github.amichne.kast.protocol.contract.ImpactScopeExclusionDocument
+import io.github.amichne.kast.protocol.contract.ImpactSemanticBasisDocument
 import io.github.amichne.kast.protocol.contract.ImpactSitePlacementDocument
 import io.github.amichne.kast.protocol.contract.ImpactSourceRangeDocument
 import io.github.amichne.kast.protocol.contract.ImpactTransferKindDocument
+import io.github.amichne.kast.protocol.wire.presentation.LiveReadCliEvidence
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -46,16 +48,17 @@ internal data class ImpactPathView(
         (listOf(producer) + steps.mapNotNull { it.target() } + listOfNotNull(terminal.site())).map { it.key } +
             listOfNotNull(terminal.expression())
 
-    /** The position of [site], which [init] proves is present. */
-    fun position(site: ImpactSiteView): ImpactSitePosition = position(site.key)
+    /** The position of [site], which [init] proves is present, with the site's own basis when the page states other. */
+    fun position(site: ImpactSiteView): ImpactSitePosition = position(site.key, site.enclosing.basis)
 
-    /** The position of the range [key] names, which [init] proves is present. */
-    fun position(key: ImpactSiteKey): ImpactSitePosition =
+    /** The position of the range [key] names, which [init] proves is present, on the basis of the site it is in. */
+    fun position(key: ImpactSiteKey, basis: ImpactSiteBasisView): ImpactSitePosition =
         ImpactSitePosition(
             key.file,
             key.range.start.value,
             key.range.end.value,
             positions.first { it.key == key }.placement,
+            basis.own(),
         )
 }
 
@@ -73,15 +76,15 @@ internal data class ImpactPositionView(
 /** A site's identity: its workspace file and UTF-16 range. */
 internal data class ImpactSiteKey(val file: String, val range: ImpactSourceRangeDocument)
 
-/** A value site, read only for its file and range; its identity stays on the retained result. */
+/** A value site, read only for its file, basis and range; its identity stays on the retained result. */
 @Serializable
 internal data class ImpactSiteView(val enclosing: ImpactEnclosingView, val range: ImpactSourceRangeDocument) {
     val key: ImpactSiteKey
         get() = ImpactSiteKey(enclosing.file, range)
 }
 
-/** The declaration that encloses a site, read only for its workspace file, as the Host presents it. */
-@Serializable internal data class ImpactEnclosingView(val file: String)
+/** The declaration that encloses a site, read only for its workspace file and basis, as the Host presents them. */
+@Serializable internal data class ImpactEnclosingView(val file: String, val basis: ImpactSiteBasisView)
 
 @Serializable internal data class ImpactTransferView(val target: ImpactSiteView)
 
@@ -182,7 +185,7 @@ internal fun ImpactPathView.report(): ImpactPathReport =
             ImpactPathStop(
                 terminal.frontier(),
                 terminal.site()?.let(::position),
-                terminal.expression()?.let(::position),
+                terminal.site()?.let { site -> terminal.expression()?.let { position(it, site.enclosing.basis) } },
             ),
     )
 
@@ -259,6 +262,8 @@ internal data class ImpactSitePosition(
     val start: Int,
     val end: Int,
     val placement: ImpactSitePlacementDocument,
+    /** The site's own basis, only when it differs from the live basis that the report states once. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val basis: ImpactSemanticBasisDocument? = null,
 )
 
 /** One step of a path: the transfer kind or step kind of its edge, and the site it reaches, when it names one. */
@@ -289,13 +294,22 @@ internal data class ImpactPathReport(
 /** At most this many value paths are printed in a report; the rest are counted and stay on the retained result. */
 internal const val IMPACT_PATHS_SHOWN = 32
 
-/** The value paths of one page that a report prints, and the number of its paths that it does not. */
-internal data class ImpactPathsShown(val paths: List<ImpactPathReport>, val left: Int) {
+/**
+ * The value paths of one page that a report prints, the number of its paths that it does not, and the live basis that
+ * the page states once for its sites.
+ */
+internal data class ImpactPathsShown(val paths: List<ImpactPathReport>, val left: Int, val live: LiveReadCliEvidence?) {
     companion object {
-        fun of(page: SitesPageDocument<ImpactPathRow>): ImpactPathsShown {
+        /** Null when a printed site refers to a stated basis that the page does not state. */
+        fun of(page: SitesPageDocument<ImpactPathRow>): ImpactPathsShown? {
             val shown =
                 page.items.filterIsInstance<ImpactPathRow.ValuePath>().take(IMPACT_PATHS_SHOWN).map { it.path.report() }
-            return ImpactPathsShown(shown, (page.rowWindow?.total?.value ?: page.items.size) - shown.size)
+            if (page.live == null && shown.any { path -> path.sites().any { it.basis == null } }) return null
+            return ImpactPathsShown(shown, (page.rowWindow?.total?.value ?: page.items.size) - shown.size, page.live)
         }
     }
 }
+
+/** Every site that the report prints for one path. */
+private fun ImpactPathReport.sites(): List<ImpactSitePosition> =
+    listOf(from) + steps.mapNotNull { it.to } + listOfNotNull(stop.at, stop.expression)

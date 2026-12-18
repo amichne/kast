@@ -133,10 +133,25 @@ private fun JsonObject.withLocalOutputDefinitions(): JsonObject {
     val definitions = linkedMapOf<String, JsonElement>()
     while (pending.isNotEmpty()) {
         val name = pending.removeFirst()
-        definitions[name] = rewrite(reusableServerOutputSchemas.getValue(name), allowReference = false)
+        val definition = presentedServerOutputSchemas[name] ?: reusableServerOutputSchemas.getValue(name)
+        definitions[name] = rewrite(definition, allowReference = false)
     }
     return if (definitions.isEmpty()) root else JsonObject(root + ("\$defs" to JsonObject(definitions)))
 }
+
+/**
+ * Definitions that a presentation widens after reuse matched the generated shape. A query document states its live
+ * basis once as `live`, so a site basis equal to it is presented as its `LIVE` type alone.
+ */
+private val presentedServerOutputSchemas: Map<String, JsonObject> by lazy {
+    val generated =
+        generatedOutputSchema(io.github.amichne.kast.protocol.contract.ImpactSemanticBasisDocument.serializer())
+    val stated = objectSchema(ServerSchemaProperty("type", constantSchema("LIVE", STATED_LIVE_BASIS_DESCRIPTION)))
+    // Two variants share the LIVE tag, so the definition keeps no discriminator mapping.
+    mapOf("impactSemanticBasis" to unionSchema(generated.getValue("anyOf").jsonArray.map { it.jsonObject } + stated))
+}
+
+internal const val STATED_LIVE_BASIS_DESCRIPTION = "The live basis that this document states once as live."
 
 // Names are stable schema addresses; every referenced definition retains the exact existing shape.
 private val reusableServerOutputSchemas: Map<String, JsonObject> by lazy {
