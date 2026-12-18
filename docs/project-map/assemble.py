@@ -154,6 +154,13 @@ for l in narr:
         for f in n["files"]:
             if os.path.isfile(os.path.join(root, f)):
                 file_steps.setdefault(f, set()).add(key(l["id"], n["id"]))
+
+
+def production(site):
+    # Only the main source set is production; test, nativeTest and testFixtures uses do not count.
+    return "/src/main/" in site
+
+
 mined_decls = []
 for fname in ("mined.json", "mined-extra.json"):
     p = os.path.join(data_dir, fname)
@@ -165,7 +172,7 @@ uses = {}   # (user, used) -> {"n": count, "names": set}
 for name, d in mined_decls:
     owners = file_steps.get(d["file"], set())
     for site, c in d["sites"].items():
-        if "/src/test" in site or "/src/testFixtures" in site or site == d["file"]:
+        if not production(site) or site == d["file"]:
             continue
         users = file_steps.get(site) or ({key("modules", module_of(site))} if module_of(site) else set())
         for u in users:
@@ -201,7 +208,7 @@ for name, d in mined_decls:
     dm = module_of(d["file"])
     for site, c in d["sites"].items():
         sm = module_of(site)
-        if not dm or not sm or sm == dm or "/src/test" in site or "/src/testFixtures" in site:
+        if not dm or not sm or sm == dm or not production(site):
             continue
         e = muses.setdefault((sm, dm), {"n": 0, "names": set()})
         e["n"] += c
