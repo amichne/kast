@@ -612,6 +612,10 @@ Relation scope flags, such as `--relation-production-only`, select the `callers`
 `IMPACT` reads no declared effect, so Kast does not send the selection to it.
 A complete run reports its path count and `Result:`.
 A partial run reports its `Result:` and each frontier where paths stopped, with a count. Report those frontiers as limits of the answer.
+Each value path prints as `Path N:` with its producer, each edge and the site it reaches, and the frontier where it
+stops. A site is `file:line`, or `file@offset` when the file cannot be read. At most 32 paths are listed.
+If Kast cannot prove the `callers` listing complete, `--seed N` still runs from a proven call, and the reply says
+`Seed listing: not complete`. Report that other calls can exist.
 A call without a producer seed is refused with `PRODUCER_SEED_UNAVAILABLE`.
 The recipe runs `kast query impact`, which gives the seed unchanged to one retained `IMPACT` run. Kast decodes the seed as its contract type.
 

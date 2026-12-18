@@ -1946,6 +1946,8 @@ class TextReplyTest(KastRecipeCase):
             "  - EXECUTION_STOP: 1\n"
             "  - UNRESOLVED_FLOW:EXTERNAL_CALL: 2\n"
             "  - UNRESOLVED_FLOW:UNSUPPORTED_PROPERTY: 1\n"
+            "Path 1: /workspace/File.kt@10 -LOCAL_BINDING-> /workspace/File.kt@30 -LOCAL_READ-> /workspace/File.kt@40,"
+            " stops at UNRESOLVED_FLOW:EXTERNAL_CALL (/workspace/File.kt@40)\n"
             f"Result: {RESULT}\n",
             result.stdout,
         )
@@ -1955,6 +1957,38 @@ class TextReplyTest(KastRecipeCase):
         result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", text=True)
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual(f"Impact complete: 0 value paths.\nResult: {RESULT}\n", result.stdout)
+
+    def test_each_value_path_prints_its_sites_edges_and_stop(self) -> None:
+        plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("traced-paths")}]
+        result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", text=True)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(
+            "Impact complete: 2 value paths.\n"
+            "Path 1: /workspace/File.kt@10 -LOCAL_BINDING-> /workspace/File.kt@30 -LOCAL_READ-> /workspace/File.kt@40,"
+            " stops at UNRESOLVED_FLOW:EXTERNAL_CALL (/workspace/File.kt@40)\n"
+            "Path 2: /workspace/File.kt@10, stops at EXECUTION_STOP\n"
+            f"Result: {RESULT}\n",
+            result.stdout,
+        )
+
+    def test_a_value_site_in_a_readable_file_names_its_line(self) -> None:
+        # Offsets 0-9 are line 1, 10-27 line 2 and 28-47 line 3.
+        (self.directory / "File.kt").write_text("val a = 1\nval b = produce()\nuse(b) + other(b)\n")
+        report = impact_report("traced-paths").replace("/workspace/File.kt", "File.kt")
+        plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": report}]
+        result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A")
+        self.assertEqual(0, result.returncode, result.stderr)
+        path = json.loads(result.stdout)["value_paths"][0]
+        self.assertEqual([2, 3, 3], [path["from"]["line"], path["steps"][0]["to"]["line"], path["stop"]["at"]["line"]])
+
+    def test_an_incomplete_seed_listing_is_stated_before_the_paths(self) -> None:
+        plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("traced-unproven-listing")}]
+        result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", text=True)
+        self.assertEqual(0, result.returncode, result.stderr)
+        lines = result.stdout.splitlines()
+        self.assertTrue(lines[1].startswith("Seed listing: not complete (UNPROVEN, CALLBACK_GRAPH_UNPROVEN). Kast did not"),
+                        lines)
+
 
 class ImpactScopeTest(KastRecipeCase):
     """Kast applies the relation scope and declared effect sets to the callers query only; the recipe passes them unchanged."""

@@ -1599,7 +1599,8 @@ cmd_impact() {
         case "$report" in '{"type":"recipe_rejected",'*) status=64 ;; esac
         pass_through "$report" "$status"
     }
-    printf '%s\n' "$report"
+    # Each value-path site names a UTF-16 range; its line lets a reader open the step.
+    printf '%s\n' "$report" | add_row_lines
 }
 
 # The same request as the report's own, in the text reply, which lists the uses above it; run d5 measured this
@@ -2067,7 +2068,39 @@ function impact(root,    frontiers, i, f) {
             print "  - " str(f, "frontier") ": " str(f, "count")
         }
     }
+    seed_listing(get(root, "seed_listing"))
+    value_paths(get(root, "value_paths"), str(root, "value_paths_left"))
     if (present(root, "result")) print "Result: " str(root, "result")
+}
+
+# Whether the callers listing that numbers the seeds is complete. An incomplete one still seeds a proven call.
+function seed_listing(listing,    gap) {
+    if (!listing || str(listing, "type") != "INCOMPLETE") return
+    gap = get(listing, "gap")
+    print "Seed listing: not complete (" str(gap, "type") (present(gap, "cause") ? ", " str(gap, "cause") : "") "). " \
+        str(listing, "instruction")
+}
+
+# One value-path site: its file and line, or its file and UTF-16 start where no line is known.
+function value_site(site) {
+    return str(site, "file") (present(site, "line") ? ":" str(site, "line") : "@" str(site, "start"))
+}
+
+# Each value path as its producer, each edge and the site it reaches, then where and why it stops.
+function value_paths(paths, left,    i, path, steps, j, step, line, stop) {
+    for (i = 1; paths && i <= C[paths]; i++) {
+        path = E[paths, i]
+        line = "Path " i ": " value_site(get(path, "from"))
+        steps = get(path, "steps")
+        for (j = 1; steps && j <= C[steps]; j++) {
+            step = E[steps, j]
+            line = line " -" str(step, "edge") "->" (get(step, "to") ? " " value_site(get(step, "to")) : "")
+        }
+        stop = get(path, "stop")
+        if (stop) line = line ", stops at " str(stop, "frontier") (get(stop, "at") ? " (" value_site(get(stop, "at")) ")" : "")
+        print line
+    }
+    if (left != "" && left + 0 > 0) print plural(left, "more value path is", "more value paths are") " not shown."
 }
 
 # The review form measured in experiments/answer-truth run d4, then the request that run d5 showed carries its value.
