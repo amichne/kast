@@ -398,7 +398,7 @@
       },
       "key docs/public/docs.json#/navigation/groups": {
         "algorithm": "sha256",
-        "sha256": "81c14e6bdc6eb9d3d3d2cf57173aa4131644a826eac53c63a93597818809e5b3"
+        "sha256": "9f5530dd4a3cc7704bc7c6b8f8809198cd977c493a369fb2b58fedf5bfd5ea29"
       }
     },
     "source-regions": {
