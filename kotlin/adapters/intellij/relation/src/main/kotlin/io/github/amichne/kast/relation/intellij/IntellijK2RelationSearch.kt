@@ -530,8 +530,7 @@ internal class IntellijK2RelationSearch(
                             NativeCallbackObservation.Excluded -> return collector.dismissProviderItem()
                             is NativeCallbackObservation.Observed -> observed.value
                         }
-                    is Refinement.Rejected ->
-                        return incompleteItem(result.failure, reference.element, reference.rangeInElement)
+                    is Refinement.Rejected -> return incompleteItem(result.failure, reference)
                 }
             val producer =
                 if (request.meaning == RelationMeaning.Callers) projection.producer(reference, target, request)
@@ -541,22 +540,10 @@ internal class IntellijK2RelationSearch(
 
         private fun incompleteCallee(candidate: CalleeProviderItem, limitation: RelationLimitation): Boolean =
             when (candidate) {
-                is CalleeProviderItem.Reference ->
-                    incompleteItem(limitation, candidate.reference.element, candidate.reference.rangeInElement)
-                is CalleeProviderItem.Convention ->
-                    incompleteItem(limitation, candidate.reference.element, candidate.reference.rangeInElement)
-                is CalleeProviderItem.CallbackSupplies ->
-                    incompleteItem(
-                        limitation,
-                        candidate.call,
-                        candidate.call.textRange.shiftLeft(candidate.call.textRange.startOffset),
-                    )
-                is CalleeProviderItem.Unresolved ->
-                    incompleteItem(
-                        limitation,
-                        candidate.call,
-                        candidate.call.textRange.shiftLeft(candidate.call.textRange.startOffset),
-                    )
+                is CalleeProviderItem.Reference -> incompleteItem(limitation, candidate.reference)
+                is CalleeProviderItem.Convention -> incompleteItem(limitation, candidate.reference)
+                is CalleeProviderItem.CallbackSupplies -> incompleteItem(limitation, candidate.call)
+                is CalleeProviderItem.Unresolved -> incompleteItem(limitation, candidate.call)
             }
 
         private fun emitCallee(
@@ -568,9 +555,9 @@ internal class IntellijK2RelationSearch(
                 when (val projected = projection.project(target)) {
                     is IntellijRelationDeclarationProjection.Projected -> emitNamedCall(reference, target, projected)
                     IntellijRelationDeclarationProjection.Unsupported ->
-                        incompleteItem(RelationLimitation.UNSUPPORTED_ITEM, reference.element, reference.rangeInElement)
+                        incompleteItem(RelationLimitation.UNSUPPORTED_ITEM, reference)
                 }
-            else incompleteItem(RelationLimitation.UNSUPPORTED_ITEM, reference.element, reference.rangeInElement)
+            else incompleteItem(RelationLimitation.UNSUPPORTED_ITEM, reference)
 
         private fun PsiElement.relatedOwner(): SupportedContainingDeclaration =
             if (request.meaning == RelationMeaning.Callers) nearestSupportedCallable(projection)

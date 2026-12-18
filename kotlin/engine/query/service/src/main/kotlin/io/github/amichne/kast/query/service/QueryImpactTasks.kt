@@ -18,11 +18,9 @@ import io.github.amichne.kast.query.contract.QueryLimitation
 import io.github.amichne.kast.query.contract.QueryRows
 import io.github.amichne.kast.query.contract.QueryStorageAllowance
 import io.github.amichne.kast.relation.contract.RelationSearchBoundary
-import io.github.amichne.kast.relation.contract.RelationWorkCount
 import io.github.amichne.kast.relation.contract.ValueFlowCompilerPort
 import io.github.amichne.kast.relation.contract.ValueFlowProofSharing
 import io.github.amichne.kast.relation.contract.ValueFlowRead
-import io.github.amichne.kast.relation.contract.ValueFlowRejection
 import io.github.amichne.kast.relation.contract.ValueFlowRequest
 import io.github.amichne.kast.relation.contract.ValueFlowStep
 import io.github.amichne.kast.relation.contract.ValueFlowSuspensionCause
@@ -391,13 +389,4 @@ internal class QueryImpactTasks(
                 is ValueFlowRead.Suspended -> error("Only rejected reads can qualify an unfinished prefix")
             }
     }
-}
-
-internal val unavailableValueFlowPort = ValueFlowCompilerPort.withoutPlacement {
-    ValueFlowRead.Rejected(
-        ValueFlowRejection.Native.PortUnconfigured(
-            io.github.amichne.kast.relation.contract.ValueNativeOperation.FLOW_READ
-        ),
-        RelationWorkCount.NONE,
-    )
 }

@@ -9,14 +9,11 @@ import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiManager
 import com.intellij.psi.PsiMember
 import com.intellij.psi.PsiNamedElement
-import com.intellij.psi.PsiReference
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.WorkAllowance
-import io.github.amichne.kast.relation.contract.RelationConfirmedReferenceTarget
 import io.github.amichne.kast.relation.contract.RelationEndpoint
 import io.github.amichne.kast.relation.contract.RevalidatedRelationEndpoint
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
-import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCall
@@ -314,58 +311,6 @@ internal class IntellijK2RelationProjection(
                 resolvedSymbolDeclaration(symbol, observation)
             }
             .observedResolutionBy(observation)
-
-    /** Java resolution finds the declaration; K2 then proves its exact retained compiler identity. */
-    fun confirmJavaReferenceTarget(reference: PsiReference, subject: RelationEndpoint): IntellijReferenceTargetResult {
-        val declaration =
-            reference.resolve()?.navigationElement as? PsiNamedElement
-                ?: return confirmJavaDeclarationSetTarget(reference, subject)
-        return when (val direct = confirmJavaDeclaration(declaration, subject)) {
-            IntellijReferenceTargetResult.Different ->
-                if (subject.kind != CompilerSymbolKind.CONSTRUCTOR) direct
-                else confirmJavaConstruction(reference, subject) ?: direct
-            is IntellijReferenceTargetResult.Confirmed,
-            IntellijReferenceTargetResult.Unresolved -> direct
-        }
-    }
-
-    /** A Java `new` names its class. Its constructor comes from Java call resolution, and a failed call stays open. */
-    private fun confirmJavaConstruction(
-        reference: PsiReference,
-        subject: RelationEndpoint,
-    ): IntellijReferenceTargetResult? =
-        when (val construction = reference.javaConstruction()) {
-            IntellijJavaConstruction.NotConstruction -> null
-            IntellijJavaConstruction.Unresolved -> IntellijReferenceTargetResult.Unresolved
-            is IntellijJavaConstruction.Called -> confirmJavaDeclaration(construction.constructor, subject)
-        }
-
-    private fun confirmJavaDeclaration(
-        declaration: PsiNamedElement,
-        subject: RelationEndpoint,
-    ): IntellijReferenceTargetResult =
-        when (val result = project(declaration)) {
-            IntellijRelationDeclarationProjection.Unsupported -> IntellijReferenceTargetResult.Unresolved
-            is IntellijRelationDeclarationProjection.Projected ->
-                when (
-                    val proof =
-                        RelationConfirmedReferenceTarget.fromCompiler(
-                            subject,
-                            result.evidence,
-                        )
-                ) {
-                    is Refinement.Refined ->
-                        IntellijReferenceTargetResult.Confirmed(proof.value, IntellijReferenceNaming.DECLARATION)
-                    is Refinement.Rejected -> IntellijReferenceTargetResult.Different
-                }
-        }
-
-    fun confirmJavaTarget(reference: PsiReference, subject: RelationEndpoint): IntellijK2TargetConfirmation =
-        when (confirmJavaReferenceTarget(reference, subject)) {
-            is IntellijReferenceTargetResult.Confirmed -> IntellijK2TargetConfirmation.EXACT_SUBJECT
-            IntellijReferenceTargetResult.Different -> IntellijK2TargetConfirmation.DIFFERENT_SYMBOL
-            IntellijReferenceTargetResult.Unresolved -> IntellijK2TargetConfirmation.UNRESOLVED
-        }
 
     /** Detaches one request-local VFS value under the exact selector root. */
     fun detach(file: VirtualFile): IntellijDetachedRelationFile = detachRelationFile(file, workspaceRoot)
