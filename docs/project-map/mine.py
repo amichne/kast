@@ -3,7 +3,8 @@
 
 The first pass asks `kast find` for each file's own name. The second pass covers files whose name is not a
 declaration, through their non-private top-level declarations. Both passes resume: names already mined are skipped,
-so delete data/mined.json and data/mined-extra.json to mine again from scratch.
+and names whose files are no longer cited are dropped and mined again. Delete data/mined.json and
+data/mined-extra.json to mine again from scratch.
 """
 
 import json
@@ -26,10 +27,15 @@ TOP = re.compile(
 kast = shutil.which("kast")
 if not kast:
     sys.exit("MISSING_TOOL: kast is not on PATH; install it with install.sh")
+# The page names the Kast version that mined its uses.
+(DATA / "kast-version.txt").write_text(subprocess.run([kast, "--version"], capture_output=True, text=True, check=True).stdout)
 
 
 def mine(wanted: dict[str, set[str]], path: Path) -> None:
     mined = json.loads(path.read_text()) if path.exists() else {}
+    # Drop names no file cites any more, and names whose mined files were renamed, so they are mined again.
+    mined = {n: doc for n, doc in mined.items()
+             if n in wanted and all(d["file"] in wanted[n] for d in doc.get("declarations", []))}
     todo = [n for n in sorted(wanted) if n not in mined]
     print(f"{path.name}: {len(wanted)} names, {len(todo)} to mine", file=sys.stderr)
     for i in range(0, len(todo), BATCH):
