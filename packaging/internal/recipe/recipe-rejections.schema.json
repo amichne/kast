@@ -1,0 +1,968 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/amichne/kast/packaging/internal/recipe/recipe-rejections.schema.json",
+  "title": "kast-recipe rejection",
+  "description": "Each document that kast-recipe prints when it refuses a request. The recipe exits 64 after it prints one. A rejection that Kast or a Kast shell command prints passes through unchanged and is not described here.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/AMBIGUOUS_DECLARATION"
+    },
+    {
+      "$ref": "#/$defs/CANDIDATE_MISSING"
+    },
+    {
+      "$ref": "#/$defs/COLLECT_REQUIRES_START"
+    },
+    {
+      "$ref": "#/$defs/COMPILER_GENERATED"
+    },
+    {
+      "$ref": "#/$defs/CONSTRUCTOR_SELECTION_INCOMPLETE"
+    },
+    {
+      "$ref": "#/$defs/CONTEXT_UNRECOGNIZED"
+    },
+    {
+      "$ref": "#/$defs/DECLARED_EFFECT_SET_IDS_INVALID"
+    },
+    {
+      "$ref": "#/$defs/EVIDENCE_CURSOR_STALLED"
+    },
+    {
+      "$ref": "#/$defs/EXACT_REF_UNAVAILABLE"
+    },
+    {
+      "$ref": "#/$defs/FIELD_UNKNOWN"
+    },
+    {
+      "$ref": "#/$defs/FLAG_NOT_A_RELATION_SCOPE"
+    },
+    {
+      "$ref": "#/$defs/FLAG_OWNED_BY_RECIPE"
+    },
+    {
+      "$ref": "#/$defs/FLOW_INVALID"
+    },
+    {
+      "$ref": "#/$defs/LINE_UNAVAILABLE"
+    },
+    {
+      "$ref": "#/$defs/LOCATION_UNAVAILABLE"
+    },
+    {
+      "$ref": "#/$defs/MAX_DECLARATIONS_INVALID"
+    },
+    {
+      "$ref": "#/$defs/MAX_SITES_INVALID"
+    },
+    {
+      "$ref": "#/$defs/NAME_INVALID"
+    },
+    {
+      "$ref": "#/$defs/NAME_NOT_REPRESENTABLE"
+    },
+    {
+      "$ref": "#/$defs/NO_DECLARATION"
+    },
+    {
+      "$ref": "#/$defs/NO_DECLARATION_AT_LINE"
+    },
+    {
+      "$ref": "#/$defs/OWNER_UNRECOGNIZED"
+    },
+    {
+      "$ref": "#/$defs/PACKAGE_NAME_INVALID"
+    },
+    {
+      "$ref": "#/$defs/PAGES_NOT_RETAINED"
+    },
+    {
+      "$ref": "#/$defs/PAGE_OUTPUT_UNSUPPORTED"
+    },
+    {
+      "$ref": "#/$defs/PAGE_UNREADABLE"
+    },
+    {
+      "$ref": "#/$defs/PATH_NOT_REPRESENTABLE"
+    },
+    {
+      "$ref": "#/$defs/REQUEST_TAKES_ONE_FILE"
+    },
+    {
+      "$ref": "#/$defs/SEED_INDEX_INVALID"
+    },
+    {
+      "$ref": "#/$defs/SELECTION_INCOMPLETE"
+    },
+    {
+      "$ref": "#/$defs/SELECTOR_FILE_UNAVAILABLE"
+    },
+    {
+      "$ref": "#/$defs/SIGNATURE_UNAVAILABLE"
+    },
+    {
+      "$ref": "#/$defs/SIGNATURE_UNRECOGNIZED"
+    },
+    {
+      "$ref": "#/$defs/SOURCE_LINE_UNREADABLE"
+    },
+    {
+      "$ref": "#/$defs/SUBJECT_INCOMPLETE"
+    },
+    {
+      "$ref": "#/$defs/SUBJECT_KIND_UNRECOGNIZED"
+    },
+    {
+      "$ref": "#/$defs/SUBJECT_NOT_OVERRIDABLE"
+    },
+    {
+      "$ref": "#/$defs/TARGET_UNRECOGNIZED"
+    },
+    {
+      "$ref": "#/$defs/TEMPORARY_FILE_UNAVAILABLE"
+    },
+    {
+      "$ref": "#/$defs/TEXT_SEARCH_FAILED"
+    },
+    {
+      "$ref": "#/$defs/TOO_MANY_DECLARATIONS"
+    },
+    {
+      "$ref": "#/$defs/VALUE_NOT_REPRESENTABLE"
+    }
+  ],
+  "$defs": {
+    "AMBIGUOUS_DECLARATION": {
+      "description": "More than one declaration matches the selector.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason",
+        "candidates"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "AMBIGUOUS_DECLARATION"
+        },
+        "candidates": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "location",
+              "signature",
+              "ref"
+            ],
+            "properties": {
+              "location": {
+                "type": "string",
+                "description": "FILE:LINE of the declaration."
+              },
+              "signature": {
+                "description": "The signature as Kast encodes it."
+              },
+              "ref": {
+                "type": "string",
+                "description": "The exact ref of the declaration."
+              }
+            }
+          },
+          "description": "Each candidate declaration, as Kast encodes its location, signature and ref."
+        }
+      }
+    },
+    "CANDIDATE_MISSING": {
+      "description": "A source use names no candidate that Kast can place.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "CANDIDATE_MISSING"
+        }
+      }
+    },
+    "COLLECT_REQUIRES_START": {
+      "description": "A retained read starts after the first row or evidence item, so the recipe cannot collect every page.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "COLLECT_REQUIRES_START"
+        }
+      }
+    },
+    "COMPILER_GENERATED": {
+      "description": "The name is a member that the Kotlin compiler generates, so it has no source declaration to select.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason",
+        "explanation",
+        "recovery"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "COMPILER_GENERATED"
+        },
+        "explanation": {
+          "const": "The name is a member the Kotlin compiler generates for a class declared in the selected file: componentN, copy, equals, hashCode or toString of a data class, or values, valueOf or entries of an enum class. The member exists, but it has no source declaration to select."
+        },
+        "recovery": {
+          "const": "Select the owning class instead: collect --name CLASS --file FILE --kind class, then call-sites --ref REF for the code that builds or receives it. For componentN, select the constructor property it returns with --name PROPERTY --kind property. Destructuring sites call componentN, so neither answer is proven to list them."
+        }
+      }
+    },
+    "CONSTRUCTOR_SELECTION_INCOMPLETE": {
+      "description": "The listing of the class's constructors is not complete, so the recipe cannot select each constructor.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "CONSTRUCTOR_SELECTION_INCOMPLETE"
+        }
+      }
+    },
+    "CONTEXT_UNRECOGNIZED": {
+      "description": "A source use carries a context token that the recipe does not know.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "CONTEXT_UNRECOGNIZED"
+        }
+      }
+    },
+    "DECLARED_EFFECT_SET_IDS_INVALID": {
+      "description": "A --declared-effects value is not a comma-separated list of declared effect set IDs.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "DECLARED_EFFECT_SET_IDS_INVALID"
+        }
+      }
+    },
+    "EVIDENCE_CURSOR_STALLED": {
+      "description": "An evidence page did not advance its cursor.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "EVIDENCE_CURSOR_STALLED"
+        }
+      }
+    },
+    "EXACT_REF_UNAVAILABLE": {
+      "description": "Kast returned a row without an exact ref.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "EXACT_REF_UNAVAILABLE"
+        }
+      }
+    },
+    "FIELD_UNKNOWN": {
+      "description": "A --fields value names a field that the command does not project.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "FIELD_UNKNOWN"
+        }
+      }
+    },
+    "FLAG_NOT_A_RELATION_SCOPE": {
+      "description": "A flag in the relation scope position is not a relation scope flag.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "FLAG_NOT_A_RELATION_SCOPE"
+        }
+      }
+    },
+    "FLAG_OWNED_BY_RECIPE": {
+      "description": "The command sets --jq and --retain itself, so it does not accept them.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "FLAG_OWNED_BY_RECIPE"
+        }
+      }
+    },
+    "FLOW_INVALID": {
+      "description": "The --flow value is not a value flow that impact knows.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "FLOW_INVALID"
+        }
+      }
+    },
+    "LINE_UNAVAILABLE": {
+      "description": "Neither the file nor Kast places a row on a line.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "LINE_UNAVAILABLE"
+        }
+      }
+    },
+    "LOCATION_UNAVAILABLE": {
+      "description": "A row has no start offset.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "LOCATION_UNAVAILABLE"
+        }
+      }
+    },
+    "MAX_DECLARATIONS_INVALID": {
+      "description": "The --max-declarations value is not a positive integer.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "MAX_DECLARATIONS_INVALID"
+        }
+      }
+    },
+    "MAX_SITES_INVALID": {
+      "description": "The --max-sites value is not a positive integer or all.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "MAX_SITES_INVALID"
+        }
+      }
+    },
+    "NAME_INVALID": {
+      "description": "The name is not a Kotlin or Java identifier.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "NAME_INVALID"
+        }
+      }
+    },
+    "NAME_NOT_REPRESENTABLE": {
+      "description": "A name or path holds a quote, backslash or tab, which the recipe cannot carry.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "NAME_NOT_REPRESENTABLE"
+        }
+      }
+    },
+    "NO_DECLARATION": {
+      "description": "No declaration matches the selector.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason",
+        "recovery"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "NO_DECLARATION"
+        },
+        "recovery": {
+          "const": "Check the declaration name or offset, the file, and the imported source sets. On older Kast builds that limit the default scope to main and test, use collect --name NAME --in FILE --source-set SET --fields name,signature,location. Use the matching ref with call-sites --ref REF and repeat --relation-source-set SET for each requested destination set."
+        }
+      }
+    },
+    "NO_DECLARATION_AT_LINE": {
+      "description": "No declaration of the name spans the selected line. The candidates are every declaration of the name in the file.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason",
+        "candidates"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "NO_DECLARATION_AT_LINE"
+        },
+        "candidates": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "location",
+              "signature",
+              "ref"
+            ],
+            "properties": {
+              "location": {
+                "type": "string",
+                "description": "FILE:LINE of the declaration."
+              },
+              "signature": {
+                "description": "The signature as Kast encodes it."
+              },
+              "ref": {
+                "type": "string",
+                "description": "The exact ref of the declaration."
+              }
+            }
+          },
+          "description": "Each candidate declaration, as Kast encodes its location, signature and ref."
+        }
+      }
+    },
+    "OWNER_UNRECOGNIZED": {
+      "description": "A row names an owner that the recipe cannot read.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "OWNER_UNRECOGNIZED"
+        }
+      }
+    },
+    "PACKAGE_NAME_INVALID": {
+      "description": "The package is not a dotted name.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "PACKAGE_NAME_INVALID"
+        }
+      }
+    },
+    "PAGES_NOT_RETAINED": {
+      "description": "A first page has more rows but no retained result to read them from.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "PAGES_NOT_RETAINED"
+        }
+      }
+    },
+    "PAGE_OUTPUT_UNSUPPORTED": {
+      "description": "A retained result has an output that the recipe cannot page.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "PAGE_OUTPUT_UNSUPPORTED"
+        }
+      }
+    },
+    "PAGE_UNREADABLE": {
+      "description": "A page from Kast did not have the shape that the recipe reads.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "PAGE_UNREADABLE"
+        }
+      }
+    },
+    "PATH_NOT_REPRESENTABLE": {
+      "description": "A file path is empty or holds a quote, backslash, tab or control character, which the recipe cannot carry.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "PATH_NOT_REPRESENTABLE"
+        }
+      }
+    },
+    "REQUEST_TAKES_ONE_FILE": {
+      "description": "--request takes one request file and no other arguments.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "REQUEST_TAKES_ONE_FILE"
+        }
+      }
+    },
+    "SEED_INDEX_INVALID": {
+      "description": "The --seed value is not a positive integer.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "SEED_INDEX_INVALID"
+        }
+      }
+    },
+    "SELECTION_INCOMPLETE": {
+      "description": "The declaration listing for the selector is not complete, so the selection is not proven.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "SELECTION_INCOMPLETE"
+        }
+      }
+    },
+    "SELECTOR_FILE_UNAVAILABLE": {
+      "description": "The --file value is not a regular file.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "SELECTOR_FILE_UNAVAILABLE"
+        }
+      }
+    },
+    "SIGNATURE_UNAVAILABLE": {
+      "description": "A row has no signature.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "SIGNATURE_UNAVAILABLE"
+        }
+      }
+    },
+    "SIGNATURE_UNRECOGNIZED": {
+      "description": "A row has a signature that the recipe cannot read.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "SIGNATURE_UNRECOGNIZED"
+        }
+      }
+    },
+    "SOURCE_LINE_UNREADABLE": {
+      "description": "The file holds no line at the position that Kast gave.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "SOURCE_LINE_UNREADABLE"
+        }
+      }
+    },
+    "SUBJECT_INCOMPLETE": {
+      "description": "The subject declaration was not read completely.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "SUBJECT_INCOMPLETE"
+        }
+      }
+    },
+    "SUBJECT_KIND_UNRECOGNIZED": {
+      "description": "The subject declaration has a kind that the recipe does not know.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "SUBJECT_KIND_UNRECOGNIZED"
+        }
+      }
+    },
+    "SUBJECT_NOT_OVERRIDABLE": {
+      "description": "Only a function or a property takes part in overriding, so no call can dispatch to a subject of this kind.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason",
+        "kind",
+        "recovery"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "SUBJECT_NOT_OVERRIDABLE"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "classlike",
+            "constructor",
+            "enum-entry",
+            "type-alias"
+          ],
+          "description": "The kind of the subject declaration."
+        },
+        "recovery": {
+          "const": "Select a function or a property. For a class, interface, object or type alias, select each member whose calls you need."
+        }
+      }
+    },
+    "TARGET_UNRECOGNIZED": {
+      "description": "A source use binds to a target that the recipe did not request.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "TARGET_UNRECOGNIZED"
+        }
+      }
+    },
+    "TEMPORARY_FILE_UNAVAILABLE": {
+      "description": "The recipe cannot make a temporary file or directory.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "TEMPORARY_FILE_UNAVAILABLE"
+        }
+      }
+    },
+    "TEXT_SEARCH_FAILED": {
+      "description": "The text search for the name failed.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "TEXT_SEARCH_FAILED"
+        }
+      }
+    },
+    "TOO_MANY_DECLARATIONS": {
+      "description": "More declarations match the name than --max-declarations allows.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason",
+        "name",
+        "total",
+        "candidates",
+        "recovery"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "TOO_MANY_DECLARATIONS"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The requested name."
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The number of matching declarations."
+        },
+        "candidates": {
+          "type": "object",
+          "description": "The first matching declarations by file. A file maps to its declaration lines, or to their count when the lines are not shown.",
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              {
+                "type": "integer",
+                "minimum": 1
+              }
+            ]
+          }
+        },
+        "recovery": {
+          "const": "Select with --in DIR or --kind KIND, or raise --max-declarations N."
+        }
+      }
+    },
+    "VALUE_NOT_REPRESENTABLE": {
+      "description": "A flag value holds a quote, backslash or semicolon, which the recipe cannot carry.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "VALUE_NOT_REPRESENTABLE"
+        }
+      }
+    }
+  }
+}

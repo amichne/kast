@@ -839,16 +839,14 @@ class DispatchSitesTest(KastRecipeCase):
         return result
 
     def test_a_subject_that_cannot_be_overridden_is_refused_before_any_relation_read(self) -> None:
-        described = {"classlike": "a class, interface or object", "constructor": "a constructor",
-                     "enum-entry": "an enum entry", "type-alias": "a type alias"}
-        for kind, words in described.items():
+        for kind in ("classlike", "constructor", "enum-entry", "type-alias"):
             with self.subTest(kind=kind):
                 result = self.subject_of_kind(kind)
                 self.assertEqual(64, result.returncode)
-                document = json.loads(result.stdout)
-                self.assertEqual(("recipe_rejected", "SUBJECT_NOT_OVERRIDABLE", kind),
-                                 (document["type"], document["reason"], document["kind"]))
-                self.assertIn(f"The subject is {words}.", document["recovery"])
+                self.assertEqual({"type": "recipe_rejected", "reason": "SUBJECT_NOT_OVERRIDABLE", "kind": kind,
+                                  "recovery": "Select a function or a property. For a class, interface, object or "
+                                              "type alias, select each member whose calls you need."},
+                                 json.loads(result.stdout))
 
     def test_a_subject_kind_the_recipe_does_not_know_is_refused(self) -> None:
         result = self.subject_of_kind("receiver")

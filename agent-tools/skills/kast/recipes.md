@@ -488,7 +488,7 @@ A target without a qualified name, such as an override inside an `object :` expr
 Its label names its kind, its name and its `file:line`, as in `local function save at src/test/kotlin/StoreTest.kt:12`.
 A declaration that Kast sends without a signature is refused with `SIGNATURE_UNAVAILABLE`.
 The subject must be a function or a property. A class, constructor, enum entry or type alias is refused with
-`SUBJECT_NOT_OVERRIDABLE` before any relation read. For a type, select each member whose calls you need.
+`SUBJECT_NOT_OVERRIDABLE` and its `kind` before any relation read. For a type, select each member whose calls you need.
 A use inside a local declaration, such as a `val` in a function body or a member of an `object` expression, names the
 nearest declaration with a qualified name and then the local one, as in `from demo.Holder.run (local property held)`.
 When Kast cannot prove which declaration owns a use, the site says so and gives the cause, as in

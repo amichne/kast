@@ -7,13 +7,23 @@
 # Each command builds one compact JSON document per answer and prints it as text
 # on stdout; --json prints the document itself. A Kast rejection passes through
 # with Kast's exit status. A recipe refusal is {"type":"recipe_rejected",
-# "reason":TOKEN}, printed as "Refused: TOKEN.", and exits 64.
+# "reason":TOKEN} and the fields that recipe-rejections.schema.json defines for
+# TOKEN. It is printed as "Refused: TOKEN." and exits 64.
 #
 # Every Kast call passes --json: the parsers below read JSON whatever form a
 # command's reply takes by default.
 #
 # Requires only the installed `kast` command and POSIX sh, sed, grep, sort, uniq, paste and awk.
 set -eu
+
+# refuse REASON [VALUE...] prints each recipe refusal and exits 64. The file is generated from the rejection schema
+# and lies next to this command.
+case $0 in */*) recipe_directory=${0%/*} ;; *) recipe_directory=. ;; esac
+if [ ! -r "$recipe_directory/recipe-rejections.sh" ]; then
+    printf 'kast-recipe: %s/recipe-rejections.sh is missing. Reinstall Kast.\n' "$recipe_directory" >&2
+    exit 70
+fi
+. "$recipe_directory/recipe-rejections.sh"
 
 KAST=${KAST_RECIPE_KAST:-kast}
 # Large enough that evidence is inlined instead of deferred; a deferred entry is reported, never guessed.
@@ -121,11 +131,6 @@ QUERY_FLAGS are ordinary `kast query` flags, without --jq or --retain.
 RELATION_SCOPE_FLAGS are --relation-in DIR, --relation-source-set NAME,
 --relation-production-only and --relation-exclude-generated.
 EOF
-    exit 64
-}
-
-refuse() {
-    printf '{"type":"recipe_rejected","reason":"%s"}\n' "$1"
     exit 64
 }
 
@@ -476,12 +481,6 @@ cmd_collect() {
     return "$query_status"
 }
 
-# Kast found no source declaration of the name in the file, but the compiler generates one for a class there.
-refuse_generated() {
-    printf '%s\n' '{"type":"recipe_rejected","reason":"COMPILER_GENERATED","explanation":"The name is a member the Kotlin compiler generates for a class declared in the selected file: componentN, copy, equals, hashCode or toString of a data class, or values, valueOf or entries of an enum class. The member exists, but it has no source declaration to select.","recovery":"Select the owning class instead: collect --name CLASS --file FILE --kind class, then call-sites --ref REF for the code that builds or receives it. For componentN, select the constructor property it returns with --name PROPERTY --kind property. Destructuring sites call componentN, so neither answer is proven to list them."}'
-    exit 64
-}
-
 # Discover through the regular paged collect. Only opaque exact refs cross
 # the shell list boundary. Kast's JSON encoder owns file names and signatures.
 select_declaration() {
@@ -499,7 +498,7 @@ select_declaration() {
     discovery=$(SYMBOL='.ref' cmd_collect "$@" --fields name,signature,location) || {
         status=$?
         case "$discovery" in
-            *'"reason":"discovery-name-compiler-generated"'*) refuse_generated ;;
+            *'"reason":"discovery-name-compiler-generated"'*) refuse COMPILER_GENERATED ;;
         esac
         pass_through "$discovery" $status
     }
@@ -509,9 +508,7 @@ select_declaration() {
     esac
     refs=$(printf '%s' "$discovery" | sed -e 's/^.*,"items":\[//' -e 's/\]}$//')
     if [ -z "$refs" ]; then
-        [ -n "$selector_name" ] || refuse NO_DECLARATION
-        printf '%s\n' '{"type":"recipe_rejected","reason":"NO_DECLARATION","recovery":"Check the declaration name, file, and imported source sets. On older Kast builds that limit the default scope to main and test, use collect --name NAME --in FILE --source-set SET --fields name,signature,location. Use the matching ref with call-sites --ref REF and repeat --relation-source-set SET for each requested destination set."}'
-        exit 64
+        refuse NO_DECLARATION
     fi
     matches=0 selected="" choices="" matched_choices=""
     while [ -n "$refs" ]; do
@@ -533,8 +530,7 @@ select_declaration() {
         fi
     done
     if [ "$matches" -eq 1 ]; then printf '%s' "$selected"; return; fi
-    reason=AMBIGUOUS_DECLARATION
-    if [ "$matches" -eq 0 ]; then reason=NO_DECLARATION_AT_LINE; else choices=$matched_choices; fi
+    if [ "$matches" -gt 0 ]; then choices=$matched_choices; fi
     rows=""
     for choice in $choices; do
         ref=${choice%@*} line=${choice##*@}
@@ -543,8 +539,8 @@ select_declaration() {
             pass_through "$row" $?
         rows=${rows:+$rows,}$row
     done
-    printf '{"type":"recipe_rejected","reason":"%s","candidates":[%s]}\n' "$reason" "$rows"
-    exit 64
+    if [ "$matches" -eq 0 ]; then refuse NO_DECLARATION_AT_LINE "[$rows]"; fi
+    refuse AMBIGUOUS_DECLARATION "[$rows]"
 }
 
 # Rotate the original arguments once, keeping relation flags and values in order.
@@ -987,14 +983,6 @@ require_package_name() {
     esac
 }
 
-# Refuse a dispatch-sites subject of kind $1, which $2 names for a reader. Only a function or a property takes part
-# in overriding, so no call can dispatch to any other kind.
-refuse_subject_kind() {
-    printf '{"type":"recipe_rejected","reason":"SUBJECT_NOT_OVERRIDABLE","kind":"%s","recovery":"The subject is %s. Select a function or a property; for a type, select each member whose calls you need."}\n' \
-        "$1" "$2"
-    exit 64
-}
-
 cmd_dispatch_sites() {
     [ "${1:-}" = "--ref" ] && [ -n "${2:-}" ] || usage
     subject=$2
@@ -1043,10 +1031,8 @@ cmd_dispatch_sites() {
     subject_kind=${own_row%%|*}
     case "$subject_kind" in
         function|property) ;;
-        classlike) refuse_subject_kind "$subject_kind" "a class, interface or object" ;;
-        constructor) refuse_subject_kind "$subject_kind" "a constructor" ;;
-        enum-entry) refuse_subject_kind "$subject_kind" "an enum entry" ;;
-        type-alias) refuse_subject_kind "$subject_kind" "a type alias" ;;
+        # Only a function or a property takes part in overriding, so no call can dispatch to any other kind.
+        classlike|constructor|enum-entry|type-alias) refuse SUBJECT_NOT_OVERRIDABLE "$subject_kind" ;;
         *) refuse SUBJECT_KIND_UNRECOGNIZED ;;
     esac
     parse_row "${own_row#*|}"
@@ -1411,9 +1397,7 @@ find_one() {
             "$qualified" "$file" "$span" "$listed_complete" "$sites_total" "$sites" "$extra")
     done
     if [ "$count" -gt "$max" ]; then
-        printf '{"type":"recipe_rejected","reason":"TOO_MANY_DECLARATIONS","name":"%s","total":%s,"candidates":%s,"recovery":"Select with --in DIR or --kind KIND, or raise --max-declarations N."}\n' \
-            "$name" "$count" "$(printf '%s' "$entries" | group_by_file)"
-        exit 64
+        refuse TOO_MANY_DECLARATIONS "$name" "$count" "$(printf '%s' "$entries" | group_by_file)"
     fi
 
     # Resolve absolute UTF-16 offsets to the same line and column keys used by reference occurrences.
@@ -1813,6 +1797,7 @@ function more(shown, total, indent) {
 function refused(root,    line, candidates, i, c) {
     line = "Refused" (present(root, "name") ? " " str(root, "name") : "") ": " str(root, "reason")
     if (present(root, "total")) line = line ", " plural(str(root, "total"), "declaration", "declarations")
+    if (present(root, "kind")) line = line ", kind " str(root, "kind")
     print line "."
     candidates = get(root, "candidates")
     if (candidates && T[candidates] == "o") { print "Candidates:"; by_file(candidates, "  ") }

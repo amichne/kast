@@ -1,0 +1,359 @@
+#!/usr/bin/env python3
+"""Generate the shell function that prints each kast-recipe rejection from its JSON Schema.
+
+`recipe-rejections.schema.json` is the one definition of every `recipe_rejected` document. This
+generator writes `agent-tools/skills/kast/scripts/recipe-rejections.sh`, which `kast-recipe`
+sources. Its `refuse REASON [VALUE...]` prints one rejection and exits 64.
+
+Each schema property is a constant, which the generator encodes here, or a value that `refuse`
+takes in property order. Text and enumerated tokens are escaped as JSON strings at run time. A
+count must be a JSON integer. A fragment is a JSON array or object that Kast's encoder or a recipe
+projection already wrote. The generator accepts only this subset of JSON Schema and refuses any
+other shape.
+
+Run it through `mise run generated --write recipe-rejections`.
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+from dataclasses import dataclass
+from enum import StrEnum
+from pathlib import Path
+from typing import assert_never, cast
+
+ROOT = Path(__file__).resolve().parents[3]
+SCHEMA = Path("packaging/internal/recipe/recipe-rejections.schema.json")
+OUTPUT = Path("agent-tools/skills/kast/scripts/recipe-rejections.sh")
+DOCUMENT_TYPE = "recipe_rejected"
+# The recipe's exit status for a refusal, and for a call that breaks this contract.
+REFUSED = 64
+MISUSED = 70
+
+
+class Refusal(StrEnum):
+    SCHEMA_UNREADABLE = "SCHEMA_UNREADABLE"
+    # oneOf does not name each definition once, in definition order.
+    VARIANTS_MISMATCHED = "VARIANTS_MISMATCHED"
+    # Not an object with additionalProperties false and every property required.
+    VARIANT_NOT_CLOSED = "VARIANT_NOT_CLOSED"
+    # type and reason are not the first two properties, or type is not the document type.
+    ENVELOPE_INVALID = "ENVELOPE_INVALID"
+    # Not an upper-case token, or not equal to the name of its definition.
+    REASON_INVALID = "REASON_INVALID"
+    # A property shape outside the generator's subset.
+    PROPERTY_UNSUPPORTED = "PROPERTY_UNSUPPORTED"
+
+
+@dataclass(frozen=True, slots=True)
+class Refused:
+    refusal: Refusal
+    subject: str
+
+
+@dataclass(frozen=True, slots=True)
+class Constant:
+    name: str
+    value: str
+
+
+@dataclass(frozen=True, slots=True)
+class Text:
+    name: str
+
+
+@dataclass(frozen=True, slots=True)
+class Token:
+    name: str
+    values: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class Count:
+    name: str
+
+
+class Container(StrEnum):
+    ARRAY = "array"
+    OBJECT = "object"
+
+
+@dataclass(frozen=True, slots=True)
+class Fragment:
+    name: str
+    container: Container
+
+
+type Value = Text | Token | Count | Fragment
+type Property = Constant | Value
+
+
+@dataclass(frozen=True, slots=True)
+class Rejection:
+    reason: str
+    properties: tuple[Property, ...]  # after type and reason, in document order
+
+
+# --- Schema ingress -------------------------------------------------------------------------------
+
+type JsonObject = dict[str, object]
+
+
+def json_object(value: object) -> JsonObject | None:
+    """VALUE as a JSON object, or None for any other JSON value."""
+    if isinstance(value, dict):
+        entries = cast(dict[object, object], value)
+        if all(isinstance(key, str) for key in entries):
+            return cast(JsonObject, entries)
+    return None
+
+
+def strings(value: object) -> tuple[str, ...] | None:
+    """VALUE as a list of non-empty strings, or None for any other JSON value."""
+    if isinstance(value, list):
+        items = cast(list[object], value)
+        if all(isinstance(item, str) and item != "" for item in items):
+            return tuple(cast(list[str], items))
+    return None
+
+
+def is_token(value: str) -> bool:
+    return value != "" and all(c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_" for c in value)
+
+
+def parse_property(reason: str, name: str, shape: JsonObject) -> Property | Refused:
+    keys = set(shape) - {"description"}
+    constant = shape.get("const")
+    values = strings(shape.get("enum"))
+    match shape.get("type"):
+        case None if keys == {"const"} and isinstance(constant, str):
+            return Constant(name, constant)
+        case "string" if keys == {"type", "enum"} and values:
+            return Token(name, values)
+        case "string" if keys == {"type", "minLength"} and shape["minLength"] == 1:
+            return Text(name)
+        case "integer" if keys == {"type", "minimum"} and shape["minimum"] == 0:
+            return Count(name)
+        case "array" if "items" in keys:
+            return Fragment(name, Container.ARRAY)
+        case "object" if keys & {"properties", "additionalProperties"}:
+            return Fragment(name, Container.OBJECT)
+        case _:
+            return Refused(Refusal.PROPERTY_UNSUPPORTED, f"{reason}.{name}")
+
+
+def parse_rejection(reason: str, variant: JsonObject) -> Rejection | Refused:
+    if not is_token(reason):
+        return Refused(Refusal.REASON_INVALID, reason)
+    shapes = json_object(variant.get("properties"))
+    if (
+        shapes is None
+        or variant.get("type") != "object"
+        or variant.get("additionalProperties") is not False
+        or variant.get("required") != list(shapes)
+    ):
+        return Refused(Refusal.VARIANT_NOT_CLOSED, reason)
+    names = list(shapes)
+    if names[:2] != ["type", "reason"] or shapes["type"] != {"const": DOCUMENT_TYPE}:
+        return Refused(Refusal.ENVELOPE_INVALID, reason)
+    if shapes["reason"] != {"const": reason}:
+        return Refused(Refusal.REASON_INVALID, reason)
+    properties: list[Property] = []
+    for name in names[2:]:
+        shape = json_object(shapes[name])
+        if shape is None:
+            return Refused(Refusal.PROPERTY_UNSUPPORTED, f"{reason}.{name}")
+        match parse_property(reason, name, shape):
+            case Refused() as refused:
+                return refused
+            case Constant() | Text() | Token() | Count() | Fragment() as parsed:
+                properties.append(parsed)
+    return Rejection(reason, tuple(properties))
+
+
+def parse_schema(text: str) -> tuple[Rejection, ...] | Refused:
+    try:
+        document = json_object(json.loads(text))
+    except json.JSONDecodeError as error:
+        return Refused(Refusal.SCHEMA_UNREADABLE, str(error))
+    definitions = json_object(document.get("$defs")) if document is not None else None
+    if document is None or definitions is None:
+        return Refused(Refusal.SCHEMA_UNREADABLE, "$defs")
+    if document.get("oneOf") != [{"$ref": f"#/$defs/{reason}"} for reason in definitions]:
+        return Refused(Refusal.VARIANTS_MISMATCHED, "oneOf")
+    rejections: list[Rejection] = []
+    for reason, definition in definitions.items():
+        variant = json_object(definition)
+        if variant is None:
+            return Refused(Refusal.VARIANT_NOT_CLOSED, reason)
+        match parse_rejection(reason, variant):
+            case Refused() as refused:
+                return refused
+            case Rejection() as rejection:
+                rejections.append(rejection)
+    return tuple(rejections)
+
+
+# --- Shell egress ---------------------------------------------------------------------------------
+
+
+def quoted(text: str) -> str:
+    """One shell word that holds TEXT exactly."""
+    return "'" + text.replace("'", "'\\''") + "'"
+
+
+def encoded(text: str) -> str:
+    """TEXT as a JSON string, as Python's encoder writes it. The shell escaper matches it."""
+    return json.dumps(text, ensure_ascii=False)
+
+
+def guard(value: Value, word: str) -> str:
+    """The shell test that admits WORD, the value's positional parameter, or reports a misuse."""
+    misuse = "rejection_misuse"
+    match value:
+        case Text():
+            return f'[ -n "{word}" ] || {misuse}'
+        case Token(values=values):
+            admitted = "|".join(quoted(v) for v in values)
+            return f'case "{word}" in {admitted}) ;; *) {misuse} ;; esac'
+        case Count():
+            return (
+                f'case "{word}" in 0|[1-9]|[1-9]*[0-9]) ;; *) {misuse} ;; esac; '
+                f'case "{word}" in *[!0-9]*) {misuse} ;; esac'
+            )
+        case Fragment(container=container):
+            match container:
+                case Container.ARRAY:
+                    return f"case \"{word}\" in '['*']') ;; *) {misuse} ;; esac"
+                case Container.OBJECT:
+                    return f"case \"{word}\" in '{{'*'}}') ;; *) {misuse} ;; esac"
+        case _:
+            assert_never(value)
+
+
+def emitted(value: Value, word: str) -> str:
+    """The shell word that prints WORD as the value's JSON."""
+    match value:
+        case Text() | Token():
+            return f'"$(rejection_text "{word}")"'
+        case Count() | Fragment():
+            return f'"{word}"'
+        case _:
+            assert_never(value)
+
+
+def branch(rejection: Rejection) -> str:
+    """The case branch that checks and prints one rejection.
+
+    Constant text alternates with each value in the printed words.
+    """
+    literal = '{"type":' + encoded(DOCUMENT_TYPE) + ',"reason":' + encoded(rejection.reason)
+    words: list[str] = []
+    checks: list[str] = []
+    for prop in rejection.properties:
+        match prop:
+            case Constant(name=name, value=value):
+                literal += "," + encoded(name) + ":" + encoded(value)
+            case Text(name=name) | Token(name=name) | Count(name=name) | Fragment(name=name):
+                position = len(checks) + 2
+                word = f"${{{position}}}" if position > 9 else f"${position}"
+                checks.append(guard(prop, word))
+                words.extend((quoted(literal + "," + encoded(name) + ":"), emitted(prop, word)))
+                literal = ""
+            case _:
+                assert_never(prop)
+    words.append(quoted(literal + "}"))
+    lines = [
+        f"        {rejection.reason})",
+        f'            [ "$#" -eq {len(checks) + 1} ] || rejection_misuse',
+        *(f"            {check}" for check in checks),
+        f"            printf '{'%s' * len(words)}\\n' {' '.join(words)} ;;",
+    ]
+    return "\n".join(lines)
+
+
+def usage_line(rejection: Rejection) -> str:
+    names = "".join(
+        " " + p.name.upper() for p in rejection.properties if not isinstance(p, Constant)
+    )
+    return f"#   refuse {rejection.reason}{names}"
+
+
+TEMPLATE = r"""# shellcheck shell=sh
+# Generated from @SCHEMA@ by @GENERATOR@. Do not edit.
+# Change the schema, then run `mise run generated --write recipe-rejections`.
+#
+# refuse REASON [VALUE...] prints the rejection that the schema defines for REASON and exits
+# @REFUSED@. It takes one VALUE for each property that is not a constant, in document order:
+@USAGES@
+# A call with an unknown reason, or with a value that its property does not admit, is a defect
+# in the recipe. It prints nothing on stdout, names the call on stderr and exits @MISUSED@.
+
+# VALUE as a JSON string. A quote, a backslash and each control character are escaped as
+# Python's JSON encoder escapes them. Every other byte stays as it is, so VALUE must be UTF-8.
+rejection_text() {
+    REJECTION_TEXT=$1 LC_ALL=C awk 'BEGIN {
+        for (i = 1; i < 32; i++) code[sprintf("%c", i)] = sprintf("\\u%04x", i)
+        code["\b"] = "\\b"; code["\f"] = "\\f"; code["\n"] = "\\n"
+        code["\r"] = "\\r"; code["\t"] = "\\t"; code["\""] = "\\\""; code["\\"] = "\\\\"
+        text = ENVIRON["REJECTION_TEXT"]; out = "\""
+        for (i = 1; i <= length(text); i++) {
+            c = substr(text, i, 1); out = out ((c in code) ? code[c] : c)
+        }
+        printf "%s\"", out
+    }'
+}
+
+rejection_misuse() {
+    printf 'kast-recipe: defect: refuse %s does not match recipe-rejections.schema.json\n' \
+        "$rejection_call" >&2
+    exit @MISUSED@
+}
+
+refuse() {
+    rejection_call="$*"
+    case "${1:-}" in
+@BRANCHES@
+        *) rejection_misuse ;;
+    esac
+    exit @REFUSED@
+}
+"""
+
+
+def render(rejections: tuple[Rejection, ...]) -> str:
+    replacements = {
+        "@SCHEMA@": SCHEMA.as_posix(),
+        "@GENERATOR@": Path(__file__).resolve().relative_to(ROOT).as_posix(),
+        "@USAGES@": "\n".join(usage_line(rejection) for rejection in rejections),
+        "@BRANCHES@": "\n".join(branch(rejection) for rejection in rejections),
+        "@REFUSED@": str(REFUSED),
+        "@MISUSED@": str(MISUSED),
+    }
+    text = TEMPLATE
+    for marker, value in replacements.items():
+        text = text.replace(marker, value)
+    return text
+
+
+def main(arguments: list[str]) -> int:
+    if arguments:
+        print("usage: generate_recipe_rejections.py", file=sys.stderr)
+        return 2
+    try:
+        text = (ROOT / SCHEMA).read_text(encoding="utf-8")
+    except OSError as error:
+        print(f"{Refusal.SCHEMA_UNREADABLE}: {SCHEMA}: {error}", file=sys.stderr)
+        return 1
+    match parse_schema(text):
+        case Refused(refusal=refusal, subject=subject):
+            print(f"{refusal}: {subject}", file=sys.stderr)
+            return 1
+        case tuple() as rejections:
+            _ = (ROOT / OUTPUT).write_text(render(rejections), encoding="utf-8")
+            return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

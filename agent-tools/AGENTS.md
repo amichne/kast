@@ -21,6 +21,8 @@ code_sources:
   - path: build-logic/src/main/kotlin/support/tasks/control/GenerateAgentToolsTask.kt
   - path: .github/scripts/ci/checkout_skill.py
   - path: packaging/internal/query/generate-public-query.py
+  - path: packaging/internal/recipe/generate_recipe_rejections.py
+  - path: packaging/internal/recipe/recipe-rejections.schema.json
 x-slopsentral-claims: |
   claim pi-extension "The Pi manifest loads `./pi/session-start.ts` and discovers skills under `./skills`."
     in agent-tools/AGENTS.md#scope
@@ -40,6 +42,10 @@ The Pi manifest loads `./pi/session-start.ts` and discovers skills under `./skil
 The same generator owns `references/query-topics.md` and its named topic files.
 It also owns `references/query-common-schema.json` from `catalogs.COMMON` in the canonical schema.
 Change the template or the authored public schema before regeneration.
+`packaging/internal/recipe/recipe-rejections.schema.json` defines each `recipe_rejected` document that `kast-recipe` prints.
+`packaging/internal/recipe/generate_recipe_rejections.py` owns `skills/kast/scripts/recipe-rejections.sh` from that schema.
+`kast-recipe` sources that file and calls its `refuse REASON [VALUE...]`. Do not print a rejection in the recipe by hand.
+To add or change a rejection, change the schema, then run `mise run generated --write recipe-rejections`.
 Ship `skills/kast/SKILL.md` inside both compositions.
 The default skill links only to resources within its own directory.
 Do not publish a separate skill archive.
@@ -76,4 +82,5 @@ Each agent owns its plugin configuration and cached resources.
 
 Run `mise exec -- uv run --locked --project packaging pytest packaging/tests/test-agent-onboarding.py` for hook output, rejection, host-command, and MCP launcher cases.
 Run `mise exec -- uv run --locked --project packaging pytest packaging/tests/test-public-query-generation.py` for schema and brief parity.
+Run `mise exec -- uv run --locked --project packaging pytest packaging/tests/test-recipe-rejections.py` for each rejection's encoded shape and escaping.
 These tests do not prove model behavior or live host delivery.
