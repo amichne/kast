@@ -201,6 +201,10 @@ class PublicImpactTest {
         assertEquals(
             ImpactOutcome.Qualified(
                 ImpactQualifiedReport(
+                    completeness =
+                        ImpactPartialCompleteness(
+                            gaps = listOf(CompletenessGap.NOT_EXHAUSTIVE, CompletenessGap.COMPLETION_UNPROVEN)
+                        ),
                     result = recipeResult.value,
                     live = AgentInterfaceDiscoveryFixture.basis().liveDocument(),
                     frontiers = listOf(ImpactFrontierCount("EXECUTION_STOP", 1)),
