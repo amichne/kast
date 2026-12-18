@@ -6,11 +6,30 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import meter
 from maps import mapping
 from meter import Meter, role, summarize
 
+# The meter reads a cgroup v2 directory. These tests check the procfs and rusage accounting, so
+# they read a fixed cgroup v2 directory and not the host's, whose version and limits vary.
+CGROUP_FILES = {
+    "cpu.max": "max 100000\n",
+    "memory.max": "max\n",
+    "memory.current": "1000\n",
+    "memory.stat": "anon 600\nfile 400\n",
+    "cpu.stat": "usage_usec 10\nthrottled_usec 0\n",
+    "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\n",
+}
+
 
 class MeterTest(unittest.TestCase):
+    def setUp(self):
+        group = tempfile.TemporaryDirectory()
+        self.addCleanup(group.cleanup)
+        for name, text in CGROUP_FILES.items():
+            (Path(group.name) / name).write_text(text)
+        self.addCleanup(setattr, meter, "CG", meter.CG)
+        meter.CG = Path(group.name)
     def test_peak_is_simultaneous_and_cpu_handles_exits_and_pid_reuse(self):
         def process(pid, start, pss, read):
             return {
