@@ -39,6 +39,12 @@ internal sealed interface PublicCliCommand {
         override val projection: PublicOutputProjection = PublicOutputProjection.Unfiltered,
     ) : PublicCliCommand
 
+    /** The schema of the JSON that one agent command prints; runs no query. */
+    data class DescribeAgent(
+        val command: PublicAgentCommand,
+        override val projection: PublicOutputProjection = PublicOutputProjection.Unfiltered,
+    ) : PublicCliCommand
+
     /** Lists each declared effect set and rule with its binding on the current read; runs no query. */
     data class DeclaredEffectsCheck(
         val workspace: PublicCliWorkspace,
@@ -151,6 +157,7 @@ private fun projectCommand(arguments: LexicalArguments): Refinement<PublicCliCom
         is PublicCliCommand.Query -> Refinement.Refined(command.copy(projection = projection))
         is PublicCliCommand.Plan -> Refinement.Refined(command.copy(projection = projection))
         is PublicCliCommand.Describe -> Refinement.Refined(command.copy(projection = projection))
+        is PublicCliCommand.DescribeAgent -> Refinement.Refined(command.copy(projection = projection))
         is PublicCliCommand.DeclaredEffectsCheck -> Refinement.Refined(command.copy(projection = projection))
         is PublicCliCommand.Sites -> Refinement.Refined(command.copy(projection = projection))
         is PublicCliCommand.Affected -> Refinement.Refined(command.copy(projection = projection))
@@ -255,7 +262,8 @@ private fun describeCommand(
             1 -> null
             2 ->
                 PublicCliCommandId.entries.singleOrNull { it.id == arguments.words[1] }
-                    ?: return Refinement.Rejected(PublicCliArgumentFailure.INVALID_COMMAND)
+                    ?: return PublicAgentCommand.parse(arguments.words[1])?.let { describeAgent(arguments, it) }
+                        ?: Refinement.Rejected(PublicCliArgumentFailure.INVALID_COMMAND)
             else -> return Refinement.Rejected(PublicCliArgumentFailure.INVALID_COMMAND)
         }
     val section =
@@ -269,6 +277,22 @@ private fun describeCommand(
     if (selected == null && section != PublicCliDescribeSection.INVENTORY)
         return Refinement.Rejected(PublicCliArgumentFailure.INVALID_COMMAND)
     return describeSelection(arguments, catalog, selected, section)
+}
+
+/** An agent command has one section, its output schema, which `--section output` may name. */
+private fun describeAgent(
+    arguments: LexicalArguments,
+    command: PublicAgentCommand,
+): Refinement<PublicCliCommand, PublicCliArgumentFailure> {
+    val browseFlags =
+        setOf(PublicCliFlag.POINTER, PublicCliFlag.CURSOR, PublicCliFlag.MAX_RESULTS, PublicCliFlag.MAX_BYTES)
+    if (arguments.options.keys.any { it in browseFlags })
+        return Refinement.Rejected(PublicCliArgumentFailure.INVALID_SCHEMA_SELECTION)
+    return when (arguments[PublicCliFlag.SECTION]) {
+        null,
+        "output" -> Refinement.Refined(PublicCliCommand.DescribeAgent(command))
+        else -> Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
+    }
 }
 
 private fun describeSelection(

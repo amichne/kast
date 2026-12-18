@@ -31,7 +31,7 @@ internal enum class PublicCompositeCommand(val id: PublicCliCommandId, val purpo
             "the uses.\n" +
             "Example: kast query affected --base origin/main --json\n" +
             "Each changed declaration lists its production and test uses outside the diff, with its completeness.\n" +
-            "A list that is not proven complete names its reason in incomplete, and the command exits 10.",
+            "A list that is not proven complete names its gaps and reasons in completeness, and the command exits 10.",
     ),
     IMPACT(
         PublicCliCommandId.QUERY_IMPACT,
@@ -45,10 +45,11 @@ internal enum class PublicCompositeCommand(val id: PublicCliCommandId, val purpo
             "The relation scope flags and --declared-effects apply only to the callers query, so they restrict the " +
             "seeds, not the flow; the run reads no declared effect.\n" +
             "A callers listing that Kast did not prove complete still supplies the seeds of its proven rows; " +
-            "seed_listing names its gap.\n" +
+            "seed_listing.completeness names its gap.\n" +
             "value_paths prints at most 32 paths, each site as its file and UTF-16 range, each step with its edge, " +
             "and its stop; value_paths_left counts the rest.\n" +
-            "A run that is not proven complete counts where its paths stop in frontiers, and keeps its exit status.",
+            "A run that is not proven complete is partial in completeness, counts where its paths stop in frontiers, " +
+            "and keeps its exit status.",
     ),
     CALLERS(
         PublicCliCommandId.QUERY_CALLERS,
@@ -60,7 +61,8 @@ internal enum class PublicCompositeCommand(val id: PublicCliCommandId, val purpo
             "Example: kast query callers --ref REF --relation-production-only --json\n" +
             "--declared-effects applies the declared effect sets to the callers query; the source uses read no " +
             "declared effect.\n" +
-            "An incomplete report names its gap and exits 10. A source use names where the call text is, not who " +
+            "An incomplete report names its gap in completeness and exits 10. A source use names where the call " +
+            "text is, not who " +
             "runs it.\n" +
             "A callers query that is known to be partial before its read refuses at once. " +
             "--accepted-completeness=partial runs the read and keeps the callers it proved.",
@@ -96,7 +98,8 @@ internal enum class PublicCompositeCommand(val id: PublicCliCommandId, val purpo
                 // A report, a refusal, or a reply of a query that the command cannot read.
                 CALLERS ->
                     listOf(
-                        generatedRequestSchema(CallersReport.serializer()),
+                        generatedRequestSchema(CallersReport.Complete.serializer()),
+                        generatedRequestSchema(CallersReport.Incomplete.serializer()),
                         generatedRequestSchema(CallersRefusal.serializer()),
                         generatedRequestSchema(SitesRefusal.serializer()),
                         semanticReplySchema(McpStructuredResults.semanticSchemaFor(id.toolIdentity().toolName)),

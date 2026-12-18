@@ -138,7 +138,8 @@ class AffectedScoreTest(unittest.TestCase):
 
     def report(self, **overrides: object) -> dict[str, object]:
         entry = {"name": "f", "file": "a.kt", "first": 2, "last": 6, "production": ["b.kt:4", "a.kt:10"], "tests": []}
-        return {"type": "affected", "complete": True, "changed": [entry], "unmapped_lines": 0, **overrides}
+        return {"completeness": {"state": "complete", "gaps": []}, "base": "HEAD", "changed": [entry], "removed": [],
+                "unmapped_lines": 0, **overrides}
 
     def test_insertion_lands_after_the_first_line_that_opens_a_block(self) -> None:
         lines = ["", "fun f(", "  x: Int", ") {", "  x", "}"]
@@ -160,7 +161,7 @@ class AffectedScoreTest(unittest.TestCase):
         self.assertEqual(["USES_DIFFER:a.kt:2:f:missing=['a.kt:10']:extra=[]"], scored["problems"])
 
     def test_unmapped_lines_and_extra_declarations_are_problems(self) -> None:
-        report = self.report(unmapped_lines=1, complete=False)
+        report = self.report(unmapped_lines=1, completeness={"state": "partial", "gaps": ["NOT_EXHAUSTIVE"]})
         report["changed"].append({"name": "g", "file": "c.kt", "first": 1, "last": 1, "production": [], "tests": []})  # type: ignore[union-attr]
         scored = at.score_affected(report, [self.PROBE])
         self.assertEqual(("WRONG_QUALIFIED", ["CHANGED_COUNT:2!=1", "UNMAPPED:1"]),

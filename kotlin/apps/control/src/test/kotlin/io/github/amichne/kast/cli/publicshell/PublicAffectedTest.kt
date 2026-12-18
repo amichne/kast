@@ -78,9 +78,9 @@ class PublicAffectedTest {
             )
 
         // The listing lacks `b`, so the census of the removed line is not proven either.
-        assertEquals(listOf("DECLARATIONS_PARTIAL:$file", "REMOVED_CENSUS_UNVERIFIED:$file"), report.incomplete)
-        assertEquals(listOf("a" to false), report.changed.map { it.name to it.complete })
-        assertFalse(report.complete)
+        assertEquals(listOf("DECLARATIONS_PARTIAL:$file", "REMOVED_CENSUS_UNVERIFIED:$file"), report.completeness.reasons)
+        assertEquals(listOf("a" to false), report.changed.map { it.name to it.completeness.proven() })
+        assertFalse(report.completeness.proven())
     }
 
     @Test
@@ -88,10 +88,10 @@ class PublicAffectedTest {
         val report = collect(lineTwo, listingAction(file) to AffectedReplyFixtures.qualified(file, rowA), usesOfA)
 
         // The listing lacks `b`, so the census of the removed line is not proven either.
-        assertEquals(listOf("DECLARATIONS_PARTIAL:$file", "REMOVED_CENSUS_UNVERIFIED:$file"), report.incomplete)
+        assertEquals(listOf("DECLARATIONS_PARTIAL:$file", "REMOVED_CENSUS_UNVERIFIED:$file"), report.completeness.reasons)
         assertEquals(listOf("src/main/Use.kt:1"), report.changed.single().production)
         // The row names its cause, and the file's own reason names it once in incomplete.
-        assertEquals("DECLARATIONS_PARTIAL", report.changed.single().unproven)
+        assertEquals("DECLARATIONS_PARTIAL", report.changed.single().completeness.reasons.single())
     }
 
     @Test
@@ -106,7 +106,7 @@ class PublicAffectedTest {
                 "DECLARATIONS_REJECTED:execution-rejected/discovery-source-set-not-in-model:$file",
                 "REMOVED_CENSUS_UNVERIFIED:$file",
             ),
-            report.incomplete,
+            report.completeness.reasons,
         )
         assertEquals(1 to emptyList<AffectedEntry>(), report.unmappedLines to report.changed)
         assertEquals(listOf("$file:2-2"), report.unmappedRanges)
@@ -127,14 +127,14 @@ class PublicAffectedTest {
 
         assertEquals(
             Triple(true, listOf(script), 0),
-            Triple(listed.complete, listed.scriptsOutsideSourceRoots, listed.unmappedLines),
+            Triple(listed.completeness.proven(), listed.scriptsOutsideSourceRoots, listed.unmappedLines),
         )
         assertEquals(
             listOf(
                 "DECLARATIONS_REJECTED:execution-rejected/discovery-directory-outside-source-roots:$file",
                 "REMOVED_CENSUS_UNVERIFIED:$file",
             ),
-            source.incomplete,
+            source.completeness.reasons,
         )
         assertEquals(emptyList<String>(), source.scriptsOutsideSourceRoots)
     }
@@ -149,9 +149,9 @@ class PublicAffectedTest {
                 untracked = "src/main/New.kt\u0000",
             )
 
-        assertEquals(listOf("UNTRACKED_SOURCES"), report.incomplete)
+        assertEquals(listOf("UNTRACKED_SOURCES"), report.completeness.reasons)
         assertEquals(listOf("src/main/New.kt"), report.untrackedSources)
-        assertFalse(report.complete)
+        assertFalse(report.completeness.proven())
     }
 
     @Test
@@ -161,8 +161,8 @@ class PublicAffectedTest {
         val incomplete = collect(lineTwo, listed, usesOfA, untracked = "src/main/New.kt\u0000")
 
         // A caller that reads only the status must not take an unproven answer as a complete one.
-        assertTrue(complete.complete)
-        assertFalse(incomplete.complete)
+        assertTrue(complete.completeness.proven())
+        assertFalse(incomplete.completeness.proven())
         assertEquals(PublicShellExit.COMPLETE, presentAffected(Refinement.Refined(complete)).exit)
         assertEquals(PublicShellExit.SEMANTIC, presentAffected(Refinement.Refined(incomplete)).exit)
     }
@@ -174,11 +174,11 @@ class PublicAffectedTest {
         val report = collect(lineTwo, listingAction(file) to AffectedReplyFixtures.listed(file, rowA, rowB), stopped)
 
         val entry = report.changed.single()
-        assertNull(entry.completeness)
+        assertNull(entry.summary)
         assertEquals("partial", entry.rejection?.jsonObject?.get("type")?.toString()?.trim('"'))
-        assertFalse(entry.complete || report.complete)
-        assertEquals("PARTIAL", entry.unproven)
-        assertEquals(listOf("USES_INCOMPLETE:a:$file:PARTIAL"), report.incomplete)
+        assertFalse(entry.completeness.proven() || report.completeness.proven())
+        assertEquals(listOf("PARTIAL"), entry.completeness.reasons)
+        assertEquals(listOf("USES_INCOMPLETE:a:$file:PARTIAL"), report.completeness.reasons)
     }
 
     @Test
@@ -188,8 +188,8 @@ class PublicAffectedTest {
         val report = collect(lineTwo, listingAction(file) to AffectedReplyFixtures.listed(file, rowA, rowB), rejected)
 
         val cause = "COMPLETION_UNPROVEN/INCOMPLETE_EXECUTION/PROVIDER_INCOMPLETE"
-        assertEquals(cause, report.changed.single().unproven)
-        assertEquals(listOf("USES_INCOMPLETE:a:$file:$cause"), report.incomplete)
+        assertEquals(cause, report.changed.single().completeness.reasons.single())
+        assertEquals(listOf("USES_INCOMPLETE:a:$file:$cause"), report.completeness.reasons)
     }
 
     @Test
@@ -230,7 +230,7 @@ class PublicAffectedTest {
         val entry = report.changed.single()
         assertEquals(1, entry.usesInDiff)
         assertEquals(listOf("lib/src/integrationTest/I.kt:1", "lib/src/testFixtures/F.kt:1"), entry.tests)
-        assertTrue(entry.production.isEmpty() && report.complete)
+        assertTrue(entry.production.isEmpty() && report.completeness.proven())
     }
 
     private fun compact(text: String) = Json.encodeToString(Json.parseToJsonElement(text))

@@ -99,7 +99,7 @@ internal class CallersCollector(private val tool: SitesTool, private val files: 
             }
         return CallersOutcome.Reported(
             CallersReport.Incomplete(
-                gap = gap,
+                completeness = ReportCompleteness.of(gap),
                 callers = placed.callers,
                 result = result,
                 proofModel = read.first.question.proofModel,

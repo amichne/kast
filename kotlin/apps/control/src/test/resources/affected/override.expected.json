@@ -3,18 +3,24 @@
   "kind": "function",
   "file": "src/main/Store.kt",
   "overridden_by": "save",
-  "complete": true,
-  "unproven": null,
-  "production": ["src/main/Use.kt:1"],
+  "completeness": {
+    "state": "complete",
+    "gaps": []
+  },
+  "production": [
+    "src/main/Use.kt:1"
+  ],
   "tests": [],
   "uses_in_diff": 0,
-  "completeness": {
+  "summary": {
     "state": "complete",
     "failures": 0,
     "omissions": 0,
     "total": 1,
     "excluded_callback_calls": 0,
-    "proof_model": { "id": "COMPILER_RESOLVED_STATIC_V1" },
+    "proof_model": {
+      "id": "COMPILER_RESOLVED_STATIC_V1"
+    },
     "gaps": []
   },
   "rejection": null

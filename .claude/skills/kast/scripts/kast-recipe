@@ -67,7 +67,8 @@ Usage: kast VERB, for the agent commands below. Every command prints its answer 
       each file. Then count per file the ripgrep word matches of NAME that no declaration or resolved use
       accounts for, such as comments, strings and reflection; with no declaration, list their lines. Each list
       shows its first --max-sites files or lines (default 10) and counts all of them. A rejection marks the
-      answer or one declaration incomplete and names its reason. Several names print one answer each.
+      answer or one declaration incomplete and names its reason. A partial answer exits 10. Several names print
+      one answer each.
       --preview shows up to three word matches per name while the compiler starts, then the first confirmed
       declaration while uses are pending. Both go to stderr, automatically for interactive text. Only
       --relation-in scopes the text search. Word matches alone cannot establish a declaration or use.
@@ -836,6 +837,15 @@ cmd_implementations() {
     located_relation "$ref" "$relation" "$@"
 }
 
+# The diagnostic check as the one agent shape: the completeness of the check, then its findings and the files it read.
+# A reply that is not complete, or coverage that Kast marks not exhaustive, is a gap. A rejection passes as $REJECTED.
+CHECK='([] + (if .type != "complete" or .document.status != "complete" then ["PARTIAL_REPLY"] else [] end)
+  + (if .document.coverage.exhaustive == false then ["NOT_EXHAUSTIVE"] else [] end)) as $gaps
+  | {completeness: {state: (if ($gaps | length) == 0 then "complete" else "partial" end), gaps: $gaps},
+    diagnostics: .document.diagnostics, coverage: .document.coverage}
+  + (if .document.qualification then {qualification: .document.qualification} else {} end)
+  + (if .document.live then {live: .document.live} else {} end)'
+
 cmd_check() {
     [ -n "${1:-}" ] || usage
     case "$1" in --*) usage ;; esac
@@ -847,7 +857,7 @@ cmd_check() {
         *) usage ;;
     esac
     status=0
-    kast_json diagnostic check --path "$path" "$@" || status=$?
+    kast_json diagnostic check --path "$path" "$@" --jq "$CHECK" || status=$?
     return "$status"
 }
 
@@ -908,6 +918,25 @@ is_complete() {
             return 0 ;;
     esac
     return 1
+}
+
+# The gaps of completeness summary $1 as space-separated tokens, in its order.
+summary_gaps() {
+    printf '%s' "$1" | sed -n 's/^.*"gaps":\[\([A-Z_",]*\)\]}$/\1/p' | tr -d '"' | tr ',' ' '
+}
+
+# The one completeness object {state, gaps} of the space-separated gap tokens $1, each named once in its first place.
+# The state is complete exactly when no gap remains.
+completeness_object() {
+    _co_seen="" _co_gaps=""
+    for _co_gap in $1; do
+        case " $_co_seen " in
+            *" $_co_gap "*) ;;
+            *) _co_seen="$_co_seen $_co_gap" _co_gaps="${_co_gaps:+$_co_gaps,}\"$_co_gap\"" ;;
+        esac
+    done
+    if [ -z "$_co_gaps" ]; then printf '{"state":"complete","gaps":[]}'
+    else printf '{"state":"partial","gaps":[%s]}' "$_co_gaps"; fi
 }
 
 # The ';'-joined string items of a recipe document {"completeness":..,"result":..,"items":[..]}.
@@ -1190,11 +1219,13 @@ cmd_dispatch_sites() {
         esac
     done
     supers_completeness=$(completeness_of "$supers") overrides_completeness=$(completeness_of "$overrides")
-    complete=false
-    if is_complete "$supers_completeness" && is_complete "$overrides_completeness" && is_complete "$completeness"; then complete=true; fi
-    printf '{"complete":%s,"completeness_by_list":{"supers":%s,"overrides":%s,"sites":%s},"subject":"%s","targets":[%s],"excluded_overrides":[%s],"sites":[%s],"callable_reference_sites":[%s],"documentation_links":%s,"import_lines":%s,"callable_references":%s,"labels":%s}\n' \
-        "$complete" "$supers_completeness" "$overrides_completeness" "$completeness" "$subject_name" "$targets" "$excluded" "$sites" \
+    # The answer is complete only when each of its three lists is; each list keeps its own full summary.
+    dispatch_completeness=$(completeness_object "$(summary_gaps "$supers_completeness") \
+        $(summary_gaps "$overrides_completeness") $(summary_gaps "$completeness")")
+    printf '{"completeness":%s,"completeness_by_list":{"supers":%s,"overrides":%s,"sites":%s},"subject":"%s","targets":[%s],"excluded_overrides":[%s],"sites":[%s],"callable_reference_sites":[%s],"documentation_links":%s,"import_lines":%s,"callable_references":%s,"labels":%s}\n' \
+        "$dispatch_completeness" "$supers_completeness" "$overrides_completeness" "$completeness" "$subject_name" "$targets" "$excluded" "$sites" \
         "$reference_sites" "$documentation" "$imports" "$references" "$labels"
+    is_complete "$dispatch_completeness" || return 10
 }
 
 # Word matches of NAME $1 below path $2, written to file $3, and the search's exit status to $3.status. Runs beside
@@ -1341,7 +1372,7 @@ find_one() {
       + ((.location.range.startInclusive // "") | tostring) + "|" + ((.location.range.endExclusive // "") | tostring) + "|"
       + ((.location.nameOffset // "") | tostring) + "|" + .kind)'
     # A rejected or incomplete declaration search names its reason and still lists the text matches, never complete.
-    rejected="" rows=""
+    rejected="" rows="" find_gaps=""
     locals_flag=""
     if [ "$locals" = include ]; then locals_flag=--locals; fi
     status=0
@@ -1349,9 +1380,12 @@ find_one() {
         ${declaration_in:+--in "$declaration_in"} ${kind:+--kind "$kind"} --fields name,signature,location) || status=$?
     if "$preview"; then : > "$work/selected"; fi
     if [ "$status" -eq 0 ]; then
-        if is_complete "$(completeness_of "$found")"; then rows=$(items_of "$found"); else rejected=SELECTION_INCOMPLETE; fi
+        listing=$(completeness_of "$found")
+        if is_complete "$listing"; then rows=$(items_of "$found")
+        else rejected=SELECTION_INCOMPLETE find_gaps=$(summary_gaps "$listing"); fi
     else
         rejected=$(rejection_reason "$found") || pass_through "$found" "$status"
+        find_gaps=PARTIAL_REPLY
     fi
     count=0 probe=$rows
     while [ -n "$probe" ]; do
@@ -1361,8 +1395,7 @@ find_one() {
     keys=$work/keys
     : > "$keys"
     : > "$work/names"
-    declarations="" complete=true
-    if [ -n "$rejected" ]; then complete=false; fi
+    declarations=""
     # A refusal for too many declarations shows the first CANDIDATES_SHOWN, grouped by file, and counts them all.
     entries="" shown=0 test_files="" limit=$CANDIDATES_SHOWN
     while [ -n "$rows" ]; do
@@ -1397,7 +1430,7 @@ find_one() {
                 else
                     status=$?
                     rejected=$(constructor_rejection "$constructors" "$status") || pass_through "$constructors" "$status"
-                    complete=false
+                    find_gaps="$find_gaps PARTIAL_REPLY"
                 fi
                 ;;
         esac
@@ -1414,13 +1447,14 @@ find_one() {
         case "$uses" in '{"type":"recipe_rejected",'*) [ "$status" -ne 0 ] || status=64 ;; esac
         if [ "$status" -ne 0 ]; then
             reason=$(rejection_reason "$uses") || pass_through "$uses" "$status"
-            complete=false
-            declarations=${declarations:+$declarations,}$(printf '{"declaration":"%s","at":"%s:%s","complete":false,"rejected":"%s"%s}' \
-                "$qualified" "$file" "$span" "$reason" "$extra")
+            find_gaps="$find_gaps PARTIAL_REPLY"
+            declarations=${declarations:+$declarations,}$(printf '{"declaration":"%s","at":"%s:%s","completeness":%s,"rejected":"%s"%s}' \
+                "$qualified" "$file" "$span" "$(completeness_object PARTIAL_REPLY)" "$reason" "$extra")
             continue
         fi
         completeness=$(completeness_of "$uses")
-        if is_complete "$completeness"; then listed_complete=true; else listed_complete=false complete=false; fi
+        listed_gaps=$(summary_gaps "$completeness")
+        find_gaps="$find_gaps $listed_gaps"
         # Escaped source text cannot contain an unescaped quote, so the last },"documentation_links" ends the sites.
         sites=$(printf '%s' "$uses" | sed 's/^.*,"sites":\({.*}\),"documentation_links".*$/\1/')
         counts=$(printf '%s' "$uses" | sed -n \
@@ -1430,15 +1464,16 @@ find_one() {
         # Accounted paths hold no quote, backslash or control character, so each key ends at an escaped newline.
         printf '%s' "$uses" | sed -n 's/^.*,"accounted":"\([^"]*\)"}$/\1/p' |
             awk '{ n = split($0, key, /\\n/); for (i = 1; i <= n; i++) if (key[i] != "") print key[i] }' >> "$keys"
-        if "$with_completeness"; then extra="$extra,\"completeness\":$completeness"; fi
+        # The short summary names the state and gaps; --fields completeness gives the full one, which leads with both.
+        if "$with_completeness"; then listed=$completeness; else listed=$(completeness_object "$listed_gaps"); fi
         if "$with_counts"; then extra="$extra,$counts"
         else
             # A signature change breaks a callable reference as it breaks a call, so its count is never silent.
             callable=$(printf '%s' "$counts" | sed -n 's/^.*"callable_references":\([0-9]*\),.*$/\1/p')
             case "$callable" in ''|0) ;; *) extra="$extra,\"callable_references\":$callable" ;; esac
         fi
-        declarations=${declarations:+$declarations,}$(printf '{"declaration":"%s","at":"%s:%s","complete":%s,"sites_total":%s,"sites":%s%s}' \
-            "$qualified" "$file" "$span" "$listed_complete" "$sites_total" "$sites" "$extra")
+        declarations=${declarations:+$declarations,}$(printf '{"declaration":"%s","at":"%s:%s","completeness":%s,"sites_total":%s,"sites":%s%s}' \
+            "$qualified" "$file" "$span" "$listed" "$sites_total" "$sites" "$extra")
     done
     if [ "$count" -gt "$max" ]; then
         refuse TOO_MANY_DECLARATIONS "$name" "$count" "$(printf '%s' "$entries" | group_by_file)"
@@ -1485,7 +1520,7 @@ find_one() {
         }')
     total=$(printf '%s' "$unaccounted" | grep -c .) || true
     # No declaration of a supported kind, yet the word occurs: a Java field, a local, or a library symbol.
-    if [ -z "$declarations" ] && [ "$total" -gt 0 ]; then complete=false; fi
+    if [ -z "$declarations" ] && [ "$total" -gt 0 ]; then find_gaps="$find_gaps NOT_EXHAUSTIVE"; fi
     # Beside a declaration, text matches are leads, so each file shows its count. Without one, the lines are the answer.
     counted_text=false
     if [ -n "$declarations" ] && [ -z "$lines" ]; then counted_text=true; fi
@@ -1512,8 +1547,11 @@ EOF
         case "$unaccounted" in "$build/"*|*"$NEWLINE$build/"*) builds="${builds:+$builds,}\"$build\"" ;; esac
     done
     if [ -n "$builds" ]; then builds=",\"included_builds\":[$builds]"; fi
-    printf '{"name":"%s","complete":%s%s,"locals":"%s","declarations":[%s],"text_only_total":%s,"text_only":%s%s}\n' \
-        "$name" "$complete" "$rejected" "$locals" "$declarations" "$total" "$text_only" "$builds"
+    find_completeness=$(completeness_object "$find_gaps")
+    printf '{"name":"%s","completeness":%s%s,"locals":"%s","declarations":[%s],"text_only_total":%s,"text_only":%s%s}\n' \
+        "$name" "$find_completeness" "$rejected" "$locals" "$declarations" "$total" "$text_only" "$builds"
+    # A partial answer exits 10, as every other agent command does: its rows are proven, its absences are not.
+    is_complete "$find_completeness" || return 10
 }
 
 # The directories of the Gradle builds that the workspace settings include with includeBuild("DIR"), relative to the
@@ -1632,12 +1670,14 @@ cmd_impact() {
         --flow "$(printf '%s' "$flow" | tr 'A-Z_' 'a-z-')" "$@") || status=$?
     case "$status:$report" in [!0]*:'{"type":"recipe_rejected",'*) pass_through "$report" 64 ;; esac
     # A report names its paths as Kast prints them: each one's producer site opens with "from":{"file":.
-    case "$path_index:$report" in
-        ?*:'{"type":"complete",'*|?*:'{"type":"partial",'*)
-            shown=$(printf '%s' "$report" | grep -o '"from":{"file":' | wc -l | tr -d ' ')
-            [ "$path_index" -le "$shown" ] || refuse PATH_NOT_SHOWN "$path_index" "$shown"
-            ;;
-    esac
+    if [ -n "$path_index" ]; then
+        case "$report" in
+            '{"completeness":'*)
+                shown=$(printf '%s' "$report" | grep -o '"from":{"file":' | wc -l | tr -d ' ')
+                [ "$path_index" -le "$shown" ] || refuse PATH_NOT_SHOWN "$path_index" "$shown"
+                ;;
+        esac
+    fi
     # Kast's report passes unchanged: each site already carries the Host's line and column, or why it has none.
     pass_through "$report" "$status"
 }
@@ -1947,8 +1987,9 @@ function plural(count, one, many) { return count " " (count + 0 == 1 ? one : man
 function render(root,    type) {
     type = str(root, "type")
     if (type == "recipe_rejected") refused(root)
-    else if (type == "affected") affected(root)
-    else if ((type == "complete" || type == "incomplete") && get(root, "callers")) callers_report(root)
+    else if (get(root, "completeness") && get(root, "changed") && get(root, "removed")) affected(root)
+    else if (get(root, "completeness") && get(root, "callers")) callers_report(root)
+    else if (get(root, "completeness") && get(root, "diagnostics")) checked(root)
     else if (get(root, "declarations") && get(root, "text_only")) found(root)
     else if (get(root, "completeness_by_list") && get(root, "targets")) dispatched(root)
     else if (get(root, "walk") && get(root, "records")) walked(root)
@@ -1979,6 +2020,7 @@ function gap_words(v, gap) {
     if (gap == "FAILURES") return present(v, "failures") ? plural(str(v, "failures"), "failure", "failures") : "failures unknown"
     if (gap == "OMISSIONS") return present(v, "omissions") ? plural(str(v, "omissions"), "omission", "omissions") : "omissions unknown"
     if (gap == "EVIDENCE_INCOMPLETE") return "evidence incomplete"
+    if (gap == "COMPLETION_UNPROVEN") return "completion unproven" (present(v, "cause") ? " (" str(v, "cause") ")" : "")
     return "gap " gap
 }
 
@@ -2011,7 +2053,7 @@ function found(root,    name, rejected, declarations, i, d, total, head, shown, 
     name = str(root, "name")
     rejected = str(root, "rejected")
     declarations = get(root, "declarations")
-    head = name ": " (str(root, "complete") == "true" ? "complete." : "not complete" (rejected != "" ? " (" rejected ")" : "") ".")
+    head = name ": " completeness_words(get(root, "completeness")) (rejected != "" ? " (" rejected ")" : "") "."
     if (C[declarations] == 0) head = head " No declaration has this name."
     if (str(root, "locals") == "exclude") head = head " Locals not searched."
     print head
@@ -2023,11 +2065,12 @@ function found(root,    name, rejected, declarations, i, d, total, head, shown, 
         } else {
             total = str(d, "sites_total")
             head = head ", " (total + 0 == 0 ? "no uses" : "used " plural(total, "time", "times"))
-            if (str(d, "complete") != "true") head = head ", not proven complete"
+            if (str(get(d, "completeness"), "state") != "complete") head = head ", not proven complete"
             print head "."
         }
         if (present(d, "ref")) print "  ref: " str(d, "ref")
-        if (present(d, "completeness")) print "  completeness: " completeness_words(get(d, "completeness"))
+        # Only the full summary of --fields completeness counts its rows; the short one is read in the line above.
+        if (present(get(d, "completeness"), "total")) print "  completeness: " completeness_words(get(d, "completeness"))
         if (present(d, "documentation_links"))
             print "  left out: " plural(str(d, "documentation_links"), "documentation link", "documentation links") ", " \
                 plural(str(d, "import_lines"), "import", "imports") ", " \
@@ -2114,12 +2157,11 @@ function attribution_words(a,    kind, proof, rule, why) {
 }
 
 # The callers report: each caller with its calls, then for an incomplete answer the gap and the source uses.
-function callers_report(root,    list, gap, i, c, sites, j, site, uses, listed, excluded, references, unlisted) {
+function callers_report(root,    list, v, i, c, sites, j, site, uses, listed, excluded, references, unlisted) {
     list = get(root, "callers")
-    gap = get(root, "gap")
-    if (str(root, "type") == "complete") print "Callers: complete, " plural(C[list], "caller", "callers") "."
-    else print "Callers: not complete (" str(gap, "type") (present(gap, "cause") ? ", " str(gap, "cause") : "") \
-        "), " plural(C[list], "proven caller", "proven callers") "."
+    v = get(root, "completeness")
+    if (str(v, "state") == "complete") print "Callers: complete, " plural(C[list], "caller", "callers") "."
+    else print "Callers: " completeness_words(v) ", " plural(C[list], "proven caller", "proven callers") "."
     proof_model(get(root, "proof_model"))
     excluded = str(root, "excluded_callback_calls") + 0
     if (excluded > 0) print plural(excluded, "call inside a stored lambda has", "calls inside stored lambdas have") \
@@ -2334,8 +2376,8 @@ function left_out(root) {
 
 function dispatched(root,    by_list, targets, excluded, sites, i, t, site) {
     by_list = get(root, "completeness_by_list")
-    print "Dispatch sites of " str(root, "subject") ": " (str(root, "complete") == "true" ? "complete." : "not complete.")
-    if (str(root, "complete") != "true")
+    print "Dispatch sites of " str(root, "subject") ": " completeness_words(get(root, "completeness")) "."
+    if (str(get(root, "completeness"), "state") != "complete")
         print "  supers " completeness_words(get(by_list, "supers")) "; overrides " completeness_words(get(by_list, "overrides")) \
             "; sites " completeness_words(get(by_list, "sites"))
     targets = get(root, "targets")
@@ -2446,11 +2488,11 @@ function walk_site(site) {
 # A complete run counts its paths; any other run says it is not complete and counts where its paths stop. The view
 # then prints every path, the Nth path in full, or nothing more.
 function impact(root,    frontiers, i, f) {
-    if (present(root, "paths")) {
-        print "Impact " str(root, "status") ": " plural(str(root, "paths"), "value path", "value paths") "."
+    if (str(get(root, "completeness"), "state") == "complete") {
+        print "Impact complete: " plural(str(root, "paths"), "value path", "value paths") "."
         if (impact_view == "findings") print "No stop findings: the investigation is complete."
     } else {
-        print "Impact " str(root, "type") ", not complete; the paths stop at:"
+        print "Impact " completeness_words(get(root, "completeness")) "; the paths stop at:"
         frontiers = get(root, "frontiers")
         for (i = 1; i <= C[frontiers]; i++) {
             f = E[frontiers, i]
@@ -2479,11 +2521,10 @@ function site_basis(basis) {
 }
 
 # Whether the callers listing that numbers the seeds is complete. An incomplete one still seeds a proven call.
-function seed_listing(listing,    gap) {
-    if (!listing || str(listing, "type") != "INCOMPLETE") return
-    gap = get(listing, "gap")
-    print "Seed listing: not complete (" str(gap, "type") (present(gap, "cause") ? ", " str(gap, "cause") : "") "). " \
-        str(listing, "instruction")
+function seed_listing(listing,    v) {
+    v = listing ? get(listing, "completeness") : 0
+    if (!v || str(v, "state") == "complete") return
+    print "Seed listing: " completeness_words(v) ". " str(listing, "instruction")
 }
 
 # One value-path site at the line and column that the Host gives, then the start of its text that the Host read, in
@@ -2541,9 +2582,9 @@ function value_paths(paths, left,    i, path, steps, j, step, line, stop) {
 
 # The review form measured in experiments/answer-truth run d4, then the request that run d5 showed carries its value.
 function affected(root,    changed, i, e, uses, j, list, head, reasons, rejection, deleted, untracked, scripts, removed) {
-    reasons = get(root, "incomplete")
+    reasons = get(get(root, "completeness"), "reasons")
     head = "For each declaration this diff changes (base " str(root, "base") "), the code that uses it and that the diff does not edit."
-    if (str(root, "complete") != "true") head = head " Not every list is proven complete" (C[reasons] ? ": " joined(reasons) : "") "."
+    if (!proven(root)) head = head " Not every list is proven complete" (C[reasons] ? ": " joined(reasons) : "") "."
     print head
     print affected_summary(get(root, "changed"), get(root, "removed"))
     print ""
@@ -2559,7 +2600,7 @@ function affected(root,    changed, i, e, uses, j, list, head, reasons, rejectio
                 ", used " plural(str(e, "uses_in_diff"), "time", "times") " inside the diff."
         rejection = get(e, "rejection")
         if (rejection && T[rejection] != "z") {
-            print head " Its uses could not be listed: " (present(e, "unproven") ? str(e, "unproven") : reason(rejection)) "."
+            print head " Its uses could not be listed: " (C[get(get(e, "completeness"), "reasons")] ? joined(get(get(e, "completeness"), "reasons")) : reason(rejection)) "."
             continue
         }
         uses = C[get(e, "production")] + C[get(e, "tests")]
@@ -2586,20 +2627,24 @@ function affected(root,    changed, i, e, uses, j, list, head, reasons, rejectio
 }
 
 # Why a list is not complete, as the end of its line; nothing for a complete list.
-function unproven(e) {
-    if (str(e, "complete") == "true") return ""
-    return " This list may be incomplete" (present(e, "unproven") ? ": " str(e, "unproven") : "") "."
+function unproven(e,    reasons) {
+    if (proven(e)) return ""
+    reasons = get(get(e, "completeness"), "reasons")
+    return " This list may be incomplete" (C[reasons] ? ": " joined(reasons) : "") "."
 }
+
+# Whether the completeness of a report or one of its lists is complete.
+function proven(e) { return str(get(e, "completeness"), "state") == "complete" }
 
 # The rows that need action: those with uses or broken uses, and those that are not proven.
 function affected_summary(changed, removed,    i, used, open, broken, unchecked) {
     for (i = 1; i <= C[changed]; i++) {
         if (C[get(E[changed, i], "production")] + C[get(E[changed, i], "tests")]) used++
-        if (str(E[changed, i], "complete") != "true") open++
+        if (!proven(E[changed, i])) open++
     }
     for (i = 1; i <= C[removed]; i++) {
         if (C[get(E[removed, i], "production")] + C[get(E[removed, i], "tests")]) broken++
-        if (str(E[removed, i], "complete") != "true") unchecked++
+        if (!proven(E[removed, i])) unchecked++
     }
     return "Summary: " plural(C[changed] + 0, "changed declaration", "changed declarations") ", " (used + 0) \
         " with uses outside the diff, " (open + 0) " not proven; " plural(C[removed] + 0, "removed declaration", "removed declarations") \
@@ -2610,14 +2655,31 @@ function affected_summary(changed, removed,    i, used, open, broken, unchecked)
 function affected_removed(e,    head, tail, unchecked, list, j) {
     head = "- `" str(e, "name") "`, " tolower(str(e, "kind")) " at " str(e, "file") " base line " str(e, "base_line") \
         ", used " plural(str(e, "uses_in_diff"), "time", "times") " inside the diff."
-    unchecked = get(e, "unchecked")
-    tail = str(e, "complete") == "true" ? "" : " Other uses may be left" (C[unchecked] ? ": " joined(unchecked) : "") "."
+    unchecked = get(get(e, "completeness"), "reasons")
+    tail = proven(e) ? "" : " Other uses may be left" (C[unchecked] ? ": " joined(unchecked) : "") "."
     if (C[get(e, "production")] + C[get(e, "tests")] == 0) { print head " No broken use outside the diff was found." tail; return }
     print head " Broken uses:" tail
     list = get(e, "production")
     for (j = 1; j <= C[list]; j++) print "  - " V[E[list, j]] " (production)"
     list = get(e, "tests")
     for (j = 1; j <= C[list]; j++) print "  - " V[E[list, j]] " (test)"
+}
+
+# A diagnostic check: its completeness and its findings, then the files it read.
+function checked(root,    v, list, i, d, location, coverage) {
+    v = get(root, "completeness")
+    list = get(root, "diagnostics")
+    print "Diagnostics: " completeness_words(v) ", " plural(C[list], "finding", "findings") (C[list] ? ":" : ".")
+    for (i = 1; i <= C[list]; i++) {
+        d = E[list, i]
+        location = get(d, "location")
+        print "- " str(d, "severity") " " str(d, "code") " at " str(location, "file") ", UTF-16 offset " \
+            str(get(location, "range"), "startInclusive") ": " str(d, "message")
+    }
+    coverage = get(root, "coverage")
+    if (coverage && T[coverage] == "o")
+        print "Files analyzed: " str(coverage, "filesAnalyzed") (present(coverage, "filesDiscovered") ? " of " str(coverage, "filesDiscovered") : "") "."
+    if (str(v, "state") != "complete") print "An answer that is not complete does not show that the path is clean."
 }
 
 function joined(list,    i, out) {

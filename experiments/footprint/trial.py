@@ -596,8 +596,7 @@ class Trial:
             for f in ("Kept", "Removed")
         ]
         if (
-            document["complete"] is not True
-            or document["incomplete"]
+            document["completeness"] != {"state": "complete", "gaps": []}
             or [
                 (c["name"], c["production"], c["uses_in_diff"])
                 for c in document["changed"]
@@ -1011,9 +1010,8 @@ class Trial:
         document = json.loads(raw)
         (change,) = document["changed"]
         if (
-            document["complete"] is not True
-            or document["incomplete"]
-            or change["complete"] is not True
+            document["completeness"] != {"state": "complete", "gaps": []}
+            or change["completeness"]["state"] != "complete"
             or change["name"] != symbol
             or change["file"] != filename
             or change["production"] != [filename + ":197"]
