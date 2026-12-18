@@ -157,7 +157,7 @@ class QueryLocalBindingResumeTest {
         val confirmations = mutableListOf<Int>()
         val reads = mutableListOf<ValueFlowRead>()
         val grants = mutableListOf<RelationBudget>()
-        val port = ValueFlowCompilerPort { request ->
+        val port = ValueFlowCompilerPort.withoutPlacement { request ->
             if (request.source != binding) nonlocal.port.read(request)
             else {
                 val domain =

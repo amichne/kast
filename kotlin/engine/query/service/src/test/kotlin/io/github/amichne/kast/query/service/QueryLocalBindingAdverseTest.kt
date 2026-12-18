@@ -128,7 +128,7 @@ class QueryLocalBindingAdverseTest {
         val before = checkpoint.impact!!
         assertEquals(1, (before.reads[s.binding] as ValueFlowRead.Observed).step.transfers.size)
         assertEquals(setOf(s.binding), before.remainders.keys)
-        val authorityMoved = ValueFlowCompilerPort { request ->
+        val authorityMoved = ValueFlowCompilerPort.withoutPlacement { request ->
             if (request.source == s.binding)
                 ValueFlowRead.Rejected(ValueFlowRejection.AUTHORITY_MOVED, RelationWorkCount.parse(1).value())
             else s.port.read(request)
@@ -255,7 +255,7 @@ class QueryLocalBindingAdverseTest {
         val confirmed = mutableListOf<Int>()
         var canceled = false
         var elapsedMillis: () -> Long = { 0L }
-        val port = ValueFlowCompilerPort { request ->
+        val port = ValueFlowCompilerPort.withoutPlacement { request ->
             if (request.source != binding) native.port.read(request)
             else
                 LocalBindingReferenceScan<Int>(

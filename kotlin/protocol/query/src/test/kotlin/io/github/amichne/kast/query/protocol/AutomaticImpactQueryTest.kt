@@ -397,7 +397,7 @@ internal class AutomaticImpactQueryTest : AutomaticSymbolQueryCase() {
                 }
                 .pages()
 
-        private fun nativeFlow() = ValueFlowCompilerPort { input ->
+        private fun nativeFlow() = ValueFlowCompilerPort.withoutPlacement { input ->
             if (reads >= sites.size) {
                 unexpected++
                 error("Excess native observation")

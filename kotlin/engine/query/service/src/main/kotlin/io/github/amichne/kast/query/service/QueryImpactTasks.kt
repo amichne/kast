@@ -383,7 +383,7 @@ private fun <V, F> Refinement<V, F>.impactRefined(): V =
         is Refinement.Rejected -> error("A proven impact invariant was rejected: $failure")
     }
 
-internal val unavailableValueFlowPort = ValueFlowCompilerPort {
+internal val unavailableValueFlowPort = ValueFlowCompilerPort.withoutPlacement {
     ValueFlowRead.Rejected(
         ValueFlowRejection.Native.PortUnconfigured(
             io.github.amichne.kast.relation.contract.ValueNativeOperation.FLOW_READ

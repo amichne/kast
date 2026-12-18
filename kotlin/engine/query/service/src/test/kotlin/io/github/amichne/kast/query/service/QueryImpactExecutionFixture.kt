@@ -234,7 +234,7 @@ internal class QueryImpactExecutionFixture(generation: Long = 1, ownerEnd: Int =
         private val expected = ArrayDeque(scripted)
         val examined = mutableListOf<ValueSite>()
         val grants = mutableListOf<RelationBudget>()
-        val port = ValueFlowCompilerPort { input ->
+        val port = ValueFlowCompilerPort.withoutPlacement { input ->
             check(expected.isNotEmpty()) { "Excess native read" }
             val read =
                 if (ordered) expected.removeFirst()

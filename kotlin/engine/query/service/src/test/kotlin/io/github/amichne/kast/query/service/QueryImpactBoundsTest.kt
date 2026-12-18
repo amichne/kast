@@ -78,7 +78,7 @@ class QueryImpactBoundsTest {
     fun `failed native receipt exceeding granted work remains a contract failure with actual count`() = runTest {
         val f = QueryImpactExecutionFixture()
         var calls = 0
-        val port = ValueFlowCompilerPort {
+        val port = ValueFlowCompilerPort.withoutPlacement {
             calls++
             ValueFlowRead.Rejected(ValueFlowRejection.OWNER_UNAVAILABLE, RelationWorkCount.parse(101).value())
         }
