@@ -206,7 +206,7 @@ class CompactDiscoveryPresentationTest {
             val evidence = omission.getValue("evidence").jsonObject
             assertEquals("INTELLIJ_REFERENCES_V2", evidence.text("provider"))
             assertEquals("UNRESOLVED_TARGET", evidence.text("reason"))
-            assertEquals("RESOLVE_SOURCE_ERRORS", evidence.text("remediation"))
+            assertEquals("CHECK_DIAGNOSTICS", evidence.text("remediation"))
             assertEquals("unmeasured_on_page", evidence.getValue("measurement").jsonObject.text("type"))
             assertEquals("complete", evidence.getValue("samples").jsonObject.text("type"))
             assertEquals(

@@ -14,13 +14,14 @@ import org.junit.jupiter.api.Test
 
 class RelationOmissionWireTest {
     @Test
-    fun `CLI omission output preserves distinct budget provider failure and incomplete provider guidance`() {
+    fun `CLI omission output preserves distinct budget, provider, unresolved target and incomplete provider guidance`() {
         val cases =
             listOf(
                 RelationLimitationDocument.TIME_LIMIT_REACHED to RelationRemediationDocument.INCREASE_READ_LIMIT,
                 RelationLimitationDocument.CANDIDATE_LIMIT_REACHED to RelationRemediationDocument.INCREASE_READ_LIMIT,
                 RelationLimitationDocument.RETENTION_LIMIT_REACHED to RelationRemediationDocument.INCREASE_READ_LIMIT,
                 RelationLimitationDocument.PROVIDER_FAILURE to RelationRemediationDocument.RETRY_PROVIDER,
+                RelationLimitationDocument.UNRESOLVED_TARGET to RelationRemediationDocument.CHECK_DIAGNOSTICS,
                 RelationLimitationDocument.PARTITION_INVENTORY_UNAVAILABLE to
                     RelationRemediationDocument.REPAIR_PROVIDER,
             )

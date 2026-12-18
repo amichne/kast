@@ -9,10 +9,15 @@ sealed interface RelationOmissionMeasurement {
     data object UnmeasuredOnPage : RelationOmissionMeasurement
 }
 
+/**
+ * The suggested next action for one omission. It claims only what the omission evidence holds. An unresolved target
+ * carries no compiler diagnostic, so its action is to check diagnostics at the omitted locations: an error there explains
+ * the omission, and a clean file means that Kast could not resolve the reference.
+ */
 enum class RelationRemediation {
     INCREASE_READ_LIMIT,
     WAIT_FOR_INDEXING,
-    RESOLVE_SOURCE_ERRORS,
+    CHECK_DIAGNOSTICS,
     USE_SUPPORTED_DECLARATIONS,
     RETRY_PROVIDER,
     REPAIR_PROVIDER,
@@ -41,7 +46,7 @@ private constructor(
                 RelationLimitation.CANDIDATE_LIMIT_REACHED,
                 RelationLimitation.RETENTION_LIMIT_REACHED -> RelationRemediation.INCREASE_READ_LIMIT
                 RelationLimitation.DUMB_MODE_TRANSITION -> RelationRemediation.WAIT_FOR_INDEXING
-                RelationLimitation.UNRESOLVED_TARGET -> RelationRemediation.RESOLVE_SOURCE_ERRORS
+                RelationLimitation.UNRESOLVED_TARGET -> RelationRemediation.CHECK_DIAGNOSTICS
                 RelationLimitation.UNSUPPORTED_ITEM -> RelationRemediation.USE_SUPPORTED_DECLARATIONS
                 RelationLimitation.PROVIDER_FAILURE -> RelationRemediation.RETRY_PROVIDER
                 RelationLimitation.PROVIDER_INCOMPLETE,

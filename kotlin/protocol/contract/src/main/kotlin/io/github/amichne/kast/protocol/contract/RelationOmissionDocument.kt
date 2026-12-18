@@ -11,11 +11,12 @@ enum class RelationProviderDocument {
     INTELLIJ_CALLEES_V2,
 }
 
+/** The closed next action for an omission. `CHECK_DIAGNOSTICS` does not assert that a source error exists. */
 @Serializable
 enum class RelationRemediationDocument {
     INCREASE_READ_LIMIT,
     WAIT_FOR_INDEXING,
-    RESOLVE_SOURCE_ERRORS,
+    CHECK_DIAGNOSTICS,
     USE_SUPPORTED_DECLARATIONS,
     RETRY_PROVIDER,
     REPAIR_PROVIDER,
@@ -64,7 +65,7 @@ private constructor(
                 RelationLimitationDocument.CANDIDATE_LIMIT_REACHED,
                 RelationLimitationDocument.RETENTION_LIMIT_REACHED -> RelationRemediationDocument.INCREASE_READ_LIMIT
                 RelationLimitationDocument.DUMB_MODE_TRANSITION -> RelationRemediationDocument.WAIT_FOR_INDEXING
-                RelationLimitationDocument.UNRESOLVED_TARGET -> RelationRemediationDocument.RESOLVE_SOURCE_ERRORS
+                RelationLimitationDocument.UNRESOLVED_TARGET -> RelationRemediationDocument.CHECK_DIAGNOSTICS
                 RelationLimitationDocument.UNSUPPORTED_ITEM -> RelationRemediationDocument.USE_SUPPORTED_DECLARATIONS
                 RelationLimitationDocument.PROVIDER_FAILURE -> RelationRemediationDocument.RETRY_PROVIDER
                 RelationLimitationDocument.PROVIDER_INCOMPLETE,
