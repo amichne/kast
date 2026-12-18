@@ -155,6 +155,8 @@ internal enum class ImpactTracedType {
 @Serializable
 internal data class ImpactQualifiedReport(
     @EncodeDefault(EncodeDefault.Mode.ALWAYS) val type: ImpactQualifiedType = ImpactQualifiedType.PARTIAL,
+    /** The run is partial: its paths and findings are confirmed, and they never prove that a path is absent. */
+    val completeness: ImpactPartialCompleteness,
     /** An issued retained-result reference, copied unchanged. */
     val result: String,
     /** The live basis of the printed paths, stated once; a site on another basis prints its own. */
@@ -170,6 +172,17 @@ internal data class ImpactQualifiedReport(
 @Serializable
 internal enum class ImpactQualifiedType {
     @SerialName("partial") PARTIAL
+}
+
+/** The completeness of a partial run, in the public shape: its state is partial, and [gaps] names why. */
+@Serializable
+internal data class ImpactPartialCompleteness(
+    @EncodeDefault(EncodeDefault.Mode.ALWAYS) val state: CompletenessState = CompletenessState.PARTIAL,
+    val gaps: List<CompletenessGap>,
+) {
+    init {
+        require(state == CompletenessState.PARTIAL && gaps.isNotEmpty()) { "A partial run names at least one gap" }
+    }
 }
 
 @Serializable internal data class ImpactFrontierCount(val frontier: String, val count: Int)

@@ -6,9 +6,19 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 
 /**
- * `kast query affected --base REV [relation scope]`: the base revision is git's, the scope applies to each use list.
+ * `kast query affected --base REV [relation scope] [--accepted-completeness=partial]`: the base revision is git's, the
+ * scope applies to each use list.
  */
-internal data class AffectedRequest(val base: String, val domain: CliSourceDomain?)
+internal data class AffectedRequest(
+    val base: String,
+    val domain: CliSourceDomain?,
+    /**
+     * The answer that each use list accepts. A partial use list adds its confirmed uses and names its gaps. The
+     * declaration listings, the supers walk and the check of removed declarations accept only a complete answer
+     * whatever this says, because they decide which declarations have no use left.
+     */
+    val acceptedCompleteness: CliAcceptedCompleteness = CliAcceptedCompleteness.COMPLETE,
+)
 
 /** Why the answer is not proven complete, as the text of one `incomplete` entry. */
 internal sealed interface AffectedReason {
@@ -111,7 +121,7 @@ internal class AffectedCollector(
         val entries = mutableListOf<AffectedEntry>()
         for (target in targets) {
             val uses =
-                when (val listed = uses(target, request.domain, changes.diff.ranges)) {
+                when (val listed = uses(target, request, changes.diff.ranges)) {
                     is Refinement.Rejected -> return listed
                     is Refinement.Refined -> listed.value
                 }
@@ -213,17 +223,18 @@ internal class AffectedCollector(
 
     private fun uses(
         target: AffectedTarget,
-        domain: CliSourceDomain?,
+        affected: AffectedRequest,
         ranges: List<AffectedRange>,
     ): Refinement<AffectedUses, AffectedRefusalReason> {
         // Only each site's position is read, so its line text is left out.
         val request =
             SitesRequest(
                 target.ref,
-                domain,
+                affected.domain,
                 SitesCallableReferences.LISTED,
                 SitesAccounting.OMITTED,
                 SitesLineText.OMITTED,
+                affected.acceptedCompleteness,
             )
         val outcome = SitesCollector(tool, files).collect(request)
         val rejection =

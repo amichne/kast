@@ -160,10 +160,11 @@ private val sitesFlags =
         PublicCliFlag.OMIT_LINE_TEXT,
     )
 
-/** `query affected` takes the base revision and the relation scope of every use list. */
+/** `query affected` takes the base revision, and the relation scope and accepted answer of every use list. */
 private val affectedFlags =
     setOf(
         PublicCliFlag.BASE,
+        PublicCliFlag.ACCEPTED_COMPLETENESS,
         PublicCliFlag.RELATION_IN,
         PublicCliFlag.RELATION_SOURCE_SET,
         PublicCliFlag.RELATION_PRODUCTION_ONLY,
@@ -171,12 +172,13 @@ private val affectedFlags =
     )
 
 /**
- * `query impact` takes one reference, the seed and flow of its run, and the relation scope and declared effect sets of
- * its callers.
+ * `query impact` takes one reference, the seed and flow of its run, the relation scope and declared effect sets of its
+ * callers, and the answer that its callers query and its run accept.
  */
 private val impactFlags =
     setOf(
         PublicCliFlag.REF,
+        PublicCliFlag.ACCEPTED_COMPLETENESS,
         PublicCliFlag.SEED,
         PublicCliFlag.FLOW,
         PublicCliFlag.RELATION_IN,

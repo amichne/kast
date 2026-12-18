@@ -31,7 +31,22 @@ internal data class SitesPageDocument<Row>(
     @SerialName("deferred_evidence") val deferredEvidence: List<SitesDeferredEntryDocument> = emptyList(),
     /** The live basis that the page states once for its rows, when it reads live evidence. */
     val live: io.github.amichne.kast.protocol.wire.presentation.LiveReadCliEvidence? = null,
+    /** How to read the rows. A partial page whose completion Kast did not prove names the cause. */
+    val interpretation: SitesInterpretationDocument = SitesInterpretationDocument.QueryResult,
 )
+
+/** How a page asks its rows to be read. Only the cause of an unproven completion is read here. */
+@Serializable
+internal sealed interface SitesInterpretationDocument {
+    @Serializable @SerialName("QUERY_RESULT") data object QueryResult : SitesInterpretationDocument
+
+    @Serializable @SerialName("SOURCE_RELATIONSHIPS") data object SourceRelationships : SitesInterpretationDocument
+
+    /** Kast did not prove the completion: the rows are confirmed, and [cause] says why the rest is open. */
+    @Serializable
+    @SerialName("POLICY_REJECTED_EVIDENCE")
+    data class EvidenceOnly(val cause: CallersCauseDocument) : SitesInterpretationDocument
+}
 
 /**
  * The status of a page, which must agree with its reply: a qualified page holds proven rows of an incomplete answer.

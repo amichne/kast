@@ -19,7 +19,8 @@ internal enum class PublicCompositeCommand(val id: PublicCliCommandId, val purpo
             "--omit-line-text lists each site without its line text.\n" +
             "A query reply that is not complete is printed unchanged with its exit status.\n" +
             "--accepted-completeness=partial lists the confirmed sites of an incomplete answer; " +
-            "completeness.state is then partial and gaps names each reason. Absence is not proven.",
+            "completeness.state is then partial and gaps names each reason. Absence is not proven.\n" +
+            "A partial report exits 10.",
     ),
     AFFECTED(
         PublicCliCommandId.QUERY_AFFECTED,
@@ -31,7 +32,9 @@ internal enum class PublicCompositeCommand(val id: PublicCliCommandId, val purpo
             "the uses.\n" +
             "Example: kast query affected --base origin/main --json\n" +
             "Each changed declaration lists its production and test uses outside the diff, with its completeness.\n" +
-            "A list that is not proven complete names its reason in incomplete, and the command exits 10.",
+            "A list that is not proven complete names its reason in incomplete, and the command exits 10.\n" +
+            "--accepted-completeness=partial applies to the use lists: each lists its confirmed uses as partial. The " +
+            "declaration listings, supers lists and removals stay complete-only. Absence is not proven.",
     ),
     IMPACT(
         PublicCliCommandId.QUERY_IMPACT,
@@ -48,7 +51,9 @@ internal enum class PublicCompositeCommand(val id: PublicCliCommandId, val purpo
             "seed_listing names its gap.\n" +
             "value_paths prints at most 32 paths, each site as its file and UTF-16 range, each step with its edge, " +
             "and its stop; value_paths_left counts the rest.\n" +
-            "A run that is not proven complete counts where its paths stop in frontiers, and keeps its exit status.",
+            "A run that is not proven complete counts where its paths stop in frontiers, and keeps its exit status.\n" +
+            "--accepted-completeness=partial applies to the callers query and the run. A run that Kast cannot prove " +
+            "complete then reports its confirmed paths with completeness.state partial and its gaps, and exits 10.",
     ),
     CALLERS(
         PublicCliCommandId.QUERY_CALLERS,

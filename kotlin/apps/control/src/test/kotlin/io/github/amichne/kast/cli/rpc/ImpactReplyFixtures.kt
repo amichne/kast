@@ -266,6 +266,18 @@ internal object ImpactReplyFixtures {
                 .firstRows(paths.size)
         )
 
+    /** The confirmed callers rows of a callers query that accepts a partial answer and whose completion is unproven. */
+    fun partialCallers(vararg rows: QueryResultItemDocument): ToolRpcReply =
+        RecipePageFixtures.partialAnswer(retained(RecipeCallers.occurrences, rows.toList()).firstRows(rows.size))
+
+    /** The confirmed paths of a run that accepts a partial answer and whose completion is unproven. */
+    fun partialAnswer(vararg paths: ImpactPathDocument): ToolRpcReply =
+        RecipePageFixtures.partialAnswer(
+            pathRows(paths)
+                .copy(impactAccounting = ImpactAccountingDocument.EvidenceOnly(count(paths.size)))
+                .firstRows(paths.size)
+        )
+
     /** The proven paths of a run that is not proven complete, retained as [recipeResult]. */
     fun qualified(vararg paths: ImpactPathDocument): ToolRpcReply =
         RecipePageFixtures.incomplete(

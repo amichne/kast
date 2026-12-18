@@ -43,11 +43,11 @@ class PublicAffectedTest {
         vararg calls: Pair<CliAction, ToolRpcReply>,
         untracked: String = "",
         sources: Map<String, String> = texts,
+        request: AffectedRequest = AffectedRequest("main", null),
     ): AffectedReport {
         val git = git(diff, untracked)
         val tool = ScriptedSites(*calls)
-        val collected =
-            AffectedCollector(git, tool, files(sources), ScriptedDiagnostics()).collect(AffectedRequest("main", null))
+        val collected = AffectedCollector(git, tool, files(sources), ScriptedDiagnostics()).collect(request)
         git.assertConsumed()
         tool.assertConsumed()
         return when (collected) {
@@ -165,6 +165,35 @@ class PublicAffectedTest {
         assertFalse(incomplete.complete)
         assertEquals(PublicShellExit.COMPLETE, presentAffected(Refinement.Refined(complete)).exit)
         assertEquals(PublicShellExit.SEMANTIC, presentAffected(Refinement.Refined(incomplete)).exit)
+    }
+
+    @Test
+    fun `a use list that accepts a partial answer lists its confirmed uses as partial and exits 10`() {
+        val accepting = AffectedRequest("main", null, CliAcceptedCompleteness.PARTIAL)
+        val partialUses =
+            firstAction(
+                SitesRequest(
+                    "exact:v5:A",
+                    null,
+                    SitesCallableReferences.LISTED,
+                    SitesAccounting.OMITTED,
+                    acceptedCompleteness = CliAcceptedCompleteness.PARTIAL,
+                )
+            ) to SitesReplyFixtures.partialAnswer(SitesReplyFixtures.reference("src/main/Use.kt", 0))
+        val report =
+            collect(
+                lineTwo,
+                listingAction(file) to AffectedReplyFixtures.listed(file, rowA, rowB),
+                partialUses,
+                request = accepting,
+            )
+
+        val entry = report.changed.single()
+        assertEquals(listOf("src/main/Use.kt:1"), entry.production)
+        assertEquals(CompletenessState.PARTIAL, entry.completeness?.state)
+        assertEquals(CompletenessGap.COMPLETION_UNPROVEN, entry.completeness?.gaps?.last())
+        assertFalse(entry.complete || report.complete)
+        assertEquals(PublicShellExit.SEMANTIC, presentAffected(Refinement.Refined(report)).exit)
     }
 
     @Test
