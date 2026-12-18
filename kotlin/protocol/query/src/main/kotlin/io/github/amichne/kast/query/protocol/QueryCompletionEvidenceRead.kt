@@ -39,10 +39,7 @@ internal fun completionEvidenceRead(
                 is Refinement.Refined -> parsed.value
                 is Refinement.Rejected -> error("Retained row count cannot be negative")
             }
-    val limitations =
-        (source?.limitations.orEmpty() + QueryLimitationDocument.STATIC_MODEL_UNPROVEN).distinct().sortedBy {
-            it.ordinal
-        }
+    val limitations = unprovenLimitations(source?.limitations.orEmpty())
     val progress = QueryQualifiedProgressDocument.TerminalIncomplete(QueryTerminalReasonDocument.UPSTREAM_INCOMPLETE)
     val originalCoverage = completionOriginalCoverage(original, request, state, progress)
     val qualification =

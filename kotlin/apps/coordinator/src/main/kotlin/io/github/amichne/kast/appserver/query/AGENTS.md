@@ -129,11 +129,11 @@ supports a weaker generation schema. Passing a JSON Schema is not a capability.
 ## Completion and trace
 
 Public `RUN` uses the complete-only policy. Keep the default `COMPILER_RESOLVED_STATIC_V1` proof model unless the run applies a declared effect set.
-`acceptedCompleteness` defaults to `COMPLETE`. A complete-only run that is known to be partial before its read refuses at once with `REFUSED` evidence. `PARTIAL` runs the read and keeps the confirmed rows; it never proves absence.
+`acceptedCompleteness` defaults to `COMPLETE`. A complete-only run that is known to be partial before its read refuses at once with `REFUSED` evidence. `PARTIAL` runs the read and returns the confirmed rows on a partial page that names its gaps; it never proves absence. A set difference or an anti join rejects a partial or unproven right input under either value.
 Follow the [declared effect set requirement](../../../../../../../../../../../protocol/AGENTS.md?x-slopsentral-claim=completion-effect-sets#scope) and retain the rules used by each set.
 Completion needs exhausted execution, no item failures, and no omitted evidence.
 Callback graphs and original impact investigations keep their own proof obligations.
-Unproved completion preserves typed rejection and recovery evidence.
+Unproved completion of a complete-only run preserves typed rejection and recovery evidence.
 
 The `TRACE` terminal has a fixed topology for references, implementations or overrides, direct callers, and one further caller layer.
 It accepts an expansion scope, without arbitrary depth controls, and preserves grouped symbols, connections, and occurrences.
