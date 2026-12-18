@@ -34,7 +34,8 @@ internal enum class PublicCompositeCommand(val id: PublicCliCommandId, val purpo
     IMPACT(
         PublicCliCommandId.QUERY_IMPACT,
         "Trace the value of one Kotlin call of a declaration: select a seeded callers row, run one retained " +
-            "impact investigation from its producer seed, and count where each path of an unproven run stops. " +
+            "impact investigation from its producer seed, print its value paths, and count where each path of an " +
+            "unproven run stops. " +
             "A declaration without a seeded call is refused with the reason Kast issued no seed for each call.",
         "Select the declaration with an issued exact --ref. --seed N traces the Nth callers row that carries a " +
             "seed; it defaults to 1.\n" +
@@ -43,6 +44,8 @@ internal enum class PublicCompositeCommand(val id: PublicCliCommandId, val purpo
             "seeds, not the flow; the run reads no declared effect.\n" +
             "A callers listing that Kast did not prove complete still supplies the seeds of its proven rows; " +
             "seed_listing names its gap.\n" +
+            "value_paths prints at most 32 paths, each site as its file and UTF-16 range, each step with its edge, " +
+            "and its stop; value_paths_left counts the rest.\n" +
             "A run that is not proven complete counts where its paths stop in frontiers, and keeps its exit status.",
     ),
     CALLERS(

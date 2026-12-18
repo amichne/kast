@@ -231,7 +231,13 @@ The relation scope flags and `--declared-effects` apply only to the `callers` qu
 flow. The run reads no declared effect.
 A proven run is `{"type":"complete","status":"complete","paths":N,"result":RESULT,"seed_listing":...}` and exits 0.
 `paths` counts the value paths of every page.
+`value_paths` prints at most 32 paths of the first page, and `value_paths_left` counts the paths it does not print.
+Each path is `{"from":SITE,"steps":[{"edge":EDGE,"to":SITE}],"stop":{"frontier":FRONTIER,"at":SITE}}`.
+A `SITE` is `{"file":FILE,"start":N,"end":N}`, the UTF-16 range that the Host issues. The Host issues no line yet.
+`EDGE` is the transfer kind of a compiler step, such as `RETURN` or `LOCAL_READ`, or the kind of another step, such
+as `REVIEWED_LIBRARY`. A `MODELED_BOUNDARY` step and a stop without a site omit the site.
 A run that is not proven complete is `{"type":"partial","result":RESULT,"frontiers":[...],"seed_listing":...}`.
+It prints the proven paths of the first retained page in `value_paths` in the same form.
 The command reads the findings of the retained result. Each frontier names one terminal of a finding, and its closed
 reason when the terminal has one, such as `UNRESOLVED_FLOW:EXTERNAL_CALL`, with the number of paths that stop there.
 The report keeps the exit status of the run, such as 10.

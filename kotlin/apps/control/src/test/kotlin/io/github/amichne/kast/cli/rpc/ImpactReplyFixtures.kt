@@ -7,18 +7,26 @@ import io.github.amichne.kast.protocol.contract.ImpactAccountingStatusDocument
 import io.github.amichne.kast.protocol.contract.ImpactAccountingViewDocument
 import io.github.amichne.kast.protocol.contract.ImpactBoundaryObligationDocument
 import io.github.amichne.kast.protocol.contract.ImpactClosureDocument
+import io.github.amichne.kast.protocol.contract.ImpactCompilerTransferDocument
 import io.github.amichne.kast.protocol.contract.ImpactDeclarationReferenceDocument
+import io.github.amichne.kast.protocol.contract.ImpactExecutionStopDocument
 import io.github.amichne.kast.protocol.contract.ImpactFindingDocument
 import io.github.amichne.kast.protocol.contract.ImpactFindingEvidenceReferenceDocument
 import io.github.amichne.kast.protocol.contract.ImpactFindingRepresentationDocument
 import io.github.amichne.kast.protocol.contract.ImpactFindingTerminalDocument
 import io.github.amichne.kast.protocol.contract.ImpactFlowSemanticsDocument
+import io.github.amichne.kast.protocol.contract.ImpactFlowUnsupportedDocument
 import io.github.amichne.kast.protocol.contract.ImpactPathClassificationDocument
+import io.github.amichne.kast.protocol.contract.ImpactPathDocument
+import io.github.amichne.kast.protocol.contract.ImpactPathStepDocument
+import io.github.amichne.kast.protocol.contract.ImpactPathTerminalDocument
 import io.github.amichne.kast.protocol.contract.ImpactRelationshipDocument
+import io.github.amichne.kast.protocol.contract.ImpactRepresentationEvidenceDocument
 import io.github.amichne.kast.protocol.contract.ImpactRequestedBoundaryDocument
 import io.github.amichne.kast.protocol.contract.ImpactRequiredObligationDocument
 import io.github.amichne.kast.protocol.contract.ImpactSemanticBasisDocument
 import io.github.amichne.kast.protocol.contract.ImpactSourceRangeDocument
+import io.github.amichne.kast.protocol.contract.ImpactTransferKindDocument
 import io.github.amichne.kast.protocol.contract.ImpactValueRoleDocument
 import io.github.amichne.kast.protocol.contract.ImpactValueSiteReferenceDocument
 import io.github.amichne.kast.protocol.contract.ImpactWitnessDocument
@@ -88,6 +96,71 @@ internal object ImpactReplyFixtures {
             )
         )
 
+    private fun site(start: Int, end: Int) =
+        ImpactValueSiteReferenceDocument(
+            owner,
+            ImpactSourceRangeDocument(offset(start), offset(end)),
+            ImpactValueRoleDocument.ExpressionResult,
+        )
+
+    private fun step(
+        source: ImpactValueSiteReferenceDocument,
+        target: ImpactValueSiteReferenceDocument,
+        kind: ImpactTransferKindDocument,
+    ) = ImpactPathStepDocument.Compiler(ImpactCompilerTransferDocument(source, target, kind))
+
+    /** The value of the call at 10 bound at 30, read at 40 and passed to a call that Kast cannot follow. */
+    val externalPath: ImpactPathDocument =
+        ImpactPathDocument(
+            producer = site(10, 25),
+            steps =
+                bounded(
+                    step(site(10, 25), site(30, 33), ImpactTransferKindDocument.LOCAL_BINDING),
+                    step(site(30, 33), site(40, 43), ImpactTransferKindDocument.LOCAL_READ),
+                ),
+            representation = ImpactRepresentationEvidenceDocument.NotModeled,
+            terminal =
+                ImpactPathTerminalDocument.UnresolvedFlow(site(40, 43), ImpactFlowUnsupportedDocument.EXTERNAL_CALL),
+        )
+
+    /** The value of the call at 10, which takes no step before the investigation stops on a cycle. */
+    val stoppedPath: ImpactPathDocument =
+        ImpactPathDocument(
+            producer = site(10, 25),
+            steps = bounded(),
+            representation = ImpactRepresentationEvidenceDocument.NotModeled,
+            terminal =
+                ImpactPathTerminalDocument.ExecutionStop(
+                    ImpactExecutionStopDocument.Cycle(site(10, 25), bounded(), count(0), site(10, 25))
+                ),
+        )
+
+    private fun pathRows(paths: Array<out ImpactPathDocument>) =
+        retained(run, paths.map { QueryResultItemDocument.ValuePath(it) })
+
+    /** A proven run whose every path is on one page, retained as [recipeResult]. */
+    fun traced(vararg paths: ImpactPathDocument): ToolRpcReply =
+        RecipePageFixtures.complete(
+            pathRows(paths)
+                .copy(
+                    impactAccounting =
+                        investigated(
+                            ImpactAccountingStatusDocument.Conserved,
+                            ImpactAccountingViewDocument.Paths,
+                            paths.size,
+                        )
+                )
+                .firstRows(paths.size)
+        )
+
+    /** The proven paths of a run that is not proven complete, retained as [recipeResult]. */
+    fun qualified(vararg paths: ImpactPathDocument): ToolRpcReply =
+        RecipePageFixtures.incomplete(
+            pathRows(paths)
+                .copy(impactAccounting = ImpactAccountingDocument.EvidenceOnly(count(paths.size)))
+                .firstRows(paths.size)
+        )
+
     /** A run that is not proven complete, retained as [recipeResult]; only its own evidence accounts for it. */
     val qualified: ToolRpcReply =
         RecipePageFixtures.incomplete(noPaths.copy(impactAccounting = ImpactAccountingDocument.EvidenceOnly(count(0))))
@@ -154,7 +227,7 @@ internal object ImpactReplyFixtures {
             originalReadRejectionCount = count(0),
             originalObservationCount = count(0),
             originalPathCount = count(paths),
-            pagePathCount = count(0),
+            pagePathCount = count(if (view == ImpactAccountingViewDocument.Paths) paths else 0),
             status = status,
             view = view,
             requestedSites = bounded(),

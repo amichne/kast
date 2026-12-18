@@ -7,5 +7,7 @@
     "type": "INCOMPLETE",
     "gap": {"type": "PARTIAL"},
     "instruction": "Kast did not prove the callers listing complete: other calls to the declaration can exist, and --seed numbers only the seeds this listing proves. The value flow from the selected seed does not depend on that listing."
-  }
+  },
+  "value_paths": [],
+  "value_paths_left": 0
 }

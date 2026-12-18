@@ -9,7 +9,6 @@ import io.github.amichne.kast.protocol.contract.ImpactScopeExclusionDocument
 import io.github.amichne.kast.protocol.contract.QueryImpactProducerDocument
 import io.github.amichne.kast.protocol.contract.QueryOccurrenceProducerDocument
 import io.github.amichne.kast.protocol.contract.QueryProducerSeedUnavailableDocument
-import io.github.amichne.kast.protocol.contract.QueryResultRetention
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -27,12 +26,6 @@ internal sealed interface ImpactCallerRow {
         val producerSeedUnavailable: QueryProducerSeedUnavailableDocument? = null,
     ) : ImpactCallerRow
 }
-
-/** A value path counts; its evidence stays on the retained result. */
-@Serializable internal class ImpactPathRow
-
-/** The retention of a qualified run, which names the result its proven paths are read from. */
-@Serializable internal data class ImpactRetentionDocument(val retention: QueryResultRetention)
 
 /** A row of a findings page: one finding of the retained investigation, read only for its terminal. */
 @Serializable
@@ -144,6 +137,10 @@ internal data class ImpactTracedReport(
     /** An issued retained-result reference, copied unchanged. */
     val result: String,
     @SerialName("seed_listing") val seedListing: ImpactSeedListing,
+    /** At most [IMPACT_PATHS_SHOWN] paths of the first page, in the order Kast lists them. */
+    @SerialName("value_paths") val valuePaths: List<ImpactPathReport>,
+    /** The paths of the run that [valuePaths] does not print; read them from [result]. */
+    @SerialName("value_paths_left") val valuePathsLeft: Int,
 )
 
 @Serializable
@@ -159,6 +156,10 @@ internal data class ImpactQualifiedReport(
     val result: String,
     val frontiers: List<ImpactFrontierCount>,
     @SerialName("seed_listing") val seedListing: ImpactSeedListing,
+    /** At most [IMPACT_PATHS_SHOWN] proven paths of the first retained page, in the order Kast lists them. */
+    @SerialName("value_paths") val valuePaths: List<ImpactPathReport>,
+    /** The paths on that page that [valuePaths] does not print; read every path from [result]. */
+    @SerialName("value_paths_left") val valuePathsLeft: Int,
 )
 
 @Serializable

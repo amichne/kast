@@ -74,12 +74,13 @@ internal class ImpactCollector(private val tool: SitesTool) {
                 is Refinement.Rejected -> return ImpactOutcome.Stopped(read.failure)
                 is Refinement.Refined -> read.value
             }
-        val producers = listing.read.rows.map { row ->
-            when (val producer = row.producer()) {
-                is Refinement.Rejected -> return ImpactOutcome.Refused(producer.failure)
-                is Refinement.Refined -> producer.value
+        val producers =
+            listing.read.rows.map { row ->
+                when (val producer = row.producer()) {
+                    is Refinement.Rejected -> return ImpactOutcome.Refused(producer.failure)
+                    is Refinement.Refined -> producer.value
+                }
             }
-        }
         val seeds = producers.filterIsInstance<QueryOccurrenceProducerDocument.Seed>()
         val seedListing = listing.seedListing()
         val seed =
@@ -97,11 +98,11 @@ internal class ImpactCollector(private val tool: SitesTool) {
                 if (exit == PublicShellExit.COMPLETE) traced(reply.document, listing) else passed
             is ToolRpcReply.Qualified ->
                 if (exit == PublicShellExit.SEMANTIC)
-                    retainedPaths(reply.document)?.let { qualified(it, exit, listing) } ?: passed
+                    retainedPaths(reply.document)?.let { qualified(it.result, exit, listing, it.shown) } ?: passed
                 else passed
             // An unproven completion retains its proven paths; summarize them as a qualified run.
             is ToolRpcReply.RejectedDocument ->
-                retainedEvidence(reply.document)?.let { qualified(it, exit, listing) } ?: passed
+                retainedEvidence(reply.document)?.let { unproven(it, exit, listing) } ?: passed
             is ToolRpcReply.Rejected,
             is ToolRpcReply.Catalog -> passed
         }
@@ -125,22 +126,40 @@ internal class ImpactCollector(private val tool: SitesTool) {
         val result =
             (page.retention as? QueryResultRetention.Retained)?.reference?.value
                 ?: return ImpactOutcome.Refused(ImpactRefusalReason.RESULT_NOT_RETAINED)
+        val shown = ImpactPathsShown.of(page)
         return ImpactOutcome.Traced(
             ImpactTracedReport(
                 paths = page.rowWindow?.total?.value ?: page.items.size,
                 result = result,
                 seedListing = listing,
+                valuePaths = shown.paths,
+                valuePathsLeft = shown.left,
             )
         )
     }
 
-    /** The retained result of a qualified run, or null when the run retained none. */
-    private fun retainedPaths(document: JsonObject): String? =
+    /** The retained result of a qualified run and its proven paths, or null when the run retained none. */
+    private fun retainedPaths(document: JsonObject): RetainedPaths? =
         when (
-            val decoded = decode(document, ImpactRetentionDocument.serializer(), SitesRefusalReason.PAGE_UNREADABLE)
+            val decoded =
+                decode(
+                    document,
+                    SitesPageDocument.serializer(ImpactPathRow.serializer()),
+                    SitesRefusalReason.PAGE_UNREADABLE,
+                )
         ) {
             is Refinement.Rejected -> null
-            is Refinement.Refined -> (decoded.value.retention as? QueryResultRetention.Retained)?.reference?.value
+            is Refinement.Refined ->
+                (decoded.value.retention as? QueryResultRetention.Retained)?.reference?.value?.let { result ->
+                    RetainedPaths(result, ImpactPathsShown.of(decoded.value))
+                }
+        }
+
+    /** An unproven completion presents no path; its first retained page of proven paths is read. */
+    private fun unproven(result: String, exit: PublicShellExit, listing: ImpactSeedListing): ImpactOutcome =
+        when (val page = pager.first(pathsAction(result), ImpactPathRow.serializer(), PageAdmission.PARTIAL)) {
+            is Refinement.Rejected -> ImpactOutcome.Stopped(page.failure)
+            is Refinement.Refined -> qualified(result, exit, listing, ImpactPathsShown.of(page.value))
         }
 
     /** The retained result of an unproven completion, or null for any other rejection. */
@@ -151,7 +170,12 @@ internal class ImpactCollector(private val tool: SitesTool) {
             ?.rejection
             ?.let(::retainedCompletion)
 
-    private fun qualified(result: String, exit: PublicShellExit, listing: ImpactSeedListing): ImpactOutcome =
+    private fun qualified(
+        result: String,
+        exit: PublicShellExit,
+        listing: ImpactSeedListing,
+        shown: ImpactPathsShown,
+    ): ImpactOutcome =
         when (
             val read =
                 pager.read(
@@ -168,11 +192,15 @@ internal class ImpactCollector(private val tool: SitesTool) {
                         result = result,
                         frontiers = frontiers(read.value.rows),
                         seedListing = listing,
+                        valuePaths = shown.paths,
+                        valuePathsLeft = shown.left,
                     ),
                     exit,
                 )
         }
 }
+
+private data class RetainedPaths(val result: String, val shown: ImpactPathsShown)
 
 /** Each place a path stops, once, with the number of paths that stop there, in the order of its name. */
 private fun frontiers(rows: List<ImpactFindingRow>): List<ImpactFrontierCount> =
@@ -234,6 +262,16 @@ internal fun runAction(request: ImpactRequest, seed: QueryImpactProducerDocument
         terminalStep = CliTerminal.Emit(CliOutput.ValuePaths),
         retention = CliRetention.RETAIN,
         executionBudget = CliBudget(maxReturnedBytes = SITES_PAGE_BYTES),
+    )
+
+/** `result read --ref RESULT --output value-paths` with a byte budget and at most the paths a report prints. */
+internal fun pathsAction(result: String): CliAction =
+    CliAction.ReadResult(
+        result,
+        0,
+        null,
+        CliOutput.ValuePaths,
+        CliBudget(maxResults = IMPACT_PATHS_SHOWN.toLong(), maxReturnedBytes = SITES_PAGE_BYTES),
     )
 
 private val findingsOutput = CliOutput.Witness(ImpactWitnessSectionDocument.FINDINGS)

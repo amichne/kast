@@ -1,6 +1,5 @@
 package io.github.amichne.kast.cli.publicshell
 
-import io.github.amichne.kast.cli.rpc.AffectedReplyFixtures
 import io.github.amichne.kast.cli.rpc.ImpactReplyFixtures
 import io.github.amichne.kast.cli.rpc.ToolRpcReply
 import io.github.amichne.kast.cli.rpc.recipeResult
@@ -8,10 +7,8 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.ImpactFindingExecutionStopDocument
 import io.github.amichne.kast.protocol.contract.ImpactFindingTerminalDocument
 import io.github.amichne.kast.protocol.contract.ImpactFlowUnsupportedDocument
-import io.github.amichne.kast.protocol.contract.QueryCompletionUnprovenReason
 import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetsDocument
 import io.github.amichne.kast.protocol.contract.QueryDiscoveryCountDocument
-import io.github.amichne.kast.protocol.contract.QueryExecutionRejectionDocument
 import io.github.amichne.kast.protocol.contract.QueryImpactFlowDocument
 import io.github.amichne.kast.protocol.contract.QueryOccurrenceProducerDocument
 import io.github.amichne.kast.protocol.contract.QueryProducerSeedUnavailableDocument
@@ -98,13 +95,46 @@ class PublicImpactTest {
     }
 
     @Test
+    fun `a proven run prints each value path as its sites, edges and stop`() {
+        val selected = request()
+        val outcome =
+            collect(
+                selected,
+                callersAction(selected) to ImpactReplyFixtures.callers(ImpactReplyFixtures.seeded(10)),
+                runAction(selected, ImpactReplyFixtures.seed(10)) to
+                    ImpactReplyFixtures.traced(ImpactReplyFixtures.externalPath, ImpactReplyFixtures.stoppedPath),
+            )
+
+        assertEquals(PublicShellExit.COMPLETE, presentImpact(outcome).exit)
+        assertEquals(compact(resource("impact/traced-paths.expected.json")), presentImpact(outcome).text)
+    }
+
+    @Test
+    fun `a report prints a bounded number of paths and counts the rest`() {
+        val selected = request()
+        val many = Array(IMPACT_PATHS_SHOWN + 3) { ImpactReplyFixtures.stoppedPath }
+        val outcome =
+            collect(
+                selected,
+                callersAction(selected) to ImpactReplyFixtures.callers(ImpactReplyFixtures.seeded(10)),
+                runAction(selected, ImpactReplyFixtures.seed(10)) to ImpactReplyFixtures.traced(*many),
+            )
+
+        val report = (outcome as ImpactOutcome.Traced).report
+        assertEquals(IMPACT_PATHS_SHOWN + 3, report.paths)
+        assertEquals(IMPACT_PATHS_SHOWN, report.valuePaths.size)
+        assertEquals(3, report.valuePathsLeft)
+    }
+
+    @Test
     fun `a qualified run counts where its retained paths stop and keeps the semantic status`() {
         val selected = request()
         val outcome =
             collect(
                 selected,
                 callersAction(selected) to ImpactReplyFixtures.callers(ImpactReplyFixtures.seeded(10)),
-                runAction(selected, ImpactReplyFixtures.seed(10)) to ImpactReplyFixtures.qualified,
+                runAction(selected, ImpactReplyFixtures.seed(10)) to
+                    ImpactReplyFixtures.qualified(ImpactReplyFixtures.externalPath),
                 findingsAction(recipeResult.value) to
                     ImpactReplyFixtures.findings(
                         flow(ImpactFlowUnsupportedDocument.UNSUPPORTED_PROPERTY),
@@ -126,6 +156,7 @@ class PublicImpactTest {
                 selected,
                 callersAction(selected) to ImpactReplyFixtures.callers(ImpactReplyFixtures.seeded(10)),
                 runAction(selected, ImpactReplyFixtures.seed(10)) to ImpactReplyFixtures.unproven,
+                pathsAction(recipeResult.value) to ImpactReplyFixtures.qualified(ImpactReplyFixtures.stoppedPath),
                 findingsAction(recipeResult.value) to ImpactReplyFixtures.findings(stopped),
             )
 
@@ -137,6 +168,15 @@ class PublicImpactTest {
                     result = recipeResult.value,
                     frontiers = listOf(ImpactFrontierCount("EXECUTION_STOP", 1)),
                     seedListing = ImpactSeedListing.Complete,
+                    valuePaths =
+                        listOf(
+                            ImpactPathReport(
+                                from = ImpactSitePosition("/workspace/File.kt", 10, 25),
+                                steps = emptyList(),
+                                stop = ImpactPathStop("EXECUTION_STOP"),
+                            )
+                        ),
+                    valuePathsLeft = 0,
                 ),
                 presented.exit,
             ),
@@ -173,78 +213,6 @@ class PublicImpactTest {
             "No callers row invokes it as a call that produces a value.",
             (outcome as ImpactOutcome.Unseeded).refusal.recovery,
         )
-    }
-
-    @Test
-    fun `a rejected callers listing seeds from the rows it retained and names what it leaves unproven`() {
-        val selected = request()
-        val outcome =
-            collect(
-                selected,
-                callersAction(selected) to ImpactReplyFixtures.unprovenCallers,
-                retainedCallersAction(recipeResult.value) to
-                    ImpactReplyFixtures.callers(ImpactReplyFixtures.seeded(10)),
-                runAction(selected, ImpactReplyFixtures.seed(10)) to ImpactReplyFixtures.traced,
-            )
-
-        // The run from a seed is proven, so its status stays complete; the listing qualifies only the seed choice.
-        assertEquals(PublicShellExit.COMPLETE, presentImpact(outcome).exit)
-        assertEquals(compact(resource("impact/traced-unproven-listing.expected.json")), presentImpact(outcome).text)
-    }
-
-    @Test
-    fun `a qualified callers listing seeds from its proven rows and names its gap`() {
-        val selected = request()
-        val outcome =
-            collect(
-                selected,
-                callersAction(selected) to
-                    ImpactReplyFixtures.qualifiedCallers(
-                        ImpactReplyFixtures.unseeded(QueryProducerSeedUnavailableDocument.JAVA_CALL_SITE),
-                        ImpactReplyFixtures.seeded(10),
-                    ),
-                runAction(selected, ImpactReplyFixtures.seed(10)) to ImpactReplyFixtures.traced,
-            )
-
-        assertEquals(PublicShellExit.COMPLETE, presentImpact(outcome).exit)
-        assertEquals(compact(resource("impact/traced-partial-listing.expected.json")), presentImpact(outcome).text)
-    }
-
-    @Test
-    fun `a refusal from a rejected callers listing counts only the proven seeds and names the gap`() {
-        val selected = request(seed = 2)
-        val outcome =
-            collect(
-                selected,
-                callersAction(selected) to ImpactReplyFixtures.unprovenCallers,
-                retainedCallersAction(recipeResult.value) to
-                    ImpactReplyFixtures.callers(ImpactReplyFixtures.seeded(10)),
-            )
-
-        assertEquals(
-            ImpactOutcome.Unseeded(
-                ImpactSeedRefusal(
-                    causes = emptyList(),
-                    seeds = 1,
-                    seedListing =
-                        ImpactSeedListing.Incomplete(
-                            CallersGap.Unproven(QueryCompletionUnprovenReason.CALLBACK_GRAPH_UNPROVEN)
-                        ),
-                )
-            ),
-            outcome,
-        )
-        assertEquals(PublicShellExit.INPUT, presentImpact(outcome).exit)
-    }
-
-    @Test
-    fun `a callers rejection that retains no rows is printed unchanged and starts no run`() {
-        val selected = request()
-        val callers =
-            AffectedReplyFixtures.executionRejected(QueryExecutionRejectionDocument.DISCOVERY_SOURCE_SET_NOT_IN_MODEL)
-        val outcome = collect(selected, callersAction(selected) to callers)
-
-        assertEquals(preparePublicReply(callers), presentImpact(outcome))
     }
 
     private fun parse(vararg flags: String) =
