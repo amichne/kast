@@ -16,6 +16,8 @@ import io.github.amichne.kast.protocol.contract.QueryEntryDetailTarget
 import io.github.amichne.kast.protocol.contract.QueryEvidenceCursor
 import io.github.amichne.kast.protocol.contract.QueryEvidenceSummaryState
 import io.github.amichne.kast.protocol.contract.QueryEvidenceWindowDocument
+import io.github.amichne.kast.protocol.contract.QueryOmissionSampleDocument
+import io.github.amichne.kast.protocol.contract.QueryOmissionSamplesDocument
 import io.github.amichne.kast.protocol.contract.QueryOriginalEvidenceSummaryDocument
 import io.github.amichne.kast.protocol.contract.QueryOutputDocument
 import io.github.amichne.kast.protocol.contract.QueryQuestionDocument
@@ -88,6 +90,33 @@ internal fun QueryRunResult.withCallableReferences(vararg references: QueryCalla
         originalEvidenceSummary =
             QueryEvidenceSummaryState.Captured(
                 captured.summary.copy(callableReferences = QueryCallableReferences.of(references.toList()))
+            )
+    )
+}
+
+/** The result with one omission of [reason] located at [start] until [end] in [file], as Kast summarizes it. */
+internal fun QueryRunResult.withLocatedOmission(
+    file: String,
+    start: Int,
+    end: Int,
+    reason: RelationLimitationDocument,
+): QueryRunResult {
+    val captured = originalEvidenceSummary as QueryEvidenceSummaryState.Captured
+    val sample =
+        QueryOmissionSampleDocument(
+            ProtocolText.parse(file).fixtureValue(),
+            ProtocolOffset.parse(start).fixtureValue(),
+            ProtocolOffset.parse(end).fixtureValue(),
+            reason,
+        )
+    return copy(
+        originalEvidenceSummary =
+            QueryEvidenceSummaryState.Captured(
+                captured.summary.copy(
+                    omissionCount = ProtocolOffset.parse(1).fixtureValue(),
+                    omissionReasons = BoundedProtocolList.create(listOf(reason)).fixtureValue(),
+                    omissionSamples = QueryOmissionSamplesDocument.of(listOf(sample)),
+                )
             )
     )
 }

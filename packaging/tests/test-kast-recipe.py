@@ -187,6 +187,7 @@ def with_gaps(summary: str, *gaps: str) -> str:
     return summary.replace('{"state":"complete",', '{"state":"partial",').replace('"gaps":[]', f'"gaps":[{listed}]')
 
 RESULT = "result:v1:0d6e2c5a-7b3f-4c1d-9e8a-6f5b4a3c2d1e"
+LIVE_BASIS = "Live basis: /workspace, Host b41c43b0-1f11-4ca9-9ec0-b6fc88cd31c4, epoch 7.\n"
 
 
 def site(file: str, line: int, text: str, column: int | None = None, context: str = "CODE") -> dict:
@@ -1974,6 +1975,7 @@ class TextReplyTest(KastRecipeCase):
             "  - EXECUTION_STOP: 1\n"
             "  - UNRESOLVED_FLOW:EXTERNAL_CALL: 2\n"
             "  - UNRESOLVED_FLOW:UNSUPPORTED_PROPERTY: 1\n"
+            f"{LIVE_BASIS}"
             "Path 1: /workspace/File.kt:2:1 `encrypt(secret)` -LOCAL_BINDING-> /workspace/File.kt:3:5 `res`"
             " -LOCAL_READ-> /workspace/File.kt:4:16 `res`,"
             " stops at UNRESOLVED_FLOW:EXTERNAL_CALL in /workspace/File.kt:4:5 `assertThat(res)`\n"
@@ -1989,6 +1991,7 @@ class TextReplyTest(KastRecipeCase):
         self.assertEqual(
             "Impact partial, not complete; the paths stop at:\n"
             "  - EXECUTION_STOP: 1\n"
+            f"{LIVE_BASIS}"
             "Path 1: /workspace/File.kt@10 (no line: AUTHORITY_MOVED), stops at EXECUTION_STOP\n"
             f"Result: {RESULT}\n",
             result.stdout,
@@ -1998,7 +2001,7 @@ class TextReplyTest(KastRecipeCase):
         plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("traced")}]
         result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", text=True)
         self.assertEqual(0, result.returncode, result.stderr)
-        self.assertEqual(f"Impact complete: 0 value paths.\nResult: {RESULT}\n", result.stdout)
+        self.assertEqual(f"Impact complete: 0 value paths.\n{LIVE_BASIS}Result: {RESULT}\n", result.stdout)
 
     def test_each_value_path_prints_its_sites_edges_and_stop(self) -> None:
         plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("traced-paths")}]
@@ -2006,6 +2009,7 @@ class TextReplyTest(KastRecipeCase):
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual(
             "Impact complete: 2 value paths.\n"
+            f"{LIVE_BASIS}"
             "Path 1: /workspace/File.kt:2:1 `encrypt(secret)` -LOCAL_BINDING-> /workspace/File.kt:3:5 `res`"
             " -LOCAL_READ-> /workspace/File.kt:4:16 `res`,"
             " stops at UNRESOLVED_FLOW:EXTERNAL_CALL in /workspace/File.kt:4:5 `assertThat(res)`\n"
@@ -2026,6 +2030,7 @@ class TextReplyTest(KastRecipeCase):
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual(
             "Impact complete: 1 value path.\n"
+            f"{LIVE_BASIS}"
             "Path 1: /workspace/File.kt:2:1 `encrypt(`... -LOCAL_BINDING-> /workspace/File.kt@30"
             " (no line: WORK_LIMIT_REACHED) -LOCAL_READ-> /workspace/File.kt:4:16 `res`,"
             " stops at UNRESOLVED_FLOW:EXTERNAL_CALL in /workspace/File.kt:4:5 `assertThat(res)`\n"
@@ -2042,6 +2047,7 @@ class TextReplyTest(KastRecipeCase):
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual(
             "Impact complete: 2 value paths.\n"
+            f"{LIVE_BASIS}"
             "Path 1: /workspace/File.kt@10 (no line: AUTHORITY_MOVED), stops at EXECUTION_STOP\n"
             "33 more value paths are not shown.\n"
             f"Result: {RESULT}\n",
@@ -2063,6 +2069,7 @@ class TextReplyTest(KastRecipeCase):
         self.assertNotIn("--path", calls[0]["argv"])
         self.assertEqual(
             "Impact complete: 2 value paths.\n"
+            f"{LIVE_BASIS}"
             "Path 1 of 2:\n"
             "  from /workspace/File.kt:2:1 `encrypt(secret)`\n"
             "  -LOCAL_BINDING-> /workspace/File.kt:3:5 `res`\n"
@@ -2082,11 +2089,28 @@ class TextReplyTest(KastRecipeCase):
             "  - EXECUTION_STOP: 1\n"
             "  - UNRESOLVED_FLOW:EXTERNAL_CALL: 2\n"
             "  - UNRESOLVED_FLOW:UNSUPPORTED_PROPERTY: 1\n"
+            f"{LIVE_BASIS}"
             "Path 1 of 1:\n"
             "  from /workspace/File.kt:2:1 `encrypt(secret)`\n"
             "  -LOCAL_BINDING-> /workspace/File.kt:3:5 `res`\n"
             "  -LOCAL_READ-> /workspace/File.kt:4:16 `res`\n"
             "  stops at UNRESOLVED_FLOW:EXTERNAL_CALL in /workspace/File.kt:4:5 `assertThat(res)`\n"
+            f"Result: {RESULT}\n",
+            result.stdout,
+        )
+
+    def test_a_site_on_another_basis_prints_its_own_basis(self) -> None:
+        plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("partial-peer"),
+                 "status": 10}]
+        result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", text=True)
+        self.assertEqual(10, result.returncode, result.stderr)
+        self.assertEqual(
+            "Impact partial, not complete; the paths stop at:\n"
+            "  - UNRESOLVED_FLOW:EXTERNAL_CALL: 1\n"
+            f"{LIVE_BASIS}"
+            "Path 1: /workspace/File.kt:2:1 `encrypt(secret)`,"
+            " stops at UNRESOLVED_FLOW:EXTERNAL_CALL in /peer/Peer.kt:5:1 `f(res)`"
+            " [basis: /workspace, Host 00000000-0000-0000-0000-0000000000aa, epoch 7]\n"
             f"Result: {RESULT}\n",
             result.stdout,
         )
@@ -2129,7 +2153,8 @@ class TextReplyTest(KastRecipeCase):
         result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", text=True)
         self.assertEqual(0, result.returncode, result.stderr)
         lines = result.stdout.splitlines()
-        self.assertTrue(lines[1].startswith("Seed listing: not complete (UNPROVEN, CALLBACK_GRAPH_UNPROVEN). Kast did not"),
+        self.assertEqual(LIVE_BASIS.rstrip("\n"), lines[1])
+        self.assertTrue(lines[2].startswith("Seed listing: not complete (UNPROVEN, CALLBACK_GRAPH_UNPROVEN). Kast did not"),
                         lines)
 
 
@@ -2239,6 +2264,25 @@ class CallersTest(KastRecipeCase):
         self.assertIn("  - Steps.kt:3", lines)
         self.assertFalse(any("counted, not listed" in line for line in lines), lines)
         self.assertIn(json.loads(callers_report("unproven"))["instruction"], lines)
+
+    def test_an_incomplete_report_names_the_file_and_range_of_each_located_omission(self) -> None:
+        report = callers_report("qualified-omission")
+        plan = [{"prefix": self.COMMAND, "stdout": report, "status": 10}]
+        result, _ = self.run_recipe(plan, "callers", "--ref", "exact:v5:A")
+        self.assertEqual((10, json.loads(report)), (result.returncode, json.loads(result.stdout)), result.stderr)
+        result, _ = self.run_recipe(plan, "callers", "--ref", "exact:v5:A", text=True)
+        self.assertEqual(10, result.returncode, result.stderr)
+        lines = result.stdout.splitlines()
+        index = lines.index("Located omissions, where callers can be missing:")
+        self.assertEqual("  - Steps.kt@120-128 UNRESOLVED_TARGET", lines[index + 1])
+
+    def test_located_omissions_past_the_bound_are_counted(self) -> None:
+        report = json.loads(callers_report("qualified-omission"))
+        report["omission_samples"]["remaining"] = 3
+        plan = [{"prefix": self.COMMAND, "stdout": json.dumps(report), "status": 10}]
+        result, _ = self.run_recipe(plan, "callers", "--ref", "exact:v5:A", text=True)
+        self.assertEqual(10, result.returncode, result.stderr)
+        self.assertIn("3 more located omissions are not listed.", result.stdout.splitlines())
 
 
 class RelationVerbTest(KastRecipeCase):
@@ -2506,12 +2550,14 @@ class WalkTest(KastRecipeCase):
                              "instruction": "Retained output is available. Report these rows as an incomplete answer."},
             }}}}
         omission = {"subject": "exact:v5:T", "relation": "callers", "evidence": {
-            "provider": "INTELLIJ_REFERENCES_V2", "reason": "UNSUPPORTED_ITEM",
-            "measurement": {"type": "unmeasured_on_page"}, "samples": {"type": "complete", "locations": []},
-            "cause": {"type": "unattributed"}, "remediation": "USE_SUPPORTED_DECLARATIONS"}}
+            "provider": "INTELLIJ_REFERENCES_V2", "reason": "UNRESOLVED_TARGET",
+            "measurement": {"type": "observed_on_page", "items": 1},
+            "samples": {"type": "complete", "locations": [
+                {"file": "src/Caller.kt", "range": {"startInclusive": 40, "endExclusive": 48}}]},
+            "cause": {"type": "unattributed"}, "remediation": "CHECK_DIAGNOSTICS"}}
         partial = {"cause": "OMITTED_EVIDENCE", "limitations": ["traversal-incomplete"], "omissions": 1}
         coverage = {"kind": "terminal_incomplete", "limitations": ["one-hop-incomplete"],
-                    "relation_limitations": ["unsupported-item"]}
+                    "relation_limitations": ["unresolved-target"]}
         rows = walk_page(records=[self.record(1, self.RUN, self.TARGET, 20)], rows=(0, 1, 1), next_cursor=None,
                          evidence=("FINAL", 0, 2, 2), partial=partial)
         evidence = walk_page(records=[], rows=(1, 1, 1), next_cursor=None, evidence=("FINAL", 0, 2, 2),
@@ -2530,8 +2576,10 @@ class WalkTest(KastRecipeCase):
         self.assertEqual({"cause": "OMITTED_EVIDENCE", "limitations": ["traversal-incomplete"]}, answer["unproven"])
         self.assertEqual(["exact:v5:run"], [r["ref"] for r in answer["records"]])
         omission, = [e for e in answer["evidence"] if e["type"] == "omission"]
-        self.assertEqual(("exact:v5:T", "callers", "UNSUPPORTED_ITEM", "USE_SUPPORTED_DECLARATIONS"),
+        self.assertEqual(("exact:v5:T", "callers", "UNRESOLVED_TARGET", "CHECK_DIAGNOSTICS"),
                          (omission["subject"], omission["relation"], omission["reason"], omission["remediation"]))
+        self.assertEqual({"type": "complete", "locations": [
+            {"file": "src/Caller.kt", "range": {"startInclusive": 40, "endExclusive": 48}}]}, omission["samples"])
         result, _ = self.run_recipe(self.partial_plan(), "walk", "--ref", "exact:v5:T", "--relation", "callers",
                                     "--depth", "2", text=True)
         self.assertEqual(10, result.returncode, result.stderr)
@@ -2541,9 +2589,10 @@ class WalkTest(KastRecipeCase):
         self.assertIn("Kast did not prove the walk complete: OMITTED_EVIDENCE (traversal-incomplete)."
                       " Report these records as an incomplete answer.", lines)
         self.assertIn("Walk coverage of demo.target: terminal_incomplete (one-hop-incomplete; relation limitations"
-                      " unsupported-item), deepest hop 1.", lines)
-        self.assertIn("Omission: callers of demo.target, UNSUPPORTED_ITEM from INTELLIJ_REFERENCES_V2;"
-                      " remediation USE_SUPPORTED_DECLARATIONS.", lines)
+                      " unresolved-target), deepest hop 1.", lines)
+        index = lines.index("Omission: callers of demo.target, UNRESOLVED_TARGET from INTELLIJ_REFERENCES_V2;"
+                            " remediation CHECK_DIAGNOSTICS.")
+        self.assertEqual("  - src/Caller.kt@40-48", lines[index + 1])
 
     def test_a_rejection_without_retained_records_passes_through(self) -> None:
         rejection = {"type": "rejected_document", "document": {

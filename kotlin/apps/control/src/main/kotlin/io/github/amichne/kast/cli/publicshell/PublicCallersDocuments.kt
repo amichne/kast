@@ -4,6 +4,7 @@ package io.github.amichne.kast.cli.publicshell
 
 import io.github.amichne.kast.protocol.contract.QueryCallableReferenceReasonDocument
 import io.github.amichne.kast.protocol.contract.QueryCompletionUnprovenReason
+import io.github.amichne.kast.protocol.contract.QueryOmissionSamplesDocument
 import io.github.amichne.kast.protocol.contract.QueryProofModelDocument
 import io.github.amichne.kast.protocol.wire.presentation.RelationCallerAttributionCliDocument
 import kotlinx.serialization.EncodeDefault
@@ -137,6 +138,10 @@ internal sealed interface CallersReport {
         @SerialName("callable_reference_sites") override val callableReferenceSites: List<CallersCallableReference>,
         @SerialName("unlisted_callable_references") override val unlistedCallableReferences: Int,
         @SerialName("source_uses") val sourceUses: CallersSourceUses,
+        /** Where Kast omitted items that can hide callers, each as its file, range and reason. */
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        @SerialName("omission_samples")
+        val omissionSamples: QueryOmissionSamplesDocument = QueryOmissionSamplesDocument.None,
     ) : CallersReport {
         @EncodeDefault(EncodeDefault.Mode.ALWAYS)
         val instruction: String =

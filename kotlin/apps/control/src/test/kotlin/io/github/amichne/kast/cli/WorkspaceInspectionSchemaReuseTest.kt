@@ -259,7 +259,8 @@ internal class LocalSchemaAssertions(private val schema: JsonObject) {
         }
     }
 
-    private fun compare(expected: JsonElement, actual: JsonElement, path: String, allowDefinitions: Boolean = false) {
+    private fun compare(generated: JsonElement, actual: JsonElement, path: String, allowDefinitions: Boolean = false) {
+        val expected = PresentedBasisSchema.presented(generated)
         if (expected is JsonObject && "\$ref" in expected) {
             if (
                 actual is JsonObject &&

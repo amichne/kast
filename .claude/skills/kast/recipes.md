@@ -597,6 +597,7 @@ coverage that Kast recorded for the walk and the deepest hop it reached.
 Kast rejects a walk that it cannot prove complete, such as one that ends on a relation limitation, and keeps its
 records. `kast walk` then reads those records, names Kast's cause, lists each relation limitation as an `Omission`,
 and exits 10. Report the records as an incomplete answer. Any other rejection passes through unchanged.
+Each `Omission` lists the file and UTF-16 range of each location that the provider kept for it.
 `--json` prints the walk document: `walk`, `completeness`, `unproven`, `records`, `evidence` and `result`.
 
 ### Example — Walk callers two hops

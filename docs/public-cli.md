@@ -171,6 +171,8 @@ Both reports list `callable_reference_sites`: each callable reference such as `:
 its file, line and `reason`. A callable reference that an inline call runs is a `lexical` call instead.
 `unlisted_callable_references` counts the references past the list limit.
 `source_uses` lists each site that no proven call or listed callable reference accounts for, and counts the others.
+An incomplete report with omissions lists `omission_samples`: up to five located omissions, each with its `file`, its
+UTF-16 `start` and `end`, and its `reason`, such as `UNRESOLVED_TARGET`. `remaining` counts the others.
 A listed source use or callable reference has no proven caller. Do not report the function that encloses it as its
 caller.
 The relation scope flags apply to both reads. `--declared-effects` applies to the `callers` query.
@@ -240,6 +242,9 @@ Each path is `{"from":SITE,"steps":[{"edge":EDGE,"to":SITE}],"stop":{"frontier":
 `expression` is the expression where an unresolved flow stops, such as the call that Kast cannot follow. A stop
 whose evidence names no expression omits it.
 A `SITE` is `{"file":FILE,"start":N,"end":N,"placement":PLACEMENT}`. The UTF-16 range is the identity of the site.
+A report on a live basis states that basis once in `live`, as `{"root":ROOT,"host":HOST,"epoch":N,...}`.
+A site on a different basis, such as the site of a peer Host, adds that basis in `basis`. A site without `basis` is on
+the basis in `live`. The text view prints `live` once before the paths and prints the basis of each such site after it.
 `PLACEMENT` gives the line and column where the Host places that range in its committed document, and the start of
 the range's text, as
 `{"type":"PLACED","start":{"line":N,"column":N},"end":{"line":N,"column":N},"excerpt":EXCERPT,"column_unit":"UTF16_CODE_UNIT"}`.

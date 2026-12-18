@@ -2,10 +2,12 @@
 
 package io.github.amichne.kast.protocol.wire.presentation
 
+import io.github.amichne.kast.kernel.EvidenceBasis
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.ExecutionBudgetPresence
 import io.github.amichne.kast.protocol.contract.ImpactPresentationFailureDocument
+import io.github.amichne.kast.protocol.contract.PresentedLiveBasis
 import io.github.amichne.kast.protocol.contract.QueryItemFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryReferenceDocument
 import io.github.amichne.kast.protocol.contract.QueryRelationOmissionDocument
@@ -100,23 +102,37 @@ object CanonicalQueryCliDocuments {
                     )
                 )
         }
-        return projectClosedOutcome(
-            outcome,
-            complete = ::projectComplete,
-            qualified = ::projectQualified,
-            rejected = { rejection ->
-                rejectedFactory.create(
-                    QueryRejectedCliDocument(
-                        QueryCliOperation.RUN,
-                        QueryRejectedCliStatus.REJECTED,
-                        rejection.reason().toCliDocument(),
-                        rejection.recoveryAction(),
-                        rejection.budgetPresence(),
+        val projected =
+            projectClosedOutcome(
+                outcome,
+                complete = ::projectComplete,
+                qualified = ::projectQualified,
+                rejected = { rejection ->
+                    rejectedFactory.create(
+                        QueryRejectedCliDocument(
+                            QueryCliOperation.RUN,
+                            QueryRejectedCliStatus.REJECTED,
+                            rejection.reason().toCliDocument(),
+                            rejection.recoveryAction(),
+                            rejection.budgetPresence(),
+                        )
                     )
-                )
-            },
-        )
+                },
+            )
+        // The document states its live basis once as `live`; each equal site basis refers to that statement.
+        return outcome.statedLiveBasis()?.let(projected::stating) ?: projected
     }
+}
+
+private fun OperationOutcome<QueryRunResult, QueryRunQualification, QueryRunFailure>.statedLiveBasis():
+    PresentedLiveBasis? {
+    val basis =
+        when (this) {
+            is OperationOutcome.Complete -> evidence.basis
+            is OperationOutcome.Qualified -> evidence.basis
+            is OperationOutcome.Rejected -> return null
+        }
+    return (basis as? EvidenceBasis.Live)?.let { PresentedLiveBasis.stated(it.evidence) }
 }
 
 // A retained read can change the row presentation without changing the original question.

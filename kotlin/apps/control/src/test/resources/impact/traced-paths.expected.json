@@ -3,6 +3,7 @@
   "status": "complete",
   "paths": 2,
   "result": "result:v1:0d6e2c5a-7b3f-4c1d-9e8a-6f5b4a3c2d1e",
+  "live": {"root": "/workspace", "host": "b41c43b0-1f11-4ca9-9ec0-b6fc88cd31c4", "epoch": 7, "contentView": "SAVED_PSI_COMMITTED", "version": 1},
   "seed_listing": {"type": "COMPLETE"},
   "value_paths": [
     {
