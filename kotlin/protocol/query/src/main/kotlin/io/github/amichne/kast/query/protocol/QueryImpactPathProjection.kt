@@ -16,6 +16,7 @@ import io.github.amichne.kast.protocol.contract.QueryDiscoveryCountDocument
 import io.github.amichne.kast.protocol.contract.reason
 import io.github.amichne.kast.query.contract.QueryImpactExclusionCause
 import io.github.amichne.kast.query.contract.QueryImpactPath
+import io.github.amichne.kast.query.contract.QueryImpactPlacements
 import io.github.amichne.kast.query.contract.QueryImpactRepresentation
 import io.github.amichne.kast.query.contract.QueryImpactStep
 import io.github.amichne.kast.query.contract.QueryImpactTerminal
@@ -24,7 +25,7 @@ import io.github.amichne.kast.relation.contract.ConsumerRepresentationEvidence
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryConstraints
 
 /** Pure evidence projection. It cannot introduce rows, connect sites or determine query completion. */
-internal fun QueryImpactPath.impactDocument(): ImpactProjected<ImpactPathDocument> =
+internal fun QueryImpactPath.impactDocument(placements: QueryImpactPlacements): ImpactProjected<ImpactPathDocument> =
     producer
         .impactDocument()
         .impactZip(steps.impactEach { it.impactDocument() })
@@ -37,9 +38,11 @@ internal fun QueryImpactPath.impactDocument(): ImpactProjected<ImpactPathDocumen
         )
         .impactZip(terminal.impactDocument())
         .impactZip(classificationDocument())
-        .impactThen { (fields, classification) ->
+        .impactZip(positionsDocument(placements))
+        .impactThen { (projected, positions) ->
+            val (fields, classification) = projected
             val (path, terminal) = fields
-            val document = ImpactPathDocument(path.first.first, path.first.second, path.second, terminal)
+            val document = ImpactPathDocument(path.first.first, path.first.second, path.second, terminal, positions)
             if (document.classification == classification) Refinement.Refined(document)
             else Refinement.Rejected(ImpactPathProjectionFailure.CLASSIFICATION_MISMATCH)
         }

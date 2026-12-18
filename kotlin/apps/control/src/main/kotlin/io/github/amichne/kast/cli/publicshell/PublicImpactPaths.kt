@@ -6,6 +6,7 @@ import io.github.amichne.kast.protocol.contract.ImpactBoundaryUnresolvedDocument
 import io.github.amichne.kast.protocol.contract.ImpactFlowUnsupportedDocument
 import io.github.amichne.kast.protocol.contract.ImpactPeerContinuationReasonDocument
 import io.github.amichne.kast.protocol.contract.ImpactScopeExclusionDocument
+import io.github.amichne.kast.protocol.contract.ImpactSitePlacementDocument
 import io.github.amichne.kast.protocol.contract.ImpactSourceRangeDocument
 import io.github.amichne.kast.protocol.contract.ImpactTransferKindDocument
 import kotlinx.serialization.EncodeDefault
@@ -23,18 +24,56 @@ internal sealed interface ImpactPathRow {
     @Serializable @SerialName("DEFERRED_DETAIL") data object Deferred : ImpactPathRow
 }
 
-/** One value path: the site that produces the value, each step it takes, and where it stops. */
+/**
+ * One value path: the site that produces the value, each step it takes, where it stops, and the Host's line and column
+ * for each site it names. A site without a position is outside the path contract and fails the decode.
+ */
 @Serializable
 internal data class ImpactPathView(
     val producer: ImpactSiteView,
     val steps: List<ImpactStepView>,
     val terminal: ImpactPathTerminalView,
-)
+    val positions: List<ImpactPositionView>,
+) {
+    init {
+        val placed = positions.map { it.key }.toSet()
+        require(placed.size == positions.size && namedSites().all { it.key in placed }) {
+            "A value path positions each site it names once"
+        }
+    }
 
-/** A value site, read only for where the Host places it; its identity stays on the retained result. */
+    private fun namedSites(): List<ImpactSiteView> =
+        listOf(producer) + steps.mapNotNull { it.target() } + listOfNotNull(terminal.site())
+
+    /** The position of [site], which [init] proves is present. */
+    fun position(site: ImpactSiteView): ImpactSitePosition =
+        ImpactSitePosition(
+            site.enclosing.file,
+            site.range.start.value,
+            site.range.end.value,
+            positions.first { it.key == site.key }.placement,
+        )
+}
+
+/** The Host's placement of one site range, keyed by the site's file and range. */
+@Serializable
+internal data class ImpactPositionView(
+    val file: String,
+    val range: ImpactSourceRangeDocument,
+    val placement: ImpactSitePlacementDocument,
+) {
+    val key: ImpactSiteKey
+        get() = ImpactSiteKey(file, range)
+}
+
+/** A site's identity: its workspace file and UTF-16 range. */
+internal data class ImpactSiteKey(val file: String, val range: ImpactSourceRangeDocument)
+
+/** A value site, read only for its file and range; its identity stays on the retained result. */
 @Serializable
 internal data class ImpactSiteView(val enclosing: ImpactEnclosingView, val range: ImpactSourceRangeDocument) {
-    fun position(): ImpactSitePosition = ImpactSitePosition(enclosing.file, range.start.value, range.end.value)
+    val key: ImpactSiteKey
+        get() = ImpactSiteKey(enclosing.file, range)
 }
 
 /** The declaration that encloses a site, read only for its workspace file, as the Host presents it. */
@@ -98,55 +137,72 @@ internal sealed interface ImpactPathTerminalView {
 
 /** The path as the report prints it: its producer, each step with its edge, and its stop. */
 internal fun ImpactPathView.report(): ImpactPathReport =
-    ImpactPathReport(from = producer.position(), steps = steps.map { it.report() }, stop = terminal.stop())
+    ImpactPathReport(
+        from = position(producer),
+        steps = steps.map { step -> ImpactPathStep(step.edge(), step.target()?.let(::position)) },
+        stop = ImpactPathStop(terminal.frontier(), terminal.site()?.let(::position)),
+    )
 
-private fun ImpactStepView.report(): ImpactPathStep =
+private fun ImpactStepView.edge(): String =
     when (this) {
         is ImpactStepView.Compiler ->
-            ImpactPathStep(
-                ImpactTransferKindDocument.serializer().descriptor.getElementName(transfer.kind.ordinal),
-                transfer.target.position(),
-            )
-        is ImpactStepView.ReviewedLibrary ->
-            ImpactPathStep(
-                ImpactStepView.ReviewedLibrary.serializer().descriptor.serialName,
-                transfer.target.position(),
-            )
+            ImpactTransferKindDocument.serializer().descriptor.getElementName(transfer.kind.ordinal)
+        is ImpactStepView.ReviewedLibrary -> ImpactStepView.ReviewedLibrary.serializer().descriptor.serialName
         is ImpactStepView.ModeledRepresentation ->
-            ImpactPathStep(
-                ImpactStepView.ModeledRepresentation.serializer().descriptor.serialName,
-                application.target.position(),
-            )
-        ImpactStepView.ModeledBoundary ->
-            ImpactPathStep(ImpactStepView.ModeledBoundary.serializer().descriptor.serialName, null)
+            ImpactStepView.ModeledRepresentation.serializer().descriptor.serialName
+        ImpactStepView.ModeledBoundary -> ImpactStepView.ModeledBoundary.serializer().descriptor.serialName
+    }
+
+/** The site a step reaches; a boundary step names none. */
+private fun ImpactStepView.target(): ImpactSiteView? =
+    when (this) {
+        is ImpactStepView.Compiler -> transfer.target
+        is ImpactStepView.ReviewedLibrary -> transfer.target
+        is ImpactStepView.ModeledRepresentation -> application.target
+        ImpactStepView.ModeledBoundary -> null
     }
 
 /** The same frontier names as a finding's terminal, so a path and the findings count one stop the same way. */
-private fun ImpactPathTerminalView.stop(): ImpactPathStop =
+private fun ImpactPathTerminalView.frontier(): String =
     when (this) {
         is ImpactPathTerminalView.UnresolvedPeerContinuation ->
-            ImpactPathStop(ImpactTerminalDocument.UnresolvedPeerContinuation(reason).frontier(), target.position())
-        is ImpactPathTerminalView.Consumer ->
-            ImpactPathStop(ImpactTerminalDocument.Consumer.frontier(), site.position())
-        ImpactPathTerminalView.ModeledTerminal ->
-            ImpactPathStop(ImpactTerminalDocument.ModeledTerminal.frontier(), null)
-        is ImpactPathTerminalView.UnresolvedFlow ->
-            ImpactPathStop(ImpactTerminalDocument.UnresolvedFlow(cause).frontier(), site.position())
-        ImpactPathTerminalView.ExecutionStop -> ImpactPathStop(ImpactTerminalDocument.ExecutionStop.frontier(), null)
-        ImpactPathTerminalView.UnresolvedRead -> ImpactPathStop(ImpactTerminalDocument.UnresolvedRead.frontier(), null)
-        is ImpactPathTerminalView.UnresolvedBoundary ->
-            ImpactPathStop(ImpactTerminalDocument.UnresolvedBoundary(reason).frontier(), null)
-        ImpactPathTerminalView.SupportedDomainEnd ->
-            ImpactPathStop(ImpactTerminalDocument.SupportedDomainEnd.frontier(), null)
+            ImpactTerminalDocument.UnresolvedPeerContinuation(reason).frontier()
+        is ImpactPathTerminalView.Consumer -> ImpactTerminalDocument.Consumer.frontier()
+        ImpactPathTerminalView.ModeledTerminal -> ImpactTerminalDocument.ModeledTerminal.frontier()
+        is ImpactPathTerminalView.UnresolvedFlow -> ImpactTerminalDocument.UnresolvedFlow(cause).frontier()
+        ImpactPathTerminalView.ExecutionStop -> ImpactTerminalDocument.ExecutionStop.frontier()
+        ImpactPathTerminalView.UnresolvedRead -> ImpactTerminalDocument.UnresolvedRead.frontier()
+        is ImpactPathTerminalView.UnresolvedBoundary -> ImpactTerminalDocument.UnresolvedBoundary(reason).frontier()
+        ImpactPathTerminalView.SupportedDomainEnd -> ImpactTerminalDocument.SupportedDomainEnd.frontier()
         is ImpactPathTerminalView.ExplicitScopeExclusion ->
-            ImpactPathStop(ImpactTerminalDocument.ExplicitScopeExclusion(cause).frontier(), site.position())
+            ImpactTerminalDocument.ExplicitScopeExclusion(cause).frontier()
+    }
+
+/** The site where a path stops, for the terminals that the view reads with one. */
+private fun ImpactPathTerminalView.site(): ImpactSiteView? =
+    when (this) {
+        is ImpactPathTerminalView.UnresolvedPeerContinuation -> target
+        is ImpactPathTerminalView.Consumer -> site
+        ImpactPathTerminalView.ModeledTerminal -> null
+        is ImpactPathTerminalView.UnresolvedFlow -> site
+        ImpactPathTerminalView.ExecutionStop -> null
+        ImpactPathTerminalView.UnresolvedRead -> null
+        is ImpactPathTerminalView.UnresolvedBoundary -> null
+        ImpactPathTerminalView.SupportedDomainEnd -> null
+        is ImpactPathTerminalView.ExplicitScopeExclusion -> site
     }
 
 /**
- * A source place as the Host names it: a workspace file and a UTF-16 range, which is the site's identity. The Host
- * issues no line or column for a value site yet, so the report does not compute one from the offsets.
+ * A source place as the Host names it: a workspace file and a UTF-16 range, which is the site's identity, and the
+ * Host's line and column for that range, or the reason it placed none. The report computes no line itself.
  */
-@Serializable internal data class ImpactSitePosition(val file: String, val start: Int, val end: Int)
+@Serializable
+internal data class ImpactSitePosition(
+    val file: String,
+    val start: Int,
+    val end: Int,
+    val placement: ImpactSitePlacementDocument,
+)
 
 /** One step of a path: the transfer kind or step kind of its edge, and the site it reaches, when it names one. */
 @Serializable

@@ -119,34 +119,8 @@ class QueryCompletionGuidanceTest {
 
     @Test
     fun `native flow proof failure preserves its obligation instead of claiming a resource limit`() {
-        val rejection =
-            QueryRunRejection.CompletionUnproven(
-                QueryStaticModelDocument.COMPILER_RESOLVED_STATIC_V1,
-                QueryCompletionCauseDocument.InvestigationUnproven(
-                    QueryInvestigationCompletionFailureDocument.ObligationsUnresolved(
-                        QueryImpactRequiredObligationsDocument.from(
-                                listOf(ImpactRequiredObligationDocument.NATIVE_FLOW)
-                            )
-                            .value(),
-                        BoundedProtocolList.create(
-                                listOf(
-                                    QueryImpactStopCountDocument(
-                                        QueryImpactStopDocument.UnresolvedFlow(
-                                            ImpactFlowUnsupportedDocument.EXTERNAL_CALL
-                                        ),
-                                        1,
-                                    )
-                                )
-                            )
-                            .value(),
-                    )
-                ),
-                QueryCompletionCoverageDocument.Complete,
-                QueryInvocationStop.TERMINAL_INCOMPLETE,
-                QueryCompletionEvidenceDocument.Unavailable(QueryCompletionRetentionFailure.CAPACITY_EXCEEDED),
-            )
         val projected =
-            CanonicalQueryCliDocuments.project(OperationOutcome.Rejected(rejection))
+            CanonicalQueryCliDocuments.project(OperationOutcome.Rejected(unresolvedNativeFlow()))
                 as ProjectedOperationOutcome.Rejected
         val detail =
             Json.parseToJsonElement(projected.document.value)
@@ -171,6 +145,30 @@ class QueryCompletionGuidanceTest {
             original.getValue("stops"),
         )
     }
+
+    /** A run whose investigation stops once at an external call that leaves native flow unresolved. */
+    private fun unresolvedNativeFlow(): QueryRunRejection =
+        QueryRunRejection.CompletionUnproven(
+            QueryStaticModelDocument.COMPILER_RESOLVED_STATIC_V1,
+            QueryCompletionCauseDocument.InvestigationUnproven(
+                QueryInvestigationCompletionFailureDocument.ObligationsUnresolved(
+                    QueryImpactRequiredObligationsDocument.from(listOf(ImpactRequiredObligationDocument.NATIVE_FLOW))
+                        .value(),
+                    BoundedProtocolList.create(
+                            listOf(
+                                QueryImpactStopCountDocument(
+                                    QueryImpactStopDocument.UnresolvedFlow(ImpactFlowUnsupportedDocument.EXTERNAL_CALL),
+                                    1,
+                                )
+                            )
+                        )
+                        .value(),
+                )
+            ),
+            QueryCompletionCoverageDocument.Complete,
+            QueryInvocationStop.TERMINAL_INCOMPLETE,
+            QueryCompletionEvidenceDocument.Unavailable(QueryCompletionRetentionFailure.CAPACITY_EXCEEDED),
+        )
 
     private fun question(output: QueryOutputDocument): QueryQuestionDocument =
         QueryQuestionDocument(

@@ -25,6 +25,10 @@ import io.github.amichne.kast.protocol.contract.ImpactRepresentationEvidenceDocu
 import io.github.amichne.kast.protocol.contract.ImpactRequestedBoundaryDocument
 import io.github.amichne.kast.protocol.contract.ImpactRequiredObligationDocument
 import io.github.amichne.kast.protocol.contract.ImpactSemanticBasisDocument
+import io.github.amichne.kast.protocol.contract.ImpactSitePlacementDocument
+import io.github.amichne.kast.protocol.contract.ImpactSitePlacementFailureDocument
+import io.github.amichne.kast.protocol.contract.ImpactSitePositionDocument
+import io.github.amichne.kast.protocol.contract.ImpactSourcePositionDocument
 import io.github.amichne.kast.protocol.contract.ImpactSourceRangeDocument
 import io.github.amichne.kast.protocol.contract.ImpactTransferKindDocument
 import io.github.amichne.kast.protocol.contract.ImpactValueRoleDocument
@@ -121,6 +125,12 @@ internal object ImpactReplyFixtures {
             representation = ImpactRepresentationEvidenceDocument.NotModeled,
             terminal =
                 ImpactPathTerminalDocument.UnresolvedFlow(site(40, 43), ImpactFlowUnsupportedDocument.EXTERNAL_CALL),
+            positions =
+                bounded(
+                    placed(10, 25, ImpactSourcePositionDocument(2, 1), ImpactSourcePositionDocument(2, 16)),
+                    placed(30, 33, ImpactSourcePositionDocument(3, 5), ImpactSourcePositionDocument(3, 8)),
+                    placed(40, 43, ImpactSourcePositionDocument(4, 5), ImpactSourcePositionDocument(4, 8)),
+                ),
         )
 
     /** The value of the call at 10, which takes no step before the investigation stops on a cycle. */
@@ -133,6 +143,21 @@ internal object ImpactReplyFixtures {
                 ImpactPathTerminalDocument.ExecutionStop(
                     ImpactExecutionStopDocument.Cycle(site(10, 25), bounded(), count(0), site(10, 25))
                 ),
+            positions =
+                bounded(
+                    ImpactSitePositionDocument(
+                        text("/workspace/File.kt"),
+                        ImpactSourceRangeDocument(offset(10), offset(25)),
+                        ImpactSitePlacementDocument.Unplaced(ImpactSitePlacementFailureDocument.AUTHORITY_MOVED),
+                    )
+                ),
+        )
+
+    private fun placed(start: Int, end: Int, from: ImpactSourcePositionDocument, to: ImpactSourcePositionDocument) =
+        ImpactSitePositionDocument(
+            text("/workspace/File.kt"),
+            ImpactSourceRangeDocument(offset(start), offset(end)),
+            ImpactSitePlacementDocument.Placed(from, to),
         )
 
     private fun pathRows(paths: Array<out ImpactPathDocument>) =

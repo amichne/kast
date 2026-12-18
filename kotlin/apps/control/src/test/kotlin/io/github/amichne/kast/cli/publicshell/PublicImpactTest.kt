@@ -7,6 +7,8 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.ImpactFindingExecutionStopDocument
 import io.github.amichne.kast.protocol.contract.ImpactFindingTerminalDocument
 import io.github.amichne.kast.protocol.contract.ImpactFlowUnsupportedDocument
+import io.github.amichne.kast.protocol.contract.ImpactSitePlacementDocument
+import io.github.amichne.kast.protocol.contract.ImpactSitePlacementFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetsDocument
 import io.github.amichne.kast.protocol.contract.QueryDiscoveryCountDocument
 import io.github.amichne.kast.protocol.contract.QueryImpactFlowDocument
@@ -162,6 +164,7 @@ class PublicImpactTest {
 
         val presented = presentImpact(outcome)
         assertEquals(preparePublicReply(ImpactReplyFixtures.unproven).exit, presented.exit)
+        assertEquals(compact(resource("impact/unproven.expected.json")), presented.text)
         assertEquals(
             ImpactOutcome.Qualified(
                 ImpactQualifiedReport(
@@ -171,7 +174,15 @@ class PublicImpactTest {
                     valuePaths =
                         listOf(
                             ImpactPathReport(
-                                from = ImpactSitePosition("/workspace/File.kt", 10, 25),
+                                from =
+                                    ImpactSitePosition(
+                                        "/workspace/File.kt",
+                                        10,
+                                        25,
+                                        ImpactSitePlacementDocument.Unplaced(
+                                            ImpactSitePlacementFailureDocument.AUTHORITY_MOVED
+                                        ),
+                                    ),
                                 steps = emptyList(),
                                 stop = ImpactPathStop("EXECUTION_STOP"),
                             )

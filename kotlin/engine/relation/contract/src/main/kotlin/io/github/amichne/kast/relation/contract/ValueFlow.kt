@@ -176,6 +176,10 @@ sealed interface ValueFlowRead {
 /** One-hop compiler work; existing query tasks own scheduling, grants, retention and continuations. */
 fun interface ValueFlowCompilerPort {
     suspend fun read(request: ValueFlowRequest): ValueFlowRead
+
+    /** Reads the line and column of each requested range from the Host document under the same read authority. */
+    suspend fun place(request: ValueSitePlacementRequest): ValueSitePlacementRead =
+        ValueSitePlacementRead.Unplaced(ValueSitePlacementFailure.PORT_UNCONFIGURED)
 }
 
 /** Each version fixes which native transfers a query can use. */

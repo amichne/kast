@@ -22,6 +22,9 @@ import io.github.amichne.kast.protocol.contract.ImpactRepresentationEvidenceDocu
 import io.github.amichne.kast.protocol.contract.ImpactRequestedBoundaryDocument
 import io.github.amichne.kast.protocol.contract.ImpactRequiredObligationDocument
 import io.github.amichne.kast.protocol.contract.ImpactSemanticBasisDocument
+import io.github.amichne.kast.protocol.contract.ImpactSitePlacementDocument
+import io.github.amichne.kast.protocol.contract.ImpactSitePlacementFailureDocument
+import io.github.amichne.kast.protocol.contract.ImpactSitePositionDocument
 import io.github.amichne.kast.protocol.contract.ImpactSourceRangeDocument
 import io.github.amichne.kast.protocol.contract.ImpactValueRoleDocument
 import io.github.amichne.kast.protocol.contract.ImpactValueSiteReferenceDocument
@@ -67,6 +70,15 @@ class QueryImpactOutputSchemaTest {
                     bounded(emptyList()),
                     ImpactRepresentationEvidenceDocument.NotModeled,
                     ImpactPathTerminalDocument.UnresolvedFlow(site, ImpactFlowUnsupportedDocument.EXTERNAL_CALL),
+                    bounded(
+                        listOf(
+                            ImpactSitePositionDocument(
+                                site.enclosing.file,
+                                site.range,
+                                ImpactSitePlacementDocument.Unplaced(ImpactSitePlacementFailureDocument.NOT_PLACED),
+                            )
+                        )
+                    ),
                 )
             )
         val document = qualified(result(item, ImpactAccountingDocument.EvidenceOnly(count(1))))

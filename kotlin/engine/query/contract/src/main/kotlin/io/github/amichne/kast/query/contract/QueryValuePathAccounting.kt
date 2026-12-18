@@ -7,6 +7,14 @@ sealed interface QueryValuePathAccounting {
     data class Investigated(val ledger: QueryImpactLedger) : QueryValuePathAccounting
 }
 
+/** The Host's positions for the sites these rows name; connectivity-only rows were never placed. */
+val QueryRows.ValuePaths.placements: QueryImpactPlacements
+    get() =
+        when (val accounting = accounting) {
+            QueryValuePathAccounting.EvidenceOnly -> QueryImpactPlacements.NONE
+            is QueryValuePathAccounting.Investigated -> accounting.ledger.placements
+        }
+
 enum class QueryValuePathAccountingFailure {
     DUPLICATE_PATH
 }
