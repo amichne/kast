@@ -31,6 +31,11 @@ internal data class SitesRequest(
     val callableReferences: SitesCallableReferences = SitesCallableReferences.COUNTED,
     val accounting: SitesAccounting = SitesAccounting.OMITTED,
     val lineText: SitesLineText = SitesLineText.LISTED,
+    /**
+     * The answer that the references query accepts. A partial answer lists the confirmed sites and reports them as
+     * partial with their gaps.
+     */
+    val acceptedCompleteness: CliAcceptedCompleteness = CliAcceptedCompleteness.COMPLETE,
 )
 
 /** One call of the installed query tool: its reply and the output the public shell prints for that reply. */
@@ -66,28 +71,55 @@ internal class SitesCollector(tool: SitesTool, private val files: SitesFiles) {
     private val pager = RetainedPager(tool)
 
     fun collect(request: SitesRequest): SitesOutcome {
-        val read =
-            when (
-                val pages =
-                    pager.read(
-                        firstAction(request),
-                        CliOutput.Occurrences,
-                        SitesRowDocument.serializer(),
-                        PageAdmission.COMPLETE,
-                    )
-            ) {
+        val listing =
+            when (val pages = listing(request)) {
                 is Refinement.Rejected -> return pages.failure
                 is Refinement.Refined -> pages.value
             }
-        val completeness = read.first.completeness(read.evidenceComplete)
+        val read = listing.read
+        val completeness = read.first.completeness(read.evidenceComplete, listing.gap())
         return when (val classified = SitesClassification(request, files, pager::line).classify(read.rows)) {
             is Refinement.Rejected -> classified.failure
             is Refinement.Refined -> SitesOutcome.Reported(classified.value.report(completeness, request.accounting))
         }
     }
+
+    /**
+     * A complete-only read admits only complete pages and passes any other reply through unchanged. A read that accepts
+     * a partial answer also keeps the confirmed rows of a qualified page or of an unproven completion.
+     */
+    private fun listing(request: SitesRequest): Refinement<CallersListing<SitesRowDocument>, SitesStop> =
+        when (request.acceptedCompleteness) {
+            CliAcceptedCompleteness.COMPLETE ->
+                when (
+                    val pages =
+                        pager.read(
+                            firstAction(request),
+                            CliOutput.Occurrences,
+                            SitesRowDocument.serializer(),
+                            PageAdmission.COMPLETE,
+                        )
+                ) {
+                    is Refinement.Rejected -> pages
+                    is Refinement.Refined -> Refinement.Refined(CallersListing.Complete(pages.value))
+                }
+            CliAcceptedCompleteness.PARTIAL -> pager.callersListing(firstAction(request), SitesRowDocument.serializer())
+        }
 }
 
-private fun SitesPageDocument<*>.completeness(evidenceComplete: Boolean): SitesCompleteness =
+/** The gap that kept a listing from being complete, named as a completeness gap. */
+private fun CallersListing<*>.gap(): CompletenessGap? =
+    when (this) {
+        is CallersListing.Complete -> null
+        is CallersListing.Incomplete ->
+            when (gap) {
+                CallersGap.Qualified -> CompletenessGap.NOT_EXHAUSTIVE
+                CallersGap.EvidenceIncomplete -> CompletenessGap.EVIDENCE_INCOMPLETE
+                is CallersGap.Unproven -> CompletenessGap.COMPLETION_UNPROVEN
+            }
+    }
+
+private fun SitesPageDocument<*>.completeness(evidenceComplete: Boolean, listing: CompletenessGap?): SitesCompleteness =
     SitesCompleteness.of(
         exhaustive = coverage.exhaustive,
         failures = evidenceSummary?.failureCount?.value,
@@ -96,9 +128,13 @@ private fun SitesPageDocument<*>.completeness(evidenceComplete: Boolean): SitesC
         excludedCallbackCalls = evidenceSummary?.excludedCallbackCalls?.value ?: 0,
         proofModel = question.proofModel,
         evidenceComplete = evidenceComplete,
+        listing = listing,
     )
 
-/** `query --ref R --relation references --output occurrences [scope] --retain` with the page budget. */
+/**
+ * `query --ref R --relation references --output occurrences [scope] [--accepted-completeness] --retain` with the page
+ * budget.
+ */
 internal fun firstAction(request: SitesRequest): CliAction =
     CliAction.Run(
         source = CliSource.References(listOf(request.reference)),
@@ -106,4 +142,5 @@ internal fun firstAction(request: SitesRequest): CliAction =
         terminalStep = CliTerminal.Emit(CliOutput.Occurrences),
         retention = CliRetention.RETAIN,
         executionBudget = sitesBudget,
+        acceptedCompleteness = request.acceptedCompleteness,
     )

@@ -951,6 +951,18 @@
               "type": "null"
             }
           ]
+        },
+        "acceptedCompleteness": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "COMPLETE",
+            "PARTIAL",
+            null
+          ],
+          "description": "Omission or null selects COMPLETE: the run returns only a complete answer. When Kast knows before a read that the answer cannot be complete, it refuses at once without the read, names each gap and its cause, and recovers with rerun_accepting_partial. PARTIAL runs the read and returns its confirmed rows as a partial answer with its limitations and omissions. A partial answer never proves that a use is absent, and a set or join step never accepts it as a complete right input."
         }
       },
       "required": [
@@ -961,7 +973,8 @@
         "retention",
         "executionBudget",
         "executionMode",
-        "declaredEffects"
+        "declaredEffects",
+        "acceptedCompleteness"
       ],
       "additionalProperties": false,
       "description": "Run a source through zero or more nonterminal steps and exactly one terminalStep object. EMIT accepts every output projection; TRACE accepts only symbols and owns expansionScope. Keep retention and execution controls on RUN. EMIT permits 1000 steps; TRACE permits 999 before its canonical suffix."

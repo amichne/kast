@@ -55,7 +55,7 @@ If tools, readiness, or scope block a query, use ordinary reads and state the li
 
 Do not repeat discovery or failures without new evidence or changed prerequisites.
 Incomplete results and scope qualifications do not prove absence. Preserve them.
-Public tool contract: `21`. The installed schema governs.
+Public tool contract: `22`. The installed schema governs.
 
 Use `find` with a simple `name`, known `kind`, and declaration `directory` or `package`.
 Use `source_sets` to select exact imported Gradle source sets. Omit it to include all imported source sets in scope.

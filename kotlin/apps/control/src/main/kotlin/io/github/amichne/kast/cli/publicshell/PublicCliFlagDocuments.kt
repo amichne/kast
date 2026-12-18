@@ -28,6 +28,7 @@ internal sealed interface CliAction {
         val retention: CliRetention?,
         val executionBudget: CliBudget?,
         val declaredEffects: io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetsDocument? = null,
+        val acceptedCompleteness: CliAcceptedCompleteness = CliAcceptedCompleteness.COMPLETE,
     ) : CliAction
 
     @Serializable
@@ -223,6 +224,16 @@ internal enum class CliNameMatch {
 @Serializable
 internal enum class CliRetention {
     RETAIN
+}
+
+/**
+ * The answer that a run accepts. A run that accepts only a complete answer refuses at once when it knows before its
+ * read that the answer is partial. A run that accepts a partial answer reads and keeps its confirmed rows.
+ */
+@Serializable
+internal enum class CliAcceptedCompleteness(val spelling: String) {
+    COMPLETE("complete"),
+    PARTIAL("partial"),
 }
 
 @Serializable

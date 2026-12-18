@@ -358,6 +358,17 @@
                     "type": "null"
                   }
                 ]
+              },
+              "acceptedCompleteness": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "COMPLETE",
+                  "PARTIAL",
+                  null
+                ]
               }
             },
             "required": [

@@ -8,6 +8,7 @@ import io.github.amichne.kast.kernel.ResultLimit
 import io.github.amichne.kast.kernel.WorkUnitLimit
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.ProtocolText
+import io.github.amichne.kast.protocol.contract.QueryAcceptedCompletenessDocument
 import io.github.amichne.kast.protocol.contract.QueryDeclarationKindDocument
 import io.github.amichne.kast.protocol.contract.QueryDiscoveryDocument
 import io.github.amichne.kast.protocol.contract.QueryExecutionBudgetDocument
@@ -25,6 +26,7 @@ import io.github.amichne.kast.protocol.contract.QueryScopeDocument
 import io.github.amichne.kast.protocol.contract.QueryStepDocument
 import io.github.amichne.kast.query.contract.QueryBudget
 import io.github.amichne.kast.query.contract.QueryByteLimit
+import io.github.amichne.kast.query.contract.QueryContinuationState
 import io.github.amichne.kast.query.contract.QueryCount
 import io.github.amichne.kast.query.contract.QueryCoverage
 import io.github.amichne.kast.query.contract.QueryExecutionResult
@@ -35,6 +37,7 @@ import io.github.amichne.kast.query.contract.QueryResult
 import io.github.amichne.kast.query.contract.QueryRetainedResult
 import io.github.amichne.kast.query.contract.QueryRows
 import io.github.amichne.kast.query.contract.QuerySymbol
+import io.github.amichne.kast.query.contract.QueryTerminalReason
 import io.github.amichne.kast.relation.contract.RelationLimitation
 import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.relation.contract.RelationOmissionEvidence
@@ -45,7 +48,10 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Test
 
-/** A retained result whose completion is unproven never satisfies a complete-only proof or a set step's right input. */
+/**
+ * A retained result whose completion is unproven never satisfies a complete-only proof or a set step's right input,
+ * also when the run accepts a partial answer.
+ */
 class QueryUnprovenRetainedStrictnessTest {
     private val fixture = RelationPagingFixture.published()
     private val other = RelationPagingFixture(fixture.authority, "other")
@@ -90,13 +96,15 @@ class QueryUnprovenRetainedStrictnessTest {
                 QueryStepDocument.Difference(QueryFromDocument.Result(right)),
                 QueryStepDocument.Join(QueryJoinModeDocument.Anti, QueryFromDocument.Result(right)),
             )
-        for (step in steps) {
-            val request = run(QueryFromDocument.Symbols(discovery())).copy(steps = bounded(listOf(step)))
+        for (step in steps) for (accepted in QueryAcceptedCompletenessDocument.entries) {
+            val request =
+                run(QueryFromDocument.Symbols(discovery()))
+                    .copy(steps = bounded(listOf(step)), acceptedCompleteness = accepted)
             val rejection = protocol.executePage(request, fixture.authority, budget) as OperationOutcome.Rejected
             assertEquals(
                 QueryRunRejection.ExecutionRejected(QueryExecutionRejectionDocument.RIGHT_INPUT_INCOMPLETE),
                 rejection.reason,
-                "$step accepted $name",
+                "$step accepted $name when the run accepts $accepted",
             )
         }
     }
@@ -127,6 +135,12 @@ class QueryUnprovenRetainedStrictnessTest {
                 QueryExecutionResult.Qualified(
                     QueryResult(QueryRows.Symbols.of(rows), emptyList(), omissions = listOf(omission)),
                     coverage,
+                ),
+            "a refusal before the read" to
+                QueryExecutionResult.Qualified(
+                    QueryResult(QueryRows.Symbols.of(emptyList()), emptyList(), omissions = listOf(omission)),
+                    coverage,
+                    QueryContinuationState.Terminal(QueryTerminalReason.COMPLETENESS_KNOWN_PARTIAL),
                 ),
         )
     }

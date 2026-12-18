@@ -10,6 +10,24 @@ sealed interface IntellijRelationTermination {
     data class TerminalIncomplete(val limitations: Set<RelationLimitation>) : IntellijRelationTermination
 
     data class Resumable(val limitations: Set<RelationLimitation>) : IntellijRelationTermination
+
+    /**
+     * The search knew before its read that it cannot reach every use, and the request accepts only a complete answer,
+     * so it read nothing.
+     */
+    data class Refused(val limitations: Set<RelationLimitation>) : IntellijRelationTermination
+
+    companion object {
+        /** A halted provider can resume. An exhausted one is terminal, and complete only without limitations. */
+        internal fun after(
+            provider: ProviderTermination,
+            limitations: Set<RelationLimitation>,
+        ): IntellijRelationTermination =
+            when (provider) {
+                ProviderTermination.HALTED -> Resumable(limitations)
+                ProviderTermination.TERMINAL -> if (limitations.isEmpty()) Terminal else TerminalIncomplete(limitations)
+            }
+    }
 }
 
 internal enum class IntellijRelationProviderItemAdmission {

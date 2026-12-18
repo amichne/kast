@@ -1,6 +1,5 @@
 package io.github.amichne.kast.cli.rpc
 
-import io.github.amichne.kast.evidence.read.fixtures.readTestPositiveGeneration
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.ImpactAccountingDocument
 import io.github.amichne.kast.protocol.contract.ImpactAccountingStatusDocument
@@ -8,7 +7,9 @@ import io.github.amichne.kast.protocol.contract.ImpactAccountingViewDocument
 import io.github.amichne.kast.protocol.contract.ImpactBoundaryObligationDocument
 import io.github.amichne.kast.protocol.contract.ImpactClosureDocument
 import io.github.amichne.kast.protocol.contract.ImpactCompilerTransferDocument
+import io.github.amichne.kast.protocol.contract.ImpactContentViewDocument
 import io.github.amichne.kast.protocol.contract.ImpactDeclarationReferenceDocument
+import io.github.amichne.kast.protocol.contract.ImpactEvidenceRevisionDocument
 import io.github.amichne.kast.protocol.contract.ImpactExcerptExtentDocument
 import io.github.amichne.kast.protocol.contract.ImpactExcerptTextDocument
 import io.github.amichne.kast.protocol.contract.ImpactExecutionStopDocument
@@ -20,6 +21,7 @@ import io.github.amichne.kast.protocol.contract.ImpactFindingTerminalDocument
 import io.github.amichne.kast.protocol.contract.ImpactFlowObligationEvidenceDocument
 import io.github.amichne.kast.protocol.contract.ImpactFlowSemanticsDocument
 import io.github.amichne.kast.protocol.contract.ImpactFlowUnsupportedDocument
+import io.github.amichne.kast.protocol.contract.ImpactModelFormatDocument
 import io.github.amichne.kast.protocol.contract.ImpactPathClassificationDocument
 import io.github.amichne.kast.protocol.contract.ImpactPathDocument
 import io.github.amichne.kast.protocol.contract.ImpactPathStepDocument
@@ -48,14 +50,28 @@ import io.github.amichne.kast.protocol.contract.QueryOutputDocument
 import io.github.amichne.kast.protocol.contract.QueryProducerSeedUnavailableDocument
 import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
 import io.github.amichne.kast.protocol.contract.QueryResultRowReference
+import io.github.amichne.kast.protocol.wire.presentation.AgentInterfaceDiscoveryFixture
 
 /** Production-serialized replies of a callers query, an impact run and its findings, for the impact command. */
 internal object ImpactReplyFixtures {
     private const val EXCERPT_LIMIT = 80
 
+    /** The live basis of one Host read. Each page fixture states [AgentInterfaceDiscoveryFixture.HOST] as its basis. */
+    private fun live(host: String) =
+        ImpactSemanticBasisDocument.Live(
+            text("/workspace"),
+            text(host),
+            ImpactEvidenceRevisionDocument.parse(7).fixtureValue(),
+            ImpactContentViewDocument.SAVED_PSI_COMMITTED,
+            ImpactModelFormatDocument.parse(1).fixtureValue(),
+        )
+
+    private const val PEER_HOST = "00000000-0000-0000-0000-0000000000aa"
+    private const val PEER_FILE = "/peer/Peer.kt"
+
     private val owner =
         ImpactDeclarationReferenceDocument(
-            ImpactSemanticBasisDocument.Published(text("/workspace"), readTestPositiveGeneration(7).fixtureValue()),
+            live(AgentInterfaceDiscoveryFixture.HOST),
             text("/workspace/File.kt"),
             ImpactSourceRangeDocument(offset(0), offset(100)),
             text("canonical-signature-sha256-v1|" + "a".repeat(64)),
@@ -151,6 +167,39 @@ internal object ImpactReplyFixtures {
                 ),
         )
 
+    /** A site in [PEER_FILE] that another Host read, on that Host's live basis. */
+    private val peerOwner = owner.copy(basis = live(PEER_HOST), file = text(PEER_FILE))
+
+    /**
+     * The value of the call at 10 passed to a call at 50 in a file that another Host read, which Kast cannot follow.
+     * The site and the expression where the flow stops are on that Host's basis.
+     */
+    val peerPath: ImpactPathDocument =
+        ImpactPathDocument(
+            producer = site(10, 25),
+            steps = bounded(),
+            representation = ImpactRepresentationEvidenceDocument.NotModeled,
+            terminal =
+                ImpactPathTerminalDocument.UnresolvedFlow(
+                    ImpactValueSiteReferenceDocument(
+                        peerOwner,
+                        ImpactSourceRangeDocument(offset(50), offset(53)),
+                        ImpactValueRoleDocument.ExpressionResult,
+                    ),
+                    ImpactFlowUnsupportedDocument.EXTERNAL_CALL,
+                    ImpactFlowObligationEvidenceDocument.Expression(
+                        text("KtCallExpression"),
+                        ImpactSourceRangeDocument(offset(48), offset(54)),
+                    ),
+                ),
+            positions =
+                bounded(
+                    placed(10, 25, line(2, 1, 16), excerpt("encrypt(secret)")),
+                    placed(50, 53, line(5, 3, 6), excerpt("res"), PEER_FILE),
+                    placed(48, 54, line(5, 1, 7), excerpt("f(res)"), PEER_FILE),
+                ),
+        )
+
     /** [externalPath] without the Host's position for the expression where it stops. */
     val unplacedStopPath: ImpactPathDocument =
         externalPath.copy(positions = bounded(*externalPath.positions.values.dropLast(1).toTypedArray()))
@@ -191,9 +240,10 @@ internal object ImpactReplyFixtures {
         end: Int,
         positions: Pair<ImpactSourcePositionDocument, ImpactSourcePositionDocument>,
         excerpt: ImpactSourceExcerptDocument,
+        file: String = "/workspace/File.kt",
     ) =
         ImpactSitePositionDocument(
-            text("/workspace/File.kt"),
+            text(file),
             ImpactSourceRangeDocument(offset(start), offset(end)),
             ImpactSitePlacementDocument.Placed(positions.first, positions.second, excerpt),
         )

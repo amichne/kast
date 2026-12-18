@@ -11,6 +11,7 @@ import io.github.amichne.kast.cli.rpc.lastPage
 import io.github.amichne.kast.cli.rpc.recipeResult
 import io.github.amichne.kast.cli.rpc.retained
 import io.github.amichne.kast.cli.rpc.withCallableReferences
+import io.github.amichne.kast.cli.rpc.withLocatedOmission
 import io.github.amichne.kast.protocol.contract.QueryCallableReferenceDocument
 import io.github.amichne.kast.protocol.contract.QueryCallableReferenceReasonDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackFlowCauseDocument
@@ -18,6 +19,7 @@ import io.github.amichne.kast.protocol.contract.QueryCallbackGraphCauseDocument
 import io.github.amichne.kast.protocol.contract.QueryCompletionUnprovenReason
 import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetsDocument
 import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
+import io.github.amichne.kast.protocol.contract.RelationLimitationDocument
 import io.github.amichne.kast.protocol.contract.RelationReferenceContextDocument
 import io.github.amichne.kast.protocol.wire.presentation.RelationCallerAttributionCliDocument
 import kotlinx.serialization.json.Json
@@ -174,6 +176,33 @@ class PublicCallersTest {
         assertEquals(CallersGap.Qualified, report.gap)
         assertEquals(listOf(1, 2), report.callers.single().sites.map { it.line })
         assertEquals(PublicShellExit.SEMANTIC, presentCallers(outcome).exit)
+    }
+
+    @Test
+    fun `an incomplete answer names the file and range of each unresolved target`() {
+        val qualified =
+            RecipePageFixtures.incomplete(
+                retained(RecipeCallers.occurrences, RecipeCallers.occurrenceRows)
+                    .withLocatedOmission("Steps.kt", 120, 128, RelationLimitationDocument.UNRESOLVED_TARGET)
+                    .firstRows(2)
+            )
+        val outcome =
+            collect(
+                callersRunAction(request) to qualified,
+                firstAction(SitesRequest(request.reference, request.domain)) to
+                    SitesReplyFixtures.page(SitesReplyFixtures.reference("Steps.kt", 20)),
+            )
+
+        val report = assertInstanceOf(CallersReport.Incomplete::class.java, (outcome as CallersOutcome.Reported).report)
+        val sample = report.omissionSamples.listed.values.single()
+        assertEquals(
+            listOf("Steps.kt", 120, 128, RelationLimitationDocument.UNRESOLVED_TARGET),
+            listOf(sample.file.value, sample.start.value, sample.end.value, sample.reason),
+        )
+        assertEquals(
+            compact(resource("callers/qualified-omission.expected.json")),
+            presentCallers(outcome).text,
+        )
     }
 
     @Test

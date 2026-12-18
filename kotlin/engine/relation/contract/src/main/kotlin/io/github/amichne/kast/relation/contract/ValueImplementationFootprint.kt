@@ -60,7 +60,8 @@ private fun implementationStorageBytes(dispatch: ValueImplementationDispatch): L
             when (val evidence = coverage.evidence) {
                 is RelationIncompleteCoverage.Resumable ->
                     bytes = bytes.addBytes(evidence.continuation.providerState.retainedBytes)
-                is RelationIncompleteCoverage.TerminalIncomplete -> Unit
+                is RelationIncompleteCoverage.TerminalIncomplete,
+                is RelationIncompleteCoverage.Refused -> Unit
             }
     }
     return bytes

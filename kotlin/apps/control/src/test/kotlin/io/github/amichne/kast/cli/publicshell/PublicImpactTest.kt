@@ -15,6 +15,8 @@ import io.github.amichne.kast.protocol.contract.QueryImpactFlowDocument
 import io.github.amichne.kast.protocol.contract.QueryOccurrenceProducerDocument
 import io.github.amichne.kast.protocol.contract.QueryProducerSeedUnavailableDocument
 import io.github.amichne.kast.protocol.registry.PublicToolCatalog
+import io.github.amichne.kast.protocol.wire.presentation.AgentInterfaceDiscoveryFixture
+import io.github.amichne.kast.protocol.wire.presentation.liveDocument
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -112,6 +114,23 @@ class PublicImpactTest {
     }
 
     @Test
+    fun `a report states the live basis once and prints a site on another basis with its own`() {
+        val selected = request()
+        val outcome =
+            collect(
+                selected,
+                callersAction(selected) to ImpactReplyFixtures.callers(ImpactReplyFixtures.seeded(10)),
+                runAction(selected, ImpactReplyFixtures.seed(10)) to
+                    ImpactReplyFixtures.qualified(ImpactReplyFixtures.peerPath),
+                findingsAction(recipeResult.value) to
+                    ImpactReplyFixtures.findings(flow(ImpactFlowUnsupportedDocument.EXTERNAL_CALL)),
+            )
+
+        assertEquals(PublicShellExit.SEMANTIC, presentImpact(outcome).exit)
+        assertEquals(compact(resource("impact/partial-peer.expected.json")), presentImpact(outcome).text)
+    }
+
+    @Test
     fun `a path without the position of the expression where it stops is refused as unreadable`() {
         val selected = request()
         val outcome =
@@ -183,6 +202,7 @@ class PublicImpactTest {
             ImpactOutcome.Qualified(
                 ImpactQualifiedReport(
                     result = recipeResult.value,
+                    live = AgentInterfaceDiscoveryFixture.basis().liveDocument(),
                     frontiers = listOf(ImpactFrontierCount("EXECUTION_STOP", 1)),
                     seedListing = ImpactSeedListing.Complete,
                     valuePaths =

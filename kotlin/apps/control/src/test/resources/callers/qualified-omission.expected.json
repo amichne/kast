@@ -1,0 +1,75 @@
+{
+  "type": "incomplete",
+  "gap": {
+    "type": "PARTIAL"
+  },
+  "callers": [
+    {
+      "caller": "demo.Steps.run",
+      "ref": "exact:v5:run",
+      "sites": [
+        {
+          "file": "Steps.kt",
+          "line": 1,
+          "attribution": {
+            "kind": "lexical"
+          }
+        },
+        {
+          "file": "Steps.kt",
+          "line": 2,
+          "attribution": {
+            "kind": "callback-invoker",
+            "rule": {
+              "set": "acme-steps",
+              "version": 1,
+              "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+              "rule": "steps.step"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "result": "result:v1:0d6e2c5a-7b3f-4c1d-9e8a-6f5b4a3c2d1e",
+  "proof_model": {
+    "id": "COMPILER_RESOLVED_DECLARED_EFFECTS_V1",
+    "declared_effect_sets": [
+      {
+        "id": "acme-steps",
+        "version": 1,
+        "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "rules": [
+          {
+            "id": "steps.step",
+            "declaration": "demo.Steps.step(()->kotlin/Unit)",
+            "origin": {
+              "type": "WORKSPACE"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "excluded_callback_calls": 0,
+  "callable_reference_sites": [],
+  "unlisted_callable_references": 0,
+  "source_uses": {
+    "type": "LISTED",
+    "sites": [],
+    "accounted": 1
+  },
+  "omission_samples": {
+    "limit": 5,
+    "listed": [
+      {
+        "file": "Steps.kt",
+        "start": 120,
+        "end": 128,
+        "reason": "UNRESOLVED_TARGET"
+      }
+    ],
+    "remaining": 0
+  },
+  "instruction": "These callers are proven; others can exist. Each listed source use and callable reference has no proven caller. Do not report the function that encloses it as its caller. Read its source, or select a reviewed declared effect set with --declared-effects."
+}

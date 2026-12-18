@@ -68,25 +68,6 @@
     "callable_references": 1,
     "labels": 0
   },
-  "07fc672fd0282503076b3fac": [
-    "MORE 1 0",
-    [
-      {
-        "type": "coverage",
-        "subject": "exact:v5:T",
-        "relation": "callers",
-        "coverage": {
-          "kind": "resumable",
-          "limitations": [
-            "one-hop-incomplete"
-          ],
-          "relation_limitations": []
-        },
-        "checkpoint": 1,
-        "maximum_depth_reached": 1
-      }
-    ]
-  ],
   "0bd5779da548fd39bef3a289": [
     "null result:v1:7a1c0e52-3b9d-4f6a-8c2e-5d4b3a2f1e0d THROUGH_DEPTH:2 OMITTED_EVIDENCE traversal-incomplete",
     {
@@ -137,6 +118,50 @@
       }
     ]
   ],
+  "1272dd72b974a8b8173b30a6": [
+    "FINAL 2 0",
+    [
+      {
+        "type": "coverage",
+        "subject": "exact:v5:T",
+        "relation": "callers",
+        "coverage": {
+          "kind": "terminal_incomplete",
+          "limitations": [
+            "one-hop-incomplete"
+          ],
+          "relation_limitations": [
+            "unresolved-target"
+          ]
+        },
+        "checkpoint": 1,
+        "maximum_depth_reached": 1
+      },
+      {
+        "type": "omission",
+        "subject": "exact:v5:T",
+        "relation": "callers",
+        "reason": "UNRESOLVED_TARGET",
+        "provider": "INTELLIJ_REFERENCES_V2",
+        "cause": {
+          "type": "unattributed"
+        },
+        "samples": {
+          "type": "complete",
+          "locations": [
+            {
+              "file": "src/Caller.kt",
+              "range": {
+                "startInclusive": 40,
+                "endExclusive": 48
+              }
+            }
+          ]
+        },
+        "remediation": "CHECK_DIAGNOSTICS"
+      }
+    ]
+  ],
   "178f4227fefaf7081af0972d": {
     "completeness": {
       "state": "complete",
@@ -158,6 +183,10 @@
     "sites_total": 1,
     "accounted": "b.kt:1:8"
   },
+  "1b4136a92de2f5707227b80a": [
+    "FINAL 0 0",
+    []
+  ],
   "22061ecaf4927f1ab42b15bf": {
     "completeness": {
       "state": "partial",
@@ -329,6 +358,21 @@
     "sites_total": 3,
     "accounted": "b.kt:1:0\nb.kt:2:0\nb.kt:3:0"
   },
+  "8861ddcc06bd9cf82ad9be25": [
+    "FINAL 2 0",
+    [
+      {
+        "type": "coverage",
+        "subject": "exact:v5:T",
+        "relation": "callers",
+        "coverage": {
+          "kind": "complete"
+        },
+        "checkpoint": 2,
+        "maximum_depth_reached": 2
+      }
+    ]
+  ],
   "89b9c294a764e79f140318ad": [
     "null result:v1:7a1c0e52-3b9d-4f6a-8c2e-5d4b3a2f1e0d THROUGH_DEPTH:3 none none",
     {
@@ -408,10 +452,6 @@
     "sites_total": 2,
     "accounted": "b.kt:1:16\nb.kt:1:32"
   },
-  "aa0bde9fa8068dd449415a8f": [
-    "FINAL 0 0",
-    []
-  ],
   "aa137c9de65657e6a4b858c8": [
     "null",
     [
@@ -468,6 +508,31 @@
     "labels": 0,
     "sites_total": 2,
     "accounted": "b.kt:1:8\nb.kt:2:8"
+  },
+  "bb29051cb3873f00974eb46a": {
+    "completeness": {
+      "state": "partial",
+      "failures": 0,
+      "omissions": 1,
+      "total": 2,
+      "excluded_callback_calls": 4,
+      "gaps": [
+        "OMISSIONS",
+        "COMPLETION_UNPROVEN"
+      ]
+    },
+    "sites": [
+      {
+        "file": "a.kt",
+        "line": 2,
+        "context": "CODE"
+      }
+    ],
+    "callable_reference_sites": [],
+    "documentation_links": 0,
+    "import_lines": 0,
+    "callable_references": 0,
+    "labels": 0
   },
   "bce9ede1e1f1962e9882a85b": [
     "1 result:v1:7a1c0e52-3b9d-4f6a-8c2e-5d4b3a2f1e0d THROUGH_DEPTH:2 none none",
@@ -552,21 +617,6 @@
       }
     }
   },
-  "bde55e52201d1176ebe350b9": [
-    "FINAL 2 0",
-    [
-      {
-        "type": "coverage",
-        "subject": "exact:v5:T",
-        "relation": "callers",
-        "coverage": {
-          "kind": "complete"
-        },
-        "checkpoint": 2,
-        "maximum_depth_reached": 2
-      }
-    ]
-  ],
   "be6bf9910c3b8e71c28f63b4": {
     "type": "partial",
     "document": {
@@ -593,6 +643,25 @@
     "sites_total": 1,
     "accounted": "b.kt:1:8"
   },
+  "cdd112439d99a03d268bcadf": [
+    "MORE 1 0",
+    [
+      {
+        "type": "coverage",
+        "subject": "exact:v5:T",
+        "relation": "callers",
+        "coverage": {
+          "kind": "resumable",
+          "limitations": [
+            "one-hop-incomplete"
+          ],
+          "relation_limitations": []
+        },
+        "checkpoint": 1,
+        "maximum_depth_reached": 1
+      }
+    ]
+  ],
   "ded2f1118618ffe6c4c5f99e": {
     "completeness": {
       "state": "complete",
@@ -640,38 +709,6 @@
       }
     }
   },
-  "e430628d4e00ae2bfc39f6c3": [
-    "FINAL 2 0",
-    [
-      {
-        "type": "coverage",
-        "subject": "exact:v5:T",
-        "relation": "callers",
-        "coverage": {
-          "kind": "terminal_incomplete",
-          "limitations": [
-            "one-hop-incomplete"
-          ],
-          "relation_limitations": [
-            "unsupported-item"
-          ]
-        },
-        "checkpoint": 1,
-        "maximum_depth_reached": 1
-      },
-      {
-        "type": "omission",
-        "subject": "exact:v5:T",
-        "relation": "callers",
-        "reason": "UNSUPPORTED_ITEM",
-        "provider": "INTELLIJ_REFERENCES_V2",
-        "cause": {
-          "type": "unattributed"
-        },
-        "remediation": "USE_SUPPORTED_DECLARATIONS"
-      }
-    ]
-  ],
   "e590a6fb1216920f0ade92c8": {
     "completeness": {
       "state": "complete",
