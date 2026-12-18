@@ -8,7 +8,6 @@ import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.contract.ModelOwnedSourceRoot
 import io.github.amichne.kast.workspace.intellij.read.ImportedSourceRootAdmission
 import io.github.amichne.kast.workspace.intellij.read.NamedGradleSourceScopeFailure
-import java.nio.file.Path
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -46,9 +45,7 @@ internal suspend fun sourceRootReuse(project: Project, root: CanonicalWorkspaceR
             if (observed.value.isNotEmpty())
                 log.info(
                     "kast_managed_import_source_roots unimported=${observed.value.size} first=" +
-                        observed.value.take(LOGGED_ROOTS).map {
-                            Path.of(root.value).relativize(Path.of(it.sourceRoot.value))
-                        }
+                        observed.value.take(LOGGED_ROOTS).map { it.sourceRoot.value }
                 )
     }
     return sourceRootReuse(observed)

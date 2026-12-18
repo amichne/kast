@@ -2,8 +2,6 @@ package io.github.amichne.kast.workspace.intellij.read
 
 import com.intellij.openapi.project.Project
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceSets
-import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.contract.ModelOwnedSourceRoot
 import java.nio.file.Path
@@ -25,14 +23,7 @@ class ImportedSourceRootAdmission internal constructor(private val scope: NamedG
         get() = scope.model.sourceRoots
 
     /** Owned roots the IDE model does not admit as code roots, whatever their source set or provenance. */
-    val unadmitted: List<ModelOwnedSourceRoot> =
-        scope.model.sourceRoots.filterNot {
-            scope.contains(
-                Path.of(it.sourceRoot.value),
-                SymbolDiscoverySourceSets.All,
-                generatedSources = SymbolGeneratedSourcePolicy.INCLUDE,
-            )
-        }
+    val unadmitted: List<ModelOwnedSourceRoot> = scope.unadmittedRoots()
 
     /** Whether [path] lies under a root the imported or IDE model excludes, as for a semantic read. */
     fun excludes(path: Path): Boolean = scope.excludes(path)

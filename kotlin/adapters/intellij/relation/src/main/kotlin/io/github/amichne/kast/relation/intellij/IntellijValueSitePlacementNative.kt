@@ -27,7 +27,6 @@ import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadStage
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadUnexpectedFailure
 import io.github.amichne.kast.workspace.intellij.read.call
-import java.nio.file.Path
 import kotlinx.coroutines.CancellationException
 
 /**
@@ -87,7 +86,7 @@ internal class IntellijValueSitePlacementNative(
         when (identity) {
             is SymbolDiscoveryFileIdentity.Workspace ->
                 observation.call(IntellijReadCall.VFS_FIND_FILE) {
-                    LocalFileSystem.getInstance().findFileByNioFile(Path.of(identity.path.value))
+                    LocalFileSystem.getInstance().findFileByPath(identity.path.value)
                 }
             is SymbolDiscoveryFileIdentity.External ->
                 observation.call(IntellijReadCall.VFS_FIND_FILE) {
