@@ -48,14 +48,25 @@ interface MutationRecoveryEvidenceStore {
     ): MutationRecoveryPersistResult<MutationRecoveryRecord.AppliedWritesDurable>
 
     /**
-     * Proof transition: `(AppliedWritesDurable, Terminal) -> MutationRecoveryPersistResult<Terminal>`.
+     * Proof transition: `RollbackIntentDurable -> MutationRecoveryPersistResult<RollbackIntentDurable>`.
      *
-     * A durable result proves an atomic exact-prior transition to `RolledBack` or `RecoveryRequired`.
-     * [MutationRecoveryEvidenceFailure] is the closed expected failure. JDBC and raw columns remain inside the
-     * persistence adapter.
+     * A durable result proves that this caller reserved rollback of the exact applied set it carries, before any source
+     * is restored. An existing reservation is a [MutationRecoveryEvidenceFailure.PRIOR_STATE_MISMATCH], so concurrent
+     * owners cannot both reserve. JDBC and raw columns remain inside the persistence adapter.
+     */
+    fun reserveRollback(
+        record: MutationRecoveryRecord.RollbackIntentDurable
+    ): MutationRecoveryPersistResult<MutationRecoveryRecord.RollbackIntentDurable>
+
+    /**
+     * Proof transition: `(RollbackIntentDurable, Terminal) -> MutationRecoveryPersistResult<Terminal>`.
+     *
+     * A durable result proves that one transaction resolved the exact reservation and recorded `RolledBack` or
+     * `RecoveryRequired`. [MutationRecoveryEvidenceFailure] is the closed expected failure. JDBC and raw columns remain
+     * inside the persistence adapter.
      */
     fun <Record : MutationRecoveryRecord.Terminal> recordTerminal(
-        prior: MutationRecoveryRecord.AppliedWritesDurable,
+        prior: MutationRecoveryRecord.RollbackIntentDurable,
         record: Record,
     ): MutationRecoveryPersistResult<Record>
 

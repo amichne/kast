@@ -150,7 +150,7 @@ private class FakeSourceAdapter(
 
     override fun rollback(
         authority: MutationAuthority,
-        record: MutationRecoveryRecord.AppliedWritesDurable,
+        record: MutationRecoveryRecord.RollbackIntentDurable,
     ): AddDeclarationRollbackResult {
         rollbackCalls += 1
         return rollbackResult

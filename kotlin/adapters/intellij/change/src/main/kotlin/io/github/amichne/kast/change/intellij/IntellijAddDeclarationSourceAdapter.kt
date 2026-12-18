@@ -149,15 +149,16 @@ internal class IntellijChangeSourceAdapter(private val project: Project) :
     }
 
     /**
-     * Proof transition: `(MutationAuthority, AppliedWritesDurable) -> AddDeclarationRollbackResult`.
+     * Proof transition: `(MutationAuthority, RollbackIntentDurable) -> AddDeclarationRollbackResult`.
      *
      * RolledBack establishes the exact authority preimage and overwrites only its exact postimage or accepts an already
-     * restored preimage. `AddDeclarationRollbackFailure` closes expected mismatch and platform failures. Raw recovery
-     * bytes leave only inside this adapter call.
+     * restored preimage. The durable reservation attributes an already restored preimage to this rollback.
+     * `AddDeclarationRollbackFailure` closes expected mismatch and platform failures. Raw recovery bytes leave only
+     * inside this adapter call.
      */
     override fun rollback(
         authority: MutationAuthority,
-        record: MutationRecoveryRecord.AppliedWritesDurable,
+        record: MutationRecoveryRecord.RollbackIntentDurable,
     ): AddDeclarationRollbackResult {
         val planned = record.preparation.plannedWrites
         if (

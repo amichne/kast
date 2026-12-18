@@ -418,17 +418,18 @@ class RecoveryRecordBindingTest {
     fun `foreign terminal records cannot prove either rollback outcome`() {
         val other = AddDeclarationRecoveryService(InMemoryMutationRecoveryEvidenceStore())
         val applied = other.recordApplied(other.prepare(request("b")).prepared()).recorded()
+        val foreignIntent = MutationRecoveryRecord.reserveRollback(applied.record)
         val store =
             object : MutationRecoveryEvidenceStore by InMemoryMutationRecoveryEvidenceStore() {
                 override fun <Record : MutationRecoveryRecord.Terminal> recordTerminal(
-                    prior: MutationRecoveryRecord.AppliedWritesDurable,
+                    prior: MutationRecoveryRecord.RollbackIntentDurable,
                     record: Record,
                 ): MutationRecoveryPersistResult<Record> {
                     val foreign =
                         when (record) {
-                            is MutationRecoveryRecord.RolledBack -> MutationRecoveryRecord.rolledBack(applied.record)
+                            is MutationRecoveryRecord.RolledBack -> MutationRecoveryRecord.rolledBack(foreignIntent)
                             is MutationRecoveryRecord.RecoveryRequired ->
-                                MutationRecoveryRecord.recoveryRequired(applied.record, record.requirement)
+                                MutationRecoveryRecord.recoveryRequired(foreignIntent, record.requirement)
                         }
                     return MutationRecoveryPersistResult.Durable(record.javaClass.cast(foreign))
                 }
@@ -465,7 +466,7 @@ private fun observedPostimage(prior: MutationRecoveryRecord.PreWriteDurable): Co
         .refined()
 }
 
-private fun request(plan: String = "a", content: String = "before"): AddDeclarationRecoveryPreparation {
+internal fun request(plan: String = "a", content: String = "before"): AddDeclarationRecoveryPreparation {
     val bytes = content.toByteArray(StandardCharsets.UTF_8)
     return recoveryPreparationFixture(
             planId = AddDeclarationPlanId.parse(plan.repeat(64)).refined(),
@@ -480,7 +481,7 @@ private fun request(plan: String = "a", content: String = "before"): AddDeclarat
         .refined()
 }
 
-private class InMemoryMutationRecoveryEvidenceStore : MutationRecoveryEvidenceStore {
+internal class InMemoryMutationRecoveryEvidenceStore : MutationRecoveryEvidenceStore {
     val records = linkedMapOf<String, MutationRecoveryRecord>()
     var loadFailure: MutationRecoveryEvidenceFailure? = null
 
@@ -493,8 +494,12 @@ private class InMemoryMutationRecoveryEvidenceStore : MutationRecoveryEvidenceSt
         record: MutationRecoveryRecord.AppliedWritesDurable,
     ): MutationRecoveryPersistResult<MutationRecoveryRecord.AppliedWritesDurable> = transition(prior, record)
 
+    override fun reserveRollback(
+        record: MutationRecoveryRecord.RollbackIntentDurable
+    ): MutationRecoveryPersistResult<MutationRecoveryRecord.RollbackIntentDurable> = transition(record.applied, record)
+
     override fun <Record : MutationRecoveryRecord.Terminal> recordTerminal(
-        prior: MutationRecoveryRecord.AppliedWritesDurable,
+        prior: MutationRecoveryRecord.RollbackIntentDurable,
         record: Record,
     ): MutationRecoveryPersistResult<Record> = transition(prior, record)
 
@@ -526,10 +531,10 @@ private class InMemoryMutationRecoveryEvidenceStore : MutationRecoveryEvidenceSt
         }
 }
 
-private fun PrepareAddDeclarationRecoveryResult.prepared(): PreparedAddDeclarationRecovery =
+internal fun PrepareAddDeclarationRecoveryResult.prepared(): PreparedAddDeclarationRecovery =
     (this as PrepareAddDeclarationRecoveryResult.Prepared).recovery
 
-private fun RecordAppliedAddDeclarationResult.recorded(): AppliedAddDeclarationRecovery =
+internal fun RecordAppliedAddDeclarationResult.recorded(): AppliedAddDeclarationRecovery =
     (this as RecordAppliedAddDeclarationResult.Recorded).recovery
 
 private fun <Strong, Failure> Refinement<Strong, Failure>.refined(): Strong =
