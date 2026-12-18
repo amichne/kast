@@ -699,7 +699,19 @@ function showStop(i) {
   const behavior = reduceMotion ? 'auto' : 'smooth';
   if (sel) sel.scrollIntoView({ block: 'center', behavior }); else window.scrollTo({ top: 0, behavior });
 }
-const endTour = () => { stopAt = -1; TB.hidden = true; };
+// Whether this browser has already met the tour. The sandbox a visual runs in may refuse storage,
+// so every access goes through these two boundary functions and a refusal is its own case.
+const TOUR_KEY = 'kast-project-map.tour';
+const TourMemory = { SEEN: 'seen', UNSEEN: 'unseen', UNAVAILABLE: 'unavailable' };
+function readTourMemory() {
+  try { return localStorage.getItem(TOUR_KEY) === TourMemory.SEEN ? TourMemory.SEEN : TourMemory.UNSEEN; }
+  catch (e) { if (e instanceof DOMException) return TourMemory.UNAVAILABLE; throw e; }
+}
+function rememberTour() {
+  try { localStorage.setItem(TOUR_KEY, TourMemory.SEEN); }
+  catch (e) { if (!(e instanceof DOMException)) throw e; }
+}
+const endTour = () => { stopAt = -1; TB.hidden = true; rememberTour(); };
 TB.addEventListener('click', (ev) => {
   const b = ev.target.closest('[data-t],[data-j]');
   if (!b) return;
@@ -738,5 +750,10 @@ new ResizeObserver(() => {
   if (nets[view]) nets[view].show(true); else if (byLayer[view]) drawFlowEdges();
 }).observe(document.body);
 render();
-// A newcomer opening the link lands on the first tour stop; End tour leaves the map as it is.
-showStop(0);
+// A newcomer lands on the first tour stop once; a browser that has seen it opens on the map.
+// Without storage the page cannot tell, so it keeps showing the tour.
+switch (readTourMemory()) {
+  case TourMemory.SEEN: break;
+  case TourMemory.UNSEEN: showStop(0); rememberTour(); break;
+  case TourMemory.UNAVAILABLE: showStop(0); break;
+}
