@@ -1,6 +1,6 @@
 {
   "$schema": "https://example.invalid/declared-effect-set.schema.json",
-  "format": 1,
+  "format": 2,
   "set": { "id": "acme-steps", "version": 3 },
   "rules": [
     {

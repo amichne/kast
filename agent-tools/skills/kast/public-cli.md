@@ -189,7 +189,7 @@ Create `kast-declared-effects.json` at the workspace root or add the path to its
 Preserve other entries and check whether a glob already covers the file.
 
 ```json
-{ "format": 1, "files": ["kast/effects/steps.json"] }
+{ "format": 2, "files": ["kast/effects/steps.json"] }
 ```
 
 ### Example — Declare an invoker
@@ -200,7 +200,7 @@ In `kast/effects/steps.json` use a unique set ID and a stable rule ID.
 
 ```json
 {
-  "format": 1,
+  "format": 2,
   "set": { "id": "acme-steps", "version": 1 },
   "rules": [{
     "id": "steps.step",

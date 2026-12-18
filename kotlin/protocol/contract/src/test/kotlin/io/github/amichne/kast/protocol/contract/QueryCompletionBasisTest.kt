@@ -80,11 +80,14 @@ class QueryCompletionBasisTest {
         val failures =
             listOf(
                 DeclaredEffectSetFailure.ManifestMissing,
+                DeclaredEffectSetFailure.LegacyManifest,
                 DeclaredEffectSetFailure.Unreadable(CallbackEffectDocumentSource.Manifest),
                 DeclaredEffectSetFailure.Oversized(CallbackEffectDocumentSource.EffectSet(a)),
                 DeclaredEffectSetFailure.TooManyRules(a),
                 DeclaredEffectSetFailure.MalformedDocument(CallbackEffectDocumentSource.EffectSet(a)),
                 DeclaredEffectSetFailure.UnknownFormat(CallbackEffectDocumentSource.Manifest),
+                DeclaredEffectSetFailure.RetiredFormat(CallbackEffectDocumentSource.Manifest),
+                DeclaredEffectSetFailure.RetiredFormat(CallbackEffectDocumentSource.EffectSet(a)),
                 DeclaredEffectSetFailure.InvalidPattern(pattern("kast/**")),
                 DeclaredEffectSetFailure.OutsideWorkspace(pattern("../effects/*.json")),
                 DeclaredEffectSetFailure.UnmatchedPattern(pattern("kast/effects/*.json")),

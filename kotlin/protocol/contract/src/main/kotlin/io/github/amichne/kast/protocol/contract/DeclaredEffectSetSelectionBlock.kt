@@ -20,7 +20,8 @@ val DeclaredEffectSetFileFailure.subject: DeclaredEffectSetFileSubject
             is DeclaredEffectSetFailure.Oversized,
             is DeclaredEffectSetFailure.TooManyRules,
             is DeclaredEffectSetFailure.MalformedDocument,
-            is DeclaredEffectSetFailure.UnknownFormat -> DeclaredEffectSetFileSubject.Unidentified
+            is DeclaredEffectSetFailure.UnknownFormat,
+            is DeclaredEffectSetFailure.RetiredFormat -> DeclaredEffectSetFileSubject.Unidentified
             is DeclaredEffectSetFailure.DuplicateSetId -> DeclaredEffectSetFileSubject.Identified(set)
             is DeclaredEffectSetFailure.DuplicateRuleId -> DeclaredEffectSetFileSubject.Identified(set)
         }
