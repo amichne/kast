@@ -95,13 +95,46 @@ class PublicImpactTest {
     }
 
     @Test
+    fun `a proven run prints each value path as its sites, edges and stop`() {
+        val selected = request()
+        val outcome =
+            collect(
+                selected,
+                callersAction(selected) to ImpactReplyFixtures.callers(ImpactReplyFixtures.seeded(10)),
+                runAction(selected, ImpactReplyFixtures.seed(10)) to
+                    ImpactReplyFixtures.traced(ImpactReplyFixtures.externalPath, ImpactReplyFixtures.stoppedPath),
+            )
+
+        assertEquals(PublicShellExit.COMPLETE, presentImpact(outcome).exit)
+        assertEquals(compact(resource("impact/traced-paths.expected.json")), presentImpact(outcome).text)
+    }
+
+    @Test
+    fun `a report prints a bounded number of paths and counts the rest`() {
+        val selected = request()
+        val many = Array(IMPACT_PATHS_SHOWN + 3) { ImpactReplyFixtures.stoppedPath }
+        val outcome =
+            collect(
+                selected,
+                callersAction(selected) to ImpactReplyFixtures.callers(ImpactReplyFixtures.seeded(10)),
+                runAction(selected, ImpactReplyFixtures.seed(10)) to ImpactReplyFixtures.traced(*many),
+            )
+
+        val report = (outcome as ImpactOutcome.Traced).report
+        assertEquals(IMPACT_PATHS_SHOWN + 3, report.paths)
+        assertEquals(IMPACT_PATHS_SHOWN, report.valuePaths.size)
+        assertEquals(3, report.valuePathsLeft)
+    }
+
+    @Test
     fun `a qualified run counts where its retained paths stop and keeps the semantic status`() {
         val selected = request()
         val outcome =
             collect(
                 selected,
                 callersAction(selected) to ImpactReplyFixtures.callers(ImpactReplyFixtures.seeded(10)),
-                runAction(selected, ImpactReplyFixtures.seed(10)) to ImpactReplyFixtures.qualified,
+                runAction(selected, ImpactReplyFixtures.seed(10)) to
+                    ImpactReplyFixtures.qualified(ImpactReplyFixtures.externalPath),
                 findingsAction(recipeResult.value) to
                     ImpactReplyFixtures.findings(
                         flow(ImpactFlowUnsupportedDocument.UNSUPPORTED_PROPERTY),
@@ -123,6 +156,7 @@ class PublicImpactTest {
                 selected,
                 callersAction(selected) to ImpactReplyFixtures.callers(ImpactReplyFixtures.seeded(10)),
                 runAction(selected, ImpactReplyFixtures.seed(10)) to ImpactReplyFixtures.unproven,
+                pathsAction(recipeResult.value) to ImpactReplyFixtures.qualified(ImpactReplyFixtures.stoppedPath),
                 findingsAction(recipeResult.value) to ImpactReplyFixtures.findings(stopped),
             )
 
@@ -133,6 +167,16 @@ class PublicImpactTest {
                 ImpactQualifiedReport(
                     result = recipeResult.value,
                     frontiers = listOf(ImpactFrontierCount("EXECUTION_STOP", 1)),
+                    seedListing = ImpactSeedListing.Complete,
+                    valuePaths =
+                        listOf(
+                            ImpactPathReport(
+                                from = ImpactSitePosition("/workspace/File.kt", 10, 25),
+                                steps = emptyList(),
+                                stop = ImpactPathStop("EXECUTION_STOP"),
+                            )
+                        ),
+                    valuePathsLeft = 0,
                 ),
                 presented.exit,
             ),
@@ -160,22 +204,15 @@ class PublicImpactTest {
             )
 
         assertEquals(
-            ImpactOutcome.Unseeded(ImpactSeedRefusal(causes = emptyList(), seeds = 0)),
+            ImpactOutcome.Unseeded(
+                ImpactSeedRefusal(causes = emptyList(), seeds = 0, seedListing = ImpactSeedListing.Complete)
+            ),
             outcome,
         )
         assertEquals(
             "No callers row invokes it as a call that produces a value.",
             (outcome as ImpactOutcome.Unseeded).refusal.recovery,
         )
-    }
-
-    @Test
-    fun `a callers reply that is not complete is printed unchanged and starts no run`() {
-        val selected = request()
-        val callers = ImpactReplyFixtures.qualified
-        val outcome = collect(selected, callersAction(selected) to callers)
-
-        assertEquals(preparePublicReply(callers), presentImpact(outcome))
     }
 
     private fun parse(vararg flags: String) =

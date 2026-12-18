@@ -5,5 +5,17 @@
     {"frontier": "EXECUTION_STOP", "count": 1},
     {"frontier": "UNRESOLVED_FLOW:EXTERNAL_CALL", "count": 2},
     {"frontier": "UNRESOLVED_FLOW:UNSUPPORTED_PROPERTY", "count": 1}
-  ]
+  ],
+  "seed_listing": {"type": "COMPLETE"},
+  "value_paths": [
+    {
+      "from": {"file": "/workspace/File.kt", "start": 10, "end": 25},
+      "steps": [
+        {"edge": "LOCAL_BINDING", "to": {"file": "/workspace/File.kt", "start": 30, "end": 33}},
+        {"edge": "LOCAL_READ", "to": {"file": "/workspace/File.kt", "start": 40, "end": 43}}
+      ],
+      "stop": {"frontier": "UNRESOLVED_FLOW:EXTERNAL_CALL", "at": {"file": "/workspace/File.kt", "start": 40, "end": 43}}
+    }
+  ],
+  "value_paths_left": 0
 }

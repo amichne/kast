@@ -220,18 +220,32 @@ kast query impact --ref "$ref" --seed 1 --flow kotlin-forward-v1 --json
 The command reads every page of one retained `callers` query of `--ref`.
 Kast issues a producer seed for each Kotlin call that produces a value. `--seed N` selects the Nth row that carries a
 seed. It defaults to 1. The command copies that seed unchanged into one retained `IMPACT` run.
+A seed is a call expression, so its value flow does not depend on a complete `callers` answer.
+A qualified `callers` page, and a `COMPLETION_UNPROVEN` rejection that retains its proven rows, still supply seeds.
+`--seed N` then numbers only the seeds of the proven rows.
+Each report names the listing in `seed_listing`: `{"type":"COMPLETE"}`, or `INCOMPLETE` with the `gap` of the
+`callers` command, such as `{"type":"UNPROVEN","cause":"CALLBACK_GRAPH_UNPROVEN"}`, and an `instruction`.
+An incomplete listing does not change the exit status of the run.
 `--flow` takes `kotlin-forward-v1`, the default, or `kotlin-java-forward-v2`.
-The relation scope flags and `--declared-effects` apply only to the `callers` query. The run reads no declared effect.
-A proven run is `{"type":"complete","status":"complete","paths":N,"result":RESULT}` and exits 0.
+The relation scope flags and `--declared-effects` apply only to the `callers` query. They restrict the seeds, not the
+flow. The run reads no declared effect.
+A proven run is `{"type":"complete","status":"complete","paths":N,"result":RESULT,"seed_listing":...}` and exits 0.
 `paths` counts the value paths of every page.
-A run that is not proven complete is `{"type":"partial","result":RESULT,"frontiers":[...]}`.
+`value_paths` prints at most 32 paths of the first page, and `value_paths_left` counts the paths it does not print.
+Each path is `{"from":SITE,"steps":[{"edge":EDGE,"to":SITE}],"stop":{"frontier":FRONTIER,"at":SITE}}`.
+A `SITE` is `{"file":FILE,"start":N,"end":N}`, the UTF-16 range that the Host issues. The Host issues no line yet.
+`EDGE` is the transfer kind of a compiler step, such as `RETURN` or `LOCAL_READ`, or the kind of another step, such
+as `REVIEWED_LIBRARY`. A `MODELED_BOUNDARY` step and a stop without a site omit the site.
+A run that is not proven complete is `{"type":"partial","result":RESULT,"frontiers":[...],"seed_listing":...}`.
+It prints the proven paths of the first retained page in `value_paths` in the same form.
 The command reads the findings of the retained result. Each frontier names one terminal of a finding, and its closed
 reason when the terminal has one, such as `UNRESOLVED_FLOW:EXTERNAL_CALL`, with the number of paths that stop there.
 The report keeps the exit status of the run, such as 10.
 An unproven completion that retains its paths gives the same report with the exit status of its rejection.
 Without a seeded row at the selected position, the refusal is `PRODUCER_SEED_UNAVAILABLE`. It counts each reason
 Kast gave for a call without a seed in `causes`, counts the seeded rows in `seeds`, and exits 2.
-A `callers` page or a run reply that the command cannot read passes through unchanged with its exit status.
+Any other `callers` rejection, or a run reply that the command cannot read, passes through unchanged with its exit
+status.
 
 ## Read output and exit status
 

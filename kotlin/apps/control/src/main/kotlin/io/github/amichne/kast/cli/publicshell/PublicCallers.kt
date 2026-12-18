@@ -4,6 +4,7 @@ import io.github.amichne.kast.cli.rpc.ToolRpcReply
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetsDocument
 import io.github.amichne.kast.protocol.contract.QueryResultRetention
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.JsonObject
 
 internal data class CallersRequest(
@@ -35,25 +36,12 @@ internal class CallersCollector(private val tool: SitesTool, private val files: 
     private val pager = RetainedPager(tool)
 
     fun collect(request: CallersRequest): CallersOutcome =
-        when (
-            val read =
-                pager.read(
-                    callersRunAction(request),
-                    CliOutput.Occurrences,
-                    CallersRowDocument.serializer(),
-                    PageAdmission.PARTIAL,
-                )
-        ) {
+        when (val read = pager.callersListing(callersRunAction(request), CallersRowDocument.serializer())) {
+            is Refinement.Rejected -> CallersOutcome.Stopped(read.failure)
             is Refinement.Refined ->
-                when {
-                    read.value.qualified -> incomplete(request, read.value, CallersGap.Qualified)
-                    !read.value.evidenceComplete -> incomplete(request, read.value, CallersGap.EvidenceIncomplete)
-                    else -> complete(read.value)
-                }
-            is Refinement.Rejected ->
-                when (val stop = read.failure) {
-                    is SitesStop.Refused -> CallersOutcome.Stopped(stop)
-                    is SitesStop.Passed -> unproven(request, stop)
+                when (val listing = read.value) {
+                    is CallersListing.Complete -> complete(listing.read)
+                    is CallersListing.Incomplete -> incomplete(request, listing.read, listing.gap)
                 }
         }
 
@@ -70,33 +58,6 @@ internal class CallersCollector(private val tool: SitesTool, private val files: 
                         excludedCallbackCalls = read.first.excludedCallbackCalls(),
                     )
                 )
-        }
-    }
-
-    /**
-     * A rejection whose completion is unproven retains the callers that Kast proved. Any other rejection, and an
-     * unproven completion that retained nothing, passes through unchanged.
-     */
-    private fun unproven(request: CallersRequest, stop: SitesStop.Passed): CallersOutcome {
-        val document = (stop.reply as? ToolRpcReply.RejectedDocument)?.document ?: return CallersOutcome.Stopped(stop)
-        val rejection =
-            (decode(document, AffectedRejectedDocument.serializer(), SitesRefusalReason.PAGE_UNREADABLE)
-                    as? Refinement.Refined)
-                ?.value
-                ?.rejection ?: return CallersOutcome.Stopped(stop)
-        val result = retainedCompletion(rejection) ?: return CallersOutcome.Stopped(stop)
-        val cause = completionCause(rejection) ?: return CallersOutcome.Stopped(stop)
-        return when (
-            val read =
-                pager.read(
-                    retainedCallersAction(result),
-                    CliOutput.Occurrences,
-                    CallersRowDocument.serializer(),
-                    PageAdmission.PARTIAL,
-                )
-        ) {
-            is Refinement.Rejected -> CallersOutcome.Stopped(read.failure)
-            is Refinement.Refined -> incomplete(request, read.value, CallersGap.Unproven(cause))
         }
     }
 
@@ -169,6 +130,62 @@ internal class CallersCollector(private val tool: SitesTool, private val files: 
 
     private fun retainedResult(read: RetainedRows<CallersRowDocument>): String? =
         (read.first.retention as? QueryResultRetention.Retained)?.reference?.value
+}
+
+/** The proven rows of one callers query: complete, or with the gap that keeps the listing from being complete. */
+internal sealed interface CallersListing<Row> {
+    val read: RetainedRows<Row>
+
+    data class Complete<Row>(override val read: RetainedRows<Row>) : CallersListing<Row>
+
+    data class Incomplete<Row>(override val read: RetainedRows<Row>, val gap: CallersGap) : CallersListing<Row>
+}
+
+/**
+ * Every proven row of one callers query. A qualified page or deferred evidence leaves the listing incomplete. A
+ * rejection whose completion is unproven is read from the rows that Kast retained for it. Any other rejection, and an
+ * unproven completion that retained nothing, stops the read with the reply unchanged.
+ */
+internal fun <Row> RetainedPager.callersListing(
+    action: CliAction,
+    row: KSerializer<Row>,
+): Refinement<CallersListing<Row>, SitesStop> =
+    when (val read = read(action, CliOutput.Occurrences, row, PageAdmission.PARTIAL)) {
+        is Refinement.Refined ->
+            Refinement.Refined(
+                when {
+                    read.value.qualified -> CallersListing.Incomplete(read.value, CallersGap.Qualified)
+                    !read.value.evidenceComplete -> CallersListing.Incomplete(read.value, CallersGap.EvidenceIncomplete)
+                    else -> CallersListing.Complete(read.value)
+                }
+            )
+        is Refinement.Rejected ->
+            when (val stop = read.failure) {
+                is SitesStop.Refused -> read
+                is SitesStop.Passed -> unprovenListing(stop, row)
+            }
+    }
+
+private fun <Row> RetainedPager.unprovenListing(
+    stop: SitesStop.Passed,
+    row: KSerializer<Row>,
+): Refinement<CallersListing<Row>, SitesStop> {
+    val rejection =
+        (stop.reply as? ToolRpcReply.RejectedDocument)?.document?.let { document ->
+            (decode(document, AffectedRejectedDocument.serializer(), SitesRefusalReason.PAGE_UNREADABLE)
+                    as? Refinement.Refined)
+                ?.value
+                ?.rejection
+        }
+    val result = rejection?.let(::retainedCompletion)
+    val cause = rejection?.let(::completionCause)
+    return if (result == null || cause == null) Refinement.Rejected(stop)
+    else
+        when (val read = read(retainedCallersAction(result), CliOutput.Occurrences, row, PageAdmission.PARTIAL)) {
+            is Refinement.Rejected -> read
+            is Refinement.Refined ->
+                Refinement.Refined(CallersListing.Incomplete(read.value, CallersGap.Unproven(cause)))
+        }
 }
 
 private data class CallersPlaced(val callers: List<CallersCaller>, val positions: Set<CallersPosition>)

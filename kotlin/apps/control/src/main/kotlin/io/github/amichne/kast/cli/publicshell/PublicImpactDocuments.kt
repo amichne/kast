@@ -9,7 +9,6 @@ import io.github.amichne.kast.protocol.contract.ImpactScopeExclusionDocument
 import io.github.amichne.kast.protocol.contract.QueryImpactProducerDocument
 import io.github.amichne.kast.protocol.contract.QueryOccurrenceProducerDocument
 import io.github.amichne.kast.protocol.contract.QueryProducerSeedUnavailableDocument
-import io.github.amichne.kast.protocol.contract.QueryResultRetention
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -27,12 +26,6 @@ internal sealed interface ImpactCallerRow {
         val producerSeedUnavailable: QueryProducerSeedUnavailableDocument? = null,
     ) : ImpactCallerRow
 }
-
-/** A value path counts; its evidence stays on the retained result. */
-@Serializable internal class ImpactPathRow
-
-/** The retention of a qualified run, which names the result its proven paths are read from. */
-@Serializable internal data class ImpactRetentionDocument(val retention: QueryResultRetention)
 
 /** A row of a findings page: one finding of the retained investigation, read only for its terminal. */
 @Serializable
@@ -143,6 +136,11 @@ internal data class ImpactTracedReport(
     val paths: Int,
     /** An issued retained-result reference, copied unchanged. */
     val result: String,
+    @SerialName("seed_listing") val seedListing: ImpactSeedListing,
+    /** At most [IMPACT_PATHS_SHOWN] paths of the first page, in the order Kast lists them. */
+    @SerialName("value_paths") val valuePaths: List<ImpactPathReport>,
+    /** The paths of the run that [valuePaths] does not print; read them from [result]. */
+    @SerialName("value_paths_left") val valuePathsLeft: Int,
 )
 
 @Serializable
@@ -157,6 +155,11 @@ internal data class ImpactQualifiedReport(
     /** An issued retained-result reference, copied unchanged. */
     val result: String,
     val frontiers: List<ImpactFrontierCount>,
+    @SerialName("seed_listing") val seedListing: ImpactSeedListing,
+    /** At most [IMPACT_PATHS_SHOWN] proven paths of the first retained page, in the order Kast lists them. */
+    @SerialName("value_paths") val valuePaths: List<ImpactPathReport>,
+    /** The paths on that page that [valuePaths] does not print; read every path from [result]. */
+    @SerialName("value_paths_left") val valuePathsLeft: Int,
 )
 
 @Serializable
@@ -174,14 +177,36 @@ internal data class ImpactSeedRefusal(
     @EncodeDefault(EncodeDefault.Mode.ALWAYS)
     val reason: ImpactSeedRefusalReason = ImpactSeedRefusalReason.PRODUCER_SEED_UNAVAILABLE,
     val causes: List<ImpactSeedCause>,
-    /** The number of callers rows that carry a seed. */
+    /** The number of proven callers rows that carry a seed. */
     val seeds: Int,
+    @SerialName("seed_listing") val seedListing: ImpactSeedListing,
 ) {
     @EncodeDefault(EncodeDefault.Mode.ALWAYS) val recovery: String = seedRecovery(causes, seeds)
 
     companion object {
-        fun of(producers: List<QueryOccurrenceProducerDocument>, seeds: Int) =
-            ImpactSeedRefusal(causes = unavailableCauses(producers), seeds = seeds)
+        fun of(producers: List<QueryOccurrenceProducerDocument>, seeds: Int, listing: ImpactSeedListing) =
+            ImpactSeedRefusal(causes = unavailableCauses(producers), seeds = seeds, seedListing = listing)
+    }
+}
+
+/**
+ * The callers listing that `--seed` numbers. A seed is a call expression, so its value flow does not depend on this
+ * listing; only the choice of seeds does.
+ */
+@Serializable
+internal sealed interface ImpactSeedListing {
+    /** Kast proved every callers row in the requested scope. */
+    @Serializable @SerialName("COMPLETE") data object Complete : ImpactSeedListing
+
+    /** Kast proved the listed rows only; [gap] says why the rest is open. */
+    @Serializable
+    @SerialName("INCOMPLETE")
+    data class Incomplete(val gap: CallersGap) : ImpactSeedListing {
+        @EncodeDefault(EncodeDefault.Mode.ALWAYS)
+        val instruction: String =
+            "Kast did not prove the callers listing complete: other calls to the declaration can exist, and --seed " +
+                "numbers only the seeds this listing proves. The value flow from the selected seed does not depend " +
+                "on that listing."
     }
 }
 
