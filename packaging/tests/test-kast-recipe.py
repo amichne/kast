@@ -1749,6 +1749,15 @@ class ImpactTest(KastRecipeCase):
         result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A")
         self.assertEqual((10, json.loads(report)), (result.returncode, json.loads(result.stdout)), result.stderr)
 
+    def test_a_view_flag_leaves_the_json_report_unchanged(self) -> None:
+        report = impact_report("partial")
+        for view in (["--path", "1"], ["--findings"]):
+            with self.subTest(view=view):
+                plan = [{"prefix": [*self.COMMAND, "--json"], "stdout": report, "status": 10}]
+                result, calls = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", *view)
+                self.assertEqual((10, json.loads(report)), (result.returncode, json.loads(result.stdout)), result.stderr)
+                self.assertEqual([*self.COMMAND, "--json"], calls[0]["argv"])
+
     def test_a_kast_refusal_exits_64_and_any_other_rejection_keeps_its_status(self) -> None:
         rejected = '{"type":"rejected_document","document":{"status":"rejected"}}'
         for stdout, status, expected in ((impact_report("unseeded"), 2, 64), (rejected, 10, 10),
@@ -1760,7 +1769,9 @@ class ImpactTest(KastRecipeCase):
 
     def test_invalid_inputs_are_refused_without_a_query(self) -> None:
         for arguments, reason in ((("--seed", "0"), "SEED_INDEX_INVALID"), (("--seed", "01"), "SEED_INDEX_INVALID"),
-                                  (("--flow", "JAVA"), "FLOW_INVALID")):
+                                  (("--flow", "JAVA"), "FLOW_INVALID"), (("--path", "0"), "PATH_INDEX_INVALID"),
+                                  (("--path", "x"), "PATH_INDEX_INVALID"),
+                                  (("--path", "1", "--findings"), "IMPACT_VIEW_CONFLICT")):
             with self.subTest(arguments=arguments):
                 result, _ = self.run_recipe([], "impact", "--ref", "exact:v5:A", *arguments)
                 self.assertEqual((64, reason), (result.returncode, json.loads(result.stdout)["reason"]))
@@ -1940,12 +1951,25 @@ class TextReplyTest(KastRecipeCase):
         result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", text=True)
         self.assertEqual(10, result.returncode, result.stderr)
         self.assertEqual(
-            "Impact partial; the paths stop at:\n"
+            "Impact partial, not complete; the paths stop at:\n"
             "  - EXECUTION_STOP: 1\n"
             "  - UNRESOLVED_FLOW:EXTERNAL_CALL: 2\n"
             "  - UNRESOLVED_FLOW:UNSUPPORTED_PROPERTY: 1\n"
-            "Path 1: /workspace/File.kt@10 -LOCAL_BINDING-> /workspace/File.kt@30 -LOCAL_READ-> /workspace/File.kt@40,"
-            " stops at UNRESOLVED_FLOW:EXTERNAL_CALL (/workspace/File.kt@40)\n"
+            "Path 1: /workspace/File.kt:2:1 -LOCAL_BINDING-> /workspace/File.kt:3:5 -LOCAL_READ-> /workspace/File.kt:4:5,"
+            " stops at UNRESOLVED_FLOW:EXTERNAL_CALL (/workspace/File.kt:4:5)\n"
+            f"Result: {RESULT}\n",
+            result.stdout,
+        )
+
+    def test_a_rejected_impact_completion_keeps_its_status_and_names_an_unplaced_site(self) -> None:
+        plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("unproven"),
+                 "status": 10}]
+        result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", text=True)
+        self.assertEqual(10, result.returncode, result.stderr)
+        self.assertEqual(
+            "Impact partial, not complete; the paths stop at:\n"
+            "  - EXECUTION_STOP: 1\n"
+            "Path 1: /workspace/File.kt@10 (no line: AUTHORITY_MOVED), stops at EXECUTION_STOP\n"
             f"Result: {RESULT}\n",
             result.stdout,
         )
@@ -1962,22 +1986,88 @@ class TextReplyTest(KastRecipeCase):
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual(
             "Impact complete: 2 value paths.\n"
-            "Path 1: /workspace/File.kt@10 -LOCAL_BINDING-> /workspace/File.kt@30 -LOCAL_READ-> /workspace/File.kt@40,"
-            " stops at UNRESOLVED_FLOW:EXTERNAL_CALL (/workspace/File.kt@40)\n"
-            "Path 2: /workspace/File.kt@10, stops at EXECUTION_STOP\n"
+            "Path 1: /workspace/File.kt:2:1 -LOCAL_BINDING-> /workspace/File.kt:3:5 -LOCAL_READ-> /workspace/File.kt:4:5,"
+            " stops at UNRESOLVED_FLOW:EXTERNAL_CALL (/workspace/File.kt:4:5)\n"
+            "Path 2: /workspace/File.kt@10 (no line: AUTHORITY_MOVED), stops at EXECUTION_STOP\n"
             f"Result: {RESULT}\n",
             result.stdout,
         )
 
-    def test_a_value_site_in_a_readable_file_names_its_line(self) -> None:
-        # Offsets 0-9 are line 1, 10-27 line 2 and 28-47 line 3.
+    def test_the_recipe_computes_no_line_from_a_readable_file(self) -> None:
+        # Offsets 0-9 are line 1 of this file. The Host's placement of the report stays the only line.
         (self.directory / "File.kt").write_text("val a = 1\nval b = produce()\nuse(b) + other(b)\n")
         report = impact_report("traced-paths").replace("/workspace/File.kt", "File.kt")
         plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": report}]
         result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A")
+        self.assertEqual((0, json.loads(report)), (result.returncode, json.loads(result.stdout)), result.stderr)
+
+    def test_path_prints_one_value_path_in_full(self) -> None:
+        plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("traced-paths")}]
+        result, calls = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", "--path", "1", text=True)
         self.assertEqual(0, result.returncode, result.stderr)
-        path = json.loads(result.stdout)["value_paths"][0]
-        self.assertEqual([2, 3, 3], [path["from"]["line"], path["steps"][0]["to"]["line"], path["stop"]["at"]["line"]])
+        self.assertNotIn("--path", calls[0]["argv"])
+        self.assertEqual(
+            "Impact complete: 2 value paths.\n"
+            "Path 1 of 2:\n"
+            "  from /workspace/File.kt:2:1\n"
+            "  -LOCAL_BINDING-> /workspace/File.kt:3:5\n"
+            "  -LOCAL_READ-> /workspace/File.kt:4:5\n"
+            "  stops at UNRESOLVED_FLOW:EXTERNAL_CALL (/workspace/File.kt:4:5)\n"
+            f"Result: {RESULT}\n",
+            result.stdout,
+        )
+
+    def test_path_of_a_partial_impact_still_says_it_is_not_complete(self) -> None:
+        plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("partial"),
+                 "status": 10}]
+        result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", "--path", "1", text=True)
+        self.assertEqual(10, result.returncode, result.stderr)
+        self.assertEqual(
+            "Impact partial, not complete; the paths stop at:\n"
+            "  - EXECUTION_STOP: 1\n"
+            "  - UNRESOLVED_FLOW:EXTERNAL_CALL: 2\n"
+            "  - UNRESOLVED_FLOW:UNSUPPORTED_PROPERTY: 1\n"
+            "Path 1 of 1:\n"
+            "  from /workspace/File.kt:2:1\n"
+            "  -LOCAL_BINDING-> /workspace/File.kt:3:5\n"
+            "  -LOCAL_READ-> /workspace/File.kt:4:5\n"
+            "  stops at UNRESOLVED_FLOW:EXTERNAL_CALL (/workspace/File.kt:4:5)\n"
+            f"Result: {RESULT}\n",
+            result.stdout,
+        )
+
+    def test_findings_prints_where_the_paths_stop_without_the_paths(self) -> None:
+        plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("partial"),
+                 "status": 10}]
+        result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", "--findings", text=True)
+        self.assertEqual(10, result.returncode, result.stderr)
+        self.assertEqual(
+            "Impact partial, not complete; the paths stop at:\n"
+            "  - EXECUTION_STOP: 1\n"
+            "  - UNRESOLVED_FLOW:EXTERNAL_CALL: 2\n"
+            "  - UNRESOLVED_FLOW:UNSUPPORTED_PROPERTY: 1\n"
+            f"Result: {RESULT}\n",
+            result.stdout,
+        )
+
+    def test_findings_of_a_complete_impact_name_none(self) -> None:
+        plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("traced-paths")}]
+        result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", "--findings", text=True)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(
+            "Impact complete: 2 value paths.\n"
+            "No stop findings: the investigation is complete.\n"
+            f"Result: {RESULT}\n",
+            result.stdout,
+        )
+
+    def test_a_path_past_the_printed_paths_is_refused(self) -> None:
+        plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("traced-paths")}]
+        result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", "--path", "3", text=True)
+        self.assertEqual(64, result.returncode, result.stderr)
+        self.assertEqual("Refused: PATH_NOT_SHOWN.", result.stdout.splitlines()[0])
+        result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", "--path", "3")
+        self.assertEqual((64, "PATH_NOT_SHOWN", 3, 2), (result.returncode, *(json.loads(result.stdout)[key] for key in ("reason", "path", "shown"))))
 
     def test_an_incomplete_seed_listing_is_stated_before_the_paths(self) -> None:
         plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("traced-unproven-listing")}]
