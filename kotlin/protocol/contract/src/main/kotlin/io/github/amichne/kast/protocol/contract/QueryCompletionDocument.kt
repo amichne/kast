@@ -137,12 +137,18 @@ sealed interface QueryCompletionCoverageDocument {
 }
 
 sealed interface QueryCompletionEvidenceDocument {
+    /** [confirmedRows] counts every retained row; [preview] shows the first of them. */
     data class Retained(
         val result: QueryResultReference,
         val preview: BoundedProtocolList<QueryResultItemDocument>,
+        val confirmedRows: ProtocolOffset,
         val question: QueryQuestionDocument,
         val originalEvidenceSummary: QueryEvidenceSummaryState = QueryEvidenceSummaryState.Uncaptured,
     ) : QueryCompletionEvidenceDocument {
+        init {
+            require(preview.values.size <= confirmedRows.value) { "A retained preview shows more rows than it retained" }
+        }
+
         /** Reading these rows preserves the original policy rejection and performs no semantic replay. */
         fun readRequest(): QueryRunRequest.ReadResult =
             when (val selected = question.output) {

@@ -708,6 +708,8 @@ Check `.document.rejection.detail.cause` and look for [issued recovery requests]
 under `.document.rejection.detail.evidence`.
 A refusal by `kast recipe` or `kast find` prints `Refused:` and its reason instead.
 Read `.document.rejection`, `.document.failure`, and `.document.next_action`, then use the [failure guide](public-cli.md#failures).
+A `next_action` of `read_retained_result` means that confirmed rows are available. Run the issued `nextQuery` and report its rows as a partial answer.
+The `omission_samples` of the original evidence summary locate omitted items without another read.
 Never repeat an identical failed call. Change an input or a prerequisite first.
 Exit `4` with `GRADLE_DISTRIBUTION_UNAVAILABLE` or `GRADLE_JVM_UNAVAILABLE` names a build setup problem for the user.
 Exit `124` or a cancellation leaves native work uncertain. Do not retry automatically.

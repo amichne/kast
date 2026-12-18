@@ -5,6 +5,7 @@ package io.github.amichne.kast.protocol.wire.presentation
 import io.github.amichne.kast.protocol.contract.ImpactWitnessSectionDocument
 import io.github.amichne.kast.protocol.contract.MAX_PROTOCOL_ITEMS
 import io.github.amichne.kast.protocol.contract.ProtocolCollectionConstraint
+import io.github.amichne.kast.protocol.contract.ProtocolOffset
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryCompletionCauseDocument
 import io.github.amichne.kast.protocol.contract.QueryCompletionCoverageDocument
@@ -31,6 +32,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 internal data class QueryCompletionRejectionCliDocument(
+    val header: QueryCompletionHeaderCliDocument,
     val model: QueryStaticModelDocument,
     val cause: QueryCompletionCauseDocument,
     val originalCoverage: QueryCompletionCoverageDocument,
@@ -47,6 +49,61 @@ internal data class QueryCompletionRejectionCliDocument(
     val explanation: String = completionExplanation(cause, stop, destinationScoped = proofDependency != null)
 }
 
+/** Coverage of the original enumeration. It never states that the answer is complete. */
+@Serializable
+internal enum class QueryCompletionHeaderCoverage {
+    COMPLETE,
+    PARTIAL,
+}
+
+/** An unproven answer never proves that a row is absent. */
+@Serializable
+internal enum class QueryCompletionAbsence {
+    NOT_PROVEN
+}
+
+/** How many confirmed rows a caller can read from this rejection. */
+@Serializable
+internal sealed interface QueryConfirmedRowsCliDocument {
+    @Serializable @SerialName("RETAINED") data class Retained(val count: Long) : QueryConfirmedRowsCliDocument
+
+    /** Kast kept no rows, so it reports no count. */
+    @Serializable @SerialName("NOT_RETAINED") data object NotRetained : QueryConfirmedRowsCliDocument
+}
+
+/** The short header of an unproven answer: where it stopped, its coverage, its confirmed rows, and what it does not prove. */
+@Serializable
+internal data class QueryCompletionHeaderCliDocument(
+    val stop: QueryInvocationStop,
+    val coverage: QueryCompletionHeaderCoverage,
+    val confirmedRows: QueryConfirmedRowsCliDocument,
+) {
+    @EncodeDefault(EncodeDefault.Mode.ALWAYS) val absence: QueryCompletionAbsence = QueryCompletionAbsence.NOT_PROVEN
+
+    @EncodeDefault(EncodeDefault.Mode.ALWAYS)
+    val text: String =
+        "Stopped: $stop. Coverage: $coverage. " +
+            when (confirmedRows) {
+                is QueryConfirmedRowsCliDocument.Retained -> "Confirmed rows: ${confirmedRows.count}."
+                QueryConfirmedRowsCliDocument.NotRetained -> "Confirmed rows: none retained."
+            } +
+            " Absence is not proven."
+}
+
+private fun QueryRunRejection.CompletionUnproven.header() =
+    QueryCompletionHeaderCliDocument(
+        stop,
+        when (originalCoverage) {
+            QueryCompletionCoverageDocument.Complete -> QueryCompletionHeaderCoverage.COMPLETE
+            is QueryCompletionCoverageDocument.Qualified -> QueryCompletionHeaderCoverage.PARTIAL
+        },
+        when (val retained = evidence) {
+            is QueryCompletionEvidenceDocument.Retained ->
+                QueryConfirmedRowsCliDocument.Retained(retained.confirmedRows.value.toLong())
+            is QueryCompletionEvidenceDocument.Unavailable -> QueryConfirmedRowsCliDocument.NotRetained
+        },
+    )
+
 @Serializable
 internal sealed interface QueryCompletionEvidenceCliDocument {
     @Serializable
@@ -54,6 +111,7 @@ internal sealed interface QueryCompletionEvidenceCliDocument {
     data class Retained(
         val result: QueryResultReference,
         @ProtocolCollectionConstraint(maximumItems = MAX_PROTOCOL_ITEMS) val preview: List<QueryResultItemCliDocument>,
+        val confirmedRows: ProtocolOffset,
         val question: QueryQuestionDocument,
         val nextQuery: QueryCompletionPublicReadQuery,
         @EncodeDefault(EncodeDefault.Mode.NEVER) val seedQuery: QueryCompletionPublicSeedQuery? = null,
@@ -63,7 +121,7 @@ internal sealed interface QueryCompletionEvidenceCliDocument {
     ) : QueryCompletionEvidenceCliDocument {
         @EncodeDefault(EncodeDefault.Mode.ALWAYS)
         val instruction: String =
-            "Retained output is available. Use nextQuery to read it without another semantic read. Report these rows as an incomplete answer."
+            "Retained output is available. Use nextQuery to read it without another semantic read. Report these rows as an incomplete answer. Inspect omission_samples in the original evidence summary for where rows can be missing."
     }
 
     @Serializable
@@ -196,6 +254,7 @@ sealed interface QueryCompletionPublicReadOutput {
 
 internal fun QueryRunRejection.CompletionUnproven.toCompletionCli() =
     QueryCompletionRejectionCliDocument(
+        header(),
         model,
         cause,
         originalCoverage,
@@ -205,6 +264,7 @@ internal fun QueryRunRejection.CompletionUnproven.toCompletionCli() =
                 QueryCompletionEvidenceCliDocument.Retained(
                     retained.result,
                     retained.preview.values.map { it.toCliDocument() },
+                    retained.confirmedRows,
                     retained.question,
                     QueryCompletionPublicReadQuery(
                         QueryCompletionPublicReadRequest.rows(

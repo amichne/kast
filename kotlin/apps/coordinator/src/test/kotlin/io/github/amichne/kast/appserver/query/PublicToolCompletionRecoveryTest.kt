@@ -294,6 +294,7 @@ class PublicToolCompletionRecoveryTest {
             QueryCompletionEvidenceDocument.Retained(
                 resultReference(),
                 bounded(rows),
+                io.github.amichne.kast.protocol.contract.ProtocolOffset.parse(rows.size).let { it as io.github.amichne.kast.kernel.Refinement.Refined }.value,
                 question,
             )
         val reason =

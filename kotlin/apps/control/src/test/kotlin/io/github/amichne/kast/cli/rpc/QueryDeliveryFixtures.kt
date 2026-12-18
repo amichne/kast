@@ -334,7 +334,12 @@ internal object QueryDeliveryFixtures {
                         cause,
                         coverage,
                         QueryInvocationStop.TIME_LIMIT,
-                        QueryCompletionEvidenceDocument.Retained(reference, bounded(rows.take(1)), question),
+                        QueryCompletionEvidenceDocument.Retained(
+                            reference,
+                            bounded(rows.take(1)),
+                            io.github.amichne.kast.protocol.contract.ProtocolOffset.parse(rows.size).let { it as io.github.amichne.kast.kernel.Refinement.Refined }.value,
+                            question,
+                        ),
                     )
                 ),
                 header,

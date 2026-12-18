@@ -2,6 +2,7 @@ package io.github.amichne.kast.query.protocol
 
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
+import io.github.amichne.kast.protocol.contract.ProtocolOffset
 import io.github.amichne.kast.protocol.contract.QueryCompletionEvidenceDocument
 import io.github.amichne.kast.protocol.contract.QueryCompletionRetentionFailure
 import io.github.amichne.kast.protocol.contract.QueryEvidenceSummaryState
@@ -14,6 +15,7 @@ internal fun completionQueryEvidence(
     retained: Refinement<QueryResultIssuance, QueryRunRejection>,
     question: QueryQuestionDocument,
     originalEvidenceSummary: QueryEvidenceSummaryState,
+    confirmedRows: ProtocolOffset,
     preview:
         (QueryResultIssuance.Issued) -> Refinement<BoundedProtocolList<QueryResultItemDocument>, QueryRunRejection>,
 ): Refinement<QueryCompletionEvidenceDocument, QueryRunRejection> =
@@ -29,6 +31,7 @@ internal fun completionQueryEvidence(
                                 QueryCompletionEvidenceDocument.Retained(
                                     issued.reference,
                                     selected.value,
+                                    confirmedRows,
                                     question,
                                     originalEvidenceSummary,
                                 )

@@ -10,6 +10,8 @@ import io.github.amichne.kast.protocol.contract.QueryCallableReferences
 import io.github.amichne.kast.protocol.contract.QueryEvidenceFailureKind
 import io.github.amichne.kast.protocol.contract.QueryEvidenceWalkFailureKind
 import io.github.amichne.kast.protocol.contract.QueryExactFailureDocument
+import io.github.amichne.kast.protocol.contract.QueryOmissionSampleDocument
+import io.github.amichne.kast.protocol.contract.QueryOmissionSamplesDocument
 import io.github.amichne.kast.protocol.contract.QueryOriginalEvidenceSummaryDocument
 import io.github.amichne.kast.protocol.contract.QueryPredicateFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryQuestionDocument
@@ -75,6 +77,18 @@ internal fun QueryResult.originalEvidenceSummary(request: QueryRunRequest.Run): 
         else null,
         summaryOffset(callbacks.excludedCallCount()),
         QueryCallableReferences.of(relationObservations.flatMap { it.callableReferences(completion) }),
+        QueryOmissionSamplesDocument.of(
+            omissions.flatMap { omission ->
+                omission.evidence.samples.locations.map { location ->
+                    QueryOmissionSampleDocument(
+                        ProtocolText.parse(location.file.stableValue).required(),
+                        summaryOffset(location.range.startInclusive),
+                        summaryOffset(location.range.endExclusive),
+                        RelationLimitationDocument.valueOf(omission.evidence.reason.name),
+                    )
+                }
+            }
+        ),
     )
 }
 
