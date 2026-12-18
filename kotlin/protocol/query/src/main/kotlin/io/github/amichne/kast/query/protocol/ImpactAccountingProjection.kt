@@ -122,21 +122,24 @@ private fun QueryImpactClosure.impactDocument(): ImpactProjected<ImpactClosureDo
 
 /** Each distinct obligation once, in declared order. */
 internal fun Collection<QueryImpactRequiredObligation>.impactRequirements():
-    ImpactProjected<BoundedProtocolList<ImpactRequiredObligationDocument>> = distinct().sortedBy {
-    it.ordinal
-}
-    .map {
-        when (it) {
-            QueryImpactRequiredObligation.REQUESTED_SITE_RELATIONSHIP ->
-                ImpactRequiredObligationDocument.REQUESTED_SITE_RELATIONSHIP
-            QueryImpactRequiredObligation.PRODUCER_IDENTITY -> ImpactRequiredObligationDocument.PRODUCER_IDENTITY
-            QueryImpactRequiredObligation.EXECUTION_BOUNDARY -> ImpactRequiredObligationDocument.EXECUTION_BOUNDARY
-            QueryImpactRequiredObligation.NATIVE_FLOW -> ImpactRequiredObligationDocument.NATIVE_FLOW
-            QueryImpactRequiredObligation.BOUNDARY -> ImpactRequiredObligationDocument.BOUNDARY
-            QueryImpactRequiredObligation.REPRESENTATION_STATE -> ImpactRequiredObligationDocument.REPRESENTATION_STATE
+    ImpactProjected<BoundedProtocolList<ImpactRequiredObligationDocument>> =
+    distinct()
+        .sortedBy {
+            it.ordinal
         }
-    }
-    .impactBounded()
+        .map {
+            when (it) {
+                QueryImpactRequiredObligation.REQUESTED_SITE_RELATIONSHIP ->
+                    ImpactRequiredObligationDocument.REQUESTED_SITE_RELATIONSHIP
+                QueryImpactRequiredObligation.PRODUCER_IDENTITY -> ImpactRequiredObligationDocument.PRODUCER_IDENTITY
+                QueryImpactRequiredObligation.EXECUTION_BOUNDARY -> ImpactRequiredObligationDocument.EXECUTION_BOUNDARY
+                QueryImpactRequiredObligation.NATIVE_FLOW -> ImpactRequiredObligationDocument.NATIVE_FLOW
+                QueryImpactRequiredObligation.BOUNDARY -> ImpactRequiredObligationDocument.BOUNDARY
+                QueryImpactRequiredObligation.REPRESENTATION_STATE ->
+                    ImpactRequiredObligationDocument.REPRESENTATION_STATE
+            }
+        }
+        .impactBounded()
 
 private fun count(raw: Int): ImpactProjected<QueryDiscoveryCountDocument> =
     QueryDiscoveryCountDocument.parse(raw.toLong()).impactFailure(ImpactPathProjectionFailure::Count)

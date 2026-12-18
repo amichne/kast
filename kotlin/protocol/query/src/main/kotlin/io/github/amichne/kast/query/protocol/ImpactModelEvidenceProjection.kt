@@ -86,23 +86,23 @@ internal fun ValueTransfer.impactDocument(): ImpactProjected<ImpactCompilerTrans
     }
 
 internal fun ValueTransferKind.impactDocument(): ImpactTransferKindDocument =
-            when (this) {
-                ValueTransferKind.LOCAL_BINDING -> ImpactTransferKindDocument.LOCAL_BINDING
-                ValueTransferKind.LOCAL_READ -> ImpactTransferKindDocument.LOCAL_READ
-                ValueTransferKind.ARGUMENT -> ImpactTransferKindDocument.ARGUMENT
-                ValueTransferKind.RECEIVER -> ImpactTransferKindDocument.RECEIVER
-                ValueTransferKind.RETURN -> ImpactTransferKindDocument.RETURN
-                ValueTransferKind.PROPERTY_ASSIGNMENT -> ImpactTransferKindDocument.PROPERTY_ASSIGNMENT
-                ValueTransferKind.BRANCH_ALTERNATIVE -> ImpactTransferKindDocument.BRANCH_ALTERNATIVE
-                ValueTransferKind.WRAPPER_RETURN -> ImpactTransferKindDocument.WRAPPER_RETURN
-                ValueTransferKind.SOURCE_CALL_ENTRY -> ImpactTransferKindDocument.SOURCE_CALL_ENTRY
-                ValueTransferKind.SOURCE_CALL_RETURN -> ImpactTransferKindDocument.SOURCE_CALL_RETURN
-                ValueTransferKind.FIELD_READ -> ImpactTransferKindDocument.FIELD_READ
-                ValueTransferKind.CONSTRUCTOR_FIELD -> ImpactTransferKindDocument.CONSTRUCTOR_FIELD
-                ValueTransferKind.PRIMITIVE_DERIVATION -> ImpactTransferKindDocument.PRIMITIVE_DERIVATION
-                ValueTransferKind.STRING_CONTENT -> ImpactTransferKindDocument.STRING_CONTENT
-                ValueTransferKind.CAST_RESULT -> ImpactTransferKindDocument.CAST_RESULT
-            }
+    when (this) {
+        ValueTransferKind.LOCAL_BINDING -> ImpactTransferKindDocument.LOCAL_BINDING
+        ValueTransferKind.LOCAL_READ -> ImpactTransferKindDocument.LOCAL_READ
+        ValueTransferKind.ARGUMENT -> ImpactTransferKindDocument.ARGUMENT
+        ValueTransferKind.RECEIVER -> ImpactTransferKindDocument.RECEIVER
+        ValueTransferKind.RETURN -> ImpactTransferKindDocument.RETURN
+        ValueTransferKind.PROPERTY_ASSIGNMENT -> ImpactTransferKindDocument.PROPERTY_ASSIGNMENT
+        ValueTransferKind.BRANCH_ALTERNATIVE -> ImpactTransferKindDocument.BRANCH_ALTERNATIVE
+        ValueTransferKind.WRAPPER_RETURN -> ImpactTransferKindDocument.WRAPPER_RETURN
+        ValueTransferKind.SOURCE_CALL_ENTRY -> ImpactTransferKindDocument.SOURCE_CALL_ENTRY
+        ValueTransferKind.SOURCE_CALL_RETURN -> ImpactTransferKindDocument.SOURCE_CALL_RETURN
+        ValueTransferKind.FIELD_READ -> ImpactTransferKindDocument.FIELD_READ
+        ValueTransferKind.CONSTRUCTOR_FIELD -> ImpactTransferKindDocument.CONSTRUCTOR_FIELD
+        ValueTransferKind.PRIMITIVE_DERIVATION -> ImpactTransferKindDocument.PRIMITIVE_DERIVATION
+        ValueTransferKind.STRING_CONTENT -> ImpactTransferKindDocument.STRING_CONTENT
+        ValueTransferKind.CAST_RESULT -> ImpactTransferKindDocument.CAST_RESULT
+    }
 
 private fun ValueTransferEvidence.impactDocument(): ImpactProjected<ImpactTransferEvidenceDocument> =
     when (this) {

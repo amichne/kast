@@ -51,8 +51,8 @@ sealed interface QueryImpactPlacementAnswer {
 }
 
 /**
- * The Host's positions for the sites that the original value paths name, and for the expression where each path
- * stops, one per distinct file and range.
+ * The Host's positions for the sites that the original value paths name, and for the expression where each path stops,
+ * one per distinct file and range.
  */
 class QueryImpactPlacements
 private constructor(private val entries: Map<QueryImpactPlacementKey, QueryImpactSitePlacement>) {

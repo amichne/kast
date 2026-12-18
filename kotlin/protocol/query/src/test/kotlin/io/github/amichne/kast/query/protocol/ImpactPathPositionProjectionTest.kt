@@ -8,9 +8,9 @@ import io.github.amichne.kast.kernel.WorkUnitLimit
 import io.github.amichne.kast.protocol.contract.ImpactFindingDocument
 import io.github.amichne.kast.protocol.contract.ImpactPathDocument
 import io.github.amichne.kast.protocol.contract.QueryResultRowReference
+import io.github.amichne.kast.query.contract.QueryHostReadLimit
 import io.github.amichne.kast.query.contract.QueryImpactFlowSemantics
 import io.github.amichne.kast.query.contract.QueryImpactLedger
-import io.github.amichne.kast.query.contract.QueryHostReadLimit
 import io.github.amichne.kast.query.contract.QueryImpactPath
 import io.github.amichne.kast.query.contract.QueryImpactPlacementAnswer
 import io.github.amichne.kast.query.contract.QueryImpactPlacements
@@ -64,7 +64,10 @@ class ImpactPathPositionProjectionTest {
             .refined()
     /** The Host document: the producer call, the local binding and the external call where the path stops. */
     private val document =
-        " ".repeat(200).replaceRange(30, 40, "encrypt(x)").replaceRange(50, 60, "val sealed").replaceRange(62, 72, "assertThat")
+        " ".repeat(200)
+            .replaceRange(30, 40, "encrypt(x)")
+            .replaceRange(50, 60, "val sealed")
+            .replaceRange(62, 72, "assertThat")
     private val domain =
         RelationRequest.start(
             (f.owner as RelationEndpoint.Resolved).let { SymbolSelector.issue(it.lease, it.scope, it.evidence) },
@@ -119,7 +122,10 @@ class ImpactPathPositionProjectionTest {
             )
         val document =
             path.impactDocument(
-                ledger.withPlacements(QueryImpactPlacements.of(listOf(request to QueryImpactPlacementAnswer.Read(placed))))
+                ledger
+                    .withPlacements(
+                        QueryImpactPlacements.of(listOf(request to QueryImpactPlacementAnswer.Read(placed)))
+                    )
                     .placements
             )
         assertEquals(
@@ -166,7 +172,10 @@ class ImpactPathPositionProjectionTest {
             ValueSitePlacementRead.Unplaced(ValueSitePlacementFailure.AUTHORITY_MOVED, RelationWorkCount.NONE)
         val document =
             path.impactDocument(
-                ledger.withPlacements(QueryImpactPlacements.of(listOf(request to QueryImpactPlacementAnswer.Read(unplaced))))
+                ledger
+                    .withPlacements(
+                        QueryImpactPlacements.of(listOf(request to QueryImpactPlacementAnswer.Read(unplaced)))
+                    )
                     .placements
             )
         assertEquals(
@@ -183,7 +192,9 @@ class ImpactPathPositionProjectionTest {
                 ledger
                     .withPlacements(
                         QueryImpactPlacements.of(
-                            listOf(request to QueryImpactPlacementAnswer.Withheld(QueryHostReadLimit.WORK_LIMIT_REACHED))
+                            listOf(
+                                request to QueryImpactPlacementAnswer.Withheld(QueryHostReadLimit.WORK_LIMIT_REACHED)
+                            )
                         )
                     )
                     .placements

@@ -33,8 +33,8 @@ import kotlinx.coroutines.CancellationException
 
 /**
  * Reads the line, the column and the excerpt of each requested range from the committed document that the PSI offsets
- * index, under the read authority that produced the ranges. The column counts UTF-16 code units, as the offsets do.
- * The read counts one work unit for the authority and the file, and one for each range it places.
+ * index, under the read authority that produced the ranges. The column counts UTF-16 code units, as the offsets do. The
+ * read counts one work unit for the authority and the file, and one for each range it places.
  */
 internal class IntellijValueSitePlacementNative(
     private val observation: IntellijReadObservation,

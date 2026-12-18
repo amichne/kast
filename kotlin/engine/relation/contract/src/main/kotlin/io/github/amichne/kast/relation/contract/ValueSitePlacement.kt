@@ -37,8 +37,8 @@ enum class ValueSourceExcerptExtent {
 }
 
 /**
- * The start of a range's text in the Host document: its first line, at most [LIMIT] UTF-16 code units, never half of
- * a surrogate pair. An excerpt is presentation. The range stays the site's identity.
+ * The start of a range's text in the Host document: its first line, at most [LIMIT] UTF-16 code units, never half of a
+ * surrogate pair. An excerpt is presentation. The range stays the site's identity.
  */
 @ConsistentCopyVisibility
 data class ValueSourceExcerpt private constructor(val text: String, val extent: ValueSourceExcerptExtent) {
@@ -66,8 +66,8 @@ data class ValueSourceExcerpt private constructor(val text: String, val extent: 
 }
 
 /**
- * Where the Host places one range: the positions of its first code unit and of its exclusive end, and the start of
- * its text.
+ * Where the Host places one range: the positions of its first code unit and of its exclusive end, and the start of its
+ * text.
  */
 data class ValueSitePlacement(
     val start: ValueSourcePosition,

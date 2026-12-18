@@ -8,10 +8,9 @@ import junit.framework.TestCase.assertTrue
 
 /** A stop at an expression names that expression; only a grant stop keeps no evidence (#1441). */
 internal fun assertExpressionStopsNamed(obligations: List<ValueFlowObligation>) {
-    val unnamed =
-        obligations.filter { obligation ->
-            obligation.cause.stopLocation == ValueFlowStopLocation.EXPRESSION &&
-                obligation.evidence == ValueFlowObligationEvidence.None
-        }
+    val unnamed = obligations.filter { obligation ->
+        obligation.cause.stopLocation == ValueFlowStopLocation.EXPRESSION &&
+            obligation.evidence == ValueFlowObligationEvidence.None
+    }
     assertTrue("An expression stop names no expression: $unnamed", unnamed.isEmpty())
 }

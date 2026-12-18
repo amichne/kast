@@ -9,8 +9,8 @@ import io.github.amichne.kast.protocol.contract.ImpactWitnessSectionDocument
 import io.github.amichne.kast.protocol.contract.QueryDiscoveryCountDocument
 import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
 import io.github.amichne.kast.protocol.contract.QueryResultRowReference
-import io.github.amichne.kast.query.contract.QueryImpactProducerEvidence
 import io.github.amichne.kast.query.contract.QueryImpactPlacements
+import io.github.amichne.kast.query.contract.QueryImpactProducerEvidence
 import io.github.amichne.kast.query.contract.QueryImpactWitnessEntry
 import io.github.amichne.kast.query.contract.QueryImpactWitnessSection
 import io.github.amichne.kast.query.contract.QueryRows

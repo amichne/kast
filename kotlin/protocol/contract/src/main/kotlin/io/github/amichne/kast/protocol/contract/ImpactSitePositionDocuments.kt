@@ -113,8 +113,8 @@ enum class ImpactSitePlacementFailureDocument {
 @JsonClassDiscriminator("type")
 sealed interface ImpactSitePlacementDocument {
     /**
-     * [start] is the range's first code unit; [end] is the position of its exclusive end offset. [excerpt] is the
-     * start of the range's text.
+     * [start] is the range's first code unit; [end] is the position of its exclusive end offset. [excerpt] is the start
+     * of the range's text.
      */
     @Serializable
     @SerialName("PLACED")

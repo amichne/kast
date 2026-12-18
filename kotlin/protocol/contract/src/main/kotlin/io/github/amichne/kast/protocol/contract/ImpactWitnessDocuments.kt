@@ -119,8 +119,8 @@ sealed interface ImpactWitnessDocument {
 }
 
 /**
- * Compact projection of an original retained path; its reference expands the unchanged full evidence. [lastEdge] is
- * the last edge that the path confirms before it stops, [missing] names each obligation the path leaves open, and
+ * Compact projection of an original retained path; its reference expands the unchanged full evidence. [lastEdge] is the
+ * last edge that the path confirms before it stops, [missing] names each obligation the path leaves open, and
  * [positions] places the producer, the last edge, the destination and the stop expression, each with its excerpt.
  */
 @Serializable
@@ -133,7 +133,8 @@ data class ImpactFindingDocument(
     val boundaryObligations: BoundedProtocolList<ImpactBoundaryObligationDocument>,
     val classification: ImpactPathClassificationDocument,
     val lastEdge: ImpactFindingLastEdgeDocument,
-    @ProtocolCollectionConstraint(uniqueItems = true) val missing: BoundedProtocolList<ImpactRequiredObligationDocument>,
+    @ProtocolCollectionConstraint(uniqueItems = true)
+    val missing: BoundedProtocolList<ImpactRequiredObligationDocument>,
     val positions: BoundedProtocolList<ImpactSitePositionDocument>,
     @EncodeDefault
     val reviewedRelations: BoundedProtocolList<ImpactReviewedValueRelationshipDocument> =

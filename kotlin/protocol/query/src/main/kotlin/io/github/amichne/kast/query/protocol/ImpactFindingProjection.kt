@@ -1,8 +1,8 @@
 package io.github.amichne.kast.query.protocol
 
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.protocol.contract.ImpactFindingBranchDocument
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
+import io.github.amichne.kast.protocol.contract.ImpactFindingBranchDocument
 import io.github.amichne.kast.protocol.contract.ImpactFindingDocument
 import io.github.amichne.kast.protocol.contract.ImpactFindingEvidenceReferenceDocument
 import io.github.amichne.kast.protocol.contract.ImpactFindingLastEdgeDocument
@@ -36,7 +36,8 @@ internal fun QueryImpactFinding.findingDocument(
     rowId: QueryResultRowReference,
     placements: QueryImpactPlacements,
 ): ImpactProjected<ImpactFindingDocument> =
-    path.lastEdgeDocument()
+    path
+        .lastEdgeDocument()
         .impactZip(path.requiredObligations().impactRequirements())
         .impactZip(path.findingRanges().positionsDocument(placements))
         .impactThen { (stop, positions) ->
@@ -85,8 +86,9 @@ private fun QueryImpactFinding.summaryDocument(
 
 /** The producer, both ends of the last edge, the destination and the stop expression, each once. */
 private fun QueryImpactPath.findingRanges(): List<QueryImpactPlacementKey> =
-    (listOf(producer) + listOfNotNull(steps.lastOrNull()).flatMap { listOf(it.source, it.target) } + destination)
-        .map(QueryImpactPlacementKey::of) + listOfNotNull(stopExpression()?.key)
+    (listOf(producer) + listOfNotNull(steps.lastOrNull()).flatMap { listOf(it.source, it.target) } + destination).map(
+        QueryImpactPlacementKey::of
+    ) + listOfNotNull(stopExpression()?.key)
 
 private fun QueryImpactPath.lastEdgeDocument(): ImpactProjected<ImpactFindingLastEdgeDocument> =
     when (val step = steps.lastOrNull()) {

@@ -186,8 +186,15 @@ internal class ImpactFindingFixture {
                     ImpactCorrespondenceFailureDocument.BOUNDARY_MODEL_ONLY,
                 ),
             lastEdge =
-                ImpactFindingLastEdgeDocument.Compiler(ImpactTransferKindDocument.LOCAL_READ, key(producer), key(destination)),
-            missing = bounded(listOf(ImpactRequiredObligationDocument.NATIVE_FLOW, ImpactRequiredObligationDocument.BOUNDARY)),
+                ImpactFindingLastEdgeDocument.Compiler(
+                    ImpactTransferKindDocument.LOCAL_READ,
+                    key(producer),
+                    key(destination),
+                ),
+            missing =
+                bounded(
+                    listOf(ImpactRequiredObligationDocument.NATIVE_FLOW, ImpactRequiredObligationDocument.BOUNDARY)
+                ),
             positions = unplaced(producer, destination),
         )
 
