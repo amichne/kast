@@ -54,6 +54,7 @@ internal fun parseManagementCommand(arguments: List<String>): ManagementParsing 
     val root =
         ManagementRoot()
             .subcommands(AgentVerb.entries.map(::AgentVerbCommand))
+            .subcommands(ControlCommandNode(ControlCommand.AGENT), ControlCommandNode(ControlCommand.RECIPE))
             .subcommands(
                 workspaceConfigCommand(),
                 StatusCommand(),
@@ -63,6 +64,7 @@ internal fun parseManagementCommand(arguments: List<String>): ManagementParsing 
                 VersionsCommand(),
                 UpgradeCommand(),
                 UninstallCommand(),
+                ControlCommandNode(ControlCommand.RESET),
                 PublicQueryNamespace("query"),
                 PublicQueryNamespace("result"),
                 PublicQueryNamespace("source"),
@@ -105,6 +107,22 @@ private enum class AgentVerb(val verb: String, val summary: String) {
 
 private class AgentVerbCommand(private val agentVerb: AgentVerb) : ManagementNode(agentVerb.verb) {
     override fun help(context: Context) = agentVerb.summary
+
+    override fun selection(): ManagementCommand? = null
+}
+
+/**
+ * A command that the Go Control serves before this parser starts. It is a subcommand here only so that root help lists
+ * it; it selects nothing.
+ */
+private enum class ControlCommand(val command: String, val summary: String) {
+    AGENT("agent", "Install, remove or refresh the Kast plugin in coding agents. See kast agent --help."),
+    RECIPE("recipe", "Run any agent command above, or the advanced recipes collect, call-sites and dispatch-sites."),
+    RESET("reset", "Return a damaged installation to nothing installed, without a record, a runtime or a JVM."),
+}
+
+private class ControlCommandNode(private val controlCommand: ControlCommand) : ManagementNode(controlCommand.command) {
+    override fun help(context: Context) = controlCommand.summary
 
     override fun selection(): ManagementCommand? = null
 }
