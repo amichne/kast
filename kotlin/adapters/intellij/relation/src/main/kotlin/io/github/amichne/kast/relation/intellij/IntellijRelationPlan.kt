@@ -142,6 +142,16 @@ internal sealed interface IntellijRelationReferenceAdmission {
                     selectedClass: PsiNamedElement,
                     endpoint: RelationEndpoint,
                 ): ClassConstruction = ClassConstruction(supply.reference, selectedClass, endpoint)
+
+                /**
+                 * A constructor reference that the compiler passes as a function object names a constructor without
+                 * calling it. Confirmation proves the constructor's class; the reference stays a callable value.
+                 */
+                fun callableValue(
+                    supply: CallableReferenceSupply.Value,
+                    selectedClass: PsiNamedElement,
+                    endpoint: RelationEndpoint,
+                ): ClassConstruction = ClassConstruction(supply.reference, selectedClass, endpoint)
             }
         }
     }

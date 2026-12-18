@@ -10,9 +10,11 @@ import io.github.amichne.kast.protocol.contract.QueryCallbackGraphUnprovenExclus
 import io.github.amichne.kast.protocol.contract.QueryCallbackNavigationDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackNavigationEvidenceDocument
 import io.github.amichne.kast.protocol.contract.QueryCompletionEvidenceDocument
+import io.github.amichne.kast.protocol.contract.QueryCompletionUnprovenReason
 import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
 import io.github.amichne.kast.protocol.contract.QueryRunRejection
 import io.github.amichne.kast.protocol.contract.RelationKindDocument
+import io.github.amichne.kast.protocol.contract.RelationLimitationDocument
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalQueryCliDocuments
 import io.github.amichne.kast.protocol.wire.presentation.ProjectedOperationOutcome
 import java.nio.file.Path
@@ -75,24 +77,42 @@ class NativeSemanticOwnersTraceTest : NativeSmartModeFixtureTest() {
 
     fun testDepthTwoAnonymousConstructor() = assertDeferred("R2_depth_two_anonymous_constructor")
 
-    fun testBareConstructorReferenceHasNoCallerInvocation() = runBlocking {
+    /**
+     * A bare constructor reference in a top-level property initializer is no call, and no callable body owns its value.
+     * CALLERS of the class stays incomplete with one unsupported-item omission; a complete answer would hide it.
+     */
+    fun testBareConstructorReferenceKeepsCallersIncomplete() = runBlocking {
         val source = resource("semantic-owners/R4_bare_constructor_reference.kt")
         val fixture = prepare(source)
+        val protocol = fixture.protocol()
         val outcome =
-            fixture
-                .protocol()
-                .execute(
-                    request = NativeSemanticOwnersRequests.request(NativeSemanticOwnersTargetShape.CONSTRUCTOR),
-                    lease = fixture.lease,
-                    budget = NativeSemanticOwnersRequests.budget,
-                    policy = NativeSemanticOwnersRequests.policy,
-                )
-        assertTrue("Expected complete bare-reference CALLERS, received $outcome", outcome is OperationOutcome.Complete)
-        val result = (outcome as OperationOutcome.Complete).evidence.payload
+            protocol.execute(
+                request = NativeSemanticOwnersRequests.request(NativeSemanticOwnersTargetShape.CONSTRUCTOR),
+                lease = fixture.lease,
+                budget = NativeSemanticOwnersRequests.budget,
+                policy = NativeSemanticOwnersRequests.policy,
+            )
+        assertTrue(
+            "Expected incomplete bare-reference CALLERS, received $outcome",
+            outcome is OperationOutcome.Rejected,
+        )
+        val rejection = (outcome as OperationOutcome.Rejected).reason as QueryRunRejection.CompletionUnproven
+        assertEquals(QueryCompletionUnprovenReason.INCOMPLETE_EXECUTION, rejection.reason)
+        val read =
+            protocol.execute(
+                request = (rejection.evidence as QueryCompletionEvidenceDocument.Retained).readRequest(),
+                lease = fixture.lease,
+                budget = NativeSemanticOwnersRequests.budget,
+                policy = NativeSemanticOwnersRequests.policy,
+            )
+        val result = (read as OperationOutcome.Qualified).evidence.payload
         assertTrue(result.items.values.isEmpty())
         assertTrue(result.relationObservations.values.flatMap { it.callbackObservations.values }.isEmpty())
         assertTrue(result.failures.values.isEmpty())
-        assertTrue(result.omissions.values.isEmpty())
+        assertEquals(
+            listOf(RelationLimitationDocument.UNSUPPORTED_ITEM),
+            result.omissions.values.map { it.evidence.reason },
+        )
     }
 
     fun testBareConstructorReferenceKeepsTheReferenceOccurrence() = runBlocking {

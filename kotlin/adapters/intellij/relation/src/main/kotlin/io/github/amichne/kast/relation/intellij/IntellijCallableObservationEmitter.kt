@@ -174,7 +174,10 @@ internal class IntellijCallableObservationEmitter(
         )
     }
 
-    fun retainNamedReference(candidate: CalleeProviderItem.Reference): Boolean = namedReferences.retain(candidate)
+    fun retainNamedReference(
+        candidate: CalleeProviderItem.Reference,
+        identity: CallableValueIdentity = CallableValueIdentity.ExactSubject,
+    ): Boolean = namedReferences.retain(candidate, identity)
 
     fun retainParameterInvocation(
         candidate: CalleeProviderItem.Reference,

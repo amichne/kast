@@ -104,6 +104,18 @@ private fun CanonicalCompilerSignature.supportsSourceLessCallable(kind: Compiler
         is CanonicalCompilerSignature.AnonymousObject -> false
     }
 
+/** How a callers read proves that a named callable reference names its subject. */
+enum class NamedReferenceSubject {
+    /** The reference names the subject itself. */
+    CALLABLE,
+
+    /**
+     * The reference names a constructor of the class subject. The native adapter confirmed from the compiler's resolved
+     * constructor that its class is the subject, whatever name the reference uses, such as a typealias.
+     */
+    CONSTRUCTION,
+}
+
 enum class SourceLessCallableDisposition {
     BUILTIN_BOUNDARY,
     LIBRARY_POLICY_EXCLUDED,
@@ -122,6 +134,7 @@ sealed interface RelationCallableTarget {
     data class NamedReference(
         val reference: NamedCallbackReference,
         val resultProjection: CallbackResultProjection,
+        val subject: NamedReferenceSubject,
     ) : RelationCallableTarget
 
     data class ParameterInvocation(
@@ -258,6 +271,8 @@ private fun RelationCallableTarget.callableCanonicalProjection(): CanonicalMater
             append(value.reference.canonicalProjection())
                 .append('\u0000')
                 .append(value.resultProjection.canonicalProjection())
+                .append('\u0000')
+                .append(value.subject.name)
         is RelationCallableTarget.ParameterInvocation -> {
             append("PARAMETER").append('\u0000')
             append(value.parameter.callable.compilerIdentity.value).append('\u0000')

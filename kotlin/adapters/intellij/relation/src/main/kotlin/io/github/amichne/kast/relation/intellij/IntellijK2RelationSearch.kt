@@ -204,9 +204,10 @@ internal class IntellijK2RelationSearch(
         private fun processKotlinReference(plan: IntellijRelationPlan.References, reference: KtReference): Boolean {
             val admitted =
                 when (val admission = plan.admitKotlin(reference, request.meaning, observation)) {
-                    CallerReferenceAdmission.CallableValue ->
+                    is CallerReferenceAdmission.CallableValue ->
                         return callableEmitter.retainNamedReference(
-                            CalleeProviderItem.Reference(reference, reference.element.nearestDeclaration())
+                            CalleeProviderItem.Reference(reference, reference.element.nearestDeclaration()),
+                            admission.identity,
                         )
                     CallerReferenceAdmission.Skipped -> return collector.dismissProviderItem()
                     is CallerReferenceAdmission.Admitted -> admission.admitted

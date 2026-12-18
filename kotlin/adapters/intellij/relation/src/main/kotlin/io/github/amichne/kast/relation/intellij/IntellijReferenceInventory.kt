@@ -13,9 +13,9 @@ import io.github.amichne.kast.workspace.intellij.read.IntellijReadPhase
 import org.jetbrains.kotlin.idea.references.mainReference
 
 /**
- * Native reference search supplemented by property syntax, companion aliases, constructor delegation calls and
- * unresolved member calls. Only detached locators survive preparation. Each candidate still needs exact compiler
- * confirmation.
+ * Native reference search supplemented by property syntax, companion aliases, constructor delegation calls, typealias
+ * constructions and unresolved member calls. Only detached locators survive preparation. Each candidate still needs
+ * exact compiler confirmation.
  */
 internal class IntellijReferenceInventory(
     private val scope: CompiledRelationScope,
@@ -33,11 +33,13 @@ internal class IntellijReferenceInventory(
         val admission = NativeRelationScopeAdmission(observation) { collector.admitProviderCallback(cancellationCheck) }
         val aliases = AliasedCompanionUses(locators.projection, scope.request.meaning, subject)
         val delegations = ConstructorDelegationCalls(subject, scope.request.meaning)
+        val typeAliases = TypeAliasConstructionUses(subject, scope.request.meaning)
         val exhausted =
             observation.forEachReference(subject, scope.nativeScope, admission, false) { reference ->
                 aliases.observe(reference)
                 memberCalls.observe(reference)
                 delegations.observe(reference)
+                typeAliases.observe(reference)
                 append(reference, inventory)
             } &&
                 appendPropertyUses(subject, admission, inventory) &&
@@ -45,6 +47,7 @@ internal class IntellijReferenceInventory(
                 delegations.forEach(observation, scope.nativeScope, admission, collector::blockPartition) {
                     append(it, inventory)
                 } &&
+                typeAliases.forEach(observation, scope.nativeScope, admission) { append(it, inventory) } &&
                 memberCalls.forEachUnresolved(admission, collector, observation) { append(it, inventory) }
         return inventory.finish(exhausted, RelationProviderState::references)
     }
