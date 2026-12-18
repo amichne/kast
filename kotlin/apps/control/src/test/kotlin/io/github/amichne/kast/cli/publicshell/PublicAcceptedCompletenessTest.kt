@@ -53,9 +53,26 @@ class PublicAcceptedCompletenessTest {
             parsePublicCliArguments(base + invalid),
             invalid,
         )
+    }
+
+    @Test
+    fun `affected and impact carry the accepted answer, and each defaults to a complete one`() {
+        val affected = listOf("query", "affected", "--base", "origin/main")
         assertEquals(
-            Refinement.Rejected(PublicCliArgumentFailure.IRRELEVANT_OPTION),
-            parsePublicCliArguments(listOf("query", "affected", "--base", "origin/main", partial)),
+            CliAcceptedCompleteness.PARTIAL,
+            (parsed(affected + partial) as PublicCliCommand.Affected).request.acceptedCompleteness,
+        )
+        assertEquals(
+            CliAcceptedCompleteness.COMPLETE,
+            (parsed(affected) as PublicCliCommand.Affected).request.acceptedCompleteness,
+        )
+        val impact = listOf("query", "impact", "--ref", "exact:v5:A")
+        val accepting = (parsed(impact + partial) as PublicCliCommand.Impact).request
+        assertEquals(CliAcceptedCompleteness.PARTIAL, accepting.acceptedCompleteness)
+        assertEquals(CliAcceptedCompleteness.PARTIAL, (callersAction(accepting) as CliAction.Run).acceptedCompleteness)
+        assertEquals(
+            CliAcceptedCompleteness.COMPLETE,
+            (parsed(impact) as PublicCliCommand.Impact).request.acceptedCompleteness,
         )
     }
 
@@ -108,6 +125,26 @@ class PublicAcceptedCompletenessTest {
         assertEquals(CompletenessState.PARTIAL, report.completeness.state)
         assertEquals(CompletenessGap.COMPLETION_UNPROVEN, report.completeness.gaps.last())
         assertEquals(listOf("A.kt" to 1), report.sites.map { it.file to it.line })
+        assertEquals(PublicShellExit.SEMANTIC, presentSites(outcome).exit)
+    }
+
+    @Test
+    fun `a sites read that accepts a partial answer reports its confirmed sites as partial and exits 10`() {
+        val request = SitesRequest("exact:v5:T", domain = null, acceptedCompleteness = CliAcceptedCompleteness.PARTIAL)
+        val tool =
+            ScriptedSites(
+                firstAction(request) to
+                    SitesReplyFixtures.partialAnswer(SitesReplyFixtures.reference("A.kt", file.indexOf("Target")))
+            )
+
+        val outcome = SitesCollector(tool, files).collect(request)
+
+        tool.assertConsumed()
+        val report = assertInstanceOf(SitesOutcome.Reported::class.java, outcome).report
+        assertEquals(CompletenessState.PARTIAL, report.completeness.state)
+        assertEquals(CompletenessGap.COMPLETION_UNPROVEN, report.completeness.gaps.last())
+        assertEquals(listOf("A.kt" to 1), report.sites.map { it.file to it.line })
+        assertEquals(PublicShellExit.SEMANTIC, presentSites(outcome).exit)
     }
 
     private fun parsed(argv: List<String>): PublicCliCommand =

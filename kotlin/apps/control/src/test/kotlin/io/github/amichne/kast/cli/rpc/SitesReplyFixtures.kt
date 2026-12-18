@@ -104,6 +104,10 @@ internal object SitesReplyFixtures {
     fun withEvidence(rows: List<QueryResultItemDocument>): QueryRunResult =
         retained(question, rows, observations = callerEvidence(QueryRelationCoverageDocument.Exhausted))
 
+    /** The confirmed rows of a run that accepts a partial answer and whose completion is unproven. */
+    fun partialAnswer(vararg rows: QueryResultItemDocument): ToolRpcReply =
+        RecipePageFixtures.partialAnswer(retained(question, rows.toList()).firstPageOf(rows.size))
+
     fun qualified(row: QueryResultItemDocument): ToolRpcReply =
         RecipePageFixtures.incomplete(
             retained(question, listOf(row), observations = callerEvidence(incompleteCallers)).firstPage()
