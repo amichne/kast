@@ -36,6 +36,7 @@ from test_developer_publication import (
 )
 
 product = catalog.product
+NOTES = publisher.ReleaseNotes("## Kast 1.2.3\n\n- Reviewed change.\n")
 
 
 @dataclass(frozen=True)
@@ -482,7 +483,7 @@ class ProductCandidateTest(unittest.TestCase):
             self.assertEqual(record, candidate.read(directory))
             self.assertIsInstance(
                 publisher.prepare_stable(
-                    directory, "1.2.3", product.file_digest(directory / "build-record.json")
+                    directory, "1.2.3", product.file_digest(directory / "build-record.json"), NOTES
                 ),
                 publisher.Rejected,
             )
@@ -600,11 +601,11 @@ class ProductCandidateTest(unittest.TestCase):
             original = {path.name: path.read_bytes() for path in (directory / "payload").iterdir()}
             record_bytes = (directory / "build-record.json").read_bytes()
             digest = hashlib.sha256(record_bytes).hexdigest()
-            first = publisher.prepare_stable(directory, "1.2.3", digest)
+            first = publisher.prepare_stable(directory, "1.2.3", digest, NOTES)
             assert isinstance(first, publisher.PreparedPublication)
             self.assertEqual("v1.2.3", first.build.releaseTag)
             self.assertEqual("0.0.123", first.build.version)
-            self.assertEqual(first, publisher.prepare_stable(directory, "1.2.3", digest))
+            self.assertEqual(first, publisher.prepare_stable(directory, "1.2.3", digest, NOTES))
             self.assertEqual(
                 {"schemaVersion": 1, "publicVersion": "1.2.3", "buildRecordSha256": digest},
                 json.loads((directory.parent / "release-mapping.json").read_bytes()),
@@ -615,12 +616,80 @@ class ProductCandidateTest(unittest.TestCase):
                 {path.name: path.read_bytes() for path in (directory / "payload").iterdir()},
             )
             self.assertIsInstance(
-                publisher.prepare_stable(directory, "1.2.4", digest), publisher.Rejected
+                publisher.prepare_stable(directory, "1.2.4", digest, NOTES), publisher.Rejected
             )
             (directory / "payload" / record.targets[1].runtime.name).unlink()
             self.assertIsInstance(
-                publisher.prepare_stable(directory, "1.2.3", digest), publisher.Rejected
+                publisher.prepare_stable(directory, "1.2.3", digest, NOTES), publisher.Rejected
             )
+
+    def test_stable_release_body_carries_its_reviewed_notes_and_byte_provenance(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary) / "candidate"
+            record = fixture(directory)
+            accepted_fixture(directory, record)
+            digest = product.file_digest(directory / "build-record.json")
+            prepared = publisher.prepare_stable(directory, "1.2.3", digest, NOTES)
+            assert isinstance(prepared, publisher.PreparedPublication)
+            name, body = publisher.release_text(prepared)
+            self.assertEqual("Kast 1.2.3", name)
+            self.assertTrue(body.startswith(NOTES.text.rstrip() + "\n\n---\n\n"))
+            self.assertTrue(
+                body.endswith(
+                    f"Retained build 0.0.123 from {prepared.build.buildRevision}. "
+                    "Publication does not rebuild or change archive bytes."
+                )
+            )
+
+    def test_stable_promotion_refuses_absent_empty_or_oversized_notes(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            accepted = root / "accepted.md"
+            _ = accepted.write_text("## Kast 1.2.3\n")
+            empty = root / "empty.md"
+            _ = empty.write_text(" \n\n")
+            large = root / "large.md"
+            _ = large.write_text("x" * (publisher.MAXIMUM_RELEASE_NOTES_CHARACTERS + 1))
+            invalid = root / "invalid.md"
+            _ = invalid.write_bytes(b"\xff\xfe")
+            link = root / "link.md"
+            link.symlink_to(accepted)
+            for path, expected in (
+                (accepted, publisher.ReleaseNotes("## Kast 1.2.3\n")),
+                (root / "absent.md", publisher.ReleaseNotesFailure.ABSENT),
+                (root, publisher.ReleaseNotesFailure.ABSENT),
+                (link, publisher.ReleaseNotesFailure.ABSENT),
+                (empty, publisher.ReleaseNotesFailure.EMPTY),
+                (large, publisher.ReleaseNotesFailure.TOO_LARGE),
+                (invalid, publisher.ReleaseNotesFailure.UNREADABLE),
+            ):
+                with self.subTest(path=path.name):
+                    self.assertEqual(expected, publisher.read_release_notes(path))
+
+    def test_stable_command_refuses_missing_notes_before_any_download(self) -> None:
+        with (
+            tempfile.TemporaryDirectory() as temporary,
+            patch.dict("os.environ", {"GITHUB_REPOSITORY": product.REPOSITORY, "GH_TOKEN": "t"}),
+            patch.object(
+                candidate, "fetch_release", side_effect=AssertionError("notes precede download")
+            ),
+            redirect_stderr(io.StringIO()) as errors,
+        ):
+            arguments = [
+                "stable",
+                "--source-tag",
+                "developer-v0.0.123",
+                "--record-sha256",
+                "a" * 64,
+                "--public-version",
+                "1.2.3",
+            ]
+            self.assertEqual(1, publisher.main(arguments))
+            self.assertEqual(
+                1,
+                publisher.main([*arguments, "--release-notes", str(Path(temporary) / "1.2.3.md")]),
+            )
+            self.assertEqual(2, errors.getvalue().count("RELEASE_NOTES_ABSENT"))
 
     def test_successful_runs_require_the_exact_retained_record_and_target_bytes(self) -> None:
         def run_case(fault: str) -> None:
@@ -830,7 +899,7 @@ class ProductCandidateTest(unittest.TestCase):
             record = fixture(directory)
             accepted_fixture(directory, record)
             prepared = publisher.prepare_stable(
-                directory, "1.2.3", product.file_digest(directory / "build-record.json")
+                directory, "1.2.3", product.file_digest(directory / "build-record.json"), NOTES
             )
             assert isinstance(prepared, publisher.PreparedPublication)
             assets = tuple(
