@@ -18,11 +18,14 @@ import io.github.amichne.kast.protocol.contract.QueryRunQualification
 import io.github.amichne.kast.protocol.contract.QueryRunRejection
 import io.github.amichne.kast.protocol.contract.QueryRunRequest
 import io.github.amichne.kast.protocol.contract.QueryRunResult
+import io.github.amichne.kast.protocol.contract.QueryUnimportedSourceRootsDocument
+import io.github.amichne.kast.protocol.contract.QueryUnimportedSourceRootsFailure
 import io.github.amichne.kast.query.contract.QueryContinuationState
 import io.github.amichne.kast.query.contract.QueryCoverage
 import io.github.amichne.kast.query.contract.QueryExecutionResult
 import io.github.amichne.kast.query.contract.QueryResult
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
+import io.github.amichne.kast.workspace.contract.UnimportedSourceRoots
 
 /** Projects semantic rows and retained presentations through one canonical query outcome. */
 internal class QueryOutcomeProjection(
@@ -63,6 +66,19 @@ internal class QueryOutcomeProjection(
                 OperationOutcome.Rejected(
                     QueryRunRejection.ExecutionRejected(QueryExecutionRejectionDocument.valueOf(result.reason.name))
                 )
+            is QueryExecutionResult.SourceRootsNotImported ->
+                when (val roots = result.roots.document()) {
+                    is Refinement.Refined ->
+                        OperationOutcome.Rejected(
+                            QueryRunRejection.ExecutionRejected.sourceRootsNotImported(roots.value)
+                        )
+                    is Refinement.Rejected ->
+                        OperationOutcome.Rejected(
+                            QueryRunRejection.ExecutionRejected(
+                                QueryExecutionRejectionDocument.INTERNAL_CONTRACT_VIOLATION
+                            )
+                        )
+                }
         }
 
     fun readRetained(
@@ -326,3 +342,8 @@ internal class QueryOutcomeProjection(
     private fun rejected(reason: QueryExecutionRejectionDocument): OperationOutcome.Rejected<QueryRunRejection> =
         OperationOutcome.Rejected(QueryRunRejection.ExecutionRejected(reason))
 }
+
+/** The model proved each root lies below its workspace, so only an unadmitted spelling can fail here. */
+private fun UnimportedSourceRoots.document():
+    Refinement<QueryUnimportedSourceRootsDocument, QueryUnimportedSourceRootsFailure> =
+    QueryUnimportedSourceRootsDocument.of(workspaceRoot.value, roots.map { it.workspaceRelativeRoot.value })

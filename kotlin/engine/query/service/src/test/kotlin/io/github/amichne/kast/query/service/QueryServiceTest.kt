@@ -630,6 +630,7 @@ class QueryServiceTest {
             is QueryExecutionResult.Complete -> result.symbolRows().size
             is QueryExecutionResult.Qualified -> result.symbolRows().size
             is QueryExecutionResult.ImpactRejected -> error("Unexpected impact rejection")
+            is QueryExecutionResult.SourceRootsNotImported -> error("Unexpected unimported source roots")
             is QueryExecutionResult.Rejected -> error("Expected symbol result, got $reason")
         }
 

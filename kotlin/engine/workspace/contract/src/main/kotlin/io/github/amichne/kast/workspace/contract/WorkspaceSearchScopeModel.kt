@@ -72,6 +72,30 @@ enum class WorkspaceSourceSetNameFailure {
 
 @JvmInline value class CanonicalSourceRoot internal constructor(val value: String)
 
+/**
+ * Owned source roots of one model that hold source the IDE model never imported, in imported-model order. At least one
+ * is named: the first root is a separate field, so an empty set cannot be built.
+ */
+@ConsistentCopyVisibility
+data class UnimportedSourceRoots
+private constructor(
+    val workspaceRoot: CanonicalWorkspaceRoot,
+    val first: ModelOwnedSourceRoot,
+    val rest: List<ModelOwnedSourceRoot>,
+) {
+    val roots: List<ModelOwnedSourceRoot>
+        get() = listOf(first) + rest
+
+    companion object {
+        /** [first] and [rest] are roots of [model], so their relative paths start at its workspace. */
+        fun of(
+            model: WorkspaceSearchScopeModel,
+            first: ModelOwnedSourceRoot,
+            rest: List<ModelOwnedSourceRoot>,
+        ): UnimportedSourceRoots = UnimportedSourceRoots(model.workspaceRoot, first, rest)
+    }
+}
+
 @ConsistentCopyVisibility
 data class GradleProjectIdentity
 internal constructor(
@@ -88,6 +112,8 @@ internal constructor(
     val sourceRoot: CanonicalSourceRoot,
     val sourceKind: WorkspaceSourceRootKind,
     val provenance: WorkspaceSourceRootProvenance,
+    /** [sourceRoot] below the model's workspace, which compilation proved contains it. */
+    val workspaceRelativeRoot: WorkspaceRelativeSourceRoot,
 )
 
 sealed interface WorkspaceSearchScopeModelCompilation {
@@ -223,6 +249,8 @@ private constructor(
 
             val relativeBuildRoot =
                 workspacePath.relativize(boundary.linkedBuildRoot).joinToString("/") { it.toString() }.ifEmpty { "." }
+            val relativeSourceRoot =
+                workspacePath.relativize(boundary.sourceRoot).joinToString("/") { it.toString() }.ifEmpty { "." }
             return Refinement.Refined(
                 ModelOwnedSourceRoot(
                     module = WorkspaceModuleIdentity(moduleName),
@@ -239,6 +267,7 @@ private constructor(
                     sourceRoot = CanonicalSourceRoot(boundary.sourceRoot.toString()),
                     sourceKind = boundary.sourceKind,
                     provenance = boundary.provenance,
+                    workspaceRelativeRoot = WorkspaceRelativeSourceRoot(relativeSourceRoot),
                 )
             )
         }

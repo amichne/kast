@@ -71,8 +71,6 @@ class SymbolDiscoveryService(
                             SymbolDiscoveryRejection.SCOPE_DIRECTORY_IN_EXCLUDED_SOURCE_ROOTS
                         SymbolCompilerRejection.SCOPE_DIRECTORY_ABSENT ->
                             SymbolDiscoveryRejection.SCOPE_DIRECTORY_ABSENT
-                        SymbolCompilerRejection.SCOPE_SOURCE_ROOT_NOT_IMPORTED ->
-                            SymbolDiscoveryRejection.SCOPE_SOURCE_ROOT_NOT_IMPORTED
                         SymbolCompilerRejection.NAME_COMPILER_GENERATED ->
                             SymbolDiscoveryRejection.NAME_COMPILER_GENERATED
                         SymbolCompilerRejection.WORKSPACE_INDEX_UNAVAILABLE ->
@@ -82,6 +80,8 @@ class SymbolDiscoveryService(
                             SymbolDiscoveryRejection.COMPILER_CONTRACT_VIOLATION
                     }
                 )
+            is SymbolCompilation.SourceRootsNotImported ->
+                SymbolDiscoveryResult.SourceRootsNotImported(compilation.roots)
             is SymbolCompilation.Compiled -> admitCompilation(request, compilation.outcome)
         }
     }
@@ -147,7 +147,6 @@ private fun SymbolDiscoveryResult.traceObservation(): KastSpanObservation =
                         SymbolDiscoveryRejection.SCOPE_DIRECTORY_OUTSIDE_SOURCE_ROOTS,
                         SymbolDiscoveryRejection.SCOPE_DIRECTORY_IN_EXCLUDED_SOURCE_ROOTS,
                         SymbolDiscoveryRejection.SCOPE_DIRECTORY_ABSENT,
-                        SymbolDiscoveryRejection.SCOPE_SOURCE_ROOT_NOT_IMPORTED,
                         SymbolDiscoveryRejection.NAME_COMPILER_GENERATED,
                         SymbolDiscoveryRejection.WORKSPACE_INDEX_UNAVAILABLE,
                         SymbolDiscoveryRejection.PROVIDER_UNAVAILABLE,
@@ -155,6 +154,8 @@ private fun SymbolDiscoveryResult.traceObservation(): KastSpanObservation =
                     }
                 )
             )
+        is SymbolDiscoveryResult.SourceRootsNotImported ->
+            KastSpanObservation(KastSpanCompletion.Rejected(KastSpanFailure.SYMBOL_QUERY_REJECTED))
     }
 
 private fun SymbolDiscoveryBatch.completeObservation(): KastSpanObservation =

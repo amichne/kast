@@ -195,6 +195,7 @@ class QueryPaginationTest {
                         is QueryExecutionResult.Complete -> page.coverage.resultCount.value
                         is QueryExecutionResult.Qualified -> page.coverage.knownMinimum.value
                         is QueryExecutionResult.ImpactRejected -> error("Unexpected impact rejection")
+                        is QueryExecutionResult.SourceRootsNotImported -> error("Unexpected unimported source roots")
                         is QueryExecutionResult.Rejected -> error("Unexpected rejection")
                     }
                 assertEquals(count, minimum)

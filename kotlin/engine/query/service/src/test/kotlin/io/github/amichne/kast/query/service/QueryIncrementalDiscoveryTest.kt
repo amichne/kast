@@ -119,6 +119,7 @@ class QueryIncrementalDiscoveryTest {
                 is QueryExecutionResult.Complete -> result.result.symbolRows()
                 is QueryExecutionResult.Qualified -> result.result.symbolRows()
                 is QueryExecutionResult.ImpactRejected -> error("Unexpected impact rejection")
+                is QueryExecutionResult.SourceRootsNotImported -> error("Unexpected unimported source roots")
                 is QueryExecutionResult.Rejected -> error("Unexpected rejection ${result.reason}")
             }.map { it.description.name.value },
         )
@@ -197,6 +198,7 @@ class QueryIncrementalDiscoveryTest {
                             .refined()
                 }
                 is QueryExecutionResult.ImpactRejected -> error("Unexpected impact rejection")
+                is QueryExecutionResult.SourceRootsNotImported -> error("Unexpected unimported source roots")
                 is QueryExecutionResult.Rejected -> error("Unexpected rejection ${result.reason}")
             }
         }

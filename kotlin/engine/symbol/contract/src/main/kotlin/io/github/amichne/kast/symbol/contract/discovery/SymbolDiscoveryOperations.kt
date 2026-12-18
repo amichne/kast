@@ -1,5 +1,7 @@
 package io.github.amichne.kast.symbol.contract
 
+import io.github.amichne.kast.workspace.contract.UnimportedSourceRoots
+
 /** Finite host-neutral reasons the compiler port cannot produce discovery evidence. */
 enum class SymbolCompilerRejection {
     SCOPE_REJECTED,
@@ -10,11 +12,6 @@ enum class SymbolCompilerRejection {
     SCOPE_DIRECTORY_IN_EXCLUDED_SOURCE_ROOTS,
     /** The directory or file does not exist. */
     SCOPE_DIRECTORY_ABSENT,
-    /**
-     * Source files lie in a source root that the imported Gradle model owns but the captured IDE model does not
-     * contain, so the IDE has not indexed them. Emptiness would be vacuous until the workspace is imported again.
-     */
-    SCOPE_SOURCE_ROOT_NOT_IMPORTED,
     /**
      * The exact name has no source declaration in the selected file, but a class declared there gets a member of that
      * name from the compiler (a data class `componentN`, `copy`, `equals`, `hashCode` or `toString`, or an enum class
@@ -31,6 +28,13 @@ sealed interface SymbolCompilation {
     data class Compiled(val outcome: SymbolDiscoveryOutcome) : SymbolCompilation
 
     data class Rejected(val reason: SymbolCompilerRejection) : SymbolCompilation
+
+    /**
+     * Source files lie in source roots that the imported Gradle model owns but the captured IDE model does not contain,
+     * so the IDE has not indexed them. Emptiness would be vacuous until the workspace is imported again; [roots] names
+     * each one.
+     */
+    data class SourceRootsNotImported(val roots: UnimportedSourceRoots) : SymbolCompilation
 }
 
 /** Host-neutral boundary implemented by one native scope compiler and index adapter. */
@@ -58,11 +62,6 @@ enum class SymbolDiscoveryRejection {
     /** The directory or file does not exist. */
     SCOPE_DIRECTORY_ABSENT,
     /**
-     * Source files lie in a source root that the imported Gradle model owns but the captured IDE model does not
-     * contain, so the IDE has not indexed them. Emptiness would be vacuous until the workspace is imported again.
-     */
-    SCOPE_SOURCE_ROOT_NOT_IMPORTED,
-    /**
      * The exact name has no source declaration in the selected file, but a class declared there gets a member of that
      * name from the compiler (a data class `componentN`, `copy`, `equals`, `hashCode` or `toString`, or an enum class
      * `values`, `valueOf` or `entries`). The member exists, yet no source declaration can be selected.
@@ -78,6 +77,9 @@ sealed interface SymbolDiscoveryResult {
     data class Discovered(val outcome: SymbolDiscoveryOutcome) : SymbolDiscoveryResult
 
     data class Rejected(val reason: SymbolDiscoveryRejection) : SymbolDiscoveryResult
+
+    /** The scope meets owned source roots that hold unindexed source; [roots] names each one. */
+    data class SourceRootsNotImported(val roots: UnimportedSourceRoots) : SymbolDiscoveryResult
 }
 
 /** Internal operation boundary for query declaration discovery. */

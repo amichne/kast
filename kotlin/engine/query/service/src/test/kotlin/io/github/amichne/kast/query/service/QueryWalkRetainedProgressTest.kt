@@ -354,6 +354,7 @@ private fun QueryExecutionResult.result() =
         is QueryExecutionResult.Complete -> result
         is QueryExecutionResult.Qualified -> result
         is QueryExecutionResult.ImpactRejected -> error("Unexpected impact rejection")
+        is QueryExecutionResult.SourceRootsNotImported -> error("Unexpected unimported source roots")
         is QueryExecutionResult.Rejected -> error("Unexpected query rejection: $reason")
     }
 

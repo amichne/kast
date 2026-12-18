@@ -18,6 +18,7 @@ import io.github.amichne.kast.symbol.contract.SymbolExactRejection
 import io.github.amichne.kast.symbol.contract.SymbolSelector
 import io.github.amichne.kast.traversal.contract.TraversalRejection
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
+import io.github.amichne.kast.workspace.contract.UnimportedSourceRoots
 import java.util.Collections
 
 enum class QueryByteLimitFailure {
@@ -269,11 +270,18 @@ sealed interface QueryExecutionResult {
             is Qualified -> copy(workUsage = QueryWorkUsage.Observed(count))
             is ImpactRejected -> this
             is Rejected -> this
+            is SourceRootsNotImported -> this
         }
 
     sealed interface Rejection : QueryExecutionResult
 
     data class ImpactRejected(val failure: QueryImpactExecutionFailure) : Rejection
+
+    /**
+     * Source files lie in source roots that the imported Gradle model owns but the IDE has not imported, so no index
+     * covers them. Import the workspace again before you trust an empty or partial answer; [roots] names each one.
+     */
+    data class SourceRootsNotImported(val roots: UnimportedSourceRoots) : Rejection
 
     @ConsistentCopyVisibility
     data class Complete
@@ -333,8 +341,6 @@ sealed interface QueryExecutionResult {
                             QueryExecutionRejection.DISCOVERY_DIRECTORY_IN_EXCLUDED_SOURCE_ROOTS
                         SymbolDiscoveryRejection.SCOPE_DIRECTORY_ABSENT ->
                             QueryExecutionRejection.DISCOVERY_DIRECTORY_ABSENT
-                        SymbolDiscoveryRejection.SCOPE_SOURCE_ROOT_NOT_IMPORTED ->
-                            QueryExecutionRejection.DISCOVERY_SOURCE_ROOT_NOT_IMPORTED
                         SymbolDiscoveryRejection.NAME_COMPILER_GENERATED ->
                             QueryExecutionRejection.DISCOVERY_NAME_COMPILER_GENERATED
                         SymbolDiscoveryRejection.WORKSPACE_NOT_READY,
