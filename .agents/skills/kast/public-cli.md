@@ -274,7 +274,8 @@ These flags reject when the query has no relation stage and no trace.
 ## Request documents
 #topic/query/request
 
-For `WALK`, `IMPACT`, retention, or composition, adapt one installed example.
+To walk one relation, run [`kast walk`](recipes.md#walk-several-hops-of-one-relation); it writes the request.
+For any other `WALK`, `IMPACT`, retention, or composition, adapt one installed example.
 
 Replace each placeholder ref with an issued ref. For a `RUN` request, set `request.executionBudget.maxResults`.
 Pass the document with `kast query --request FILE`, or with `--request -` when stdin holds it.
