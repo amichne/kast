@@ -117,6 +117,27 @@ class PublicCallersTest {
     }
 
     @Test
+    fun `a callers query that accepts a partial answer lists its confirmed callers and exits 10`() {
+        val accepting = request.copy(acceptedCompleteness = CliAcceptedCompleteness.PARTIAL)
+        val tool =
+            ScriptedSites(
+                callersRunAction(accepting) to
+                    RecipePageFixtures.partialAnswer(
+                        retained(RecipeCallers.occurrences, listOf(RecipeCallers.occurrenceRows.first())).firstRows(1)
+                    ),
+                firstAction(SitesRequest(request.reference, request.domain)) to
+                    SitesReplyFixtures.page(SitesReplyFixtures.reference("Steps.kt", 20)),
+            )
+        val outcome = CallersCollector(tool, files).collect(accepting)
+        tool.assertConsumed()
+
+        val report = assertInstanceOf(CallersReport.Incomplete::class.java, (outcome as CallersOutcome.Reported).report)
+        assertEquals(CallersGap.Unproven(QueryCompletionUnprovenReason.CALLBACK_GRAPH_UNPROVEN), report.gap)
+        assertEquals(listOf(1 to RelationCallerAttributionCliDocument.Lexical), sitesOf(report))
+        assertEquals(PublicShellExit.SEMANTIC, presentCallers(outcome).exit)
+    }
+
+    @Test
     fun `a callable reference that Kast neither credits nor lists stays a source use without a proven caller`() {
         val outcome =
             collect(

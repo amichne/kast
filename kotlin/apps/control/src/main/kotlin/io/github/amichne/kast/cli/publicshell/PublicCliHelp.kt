@@ -67,7 +67,8 @@ private fun otherNotes(commands: List<PublicCliCommandId>): String =
                 "Use --declared-effects for all declared effect sets or --declared-effects=ID,ID for reviewed IDs " +
                 "without spaces.\n" +
                 "A run accepts only a complete answer, and refuses at once when it is known to be partial before " +
-                "its read. --accepted-completeness=partial runs the read and keeps the confirmed rows.\n" +
+                "its read. --accepted-completeness=partial runs the read and returns the confirmed rows on a " +
+                "partial page, which exits 10 and never proves absence.\n" +
                 "Use kast describe query --section examples --json for request documents."
         commands.any { it == PublicCliCommandId.RESULT_READ || it == PublicCliCommandId.RESULT_RESUME } ->
             "Use issued result references, both cursors, or an issued output continuation.\n" +

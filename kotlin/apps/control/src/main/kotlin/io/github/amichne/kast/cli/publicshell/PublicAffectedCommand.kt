@@ -12,15 +12,20 @@ import java.nio.file.Path
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.FutureTask
 
-/** `kast query affected --base REV [relation scope]`. */
+/** `kast query affected --base REV [relation scope] [--accepted-completeness=partial]`. */
 internal fun affectedCommand(
     arguments: LexicalArguments,
     catalog: PublicToolCatalog,
     workspace: PublicCliWorkspace,
 ): Refinement<PublicCliCommand, PublicCliArgumentFailure> {
     val base = arguments[PublicCliFlag.BASE] ?: return Refinement.Rejected(PublicCliArgumentFailure.MISSING_VALUE)
+    val accepted =
+        when (val parsed = parseAcceptedCompleteness(arguments)) {
+            is Refinement.Rejected -> return parsed
+            is Refinement.Refined -> parsed.value
+        }
     return Refinement.Refined(
-        PublicCliCommand.Affected(catalog, workspace, AffectedRequest(base, relationDomain(arguments)))
+        PublicCliCommand.Affected(catalog, workspace, AffectedRequest(base, relationDomain(arguments), accepted))
     )
 }
 

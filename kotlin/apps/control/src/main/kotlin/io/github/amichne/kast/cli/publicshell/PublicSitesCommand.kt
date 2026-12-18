@@ -98,10 +98,14 @@ internal fun invokeComposite(
 
 internal fun presentSites(outcome: SitesOutcome): PublicPreparedOutput =
     when (outcome) {
+        // A partial report keeps its confirmed sites, and its status says that it is not complete, as callers does.
         is SitesOutcome.Reported ->
             PublicPreparedOutput(
                 sitesReportJson.encodeToString(SitesReport.serializer(), outcome.report),
-                PublicShellExit.COMPLETE,
+                when (outcome.report.completeness.state) {
+                    CompletenessState.COMPLETE -> PublicShellExit.COMPLETE
+                    CompletenessState.PARTIAL -> PublicShellExit.SEMANTIC
+                },
             )
         is SitesStop.Refused ->
             PublicPreparedOutput(
