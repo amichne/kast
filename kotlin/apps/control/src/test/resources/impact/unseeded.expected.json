@@ -6,5 +6,6 @@
     {"cause": "JAVA_CALL_SITE", "count": 2}
   ],
   "seeds": 1,
+  "seed_listing": {"type": "COMPLETE"},
   "recovery": "Callers rows invoke it without a seed: CONVENTION_CALL 1, JAVA_CALL_SITE 2. CONVENTION_CALL is operator or convention syntax, JAVA_CALL_SITE a call in Java source, CONSTRUCTOR_UNAVAILABLE a constructor without source. Seed from a Kotlin call expression that invokes it. Only 1 callers rows carry a seed; choose --seed 1 to 1."
 }

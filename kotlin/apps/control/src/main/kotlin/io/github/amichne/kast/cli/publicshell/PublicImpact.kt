@@ -49,7 +49,7 @@ internal sealed interface ImpactOutcome {
     /** The run is not proven complete; the report counts where each retained path stops. */
     data class Qualified(val report: ImpactQualifiedReport, val exit: PublicShellExit) : ImpactOutcome
 
-    /** No callers row at the selected position carries a seed. */
+    /** No proven callers row at the selected position carries a seed. */
     data class Unseeded(val refusal: ImpactSeedRefusal) : ImpactOutcome
 
     data class Refused(val reason: ImpactRefusalReason) : ImpactOutcome
@@ -61,56 +61,53 @@ internal sealed interface ImpactOutcome {
 /**
  * A value impact investigation from one call of a declaration: the callers query issues a producer seed for each Kotlin
  * call that produces a value, the selected seed starts one retained impact run, and a run that is not proven complete
- * is summarized from its retained findings.
+ * is summarized from its retained findings. A seed is a call expression, so following its value needs no proof of who
+ * calls the declaration: a callers listing that Kast did not prove complete still supplies the seeds it proves, and
+ * every report names that gap.
  */
 internal class ImpactCollector(private val tool: SitesTool) {
     private val pager = RetainedPager(tool)
 
     fun collect(request: ImpactRequest): ImpactOutcome {
-        val callers =
-            when (
-                val read =
-                    pager.read(
-                        callersAction(request),
-                        CliOutput.Occurrences,
-                        ImpactCallerRow.serializer(),
-                        PageAdmission.COMPLETE,
-                    )
-            ) {
+        val listing =
+            when (val read = pager.callersListing(callersAction(request), ImpactCallerRow.serializer())) {
                 is Refinement.Rejected -> return ImpactOutcome.Stopped(read.failure)
-                is Refinement.Refined -> read.value.rows
+                is Refinement.Refined -> read.value
             }
-        val producers = callers.map { row ->
+        val producers = listing.read.rows.map { row ->
             when (val producer = row.producer()) {
                 is Refinement.Rejected -> return ImpactOutcome.Refused(producer.failure)
                 is Refinement.Refined -> producer.value
             }
         }
         val seeds = producers.filterIsInstance<QueryOccurrenceProducerDocument.Seed>()
+        val seedListing = listing.seedListing()
         val seed =
             seeds.getOrNull(request.seed.position - 1)
-                ?: return ImpactOutcome.Unseeded(ImpactSeedRefusal.of(producers, seeds.size))
-        return run(runAction(request, seed.seed))
+                ?: return ImpactOutcome.Unseeded(ImpactSeedRefusal.of(producers, seeds.size, seedListing))
+        return run(runAction(request, seed.seed), seedListing)
     }
 
-    private fun run(action: CliAction): ImpactOutcome {
+    private fun run(action: CliAction, listing: ImpactSeedListing): ImpactOutcome {
         val exchange = tool.call(action)
         val exit = exchange.prepared.exit
         val passed = ImpactOutcome.Stopped(SitesStop.Passed(exchange.prepared, exchange.reply))
         return when (val reply = exchange.reply) {
-            is ToolRpcReply.Complete -> if (exit == PublicShellExit.COMPLETE) traced(reply.document) else passed
+            is ToolRpcReply.Complete ->
+                if (exit == PublicShellExit.COMPLETE) traced(reply.document, listing) else passed
             is ToolRpcReply.Qualified ->
                 if (exit == PublicShellExit.SEMANTIC)
-                    retainedPaths(reply.document)?.let { qualified(it, exit) } ?: passed
+                    retainedPaths(reply.document)?.let { qualified(it, exit, listing) } ?: passed
                 else passed
             // An unproven completion retains its proven paths; summarize them as a qualified run.
-            is ToolRpcReply.RejectedDocument -> retainedEvidence(reply.document)?.let { qualified(it, exit) } ?: passed
+            is ToolRpcReply.RejectedDocument ->
+                retainedEvidence(reply.document)?.let { qualified(it, exit, listing) } ?: passed
             is ToolRpcReply.Rejected,
             is ToolRpcReply.Catalog -> passed
         }
     }
 
-    private fun traced(document: JsonObject): ImpactOutcome {
+    private fun traced(document: JsonObject, listing: ImpactSeedListing): ImpactOutcome {
         val page =
             when (
                 val decoded =
@@ -129,7 +126,11 @@ internal class ImpactCollector(private val tool: SitesTool) {
             (page.retention as? QueryResultRetention.Retained)?.reference?.value
                 ?: return ImpactOutcome.Refused(ImpactRefusalReason.RESULT_NOT_RETAINED)
         return ImpactOutcome.Traced(
-            ImpactTracedReport(paths = page.rowWindow?.total?.value ?: page.items.size, result = result)
+            ImpactTracedReport(
+                paths = page.rowWindow?.total?.value ?: page.items.size,
+                result = result,
+                seedListing = listing,
+            )
         )
     }
 
@@ -150,7 +151,7 @@ internal class ImpactCollector(private val tool: SitesTool) {
             ?.rejection
             ?.let(::retainedCompletion)
 
-    private fun qualified(result: String, exit: PublicShellExit): ImpactOutcome =
+    private fun qualified(result: String, exit: PublicShellExit, listing: ImpactSeedListing): ImpactOutcome =
         when (
             val read =
                 pager.read(
@@ -163,7 +164,11 @@ internal class ImpactCollector(private val tool: SitesTool) {
             is Refinement.Rejected -> ImpactOutcome.Stopped(read.failure)
             is Refinement.Refined ->
                 ImpactOutcome.Qualified(
-                    ImpactQualifiedReport(result = result, frontiers = frontiers(read.value.rows)),
+                    ImpactQualifiedReport(
+                        result = result,
+                        frontiers = frontiers(read.value.rows),
+                        seedListing = listing,
+                    ),
                     exit,
                 )
         }
@@ -177,6 +182,13 @@ private fun frontiers(rows: List<ImpactFindingRow>): List<ImpactFrontierCount> =
         .eachCount()
         .toSortedMap()
         .map { (frontier, count) -> ImpactFrontierCount(frontier, count) }
+
+/** Whether the callers listing that numbers the seeds is proven complete. */
+private fun CallersListing<*>.seedListing(): ImpactSeedListing =
+    when (this) {
+        is CallersListing.Complete -> ImpactSeedListing.Complete
+        is CallersListing.Incomplete -> ImpactSeedListing.Incomplete(gap)
+    }
 
 /** What a callers row says about the value its call produces. A row cannot name a seed and a reason for none. */
 private fun ImpactCallerRow.producer(): Refinement<QueryOccurrenceProducerDocument, ImpactRefusalReason> =

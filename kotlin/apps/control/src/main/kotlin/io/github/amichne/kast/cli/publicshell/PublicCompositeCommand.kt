@@ -39,8 +39,10 @@ internal enum class PublicCompositeCommand(val id: PublicCliCommandId, val purpo
         "Select the declaration with an issued exact --ref. --seed N traces the Nth callers row that carries a " +
             "seed; it defaults to 1.\n" +
             "Example: kast query impact --ref REF --flow kotlin-java-forward-v2 --json\n" +
-            "The relation scope flags and --declared-effects apply only to the callers query; the run reads no " +
-            "declared effect.\n" +
+            "The relation scope flags and --declared-effects apply only to the callers query, so they restrict the " +
+            "seeds, not the flow; the run reads no declared effect.\n" +
+            "A callers listing that Kast did not prove complete still supplies the seeds of its proven rows; " +
+            "seed_listing names its gap.\n" +
             "A run that is not proven complete counts where its paths stop in frontiers, and keeps its exit status.",
     ),
     CALLERS(

@@ -68,6 +68,13 @@ internal object ImpactReplyFixtures {
     fun callers(vararg rows: QueryResultItemDocument): ToolRpcReply =
         RecipePageFixtures.complete(retained(RecipeCallers.occurrences, rows.toList()).firstRows(rows.size))
 
+    /** The proven callers rows of one qualified page: their coverage is not proven. */
+    fun qualifiedCallers(vararg rows: QueryResultItemDocument): ToolRpcReply =
+        RecipePageFixtures.incomplete(retained(RecipeCallers.occurrences, rows.toList()).firstRows(rows.size))
+
+    /** A callers query whose completion is unproven; its proven rows are retained as [recipeResult]. */
+    val unprovenCallers: ToolRpcReply = RecipePageFixtures.rejected(RecipeCallers.rejection(recipeResult))
+
     private val run = RecipeCallers.occurrences.copy(output = QueryOutputDocument.ValuePaths)
 
     private val noPaths = retained(run, emptyList())
