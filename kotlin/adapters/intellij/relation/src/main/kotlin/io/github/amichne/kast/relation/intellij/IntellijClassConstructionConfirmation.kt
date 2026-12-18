@@ -34,7 +34,8 @@ internal fun confirmClassConstruction(
                     observation,
                 )
         val constructor =
-            resolved as? KaConstructorSymbol ?: return@observedAnalyze IntellijK2TargetConfirmation.DIFFERENT_SYMBOL
+            (resolved as? KaConstructorSymbol)?.let { declaredConstructor(it) }
+                ?: return@observedAnalyze IntellijK2TargetConfirmation.DIFFERENT_SYMBOL
         val owner =
             constructor.containingSymbol as? KaClassSymbol
                 ?: return@observedAnalyze unresolvedConstruction(
@@ -57,6 +58,13 @@ internal fun confirmClassConstruction(
             is Refinement.Rejected -> IntellijK2TargetConfirmation.DIFFERENT_SYMBOL
         }
     }
+
+/**
+ * The constructor that a class declares. The compiler resolves a call or reference through a typealias, such as
+ * `Alias(1)` or `::Alias`, to a typealiased copy of it; every other constructor is its own declaration.
+ */
+internal fun KaSession.declaredConstructor(symbol: KaConstructorSymbol): KaConstructorSymbol =
+    symbol.originalConstructorIfTypeAliased ?: symbol
 
 private fun unresolvedConstruction(
     reason: IntellijReadTermination,

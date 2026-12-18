@@ -14,6 +14,7 @@ import io.github.amichne.kast.relation.contract.SourceLessCallableModuleName
 import io.github.amichne.kast.relation.contract.SourceLessCallableOrigin
 import io.github.amichne.kast.relation.contract.ValueArgumentPosition
 import org.jetbrains.kotlin.analysis.api.KaSession
+import org.jetbrains.kotlin.analysis.api.components.fakeOverrideOriginal
 import org.jetbrains.kotlin.analysis.api.projectStructure.KaBuiltinsModule
 import org.jetbrains.kotlin.analysis.api.projectStructure.KaLibraryModule
 import org.jetbrains.kotlin.analysis.api.symbols.KaFunctionSymbol
@@ -94,7 +95,12 @@ private fun KaSession.resolvedInvocationParameter(
     }
 }
 
-internal fun KaSession.confirmsBuiltinFunctionInvoke(symbol: KaNamedFunctionSymbol): Boolean {
+/**
+ * The compiler resolves the invocation of a function value to `invoke` of a builtin function type. A callable reference
+ * has a reflection type such as `KFunction1`, whose `invoke` is a fake override of that same builtin.
+ */
+internal fun KaSession.confirmsBuiltinFunctionInvoke(resolved: KaNamedFunctionSymbol): Boolean {
+    val symbol = resolved.fakeOverrideOriginal as? KaNamedFunctionSymbol ?: return false
     val id = symbol.callableId ?: return false
     if (
         symbol.name.asString() != "invoke" ||

@@ -33,9 +33,10 @@ internal class IntellijCallbackCallerProjection(
         val supply = kotlin.callableReferenceExpression()?.let { classifyCallableReferenceSupply(kotlin, observation) }
         val admitted =
             when (supply) {
-                CallableReferenceSupply.Value ->
+                is CallableReferenceSupply.Value ->
                     return callables.retainNamedReference(
-                        CalleeProviderItem.Reference(kotlin, reference.element.nearestDeclaration())
+                        CalleeProviderItem.Reference(kotlin, reference.element.nearestDeclaration()),
+                        plan.valueIdentity(supply),
                     )
                 // An inlined reference is a call. Outside the destination, only a callback body can make it evidence.
                 is CallableReferenceSupply.Inlined ->
