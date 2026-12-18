@@ -2175,21 +2175,21 @@ function located_omissions(samples,    listed, remaining, j, sample) {
 }
 
 # The locations that a provider kept for one omission, one per line after the omission, as file and UTF-16 range.
-function omission_locations(samples,    locations, j, range, text) {
+function omission_locations(samples,    locations, j, range, listed) {
     locations = get(samples, "locations")
-    text = ""
+    listed = ""
     for (j = 1; j <= C[locations]; j++) {
         range = get(E[locations, j], "range")
-        text = text "\n  - " str(E[locations, j], "file") "@" str(range, "startInclusive") "-" str(range, "endExclusive")
+        listed = listed "\n  - " str(E[locations, j], "file") "@" str(range, "startInclusive") "-" str(range, "endExclusive")
     }
-    if (str(samples, "type") == "truncated") text = text "\n  The provider kept only these locations."
-    return text
+    if (str(samples, "type") == "truncated") listed = listed "\n  The provider kept only these locations."
+    return listed
 }
 
 # Why no caller row credits a callable reference. An unproven one names the graph cause that keeps it open.
-function callable_reason(reason,    type) {
-    type = str(reason, "type")
-    if (type == "UNPROVEN") return "unproven (" graph_cause_words(get(reason, "cause")) ")"
+function callable_reason(why,    type) {
+    type = str(why, "type")
+    if (type == "UNPROVEN") return "unproven (" graph_cause_words(get(why, "cause")) ")"
     if (type == "FUNCTION_VALUE") return "function value"
     if (type == "INVOKED_BY_CALLEE") return "invoked by the callee"
     if (type == "DEPENDENCY_CONTRACT") return "run by a dependency contract"
@@ -2364,7 +2364,7 @@ function dispatched(root,    by_list, targets, excluded, sites, i, t, site) {
 }
 
 # A walk: what bounds it and why it is incomplete, then each reached declaration by depth with the edge that reached it.
-function walked(root,    w, v, records, evidence, unproven, i, r, e, edge, names, subjects, last, count, deepest, d, name, line) {
+function walked(root,    w, v, records, evidence, open_walk, i, r, e, edge, names, subjects, last, count, deepest, d, name, line) {
     w = get(root, "walk"); v = get(root, "completeness"); records = get(root, "records"); evidence = get(root, "evidence")
     for (i = 1; i <= C[records]; i++) {
         edge = get(E[records, i], "edge")
@@ -2378,10 +2378,10 @@ function walked(root,    w, v, records, evidence, unproven, i, r, e, edge, names
     print "--depth " str(w, "depth") " bounds this answer: it covers declarations within " str(w, "depth") \
         " hops and reads none beyond them."
     proof_model(get(v, "proof_model"))
-    unproven = get(root, "unproven")
-    if (unproven && T[unproven] == "o")
-        print "Kast did not prove the walk complete: " (present(unproven, "cause") ? str(unproven, "cause") : "no cause named") \
-            (C[get(unproven, "limitations")] ? " (" joined(get(unproven, "limitations")) ")" : "") \
+    open_walk = get(root, "unproven")
+    if (open_walk && T[open_walk] == "o")
+        print "Kast did not prove the walk complete: " (present(open_walk, "cause") ? str(open_walk, "cause") : "no cause named") \
+            (C[get(open_walk, "limitations")] ? " (" joined(get(open_walk, "limitations")) ")" : "") \
             ". Report these records as an incomplete answer."
     for (i = 1; i <= C[evidence]; i++) {
         e = E[evidence, i]
