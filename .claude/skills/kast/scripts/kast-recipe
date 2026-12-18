@@ -9,6 +9,8 @@
 # with Kast's exit status. A recipe refusal is {"type":"recipe_rejected",
 # "reason":TOKEN} and the fields that recipe-rejections.schema.json defines for
 # TOKEN. It is printed as "Refused: TOKEN." and exits 64.
+# --help or -h prints the usage of the selected command on stdout and exits 0. A usage error prints that usage on
+# stderr, prints no document, and exits 2.
 #
 # Every Kast call passes --json: the parsers below read JSON whatever form a
 # command's reply takes by default.
@@ -56,8 +58,9 @@ kast_json() {
     "$KAST" "$@" --json
 }
 
-usage() {
-    cat >&2 <<'EOF'
+# usage_text prints the whole usage on stdout. Each command's section starts at a line that begins with "  kast ".
+usage_text() {
+    cat <<'EOF'
 Usage: kast VERB, for the agent commands below. Every command prints its answer as text. --json, anywhere in
   the arguments, prints one compact JSON document per answer instead.
   kast find NAME [NAME...] [--preview] [--in DIR] [--kind KIND] [--locals] [--max-declarations N] [--max-sites N|all]
@@ -150,7 +153,46 @@ QUERY_FLAGS are ordinary `kast query` flags, without --jq or --retain.
 RELATION_SCOPE_FLAGS are --relation-in DIR, --relation-source-set NAME,
 --relation-production-only and --relation-exclude-generated.
 EOF
-    exit 64
+}
+
+# recipe_commands are the commands that have their own usage section.
+recipe_commands=" find callers uses callees implementations walk affected impact check collect call-sites dispatch-sites "
+# recipe_command selects the usage section that a usage error prints. It is empty until a known command is selected.
+recipe_command=
+
+# help_for COMMAND prints the usage section of COMMAND, and the flag definitions that it names, on stdout. An empty
+# COMMAND prints the whole usage.
+help_for() {
+    if [ -z "$1" ]; then usage_text; return; fi
+    usage_text | awk -v topic="$1" '
+        /^  kast / { split($0, w, " "); inside = (w[2] == "recipe" ? w[3] : w[2]) == topic }
+        /^[^ ]/ {
+            inside = 0
+            if ($0 ~ /^QUERY_FLAGS /) group = "QUERY_FLAGS"
+            else if ($0 ~ /^RELATION_SCOPE_FLAGS /) group = "RELATION_SCOPE_FLAGS"
+            else if ($0 !~ /^--/) group = ""
+            if (group != "") footer[group] = footer[group] $0 "\n"
+            next
+        }
+        inside { body = body $0 "\n" }
+        END {
+            printf "Usage: add --json anywhere for one compact JSON document per answer.\n%s", body
+            if (index(body, "QUERY_FLAGS")) printf "%s", footer["QUERY_FLAGS"]
+            if (index(body, "RELATION_SCOPE_FLAGS")) printf "%s", footer["RELATION_SCOPE_FLAGS"]
+        }'
+}
+
+# usage rejects the arguments of the selected command: its usage section goes to stderr and the status is 2, as for
+# every Kast usage error. It never prints a document.
+usage() {
+    help_for "$recipe_command" >&2
+    exit 2
+}
+
+# help answers --help or -h with the usage of the selected command on stdout and status 0.
+help() {
+    help_for "$recipe_command"
+    exit 0
 }
 
 # Print a captured Kast or recipe document unchanged and exit with its status. A Kast rejection arrives as $REJECTED.
@@ -2675,6 +2717,11 @@ while [ "$remaining" -gt 0 ]; do
     if [ "$argument" = --json ]; then form=json; else set -- "$@" "$argument"; fi
 done
 [ "$#" -gt 0 ] || usage
+case "$recipe_commands" in *" $1 "*) recipe_command=$1 ;; esac
+# --help or -h anywhere answers with the usage of the selected command, or with the whole usage after any other word.
+for argument in "$@"; do
+    case "$argument" in --help|-h) help ;; esac
+done
 # The text view of an impact reply: every path, one path in full (--path N), or where the paths stop (--findings).
 impact_view=paths impact_path=0
 if [ "${1:-}" = impact ]; then
