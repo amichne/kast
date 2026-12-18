@@ -8,9 +8,10 @@
 # on stdout; --json prints the document itself. A Kast rejection passes through
 # with Kast's exit status. A recipe refusal is {"type":"recipe_rejected",
 # "reason":TOKEN} and the fields that recipe-rejections.schema.json defines for
-# TOKEN. It is printed as "Refused: TOKEN." and exits 64.
-# --help or -h prints the usage of the selected command on stdout and exits 0. A usage error prints that usage on
-# stderr, prints no document, and exits 2.
+# TOKEN. It is printed as "Refused: TOKEN." Its schema entry names its status: 2 for
+# invalid arguments, 64 for a valid request that the recipe cannot answer.
+# --help or -h prints the usage of the selected command on stdout and exits 0. A command line that does not parse
+# prints that usage on stderr, prints no document, and exits 2.
 #
 # Every Kast call passes --json: the parsers below read JSON whatever form a
 # command's reply takes by default.
@@ -2718,9 +2719,10 @@ while [ "$remaining" -gt 0 ]; do
 done
 [ "$#" -gt 0 ] || usage
 case "$recipe_commands" in *" $1 "*) recipe_command=$1 ;; esac
-# --help or -h anywhere answers with the usage of the selected command, or with the whole usage after any other word.
+# --help or -h anywhere answers with the usage of the selected command. Alone it answers with the whole usage. After
+# an unknown command it is a usage error.
 for argument in "$@"; do
-    case "$argument" in --help|-h) help ;; esac
+    case "$argument" in --help|-h) [ -n "$recipe_command" ] || [ "$1" = "$argument" ] || usage; help ;; esac
 done
 # The text view of an impact reply: every path, one path in full (--path N), or where the paths stop (--findings).
 impact_view=paths impact_path=0

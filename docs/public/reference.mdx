@@ -56,8 +56,8 @@ Use `--json` for structured output. `kast find` prints one JSON line per name. U
 | `11` | The search finished, but Kast did not deliver or save the rest of the output. |
 | `124` | The `--max-elapsed-ms` or `--wait` budget ran out. Native work may still be running. Avoid automatic retries. |
 | `130`, `143` | Cancelled or terminated. |
-| `64` | An agent command such as `kast callers` refused the request. Read the reason that it prints. |
-| `1` to `9` | A command, runtime, input, or setup failure, such as invalid arguments (`2`) or a path outside the workspace (`3`). Read the output and stderr. Invalid arguments write a JSON document only with `--json` or `--jq`. |
+| `64` | An agent command such as `kast callers` cannot answer a valid request, for example because no declaration or more than one declaration matches. Read the reason that it prints. |
+| `1` to `9` | A command, runtime, input, or setup failure, such as invalid arguments (`2`) or a path outside the workspace (`3`). Read the output and stderr. Invalid arguments, including an invalid value of an agent command flag, write a JSON document only with `--json` or `--jq`. |
 
 ## Install and update
 
