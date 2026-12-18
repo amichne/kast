@@ -37,21 +37,25 @@ internal data class ImpactPathView(
 ) {
     init {
         val placed = positions.map { it.key }.toSet()
-        require(placed.size == positions.size && namedSites().all { it.key in placed }) {
+        require(placed.size == positions.size && namedSites().all { it in placed }) {
             "A value path positions each site it names once"
         }
     }
 
-    private fun namedSites(): List<ImpactSiteView> =
-        listOf(producer) + steps.mapNotNull { it.target() } + listOfNotNull(terminal.site())
+    private fun namedSites(): List<ImpactSiteKey> =
+        (listOf(producer) + steps.mapNotNull { it.target() } + listOfNotNull(terminal.site())).map { it.key } +
+            listOfNotNull(terminal.expression())
 
     /** The position of [site], which [init] proves is present. */
-    fun position(site: ImpactSiteView): ImpactSitePosition =
+    fun position(site: ImpactSiteView): ImpactSitePosition = position(site.key)
+
+    /** The position of the range [key] names, which [init] proves is present. */
+    fun position(key: ImpactSiteKey): ImpactSitePosition =
         ImpactSitePosition(
-            site.enclosing.file,
-            site.range.start.value,
-            site.range.end.value,
-            positions.first { it.key == site.key }.placement,
+            key.file,
+            key.range.start.value,
+            key.range.end.value,
+            positions.first { it.key == key }.placement,
         )
 }
 
@@ -116,8 +120,11 @@ internal sealed interface ImpactPathTerminalView {
 
     @Serializable
     @SerialName("UNRESOLVED_FLOW")
-    data class UnresolvedFlow(val site: ImpactSiteView, val cause: ImpactFlowUnsupportedDocument) :
-        ImpactPathTerminalView
+    data class UnresolvedFlow(
+        val site: ImpactSiteView,
+        val cause: ImpactFlowUnsupportedDocument,
+        val evidence: ImpactStopEvidenceView,
+    ) : ImpactPathTerminalView
 
     @Serializable @SerialName("EXECUTION_STOP") data object ExecutionStop : ImpactPathTerminalView
 
@@ -135,12 +142,48 @@ internal sealed interface ImpactPathTerminalView {
         ImpactPathTerminalView
 }
 
+/**
+ * The evidence of an unresolved flow, read only for the expression where the flow stops. Evidence that names no
+ * expression reads as [Unnamed].
+ */
+@Serializable
+internal sealed interface ImpactStopEvidenceView {
+    @Serializable @SerialName("NONE") data object None : ImpactStopEvidenceView
+
+    @Serializable
+    @SerialName("STRING_CONVERSION")
+    data class StringConversion(val entryRange: ImpactSourceRangeDocument) : ImpactStopEvidenceView
+
+    @Serializable @SerialName("CALLBACK_INPUT") data object CallbackInput : ImpactStopEvidenceView
+
+    @Serializable
+    @SerialName("EXPRESSION")
+    data class Expression(val range: ImpactSourceRangeDocument) : ImpactStopEvidenceView
+
+    @Serializable @SerialName("IMPLEMENTATION_DISPATCH") data object ImplementationDispatch : ImpactStopEvidenceView
+}
+
+/** The range of the expression where the flow stops, when the evidence names one. */
+private fun ImpactStopEvidenceView.range(): ImpactSourceRangeDocument? =
+    when (this) {
+        ImpactStopEvidenceView.None -> null
+        is ImpactStopEvidenceView.StringConversion -> entryRange
+        ImpactStopEvidenceView.CallbackInput -> null
+        is ImpactStopEvidenceView.Expression -> range
+        ImpactStopEvidenceView.ImplementationDispatch -> null
+    }
+
 /** The path as the report prints it: its producer, each step with its edge, and its stop. */
 internal fun ImpactPathView.report(): ImpactPathReport =
     ImpactPathReport(
         from = position(producer),
         steps = steps.map { step -> ImpactPathStep(step.edge(), step.target()?.let(::position)) },
-        stop = ImpactPathStop(terminal.frontier(), terminal.site()?.let(::position)),
+        stop =
+            ImpactPathStop(
+                terminal.frontier(),
+                terminal.site()?.let(::position),
+                terminal.expression()?.let(::position),
+            ),
     )
 
 private fun ImpactStepView.edge(): String =
@@ -178,6 +221,20 @@ private fun ImpactPathTerminalView.frontier(): String =
             ImpactTerminalDocument.ExplicitScopeExclusion(cause).frontier()
     }
 
+/** The expression where an unresolved flow stops, in the file of its site, when its evidence names one. */
+private fun ImpactPathTerminalView.expression(): ImpactSiteKey? =
+    when (this) {
+        is ImpactPathTerminalView.UnresolvedFlow -> evidence.range()?.let { ImpactSiteKey(site.enclosing.file, it) }
+        is ImpactPathTerminalView.UnresolvedPeerContinuation,
+        is ImpactPathTerminalView.Consumer,
+        ImpactPathTerminalView.ModeledTerminal,
+        ImpactPathTerminalView.ExecutionStop,
+        ImpactPathTerminalView.UnresolvedRead,
+        is ImpactPathTerminalView.UnresolvedBoundary,
+        ImpactPathTerminalView.SupportedDomainEnd,
+        is ImpactPathTerminalView.ExplicitScopeExclusion -> null
+    }
+
 /** The site where a path stops, for the terminals that the view reads with one. */
 private fun ImpactPathTerminalView.site(): ImpactSiteView? =
     when (this) {
@@ -211,11 +268,15 @@ internal data class ImpactPathStep(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val to: ImpactSitePosition? = null,
 )
 
-/** Where a path stops: its frontier, as the findings name it, and the site of the terminal, when it names one. */
+/**
+ * Where a path stops: its frontier, as the findings name it, the site of the terminal, when it names one, and the
+ * expression where an unresolved flow stops, when its evidence names one.
+ */
 @Serializable
 internal data class ImpactPathStop(
     val frontier: String,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val at: ImpactSitePosition? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val expression: ImpactSitePosition? = null,
 )
 
 @Serializable

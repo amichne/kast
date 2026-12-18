@@ -35,6 +35,13 @@ class LocalBindingReferenceScan<C>(
     private val additionalWork: () -> Long = { 0L },
     private val enumerationSuspension: () -> ValueFlowSuspensionCause? = { null },
     initialObligations: List<ValueFlowObligation> = emptyList(),
+    /**
+     * The stop of the source at one candidate, with the expression the adapter finds there. Without an adapter, a stop
+     * names no expression.
+     */
+    private val stopAt: (C, ValueFlowUnsupportedCause) -> ValueFlowObligation = { _, cause ->
+        ValueFlowObligation(request.source, cause)
+    },
 ) {
     private val edges = mutableListOf<ValueTransfer>()
     private val obligations = initialObligations.distinct().toMutableList()
@@ -84,22 +91,21 @@ class LocalBindingReferenceScan<C>(
             LocalReferenceResolution.OtherBinding,
             LocalReferenceResolution.OtherVersion,
             LocalReferenceResolution.ExcludedBranch -> Unit
-            is LocalReferenceResolution.Unsupported -> obligation(result.cause)
-            is LocalReferenceResolution.Unresolved ->
-                if (result.obligation !in obligations) obligations += result.obligation
-            is LocalReferenceResolution.Transfer -> transfer(result.target)
+            is LocalReferenceResolution.Unsupported -> obligation(stopAt(candidate, result.cause))
+            is LocalReferenceResolution.Unresolved -> obligation(result.obligation)
+            is LocalReferenceResolution.Transfer -> transfer(candidate, result.target)
         }
         consumed += address
         return true
     }
 
-    private fun transfer(target: ValueSite) {
+    private fun transfer(candidate: C, target: ValueSite) {
         if (target.identity.owner != request.source.identity.owner) {
-            obligation(ValueFlowUnsupportedCause.UNSUPPORTED_EXPRESSION)
+            obligation(stopAt(candidate, ValueFlowUnsupportedCause.UNSUPPORTED_EXPRESSION))
             return
         }
         when (val transfer = ValueTransfer.fromCompiler(request.source, target, ValueTransferKind.LOCAL_READ)) {
-            is Refinement.Rejected -> obligation(ValueFlowUnsupportedCause.UNSUPPORTED_EXPRESSION)
+            is Refinement.Rejected -> obligation(stopAt(candidate, ValueFlowUnsupportedCause.UNSUPPORTED_EXPRESSION))
             is Refinement.Refined -> {
                 val bytes =
                     ValueFlowStep.detachedByteCount(request.source, domain, edges + transfer.value, obligations).value
@@ -174,8 +180,9 @@ class LocalBindingReferenceScan<C>(
         onWork(count())
     }
 
-    private fun obligation(cause: ValueFlowUnsupportedCause) {
-        val value = ValueFlowObligation(request.source, cause)
+    private fun obligation(cause: ValueFlowUnsupportedCause) = obligation(ValueFlowObligation(request.source, cause))
+
+    private fun obligation(value: ValueFlowObligation) {
         if (value !in obligations) obligations += value
     }
 }

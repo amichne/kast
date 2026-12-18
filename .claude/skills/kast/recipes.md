@@ -637,8 +637,15 @@ Relation scope flags, such as `--relation-production-only`, select the `callers`
 A complete run reports its path count and `Result:`.
 A partial run says `not complete`, reports its `Result:` and each frontier where paths stopped, with a count. Report those frontiers as limits of the answer.
 Each value path prints as `Path N:` with its producer, each edge and the site it reaches, and the frontier where it
-stops. A site is `file:line:column`, as the Host places it. The column counts UTF-16 code units from 1.
-A site that the Host did not place is `file@offset (no line: CAUSE)`. At most 32 paths are listed.
+stops. A site is `file:line:column`, as the Host places it, then the start of its source text in backticks. The column counts UTF-16 code units from 1.
+The Host reads that text: the first line of the range, at most 80 UTF-16 code units. `...` follows a text that the Host cut.
+When Kast names the expression where an unresolved flow stops, the stop is `FRONTIER in SITE`, for example:
+
+```text
+Path 1: File.kt:2:1 `encrypt(secret)` -LOCAL_BINDING-> File.kt:3:5 `res` -LOCAL_READ-> File.kt:4:16 `res`, stops at UNRESOLVED_FLOW:EXTERNAL_CALL in File.kt:4:5 `assertThat(res)`
+```
+
+A site that the Host did not place is `file@offset (no line: CAUSE)`. At most 32 paths are listed, then the count of the paths that are not.
 `--path N` prints the Nth listed path with one step on each line. `--findings` prints the frontiers without the paths.
 Both change only the text reply: `--json` prints Kast's report unchanged.
 If Kast cannot prove the `callers` listing complete, `--seed N` still runs from a proven call, and the reply says

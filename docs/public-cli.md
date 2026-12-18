@@ -236,13 +236,20 @@ flow. The run reads no declared effect.
 A proven run is `{"type":"complete","status":"complete","paths":N,"result":RESULT,"seed_listing":...}` and exits 0.
 `paths` counts the value paths of every page.
 `value_paths` prints at most 32 paths of the first page, and `value_paths_left` counts the paths it does not print.
-Each path is `{"from":SITE,"steps":[{"edge":EDGE,"to":SITE}],"stop":{"frontier":FRONTIER,"at":SITE}}`.
+Each path is `{"from":SITE,"steps":[{"edge":EDGE,"to":SITE}],"stop":{"frontier":FRONTIER,"at":SITE,"expression":SITE}}`.
+`expression` is the expression where an unresolved flow stops, such as the call that Kast cannot follow. A stop
+whose evidence names no expression omits it.
 A `SITE` is `{"file":FILE,"start":N,"end":N,"placement":PLACEMENT}`. The UTF-16 range is the identity of the site.
-`PLACEMENT` gives the line and column where the Host places that range in its committed document, as
-`{"type":"PLACED","start":{"line":N,"column":N},"end":{"line":N,"column":N},"column_unit":"UTF16_CODE_UNIT"}`.
+`PLACEMENT` gives the line and column where the Host places that range in its committed document, and the start of
+the range's text, as
+`{"type":"PLACED","start":{"line":N,"column":N},"end":{"line":N,"column":N},"excerpt":EXCERPT,"column_unit":"UTF16_CODE_UNIT"}`.
 Lines and columns count from 1, and a column counts UTF-16 code units. `end` is the position of the exclusive end.
-A site that the Host did not place is `{"type":"UNPLACED","cause":CAUSE}`, such as `AUTHORITY_MOVED` or
-`DOCUMENT_UNAVAILABLE`. The command computes no line from an offset.
+`EXCERPT` is `{"text":TEXT,"extent":"WHOLE"|"CUT","limit":80,"limit_unit":"UTF16_CODE_UNIT"}`. The Host reads
+`TEXT` from the same document: the first line of the range, at most `limit` code units. `CUT` means that the range
+continues past a line break or past the limit.
+A site that the Host did not place is `{"type":"UNPLACED","cause":CAUSE}`, such as `AUTHORITY_MOVED`,
+`DOCUMENT_UNAVAILABLE`, or `WORK_LIMIT_REACHED` and `TIME_LIMIT_REACHED` when the query's grant ended before the Host
+read the file. Each Host read is charged to the query's work grant. The command computes no line from an offset.
 `EDGE` is the transfer kind of a compiler step, such as `RETURN` or `LOCAL_READ`, or the kind of another step, such
 as `REVIEWED_LIBRARY`. A `MODELED_BOUNDARY` step and a stop without a site omit the site.
 A run that is not proven complete is `{"type":"partial","result":RESULT,"frontiers":[...],"seed_listing":...}`.

@@ -112,6 +112,20 @@ class PublicImpactTest {
     }
 
     @Test
+    fun `a path without the position of the expression where it stops is refused as unreadable`() {
+        val selected = request()
+        val outcome =
+            collect(
+                selected,
+                callersAction(selected) to ImpactReplyFixtures.callers(ImpactReplyFixtures.seeded(10)),
+                runAction(selected, ImpactReplyFixtures.seed(10)) to
+                    ImpactReplyFixtures.traced(ImpactReplyFixtures.unplacedStopPath),
+            )
+
+        assertEquals(ImpactOutcome.Stopped(SitesStop.Refused(SitesRefusalReason.PAGE_UNREADABLE)), outcome)
+    }
+
+    @Test
     fun `a report prints a bounded number of paths and counts the rest`() {
         val selected = request()
         val many = Array(IMPACT_PATHS_SHOWN + 3) { ImpactReplyFixtures.stoppedPath }

@@ -7,7 +7,11 @@ import com.intellij.openapi.projectRoots.Sdk
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VirtualFile
 import io.github.amichne.kast.kernel.OperationOutcome
+import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.ImpactAccountingDocument
+import io.github.amichne.kast.protocol.contract.ImpactExcerptExtentDocument
+import io.github.amichne.kast.protocol.contract.ImpactExcerptTextDocument
+import io.github.amichne.kast.protocol.contract.ImpactFlowObligationEvidenceDocument
 import io.github.amichne.kast.protocol.contract.ImpactFlowSemanticsDocument
 import io.github.amichne.kast.protocol.contract.ImpactFlowUnsupportedDocument
 import io.github.amichne.kast.protocol.contract.ImpactInvocationReferenceDocument
@@ -18,6 +22,7 @@ import io.github.amichne.kast.protocol.contract.ImpactPathTerminalDocument
 import io.github.amichne.kast.protocol.contract.ImpactRelationshipDocument
 import io.github.amichne.kast.protocol.contract.ImpactSiteOutcomeDocument
 import io.github.amichne.kast.protocol.contract.ImpactSitePlacementDocument
+import io.github.amichne.kast.protocol.contract.ImpactSourceExcerptDocument
 import io.github.amichne.kast.protocol.contract.ImpactSourcePositionDocument
 import io.github.amichne.kast.protocol.contract.ImpactTransferEvidenceDocument
 import io.github.amichne.kast.protocol.contract.ImpactTransferKindDocument
@@ -130,7 +135,7 @@ class NativeJavaStaticFlowQueryTest : NativeSmartModeFixtureTest() {
         assertConsumerRoute(fixture = fixture, result = result, host = "sibling", method = "relay")
         val blocked = result.paths.map { it.terminal }.filterIsInstance<ImpactPathTerminalDocument.UnresolvedFlow>()
         assertEquals(ImpactFlowUnsupportedDocument.UNMODELED_CALL, blocked.single().cause)
-        assertHostPositions(result.paths.single { it.terminal == blocked.single() }, blocked.single().site)
+        assertHostPositions(result.paths.single { it.terminal == blocked.single() }, blocked.single())
         val unsupported = fixture.source.invocation("", "sibling", "branch")
         assertTrue(
             result.paths
@@ -159,11 +164,16 @@ class NativeJavaStaticFlowQueryTest : NativeSmartModeFixtureTest() {
         assertTrue((outcome as OperationOutcome.Rejected).reason is QueryRunRejection.CompletionUnproven)
     }
 
-    /** Each site the path names has the Host's line and column, which agree with the file's own text. */
-    private fun assertHostPositions(path: ImpactPathDocument, stop: ImpactValueSiteReferenceDocument) {
-        val sites = listOf(path.producer) + path.steps.values.map { it.destination() } + stop
+    /**
+     * Each site the path names, and the expression where it stops, has the Host's line, column and excerpt, which agree
+     * with the file's own text.
+     */
+    private fun assertHostPositions(path: ImpactPathDocument, stop: ImpactPathTerminalDocument.UnresolvedFlow) {
+        val sites = listOf(path.producer) + path.steps.values.map { it.destination() } + stop.site
+        val evidence = stop.evidence as ImpactFlowObligationEvidenceDocument.Expression
+        val expression = stop.site.enclosing.file to evidence.range
         assertEquals(
-            sites.map { it.enclosing.file to it.range }.distinct(),
+            (sites.map { it.enclosing.file to it.range } + expression).distinct(),
             path.positions.values.map { it.file to it.range },
         )
         for (position in path.positions.values) {
@@ -172,6 +182,7 @@ class NativeJavaStaticFlowQueryTest : NativeSmartModeFixtureTest() {
                 ImpactSitePlacementDocument.Placed(
                     text.position(position.range.start.value),
                     text.position(position.range.end.value),
+                    text.excerpt(position.range.start.value, position.range.end.value),
                 ),
                 position.placement,
             )
@@ -252,6 +263,19 @@ private fun String.position(offset: Int): ImpactSourcePositionDocument {
     val lineStart = lastIndexOf('\n', offset - 1) + 1
     return ImpactSourcePositionDocument(take(offset).count { it == '\n' } + 1, offset - lineStart + 1)
 }
+
+/** An independent oracle: the range's first line, cut at the Host's stated bound of 80 code units. */
+private fun String.excerpt(start: Int, end: Int): ImpactSourceExcerptDocument {
+    val range = substring(start, end)
+    val line = range.substringBefore('\n').take(EXCERPT_LIMIT)
+    return ImpactSourceExcerptDocument(
+        (ImpactExcerptTextDocument.parse(line) as Refinement.Refined).value,
+        if (line == range) ImpactExcerptExtentDocument.WHOLE else ImpactExcerptExtentDocument.CUT,
+        EXCERPT_LIMIT,
+    )
+}
+
+private const val EXCERPT_LIMIT = 80
 
 private fun VirtualFile.readText(): String = String(contentsToByteArray(), charset)
 

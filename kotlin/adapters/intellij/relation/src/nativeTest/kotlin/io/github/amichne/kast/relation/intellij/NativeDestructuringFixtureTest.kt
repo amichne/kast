@@ -95,6 +95,7 @@ abstract class NativeDestructuringFixtureTest : NativePacketValueFixtureTest() {
     protected fun assertUnsupported(step: ValueFlowStep, cause: ValueFlowUnsupportedCause) {
         assertTrue("Unsupported flow invented transfers", step.transfers.isEmpty())
         assertEquals(listOf(cause), step.obligations.map { it.cause }.distinct())
+        assertExpressionStopsNamed(step.obligations)
     }
 
     protected companion object {
