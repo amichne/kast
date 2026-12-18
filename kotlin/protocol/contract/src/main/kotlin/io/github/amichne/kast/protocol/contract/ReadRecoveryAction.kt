@@ -76,10 +76,12 @@ private fun QueryDeclaredEffectSetFailureDocument.recoveryAction(): ReadRecovery
         is QueryDeclaredEffectSetFailureDocument.Unreadable,
         is QueryDeclaredEffectSetFailureDocument.PatternUnreadable -> ReadRecoveryAction.REPORT_FAILURE
         is QueryDeclaredEffectSetFailureDocument.ManifestMissing,
+        is QueryDeclaredEffectSetFailureDocument.LegacyManifest,
         is QueryDeclaredEffectSetFailureDocument.Oversized,
         is QueryDeclaredEffectSetFailureDocument.TooManyRules,
         is QueryDeclaredEffectSetFailureDocument.Malformed,
         is QueryDeclaredEffectSetFailureDocument.UnknownFormat,
+        is QueryDeclaredEffectSetFailureDocument.RetiredFormat,
         is QueryDeclaredEffectSetFailureDocument.InvalidPattern,
         is QueryDeclaredEffectSetFailureDocument.OutsideWorkspace,
         is QueryDeclaredEffectSetFailureDocument.UnmatchedPattern,

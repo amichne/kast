@@ -102,27 +102,42 @@ enum class CallbackEffectPrimitiveFailure {
     INVALID_NAME,
     NOT_POSITIVE,
     NEGATIVE,
-    UNSUPPORTED_FORMAT,
     EMPTY,
     TOO_MANY,
     DUPLICATE,
 }
 
-/** The one supported document format for both the manifest and a set. */
+/** Why a document's `format` is not the current format. */
+enum class CallbackEffectFormatFailure {
+    /** Format 1, which Kast read before 1.0.0. Its files migrate to format 2 by a named change. */
+    RETIRED,
+
+    /** A format that no Kast release reads. */
+    UNSUPPORTED,
+}
+
+/** The one supported document format for both the manifest and a set. Kast 1.x reads only format 2. */
 @JvmInline
 @Serializable(with = CallbackEffectFormatSerializer::class)
 value class CallbackEffectFormatDocument private constructor(val value: Int) {
     companion object {
-        val Current = CallbackEffectFormatDocument(1)
+        val Current = CallbackEffectFormatDocument(CALLBACK_EFFECT_FORMAT)
 
-        fun parse(raw: Int): Refinement<CallbackEffectFormatDocument, CallbackEffectPrimitiveFailure> =
-            if (raw == Current.value) Refinement.Refined(Current)
-            else Refinement.Rejected(CallbackEffectPrimitiveFailure.UNSUPPORTED_FORMAT)
+        fun parse(raw: Int): Refinement<CallbackEffectFormatDocument, CallbackEffectFormatFailure> =
+            when (raw) {
+                CALLBACK_EFFECT_FORMAT -> Refinement.Refined(Current)
+                RETIRED_CALLBACK_EFFECT_FORMAT -> Refinement.Rejected(CallbackEffectFormatFailure.RETIRED)
+                else -> Refinement.Rejected(CallbackEffectFormatFailure.UNSUPPORTED)
+            }
     }
 }
 
 internal object CallbackEffectFormatSerializer :
-    RefiningIntSerializer<CallbackEffectFormatDocument>("CallbackEffectFormat", 1, 1) {
+    RefiningIntSerializer<CallbackEffectFormatDocument>(
+        "CallbackEffectFormat",
+        CALLBACK_EFFECT_FORMAT.toLong(),
+        CALLBACK_EFFECT_FORMAT.toLong(),
+    ) {
     override fun raw(value: CallbackEffectFormatDocument): Int = value.value
 
     override fun refine(raw: Int): Refinement<CallbackEffectFormatDocument, *> = CallbackEffectFormatDocument.parse(raw)
@@ -322,12 +337,17 @@ internal object DeclaredEffectSetPatternSerializer :
 }
 
 const val CALLBACK_EFFECT_MANIFEST_FILE = "kast-declared-effects.json"
+
+/** The manifest name before 1.0.0. Kast refuses a workspace that still holds it and names the migration. */
+const val LEGACY_CALLBACK_EFFECT_MANIFEST_FILE = "kast-packs.json"
 const val MAX_CALLBACK_EFFECT_RULES = 1_000
 const val MAX_CALLBACK_EFFECT_PATTERNS = 100
 const val MAX_DECLARED_EFFECT_SETS = 100
 const val MAX_CALLBACK_EFFECT_PARAMETERS = 255
 const val MAX_CALLBACK_EFFECT_DOCUMENT_BYTES = 1_048_576L
 
+private const val CALLBACK_EFFECT_FORMAT = 2
+private const val RETIRED_CALLBACK_EFFECT_FORMAT = 1
 private const val CALLBACK_EFFECT_IDENTIFIER_PATTERN = "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
 private const val CALLBACK_EFFECT_IDENTIFIER_MAX_LENGTH = 128
 private const val CALLBACK_EFFECT_SIMPLE_NAME_PATTERN = "^[A-Za-z_][A-Za-z0-9_]*$"

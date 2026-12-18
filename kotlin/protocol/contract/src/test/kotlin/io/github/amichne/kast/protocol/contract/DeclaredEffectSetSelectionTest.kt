@@ -24,7 +24,7 @@ class DeclaredEffectSetSelectionTest {
         assertEquals(Refinement.Rejected(broken), DeclaredEffectSetIngress.load(files, named("acme-flow")))
         // The broken file rejects before the selection is applied, so an unknown id does not hide it.
         assertEquals(Refinement.Rejected(broken), DeclaredEffectSetIngress.load(files, named("nope")))
-        val future = String(bytes(set())).replaceFirst("\"format\":1", "\"format\":7").toByteArray()
+        val future = String(bytes(set())).replaceFirst("\"format\":2", "\"format\":7").toByteArray()
         assertEquals(
             Refinement.Rejected(
                 DeclaredEffectSetFailure.UnknownFormat(CallbackEffectDocumentSource.EffectSet(path("a.json")))
@@ -98,6 +98,7 @@ class DeclaredEffectSetSelectionTest {
                 DeclaredEffectSetFailure.TooManyRules(source.path) to DeclaredEffectSetFileSubject.Unidentified,
                 DeclaredEffectSetFailure.MalformedDocument(source) to DeclaredEffectSetFileSubject.Unidentified,
                 DeclaredEffectSetFailure.UnknownFormat(source) to DeclaredEffectSetFileSubject.Unidentified,
+                DeclaredEffectSetFailure.RetiredFormat(source) to DeclaredEffectSetFileSubject.Unidentified,
                 DeclaredEffectSetFailure.DuplicateSetId(flow, path("a.json"), path("b.json")) to
                     DeclaredEffectSetFileSubject.Identified(flow),
                 DeclaredEffectSetFailure.DuplicateRuleId(flow, ruleId("twice")) to

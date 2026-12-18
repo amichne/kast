@@ -68,37 +68,6 @@ internal constructor(
 /** The selected sets, sorted by id, with unique set ids and unique rule ids within each set. */
 class AdmittedDeclaredEffectSets internal constructor(val sets: List<AdmittedDeclaredEffectSet>)
 
-/** One file read at the effect boundary. */
-sealed interface CallbackEffectFileRead {
-    class Found(val bytes: ByteArray) : CallbackEffectFileRead
-
-    data object Missing : CallbackEffectFileRead
-
-    data object Unreadable : CallbackEffectFileRead
-
-    data object Oversized : CallbackEffectFileRead
-}
-
-/** One glob expansion at the effect boundary. */
-sealed interface CallbackEffectGlobExpansion {
-    /** Every regular file under the glob's base that matches it; may be empty. */
-    data class Matched(val paths: List<DeclaredEffectSetPath>) : CallbackEffectGlobExpansion
-
-    /** A match resolved, through a link, to a file outside the workspace root. */
-    data object OutsideWorkspace : CallbackEffectGlobExpansion
-
-    data object Unreadable : CallbackEffectGlobExpansion
-}
-
-/** The only effects set ingress needs, all relative to one workspace root. */
-interface DeclaredEffectSetFiles {
-    fun manifest(): CallbackEffectFileRead
-
-    fun expand(glob: DeclaredEffectSetGlob): CallbackEffectGlobExpansion
-
-    fun read(path: DeclaredEffectSetPath): CallbackEffectFileRead
-}
-
 /** Loads the manifest, expands its globs in sorted order, admits each set, and applies the selection. */
 object DeclaredEffectSetIngress {
     private val strict = Json {
@@ -175,10 +144,17 @@ object DeclaredEffectSetIngress {
         )
     }
 
-    /** The manifest names one to [MAX_CALLBACK_EFFECT_PATTERNS] patterns; anything else rejects every set. */
+    /**
+     * The manifest names one to [MAX_CALLBACK_EFFECT_PATTERNS] patterns; anything else rejects every set. A legacy
+     * manifest rejects every set even beside a current one, so that no pre-1.0.0 file stays silently ignored.
+     */
     private fun readManifest(
         files: DeclaredEffectSetFiles
     ): Refinement<DeclaredEffectSetManifestDocument, DeclaredEffectSetFailure> {
+        when (files.legacyManifest()) {
+            LegacyManifestPresence.Present -> return Refinement.Rejected(DeclaredEffectSetFailure.LegacyManifest)
+            LegacyManifestPresence.Absent -> Unit
+        }
         val manifest =
             when (val read = files.manifest()) {
                 is CallbackEffectFileRead.Found ->
@@ -327,9 +303,15 @@ object DeclaredEffectSetIngress {
             } catch (_: IllegalArgumentException) {
                 return Refinement.Rejected(DeclaredEffectSetFailure.MalformedDocument(source))
             }
-        when (CallbackEffectFormatDocument.parse(format)) {
+        when (val parsed = CallbackEffectFormatDocument.parse(format)) {
             is Refinement.Refined -> Unit
-            is Refinement.Rejected -> return Refinement.Rejected(DeclaredEffectSetFailure.UnknownFormat(source))
+            is Refinement.Rejected ->
+                return Refinement.Rejected(
+                    when (parsed.failure) {
+                        CallbackEffectFormatFailure.RETIRED -> DeclaredEffectSetFailure.RetiredFormat(source)
+                        CallbackEffectFormatFailure.UNSUPPORTED -> DeclaredEffectSetFailure.UnknownFormat(source)
+                    }
+                )
         }
         return try {
             Refinement.Refined(strict.decodeFromString(serializer, text))

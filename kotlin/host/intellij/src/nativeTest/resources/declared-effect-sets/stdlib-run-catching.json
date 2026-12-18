@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "set": { "id": "acme-stdlib", "version": 1 },
   "rules": [
     {

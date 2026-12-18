@@ -1,5 +1,11 @@
 [
   { "type": "MANIFEST_MISSING", "manifest": "kast-declared-effects.json" },
+  {
+    "type": "LEGACY_MANIFEST",
+    "path": "kast-packs.json",
+    "manifest": "kast-declared-effects.json",
+    "hint": "Move the patterns from kast-packs.json to kast-declared-effects.json under \"files\", set \"format\" to 2, and delete kast-packs.json."
+  },
   { "type": "UNREADABLE", "path": "kast-declared-effects.json" },
   { "type": "OVERSIZED", "path": "kast/effects/a.json" },
   {
@@ -11,6 +17,16 @@
   },
   { "type": "MALFORMED", "path": "kast/effects/a.json" },
   { "type": "UNKNOWN_FORMAT", "path": "kast-declared-effects.json" },
+  {
+    "type": "RETIRED_FORMAT",
+    "path": "kast-declared-effects.json",
+    "hint": "Set \"format\" to 2 and name the set files under \"files\", which replaces \"packs\"."
+  },
+  {
+    "type": "RETIRED_FORMAT",
+    "path": "kast/effects/a.json",
+    "hint": "Set \"format\" to 2 and list the rules under \"rules\", which replaces \"callbacks\"."
+  },
   { "type": "INVALID_PATTERN", "pattern": "kast/**" },
   { "type": "OUTSIDE_WORKSPACE", "pattern": "../effects/*.json" },
   { "type": "UNMATCHED_PATTERN", "pattern": "kast/effects/*.json" },
