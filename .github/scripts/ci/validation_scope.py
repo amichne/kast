@@ -31,6 +31,7 @@ DOCUMENTATION_PATHS = frozenset(
         "docs/public/index.mdx",
         "docs/public/lambda-callers.mdx",
         "docs/public/module-boundaries.mdx",
+        "docs/public/project-map.mdx",
         "docs/public/queries.mdx",
         "docs/public/reference.mdx",
         "docs/public/reuse-index.mdx",

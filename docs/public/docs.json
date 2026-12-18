@@ -33,6 +33,7 @@
         "pages": [
           "index",
           "simulator",
+          "project-map",
           "agents",
           "use",
           "answers"
