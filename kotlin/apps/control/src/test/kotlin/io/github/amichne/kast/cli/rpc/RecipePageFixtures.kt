@@ -19,6 +19,7 @@ import io.github.amichne.kast.protocol.contract.QueryProofModelDocument
 import io.github.amichne.kast.protocol.contract.QueryQualifiedProgressDocument
 import io.github.amichne.kast.protocol.contract.QueryRelationCoverageDocument
 import io.github.amichne.kast.protocol.contract.QueryResultCursor
+import io.github.amichne.kast.protocol.contract.QueryResultInterpretationDocument
 import io.github.amichne.kast.protocol.contract.QueryRunFailure
 import io.github.amichne.kast.protocol.contract.QueryRunQualification
 import io.github.amichne.kast.protocol.contract.QueryRunResult
@@ -188,6 +189,21 @@ internal object RecipePageFixtures {
         return qualified(
             page.copy(invocation = invocation),
             QueryLimitationDocument.TIME_LIMIT_REACHED,
+            QueryQualifiedProgressDocument.TerminalIncomplete(QueryTerminalReasonDocument.UPSTREAM_INCOMPLETE),
+        )
+    }
+
+    /**
+     * A run that accepts a partial answer and whose completion Kast did not prove: its confirmed rows on one partial
+     * page that names the unproven cause, as the server returns it in place of a rejection.
+     */
+    fun partialAnswer(page: QueryRunResult): ToolRpcReply {
+        val unproven = RecipeCallers.rejection(recipeResult)
+        val interpretation =
+            QueryResultInterpretationDocument.EvidenceOnly(unproven.model, unproven.cause, unproven.originalCoverage)
+        return qualified(
+            page.copy(interpretation = interpretation),
+            QueryLimitationDocument.STATIC_MODEL_UNPROVEN,
             QueryQualifiedProgressDocument.TerminalIncomplete(QueryTerminalReasonDocument.UPSTREAM_INCOMPLETE),
         )
     }
