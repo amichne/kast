@@ -152,16 +152,20 @@ internal class QueryInvocationProjection(
         }
 
         private fun completionEvidence(): Refinement<QueryCompletionEvidenceDocument, QueryRunRejection> =
-            completionQueryEvidence(
-                retain(),
-                QueryQuestionDocument.from(request),
-                originalEvidenceSummary,
-                ProtocolOffset.parse(count).required(),
-            ) { issued ->
-                when (val selected = preview(issued)) {
-                    is Refinement.Refined -> Refinement.Refined(selected.value.items)
-                    is Refinement.Rejected -> selected
-                }
+            when (val extent = execution.readExtent()) {
+                is QueryReadExtent.Refused -> refusedCompletionEvidence(extent, authority, originalEvidenceSummary)
+                QueryReadExtent.Read ->
+                    completionQueryEvidence(
+                        retain(),
+                        QueryQuestionDocument.from(request),
+                        originalEvidenceSummary,
+                        ProtocolOffset.parse(count).required(),
+                    ) { issued ->
+                        when (val selected = preview(issued)) {
+                            is Refinement.Refined -> Refinement.Refined(selected.value.items)
+                            is Refinement.Rejected -> selected
+                        }
+                    }
             }
 
         private fun rejectCompletion(

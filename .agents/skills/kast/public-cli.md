@@ -357,6 +357,7 @@ A projected answer retains the original exit status. For exit 4, check the [caus
 | Code | Meaning | Action |
 | --- | --- | --- |
 | `read_retained_result` | The `next_action` when Kast did not prove an answer complete but kept its confirmed rows | Run `nextQuery` unchanged. Report the rows as a partial answer. Inspect `omission_samples` for where rows can be missing. |
+| `rerun_accepting_partial` | The `next_action` when Kast refused before the read, because the answer cannot be complete | Read `evidence.omissions` for each gap and its cause. To read the confirmed rows, send the same request again with `acceptedCompleteness` set to `PARTIAL`, or add `--accepted-completeness=partial`. Report those rows as a partial answer. |
 | `report_failure` | The `next_action` when Kast kept no rows and no change to the request is known to help | Report the cause. Do not repeat the same request. |
 | `reacquire_authority` | The `next_action` for a reference that this Host does not accept | Select the declaration again and use the new ref. |
 | `reimport_workspace` | The `next_action` when the query scope holds source in a directory that the imported model does not contain | Run the rejection's `recovery_command`, such as `kast stop --workspace /repo`, then repeat the query. The next Host start imports the Gradle project again. |

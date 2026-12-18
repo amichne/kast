@@ -127,16 +127,32 @@ private fun lowerRun(
             is Refinement.Rejected -> return parsed
             is Refinement.Refined -> parsed.value
         }
+    val accepted =
+        when (val parsed = parseAcceptedCompleteness(arguments)) {
+            is Refinement.Rejected -> return parsed
+            is Refinement.Refined -> parsed.value
+        }
     return Refinement.Refined(
         CliAction.Run(
-            source,
-            steps.takeIf { it.isNotEmpty() },
-            terminal,
-            if (arguments.has(PublicCliFlag.RETAIN)) CliRetention.RETAIN else null,
-            budget,
-            sets,
+            source = source,
+            steps = steps.takeIf { it.isNotEmpty() },
+            terminalStep = terminal,
+            retention = if (arguments.has(PublicCliFlag.RETAIN)) CliRetention.RETAIN else null,
+            executionBudget = budget,
+            declaredEffects = sets,
+            acceptedCompleteness = accepted,
         )
     )
+}
+
+/** `--accepted-completeness=partial` accepts a partial answer. Without the flag a run accepts only a complete one. */
+internal fun parseAcceptedCompleteness(
+    arguments: LexicalArguments
+): Refinement<CliAcceptedCompleteness, PublicCliArgumentFailure> {
+    val raw =
+        arguments[PublicCliFlag.ACCEPTED_COMPLETENESS] ?: return Refinement.Refined(CliAcceptedCompleteness.COMPLETE)
+    return CliAcceptedCompleteness.entries.singleOrNull { it.spelling == raw }?.let { Refinement.Refined(it) }
+        ?: Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
 }
 
 /**

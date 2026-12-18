@@ -15,6 +15,11 @@ internal data class CallersRequest(
     val domain: CliSourceDomain?,
     /** The declared effect sets of the callers query. The source uses read no declared effect. */
     val declaredEffects: QueryDeclaredEffectSetsDocument?,
+    /**
+     * The answer that the callers query accepts. The source uses always accept only a complete answer, because a
+     * partial list of uses cannot show which calls have no proven caller.
+     */
+    val acceptedCompleteness: CliAcceptedCompleteness = CliAcceptedCompleteness.COMPLETE,
 )
 
 /** How one callers command ends. Each outcome names its own exit status. */
@@ -297,7 +302,8 @@ private fun completionCause(rejection: AffectedRejectionDocument) =
     }
 
 /**
- * `query --ref R --relation callers --output occurrences [scope] [--declared-effects] --retain` with the page budget.
+ * `query --ref R --relation callers --output occurrences [scope] [--declared-effects] [--accepted-completeness]
+ * --retain` with the page budget.
  */
 internal fun callersRunAction(request: CallersRequest): CliAction =
     CliAction.Run(
@@ -307,6 +313,7 @@ internal fun callersRunAction(request: CallersRequest): CliAction =
         retention = CliRetention.RETAIN,
         executionBudget = sitesBudget,
         declaredEffects = request.declaredEffects,
+        acceptedCompleteness = request.acceptedCompleteness,
     )
 
 /** `result read --ref RESULT --cursor 0 --output occurrences` with the page budget. */

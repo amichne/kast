@@ -54,6 +54,9 @@ Each `implementations` and `callees` row names its declaration at `file:line`.
 `callers` reads every page. If Kast cannot prove the answer complete, it keeps the proven callers, lists each source
 use in the same scope that has no proven caller, and exits 10. `uses --dispatch` adds calls bound to an interface or
 an override. Each verb accepts the relation scope flags; `callers` also accepts `--declared-effects`.
+If Kast knows before the read that `uses` or `callers` cannot be complete, it refuses at once and names each gap.
+Add `--accepted-completeness=partial` to read the confirmed rows. Report them as a partial answer: they never show that
+a use is absent.
 A `callers` answer that is not complete, such as `CALLBACK_GRAPH_UNPROVEN`, can still come with a complete `uses` list.
 When the question is which lines to change, answer it from `uses`.
 Do not compose `kast query` calls when a verb answers the question. A verb applies the paging, recovery and

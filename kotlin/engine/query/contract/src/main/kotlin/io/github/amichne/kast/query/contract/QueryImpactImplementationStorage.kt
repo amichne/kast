@@ -158,7 +158,8 @@ private fun ValueImplementationCoverage.storageBytes(g: QueryImpactRetainedGraph
                     g.collection(evidence.limitations) { g.node(it) { 0L } }
                         .saturatedAdd(
                             when (val current = evidence) {
-                                is RelationIncompleteCoverage.TerminalIncomplete -> 0L
+                                is RelationIncompleteCoverage.TerminalIncomplete,
+                                is RelationIncompleteCoverage.Refused -> 0L
                                 is RelationIncompleteCoverage.Resumable ->
                                     g.node(current.continuation) {
                                         g.text(current.continuation.subject.value)

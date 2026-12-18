@@ -5,7 +5,7 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.registry.PublicToolCatalog
 import java.nio.file.Path
 
-/** `kast query callers --ref REF [relation scope] [--declared-effects[=IDS]]`. */
+/** `kast query callers --ref REF [relation scope] [--declared-effects[=IDS]] [--accepted-completeness=partial]`. */
 internal fun callersCommand(
     arguments: LexicalArguments,
     catalog: PublicToolCatalog,
@@ -17,9 +17,19 @@ internal fun callersCommand(
             is Refinement.Rejected -> return parsed
             is Refinement.Refined -> parsed.value
         }
-    return Refinement.Refined(
-        PublicCliCommand.Callers(catalog, workspace, CallersRequest(reference, relationDomain(arguments), sets))
-    )
+    val accepted =
+        when (val parsed = parseAcceptedCompleteness(arguments)) {
+            is Refinement.Rejected -> return parsed
+            is Refinement.Refined -> parsed.value
+        }
+    val request =
+        CallersRequest(
+            reference = reference,
+            domain = relationDomain(arguments),
+            declaredEffects = sets,
+            acceptedCompleteness = accepted,
+        )
+    return Refinement.Refined(PublicCliCommand.Callers(catalog, workspace, request))
 }
 
 /** Every query of one callers command runs in one invocation, with the session, witness and admission of a query. */

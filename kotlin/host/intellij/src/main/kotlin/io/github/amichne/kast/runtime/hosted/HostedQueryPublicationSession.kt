@@ -184,6 +184,9 @@ internal fun fittedRejectedQueryPublication(
             if (checkpoint == null) HostedReadRejectedPublication.Discard
             else HostedReadRejectedPublication.RetainedProgress(checkpoint.token)
         }
+        // A refusal read nothing, so it retains no result and no progress.
+        is io.github.amichne.kast.protocol.contract.QueryCompletionEvidenceDocument.Refused ->
+            HostedReadRejectedPublication.Discard
     }
 }
 

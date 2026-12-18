@@ -716,6 +716,8 @@ under `.document.rejection.detail.evidence`.
 A refusal by `kast recipe` or `kast find` prints `Refused:` and its reason instead.
 Read `.document.rejection`, `.document.failure`, and `.document.next_action`, then use the [failure guide](public-cli.md#failures).
 A `next_action` of `read_retained_result` means that confirmed rows are available. Run the issued `nextQuery` and report its rows as a partial answer.
+A `next_action` of `rerun_accepting_partial` means that Kast refused before the read, because the answer cannot be complete. `evidence.omissions` names each gap and its cause.
+To read the confirmed rows, run the same command again with `--accepted-completeness=partial`. `kast uses`, `kast find`, `kast callers` and `kast recipe call-sites` accept it. Report those rows as a partial answer.
 The `omission_samples` of the original evidence summary locate omitted items without another read.
 Never repeat an identical failed call. Change an input or a prerequisite first.
 Exit `4` with `GRADLE_DISTRIBUTION_UNAVAILABLE` or `GRADLE_JVM_UNAVAILABLE` names a build setup problem for the user.

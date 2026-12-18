@@ -33,6 +33,10 @@ enum class RelationIncompleteCoverageFailure {
     PROVIDER_STATE_EXHAUSTED,
     PROVIDER_INVENTORY_MISMATCH,
     PROVIDER_STATE_NOT_ADVANCED,
+    /** Only a request that accepts nothing but a complete answer can refuse before its read. */
+    PARTIAL_ACCEPTED,
+    /** A refused read returns no row. */
+    ROWS_READ,
 }
 
 /** Incomplete relation coverage, split by whether bounded provider work remains. */
@@ -52,6 +56,17 @@ sealed interface RelationIncompleteCoverage {
         override val knownMinimum: RelationKnownMinimum,
         override val limitations: Set<RelationLimitation>,
     ) : RelationIncompleteCoverage
+
+    /**
+     * The provider knew before its read that it cannot reach every use, and the request accepts only a complete answer.
+     * So the provider read nothing, and its known minimum is zero. The same request that accepts a partial answer runs
+     * the read.
+     */
+    @ConsistentCopyVisibility
+    data class Refused internal constructor(override val limitations: Set<RelationLimitation>) :
+        RelationIncompleteCoverage {
+        override val knownMinimum: RelationKnownMinimum = RelationKnownMinimum(0)
+    }
 
     companion object {
         /**
@@ -104,6 +119,26 @@ sealed interface RelationIncompleteCoverage {
                 )
             )
         }
+
+        /**
+         * Proof transition: `(RelationBatch, Set<RelationLimitation>) -> Refinement<Refused, ...>`.
+         *
+         * Establishes a refusal before the read: a request that accepts only a complete answer, nonempty limitations
+         * that the provider knew before it read, and a batch without a row.
+         */
+        fun refused(
+            batch: RelationBatch,
+            limitations: Set<RelationLimitation>,
+        ): Refinement<RelationIncompleteCoverage, RelationIncompleteCoverageFailure> =
+            when (batch.request.acceptedCompleteness) {
+                RelationAcceptedCompleteness.PARTIAL ->
+                    Refinement.Rejected(RelationIncompleteCoverageFailure.PARTIAL_ACCEPTED)
+                RelationAcceptedCompleteness.COMPLETE ->
+                    if (limitations.isEmpty()) Refinement.Rejected(RelationIncompleteCoverageFailure.EMPTY_LIMITATIONS)
+                    else if (batch.semanticResultCount != 0 || batch.facts.isNotEmpty())
+                        Refinement.Rejected(RelationIncompleteCoverageFailure.ROWS_READ)
+                    else Refinement.Refined(Refused(limitations.toSortedSet(compareBy { it.ordinal }).toSet()))
+            }
 
         fun terminal(
             batch: RelationBatch,
@@ -204,6 +239,16 @@ sealed interface RelationCompilation {
             limitations: Set<RelationLimitation>,
         ): Refinement<Qualified, RelationIncompleteCoverageFailure> =
             when (val coverage = RelationIncompleteCoverage.terminal(batch, limitations)) {
+                is Refinement.Refined -> Refinement.Refined(Qualified(batch, coverage.value))
+                is Refinement.Rejected -> coverage
+            }
+
+        /** A read refused before it started, for a request that accepts only a complete answer. */
+        fun qualifiedRefused(
+            batch: RelationBatch,
+            limitations: Set<RelationLimitation>,
+        ): Refinement<Qualified, RelationIncompleteCoverageFailure> =
+            when (val coverage = RelationIncompleteCoverage.refused(batch, limitations)) {
                 is Refinement.Refined -> Refinement.Refined(Qualified(batch, coverage.value))
                 is Refinement.Rejected -> coverage
             }

@@ -59,6 +59,16 @@ internal sealed interface QueryCompletionEvidenceWireDocument {
         @SerialName("original_evidence_summary_state")
         val originalEvidenceSummary: QueryEvidenceSummaryState = QueryEvidenceSummaryState.Uncaptured,
     ) : QueryCompletionEvidenceWireDocument
+
+    @Serializable
+    @SerialName("REFUSED")
+    data class Refused(
+        @ProtocolCollectionConstraint(minimumItems = 1, maximumItems = MAX_PROTOCOL_ITEMS)
+        val omissions: List<QueryRelationOmissionWireDocument>,
+        @EncodeDefault(EncodeDefault.Mode.ALWAYS)
+        @SerialName("original_evidence_summary_state")
+        val originalEvidenceSummary: QueryEvidenceSummaryState = QueryEvidenceSummaryState.Uncaptured,
+    ) : QueryCompletionEvidenceWireDocument
 }
 
 internal fun QueryRunRejection.CompletionUnproven.toCompletionWire() =
@@ -78,6 +88,11 @@ internal fun QueryRunRejection.CompletionUnproven.toCompletionWire() =
                 )
             is QueryCompletionEvidenceDocument.Unavailable ->
                 QueryCompletionEvidenceWireDocument.Unavailable(retained.cause, retained.originalEvidenceSummary)
+            is QueryCompletionEvidenceDocument.Refused ->
+                QueryCompletionEvidenceWireDocument.Refused(
+                    retained.omissions.values.map { it.toWire() },
+                    retained.originalEvidenceSummary,
+                )
         },
         policyProgress,
         originalFailure,
@@ -105,6 +120,16 @@ private fun QueryCompletionEvidenceWireDocument.toContract(): WireDocumentConver
             WireDocumentConversion.Converted(
                 QueryCompletionEvidenceDocument.Unavailable(cause, originalEvidenceSummary)
             )
+        is QueryCompletionEvidenceWireDocument.Refused ->
+            if (omissions.isEmpty()) WireDocumentConversion.Rejected
+            else
+                omissions
+                    .convertEach { it.toContract() }
+                    .flatMapConverted { values ->
+                        BoundedProtocolList.create(values).toWireDocumentConversion().mapConverted {
+                            QueryCompletionEvidenceDocument.Refused(it, originalEvidenceSummary)
+                        }
+                    }
         is QueryCompletionEvidenceWireDocument.Retained ->
             if (preview.size > confirmedRows.value) WireDocumentConversion.Rejected
             else

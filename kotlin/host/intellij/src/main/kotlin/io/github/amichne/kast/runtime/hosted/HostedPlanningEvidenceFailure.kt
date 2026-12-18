@@ -97,8 +97,8 @@ internal fun RelationReadResult.planningEvidence():
                     when (coverage) {
                         is RelationIncompleteCoverage.Resumable ->
                             HostedPlanningContinuation.COMPLETE_EVIDENCE_ACCUMULATION_UNAVAILABLE
-                        is RelationIncompleteCoverage.TerminalIncomplete ->
-                            HostedPlanningContinuation.TERMINAL_INCOMPLETE
+                        is RelationIncompleteCoverage.TerminalIncomplete,
+                        is RelationIncompleteCoverage.Refused -> HostedPlanningContinuation.TERMINAL_INCOMPLETE
                     },
                 )
             )

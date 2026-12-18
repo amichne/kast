@@ -9,6 +9,8 @@ enum class QueryTerminalReasonDocument {
     @SerialName("output-item-too-large") OUTPUT_ITEM_TOO_LARGE,
     @SerialName("checkpoint-capacity-exceeded") CHECKPOINT_CAPACITY_EXCEEDED,
     @SerialName("no-progress") NO_PROGRESS,
+    /** A complete-only query stopped before a read whose answer it knew could not be complete. */
+    @SerialName("completeness-known-partial") COMPLETENESS_KNOWN_PARTIAL,
 }
 
 @Serializable
