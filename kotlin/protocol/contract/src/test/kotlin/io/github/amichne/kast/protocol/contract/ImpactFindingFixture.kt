@@ -201,6 +201,20 @@ internal class ImpactFindingFixture {
 
     fun <T> bounded(values: List<T>) = BoundedProtocolList.create(values).refined()
 
+    /** The positions of [sites] when the Host placed none of them. */
+    fun unplaced(vararg sites: ImpactValueSiteReferenceDocument) =
+        bounded(
+            sites
+                .distinctBy { it.enclosing.file to it.range }
+                .map {
+                    ImpactSitePositionDocument(
+                        it.enclosing.file,
+                        it.range,
+                        ImpactSitePlacementDocument.Unplaced(ImpactSitePlacementFailureDocument.NOT_PLACED),
+                    )
+                }
+        )
+
     private fun <T, F> Refinement<T, F>.refined(): T =
         when (this) {
             is Refinement.Refined -> value

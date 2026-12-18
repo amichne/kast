@@ -108,11 +108,14 @@ Usage: kast VERB, for the agent commands below. Every command prints its answer 
       list is complete and no untracked source exists, and it counts changed lines inside no declaration. It ends
       by asking the reader to check each listed use against the diff. Run it from the workspace root.
   kast impact --ref REF [--seed N] [--flow KOTLIN_FORWARD_V1|KOTLIN_JAVA_FORWARD_V2] [--declared-effects[=ID,...]]
-          [RELATION_SCOPE_FLAGS...]
+          [--path N | --findings] [RELATION_SCOPE_FLAGS...]
       Follow the value produced by the Nth Kotlin call to REF, with `kast query impact`. RELATION_SCOPE_FLAGS
       select the callers that supply a seed, and N counts only those. --declared-effects applies the declared effect sets to the
       callers query that supplies the seed. The impact run does not read declared effect sets, so Kast does not send them to it.
+      Each value path prints as one line: each site at the file, line and column that the Host gives, and each edge.
       A run that is not proven complete lists where its paths stop and keeps its exit status.
+      --path N prints the Nth printed path in full, one step per line. --findings prints where the paths stop,
+      without the paths. Both select the text reply only: --json prints Kast's report unchanged.
   kast check PATH [--max-diagnostics N]
       Read the compiler diagnostics of a file, or of every file below a directory, with `kast diagnostic check`.
       Use . for the workspace root. An empty answer that is not complete does not show that the path is clean.
@@ -1556,7 +1559,7 @@ cmd_find() {
 # is not proven complete stop. A refusal from Kast exits 64, as the recipe's own refusals do.
 cmd_impact() {
     [ "${1:-}" = "--ref" ] && [ -n "${2:-}" ] || usage
-    ref=$2 seed_index=1 flow=KOTLIN_FORWARD_V1
+    ref=$2 seed_index=1 flow=KOTLIN_FORWARD_V1 path_index= findings=false
     shift 2
     # Kept flags rotate to the end of "$@": the relation scope and the declared effect set selection, which Kast applies only to the
     # callers query.
@@ -1564,16 +1567,18 @@ cmd_impact() {
     while [ "$remaining" -gt 0 ]; do
         remaining=$((remaining - 1))
         case "$1" in
-            --seed|--flow|--relation-in|--relation-source-set)
+            --seed|--flow|--path|--relation-in|--relation-source-set)
                 [ "$remaining" -ge 1 ] || usage
                 case "$1" in
                     --seed) seed_index=$2 ;;
                     --flow) flow=$2 ;;
+                    --path) path_index=$2 ;;
                     *) set -- "$@" "$1" "$2" ;;
                 esac
                 shift
                 remaining=$((remaining - 1))
                 ;;
+            --findings) findings=true ;;
             --relation-production-only|--relation-exclude-generated) set -- "$@" "$1" ;;
             --declared-effects) set -- "$@" "$1" ;;
             --declared-effects=*)
@@ -1587,15 +1592,24 @@ cmd_impact() {
     done
     case "$seed_index" in ''|*[!0-9]*|0*) refuse SEED_INDEX_INVALID ;; esac
     case "$flow" in KOTLIN_FORWARD_V1|KOTLIN_JAVA_FORWARD_V2) ;; *) refuse FLOW_INVALID ;; esac
+    if [ -n "$path_index" ]; then
+        case "$path_index" in *[!0-9]*|0*) refuse PATH_INDEX_INVALID ;; esac
+        ! "$findings" || refuse IMPACT_VIEW_CONFLICT
+    fi
     # The recipe spells a flow as its contract name; Kast reads the CLI spelling.
+    status=0
     report=$(kast_json query impact --ref "$ref" --seed "$seed_index" \
-        --flow "$(printf '%s' "$flow" | tr 'A-Z_' 'a-z-')" "$@") || {
-        status=$?
-        case "$report" in '{"type":"recipe_rejected",'*) status=64 ;; esac
-        pass_through "$report" "$status"
-    }
-    # Each value-path site names a UTF-16 range; its line lets a reader open the step.
-    printf '%s\n' "$report" | add_row_lines
+        --flow "$(printf '%s' "$flow" | tr 'A-Z_' 'a-z-')" "$@") || status=$?
+    case "$status:$report" in [!0]*:'{"type":"recipe_rejected",'*) pass_through "$report" 64 ;; esac
+    # A report names its paths as Kast prints them: each one's producer site opens with "from":{"file":.
+    case "$path_index:$report" in
+        ?*:'{"type":"complete",'*|?*:'{"type":"partial",'*)
+            shown=$(printf '%s' "$report" | grep -o '"from":{"file":' | wc -l | tr -d ' ')
+            [ "$path_index" -le "$shown" ] || refuse PATH_NOT_SHOWN "$path_index" "$shown"
+            ;;
+    esac
+    # Kast's report passes unchanged: each site already carries the Host's line and column, or why it has none.
+    pass_through "$report" "$status"
 }
 
 # One traversal record as the declaration it reaches. Kast's ref names that declaration, which is the source or the
@@ -2360,16 +2374,24 @@ function walk_record(r,    edge, meaning, from, words, site) {
     else if (meaning == "supers") words = "is a super of " from
     else words = meaning " of " from
     site = get(edge, "site")
-    if (site && T[site] == "o" && present(site, "file")) words = words " at " value_site(site)
+    if (site && T[site] == "o" && present(site, "file")) words = words " at " walk_site(site)
     if (present(edge, "attribution")) words = words ", " attribution_words(get(edge, "attribution"))
-    return "- depth " str(r, "depth") ", " value_site(r) ", " declaration_label(r) ": " words ", ref " str(r, "ref")
+    return "- depth " str(r, "depth") ", " walk_site(r) ", " declaration_label(r) ": " words ", ref " str(r, "ref")
 }
 
+# A walk record or its edge site: file:line where the recipe placed it on a line, else file@offset.
+function walk_site(site) {
+    return str(site, "file") (present(site, "line") ? ":" str(site, "line") : "@" str(site, "start"))
+}
+
+# A complete run counts its paths; any other run says it is not complete and counts where its paths stop. The view
+# then prints every path, the Nth path in full, or nothing more.
 function impact(root,    frontiers, i, f) {
     if (present(root, "paths")) {
         print "Impact " str(root, "status") ": " plural(str(root, "paths"), "value path", "value paths") "."
+        if (impact_view == "findings") print "No stop findings: the investigation is complete."
     } else {
-        print "Impact " str(root, "type") "; the paths stop at:"
+        print "Impact " str(root, "type") ", not complete; the paths stop at:"
         frontiers = get(root, "frontiers")
         for (i = 1; i <= C[frontiers]; i++) {
             f = E[frontiers, i]
@@ -2377,7 +2399,8 @@ function impact(root,    frontiers, i, f) {
         }
     }
     seed_listing(get(root, "seed_listing"))
-    value_paths(get(root, "value_paths"), str(root, "value_paths_left"))
+    if (impact_view == "path") value_path(get(root, "value_paths"), impact_path + 0)
+    else if (impact_view == "paths") value_paths(get(root, "value_paths"), str(root, "value_paths_left"))
     if (present(root, "result")) print "Result: " str(root, "result")
 }
 
@@ -2389,9 +2412,29 @@ function seed_listing(listing,    gap) {
         str(listing, "instruction")
 }
 
-# One value-path site: its file and line, or its file and UTF-16 start where no line is known.
-function value_site(site) {
-    return str(site, "file") (present(site, "line") ? ":" str(site, "line") : "@" str(site, "start"))
+# One value-path site at the line and column that the Host gives. A site that the Host did not place keeps its
+# UTF-16 start and the reason the Host gives; the recipe computes no line itself.
+function value_site(site,    placement, start) {
+    placement = get(site, "placement")
+    if (str(placement, "type") == "PLACED") {
+        start = get(placement, "start")
+        return str(site, "file") ":" str(start, "line") ":" str(start, "column")
+    }
+    return str(site, "file") "@" str(site, "start") " (no line: " str(placement, "cause") ")"
+}
+
+# The Nth value path in full: its producer, then each edge and the site it reaches on its own line, then its stop.
+function value_path(paths, n,    path, steps, j, step, stop) {
+    path = E[paths, n]
+    print "Path " n " of " C[paths] ":"
+    print "  from " value_site(get(path, "from"))
+    steps = get(path, "steps")
+    for (j = 1; steps && j <= C[steps]; j++) {
+        step = E[steps, j]
+        print "  -" str(step, "edge") "->" (get(step, "to") ? " " value_site(get(step, "to")) : "")
+    }
+    stop = get(path, "stop")
+    print "  stops at " str(stop, "frontier") (get(stop, "at") ? " (" value_site(get(stop, "at")) ")" : "")
 }
 
 # Each value path as its producer, each edge and the site it reaches, then where and why it stops.
@@ -2547,8 +2590,21 @@ while [ "$remaining" -gt 0 ]; do
     if [ "$argument" = --json ]; then form=json; else set -- "$@" "$argument"; fi
 done
 [ "$#" -gt 0 ] || usage
+# The text view of an impact reply: every path, one path in full (--path N), or where the paths stop (--findings).
+impact_view=paths impact_path=0
+if [ "${1:-}" = impact ]; then
+    previous=
+    for argument in "$@"; do
+        case "$previous:$argument" in
+            --path:*) impact_view=path impact_path=$argument ;;
+            *:--findings) impact_view=findings ;;
+        esac
+        previous=$argument
+    done
+fi
 render_text() {
-    awk -v affected_request="$AFFECTED_TEXT_REQUEST" "$TEXT_FORM"
+    awk -v affected_request="$AFFECTED_TEXT_REQUEST" -v impact_view="$impact_view" -v impact_path="$impact_path" \
+        "$TEXT_FORM"
 }
 
 if [ "$1" = find ]; then

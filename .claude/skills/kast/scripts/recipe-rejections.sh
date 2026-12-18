@@ -17,6 +17,7 @@
 #   refuse FLAG_NOT_A_RELATION_SCOPE
 #   refuse FLAG_OWNED_BY_RECIPE
 #   refuse FLOW_INVALID
+#   refuse IMPACT_VIEW_CONFLICT
 #   refuse LINE_UNAVAILABLE
 #   refuse LOCATION_UNAVAILABLE
 #   refuse MAX_DECLARATIONS_INVALID
@@ -30,7 +31,9 @@
 #   refuse PAGES_NOT_RETAINED
 #   refuse PAGE_OUTPUT_UNSUPPORTED
 #   refuse PAGE_UNREADABLE
+#   refuse PATH_INDEX_INVALID
 #   refuse PATH_NOT_REPRESENTABLE
+#   refuse PATH_NOT_SHOWN PATH SHOWN
 #   refuse REQUEST_TAKES_ONE_FILE
 #   refuse SEED_INDEX_INVALID
 #   refuse SELECTION_INCOMPLETE
@@ -117,6 +120,9 @@ refuse() {
         FLOW_INVALID)
             [ "$#" -eq 1 ] || rejection_misuse
             printf '%s\n' '{"type":"recipe_rejected","reason":"FLOW_INVALID"}' ;;
+        IMPACT_VIEW_CONFLICT)
+            [ "$#" -eq 1 ] || rejection_misuse
+            printf '%s\n' '{"type":"recipe_rejected","reason":"IMPACT_VIEW_CONFLICT","recovery":"Pass --path N to print one path, or --findings to print where the paths stop, not both."}' ;;
         LINE_UNAVAILABLE)
             [ "$#" -eq 1 ] || rejection_misuse
             printf '%s\n' '{"type":"recipe_rejected","reason":"LINE_UNAVAILABLE"}' ;;
@@ -157,9 +163,17 @@ refuse() {
         PAGE_UNREADABLE)
             [ "$#" -eq 1 ] || rejection_misuse
             printf '%s\n' '{"type":"recipe_rejected","reason":"PAGE_UNREADABLE"}' ;;
+        PATH_INDEX_INVALID)
+            [ "$#" -eq 1 ] || rejection_misuse
+            printf '%s\n' '{"type":"recipe_rejected","reason":"PATH_INDEX_INVALID","recovery":"Pass --path N, where N counts the printed value paths from 1."}' ;;
         PATH_NOT_REPRESENTABLE)
             [ "$#" -eq 1 ] || rejection_misuse
             printf '%s\n' '{"type":"recipe_rejected","reason":"PATH_NOT_REPRESENTABLE"}' ;;
+        PATH_NOT_SHOWN)
+            [ "$#" -eq 3 ] || rejection_misuse
+            case "$2" in 0|[1-9]|[1-9]*[0-9]) ;; *) rejection_misuse ;; esac; case "$2" in *[!0-9]*) rejection_misuse ;; esac
+            case "$3" in 0|[1-9]|[1-9]*[0-9]) ;; *) rejection_misuse ;; esac; case "$3" in *[!0-9]*) rejection_misuse ;; esac
+            printf '%s%s%s%s%s\n' '{"type":"recipe_rejected","reason":"PATH_NOT_SHOWN","path":' "$2" ',"shown":' "$3" ',"recovery":"Choose a path from 1 to the number shown. The other paths stay on the retained result that the reply names."}' ;;
         REQUEST_TAKES_ONE_FILE)
             [ "$#" -eq 1 ] || rejection_misuse
             printf '%s\n' '{"type":"recipe_rejected","reason":"REQUEST_TAKES_ONE_FILE"}' ;;

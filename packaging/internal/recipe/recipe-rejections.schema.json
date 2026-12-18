@@ -44,6 +44,9 @@
       "$ref": "#/$defs/FLOW_INVALID"
     },
     {
+      "$ref": "#/$defs/IMPACT_VIEW_CONFLICT"
+    },
+    {
       "$ref": "#/$defs/LINE_UNAVAILABLE"
     },
     {
@@ -83,7 +86,13 @@
       "$ref": "#/$defs/PAGE_UNREADABLE"
     },
     {
+      "$ref": "#/$defs/PATH_INDEX_INVALID"
+    },
+    {
       "$ref": "#/$defs/PATH_NOT_REPRESENTABLE"
+    },
+    {
+      "$ref": "#/$defs/PATH_NOT_SHOWN"
     },
     {
       "$ref": "#/$defs/REQUEST_TAKES_ONE_FILE"
@@ -401,6 +410,27 @@
         }
       }
     },
+    "IMPACT_VIEW_CONFLICT": {
+      "description": "--path and --findings select different views of one impact reply.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason",
+        "recovery"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "IMPACT_VIEW_CONFLICT"
+        },
+        "recovery": {
+          "const": "Pass --path N to print one path, or --findings to print where the paths stop, not both."
+        }
+      }
+    },
     "LINE_UNAVAILABLE": {
       "description": "Neither the file nor Kast places a row on a line.",
       "type": "object",
@@ -654,6 +684,27 @@
         }
       }
     },
+    "PATH_INDEX_INVALID": {
+      "description": "The --path value is not a positive integer.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason",
+        "recovery"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "PATH_INDEX_INVALID"
+        },
+        "recovery": {
+          "const": "Pass --path N, where N counts the printed value paths from 1."
+        }
+      }
+    },
     "PATH_NOT_REPRESENTABLE": {
       "description": "A file path is empty or holds a quote, backslash, tab or control character, which the recipe cannot carry.",
       "type": "object",
@@ -668,6 +719,39 @@
         },
         "reason": {
           "const": "PATH_NOT_REPRESENTABLE"
+        }
+      }
+    },
+    "PATH_NOT_SHOWN": {
+      "description": "The impact reply prints fewer value paths than --path names.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason",
+        "path",
+        "shown",
+        "recovery"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "PATH_NOT_SHOWN"
+        },
+        "path": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The requested path number, counted from 1."
+        },
+        "shown": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The number of value paths that the reply prints."
+        },
+        "recovery": {
+          "const": "Choose a path from 1 to the number shown. The other paths stay on the retained result that the reply names."
         }
       }
     },

@@ -8,6 +8,7 @@ import io.github.amichne.kast.query.contract.QueryImpactExecutionFailure
 import io.github.amichne.kast.query.contract.QueryImpactExecutionStop
 import io.github.amichne.kast.query.contract.QueryImpactLedger
 import io.github.amichne.kast.query.contract.QueryImpactPath
+import io.github.amichne.kast.query.contract.QueryImpactPlacements
 import io.github.amichne.kast.query.contract.QueryImpactReadRejection
 import io.github.amichne.kast.query.contract.QueryImpactRetainedGraph
 import io.github.amichne.kast.query.contract.QueryImpactScopeExclusion
@@ -83,7 +84,7 @@ internal class QueryImpactTasks(
             is Finalized -> error("A finalized investigation cannot explore another route")
         }
 
-    fun finalizeInvestigation(): QueryImpactTaskTransition =
+    suspend fun finalizeInvestigation(): QueryImpactTaskTransition =
         when (val current = progress) {
             is Exploring -> current.finalizeInvestigation()
             is Finalized -> error("An investigation cannot finalize twice")
@@ -153,7 +154,7 @@ internal class QueryImpactTasks(
             }
         }
 
-        fun finalizeInvestigation(): QueryImpactTaskTransition {
+        suspend fun finalizeInvestigation(): QueryImpactTaskTransition {
             val rejections = reads.mapNotNull { (site, read) ->
                 when (read) {
                     is ValueFlowRead.Observed -> null
@@ -181,12 +182,16 @@ internal class QueryImpactTasks(
                 )
             if (admitted is Refinement.Rejected)
                 return QueryImpactTaskTransition.Rejected(QueryImpactExecutionFailure.Ledger(admitted.failure))
-            val ledger = (admitted as Refinement.Refined).value
+            val ledger = (admitted as Refinement.Refined).value.placed()
             progress = Finalized(snapshot().copy(ledger = ledger), ledger)
             tasks.removeFirst()
             paths.asReversed().forEach { tasks.addFirst(PipelineTask.ValuePath(it)) }
             return QueryImpactTaskTransition.Advanced
         }
+
+        /** The Host reads each site's line and column under the authority of the investigation. */
+        private suspend fun QueryImpactLedger.placed(): QueryImpactLedger =
+            withPlacements(QueryImpactPlacements.of(QueryImpactPlacements.requests(paths).map { it to port.place(it) }))
 
         private fun observed(
             route: QueryImpactRoute,

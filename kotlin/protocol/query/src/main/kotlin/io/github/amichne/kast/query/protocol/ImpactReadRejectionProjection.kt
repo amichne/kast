@@ -48,7 +48,7 @@ internal fun ValueFlowRejection.impactDocument(): ImpactNativeReadRejectionDocum
         ValueFlowRejection.NESTED_EXECUTION -> ImpactNativeReadRejectionDocument.NESTED_EXECUTION
     }
 
-private fun ValueFlowStepFailure.impactDocument(): ImpactReadContractRejectionDocument =
+internal fun ValueFlowStepFailure.impactDocument(): ImpactReadContractRejectionDocument =
     when (this) {
         ValueFlowStepFailure.INVALID_PROGRESS -> ImpactReadContractRejectionDocument.INVALID_PROGRESS
         ValueFlowStepFailure.WORK_LIMIT_EXCEEDED -> ImpactReadContractRejectionDocument.WORK_LIMIT_EXCEEDED

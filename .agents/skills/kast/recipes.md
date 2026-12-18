@@ -635,9 +635,12 @@ Relation scope flags, such as `--relation-production-only`, select the `callers`
 `--declared-effects` or `--declared-effects=ID,ID` applies declared effect sets to the `callers` query that supplies the seed.
 `IMPACT` reads no declared effect, so Kast does not send the selection to it.
 A complete run reports its path count and `Result:`.
-A partial run reports its `Result:` and each frontier where paths stopped, with a count. Report those frontiers as limits of the answer.
+A partial run says `not complete`, reports its `Result:` and each frontier where paths stopped, with a count. Report those frontiers as limits of the answer.
 Each value path prints as `Path N:` with its producer, each edge and the site it reaches, and the frontier where it
-stops. A site is `file:line`, or `file@offset` when the file cannot be read. At most 32 paths are listed.
+stops. A site is `file:line:column`, as the Host places it. The column counts UTF-16 code units from 1.
+A site that the Host did not place is `file@offset (no line: CAUSE)`. At most 32 paths are listed.
+`--path N` prints the Nth listed path with one step on each line. `--findings` prints the frontiers without the paths.
+Both change only the text reply: `--json` prints Kast's report unchanged.
 If Kast cannot prove the `callers` listing complete, `--seed N` still runs from a proven call, and the reply says
 `Seed listing: not complete`. Report that other calls can exist.
 A call without a producer seed is refused with `PRODUCER_SEED_UNAVAILABLE`.
@@ -647,6 +650,7 @@ The recipe runs `kast query impact`, which gives the seed unchanged to one retai
 
 ```sh
 kast impact --ref "$ref" --seed 1
+kast impact --ref "$ref" --seed 1 --path 2
 ```
 
 ## Read source

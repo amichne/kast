@@ -50,6 +50,7 @@ internal class ImpactPeerFixture {
             values.bounded(listOf(ImpactPathStepDocument.ModeledBoundary(connection))),
             ImpactRepresentationEvidenceDocument.NotModeled,
             terminal,
+            values.unplaced(source, target),
         )
     val witness = ImpactWitnessDocument.PeerBoundaryModel(values.reference, rule, admission)
 

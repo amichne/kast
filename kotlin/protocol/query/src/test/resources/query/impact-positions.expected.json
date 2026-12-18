@@ -1,0 +1,90 @@
+{
+  "placed": [
+    {
+      "file": "/workspace/File.kt",
+      "range": {
+        "start": 30,
+        "end": 40
+      },
+      "placement": {
+        "type": "PLACED",
+        "start": {
+          "line": 3,
+          "column": 9
+        },
+        "end": {
+          "line": 3,
+          "column": 19
+        },
+        "column_unit": "UTF16_CODE_UNIT"
+      }
+    },
+    {
+      "file": "/workspace/File.kt",
+      "range": {
+        "start": 50,
+        "end": 60
+      },
+      "placement": {
+        "type": "PLACED",
+        "start": {
+          "line": 4,
+          "column": 5
+        },
+        "end": {
+          "line": 4,
+          "column": 15
+        },
+        "column_unit": "UTF16_CODE_UNIT"
+      }
+    }
+  ],
+  "unplaced": [
+    {
+      "file": "/workspace/File.kt",
+      "range": {
+        "start": 30,
+        "end": 40
+      },
+      "placement": {
+        "type": "UNPLACED",
+        "cause": "AUTHORITY_MOVED"
+      }
+    },
+    {
+      "file": "/workspace/File.kt",
+      "range": {
+        "start": 50,
+        "end": 60
+      },
+      "placement": {
+        "type": "UNPLACED",
+        "cause": "AUTHORITY_MOVED"
+      }
+    }
+  ],
+  "not_placed": [
+    {
+      "file": "/workspace/File.kt",
+      "range": {
+        "start": 30,
+        "end": 40
+      },
+      "placement": {
+        "type": "UNPLACED",
+        "cause": "NOT_PLACED"
+      }
+    },
+    {
+      "file": "/workspace/File.kt",
+      "range": {
+        "start": 50,
+        "end": 60
+      },
+      "placement": {
+        "type": "UNPLACED",
+        "cause": "NOT_PLACED"
+      }
+    }
+  ]
+}
