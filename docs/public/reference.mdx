@@ -23,6 +23,7 @@ Run `kast COMMAND --help` for options or `kast describe` for the installed query
 | [`kast uses --ref REF`](/callers#follow-outgoing-calls-or-inspect-uses) | List use sites. Add [`--dispatch`](/implementations#include-calls-through-the-interface) for calls through supers and overrides. |
 | [`kast callees --ref REF`](/callers#follow-outgoing-calls-or-inspect-uses) | List the declarations a function calls. |
 | [`kast implementations --ref REF`](/implementations) | List implementations. Add `--up` to find what a declaration overrides. |
+| [`kast walk --ref REF --relation RELATION --depth N`](/queries#follow-several-relationships) | List the declarations that one relationship reaches within N hops, by depth. |
 | [`kast affected --base REVISION`](/review-changes) | List uses that a diff leaves unedited. |
 | [`kast impact --ref REF`](/value-flow) | Follow the value produced by one call. |
 | [`kast check PATH`](/diagnostics) | Read Kotlin compiler diagnostics for a file or directory. |

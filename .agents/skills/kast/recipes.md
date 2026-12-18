@@ -582,23 +582,45 @@ kast recipe call-sites --ref "$ref"
 ## Walk several hops of one relation
 #topic/relations/walk
 
-Adapt the installed `WALK` example. Save the request with an issued ref as `walk.json`.
+`kast walk` runs one `WALK` and reads every record and evidence page. Name the relation and the depth:
+`--relation` is `callers`, `callees`, `references`, `overrides` or `supers`, and `--depth N` takes N from 1 to 1000.
+Select the declaration with `--ref "$ref"` or with `--name NAME --file PATH [--line LINE]`. The relation scope flags
+restrict the declarations that each hop reaches. Without them, each hop searches the workspace, as `kast callers` does.
 
-### Example — Load a walk request
+Each record line names its depth, its `file:line`, the declaration, and the edge that reached it, such as
+`calls demo.target at src/Steps.kt:12`. Lines are in depth order. `--depth N` bounds the answer: a complete
+answer covers every declaration within N hops and reads none beyond them. `Walk coverage` names the last
+coverage that Kast recorded for the walk and the deepest hop it reached.
+
+Kast rejects a walk that it cannot prove complete, such as one that ends on a relation limitation, and keeps its
+records. `kast walk` then reads those records, names Kast's cause, lists each relation limitation as an `Omission`,
+and exits 10. Report the records as an incomplete answer. Any other rejection passes through unchanged.
+`--json` prints the walk document: `walk`, `completeness`, `unproven`, `records`, `evidence` and `result`.
+
+### Example — Walk callers two hops
 
 ```sh
-kast describe query --section examples --jq '[.content[].value | select(.request.steps[0].type == "WALK")] | .[0]'
-kast recipe collect --request walk.json
+kast walk --ref "$ref" --relation callers --depth 2 --relation-production-only
+```
+
+```text
+Walk callers of demo.target through depth 2: complete; 2 records.
+--depth 2 bounds this answer: it covers declarations within 2 hops and reads none beyond them.
+Proof model: COMPILER_RESOLVED_STATIC_V1
+Walk coverage of demo.target: complete, deepest hop 2.
+- depth 1, src/Steps.kt:1, demo.Steps.run(): calls demo.target at src/Steps.kt:2, lexical (compiler evidence), ref exact:v5:run
+- depth 2, src/Steps.kt:19, demo.outer(): calls demo.Steps.run at src/Steps.kt:21, lexical (compiler evidence), ref exact:v5:outer
+Result: result:v1:7a1c0e52-3b9d-4f6a-8c2e-5d4b3a2f1e0d
 ```
 
 ### Details — Walk callers through interfaces
 
-A `CALLERS` walk follows only calls that bind to each node.
+A `callers` walk follows only calls that bind to each node.
 A call through an interface binds to the interface member, so a walk from an implementation stops there and can still be complete.
-Add `"dispatch": "THROUGH_SUPERS"` to the `WALK` step to also read the supers of each node.
-Each supers step is its own `SUPERS` record and counts as one hop toward `maximumDepth`.
+Add `--through-supers` to also read the supers of each node.
+Each supers step is its own `supers` record, printed as `is a super of`, and counts as one hop toward `--depth`.
 A call through a super can run another implementation. Check each caller that the walk finds through a super.
-Only a `CALLERS` walk accepts `THROUGH_SUPERS`.
+Only a `callers` walk accepts `--through-supers`.
 
 ## Follow value flow from one invocation
 #topic/impact/values

@@ -41,6 +41,7 @@ Choose the verb by the question:
 | What implements or overrides it? | `kast implementations --ref "$ref"` |
 | What does it override or implement? | `kast implementations --ref "$ref" --up` |
 | What does it call? | `kast callees --ref "$ref"` |
+| What does it reach within N hops? | [`kast walk --ref "$ref" --relation callers --depth N`](recipes.md#walk-several-hops-of-one-relation) |
 
 `uses` lists calls, type uses and other uses in production and test sources by `file:line`, then each callable
 reference such as `::name` apart. `callers` counts callable references; `uses` and `uses --dispatch` list them.
