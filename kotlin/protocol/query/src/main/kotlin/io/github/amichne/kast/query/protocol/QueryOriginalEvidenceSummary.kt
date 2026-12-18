@@ -21,6 +21,7 @@ import io.github.amichne.kast.protocol.contract.RelationLimitationDocument
 import io.github.amichne.kast.protocol.contract.SourceReadLimitationDocument
 import io.github.amichne.kast.query.contract.QueryItemFailure
 import io.github.amichne.kast.query.contract.QueryRelationObservation
+import io.github.amichne.kast.query.contract.QueryRelationOmission
 import io.github.amichne.kast.query.contract.QueryResult
 import io.github.amichne.kast.query.contract.QuerySourceFailure
 import io.github.amichne.kast.relation.contract.CallbackCallerRow
@@ -77,20 +78,24 @@ internal fun QueryResult.originalEvidenceSummary(request: QueryRunRequest.Run): 
         else null,
         summaryOffset(callbacks.excludedCallCount()),
         QueryCallableReferences.of(relationObservations.flatMap { it.callableReferences(completion) }),
-        QueryOmissionSamplesDocument.of(
-            omissions.flatMap { omission ->
-                omission.evidence.samples.locations.map { location ->
-                    QueryOmissionSampleDocument(
-                        ProtocolText.parse(location.file.stableValue).required(),
-                        summaryOffset(location.range.startInclusive),
-                        summaryOffset(location.range.endExclusive),
-                        RelationLimitationDocument.valueOf(omission.evidence.reason.name),
-                    )
-                }
-            }
-        ),
+        omissionSamples(omissions),
     )
 }
+
+/** One sample for each located omission; the samples document keeps its own bound. */
+private fun omissionSamples(omissions: List<QueryRelationOmission>): QueryOmissionSamplesDocument =
+    QueryOmissionSamplesDocument.of(
+        omissions.flatMap { omission ->
+            omission.evidence.samples.locations.map { location ->
+                QueryOmissionSampleDocument(
+                    ProtocolText.parse(location.file.stableValue).required(),
+                    summaryOffset(location.range.startInclusive),
+                    summaryOffset(location.range.endExclusive),
+                    RelationLimitationDocument.valueOf(omission.evidence.reason.name),
+                )
+            }
+        }
+    )
 
 /**
  * The callable references of a callers read that no caller row credits. Each is a value the compiler passes as a

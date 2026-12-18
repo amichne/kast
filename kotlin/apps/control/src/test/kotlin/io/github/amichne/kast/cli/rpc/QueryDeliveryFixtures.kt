@@ -337,7 +337,9 @@ internal object QueryDeliveryFixtures {
                         QueryCompletionEvidenceDocument.Retained(
                             reference,
                             bounded(rows.take(1)),
-                            io.github.amichne.kast.protocol.contract.ProtocolOffset.parse(rows.size).let { it as io.github.amichne.kast.kernel.Refinement.Refined }.value,
+                            io.github.amichne.kast.protocol.contract.ProtocolOffset.parse(rows.size)
+                                .let { it as io.github.amichne.kast.kernel.Refinement.Refined }
+                                .value,
                             question,
                         ),
                     )

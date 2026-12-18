@@ -62,7 +62,9 @@ class CompletionRecoverySchemaTest {
                 QueryCompletionEvidenceDocument.Retained(
                     QueryResultReference.parse("result:v1:00000000-0000-0000-0000-000000000001").refined(),
                     bounded(rows),
-                    io.github.amichne.kast.protocol.contract.ProtocolOffset.parse(rows.size).let { it as io.github.amichne.kast.kernel.Refinement.Refined }.value,
+                    io.github.amichne.kast.protocol.contract.ProtocolOffset.parse(rows.size)
+                        .let { it as io.github.amichne.kast.kernel.Refinement.Refined }
+                        .value,
                     question,
                 )
             schemas.assertAdmits(CanonicalOperation.QUERY_RUN, projection(evidence))

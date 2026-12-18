@@ -134,21 +134,24 @@ data class QueryOriginalEvidenceSummaryDocument(
                         .distinct()
                         .size
                 ),
-                omissionSamples =
-                    QueryOmissionSamplesDocument.of(
-                        result.omissions.values.flatMap { omission ->
-                            omission.evidence.samples.locations.values.map { location ->
-                                QueryOmissionSampleDocument(
-                                    location.file,
-                                    location.range.startInclusive,
-                                    location.range.endExclusive,
-                                    omission.evidence.reason,
-                                )
-                            }
-                        }
-                    ),
+                omissionSamples = omissionSamples(result.omissions.values),
             )
         }
+
+        /** One sample for each located omission; the samples document keeps its own bound. */
+        private fun omissionSamples(omissions: List<QueryRelationOmissionDocument>): QueryOmissionSamplesDocument =
+            QueryOmissionSamplesDocument.of(
+                omissions.flatMap { omission ->
+                    omission.evidence.samples.locations.values.map { location ->
+                        QueryOmissionSampleDocument(
+                            location.file,
+                            location.range.startInclusive,
+                            location.range.endExclusive,
+                            omission.evidence.reason,
+                        )
+                    }
+                }
+            )
     }
 }
 

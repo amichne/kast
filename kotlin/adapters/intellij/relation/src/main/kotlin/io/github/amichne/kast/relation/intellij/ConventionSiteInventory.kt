@@ -72,8 +72,7 @@ internal sealed interface ConventionSiteSyntax {
 
         override fun admits(element: PsiElement): Boolean =
             when (element) {
-                is KtArrayAccessExpression ->
-                    element.writingOperation()?.getReferencedNameElementType() == KtTokens.EQ
+                is KtArrayAccessExpression -> element.writingOperation()?.getReferencedNameElementType() == KtTokens.EQ
                 is KtOperationReferenceExpression ->
                     element.getReferencedNameElementType() in WRITE_BACK_TOKENS &&
                         element.operand() is KtArrayAccessExpression
@@ -168,8 +167,9 @@ private val WRITE_BACK_TOKENS =
 
 private val ASSIGNMENT_TOKENS = WRITE_BACK_TOKENS + KtTokens.EQ
 
-private fun tokens(vararg tokens: KtSingleValueToken): Map<IElementType, String> =
-    tokens.associate { token -> token to token.value }
+private fun tokens(vararg tokens: KtSingleValueToken): Map<IElementType, String> = tokens.associate { token ->
+    token to token.value
+}
 
 /** Each operator function and the tokens that call it, a write-back form included. */
 private val OPERATOR_TOKENS: Map<String, Map<IElementType, String>> =

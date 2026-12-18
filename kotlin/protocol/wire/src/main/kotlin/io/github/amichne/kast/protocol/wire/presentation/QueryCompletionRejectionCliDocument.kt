@@ -71,7 +71,10 @@ internal sealed interface QueryConfirmedRowsCliDocument {
     @Serializable @SerialName("NOT_RETAINED") data object NotRetained : QueryConfirmedRowsCliDocument
 }
 
-/** The short header of an unproven answer: where it stopped, its coverage, its confirmed rows, and what it does not prove. */
+/**
+ * The short header of an unproven answer: where it stopped, its coverage, its confirmed rows, and what it does not
+ * prove.
+ */
 @Serializable
 internal data class QueryCompletionHeaderCliDocument(
     val stop: QueryInvocationStop,

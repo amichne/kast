@@ -108,17 +108,17 @@ private fun QueryCompletionEvidenceWireDocument.toContract(): WireDocumentConver
         is QueryCompletionEvidenceWireDocument.Retained ->
             if (preview.size > confirmedRows.value) WireDocumentConversion.Rejected
             else
-            preview
-                .convertEach { it.toContract() }
-                .flatMapConverted { rows ->
-                    BoundedProtocolList.create(rows).toWireDocumentConversion().mapConverted {
-                        QueryCompletionEvidenceDocument.Retained(
-                            result,
-                            it,
-                            confirmedRows,
-                            question,
-                            originalEvidenceSummary,
-                        )
+                preview
+                    .convertEach { it.toContract() }
+                    .flatMapConverted { rows ->
+                        BoundedProtocolList.create(rows).toWireDocumentConversion().mapConverted {
+                            QueryCompletionEvidenceDocument.Retained(
+                                result,
+                                it,
+                                confirmedRows,
+                                question,
+                                originalEvidenceSummary,
+                            )
+                        }
                     }
-                }
     }

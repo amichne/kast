@@ -95,7 +95,9 @@ class HostedQueryEntryDetailTest {
                 QueryCompletionEvidenceDocument.Retained(
                     retained.reference,
                     bounded(listOf(row)),
-                    io.github.amichne.kast.protocol.contract.ProtocolOffset.parse(1).let { it as io.github.amichne.kast.kernel.Refinement.Refined }.value,
+                    io.github.amichne.kast.protocol.contract.ProtocolOffset.parse(1)
+                        .let { it as io.github.amichne.kast.kernel.Refinement.Refined }
+                        .value,
                     original.evidence.payload.question,
                 ),
             )

@@ -10,9 +10,9 @@ import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
 
 /**
- * An override of a universal member, such as `toString`, or a shared name, such as `map`, can be the target of any
- * call whose receiver K2 cannot type. The subject's own file has no such call, so a read scoped to that file is
- * complete. A read of the whole workspace finds the call, and the omission names its location.
+ * An override of a universal member, such as `toString`, or a shared name, such as `map`, can be the target of any call
+ * whose receiver K2 cannot type. The subject's own file has no such call, so a read scoped to that file is complete. A
+ * read of the whole workspace finds the call, and the omission names its location.
  */
 class NativeUnresolvedSharedNameTest : NativeReferenceFixtureTest() {
     override val fixtureSdkName = "unresolved-shared-name-jdk"

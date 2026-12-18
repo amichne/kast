@@ -146,7 +146,9 @@ sealed interface QueryCompletionEvidenceDocument {
         val originalEvidenceSummary: QueryEvidenceSummaryState = QueryEvidenceSummaryState.Uncaptured,
     ) : QueryCompletionEvidenceDocument {
         init {
-            require(preview.values.size <= confirmedRows.value) { "A retained preview shows more rows than it retained" }
+            require(preview.values.size <= confirmedRows.value) {
+                "A retained preview shows more rows than it retained"
+            }
         }
 
         /** Reading these rows preserves the original policy rejection and performs no semantic replay. */

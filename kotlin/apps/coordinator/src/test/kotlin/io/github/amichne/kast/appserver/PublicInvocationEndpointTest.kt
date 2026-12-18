@@ -325,8 +325,11 @@ class PublicInvocationEndpointTest {
                 "Connection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n"
         peer.write(ByteBuffer.wrap(handshake.toByteArray(Charsets.US_ASCII)))
         val response = ByteBuffer.allocate(HANDSHAKE_BYTES)
-        while (!String(response.array(), 0, response.position(), Charsets.US_ASCII).endsWith("\r\n\r\n"))
-            check(peer.read(response) > 0) { "handshake ended early" }
+        while (!String(response.array(), 0, response.position(), Charsets.US_ASCII).endsWith("\r\n\r\n")) check(
+            peer.read(response) > 0
+        ) {
+            "handshake ended early"
+        }
         assertTrue(String(response.array(), 0, response.position(), Charsets.US_ASCII).startsWith("HTTP/1.1 101"))
     }
 
