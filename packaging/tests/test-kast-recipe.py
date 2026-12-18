@@ -1974,8 +1974,9 @@ class TextReplyTest(KastRecipeCase):
             "  - EXECUTION_STOP: 1\n"
             "  - UNRESOLVED_FLOW:EXTERNAL_CALL: 2\n"
             "  - UNRESOLVED_FLOW:UNSUPPORTED_PROPERTY: 1\n"
-            "Path 1: /workspace/File.kt:2:1 -LOCAL_BINDING-> /workspace/File.kt:3:5 -LOCAL_READ-> /workspace/File.kt:4:5,"
-            " stops at UNRESOLVED_FLOW:EXTERNAL_CALL (/workspace/File.kt:4:5)\n"
+            "Path 1: /workspace/File.kt:2:1 `encrypt(secret)` -LOCAL_BINDING-> /workspace/File.kt:3:5 `res`"
+            " -LOCAL_READ-> /workspace/File.kt:4:16 `res`,"
+            " stops at UNRESOLVED_FLOW:EXTERNAL_CALL in /workspace/File.kt:4:5 `assertThat(res)`\n"
             f"Result: {RESULT}\n",
             result.stdout,
         )
@@ -2005,9 +2006,44 @@ class TextReplyTest(KastRecipeCase):
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual(
             "Impact complete: 2 value paths.\n"
-            "Path 1: /workspace/File.kt:2:1 -LOCAL_BINDING-> /workspace/File.kt:3:5 -LOCAL_READ-> /workspace/File.kt:4:5,"
-            " stops at UNRESOLVED_FLOW:EXTERNAL_CALL (/workspace/File.kt:4:5)\n"
+            "Path 1: /workspace/File.kt:2:1 `encrypt(secret)` -LOCAL_BINDING-> /workspace/File.kt:3:5 `res`"
+            " -LOCAL_READ-> /workspace/File.kt:4:16 `res`,"
+            " stops at UNRESOLVED_FLOW:EXTERNAL_CALL in /workspace/File.kt:4:5 `assertThat(res)`\n"
             "Path 2: /workspace/File.kt@10 (no line: AUTHORITY_MOVED), stops at EXECUTION_STOP\n"
+            f"Result: {RESULT}\n",
+            result.stdout,
+        )
+
+    def test_a_cut_excerpt_and_a_site_without_a_line_keep_what_the_host_gave(self) -> None:
+        report = json.loads(impact_report("traced-paths"))
+        first = report["value_paths"][0]
+        first["from"]["placement"]["excerpt"].update(text="encrypt(", extent="CUT")
+        first["steps"][0]["to"]["placement"] = {"type": "UNPLACED", "cause": "WORK_LIMIT_REACHED"}
+        report["value_paths"] = [first]
+        report["paths"] = 1
+        plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": json.dumps(report)}]
+        result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", text=True)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(
+            "Impact complete: 1 value path.\n"
+            "Path 1: /workspace/File.kt:2:1 `encrypt(`... -LOCAL_BINDING-> /workspace/File.kt@30"
+            " (no line: WORK_LIMIT_REACHED) -LOCAL_READ-> /workspace/File.kt:4:16 `res`,"
+            " stops at UNRESOLVED_FLOW:EXTERNAL_CALL in /workspace/File.kt:4:5 `assertThat(res)`\n"
+            f"Result: {RESULT}\n",
+            result.stdout,
+        )
+
+    def test_paths_past_the_bound_are_counted(self) -> None:
+        report = json.loads(impact_report("traced-paths"))
+        report["value_paths"] = report["value_paths"][1:]
+        report["value_paths_left"] = 33
+        plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": json.dumps(report)}]
+        result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", text=True)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(
+            "Impact complete: 2 value paths.\n"
+            "Path 1: /workspace/File.kt@10 (no line: AUTHORITY_MOVED), stops at EXECUTION_STOP\n"
+            "33 more value paths are not shown.\n"
             f"Result: {RESULT}\n",
             result.stdout,
         )
@@ -2028,10 +2064,10 @@ class TextReplyTest(KastRecipeCase):
         self.assertEqual(
             "Impact complete: 2 value paths.\n"
             "Path 1 of 2:\n"
-            "  from /workspace/File.kt:2:1\n"
-            "  -LOCAL_BINDING-> /workspace/File.kt:3:5\n"
-            "  -LOCAL_READ-> /workspace/File.kt:4:5\n"
-            "  stops at UNRESOLVED_FLOW:EXTERNAL_CALL (/workspace/File.kt:4:5)\n"
+            "  from /workspace/File.kt:2:1 `encrypt(secret)`\n"
+            "  -LOCAL_BINDING-> /workspace/File.kt:3:5 `res`\n"
+            "  -LOCAL_READ-> /workspace/File.kt:4:16 `res`\n"
+            "  stops at UNRESOLVED_FLOW:EXTERNAL_CALL in /workspace/File.kt:4:5 `assertThat(res)`\n"
             f"Result: {RESULT}\n",
             result.stdout,
         )
@@ -2047,10 +2083,10 @@ class TextReplyTest(KastRecipeCase):
             "  - UNRESOLVED_FLOW:EXTERNAL_CALL: 2\n"
             "  - UNRESOLVED_FLOW:UNSUPPORTED_PROPERTY: 1\n"
             "Path 1 of 1:\n"
-            "  from /workspace/File.kt:2:1\n"
-            "  -LOCAL_BINDING-> /workspace/File.kt:3:5\n"
-            "  -LOCAL_READ-> /workspace/File.kt:4:5\n"
-            "  stops at UNRESOLVED_FLOW:EXTERNAL_CALL (/workspace/File.kt:4:5)\n"
+            "  from /workspace/File.kt:2:1 `encrypt(secret)`\n"
+            "  -LOCAL_BINDING-> /workspace/File.kt:3:5 `res`\n"
+            "  -LOCAL_READ-> /workspace/File.kt:4:16 `res`\n"
+            "  stops at UNRESOLVED_FLOW:EXTERNAL_CALL in /workspace/File.kt:4:5 `assertThat(res)`\n"
             f"Result: {RESULT}\n",
             result.stdout,
         )

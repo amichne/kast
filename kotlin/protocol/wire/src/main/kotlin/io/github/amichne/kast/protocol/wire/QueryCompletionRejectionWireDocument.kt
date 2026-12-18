@@ -5,6 +5,7 @@ package io.github.amichne.kast.protocol.wire
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.MAX_PROTOCOL_ITEMS
 import io.github.amichne.kast.protocol.contract.ProtocolCollectionConstraint
+import io.github.amichne.kast.protocol.contract.ProtocolOffset
 import io.github.amichne.kast.protocol.contract.QueryCompletionCauseDocument
 import io.github.amichne.kast.protocol.contract.QueryCompletionCoverageDocument
 import io.github.amichne.kast.protocol.contract.QueryCompletionEvidenceDocument
@@ -43,6 +44,7 @@ internal sealed interface QueryCompletionEvidenceWireDocument {
     data class Retained(
         val result: QueryResultReference,
         @ProtocolCollectionConstraint(maximumItems = MAX_PROTOCOL_ITEMS) val preview: List<QueryResultItemWireDocument>,
+        val confirmedRows: ProtocolOffset,
         val question: QueryQuestionDocument,
         @EncodeDefault(EncodeDefault.Mode.ALWAYS)
         @SerialName("original_evidence_summary_state")
@@ -70,6 +72,7 @@ internal fun QueryRunRejection.CompletionUnproven.toCompletionWire() =
                 QueryCompletionEvidenceWireDocument.Retained(
                     retained.result,
                     retained.preview.values.map { it.toWire() },
+                    retained.confirmedRows,
                     retained.question,
                     retained.originalEvidenceSummary,
                 )
@@ -103,11 +106,19 @@ private fun QueryCompletionEvidenceWireDocument.toContract(): WireDocumentConver
                 QueryCompletionEvidenceDocument.Unavailable(cause, originalEvidenceSummary)
             )
         is QueryCompletionEvidenceWireDocument.Retained ->
-            preview
-                .convertEach { it.toContract() }
-                .flatMapConverted { rows ->
-                    BoundedProtocolList.create(rows).toWireDocumentConversion().mapConverted {
-                        QueryCompletionEvidenceDocument.Retained(result, it, question, originalEvidenceSummary)
+            if (preview.size > confirmedRows.value) WireDocumentConversion.Rejected
+            else
+                preview
+                    .convertEach { it.toContract() }
+                    .flatMapConverted { rows ->
+                        BoundedProtocolList.create(rows).toWireDocumentConversion().mapConverted {
+                            QueryCompletionEvidenceDocument.Retained(
+                                result,
+                                it,
+                                confirmedRows,
+                                question,
+                                originalEvidenceSummary,
+                            )
+                        }
                     }
-                }
     }

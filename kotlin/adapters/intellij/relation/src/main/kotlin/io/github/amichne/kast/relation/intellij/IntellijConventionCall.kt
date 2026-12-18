@@ -22,6 +22,7 @@ import org.jetbrains.kotlin.idea.references.KtInvokeFunctionReference
 import org.jetbrains.kotlin.idea.references.KtReference
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtArrayAccessExpression
+import org.jetbrains.kotlin.psi.KtBinaryExpression
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtDestructuringDeclarationEntry
 import org.jetbrains.kotlin.psi.KtForExpression
@@ -120,7 +121,17 @@ internal fun PsiElement.isConventionCallSite(): Boolean =
 
 internal fun KtOperationReferenceExpression.isInfixName(): Boolean = operationToken() == KtTokens.IDENTIFIER
 
-private fun KtOperationReferenceExpression.callsFunction(): Boolean = operationToken() !in NON_CALL_OPERATIONS
+/**
+ * Control flow, identity, casts, type tests and plain assignment call no function. Kotlin compiles an equality with the
+ * literal `null` to an identity test, so it calls no `equals`.
+ */
+internal fun KtOperationReferenceExpression.callsFunction(): Boolean =
+    operationToken() !in NON_CALL_OPERATIONS && !comparesWithNull()
+
+private fun KtOperationReferenceExpression.comparesWithNull(): Boolean {
+    val equality = parent as? KtBinaryExpression ?: return false
+    return listOfNotNull(equality.left, equality.right).any(equality::isLiteralNullPredicateOperand)
+}
 
 private fun KtOperationReferenceExpression.operationToken() = getReferencedNameElementType()
 

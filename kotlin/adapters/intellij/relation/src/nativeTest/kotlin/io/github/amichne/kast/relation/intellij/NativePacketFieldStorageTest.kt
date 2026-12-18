@@ -46,6 +46,7 @@ class NativePacketFieldStorageTest : NativePacketValueFixtureTest() {
         val step = projection(function)
         assertEquals("Unproven field storage escaped: $function", emptyList<Any>(), step.transfers.map { it.kind })
         assertEquals(listOf(ValueFlowUnsupportedCause.UNSUPPORTED_PROPERTY), step.obligations.map { it.cause })
+        assertExpressionStopsNamed(step.obligations)
     }
 
     private fun projection(function: String): ValueFlowStep {

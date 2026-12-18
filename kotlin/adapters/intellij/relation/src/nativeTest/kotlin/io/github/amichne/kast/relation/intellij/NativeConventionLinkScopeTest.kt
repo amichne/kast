@@ -7,14 +7,8 @@ import com.intellij.openapi.roots.ModuleRootModificationUtil
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiDocumentManager
 import com.intellij.testFramework.IndexingTestUtil
-import io.github.amichne.kast.relation.contract.ConventionSearchGap
-import io.github.amichne.kast.relation.contract.ConventionTypeLinkRole
 import io.github.amichne.kast.relation.contract.RelationBatch
-import io.github.amichne.kast.relation.contract.RelationCompilation
-import io.github.amichne.kast.relation.contract.RelationLimitation
 import io.github.amichne.kast.relation.contract.RelationMeaning
-import io.github.amichne.kast.relation.contract.RelationOmissionCause
-import io.github.amichne.kast.relation.contract.RelationOmissionSample
 import io.github.amichne.kast.workspace.contract.ImportedWorkspaceModelState
 import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModel
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootBoundary
@@ -24,56 +18,28 @@ import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
 /**
  * A generic source delegate can produce any type, so native search can miss an operator call on its value. That matters
  * only where a value from the delegate can reach a call of the subject: in a searched module that sees the subject,
- * through that module's dependencies.
+ * through that module's dependencies. There Kast inventories the operator syntax and confirms each site.
  */
 class NativeConventionLinkScopeTest : NativeConventionFixture() {
     override val fixtureSdkName = "convention-link-scope-jdk"
 
     fun testADelegateThatNoCallerCanReachLeavesTheReadComplete() {
-        val fixture = linkFixture(Edge.NONE)
-        assertEquals(listOf("add"), fixture.complete("Money.plus", RelationMeaning.Callers).sources())
-        fixture.complete("Money.plus", RelationMeaning.References)
+        assertCompleteCallers(linkFixture(Edge.NONE))
     }
 
-    fun testADelegateInADependencyOfTheCallerKeepsTheReadQualified() {
-        assertQualified(linkFixture(Edge.MAIN_SEES_SIDE))
+    fun testADelegateInADependencyOfTheCallerIsInventoried() {
+        assertCompleteCallers(linkFixture(Edge.MAIN_SEES_SIDE))
     }
 
     /** The searched module that sees the subject also owns the delegate. */
-    fun testADelegateInADependentModuleKeepsTheReadQualified() {
-        assertQualified(linkFixture(Edge.SIDE_SEES_MAIN))
+    fun testADelegateInADependentModuleIsInventoried() {
+        assertCompleteCallers(linkFixture(Edge.SIDE_SEES_MAIN))
     }
 
-    private fun assertQualified(fixture: NativeReferenceFixture) {
+    private fun assertCompleteCallers(fixture: NativeReferenceFixture) {
         for (meaning in listOf(RelationMeaning.Callers, RelationMeaning.References)) {
-            val read = fixture.relation("Money.plus", meaning)
-            assertTrue("Money.plus $meaning must fail closed: $read", read is RelationCompilation.Qualified)
-            assertTrue(
-                "Only the convention rule may qualify $meaning: $read",
-                RelationLimitation.PROVIDER_INCOMPLETE in (read as RelationCompilation.Qualified).coverage.limitations,
-            )
-            assertDelegateLinkNamed(read as RelationCompilation.Qualified, meaning)
+            assertEquals(listOf("add"), fixture.complete("Money.plus", meaning).sources())
         }
-    }
-
-    /** The omission names the generic delegate and locates its `getValue`, in place of a bare incomplete mark. */
-    private fun assertDelegateLinkNamed(read: RelationCompilation.Qualified, meaning: RelationMeaning) {
-        val omission = read.batch.omissions.single { it.reason == RelationLimitation.PROVIDER_INCOMPLETE }
-        val cause = omission.cause
-        assertTrue("$meaning must name the convention rule: $cause", cause is RelationOmissionCause.ConventionSearch)
-        val gap = (cause as RelationOmissionCause.ConventionSearch).gap
-        assertTrue("$meaning must name the type link: $gap", gap is ConventionSearchGap.TypeLink)
-        val link = gap as ConventionSearchGap.TypeLink
-        assertEquals(ConventionTypeLinkRole.GET_VALUE, link.role)
-        val location = link.location
-        assertTrue("$meaning must locate the link: $location", location is RelationOmissionSample.Located)
-        val occurrence = (location as RelationOmissionSample.Located).occurrence
-        assertTrue(occurrence.file.stableValue, occurrence.file.stableValue.endsWith("side/Held.kt"))
-        val start = SIDE.indexOf("getValue")
-        assertEquals(
-            start to start + "getValue".length,
-            occurrence.range.startInclusive to occurrence.range.endExclusive,
-        )
     }
 
     private fun RelationBatch.sources(): List<String> = facts.map { it.source.name.value }

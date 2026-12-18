@@ -6,6 +6,7 @@ import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
 import io.github.amichne.kast.kernel.WorkUnitLimit
 import io.github.amichne.kast.query.contract.QueryExecutionRequest
+import io.github.amichne.kast.query.contract.QueryHostReadLimit
 import io.github.amichne.kast.query.contract.QueryItemFailure
 import io.github.amichne.kast.query.contract.QueryLimitation
 import io.github.amichne.kast.query.contract.QueryMatch
@@ -51,6 +52,17 @@ internal class QueryExecutionState(
     }
 
     fun canProcessImpact(): Boolean = observeTime()
+
+    /** One more Host read under the remaining work and time grant, or the limitation that withholds it. */
+    fun admitHostRead(): Refinement<Unit, QueryHostReadLimit> =
+        when {
+            !request.budget.resources.hasWorkCapacity(usedWork) -> {
+                limit(QueryHostReadLimit.WORK_LIMIT_REACHED.limitation)
+                Refinement.Rejected(QueryHostReadLimit.WORK_LIMIT_REACHED)
+            }
+            !observeTime() -> Refinement.Rejected(QueryHostReadLimit.TIME_LIMIT_REACHED)
+            else -> Refinement.Refined(Unit)
+        }
 
     fun canContinue(workRequired: Boolean): Boolean {
         if (workRequired && !request.budget.resources.hasWorkCapacity(usedWork)) {

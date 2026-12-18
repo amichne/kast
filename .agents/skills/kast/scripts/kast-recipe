@@ -2412,19 +2412,29 @@ function seed_listing(listing,    gap) {
         str(listing, "instruction")
 }
 
-# One value-path site at the line and column that the Host gives. A site that the Host did not place keeps its
-# UTF-16 start and the reason the Host gives; the recipe computes no line itself.
-function value_site(site,    placement, start) {
+# One value-path site at the line and column that the Host gives, then the start of its text that the Host read, in
+# backticks. "..." follows an excerpt that the Host cut at a line break or at its stated bound. A site that the Host
+# did not place keeps its UTF-16 start and the reason the Host gives; the recipe computes no line and reads no file.
+function value_site(site,    placement, start, excerpt) {
     placement = get(site, "placement")
     if (str(placement, "type") == "PLACED") {
         start = get(placement, "start")
-        return str(site, "file") ":" str(start, "line") ":" str(start, "column")
+        excerpt = get(placement, "excerpt")
+        return str(site, "file") ":" str(start, "line") ":" str(start, "column") " `" str(excerpt, "text") "`" \
+            (str(excerpt, "extent") == "CUT" ? "..." : "")
     }
     return str(site, "file") "@" str(site, "start") " (no line: " str(placement, "cause") ")"
 }
 
+# Where a path stops: its frontier, then the expression where the flow stops when Kast names one, else the site of
+# the stop when the stop has one.
+function value_stop(stop) {
+    if (get(stop, "expression")) return str(stop, "frontier") " in " value_site(get(stop, "expression"))
+    return str(stop, "frontier") (get(stop, "at") ? " (" value_site(get(stop, "at")) ")" : "")
+}
+
 # The Nth value path in full: its producer, then each edge and the site it reaches on its own line, then its stop.
-function value_path(paths, n,    path, steps, j, step, stop) {
+function value_path(paths, n,    path, steps, j, step) {
     path = E[paths, n]
     print "Path " n " of " C[paths] ":"
     print "  from " value_site(get(path, "from"))
@@ -2433,8 +2443,7 @@ function value_path(paths, n,    path, steps, j, step, stop) {
         step = E[steps, j]
         print "  -" str(step, "edge") "->" (get(step, "to") ? " " value_site(get(step, "to")) : "")
     }
-    stop = get(path, "stop")
-    print "  stops at " str(stop, "frontier") (get(stop, "at") ? " (" value_site(get(stop, "at")) ")" : "")
+    print "  stops at " value_stop(get(path, "stop"))
 }
 
 # Each value path as its producer, each edge and the site it reaches, then where and why it stops.
@@ -2448,7 +2457,7 @@ function value_paths(paths, left,    i, path, steps, j, step, line, stop) {
             line = line " -" str(step, "edge") "->" (get(step, "to") ? " " value_site(get(step, "to")) : "")
         }
         stop = get(path, "stop")
-        if (stop) line = line ", stops at " str(stop, "frontier") (get(stop, "at") ? " (" value_site(get(stop, "at")) ")" : "")
+        if (stop) line = line ", stops at " value_stop(stop)
         print line
     }
     if (left != "" && left + 0 > 0) print plural(left, "more value path is", "more value paths are") " not shown."

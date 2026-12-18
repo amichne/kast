@@ -5,44 +5,74 @@ package io.github.amichne.kast.protocol.contract
  * request; a compiler failure is reported, since the same read fails the same way again.
  */
 fun QueryRelationFailureDocument.recoveryAction(): ReadRecoveryAction =
+    when (val direction = direction()) {
+        is UnprovenReadDirection.Rerun -> direction.rerun.action
+        UnprovenReadDirection.Unattributed -> ReadRecoveryAction.REPORT_FAILURE
+    }
+
+private fun QueryRelationFailureDocument.direction(): UnprovenReadDirection =
     when (this) {
         QueryRelationFailureDocument.WORKSPACE_NOT_READY,
-        QueryRelationFailureDocument.WORKSPACE_INDEX_UNAVAILABLE -> ReadRecoveryAction.WAIT_FOR_WORKSPACE
+        QueryRelationFailureDocument.WORKSPACE_INDEX_UNAVAILABLE -> UnprovenReadDirection.Rerun(RelationRerun.WAIT)
         QueryRelationFailureDocument.WORKSPACE_ROOT_MISMATCH,
         QueryRelationFailureDocument.STALE_GENERATION,
         QueryRelationFailureDocument.STALE_SELECTOR,
-        QueryRelationFailureDocument.CONTINUATION_CURSOR_MOVED -> ReadRecoveryAction.REACQUIRE_AUTHORITY
+        QueryRelationFailureDocument.CONTINUATION_CURSOR_MOVED -> UnprovenReadDirection.Rerun(RelationRerun.REACQUIRE)
         QueryRelationFailureDocument.SCOPE_SOURCE_SET_NOT_IN_MODEL,
         QueryRelationFailureDocument.SCOPE_DIRECTORY_OUTSIDE_SOURCE_ROOTS,
         QueryRelationFailureDocument.SCOPE_DIRECTORY_ABSENT,
         QueryRelationFailureDocument.OUTSIDE_SCOPE,
         QueryRelationFailureDocument.AMBIGUOUS_SUBJECT,
-        QueryRelationFailureDocument.UNSUPPORTED_SUBJECT -> ReadRecoveryAction.CORRECT_REQUEST
+        QueryRelationFailureDocument.UNSUPPORTED_SUBJECT -> UnprovenReadDirection.Rerun(RelationRerun.CORRECT)
         QueryRelationFailureDocument.SCOPE_REJECTED,
         QueryRelationFailureDocument.COMPILER_IDENTITY_UNAVAILABLE,
         QueryRelationFailureDocument.COMPILER_CONTRACT_VIOLATION,
         QueryRelationFailureDocument.COMPILER_RUNTIME_FAILURE,
-        QueryRelationFailureDocument.COMPILER_LINKAGE_FAILURE -> ReadRecoveryAction.REPORT_FAILURE
+        QueryRelationFailureDocument.COMPILER_LINKAGE_FAILURE -> UnprovenReadDirection.Unattributed
     }
+
+/** A change that a second semantic read needs before it can answer differently. */
+internal enum class RelationRerun(val action: ReadRecoveryAction) {
+    WAIT(ReadRecoveryAction.WAIT_FOR_WORKSPACE),
+    REACQUIRE(ReadRecoveryAction.REACQUIRE_AUTHORITY),
+    CORRECT(ReadRecoveryAction.CORRECT_REQUEST),
+}
+
+/** What the original evidence of an unproven read says the caller can change. */
+internal sealed interface UnprovenReadDirection {
+    /** Every failure is a relation failure, and all of them name the same change. */
+    data class Rerun(val rerun: RelationRerun) : UnprovenReadDirection
+
+    /** No change to the request or the workspace is known to give a different answer. */
+    data object Unattributed : UnprovenReadDirection
+}
 
 /**
- * The direction of a read whose completion was not proven. It follows the relation failures only when they are the
- * read's only failures and all give one direction. Any other evidence leaves the cause unknown here, so the read is
- * reported.
+ * The direction of a read whose completion was not proven. A known change to the request or workspace comes first.
+ * Otherwise retained rows are read as a partial answer, and a read that retained none is reported. The evidence variant
+ * decides between the two, so no read action exists without retained rows.
  */
 internal fun QueryRunRejection.CompletionUnproven.recoveryAction(): ReadRecoveryAction =
-    when (val state = evidence.summaryState()) {
-        QueryEvidenceSummaryState.Uncaptured -> ReadRecoveryAction.REPORT_FAILURE
-        is QueryEvidenceSummaryState.Captured -> state.summary.relationRecoveryAction()
+    when (val retained = evidence) {
+        is QueryCompletionEvidenceDocument.Retained ->
+            when (val direction = retained.originalEvidenceSummary.direction()) {
+                is UnprovenReadDirection.Rerun -> direction.rerun.action
+                UnprovenReadDirection.Unattributed -> ReadRecoveryAction.READ_RETAINED_RESULT
+            }
+        is QueryCompletionEvidenceDocument.Unavailable ->
+            when (val direction = retained.originalEvidenceSummary.direction()) {
+                is UnprovenReadDirection.Rerun -> direction.rerun.action
+                UnprovenReadDirection.Unattributed -> ReadRecoveryAction.REPORT_FAILURE
+            }
     }
 
-private fun QueryCompletionEvidenceDocument.summaryState(): QueryEvidenceSummaryState =
+private fun QueryEvidenceSummaryState.direction(): UnprovenReadDirection =
     when (this) {
-        is QueryCompletionEvidenceDocument.Retained -> originalEvidenceSummary
-        is QueryCompletionEvidenceDocument.Unavailable -> originalEvidenceSummary
+        QueryEvidenceSummaryState.Uncaptured -> UnprovenReadDirection.Unattributed
+        is QueryEvidenceSummaryState.Captured -> summary.relationDirection()
     }
 
-internal fun QueryOriginalEvidenceSummaryDocument.relationRecoveryAction(): ReadRecoveryAction {
+internal fun QueryOriginalEvidenceSummaryDocument.relationDirection(): UnprovenReadDirection {
     val onlyRelationFailures =
         failureKinds.values.all { kind ->
             when (kind) {
@@ -64,6 +94,6 @@ internal fun QueryOriginalEvidenceSummaryDocument.relationRecoveryAction(): Read
                 QueryEvidenceFailureKind.SOURCE_ENUMERATION_INCOMPLETE -> false
             }
         }
-    val directions = (relationReasons.values + walkOneHopReasons.values).map { it.recoveryAction() }.toSet()
-    return if (onlyRelationFailures && directions.size == 1) directions.first() else ReadRecoveryAction.REPORT_FAILURE
+    val directions = (relationReasons.values + walkOneHopReasons.values).map { it.direction() }.toSet()
+    return if (onlyRelationFailures && directions.size == 1) directions.single() else UnprovenReadDirection.Unattributed
 }

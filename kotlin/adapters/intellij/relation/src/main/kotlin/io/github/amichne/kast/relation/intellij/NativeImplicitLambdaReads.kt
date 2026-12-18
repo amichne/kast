@@ -57,6 +57,7 @@ internal class NativeImplicitLambdaReads(
                 onWork = onWork,
                 additionalWork = additionalWork,
                 enumerationSuspension = { enumerationSuspension },
+                stopAt = { expression, cause -> nativeValueObligation(request.source, cause, expression) },
             )
             .read()
     }
