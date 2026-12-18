@@ -12,6 +12,7 @@ Keep the starting pages, CLI reference and troubleshooting one click away. Under
 | --- | --- | --- |
 | Get started | [`/`](../public/index.mdx) | Check requirements, install Kast and run a first query. |
 | | [`/simulator`](../public/simulator.mdx) | Try Kast's answers in the browser before installing it. |
+| | [`/project-map`](../public/project-map.mdx) | Walk how Kast is built, one layer at a time. |
 | | [`/agents`](../public/agents.mdx) | Connect an agent and verify its plugin, hook and MCP tools. |
 | | [`/use`](../public/use.mdx) | Choose a guide by question. |
 | | [`/answers`](../public/answers.mdx) | Decide what a completeness summary proves in the requested scope. |
@@ -35,6 +36,7 @@ Keep the starting pages, CLI reference and troubleshooting one click away. Under
 | | [`/fix-errors`](../public/fix-errors.mdx) | Diagnose setup, workspace and query failures. |
 
 `/simulator` replays documented answers in the browser and runs no Kast. Its page is generated; [the simulator guide](tooling/simulator/README.md) names its source and the guides its claims must match.
+`/project-map` is generated from [the project map sources](../project-map/README.md).
 The hosted site serves no HTML files, so a page that needs its own HTML is generated into MDX.
 
 ## Source authority
