@@ -51,6 +51,52 @@ class QueryOriginalEvidenceSummaryEncodingTest {
     }
 
     @Test
+    fun `omission samples list at most five locations in order and count the rest`() {
+        val samples =
+            (7 downTo 0).map { start ->
+                QueryOmissionSampleDocument(
+                    (ProtocolText.parse(if (start % 2 == 0) "b/B.kt" else "a/A.kt") as Refinement.Refined).value,
+                    offset(start),
+                    offset(start + 3),
+                    RelationLimitationDocument.UNRESOLVED_TARGET,
+                )
+            }
+        val summary =
+            QueryOriginalEvidenceSummaryDocument(
+                offset(0),
+                offset(8),
+                offset(8),
+                omissionSamples = QueryOmissionSamplesDocument.of(samples + samples.first()),
+            )
+        val encoded = json.encodeToString(QueryOriginalEvidenceSummaryDocument.serializer(), summary)
+        val block = Json.parseToJsonElement(encoded).jsonObject.getValue("omission_samples").jsonObject
+        assertEquals(setOf("limit", "listed", "remaining"), block.keys)
+        assertEquals("5", block.getValue("limit").jsonPrimitive.content)
+        assertEquals("3", block.getValue("remaining").jsonPrimitive.content)
+        val listed = block.getValue("listed").jsonArray.map { it.jsonObject }
+        assertEquals(
+            listOf("a/A.kt:1", "a/A.kt:3", "a/A.kt:5", "a/A.kt:7", "b/B.kt:0"),
+            listed.map { it.getValue("file").jsonPrimitive.content + ":" + it.getValue("start").jsonPrimitive.content },
+        )
+        assertEquals(setOf("file", "start", "end", "reason"), listed.first().keys)
+        assertEquals("UNRESOLVED_TARGET", listed.first().getValue("reason").jsonPrimitive.content)
+        assertEquals(summary, json.decodeFromString(QueryOriginalEvidenceSummaryDocument.serializer(), encoded))
+        assertThrows(IllegalArgumentException::class.java) {
+            json.decodeFromString(
+                QueryOriginalEvidenceSummaryDocument.serializer(),
+                encoded.replace("\"limit\":5", "\"limit\":6"),
+            )
+        }
+    }
+
+    @Test
+    fun `a summary without omission locations encodes no sample block`() {
+        val summary = QueryOriginalEvidenceSummaryDocument(offset(0), offset(1), offset(1))
+        val encoded = json.encodeToString(QueryOriginalEvidenceSummaryDocument.serializer(), summary)
+        assertEquals(false, Json.parseToJsonElement(encoded).jsonObject.containsKey("omission_samples"))
+    }
+
+    @Test
     fun `an absent required count cannot become a proven zero`() {
         val summary = QueryOriginalEvidenceSummaryDocument(offset(0), offset(0), offset(7))
         val encoded = json.encodeToString(QueryOriginalEvidenceSummaryDocument.serializer(), summary)

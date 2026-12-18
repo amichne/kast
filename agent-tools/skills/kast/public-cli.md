@@ -92,6 +92,10 @@ Use only requests present in the answer. Preserve the original expansion scope.
 
 - `nextQuery` reads retained evidence. A partial answer (exit 10) can contain proven callers and omissions.
   Zero retained rows leaves the caller question open.
+- `.document.rejection.detail.header` gives the stop, the coverage and the count of confirmed rows.
+  Its `absence` is always `NOT_PROVEN`.
+- `omission_samples` in the original evidence summary lists up to five omitted locations as file, range and reason.
+  `remaining` counts the located omissions that the list does not show.
 - `seedQuery` asks for source uses of the same symbols. It can identify the enclosing declaration even when
   Kast cannot establish who executes a callback. An `INCOMPLETE_EXECUTION` rejection can omit this request.
   In that case use `kast recipe call-sites --ref "$ref"` with the same relation scope for each exact ref.
@@ -352,6 +356,8 @@ A projected answer retains the original exit status. For exit 4, check the [caus
 
 | Code | Meaning | Action |
 | --- | --- | --- |
+| `read_retained_result` | The `next_action` when Kast did not prove an answer complete but kept its confirmed rows | Run `nextQuery` unchanged. Report the rows as a partial answer. Inspect `omission_samples` for where rows can be missing. |
+| `report_failure` | The `next_action` when Kast kept no rows and no change to the request is known to help | Report the cause. Do not repeat the same request. |
 | `reacquire_authority` | The `next_action` for a reference that this Host does not accept | Select the declaration again and use the new ref. |
 | `reimport_workspace` | The `next_action` when the query scope holds source in a directory that the imported model does not contain | Run the rejection's `recovery_command`, such as `kast stop --workspace /repo`, then repeat the query. The next Host start imports the Gradle project again. |
 | `CALLBACK_GRAPH_UNPROVEN` | Kast cannot prove who runs a stored lambda | Do not name the enclosing function as the caller. Run `seedQuery` for its source uses, or `--declared-effects` when `kast declared-effects check` shows an `APPLIES` rule. |

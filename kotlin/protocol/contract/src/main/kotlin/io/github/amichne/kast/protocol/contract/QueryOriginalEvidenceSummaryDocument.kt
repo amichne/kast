@@ -88,6 +88,10 @@ data class QueryOriginalEvidenceSummaryDocument(
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName("callable_references")
     val callableReferences: QueryCallableReferences = QueryCallableReferences.None,
+    /** Where the omissions are, so that a reader can inspect them without another read. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("omission_samples")
+    val omissionSamples: QueryOmissionSamplesDocument = QueryOmissionSamplesDocument.None,
 ) {
     companion object {
         /**
@@ -130,6 +134,19 @@ data class QueryOriginalEvidenceSummaryDocument(
                         .distinct()
                         .size
                 ),
+                omissionSamples =
+                    QueryOmissionSamplesDocument.of(
+                        result.omissions.values.flatMap { omission ->
+                            omission.evidence.samples.locations.values.map { location ->
+                                QueryOmissionSampleDocument(
+                                    location.file,
+                                    location.range.startInclusive,
+                                    location.range.endExclusive,
+                                    omission.evidence.reason,
+                                )
+                            }
+                        }
+                    ),
             )
         }
     }

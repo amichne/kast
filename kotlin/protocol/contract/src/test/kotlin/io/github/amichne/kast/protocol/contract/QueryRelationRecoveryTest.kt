@@ -42,29 +42,29 @@ class QueryRelationRecoveryTest {
     @Test
     fun `a read that failed only on a correctable relation reason is a request to correct`() {
         assertEquals(
-            ReadRecoveryAction.CORRECT_REQUEST,
-            relationOnly(QueryRelationFailureDocument.UNSUPPORTED_SUBJECT).relationRecoveryAction(),
+            UnprovenReadDirection.Rerun(RelationRerun.CORRECT),
+            relationOnly(QueryRelationFailureDocument.UNSUPPORTED_SUBJECT).relationDirection(),
         )
         assertEquals(
-            ReadRecoveryAction.CORRECT_REQUEST,
-            walkOnly(QueryRelationFailureDocument.SCOPE_DIRECTORY_ABSENT).relationRecoveryAction(),
+            UnprovenReadDirection.Rerun(RelationRerun.CORRECT),
+            walkOnly(QueryRelationFailureDocument.SCOPE_DIRECTORY_ABSENT).relationDirection(),
         )
     }
 
     @Test
-    fun `a compiler failure is reported and an unavailable index is waited for`() {
+    fun `a compiler failure names no change and an unavailable index is waited for`() {
         assertEquals(
-            ReadRecoveryAction.REPORT_FAILURE,
-            relationOnly(QueryRelationFailureDocument.COMPILER_RUNTIME_FAILURE).relationRecoveryAction(),
+            UnprovenReadDirection.Unattributed,
+            relationOnly(QueryRelationFailureDocument.COMPILER_RUNTIME_FAILURE).relationDirection(),
         )
         assertEquals(
-            ReadRecoveryAction.WAIT_FOR_WORKSPACE,
-            relationOnly(QueryRelationFailureDocument.WORKSPACE_INDEX_UNAVAILABLE).relationRecoveryAction(),
+            UnprovenReadDirection.Rerun(RelationRerun.WAIT),
+            relationOnly(QueryRelationFailureDocument.WORKSPACE_INDEX_UNAVAILABLE).relationDirection(),
         )
     }
 
     @Test
-    fun `mixed directions, other failure kinds and no failure all report the failure`() {
+    fun `mixed directions, other failure kinds and no failure name no change`() {
         val mixed =
             relationOnly(
                 QueryRelationFailureDocument.UNSUPPORTED_SUBJECT,
@@ -89,9 +89,56 @@ class QueryRelationRecoveryTest {
                 )
         val none = QueryOriginalEvidenceSummaryDocument(offset(0), offset(0), offset(1))
         for (summary in listOf(mixed, withPredicate, brokenWalk, none)) {
-            assertEquals(ReadRecoveryAction.REPORT_FAILURE, summary.relationRecoveryAction(), summary.toString())
+            assertEquals(UnprovenReadDirection.Unattributed, summary.relationDirection(), summary.toString())
         }
     }
+
+    @Test
+    fun `retained rows replace report_failure with a read, and a known change still comes first`() {
+        val compiler = captured(relationOnly(QueryRelationFailureDocument.COMPILER_RUNTIME_FAILURE))
+        val correctable = captured(relationOnly(QueryRelationFailureDocument.UNSUPPORTED_SUBJECT))
+        val expected =
+            listOf(
+                Triple(QueryEvidenceSummaryState.Uncaptured, true, ReadRecoveryAction.READ_RETAINED_RESULT),
+                Triple(compiler, true, ReadRecoveryAction.READ_RETAINED_RESULT),
+                Triple(correctable, true, ReadRecoveryAction.CORRECT_REQUEST),
+                Triple(QueryEvidenceSummaryState.Uncaptured, false, ReadRecoveryAction.REPORT_FAILURE),
+                Triple(compiler, false, ReadRecoveryAction.REPORT_FAILURE),
+                Triple(correctable, false, ReadRecoveryAction.CORRECT_REQUEST),
+            )
+        for ((summary, retained, action) in expected) {
+            val evidence =
+                if (retained)
+                    QueryCompletionEvidenceDocument.Retained(
+                        (QueryResultReference.parse("result:v1:00000000-0000-0000-0000-000000000003")
+                                as Refinement.Refined)
+                            .value,
+                        bounded(emptyList()),
+                        offset(0),
+                        QueryQuestionDocument(
+                            QueryFromDocument.Location(
+                                (ProtocolText.parse("Fixture.kt") as Refinement.Refined).value,
+                                offset(0),
+                            ),
+                            bounded(emptyList()),
+                            QueryOutputDocument.Occurrences,
+                        ),
+                        summary,
+                    )
+                else QueryCompletionEvidenceDocument.Unavailable(QueryCompletionRetentionFailure.UNAVAILABLE, summary)
+            val rejection =
+                QueryRunRejection.CompletionUnproven(
+                    QueryStaticModelDocument.COMPILER_RESOLVED_STATIC_V1,
+                    QueryCompletionCauseDocument.ItemFailure,
+                    QueryCompletionCoverageDocument.Complete,
+                    QueryInvocationStop.TERMINAL_INCOMPLETE,
+                    evidence,
+                )
+            assertEquals(action, (rejection as QueryRunFailure).recoveryAction(), "$summary retained=$retained")
+        }
+    }
+
+    private fun captured(summary: QueryOriginalEvidenceSummaryDocument) = QueryEvidenceSummaryState.Captured(summary)
 
     private fun relationOnly(vararg reasons: QueryRelationFailureDocument) =
         QueryOriginalEvidenceSummaryDocument(

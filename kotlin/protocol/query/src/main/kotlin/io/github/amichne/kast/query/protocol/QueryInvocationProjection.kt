@@ -3,6 +3,7 @@ package io.github.amichne.kast.query.protocol
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.MAX_PROTOCOL_ITEMS
+import io.github.amichne.kast.protocol.contract.ProtocolOffset
 import io.github.amichne.kast.protocol.contract.QueryCheckpointDocument
 import io.github.amichne.kast.protocol.contract.QueryCompletionEvidenceDocument
 import io.github.amichne.kast.protocol.contract.QueryCompletionRetentionFailure
@@ -151,7 +152,12 @@ internal class QueryInvocationProjection(
         }
 
         private fun completionEvidence(): Refinement<QueryCompletionEvidenceDocument, QueryRunRejection> =
-            completionQueryEvidence(retain(), QueryQuestionDocument.from(request), originalEvidenceSummary) { issued ->
+            completionQueryEvidence(
+                retain(),
+                QueryQuestionDocument.from(request),
+                originalEvidenceSummary,
+                ProtocolOffset.parse(count).required(),
+            ) { issued ->
                 when (val selected = preview(issued)) {
                     is Refinement.Refined -> Refinement.Refined(selected.value.items)
                     is Refinement.Rejected -> selected
@@ -196,6 +202,7 @@ internal class QueryInvocationProjection(
                                     retained,
                                     QueryQuestionDocument.from(request),
                                     originalEvidenceSummary,
+                                    ProtocolOffset.parse(count).required(),
                                 ) { issued ->
                                     when (val selected = preview(issued)) {
                                         is Refinement.Refined -> Refinement.Refined(selected.value.items)
