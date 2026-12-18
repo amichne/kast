@@ -128,6 +128,16 @@ internal enum class ManagedImportReuse {
      * starts without the retired profile's SDK table, so a toolchain JDK name stays unbound; the import binds it again.
      */
     MODULE_JDK_UNRESOLVED,
+
+    /**
+     * A root the imported model owns holds source on disk, but the IDE model has no root there: the directory did not
+     * exist at import, as a generated source directory before its first build. Every query whose scope meets the root
+     * is rejected until an import adds it, and unchanged build files would otherwise keep this model.
+     */
+    SOURCE_ROOT_UNIMPORTED,
+
+    /** The imported source roots could not be set against the IDE model, so no unread source can be ruled out. */
+    SOURCE_ROOTS_UNOBSERVED,
 }
 
 /** Compare the native import's saved checksums with the current Gradle settings after the VFS refresh. */
@@ -154,7 +164,8 @@ internal suspend fun managedGradleImportReuse(project: Project, root: CanonicalW
     }
     val inputs = compareGradleInputs(project, root, checksums.checksums, imported.structure)
     if (inputs != ManagedImportReuse.CURRENT) return inputs
-    val reuse = moduleJdkReuse(project)
+    val jdk = moduleJdkReuse(project)
+    val reuse = if (jdk == ManagedImportReuse.CURRENT) sourceRootReuse(project, root) else jdk
     when (checksums) {
         is GradleInputEvidence.Tracked -> Unit
         is GradleInputEvidence.Relocated ->

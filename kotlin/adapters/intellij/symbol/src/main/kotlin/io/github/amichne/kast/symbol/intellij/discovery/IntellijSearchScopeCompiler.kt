@@ -210,13 +210,15 @@ internal class IntellijSearchScopeCompiler(
                 }
             }
         if (
-            unimportedRoots.holdsSource(
-                request.lease.workspaceRoot,
-                constraints.directory,
-                constrainedRoots - readableRoots.toSet(),
-                model.sourceRoots,
-                observation,
-            )
+            unimportedRoots
+                .holdingSource(
+                    request.lease.workspaceRoot,
+                    constraints.directory,
+                    constrainedRoots - readableRoots.toSet(),
+                    model.sourceRoots,
+                    observation,
+                )
+                .isNotEmpty()
         ) {
             // Gradle owns the root, but the IDE never imported it, so no index covers its files. A probe that could
             // not finish within its budget fails closed here too.

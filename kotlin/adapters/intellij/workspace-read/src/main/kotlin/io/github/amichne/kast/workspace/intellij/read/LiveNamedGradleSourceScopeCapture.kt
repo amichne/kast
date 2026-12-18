@@ -12,6 +12,15 @@ import kotlinx.coroutines.CancellationException
 import org.jetbrains.plugins.gradle.service.project.GradleModuleDataIndex
 import org.jetbrains.plugins.gradle.service.project.data.ExternalProjectDataCache
 
+/**
+ * Whether a capture must wait for smart mode. A semantic read answers from the indexes, so it requires them; the
+ * saved-import reuse decision compares only the imported model with the IDE model, before indexing has settled.
+ */
+internal enum class NamedGradleCaptureIndexes {
+    REQUIRED,
+    NOT_REQUIRED,
+}
+
 /** Cached imported Gradle facts only. No resolver registration, sync, VFS refresh or project lookup. */
 internal object LiveNamedGradleSourceScopeCapture {
     suspend fun capture(
@@ -19,6 +28,7 @@ internal object LiveNamedGradleSourceScopeCapture {
         root: CanonicalWorkspaceRoot,
         observation: IntellijReadObservation = IntellijReadObservation.None,
         limits: ReadLimits = ReadLimits.Default,
+        indexes: NamedGradleCaptureIndexes = NamedGradleCaptureIndexes.REQUIRED,
     ): Refinement<NamedGradleSourceScope, NamedGradleSourceScopeFailure> {
         var stage = NamedGradleCaptureStage.PROJECT
         return try {
@@ -26,7 +36,12 @@ internal object LiveNamedGradleSourceScopeCapture {
                 if (project.isDisposed || !project.isOpen || !project.isInitialized) {
                     return@readAction rejected(NamedGradleSourceScopeFailure.PROJECT_UNAVAILABLE)
                 }
-                if (DumbService.isDumb(project)) return@readAction rejected(NamedGradleSourceScopeFailure.INDEXING)
+                when (indexes) {
+                    NamedGradleCaptureIndexes.REQUIRED ->
+                        if (DumbService.isDumb(project))
+                            return@readAction rejected(NamedGradleSourceScopeFailure.INDEXING)
+                    NamedGradleCaptureIndexes.NOT_REQUIRED -> Unit
+                }
                 stage = NamedGradleCaptureStage.CACHE
                 val cache = ExternalProjectDataCache.getInstance(project)
                 val imported =

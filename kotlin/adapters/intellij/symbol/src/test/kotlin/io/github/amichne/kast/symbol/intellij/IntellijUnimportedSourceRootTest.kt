@@ -130,6 +130,45 @@ class IntellijUnimportedSourceRootTest {
         )
     }
 
+    @Test
+    fun `the reuse probe names each unimported root that holds its own source`(@TempDir temp: Path) {
+        val workspace = temp.toRealPath()
+        val imported = workspace.resolve("app/src/main/kotlin")
+        val java = workspace.resolve("app/src/main/java")
+        val generated = workspace.resolve("app/build/generated/sources/version/kotlin")
+        val empty = workspace.resolve("app/src/main/groovy")
+        val outer = workspace.resolve("app/src")
+        write(imported.resolve("Imported.kt"))
+        write(java.resolve("demo/Late.java"))
+        write(generated.resolve("demo/Version.kt"))
+        Files.createDirectories(empty.resolve("demo"))
+        val model = model(workspace, listOf(imported, java, generated, empty, outer))
+        val unadmitted = model.sourceRoots.filter { Path.of(it.sourceRoot.value) != imported }
+
+        val holding =
+            IntellijUnimportedSourceRoots.holdingSource(
+                model.workspaceRoot,
+                unadmitted,
+                model.sourceRoots,
+                excluded = { false },
+                cancellation = {},
+            )
+
+        // The outer root holds source only through deeper owners, and the empty root holds none.
+        assertEquals(listOf(generated, java), holding.map { Path.of(it.sourceRoot.value) })
+        assertEquals(
+            emptyList<Path>(),
+            IntellijUnimportedSourceRoots.holdingSource(
+                    model.workspaceRoot,
+                    unadmitted,
+                    model.sourceRoots,
+                    excluded = { it.startsWith(workspace.resolve("app")) },
+                    cancellation = {},
+                )
+                .map { Path.of(it.sourceRoot.value) },
+        )
+    }
+
     private fun disk(excluded: (Path) -> Boolean) = DiskUnimportedSourceObserver(excluded, cancellation = {})
 
     private fun write(file: Path) {
@@ -174,23 +213,25 @@ class IntellijUnimportedSourceRootTest {
             packageName = null,
         )
 
-    private fun model(): WorkspaceSearchScopeModel =
+    private fun model(): WorkspaceSearchScopeModel = model(Path.of("/workspace"), listOf(KOTLIN_ROOT, JAVA_ROOT))
+
+    private fun model(workspace: Path, roots: List<Path>): WorkspaceSearchScopeModel =
         when (
             val compilation =
                 WorkspaceSearchScopeModel.compile(
-                    CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")).refined(),
+                    CanonicalWorkspaceRoot.fromCanonicalPath(workspace).refined(),
                     ImportedWorkspaceModelState.COMPLETE,
-                    listOf(boundary(KOTLIN_ROOT), boundary(JAVA_ROOT)),
+                    roots.map { boundary(workspace, it) },
                 )
         ) {
             is WorkspaceSearchScopeModelCompilation.Compiled -> compilation.model
             is WorkspaceSearchScopeModelCompilation.Rejected -> error(compilation.failures)
         }
 
-    private fun boundary(root: Path): WorkspaceSourceRootBoundary =
+    private fun boundary(workspace: Path, root: Path): WorkspaceSourceRootBoundary =
         WorkspaceSourceRootBoundary(
             ideaModuleName = "app.main",
-            linkedBuildRoot = Path.of("/workspace"),
+            linkedBuildRoot = workspace,
             gradleProjectPath = ":app",
             sourceSetName = "main",
             sourceRoot = root,
