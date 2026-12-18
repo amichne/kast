@@ -129,6 +129,18 @@
     },
     {
       "$ref": "#/$defs/VALUE_NOT_REPRESENTABLE"
+    },
+    {
+      "$ref": "#/$defs/WALK_BOUND_UNCONFIRMED"
+    },
+    {
+      "$ref": "#/$defs/WALK_DEPTH_INVALID"
+    },
+    {
+      "$ref": "#/$defs/WALK_DISPATCH_REQUIRES_CALLERS"
+    },
+    {
+      "$ref": "#/$defs/WALK_RELATION_INVALID"
     }
   ],
   "$defs": {
@@ -961,6 +973,82 @@
         },
         "reason": {
           "const": "VALUE_NOT_REPRESENTABLE"
+        }
+      }
+    },
+    "WALK_BOUND_UNCONFIRMED": {
+      "description": "Kast's walk answer does not name the --depth bound that the walk asked for, so the recipe cannot state what bounds the answer.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "WALK_BOUND_UNCONFIRMED"
+        }
+      }
+    },
+    "WALK_DEPTH_INVALID": {
+      "description": "The --depth value is missing or is not a whole number from 1 to 1000.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason",
+        "recovery"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "WALK_DEPTH_INVALID"
+        },
+        "recovery": {
+          "const": "Pass --depth N with N from 1 to 1000. N bounds the walk: no declaration more than N hops away is read."
+        }
+      }
+    },
+    "WALK_DISPATCH_REQUIRES_CALLERS": {
+      "description": "--through-supers follows calls through the supers of each node, so only a callers walk accepts it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "WALK_DISPATCH_REQUIRES_CALLERS"
+        }
+      }
+    },
+    "WALK_RELATION_INVALID": {
+      "description": "The --relation value is missing or is not a relation that walk follows.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason",
+        "recovery"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "WALK_RELATION_INVALID"
+        },
+        "recovery": {
+          "const": "Pass --relation callers, callees, references, overrides or supers."
         }
       }
     }

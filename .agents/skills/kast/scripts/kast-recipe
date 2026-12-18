@@ -89,6 +89,13 @@ Usage: kast VERB, for the agent commands below. Every command prints its answer 
   kast implementations (--ref REF | --name NAME --file PATH [--line LINE]) [--up] [RELATION_SCOPE_FLAGS...]
       List the implementations of an interface, an abstract declaration or an open declaration, with one completeness summary.
       --up lists the declarations it overrides or implements, and its base classes and interfaces, instead.
+  kast walk (--ref REF | --name NAME --file PATH [--line LINE]) --relation callers|callees|references|overrides|supers
+          --depth N [--through-supers] [RELATION_SCOPE_FLAGS...]
+      Run one WALK of the relation through N hops (1 to 1000) and read every page. Each record names its depth,
+      its file:line, the declaration and the edge that reached it, in depth order. --depth bounds the answer.
+      Without RELATION_SCOPE_FLAGS each hop searches the workspace. A walk that Kast rejects with retained records
+      lists them as an incomplete answer, with Kast's cause and each relation limitation as an omission, and exits
+      10. --through-supers lets a callers walk also follow calls through the supers of each node.
   kast affected --base REVISION [RELATION_SCOPE_FLAGS...]
       Read the Kotlin and Java changes between REVISION and the working tree, map each changed line to the smallest
       non-local declaration that holds it and to each constructor that holds it, and list each such declaration's
@@ -583,6 +590,8 @@ run_selector() {
         cmd_implementations --ref "$resolved" "$@"
     elif [ "$action" = dispatch-sites ]; then
         cmd_dispatch_sites --ref "$resolved" "$@"
+    elif [ "$action" = walk ]; then
+        cmd_walk --ref "$resolved" "$@"
     else
         if [ "$#" -eq 0 ]; then set -- --fields name,signature,location; fi
         cmd_collect --ref "$resolved" "$@"
@@ -1587,6 +1596,205 @@ cmd_impact() {
     printf '%s\n' "$report" | add_row_lines
 }
 
+# One traversal record as the declaration it reaches. Kast's ref names that declaration, which is the source or the
+# target of the edge by the relation's orientation; the other endpoint is the declaration the edge reached it from.
+# The reached declaration keeps its UTF-16 start beside its file, and the edge's site too, for add_row_lines. A record
+# whose ref names neither endpoint, or a deferred detail, is kept as Kast sent it.
+WALK_ENDPOINT_NAME='(if .compilerEvidence.signature.type == "ANONYMOUS_OBJECT" then "anonymous object"
+  elif .compilerEvidence.signature.type == "LOCAL_FUNCTION" then "local function " + .name
+  elif .compilerEvidence.signature.type == "LOCAL_PROPERTY" then "local property " + .name
+  else (.qualifiedIdentity // .name // .selector) end)'
+WALK_RECORD="if .type == \"traversal_record\"
+    and (.record.relation.source.selector == .ref or .record.relation.target.selector == .ref) then
+  .ref as \$ref | .record.relation as \$edge
+  | (if \$edge.source.selector == \$ref then [\$edge.source, \$edge.target] else [\$edge.target, \$edge.source] end)
+    as \$ends
+  | {depth: .record.depth, ref: \$ref, kind: \$ends[0].kind, name: \$ends[0].name,
+    signature: \$ends[0].compilerEvidence.signature, file: \$ends[0].file, start: \$ends[0].range.startInclusive,
+    edge: {meaning: \$edge.meaning, from: \$ends[1].selector, from_name: (\$ends[1] | $WALK_ENDPOINT_NAME),
+      site: (if \$edge.occurrence then {file: \$edge.occurrence.file, start: \$edge.occurrence.range.startInclusive}
+        else null end),
+      attribution: \$edge.attribution}}
+else . end"
+# The first page of a walk: the row cursor, the result, the bound Kast read the walk under as TYPE:DEPTH, and for a
+# read of a rejected walk's rows the cause and limitations that Kast keeps for them. Each is one token.
+WALK_META='(.document.next_cursor|tostring) + " " + (.document.retention.reference // "none") + " "
+  + ([.document.question.steps[]? | select(.type == "walk") | .extent | .type + ":" + ((.maximum_depth // 0) | tostring)]
+    | if length == 1 then .[0] else "unknown" end) + " "
+  + (.document.interpretation.cause.type // "none") + " "
+  + ((.document.qualification.limitations // []) | if length == 0 then "none" else join(",") end)'
+# The walk's own evidence on one evidence page: each observation of the walk, as its checkpoint, coverage and deepest
+# hop; each relation limitation that Kast keeps as an omission; and each item failure.
+WALK_EVIDENCE='[(.document.evidence_window.type // "FINAL") + " " + ((.document.evidence_window.end // 0)|tostring)
+  + " " + ((.document.deferred_evidence // []) | length | tostring),
+  [(.document.walk_observations[]? | {type: "coverage", subject, relation, coverage,
+      checkpoint: .progress.checkpointSequence, maximum_depth_reached: .progress.maximumDepthReached}),
+    (.document.omissions[]? | {type: "omission", subject, relation, reason: .evidence.reason,
+      provider: .evidence.provider, cause: .evidence.cause, remediation: .evidence.remediation}),
+    (.document.failures[]? | {type: "failure", failure: .})]]'
+
+# Write the READ_RESULT request of retained walk $1 at row cursor $2, and at evidence cursor $3 when it is given.
+walk_read_request() {
+    case "$1" in result:v1:*[!A-Za-z0-9:-]*) refuse PAGE_UNREADABLE ;; result:v1:?*) ;; *) refuse PAGE_UNREADABLE ;; esac
+    case "$2" in ''|*[!0-9]*) refuse PAGE_UNREADABLE ;; esac
+    _wr_evidence=""
+    if [ "$#" -ge 3 ]; then
+        case "$3" in ''|*[!0-9]*) refuse PAGE_UNREADABLE ;; esac
+        _wr_evidence=,'"evidence_cursor":'$3
+    fi
+    printf '{"request":{"type":"READ_RESULT","result":"%s","cursor":%s%s,"output":{"type":"TRAVERSAL_RECORDS"},"executionBudget":{"maxReturnedBytes":%s,"maxResults":%s}}}\n' \
+        "$1" "$2" "$_wr_evidence" "$BUDGET" "$ROWS" > "$walk_request"
+}
+
+# One page of the walk request in $walk_request, projected by $1, into $page. A partial page is accepted only after a
+# partial first page, whose completeness already names the gap; its status becomes the walk's.
+walk_page() {
+    _wp_status=0
+    page=$(kast_json query --request "$walk_request" --jq "$1") || _wp_status=$?
+    [ "$_wp_status" -ne 0 ] || return 0
+    case "$walk_partial:$page" in
+        'true:["'*) partial_exit "$_wp_status" && { walk_status=$_wp_status; return 0; } ;;
+    esac
+    pass_through "$page" "$_wp_status"
+}
+
+# The declarations that one WALK reaches from REF through depth N, with every record and evidence page read. A walk
+# that Kast rejects with retained rows, as the complete-only policy does for a walk that ends on a relation limitation,
+# is read as an incomplete answer that keeps its cause and each omission. Any other rejection passes through.
+cmd_walk() {
+    [ "${1:-}" = "--ref" ] && [ -n "${2:-}" ] || usage
+    subject=$2
+    shift 2
+    case "$subject" in exact:v[0-9]*:*) ;; *) refuse EXACT_REF_UNAVAILABLE ;; esac
+    case "$subject" in *'"'*|*'\'*) refuse VALUE_NOT_REPRESENTABLE ;; esac
+    relation="" depth="" dispatch="" scope_in="" scope_sets="" scope_policy="" scope_generated=""
+    while [ "$#" -gt 0 ]; do
+        case "$1" in
+            --through-supers) dispatch=',"dispatch":"THROUGH_SUPERS"'; shift; continue ;;
+            --relation-production-only) scope_policy=PRODUCTION_ONLY; shift; continue ;;
+            --relation-exclude-generated) scope_generated=EXCLUDE; shift; continue ;;
+            --relation|--depth|--relation-in|--relation-source-set) ;;
+            *) refuse FLAG_NOT_A_RELATION_SCOPE ;;
+        esac
+        if [ "$#" -lt 2 ]; then set -- "$1" ""; fi
+        case "$1" in
+            --relation) [ -z "$relation" ] || usage; relation=$2 ;;
+            --depth) [ -z "$depth" ] || usage; depth=$2 ;;
+            *)
+                [ -n "$2" ] || usage
+                case "$2" in *'"'*|*'\'*|*';'*) refuse VALUE_NOT_REPRESENTABLE ;; esac
+                if [ "$1" = --relation-in ]; then
+                    [ -z "$scope_in" ] || usage
+                    scope_in=$2
+                else
+                    scope_sets=${scope_sets:+$scope_sets;}$2
+                fi
+                ;;
+        esac
+        shift 2
+    done
+    case "$relation" in
+        callers|callees|references|overrides|supers) kind=$(printf '%s' "$relation" | tr 'a-z' 'A-Z') ;;
+        *) refuse WALK_RELATION_INVALID ;;
+    esac
+    case "$depth" in ''|0*|*[!0-9]*|?????*) refuse WALK_DEPTH_INVALID ;; esac
+    [ "$depth" -le 1000 ] || refuse WALK_DEPTH_INVALID
+    if [ -n "$dispatch" ] && [ "$kind" != CALLERS ]; then refuse WALK_DISPATCH_REQUIRES_CALLERS; fi
+
+    # A WALK with a depth and no expansion scope searches only the scope of its seed. Without relation scope flags the
+    # walk searches the workspace, as one hop of the relation verbs does.
+    scope=$(expansion_scope "$scope_in" "$scope_sets" "$scope_policy" "$scope_generated")
+    if [ -z "$scope" ]; then scope=',"expansionScope":{"type":"WORKSPACE"}'; fi
+    walk_request=$(mktemp "${TMPDIR:-/tmp}/kast-walk.XXXXXX") || refuse TEMPORARY_FILE_UNAVAILABLE
+    trap 'rm -f "$walk_request"' EXIT
+    printf '{"request":{"type":"RUN","source":{"type":"SYMBOL_REFS","symbolRefs":["%s"]},"steps":[{"type":"WALK","relation":"%s","maximumDepth":%s%s%s}],"retention":"RETAIN","terminalStep":{"type":"EMIT","output":{"type":"TRAVERSAL_RECORDS"}},"executionBudget":{"maxReturnedBytes":%s,"maxResults":%s}}}\n' \
+        "$subject" "$kind" "$depth" "$dispatch" "$scope" "$BUDGET" "$ROWS" > "$walk_request"
+    first_projection="[$WALK_META, $COMPLETENESS, [.document.items[]? | $WALK_RECORD]]"
+    walk_status=0 walk_partial=false
+    first=$(kast_json query --request "$walk_request" --jq "$first_projection") || walk_status=$?
+    if [ "$walk_status" -ne 0 ]; then
+        case "$first" in
+            '["'*) partial_exit "$walk_status" || pass_through "$first" "$walk_status" ;;
+            *)
+                # Kast retained the rows of the rejected walk and asks that they be reported as an incomplete
+                # answer. Reading them performs no semantic replay and keeps the original rejection's cause.
+                retained=$(printf '%s' "$first" |
+                    sed -n 's/^.*"evidence":{"type":"RETAINED","result":"\(result:v1:[A-Za-z0-9-]*\)".*$/\1/p')
+                [ -n "$retained" ] || pass_through "$first" "$walk_status"
+                walk_read_request "$retained" 0
+                walk_status=0
+                first=$(kast_json query --request "$walk_request" --jq "$first_projection") || walk_status=$?
+                case "$walk_status:$first" in
+                    0:*) ;;
+                    *:'["'*) partial_exit "$walk_status" || pass_through "$first" "$walk_status" ;;
+                    *) pass_through "$first" "$walk_status" ;;
+                esac
+                ;;
+        esac
+        walk_partial=true
+    fi
+    first_page "$first"
+    records=$(printf '%s' "$payload" | sed -e 's/^\[//' -e 's/\]\]$//')
+    set -f
+    # shellcheck disable=SC2086 # The metadata is five tokens without spaces.
+    set -- $meta
+    set +f
+    [ "$#" -eq 5 ] || refuse PAGE_UNREADABLE
+    cursor=$1 result=$2 bound=$3 cause=$4 limitations=$5
+    # The answer states what bounds it only when Kast read the walk under the requested depth.
+    [ "$bound" = "THROUGH_DEPTH:$depth" ] || refuse WALK_BOUND_UNCONFIRMED
+    # The walk's own evidence is read from the retained result, so a walk without one cannot keep it.
+    [ "$result" != none ] || refuse PAGES_NOT_RETAINED
+    case "$cause$limitations" in *[!A-Za-z0-9_,-]*) refuse PAGE_UNREADABLE ;; esac
+    while [ "$cursor" != null ]; do
+        walk_read_request "$result" "$cursor"
+        walk_page "[(.document.next_cursor|tostring), [.document.items[]? | $WALK_RECORD]]"
+        cursor=$(meta_of "$page")
+        [ -n "$cursor" ] || refuse PAGE_UNREADABLE
+        more=$(printf '%s' "$page" | sed -e 's/^\["[^"]*",\[//' -e 's/\]\]$//')
+        if [ -n "$more" ]; then records=${records:+$records,}$more; fi
+    done
+
+    # Every evidence page after the last row, from position 0: each walk observation, omission and failure. The
+    # evidence gap settles only when the last page is final and defers no entry.
+    rows=$(printf '%s' "$completeness" | sed -n 's/^.*"total":\([0-9][0-9]*\),.*$/\1/p')
+    [ -n "$rows" ] || refuse PAGE_UNREADABLE
+    position=0 evidence="" settled=false
+    while :; do
+        walk_read_request "$result" "$rows" "$position"
+        walk_page "$WALK_EVIDENCE"
+        window=$(meta_of "$page")
+        [ -n "$window" ] || refuse PAGE_UNREADABLE
+        entries=$(printf '%s' "$page" | sed -e 's/^\["[^"]*",\[//' -e 's/\]\]$//')
+        if [ -n "$entries" ]; then evidence=${evidence:+$evidence,}$entries; fi
+        end=${window#* } deferred=${window##* }
+        end=${end%% *} window=${window%% *}
+        [ "$deferred" = 0 ] || break
+        case "$window" in
+            FINAL) settled=true; break ;;
+            MORE) [ "$end" -gt "$position" ] || refuse EVIDENCE_CURSOR_STALLED; position=$end ;;
+            *) break ;;
+        esac
+    done
+    if "$settled"; then completeness=$(evidence_settled "$completeness")
+    else completeness=$(evidence_unsettled "$completeness"); fi
+    case "$records" in *'"type":"DEFERRED_DETAIL"'*) completeness=$(evidence_unsettled "$completeness") ;; esac
+
+    unproven=null
+    if [ "$cause:$limitations" != none:none ]; then
+        if [ "$cause" = none ]; then cause=null; else cause="\"$cause\""; fi
+        if [ "$limitations" = none ]; then limitations=""
+        else limitations="\"$(printf '%s' "$limitations" | sed 's/,/","/g')\""; fi
+        unproven="{\"cause\":$cause,\"limitations\":[$limitations]}"
+    fi
+    through=false
+    if [ -n "$dispatch" ]; then through=true; fi
+    printf '{"walk":{"subject":"%s","relation":"%s","depth":%s,"through_supers":%s},"completeness":%s,"unproven":%s,"records":[%s],"evidence":[%s],"result":"%s"}\n' \
+        "$subject" "$relation" "$depth" "$through" "$completeness" "$unproven" "$records" "$evidence" "$result" |
+        add_row_lines
+    return "$walk_status"
+}
+
 # The same request as the report's own, in the text reply, which lists the uses above it; run d5 measured this
 # wording.
 AFFECTED_TEXT_REQUEST="Check every use listed above against the diff. Report each use that the diff breaks as its own finding, at that use's file and line."
@@ -1695,6 +1903,7 @@ function render(root,    type) {
     else if ((type == "complete" || type == "incomplete") && get(root, "callers")) callers_report(root)
     else if (get(root, "declarations") && get(root, "text_only")) found(root)
     else if (get(root, "completeness_by_list") && get(root, "targets")) dispatched(root)
+    else if (get(root, "walk") && get(root, "records")) walked(root)
     else if (get(root, "completeness") && get(root, "items")) completeness_document(root)
     else if (get(root, "completeness") && get(root, "sites")) call_sites(root)
     else if (get(root, "frontiers") || get(root, "paths")) impact(root)
@@ -2042,6 +2251,81 @@ function dispatched(root,    by_list, targets, excluded, sites, i, t, site) {
     left_out(root)
 }
 
+# A walk: what bounds it and why it is incomplete, then each reached declaration by depth with the edge that reached it.
+function walked(root,    w, v, records, evidence, unproven, i, r, e, edge, names, subjects, last, count, deepest, d, name, line) {
+    w = get(root, "walk"); v = get(root, "completeness"); records = get(root, "records"); evidence = get(root, "evidence")
+    for (i = 1; i <= C[records]; i++) {
+        edge = get(E[records, i], "edge")
+        if (edge && present(edge, "from_name") && !(str(edge, "from") in names)) names[str(edge, "from")] = str(edge, "from_name")
+        if (str(E[records, i], "depth") + 0 > deepest) deepest = str(E[records, i], "depth") + 0
+    }
+    name = str(w, "subject") in names ? names[str(w, "subject")] : str(w, "subject")
+    print "Walk " str(w, "relation") " of " name " through depth " str(w, "depth") \
+        (str(w, "through_supers") == "true" ? ", through supers" : "") ": " completeness_words(v) "; " \
+        plural(C[records], "record", "records") "."
+    print "--depth " str(w, "depth") " bounds this answer: it covers declarations within " str(w, "depth") \
+        " hops and reads none beyond them."
+    proof_model(get(v, "proof_model"))
+    unproven = get(root, "unproven")
+    if (unproven && T[unproven] == "o")
+        print "Kast did not prove the walk complete: " (present(unproven, "cause") ? str(unproven, "cause") : "no cause named") \
+            (C[get(unproven, "limitations")] ? " (" joined(get(unproven, "limitations")) ")" : "") \
+            ". Report these records as an incomplete answer."
+    for (i = 1; i <= C[evidence]; i++) {
+        e = E[evidence, i]
+        if (str(e, "type") == "coverage") {
+            if (!(str(e, "subject") in last)) subjects[++count] = str(e, "subject")
+            last[str(e, "subject")] = e
+        } else if (str(e, "type") == "omission")
+            print "Omission: " str(e, "relation") " of " (str(e, "subject") in names ? names[str(e, "subject")] : str(e, "subject")) \
+                ", " str(e, "reason") " from " str(e, "provider") \
+                (present(e, "cause") && str(get(e, "cause"), "type") != "unattributed" ? " (" flat(get(e, "cause")) ")" : "") \
+                "; remediation " str(e, "remediation") "."
+        else print "Failure: " flat(get(e, "failure") ? get(e, "failure") : e)
+    }
+    # Each observation is a checkpoint of the walk; the last one per subject is the coverage of the whole walk.
+    for (i = 1; i <= count; i++) {
+        e = last[subjects[i]]
+        print "Walk coverage of " (subjects[i] in names ? names[subjects[i]] : subjects[i]) ": " walk_coverage(get(e, "coverage")) \
+            ", deepest hop " str(e, "maximum_depth_reached") "."
+    }
+    for (d = 1; d <= deepest; d++) for (i = 1; i <= C[records]; i++) {
+        r = E[records, i]
+        if (str(r, "depth") + 0 == d) print walk_record(r)
+    }
+    for (i = 1; i <= C[records]; i++) {
+        r = E[records, i]
+        if (T[r] != "o" || !present(r, "depth") || str(r, "depth") + 0 < 1) print "- " flat(r)
+    }
+    if (present(root, "result")) print "Result: " str(root, "result")
+}
+
+function walk_coverage(c,    out, list) {
+    out = str(c, "kind")
+    list = get(c, "limitations")
+    if (C[list]) out = out " (" joined(list)
+    if (C[get(c, "relation_limitations")]) out = out (C[list] ? "; " : " (") "relation limitations " joined(get(c, "relation_limitations"))
+    return out ((C[list] || C[get(c, "relation_limitations")]) ? ")" : "")
+}
+
+# One reached declaration: its depth, file:line and name, and the edge that reached it. Kast names the reached
+# declaration a member of the relation, named by the edge, of the declaration it was reached from.
+function walk_record(r,    edge, meaning, from, words, site) {
+    edge = get(r, "edge")
+    meaning = str(edge, "meaning")
+    from = str(edge, "from_name")
+    if (meaning == "callers") words = "calls " from
+    else if (meaning == "callees") words = "called by " from
+    else if (meaning == "references") words = "refers to " from
+    else if (meaning == "overrides") words = "overrides " from
+    else if (meaning == "supers") words = "is a super of " from
+    else words = meaning " of " from
+    site = get(edge, "site")
+    if (site && T[site] == "o" && present(site, "file")) words = words " at " value_site(site)
+    if (present(edge, "attribution")) words = words ", " attribution_words(get(edge, "attribution"))
+    return "- depth " str(r, "depth") ", " value_site(r) ", " declaration_label(r) ": " words ", ref " str(r, "ref")
+}
+
 function impact(root,    frontiers, i, f) {
     if (present(root, "paths")) {
         print "Impact " str(root, "status") ": " plural(str(root, "paths"), "value path", "value paths") "."
@@ -2253,7 +2537,7 @@ if [ "$command" = uses ]; then
     done
 fi
 case "$command" in
-    collect|call-sites|dispatch-sites|callers|callees|implementations)
+    collect|call-sites|dispatch-sites|callers|callees|implementations|walk)
         has_file=false has_name=false has_line=false has_offset=false
         for flag in "$@"; do
             case "$flag" in --file) has_file=true ;; --name) has_name=true ;; --line) has_line=true ;; --offset) has_offset=true ;; esac
@@ -2276,5 +2560,6 @@ case "$command" in
     callees) cmd_callees "$@" ;;
     implementations) cmd_implementations "$@" ;;
     check) cmd_check "$@" ;;
+    walk) cmd_walk "$@" ;;
     *) usage ;;
 esac

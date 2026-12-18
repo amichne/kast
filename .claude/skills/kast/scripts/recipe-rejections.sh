@@ -46,6 +46,10 @@
 #   refuse TEXT_SEARCH_FAILED
 #   refuse TOO_MANY_DECLARATIONS NAME TOTAL CANDIDATES
 #   refuse VALUE_NOT_REPRESENTABLE
+#   refuse WALK_BOUND_UNCONFIRMED
+#   refuse WALK_DEPTH_INVALID
+#   refuse WALK_DISPATCH_REQUIRES_CALLERS
+#   refuse WALK_RELATION_INVALID
 # A call with an unknown reason, or with a value that its property does not admit, is a defect
 # in the recipe. It prints nothing on stdout, names the call on stderr and exits 70.
 
@@ -205,6 +209,18 @@ refuse() {
         VALUE_NOT_REPRESENTABLE)
             [ "$#" -eq 1 ] || rejection_misuse
             printf '%s\n' '{"type":"recipe_rejected","reason":"VALUE_NOT_REPRESENTABLE"}' ;;
+        WALK_BOUND_UNCONFIRMED)
+            [ "$#" -eq 1 ] || rejection_misuse
+            printf '%s\n' '{"type":"recipe_rejected","reason":"WALK_BOUND_UNCONFIRMED"}' ;;
+        WALK_DEPTH_INVALID)
+            [ "$#" -eq 1 ] || rejection_misuse
+            printf '%s\n' '{"type":"recipe_rejected","reason":"WALK_DEPTH_INVALID","recovery":"Pass --depth N with N from 1 to 1000. N bounds the walk: no declaration more than N hops away is read."}' ;;
+        WALK_DISPATCH_REQUIRES_CALLERS)
+            [ "$#" -eq 1 ] || rejection_misuse
+            printf '%s\n' '{"type":"recipe_rejected","reason":"WALK_DISPATCH_REQUIRES_CALLERS"}' ;;
+        WALK_RELATION_INVALID)
+            [ "$#" -eq 1 ] || rejection_misuse
+            printf '%s\n' '{"type":"recipe_rejected","reason":"WALK_RELATION_INVALID","recovery":"Pass --relation callers, callees, references, overrides or supers."}' ;;
         *) rejection_misuse ;;
     esac
     exit 64

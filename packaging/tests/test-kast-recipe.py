@@ -2164,5 +2164,296 @@ class RelationVerbTest(KastRecipeCase):
                 self.assertNotEqual(0, result.returncode)
 
 
+
+WALK_RESULT = "result:v1:7a1c0e52-3b9d-4f6a-8c2e-5d4b3a2f1e0d"
+WALK_STEP = {"type": "walk", "relation": "callers", "extent": {"type": "THROUGH_DEPTH", "maximum_depth": 2},
+             "strategy": {"type": "breadth_first"}}
+
+
+def walk_node(selector: str, name: str, qualified: str, start: int, end: int) -> dict:
+    """One endpoint of a traversal record, in the shape of the production-serialized traversalFirst endpoints."""
+    return {"selector": selector, "kind": "function", "name": name, "qualifiedIdentity": qualified, "file": "Steps.kt",
+            "range": {"startInclusive": start, "endExclusive": end},
+            "compilerEvidence": {"identity": "canonical-signature-sha256-v1|" + "0" * 64,
+                                 "signature": {"type": "function", "qualifiedIdentity": qualified,
+                                               "receiver": {"type": "absent"}, "contextReceivers": [],
+                                               "valueParameters": [], "typeParameterCount": 0}}}
+
+
+def walk_observation(checkpoint: int, coverage: dict, reached: int) -> dict:
+    """One walk observation as installed Kast 0.0.5622 encodes it: each checkpoint of the walk is its own entry."""
+    return {"subject": "exact:v5:T", "relation": "callers", "extent": WALK_STEP["extent"], "expanded_frontier": 1,
+            "progress": {"checkpointSequence": checkpoint, "totalReads": 2, "totalEdges": 2,
+                         "maximumDepthReached": reached},
+            "strategy": {"type": "breadth_first"}, "partial_expansions": [], "coverage": coverage,
+            "requested_domain": "WORKSPACE", "domain_fingerprint": "8" * 64, "inherited_omissions": [],
+            "reference_occurrences": [], "scope_exclusions": [], "callback_observations": [],
+            "callable_observations": []}
+
+
+def walk_page(*, records: list[dict], rows: tuple[int, int, int], next_cursor: int | None,
+              evidence: tuple[str, int, int, int] = ("FINAL", 0, 0, 0), observations: list[dict] = (),
+              omissions: list[dict] = (), partial: dict | None = None, extent: dict | None = None) -> dict:
+    """A WALK page derived from the production-serialized traversalFirst reply.
+
+    ROWS is the row window (start, end, total) and EVIDENCE the evidence window (type, start, end, total). A partial
+    page carries Kast's interpretation and qualification, as a read of a rejected walk's retained rows does.
+    """
+    reply = json.loads((FIXTURES / "answers.json").read_text())["traversalFirst"]
+    document = reply["document"]
+    document["question"]["steps"] = [{**WALK_STEP, "extent": extent or WALK_STEP["extent"]}]
+    document["question"]["output"] = {"type": "traversal_records"}
+    document["question"]["proof_model"] = {"id": "COMPILER_RESOLVED_STATIC_V1"}
+    document["items"] = records
+    document["row_window"] = {"type": "MORE" if next_cursor is not None else "FINAL",
+                              "start": rows[0], "end": rows[1], "total": rows[2]}
+    if next_cursor is None:
+        document.pop("next_cursor", None)
+    else:
+        document["next_cursor"] = next_cursor
+    window, start, end, total = evidence
+    document["evidence_window"] = {"type": window, "start": start, "end": end, "total": total}
+    document["walk_observations"] = list(observations)
+    document["omissions"] = list(omissions)
+    document["original_evidence_summary"] = {"failure_count": 0, "omission_count": len(omissions) if partial else 0,
+                                             "evidence_count": total}
+    document["retention"] = {"kind": "retained", "reference": WALK_RESULT}
+    if partial is not None:
+        reply["type"] = "partial"
+        document["status"] = "partial"
+        document["coverage"] = {"exhaustive": False}
+        document["original_evidence_summary"]["omission_count"] = partial["omissions"]
+        document["interpretation"] = {"type": "POLICY_REJECTED_EVIDENCE", "model": "COMPILER_RESOLVED_STATIC_V1",
+                                      "cause": {"type": partial["cause"]},
+                                      "originalCoverage": {"type": "PARTIAL", "knownMinimum": 1,
+                                                           "limitations": partial["limitations"],
+                                                           "progress": {"type": "terminal_incomplete",
+                                                                        "reason": "upstream-incomplete"}}}
+        document["qualification"] = {"knownMinimum": 1, "limitations": partial["limitations"],
+                                     "progress": {"type": "terminal_incomplete", "reason": "upstream-incomplete"}}
+        document["terminal_reason"] = "upstream-incomplete"
+    return reply
+
+
+class WalkTest(KastRecipeCase):
+    """kast walk runs one WALK, reads every record and evidence page, and keeps the walk's own completeness."""
+
+    maxDiff = None
+    TARGET = walk_node("exact:v5:T", "target", "demo.target", 125, 146)
+    RUN = walk_node("exact:v5:run", "run", "demo.Steps.run", 0, 98)
+    OUTER = walk_node("exact:v5:outer", "outer", "demo.outer", 200, 260)
+
+    def setUp(self) -> None:
+        super().setUp()
+        # Each line is ten characters and a newline, so the line of offset N is N // 11 + 1.
+        (self.directory / "Steps.kt").write_text(("x" * 10 + "\n") * 30)
+
+    @staticmethod
+    def record(depth: int, source: dict, target: dict, at: int, ref: str | None = None) -> dict:
+        relation = {"meaning": "callers", "source": source, "target": target,
+                    "occurrence": {"candidateSelector": f"candidate:v5:{at}", "file": "Steps.kt",
+                                   "range": {"startInclusive": at, "endExclusive": at + 6}},
+                    "provenance": "k2-authored-source", "coverage": "exact-compiler-confirmed",
+                    "attribution": {"kind": "lexical"}}
+        return {"type": "traversal_record", "ref": ref or source["selector"],
+                "record": {"depth": depth, "relation": relation}}
+
+    @staticmethod
+    def call(reply: dict, status: int = 0) -> dict:
+        """One `kast query --request` call whose scripted reply the shipped projection reads under jq."""
+        return {"prefix": ["query", "--request"], "report": reply, "status": status}
+
+    @staticmethod
+    def read(cursor: int, evidence: int | None = None) -> dict:
+        request = {"type": "READ_RESULT", "result": WALK_RESULT, "cursor": cursor,
+                   "output": {"type": "TRAVERSAL_RECORDS"},
+                   "executionBudget": {"maxReturnedBytes": int(BUDGET), "maxResults": int(ROWS)}}
+        if evidence is not None:
+            request["evidence_cursor"] = evidence
+        return {"request": request}
+
+    def complete_plan(self) -> list[dict]:
+        first = walk_page(records=[self.record(1, self.RUN, self.TARGET, 20)], rows=(0, 1, 2), next_cursor=1,
+                          evidence=("MORE", 0, 1, 2), observations=[walk_observation(1, {"kind": "resumable",
+                              "limitations": ["one-hop-incomplete"], "relation_limitations": []}, 1)])
+        second = walk_page(records=[self.record(2, self.OUTER, self.RUN, 230)], rows=(1, 2, 2), next_cursor=None,
+                           evidence=("MORE", 0, 1, 2))
+        early = walk_page(records=[], rows=(2, 2, 2), next_cursor=None, evidence=("MORE", 0, 1, 2),
+                          observations=[walk_observation(1, {"kind": "resumable",
+                              "limitations": ["one-hop-incomplete"], "relation_limitations": []}, 1)])
+        final = walk_page(records=[], rows=(2, 2, 2), next_cursor=None, evidence=("FINAL", 1, 2, 2),
+                          observations=[walk_observation(2, {"kind": "complete"}, 2)])
+        return [self.call(first), self.call(second), self.call(early), self.call(final)]
+
+    def test_one_walk_reads_every_record_page_and_every_evidence_page(self) -> None:
+        result, calls = self.run_recipe(self.complete_plan(), "walk", "--ref", "exact:v5:T", "--relation", "callers",
+                                        "--depth", "2")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual({"request": {
+            "type": "RUN", "source": {"type": "SYMBOL_REFS", "symbolRefs": ["exact:v5:T"]},
+            # Without a relation scope the walk searches the workspace, as one hop of `kast callers` does.
+            "steps": [{"type": "WALK", "relation": "CALLERS", "maximumDepth": 2,
+                       "expansionScope": {"type": "WORKSPACE"}}], "retention": "RETAIN",
+            "terminalStep": {"type": "EMIT", "output": {"type": "TRAVERSAL_RECORDS"}},
+            "executionBudget": {"maxReturnedBytes": int(BUDGET), "maxResults": int(ROWS)}}},
+            json.loads(calls[0]["request"]))
+        self.assertEqual([self.read(1), self.read(2, 0), self.read(2, 1)],
+                         [json.loads(call["request"]) for call in calls[1:]])
+        answer = json.loads(result.stdout)
+        self.assertEqual({"subject": "exact:v5:T", "relation": "callers", "depth": 2, "through_supers": False},
+                         answer["walk"])
+        self.assertEqual(("complete", [], 2), (answer["completeness"]["state"], answer["completeness"]["gaps"],
+                                               answer["completeness"]["total"]))
+        self.assertIsNone(answer["unproven"])
+        self.assertEqual(WALK_RESULT, answer["result"])
+        self.assertEqual([(1, "exact:v5:run", "Steps.kt", 1, "exact:v5:T", 2),
+                          (2, "exact:v5:outer", "Steps.kt", 19, "exact:v5:run", 21)],
+                         [(r["depth"], r["ref"], r["file"], r["line"], r["edge"]["from"], r["edge"]["site"]["line"])
+                          for r in answer["records"]])
+        self.assertEqual(["callers", "callers"], [r["edge"]["meaning"] for r in answer["records"]])
+        self.assertEqual([("coverage", 1, "resumable"), ("coverage", 2, "complete")],
+                         [(e["type"], e["checkpoint"], e["coverage"]["kind"]) for e in answer["evidence"]])
+
+    def test_the_text_reply_names_each_record_by_depth_and_states_the_bound(self) -> None:
+        result, _ = self.run_recipe(self.complete_plan(), "walk", "--ref", "exact:v5:T", "--relation", "callers",
+                                    "--depth", "2", text=True)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(
+            "Walk callers of demo.target through depth 2: complete; 2 records.\n"
+            "--depth 2 bounds this answer: it covers declarations within 2 hops and reads none beyond them.\n"
+            "Proof model: COMPILER_RESOLVED_STATIC_V1\n"
+            "Walk coverage of demo.target: complete, deepest hop 2.\n"
+            "- depth 1, Steps.kt:1, demo.Steps.run(): calls demo.target at Steps.kt:2, lexical (compiler evidence),"
+            " ref exact:v5:run\n"
+            "- depth 2, Steps.kt:19, demo.outer(): calls demo.Steps.run at Steps.kt:21, lexical (compiler evidence),"
+            " ref exact:v5:outer\n"
+            f"Result: {WALK_RESULT}\n",
+            result.stdout,
+        )
+
+    def partial_plan(self) -> list[dict]:
+        # A walk that ends on a relation limitation: Kast rejects it under the complete-only policy and retains its
+        # rows. The read of those rows keeps the cause, and each relation limitation is an omission (#1589).
+        rejection = {"type": "rejected_document", "document": {
+            "operation": "query.run", "status": "rejected", "next_action": "report_failure",
+            "rejection": {"type": "COMPLETION_UNPROVEN", "detail": {
+                "model": "COMPILER_RESOLVED_STATIC_V1", "cause": {"type": "OMITTED_EVIDENCE"},
+                "originalCoverage": {"type": "PARTIAL"}, "stop": "COMPLETED",
+                "evidence": {"type": "RETAINED", "result": WALK_RESULT,
+                             "preview": [self.record(1, self.RUN, self.TARGET, 20)],
+                             "question": {"output": {"type": "traversal_records"}},
+                             "nextQuery": self.read(0)["request"] | {"executionBudget": None},
+                             "instruction": "Retained output is available. Report these rows as an incomplete answer."},
+            }}}}
+        omission = {"subject": "exact:v5:T", "relation": "callers", "evidence": {
+            "provider": "INTELLIJ_REFERENCES_V2", "reason": "UNSUPPORTED_ITEM",
+            "measurement": {"type": "unmeasured_on_page"}, "samples": {"type": "complete", "locations": []},
+            "cause": {"type": "unattributed"}, "remediation": "USE_SUPPORTED_DECLARATIONS"}}
+        partial = {"cause": "OMITTED_EVIDENCE", "limitations": ["traversal-incomplete"], "omissions": 1}
+        coverage = {"kind": "terminal_incomplete", "limitations": ["one-hop-incomplete"],
+                    "relation_limitations": ["unsupported-item"]}
+        rows = walk_page(records=[self.record(1, self.RUN, self.TARGET, 20)], rows=(0, 1, 1), next_cursor=None,
+                         evidence=("FINAL", 0, 2, 2), partial=partial)
+        evidence = walk_page(records=[], rows=(1, 1, 1), next_cursor=None, evidence=("FINAL", 0, 2, 2),
+                             observations=[walk_observation(1, coverage, 1)], omissions=[omission], partial=partial)
+        return [self.call(rejection, 10), self.call(rows, 10), self.call(evidence, 10)]
+
+    def test_a_rejected_walk_keeps_its_retained_records_its_cause_and_each_omission(self) -> None:
+        result, calls = self.run_recipe(self.partial_plan(), "walk", "--ref", "exact:v5:T", "--relation", "callers",
+                                        "--depth", "2")
+        self.assertEqual(10, result.returncode, result.stderr)
+        self.assertEqual([self.read(0), self.read(1, 0)], [json.loads(call["request"]) for call in calls[1:]])
+        answer = json.loads(result.stdout)
+        self.assertEqual(("partial", ["PARTIAL_REPLY", "NOT_EXHAUSTIVE", "OMISSIONS"], 1),
+                         (answer["completeness"]["state"], answer["completeness"]["gaps"],
+                          answer["completeness"]["omissions"]))
+        self.assertEqual({"cause": "OMITTED_EVIDENCE", "limitations": ["traversal-incomplete"]}, answer["unproven"])
+        self.assertEqual(["exact:v5:run"], [r["ref"] for r in answer["records"]])
+        omission, = [e for e in answer["evidence"] if e["type"] == "omission"]
+        self.assertEqual(("exact:v5:T", "callers", "UNSUPPORTED_ITEM", "USE_SUPPORTED_DECLARATIONS"),
+                         (omission["subject"], omission["relation"], omission["reason"], omission["remediation"]))
+        result, _ = self.run_recipe(self.partial_plan(), "walk", "--ref", "exact:v5:T", "--relation", "callers",
+                                    "--depth", "2", text=True)
+        self.assertEqual(10, result.returncode, result.stderr)
+        lines = result.stdout.splitlines()
+        self.assertEqual("Walk callers of demo.target through depth 2: not complete: partial reply, not exhaustive,"
+                         " 1 omission; 1 record.", lines[0])
+        self.assertIn("Kast did not prove the walk complete: OMITTED_EVIDENCE (traversal-incomplete)."
+                      " Report these records as an incomplete answer.", lines)
+        self.assertIn("Walk coverage of demo.target: terminal_incomplete (one-hop-incomplete; relation limitations"
+                      " unsupported-item), deepest hop 1.", lines)
+        self.assertIn("Omission: callers of demo.target, UNSUPPORTED_ITEM from INTELLIJ_REFERENCES_V2;"
+                      " remediation USE_SUPPORTED_DECLARATIONS.", lines)
+
+    def test_a_rejection_without_retained_records_passes_through(self) -> None:
+        rejection = {"type": "rejected_document", "document": {
+            "operation": "query.run", "status": "rejected", "next_action": "report_failure",
+            "rejection": {"type": "INVALID_REQUEST", "detail": {"reason": "relation-unsupported-for-subject"}}}}
+        result, calls = self.run_recipe([self.call(rejection, 2)], "walk", "--ref", "exact:v5:T", "--relation",
+                                        "overrides", "--depth", "1")
+        self.assertEqual(2, result.returncode, result.stderr)
+        self.assertEqual("INVALID_REQUEST", json.loads(result.stdout)["document"]["rejection"]["type"])
+        self.assertEqual(1, len(calls))
+
+    def test_each_relation_scope_and_dispatch_reaches_the_walk_step(self) -> None:
+        page = walk_page(records=[], rows=(0, 0, 0), next_cursor=None,
+                         extent={"type": "THROUGH_DEPTH", "maximum_depth": 3})
+        evidence = walk_page(records=[], rows=(0, 0, 0), next_cursor=None,
+                             extent={"type": "THROUGH_DEPTH", "maximum_depth": 3})
+        for relation in ("callers", "callees", "references", "overrides", "supers"):
+            with self.subTest(relation=relation):
+                result, calls = self.run_recipe([self.call(page), self.call(evidence)], "walk", "--ref", "exact:v5:T",
+                                                "--relation", relation, "--depth", "3")
+                self.assertEqual(0, result.returncode, result.stderr)
+                step, = json.loads(calls[0]["request"])["request"]["steps"]
+                self.assertEqual({"type": "WALK", "relation": relation.upper(), "maximumDepth": 3,
+                                  "expansionScope": {"type": "WORKSPACE"}}, step)
+        result, calls = self.run_recipe([self.call(page), self.call(evidence)], "walk", "--ref", "exact:v5:T",
+                                        "--depth", "3", "--relation-in", "src/main", "--relation-source-set", "main",
+                                        "--relation-production-only", "--relation-exclude-generated",
+                                        "--through-supers", "--relation", "callers")
+        self.assertEqual(0, result.returncode, result.stderr)
+        step, = json.loads(calls[0]["request"])["request"]["steps"]
+        self.assertEqual({"type": "WALK", "relation": "CALLERS", "maximumDepth": 3, "dispatch": "THROUGH_SUPERS",
+                          "expansionScope": {"type": "SOURCE_DOMAIN", "sourcePolicy": "PRODUCTION_ONLY",
+                                             "generatedSources": "EXCLUDE", "directory": "src/main",
+                                             "sourceSets": ["main"]}}, step)
+        self.assertTrue(json.loads(result.stdout)["walk"]["through_supers"])
+
+    def test_an_answer_that_does_not_confirm_the_depth_bound_is_refused(self) -> None:
+        for extent in ({"type": "EXHAUSTIVE"}, {"type": "THROUGH_DEPTH", "maximum_depth": 3}):
+            with self.subTest(extent=extent):
+                page = walk_page(records=[], rows=(0, 0, 0), next_cursor=None, extent=extent)
+                result, _ = self.run_recipe([self.call(page)], "walk", "--ref", "exact:v5:T", "--relation", "callers",
+                                            "--depth", "2")
+                self.assertEqual((64, {"type": "recipe_rejected", "reason": "WALK_BOUND_UNCONFIRMED"}),
+                                 (result.returncode, json.loads(result.stdout)))
+
+    def test_a_malformed_walk_is_refused_before_any_kast_call(self) -> None:
+        cases = [
+            (["--depth", "2"], "WALK_RELATION_INVALID"),
+            (["--relation", "implementations", "--depth", "2"], "WALK_RELATION_INVALID"),
+            (["--relation", "callers"], "WALK_DEPTH_INVALID"),
+            (["--relation", "callers", "--depth", "0"], "WALK_DEPTH_INVALID"),
+            (["--relation", "callers", "--depth", "1001"], "WALK_DEPTH_INVALID"),
+            (["--relation", "callers", "--depth", "two"], "WALK_DEPTH_INVALID"),
+            (["--relation", "callees", "--depth", "2", "--through-supers"], "WALK_DISPATCH_REQUIRES_CALLERS"),
+            (["--relation", "callers", "--depth", "2", "--declared-effects"], "FLAG_NOT_A_RELATION_SCOPE"),
+            (["--relation", "callers", "--depth", "2", "--relation-in", 'a"b'], "VALUE_NOT_REPRESENTABLE"),
+        ]
+        for arguments, reason in cases:
+            with self.subTest(arguments=arguments):
+                result, _ = self.run_recipe([], "walk", "--ref", "exact:v5:T", *arguments)
+                self.assertEqual((64, reason), (result.returncode, json.loads(result.stdout)["reason"]))
+
+    def test_a_declaration_selected_by_name_and_file_is_walked(self) -> None:
+        discovery = {"prefix": ["query", "--name", "target", "--in", "Steps.kt"],
+                     "stdout": f'["null {RESULT}",{COMPLETENESS},["exact:v5:T"]]'}
+        result, calls = self.run_recipe([discovery, *self.complete_plan()], "walk", "--name", "target", "--file",
+                                        "Steps.kt", "--relation", "callers", "--depth", "2")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(["exact:v5:T"], json.loads(calls[1]["request"])["request"]["source"]["symbolRefs"])
+
+
 if __name__ == "__main__":
     unittest.main()
