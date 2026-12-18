@@ -171,6 +171,8 @@ Both reports list `callable_reference_sites`: each callable reference such as `:
 its file, line and `reason`. A callable reference that an inline call runs is a `lexical` call instead.
 `unlisted_callable_references` counts the references past the list limit.
 `source_uses` lists each site that no proven call or listed callable reference accounts for, and counts the others.
+An incomplete report with omissions lists `omission_samples`: up to five located omissions, each with its `file`, its
+UTF-16 `start` and `end`, and its `reason`, such as `UNRESOLVED_TARGET`. `remaining` counts the others.
 A listed source use or callable reference has no proven caller. Do not report the function that encloses it as its
 caller.
 The relation scope flags apply to both reads. `--declared-effects` applies to the `callers` query.

@@ -1640,13 +1640,15 @@ WALK_META='(.document.next_cursor|tostring) + " " + (.document.retention.referen
   + (.document.interpretation.cause.type // "none") + " "
   + ((.document.qualification.limitations // []) | if length == 0 then "none" else join(",") end)'
 # The walk's own evidence on one evidence page: each observation of the walk, as its checkpoint, coverage and deepest
-# hop; each relation limitation that Kast keeps as an omission; and each item failure.
+# hop; each relation limitation that Kast keeps as an omission, with the locations that the provider kept for it; and
+# each item failure.
 WALK_EVIDENCE='[(.document.evidence_window.type // "FINAL") + " " + ((.document.evidence_window.end // 0)|tostring)
   + " " + ((.document.deferred_evidence // []) | length | tostring),
   [(.document.walk_observations[]? | {type: "coverage", subject, relation, coverage,
       checkpoint: .progress.checkpointSequence, maximum_depth_reached: .progress.maximumDepthReached}),
     (.document.omissions[]? | {type: "omission", subject, relation, reason: .evidence.reason,
-      provider: .evidence.provider, cause: .evidence.cause, remediation: .evidence.remediation}),
+      provider: .evidence.provider, cause: .evidence.cause, samples: .evidence.samples,
+      remediation: .evidence.remediation}),
     (.document.failures[]? | {type: "failure", failure: .})]]'
 
 # Write the READ_RESULT request of retained walk $1 at row cursor $2, and at evidence cursor $3 when it is given.
@@ -2123,8 +2125,35 @@ function callers_report(root,    list, gap, i, c, sites, j, site, uses, listed, 
         } else if (str(uses, "type") == "REFUSED") print "Source uses: refused, " str(uses, "reason") "."
         else print "Source uses: Kast did not prove the references query complete, so none are listed."
     }
+    if (present(root, "omission_samples")) located_omissions(get(root, "omission_samples"))
     if (present(root, "instruction")) print str(root, "instruction")
     if (present(root, "result")) print "Result: " str(root, "result")
+}
+
+# The located omissions of an incomplete callers answer: each file, UTF-16 range and reason, then the count that the
+# bound leaves out.
+function located_omissions(samples,    listed, remaining, j, sample) {
+    listed = get(samples, "listed")
+    remaining = str(samples, "remaining") + 0
+    if (C[listed] == 0 && remaining == 0) return
+    print "Located omissions, where callers can be missing:"
+    for (j = 1; j <= C[listed]; j++) {
+        sample = E[listed, j]
+        print "  - " str(sample, "file") "@" str(sample, "start") "-" str(sample, "end") " " str(sample, "reason")
+    }
+    if (remaining > 0) print plural(remaining, "more located omission is", "more located omissions are") " not listed."
+}
+
+# The locations that a provider kept for one omission, one per line after the omission, as file and UTF-16 range.
+function omission_locations(samples,    locations, j, range, text) {
+    locations = get(samples, "locations")
+    text = ""
+    for (j = 1; j <= C[locations]; j++) {
+        range = get(E[locations, j], "range")
+        text = text "\n  - " str(E[locations, j], "file") "@" str(range, "startInclusive") "-" str(range, "endExclusive")
+    }
+    if (str(samples, "type") == "truncated") text = text "\n  The provider kept only these locations."
+    return text
 }
 
 # Why no caller row credits a callable reference. An unproven one names the graph cause that keeps it open.
@@ -2333,7 +2362,7 @@ function walked(root,    w, v, records, evidence, unproven, i, r, e, edge, names
             print "Omission: " str(e, "relation") " of " (str(e, "subject") in names ? names[str(e, "subject")] : str(e, "subject")) \
                 ", " str(e, "reason") " from " str(e, "provider") \
                 (present(e, "cause") && str(get(e, "cause"), "type") != "unattributed" ? " (" flat(get(e, "cause")) ")" : "") \
-                "; remediation " str(e, "remediation") "."
+                "; remediation " str(e, "remediation") "." omission_locations(get(e, "samples"))
         else print "Failure: " flat(get(e, "failure") ? get(e, "failure") : e)
     }
     # Each observation is a checkpoint of the walk; the last one per subject is the coverage of the whole walk.

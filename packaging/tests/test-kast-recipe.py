@@ -2265,6 +2265,25 @@ class CallersTest(KastRecipeCase):
         self.assertFalse(any("counted, not listed" in line for line in lines), lines)
         self.assertIn(json.loads(callers_report("unproven"))["instruction"], lines)
 
+    def test_an_incomplete_report_names_the_file_and_range_of_each_located_omission(self) -> None:
+        report = callers_report("qualified-omission")
+        plan = [{"prefix": self.COMMAND, "stdout": report, "status": 10}]
+        result, _ = self.run_recipe(plan, "callers", "--ref", "exact:v5:A")
+        self.assertEqual((10, json.loads(report)), (result.returncode, json.loads(result.stdout)), result.stderr)
+        result, _ = self.run_recipe(plan, "callers", "--ref", "exact:v5:A", text=True)
+        self.assertEqual(10, result.returncode, result.stderr)
+        lines = result.stdout.splitlines()
+        index = lines.index("Located omissions, where callers can be missing:")
+        self.assertEqual("  - Steps.kt@120-128 UNRESOLVED_TARGET", lines[index + 1])
+
+    def test_located_omissions_past_the_bound_are_counted(self) -> None:
+        report = json.loads(callers_report("qualified-omission"))
+        report["omission_samples"]["remaining"] = 3
+        plan = [{"prefix": self.COMMAND, "stdout": json.dumps(report), "status": 10}]
+        result, _ = self.run_recipe(plan, "callers", "--ref", "exact:v5:A", text=True)
+        self.assertEqual(10, result.returncode, result.stderr)
+        self.assertIn("3 more located omissions are not listed.", result.stdout.splitlines())
+
 
 class RelationVerbTest(KastRecipeCase):
     """callees and implementations are one relation query each; uses and check name existing commands."""
@@ -2531,12 +2550,14 @@ class WalkTest(KastRecipeCase):
                              "instruction": "Retained output is available. Report these rows as an incomplete answer."},
             }}}}
         omission = {"subject": "exact:v5:T", "relation": "callers", "evidence": {
-            "provider": "INTELLIJ_REFERENCES_V2", "reason": "UNSUPPORTED_ITEM",
-            "measurement": {"type": "unmeasured_on_page"}, "samples": {"type": "complete", "locations": []},
-            "cause": {"type": "unattributed"}, "remediation": "USE_SUPPORTED_DECLARATIONS"}}
+            "provider": "INTELLIJ_REFERENCES_V2", "reason": "UNRESOLVED_TARGET",
+            "measurement": {"type": "observed_on_page", "items": 1},
+            "samples": {"type": "complete", "locations": [
+                {"file": "src/Caller.kt", "range": {"startInclusive": 40, "endExclusive": 48}}]},
+            "cause": {"type": "unattributed"}, "remediation": "CHECK_DIAGNOSTICS"}}
         partial = {"cause": "OMITTED_EVIDENCE", "limitations": ["traversal-incomplete"], "omissions": 1}
         coverage = {"kind": "terminal_incomplete", "limitations": ["one-hop-incomplete"],
-                    "relation_limitations": ["unsupported-item"]}
+                    "relation_limitations": ["unresolved-target"]}
         rows = walk_page(records=[self.record(1, self.RUN, self.TARGET, 20)], rows=(0, 1, 1), next_cursor=None,
                          evidence=("FINAL", 0, 2, 2), partial=partial)
         evidence = walk_page(records=[], rows=(1, 1, 1), next_cursor=None, evidence=("FINAL", 0, 2, 2),
@@ -2555,8 +2576,10 @@ class WalkTest(KastRecipeCase):
         self.assertEqual({"cause": "OMITTED_EVIDENCE", "limitations": ["traversal-incomplete"]}, answer["unproven"])
         self.assertEqual(["exact:v5:run"], [r["ref"] for r in answer["records"]])
         omission, = [e for e in answer["evidence"] if e["type"] == "omission"]
-        self.assertEqual(("exact:v5:T", "callers", "UNSUPPORTED_ITEM", "USE_SUPPORTED_DECLARATIONS"),
+        self.assertEqual(("exact:v5:T", "callers", "UNRESOLVED_TARGET", "CHECK_DIAGNOSTICS"),
                          (omission["subject"], omission["relation"], omission["reason"], omission["remediation"]))
+        self.assertEqual({"type": "complete", "locations": [
+            {"file": "src/Caller.kt", "range": {"startInclusive": 40, "endExclusive": 48}}]}, omission["samples"])
         result, _ = self.run_recipe(self.partial_plan(), "walk", "--ref", "exact:v5:T", "--relation", "callers",
                                     "--depth", "2", text=True)
         self.assertEqual(10, result.returncode, result.stderr)
@@ -2566,9 +2589,10 @@ class WalkTest(KastRecipeCase):
         self.assertIn("Kast did not prove the walk complete: OMITTED_EVIDENCE (traversal-incomplete)."
                       " Report these records as an incomplete answer.", lines)
         self.assertIn("Walk coverage of demo.target: terminal_incomplete (one-hop-incomplete; relation limitations"
-                      " unsupported-item), deepest hop 1.", lines)
-        self.assertIn("Omission: callers of demo.target, UNSUPPORTED_ITEM from INTELLIJ_REFERENCES_V2;"
-                      " remediation USE_SUPPORTED_DECLARATIONS.", lines)
+                      " unresolved-target), deepest hop 1.", lines)
+        index = lines.index("Omission: callers of demo.target, UNRESOLVED_TARGET from INTELLIJ_REFERENCES_V2;"
+                            " remediation CHECK_DIAGNOSTICS.")
+        self.assertEqual("  - src/Caller.kt@40-48", lines[index + 1])
 
     def test_a_rejection_without_retained_records_passes_through(self) -> None:
         rejection = {"type": "rejected_document", "document": {

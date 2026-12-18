@@ -102,6 +102,7 @@ internal class CallersCollector(private val tool: SitesTool, private val files: 
                 callableReferenceSites = references.sites,
                 unlistedCallableReferences = references.unlisted,
                 sourceUses = sourceUses(request, placed.positions + references.positions),
+                omissionSamples = summary.omissionSamples,
             )
         )
     }
