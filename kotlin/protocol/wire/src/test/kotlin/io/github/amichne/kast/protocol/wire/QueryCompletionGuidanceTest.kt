@@ -141,7 +141,9 @@ class QueryCompletionGuidanceTest {
         assertEquals("REQUIRED_OBLIGATIONS_UNRESOLVED", original.getValue("type").jsonPrimitive.content)
         assertEquals(listOf("NATIVE_FLOW"), original.getValue("required").jsonArray.map { it.jsonPrimitive.content })
         assertEquals(
-            Json.parseToJsonElement("""[{"stop":{"type":"UNRESOLVED_FLOW","cause":"EXTERNAL_CALL"},"count":1}]"""),
+            Json.parseToJsonElement(
+                checkNotNull(javaClass.getResource("/impact-stop-guidance.expected.json")).readText()
+            ),
             original.getValue("stops"),
         )
     }

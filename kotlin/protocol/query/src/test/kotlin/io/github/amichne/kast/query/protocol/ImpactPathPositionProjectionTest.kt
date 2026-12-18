@@ -34,7 +34,6 @@ import io.github.amichne.kast.relation.contract.ValueTransfer
 import io.github.amichne.kast.relation.contract.ValueTransferKind
 import io.github.amichne.kast.symbol.contract.SymbolSelector
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -97,16 +96,7 @@ class ImpactPathPositionProjectionTest {
         val document =
             path.impactDocument(ledger.withPlacements(QueryImpactPlacements.of(listOf(request to placed))).placements)
         assertEquals(
-            Json.parseToJsonElement(
-                """[
-                {"file":"/workspace/File.kt","range":{"start":30,"end":40},
-                 "placement":{"type":"PLACED","start":{"line":3,"column":9},"end":{"line":3,"column":19},
-                              "column_unit":"UTF16_CODE_UNIT"}},
-                {"file":"/workspace/File.kt","range":{"start":50,"end":60},
-                 "placement":{"type":"PLACED","start":{"line":4,"column":5},"end":{"line":4,"column":15},
-                              "column_unit":"UTF16_CODE_UNIT"}}
-                ]"""
-            ),
+            expected("placed"),
             positions(document),
         )
     }
@@ -118,14 +108,7 @@ class ImpactPathPositionProjectionTest {
         val document =
             path.impactDocument(ledger.withPlacements(QueryImpactPlacements.of(listOf(request to unplaced))).placements)
         assertEquals(
-            Json.parseToJsonElement(
-                """[
-                {"file":"/workspace/File.kt","range":{"start":30,"end":40},
-                 "placement":{"type":"UNPLACED","cause":"AUTHORITY_MOVED"}},
-                {"file":"/workspace/File.kt","range":{"start":50,"end":60},
-                 "placement":{"type":"UNPLACED","cause":"AUTHORITY_MOVED"}}
-                ]"""
-            ),
+            expected("unplaced"),
             positions(document),
         )
     }
@@ -134,21 +117,19 @@ class ImpactPathPositionProjectionTest {
     fun `a path the Host never placed says so for each site`() {
         val document = path.impactDocument(QueryImpactPlacements.NONE)
         assertEquals(
-            Json.parseToJsonElement(
-                """[
-                {"file":"/workspace/File.kt","range":{"start":30,"end":40},
-                 "placement":{"type":"UNPLACED","cause":"NOT_PLACED"}},
-                {"file":"/workspace/File.kt","range":{"start":50,"end":60},
-                 "placement":{"type":"UNPLACED","cause":"NOT_PLACED"}}
-                ]"""
-            ),
+            expected("not_placed"),
             positions(document),
         )
     }
 
+    /** The independent expected positions of one case, written out by hand. */
+    private fun expected(case: String) =
+        Json.parseToJsonElement(checkNotNull(javaClass.getResource("/query/impact-positions.expected.json")).readText())
+            .jsonObject
+            .getValue(case)
+
     private fun positions(document: ImpactProjected<ImpactPathDocument>) =
-        (Json.encodeToJsonElement(ImpactPathDocument.serializer(), document.refined()).jsonObject as JsonObject)
-            .getValue("positions")
+        Json.encodeToJsonElement(ImpactPathDocument.serializer(), document.refined()).jsonObject.getValue("positions")
 
     private fun observation(
         source: io.github.amichne.kast.relation.contract.ValueSite,

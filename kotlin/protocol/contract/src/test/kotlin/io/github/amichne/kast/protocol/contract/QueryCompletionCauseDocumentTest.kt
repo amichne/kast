@@ -132,21 +132,16 @@ class QueryCompletionCauseDocumentTest {
                     ),
                 ),
             )
-        val encoded = Json.encodeToString(QueryInvestigationCompletionFailureDocument.serializer(), failure)
+        val encoded = Json.encodeToJsonElement(QueryInvestigationCompletionFailureDocument.serializer(), failure)
+        assertEquals(stopCounts("impact-stop-counts.expected.json"), encoded)
         assertEquals(
-            """{"type":"REQUIRED_OBLIGATIONS_UNRESOLVED","required":["NATIVE_FLOW"],"stops":[""" +
-                """{"stop":{"type":"UNRESOLVED_FLOW","cause":"EXTERNAL_CALL"},"count":2},""" +
-                """{"stop":{"type":"UNRESOLVED_FLOW","cause":"UNSUPPORTED_EXPRESSION"},"count":1},""" +
-                """{"stop":{"type":"UNRESOLVED_NATIVE_READ","cause":{"type":"STALE_SITE"}},"count":1},""" +
-                """{"stop":{"type":"EXECUTION_STOP","kind":"CYCLE"},"count":3}]}""",
-            encoded,
+            failure,
+            Json.decodeFromJsonElement(QueryInvestigationCompletionFailureDocument.serializer(), encoded),
         )
-        assertEquals(failure, Json.decodeFromString(QueryInvestigationCompletionFailureDocument.serializer(), encoded))
         assertThrows(IllegalArgumentException::class.java) {
-            Json.decodeFromString(
+            Json.decodeFromJsonElement(
                 QueryInvestigationCompletionFailureDocument.serializer(),
-                """{"type":"REQUIRED_OBLIGATIONS_UNRESOLVED","required":["NATIVE_FLOW"],"stops":[""" +
-                    """{"stop":{"type":"UNRESOLVED_FLOW","cause":"EXTERNAL_CALL"},"count":0}]}""",
+                stopCounts("impact-stop-counts.invalid.json"),
             )
         }
     }
@@ -217,6 +212,10 @@ private data class InvalidInvestigationFailure(
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.ALWAYS)
     val stops: List<QueryImpactStopCountDocument> = emptyList(),
 )
+
+/** Reads one hand-written stop-count document from the test resources. */
+private fun stopCounts(name: String) =
+    Json.parseToJsonElement(checkNotNull(QueryImpactStopCountDocument::class.java.getResource("/$name")).readText())
 
 private fun stops(vararg counts: QueryImpactStopCountDocument): BoundedProtocolList<QueryImpactStopCountDocument> =
     (BoundedProtocolList.create(counts.toList()) as Refinement.Refined).value
