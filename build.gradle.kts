@@ -692,23 +692,6 @@ val configurationIngressTest = tasks.register<Exec>("configurationIngressTest") 
     commandLine("python3", layout.projectDirectory.file("packaging/tests/test-configuration-ingress.py"))
 }
 
-val kastRecipeTest = tasks.register<SealedVerificationTask>("kastRecipeTest") {
-    group = "verification"
-    description = "Runs the shipped kast-recipe command against a strictly scripted kast executable."
-    sealedInputs.include(
-        "agent-tools/skills/kast/scripts/kast-recipe",
-        "agent-tools/skills/kast/scripts/recipe-rejections.sh",
-        "packaging/tests/test-kast-recipe.py",
-        "kotlin/apps/control/src/test/resources/recipe/*.json",
-        "kotlin/apps/control/src/test/resources/affected/*.expected.json",
-        "kotlin/apps/control/src/test/resources/impact/*.expected.json",
-        "kotlin/apps/control/src/test/resources/callers/*.expected.json",
-        "kotlin/protocol/wire/src/test/resources/caller-attribution/*.expected.json",
-    )
-    executableFile.set(validationExecutable("python3"))
-    arguments.set(listOf("packaging/tests/test-kast-recipe.py"))
-}
-
 val verifyConfigurationIngress = tasks.register<Exec>("verifyConfigurationIngress") {
     group = "verification"
     description = "Rejects undeclared Kast input references and ambient reads outside named ingress owners."
@@ -758,6 +741,28 @@ val answerTruthTest = tasks.register<Exec>("answerTruthTest") {
     // The suite imports the call-site oracle from the natural-task evaluation.
     inputs.dir(layout.projectDirectory.dir("experiments/natural-tasks"))
     commandLine(pythonTestExecutable.get(), "-m", "unittest", "discover", "-s", "experiments/answer-truth", "-p", "test_*.py")
+}
+
+val kastRecipeTest = tasks.register<SealedVerificationTask>("kastRecipeTest") {
+    // The cases validate each JSON output against the agent command schema with the jsonschema that packaging locks.
+    group = "verification"
+    description = "Runs the shipped kast-recipe command against a strictly scripted kast executable."
+    sealedInputs.include(
+        "agent-tools/skills/kast/scripts/kast-recipe",
+        "agent-tools/skills/kast/scripts/recipe-rejections.sh",
+        "packaging/tests/test-kast-recipe.py",
+        "kotlin/apps/control/src/main/resources/agent-commands.schema.json",
+        "control-go/internal/frontend/run.go",
+        "packaging/pyproject.toml",
+        "packaging/uv.lock",
+        "kotlin/apps/control/src/test/resources/recipe/*.json",
+        "kotlin/apps/control/src/test/resources/affected/*.expected.json",
+        "kotlin/apps/control/src/test/resources/impact/*.expected.json",
+        "kotlin/apps/control/src/test/resources/callers/*.expected.json",
+        "kotlin/protocol/wire/src/test/resources/caller-attribution/*.expected.json",
+    )
+    executableFile.set(validationExecutable("uv"))
+    arguments.set(listOf("run", "--locked", "--project", "packaging", "python", "packaging/tests/test-kast-recipe.py"))
 }
 
 val componentReleaseTest = tasks.register<Exec>("componentReleaseTest") {
