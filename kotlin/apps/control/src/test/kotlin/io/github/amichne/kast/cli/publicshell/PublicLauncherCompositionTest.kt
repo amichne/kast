@@ -54,6 +54,10 @@ class PublicLauncherCompositionTest {
                 val (arguments, exit) = case
                 val standard = fixture.start("json-$index", arguments)
                 fixture.assertExit(standard, exit, "json-$index")
+                if (usageRejection(arguments)) {
+                    assertUsageRejectionDocument(fixture, index, arguments, exit)
+                    continue
+                }
                 Json.parseToJsonElement(Files.readString(temporary.resolve("json-$index.stdout")))
                 if (arguments.first() in setOf("query", "describe")) {
                     assertExplicitJson(fixture, index, arguments, exit)
@@ -76,6 +80,8 @@ class PublicLauncherCompositionTest {
                 val text = Files.readString(temporary.resolve("$label.stdout"))
                 if (arguments.contains("--help")) {
                     assertTrue(text.contains("kast ${arguments.first()}"), text)
+                } else if (usageRejection(arguments)) {
+                    assertEquals("", text, label)
                 } else {
                     val document = oneDocument(text, schema = arguments.first() == "describe" && "input" in arguments)
                     when {
@@ -177,6 +183,22 @@ class PublicLauncherCompositionTest {
         }
     }
 
+    /** A usage rejection writes only stderr guidance; `--json` selects its rejected document with the same status. */
+    private fun assertUsageRejectionDocument(
+        fixture: NativePublicFixture,
+        index: Int,
+        arguments: List<String>,
+        exit: Int,
+    ) {
+        assertEquals("", Files.readString(temporary.resolve("json-$index.stdout")))
+        val label = "explicit-json-$index"
+        fixture.assertExit(fixture.start(label, arguments + "--json"), exit, label)
+        assertEquals(
+            "rejected",
+            oneDocument(Files.readString(temporary.resolve("$label.stdout"))).getValue("type").jsonPrimitive.content,
+        )
+    }
+
     private fun assertExplicitJson(fixture: NativePublicFixture, index: Int, arguments: List<String>, exit: Int) {
         val label = "explicit-json-$index"
         val explicit = fixture.start(label, arguments + "--json")
@@ -228,5 +250,9 @@ private fun nativeMetadataCommands(): List<Pair<List<String>, Int>> =
         listOf("query", "plan", "--name", "OrderService") to 0,
         listOf("query", "--name", "OrderService", "--max-returned-bytes", "4095") to 2,
         listOf("query", "--name", "OrderService", "--unknown") to 2,
+        listOf("query", "--name", "OrderService", "--unknown", "--json") to 2,
         listOf("diagnostic", "check", "--path", ".", "--max-diagnostics", "0") to 2,
     )
+
+/** An argument that the parser rejects, without a selector of machine output. */
+private fun usageRejection(arguments: List<String>): Boolean = "--unknown" in arguments && "--json" !in arguments
