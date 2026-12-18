@@ -474,6 +474,10 @@ func complete(ctx context.Context, catalog *Catalog, installation string, parsed
 		fmt.Fprintln(process.Stderr, line)
 	}
 	output := completed.Output
+	// A usage rejection without --json or --jq carries no document; its guidance is in the diagnostics.
+	if output == "" {
+		return owner.finish(completed.ExitCode)
+	}
 	if presented {
 		output = terminal.Document(output)
 	}

@@ -70,7 +70,7 @@ internal fun replayAdmission(
                     stdin,
                     ReplayAdmissionType.ARGUMENT_REJECTED,
                     parsed.failure.name,
-                    publicFailure(ToolRpcFailure.INVALID_COMMAND),
+                    publicUsageRejection(argv),
                     publicCliArgumentDiagnostic(parsed.failure),
                 )
             is Refinement.Refined ->
@@ -232,7 +232,13 @@ private fun replayRejection(
         argv,
         stdin,
         cause = cause,
-        stdout = prepared.text + "\n",
+        stdout =
+            when (prepared.content) {
+                PublicOutputContent.ABSENT -> ""
+                PublicOutputContent.DOCUMENT,
+                PublicOutputContent.HELP,
+                is PublicOutputContent.Projection -> prepared.text + "\n"
+            },
         stderr = if (diagnostic.isEmpty()) "" else diagnostic + "\n",
         exitStatus = prepared.exit.code,
     )

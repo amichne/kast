@@ -9,10 +9,14 @@ import io.github.amichne.kast.protocol.contract.QueryRunRejection
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalJsonDocument
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalQueryCliDocuments
 import io.github.amichne.kast.protocol.wire.presentation.ProjectedOperationOutcome
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.nio.file.Path
 import kotlinx.serialization.Required
 import kotlinx.serialization.Serializable
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class PublicFailureRegressionTest {
@@ -29,6 +33,23 @@ class PublicFailureRegressionTest {
             receipt.stderr,
         )
         assertEquals(0, receipt.nativeCalls)
+    }
+
+    @Test
+    fun `a usage rejection prints its document only for a caller that selects machine output`() {
+        for (argv in listOf(listOf("declared-effects"), listOf("source", "--ref", "exact:v5:A"))) {
+            val plain = preparePublicCli(argv, ByteArrayInputStream(ByteArray(0)), Path.of("/missing"))
+            assertEquals(PublicShellExit.INPUT to PublicOutputContent.ABSENT, plain.exit to plain.content, "$argv")
+            val published = ByteArrayOutputStream()
+            PublicInvocationOwner().publish(presentPublicOutput(plain), published)
+            assertEquals(0, published.size(), "$argv")
+            for (selector in listOf(listOf("--json"), listOf("--jq", "."), listOf("--jq=."))) {
+                val selected =
+                    preparePublicCli(argv + selector, ByteArrayInputStream(ByteArray(0)), Path.of("/missing"))
+                assertEquals(PublicShellExit.INPUT, selected.exit, "$argv $selector")
+                assertTrue(selected.text.contains("INVALID_COMMAND"), selected.text)
+            }
+        }
     }
 
     @Test

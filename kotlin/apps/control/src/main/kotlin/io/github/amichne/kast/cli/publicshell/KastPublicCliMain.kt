@@ -112,7 +112,7 @@ internal fun preparePublicCli(
         when (val parsed = parsePublicCliArguments(argv)) {
             is Refinement.Rejected -> {
                 diagnostic(publicCliArgumentDiagnostic(parsed.failure))
-                publicFailure(ToolRpcFailure.INVALID_COMMAND)
+                publicUsageRejection(argv)
             }
             is Refinement.Refined ->
                 prepareProjectedPublicCli(parsed.value, jqExecutor, diagnostic) {
@@ -316,5 +316,18 @@ private fun semanticAnswer(reply: ToolRpcReply, classified: PublicShellExit): Pu
 
 internal fun publicFailure(failure: ToolRpcFailure): PublicPreparedOutput =
     preparePublicReply(ToolRpcReply.Rejected(failure))
+
+/**
+ * A usage rejection writes its document only for a caller that selects machine output with `--json` or `--jq`. Any
+ * other caller reads the stderr guidance alone. Both keep the input status.
+ */
+internal fun publicUsageRejection(argv: List<String>): PublicPreparedOutput =
+    if (argv.any(::selectsMachineOutput)) publicFailure(ToolRpcFailure.INVALID_COMMAND)
+    else PublicPreparedOutput("", PublicShellExit.INPUT, PublicOutputContent.ABSENT)
+
+private fun selectsMachineOutput(argument: String): Boolean =
+    argument == PublicCliFlag.JSON.spelling ||
+        argument == PublicCliFlag.JQ.spelling ||
+        argument.startsWith(PublicCliFlag.JQ.spelling + "=")
 
 private val publicShellJson = Json { encodeDefaults = true }

@@ -40,6 +40,7 @@ private fun runPublicWorker(
 internal fun presentPublicOutput(prepared: PublicPreparedOutput): PublicPreparedOutput =
     when (prepared.content) {
         PublicOutputContent.HELP,
+        PublicOutputContent.ABSENT,
         PublicOutputContent.DOCUMENT -> prepared
         is PublicOutputContent.Projection ->
             if (prepared.text.toByteArray(Charsets.UTF_8).size >= prepared.content.limits.bytes)
