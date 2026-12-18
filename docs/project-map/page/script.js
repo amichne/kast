@@ -273,7 +273,7 @@ function makeNet(host, cfg) {
   const detail = () => (S.path ? renderPathDetail(S.path) : S.sel ? renderDetail(S.sel) : cfg.overview(api));
   const click = (k) => {
     if (S.pathMode && S.sel && k !== S.sel) { S.path = bfs(S.sel, k); S.pathMode = false; paint(); detail(); return; }
-    if (k === S.sel && !S.path) { S.sel = null; paint(); detail(); return; }
+    if (k === S.sel && !S.path) { S.sel = null; S.pathMode = false; paint(); detail(); return; }
     api.select(k);
   };
 
