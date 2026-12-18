@@ -57,6 +57,7 @@ This directory owns the public Mintlify site, contributor guides and glossary ru
 - [GLOSSARY.md](GLOSSARY.md) - generated view of the terms.
 - [Repository map](repository-map.md) - trace a request, find the relevant guide and choose a check.
 - [development.md](development.md) - commands to change code and select a focused test.
+- [release-checklist.md](release-checklist.md) - gates before a stable promotion, and why the installer and schema URLs name `main`.
 - [topology-impact.md](topology-impact.md) - rules for dependency impact, report fields, and the off switch.
 - [hosted-read-configuration.md](hosted-read-configuration.md) - read grants, retention, and limits.
 
