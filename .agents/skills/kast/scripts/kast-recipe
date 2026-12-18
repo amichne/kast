@@ -1519,8 +1519,12 @@ find_one() {
             print json_text(part[1]) "\t" part[2] "\t" json_text(text)
         }')
     total=$(printf '%s' "$unaccounted" | grep -c .) || true
-    # No declaration of a supported kind, yet the word occurs: a Java field, a local, or a library symbol.
-    if [ -z "$declarations" ] && [ "$total" -gt 0 ]; then find_gaps="$find_gaps NOT_EXHAUSTIVE"; fi
+    # No declaration: the name is proven absent only when the word occurs nowhere that the declaration search covers.
+    # A word match can be a parameter, a local, a library symbol or a comment, which the name index does not list.
+    # A text search narrower than the declaration scope cannot rule out a declaration outside it.
+    if [ -z "$declarations" ]; then
+        if [ "$total" -gt 0 ] || ! text_covers "$text_in" "$declaration_in"; then find_gaps="$find_gaps NOT_EXHAUSTIVE"; fi
+    fi
     # Beside a declaration, text matches are leads, so each file shows its count. Without one, the lines are the answer.
     counted_text=false
     if [ -n "$declarations" ] && [ -z "$lines" ]; then counted_text=true; fi
@@ -1552,6 +1556,20 @@ EOF
         "$name" "$find_completeness" "$rejected" "$locals" "$declarations" "$total" "$text_only" "$builds"
     # A partial answer exits 10, as every other agent command does: its rows are proven, its absences are not.
     is_complete "$find_completeness" || return 10
+}
+
+# True when the text search below $1 (empty for the workspace) covers the declaration search below $2 (empty for the
+# workspace): $1 is the workspace, or $2 is $1 or a directory inside it.
+text_covers() {
+    _tc_text=$(printf '%s' "${1:-.}" | sed -e 's|^\./||' -e 's|/*$||')
+    _tc_declarations=$(printf '%s' "${2:-.}" | sed -e 's|^\./||' -e 's|/*$||')
+    case "$_tc_text" in
+        .|'') return 0 ;;
+    esac
+    case "$_tc_declarations/" in
+        "$_tc_text"/*) return 0 ;;
+    esac
+    return 1
 }
 
 # The directories of the Gradle builds that the workspace settings include with includeBuild("DIR"), relative to the
@@ -2055,7 +2073,9 @@ function found(root,    name, rejected, declarations, i, d, total, head, shown, 
     declarations = get(root, "declarations")
     head = name ": " completeness_words(get(root, "completeness")) (rejected != "" ? " (" rejected ")" : "") "."
     if (C[declarations] == 0) head = head " No declaration has this name."
-    if (str(root, "locals") == "exclude") head = head " Locals not searched."
+    # A complete empty answer found no word match, so no local declaration has the name either.
+    if (str(root, "locals") == "exclude" && !(C[declarations] == 0 && str(get(root, "completeness"), "state") == "complete"))
+        head = head " Locals not searched."
     print head
     for (i = 1; i <= C[declarations]; i++) {
         d = E[declarations, i]
