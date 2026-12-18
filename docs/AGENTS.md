@@ -64,6 +64,7 @@ This directory owns the public Mintlify site, contributor guides and glossary ru
 
 - [public/](public/) - site source.
 - [reviews/](reviews/) - reports with the scope of each result.
+- [project-map/](project-map/README.md) - the sources and scripts of the interactive project map.
 - [internal/](internal/AGENTS.md) - documentation policy, the glossary tool, and repository navigation.
 
 ## Entry Points

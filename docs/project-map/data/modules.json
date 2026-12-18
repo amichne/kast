@@ -1,0 +1,1390 @@
+{
+ "asOf": "2026-12-17",
+ "revision": "c816f8c42ae265f0e51ab4136ecd5d74ce08ccd1",
+ "nodes": [
+  {
+   "id": ":kernel",
+   "dir": "kotlin/engine/kernel",
+   "cap": "kernel",
+   "role": "KERNEL",
+   "c30": 4,
+   "c90": 14,
+   "mainFiles": 10
+  },
+  {
+   "id": ":evidence:read",
+   "dir": "kotlin/engine/evidence/read",
+   "cap": "read-evidence",
+   "role": "CONTRACT",
+   "c30": 13,
+   "c90": 23,
+   "mainFiles": 15
+  },
+  {
+   "id": ":platform:root-syntax",
+   "dir": "kotlin/platform/filesystem/syntax",
+   "cap": "root-syntax",
+   "role": "CONTRACT",
+   "c30": 1,
+   "c90": 1,
+   "mainFiles": 1
+  },
+  {
+   "id": ":platform:filesystem",
+   "dir": "kotlin/platform/filesystem/io",
+   "cap": "distribution",
+   "role": "FILESYSTEM_WRITE_ADAPTER",
+   "c30": 3,
+   "c90": 3,
+   "mainFiles": 2
+  },
+  {
+   "id": ":headless:launch",
+   "dir": "kotlin/adapters/headless/launch",
+   "cap": "distribution",
+   "role": "HEADLESS_LAUNCH",
+   "c30": 14,
+   "c90": 28,
+   "mainFiles": 3
+  },
+  {
+   "id": ":platform:process",
+   "dir": "kotlin/platform/process",
+   "cap": "distribution",
+   "role": "PROCESS_ADAPTER",
+   "c30": 5,
+   "c90": 5,
+   "mainFiles": 3
+  },
+  {
+   "id": ":platform:sockets",
+   "dir": "kotlin/platform/sockets",
+   "cap": "coordinator",
+   "role": "SOCKET_ADAPTER",
+   "c30": 1,
+   "c90": 1,
+   "mainFiles": 3
+  },
+  {
+   "id": ":distribution:contract",
+   "dir": "kotlin/distribution/contract",
+   "cap": "distribution",
+   "role": "CONTRACT",
+   "c30": 28,
+   "c90": 59,
+   "mainFiles": 46
+  },
+  {
+   "id": ":distribution:cli",
+   "dir": "kotlin/apps/management",
+   "cap": "management",
+   "role": "CLI",
+   "c30": 78,
+   "c90": 129,
+   "mainFiles": 125
+  },
+  {
+   "id": ":distribution:managed",
+   "dir": "kotlin/distribution/managed",
+   "cap": "distribution",
+   "role": "FILESYSTEM_WRITE_ADAPTER",
+   "c30": 22,
+   "c90": 39,
+   "mainFiles": 16
+  },
+  {
+   "id": ":distribution:output",
+   "dir": "kotlin/distribution/output",
+   "cap": "distribution",
+   "role": "TRANSPORT",
+   "c30": 2,
+   "c90": 6,
+   "mainFiles": 1
+  },
+  {
+   "id": ":protocol:contract",
+   "dir": "kotlin/protocol/contract",
+   "cap": "protocol",
+   "role": "CONTRACT",
+   "c30": 62,
+   "c90": 135,
+   "mainFiles": 222
+  },
+  {
+   "id": ":protocol:registry",
+   "dir": "kotlin/protocol/registry",
+   "cap": "protocol",
+   "role": "CONTRACT",
+   "c30": 9,
+   "c90": 52,
+   "mainFiles": 12
+  },
+  {
+   "id": ":protocol:wire",
+   "dir": "kotlin/protocol/wire",
+   "cap": "protocol",
+   "role": "CONTRACT",
+   "c30": 42,
+   "c90": 100,
+   "mainFiles": 105
+  },
+  {
+   "id": ":workspace:contract",
+   "dir": "kotlin/engine/workspace/contract",
+   "cap": "workspace",
+   "role": "CONTRACT",
+   "c30": 11,
+   "c90": 17,
+   "mainFiles": 20
+  },
+  {
+   "id": ":workspace:intellij-read",
+   "dir": "kotlin/adapters/intellij/workspace-read",
+   "cap": "workspace",
+   "role": "IDE_READ_ONLY",
+   "c30": 34,
+   "c90": 103,
+   "mainFiles": 98
+  },
+  {
+   "id": ":symbol:contract",
+   "dir": "kotlin/engine/symbol/contract",
+   "cap": "symbol",
+   "role": "CONTRACT",
+   "c30": 20,
+   "c90": 27,
+   "mainFiles": 26
+  },
+  {
+   "id": ":symbol:service",
+   "dir": "kotlin/engine/symbol/service",
+   "cap": "symbol",
+   "role": "SERVICE",
+   "c30": 9,
+   "c90": 14,
+   "mainFiles": 3
+  },
+  {
+   "id": ":symbol:intellij",
+   "dir": "kotlin/adapters/intellij/symbol",
+   "cap": "symbol",
+   "role": "INTELLIJ_READ_ADAPTER",
+   "c30": 36,
+   "c90": 58,
+   "mainFiles": 74
+  },
+  {
+   "id": ":source:contract",
+   "dir": "kotlin/engine/source/contract",
+   "cap": "source",
+   "role": "CONTRACT",
+   "c30": 6,
+   "c90": 10,
+   "mainFiles": 17
+  },
+  {
+   "id": ":source:service",
+   "dir": "kotlin/engine/source/service",
+   "cap": "source",
+   "role": "SERVICE",
+   "c30": 2,
+   "c90": 2,
+   "mainFiles": 1
+  },
+  {
+   "id": ":source:intellij",
+   "dir": "kotlin/adapters/intellij/source",
+   "cap": "source",
+   "role": "INTELLIJ_READ_ADAPTER",
+   "c30": 10,
+   "c90": 18,
+   "mainFiles": 23
+  },
+  {
+   "id": ":relation:contract",
+   "dir": "kotlin/engine/relation/contract",
+   "cap": "relation",
+   "role": "CONTRACT",
+   "c30": 43,
+   "c90": 87,
+   "mainFiles": 167
+  },
+  {
+   "id": ":relation:service",
+   "dir": "kotlin/engine/relation/service",
+   "cap": "relation",
+   "role": "SERVICE",
+   "c30": 7,
+   "c90": 10,
+   "mainFiles": 3
+  },
+  {
+   "id": ":relation:intellij",
+   "dir": "kotlin/adapters/intellij/relation",
+   "cap": "relation",
+   "role": "INTELLIJ_READ_ADAPTER",
+   "c30": 78,
+   "c90": 150,
+   "mainFiles": 281
+  },
+  {
+   "id": ":traversal:contract",
+   "dir": "kotlin/engine/traversal/contract",
+   "cap": "traversal",
+   "role": "CONTRACT",
+   "c30": 5,
+   "c90": 14,
+   "mainFiles": 17
+  },
+  {
+   "id": ":traversal:service",
+   "dir": "kotlin/engine/traversal/service",
+   "cap": "traversal",
+   "role": "SERVICE",
+   "c30": 8,
+   "c90": 22,
+   "mainFiles": 5
+  },
+  {
+   "id": ":query:contract",
+   "dir": "kotlin/engine/query/contract",
+   "cap": "query",
+   "role": "CONTRACT",
+   "c30": 28,
+   "c90": 71,
+   "mainFiles": 69
+  },
+  {
+   "id": ":query:service",
+   "dir": "kotlin/engine/query/service",
+   "cap": "query",
+   "role": "SERVICE",
+   "c30": 24,
+   "c90": 60,
+   "mainFiles": 38
+  },
+  {
+   "id": ":query:protocol",
+   "dir": "kotlin/protocol/query",
+   "cap": "query",
+   "role": "SERVICE",
+   "c30": 51,
+   "c90": 120,
+   "mainFiles": 168
+  },
+  {
+   "id": ":diagnostic:contract",
+   "dir": "kotlin/engine/diagnostic/contract",
+   "cap": "diagnostic",
+   "role": "CONTRACT",
+   "c30": 3,
+   "c90": 4,
+   "mainFiles": 7
+  },
+  {
+   "id": ":diagnostic:service",
+   "dir": "kotlin/engine/diagnostic/service",
+   "cap": "diagnostic",
+   "role": "SERVICE",
+   "c30": 4,
+   "c90": 5,
+   "mainFiles": 2
+  },
+  {
+   "id": ":diagnostic:intellij",
+   "dir": "kotlin/adapters/intellij/diagnostic",
+   "cap": "diagnostic",
+   "role": "INTELLIJ_READ_ADAPTER",
+   "c30": 6,
+   "c90": 9,
+   "mainFiles": 12
+  },
+  {
+   "id": ":change:contract",
+   "dir": "kotlin/engine/change/contract",
+   "cap": "change",
+   "role": "CONTRACT",
+   "c30": 12,
+   "c90": 16,
+   "mainFiles": 41
+  },
+  {
+   "id": ":change:plan",
+   "dir": "kotlin/engine/change/plan",
+   "cap": "change",
+   "role": "SERVICE",
+   "c30": 5,
+   "c90": 7,
+   "mainFiles": 5
+  },
+  {
+   "id": ":change:protocol",
+   "dir": "kotlin/protocol/change",
+   "cap": "change",
+   "role": "SERVICE",
+   "c30": 3,
+   "c90": 4,
+   "mainFiles": 6
+  },
+  {
+   "id": ":change:mutation",
+   "dir": "kotlin/engine/change/mutation",
+   "cap": "mutation",
+   "role": "CONTRACT",
+   "c30": 11,
+   "c90": 15,
+   "mainFiles": 40
+  },
+  {
+   "id": ":change:apply",
+   "dir": "kotlin/engine/change/apply",
+   "cap": "mutation",
+   "role": "SERVICE",
+   "c30": 4,
+   "c90": 7,
+   "mainFiles": 2
+  },
+  {
+   "id": ":change:verify",
+   "dir": "kotlin/engine/change/verify",
+   "cap": "mutation",
+   "role": "SERVICE",
+   "c30": 7,
+   "c90": 11,
+   "mainFiles": 9
+  },
+  {
+   "id": ":change:recovery",
+   "dir": "kotlin/engine/change/recovery",
+   "cap": "mutation",
+   "role": "SERVICE",
+   "c30": 4,
+   "c90": 4,
+   "mainFiles": 1
+  },
+  {
+   "id": ":change:intellij",
+   "dir": "kotlin/adapters/intellij/change",
+   "cap": "mutation",
+   "role": "INTELLIJ_WRITE_ADAPTER",
+   "c30": 5,
+   "c90": 8,
+   "mainFiles": 25
+  },
+  {
+   "id": ":evidence:contract",
+   "dir": "kotlin/engine/evidence/contract",
+   "cap": "evidence",
+   "role": "CONTRACT",
+   "c30": 4,
+   "c90": 4,
+   "mainFiles": 8
+  },
+  {
+   "id": ":evidence:sqlite",
+   "dir": "kotlin/adapters/sqlite/evidence",
+   "cap": "evidence",
+   "role": "SQLITE_ADAPTER",
+   "c30": 13,
+   "c90": 21,
+   "mainFiles": 11
+  },
+  {
+   "id": ":runtime:hosted",
+   "dir": "kotlin/host/intellij",
+   "cap": "host",
+   "role": "IDE_HOST",
+   "c30": 105,
+   "c90": 196,
+   "mainFiles": 163
+  },
+  {
+   "id": ":app-server",
+   "dir": "kotlin/apps/coordinator",
+   "cap": "coordinator",
+   "role": "APP_SERVER",
+   "c30": 65,
+   "c90": 186,
+   "mainFiles": 127
+  },
+  {
+   "id": ":cli",
+   "dir": "kotlin/apps/control",
+   "cap": "control",
+   "role": "CLI",
+   "c30": 122,
+   "c90": 273,
+   "mainFiles": 161
+  },
+  {
+   "id": ":agent-tools",
+   "dir": "agent-tools",
+   "cap": "agent",
+   "role": "AGENT_TOOLS",
+   "c30": 109,
+   "c90": 153,
+   "mainFiles": 0
+  },
+  {
+   "id": ":build-logic",
+   "dir": "build-logic",
+   "cap": "build",
+   "role": "BUILD",
+   "c30": 74,
+   "c90": 152,
+   "mainFiles": 64
+  },
+  {
+   "id": ":control-go",
+   "dir": "control-go",
+   "cap": "control",
+   "role": "GO_CONTROL",
+   "c30": 45,
+   "c90": 45,
+   "mainFiles": 0
+  },
+  {
+   "id": ":packaging",
+   "dir": "packaging",
+   "cap": "distribution",
+   "role": "PACKAGING",
+   "c30": 165,
+   "c90": 328,
+   "mainFiles": 0
+  }
+ ],
+ "edges": [
+  [
+   ":evidence:read",
+   ":kernel"
+  ],
+  [
+   ":platform:root-syntax",
+   ":evidence:read"
+  ],
+  [
+   ":platform:filesystem",
+   ":distribution:contract"
+  ],
+  [
+   ":headless:launch",
+   ":distribution:contract"
+  ],
+  [
+   ":headless:launch",
+   ":distribution:managed"
+  ],
+  [
+   ":headless:launch",
+   ":platform:filesystem"
+  ],
+  [
+   ":platform:process",
+   ":distribution:contract"
+  ],
+  [
+   ":platform:process",
+   ":distribution:managed"
+  ],
+  [
+   ":platform:process",
+   ":headless:launch"
+  ],
+  [
+   ":platform:process",
+   ":platform:filesystem"
+  ],
+  [
+   ":platform:sockets",
+   ":kernel"
+  ],
+  [
+   ":distribution:contract",
+   ":kernel"
+  ],
+  [
+   ":distribution:cli",
+   ":distribution:contract"
+  ],
+  [
+   ":distribution:cli",
+   ":distribution:managed"
+  ],
+  [
+   ":distribution:cli",
+   ":evidence:sqlite"
+  ],
+  [
+   ":distribution:cli",
+   ":protocol:registry"
+  ],
+  [
+   ":distribution:managed",
+   ":distribution:contract"
+  ],
+  [
+   ":distribution:output",
+   ":distribution:contract"
+  ],
+  [
+   ":protocol:contract",
+   ":evidence:read"
+  ],
+  [
+   ":protocol:contract",
+   ":kernel"
+  ],
+  [
+   ":protocol:contract",
+   ":symbol:contract"
+  ],
+  [
+   ":protocol:registry",
+   ":evidence:read"
+  ],
+  [
+   ":protocol:registry",
+   ":kernel"
+  ],
+  [
+   ":protocol:registry",
+   ":protocol:contract"
+  ],
+  [
+   ":protocol:wire",
+   ":evidence:read"
+  ],
+  [
+   ":protocol:wire",
+   ":kernel"
+  ],
+  [
+   ":protocol:wire",
+   ":platform:root-syntax"
+  ],
+  [
+   ":protocol:wire",
+   ":protocol:contract"
+  ],
+  [
+   ":protocol:wire",
+   ":protocol:registry"
+  ],
+  [
+   ":workspace:contract",
+   ":evidence:read"
+  ],
+  [
+   ":workspace:contract",
+   ":kernel"
+  ],
+  [
+   ":workspace:intellij-read",
+   ":evidence:read"
+  ],
+  [
+   ":workspace:intellij-read",
+   ":protocol:contract"
+  ],
+  [
+   ":workspace:intellij-read",
+   ":symbol:contract"
+  ],
+  [
+   ":workspace:intellij-read",
+   ":workspace:contract"
+  ],
+  [
+   ":symbol:contract",
+   ":evidence:read"
+  ],
+  [
+   ":symbol:contract",
+   ":kernel"
+  ],
+  [
+   ":symbol:contract",
+   ":workspace:contract"
+  ],
+  [
+   ":symbol:service",
+   ":evidence:read"
+  ],
+  [
+   ":symbol:service",
+   ":symbol:contract"
+  ],
+  [
+   ":symbol:service",
+   ":workspace:contract"
+  ],
+  [
+   ":symbol:intellij",
+   ":evidence:read"
+  ],
+  [
+   ":symbol:intellij",
+   ":symbol:contract"
+  ],
+  [
+   ":symbol:intellij",
+   ":workspace:contract"
+  ],
+  [
+   ":symbol:intellij",
+   ":workspace:intellij-read"
+  ],
+  [
+   ":source:contract",
+   ":evidence:read"
+  ],
+  [
+   ":source:contract",
+   ":kernel"
+  ],
+  [
+   ":source:contract",
+   ":symbol:contract"
+  ],
+  [
+   ":source:contract",
+   ":workspace:contract"
+  ],
+  [
+   ":source:service",
+   ":evidence:read"
+  ],
+  [
+   ":source:service",
+   ":source:contract"
+  ],
+  [
+   ":source:service",
+   ":workspace:contract"
+  ],
+  [
+   ":source:intellij",
+   ":evidence:read"
+  ],
+  [
+   ":source:intellij",
+   ":source:contract"
+  ],
+  [
+   ":source:intellij",
+   ":symbol:contract"
+  ],
+  [
+   ":source:intellij",
+   ":workspace:contract"
+  ],
+  [
+   ":source:intellij",
+   ":workspace:intellij-read"
+  ],
+  [
+   ":relation:contract",
+   ":evidence:read"
+  ],
+  [
+   ":relation:contract",
+   ":kernel"
+  ],
+  [
+   ":relation:contract",
+   ":symbol:contract"
+  ],
+  [
+   ":relation:contract",
+   ":workspace:contract"
+  ],
+  [
+   ":relation:service",
+   ":evidence:read"
+  ],
+  [
+   ":relation:service",
+   ":relation:contract"
+  ],
+  [
+   ":relation:service",
+   ":symbol:contract"
+  ],
+  [
+   ":relation:service",
+   ":workspace:contract"
+  ],
+  [
+   ":relation:intellij",
+   ":evidence:read"
+  ],
+  [
+   ":relation:intellij",
+   ":protocol:contract"
+  ],
+  [
+   ":relation:intellij",
+   ":relation:contract"
+  ],
+  [
+   ":relation:intellij",
+   ":symbol:contract"
+  ],
+  [
+   ":relation:intellij",
+   ":workspace:contract"
+  ],
+  [
+   ":relation:intellij",
+   ":workspace:intellij-read"
+  ],
+  [
+   ":traversal:contract",
+   ":kernel"
+  ],
+  [
+   ":traversal:contract",
+   ":relation:contract"
+  ],
+  [
+   ":traversal:contract",
+   ":symbol:contract"
+  ],
+  [
+   ":traversal:contract",
+   ":workspace:contract"
+  ],
+  [
+   ":traversal:service",
+   ":evidence:read"
+  ],
+  [
+   ":traversal:service",
+   ":evidence:sqlite"
+  ],
+  [
+   ":traversal:service",
+   ":relation:contract"
+  ],
+  [
+   ":traversal:service",
+   ":relation:service"
+  ],
+  [
+   ":traversal:service",
+   ":traversal:contract"
+  ],
+  [
+   ":query:contract",
+   ":evidence:read"
+  ],
+  [
+   ":query:contract",
+   ":kernel"
+  ],
+  [
+   ":query:contract",
+   ":relation:contract"
+  ],
+  [
+   ":query:contract",
+   ":source:contract"
+  ],
+  [
+   ":query:contract",
+   ":symbol:contract"
+  ],
+  [
+   ":query:contract",
+   ":traversal:contract"
+  ],
+  [
+   ":query:contract",
+   ":workspace:contract"
+  ],
+  [
+   ":query:service",
+   ":evidence:read"
+  ],
+  [
+   ":query:service",
+   ":kernel"
+  ],
+  [
+   ":query:service",
+   ":query:contract"
+  ],
+  [
+   ":query:service",
+   ":relation:contract"
+  ],
+  [
+   ":query:service",
+   ":source:contract"
+  ],
+  [
+   ":query:service",
+   ":symbol:contract"
+  ],
+  [
+   ":query:service",
+   ":traversal:contract"
+  ],
+  [
+   ":query:service",
+   ":traversal:service"
+  ],
+  [
+   ":query:protocol",
+   ":diagnostic:contract"
+  ],
+  [
+   ":query:protocol",
+   ":evidence:read"
+  ],
+  [
+   ":query:protocol",
+   ":kernel"
+  ],
+  [
+   ":query:protocol",
+   ":protocol:contract"
+  ],
+  [
+   ":query:protocol",
+   ":protocol:wire"
+  ],
+  [
+   ":query:protocol",
+   ":query:contract"
+  ],
+  [
+   ":query:protocol",
+   ":query:service"
+  ],
+  [
+   ":query:protocol",
+   ":relation:contract"
+  ],
+  [
+   ":query:protocol",
+   ":source:contract"
+  ],
+  [
+   ":query:protocol",
+   ":symbol:contract"
+  ],
+  [
+   ":query:protocol",
+   ":traversal:contract"
+  ],
+  [
+   ":query:protocol",
+   ":workspace:contract"
+  ],
+  [
+   ":diagnostic:contract",
+   ":evidence:read"
+  ],
+  [
+   ":diagnostic:contract",
+   ":kernel"
+  ],
+  [
+   ":diagnostic:contract",
+   ":workspace:contract"
+  ],
+  [
+   ":diagnostic:service",
+   ":diagnostic:contract"
+  ],
+  [
+   ":diagnostic:service",
+   ":evidence:read"
+  ],
+  [
+   ":diagnostic:service",
+   ":workspace:contract"
+  ],
+  [
+   ":diagnostic:intellij",
+   ":diagnostic:contract"
+  ],
+  [
+   ":diagnostic:intellij",
+   ":evidence:read"
+  ],
+  [
+   ":diagnostic:intellij",
+   ":protocol:contract"
+  ],
+  [
+   ":diagnostic:intellij",
+   ":symbol:contract"
+  ],
+  [
+   ":diagnostic:intellij",
+   ":workspace:contract"
+  ],
+  [
+   ":diagnostic:intellij",
+   ":workspace:intellij-read"
+  ],
+  [
+   ":change:contract",
+   ":diagnostic:contract"
+  ],
+  [
+   ":change:contract",
+   ":evidence:read"
+  ],
+  [
+   ":change:contract",
+   ":kernel"
+  ],
+  [
+   ":change:contract",
+   ":relation:contract"
+  ],
+  [
+   ":change:contract",
+   ":symbol:contract"
+  ],
+  [
+   ":change:contract",
+   ":traversal:contract"
+  ],
+  [
+   ":change:contract",
+   ":workspace:contract"
+  ],
+  [
+   ":change:plan",
+   ":change:apply"
+  ],
+  [
+   ":change:plan",
+   ":change:contract"
+  ],
+  [
+   ":change:plan",
+   ":change:recovery"
+  ],
+  [
+   ":change:plan",
+   ":change:verify"
+  ],
+  [
+   ":change:plan",
+   ":evidence:contract"
+  ],
+  [
+   ":change:plan",
+   ":evidence:read"
+  ],
+  [
+   ":change:protocol",
+   ":change:contract"
+  ],
+  [
+   ":change:protocol",
+   ":kernel"
+  ],
+  [
+   ":change:protocol",
+   ":protocol:contract"
+  ],
+  [
+   ":change:mutation",
+   ":change:contract"
+  ],
+  [
+   ":change:mutation",
+   ":change:plan"
+  ],
+  [
+   ":change:mutation",
+   ":evidence:contract"
+  ],
+  [
+   ":change:mutation",
+   ":evidence:read"
+  ],
+  [
+   ":change:mutation",
+   ":workspace:contract"
+  ],
+  [
+   ":change:apply",
+   ":change:contract"
+  ],
+  [
+   ":change:apply",
+   ":change:mutation"
+  ],
+  [
+   ":change:apply",
+   ":change:recovery"
+  ],
+  [
+   ":change:apply",
+   ":evidence:contract"
+  ],
+  [
+   ":change:apply",
+   ":evidence:read"
+  ],
+  [
+   ":change:apply",
+   ":workspace:contract"
+  ],
+  [
+   ":change:verify",
+   ":change:apply"
+  ],
+  [
+   ":change:verify",
+   ":change:contract"
+  ],
+  [
+   ":change:verify",
+   ":change:mutation"
+  ],
+  [
+   ":change:verify",
+   ":change:plan"
+  ],
+  [
+   ":change:verify",
+   ":change:recovery"
+  ],
+  [
+   ":change:verify",
+   ":diagnostic:contract"
+  ],
+  [
+   ":change:verify",
+   ":evidence:contract"
+  ],
+  [
+   ":change:verify",
+   ":evidence:read"
+  ],
+  [
+   ":change:verify",
+   ":relation:contract"
+  ],
+  [
+   ":change:verify",
+   ":workspace:contract"
+  ],
+  [
+   ":change:recovery",
+   ":change:contract"
+  ],
+  [
+   ":change:recovery",
+   ":change:mutation"
+  ],
+  [
+   ":change:recovery",
+   ":evidence:contract"
+  ],
+  [
+   ":change:intellij",
+   ":change:contract"
+  ],
+  [
+   ":change:intellij",
+   ":change:mutation"
+  ],
+  [
+   ":change:intellij",
+   ":evidence:contract"
+  ],
+  [
+   ":change:intellij",
+   ":protocol:contract"
+  ],
+  [
+   ":change:intellij",
+   ":workspace:contract"
+  ],
+  [
+   ":change:intellij",
+   ":workspace:intellij-read"
+  ],
+  [
+   ":evidence:contract",
+   ":kernel"
+  ],
+  [
+   ":evidence:contract",
+   ":workspace:contract"
+  ],
+  [
+   ":evidence:sqlite",
+   ":change:contract"
+  ],
+  [
+   ":evidence:sqlite",
+   ":change:mutation"
+  ],
+  [
+   ":evidence:sqlite",
+   ":evidence:contract"
+  ],
+  [
+   ":evidence:sqlite",
+   ":relation:contract"
+  ],
+  [
+   ":evidence:sqlite",
+   ":symbol:contract"
+  ],
+  [
+   ":evidence:sqlite",
+   ":workspace:contract"
+  ],
+  [
+   ":runtime:hosted",
+   ":change:apply"
+  ],
+  [
+   ":runtime:hosted",
+   ":change:contract"
+  ],
+  [
+   ":runtime:hosted",
+   ":change:intellij"
+  ],
+  [
+   ":runtime:hosted",
+   ":change:mutation"
+  ],
+  [
+   ":runtime:hosted",
+   ":change:plan"
+  ],
+  [
+   ":runtime:hosted",
+   ":change:protocol"
+  ],
+  [
+   ":runtime:hosted",
+   ":change:recovery"
+  ],
+  [
+   ":runtime:hosted",
+   ":change:verify"
+  ],
+  [
+   ":runtime:hosted",
+   ":diagnostic:contract"
+  ],
+  [
+   ":runtime:hosted",
+   ":diagnostic:intellij"
+  ],
+  [
+   ":runtime:hosted",
+   ":diagnostic:service"
+  ],
+  [
+   ":runtime:hosted",
+   ":distribution:contract"
+  ],
+  [
+   ":runtime:hosted",
+   ":evidence:contract"
+  ],
+  [
+   ":runtime:hosted",
+   ":evidence:read"
+  ],
+  [
+   ":runtime:hosted",
+   ":evidence:sqlite"
+  ],
+  [
+   ":runtime:hosted",
+   ":kernel"
+  ],
+  [
+   ":runtime:hosted",
+   ":protocol:contract"
+  ],
+  [
+   ":runtime:hosted",
+   ":protocol:wire"
+  ],
+  [
+   ":runtime:hosted",
+   ":query:contract"
+  ],
+  [
+   ":runtime:hosted",
+   ":query:protocol"
+  ],
+  [
+   ":runtime:hosted",
+   ":query:service"
+  ],
+  [
+   ":runtime:hosted",
+   ":relation:contract"
+  ],
+  [
+   ":runtime:hosted",
+   ":relation:intellij"
+  ],
+  [
+   ":runtime:hosted",
+   ":relation:service"
+  ],
+  [
+   ":runtime:hosted",
+   ":source:contract"
+  ],
+  [
+   ":runtime:hosted",
+   ":source:intellij"
+  ],
+  [
+   ":runtime:hosted",
+   ":source:service"
+  ],
+  [
+   ":runtime:hosted",
+   ":symbol:contract"
+  ],
+  [
+   ":runtime:hosted",
+   ":symbol:intellij"
+  ],
+  [
+   ":runtime:hosted",
+   ":symbol:service"
+  ],
+  [
+   ":runtime:hosted",
+   ":traversal:contract"
+  ],
+  [
+   ":runtime:hosted",
+   ":traversal:service"
+  ],
+  [
+   ":runtime:hosted",
+   ":workspace:contract"
+  ],
+  [
+   ":runtime:hosted",
+   ":workspace:intellij-read"
+  ],
+  [
+   ":app-server",
+   ":distribution:contract"
+  ],
+  [
+   ":app-server",
+   ":distribution:managed"
+  ],
+  [
+   ":app-server",
+   ":evidence:read"
+  ],
+  [
+   ":app-server",
+   ":headless:launch"
+  ],
+  [
+   ":app-server",
+   ":kernel"
+  ],
+  [
+   ":app-server",
+   ":platform:filesystem"
+  ],
+  [
+   ":app-server",
+   ":platform:process"
+  ],
+  [
+   ":app-server",
+   ":platform:root-syntax"
+  ],
+  [
+   ":app-server",
+   ":platform:sockets"
+  ],
+  [
+   ":app-server",
+   ":protocol:contract"
+  ],
+  [
+   ":app-server",
+   ":protocol:registry"
+  ],
+  [
+   ":app-server",
+   ":protocol:wire"
+  ],
+  [
+   ":app-server",
+   ":workspace:contract"
+  ],
+  [
+   ":cli",
+   ":app-server"
+  ],
+  [
+   ":cli",
+   ":distribution:cli"
+  ],
+  [
+   ":cli",
+   ":distribution:contract"
+  ],
+  [
+   ":cli",
+   ":distribution:managed"
+  ],
+  [
+   ":cli",
+   ":distribution:output"
+  ],
+  [
+   ":cli",
+   ":evidence:read"
+  ],
+  [
+   ":cli",
+   ":kernel"
+  ],
+  [
+   ":cli",
+   ":platform:process"
+  ],
+  [
+   ":cli",
+   ":protocol:contract"
+  ],
+  [
+   ":cli",
+   ":protocol:registry"
+  ],
+  [
+   ":cli",
+   ":protocol:wire"
+  ],
+  [
+   ":cli",
+   ":query:protocol"
+  ],
+  [
+   ":build-logic",
+   ":project-layout"
+  ]
+ ]
+}
