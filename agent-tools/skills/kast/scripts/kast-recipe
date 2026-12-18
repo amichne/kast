@@ -1477,8 +1477,24 @@ $unaccounted
 EOF
     text_only=$(printf '%s' "$entries" | group_by_file)
     if [ -n "$rejected" ]; then rejected=",\"rejected\":\"$rejected\""; fi
-    printf '{"name":"%s","complete":%s%s,"locals":"%s","declarations":[%s],"text_only_total":%s,"text_only":%s}\n' \
-        "$name" "$complete" "$rejected" "$locals" "$declarations" "$total" "$text_only"
+    # A Gradle included build is outside the imported model, so its matches are never resolved uses. Name each one
+    # that holds a match, so a reader does not take its text for an unresolved use of the workspace.
+    builds=""
+    for build in $(included_builds); do
+        case "$unaccounted" in "$build/"*|*"$NEWLINE$build/"*) builds="${builds:+$builds,}\"$build\"" ;; esac
+    done
+    if [ -n "$builds" ]; then builds=",\"included_builds\":[$builds]"; fi
+    printf '{"name":"%s","complete":%s%s,"locals":"%s","declarations":[%s],"text_only_total":%s,"text_only":%s%s}\n' \
+        "$name" "$complete" "$rejected" "$locals" "$declarations" "$total" "$text_only" "$builds"
+}
+
+# The directories of the Gradle builds that the workspace settings include with includeBuild("DIR"), relative to the
+# workspace root, one per line. A path that holds a quote, backslash, space or glob character is skipped.
+included_builds() {
+    for settings in settings.gradle.kts settings.gradle; do
+        [ -f "$settings" ] || continue
+        sed -n "s/^.*includeBuild( *[\"']\([^\"']*\)[\"'] *).*$/\1/p" "$settings"
+    done | sed -e 's|^\./||' -e 's|/*$||' | grep -v -e '^$' -e '[][*?\\ ]' -e '^\.\.' | sort -u
 }
 
 # A rejection as one short reason: a recipe refusal's reason, or Kast's rejection type with its limitations joined
@@ -1784,6 +1800,9 @@ function found(root,    name, rejected, declarations, i, d, total, head, shown, 
     if (total + 0 == 0) { if (C[declarations] > 0) print "No other text matches."; return }
     print (C[declarations] > 0 ? "Text matches that no declaration or use accounts for" : "Text matches") ", " total ":"
     more(by_file(get(root, "text_only"), "  "), total, "  ")
+    builds = get(root, "included_builds")
+    for (i = 1; builds && i <= C[builds]; i++)
+        print "Kast does not import the included build " V[E[builds, i]] ". Read its matches in source, and state that Kast did not resolve them."
 }
 
 function more(shown, total, indent) {

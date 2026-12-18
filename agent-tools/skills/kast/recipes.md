@@ -701,7 +701,8 @@ Check the imported scope, declaration kind and relation before inferring absence
   answer excludes it. Restarting the Host with `kast stop` does not import the project again.
 
 - A Gradle included build, such as `build-logic`, is outside the workspace that Kast imports. `find` lists a name
-  declared there as a text match only. Read that source directly and state that Kast did not resolve it.
+  declared there as a text match only, and names each included build that holds a match (`included_builds` with
+  `--json`). Read that source directly and state that Kast did not resolve it.
 - `diagnostic check` covers Kotlin files. A Java file, or a directory that holds only Java files, is rejected with
   `scope-empty`. That rejection does not prove that the Java source compiles.
 

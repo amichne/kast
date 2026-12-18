@@ -1542,6 +1542,19 @@ class FindTest(KastRecipeCase):
         self.assertFalse(document["complete"])
         self.assertEqual({"A.java": ["1: class A { int value; }"]}, document["text_only"])
 
+    def test_text_matches_in_an_included_build_name_that_build(self) -> None:
+        (self.directory / "settings.gradle.kts").write_text(
+            'pluginManagement {\n    includeBuild("build-logic")\n}\nincludeBuild("./tools/")\n')
+        (self.directory / "build-logic/src").mkdir(parents=True)
+        (self.directory / "build-logic/src/A.kt").write_text("class A { val value = 1 }\n")
+        result, _ = self.run_recipe([self.declarations()], "find", "value")
+        self.assertEqual(0, result.returncode, result.stderr)
+        document = json.loads(result.stdout)
+        self.assertEqual((False, ["build-logic"]), (document["complete"], document["included_builds"]))
+        result, _ = self.run_recipe([self.declarations()], "find", "value", text=True)
+        self.assertIn("Kast does not import the included build build-logic. Read its matches in source, and state that"
+                      " Kast did not resolve them.", result.stdout.splitlines())
+
     def test_a_rejected_or_incomplete_search_names_its_reason_and_lists_the_text(self) -> None:
         (self.directory / "a.kt").write_text("fun value() = 1\n")
         (self.directory / "b.kt").write_text("val x = value()\n")
