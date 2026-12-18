@@ -189,6 +189,33 @@ class PublicJqLibraryTest {
         assertEquals("2", evaluate(guard, guardJson.encodeToString(complete)))
     }
 
+    @Test
+    fun `the check projection states one completeness object on the embedded engine`() {
+        val recipe = Files.readString(Path.of("../../../agent-tools/skills/kast/scripts/kast-recipe"))
+        val check = Regex("""(?ms)^CHECK='(.*?)'$""").find(recipe)?.groupValues?.get(1)
+        checkNotNull(check) { "the recipe defines no CHECK projection" }
+        val complete =
+            """{"type":"complete","document":{"status":"complete","diagnostics":[],""" +
+                """"coverage":{"filesAnalyzed":1,"exhaustive":true}}}"""
+        assertEquals(
+            parsed(
+                """{"completeness":{"state":"complete","gaps":[]},"diagnostics":[],""" +
+                    """"coverage":{"filesAnalyzed":1,"exhaustive":true}}"""
+            ),
+            parsed(evaluate(check, complete)),
+        )
+        val partial =
+            """{"type":"partial","document":{"status":"partial","diagnostics":[],""" +
+                """"qualification":{"knownDiagnosticCount":0},"coverage":{"filesAnalyzed":0,"exhaustive":false}}}"""
+        assertEquals(
+            parsed(
+                """{"completeness":{"state":"partial","gaps":["PARTIAL_REPLY","NOT_EXHAUSTIVE"]},"diagnostics":[],""" +
+                    """"coverage":{"filesAnalyzed":0,"exhaustive":false},"qualification":{"knownDiagnosticCount":0}}"""
+            ),
+            parsed(evaluate(check, partial)),
+        )
+    }
+
     private fun parsed(text: String) = Json.parseToJsonElement(text)
 
     private fun evaluate(program: String, input: String): String =

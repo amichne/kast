@@ -63,10 +63,11 @@ Text matches that no declaration or use accounts for, 1:
     A file under a Gradle test source set, such as `src/test/` or `src/integrationTest/`, keeps its count.
   - `tests`: the lines of test files too
   - `ref`: each declaration's exact ref, for `kast recipe call-sites` and `kast recipe collect`
-  - `completeness`: the completeness summary of each use list
+  - `completeness`: the full completeness summary of each use list, with its counts and proof model
   - `counts`: the documentation links, imports, callable references, and labels left out of the counts
-- `--json` prints one JSON line per name for a script: `declarations` with `at`, `sites` and `sites_total`, then
-  `text_only` and `text_only_total`.
+- `--json` prints one JSON line per name for a script: `completeness`, `declarations` with `at`, `completeness`,
+  `sites` and `sites_total`, then `text_only` and `text_only_total`. Each `completeness` is `{state, gaps}`;
+  `--fields completeness` gives each declaration its full summary instead. A partial answer exits 10.
 
 ### Details — Scope declarations and uses
 

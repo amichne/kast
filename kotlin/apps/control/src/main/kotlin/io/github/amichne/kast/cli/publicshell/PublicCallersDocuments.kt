@@ -101,9 +101,12 @@ internal sealed interface CallersSourceUses {
     @Serializable @SerialName("NOT_COMPLETE") data object NotComplete : CallersSourceUses
 }
 
-/** The report of `kast query callers`. */
-@Serializable
+/**
+ * The report of `kast query callers`. Its [completeness] is the one statement of whether every caller is listed, so the
+ * report carries no type tag: [encodeCallersReport] writes each case with its own serializer.
+ */
 internal sealed interface CallersReport {
+    val completeness: ReportCompleteness
     val callers: List<CallersCaller>
 
     /** Every callable reference to the declaration that no caller row credits, in file and offset order. */
@@ -114,8 +117,8 @@ internal sealed interface CallersReport {
 
     /** Every caller in the requested scope. */
     @Serializable
-    @SerialName("complete")
     data class Complete(
+        @EncodeDefault(EncodeDefault.Mode.ALWAYS) override val completeness: ReportCompleteness = ReportCompleteness.COMPLETE,
         override val callers: List<CallersCaller>,
         /** An issued retained-result reference, copied unchanged. */
         val result: String,
@@ -123,13 +126,17 @@ internal sealed interface CallersReport {
         @SerialName("excluded_callback_calls") val excludedCallbackCalls: Int,
         @SerialName("callable_reference_sites") override val callableReferenceSites: List<CallersCallableReference>,
         @SerialName("unlisted_callable_references") override val unlistedCallableReferences: Int,
-    ) : CallersReport
+    ) : CallersReport {
+        init {
+            require(completeness.state == CompletenessState.COMPLETE) { "A complete callers report is complete" }
+        }
+    }
 
     /** The proven callers, the reason the rest is open, and every source use in the same scope. */
     @Serializable
-    @SerialName("incomplete")
     data class Incomplete(
-        val gap: CallersGap,
+        /** Partial, with the gap that keeps the rest open; see [ReportCompleteness.of]. */
+        override val completeness: ReportCompleteness,
         override val callers: List<CallersCaller>,
         /** An issued retained-result reference, copied unchanged. */
         val result: String,
@@ -143,12 +150,23 @@ internal sealed interface CallersReport {
         @SerialName("omission_samples")
         val omissionSamples: QueryOmissionSamplesDocument = QueryOmissionSamplesDocument.None,
     ) : CallersReport {
+        init {
+            require(completeness.state == CompletenessState.PARTIAL) { "An incomplete callers report is partial" }
+        }
+
         @EncodeDefault(EncodeDefault.Mode.ALWAYS)
         val instruction: String =
             "These callers are proven; others can exist. Each listed source use and callable reference has no proven " +
                 "caller. Do not report the function that encloses it as its caller. Read its source, or select a reviewed declared effect set with --declared-effects."
     }
 }
+
+/** The one egress of a callers report: its case's own fields, led by its completeness. */
+internal fun encodeCallersReport(report: CallersReport): String =
+    when (report) {
+        is CallersReport.Complete -> sitesReportJson.encodeToString(CallersReport.Complete.serializer(), report)
+        is CallersReport.Incomplete -> sitesReportJson.encodeToString(CallersReport.Incomplete.serializer(), report)
+    }
 
 @Serializable
 internal data class CallersRefusal(

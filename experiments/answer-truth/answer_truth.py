@@ -723,8 +723,9 @@ def score_affected(report: Mapping[str, object], probes: Sequence[Probe]) -> dic
         problems.append(f"CHANGED_COUNT:{len(changed)}!={len(probes)}")
     if report.get("unmapped_lines") != 0:
         problems.append(f"UNMAPPED:{report.get('unmapped_lines')}")
-    complete = report.get("complete") is True
-    if report.get("type") != "affected":
+    completeness = report.get("completeness")
+    complete = isinstance(completeness, dict) and completeness.get("state") == "complete"
+    if not isinstance(completeness, dict) or "changed" not in report:
         outcome = Outcome.REJECTED
     elif problems:
         outcome = Outcome.WRONG_COMPLETE if complete else Outcome.WRONG_QUALIFIED
