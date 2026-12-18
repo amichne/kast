@@ -62,6 +62,7 @@ private class QueryFlagSchemas(private val input: JsonObject, private val catalo
             PublicCliFlag.FIELDS -> property("SymbolsOutput", "Symbols", "fields")
             PublicCliFlag.RELATION -> property("ExpandRelation", "Relation", "relation")
             PublicCliFlag.RETAIN -> property("RunAction", "Run", "retention")
+            PublicCliFlag.ACCEPTED_COMPLETENESS -> property("RunAction", "Run", "acceptedCompleteness")
             PublicCliFlag.DECLARED_EFFECTS ->
                 definitions["DeclaredEffectSets"] as? JsonObject ?: property("RunAction", "Run", "declaredEffects")
             PublicCliFlag.MAX_RESULTS -> property("ExecutionBudget", "ExecutionBudget", "maxResults")

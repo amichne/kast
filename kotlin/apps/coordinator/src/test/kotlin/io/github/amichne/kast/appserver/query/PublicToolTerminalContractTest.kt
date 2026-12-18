@@ -215,6 +215,7 @@ class PublicToolTerminalContractTest {
                 "executionBudget",
                 "executionMode",
                 "declaredEffects",
+                "acceptedCompleteness",
             ),
             run.keys,
         )

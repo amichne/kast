@@ -212,6 +212,7 @@ class CanonicalQueryProtocol(
                         lease = lease,
                         budget = if (resources == budget.resources) budget else budget.copy(resources = resources),
                         checkpoint = checkpoint,
+                        acceptedCompleteness = request.acceptedCompleteness.domain(),
                     )
             ) {
                 is Refinement.Refined -> admitted.value

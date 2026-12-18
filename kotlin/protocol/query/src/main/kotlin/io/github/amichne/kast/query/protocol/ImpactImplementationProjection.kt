@@ -155,7 +155,8 @@ private fun RelationIncompleteCoverage.impactImplementationCoverage():
                 limitations.sortedBy { it.ordinal }.map { RelationLimitationDocument.valueOf(it.name) }.impactBounded()
             )
     return when (this) {
-        is RelationIncompleteCoverage.TerminalIncomplete ->
+        is RelationIncompleteCoverage.TerminalIncomplete,
+        is RelationIncompleteCoverage.Refused ->
             counts.impactMap { (minimum, limits) ->
                 ImpactImplementationCoverageDocument.TerminalIncomplete(minimum, limits)
             }

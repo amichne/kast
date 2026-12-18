@@ -129,10 +129,19 @@ private fun PublicToolRunAction.lowerTerminal(
                 executionBudget = (executionBudget ?: PublicToolDefaults.executionBudget).lower(),
                 executionMode = executionMode ?: PublicToolDefaults.executionMode,
                 declaredEffects = declaredEffects,
+                acceptedCompleteness = acceptedCompleteness.lower(),
             )
         )
     )
 }
+
+/** Omission selects the complete-only policy. */
+private fun PublicToolAcceptedCompleteness?.lower(): QueryAcceptedCompletenessDocument =
+    when (this) {
+        null,
+        PublicToolAcceptedCompleteness.COMPLETE -> QueryAcceptedCompletenessDocument.COMPLETE
+        PublicToolAcceptedCompleteness.PARTIAL -> QueryAcceptedCompletenessDocument.PARTIAL
+    }
 
 private fun PublicToolRetention?.lower(): QueryRetentionModeDocument =
     when (this) {

@@ -129,6 +129,7 @@ supports a weaker generation schema. Passing a JSON Schema is not a capability.
 ## Completion and trace
 
 Public `RUN` uses the complete-only policy. Keep the default `COMPILER_RESOLVED_STATIC_V1` proof model unless the run applies a declared effect set.
+`acceptedCompleteness` defaults to `COMPLETE`. A complete-only run that is known to be partial before its read refuses at once with `REFUSED` evidence. `PARTIAL` runs the read and keeps the confirmed rows; it never proves absence.
 Follow the [declared effect set requirement](../../../../../../../../../../../protocol/AGENTS.md?x-slopsentral-claim=completion-effect-sets#scope) and retain the rules used by each set.
 Completion needs exhausted execution, no item failures, and no omitted evidence.
 Callback graphs and original impact investigations keep their own proof obligations.

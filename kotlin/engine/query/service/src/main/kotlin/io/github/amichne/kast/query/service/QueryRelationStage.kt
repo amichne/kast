@@ -2,6 +2,7 @@ package io.github.amichne.kast.query.service
 
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.query.contract.ExactQueryStage
+import io.github.amichne.kast.query.contract.QueryAcceptedCompleteness
 import io.github.amichne.kast.query.contract.QueryBranchOutcome
 import io.github.amichne.kast.query.contract.QueryItemFailure
 import io.github.amichne.kast.query.contract.QueryLimitation
@@ -9,6 +10,8 @@ import io.github.amichne.kast.query.contract.QueryOccurrence
 import io.github.amichne.kast.query.contract.QueryOutputSyntax
 import io.github.amichne.kast.query.contract.QueryRelationOmission
 import io.github.amichne.kast.query.contract.QuerySymbol
+import io.github.amichne.kast.query.contract.QueryTerminalReason
+import io.github.amichne.kast.relation.contract.RelationAcceptedCompleteness
 import io.github.amichne.kast.relation.contract.RelationContinuation
 import io.github.amichne.kast.relation.contract.RelationIncompleteCoverage
 import io.github.amichne.kast.relation.contract.RelationLimitation
@@ -33,7 +36,42 @@ internal sealed interface QueryRelationStageResult {
         val referenceObservations: List<io.github.amichne.kast.relation.contract.RelationReferenceOccurrence> =
             emptyList(),
         val observation: io.github.amichne.kast.query.contract.QueryRelationObservation? = null,
+        val extent: QueryRelationHopExtent = QueryRelationHopExtent.READ,
     ) : QueryRelationStageResult
+}
+
+/** Whether a hop read its relation, or refused before the read because its answer could not be complete. */
+internal enum class QueryRelationHopExtent {
+    READ,
+    REFUSED_BEFORE_READ;
+
+    /** A refusal stays: the query that it ended reads nothing more. */
+    fun then(next: QueryRelationHopExtent): QueryRelationHopExtent =
+        when (this) {
+            READ -> next
+            REFUSED_BEFORE_READ -> REFUSED_BEFORE_READ
+        }
+
+    /** A refusal ends the query only after every queued omission that names its cause is delivered. */
+    fun terminalReason(queued: Collection<PipelineTask>): QueryTerminalReason? =
+        when (this) {
+            READ -> null
+            REFUSED_BEFORE_READ -> if (queued.isEmpty()) QueryTerminalReason.COMPLETENESS_KNOWN_PARTIAL else null
+        }
+}
+
+/** The hop gives way to its results. A refusal also ends every other read of the query, but still emits its cause. */
+internal fun QueryRelationStageResult.Read.replace(
+    task: PipelineTask.Related,
+    tasks: ArrayDeque<PipelineTask>,
+): QueryRelationHopExtent {
+    tasks.removeFirst()
+    when (extent) {
+        QueryRelationHopExtent.READ -> Unit
+        QueryRelationHopExtent.REFUSED_BEFORE_READ -> tasks.clear()
+    }
+    nextTasks(task).asReversed().forEach(tasks::addFirst)
+    return extent
 }
 
 internal fun QueryRelationStageResult.Read.nextTasks(task: PipelineTask.Related): List<PipelineTask> =
@@ -51,7 +89,7 @@ internal class QueryRelationStage(private val relations: RelationOperations) {
             state.relationBudget(state.request.budget.outputResults.value) ?: return QueryRelationStageResult.NotStarted
         val child =
             when (val admitted = task.relationRequest(childBudget)) {
-                is Refinement.Refined -> admitted.value
+                is Refinement.Refined -> admitted.value.accepting(state.request.acceptedCompleteness.relation())
                 is Refinement.Rejected -> return QueryRelationStageResult.ContractRejected
             }
         return state.branches.read(
@@ -111,6 +149,7 @@ internal class QueryRelationStage(private val relations: RelationOperations) {
                     io.github.amichne.kast.query.contract.QueryRelationObservation.from(result)
                 is RelationReadResult.Rejected -> null
             },
+            result.extent(),
         )
     }
 
@@ -149,6 +188,10 @@ internal class QueryRelationStage(private val relations: RelationOperations) {
                         state.relationTerminallyLimited(coverage.limitations)
                         null
                     }
+                    is RelationIncompleteCoverage.Refused -> {
+                        state.relationTerminallyLimited(coverage.limitations)
+                        null
+                    }
                 }
             }
             is RelationReadResult.Rejected -> {
@@ -158,6 +201,24 @@ internal class QueryRelationStage(private val relations: RelationOperations) {
             }
         }
 }
+
+private fun QueryAcceptedCompleteness.relation(): RelationAcceptedCompleteness =
+    when (this) {
+        QueryAcceptedCompleteness.COMPLETE -> RelationAcceptedCompleteness.COMPLETE
+        QueryAcceptedCompleteness.PARTIAL -> RelationAcceptedCompleteness.PARTIAL
+    }
+
+private fun RelationReadResult.extent(): QueryRelationHopExtent =
+    when (this) {
+        is RelationReadResult.Complete,
+        is RelationReadResult.Rejected -> QueryRelationHopExtent.READ
+        is RelationReadResult.Qualified ->
+            when (coverage) {
+                is RelationIncompleteCoverage.Refused -> QueryRelationHopExtent.REFUSED_BEFORE_READ
+                is RelationIncompleteCoverage.Resumable,
+                is RelationIncompleteCoverage.TerminalIncomplete -> QueryRelationHopExtent.READ
+            }
+    }
 
 private fun PipelineTask.Related.relationRequest(
     budget: io.github.amichne.kast.relation.contract.RelationBudget
@@ -195,6 +256,7 @@ private fun RelationReadResult.queryOmissions(
             is RelationIncompleteCoverage.Resumable ->
                 coverage.limitations.filter { reason -> recorded[reason].isPersistentOmission(reason) }
             is RelationIncompleteCoverage.TerminalIncomplete -> coverage.limitations.toList()
+            is RelationIncompleteCoverage.Refused -> coverage.limitations.toList()
         }
     val omissions = mutableListOf<QueryRelationOmission>()
     for (reason in reasons) {

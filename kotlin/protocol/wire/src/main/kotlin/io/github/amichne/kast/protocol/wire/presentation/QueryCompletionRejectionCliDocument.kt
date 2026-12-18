@@ -69,6 +69,9 @@ internal sealed interface QueryConfirmedRowsCliDocument {
 
     /** Kast kept no rows, so it reports no count. */
     @Serializable @SerialName("NOT_RETAINED") data object NotRetained : QueryConfirmedRowsCliDocument
+
+    /** Kast stopped before the read, so no row was read. */
+    @Serializable @SerialName("NOT_READ") data object NotRead : QueryConfirmedRowsCliDocument
 }
 
 /**
@@ -89,6 +92,7 @@ internal data class QueryCompletionHeaderCliDocument(
             when (confirmedRows) {
                 is QueryConfirmedRowsCliDocument.Retained -> "Confirmed rows: ${confirmedRows.count}."
                 QueryConfirmedRowsCliDocument.NotRetained -> "Confirmed rows: none retained."
+                QueryConfirmedRowsCliDocument.NotRead -> "Confirmed rows: not read."
             } +
             " Absence is not proven."
 }
@@ -104,6 +108,7 @@ private fun QueryRunRejection.CompletionUnproven.header() =
             is QueryCompletionEvidenceDocument.Retained ->
                 QueryConfirmedRowsCliDocument.Retained(retained.confirmedRows.value.toLong())
             is QueryCompletionEvidenceDocument.Unavailable -> QueryConfirmedRowsCliDocument.NotRetained
+            is QueryCompletionEvidenceDocument.Refused -> QueryConfirmedRowsCliDocument.NotRead
         },
     )
 
@@ -138,6 +143,27 @@ internal sealed interface QueryCompletionEvidenceCliDocument {
         @EncodeDefault(EncodeDefault.Mode.ALWAYS)
         val instruction: String =
             "No retained result is available. Inspect cause and the original coverage before you select a new query. Do not retry the same request automatically."
+    }
+
+    @Serializable
+    @SerialName("REFUSED")
+    data class Refused(
+        @ProtocolCollectionConstraint(minimumItems = 1, maximumItems = MAX_PROTOCOL_ITEMS)
+        val omissions: List<QueryRelationOmissionCliDocument>,
+        @EncodeDefault(EncodeDefault.Mode.ALWAYS)
+        @SerialName("original_evidence_summary_state")
+        val originalEvidenceSummary: QueryEvidenceSummaryState = QueryEvidenceSummaryState.Uncaptured,
+    ) : QueryCompletionEvidenceCliDocument {
+        /** The change that turns this request into its next step. Every other field of the request stays the same. */
+        @EncodeDefault(EncodeDefault.Mode.ALWAYS)
+        val rerunWith: QueryCompletionRerunCliDocument = QueryCompletionRerunCliDocument()
+
+        @EncodeDefault(EncodeDefault.Mode.ALWAYS)
+        val instruction: String =
+            "Kast stopped before the read, because the answer cannot be complete. " +
+                "The omissions name each gap and its cause. To read the confirmed rows, send the same request " +
+                "again with acceptedCompleteness set to PARTIAL. Report those rows as a partial answer: " +
+                "they never prove that a use is absent."
     }
 }
 
@@ -280,6 +306,11 @@ internal fun QueryRunRejection.CompletionUnproven.toCompletionCli() =
                 )
             is QueryCompletionEvidenceDocument.Unavailable ->
                 QueryCompletionEvidenceCliDocument.Unavailable(retained.cause, retained.originalEvidenceSummary)
+            is QueryCompletionEvidenceDocument.Refused ->
+                QueryCompletionEvidenceCliDocument.Refused(
+                    retained.omissions.values.map { it.toCliDocument() },
+                    retained.originalEvidenceSummary,
+                )
         },
         policyProgress,
         originalFailure,

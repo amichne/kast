@@ -103,7 +103,8 @@ private constructor(
                 when (val coverage = result.coverage) {
                     is RelationIncompleteCoverage.Resumable ->
                         QueryRelationCoverage.Resumable(Collections.unmodifiableSet(coverage.limitations.toSet()))
-                    is RelationIncompleteCoverage.TerminalIncomplete ->
+                    is RelationIncompleteCoverage.TerminalIncomplete,
+                    is RelationIncompleteCoverage.Refused ->
                         QueryRelationCoverage.TerminalIncomplete(
                             Collections.unmodifiableSet(coverage.limitations.toSet())
                         )

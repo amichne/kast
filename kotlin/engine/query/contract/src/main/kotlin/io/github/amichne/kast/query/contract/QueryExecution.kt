@@ -76,6 +76,7 @@ private constructor(
     val lease: SemanticReadAuthority,
     val budget: QueryBudget,
     val checkpoint: QueryCheckpoint?,
+    val acceptedCompleteness: QueryAcceptedCompleteness,
 ) {
     companion object {
         fun create(
@@ -83,6 +84,7 @@ private constructor(
             lease: SemanticReadAuthority,
             budget: QueryBudget,
             checkpoint: QueryCheckpoint? = null,
+            acceptedCompleteness: QueryAcceptedCompleteness = QueryAcceptedCompleteness.PARTIAL,
         ): Refinement<QueryExecutionRequest, QueryExecutionRequestFailure> {
             val referenceLeases =
                 when (plan) {
@@ -99,7 +101,7 @@ private constructor(
             return if ((referenceLeases + plan.composedInputLeases()).any { it != lease }) {
                 Refinement.Rejected(QueryExecutionRequestFailure.REFERENCE_LEASE_MISMATCH)
             } else {
-                Refinement.Refined(QueryExecutionRequest(plan, lease, budget, checkpoint))
+                Refinement.Refined(QueryExecutionRequest(plan, lease, budget, checkpoint, acceptedCompleteness))
             }
         }
     }
@@ -387,6 +389,7 @@ enum class QueryTerminalReason {
     OUTPUT_ITEM_TOO_LARGE,
     CHECKPOINT_CAPACITY_EXCEEDED,
     NO_PROGRESS,
+    COMPLETENESS_KNOWN_PARTIAL,
 }
 
 sealed interface QueryContinuationState {

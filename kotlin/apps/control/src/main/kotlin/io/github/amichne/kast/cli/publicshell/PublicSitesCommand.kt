@@ -17,13 +17,21 @@ import java.nio.file.InvalidPathException
 import java.nio.file.Path
 import kotlinx.serialization.json.jsonObject
 
-/** `kast query sites --ref REF [relation scope] [--accounted] [--list-callable-references] [--omit-line-text]`. */
+/**
+ * `kast query sites --ref REF [relation scope] [--accepted-completeness=partial] [--accounted]
+ * [--list-callable-references] [--omit-line-text]`.
+ */
 internal fun sitesCommand(
     arguments: LexicalArguments,
     catalog: PublicToolCatalog,
     workspace: PublicCliWorkspace,
 ): Refinement<PublicCliCommand, PublicCliArgumentFailure> {
     val reference = arguments[PublicCliFlag.REF] ?: return Refinement.Rejected(PublicCliArgumentFailure.MISSING_VALUE)
+    val accepted =
+        when (val parsed = parseAcceptedCompleteness(arguments)) {
+            is Refinement.Rejected -> return parsed
+            is Refinement.Refined -> parsed.value
+        }
     val request =
         SitesRequest(
             reference = reference,
@@ -34,6 +42,7 @@ internal fun sitesCommand(
             accounting =
                 if (arguments.has(PublicCliFlag.ACCOUNTED)) SitesAccounting.REPORTED else SitesAccounting.OMITTED,
             lineText = if (arguments.has(PublicCliFlag.OMIT_LINE_TEXT)) SitesLineText.OMITTED else SitesLineText.LISTED,
+            acceptedCompleteness = accepted,
         )
     return Refinement.Refined(PublicCliCommand.Sites(catalog, workspace, request))
 }
