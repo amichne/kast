@@ -16,6 +16,12 @@
           "line": 3,
           "column": 19
         },
+        "excerpt": {
+          "text": "encrypt(x)",
+          "extent": "WHOLE",
+          "limit": 80,
+          "limit_unit": "UTF16_CODE_UNIT"
+        },
         "column_unit": "UTF16_CODE_UNIT"
       }
     },
@@ -34,6 +40,37 @@
         "end": {
           "line": 4,
           "column": 15
+        },
+        "excerpt": {
+          "text": "val sealed",
+          "extent": "WHOLE",
+          "limit": 80,
+          "limit_unit": "UTF16_CODE_UNIT"
+        },
+        "column_unit": "UTF16_CODE_UNIT"
+      }
+    },
+    {
+      "file": "/workspace/File.kt",
+      "range": {
+        "start": 62,
+        "end": 72
+      },
+      "placement": {
+        "type": "PLACED",
+        "start": {
+          "line": 4,
+          "column": 17
+        },
+        "end": {
+          "line": 4,
+          "column": 27
+        },
+        "excerpt": {
+          "text": "assertThat",
+          "extent": "WHOLE",
+          "limit": 80,
+          "limit_unit": "UTF16_CODE_UNIT"
         },
         "column_unit": "UTF16_CODE_UNIT"
       }
@@ -61,6 +98,52 @@
         "type": "UNPLACED",
         "cause": "AUTHORITY_MOVED"
       }
+    },
+    {
+      "file": "/workspace/File.kt",
+      "range": {
+        "start": 62,
+        "end": 72
+      },
+      "placement": {
+        "type": "UNPLACED",
+        "cause": "AUTHORITY_MOVED"
+      }
+    }
+  ],
+  "withheld": [
+    {
+      "file": "/workspace/File.kt",
+      "range": {
+        "start": 30,
+        "end": 40
+      },
+      "placement": {
+        "type": "UNPLACED",
+        "cause": "WORK_LIMIT_REACHED"
+      }
+    },
+    {
+      "file": "/workspace/File.kt",
+      "range": {
+        "start": 50,
+        "end": 60
+      },
+      "placement": {
+        "type": "UNPLACED",
+        "cause": "WORK_LIMIT_REACHED"
+      }
+    },
+    {
+      "file": "/workspace/File.kt",
+      "range": {
+        "start": 62,
+        "end": 72
+      },
+      "placement": {
+        "type": "UNPLACED",
+        "cause": "WORK_LIMIT_REACHED"
+      }
     }
   ],
   "not_placed": [
@@ -85,6 +168,117 @@
         "type": "UNPLACED",
         "cause": "NOT_PLACED"
       }
+    },
+    {
+      "file": "/workspace/File.kt",
+      "range": {
+        "start": 62,
+        "end": 72
+      },
+      "placement": {
+        "type": "UNPLACED",
+        "cause": "NOT_PLACED"
+      }
     }
-  ]
+  ],
+  "finding": {
+    "lastEdge": {
+      "type": "COMPILER",
+      "kind": "LOCAL_BINDING",
+      "from": {
+        "file": "/workspace/File.kt",
+        "range": {
+          "start": 30,
+          "end": 40
+        }
+      },
+      "to": {
+        "file": "/workspace/File.kt",
+        "range": {
+          "start": 50,
+          "end": 60
+        }
+      }
+    },
+    "missing": [
+      "NATIVE_FLOW"
+    ],
+    "positions": [
+      {
+        "file": "/workspace/File.kt",
+        "range": {
+          "start": 30,
+          "end": 40
+        },
+        "placement": {
+          "type": "PLACED",
+          "start": {
+            "line": 3,
+            "column": 9
+          },
+          "end": {
+            "line": 3,
+            "column": 19
+          },
+          "excerpt": {
+            "text": "encrypt(x)",
+            "extent": "WHOLE",
+            "limit": 80,
+            "limit_unit": "UTF16_CODE_UNIT"
+          },
+          "column_unit": "UTF16_CODE_UNIT"
+        }
+      },
+      {
+        "file": "/workspace/File.kt",
+        "range": {
+          "start": 50,
+          "end": 60
+        },
+        "placement": {
+          "type": "PLACED",
+          "start": {
+            "line": 4,
+            "column": 5
+          },
+          "end": {
+            "line": 4,
+            "column": 15
+          },
+          "excerpt": {
+            "text": "val sealed",
+            "extent": "WHOLE",
+            "limit": 80,
+            "limit_unit": "UTF16_CODE_UNIT"
+          },
+          "column_unit": "UTF16_CODE_UNIT"
+        }
+      },
+      {
+        "file": "/workspace/File.kt",
+        "range": {
+          "start": 62,
+          "end": 72
+        },
+        "placement": {
+          "type": "PLACED",
+          "start": {
+            "line": 4,
+            "column": 17
+          },
+          "end": {
+            "line": 4,
+            "column": 27
+          },
+          "excerpt": {
+            "text": "assertThat",
+            "extent": "WHOLE",
+            "limit": 80,
+            "limit_unit": "UTF16_CODE_UNIT"
+          },
+          "column_unit": "UTF16_CODE_UNIT"
+        }
+      }
+    ]
+  }
 }

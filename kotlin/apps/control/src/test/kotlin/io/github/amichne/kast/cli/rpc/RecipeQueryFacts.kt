@@ -173,7 +173,15 @@ internal object RecipeCallers {
             cause = QueryCompletionCauseDocument.CallbackGraphUnproven(failure),
             originalCoverage = QueryCompletionCoverageDocument.Complete,
             stop = QueryInvocationStop.COMPLETED,
-            evidence = QueryCompletionEvidenceDocument.Retained(reference, bounded(directRow), emptyEffectSet),
+            evidence =
+                QueryCompletionEvidenceDocument.Retained(
+                    reference,
+                    bounded(directRow),
+                    io.github.amichne.kast.protocol.contract.ProtocolOffset.parse(1)
+                        .let { it as io.github.amichne.kast.kernel.Refinement.Refined }
+                        .value,
+                    emptyEffectSet,
+                ),
         )
     }
 

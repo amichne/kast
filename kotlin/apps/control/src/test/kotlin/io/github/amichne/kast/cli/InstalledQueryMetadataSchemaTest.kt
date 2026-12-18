@@ -66,7 +66,8 @@ class InstalledQueryMetadataSchemaTest {
                 summary.requiredNames() +
                 "first_unproven_callback" +
                 "excluded_callback_calls" +
-                "callable_references",
+                "callable_references" +
+                "omission_samples",
             properties.keys,
         )
         for (name in summaryReasonFields) {

@@ -400,6 +400,26 @@ private fun findingExample(site: ImpactValueSiteReferenceDocument): ImpactWitnes
                 io.github.amichne.kast.protocol.contract.ImpactPathClassificationDocument.Established(
                     io.github.amichne.kast.protocol.contract.ImpactRelationshipDocument.EXACT
                 ),
+            lastEdge = io.github.amichne.kast.protocol.contract.ImpactFindingLastEdgeDocument.None,
+            missing =
+                BoundedProtocolList.create(
+                        listOf(io.github.amichne.kast.protocol.contract.ImpactRequiredObligationDocument.NATIVE_FLOW)
+                    )
+                    .value(),
+            positions =
+                BoundedProtocolList.create(
+                        listOf(
+                            io.github.amichne.kast.protocol.contract.ImpactSitePositionDocument(
+                                site.enclosing.file,
+                                site.range,
+                                io.github.amichne.kast.protocol.contract.ImpactSitePlacementDocument.Unplaced(
+                                    io.github.amichne.kast.protocol.contract.ImpactSitePlacementFailureDocument
+                                        .NOT_PLACED
+                                ),
+                            )
+                        )
+                    )
+                    .value(),
         )
     )
 

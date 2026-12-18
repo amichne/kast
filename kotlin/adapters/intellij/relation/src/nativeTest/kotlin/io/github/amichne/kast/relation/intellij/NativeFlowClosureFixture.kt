@@ -194,6 +194,7 @@ abstract class NativeFlowClosureFixture : NativePacketValueFixtureTest() {
             }
             step.obligations.forEach { println("OBLIGATION ${it.cause} ${it.site.range} ${it.evidence}") }
         }
+        assertExpressionStopsNamed(steps.flatMap { it.obligations })
     }
 
     protected fun projection(step: ValueFlowStep) =

@@ -6,6 +6,7 @@ import com.intellij.psi.PsiErrorElement
 import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.util.PsiTreeUtil
 import io.github.amichne.kast.relation.contract.RelationBatch
+import io.github.amichne.kast.relation.contract.RelationBudget
 import io.github.amichne.kast.relation.contract.RelationCompilation
 import io.github.amichne.kast.relation.contract.RelationEndpoint
 import io.github.amichne.kast.relation.contract.RelationMeaning
@@ -31,8 +32,12 @@ abstract class NativeConventionFixture : NativeReferenceFixtureTest() {
     }
 
     /** [name] is relative to the fixture package, so a member needs its class name. */
-    protected fun NativeReferenceFixture.relation(name: String, meaning: RelationMeaning): RelationCompilation =
-        relation(meaning) {
+    protected fun NativeReferenceFixture.relation(
+        name: String,
+        meaning: RelationMeaning,
+        budget: RelationBudget = request.budget,
+    ): RelationCompilation =
+        relation(meaning, budget) {
             PsiTreeUtil.collectElementsOfType(source(), KtNamedFunction::class.java).single {
                 it.fqName?.asString() == "consumer.$name"
             }
@@ -41,8 +46,14 @@ abstract class NativeConventionFixture : NativeReferenceFixtureTest() {
     protected fun NativeReferenceFixture.relation(
         meaning: RelationMeaning,
         subject: () -> PsiNamedElement,
+    ): RelationCompilation = relation(meaning, request.budget, subject)
+
+    protected fun NativeReferenceFixture.relation(
+        meaning: RelationMeaning,
+        budget: RelationBudget,
+        subject: () -> PsiNamedElement,
     ): RelationCompilation = runBlocking {
-        val selected = readAction { relationRequest(subject(), meaning) }
+        val selected = readAction { relationRequest(subject(), meaning, budget) }
         IntellijRelationCompilerQuery()
             .read(
                 project = project,
@@ -61,6 +72,7 @@ abstract class NativeConventionFixture : NativeReferenceFixtureTest() {
     private fun NativeReferenceFixture.relationRequest(
         declaration: PsiNamedElement,
         meaning: RelationMeaning,
+        budget: RelationBudget,
     ): RelationRequest {
         val projection = IntellijK2RelationProjection(project, request.subject.lease.workspaceRoot)
         val evidence = (projection.project(declaration) as IntellijRelationDeclarationProjection.Projected).evidence
@@ -71,7 +83,7 @@ abstract class NativeConventionFixture : NativeReferenceFixtureTest() {
                 evidence = evidence,
                 constraints = request.searchConstraints,
             )
-        return RelationRequest.start(subject.nativeRefined(), meaning, request.budget)
+        return RelationRequest.start(subject.nativeRefined(), meaning, budget)
     }
 
     private fun NativeReferenceFixture.source(): KtFile = psiManager.findFile(callerFile) as KtFile

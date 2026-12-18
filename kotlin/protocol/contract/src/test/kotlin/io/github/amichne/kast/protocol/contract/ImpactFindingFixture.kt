@@ -185,7 +185,20 @@ internal class ImpactFindingFixture {
                     (ProtocolOffset.parse(0) as Refinement.Refined).value,
                     ImpactCorrespondenceFailureDocument.BOUNDARY_MODEL_ONLY,
                 ),
+            lastEdge =
+                ImpactFindingLastEdgeDocument.Compiler(
+                    ImpactTransferKindDocument.LOCAL_READ,
+                    key(producer),
+                    key(destination),
+                ),
+            missing =
+                bounded(
+                    listOf(ImpactRequiredObligationDocument.NATIVE_FLOW, ImpactRequiredObligationDocument.BOUNDARY)
+                ),
+            positions = unplaced(producer, destination),
         )
+
+    fun key(site: ImpactValueSiteReferenceDocument) = ImpactSiteKeyDocument(site.enclosing.file, site.range)
 
     fun row(index: Int): QueryResultRowReference =
         QueryResultRowReference.parse("result-row:v1:00000000-0000-0000-0000-${index.toString().padStart(12, '0')}")

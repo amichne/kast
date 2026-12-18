@@ -24,6 +24,9 @@ value class RelationByteCount private constructor(val value: Long) {
 @JvmInline
 value class RelationWorkCount private constructor(val value: Long) {
     companion object {
+        /** No native item examined, as for a port that reads nothing. */
+        val NONE: RelationWorkCount = RelationWorkCount(0L)
+
         /**
          * Proof transition: `Long -> Refinement<RelationWorkCount, RelationMeasureFailure>`.
          *

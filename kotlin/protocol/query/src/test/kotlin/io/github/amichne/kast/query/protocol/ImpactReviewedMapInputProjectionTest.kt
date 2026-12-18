@@ -10,6 +10,7 @@ import io.github.amichne.kast.protocol.contract.admitsEvidence
 import io.github.amichne.kast.query.contract.QueryImpactFlowSemantics
 import io.github.amichne.kast.query.contract.QueryImpactLedger
 import io.github.amichne.kast.query.contract.QueryImpactPath
+import io.github.amichne.kast.query.contract.QueryImpactPlacements
 import io.github.amichne.kast.query.contract.QueryImpactRepresentation
 import io.github.amichne.kast.query.contract.QueryImpactStep
 import io.github.amichne.kast.query.contract.QueryImpactTerminal
@@ -91,7 +92,8 @@ class ImpactReviewedMapInputProjectionTest {
             finding
                 .findingDocument(
                     QueryResultRowReference.parse("result-row:v1:00000000-0000-0000-0000-000000000001")
-                        .inputProjection()
+                        .inputProjection(),
+                    QueryImpactPlacements.NONE,
                 )
                 .inputProjection()
         assertEquals(

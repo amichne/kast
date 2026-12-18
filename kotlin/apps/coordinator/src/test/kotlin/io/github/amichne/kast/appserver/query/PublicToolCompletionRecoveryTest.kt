@@ -294,6 +294,7 @@ class PublicToolCompletionRecoveryTest {
             QueryCompletionEvidenceDocument.Retained(
                 resultReference(),
                 bounded(rows),
+                ProtocolOffset.parse(rows.size).refined(),
                 question,
             )
         val reason =

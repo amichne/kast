@@ -89,6 +89,12 @@
             "line": 2,
             "column": 6
           },
+          "excerpt": {
+            "text": "x",
+            "extent": "WHOLE",
+            "limit": 80,
+            "limit_unit": "UTF16_CODE_UNIT"
+          },
           "column_unit": "UTF16_CODE_UNIT"
         }
       }

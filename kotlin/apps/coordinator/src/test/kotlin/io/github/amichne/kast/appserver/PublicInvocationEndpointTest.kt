@@ -21,6 +21,10 @@ import io.ktor.websocket.Frame
 import io.ktor.websocket.close
 import io.ktor.websocket.readText
 import io.ktor.websocket.send
+import java.net.StandardProtocolFamily
+import java.net.UnixDomainSocketAddress
+import java.nio.ByteBuffer
+import java.nio.channels.SocketChannel
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.CountDownLatch
@@ -142,6 +146,41 @@ class PublicInvocationEndpointTest {
             assertTrue(cancelled.await(5, TimeUnit.SECONDS), "the executor observed cancellation")
         }
     }
+
+    @Test
+    fun `a connection that ends without a close frame cancels the running invocation and frees its lease`() =
+        withCoordinatorPayload { root, kast ->
+            val running = CountDownLatch(1)
+            val cancelled = CountDownLatch(1)
+            val invocations = AtomicInteger()
+            withInvocations(
+                root,
+                kast,
+                { _, _, _ ->
+                    if (invocations.incrementAndGet() > 1)
+                        return@withInvocations PublicInvocationOutcome(0, "served", emptyList())
+                    running.countDown()
+                    try {
+                        CountDownLatch(1).await()
+                    } catch (interrupted: InterruptedException) {
+                        cancelled.countDown()
+                        throw interrupted
+                    }
+                    PublicInvocationOutcome(0, "unreachable", emptyList())
+                },
+            ) { socket ->
+                // A killed frontend sends no close frame: its socket only reaches end of stream.
+                SocketChannel.open(StandardProtocolFamily.UNIX).use { peer ->
+                    peer.connect(UnixDomainSocketAddress.of(socket))
+                    upgrade(peer)
+                    peer.write(maskedText(encode(request(root, version = 1))))
+                    assertTrue(running.await(5, TimeUnit.SECONDS), "the invocation started")
+                }
+                assertTrue(cancelled.await(5, TimeUnit.SECONDS), "the executor observed cancellation")
+                val next = exchange(socket) { send(encode(request(root, version = 1))) }.single()
+                assertEquals("served", next.string("output"))
+            }
+        }
 
     @Test
     fun `requested input that misses its deadline cancels the invocation and releases its lease`() =
@@ -279,5 +318,38 @@ class PublicInvocationEndpointTest {
         return replies
     }
 
+    /** Completes the WebSocket opening handshake on a raw socket and drops the 101 response. */
+    private fun upgrade(peer: SocketChannel) {
+        val handshake =
+            "GET ${PublicInvocationProtocol.route} HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\n" +
+                "Connection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n"
+        peer.write(ByteBuffer.wrap(handshake.toByteArray(Charsets.US_ASCII)))
+        val response = ByteBuffer.allocate(HANDSHAKE_BYTES)
+        while (!String(response.array(), 0, response.position(), Charsets.US_ASCII).endsWith("\r\n\r\n")) check(
+            peer.read(response) > 0
+        ) {
+            "handshake ended early"
+        }
+        assertTrue(String(response.array(), 0, response.position(), Charsets.US_ASCII).startsWith("HTTP/1.1 101"))
+    }
+
+    /** One final, masked client text frame, as RFC 6455 requires of a client. */
+    private fun maskedText(text: String): ByteBuffer {
+        val payload = text.toByteArray(Charsets.UTF_8)
+        check(payload.size <= UShort.MAX_VALUE.toInt())
+        val mask = byteArrayOf(0x11, 0x22, 0x33, 0x44)
+        val frame = ByteBuffer.allocate(8 + payload.size)
+        frame.put(0x81.toByte())
+        if (payload.size < 126) frame.put((0x80 or payload.size).toByte())
+        else frame.put((0x80 or 126).toByte()).putShort(payload.size.toShort())
+        frame.put(mask)
+        payload.forEachIndexed { index, byte -> frame.put((byte.toInt() xor mask[index % 4].toInt()).toByte()) }
+        return frame.flip()
+    }
+
     private fun JsonObject.string(key: String) = getValue(key).jsonPrimitive.content
+
+    private companion object {
+        const val HANDSHAKE_BYTES = 4096
+    }
 }
