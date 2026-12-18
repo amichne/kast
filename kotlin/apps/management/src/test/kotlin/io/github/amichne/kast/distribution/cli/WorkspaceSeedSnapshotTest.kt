@@ -155,6 +155,7 @@ class WorkspaceSeedSnapshotTest {
         for ((outcome, name) in
             listOf(
                 WorkspaceSeedSnapshotOutcome.Copied(cause) to "COPIED",
+                WorkspaceSeedSnapshotOutcome.Compacted(cause) to "COMPACTED",
                 WorkspaceSeedSnapshotOutcome.CopyLimit(cause) to "COPY_LIMIT",
             )) {
             val encoded = containerJson.encodeToString<WorkspaceSeedSnapshotOutcome>(outcome)
@@ -197,6 +198,29 @@ class WorkspaceSeedSnapshotTest {
         assertEquals(WorkspaceSeedSnapshotOutcome.CopyLimit(cause), capture(15))
         assertFalse(Files.list(store.root.resolve("shared/seeds")).use { it.anyMatch(Files::isDirectory) })
         assertEquals(WorkspaceSeedSnapshotOutcome.Copied(cause), capture(16))
+    }
+
+    @Test
+    fun `an oversized content store cannot be omitted without detaching its records`(@TempDir temporary: Path) {
+        val store = snapshotStore(temporary, WorkspaceSeedEndpoint.UNPROVEN)
+        val donor = create(store, temporary, "donor", containerRuntimeFixture(store))
+        recordExit(donor, LIFETIME)
+        val system = donor.state.resolve("system")
+        Files.writeString(system.resolve("index/library-index"), "abcd")
+        Files.writeString(system.resolve("caches/records.dat"), "1234")
+        Files.writeString(system.resolve("caches/content.dat"), "content")
+        // The index and records fit, but there is no name table with which to clear the content references.
+        val snapshots = WorkspaceSeedSnapshots(store) { 16L }
+        val result =
+            snapshots.capture(donor) { _, _ ->
+                WorkspaceSeedClone.Unsupported(WorkspaceSeedCloneUnsupported.REFLINK_REFUSED)
+            }
+
+        assertEquals(WorkspaceSeedSnapshotOutcome.CaptureFailed, result)
+        assertFalse(snapshots.holds(donor))
+        assertFalse(Files.list(store.root.resolve("shared/seeds")).use { it.anyMatch(Files::isDirectory) })
+        assertEquals("1234", Files.readString(system.resolve("caches/records.dat")))
+        assertEquals("content", Files.readString(system.resolve("caches/content.dat")))
     }
 
     @Test

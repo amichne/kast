@@ -1,5 +1,6 @@
 package io.github.amichne.kast.distribution.cli
 
+import io.github.amichne.kast.distribution.contract.HostExitRecord
 import io.github.amichne.kast.distribution.contract.configuration.WorkspaceDependencySharing
 import io.github.amichne.kast.distribution.contract.gradle.GradleModelRelocationRecord
 import io.github.amichne.kast.distribution.managed.SelectedIdeInstallation
@@ -79,6 +80,86 @@ class WorkspaceSeedModelTest {
     }
 
     @Test
+    fun `a matching saved model outranks a stopped workspace from another build`(@TempDir temporary: Path) {
+        val (store, runtime, gradle) = stores(temporary)
+        val donor = sibling(store, runtime, temporary, gradle, "donor")
+        replaceExit(donor, exitRecord())
+        projectFixture(donor)
+        val other = sibling(store, runtime, temporary, gradle, "other", "rootProject.name = \"other\"")
+        replaceExit(other, exitRecord())
+        // The matching Host has restarted. Only its previously saved snapshot is safe to read.
+        Files.delete(HostExitRecord.path(donor.state))
+
+        val recipient = sibling(store, runtime, temporary, gradle, "recipient")
+        val seed = seedResult(recipient)
+        assertTrue(seed is WorkspaceSeedResult.SnapshotSeeded && seed.donor == donor.id.text, seed.toString())
+        assertTrue(Files.isRegularFile(GradleModelRelocationRecord.path(recipient.state.resolve("system"))))
+    }
+
+    @Test
+    fun `recreating a checkout automatically restores its local model without relocating it`(@TempDir temporary: Path) {
+        val (store, runtime, gradle) = stores(temporary)
+        val donor = sibling(store, runtime, temporary, gradle, "donor")
+        replaceExit(donor, exitRecord())
+        val model = projectFixture(donor)
+        sibling(store, runtime, temporary, gradle, "first")
+        Files.move(donor.directory, temporary.resolve("retired"))
+
+        val recipient = recreate(store, runtime, gradle, donor)
+        val seed = seedResult(recipient)
+        assertTrue(seed is WorkspaceSeedResult.SnapshotSeeded && seed.affinity == WorkspaceSeedAffinity.SAME_WORKSPACE)
+        assertFalse(Files.exists(GradleModelRelocationRecord.path(recipient.state.resolve("system"))))
+        for ((name, content) in model) {
+            val file = recipient.state.resolve(name)
+            assertTrue(Files.isRegularFile(file), name)
+            val restored = Files.readString(file)
+            assertTrue(content in restored, name)
+            assertFalse("private-value" in restored, name)
+        }
+    }
+
+    @Test
+    fun `an interrupted same-root restore cannot publish a partial project`(@TempDir temporary: Path) {
+        val (store, runtime, gradle) = stores(temporary)
+        val donor = sibling(store, runtime, temporary, gradle, "donor")
+        replaceExit(donor, exitRecord())
+        val cache = projectFixture(donor).keys.single { it.endsWith("/cache.data") }.removePrefix("system/")
+        sibling(store, runtime, temporary, gradle, "first")
+        Files.move(donor.directory, temporary.resolve("retired"))
+        val failing =
+            ContainerStore(
+                root = store.root,
+                platform = platform(),
+                seedClone = { source, _, _ ->
+                    // Simulate an I/O failure after the model has been admitted and the index transferred.
+                    Files.delete(source.parent.resolve(WorkspaceSeedSnapshots.SNAPSHOT_MODEL).resolve(cache))
+                    WorkspaceSeedClone.Completed
+                },
+            )
+
+        val recipient = recreate(failing, runtime, gradle, donor)
+        assertEquals(WorkspaceSeedResult.CloneFailed(WorkspaceSeedCloneStage.COPY), seedResult(recipient))
+        assertTrue(Files.list(recipient.state.resolve("system")).use { it.findAny().isEmpty })
+    }
+
+    @Test
+    fun `a matching saved model beats a matching stopped workspace with only an index`(@TempDir temporary: Path) {
+        val (store, runtime, gradle) = stores(temporary)
+        val withoutModel = sibling(store, runtime, temporary, gradle, "incomplete")
+        val donor = sibling(store, runtime, temporary, gradle, "donor")
+        replaceExit(donor, exitRecord())
+        projectFixture(donor)
+        sibling(store, runtime, temporary, gradle, "first")
+        Files.delete(HostExitRecord.path(donor.state))
+        replaceExit(withoutModel, exitRecord())
+
+        val recipient = sibling(store, runtime, temporary, gradle, "recipient")
+        val seed = seedResult(recipient)
+        assertTrue(seed is WorkspaceSeedResult.SnapshotSeeded && seed.donor == donor.id.text, seed.toString())
+        assertTrue(Files.isRegularFile(GradleModelRelocationRecord.path(recipient.state.resolve("system"))))
+    }
+
+    @Test
     fun `a sibling without a complete model gives the recipient its index alone`(@TempDir temporary: Path) {
         val (store, runtime, gradle) = stores(temporary)
         val donor = sibling(store, runtime, temporary, gradle, "donor")
@@ -96,6 +177,38 @@ class WorkspaceSeedModelTest {
         replaceExit(donor, exitRecord())
         projectFixture(donor)
         assertIndexAlone(sibling(store, runtime, temporary, gradle, "recipient"))
+    }
+
+    @Test
+    fun `a complete build match outranks an index alone from the same checkout`(@TempDir temporary: Path) {
+        val (store, runtime, gradle) = stores(temporary)
+        val original = sibling(store, runtime, temporary, gradle, "original")
+        replaceExit(original, exitRecord())
+        val donor = sibling(store, runtime, temporary, gradle, "donor")
+        replaceExit(donor, exitRecord())
+        projectFixture(donor)
+        Files.move(original.directory, temporary.resolve("retired"))
+
+        val recipient = recreate(store, runtime, gradle, original)
+        val seed = seedResult(recipient)
+        assertTrue(seed is WorkspaceSeedResult.Seeded && seed.donor == donor.id.text, seed.toString())
+        assertTrue(Files.isRegularFile(GradleModelRelocationRecord.path(recipient.state.resolve("system"))))
+    }
+
+    private fun recreate(
+        store: ContainerStore,
+        runtime: AdmittedContainerRuntime,
+        gradle: Path,
+        donor: AdmittedContainer,
+    ): AdmittedContainer {
+        val creation =
+            (store.admitCreation(
+                    ContainerCommand.Create("restored", null, gradle.toString(), false),
+                    donor.workspace,
+                    WorkspaceDependencySharing.SHARED,
+                ) as Refinement.Refined)
+                .value
+        return (store.create(creation, runtime) as Refinement.Refined).value
     }
 
     private fun assertIndexAlone(recipient: AdmittedContainer) {

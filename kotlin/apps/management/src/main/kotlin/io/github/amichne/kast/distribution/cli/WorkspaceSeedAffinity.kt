@@ -51,6 +51,12 @@ internal class WorkspaceSeedIdentity(
         else if (repository != null && repository == donor.repository) WorkspaceSeedAffinity.SAME_REPOSITORY
         else WorkspaceSeedAffinity.COMPATIBLE
 
+    /** The same build files alone do not authorize interrupting another checkout. */
+    fun matchesIdleDonor(checkout: Path): Boolean {
+        if (repository == null || buildInputs == null) return false
+        return repository == gitCommonDirectory(checkout) && buildInputs == buildInputDigest(checkout)
+    }
+
     companion object {
         fun of(checkout: Path): WorkspaceSeedIdentity =
             WorkspaceSeedIdentity(gitCommonDirectory(checkout), buildInputDigest(checkout))

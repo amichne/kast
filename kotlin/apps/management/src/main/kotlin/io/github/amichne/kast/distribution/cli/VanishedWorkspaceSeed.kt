@@ -53,6 +53,7 @@ private fun vanishedSeedAfter(outcome: WorkspaceSeedSnapshotOutcome): VanishedWo
         WorkspaceSeedSnapshotOutcome.Unchanged,
         WorkspaceSeedSnapshotOutcome.NotShared,
         is WorkspaceSeedSnapshotOutcome.Copied,
+        is WorkspaceSeedSnapshotOutcome.Compacted,
         is WorkspaceSeedSnapshotOutcome.CopyLimit,
         WorkspaceSeedSnapshotOutcome.CaptureFailed -> VanishedWorkspaceSeed.RECLAIM
     }
