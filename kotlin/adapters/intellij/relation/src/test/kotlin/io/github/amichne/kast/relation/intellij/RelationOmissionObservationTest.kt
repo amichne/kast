@@ -1,13 +1,16 @@
 package io.github.amichne.kast.relation.intellij
 
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.relation.contract.ConventionSearchGap
 import io.github.amichne.kast.relation.contract.RelationLimitation
 import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.relation.contract.RelationOccurrence
+import io.github.amichne.kast.relation.contract.RelationOmissionCause
 import io.github.amichne.kast.relation.contract.RelationOmissionMeasurement
 import io.github.amichne.kast.relation.contract.RelationOmissionSample
 import io.github.amichne.kast.relation.contract.RelationOmissionSampleRetention
 import io.github.amichne.kast.relation.contract.RelationProviderKind
+import io.github.amichne.kast.relation.contract.UnsearchableConventionRole
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
@@ -49,6 +52,26 @@ class RelationOmissionObservationTest {
         assertEquals(RelationOmissionSampleRetention.COMPLETE, evidence.samples.retention)
         assertEquals(emptyList<RelationOccurrence>(), evidence.samples.locations)
         assertEquals(4L, (evidence.measurement as RelationOmissionMeasurement.ObservedOnPage).items.value)
+    }
+
+    @Test
+    fun `a convention search gap names the incomplete provider omission and no other reason`() {
+        val observation = IntellijRelationOmissionObservation(RelationProviderKind.INTELLIJ_REFERENCES_V2)
+        val gap = ConventionSearchGap.NoProvider(UnsearchableConventionRole.HAS_NEXT)
+        observation.attribute(gap)
+        observation.attribute(ConventionSearchGap.CompiledDeclaration)
+        val evidence =
+            observation
+                .summarize(setOf(RelationLimitation.UNRESOLVED_TARGET, RelationLimitation.PROVIDER_INCOMPLETE))
+                .refined()
+        assertEquals(
+            listOf(
+                RelationLimitation.UNRESOLVED_TARGET to RelationOmissionCause.Unattributed,
+                RelationLimitation.PROVIDER_INCOMPLETE to RelationOmissionCause.ConventionSearch(gap),
+            ),
+            evidence.map { it.reason to it.cause },
+        )
+        assertEquals(RelationOmissionMeasurement.UnmeasuredOnPage, evidence.last().measurement)
     }
 
     private fun <Value, Failure> Refinement<Value, Failure>.refined(): Value =

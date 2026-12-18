@@ -250,6 +250,9 @@ internal class IntellijRelationCollector(
 
     private fun evidenceAllowance() = IntellijRelationEvidenceAllowance(facts, referenceOccurrences, retainedBytes)
 
+    /** Names the convention rule behind a provider qualification; the caller retains the limitation itself. */
+    fun attribute(gap: io.github.amichne.kast.relation.contract.ConventionSearchGap) = omissions.attribute(gap)
+
     /** Records one explicit compiler/provider coverage loss without manufacturing a fact. */
     fun qualify(limitation: RelationLimitation) {
         limitations += limitation

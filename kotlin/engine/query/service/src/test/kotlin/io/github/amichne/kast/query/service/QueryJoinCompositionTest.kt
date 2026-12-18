@@ -353,6 +353,7 @@ class QueryJoinBoundaryTest {
                                 RelationLimitation.UNSUPPORTED_ITEM,
                                 RelationOmissionMeasurement.UnmeasuredOnPage,
                                 io.github.amichne.kast.relation.contract.RelationOmissionSamples.Empty,
+                                io.github.amichne.kast.relation.contract.RelationOmissionCause.Unattributed,
                             )
                             .refined(),
                     )

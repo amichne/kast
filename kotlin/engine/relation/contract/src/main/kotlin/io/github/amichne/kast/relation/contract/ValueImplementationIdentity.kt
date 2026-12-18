@@ -48,6 +48,33 @@ private fun CanonicalWriter.omission(value: RelationOmissionEvidence) {
         field(occurrence.file.stableValue)
         range(occurrence.range)
     }
+    omissionCause(value.cause)
+}
+
+private fun CanonicalWriter.omissionCause(cause: RelationOmissionCause) {
+    when (cause) {
+        RelationOmissionCause.Unattributed -> field("UNATTRIBUTED")
+        is RelationOmissionCause.ConventionSearch ->
+            when (val gap = cause.gap) {
+                is ConventionSearchGap.NoProvider -> {
+                    field("CONVENTION_NO_PROVIDER")
+                    field(gap.role.name)
+                }
+                ConventionSearchGap.CompiledDeclaration -> field("CONVENTION_COMPILED_DECLARATION")
+                is ConventionSearchGap.TypeLink -> {
+                    field("CONVENTION_TYPE_LINK")
+                    field(gap.role.name)
+                    when (val location = gap.location) {
+                        is RelationOmissionSample.Located -> {
+                            field("LOCATED")
+                            field(location.occurrence.file.stableValue)
+                            range(location.occurrence.range)
+                        }
+                        RelationOmissionSample.Unavailable -> field("UNAVAILABLE")
+                    }
+                }
+            }
+    }
 }
 
 private fun CanonicalWriter.implementationCoverage(coverage: ValueImplementationCoverage) {

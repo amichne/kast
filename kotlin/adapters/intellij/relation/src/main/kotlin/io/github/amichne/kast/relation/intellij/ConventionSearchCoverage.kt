@@ -10,10 +10,15 @@ import com.intellij.openapi.module.ModuleManager
 import com.intellij.openapi.module.ModuleUtilCore
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.roots.ModuleRootManager
+import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiMethod
 import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.search.GlobalSearchScope
+import io.github.amichne.kast.relation.contract.ConventionSearchGap
+import io.github.amichne.kast.relation.contract.ConventionTypeLinkRole
+import io.github.amichne.kast.relation.contract.RelationOmissionSample
+import io.github.amichne.kast.relation.contract.UnsearchableConventionRole
 import io.github.amichne.kast.symbol.contract.isKotlinConventionName
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCall
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
@@ -37,9 +42,11 @@ import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.kotlin.psi.psiUtil.containingClassOrObject
 
 /** Whether exhausting native reference search can prove that no convention use of one subject remains. */
-internal enum class ConventionSearchCoverage {
-    EXHAUSTIVE,
-    INCOMPLETE,
+internal sealed interface ConventionSearchCoverage {
+    data object Exhaustive : ConventionSearchCoverage
+
+    /** [gap] names the first rule that leaves native search short of every use. */
+    data class Incomplete(val gap: ConventionSearchGap) : ConventionSearchCoverage
 }
 
 /**
@@ -54,28 +61,54 @@ internal fun IntellijK2RelationProjection.conventionSearchCoverage(
     project: Project,
     subject: PsiNamedElement,
     links: () -> GlobalSearchScope,
+): ConventionSearchCoverage =
+    when (subject) {
+        is PsiMethod -> javaMethodCoverage(subject)
+        is KtNamedFunction ->
+            if (isConventionSubject(subject)) functionCoverage(project, subject, links)
+            else ConventionSearchCoverage.Exhaustive
+        // A data class property is also the target of its generated component function.
+        is KtParameter ->
+            if (subject.isDataComponent()) brokenTypeLink(project, links(), dataReceiver(subject))
+            else ConventionSearchCoverage.Exhaustive
+        // Decompiled source lists that property in the class body, and native search misses its destructuring.
+        is KtProperty ->
+            if (subject.isBinaryDeclaration() && subject.isDataProperty()) COMPILED_DECLARATION
+            else ConventionSearchCoverage.Exhaustive
+        else -> ConventionSearchCoverage.Exhaustive
+    }
+
+/**
+ * Kotlin accepts a matching Java method as an operator without a modifier. Native search misses the operator uses of a
+ * compiled one, as it does for a compiled Kotlin operator.
+ */
+private fun javaMethodCoverage(method: PsiMethod): ConventionSearchCoverage =
+    when (val role = UNSEARCHABLE_CONVENTIONS[method.name]) {
+        null ->
+            if (method.isBinaryDeclaration() && isKotlinConventionName(method.name)) COMPILED_DECLARATION
+            else ConventionSearchCoverage.Exhaustive
+        is UnsearchableConventionRole -> ConventionSearchCoverage.Incomplete(ConventionSearchGap.NoProvider(role))
+    }
+
+/** A compiled operator, a role without a provider, or a reachable type link, checked in that order. */
+private fun IntellijK2RelationProjection.functionCoverage(
+    project: Project,
+    function: KtNamedFunction,
+    links: () -> GlobalSearchScope,
 ): ConventionSearchCoverage {
-    val incomplete =
-        when (subject) {
-            // Kotlin accepts a matching Java method as an operator without a modifier. Native search misses the
-            // operator uses of a compiled one, as it does for a compiled Kotlin operator.
-            is PsiMethod ->
-                subject.name in UNSEARCHABLE_CONVENTIONS ||
-                    (subject.isBinaryDeclaration() && isKotlinConventionName(subject.name))
-            is KtNamedFunction ->
-                isConventionSubject(subject) &&
-                    (subject.isBinaryDeclaration() ||
-                        subject.name in UNSEARCHABLE_CONVENTIONS ||
-                        hasBrokenTypeLink(project, links(), functionReceiver(subject)) &&
-                            !onlyNamedObjectValues(project, subject))
-            // A data class property is also the target of its generated component function.
-            is KtParameter -> subject.isDataComponent() && hasBrokenTypeLink(project, links(), dataReceiver(subject))
-            // Decompiled source lists that property in the class body, and native search misses its destructuring.
-            is KtProperty -> subject.isBinaryDeclaration() && subject.isDataProperty()
-            else -> false
-        }
-    return if (incomplete) ConventionSearchCoverage.INCOMPLETE else ConventionSearchCoverage.EXHAUSTIVE
+    if (function.isBinaryDeclaration()) return COMPILED_DECLARATION
+    return when (val role = UNSEARCHABLE_CONVENTIONS[function.name]) {
+        null ->
+            when (val link = brokenTypeLink(project, links(), functionReceiver(function))) {
+                ConventionSearchCoverage.Exhaustive -> link
+                is ConventionSearchCoverage.Incomplete ->
+                    if (onlyNamedObjectValues(project, function)) ConventionSearchCoverage.Exhaustive else link
+            }
+        is UnsearchableConventionRole -> ConventionSearchCoverage.Incomplete(ConventionSearchGap.NoProvider(role))
+    }
 }
+
+private val COMPILED_DECLARATION = ConventionSearchCoverage.Incomplete(ConventionSearchGap.CompiledDeclaration)
 
 /**
  * Where a link can qualify a search over [searched] for calls of [subject]. Native search loses a type only where it is
@@ -213,14 +246,27 @@ private fun KaSession.receiver(type: KaType?): ConventionReceiver {
     return ConventionReceiver.Known(own, type.allSupertypes.mapNotNull { (it as? KaClassType)?.classId }.toSet())
 }
 
-private fun IntellijK2RelationProjection.hasBrokenTypeLink(
+/** The first source link, in [TYPE_LINKS] order, whose value can reach a call on [receiver]. */
+private fun IntellijK2RelationProjection.brokenTypeLink(
     project: Project,
     scope: GlobalSearchScope,
     receiver: ConventionReceiver,
-): Boolean = TYPE_LINKS.any { name ->
-    val links = mutableListOf<KtNamedFunction>()
-    KotlinFunctionShortNameIndex.processElements(name, project, scope) { links.add(it) }
-    links.any { link -> observation.canProduce(link, receiver) }
+): ConventionSearchCoverage {
+    for ((name, role) in TYPE_LINKS) {
+        val links = mutableListOf<KtNamedFunction>()
+        KotlinFunctionShortNameIndex.processElements(name, project, scope) { links.add(it) }
+        for (link in links) {
+            if (observation.canProduce(link, receiver))
+                return ConventionSearchCoverage.Incomplete(ConventionSearchGap.TypeLink(role, linkLocation(link)))
+        }
+    }
+    return ConventionSearchCoverage.Exhaustive
+}
+
+/** The link's name locates it; a declaration without one is located by its whole text. */
+private fun IntellijK2RelationProjection.linkLocation(link: KtNamedFunction): RelationOmissionSample {
+    val anchor: PsiElement = link.nameIdentifier ?: link
+    return omissionSample(anchor, TextRange(0, anchor.textLength))
 }
 
 private fun IntellijReadObservation.canProduce(link: KtNamedFunction, receiver: ConventionReceiver): Boolean =
@@ -265,18 +311,28 @@ private fun KaSession.producedClasses(type: KaType): ProducedClasses {
     return ProducedClasses.Known(named, satisfied)
 }
 
-private val UNSEARCHABLE_CONVENTIONS =
-    listOf(
-            ConventionCallRole.HAS_NEXT,
-            ConventionCallRole.NEXT,
-            ConventionCallRole.GET_VALUE,
-            ConventionCallRole.SET_VALUE,
-            ConventionCallRole.SET,
-        )
-        .mapNotNull { it.functionName }
-        .toSet()
+/** Function names that native search has no provider for, with the role that each one calls. */
+private val UNSEARCHABLE_CONVENTIONS: Map<String, UnsearchableConventionRole> =
+    UnsearchableConventionRole.entries
+        .mapNotNull { role -> role.callRole().functionName?.let { name -> name to role } }
+        .toMap()
 
-private val TYPE_LINKS =
-    listOf(ConventionCallRole.ITERATOR, ConventionCallRole.NEXT, ConventionCallRole.GET_VALUE).mapNotNull {
-        it.functionName
+private fun UnsearchableConventionRole.callRole(): ConventionCallRole =
+    when (this) {
+        UnsearchableConventionRole.SET -> ConventionCallRole.SET
+        UnsearchableConventionRole.HAS_NEXT -> ConventionCallRole.HAS_NEXT
+        UnsearchableConventionRole.NEXT -> ConventionCallRole.NEXT
+        UnsearchableConventionRole.GET_VALUE -> ConventionCallRole.GET_VALUE
+        UnsearchableConventionRole.SET_VALUE -> ConventionCallRole.SET_VALUE
+    }
+
+/** Function names whose result native search does not follow, in the order that links are examined. */
+private val TYPE_LINKS: List<Pair<String, ConventionTypeLinkRole>> =
+    ConventionTypeLinkRole.entries.mapNotNull { role -> role.callRole().functionName?.let { name -> name to role } }
+
+private fun ConventionTypeLinkRole.callRole(): ConventionCallRole =
+    when (this) {
+        ConventionTypeLinkRole.ITERATOR -> ConventionCallRole.ITERATOR
+        ConventionTypeLinkRole.NEXT -> ConventionCallRole.NEXT
+        ConventionTypeLinkRole.GET_VALUE -> ConventionCallRole.GET_VALUE
     }

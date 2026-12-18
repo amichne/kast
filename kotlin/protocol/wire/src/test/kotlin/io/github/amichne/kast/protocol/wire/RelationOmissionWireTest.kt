@@ -1,8 +1,10 @@
 package io.github.amichne.kast.protocol.wire
 
+import io.github.amichne.kast.protocol.contract.ConventionTypeLinkRoleDocument
 import io.github.amichne.kast.protocol.contract.RelationLimitationDocument
 import io.github.amichne.kast.protocol.contract.RelationProviderDocument
 import io.github.amichne.kast.protocol.contract.RelationRemediationDocument
+import io.github.amichne.kast.protocol.contract.UnsearchableConventionRoleDocument
 import io.github.amichne.kast.protocol.wire.presentation.RelationOmissionCliDocument
 import io.github.amichne.kast.protocol.wire.presentation.toCliDocument
 import kotlinx.serialization.json.Json
@@ -14,7 +16,7 @@ import org.junit.jupiter.api.Test
 
 class RelationOmissionWireTest {
     @Test
-    fun `CLI omission output preserves distinct budget, provider, unresolved target and incomplete provider guidance`() {
+    fun `CLI omission output preserves distinct budget, provider, unresolved and incomplete guidance`() {
         val cases =
             listOf(
                 RelationLimitationDocument.TIME_LIMIT_REACHED to RelationRemediationDocument.INCREASE_READ_LIMIT,
@@ -32,6 +34,7 @@ class RelationOmissionWireTest {
                     reason = reason,
                     measurement = RelationOmissionMeasurementWireDocument.UnmeasuredOnPage,
                     samples = RelationOmissionSamplesWireDocument.Complete(emptyList()),
+                    cause = RelationOmissionCauseWireDocument.Unattributed,
                     remediation = remediation,
                 )
             val admitted = wire.toContract() as WireDocumentConversion.Converted
@@ -65,6 +68,7 @@ class RelationOmissionWireTest {
                     RelationOmissionSamplesWireDocument.Complete(
                         listOf(RelationOmissionLocationWireDocument("src/Catalog.kt", SourceRangeWireDocument(4, 8)))
                     ),
+                cause = RelationOmissionCauseWireDocument.Unattributed,
                 remediation = RelationRemediationDocument.USE_SUPPORTED_DECLARATIONS,
             )
         assertEquals(
@@ -112,6 +116,7 @@ class RelationOmissionWireTest {
                 RelationLimitationDocument.UNSUPPORTED_ITEM,
                 RelationOmissionMeasurementWireDocument.ObservedOnPage(4),
                 RelationOmissionSamplesWireDocument.Truncated(locations),
+                RelationOmissionCauseWireDocument.Unattributed,
                 RelationRemediationDocument.USE_SUPPORTED_DECLARATIONS,
             )
         val encoded = Json.encodeToString(RelationOmissionWireDocument.serializer(), document)
@@ -138,6 +143,74 @@ class RelationOmissionWireTest {
         )
         org.junit.jupiter.api.Assertions.assertThrows(kotlinx.serialization.SerializationException::class.java) {
             Json.decodeFromString(RelationOmissionWireDocument.serializer(), encoded.replace("truncated", "unknown"))
+        }
+    }
+
+    @Test
+    fun `a convention type link names its role and declaration location in wire and CLI output`() {
+        val document =
+            RelationOmissionWireDocument(
+                RelationProviderDocument.INTELLIJ_REFERENCES_V2,
+                RelationLimitationDocument.PROVIDER_INCOMPLETE,
+                RelationOmissionMeasurementWireDocument.UnmeasuredOnPage,
+                RelationOmissionSamplesWireDocument.Complete(emptyList()),
+                RelationOmissionCauseWireDocument.ConventionSearch(
+                    ConventionSearchGapWireDocument.TypeLink(
+                        ConventionTypeLinkRoleDocument.GET_VALUE,
+                        ConventionLinkLocationWireDocument.Located(
+                            "src/lens/path.kt",
+                            SourceRangeWireDocument(2410, 2418),
+                        ),
+                    )
+                ),
+                RelationRemediationDocument.REPAIR_PROVIDER,
+            )
+        val encoded = Json.encodeToString(RelationOmissionWireDocument.serializer(), document)
+        assertEquals(javaClass.getResource("/relation-omission-convention-type-link.json")!!.readText().trim(), encoded)
+        val admitted = document.toContract() as WireDocumentConversion.Converted
+        assertEquals(
+            encoded,
+            Json.encodeToString(RelationOmissionWireDocument.serializer(), admitted.value.toWireDocument()),
+        )
+        assertEquals(
+            encoded,
+            Json.encodeToString(RelationOmissionCliDocument.serializer(), admitted.value.toCliDocument()),
+        )
+        org.junit.jupiter.api.Assertions.assertThrows(kotlinx.serialization.SerializationException::class.java) {
+            Json.decodeFromString(RelationOmissionWireDocument.serializer(), encoded.replace("type_link", "unknown"))
+        }
+    }
+
+    @Test
+    fun `a convention cause cannot explain a reason other than an incomplete provider`() {
+        val gaps =
+            listOf(
+                ConventionSearchGapWireDocument.NoProvider(UnsearchableConventionRoleDocument.SET),
+                ConventionSearchGapWireDocument.CompiledDeclaration,
+                ConventionSearchGapWireDocument.TypeLink(
+                    ConventionTypeLinkRoleDocument.ITERATOR,
+                    ConventionLinkLocationWireDocument.Unavailable,
+                ),
+            )
+        for (gap in gaps) {
+            val incomplete =
+                RelationOmissionWireDocument(
+                    RelationProviderDocument.INTELLIJ_REFERENCES_V2,
+                    RelationLimitationDocument.PROVIDER_INCOMPLETE,
+                    RelationOmissionMeasurementWireDocument.UnmeasuredOnPage,
+                    RelationOmissionSamplesWireDocument.Complete(emptyList()),
+                    RelationOmissionCauseWireDocument.ConventionSearch(gap),
+                    RelationRemediationDocument.REPAIR_PROVIDER,
+                )
+            assertTrue(incomplete.toContract() is WireDocumentConversion.Converted)
+            assertTrue(
+                incomplete
+                    .copy(
+                        reason = RelationLimitationDocument.UNRESOLVED_TARGET,
+                        remediation = RelationRemediationDocument.CHECK_DIAGNOSTICS,
+                    )
+                    .toContract() is WireDocumentConversion.Rejected
+            )
         }
     }
 }

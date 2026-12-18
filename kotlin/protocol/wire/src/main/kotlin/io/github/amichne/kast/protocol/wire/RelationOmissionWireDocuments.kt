@@ -3,9 +3,13 @@
 package io.github.amichne.kast.protocol.wire
 
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
+import io.github.amichne.kast.protocol.contract.ConventionLinkLocationDocument
+import io.github.amichne.kast.protocol.contract.ConventionSearchGapDocument
+import io.github.amichne.kast.protocol.contract.ConventionTypeLinkRoleDocument
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.RelationLimitationDocument
 import io.github.amichne.kast.protocol.contract.RelationObservedItemsDocument
+import io.github.amichne.kast.protocol.contract.RelationOmissionCauseDocument
 import io.github.amichne.kast.protocol.contract.RelationOmissionDocument
 import io.github.amichne.kast.protocol.contract.RelationOmissionLocationDocument
 import io.github.amichne.kast.protocol.contract.RelationOmissionMeasurementDocument
@@ -13,6 +17,7 @@ import io.github.amichne.kast.protocol.contract.RelationOmissionSampleRetentionD
 import io.github.amichne.kast.protocol.contract.RelationOmissionSamplesDocument
 import io.github.amichne.kast.protocol.contract.RelationProviderDocument
 import io.github.amichne.kast.protocol.contract.RelationRemediationDocument
+import io.github.amichne.kast.protocol.contract.UnsearchableConventionRoleDocument
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -22,8 +27,41 @@ internal data class RelationOmissionWireDocument(
     val reason: RelationLimitationDocument,
     val measurement: RelationOmissionMeasurementWireDocument,
     val samples: RelationOmissionSamplesWireDocument,
+    val cause: RelationOmissionCauseWireDocument,
     val remediation: RelationRemediationDocument,
 )
+
+@Serializable
+internal sealed interface RelationOmissionCauseWireDocument {
+    @Serializable @SerialName("unattributed") data object Unattributed : RelationOmissionCauseWireDocument
+
+    @Serializable
+    @SerialName("convention_search")
+    data class ConventionSearch(val gap: ConventionSearchGapWireDocument) : RelationOmissionCauseWireDocument
+}
+
+@Serializable
+internal sealed interface ConventionSearchGapWireDocument {
+    @Serializable
+    @SerialName("no_provider")
+    data class NoProvider(val role: UnsearchableConventionRoleDocument) : ConventionSearchGapWireDocument
+
+    @Serializable @SerialName("compiled_declaration") data object CompiledDeclaration : ConventionSearchGapWireDocument
+
+    @Serializable
+    @SerialName("type_link")
+    data class TypeLink(val role: ConventionTypeLinkRoleDocument, val location: ConventionLinkLocationWireDocument) :
+        ConventionSearchGapWireDocument
+}
+
+@Serializable
+internal sealed interface ConventionLinkLocationWireDocument {
+    @Serializable
+    @SerialName("located")
+    data class Located(val file: String, val range: SourceRangeWireDocument) : ConventionLinkLocationWireDocument
+
+    @Serializable @SerialName("unavailable") data object Unavailable : ConventionLinkLocationWireDocument
+}
 
 @Serializable
 internal sealed interface RelationOmissionMeasurementWireDocument {
@@ -66,18 +104,78 @@ internal fun RelationOmissionDocument.toWireDocument() =
                     RelationOmissionMeasurementWireDocument.UnmeasuredOnPage
             },
         samples = samples.toWireDocument(),
+        cause = cause.toWireDocument(),
         remediation = remediation,
     )
+
+private fun RelationOmissionCauseDocument.toWireDocument(): RelationOmissionCauseWireDocument =
+    when (this) {
+        RelationOmissionCauseDocument.Unattributed -> RelationOmissionCauseWireDocument.Unattributed
+        is RelationOmissionCauseDocument.ConventionSearch ->
+            RelationOmissionCauseWireDocument.ConventionSearch(
+                when (val convention = gap) {
+                    is ConventionSearchGapDocument.NoProvider ->
+                        ConventionSearchGapWireDocument.NoProvider(convention.role)
+                    ConventionSearchGapDocument.CompiledDeclaration ->
+                        ConventionSearchGapWireDocument.CompiledDeclaration
+                    is ConventionSearchGapDocument.TypeLink ->
+                        ConventionSearchGapWireDocument.TypeLink(
+                            convention.role,
+                            when (val location = convention.location) {
+                                is ConventionLinkLocationDocument.Located ->
+                                    ConventionLinkLocationWireDocument.Located(
+                                        location.location.file.value,
+                                        location.location.range.toWireDocument(),
+                                    )
+                                ConventionLinkLocationDocument.Unavailable ->
+                                    ConventionLinkLocationWireDocument.Unavailable
+                            },
+                        )
+                }
+            )
+    }
+
+private fun RelationOmissionCauseWireDocument.toContract(): WireDocumentConversion<RelationOmissionCauseDocument> =
+    when (this) {
+        RelationOmissionCauseWireDocument.Unattributed ->
+            WireDocumentConversion.Converted(RelationOmissionCauseDocument.Unattributed)
+        is RelationOmissionCauseWireDocument.ConventionSearch ->
+            gap.toContract().mapConverted(RelationOmissionCauseDocument::ConventionSearch)
+    }
+
+private fun ConventionSearchGapWireDocument.toContract(): WireDocumentConversion<ConventionSearchGapDocument> =
+    when (this) {
+        is ConventionSearchGapWireDocument.NoProvider ->
+            WireDocumentConversion.Converted(ConventionSearchGapDocument.NoProvider(role))
+        ConventionSearchGapWireDocument.CompiledDeclaration ->
+            WireDocumentConversion.Converted(ConventionSearchGapDocument.CompiledDeclaration)
+        is ConventionSearchGapWireDocument.TypeLink ->
+            location.toContract().mapConverted { ConventionSearchGapDocument.TypeLink(role, it) }
+    }
+
+private fun ConventionLinkLocationWireDocument.toContract(): WireDocumentConversion<ConventionLinkLocationDocument> =
+    when (this) {
+        is ConventionLinkLocationWireDocument.Located ->
+            ProtocolText.parse(file).toWireDocumentConversion().flatMapConverted { path ->
+                range.toContract().mapConverted { span ->
+                    ConventionLinkLocationDocument.Located(RelationOmissionLocationDocument(path, span))
+                }
+            }
+        ConventionLinkLocationWireDocument.Unavailable ->
+            WireDocumentConversion.Converted(ConventionLinkLocationDocument.Unavailable)
+    }
 
 internal fun RelationOmissionWireDocument.toContract(): WireDocumentConversion<RelationOmissionDocument> =
     measurement.toContract().flatMapConverted { measure ->
         samples.toContract().flatMapConverted { retained ->
-            RelationOmissionDocument.create(provider, reason, measure, retained)
-                .toWireDocumentConversion()
-                .flatMapConverted { admitted ->
-                    if (admitted.remediation == remediation) WireDocumentConversion.Converted(admitted)
-                    else WireDocumentConversion.Rejected
-                }
+            cause.toContract().flatMapConverted { named ->
+                RelationOmissionDocument.create(provider, reason, measure, retained, named)
+                    .toWireDocumentConversion()
+                    .flatMapConverted { admitted ->
+                        if (admitted.remediation == remediation) WireDocumentConversion.Converted(admitted)
+                        else WireDocumentConversion.Rejected
+                    }
+            }
         }
     }
 

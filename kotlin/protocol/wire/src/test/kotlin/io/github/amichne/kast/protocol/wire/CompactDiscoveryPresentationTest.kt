@@ -369,6 +369,8 @@ private fun resultWithFailureAndOmission(): io.github.amichne.kast.protocol.cont
                                                     .value()
                                             )
                                             .value(),
+                                        io.github.amichne.kast.protocol.contract.RelationOmissionCauseDocument
+                                            .Unattributed,
                                     )
                                     .value(),
                             )
