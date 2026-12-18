@@ -71,7 +71,19 @@ sealed interface IdeLifecycleCommand : OperationRequest {
 
     @Serializable
     @SerialName("stop_host")
-    data class StopHost(val host: String, val transaction: String) : IdeLifecycleCommand
+    data class StopHost(
+        val host: String,
+        val transaction: String,
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val requirement: IdeHostStopRequirement = IdeHostStopRequirement.SETTLED,
+    ) : IdeLifecycleCommand
+}
+
+/** Ordinary stops require a prior settlement. An idle-only request may acquire its own fence but cannot drain work. */
+@Serializable
+enum class IdeHostStopRequirement {
+    SETTLED,
+    IDLE,
 }
 
 @Serializable

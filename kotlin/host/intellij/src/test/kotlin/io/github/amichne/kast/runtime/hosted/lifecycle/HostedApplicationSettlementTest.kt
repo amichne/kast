@@ -1,10 +1,14 @@
 package io.github.amichne.kast.runtime.hosted.lifecycle
 
+import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.HostedEndpointFailure
 import io.github.amichne.kast.protocol.contract.IdeHostBuildIdentity
 import io.github.amichne.kast.protocol.contract.IdeHostRuntimeIdentity
+import io.github.amichne.kast.protocol.contract.IdeHostStopRequirement
 import io.github.amichne.kast.protocol.contract.IdeLifecycleCommand
 import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
 import io.github.amichne.kast.protocol.contract.IdeLifecycleResult
+import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -20,6 +24,145 @@ class HostedApplicationSettlementTest {
             "host",
             IdeHostBuildIdentity("1.2.3", "a".repeat(40), "b".repeat(40)),
         )
+
+    private val seed = IdeLifecycleCommand.StopHost("host", "seed", IdeHostStopRequirement.IDLE)
+
+    @Test
+    fun `a seed stop never fences an admitted query or steals another settlement`() {
+        val admission = HostedApplicationAdmission()
+        val owner = HostedApplicationSettlement(admission, identity, { HostNativeSettlement.Settled }, { false })
+        val query = admission.enter() as HostedApplicationAdmission.Admission.Admitted
+        val busy = IdeLifecycleResult.Blocked(IdeLifecycleFailure.PROJECT_BUSY)
+        query.lease.use {
+            assertEquals(busy, owner.stopIfIdle(seed, { false }, LifecycleReply.Companion::immediate).result)
+        }
+        assertTrue(admission.idleFor(0))
+        assertEquals(HostedApplicationAdmission.Settlement.Idle, admission.settle("upgrade"))
+        assertEquals(busy, owner.stopIfIdle(seed, { false }, LifecycleReply.Companion::immediate).result)
+        assertTrue(admission.settledFor("upgrade"))
+    }
+
+    @Test
+    fun `preexisting native work or an unresolved mutation leaves admission open`() {
+        val admission = HostedApplicationAdmission()
+        var work = HostNativeSettlement.Busy
+        var preparing = false
+        val owner = HostedApplicationSettlement(admission, identity, { work }, { preparing })
+        fun attempt(indexing: Boolean = false) =
+            owner.stopIfIdle(seed, { indexing }, LifecycleReply.Companion::immediate).result
+        val busy = IdeLifecycleResult.Blocked(IdeLifecycleFailure.PROJECT_BUSY)
+        assertEquals(busy, attempt())
+        work = HostNativeSettlement.UnresolvedMutation
+        assertEquals(IdeLifecycleResult.Blocked(IdeLifecycleFailure.MUTATION_RECOVERY_REQUIRED), attempt())
+        work = HostNativeSettlement.Settled
+        assertEquals(busy, attempt(indexing = true))
+        preparing = true
+        assertEquals(busy, attempt())
+        assertTrue(admission.idleFor(0))
+        assertFalse(owner.canUnload())
+    }
+
+    @Test
+    fun `an upgrade may fence admission while the seed request checks native work`() {
+        val admission = HostedApplicationAdmission()
+        var first = true
+        val owner =
+            HostedApplicationSettlement(
+                admission,
+                identity,
+                {
+                    if (first) {
+                        first = false
+                        assertEquals(HostedApplicationAdmission.Settlement.Idle, admission.settle("upgrade"))
+                    }
+                    HostNativeSettlement.Settled
+                },
+                { false },
+            )
+        val reply = owner.stopIfIdle(seed, { false }, LifecycleReply.Companion::immediate)
+        assertEquals(IdeLifecycleResult.Blocked(IdeLifecycleFailure.PROJECT_BUSY), reply.result)
+        assertTrue(admission.settledFor("upgrade"))
+        assertFalse(owner.canUnload())
+    }
+
+    @Test
+    fun `a mutation observed inside the idle fence vetoes exit and reopening`() {
+        val admission = HostedApplicationAdmission()
+        var recovered = false
+        val owner =
+            HostedApplicationSettlement(
+                admission,
+                identity,
+                {
+                    if (admission.fencedAndIdle() && !recovered) HostNativeSettlement.UnresolvedMutation
+                    else HostNativeSettlement.Settled
+                },
+                { false },
+            )
+        val reply = owner.stopIfIdle(seed, { false }, LifecycleReply.Companion::immediate)
+        assertEquals(IdeLifecycleResult.Blocked(IdeLifecycleFailure.MUTATION_RECOVERY_REQUIRED), reply.result)
+        assertTrue(admission.settledFor(seed.transaction))
+        assertFalse(owner.canUnload())
+        recovered = true
+        assertTrue(
+            owner.resumeIdleFence(IdeLifecycleCommand.ResumeHost(seed.host, seed.transaction))
+                is IdeLifecycleResult.HostResumed
+        )
+    }
+
+    @Test
+    fun `a failed write cannot reopen over new mutation evidence`() = runBlocking {
+        val admission = HostedApplicationAdmission()
+        var work: HostNativeSettlement = HostNativeSettlement.Settled
+        val owner = HostedApplicationSettlement(admission, identity, { work }, { false })
+        val reply = owner.stopIfIdle(seed, { false }, LifecycleReply.Companion::immediate)
+        reply.write {
+            work = HostNativeSettlement.UnresolvedMutation
+            Refinement.Rejected(HostedEndpointFailure.IO_UNAVAILABLE)
+        }
+        assertTrue(admission.settledFor(seed.transaction))
+        assertFalse(owner.canUnload())
+    }
+
+    @Test
+    fun `a lost idle stop acknowledgment releases only its own fence`() = runBlocking {
+        val admission = HostedApplicationAdmission()
+        val owner = HostedApplicationSettlement(admission, identity, { HostNativeSettlement.Settled }, { false })
+        var exits = 0
+        fun attempt() =
+            owner.stopIfIdle(seed, { false }) { result ->
+                LifecycleReply.afterAcknowledgment(result) { exits++ }
+            }
+        val failed = attempt()
+        assertEquals(IdeLifecycleResult.HostStopRequested("host", "seed", identity), failed.result)
+        assertTrue(owner.canUnload())
+        failed.write { Refinement.Rejected(HostedEndpointFailure.IO_UNAVAILABLE) }
+        assertEquals(0, exits)
+        assertFalse(owner.canUnload())
+        assertTrue(admission.idleFor(0))
+
+        attempt().write { Refinement.Refined(Unit) }
+        assertEquals(1, exits)
+        assertTrue(owner.canUnload())
+    }
+
+    @Test
+    fun `a seed stop cannot retire a replacement Host or accept an invalid transaction`() {
+        val admission = HostedApplicationAdmission()
+        val owner = HostedApplicationSettlement(admission, identity, { HostNativeSettlement.Settled }, { false })
+        fun attempt(command: IdeLifecycleCommand.StopHost) =
+            owner.stopIfIdle(command, { false }, LifecycleReply.Companion::immediate).result
+        assertEquals(IdeLifecycleResult.Blocked(IdeLifecycleFailure.WRONG_HOST), attempt(seed.copy(host = "other")))
+        assertEquals(
+            IdeLifecycleResult.Blocked(IdeLifecycleFailure.INVALID_REQUEST),
+            attempt(seed.copy(transaction = "")),
+        )
+        assertEquals(
+            IdeLifecycleResult.Blocked(IdeLifecycleFailure.INVALID_REQUEST),
+            attempt(IdeLifecycleCommand.StopHost("host", "normal")),
+        )
+        assertTrue(admission.idleFor(0))
+    }
 
     @Test
     fun `a settled Host acknowledges stop for the same transaction`() {

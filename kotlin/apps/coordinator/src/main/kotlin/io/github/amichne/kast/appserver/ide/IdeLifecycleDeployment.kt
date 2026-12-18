@@ -148,6 +148,10 @@ internal fun admitWorkspaceLifecycleHost(
         return Refinement.Rejected(IdeLifecycleFailure.CAPABILITY_MISMATCH)
     if (launchPlatformLine(host.build.substringAfter('-').substringBefore('.')) is Refinement.Rejected)
         return Refinement.Rejected(IdeLifecycleFailure.UNSUPPORTED_PLATFORM_LINE)
+    return admitHostedCompatibility(host)
+}
+
+internal fun admitHostedCompatibility(host: IdeLifecycleResult.Inspected): Refinement<Unit, IdeLifecycleFailure> {
     val required =
         when (val policy = requiredHostedCompatibilityPolicy()) {
             is Refinement.Rejected -> return Refinement.Rejected(IdeLifecycleFailure.COMPATIBILITY_REJECTED)

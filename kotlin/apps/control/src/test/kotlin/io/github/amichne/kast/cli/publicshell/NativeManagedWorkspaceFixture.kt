@@ -1,6 +1,6 @@
 package io.github.amichne.kast.cli.publicshell
 
-import io.github.amichne.kast.cli.direct.inspectWorkspaceSeedHost
+import io.github.amichne.kast.cli.direct.WorkspaceSeedHost
 import io.github.amichne.kast.cli.installation.InstallationManifest
 import io.github.amichne.kast.cli.installation.PayloadFile
 import io.github.amichne.kast.distribution.cli.ManagedWorkspaceQuery
@@ -105,7 +105,7 @@ internal class NativeManagedWorkspaceFixture(
             ),
         )
         val root = (FilesystemCanonicalRootDiscovery.discover(workspace) as CanonicalRootDiscovery.Discovered).root
-        val admitted = ManagedWorkspaceQuery.open(installation, root, emptyMap(), ::inspectWorkspaceSeedHost)
+        val admitted = ManagedWorkspaceQuery.open(installation, root, emptyMap(), WorkspaceSeedHost)
         check(admitted is Refinement.Refined) { "Managed fixture admission failed: $admitted" }
         admitted.value.use { query ->
             val launch = SelectedIdeInstallation.resolve(idea)

@@ -87,69 +87,50 @@ internal class WorkspaceSeedSnapshots(
             }
         }
 
-    /**
-     * Seeds an unpublished workspace from the slot that saves it the most work: the slot that holds a prepared model
-     * for this exact checkout, then the slots ranked by [WorkspaceSeedAffinity] and the most recent use. Null means
-     * that no complete snapshot could be read. With [projectOnly], only a slot with this checkout's model can seed it.
-     */
-    fun seed(
-        staged: StagedContainerCreation,
-        clone: (Path, Path, WorkspaceSeedScope) -> WorkspaceSeedClone,
-        projectOnly: Boolean = false,
-    ): WorkspaceSeedResult? {
+    /** Read the recipient's checkout once, before comparing both stopped workspaces and saved snapshots. */
+    fun ranked(staged: StagedContainerCreation, recipient: WorkspaceSeedIdentity): List<RankedSnapshotSlot> {
         val ranked = containerFiles {
             Refinement.Refined(
                 slots.ranked(
                     snapshotKey(staged.container.runtime, staged.creation.gradleHome),
                     staged.creation.id.text,
-                    WorkspaceSeedIdentity.of(staged.creation.workspace),
+                    recipient,
                 ) {
                     readSnapshot(root.resolve(it))
                 }
             )
         }
-        val candidates =
-            when (ranked) {
-                is Refinement.Rejected -> return null
-                is Refinement.Refined -> ranked.value
-            }
-        return listOf(true, projectOnly).distinct().firstNotNullOfOrNull { only ->
-            candidates.firstNotNullOfOrNull { seedFrom(it, staged, clone, only) }
+        return when (ranked) {
+            is Refinement.Rejected -> emptyList()
+            is Refinement.Refined -> ranked.value
         }
     }
 
-    private fun seedFrom(
+    /** The slot can be replaced between ranking and locking. Never transfer a different donor under the old rank. */
+    fun seedFrom(
         slot: RankedSnapshotSlot,
         staged: StagedContainerCreation,
+        requirement: SeedRequirement,
         clone: (Path, Path, WorkspaceSeedScope) -> WorkspaceSeedClone,
-        projectOnly: Boolean,
     ): WorkspaceSeedResult? {
         val seeded = containerFiles {
             withSnapshotLock(slot.key) {
                 val snapshot = root.resolve(slot.key)
-                val record = readSnapshot(snapshot) ?: return@withSnapshotLock Refinement.Refined(null)
-                // The donor id is the digest of the canonical workspace path, never the display name.
+                val record = slot.record
+                if (readSnapshot(snapshot) != record) return@withSnapshotLock Refinement.Refined(null)
                 val system = snapshot.resolve("system")
-                val workspace = staged.creation.workspace
-                val scope =
-                    if (
-                        record.donor == staged.creation.id.text &&
-                            record.project?.root == workspace.toString() &&
-                            IndexProjectLayout(workspace).canSeed(system, record.project, staged.creation.gradleHome)
-                    )
-                        WorkspaceSeedScope.WORKSPACE
-                    else WorkspaceSeedScope.INDEX
-                if (projectOnly && scope != WorkspaceSeedScope.WORKSPACE)
+                val contents = slot.contents(snapshot, staged)
+                if (requirement == SeedRequirement.WITH_MODEL && contents == SeedContents.Index)
                     return@withSnapshotLock Refinement.Refined(null)
-                val target = staged.staging.resolve("state/system")
+                val scope = contents.scope
+                val target = ContainerProfileRoot.of(staged.staging).system
                 Files.deleteIfExists(snapshot.resolve(WorkspaceSeedSnapshotSlots.USE_MARKER))
                 Files.createFile(snapshot.resolve(WorkspaceSeedSnapshotSlots.USE_MARKER))
-                Refinement.Refined(
+                val transfer =
                     transferSeed(system, target, scope, clone.scoped(scope)) {
-                            record.received(staged.container, target, it, slot.affinity)
-                        }
-                        .also { seedSnapshotGradleModel(record, snapshot, slot.affinity, it, staged, target) }
-                )
+                        record.received(staged.container, target, it, slot.affinity)
+                    }
+                Refinement.Refined(contents.completeSeed(staged, slot.affinity, transfer))
             }
         }
         return when (seeded) {
@@ -218,10 +199,14 @@ internal class WorkspaceSeedSnapshots(
                         when (decision) {
                             SnapshotCapture.KEEP,
                             SnapshotCapture.CLONE -> WorkspaceSeedSnapshotOutcome.Unchanged
-                            SnapshotCapture.REPLACE -> copySnapshot(from, system, cloned.cause, usableSpace(system))
+                            SnapshotCapture.REPLACE -> copySnapshot(donor, system, cloned.cause, usableSpace(system))
                         }
                 }
-            if (result == WorkspaceSeedSnapshotOutcome.Captured || result is WorkspaceSeedSnapshotOutcome.Copied) {
+            if (
+                result == WorkspaceSeedSnapshotOutcome.Captured ||
+                    result is WorkspaceSeedSnapshotOutcome.Copied ||
+                    result is WorkspaceSeedSnapshotOutcome.Compacted
+            ) {
                 val model = staging.resolve(SNAPSHOT_MODEL)
                 val saved = SavedGradleModel(donor.workspace, from, donor.gradleHome)
                 val withModel = saveSnapshotGradleModel(saved, model)
@@ -369,6 +354,11 @@ internal sealed interface WorkspaceSeedSnapshotOutcome {
     @Serializable
     @SerialName("COPIED")
     data class Copied(val cause: WorkspaceSeedCloneUnsupported) : WorkspaceSeedSnapshotOutcome
+
+    /** A copy without cached file contents, after the Host's storage tool cleared their references. */
+    @Serializable
+    @SerialName("COMPACTED")
+    data class Compacted(val cause: WorkspaceSeedCloneUnsupported) : WorkspaceSeedSnapshotOutcome
 
     @Serializable
     @SerialName("COPY_LIMIT")

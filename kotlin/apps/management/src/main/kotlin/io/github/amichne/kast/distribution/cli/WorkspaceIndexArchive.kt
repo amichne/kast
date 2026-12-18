@@ -117,8 +117,13 @@ internal fun refreshLegacyIndex(container: AdmittedContainer, system: Path): Boo
 }
 
 /** Never ship the VFS content store. The matching IDE must clear its references in a copy of the file table. */
-private fun withDetachedRecords(container: AdmittedContainer, system: Path, use: (Path) -> Boolean): Boolean =
-    withRecordsCopy(container.runtime, system) { copy ->
+internal fun withDetachedRecords(
+    container: AdmittedContainer,
+    system: Path,
+    scratch: Path = system,
+    use: (Path) -> Boolean,
+): Boolean =
+    withRecordsCopy(container.runtime, system, scratch) { copy ->
         val detached =
             runRecordsTool(
                 container.runtime,
@@ -129,13 +134,18 @@ private fun withDetachedRecords(container: AdmittedContainer, system: Path, use:
         detached is ProcessObservation.Exited && detached.code == 0 && use(copy)
     }
 
-/** Gives [use] a private directory beneath [system] that holds copies of the VFS file and name tables. */
-internal fun withRecordsCopy(runtime: AdmittedContainerRuntime, system: Path, use: (Path) -> Boolean): Boolean {
+/** Gives [use] a private directory beneath [scratch] that holds copies of the VFS file and name tables. */
+internal fun withRecordsCopy(
+    runtime: AdmittedContainerRuntime,
+    system: Path,
+    scratch: Path = system,
+    use: (Path) -> Boolean,
+): Boolean {
     val source = system.resolve(VFS_RECORDS)
     if (java.io.File.pathSeparatorChar in runtime.root.toString()) return false
     val names = source.resolveSibling(NAMES_FILE)
     if (!Files.isRegularFile(names, NOFOLLOW_LINKS)) return false
-    val copy = Files.createTempDirectory(system, "index-records-", privateDirectory)
+    val copy = Files.createTempDirectory(scratch, "index-records-", privateDirectory)
     try {
         for (file in listOf(source, names)) {
             Files.newInputStream(file, NOFOLLOW_LINKS).use { Files.copy(it, copy.resolve(file.fileName)) }
@@ -371,6 +381,6 @@ internal const val RECORDS_FILE = "records.dat"
 private const val NAMES_FILE = "names.dat"
 private const val DETACH_TOOL = "io.github.amichne.kast.runtime.hosted.lifecycle.WorkspaceIndexRecords"
 private const val DETACH_SECONDS = 8L
-private const val VFS_CONTENT = "caches/content.dat"
+internal const val VFS_CONTENT = "caches/content.dat"
 private const val MAXIMUM_MANIFEST_BYTES = 64 * 1024
 private const val COPY_BUFFER_BYTES = 64 * 1024

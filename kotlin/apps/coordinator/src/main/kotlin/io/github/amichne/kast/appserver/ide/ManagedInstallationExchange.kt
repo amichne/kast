@@ -1,5 +1,7 @@
 package io.github.amichne.kast.appserver.ide
 
+import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.IdeHostStopRequirement
 import io.github.amichne.kast.protocol.contract.IdeLifecycleCapabilityName
 import io.github.amichne.kast.protocol.contract.IdeLifecycleCommand
 import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
@@ -21,14 +23,27 @@ internal fun manageInspectedInstallation(
             is IdeLifecycleCommand.StopHost -> command.host to IdeLifecycleCapabilityName.HOST_NORMAL_STOP
             else -> return IdeLifecycleResult.Blocked(IdeLifecycleFailure.INVALID_REQUEST)
         }
-    if (inspected.host != host) return IdeLifecycleResult.Blocked(IdeLifecycleFailure.WRONG_HOST)
-    val identity =
-        inspected.runtimeIdentity ?: return IdeLifecycleResult.Blocked(IdeLifecycleFailure.CAPABILITY_MISMATCH)
-    if (identity.ideaHome != inspected.home || identity.hostLifetime != host)
-        return IdeLifecycleResult.Blocked(IdeLifecycleFailure.HOST_IDENTITY_MISMATCH)
-    if (identity.pid <= 0 || identity.processStartEpochMillis <= 0)
-        return IdeLifecycleResult.Blocked(IdeLifecycleFailure.HOST_IDENTITY_MISMATCH)
-    if (capability !in inspected.capabilities)
-        return IdeLifecycleResult.Blocked(IdeLifecycleFailure.CAPABILITY_MISMATCH)
+    inspected.managementTargetFailure(host, capability)?.let {
+        return IdeLifecycleResult.Blocked(it)
+    }
+    // Older Hosts can support ordinary shutdown without understanding the idle-only condition.
+    if (command is IdeLifecycleCommand.StopHost && command.requirement == IdeHostStopRequirement.IDLE) {
+        when (val admitted = admitHostedCompatibility(inspected)) {
+            is Refinement.Rejected -> return IdeLifecycleResult.Blocked(admitted.failure)
+            is Refinement.Refined -> Unit
+        }
+    }
     return exchange(Path.of(inspected.home), command)
+}
+
+private fun IdeLifecycleResult.Inspected.managementTargetFailure(
+    expectedHost: String,
+    required: IdeLifecycleCapabilityName,
+): IdeLifecycleFailure? {
+    if (host != expectedHost) return IdeLifecycleFailure.WRONG_HOST
+    val identity = runtimeIdentity ?: return IdeLifecycleFailure.CAPABILITY_MISMATCH
+    if (identity.ideaHome != home || identity.hostLifetime != host) return IdeLifecycleFailure.HOST_IDENTITY_MISMATCH
+    if (identity.pid <= 0 || identity.processStartEpochMillis <= 0) return IdeLifecycleFailure.HOST_IDENTITY_MISMATCH
+    if (required !in capabilities) return IdeLifecycleFailure.CAPABILITY_MISMATCH
+    return null
 }
