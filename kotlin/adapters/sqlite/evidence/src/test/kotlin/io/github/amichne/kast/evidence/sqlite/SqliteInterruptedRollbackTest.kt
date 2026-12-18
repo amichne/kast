@@ -108,6 +108,7 @@ class SqliteInterruptedRollbackTest {
         val (_, reopened) = openMutationFixture(attempt.directory)
         val intent =
             assertInstanceOf(MutationRecoveryRecord.RollbackIntentDurable::class.java, reopened.record(attempt.binding))
+        assertInstanceOf(MutationRecoveryPersistResult.Durable::class.java, reopened.journal.claimRollback(intent))
         assertInstanceOf(
             MutationRecoveryPersistResult.Durable::class.java,
             reopened.journal.recordTerminal(intent, MutationRecoveryRecord.rolledBack(intent)),

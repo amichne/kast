@@ -51,10 +51,13 @@ internal fun Connection.insertPreparation(record: MutationRecoveryRecord.PreWrit
  *
  * Reconstructs every state transition from typed planned and applied write evidence, then accepts only the exact stored
  * digest. An applied row with a stored reservation becomes `RollbackIntentDurable` only when both stored digests match
- * the reconstruction. Corruption is closed by [MutationRecoveryEvidenceFailure]. Raw columns are extracted only inside
- * this SQLite decoder.
+ * the reconstruction. The caller owns one read transaction across every table read here. Corruption is closed by
+ * [MutationRecoveryEvidenceFailure]. Raw columns are extracted only inside this SQLite decoder.
  */
-internal fun Connection.loadMutationRecovery(binding: MutationPlanBinding): MutationRecoveryLoadResult {
+internal fun Connection.loadMutationRecovery(
+    binding: MutationPlanBinding,
+    faults: MutationRecoveryFaultInjector = MutationRecoveryFaultInjector.Disabled,
+): MutationRecoveryLoadResult {
     val raw =
         prepareStatement(
                 """SELECT stage, state_version, recovery_requirement, record_digest
@@ -72,6 +75,7 @@ internal fun Connection.loadMutationRecovery(binding: MutationPlanBinding): Muta
                     )
                 }
             }
+    faults.observe(MutationRecoveryFaultPoint.AFTER_RECOVERY_ROW_READ)
     val preparation =
         when (val loaded = loadPreparation(binding)) {
             is Refinement.Refined -> loaded.value

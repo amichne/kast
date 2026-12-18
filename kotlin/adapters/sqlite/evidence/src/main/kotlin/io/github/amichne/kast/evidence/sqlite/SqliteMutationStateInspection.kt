@@ -324,6 +324,7 @@ private val ROLLBACK_INTENT_TABLE =
             StoredColumn("plan_binding", "TEXT", primaryKey = 1),
             StoredColumn("applied_digest", "TEXT"),
             StoredColumn("intent_digest", "TEXT"),
+            StoredColumn("owner", "TEXT"),
         ),
         MUTATION_RECOVERY_ROLLBACK_INTENT_SCHEMA,
     )

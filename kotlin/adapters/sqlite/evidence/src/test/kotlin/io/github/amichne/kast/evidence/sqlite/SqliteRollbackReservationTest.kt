@@ -80,7 +80,7 @@ class SqliteRollbackReservationTest {
         execute(
             database,
             "INSERT INTO mutation_recovery_rollback_intent VALUES " +
-                "('${misplaced.binding.value}', '${misplaced.prepared.digest.value}', '${"1".repeat(64)}')",
+                "('${misplaced.binding.value}', '${misplaced.prepared.digest.value}', '${"1".repeat(64)}', 'pid:1:1')",
         )
         assertRejected(MutationRecoveryEvidenceFailure.CORRUPT_RECORD, open(database).load(misplaced.binding))
     }
@@ -147,10 +147,36 @@ class SqliteRollbackReservationTest {
             }
         }
 
-    private fun open(database: Path): SqliteMutationRecoveryJournal =
+    @Test
+    fun `a load that races the terminal commit reads one snapshot`() {
+        val fixture = MutationRecoveryEvidenceFixture()
+        val database = temporaryDirectory.resolve("snapshot.db")
+        val writer = open(database)
+        assertDurable(writer.prepare(fixture.prepared), fixture.prepared)
+        assertDurable(writer.recordApplied(fixture.prepared, fixture.applied), fixture.applied)
+        assertDurable(writer.reserveRollback(fixture.intent), fixture.intent)
+        var committed = false
+        val reader =
+            open(database) { point ->
+                if (point == MutationRecoveryFaultPoint.AFTER_RECOVERY_ROW_READ && !committed) {
+                    committed = true
+                    assertDurable(writer.recordTerminal(fixture.intent, fixture.rolledBack), fixture.rolledBack)
+                }
+            }
+        val raced = assertInstanceOf(MutationRecoveryLoadResult.Found::class.java, reader.load(fixture.binding))
+        assertEquals(true, committed)
+        // The applied claim never existed in any committed state after the reservation.
+        assertEquals(fixture.intent.digest, raced.record.digest)
+        assertEquals(fixture.rolledBack.digest, open(database).current(fixture).digest)
+    }
+
+    private fun open(
+        database: Path,
+        faults: MutationRecoveryFaultInjector = MutationRecoveryFaultInjector.Disabled,
+    ): SqliteMutationRecoveryJournal =
         assertInstanceOf(
                 SqliteMutationRecoveryJournalOpenResult.Opened::class.java,
-                SqliteMutationRecoveryJournal.open(database),
+                SqliteMutationRecoveryJournal.open(database, faults),
             )
             .journal
 

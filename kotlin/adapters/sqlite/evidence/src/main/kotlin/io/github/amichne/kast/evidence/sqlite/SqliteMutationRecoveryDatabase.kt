@@ -53,6 +53,8 @@ internal enum class MutationRecoveryFaultPoint {
     AFTER_ROLLBACK_INTENT_COMMIT,
     AFTER_TERMINAL_WRITE,
     AFTER_TERMINAL_COMMIT,
+    /** Between the recovery row and the rows that complete it; a concurrent commit may land here. */
+    AFTER_RECOVERY_ROW_READ,
 }
 
 internal fun interface MutationRecoveryFaultInjector {
@@ -176,5 +178,6 @@ internal const val MUTATION_RECOVERY_ROLLBACK_INTENT_SCHEMA =
     """CREATE TABLE IF NOT EXISTS mutation_recovery_rollback_intent (
                     plan_binding TEXT PRIMARY KEY NOT NULL REFERENCES mutation_recovery(plan_binding),
                     applied_digest TEXT NOT NULL CHECK(length(applied_digest) = 64),
-                    intent_digest TEXT NOT NULL CHECK(length(intent_digest) = 64)
+                    intent_digest TEXT NOT NULL CHECK(length(intent_digest) = 64),
+                    owner TEXT NOT NULL CHECK(length(owner) BETWEEN 1 AND 64)
                 ) WITHOUT ROWID"""
