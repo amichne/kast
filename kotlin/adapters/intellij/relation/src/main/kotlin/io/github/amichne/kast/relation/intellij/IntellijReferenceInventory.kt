@@ -14,8 +14,8 @@ import org.jetbrains.kotlin.idea.references.mainReference
 
 /**
  * Native reference search supplemented by property syntax, companion aliases, constructor delegation calls, typealias
- * constructions and unresolved member calls. Only detached locators survive preparation. Each candidate still needs
- * exact compiler confirmation.
+ * constructions, unresolved member calls and Kast's own convention sites. Only detached locators survive preparation.
+ * Each candidate still needs exact compiler confirmation.
  */
 internal class IntellijReferenceInventory(
     private val scope: CompiledRelationScope,
@@ -25,6 +25,7 @@ internal class IntellijReferenceInventory(
     private val limits: ReadLimits,
     private val observation: IntellijReadObservation,
     private val memberCalls: KotlinMemberCallSearch = KotlinMemberCallSearch.None,
+    private val conventionSites: ConventionSiteSearch = ConventionSiteSearch.None,
     private val admitsReference: (PsiReference) -> Boolean = { true },
 ) {
     fun prepare(subject: PsiNamedElement): RelationInventoryPreparation {
@@ -38,6 +39,7 @@ internal class IntellijReferenceInventory(
             observation.forEachReference(subject, scope.nativeScope, admission, false) { reference ->
                 aliases.observe(reference)
                 memberCalls.observe(reference)
+                conventionSites.observe(reference)
                 delegations.observe(reference)
                 typeAliases.observe(reference)
                 append(reference, inventory)
@@ -48,7 +50,8 @@ internal class IntellijReferenceInventory(
                     append(it, inventory)
                 } &&
                 typeAliases.forEach(observation, scope.nativeScope, admission) { append(it, inventory) } &&
-                memberCalls.forEachUnresolved(admission, collector, observation) { append(it, inventory) }
+                memberCalls.forEachUnresolved(admission, collector, observation) { append(it, inventory) } &&
+                conventionSites.forEachSite(admission, collector, observation) { append(it, inventory) }
         return inventory.finish(exhausted, RelationProviderState::references)
     }
 

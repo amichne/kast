@@ -210,6 +210,7 @@ class HostedRejectedPublicationEffectTest {
                         emptyList<io.github.amichne.kast.protocol.contract.QueryResultItemDocument>()
                     ) as Refinement.Refined)
                     .value,
+                (io.github.amichne.kast.protocol.contract.ProtocolOffset.parse(0) as Refinement.Refined).value,
                 io.github.amichne.kast.protocol.contract.QueryQuestionDocument(
                     io.github.amichne.kast.protocol.contract.QueryFromDocument.Location(
                         (io.github.amichne.kast.protocol.contract.ProtocolText.parse("Example.kt")

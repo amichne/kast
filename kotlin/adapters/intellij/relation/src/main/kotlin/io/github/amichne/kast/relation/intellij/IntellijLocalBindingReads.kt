@@ -206,6 +206,7 @@ internal class IntellijLocalBindingReads(
                 },
                 { captureAllowance.examined },
                 initialObligations = componentObligations,
+                stopAt = { reference, cause -> nativeValueObligation(request.source, cause, reference.element) },
             )
             .read()
             .also(observation::recordValueRead)

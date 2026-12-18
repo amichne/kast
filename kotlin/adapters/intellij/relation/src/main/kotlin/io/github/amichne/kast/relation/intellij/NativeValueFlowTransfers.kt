@@ -9,6 +9,7 @@ import io.github.amichne.kast.relation.contract.ValueFlowObligation
 import io.github.amichne.kast.relation.contract.ValueFlowRejection
 import io.github.amichne.kast.relation.contract.ValueFlowRequest
 import io.github.amichne.kast.relation.contract.ValueFlowStep
+import io.github.amichne.kast.relation.contract.ValueFlowStopLocation
 import io.github.amichne.kast.relation.contract.ValueFlowUnsupportedCause
 import io.github.amichne.kast.relation.contract.ValueImplementationDispatch
 import io.github.amichne.kast.relation.contract.ValueLocalVersion
@@ -17,6 +18,7 @@ import io.github.amichne.kast.relation.contract.ValueSite
 import io.github.amichne.kast.relation.contract.ValueTransfer
 import io.github.amichne.kast.relation.contract.ValueTransferEvidence
 import io.github.amichne.kast.relation.contract.ValueTransferKind
+import io.github.amichne.kast.relation.contract.stopLocation
 import io.github.amichne.kast.symbol.contract.ExactDeclarationTextRange
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
@@ -166,12 +168,24 @@ internal class NativeValueFlowTransfers(
         }
     }
 
+    /**
+     * The element whose range is the read's source. A stop that no narrower element names is at this expression: the
+     * read examined it and found no fact that follows the value further.
+     */
+    private val subject: PsiElement? by lazy { owner.exactRetainedValueElement(request.source.range) }
+
+    /** A stop that names no narrower expression. An expression stop names the source expression; a grant stop none. */
     fun unresolved(cause: ValueFlowUnsupportedCause) {
-        record(ValueFlowObligation(request.source, cause))
+        val at = subject
+        when {
+            cause.stopLocation == ValueFlowStopLocation.GRANT || at == null ->
+                record(ValueFlowObligation(request.source, cause))
+            else -> unresolvedAt(cause, at)
+        }
     }
 
     fun unresolvedAt(cause: ValueFlowUnsupportedCause, element: PsiElement) {
-        when (recordEvidence(nativeValueObligation(request.source, cause, element))) {
+        when (recordEvidence(nativeValueObligation(request.source, cause, element, subject))) {
             is Refinement.Refined -> Unit
             is Refinement.Rejected -> unresolved(ValueFlowUnsupportedCause.BYTE_LIMIT_REACHED)
         }
@@ -260,25 +274,39 @@ private fun nativeRange(element: PsiElement): Refinement<ExactDeclarationTextRan
         is Refinement.Rejected -> Refinement.Rejected(ValueFlowUnsupportedCause.UNSUPPORTED_EXPRESSION)
     }
 
+/**
+ * The stop of [source] at [element], with that expression's kind and range. An element that the source's declaration
+ * does not hold, as in another file, falls back to [subject], the source's own expression. Only a stop without any
+ * expression of its own declaration keeps no evidence.
+ */
 internal fun nativeValueObligation(
     source: ValueSite,
     cause: ValueFlowUnsupportedCause,
     element: PsiElement,
-): ValueFlowObligation {
-    if (element.containingFile?.virtualFile?.path != source.enclosing.file.stableValue)
-        return ValueFlowObligation(source, cause)
+    subject: PsiElement? = null,
+): ValueFlowObligation =
+    nativeExpressionObligation(source, cause, element)
+        ?: subject?.let { nativeExpressionObligation(source, cause, it) }
+        ?: ValueFlowObligation(source, cause)
+
+private fun nativeExpressionObligation(
+    source: ValueSite,
+    cause: ValueFlowUnsupportedCause,
+    element: PsiElement,
+): ValueFlowObligation? {
+    if (element.containingFile?.virtualFile?.path != source.enclosing.file.stableValue) return null
     val kind =
         when (val result = ValueFlowExpressionKind.fromCompiler(element.javaClass.simpleName)) {
             is Refinement.Refined -> result.value
-            is Refinement.Rejected -> return ValueFlowObligation(source, cause)
+            is Refinement.Rejected -> return null
         }
     val range =
         when (val result = nativeRange(element)) {
             is Refinement.Refined -> result.value
-            is Refinement.Rejected -> return ValueFlowObligation(source, cause)
+            is Refinement.Rejected -> return null
         }
     return when (val result = ValueFlowObligation.fromExpression(source, cause, kind, range)) {
         is Refinement.Refined -> result.value
-        is Refinement.Rejected -> ValueFlowObligation(source, cause)
+        is Refinement.Rejected -> null
     }
 }

@@ -5,19 +5,15 @@
 
 package io.github.amichne.kast.relation.intellij
 
-import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VirtualFile
-import com.intellij.openapi.vfs.VirtualFileManager
 import com.intellij.psi.PsiManager
 import com.intellij.psi.PsiMember
 import com.intellij.psi.PsiNamedElement
-import com.intellij.psi.PsiReference
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.WorkAllowance
 import io.github.amichne.kast.relation.contract.RelationEndpoint
 import io.github.amichne.kast.relation.contract.RevalidatedRelationEndpoint
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
-import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCall
@@ -27,7 +23,6 @@ import io.github.amichne.kast.workspace.intellij.read.declarationLeafAt
 import io.github.amichne.kast.workspace.intellij.read.localIdentityAdmitted
 import io.github.amichne.kast.workspace.intellij.read.localIdentityRejected
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
-import java.nio.file.Path
 import org.jetbrains.kotlin.analysis.api.projectStructure.kaModule
 import org.jetbrains.kotlin.idea.references.KtReference
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression
@@ -55,7 +50,9 @@ internal class IntellijK2RelationProjection(
         scope: CompiledRelationScope,
         subject: RelationEndpoint,
     ): IntellijRelationSubjectLookup {
-        val file = subjectFile(subject.file) ?: return rejected(IntellijRelationSubjectFailure.STALE_SELECTOR)
+        val file =
+            observation.relationSubjectFile(subject.file)
+                ?: return rejected(IntellijRelationSubjectFailure.STALE_SELECTOR)
         if (!scope.nativeScope.contains(file)) {
             return rejected(IntellijRelationSubjectFailure.OUTSIDE_SCOPE)
         }
@@ -102,18 +99,6 @@ internal class IntellijK2RelationProjection(
             is Refinement.Rejected -> rejected(IntellijRelationSubjectFailure.STALE_SELECTOR)
         }
     }
-
-    private fun subjectFile(identity: SymbolDiscoveryFileIdentity): VirtualFile? =
-        when (identity) {
-            is SymbolDiscoveryFileIdentity.Workspace ->
-                observation.call(IntellijReadCall.VFS_FIND_FILE) {
-                    LocalFileSystem.getInstance().findFileByNioFile(Path.of(identity.path.value))
-                }
-            is SymbolDiscoveryFileIdentity.External ->
-                observation.call(IntellijReadCall.VFS_FIND_FILE) {
-                    VirtualFileManager.getInstance().findFileByUrl(identity.url.value)
-                }
-        }
 
     /**
      * Proof transition: `KtNamedDeclaration -> IntellijRelationDeclarationProjection`.
@@ -210,8 +195,25 @@ internal class IntellijK2RelationProjection(
                 JavaPropertySite.Unresolved -> Unit
             }
         }
-        if (!reference.element.isConventionCallSite())
-            return confirmResolvedTarget(reference, resolve(reference), subject)
+        if (site.isOperatorWithoutCall()) return IntellijReferenceTargetResult.Different
+        if (!site.isConventionCallSite()) return confirmOrdinaryTarget(reference, subject)
+        return confirmConventionTarget(reference, subject)
+    }
+
+    private fun confirmOrdinaryTarget(
+        reference: KtReference,
+        subject: RelationEndpoint,
+    ): IntellijReferenceTargetResult {
+        val resolved = resolve(reference)
+        return if (resolved == IntellijK2ResolvedDeclaration.Unresolved && reference.callsWithoutInvoke(observation))
+            IntellijReferenceTargetResult.Different
+        else confirmResolvedTarget(reference, resolved, subject)
+    }
+
+    private fun confirmConventionTarget(
+        reference: KtReference,
+        subject: RelationEndpoint,
+    ): IntellijReferenceTargetResult {
         val targets = resolveConventionTargets(reference).map { confirmResolvedTarget(reference, it, subject) }
         return targets.firstOrNull { it is IntellijReferenceTargetResult.Confirmed }
             ?: if (targets.isEmpty() || IntellijReferenceTargetResult.Unresolved in targets)
@@ -309,58 +311,6 @@ internal class IntellijK2RelationProjection(
                 resolvedSymbolDeclaration(symbol, observation)
             }
             .observedResolutionBy(observation)
-
-    /** Java resolution finds the declaration; K2 then proves its exact retained compiler identity. */
-    fun confirmJavaReferenceTarget(reference: PsiReference, subject: RelationEndpoint): IntellijReferenceTargetResult {
-        val declaration =
-            reference.resolve()?.navigationElement as? PsiNamedElement
-                ?: return confirmJavaDeclarationSetTarget(reference, subject)
-        return when (val direct = confirmJavaDeclaration(declaration, subject)) {
-            IntellijReferenceTargetResult.Different ->
-                if (subject.kind != CompilerSymbolKind.CONSTRUCTOR) direct
-                else confirmJavaConstruction(reference, subject) ?: direct
-            is IntellijReferenceTargetResult.Confirmed,
-            IntellijReferenceTargetResult.Unresolved -> direct
-        }
-    }
-
-    /** A Java `new` names its class. Its constructor comes from Java call resolution, and a failed call stays open. */
-    private fun confirmJavaConstruction(
-        reference: PsiReference,
-        subject: RelationEndpoint,
-    ): IntellijReferenceTargetResult? =
-        when (val construction = reference.javaConstruction()) {
-            IntellijJavaConstruction.NotConstruction -> null
-            IntellijJavaConstruction.Unresolved -> IntellijReferenceTargetResult.Unresolved
-            is IntellijJavaConstruction.Called -> confirmJavaDeclaration(construction.constructor, subject)
-        }
-
-    private fun confirmJavaDeclaration(
-        declaration: PsiNamedElement,
-        subject: RelationEndpoint,
-    ): IntellijReferenceTargetResult =
-        when (val result = project(declaration)) {
-            IntellijRelationDeclarationProjection.Unsupported -> IntellijReferenceTargetResult.Unresolved
-            is IntellijRelationDeclarationProjection.Projected ->
-                when (
-                    val proof =
-                        io.github.amichne.kast.relation.contract.RelationConfirmedReferenceTarget.fromCompiler(
-                            subject,
-                            result.evidence,
-                        )
-                ) {
-                    is Refinement.Refined ->
-                        IntellijReferenceTargetResult.Confirmed(proof.value, IntellijReferenceNaming.DECLARATION)
-                    is Refinement.Rejected -> IntellijReferenceTargetResult.Different
-                }
-        }
-
-    fun confirmJavaTarget(reference: PsiReference, subject: RelationEndpoint): IntellijK2TargetConfirmation =
-        when (confirmJavaReferenceTarget(reference, subject)) {
-            is IntellijReferenceTargetResult.Confirmed -> IntellijK2TargetConfirmation.EXACT_SUBJECT
-            IntellijReferenceTargetResult.Different -> IntellijK2TargetConfirmation.DIFFERENT_SYMBOL
-            IntellijReferenceTargetResult.Unresolved -> IntellijK2TargetConfirmation.UNRESOLVED
-        }
 
     /** Detaches one request-local VFS value under the exact selector root. */
     fun detach(file: VirtualFile): IntellijDetachedRelationFile = detachRelationFile(file, workspaceRoot)

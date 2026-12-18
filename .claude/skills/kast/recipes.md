@@ -637,8 +637,15 @@ Relation scope flags, such as `--relation-production-only`, select the `callers`
 A complete run reports its path count and `Result:`.
 A partial run says `not complete`, reports its `Result:` and each frontier where paths stopped, with a count. Report those frontiers as limits of the answer.
 Each value path prints as `Path N:` with its producer, each edge and the site it reaches, and the frontier where it
-stops. A site is `file:line:column`, as the Host places it. The column counts UTF-16 code units from 1.
-A site that the Host did not place is `file@offset (no line: CAUSE)`. At most 32 paths are listed.
+stops. A site is `file:line:column`, as the Host places it, then the start of its source text in backticks. The column counts UTF-16 code units from 1.
+The Host reads that text: the first line of the range, at most 80 UTF-16 code units. `...` follows a text that the Host cut.
+When Kast names the expression where an unresolved flow stops, the stop is `FRONTIER in SITE`, for example:
+
+```text
+Path 1: File.kt:2:1 `encrypt(secret)` -LOCAL_BINDING-> File.kt:3:5 `res` -LOCAL_READ-> File.kt:4:16 `res`, stops at UNRESOLVED_FLOW:EXTERNAL_CALL in File.kt:4:5 `assertThat(res)`
+```
+
+A site that the Host did not place is `file@offset (no line: CAUSE)`. At most 32 paths are listed, then the count of the paths that are not.
 `--path N` prints the Nth listed path with one step on each line. `--findings` prints the frontiers without the paths.
 Both change only the text reply: `--json` prints Kast's report unchanged.
 If Kast cannot prove the `callers` listing complete, `--seed N` still runs from a proven call, and the reply says
@@ -708,6 +715,8 @@ Check `.document.rejection.detail.cause` and look for [issued recovery requests]
 under `.document.rejection.detail.evidence`.
 A refusal by `kast recipe` or `kast find` prints `Refused:` and its reason instead.
 Read `.document.rejection`, `.document.failure`, and `.document.next_action`, then use the [failure guide](public-cli.md#failures).
+A `next_action` of `read_retained_result` means that confirmed rows are available. Run the issued `nextQuery` and report its rows as a partial answer.
+The `omission_samples` of the original evidence summary locate omitted items without another read.
 Never repeat an identical failed call. Change an input or a prerequisite first.
 Exit `4` with `GRADLE_DISTRIBUTION_UNAVAILABLE` or `GRADLE_JVM_UNAVAILABLE` names a build setup problem for the user.
 Exit `124` or a cancellation leaves native work uncertain. Do not retry automatically.
@@ -762,7 +771,7 @@ Check the imported scope, declaration kind and relation before inferring absence
   A `CALLERS` stage can reject with `CALLBACK_GRAPH_UNPROVEN`. See [stored lambdas](public-cli.md#calls-inside-stored-lambdas).
 - To count use sites, use `references`. `callers` omits calls in stored lambdas that Kast cannot attribute, such as most coroutine builder bodies.
 - Operators, loops, destructuring, and delegates call functions without call syntax. `callers` and `callees` include them.
-  Incoming reads of operator `next`, `hasNext`, `getValue`, `setValue`, or `set` stay partial. Report "at least these".
+  Incoming reads of an operator that a library declares stay partial. Report "at least these".
 - Kotlin property syntax calls Java methods: `bean.label` calls `getLabel()`, and `bean.label = x` calls `setLabel(x)`.
   `callees`, `callers`, and `references` include these uses. A compound assignment such as `bean.total += 1` calls
   both accessors; `plusAssign` calls the getter only. A property name that the compiler cannot resolve leaves the

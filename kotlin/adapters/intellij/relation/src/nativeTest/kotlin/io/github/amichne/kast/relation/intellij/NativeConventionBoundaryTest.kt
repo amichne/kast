@@ -24,8 +24,8 @@ class NativeConventionBoundaryTest : NativeConventionFixture() {
             assertEquals(caller, setOf("get", "set"), targets.toSet())
         }
         assertEquals(callers.toSet(), fixture.complete("Money.get", RelationMeaning.Callers).sources().toSet())
-        // Native search returns no compound indexed write, so incoming reads of the accessor stay qualified.
-        assertTrue(fixture.relation("Money.set", RelationMeaning.Callers) is RelationCompilation.Qualified)
+        // Native search returns no compound indexed write. Kast's inventory of indexed writes finds both.
+        assertEquals(callers.toSet(), fixture.complete("Money.set", RelationMeaning.Callers).sources().toSet())
     }
 
     fun testDestructuringCallsOnlyNamedEntriesInTheEnclosingFunction() {
@@ -41,14 +41,15 @@ class NativeConventionBoundaryTest : NativeConventionFixture() {
         )
     }
 
-    /** Native search does not follow a source-declared iterator, so a loop element's operators stay qualified. */
-    fun testOperatorsOnUnfollowedLoopElementsFailClosed() {
+    /**
+     * Native search does not follow a source-declared iterator. Kast inventories the destructuring entries and
+     * operators of the module and confirms each one, so a loop element's operators are complete.
+     */
+    fun testOperatorsOnUnfollowedLoopElementsAreInventoried() {
         val fixture = conventionFixture(SOURCE)
         for (meaning in listOf(RelationMeaning.Callers, RelationMeaning.References)) {
-            for (subject in listOf("Coin.component1", "Coin.plus")) {
-                val read = fixture.relation(subject, meaning)
-                assertTrue("$subject $meaning must fail closed: $read", read is RelationCompilation.Qualified)
-            }
+            assertEquals(listOf("useLoop"), fixture.complete("Coin.component1", meaning).sources())
+            assertEquals(emptyList<String>(), fixture.complete("Coin.plus", meaning).sources())
             // An infix name is an ordinary word search, and the same iterator produces no Money.
             fixture.complete("Coin.join", meaning)
             fixture.complete("Money.plus", meaning)

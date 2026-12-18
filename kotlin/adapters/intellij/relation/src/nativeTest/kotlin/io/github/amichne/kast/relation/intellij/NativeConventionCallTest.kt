@@ -1,11 +1,7 @@
 package io.github.amichne.kast.relation.intellij
 
-import io.github.amichne.kast.relation.contract.ConventionSearchGap
 import io.github.amichne.kast.relation.contract.RelationCompilation
-import io.github.amichne.kast.relation.contract.RelationLimitation
 import io.github.amichne.kast.relation.contract.RelationMeaning
-import io.github.amichne.kast.relation.contract.RelationOmissionCause
-import io.github.amichne.kast.relation.contract.UnsearchableConventionRole
 
 /** Kotlin conventions call functions without call expressions; a complete call relation must include them. */
 class NativeConventionCallTest : NativeConventionFixture() {
@@ -30,37 +26,24 @@ class NativeConventionCallTest : NativeConventionFixture() {
         assertEquals(expected.mapValues { (_, owners) -> Rows.Complete(owners) }, actual)
     }
 
-    /** Native search cannot enumerate these implicit uses, so an empty result is not proof of absence. */
-    fun testImplicitUsesOutsideNativeSearchFailClosed() {
+    /**
+     * Native search cannot enumerate these implicit uses. Kast inventories their syntax in the modules that can see the
+     * subject and confirms each site, so the rows are complete.
+     */
+    fun testImplicitUsesOutsideNativeSearchAreInventoried() {
         val fixture = conventionFixture(CONVENTIONS)
-        val meanings = listOf(RelationMeaning.Callers, RelationMeaning.References)
         val actual =
-            UNSEARCHABLE.flatMap { callee -> meanings.map { (callee to it) to fixture.rows(callee, it) } }.toMap()
-        assertEquals(actual.mapValues { Rows.Incomplete }, actual)
-    }
-
-    /** Each refusal names the role that native search has no provider for, in place of a bare incomplete mark. */
-    fun testImplicitUsesOutsideNativeSearchNameTheRoleWithoutAProvider() {
-        val fixture = conventionFixture(CONVENTIONS)
-        val meanings = listOf(RelationMeaning.Callers, RelationMeaning.References)
-        val expected =
-            UNSEARCHABLE_ROLES.flatMap { (callee, role) ->
-                    meanings.map {
-                        (callee to it) to RelationOmissionCause.ConventionSearch(ConventionSearchGap.NoProvider(role))
-                    }
+            INVENTORIED.flatMap { (callee, rows) ->
+                    rows.keys.map { meaning -> (callee to meaning) to fixture.rows(callee, meaning) }
                 }
                 .toMap()
-        val actual = expected.keys.associateWith { (callee, meaning) -> fixture.conventionCause(callee, meaning) }
+        val expected =
+            INVENTORIED.flatMap { (callee, rows) ->
+                    rows.map { (meaning, owners) -> (callee to meaning) to Rows.Complete(owners) }
+                }
+                .toMap()
         assertEquals(expected, actual)
     }
-
-    private fun NativeReferenceFixture.conventionCause(name: String, meaning: RelationMeaning): RelationOmissionCause =
-        when (val read = relation(name, meaning)) {
-            is RelationCompilation.Qualified ->
-                read.batch.omissions.single { it.reason == RelationLimitation.PROVIDER_INCOMPLETE }.cause
-            is RelationCompilation.Complete,
-            is RelationCompilation.Rejected -> error("Convention read for $name must be qualified: $read")
-        }
 
     private sealed interface Rows {
         data class Complete(val names: Set<String>) : Rows
@@ -126,16 +109,18 @@ private val EXPECTED_CALLEES: Map<String, Set<String>> =
         "useNonCalls" to emptySet(),
     )
 
-private val UNSEARCHABLE_ROLES =
+/** A delegate's References row names the delegated property; its Callers row names the enclosing function. */
+private val INVENTORIED: Map<String, Map<RelationMeaning, Set<String>>> =
     mapOf(
-        "Steps.next" to UnsearchableConventionRole.NEXT,
-        "Steps.hasNext" to UnsearchableConventionRole.HAS_NEXT,
-        "Delegate.getValue" to UnsearchableConventionRole.GET_VALUE,
-        "Delegate.setValue" to UnsearchableConventionRole.SET_VALUE,
-        "Money.set" to UnsearchableConventionRole.SET,
+        "Steps.next" to both(setOf("useFor"), setOf("useFor")),
+        "Steps.hasNext" to both(setOf("useFor"), setOf("useFor")),
+        "Delegate.getValue" to both(setOf("useDelegate", "useProvider"), setOf("x")),
+        "Delegate.setValue" to both(setOf("useDelegate", "useProvider"), setOf("x")),
+        "Money.set" to both(setOf("useSet"), setOf("useSet")),
     )
 
-private val UNSEARCHABLE = UNSEARCHABLE_ROLES.keys.toList()
+private fun both(callers: Set<String>, references: Set<String>) =
+    mapOf(RelationMeaning.Callers to callers, RelationMeaning.References to references)
 
 private val CONVENTIONS =
     """

@@ -15,6 +15,8 @@ enum class ReadRecoveryAction {
     @SerialName("reimport_workspace") REIMPORT_WORKSPACE,
     @SerialName("wait_for_checkpoint") WAIT_FOR_CHECKPOINT,
     @SerialName("save_source") SAVE_SOURCE,
+    /** Retained rows of an unproven answer are available. Read them with the issued `nextQuery` as a partial answer. */
+    @SerialName("read_retained_result") READ_RETAINED_RESULT,
     @SerialName("report_failure") REPORT_FAILURE,
 }
 
