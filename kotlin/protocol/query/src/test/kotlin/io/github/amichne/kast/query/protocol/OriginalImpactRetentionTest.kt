@@ -34,6 +34,7 @@ import io.github.amichne.kast.query.contract.QueryExecutionResult
 import io.github.amichne.kast.query.contract.QueryImpactFlowSemantics
 import io.github.amichne.kast.query.contract.QueryImpactLedger
 import io.github.amichne.kast.query.contract.QueryImpactPath
+import io.github.amichne.kast.query.contract.QueryImpactPlacements
 import io.github.amichne.kast.query.contract.QueryImpactProducer
 import io.github.amichne.kast.query.contract.QueryImpactRepresentation
 import io.github.amichne.kast.query.contract.QueryImpactTerminal
@@ -71,7 +72,10 @@ class OriginalImpactRetentionTest {
             fixture.store.restoreResult(issued.reference, fixture.symbols.authority) as QueryResultRestoration.Restored
         assertEquals(3, restored.result.rowCount)
         val page = fixture.read(issued.reference)
-        assertEquals(fixture.ledger.paths.map { it.impactDocument().value() }, page.evidence.payload.paths())
+        assertEquals(
+            fixture.ledger.paths.map { it.impactDocument(QueryImpactPlacements.NONE).value() },
+            page.evidence.payload.paths(),
+        )
         assertEquals(issued.rowIds, page.evidence.payload.items.values.map { it.rowId })
         fixture.assertOriginalEvidence(page.evidence.payload)
     }
@@ -86,7 +90,10 @@ class OriginalImpactRetentionTest {
         assertEquals(issued.rowIds, first.evidence.payload.items.values.map { it.rowId })
         val suffix = fixture.read(issued.reference, 2)
         assertEquals(listOf(issued.rowIds[2]), suffix.evidence.payload.items.values.map { it.rowId })
-        assertEquals(listOf(fixture.ledger.paths[2].impactDocument().value()), suffix.evidence.payload.paths())
+        assertEquals(
+            listOf(fixture.ledger.paths[2].impactDocument(QueryImpactPlacements.NONE).value()),
+            suffix.evidence.payload.paths(),
+        )
         fixture.assertOriginalEvidence(first.evidence.payload)
     }
 
@@ -101,7 +108,7 @@ class OriginalImpactRetentionTest {
                 as QueryResultRestoration.Restored
         assertEquals(1, restored.result.rowCount)
         val read = fixture.read(selected.reference).evidence.payload
-        assertEquals(listOf(fixture.ledger.paths[2].impactDocument().value()), read.paths())
+        assertEquals(listOf(fixture.ledger.paths[2].impactDocument(QueryImpactPlacements.NONE).value()), read.paths())
         assertEquals(selected.rowIds, read.items.values.map { it.rowId })
         assertEquals(source, read.question.from)
         assertNull(read.nextCursor)

@@ -101,6 +101,7 @@ class QueryOccurrenceCompositionTest {
                                     io.github.amichne.kast.relation.contract.RelationOmissionSamples.observed(
                                         listOf(fact.occurrence)
                                     ),
+                                    io.github.amichne.kast.relation.contract.RelationOmissionCause.Unattributed,
                                 )
                                 .refined()
                         evidence += omission
@@ -268,6 +269,7 @@ private fun terminalOmission(read: RelationRequest): RelationReadResult.Qualifie
                 RelationLimitation.UNSUPPORTED_ITEM,
                 RelationOmissionMeasurement.UnmeasuredOnPage,
                 io.github.amichne.kast.relation.contract.RelationOmissionSamples.Empty,
+                io.github.amichne.kast.relation.contract.RelationOmissionCause.Unattributed,
             )
             .refined()
     val batch = relationBatch(read, listOf(fact)).withOmissions(listOf(omission)).refined()
@@ -285,6 +287,7 @@ private fun measuredPageOmission(read: RelationRequest): RelationReadResult.Qual
                 RelationLimitation.RESULT_LIMIT_REACHED,
                 RelationOmissionMeasurement.ObservedOnPage(RelationWorkCount.parse(1).refined()),
                 io.github.amichne.kast.relation.contract.RelationOmissionSamples.observed(listOf(fact.occurrence)),
+                io.github.amichne.kast.relation.contract.RelationOmissionCause.Unattributed,
             )
             .refined()
     val batch = relationBatch(read, listOf(fact)).withOmissions(listOf(omission)).refined()

@@ -25,7 +25,10 @@ internal class SqliteMutationRecoveryJournal
 private constructor(
     private val connections: InitializedSqliteMutationRecoveryConnections,
     private val faults: MutationRecoveryFaultInjector,
+    ownership: MutationRecoveryOwnership,
 ) : MutationRecoveryEvidenceStore {
+    private val reservations = SqliteRollbackReservations(faults, ownership)
+
     /** Settlement reconstructs durable records instead of inferring success from an idle process. */
     fun settlement(): MutationRecoverySettlement =
         try {
@@ -104,11 +107,44 @@ private constructor(
         }
     }
 
+    override fun reserveRollback(
+        record: MutationRecoveryRecord.RollbackIntentDurable
+    ): MutationRecoveryPersistResult<MutationRecoveryRecord.RollbackIntentDurable> = storageResult {
+        connections.use { connection ->
+            connection.autoCommit = false
+            try {
+                with(reservations) { connection.reserve(connection.loadMutationRecovery(record.binding), record) }
+                    .also {
+                        if (it is MutationRecoveryPersistResult.Rejected) connection.rollback()
+                    }
+            } catch (failure: Throwable) {
+                rollbackBeforeRethrow(connection, failure)
+            }
+        }
+    }
+
+    /** One transaction reads the holder and moves a gone holder's reservation to this process. */
+    override fun claimRollback(
+        record: MutationRecoveryRecord.RollbackIntentDurable
+    ): MutationRecoveryPersistResult<MutationRecoveryRecord.RollbackIntentDurable> = storageResult {
+        connections.use { connection ->
+            connection.autoCommit = false
+            try {
+                with(reservations) { connection.claim(connection.loadMutationRecovery(record.binding), record) }
+                    .also {
+                        connection.rollback()
+                    }
+            } catch (failure: Throwable) {
+                rollbackBeforeRethrow(connection, failure)
+            }
+        }
+    }
+
     override fun <Record : MutationRecoveryRecord.Terminal> recordTerminal(
-        prior: MutationRecoveryRecord.AppliedWritesDurable,
+        prior: MutationRecoveryRecord.RollbackIntentDurable,
         record: Record,
     ): MutationRecoveryPersistResult<Record> = storageResult {
-        if (record.binding != prior.binding || record.priorDigest != prior.digest) {
+        if (record.binding != prior.binding || record.priorDigest != prior.applied.digest) {
             return@storageResult rejected(MutationRecoveryEvidenceFailure.PRIOR_STATE_MISMATCH)
         }
         connections.use { connection ->
@@ -137,9 +173,17 @@ private constructor(
         }
     }
 
+    /** Every table is read in one transaction, so a concurrent transition is seen entirely or not at all. */
     override fun load(binding: MutationPlanBinding): MutationRecoveryLoadResult =
         try {
-            connections.use { connection -> connection.loadMutationRecovery(binding) }
+            connections.use { connection ->
+                connection.autoCommit = false
+                try {
+                    connection.loadMutationRecovery(binding, faults)
+                } finally {
+                    connection.rollback()
+                }
+            }
         } catch (_: SQLException) {
             MutationRecoveryLoadResult.Rejected(MutationRecoveryEvidenceFailure.STORAGE_UNAVAILABLE)
         }
@@ -183,8 +227,9 @@ private constructor(
         return MutationRecoveryPersistResult.Durable(record)
     }
 
+    /** Resolves the exact reservation this process holds and records the terminal stage in one transaction. */
     private fun <Record : MutationRecoveryRecord.Terminal> Connection.persistTerminal(
-        prior: MutationRecoveryRecord.AppliedWritesDurable,
+        prior: MutationRecoveryRecord.RollbackIntentDurable,
         record: Record,
     ): MutationRecoveryPersistResult<Record> {
         val requirement =
@@ -192,6 +237,7 @@ private constructor(
                 is MutationRecoveryRecord.RolledBack -> SqlTerminalRequirement.Absent
                 is MutationRecoveryRecord.RecoveryRequired -> SqlTerminalRequirement.Present(record.requirement)
             }
+        val resolved = with(reservations) { resolve(prior) }
         val updated =
             prepareStatement(
                     """UPDATE mutation_recovery
@@ -207,10 +253,10 @@ private constructor(
                     }
                     statement.setString(3, record.digest.value)
                     statement.setString(4, record.binding.value)
-                    statement.setString(5, prior.digest.value)
+                    statement.setString(5, prior.applied.digest.value)
                     statement.executeUpdate()
                 }
-        if (updated != 1) {
+        if (resolved != 1 || updated != 1) {
             return rejected(MutationRecoveryEvidenceFailure.PRIOR_STATE_MISMATCH)
         }
         faults.observe(MutationRecoveryFaultPoint.AFTER_TERMINAL_WRITE)
@@ -264,6 +310,13 @@ private constructor(
         internal fun open(
             path: Path,
             faults: MutationRecoveryFaultInjector,
+        ): SqliteMutationRecoveryJournalOpenResult = open(path, MutationRecoveryOwnership.Process, faults)
+
+        /** Establishes the same capability for one scripted holder, so ownership proofs need no second process. */
+        internal fun open(
+            path: Path,
+            ownership: MutationRecoveryOwnership,
+            faults: MutationRecoveryFaultInjector,
         ): SqliteMutationRecoveryJournalOpenResult {
             val database =
                 when (val admitted = SqliteMutationRecoveryDatabase.admit(path)) {
@@ -272,7 +325,9 @@ private constructor(
                 }
             return try {
                 val connections = SqliteMutationRecoveryConnections(database).initialize()
-                SqliteMutationRecoveryJournalOpenResult.Opened(SqliteMutationRecoveryJournal(connections, faults))
+                SqliteMutationRecoveryJournalOpenResult.Opened(
+                    SqliteMutationRecoveryJournal(connections, faults, ownership)
+                )
             } catch (_: Exception) {
                 SqliteMutationRecoveryJournalOpenResult.Rejected(
                     SqliteMutationRecoveryJournalOpenFailure.STORAGE_UNAVAILABLE
@@ -284,6 +339,7 @@ private constructor(
             SqliteMutationRecoveryJournal(
                 connections,
                 MutationRecoveryFaultInjector.Disabled,
+                MutationRecoveryOwnership.Process,
             )
     }
 }
@@ -302,10 +358,10 @@ private fun <T> storageResult(operation: () -> MutationRecoveryPersistResult<T>)
         rejected(MutationRecoveryEvidenceFailure.STORAGE_UNAVAILABLE)
     }
 
-private fun <T> rejected(failure: MutationRecoveryEvidenceFailure): MutationRecoveryPersistResult<T>
+internal fun <T> rejected(failure: MutationRecoveryEvidenceFailure): MutationRecoveryPersistResult<T>
     where T : MutationRecoveryRecord = MutationRecoveryPersistResult.Rejected(failure)
 
-private fun rollbackBeforeRethrow(
+internal fun rollbackBeforeRethrow(
     connection: Connection,
     failure: Throwable,
 ): Nothing {

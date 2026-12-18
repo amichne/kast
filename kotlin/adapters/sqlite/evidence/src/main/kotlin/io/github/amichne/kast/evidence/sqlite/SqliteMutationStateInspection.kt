@@ -94,7 +94,7 @@ private fun Connection.inspectSchemaAndBounds() {
                 it.schemaNames()
             }
         }
-    val required = TABLES.filter { it != WITHHELD_TABLE || it.name in names }
+    val required = TABLES.filter { it !in OPTIONAL_TABLES || it.name in names }
     if (names != required.map { it.name }.toSet()) reject(SqliteMutationStateInspectionFailure.SCHEMA_REJECTED)
     var count = 0L
     for (table in required) {
@@ -317,9 +317,24 @@ private val WITHHELD_TABLE =
         listOf(StoredColumn("identity", "TEXT", primaryKey = 1), StoredColumn("checkpoint_sha256", "TEXT")),
         WITHHELD_SCHEMA,
     )
+private val ROLLBACK_INTENT_TABLE =
+    StoredTable(
+        "mutation_recovery_rollback_intent",
+        listOf(
+            StoredColumn("plan_binding", "TEXT", primaryKey = 1),
+            StoredColumn("applied_digest", "TEXT"),
+            StoredColumn("intent_digest", "TEXT"),
+            StoredColumn("owner", "TEXT"),
+        ),
+        MUTATION_RECOVERY_ROLLBACK_INTENT_SCHEMA,
+    )
+
+/** Tables created only by the first explicit stop or rollback reservation; older stores lack them. */
+private val OPTIONAL_TABLES = setOf(WITHHELD_TABLE, ROLLBACK_INTENT_TABLE)
 private val TABLES =
     listOf(
         WITHHELD_TABLE,
+        ROLLBACK_INTENT_TABLE,
         StoredTable(
             "mutation_recovery",
             listOf(

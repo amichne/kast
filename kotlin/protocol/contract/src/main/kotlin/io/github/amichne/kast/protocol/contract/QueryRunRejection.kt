@@ -114,7 +114,39 @@ sealed interface QueryRunRejection : QueryRunFailure {
         val reason: QuerySourceRejectionReason,
     ) : QueryOriginalFailureDocument
 
+    /**
+     * [unimportedSourceRoots] names the roots of a [QueryExecutionRejectionDocument.DISCOVERY_SOURCE_ROOT_NOT_IMPORTED]
+     * rejection and is absent for every other reason; [sourceRootsNotImported] and [admit] keep the two together.
+     */
     @Serializable
     @SerialName("EXECUTION")
-    data class ExecutionRejected(val reason: QueryExecutionRejectionDocument) : QueryOriginalFailureDocument
+    @ConsistentCopyVisibility
+    data class ExecutionRejected
+    private constructor(
+        val reason: QueryExecutionRejectionDocument,
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        @SerialName("unimported_source_roots")
+        val unimportedSourceRoots: QueryUnimportedSourceRootsDocument? = null,
+    ) : QueryOriginalFailureDocument {
+        constructor(reason: QueryExecutionRejectionDocument) : this(reason, null)
+
+        companion object {
+            fun sourceRootsNotImported(roots: QueryUnimportedSourceRootsDocument): ExecutionRejected =
+                ExecutionRejected(QueryExecutionRejectionDocument.DISCOVERY_SOURCE_ROOT_NOT_IMPORTED, roots)
+
+            fun admit(
+                reason: QueryExecutionRejectionDocument,
+                roots: QueryUnimportedSourceRootsDocument?,
+            ): Refinement<ExecutionRejected, QueryExecutionRejectionEvidenceFailure> {
+                val named = reason == QueryExecutionRejectionDocument.DISCOVERY_SOURCE_ROOT_NOT_IMPORTED
+                return when {
+                    named && roots == null ->
+                        Refinement.Rejected(QueryExecutionRejectionEvidenceFailure.SOURCE_ROOTS_REQUIRED)
+                    !named && roots != null ->
+                        Refinement.Rejected(QueryExecutionRejectionEvidenceFailure.SOURCE_ROOTS_UNEXPECTED)
+                    else -> Refinement.Refined(ExecutionRejected(reason, roots))
+                }
+            }
+        }
+    }
 }

@@ -6,6 +6,7 @@ import io.github.amichne.kast.kernel.ResultLimit
 import io.github.amichne.kast.kernel.WorkUnitLimit
 import io.github.amichne.kast.protocol.contract.ImpactAccountingDocument
 import io.github.amichne.kast.protocol.contract.ImpactAccountingStatusDocument
+import io.github.amichne.kast.protocol.contract.ImpactFlowUnsupportedDocument
 import io.github.amichne.kast.protocol.contract.ImpactPathDocument
 import io.github.amichne.kast.protocol.contract.ImpactRequiredObligationDocument
 import io.github.amichne.kast.protocol.contract.ImpactSourceRangeDocument
@@ -22,6 +23,8 @@ import io.github.amichne.kast.protocol.contract.QueryFromDocument
 import io.github.amichne.kast.protocol.contract.QueryImpactFlowDocument
 import io.github.amichne.kast.protocol.contract.QueryImpactProducerDocument
 import io.github.amichne.kast.protocol.contract.QueryImpactSourceDocument
+import io.github.amichne.kast.protocol.contract.QueryImpactStopCountDocument
+import io.github.amichne.kast.protocol.contract.QueryImpactStopDocument
 import io.github.amichne.kast.protocol.contract.QueryInvestigationCompletionFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryInvocationStop
 import io.github.amichne.kast.protocol.contract.QueryOutputDocument
@@ -185,6 +188,15 @@ internal class AutomaticImpactQueryTest : AutomaticSymbolQueryCase() {
                 cause.investigationFailure,
             )
         assertEquals(listOf(ImpactRequiredObligationDocument.NATIVE_FLOW), unresolved.required.values)
+        assertEquals(
+            listOf(
+                QueryImpactStopCountDocument(
+                    QueryImpactStopDocument.UnresolvedFlow(ImpactFlowUnsupportedDocument.MUTABLE_CONTROL_FLOW),
+                    3,
+                )
+            ),
+            unresolved.stops.values,
+        )
         val retained = assertInstanceOf(QueryCompletionEvidenceDocument.Retained::class.java, failure.evidence)
         val read =
             case.protocol.executePage(
@@ -385,7 +397,7 @@ internal class AutomaticImpactQueryTest : AutomaticSymbolQueryCase() {
                 }
                 .pages()
 
-        private fun nativeFlow() = ValueFlowCompilerPort { input ->
+        private fun nativeFlow() = ValueFlowCompilerPort.withoutPlacement { input ->
             if (reads >= sites.size) {
                 unexpected++
                 error("Excess native observation")

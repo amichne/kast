@@ -63,7 +63,9 @@ fun HistoricalLiveChangeReceipt.journalState(record: MutationRecoveryRecord): Re
         is MutationRecoveryRecord.RolledBack ->
             if (recovery.matchesPredecessor(record)) ReceiptJournalState.ROLLED_BACK
             else ReceiptJournalState.UNCONFIRMED
+        // A reserved rollback may already have restored the source; the receipt no longer describes it.
         is MutationRecoveryRecord.PreWriteDurable,
+        is MutationRecoveryRecord.RollbackIntentDurable,
         is MutationRecoveryRecord.RecoveryRequired -> ReceiptJournalState.UNCONFIRMED
     }
 }

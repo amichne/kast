@@ -126,7 +126,7 @@ const recipePath = "share/kast/agent-tools/plugins/kast/skills/kast/scripts/kast
 
 // recipeVerbs are the agent commands that the shipped kast-recipe command answers. Each is a first-class kast command,
 // so an agent runs `kast callers --ref REF` and never needs the query layer that the recipe composes.
-var recipeVerbs = []string{"find", "callers", "callees", "implementations", "uses", "affected", "impact", "check"}
+var recipeVerbs = []string{"find", "callers", "callees", "implementations", "uses", "walk", "affected", "impact", "check"}
 
 // recipeCommandVariable names the kast command that the recipe runs for each query.
 const recipeCommandVariable = "KAST_RECIPE_KAST"

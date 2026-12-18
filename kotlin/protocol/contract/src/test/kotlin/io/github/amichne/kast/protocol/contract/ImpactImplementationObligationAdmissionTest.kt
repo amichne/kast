@@ -62,6 +62,7 @@ class ImpactImplementationObligationAdmissionTest {
                 steps = f.values.bounded(emptyList()),
                 representation = ImpactRepresentationEvidenceDocument.NotModeled,
                 terminal = terminal,
+                positions = f.values.unplaced(f.argument),
             )
         val finding =
             f.values

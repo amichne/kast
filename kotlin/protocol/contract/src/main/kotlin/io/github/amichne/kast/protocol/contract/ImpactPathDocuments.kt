@@ -14,6 +14,8 @@ data class ImpactPathDocument(
     val steps: BoundedProtocolList<ImpactPathStepDocument>,
     val representation: ImpactRepresentationEvidenceDocument,
     val terminal: ImpactPathTerminalDocument,
+    /** The Host's line and column for each distinct site that the producer, the steps and the terminal name. */
+    val positions: BoundedProtocolList<ImpactSitePositionDocument>,
 ) {
     val classification: ImpactPathClassificationDocument = steps.classifyImpact()
 }

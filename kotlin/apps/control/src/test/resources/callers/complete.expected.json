@@ -48,5 +48,15 @@
       }
     ]
   },
-  "excluded_callback_calls": 0
+  "excluded_callback_calls": 0,
+  "callable_reference_sites": [
+    {
+      "file": "Steps.kt",
+      "line": 3,
+      "reason": {
+        "type": "FUNCTION_VALUE"
+      }
+    }
+  ],
+  "unlisted_callable_references": 0
 }

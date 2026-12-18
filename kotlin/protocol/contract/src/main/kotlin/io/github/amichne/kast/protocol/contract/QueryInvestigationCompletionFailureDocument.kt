@@ -27,8 +27,11 @@ sealed interface QueryInvestigationCompletionFailureDocument {
 
     @Serializable
     @SerialName("REQUIRED_OBLIGATIONS_UNRESOLVED")
-    data class ObligationsUnresolved(val required: QueryImpactRequiredObligationsDocument) :
-        QueryInvestigationCompletionFailureDocument
+    data class ObligationsUnresolved(
+        val required: QueryImpactRequiredObligationsDocument,
+        /** Each distinct cause where an original path stops unresolved, with the number of paths that stop there. */
+        val stops: BoundedProtocolList<QueryImpactStopCountDocument>,
+    ) : QueryInvestigationCompletionFailureDocument
 }
 
 enum class QueryImpactRequiredObligationsFailure {

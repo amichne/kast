@@ -1,7 +1,12 @@
 package io.github.amichne.kast.query.protocol
 
+import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.ProtocolOffset
+import io.github.amichne.kast.protocol.contract.ProtocolText
+import io.github.amichne.kast.protocol.contract.QueryCallableReferenceDocument
+import io.github.amichne.kast.protocol.contract.QueryCallableReferenceReasonDocument
+import io.github.amichne.kast.protocol.contract.QueryCallableReferences
 import io.github.amichne.kast.protocol.contract.QueryEvidenceFailureKind
 import io.github.amichne.kast.protocol.contract.QueryEvidenceWalkFailureKind
 import io.github.amichne.kast.protocol.contract.QueryExactFailureDocument
@@ -13,11 +18,15 @@ import io.github.amichne.kast.protocol.contract.QuerySourceFailureDocument
 import io.github.amichne.kast.protocol.contract.RelationLimitationDocument
 import io.github.amichne.kast.protocol.contract.SourceReadLimitationDocument
 import io.github.amichne.kast.query.contract.QueryItemFailure
+import io.github.amichne.kast.query.contract.QueryRelationObservation
 import io.github.amichne.kast.query.contract.QueryResult
 import io.github.amichne.kast.query.contract.QuerySourceFailure
 import io.github.amichne.kast.relation.contract.CallbackCallerRow
 import io.github.amichne.kast.relation.contract.CallbackNamedCallPolicy
+import io.github.amichne.kast.relation.contract.NamedCallbackReferenceFlow
+import io.github.amichne.kast.relation.contract.RelationCallableTarget
 import io.github.amichne.kast.relation.contract.RelationCallbackObservation
+import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.relation.contract.callerRow
 import io.github.amichne.kast.traversal.contract.TraversalRejection
 
@@ -26,6 +35,7 @@ internal fun QueryResult.originalEvidenceSummary(request: QueryRunRequest.Run): 
     val sourceFailures = failures.filterIsInstance<QueryItemFailure.Source>().map { it.reason }
     val walks = failures.filterIsInstance<QueryItemFailure.Walk>().map { it.reason }
     val callbacks = callbackObservations()
+    val completion = QueryCallbackCompletion.from(QueryQuestionDocument.from(request))
     return QueryOriginalEvidenceSummaryDocument(
         summaryOffset(failures.size),
         summaryOffset(omissions.size),
@@ -60,15 +70,58 @@ internal fun QueryResult.originalEvidenceSummary(request: QueryRunRequest.Run): 
             }
         ),
         finite(walks.map { it.summaryKind() }),
-        if (
-            QueryCallbackCompletion.from(QueryQuestionDocument.from(request)) ==
-                QueryCallbackCompletion.SOURCE_RELATIONSHIPS
-        )
+        if (completion == QueryCallbackCompletion.SOURCE_RELATIONSHIPS)
             callbacks.firstNotNullOfOrNull { it.unprovenNavigationCause() }
         else null,
         summaryOffset(callbacks.excludedCallCount()),
+        QueryCallableReferences.of(relationObservations.flatMap { it.callableReferences(completion) }),
     )
 }
+
+/**
+ * The callable references of a callers read that no caller row credits. Each is a value the compiler passes as a
+ * function object; one that an inline call runs in place is a caller row and has no callable observation. Each reason
+ * is the completion proof of its observation: a rejected proof names its cause, and a proven one names its flow.
+ */
+private fun QueryRelationObservation.callableReferences(
+    completion: QueryCallbackCompletion
+): List<QueryCallableReferenceDocument> =
+    if (question.meaning != RelationMeaning.Callers) emptyList()
+    else
+        callableObservations.mapNotNull { observation ->
+            // The reason a proven reference has; a reference without a resolved flow is only traced.
+            val proven =
+                when (val target = observation.target) {
+                    is RelationCallableTarget.NamedReference -> target.reference.flow.provenReason()
+                    is RelationCallableTarget.UnavailableReference ->
+                        QueryCallableReferenceReasonDocument.SourceReference
+                    is RelationCallableTarget.DirectInvocations,
+                    is RelationCallableTarget.UnavailableSupply,
+                    is RelationCallableTarget.CallbackSupplies,
+                    is RelationCallableTarget.ParameterInvocation,
+                    is RelationCallableTarget.SourceLess -> return@mapNotNull null
+                }
+            val reason =
+                when (val proof = observation.callableProof(completion)) {
+                    is Refinement.Rejected -> QueryCallableReferenceReasonDocument.Unproven(proof.failure)
+                    is Refinement.Refined -> proven
+                }
+            QueryCallableReferenceDocument(
+                ProtocolText.parse(observation.occurrence.file.stableValue).required(),
+                summaryOffset(observation.occurrence.range.startInclusive),
+                reason,
+            )
+        }
+
+/** What a proven callable reference flow does with its function object. An unavailable flow is only traced. */
+private fun NamedCallbackReferenceFlow.provenReason(): QueryCallableReferenceReasonDocument =
+    when (this) {
+        is NamedCallbackReferenceFlow.Immutable -> QueryCallableReferenceReasonDocument.FunctionValue
+        is NamedCallbackReferenceFlow.Supplied -> QueryCallableReferenceReasonDocument.InvokedByCallee
+        is NamedCallbackReferenceFlow.ReviewedSupply -> QueryCallableReferenceReasonDocument.DependencyContract
+        is NamedCallbackReferenceFlow.Direct -> QueryCallableReferenceReasonDocument.InvokedInPlace
+        is NamedCallbackReferenceFlow.Unavailable -> QueryCallableReferenceReasonDocument.SourceReference
+    }
 
 /** Every callback observation of the original facts, from relation reads and from walk hops. */
 private fun QueryResult.callbackObservations(): List<RelationCallbackObservation> =

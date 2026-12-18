@@ -28,6 +28,8 @@ import io.github.amichne.kast.relation.contract.ValueProducerSeedRead
 import io.github.amichne.kast.relation.contract.ValueProducerSeedRequest
 import io.github.amichne.kast.relation.contract.ValueRole
 import io.github.amichne.kast.relation.contract.ValueSite
+import io.github.amichne.kast.relation.contract.ValueSitePlacementRead
+import io.github.amichne.kast.relation.contract.ValueSitePlacementRequest
 import io.github.amichne.kast.relation.contract.ValueSiteRevalidationRequest
 import io.github.amichne.kast.symbol.contract.ExactDeclarationTextRange
 import io.github.amichne.kast.symbol.contract.SymbolSelector
@@ -72,6 +74,13 @@ class IntellijValueFlowCompilerAdapter(
                     observation.count(IntellijReadCounter.VALUE_PRODUCER_SEED_REJECTIONS)
             }
         }
+
+    /** The Host's line and column for each range of one file, read from its committed document. */
+    suspend fun place(
+        project: Project,
+        current: SemanticReadAuthority,
+        request: ValueSitePlacementRequest,
+    ): ValueSitePlacementRead = IntellijValueSitePlacementNative(observation, limits).place(project, current, request)
 
     suspend fun revalidate(
         project: Project,

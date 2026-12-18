@@ -168,7 +168,12 @@ internal sealed interface QueryRunRejectionWireDocument {
 
     @Serializable
     @SerialName("execution-rejected")
-    data class ExecutionRejected(val reason: QueryExecutionRejectionWireDocument) : QueryRunRejectionWireDocument
+    data class ExecutionRejected(
+        val reason: QueryExecutionRejectionWireDocument,
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        @SerialName("unimported_source_roots")
+        val unimportedSourceRoots: QueryUnimportedSourceRootsWireDocument? = null,
+    ) : QueryRunRejectionWireDocument
 }
 
 @Serializable
@@ -449,7 +454,10 @@ private fun QueryRunRejection.toQueryWireDocument(): QueryRunRejectionWireDocume
                 QuerySourceRejectionReasonWireDocument.valueOf(reason.name),
             )
         is QueryRunRejection.ExecutionRejected ->
-            QueryRunRejectionWireDocument.ExecutionRejected(QueryExecutionRejectionWireDocument.valueOf(reason.name))
+            QueryRunRejectionWireDocument.ExecutionRejected(
+                QueryExecutionRejectionWireDocument.valueOf(reason.name),
+                unimportedSourceRoots?.toWire(),
+            )
     }
 
 private fun QueryRunRejectionWireDocument.toContract(): WireDocumentConversion<QueryRunRejection> =
@@ -487,9 +495,10 @@ private fun QueryRunRejectionWireDocument.toContract(): WireDocumentConversion<Q
                 )
             )
         is QueryRunRejectionWireDocument.ExecutionRejected ->
-            WireDocumentConversion.Converted(
-                QueryRunRejection.ExecutionRejected(QueryExecutionRejectionDocument.valueOf(reason.name))
-            )
+            unimportedSourceRoots.toNamedRoots().flatMapConverted { roots ->
+                QueryRunRejection.ExecutionRejected.admit(QueryExecutionRejectionDocument.valueOf(reason.name), roots)
+                    .toWireDocumentConversion()
+            }
     }
 
 private fun QueryDeclarationKindDocument.toWire() = QueryDeclarationKindWireDocument.valueOf(name)

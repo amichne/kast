@@ -4,16 +4,21 @@ import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.module.JavaModuleType
 import com.intellij.openapi.projectRoots.JavaSdk
 import com.intellij.openapi.projectRoots.Sdk
+import com.intellij.openapi.vfs.LocalFileSystem
+import com.intellij.openapi.vfs.VirtualFile
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.protocol.contract.ImpactAccountingDocument
 import io.github.amichne.kast.protocol.contract.ImpactFlowSemanticsDocument
 import io.github.amichne.kast.protocol.contract.ImpactFlowUnsupportedDocument
 import io.github.amichne.kast.protocol.contract.ImpactInvocationReferenceDocument
 import io.github.amichne.kast.protocol.contract.ImpactPathClassificationDocument
+import io.github.amichne.kast.protocol.contract.ImpactPathDocument
 import io.github.amichne.kast.protocol.contract.ImpactPathStepDocument
 import io.github.amichne.kast.protocol.contract.ImpactPathTerminalDocument
 import io.github.amichne.kast.protocol.contract.ImpactRelationshipDocument
 import io.github.amichne.kast.protocol.contract.ImpactSiteOutcomeDocument
+import io.github.amichne.kast.protocol.contract.ImpactSitePlacementDocument
+import io.github.amichne.kast.protocol.contract.ImpactSourcePositionDocument
 import io.github.amichne.kast.protocol.contract.ImpactTransferEvidenceDocument
 import io.github.amichne.kast.protocol.contract.ImpactTransferKindDocument
 import io.github.amichne.kast.protocol.contract.ImpactValueRoleDocument
@@ -125,6 +130,7 @@ class NativeJavaStaticFlowQueryTest : NativeSmartModeFixtureTest() {
         assertConsumerRoute(fixture = fixture, result = result, host = "sibling", method = "relay")
         val blocked = result.paths.map { it.terminal }.filterIsInstance<ImpactPathTerminalDocument.UnresolvedFlow>()
         assertEquals(ImpactFlowUnsupportedDocument.UNMODELED_CALL, blocked.single().cause)
+        assertHostPositions(result.paths.single { it.terminal == blocked.single() }, blocked.single().site)
         val unsupported = fixture.source.invocation("", "sibling", "branch")
         assertTrue(
             result.paths
@@ -151,6 +157,25 @@ class NativeJavaStaticFlowQueryTest : NativeSmartModeFixtureTest() {
             )
         assertTrue(outcome.toString(), outcome is OperationOutcome.Rejected)
         assertTrue((outcome as OperationOutcome.Rejected).reason is QueryRunRejection.CompletionUnproven)
+    }
+
+    /** Each site the path names has the Host's line and column, which agree with the file's own text. */
+    private fun assertHostPositions(path: ImpactPathDocument, stop: ImpactValueSiteReferenceDocument) {
+        val sites = listOf(path.producer) + path.steps.values.map { it.destination() } + stop
+        assertEquals(
+            sites.map { it.enclosing.file to it.range }.distinct(),
+            path.positions.values.map { it.file to it.range },
+        )
+        for (position in path.positions.values) {
+            val text = checkNotNull(LocalFileSystem.getInstance().findFileByPath(position.file.value)).readText()
+            assertEquals(
+                ImpactSitePlacementDocument.Placed(
+                    text.position(position.range.start.value),
+                    text.position(position.range.end.value),
+                ),
+                position.placement,
+            )
+        }
     }
 
     private suspend fun capture(fixture: NativePacketQueryCase, host: String, method: String): NativePacketQueryResult =
@@ -221,3 +246,19 @@ class NativeJavaStaticFlowQueryTest : NativeSmartModeFixtureTest() {
             .prepare(NativePacketQueryVariant.JAVA_FLOW)
     }
 }
+
+/** An independent oracle: count lines and UTF-16 columns in the saved text. */
+private fun String.position(offset: Int): ImpactSourcePositionDocument {
+    val lineStart = lastIndexOf('\n', offset - 1) + 1
+    return ImpactSourcePositionDocument(take(offset).count { it == '\n' } + 1, offset - lineStart + 1)
+}
+
+private fun VirtualFile.readText(): String = String(contentsToByteArray(), charset)
+
+private fun ImpactPathStepDocument.destination(): ImpactValueSiteReferenceDocument =
+    when (this) {
+        is ImpactPathStepDocument.Compiler -> transfer.target
+        is ImpactPathStepDocument.ReviewedLibrary -> transfer.target
+        is ImpactPathStepDocument.ModeledRepresentation -> application.target
+        is ImpactPathStepDocument.ModeledBoundary -> connection.rule.target.site
+    }

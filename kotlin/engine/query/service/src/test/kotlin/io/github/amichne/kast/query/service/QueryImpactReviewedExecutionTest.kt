@@ -36,7 +36,7 @@ class QueryImpactReviewedExecutionTest {
         val fixture = ReviewedImpactExecutionFixture()
         val stale = ReviewedImpactExecutionFixture(generation = 2)
         var reads = 0
-        val port = ValueFlowCompilerPort { request ->
+        val port = ValueFlowCompilerPort.withoutPlacement { request ->
             reads++
             assertEquals(fixture.producer.site, request.source)
             val observation =

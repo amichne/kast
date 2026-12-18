@@ -5,6 +5,7 @@ import io.github.amichne.kast.kernel.Refinement
 enum class MutationRecoveryStage {
     PRE_WRITE_DURABLE,
     APPLIED_WRITES_DURABLE,
+    ROLLBACK_INTENT_DURABLE,
     ROLLED_BACK,
     RECOVERY_REQUIRED,
 }
@@ -49,6 +50,22 @@ sealed interface MutationRecoveryRecord {
     ) : MutationRecoveryRecord {
         override val stage: MutationRecoveryStage = MutationRecoveryStage.APPLIED_WRITES_DURABLE
         override val version: MutationRecoveryStateVersion = MutationRecoveryStateVersion(1)
+    }
+
+    /**
+     * A durable reservation of the version-two transition for one exact applied set, recorded before any source is
+     * restored. It never claims the applied write and never claims a rollback.
+     */
+    class RollbackIntentDurable
+    internal constructor(
+        val applied: AppliedWritesDurable,
+        override val digest: MutationRecoveryRecordDigest,
+    ) : MutationRecoveryRecord {
+        override val preparation: MutationRecoveryPreparation
+            get() = applied.preparation
+
+        override val stage: MutationRecoveryStage = MutationRecoveryStage.ROLLBACK_INTENT_DURABLE
+        override val version: MutationRecoveryStateVersion = MutationRecoveryStateVersion(2)
     }
 
     sealed interface Terminal : MutationRecoveryRecord {
@@ -128,14 +145,33 @@ sealed interface MutationRecoveryRecord {
         }
 
         /**
-         * Proof transition: `AppliedWritesDurable -> RolledBack`.
+         * Proof transition: `AppliedWritesDurable -> RollbackIntentDurable`.
          *
-         * Establishes a terminal version-two rollback record chained to the exact applied set. There is no expected
-         * failure because physical rollback success is already carried by the caller. Raw state extraction is permitted
-         * only at the SQLite boundary.
+         * Establishes the rollback reservation bound to the exact applied digest. A source may be restored only after
+         * this record is durable. There is no expected failure. Raw state extraction is permitted only at the SQLite
+         * boundary.
          */
-        fun rolledBack(prior: AppliedWritesDurable): RolledBack =
-            RolledBack(
+        fun reserveRollback(prior: AppliedWritesDurable): RollbackIntentDurable =
+            RollbackIntentDurable(
+                prior,
+                digest(
+                    prior.preparation,
+                    MutationRecoveryStage.ROLLBACK_INTENT_DURABLE,
+                    prior.appliedWrites.sources,
+                    prior.digest,
+                ),
+            )
+
+        /**
+         * Proof transition: `RollbackIntentDurable -> RolledBack`.
+         *
+         * Resolves the reservation into a terminal version-two rollback record chained to the exact applied set. There
+         * is no expected failure because physical rollback success is already carried by the caller. Raw state
+         * extraction is permitted only at the SQLite boundary.
+         */
+        fun rolledBack(intent: RollbackIntentDurable): RolledBack {
+            val prior = intent.applied
+            return RolledBack(
                 prior.digest,
                 prior.preparation,
                 prior.appliedWrites,
@@ -146,18 +182,21 @@ sealed interface MutationRecoveryRecord {
                     prior.digest,
                 ),
             )
+        }
 
         /**
-         * Proof transition: `(AppliedWritesDurable, RecoveryRequirement) -> RecoveryRequired`.
+         * Proof transition: `(RollbackIntentDurable, RecoveryRequirement) -> RecoveryRequired`.
          *
-         * Establishes a terminal version-two unresolved recovery record chained to the exact applied set and finite
-         * reason. There is no expected failure. Raw state extraction is permitted only at the SQLite boundary.
+         * Resolves the reservation into a terminal version-two unresolved recovery record chained to the exact applied
+         * set and finite reason. There is no expected failure. Raw state extraction is permitted only at the SQLite
+         * boundary.
          */
         fun recoveryRequired(
-            prior: AppliedWritesDurable,
+            intent: RollbackIntentDurable,
             requirement: RecoveryRequirement,
-        ): RecoveryRequired =
-            RecoveryRequired(
+        ): RecoveryRequired {
+            val prior = intent.applied
+            return RecoveryRequired(
                 prior.digest,
                 prior.preparation,
                 prior.appliedWrites,
@@ -170,6 +209,7 @@ sealed interface MutationRecoveryRecord {
                     RecoveryDigestRequirement.Present(requirement),
                 ),
             )
+        }
 
         private fun digest(
             preparation: MutationRecoveryPreparation,

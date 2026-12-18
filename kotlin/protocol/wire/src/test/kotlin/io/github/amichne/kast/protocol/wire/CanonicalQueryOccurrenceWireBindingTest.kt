@@ -245,19 +245,7 @@ class CanonicalQueryOccurrenceWireBindingTest {
                 RelationFactCoverageDocument.EXACT_COMPILER_CONFIRMED,
                 RelationCallerAttributionDocument.Lexical,
             )
-        val omission =
-            RelationOmissionDocument.create(
-                    RelationProviderDocument.INTELLIJ_CALLEES_V2,
-                    RelationLimitationDocument.UNRESOLVED_TARGET,
-                    RelationOmissionMeasurementDocument.ObservedOnPage(
-                        RelationObservedItemsDocument.parse(2).refined()
-                    ),
-                    io.github.amichne.kast.protocol.contract.RelationOmissionSamplesDocument.complete(
-                            bounded(listOf(RelationOmissionLocationDocument(caller.file, caller.range)))
-                        )
-                        .refined(),
-                )
-                .refined()
+        val omission = unresolvedOmission(caller)
         return QueryRunResult(
             fixtureQueryQuestion(),
             bounded(
@@ -282,6 +270,19 @@ class CanonicalQueryOccurrenceWireBindingTest {
             ),
         )
     }
+
+    private fun unresolvedOmission(caller: SymbolDocument): RelationOmissionDocument =
+        RelationOmissionDocument.create(
+                RelationProviderDocument.INTELLIJ_CALLEES_V2,
+                RelationLimitationDocument.UNRESOLVED_TARGET,
+                RelationOmissionMeasurementDocument.ObservedOnPage(RelationObservedItemsDocument.parse(2).refined()),
+                io.github.amichne.kast.protocol.contract.RelationOmissionSamplesDocument.complete(
+                        bounded(listOf(RelationOmissionLocationDocument(caller.file, caller.range)))
+                    )
+                    .refined(),
+                io.github.amichne.kast.protocol.contract.RelationOmissionCauseDocument.Unattributed,
+            )
+            .refined()
 
     private fun relationSymbol(name: String): SymbolDocument {
         val identity = text("sample.$name")

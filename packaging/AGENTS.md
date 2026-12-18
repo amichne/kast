@@ -13,6 +13,7 @@ code_sources:
   - path: packaging/internal/composition/composed_host.py
   - path: packaging/internal/composition/composition_platform.py
   - path: packaging/internal/composition/composition_recipe.py
+  - path: packaging/internal/recipe/generate_recipe_rejections.py
   - path: packaging/internal/installation/installation-lifecycle.py
   - path: packaging/internal/installation/installation-recovery.py
   - path: packaging/internal/installation/managed_installation.py
@@ -62,12 +63,13 @@ Owns installer adapters, isolated runtime archives, offline lifecycle helpers, c
 - [installation-lifecycle.py](internal/installation/installation-lifecycle.py) - Control payload and uninstall journal admission.
 - [installation-recovery.py](internal/installation/installation-recovery.py) - exact tree, move and fence proofs for the product replacement journal.
 - [generate-public-query.py](internal/query/generate-public-query.py) - Kotlin and harness projections from the authored public schema.
+- [generate_recipe_rejections.py](internal/recipe/generate_recipe_rejections.py) - the shipped recipe's rejection function from its rejection schema.
 - [run-installed-product.py](internal/verification/run-installed-product.py) - complete-product native lifecycle acceptance with explicit qualified inputs.
 - [run-portable-tests.py](internal/verification/run-portable-tests.py) - the offline packaging test inventory.
 
 ## Subdirectories
 
-- [internal/](internal/) - private bootstrap, composition, installation, product, query, runtime, verification, and configuration families.
+- [internal/](internal/) - private bootstrap, composition, installation, product, query, recipe, runtime, verification, and configuration families.
 - [tests/](tests/) - packaging tests and their fixture adapter.
 
 ## Entry Points

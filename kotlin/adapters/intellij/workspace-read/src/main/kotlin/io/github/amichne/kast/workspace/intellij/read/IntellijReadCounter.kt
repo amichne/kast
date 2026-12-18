@@ -219,6 +219,9 @@ enum class IntellijReadCounter {
     CALLBACK_PROOF_RETENTION_BYTE_REJECTED,
     NAMED_CALLBACK_REFERENCES_CONFIRMED,
     NAMED_CALLBACK_REFERENCES_REJECTED,
+    /** Callable references that the compiler inlines into the caller, and those it passes as a function object. */
+    CALLABLE_REFERENCES_INLINED,
+    CALLABLE_REFERENCES_PASSED_AS_VALUES,
     /** Extracted formal partitions; extraction alone does not imply supplier instantiation success. */
     SEMANTIC_FACT_PARTITIONS_EXTRACTED,
     /** Project facts successfully admitted for a supplier, once per request-retained partition. */

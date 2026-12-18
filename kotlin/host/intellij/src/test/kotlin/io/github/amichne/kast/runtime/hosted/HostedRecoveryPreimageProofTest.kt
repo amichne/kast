@@ -57,7 +57,8 @@ class HostedRecoveryPreimageProofTest {
 
     @Test
     fun `rolled back journal cannot substitute for current document correlation`() {
-        val expected = HostedRecoveryExpectation(plan, before, MutationRecoveryRecord.rolledBack(applied))
+        val rolledBack = MutationRecoveryRecord.rolledBack(MutationRecoveryRecord.reserveRollback(applied))
+        val expected = HostedRecoveryExpectation(plan, before, rolledBack)
         val dirty = observed.copy(document = RecoveryDocumentObservation.DirtyOrUncommitted)
         assertFailure(
             failure = HostedRecoveryProofFailure.DOCUMENT_NOT_READY,

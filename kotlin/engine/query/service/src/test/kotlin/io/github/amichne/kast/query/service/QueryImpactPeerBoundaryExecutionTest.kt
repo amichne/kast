@@ -76,7 +76,7 @@ class QueryImpactPeerBoundaryExecutionTest {
             )
         val attempts = mutableListOf<ValueSite>()
         val port =
-            io.github.amichne.kast.relation.contract.ValueFlowCompilerPort { request ->
+            io.github.amichne.kast.relation.contract.ValueFlowCompilerPort.withoutPlacement { request ->
                 attempts += request.source
                 native.port.read(request)
             }
@@ -225,7 +225,7 @@ class QueryImpactPeerBoundaryExecutionTest {
     ): QueryRows.ValuePaths {
         val attempts = mutableListOf<ValueSite>()
         val port =
-            io.github.amichne.kast.relation.contract.ValueFlowCompilerPort { request ->
+            io.github.amichne.kast.relation.contract.ValueFlowCompilerPort.withoutPlacement { request ->
                 attempts += request.source
                 native.port.read(request)
             }

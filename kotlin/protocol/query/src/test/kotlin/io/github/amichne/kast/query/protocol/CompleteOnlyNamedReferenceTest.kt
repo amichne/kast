@@ -139,6 +139,7 @@ internal class CompleteOnlyNamedReferenceTest : CompleteOnlyCallbackQueryCase() 
                             relation,
                             io.github.amichne.kast.relation.contract.CallbackResultSite.Target(target.evidence),
                         ),
+                        io.github.amichne.kast.relation.contract.NamedReferenceSubject.CALLABLE,
                     ),
                 )
                 .refined()

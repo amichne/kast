@@ -2,6 +2,8 @@
 
 package io.github.amichne.kast.relation.intellij
 
+import com.intellij.psi.PsiMethod
+import com.intellij.psi.PsiNamedElement
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowFailure
@@ -15,12 +17,17 @@ import io.github.amichne.kast.relation.contract.RelationCallableBody
 import io.github.amichne.kast.relation.contract.isReviewedIterableForEach
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
+import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.resolution.KaExplicitReceiverValue
 import org.jetbrains.kotlin.analysis.api.resolution.KaImplicitReceiverValue
 import org.jetbrains.kotlin.analysis.api.resolution.KaReceiverValue
+import org.jetbrains.kotlin.analysis.api.symbols.KaCallableSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaClassSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaConstructorSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.KaNamedClassSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
 import org.jetbrains.kotlin.psi.KtCallableReferenceExpression
+import org.jetbrains.kotlin.psi.KtConstructor
 import org.jetbrains.kotlin.psi.KtNamedFunction
 
 /** Named callable reference creation and invocation evidence are separate compiler observations. */
@@ -168,27 +175,65 @@ internal class IntellijNamedCallbackReference(
                     ?: return@observedAnalyze Refinement.Rejected(
                         CallbackInvocationFlowCause.UNRESOLVED_ARGUMENT_MAPPING
                     )
-            val symbol =
-                call.signature.symbol as? KaNamedFunctionSymbol
-                    ?: return@observedAnalyze Refinement.Rejected(
-                        CallbackInvocationFlowCause.UNSUPPORTED_CALLBACK_SUPPLY
-                    )
-            val declaration =
-                symbol.psi as? KtNamedFunction
-                    ?: return@observedAnalyze Refinement.Rejected(CallbackInvocationFlowCause.EXTERNAL_CALLABLE)
+            val callable =
+                when (val read = referencedCallable(call.signature.symbol)) {
+                    is Refinement.Refined -> read.value
+                    is Refinement.Rejected -> return@observedAnalyze read
+                }
             if (call.contextArguments.isNotEmpty())
                 return@observedAnalyze Refinement.Rejected(CallbackInvocationFlowCause.UNSUPPORTED_CALLBACK_SUPPLY)
             val dispatch =
-                receiver(call.dispatchReceiver, symbol.containingDeclaration is KaClassSymbol)
+                receiver(call.dispatchReceiver, callable.dispatchRequired)
                     ?: return@observedAnalyze Refinement.Rejected(
                         CallbackInvocationFlowCause.UNRESOLVED_ARGUMENT_MAPPING
                     )
             val extension =
-                receiver(call.extensionReceiver, symbol.receiverParameter != null)
+                receiver(call.extensionReceiver, callable.extensionRequired)
                     ?: return@observedAnalyze Refinement.Rejected(
                         CallbackInvocationFlowCause.UNRESOLVED_ARGUMENT_MAPPING
                     )
-            Refinement.Refined(NativeReference(declaration, CallbackReferenceReceivers(dispatch, extension)))
+            Refinement.Refined(NativeReference(callable.declaration, CallbackReferenceReceivers(dispatch, extension)))
+        }
+
+    /**
+     * The source declaration of the callable that the compiler resolves a reference to, and the receivers it takes. A
+     * named function takes a dispatch receiver as a class member and an extension receiver as an extension. A
+     * constructor takes no extension receiver and a dispatch receiver, its outer instance, only for an inner class. A
+     * typealias, a nested class and a Java class all resolve to a constructor with a source declaration.
+     */
+    private fun KaSession.referencedCallable(
+        symbol: KaCallableSymbol
+    ): Refinement<ReferencedCallable, CallbackInvocationFlowCause> =
+        when (symbol) {
+            is KaNamedFunctionSymbol ->
+                when (val declaration = symbol.psi) {
+                    is KtNamedFunction ->
+                        Refinement.Refined(
+                            ReferencedCallable(
+                                declaration,
+                                dispatchRequired = symbol.containingDeclaration is KaClassSymbol,
+                                extensionRequired = symbol.receiverParameter != null,
+                            )
+                        )
+                    else -> Refinement.Rejected(CallbackInvocationFlowCause.EXTERNAL_CALLABLE)
+                }
+            is KaConstructorSymbol ->
+                when (val declaration = declaredConstructor(symbol).psi) {
+                    is KtConstructor<*>,
+                    is PsiMethod ->
+                        Refinement.Refined(
+                            ReferencedCallable(
+                                declaration as PsiNamedElement,
+                                dispatchRequired =
+                                    (declaredConstructor(symbol).containingSymbol as? KaNamedClassSymbol)?.isInner ==
+                                        true,
+                                extensionRequired = false,
+                            )
+                        )
+                    // An implicit constructor has no declaration of its own; its class is not a callable target.
+                    else -> Refinement.Rejected(CallbackInvocationFlowCause.EXTERNAL_CALLABLE)
+                }
+            else -> Refinement.Rejected(CallbackInvocationFlowCause.UNSUPPORTED_CALLBACK_SUPPLY)
         }
 
     private fun receiver(value: KaReceiverValue?, required: Boolean): CallbackReferenceReceiver? =
@@ -218,5 +263,11 @@ internal class IntellijNamedCallbackReference(
         }
     }
 
-    private data class NativeReference(val declaration: KtNamedFunction, val receivers: CallbackReferenceReceivers)
+    private data class NativeReference(val declaration: PsiNamedElement, val receivers: CallbackReferenceReceivers)
+
+    private class ReferencedCallable(
+        val declaration: PsiNamedElement,
+        val dispatchRequired: Boolean,
+        val extensionRequired: Boolean,
+    )
 }

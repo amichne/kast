@@ -69,6 +69,9 @@ uv run --locked pytest
 uv run --locked --script inventory.py --self-test
 ```
 
+The tests audit the recorded evidence against `tooling/fixtures/recorded-catalogue.toml`, the catalogue that the pin describes.
+They do not read the live `gradle/libs.versions.toml`. Against the live catalogue, the gate reports `COMPILER_PIN_DRIFT` until the pin records `263` evidence.
+
 For the recorded R0 evidence, run the accounting gate:
 
 ```sh

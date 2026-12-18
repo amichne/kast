@@ -137,7 +137,7 @@ class QueryImpactPeerCanonicalRetentionTest {
         f: QueryImpactPeerSourceAdmissionTest.Fixture,
         attempts: MutableList<ValueSite>,
     ): ValueFlowCompilerPort {
-        return ValueFlowCompilerPort { input ->
+        return ValueFlowCompilerPort.withoutPlacement { input ->
             attempts += input.source
             assertEquals(1, attempts.size, "No peer or replay flow call is permitted")
             assertEquals(f.source.owner.lease, input.source.enclosing.lease)

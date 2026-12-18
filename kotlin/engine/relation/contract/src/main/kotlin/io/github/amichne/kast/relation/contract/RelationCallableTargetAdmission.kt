@@ -112,5 +112,24 @@ private fun RelationCallableTarget.NamedReference.admitsNamedTarget(
                 return false
     }
     return request.meaning != RelationMeaning.Callers ||
-        RevalidatedRelationEndpoint.validate(request.subject, reference.target.evidence) is Refinement.Refined
+        when (subject) {
+            NamedReferenceSubject.CALLABLE ->
+                RevalidatedRelationEndpoint.validate(request.subject, reference.target.evidence) is Refinement.Refined
+            NamedReferenceSubject.CONSTRUCTION -> reference.target.constructs(request.subject)
+        }
+}
+
+/**
+ * A constructor is declared in its class's file and is named `<class>.<init>`. A class without a qualified identity,
+ * such as a local class, names no constructor this way.
+ */
+private fun RelationEndpoint.Resolved.constructs(subject: RelationEndpoint): Boolean {
+    val owner = subject.qualifiedIdentity
+    val constructor = qualifiedIdentity
+    return subject.kind == io.github.amichne.kast.symbol.contract.CompilerSymbolKind.CLASSLIKE &&
+        kind == io.github.amichne.kast.symbol.contract.CompilerSymbolKind.CONSTRUCTOR &&
+        file == subject.file &&
+        owner is io.github.amichne.kast.symbol.contract.ExactDeclarationQualifiedIdentity.Available &&
+        constructor is io.github.amichne.kast.symbol.contract.ExactDeclarationQualifiedIdentity.Available &&
+        constructor.value == "${owner.value}.<init>"
 }

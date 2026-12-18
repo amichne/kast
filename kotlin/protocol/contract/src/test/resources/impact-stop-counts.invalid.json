@@ -1,0 +1,15 @@
+{
+  "type": "REQUIRED_OBLIGATIONS_UNRESOLVED",
+  "required": [
+    "NATIVE_FLOW"
+  ],
+  "stops": [
+    {
+      "stop": {
+        "type": "UNRESOLVED_FLOW",
+        "cause": "EXTERNAL_CALL"
+      },
+      "count": 0
+    }
+  ]
+}

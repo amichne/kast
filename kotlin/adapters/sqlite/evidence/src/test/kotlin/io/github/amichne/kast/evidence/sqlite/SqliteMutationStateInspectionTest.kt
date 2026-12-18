@@ -211,13 +211,13 @@ class SqliteMutationStateInspectionTest {
         when (stage) {
             MutationRecoveryStage.PRE_WRITE_DURABLE,
             MutationRecoveryStage.APPLIED_WRITES_DURABLE -> Unit
-            MutationRecoveryStage.ROLLED_BACK ->
-                stores.journal.recordTerminal(applied, MutationRecoveryRecord.rolledBack(applied))
+            MutationRecoveryStage.ROLLBACK_INTENT_DURABLE ->
+                stores.journal.reserveRollback(MutationRecoveryRecord.reserveRollback(applied))
+            MutationRecoveryStage.ROLLED_BACK -> stores.journal.recordRollback(applied)
             MutationRecoveryStage.RECOVERY_REQUIRED ->
-                stores.journal.recordTerminal(
-                    applied,
-                    MutationRecoveryRecord.recoveryRequired(applied, RecoveryRequirement.ROLLBACK_REJECTED),
-                )
+                stores.journal.recordRollback(applied) {
+                    MutationRecoveryRecord.recoveryRequired(it, RecoveryRequirement.ROLLBACK_REJECTED)
+                }
         }
     }
 

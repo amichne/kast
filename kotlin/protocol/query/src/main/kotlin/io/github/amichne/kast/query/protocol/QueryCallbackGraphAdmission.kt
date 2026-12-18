@@ -221,7 +221,8 @@ private fun io.github.amichne.kast.relation.contract.ImmutableCallbackInvocation
     else Refinement.Rejected(QueryCallbackGraphCauseDocument.IncompleteScan)
 }
 
-private fun io.github.amichne.kast.relation.contract.RelationCallableObservation.callableProof(
+/** The proof that completion requires of one callable observation; the callers summary names it per reference. */
+internal fun io.github.amichne.kast.relation.contract.RelationCallableObservation.callableProof(
     completion: QueryCallbackCompletion
 ): Refinement<Unit, QueryCallbackGraphCauseDocument> =
     when (completion) {

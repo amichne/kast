@@ -39,6 +39,7 @@ Text matches that no declaration or use accounts for, 1:
 - The span after `at` is the declaration's file and lines. Read only those lines when that is all you need.
 - Each file below a declaration counts its compiler-resolved uses there.
   The count leaves out imports, documentation links, callable references such as `::deleteByPrefix`, and labels such as `this@save`.
+  A declaration with callable references says how many it has. `kast uses --ref REF` lists them by file and line.
 - A use of a class includes each place where its name stands for its companion: `Verdict.error(x)`, and
   `Gateway(x)` through the companion's `invoke`. An import alias of the class counts in the same way.
   `error(x)` without the class name is a use of `error` only.
@@ -198,6 +199,8 @@ An absolute path is a file outside the workspace, such as a library.
 
 For one hop, use the verb: `kast callers`, `callees`, `implementations` (`--up` for `supers`) or `uses`.
 `callers` keeps proven callers apart from source uses that have no proven caller when Kast cannot prove it complete.
+It lists each callable reference that has no caller row under `Callable references with no caller row`, by file and
+line with its reason. With `--json`, read `callable_reference_sites`.
 
 Follow relations from an exact declaration. Each `--relation` adds one hop, in the order given.
 
@@ -212,11 +215,12 @@ To list source uses, including calls inside stored lambdas, use `call-sites`.
 ### Example — Check a signature change
 
 ```sh
-kast recipe collect --ref "$ref" --relation references --output occurrences
+kast uses --ref "$ref"
 ```
 
-Read the `CALLABLE_REFERENCE` rows as well as the `CODE` rows. The shorter `call-sites` list counts callable
-references separately. Follow import aliases and inspect the receiving function type for each `::function`.
+The answer lists the uses, then the callable references such as `forEach(::upstreamLimit)` apart. A changed parameter
+list breaks both. Follow import aliases and inspect the receiving function type for each `::function`.
+For each use's owner as well, run `kast recipe collect --ref "$ref" --relation references --output occurrences`.
 For a parameter reorder, check positional arguments and callback adapters even if diagnostics are clean.
 Named arguments can already preserve the intended mapping. Test with distinct values for same-typed inputs.
 
@@ -240,7 +244,8 @@ Use `kast uses --ref "$ref"`, or its older name `kast recipe call-sites`, for so
 Each file lists the lines of its uses, with the context when it is not ordinary code. Kast supplies the line.
 The recipe reads one `kast query sites` report. Use that command when you need each site's column and line text.
 The command omits documentation links and imports, and counts them on its `Left out:` line.
-A callable reference such as `::build` or `PartEvent::content` passes the function as a value and does not call it. The command omits these and counts them as callable references.
+A callable reference such as `::build` or `PartEvent::content` passes the function as a value and does not call it.
+The command lists these apart, under `Callable references`, by file and line. With `--json`, read `callable_reference_sites`.
 A label such as `this@build` or `return@build` names the function's scope and does not call it. The command omits these and counts them as labels.
 The scope flags are `--relation-in`, `--relation-source-set`, `--relation-production-only`, and `--relation-exclude-generated`.
 
@@ -485,7 +490,7 @@ A target without a qualified name, such as an override inside an `object :` expr
 Its label names its kind, its name and its `file:line`, as in `local function save at src/test/kotlin/StoreTest.kt:12`.
 A declaration that Kast sends without a signature is refused with `SIGNATURE_UNAVAILABLE`.
 The subject must be a function or a property. A class, constructor, enum entry or type alias is refused with
-`SUBJECT_NOT_OVERRIDABLE` before any relation read. For a type, select each member whose calls you need.
+`SUBJECT_NOT_OVERRIDABLE` and its `kind` before any relation read. For a type, select each member whose calls you need.
 A use inside a local declaration, such as a `val` in a function body or a member of an `object` expression, names the
 nearest declaration with a qualified name and then the local one, as in `from demo.Holder.run (local property held)`.
 When Kast cannot prove which declaration owns a use, the site says so and gives the cause, as in
@@ -579,23 +584,45 @@ kast recipe call-sites --ref "$ref"
 ## Walk several hops of one relation
 #topic/relations/walk
 
-Adapt the installed `WALK` example. Save the request with an issued ref as `walk.json`.
+`kast walk` runs one `WALK` and reads every record and evidence page. Name the relation and the depth:
+`--relation` is `callers`, `callees`, `references`, `overrides` or `supers`, and `--depth N` takes N from 1 to 1000.
+Select the declaration with `--ref "$ref"` or with `--name NAME --file PATH [--line LINE]`. The relation scope flags
+restrict the declarations that each hop reaches. Without them, each hop searches the workspace, as `kast callers` does.
 
-### Example — Load a walk request
+Each record line names its depth, its `file:line`, the declaration, and the edge that reached it, such as
+`calls demo.target at src/Steps.kt:12`. Lines are in depth order. `--depth N` bounds the answer: a complete
+answer covers every declaration within N hops and reads none beyond them. `Walk coverage` names the last
+coverage that Kast recorded for the walk and the deepest hop it reached.
+
+Kast rejects a walk that it cannot prove complete, such as one that ends on a relation limitation, and keeps its
+records. `kast walk` then reads those records, names Kast's cause, lists each relation limitation as an `Omission`,
+and exits 10. Report the records as an incomplete answer. Any other rejection passes through unchanged.
+`--json` prints the walk document: `walk`, `completeness`, `unproven`, `records`, `evidence` and `result`.
+
+### Example — Walk callers two hops
 
 ```sh
-kast describe query --section examples --jq '[.content[].value | select(.request.steps[0].type == "WALK")] | .[0]'
-kast recipe collect --request walk.json
+kast walk --ref "$ref" --relation callers --depth 2 --relation-production-only
+```
+
+```text
+Walk callers of demo.target through depth 2: complete; 2 records.
+--depth 2 bounds this answer: it covers declarations within 2 hops and reads none beyond them.
+Proof model: COMPILER_RESOLVED_STATIC_V1
+Walk coverage of demo.target: complete, deepest hop 2.
+- depth 1, src/Steps.kt:1, demo.Steps.run(): calls demo.target at src/Steps.kt:2, lexical (compiler evidence), ref exact:v5:run
+- depth 2, src/Steps.kt:19, demo.outer(): calls demo.Steps.run at src/Steps.kt:21, lexical (compiler evidence), ref exact:v5:outer
+Result: result:v1:7a1c0e52-3b9d-4f6a-8c2e-5d4b3a2f1e0d
 ```
 
 ### Details — Walk callers through interfaces
 
-A `CALLERS` walk follows only calls that bind to each node.
+A `callers` walk follows only calls that bind to each node.
 A call through an interface binds to the interface member, so a walk from an implementation stops there and can still be complete.
-Add `"dispatch": "THROUGH_SUPERS"` to the `WALK` step to also read the supers of each node.
-Each supers step is its own `SUPERS` record and counts as one hop toward `maximumDepth`.
+Add `--through-supers` to also read the supers of each node.
+Each supers step is its own `supers` record, printed as `is a super of`, and counts as one hop toward `--depth`.
 A call through a super can run another implementation. Check each caller that the walk finds through a super.
-Only a `CALLERS` walk accepts `THROUGH_SUPERS`.
+Only a `callers` walk accepts `--through-supers`.
 
 ## Follow value flow from one invocation
 #topic/impact/values
@@ -608,7 +635,14 @@ Relation scope flags, such as `--relation-production-only`, select the `callers`
 `--declared-effects` or `--declared-effects=ID,ID` applies declared effect sets to the `callers` query that supplies the seed.
 `IMPACT` reads no declared effect, so Kast does not send the selection to it.
 A complete run reports its path count and `Result:`.
-A partial run reports its `Result:` and each frontier where paths stopped, with a count. Report those frontiers as limits of the answer.
+A partial run says `not complete`, reports its `Result:` and each frontier where paths stopped, with a count. Report those frontiers as limits of the answer.
+Each value path prints as `Path N:` with its producer, each edge and the site it reaches, and the frontier where it
+stops. A site is `file:line:column`, as the Host places it. The column counts UTF-16 code units from 1.
+A site that the Host did not place is `file@offset (no line: CAUSE)`. At most 32 paths are listed.
+`--path N` prints the Nth listed path with one step on each line. `--findings` prints the frontiers without the paths.
+Both change only the text reply: `--json` prints Kast's report unchanged.
+If Kast cannot prove the `callers` listing complete, `--seed N` still runs from a proven call, and the reply says
+`Seed listing: not complete`. Report that other calls can exist.
 A call without a producer seed is refused with `PRODUCER_SEED_UNAVAILABLE`.
 The recipe runs `kast query impact`, which gives the seed unchanged to one retained `IMPACT` run. Kast decodes the seed as its contract type.
 
@@ -616,6 +650,7 @@ The recipe runs `kast query impact`, which gives the seed unchanged to one retai
 
 ```sh
 kast impact --ref "$ref" --seed 1
+kast impact --ref "$ref" --seed 1 --path 2
 ```
 
 ## Read source
@@ -691,11 +726,15 @@ Check the imported scope, declaration kind and relation before inferring absence
   `SCOPE_DIRECTORY_ABSENT`.
 - Source in a conventional source directory created after the workspace import, such as a new `src/main/java`, is
   not indexed. A query whose scope holds such source is rejected with `discovery-source-root-not-imported` and
-  `next_action` `reimport_workspace`. Import the Gradle project again, then repeat the query. The rejection proves no
-  absence.
+  `next_action` `reimport_workspace`. The rejection lists each such root in `unimported_source_roots`, relative to the
+  workspace, and gives `recovery_command`, such as `kast stop --workspace /repo`. Run that command, then repeat the
+  query: the next Host start imports the Gradle model again. The rejection proves no absence.
+  A Gradle build can create such a directory after the import, such as a generated source root under `build/`. Build
+  first when the root holds generated sources, so that the import finds them.
 
 - A Gradle included build, such as `build-logic`, is outside the workspace that Kast imports. `find` lists a name
-  declared there as a text match only. Read that source directly and state that Kast did not resolve it.
+  declared there as a text match only, and names each included build that holds a match (`included_builds` with
+  `--json`). Read that source directly and state that Kast did not resolve it.
 - `diagnostic check` covers Kotlin files. A Java file, or a directory that holds only Java files, is rejected with
   `scope-empty`. That rejection does not prove that the Java source compiles.
 

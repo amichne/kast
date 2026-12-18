@@ -68,6 +68,8 @@ internal class QueryReadStages(
                 is SymbolDiscoveryResult.Discovered -> result.outcome
                 is SymbolDiscoveryResult.Rejected ->
                     return DiscoveryExecution.Rejected(QueryExecutionResult.Rejected.discovery(result.reason))
+                is SymbolDiscoveryResult.SourceRootsNotImported ->
+                    return DiscoveryExecution.Rejected(QueryExecutionResult.SourceRootsNotImported(result.roots))
             }
         state.observeTime()
         val batch = outcome.batch()
@@ -122,6 +124,8 @@ internal class QueryReadStages(
                     is SymbolDiscoveryResult.Discovered -> result.outcome
                     is SymbolDiscoveryResult.Rejected ->
                         return DiscoveryExecution.Rejected(QueryExecutionResult.Rejected.discovery(result.reason))
+                    is SymbolDiscoveryResult.SourceRootsNotImported ->
+                        return DiscoveryExecution.Rejected(QueryExecutionResult.SourceRootsNotImported(result.roots))
                 }
             state.observeTime()
             val batch = outcome.batch()
@@ -299,7 +303,7 @@ internal sealed interface DiscoveryExecution {
         val observation: io.github.amichne.kast.query.contract.QueryDiscoveryObservation? = null,
     ) : DiscoveryExecution
 
-    data class Rejected(val result: QueryExecutionResult.Rejected) : DiscoveryExecution
+    data class Rejected(val result: QueryExecutionResult.Rejection) : DiscoveryExecution
 }
 
 /**

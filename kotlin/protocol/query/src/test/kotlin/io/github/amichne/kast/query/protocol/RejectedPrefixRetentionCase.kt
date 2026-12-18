@@ -79,7 +79,7 @@ internal class RejectedPrefixRetentionCase(
     private var seeds = 0
     private var unexpected = 0
 
-    val flow = ValueFlowCompilerPort { input -> read(input) }
+    val flow = ValueFlowCompilerPort.withoutPlacement { input -> read(input) }
     val producerSeeds =
         object : ValueProducerSeedCompilerPort {
             override suspend fun seed(request: ValueProducerSeedRequest): ValueProducerSeedRead {

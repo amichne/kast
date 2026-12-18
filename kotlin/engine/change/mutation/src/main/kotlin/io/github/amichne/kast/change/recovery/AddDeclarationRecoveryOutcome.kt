@@ -10,6 +10,13 @@ sealed interface PriorStateEvidence {
 enum class UndurableRecoveryRequirement {
     EVIDENCE_UNAVAILABLE,
     EVIDENCE_CORRUPT,
+    ROLLBACK_INTENT_PERSISTENCE_FAILED,
+
+    /** Another holder of the rollback reservation may still restore the source, so this owner did not act. */
+    ROLLBACK_RESERVATION_HELD,
+
+    /** The unresolved reservation could not be claimed for this owner, so the source was not touched. */
+    ROLLBACK_CLAIM_FAILED,
     TERMINAL_PERSISTENCE_FAILED,
 }
 

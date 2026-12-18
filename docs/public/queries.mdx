@@ -37,9 +37,15 @@ This chain can miss calls bound to the interface itself. [Include dispatch sites
 Choose from `references`, `callers`, `callees`, `implementations`, `inheritors`, `overrides`, `supers` and `type-uses`. The flags `--in` and `--source-set` select the starting declarations. Use `--relation-in` and `--relation-source-set` to limit destinations on every hop.
 
 <Accordion title="Repeat one relationship with WALK">
-  Run `kast describe query --section examples` and adapt a `WALK` request. Replace the placeholder with an issued reference. Save the request as `walk.json` and run `kast recipe collect --request walk.json`.
+  `kast walk` runs one `WALK` and reads every page. Name the relationship and the number of hops:
 
-  For a callers walk, `"dispatch": "THROUGH_SUPERS"` also follows the supers of each node. A walk from `DiskStore.save` can then reach calls through `Store.save`. Each step to a super counts toward `maximumDepth`.
+  ```shell
+  kast walk --ref "$ref" --relation callers --depth 2
+  ```
+
+  Each line names a declaration's depth, its `file:line` and the edge that reached it. `--relation` takes `callers`, `callees`, `references`, `overrides` or `supers`. `--depth` bounds the answer: Kast reads no declaration beyond it. If Kast cannot prove the walk complete, the reply lists the records it found, names the cause and each omission, and exits `10`.
+
+  For a callers walk, `--through-supers` also follows the supers of each node. A walk from `DiskStore.save` can then reach calls through `Store.save`. Each step to a super counts toward `--depth`.
 </Accordion>
 
 ## Combine results

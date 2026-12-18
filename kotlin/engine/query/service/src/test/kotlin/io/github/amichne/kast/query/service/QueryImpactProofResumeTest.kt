@@ -267,7 +267,7 @@ class QueryImpactProofResumeTest {
 
         val service =
             f.service(
-                ValueFlowCompilerPort { request ->
+                ValueFlowCompilerPort.withoutPlacement { request ->
                     if (request.source != binding) nonlocal.port.read(request) else readBinding(request)
                 }
             )

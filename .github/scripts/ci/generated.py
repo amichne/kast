@@ -47,6 +47,7 @@ class Artifact(StrEnum):
     PLATFORM_LINES = "platform-lines"
     DECLARED_EFFECT_SCHEMAS = "declared-effect-schemas"
     CHECKOUT_SKILL = "checkout-skill"
+    RECIPE_REJECTIONS = "recipe-rejections"
     OVERVIEW_FIGURES = "overview-figures"
     SIMULATOR = "simulator"
     PROJECT_MAP = "project-map"
@@ -102,6 +103,10 @@ def generator(artifact: Artifact) -> Generator:
         case Artifact.CHECKOUT_SKILL:
             # The checkout copy of the shipped skill, which agents find under `.agents/skills`.
             return Generator(("agent-tools/skills/kast/",), (), (("python3", ".github/scripts/ci/checkout_skill.py"),))
+        case Artifact.RECIPE_REJECTIONS:
+            # The shell function that prints each kast-recipe rejection, from the schema that defines them.
+            return Generator(("packaging/internal/recipe/",), (),
+                             (("python3", "packaging/internal/recipe/generate_recipe_rejections.py"),))
         case Artifact.OVERVIEW_FIGURES:
             # The SVG figures of the overview page, with code highlighted by the pinned Pierre themes.
             return Generator(("docs/internal/tooling/figures/",), (npm_install("docs/internal/tooling/figures"),),

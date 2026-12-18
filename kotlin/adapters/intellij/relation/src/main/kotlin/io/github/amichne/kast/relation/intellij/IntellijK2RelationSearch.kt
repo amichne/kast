@@ -102,15 +102,21 @@ internal class IntellijK2RelationSearch(
             }
 
         fun references(plan: IntellijRelationPlan.References): IntellijRelationTermination {
-            if (
-                request.meaning != RelationMeaning.TypeUses &&
-                    projection.conventionSearchCoverage(
-                        project,
-                        subject,
-                        { observation.conventionLinkScope(project, subject, searchedScope()) },
-                    ) == ConventionSearchCoverage.INCOMPLETE
-            )
-                limitations += RelationLimitation.PROVIDER_INCOMPLETE
+            if (request.meaning != RelationMeaning.TypeUses)
+                when (
+                    val coverage =
+                        projection.conventionSearchCoverage(
+                            project,
+                            subject,
+                            { observation.conventionLinkScope(project, subject, searchedScope()) },
+                        )
+                ) {
+                    ConventionSearchCoverage.Exhaustive -> Unit
+                    is ConventionSearchCoverage.Incomplete -> {
+                        limitations += RelationLimitation.PROVIDER_INCOMPLETE
+                        collector.attribute(coverage.gap)
+                    }
+                }
             return readReferences(plan)
         }
 
@@ -196,19 +202,15 @@ internal class IntellijK2RelationSearch(
         }
 
         private fun processKotlinReference(plan: IntellijRelationPlan.References, reference: KtReference): Boolean {
-            if (
-                request.meaning == RelationMeaning.Callers &&
-                    plan.confirmation is IntellijReferenceConfirmationPlan.ExactSymbol &&
-                    (reference.element.parent as? org.jetbrains.kotlin.psi.KtCallableReferenceExpression)
-                        ?.callableReference === reference.element
-            )
-                return callableEmitter.retainNamedReference(
-                    CalleeProviderItem.Reference(reference, reference.element.nearestDeclaration())
-                )
             val admitted =
-                when (val admission = plan.admit(reference, observation)) {
-                    IntellijRelationReferenceAdmission.Skipped -> return collector.dismissProviderItem()
-                    is IntellijRelationReferenceAdmission.Admitted -> admission
+                when (val admission = plan.admitKotlin(reference, request.meaning, observation)) {
+                    is CallerReferenceAdmission.CallableValue ->
+                        return callableEmitter.retainNamedReference(
+                            CalleeProviderItem.Reference(reference, reference.element.nearestDeclaration()),
+                            admission.identity,
+                        )
+                    CallerReferenceAdmission.Skipped -> return collector.dismissProviderItem()
+                    is CallerReferenceAdmission.Admitted -> admission.admitted
                 }
             if (request.meaning == RelationMeaning.References || request.meaning == RelationMeaning.TypeUses) {
                 return referenceEmitter.confirm(

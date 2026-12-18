@@ -80,6 +80,17 @@ internal class RetainedPager(private val tool: SitesTool) {
         return Refinement.Refined(RetainedRows(first.document, rows, qualified = false, settled))
     }
 
+    /** The first page of one read, without its following pages or evidence: a caller that prints part of a result. */
+    fun <Row> first(
+        action: CliAction,
+        row: KSerializer<Row>,
+        admission: PageAdmission,
+    ): Refinement<SitesPageDocument<Row>, SitesStop> =
+        when (val read = page(action, SitesPageDocument.serializer(row), admission)) {
+            is Refinement.Rejected -> read
+            is Refinement.Refined -> Refinement.Refined(read.value.document)
+        }
+
     /** Kast's own line for a candidate or an exact reference that a file cannot place. */
     fun line(reference: String): Refinement<Int, SitesStop> =
         when (

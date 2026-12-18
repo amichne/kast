@@ -599,7 +599,7 @@ class CallerCollectTest(KastRecipeCase):
 
 class CallSitesTest(KastRecipeCase):
     def test_the_relation_scope_reaches_kast_and_each_site_keeps_its_file_line_and_context(self) -> None:
-        reply = sites_reply("exact:v5:A", "--omit-line-text", "--relation-in", "src", "--jq",
+        reply = sites_reply("exact:v5:A", "--omit-line-text", "--list-callable-references", "--relation-in", "src", "--jq",
                             sites=[site("a.kt", 2, "call()", 0), site("b.kt", 1, "class B : A", 10, "TYPE")],
                             counts=(1, 2, 3, 4))
         result, _ = self.run_recipe([reply], "call-sites", "--ref", "exact:v5:A", "--relation-in", "src")
@@ -607,19 +607,35 @@ class CallSitesTest(KastRecipeCase):
         self.assertEqual(
             {"completeness": json.loads(COMPLETENESS),
              "sites": [{"file": "a.kt", "line": 2, "context": "CODE"}, {"file": "b.kt", "line": 1, "context": "TYPE"}],
+             "callable_reference_sites": [],
              "documentation_links": 1, "import_lines": 2, "callable_references": 3, "labels": 4},
             json.loads(result.stdout),
         )
 
+    def test_callable_references_are_listed_apart_from_the_sites(self) -> None:
+        reply = sites_reply("exact:v5:A", "--omit-line-text", "--list-callable-references", "--jq",
+                            sites=[site("a.kt", 2, "call()", 0), site("a.kt", 5, "xs.forEach(::call)", 11,
+                                                                       "CALLABLE_REFERENCE")])
+        result, _ = self.run_recipe([dict(reply)], "call-sites", "--ref", "exact:v5:A")
+        self.assertEqual(0, result.returncode, result.stderr)
+        listed = json.loads(result.stdout)
+        self.assertEqual(([{"file": "a.kt", "line": 2, "context": "CODE"}], [{"file": "a.kt", "line": 5}], 1),
+                         (listed["sites"], listed["callable_reference_sites"], listed["callable_references"]))
+        result, _ = self.run_recipe([dict(reply)], "call-sites", "--ref", "exact:v5:A", text=True)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(["Uses: complete; 4 stored-lambda calls left out, 1 site:", "- a.kt: 2",
+                          "Callable references, 1, which a signature change breaks as it breaks a call:", "- a.kt: 5",
+                          "Left out: 0 documentation links, 0 imports, 0 labels."], result.stdout.splitlines())
+
     def test_a_refusal_from_kast_exits_as_a_recipe_refusal(self) -> None:
         refusal = '{"type":"recipe_rejected","reason":"LINE_UNAVAILABLE"}'
-        plan = [{"prefix": ["query", "sites", "--ref", "exact:v5:A", "--omit-line-text", "--jq"], "stdout": refusal, "status": 6}]
+        plan = [{"prefix": ["query", "sites", "--ref", "exact:v5:A", "--omit-line-text", "--list-callable-references", "--jq"], "stdout": refusal, "status": 6}]
         result, _ = self.run_recipe(plan, "call-sites", "--ref", "exact:v5:A")
         self.assertEqual((64, refusal), (result.returncode, result.stdout.strip()))
 
     def test_a_partial_answer_passes_unchanged_with_its_status(self) -> None:
         partial = {"type": "partial", "document": {"status": "partial", "items": []}}
-        plan = [{"prefix": ["query", "sites", "--ref", "exact:v5:A", "--omit-line-text", "--jq"], "report": partial, "status": 10}]
+        plan = [{"prefix": ["query", "sites", "--ref", "exact:v5:A", "--omit-line-text", "--list-callable-references", "--jq"], "report": partial, "status": 10}]
         result, _ = self.run_recipe(plan, "call-sites", "--ref", "exact:v5:A")
         self.assertEqual((10, partial), (result.returncode, json.loads(result.stdout)))
 
@@ -644,10 +660,11 @@ class DispatchSitesTest(KastRecipeCase):
     # "file|candidate|context|target file|target start|owner|start"; a site binds to the target at that file and start.
     # The owner is "type/payload": "declaration/<qualified name>", "local/<enclosing qualified name>/<variant>/<name>",
     # "file/<context>", "unavailable/<cause>" or "none/".
-    def plan(self, supers_completeness: str = EMPTY_COMPLETENESS, supers_rows: str = "") -> list[dict]:
+    def plan(self, supers_completeness: str = EMPTY_COMPLETENESS, supers_rows: str = "",
+             extra_sites: str = "") -> list[dict]:
         sites = ("src/main/Use.kt|candidate:v5:i|CODE|src/main/Store.kt|10|declaration/demo.viaInterface|;"
                  "src/test/UseTest.kt|candidate:v5:d|CODE|src/main/Disk.kt|20|declaration/demo.testViaDisk|;"
-                 "src/main/Use.kt|candidate:v5:imp|IMPORT|src/main/Disk.kt|20|file/IMPORT|")
+                 "src/main/Use.kt|candidate:v5:imp|IMPORT|src/main/Disk.kt|20|file/IMPORT|" + extra_sites)
         return [
             {"prefix": ["query", "--ref", "exact:v5:S", "--fields", "name,signature,location", "--retain"],
              "stdout": f'["null {RESULT}",{COMPLETENESS},["function|exact:v5:S|qualified|demo.Store.save|src/main/Store.kt|10"]]'},
@@ -699,8 +716,19 @@ class DispatchSitesTest(KastRecipeCase):
                        "target_role": "subject", "caller": "demo.viaInterface"},
                       {"file": "src/test/UseTest.kt", "line": 1, "context": "CODE", "target": "demo.DiskStore.save",
                        "target_role": "override", "caller": "demo.testViaDisk"}],
+            "callable_reference_sites": [],
             "documentation_links": 0, "import_lines": 1, "callable_references": 0, "labels": 0,
         }, json.loads(result.stdout))
+
+    def test_callable_references_are_listed_apart_by_file_and_line(self) -> None:
+        self.write_sources()
+        # Offset 13 is the start of line 2 of Use.kt, after "package demo\n".
+        reference = ";src/main/Use.kt|candidate:v5:r|CALLABLE_REFERENCE|src/main/Store.kt|10|declaration/demo.viaInterface|13"
+        result, _ = self.run_recipe(self.plan(extra_sites=reference), "dispatch-sites", "--ref", "exact:v5:S")
+        self.assertEqual(0, result.returncode, result.stderr)
+        listed = json.loads(result.stdout)
+        self.assertEqual(([{"file": "src/main/Use.kt", "line": 2}], 1, 2),
+                         (listed["callable_reference_sites"], listed["callable_references"], len(listed["sites"])))
 
     def test_package_flags_scope_each_hop_by_the_destination_package(self) -> None:
         # A package spans source roots, so it scopes a hop where one --site-in directory cannot.
@@ -811,16 +839,14 @@ class DispatchSitesTest(KastRecipeCase):
         return result
 
     def test_a_subject_that_cannot_be_overridden_is_refused_before_any_relation_read(self) -> None:
-        described = {"classlike": "a class, interface or object", "constructor": "a constructor",
-                     "enum-entry": "an enum entry", "type-alias": "a type alias"}
-        for kind, words in described.items():
+        for kind in ("classlike", "constructor", "enum-entry", "type-alias"):
             with self.subTest(kind=kind):
                 result = self.subject_of_kind(kind)
                 self.assertEqual(64, result.returncode)
-                document = json.loads(result.stdout)
-                self.assertEqual(("recipe_rejected", "SUBJECT_NOT_OVERRIDABLE", kind),
-                                 (document["type"], document["reason"], document["kind"]))
-                self.assertIn(f"The subject is {words}.", document["recovery"])
+                self.assertEqual({"type": "recipe_rejected", "reason": "SUBJECT_NOT_OVERRIDABLE", "kind": kind,
+                                  "recovery": "Select a function or a property. For a class, interface, object or "
+                                              "type alias, select each member whose calls you need."},
+                                 json.loads(result.stdout))
 
     def test_a_subject_kind_the_recipe_does_not_know_is_refused(self) -> None:
         result = self.subject_of_kind("receiver")
@@ -899,7 +925,7 @@ class DeclarationSelectorTest(KastRecipeCase):
         ]
 
     def test_line_selects_second_ref_and_preserves_relation_scope(self) -> None:
-        sites = sites_reply("exact:v5:B", "--omit-line-text", "--relation-in", "src", "--jq")
+        sites = sites_reply("exact:v5:B", "--omit-line-text", "--list-callable-references", "--relation-in", "src", "--jq")
         result, _ = self.run_recipe([self.discovery, *self.lines, sites], "call-sites", "--relation-in", "src",
                                     "--file", "A File.kt", "--line", "44", "--name", "submit")
         self.assertEqual(0, result.returncode, result.stderr)
@@ -909,7 +935,7 @@ class DeclarationSelectorTest(KastRecipeCase):
         # Kast 0.0.5209 issues `exact:v3:PAYLOAD:DIGEST`; the selector once refused the second colon.
         ref = "exact:v3:eyJyb290Ijoi-_x:3fb545b5e546"
         self.discovery["stdout"] = f'["null {RESULT}",{COMPLETENESS},["{ref}"]]'
-        sites = sites_reply(ref, "--omit-line-text")
+        sites = sites_reply(ref, "--omit-line-text", "--list-callable-references")
         result, _ = self.run_recipe([self.discovery, sites], "call-sites", "--file", "A File.kt", "--name", "submit")
         self.assertEqual(0, result.returncode, result.stdout)
         self.assertEqual([], json.loads(result.stdout)["sites"])
@@ -927,10 +953,29 @@ class DeclarationSelectorTest(KastRecipeCase):
             self.assertEqual({"type": "recipe_rejected", "reason": reason, "candidates": candidates},
                              json.loads(result.stdout))
 
+    def test_each_candidate_is_named_like_a_relation_row(self) -> None:
+        def signature(owner: str, parameters: list[str]) -> dict:
+            return {"type": "function", "qualifiedIdentity": f"demo.{owner}.submit",
+                    "receiver": {"type": "absent"}, "contextReceivers": [], "valueParameters": parameters,
+                    "typeParameterCount": 0}
+        candidates = [
+            {"location": "A File.kt:10", "signature": signature("Queue", []), "ref": "exact:v5:A"},
+            {"location": "A File.kt:42", "signature": signature("Store", ["kotlin/Int", "demo/Order"]),
+             "ref": "exact:v5:B"},
+        ]
+        details = [{"prefix": ["query", "--ref", c["ref"]], "stdout": json.dumps(c)} for c in candidates]
+        result, _ = self.run_recipe([self.discovery, *self.lines, *details],
+                                    "collect", "--name", "submit", "--file", "A File.kt", text=True)
+        self.assertEqual((64, "Refused: AMBIGUOUS_DECLARATION.\n"
+                              "Candidates:\n"
+                              "  - demo.Queue.submit() at A File.kt:10, ref exact:v5:A\n"
+                              "  - demo.Store.submit(Int, Order) at A File.kt:42, ref exact:v5:B\n"),
+                         (result.returncode, result.stdout))
+
     def test_offset_copies_the_single_ref_and_empty_selection_stops(self) -> None:
         discovery = {"prefix": ["query", "--file", "A File.kt", "--offset", "0"],
                      "stdout": f'["null {RESULT}",{COMPLETENESS},["exact:v5:A"]]'}
-        sites = sites_reply("exact:v5:A", "--omit-line-text")
+        sites = sites_reply("exact:v5:A", "--omit-line-text", "--list-callable-references")
         result, _ = self.run_recipe([discovery, sites], "call-sites", "--file", "A File.kt", "--offset", "0")
         self.assertEqual(0, result.returncode)
         selected = {"prefix": ["query", "--ref", "exact:v5:A", "--fields", "name,signature,location"],
@@ -1514,6 +1559,19 @@ class FindTest(KastRecipeCase):
         self.assertFalse(document["complete"])
         self.assertEqual({"A.java": ["1: class A { int value; }"]}, document["text_only"])
 
+    def test_text_matches_in_an_included_build_name_that_build(self) -> None:
+        (self.directory / "settings.gradle.kts").write_text(
+            'pluginManagement {\n    includeBuild("build-logic")\n}\nincludeBuild("./tools/")\n')
+        (self.directory / "build-logic/src").mkdir(parents=True)
+        (self.directory / "build-logic/src/A.kt").write_text("class A { val value = 1 }\n")
+        result, _ = self.run_recipe([self.declarations()], "find", "value")
+        self.assertEqual(0, result.returncode, result.stderr)
+        document = json.loads(result.stdout)
+        self.assertEqual((False, ["build-logic"]), (document["complete"], document["included_builds"]))
+        result, _ = self.run_recipe([self.declarations()], "find", "value", text=True)
+        self.assertIn("Kast does not import the included build build-logic. Read its matches in source, and state that"
+                      " Kast did not resolve them.", result.stdout.splitlines())
+
     def test_a_rejected_or_incomplete_search_names_its_reason_and_lists_the_text(self) -> None:
         (self.directory / "a.kt").write_text("fun value() = 1\n")
         (self.directory / "b.kt").write_text("val x = value()\n")
@@ -1710,6 +1768,15 @@ class ImpactTest(KastRecipeCase):
         result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A")
         self.assertEqual((10, json.loads(report)), (result.returncode, json.loads(result.stdout)), result.stderr)
 
+    def test_a_view_flag_leaves_the_json_report_unchanged(self) -> None:
+        report = impact_report("partial")
+        for view in (["--path", "1"], ["--findings"]):
+            with self.subTest(view=view):
+                plan = [{"prefix": [*self.COMMAND, "--json"], "stdout": report, "status": 10}]
+                result, calls = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", *view)
+                self.assertEqual((10, json.loads(report)), (result.returncode, json.loads(result.stdout)), result.stderr)
+                self.assertEqual([*self.COMMAND, "--json"], calls[0]["argv"])
+
     def test_a_kast_refusal_exits_64_and_any_other_rejection_keeps_its_status(self) -> None:
         rejected = '{"type":"rejected_document","document":{"status":"rejected"}}'
         for stdout, status, expected in ((impact_report("unseeded"), 2, 64), (rejected, 10, 10),
@@ -1721,7 +1788,9 @@ class ImpactTest(KastRecipeCase):
 
     def test_invalid_inputs_are_refused_without_a_query(self) -> None:
         for arguments, reason in ((("--seed", "0"), "SEED_INDEX_INVALID"), (("--seed", "01"), "SEED_INDEX_INVALID"),
-                                  (("--flow", "JAVA"), "FLOW_INVALID")):
+                                  (("--flow", "JAVA"), "FLOW_INVALID"), (("--path", "0"), "PATH_INDEX_INVALID"),
+                                  (("--path", "x"), "PATH_INDEX_INVALID"),
+                                  (("--path", "1", "--findings"), "IMPACT_VIEW_CONFLICT")):
             with self.subTest(arguments=arguments):
                 result, _ = self.run_recipe([], "impact", "--ref", "exact:v5:A", *arguments)
                 self.assertEqual((64, reason), (result.returncode, json.loads(result.stdout)["reason"]))
@@ -1817,14 +1886,14 @@ class TextReplyTest(KastRecipeCase):
             "- first in a.kt, ref exact:v5:F\n",
             result.stdout,
         )
-        plan = [sites_reply("exact:v5:A", "--omit-line-text", sites=[site("a.kt", 2, "call()")], counts=(1, 0, 0, 0),
+        plan = [sites_reply("exact:v5:A", "--omit-line-text", "--list-callable-references", sites=[site("a.kt", 2, "call()")], counts=(1, 0, 0, 0),
                             completeness=PARTIAL_COMPLETENESS)]
         result, _ = self.run_recipe(plan, "call-sites", "--ref", "exact:v5:A", text=True)
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual(
             "Uses: not complete: partial reply, not exhaustive, 1 failure, 1 site:\n"
             "- a.kt: 2\n"
-            "Left out: 1 documentation link, 0 imports, 0 callable references, 0 labels.\n",
+            "Left out: 1 documentation link, 0 imports, 0 labels.\n",
             result.stdout,
         )
 
@@ -1861,7 +1930,7 @@ class TextReplyTest(KastRecipeCase):
             "Sites, 2:\n"
             "  - src/main/Use.kt:2 binds demo.Store.save (subject) from demo.viaInterface\n"
             "  - src/test/UseTest.kt:1 binds demo.DiskStore.save (override) from demo.testViaDisk\n"
-            "Left out: 0 documentation links, 1 import, 0 callable references, 0 labels.\n",
+            "Left out: 0 documentation links, 1 import, 0 labels.\n",
             result.stdout,
         )
 
@@ -1901,10 +1970,25 @@ class TextReplyTest(KastRecipeCase):
         result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", text=True)
         self.assertEqual(10, result.returncode, result.stderr)
         self.assertEqual(
-            "Impact partial; the paths stop at:\n"
+            "Impact partial, not complete; the paths stop at:\n"
             "  - EXECUTION_STOP: 1\n"
             "  - UNRESOLVED_FLOW:EXTERNAL_CALL: 2\n"
             "  - UNRESOLVED_FLOW:UNSUPPORTED_PROPERTY: 1\n"
+            "Path 1: /workspace/File.kt:2:1 -LOCAL_BINDING-> /workspace/File.kt:3:5 -LOCAL_READ-> /workspace/File.kt:4:5,"
+            " stops at UNRESOLVED_FLOW:EXTERNAL_CALL (/workspace/File.kt:4:5)\n"
+            f"Result: {RESULT}\n",
+            result.stdout,
+        )
+
+    def test_a_rejected_impact_completion_keeps_its_status_and_names_an_unplaced_site(self) -> None:
+        plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("unproven"),
+                 "status": 10}]
+        result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", text=True)
+        self.assertEqual(10, result.returncode, result.stderr)
+        self.assertEqual(
+            "Impact partial, not complete; the paths stop at:\n"
+            "  - EXECUTION_STOP: 1\n"
+            "Path 1: /workspace/File.kt@10 (no line: AUTHORITY_MOVED), stops at EXECUTION_STOP\n"
             f"Result: {RESULT}\n",
             result.stdout,
         )
@@ -1914,6 +1998,104 @@ class TextReplyTest(KastRecipeCase):
         result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", text=True)
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual(f"Impact complete: 0 value paths.\nResult: {RESULT}\n", result.stdout)
+
+    def test_each_value_path_prints_its_sites_edges_and_stop(self) -> None:
+        plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("traced-paths")}]
+        result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", text=True)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(
+            "Impact complete: 2 value paths.\n"
+            "Path 1: /workspace/File.kt:2:1 -LOCAL_BINDING-> /workspace/File.kt:3:5 -LOCAL_READ-> /workspace/File.kt:4:5,"
+            " stops at UNRESOLVED_FLOW:EXTERNAL_CALL (/workspace/File.kt:4:5)\n"
+            "Path 2: /workspace/File.kt@10 (no line: AUTHORITY_MOVED), stops at EXECUTION_STOP\n"
+            f"Result: {RESULT}\n",
+            result.stdout,
+        )
+
+    def test_the_recipe_computes_no_line_from_a_readable_file(self) -> None:
+        # Offsets 0-9 are line 1 of this file. The Host's placement of the report stays the only line.
+        (self.directory / "File.kt").write_text("val a = 1\nval b = produce()\nuse(b) + other(b)\n")
+        report = impact_report("traced-paths").replace("/workspace/File.kt", "File.kt")
+        plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": report}]
+        result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A")
+        self.assertEqual((0, json.loads(report)), (result.returncode, json.loads(result.stdout)), result.stderr)
+
+    def test_path_prints_one_value_path_in_full(self) -> None:
+        plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("traced-paths")}]
+        result, calls = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", "--path", "1", text=True)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertNotIn("--path", calls[0]["argv"])
+        self.assertEqual(
+            "Impact complete: 2 value paths.\n"
+            "Path 1 of 2:\n"
+            "  from /workspace/File.kt:2:1\n"
+            "  -LOCAL_BINDING-> /workspace/File.kt:3:5\n"
+            "  -LOCAL_READ-> /workspace/File.kt:4:5\n"
+            "  stops at UNRESOLVED_FLOW:EXTERNAL_CALL (/workspace/File.kt:4:5)\n"
+            f"Result: {RESULT}\n",
+            result.stdout,
+        )
+
+    def test_path_of_a_partial_impact_still_says_it_is_not_complete(self) -> None:
+        plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("partial"),
+                 "status": 10}]
+        result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", "--path", "1", text=True)
+        self.assertEqual(10, result.returncode, result.stderr)
+        self.assertEqual(
+            "Impact partial, not complete; the paths stop at:\n"
+            "  - EXECUTION_STOP: 1\n"
+            "  - UNRESOLVED_FLOW:EXTERNAL_CALL: 2\n"
+            "  - UNRESOLVED_FLOW:UNSUPPORTED_PROPERTY: 1\n"
+            "Path 1 of 1:\n"
+            "  from /workspace/File.kt:2:1\n"
+            "  -LOCAL_BINDING-> /workspace/File.kt:3:5\n"
+            "  -LOCAL_READ-> /workspace/File.kt:4:5\n"
+            "  stops at UNRESOLVED_FLOW:EXTERNAL_CALL (/workspace/File.kt:4:5)\n"
+            f"Result: {RESULT}\n",
+            result.stdout,
+        )
+
+    def test_findings_prints_where_the_paths_stop_without_the_paths(self) -> None:
+        plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("partial"),
+                 "status": 10}]
+        result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", "--findings", text=True)
+        self.assertEqual(10, result.returncode, result.stderr)
+        self.assertEqual(
+            "Impact partial, not complete; the paths stop at:\n"
+            "  - EXECUTION_STOP: 1\n"
+            "  - UNRESOLVED_FLOW:EXTERNAL_CALL: 2\n"
+            "  - UNRESOLVED_FLOW:UNSUPPORTED_PROPERTY: 1\n"
+            f"Result: {RESULT}\n",
+            result.stdout,
+        )
+
+    def test_findings_of_a_complete_impact_name_none(self) -> None:
+        plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("traced-paths")}]
+        result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", "--findings", text=True)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(
+            "Impact complete: 2 value paths.\n"
+            "No stop findings: the investigation is complete.\n"
+            f"Result: {RESULT}\n",
+            result.stdout,
+        )
+
+    def test_a_path_past_the_printed_paths_is_refused(self) -> None:
+        plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("traced-paths")}]
+        result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", "--path", "3", text=True)
+        self.assertEqual(64, result.returncode, result.stderr)
+        self.assertEqual("Refused: PATH_NOT_SHOWN.", result.stdout.splitlines()[0])
+        result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", "--path", "3")
+        self.assertEqual((64, "PATH_NOT_SHOWN", 3, 2), (result.returncode, *(json.loads(result.stdout)[key] for key in ("reason", "path", "shown"))))
+
+    def test_an_incomplete_seed_listing_is_stated_before_the_paths(self) -> None:
+        plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("traced-unproven-listing")}]
+        result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", text=True)
+        self.assertEqual(0, result.returncode, result.stderr)
+        lines = result.stdout.splitlines()
+        self.assertTrue(lines[1].startswith("Seed listing: not complete (UNPROVEN, CALLBACK_GRAPH_UNPROVEN). Kast did not"),
+                        lines)
+
 
 class ImpactScopeTest(KastRecipeCase):
     """Kast applies the relation scope and declared effect sets to the callers query only; the recipe passes them unchanged."""
@@ -1994,7 +2176,20 @@ class CallersTest(KastRecipeCase):
         self.assertIn("- demo.Steps.run (exact:v5:run)", lines)
         self.assertTrue(any(line.startswith("  - Steps.kt:1 ") for line in lines), lines)
         self.assertTrue(any(line.startswith("  - Steps.kt:2 ") and "steps.step" in line for line in lines), lines)
+        self.assertIn("Callable references with no caller row, 1. The compiler passes each as a function object, so"
+                      " the function that encloses it does not call the declaration there:", lines)
+        self.assertIn("  - Steps.kt:3 function value", lines)
         self.assertEqual(f"Result: {RESULT}", lines[-1])
+
+    def test_callable_references_past_the_listing_limit_are_counted(self) -> None:
+        report = json.loads(callers_report("complete"))
+        report["unlisted_callable_references"] = 2
+        plan = [{"prefix": self.COMMAND, "stdout": json.dumps(report)}]
+        result, _ = self.run_recipe(plan, "callers", "--ref", "exact:v5:A", text=True)
+        self.assertEqual(0, result.returncode, result.stderr)
+        lines = result.stdout.splitlines()
+        self.assertTrue(any(line.startswith("Callable references with no caller row, 3.") for line in lines), lines)
+        self.assertIn("2 more callable references are counted, not listed.", lines)
 
     def test_an_unproven_report_lists_each_use_without_a_proven_caller_and_the_instruction(self) -> None:
         plan = [{"prefix": self.COMMAND, "stdout": callers_report("unproven"), "status": 10}]
@@ -2002,9 +2197,11 @@ class CallersTest(KastRecipeCase):
         self.assertEqual(10, result.returncode, result.stderr)
         lines = result.stdout.splitlines()
         self.assertEqual("Callers: not complete (UNPROVEN, CALLBACK_GRAPH_UNPROVEN), 1 proven caller.", lines[0])
-        self.assertIn("Source uses in the same scope with no proven caller, 1 use (1 more are the calls listed above)."
+        self.assertIn("  - Steps.kt:2 unproven (UNAVAILABLE: UNSUPPORTED_CALLBACK_SUPPLY)", lines)
+        self.assertIn("Source uses in the same scope with no proven caller, 1 use (2 more are listed above)."
                       " Each names where the call text is, not who runs it:", lines)
         self.assertIn("  - Steps.kt:3", lines)
+        self.assertFalse(any("counted, not listed" in line for line in lines), lines)
         self.assertIn(json.loads(callers_report("unproven"))["instruction"], lines)
 
 
@@ -2025,6 +2222,35 @@ class RelationVerbTest(KastRecipeCase):
                 self.assertEqual(0, result.returncode, result.stderr)
                 self.assertEqual(["first"], [row["name"] for row in json.loads(result.stdout)["items"]])
 
+    def test_relation_rows_name_each_declaration_at_its_line(self) -> None:
+        # UTF-16 offsets: "é" is one unit in two bytes, so line 3 starts at offset 12, which is byte 13.
+        (self.directory / "A.kt").write_text("é = 1\nfun f\nclass B\n", encoding="utf-8")
+        rows = [
+            {"name": "B", "signature": {"type": "class-like", "qualifiedIdentity": "demo.B"},
+             "ref": "exact:v5:B", "file": "A.kt", "start": 12},
+            {"name": "<anonymous-object>", "signature": {"type": "ANONYMOUS_OBJECT", "address": {"kind": "x"}},
+             "ref": "exact:v5:O", "file": "A.kt", "start": 6},
+            {"name": "f", "signature": {"type": "function", "qualifiedIdentity": "demo.f",
+                                        "valueParameters": ["kotlin/collections/List<kotlin/String>", "kotlin/Int"]},
+             "ref": "exact:v5:F", "file": "A.kt", "start": 7},
+            {"name": "lib", "signature": {"type": "class-like", "qualifiedIdentity": "lib.Lib"},
+             "ref": "exact:v5:L", "file": "/absent/lib.kt", "start": 0},
+        ]
+        plan = [{"prefix": ["query", "--ref", "exact:v5:A", "--relation", "implementations",
+                            "--fields", "name,signature,location", "--retain"],
+                 "stdout": f'["null {RESULT}",{COMPLETENESS},{json.dumps(rows, separators=(",", ":"))}]'}]
+        result, _ = self.run_recipe(plan, "implementations", "--ref", "exact:v5:A")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual([3, 2, 2, None], [row.get("line") for row in json.loads(result.stdout)["items"]])
+        plan_text = [dict(plan[0])]
+        result, _ = self.run_recipe(plan_text, "implementations", "--ref", "exact:v5:A", text=True)
+        self.assertEqual(0, result.returncode, result.stderr)
+        lines = result.stdout.splitlines()
+        self.assertIn("- demo.B at A.kt:3, ref exact:v5:B", lines)
+        self.assertIn("- anonymous object at A.kt:2, ref exact:v5:O", lines)
+        self.assertIn("- demo.f(List<String>, Int) at A.kt:2, ref exact:v5:F", lines)
+        self.assertTrue(any(line.startswith("- lib ") and "/absent/lib.kt" in line for line in lines), lines)
+
     def test_relation_verbs_refuse_declared_effects_and_flags_outside_the_relation_scope(self) -> None:
         for verb in ("callees", "implementations"):
             for flag in ("--declared-effects", "--name", "--relation"):
@@ -2035,7 +2261,7 @@ class RelationVerbTest(KastRecipeCase):
 
     def test_uses_names_call_sites_and_dispatch_sites(self) -> None:
         # The same report as the call-sites case, so its recorded projection serves both.
-        reply = sites_reply("exact:v5:A", "--omit-line-text", "--relation-in", "src", "--jq",
+        reply = sites_reply("exact:v5:A", "--omit-line-text", "--list-callable-references", "--relation-in", "src", "--jq",
                             sites=[site("a.kt", 2, "call()", 0), site("b.kt", 1, "class B : A", 10, "TYPE")],
                             counts=(1, 2, 3, 4))
         result, _ = self.run_recipe([reply], "uses", "--ref", "exact:v5:A", "--relation-in", "src")
@@ -2060,6 +2286,297 @@ class RelationVerbTest(KastRecipeCase):
             with self.subTest(arguments=arguments):
                 result, _ = self.run_recipe([], "check", *arguments)
                 self.assertNotEqual(0, result.returncode)
+
+
+
+WALK_RESULT = "result:v1:7a1c0e52-3b9d-4f6a-8c2e-5d4b3a2f1e0d"
+WALK_STEP = {"type": "walk", "relation": "callers", "extent": {"type": "THROUGH_DEPTH", "maximum_depth": 2},
+             "strategy": {"type": "breadth_first"}}
+
+
+def walk_node(selector: str, name: str, qualified: str, start: int, end: int) -> dict:
+    """One endpoint of a traversal record, in the shape of the production-serialized traversalFirst endpoints."""
+    return {"selector": selector, "kind": "function", "name": name, "qualifiedIdentity": qualified, "file": "Steps.kt",
+            "range": {"startInclusive": start, "endExclusive": end},
+            "compilerEvidence": {"identity": "canonical-signature-sha256-v1|" + "0" * 64,
+                                 "signature": {"type": "function", "qualifiedIdentity": qualified,
+                                               "receiver": {"type": "absent"}, "contextReceivers": [],
+                                               "valueParameters": [], "typeParameterCount": 0}}}
+
+
+def walk_observation(checkpoint: int, coverage: dict, reached: int) -> dict:
+    """One walk observation as installed Kast 0.0.5622 encodes it: each checkpoint of the walk is its own entry."""
+    return {"subject": "exact:v5:T", "relation": "callers", "extent": WALK_STEP["extent"], "expanded_frontier": 1,
+            "progress": {"checkpointSequence": checkpoint, "totalReads": 2, "totalEdges": 2,
+                         "maximumDepthReached": reached},
+            "strategy": {"type": "breadth_first"}, "partial_expansions": [], "coverage": coverage,
+            "requested_domain": "WORKSPACE", "domain_fingerprint": "8" * 64, "inherited_omissions": [],
+            "reference_occurrences": [], "scope_exclusions": [], "callback_observations": [],
+            "callable_observations": []}
+
+
+def walk_page(*, records: list[dict], rows: tuple[int, int, int], next_cursor: int | None,
+              evidence: tuple[str, int, int, int] = ("FINAL", 0, 0, 0), observations: list[dict] = (),
+              omissions: list[dict] = (), partial: dict | None = None, extent: dict | None = None) -> dict:
+    """A WALK page derived from the production-serialized traversalFirst reply.
+
+    ROWS is the row window (start, end, total) and EVIDENCE the evidence window (type, start, end, total). A partial
+    page carries Kast's interpretation and qualification, as a read of a rejected walk's retained rows does.
+    """
+    reply = json.loads((FIXTURES / "answers.json").read_text())["traversalFirst"]
+    document = reply["document"]
+    document["question"]["steps"] = [{**WALK_STEP, "extent": extent or WALK_STEP["extent"]}]
+    document["question"]["output"] = {"type": "traversal_records"}
+    document["question"]["proof_model"] = {"id": "COMPILER_RESOLVED_STATIC_V1"}
+    document["items"] = records
+    document["row_window"] = {"type": "MORE" if next_cursor is not None else "FINAL",
+                              "start": rows[0], "end": rows[1], "total": rows[2]}
+    if next_cursor is None:
+        document.pop("next_cursor", None)
+    else:
+        document["next_cursor"] = next_cursor
+    window, start, end, total = evidence
+    document["evidence_window"] = {"type": window, "start": start, "end": end, "total": total}
+    document["walk_observations"] = list(observations)
+    document["omissions"] = list(omissions)
+    document["original_evidence_summary"] = {"failure_count": 0, "omission_count": len(omissions) if partial else 0,
+                                             "evidence_count": total}
+    document["retention"] = {"kind": "retained", "reference": WALK_RESULT}
+    if partial is not None:
+        reply["type"] = "partial"
+        document["status"] = "partial"
+        document["coverage"] = {"exhaustive": False}
+        document["original_evidence_summary"]["omission_count"] = partial["omissions"]
+        document["interpretation"] = {"type": "POLICY_REJECTED_EVIDENCE", "model": "COMPILER_RESOLVED_STATIC_V1",
+                                      "cause": {"type": partial["cause"]},
+                                      "originalCoverage": {"type": "PARTIAL", "knownMinimum": 1,
+                                                           "limitations": partial["limitations"],
+                                                           "progress": {"type": "terminal_incomplete",
+                                                                        "reason": "upstream-incomplete"}}}
+        document["qualification"] = {"knownMinimum": 1, "limitations": partial["limitations"],
+                                     "progress": {"type": "terminal_incomplete", "reason": "upstream-incomplete"}}
+        document["terminal_reason"] = "upstream-incomplete"
+    return reply
+
+
+class WalkTest(KastRecipeCase):
+    """kast walk runs one WALK, reads every record and evidence page, and keeps the walk's own completeness."""
+
+    maxDiff = None
+    TARGET = walk_node("exact:v5:T", "target", "demo.target", 125, 146)
+    RUN = walk_node("exact:v5:run", "run", "demo.Steps.run", 0, 98)
+    OUTER = walk_node("exact:v5:outer", "outer", "demo.outer", 200, 260)
+
+    def setUp(self) -> None:
+        super().setUp()
+        # Each line is ten characters and a newline, so the line of offset N is N // 11 + 1.
+        (self.directory / "Steps.kt").write_text(("x" * 10 + "\n") * 30)
+
+    @staticmethod
+    def record(depth: int, source: dict, target: dict, at: int, ref: str | None = None) -> dict:
+        relation = {"meaning": "callers", "source": source, "target": target,
+                    "occurrence": {"candidateSelector": f"candidate:v5:{at}", "file": "Steps.kt",
+                                   "range": {"startInclusive": at, "endExclusive": at + 6}},
+                    "provenance": "k2-authored-source", "coverage": "exact-compiler-confirmed",
+                    "attribution": {"kind": "lexical"}}
+        return {"type": "traversal_record", "ref": ref or source["selector"],
+                "record": {"depth": depth, "relation": relation}}
+
+    @staticmethod
+    def call(reply: dict, status: int = 0) -> dict:
+        """One `kast query --request` call whose scripted reply the shipped projection reads under jq."""
+        return {"prefix": ["query", "--request"], "report": reply, "status": status}
+
+    @staticmethod
+    def read(cursor: int, evidence: int | None = None) -> dict:
+        request = {"type": "READ_RESULT", "result": WALK_RESULT, "cursor": cursor,
+                   "output": {"type": "TRAVERSAL_RECORDS"},
+                   "executionBudget": {"maxReturnedBytes": int(BUDGET), "maxResults": int(ROWS)}}
+        if evidence is not None:
+            request["evidence_cursor"] = evidence
+        return {"request": request}
+
+    def complete_plan(self) -> list[dict]:
+        first = walk_page(records=[self.record(1, self.RUN, self.TARGET, 20)], rows=(0, 1, 2), next_cursor=1,
+                          evidence=("MORE", 0, 1, 2), observations=[walk_observation(1, {"kind": "resumable",
+                              "limitations": ["one-hop-incomplete"], "relation_limitations": []}, 1)])
+        second = walk_page(records=[self.record(2, self.OUTER, self.RUN, 230)], rows=(1, 2, 2), next_cursor=None,
+                           evidence=("MORE", 0, 1, 2))
+        early = walk_page(records=[], rows=(2, 2, 2), next_cursor=None, evidence=("MORE", 0, 1, 2),
+                          observations=[walk_observation(1, {"kind": "resumable",
+                              "limitations": ["one-hop-incomplete"], "relation_limitations": []}, 1)])
+        final = walk_page(records=[], rows=(2, 2, 2), next_cursor=None, evidence=("FINAL", 1, 2, 2),
+                          observations=[walk_observation(2, {"kind": "complete"}, 2)])
+        return [self.call(first), self.call(second), self.call(early), self.call(final)]
+
+    def test_one_walk_reads_every_record_page_and_every_evidence_page(self) -> None:
+        result, calls = self.run_recipe(self.complete_plan(), "walk", "--ref", "exact:v5:T", "--relation", "callers",
+                                        "--depth", "2")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual({"request": {
+            "type": "RUN", "source": {"type": "SYMBOL_REFS", "symbolRefs": ["exact:v5:T"]},
+            # Without a relation scope the walk searches the workspace, as one hop of `kast callers` does.
+            "steps": [{"type": "WALK", "relation": "CALLERS", "maximumDepth": 2,
+                       "expansionScope": {"type": "WORKSPACE"}}], "retention": "RETAIN",
+            "terminalStep": {"type": "EMIT", "output": {"type": "TRAVERSAL_RECORDS"}},
+            "executionBudget": {"maxReturnedBytes": int(BUDGET), "maxResults": int(ROWS)}}},
+            json.loads(calls[0]["request"]))
+        self.assertEqual([self.read(1), self.read(2, 0), self.read(2, 1)],
+                         [json.loads(call["request"]) for call in calls[1:]])
+        answer = json.loads(result.stdout)
+        self.assertEqual({"subject": "exact:v5:T", "relation": "callers", "depth": 2, "through_supers": False},
+                         answer["walk"])
+        self.assertEqual(("complete", [], 2), (answer["completeness"]["state"], answer["completeness"]["gaps"],
+                                               answer["completeness"]["total"]))
+        self.assertIsNone(answer["unproven"])
+        self.assertEqual(WALK_RESULT, answer["result"])
+        self.assertEqual([(1, "exact:v5:run", "Steps.kt", 1, "exact:v5:T", 2),
+                          (2, "exact:v5:outer", "Steps.kt", 19, "exact:v5:run", 21)],
+                         [(r["depth"], r["ref"], r["file"], r["line"], r["edge"]["from"], r["edge"]["site"]["line"])
+                          for r in answer["records"]])
+        self.assertEqual(["callers", "callers"], [r["edge"]["meaning"] for r in answer["records"]])
+        self.assertEqual([("coverage", 1, "resumable"), ("coverage", 2, "complete")],
+                         [(e["type"], e["checkpoint"], e["coverage"]["kind"]) for e in answer["evidence"]])
+
+    def test_the_text_reply_names_each_record_by_depth_and_states_the_bound(self) -> None:
+        result, _ = self.run_recipe(self.complete_plan(), "walk", "--ref", "exact:v5:T", "--relation", "callers",
+                                    "--depth", "2", text=True)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(
+            "Walk callers of demo.target through depth 2: complete; 2 records.\n"
+            "--depth 2 bounds this answer: it covers declarations within 2 hops and reads none beyond them.\n"
+            "Proof model: COMPILER_RESOLVED_STATIC_V1\n"
+            "Walk coverage of demo.target: complete, deepest hop 2.\n"
+            "- depth 1, Steps.kt:1, demo.Steps.run(): calls demo.target at Steps.kt:2, lexical (compiler evidence),"
+            " ref exact:v5:run\n"
+            "- depth 2, Steps.kt:19, demo.outer(): calls demo.Steps.run at Steps.kt:21, lexical (compiler evidence),"
+            " ref exact:v5:outer\n"
+            f"Result: {WALK_RESULT}\n",
+            result.stdout,
+        )
+
+    def partial_plan(self) -> list[dict]:
+        # A walk that ends on a relation limitation: Kast rejects it under the complete-only policy and retains its
+        # rows. The read of those rows keeps the cause, and each relation limitation is an omission (#1589).
+        rejection = {"type": "rejected_document", "document": {
+            "operation": "query.run", "status": "rejected", "next_action": "report_failure",
+            "rejection": {"type": "COMPLETION_UNPROVEN", "detail": {
+                "model": "COMPILER_RESOLVED_STATIC_V1", "cause": {"type": "OMITTED_EVIDENCE"},
+                "originalCoverage": {"type": "PARTIAL"}, "stop": "COMPLETED",
+                "evidence": {"type": "RETAINED", "result": WALK_RESULT,
+                             "preview": [self.record(1, self.RUN, self.TARGET, 20)],
+                             "question": {"output": {"type": "traversal_records"}},
+                             "nextQuery": self.read(0)["request"] | {"executionBudget": None},
+                             "instruction": "Retained output is available. Report these rows as an incomplete answer."},
+            }}}}
+        omission = {"subject": "exact:v5:T", "relation": "callers", "evidence": {
+            "provider": "INTELLIJ_REFERENCES_V2", "reason": "UNSUPPORTED_ITEM",
+            "measurement": {"type": "unmeasured_on_page"}, "samples": {"type": "complete", "locations": []},
+            "cause": {"type": "unattributed"}, "remediation": "USE_SUPPORTED_DECLARATIONS"}}
+        partial = {"cause": "OMITTED_EVIDENCE", "limitations": ["traversal-incomplete"], "omissions": 1}
+        coverage = {"kind": "terminal_incomplete", "limitations": ["one-hop-incomplete"],
+                    "relation_limitations": ["unsupported-item"]}
+        rows = walk_page(records=[self.record(1, self.RUN, self.TARGET, 20)], rows=(0, 1, 1), next_cursor=None,
+                         evidence=("FINAL", 0, 2, 2), partial=partial)
+        evidence = walk_page(records=[], rows=(1, 1, 1), next_cursor=None, evidence=("FINAL", 0, 2, 2),
+                             observations=[walk_observation(1, coverage, 1)], omissions=[omission], partial=partial)
+        return [self.call(rejection, 10), self.call(rows, 10), self.call(evidence, 10)]
+
+    def test_a_rejected_walk_keeps_its_retained_records_its_cause_and_each_omission(self) -> None:
+        result, calls = self.run_recipe(self.partial_plan(), "walk", "--ref", "exact:v5:T", "--relation", "callers",
+                                        "--depth", "2")
+        self.assertEqual(10, result.returncode, result.stderr)
+        self.assertEqual([self.read(0), self.read(1, 0)], [json.loads(call["request"]) for call in calls[1:]])
+        answer = json.loads(result.stdout)
+        self.assertEqual(("partial", ["PARTIAL_REPLY", "NOT_EXHAUSTIVE", "OMISSIONS"], 1),
+                         (answer["completeness"]["state"], answer["completeness"]["gaps"],
+                          answer["completeness"]["omissions"]))
+        self.assertEqual({"cause": "OMITTED_EVIDENCE", "limitations": ["traversal-incomplete"]}, answer["unproven"])
+        self.assertEqual(["exact:v5:run"], [r["ref"] for r in answer["records"]])
+        omission, = [e for e in answer["evidence"] if e["type"] == "omission"]
+        self.assertEqual(("exact:v5:T", "callers", "UNSUPPORTED_ITEM", "USE_SUPPORTED_DECLARATIONS"),
+                         (omission["subject"], omission["relation"], omission["reason"], omission["remediation"]))
+        result, _ = self.run_recipe(self.partial_plan(), "walk", "--ref", "exact:v5:T", "--relation", "callers",
+                                    "--depth", "2", text=True)
+        self.assertEqual(10, result.returncode, result.stderr)
+        lines = result.stdout.splitlines()
+        self.assertEqual("Walk callers of demo.target through depth 2: not complete: partial reply, not exhaustive,"
+                         " 1 omission; 1 record.", lines[0])
+        self.assertIn("Kast did not prove the walk complete: OMITTED_EVIDENCE (traversal-incomplete)."
+                      " Report these records as an incomplete answer.", lines)
+        self.assertIn("Walk coverage of demo.target: terminal_incomplete (one-hop-incomplete; relation limitations"
+                      " unsupported-item), deepest hop 1.", lines)
+        self.assertIn("Omission: callers of demo.target, UNSUPPORTED_ITEM from INTELLIJ_REFERENCES_V2;"
+                      " remediation USE_SUPPORTED_DECLARATIONS.", lines)
+
+    def test_a_rejection_without_retained_records_passes_through(self) -> None:
+        rejection = {"type": "rejected_document", "document": {
+            "operation": "query.run", "status": "rejected", "next_action": "report_failure",
+            "rejection": {"type": "INVALID_REQUEST", "detail": {"reason": "relation-unsupported-for-subject"}}}}
+        result, calls = self.run_recipe([self.call(rejection, 2)], "walk", "--ref", "exact:v5:T", "--relation",
+                                        "overrides", "--depth", "1")
+        self.assertEqual(2, result.returncode, result.stderr)
+        self.assertEqual("INVALID_REQUEST", json.loads(result.stdout)["document"]["rejection"]["type"])
+        self.assertEqual(1, len(calls))
+
+    def test_each_relation_scope_and_dispatch_reaches_the_walk_step(self) -> None:
+        page = walk_page(records=[], rows=(0, 0, 0), next_cursor=None,
+                         extent={"type": "THROUGH_DEPTH", "maximum_depth": 3})
+        evidence = walk_page(records=[], rows=(0, 0, 0), next_cursor=None,
+                             extent={"type": "THROUGH_DEPTH", "maximum_depth": 3})
+        for relation in ("callers", "callees", "references", "overrides", "supers"):
+            with self.subTest(relation=relation):
+                result, calls = self.run_recipe([self.call(page), self.call(evidence)], "walk", "--ref", "exact:v5:T",
+                                                "--relation", relation, "--depth", "3")
+                self.assertEqual(0, result.returncode, result.stderr)
+                step, = json.loads(calls[0]["request"])["request"]["steps"]
+                self.assertEqual({"type": "WALK", "relation": relation.upper(), "maximumDepth": 3,
+                                  "expansionScope": {"type": "WORKSPACE"}}, step)
+        result, calls = self.run_recipe([self.call(page), self.call(evidence)], "walk", "--ref", "exact:v5:T",
+                                        "--depth", "3", "--relation-in", "src/main", "--relation-source-set", "main",
+                                        "--relation-production-only", "--relation-exclude-generated",
+                                        "--through-supers", "--relation", "callers")
+        self.assertEqual(0, result.returncode, result.stderr)
+        step, = json.loads(calls[0]["request"])["request"]["steps"]
+        self.assertEqual({"type": "WALK", "relation": "CALLERS", "maximumDepth": 3, "dispatch": "THROUGH_SUPERS",
+                          "expansionScope": {"type": "SOURCE_DOMAIN", "sourcePolicy": "PRODUCTION_ONLY",
+                                             "generatedSources": "EXCLUDE", "directory": "src/main",
+                                             "sourceSets": ["main"]}}, step)
+        self.assertTrue(json.loads(result.stdout)["walk"]["through_supers"])
+
+    def test_an_answer_that_does_not_confirm_the_depth_bound_is_refused(self) -> None:
+        for extent in ({"type": "EXHAUSTIVE"}, {"type": "THROUGH_DEPTH", "maximum_depth": 3}):
+            with self.subTest(extent=extent):
+                page = walk_page(records=[], rows=(0, 0, 0), next_cursor=None, extent=extent)
+                result, _ = self.run_recipe([self.call(page)], "walk", "--ref", "exact:v5:T", "--relation", "callers",
+                                            "--depth", "2")
+                self.assertEqual((64, {"type": "recipe_rejected", "reason": "WALK_BOUND_UNCONFIRMED"}),
+                                 (result.returncode, json.loads(result.stdout)))
+
+    def test_a_malformed_walk_is_refused_before_any_kast_call(self) -> None:
+        cases = [
+            (["--depth", "2"], "WALK_RELATION_INVALID"),
+            (["--relation", "implementations", "--depth", "2"], "WALK_RELATION_INVALID"),
+            (["--relation", "callers"], "WALK_DEPTH_INVALID"),
+            (["--relation", "callers", "--depth", "0"], "WALK_DEPTH_INVALID"),
+            (["--relation", "callers", "--depth", "1001"], "WALK_DEPTH_INVALID"),
+            (["--relation", "callers", "--depth", "two"], "WALK_DEPTH_INVALID"),
+            (["--relation", "callees", "--depth", "2", "--through-supers"], "WALK_DISPATCH_REQUIRES_CALLERS"),
+            (["--relation", "callers", "--depth", "2", "--declared-effects"], "FLAG_NOT_A_RELATION_SCOPE"),
+            (["--relation", "callers", "--depth", "2", "--relation-in", 'a"b'], "VALUE_NOT_REPRESENTABLE"),
+        ]
+        for arguments, reason in cases:
+            with self.subTest(arguments=arguments):
+                result, _ = self.run_recipe([], "walk", "--ref", "exact:v5:T", *arguments)
+                self.assertEqual((64, reason), (result.returncode, json.loads(result.stdout)["reason"]))
+
+    def test_a_declaration_selected_by_name_and_file_is_walked(self) -> None:
+        discovery = {"prefix": ["query", "--name", "target", "--in", "Steps.kt"],
+                     "stdout": f'["null {RESULT}",{COMPLETENESS},["exact:v5:T"]]'}
+        result, calls = self.run_recipe([discovery, *self.complete_plan()], "walk", "--name", "target", "--file",
+                                        "Steps.kt", "--relation", "callers", "--depth", "2")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(["exact:v5:T"], json.loads(calls[1]["request"])["request"]["source"]["symbolRefs"])
 
 
 if __name__ == "__main__":

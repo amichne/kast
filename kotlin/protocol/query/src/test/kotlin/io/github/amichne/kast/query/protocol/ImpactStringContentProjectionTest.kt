@@ -4,6 +4,7 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.ImpactPathDocument
 import io.github.amichne.kast.query.contract.QueryImpactClassification
 import io.github.amichne.kast.query.contract.QueryImpactPath
+import io.github.amichne.kast.query.contract.QueryImpactPlacements
 import io.github.amichne.kast.query.contract.QueryImpactRelationship
 import io.github.amichne.kast.query.contract.QueryImpactRepresentation
 import io.github.amichne.kast.query.contract.QueryImpactStep
@@ -35,7 +36,7 @@ class ImpactStringContentProjectionTest {
     fun `derived relationship survives an exact argument edge and encoded retention`() {
         val path = derivedPath()
         assertEquals(QueryImpactClassification.Established(QueryImpactRelationship.DERIVED), path.classification)
-        val document = path.impactDocument().contentRefined()
+        val document = path.impactDocument(QueryImpactPlacements.NONE).contentRefined()
         val encoded = Json.encodeToString(ImpactPathDocument.serializer(), document)
         assertTrue(encoded.contains("\"classification\":{\"type\":\"ESTABLISHED\",\"relationship\":\"DERIVED\"}"))
         assertTrue(encoded.contains("\"input\":\"STRING\",\"null_alternative\":\"NOT_NULLABLE\""))
@@ -46,7 +47,10 @@ class ImpactStringContentProjectionTest {
     @Test
     fun `encoded exact label cannot erase a retained derived step`() {
         val encoded =
-            Json.encodeToString(ImpactPathDocument.serializer(), derivedPath().impactDocument().contentRefined())
+            Json.encodeToString(
+                ImpactPathDocument.serializer(),
+                derivedPath().impactDocument(QueryImpactPlacements.NONE).contentRefined(),
+            )
         assertThrows(SerializationException::class.java) {
             Json.decodeFromString(ImpactPathDocument.serializer(), encoded.replace("\"DERIVED\"", "\"EXACT\""))
         }
@@ -55,7 +59,10 @@ class ImpactStringContentProjectionTest {
     @Test
     fun `unknown relationship and missing classification reject`() {
         val encoded =
-            Json.encodeToString(ImpactPathDocument.serializer(), derivedPath().impactDocument().contentRefined())
+            Json.encodeToString(
+                ImpactPathDocument.serializer(),
+                derivedPath().impactDocument(QueryImpactPlacements.NONE).contentRefined(),
+            )
         assertThrows(SerializationException::class.java) {
             Json.decodeFromString(ImpactPathDocument.serializer(), encoded.replace("\"DERIVED\"", "\"UNKNOWN\""))
         }

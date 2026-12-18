@@ -1,6 +1,6 @@
 ---
 name: kast
-description: Find Kotlin and Java callers, implementations, absence proofs, and edit impact in a Gradle workspace. Check or author declared effect sets. For symbol lookup alone, use `kast find NAME` without reading this skill. Read it for relations or after a rejected call.
+description: Find Kotlin and Java callers, overrides, implementations, absence proofs, and every use that an edit or a signature change breaks in a Gradle workspace. Check or author declared effect sets. For symbol lookup alone, use `kast find NAME` without reading this skill. Read it for relations or after a rejected call.
 ---
 
 # Kast
@@ -19,6 +19,8 @@ Add `--preview` to see text matches and then the first confirmed declaration on 
 Its answer names each declaration with its line span, such as `src/A.kt lines 12-40`, so you can read just those lines.
 Below it, each file counts the compiler-resolved uses there. The text matches that Kast did not resolve follow, counted per file.
 Add `--fields lines` for the use lines as `line: text`. Test files stay counts unless you add `tests`.
+The counts leave out callable references such as `::name`; the answer says how many there are, and `kast uses` lists them.
+`--in DIR` selects declarations only. Add `--relation-in DIR` to scope the uses and the text matches too.
 Each list shows 10 files and says how many it leaves out; the totals count every entry.
 [Find options](recipes.md#find-options) cover `--max-sites`, the other fields, and scope flags.
 
@@ -29,25 +31,39 @@ For callers, implementations, or the files that an edit affects, get a ref with 
 For overloaded functions, [select by signature](recipes.md#select-exactly) before copying a ref.
 Every agent command prints text; add `--json` when a script reads it. Run `kast --help` for the list.
 
-Before changing a signature, [check callable references](recipes.md#follow-declaration-relations).
-A complete list of direct calls can omit `::function` uses that still compile after a parameter swap.
+Choose the verb by the question:
 
-### Example — Inspect a selected declaration
+| Question | Command |
+| --- | --- |
+| Which declarations call it? | `kast callers --ref "$ref"` |
+| Which lines break if its signature changes? | `kast uses --ref "$ref"` |
+| Which calls can run it or an override of it? | `kast uses --ref "$ref" --dispatch` |
+| What implements or overrides it? | `kast implementations --ref "$ref"` |
+| What does it override or implement? | `kast implementations --ref "$ref" --up` |
+| What does it call? | `kast callees --ref "$ref"` |
+| What does it reach within N hops? | [`kast walk --ref "$ref" --relation callers --depth N`](recipes.md#walk-several-hops-of-one-relation) |
 
-```sh
-kast callers --ref "$ref"
-kast uses --ref "$ref"
-kast callees --ref "$ref"
-kast implementations --ref "$ref"
-kast implementations --ref "$ref" --up
-kast check src/main/kotlin --max-diagnostics 50
-```
+`uses` lists calls, type uses and other uses in production and test sources by `file:line`, then each callable
+reference such as `::name` apart. A signature change breaks a callable reference as it breaks a call.
+In `callers`, a callable reference that an inline call runs, such as `xs.forEach(::name)`, makes the enclosing
+function a caller. `callers` lists each other callable reference by `file:line` with the reason it has no caller row.
+A constructor reference such as `::Name` counts for the class and for the constructor that the compiler selects.
+`implementations` is transitive. It includes anonymous objects, and members of local declarations as `local function`.
+Each `implementations` and `callees` row names its declaration at `file:line`.
 
 `callers` reads every page. If Kast cannot prove the answer complete, it keeps the proven callers, lists each source
 use in the same scope that has no proven caller, and exits 10. `uses --dispatch` adds calls bound to an interface or
 an override. Each verb accepts the relation scope flags; `callers` also accepts `--declared-effects`.
+A `callers` answer that is not complete, such as `CALLBACK_GRAPH_UNPROVEN`, can still come with a complete `uses` list.
+When the question is which lines to change, answer it from `uses`.
 Do not compose `kast query` calls when a verb answers the question. A verb applies the paging, recovery and
 completeness checks for you.
+
+### Example — Check diagnostics after an edit
+
+```sh
+kast check src/main/kotlin --max-diagnostics 50
+```
 
 ## Check callback evidence
 #topic/callbacks
