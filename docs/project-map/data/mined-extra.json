@@ -269,425 +269,6 @@
    }
   ]
  },
- "CallbackEffectCallableDocument": {
-  "complete": true,
-  "declarations": [
-   {
-    "file": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt",
-    "complete": true,
-    "sites": {
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt": 1,
-     "kotlin/protocol/contract/src/test/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackFixtures.kt": 2
-    }
-   }
-  ]
- },
- "CallbackEffectDocument": {
-  "complete": true,
-  "declarations": [
-   {
-    "file": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt",
-    "complete": true,
-    "sites": {
-     "kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijCallbackEffectRuleBinding.kt": 3,
-     "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/publicshell/PublicSkillCommandDriftTest.kt": 1,
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt": 3,
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackIngress.kt": 2,
-     "kotlin/protocol/contract/src/test/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackFixtures.kt": 2
-    }
-   }
-  ]
- },
- "CallbackEffectFormatDocument": {
-  "complete": true,
-  "declarations": [
-   {
-    "file": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt",
-    "complete": true,
-    "sites": {
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt": 8,
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackIngress.kt": 2,
-     "kotlin/protocol/contract/src/test/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackFixtures.kt": 2,
-     "kotlin/protocol/contract/src/test/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectRuleLimitTest.kt": 2
-    }
-   }
-  ]
- },
- "CallbackEffectFormatSerializer": {
-  "complete": true,
-  "declarations": [
-   {
-    "file": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt",
-    "complete": true,
-    "sites": {
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt": 1
-    }
-   }
-  ]
- },
- "CallbackEffectInvocationDocument": {
-  "complete": true,
-  "declarations": [
-   {
-    "file": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt",
-    "complete": true,
-    "sites": {
-     "kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/CallbackEffectRuleAdmission.kt": 5,
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt": 1,
-     "kotlin/protocol/contract/src/test/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackFixtures.kt": 1
-    }
-   }
-  ]
- },
- "CallbackEffectMemberDocument": {
-  "complete": true,
-  "declarations": [
-   {
-    "file": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt",
-    "complete": true,
-    "sites": {
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt": 1,
-     "kotlin/protocol/contract/src/test/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackFixtures.kt": 1
-    }
-   }
-  ]
- },
- "CallbackEffectPackDocument": {
-  "complete": true,
-  "declarations": [
-   {
-    "file": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt",
-    "complete": true,
-    "sites": {
-     "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/packs/CallbackEffectPackSchemas.kt": 1,
-     "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/publicshell/PublicSkillCommandDriftTest.kt": 2,
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackIngress.kt": 3,
-     "kotlin/protocol/contract/src/test/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackFixtures.kt": 3,
-     "kotlin/protocol/contract/src/test/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackIngressTest.kt": 1
-    }
-   }
-  ]
- },
- "CallbackEffectPackIdDocument": {
-  "complete": true,
-  "declarations": [
-   {
-    "file": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt",
-    "complete": true,
-    "sites": {
-     "kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/CallbackEffectPackCheck.kt": 1,
-     "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicCliLowering.kt": 2,
-     "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/PacksCheckReplySchemaTest.kt": 2,
-     "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/rpc/RecipeQueryFacts.kt": 1,
-     "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/NativeCallbackEffectOverloadTest.kt": 1,
-     "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/NativeCallbackEffectPrivateDeclarationTest.kt": 1,
-     "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/NativePackQuery.kt": 1,
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt": 7,
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackIngress.kt": 3,
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackOutcomes.kt": 3,
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackSelectionBlock.kt": 1,
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/PacksCheckDocuments.kt": 1,
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCallbackEffectPackDocuments.kt": 6,
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCallbackObservationDocument.kt": 1,
-     "kotlin/protocol/contract/src/test/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackFixtures.kt": 1,
-     "kotlin/protocol/contract/src/test/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionBasisTest.kt": 4,
-     "kotlin/protocol/query/src/main/kotlin/io/github/amichne/kast/query/protocol/QueryCallbackEnumProjection.kt": 1,
-     "kotlin/protocol/query/src/test/kotlin/io/github/amichne/kast/query/protocol/RetainedCompletionBasisTest.kt": 1,
-     "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/PacksCheckCliDocumentTest.kt": 2,
-     "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/QueryCallbackDeclaredInvokerWireTest.kt": 1,
-     "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/QueryCallbackDependencyContractWireTest.kt": 1,
-     "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/RelationCallerAttributionWireTest.kt": 1
-    }
-   }
-  ]
- },
- "CallbackEffectPackIdSerializer": {
-  "complete": true,
-  "declarations": [
-   {
-    "file": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt",
-    "complete": true,
-    "sites": {
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt": 1
-    }
-   }
-  ]
- },
- "CallbackEffectPackIdentityDocument": {
-  "complete": true,
-  "declarations": [
-   {
-    "file": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt",
-    "complete": true,
-    "sites": {
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt": 1,
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackIngress.kt": 1,
-     "kotlin/protocol/contract/src/test/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackFixtures.kt": 1,
-     "kotlin/protocol/contract/src/test/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectRuleLimitTest.kt": 1
-    }
-   }
-  ]
- },
- "CallbackEffectPackManifestDocument": {
-  "complete": true,
-  "declarations": [
-   {
-    "file": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt",
-    "complete": true,
-    "sites": {
-     "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/packs/CallbackEffectPackSchemas.kt": 1,
-     "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/publicshell/PublicSkillCommandDriftTest.kt": 1,
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackIngress.kt": 3,
-     "kotlin/protocol/contract/src/test/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackFixtures.kt": 3,
-     "kotlin/protocol/contract/src/test/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackIngressTest.kt": 1
-    }
-   }
-  ]
- },
- "CallbackEffectPackPatternDocument": {
-  "complete": true,
-  "declarations": [
-   {
-    "file": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt",
-    "complete": true,
-    "sites": {
-     "kotlin/host/intellij/src/test/kotlin/io/github/amichne/kast/runtime/hosted/packs/HostedCallbackEffectPackFilesTest.kt": 1,
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt": 7,
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackIngress.kt": 1,
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackOutcomes.kt": 4,
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackPaths.kt": 2,
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCallbackEffectPackDocuments.kt": 4,
-     "kotlin/protocol/contract/src/test/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackFixtures.kt": 1,
-     "kotlin/protocol/contract/src/test/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionBasisTest.kt": 1
-    }
-   }
-  ]
- },
- "CallbackEffectPackPatternSerializer": {
-  "complete": true,
-  "declarations": [
-   {
-    "file": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt",
-    "complete": true,
-    "sites": {
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt": 1
-    }
-   }
-  ]
- },
- "CallbackEffectPackVersionDocument": {
-  "complete": true,
-  "declarations": [
-   {
-    "file": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt",
-    "complete": true,
-    "sites": {
-     "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/PacksCheckReplySchemaTest.kt": 2,
-     "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/rpc/RecipeQueryFacts.kt": 1,
-     "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/NativeCallbackEffectOverloadTest.kt": 1,
-     "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/NativeCallbackEffectPrivateDeclarationTest.kt": 1,
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt": 7,
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/PacksCheckDocuments.kt": 1,
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCallbackEffectPackDocuments.kt": 1,
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCallbackObservationDocument.kt": 1,
-     "kotlin/protocol/contract/src/test/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackFixtures.kt": 1,
-     "kotlin/protocol/contract/src/test/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionBasisTest.kt": 2,
-     "kotlin/protocol/query/src/main/kotlin/io/github/amichne/kast/query/protocol/QueryCallbackEnumProjection.kt": 1,
-     "kotlin/protocol/query/src/test/kotlin/io/github/amichne/kast/query/protocol/RetainedCompletionBasisTest.kt": 1,
-     "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/PacksCheckCliDocumentTest.kt": 2,
-     "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/QueryCallbackDeclaredInvokerWireTest.kt": 1,
-     "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/QueryCallbackDependencyContractWireTest.kt": 1,
-     "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/RelationCallerAttributionWireTest.kt": 1
-    }
-   }
-  ]
- },
- "CallbackEffectPackVersionSerializer": {
-  "complete": true,
-  "declarations": [
-   {
-    "file": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt",
-    "complete": true,
-    "sites": {
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt": 1
-    }
-   }
-  ]
- },
- "CallbackEffectParameterIndexDocument": {
-  "complete": true,
-  "declarations": [
-   {
-    "file": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt",
-    "complete": true,
-    "sites": {
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt": 7,
-     "kotlin/protocol/contract/src/test/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackFixtures.kt": 2
-    }
-   }
-  ]
- },
- "CallbackEffectParameterIndexSerializer": {
-  "complete": true,
-  "declarations": [
-   {
-    "file": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt",
-    "complete": true,
-    "sites": {
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt": 1
-    }
-   }
-  ]
- },
- "CallbackEffectPrimitiveFailure": {
-  "complete": true,
-  "declarations": [
-   {
-    "file": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt",
-    "complete": true,
-    "sites": {
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt": 18,
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackIngress.kt": 4,
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCallbackEffectPackDocuments.kt": 3
-    }
-   }
-  ]
- },
- "CallbackEffectQualifiedNameDocument": {
-  "complete": true,
-  "declarations": [
-   {
-    "file": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt",
-    "complete": true,
-    "sites": {
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt": 10,
-     "kotlin/protocol/contract/src/test/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackFixtures.kt": 1,
-     "kotlin/protocol/contract/src/test/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackIngressTest.kt": 1
-    }
-   }
-  ]
- },
- "CallbackEffectQualifiedNameSerializer": {
-  "complete": true,
-  "declarations": [
-   {
-    "file": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt",
-    "complete": true,
-    "sites": {
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt": 1
-    }
-   }
-  ]
- },
- "CallbackEffectRuleDocument": {
-  "complete": true,
-  "declarations": [
-   {
-    "file": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt",
-    "complete": true,
-    "sites": {
-     "kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijCallbackEffectRuleBinding.kt": 1,
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt": 1,
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackIngress.kt": 1,
-     "kotlin/protocol/contract/src/test/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackFixtures.kt": 3,
-     "kotlin/protocol/contract/src/test/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackIngressTest.kt": 2,
-     "kotlin/protocol/contract/src/test/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectRuleLimitTest.kt": 1
-    }
-   }
-  ]
- },
- "CallbackEffectRuleIdDocument": {
-  "complete": true,
-  "declarations": [
-   {
-    "file": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt",
-    "complete": true,
-    "sites": {
-     "kotlin/adapters/intellij/relation/src/test/kotlin/io/github/amichne/kast/relation/intellij/CallbackEffectPackCheckTest.kt": 1,
-     "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/PacksCheckReplySchemaTest.kt": 2,
-     "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/rpc/RecipeQueryFacts.kt": 1,
-     "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/NativeCallbackEffectOverloadTest.kt": 1,
-     "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/NativeCallbackEffectPrivateDeclarationTest.kt": 1,
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt": 7,
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackIngress.kt": 1,
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackOutcomes.kt": 1,
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/PacksCheckDocuments.kt": 1,
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCallbackEffectPackDocuments.kt": 2,
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCallbackObservationDocument.kt": 1,
-     "kotlin/protocol/contract/src/test/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackFixtures.kt": 1,
-     "kotlin/protocol/contract/src/test/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionBasisTest.kt": 3,
-     "kotlin/protocol/query/src/main/kotlin/io/github/amichne/kast/query/protocol/QueryCallbackEnumProjection.kt": 1,
-     "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/PacksCheckCliDocumentTest.kt": 2,
-     "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/QueryCallbackDeclaredInvokerWireTest.kt": 1,
-     "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/QueryCallbackDependencyContractWireTest.kt": 1,
-     "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/RelationCallerAttributionWireTest.kt": 1
-    }
-   }
-  ]
- },
- "CallbackEffectRuleIdSerializer": {
-  "complete": true,
-  "declarations": [
-   {
-    "file": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt",
-    "complete": true,
-    "sites": {
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt": 1
-    }
-   }
-  ]
- },
- "CallbackEffectSchemaReferenceDocument": {
-  "complete": true,
-  "declarations": [
-   {
-    "file": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt",
-    "complete": true,
-    "sites": {
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt": 8,
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackIngress.kt": 1,
-     "kotlin/protocol/contract/src/test/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackFixtures.kt": 1
-    }
-   }
-  ]
- },
- "CallbackEffectSchemaReferenceSerializer": {
-  "complete": true,
-  "declarations": [
-   {
-    "file": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt",
-    "complete": true,
-    "sites": {
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt": 1
-    }
-   }
-  ]
- },
- "CallbackEffectSimpleNameDocument": {
-  "complete": true,
-  "declarations": [
-   {
-    "file": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt",
-    "complete": true,
-    "sites": {
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt": 8,
-     "kotlin/protocol/contract/src/test/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackFixtures.kt": 1
-    }
-   }
-  ]
- },
- "CallbackEffectSimpleNameSerializer": {
-  "complete": true,
-  "declarations": [
-   {
-    "file": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt",
-    "complete": true,
-    "sites": {
-     "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectPackDocuments.kt": 1
-    }
-   }
-  ]
- },
  "CallbackSummaryCacheLookup": {
   "complete": true,
   "declarations": [
@@ -846,22 +427,6 @@
      "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CompactToolPresentationTest.kt": 1,
      "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/PacksCheckCliDocumentTest.kt": 1,
      "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/WorkspaceFilePresentationTest.kt": 2
-    }
-   }
-  ]
- },
- "DeclaredCallbackEffectVerdict": {
-  "complete": true,
-  "declarations": [
-   {
-    "file": "kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijDeclaredCallbackEffectApplication.kt",
-    "complete": true,
-    "sites": {
-     "kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/CallbackEffectRuleVerdict.kt": 4,
-     "kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/DeclaredCallbackEffectVerdicts.kt": 22,
-     "kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijCallbackInvocationFlow.kt": 12,
-     "kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijDeclaredCallbackEffectApplication.kt": 4,
-     "kotlin/adapters/intellij/relation/src/test/kotlin/io/github/amichne/kast/relation/intellij/DeclaredCallbackEffectVerdictTest.kt": 11
     }
    }
   ]
@@ -1105,32 +670,6 @@
     "complete": true,
     "sites": {
      "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/ManagedGradleModelRelocation.kt": 4
-    }
-   }
-  ]
- },
- "HostedCallbackEffectAdmission": {
-  "complete": true,
-  "declarations": [
-   {
-    "file": "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/packs/HostedCallbackEffectPackAdmission.kt",
-    "complete": true,
-    "sites": {
-     "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedCanonicalQuery.kt": 1,
-     "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/packs/HostedCallbackEffectPackAdmission.kt": 3
-    }
-   }
-  ]
- },
- "HostedCallbackEffectSelection": {
-  "complete": true,
-  "declarations": [
-   {
-    "file": "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/packs/HostedCallbackEffectPackAdmission.kt",
-    "complete": true,
-    "sites": {
-     "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/packs/HostedCallbackEffectPackAdmission.kt": 9,
-     "kotlin/host/intellij/src/test/kotlin/io/github/amichne/kast/runtime/hosted/packs/HostedCallbackEffectPackFilesTest.kt": 2
     }
    }
   ]
@@ -5460,20 +4999,6 @@
    }
   ]
  },
- "admitCallbackEffectPacks": {
-  "complete": true,
-  "declarations": [
-   {
-    "file": "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/packs/HostedCallbackEffectPackAdmission.kt",
-    "complete": true,
-    "sites": {
-     "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedCanonicalQuery.kt": 1,
-     "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/NativeCallbackEffectPackFixtureTest.kt": 3,
-     "kotlin/host/intellij/src/test/kotlin/io/github/amichne/kast/runtime/hosted/packs/HostedCallbackEffectPackFilesTest.kt": 3
-    }
-   }
-  ]
- },
  "admitContainerRetirement": {
   "complete": true,
   "declarations": [
@@ -5621,19 +5146,6 @@
     "complete": true,
     "sites": {
      "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/IdeLifecycleNative.kt": 2
-    }
-   }
-  ]
- },
- "bind": {
-  "complete": false,
-  "declarations": [
-   {
-    "file": "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/packs/HostedCallbackEffectPackAdmission.kt",
-    "complete": true,
-    "sites": {
-     "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedCanonicalQuery.kt": 1,
-     "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/NativeCallbackEffectPackFixtureTest.kt": 2
     }
    }
   ]
@@ -6908,5 +6420,79 @@
     }
    }
   ]
+ },
+ "EffectRuleApplication": {
+  "complete": true,
+  "declarations": [
+   {
+    "file": "kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijDeclaredCallbackEffectApplication.kt",
+    "complete": true,
+    "sites": {
+     "kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/EffectRuleApplications.kt": 22,
+     "kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/EffectRuleCheck.kt": 4,
+     "kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijCallbackInvocationFlow.kt": 12,
+     "kotlin/adapters/intellij/relation/src/main/kotlin/io/github/amichne/kast/relation/intellij/IntellijDeclaredCallbackEffectApplication.kt": 4,
+     "kotlin/adapters/intellij/relation/src/test/kotlin/io/github/amichne/kast/relation/intellij/EffectRuleApplicationTest.kt": 11
+    }
+   }
+  ],
+  "rejection": null
+ },
+ "HostedCallbackEffectAdmission": {
+  "complete": true,
+  "declarations": [
+   {
+    "file": "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/effects/HostedDeclaredEffectSetAdmission.kt",
+    "complete": true,
+    "sites": {
+     "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedCanonicalQuery.kt": 1,
+     "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/effects/HostedDeclaredEffectSetAdmission.kt": 3
+    }
+   }
+  ],
+  "rejection": null
+ },
+ "HostedCallbackEffectSelection": {
+  "complete": true,
+  "declarations": [
+   {
+    "file": "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/effects/HostedDeclaredEffectSetAdmission.kt",
+    "complete": true,
+    "sites": {
+     "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/effects/HostedDeclaredEffectSetAdmission.kt": 9,
+     "kotlin/host/intellij/src/test/kotlin/io/github/amichne/kast/runtime/hosted/effects/HostedDeclaredEffectSetFilesTest.kt": 2
+    }
+   }
+  ],
+  "rejection": null
+ },
+ "admitDeclaredEffectSets": {
+  "complete": true,
+  "declarations": [
+   {
+    "file": "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/effects/HostedDeclaredEffectSetAdmission.kt",
+    "complete": true,
+    "sites": {
+     "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedCanonicalQuery.kt": 1,
+     "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/NativeDeclaredEffectSetFixtureTest.kt": 3,
+     "kotlin/host/intellij/src/test/kotlin/io/github/amichne/kast/runtime/hosted/effects/HostedDeclaredEffectSetFilesTest.kt": 3
+    }
+   }
+  ],
+  "rejection": null
+ },
+ "bind": {
+  "complete": true,
+  "declarations": [
+   {
+    "file": "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/effects/HostedDeclaredEffectSetAdmission.kt",
+    "complete": true,
+    "sites": {
+     "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedCanonicalQuery.kt": 1,
+     "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/NativeDeclaredEffectSetFixtureTest.kt": 2
+    }
+   }
+  ],
+  "rejection": null
  }
 }

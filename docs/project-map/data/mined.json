@@ -94,11 +94,6 @@
   ],
   "rejection": null
  },
- "CallbackEffectPackDocuments": {
-  "complete": true,
-  "declarations": [],
-  "rejection": null
- },
  "CallbackSummaryCache": {
   "complete": true,
   "declarations": [],
@@ -1024,11 +1019,6 @@
     }
    }
   ],
-  "rejection": null
- },
- "HostedCallbackEffectPackAdmission": {
-  "complete": true,
-  "declarations": [],
   "rejection": null
  },
  "HostedCanonicalQuery": {
@@ -5204,6 +5194,29 @@
   "rejection": null
  },
  "WorkspaceStartupEnrollment": {
+  "complete": true,
+  "declarations": [],
+  "rejection": null
+ },
+ "DeclaredEffectSetIngress": {
+  "complete": true,
+  "declarations": [
+   {
+    "file": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/DeclaredEffectSetIngress.kt",
+    "complete": true,
+    "sites": {
+     "kotlin/adapters/intellij/relation/src/test/kotlin/io/github/amichne/kast/relation/intellij/DeclaredEffectSetCheckTest.kt": 1,
+     "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/effects/HostedDeclaredEffectSetAdmission.kt": 1,
+     "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/effects/HostedDeclaredEffectSetCheck.kt": 1,
+     "kotlin/protocol/contract/src/test/kotlin/io/github/amichne/kast/protocol/contract/CallbackEffectRuleLimitTest.kt": 3,
+     "kotlin/protocol/contract/src/test/kotlin/io/github/amichne/kast/protocol/contract/DeclaredEffectSetIngressTest.kt": 17,
+     "kotlin/protocol/contract/src/test/kotlin/io/github/amichne/kast/protocol/contract/DeclaredEffectSetSelectionTest.kt": 9
+    }
+   }
+  ],
+  "rejection": null
+ },
+ "HostedDeclaredEffectSetAdmission": {
   "complete": true,
   "declarations": [],
   "rejection": null

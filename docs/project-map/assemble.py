@@ -10,9 +10,12 @@ import sys
 here = os.path.dirname(os.path.abspath(__file__))
 root = os.path.dirname(os.path.dirname(here))
 data_dir = os.path.join(here, "data")
-if len(sys.argv) != 2:
-    sys.exit("MISSING_ARGUMENT: pass the output HTML path, as in `python3 docs/project-map/assemble.py build/project-map.html`")
+if len(sys.argv) != 2 or not sys.argv[1].endswith((".html", ".mdx")):
+    sys.exit("MISSING_ARGUMENT: pass an output path ending in .html for the Amp visual or .mdx for the docs page, "
+             "as in `python3 docs/project-map/assemble.py build/project-map.html`")
 out = os.path.abspath(sys.argv[1])
+# The Amp visual is minified; the docs page is not, so the generated file is the same on every machine.
+docs_page = out.endswith(".mdx")
 mods = json.load(open(os.path.join(data_dir, "modules.json")))
 
 RENAME = {":control-go": "control-go", ":agent-tools": "agent-tools", ":packaging": "packaging", ":build-logic": "build-logic"}
@@ -231,9 +234,10 @@ for l in narr:
         lb, ib = e["b"].split("|", 1)
         if la == lb == l["id"] and (ia, ib) not in have:
             l["edges"].append({"from": ia, "to": ib, "label": f"uses {e['n']}×", "kind": "uses"})
-version = os.environ.get("KAST_VERSION")
-if not version:
-    sys.exit("MISSING_ENV: set KAST_VERSION to the output of `kast --version`")
+version_path = os.path.join(data_dir, "kast-version.txt")
+if not os.path.exists(version_path):
+    sys.exit("MISSING_DATA: data/kast-version.txt is absent; run docs/project-map/mine.py to record it")
+version = open(version_path).read().strip()
 network = {
     "id": "connections", "label": "Connections",
     "takeaway": f"Kast confirms {total_mined:,} uses between {len(step_uses)} pairs of steps; {len(cross)} pairs cross from one layer into another.",
@@ -254,23 +258,28 @@ print(f"network: {len(net_edges)} edges; uses {len(step_uses)} step pairs ({len(
 
 data = {"layers": layers, "moduleIds": module_ids, "network": network}
 packed = base64.b64encode(gzip.compress(json.dumps(data, separators=(",", ":")).encode(), 9, mtime=0)).decode()
-npx = shutil.which("npx")
-if not npx:
-    sys.exit("MISSING_TOOL: npx is not on PATH; it runs esbuild to minify the page")
+page_file = lambda name: open(os.path.join(here, "page", name)).read()
+template = page_file("template.html").replace("/*SCRIPT*/", page_file("script.js"))
+if docs_page:
+    template = template.replace("<head>", f"<head>\n<style>\n{page_file('tokens.css')}</style>\n<script>\n{page_file('frame.js')}</script>", 1)
+else:
+    npx = shutil.which("npx")
+    if not npx:
+        sys.exit("MISSING_TOOL: npx is not on PATH; it runs esbuild to minify the page")
 
+    def minify(src, loader):
+        r = subprocess.run([npx, "--yes", "esbuild", f"--loader={loader}", "--minify"], input=src, capture_output=True, text=True)
+        if r.returncode != 0:
+            sys.exit(f"MINIFY_FAILED ({loader}): {r.stderr[-800:]}")
+        return r.stdout.strip()
 
-def minify(src, loader):
-    r = subprocess.run([npx, "--yes", "esbuild", f"--loader={loader}", "--minify"], input=src, capture_output=True, text=True)
-    if r.returncode != 0:
-        sys.exit(f"MINIFY_FAILED ({loader}): {r.stderr[-800:]}")
-    return r.stdout.strip()
-
-
-template = open(os.path.join(here, "page", "template.html")).read()
-template = template.replace("/*SCRIPT*/", open(os.path.join(here, "page", "script.js")).read())
-template = re.sub(r"<style>(.*?)</style>", lambda m: "<style>" + minify(m.group(1), "css") + "</style>", template, count=1, flags=re.S)
-template = re.sub(r"<script>(.*?)</script>", lambda m: "<script>" + minify(m.group(1), "js") + "</script>", template, count=1, flags=re.S)
+    template = re.sub(r"<style>(.*?)</style>", lambda m: "<style>" + minify(m.group(1), "css") + "</style>", template, count=1, flags=re.S)
+    template = re.sub(r"<script>(.*?)</script>", lambda m: "<script>" + minify(m.group(1), "js") + "</script>", template, count=1, flags=re.S)
 html = template.replace("/*DATA*/", packed)
+if docs_page:
+    # Mintlify serves no HTML files, so the page travels inside the MDX as one JSON string.
+    # Escaping "<" keeps any "</script>" or MDX tag from closing the expression early.
+    html = open(os.path.join(here, "page", "page.mdx")).read().replace("/*SRCDOC*/", json.dumps(html).replace("<", "\\u003c"))
 os.makedirs(os.path.dirname(out), exist_ok=True)
 open(out, "w").write(html)
 print(f"{len(layers)} layers, {sum(len(l['nodes']) for l in layers)} nodes, {len(html) // 1024} KB")
