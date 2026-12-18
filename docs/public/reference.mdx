@@ -12,7 +12,7 @@ keywords:
 icon: "book-open"
 ---
 
-Run `kast COMMAND --help` for options or `kast describe` for the installed query contract. You can also [browse by question](/use) or jump to <a id="installation-agents-and-workspace-commands" href="#install-and-update">installation, agent and workspace commands</a>.
+Run `kast --help` to list every command, `kast COMMAND --help` for its options, or `kast describe` for the installed query contract. You can also [browse by question](/use) or jump to <a id="installation-agents-and-workspace-commands" href="#install-and-update">installation, agent and workspace commands</a>.
 
 ## Commands
 
@@ -56,7 +56,8 @@ Use `--json` for structured output. `kast find` prints one JSON line per name. U
 | `11` | The search finished, but Kast did not deliver or save the rest of the output. |
 | `124` | The `--max-elapsed-ms` or `--wait` budget ran out. Native work may still be running. Avoid automatic retries. |
 | `130`, `143` | Cancelled or terminated. |
-| `1` to `9` | A command, runtime, input, or setup failure, such as invalid arguments (`2`) or a path outside the workspace (`3`). Read the output and stderr. |
+| `64` | An agent command such as `kast callers` refused the request. Read the reason that it prints. |
+| `1` to `9` | A command, runtime, input, or setup failure, such as invalid arguments (`2`) or a path outside the workspace (`3`). Read the output and stderr. Invalid arguments write a JSON document only with `--json` or `--jq`. |
 
 ## Install and update
 

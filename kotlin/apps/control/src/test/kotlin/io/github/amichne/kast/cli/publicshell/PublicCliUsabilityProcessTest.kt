@@ -119,15 +119,19 @@ class PublicCliUsabilityProcessTest {
     }
 
     @Test
-    fun `json flag keeps the default JSON for plans descriptors and input failures`() {
+    fun `json flag keeps the default JSON for plans and descriptors and selects the input failure document`() {
         for (args in
             listOf(
                 listOf("query", "plan", "--name", "OrderService"),
                 listOf("describe", "query"),
-                listOf("query", "--name", "OrderService", "--fields", "name,name"),
             )) {
             assertEquals(children.child(args), children.child(args + "--json"))
         }
+        val invalid = listOf("query", "--name", "OrderService", "--fields", "name,name")
+        assertEquals(2 to "", children.child(invalid))
+        val selected = children.child(invalid + "--json")
+        assertEquals(2, selected.first)
+        assertTrue(selected.second.contains("INVALID_COMMAND"), selected.second)
     }
 
     @Test
