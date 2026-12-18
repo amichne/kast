@@ -314,7 +314,7 @@ function makeNet(host, cfg) {
     const b = ev.target.closest('[data-show]');
     if (!b) return;
     S.shown[b.dataset.show] = !S.shown[b.dataset.show];
-    if (S.sel && !S.shown[NK[S.sel].g]) S.sel = null;
+    if (S.sel && !S.shown[NK[S.sel].g]) { S.sel = null; S.pathMode = false; }
     S.path = null; chips(); simulate(90, 0.5); kick(30); detail();
   });
   const seg = q('.ui-seg');
@@ -435,13 +435,15 @@ function renderDetail(k) {
   if (nb.length) h += `<div>${egoSvg(ck, nb)}</div>`;
   h += '</div><div class="dcols">';
   for (const K of KINDS) {
-    for (const out of [true, false]) {
-      const items = nb.filter((o) => o.kinds.some((x) => x.t === K.t && x.out === out)).map((o) => {
-        const xs = o.kinds.filter((x) => x.t === K.t && x.out === out), cnt = xs.reduce((a, x) => a + x.n, 0), label = xs.map((x) => x.label).filter(Boolean).join(', ');
+    // A shared file has no direction, so its list merges both edge directions under one title.
+    const symmetric = K.t === 'same', match = (x, out) => x.t === K.t && (symmetric || x.out === out);
+    for (const out of symmetric ? [true] : [true, false]) {
+      const items = nb.filter((o) => o.kinds.some((x) => match(x, out))).map((o) => {
+        const xs = o.kinds.filter((x) => match(x, out)), cnt = xs.reduce((a, x) => a + x.n, 0), label = xs.map((x) => x.label).filter(Boolean).join(', ');
         return { k: o.k, w: cnt || 1, color: colorOf(o.k), count: cnt ? `${cnt.toLocaleString()}×` : '',
           html: keyLink(o.k, metaFor(o.k, here)) + (label ? `<div class="file">${esc(trunc(label, 90))}</div>` : '') };
       }).sort((a, b) => b.w - a.w);
-      if (!items.length || (K.t === 'same' && !out)) continue;
+      if (!items.length) continue;
       h += relList(esc(K.titles[out ? 0 : 1]), items, K.t === 'uses' || K.t === 'in');
     }
   }
