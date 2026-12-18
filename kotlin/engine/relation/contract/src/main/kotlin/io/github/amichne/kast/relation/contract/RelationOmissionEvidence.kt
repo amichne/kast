@@ -9,17 +9,23 @@ sealed interface RelationOmissionMeasurement {
     data object UnmeasuredOnPage : RelationOmissionMeasurement
 }
 
+/**
+ * The suggested next action for one omission. It claims only what the omission evidence holds. An unresolved target
+ * carries no compiler diagnostic, so its action is to check diagnostics at the omitted locations: an error there
+ * explains the omission, and a clean file means that Kast could not resolve the reference.
+ */
 enum class RelationRemediation {
     INCREASE_READ_LIMIT,
     WAIT_FOR_INDEXING,
-    RESOLVE_SOURCE_ERRORS,
+    CHECK_DIAGNOSTICS,
     USE_SUPPORTED_DECLARATIONS,
     RETRY_PROVIDER,
     REPAIR_PROVIDER,
 }
 
 enum class RelationOmissionEvidenceFailure {
-    INCONSISTENT_SAMPLE_MEASUREMENT
+    INCONSISTENT_SAMPLE_MEASUREMENT,
+    INCONSISTENT_CAUSE,
 }
 
 /** Detached diagnostic evidence. Samples are bounded and cannot confer relation authority. */
@@ -30,6 +36,7 @@ private constructor(
     val reason: RelationLimitation,
     val measurement: RelationOmissionMeasurement,
     val samples: RelationOmissionSamples,
+    val cause: RelationOmissionCause,
 ) {
     val remediation: RelationRemediation
         get() =
@@ -41,7 +48,7 @@ private constructor(
                 RelationLimitation.CANDIDATE_LIMIT_REACHED,
                 RelationLimitation.RETENTION_LIMIT_REACHED -> RelationRemediation.INCREASE_READ_LIMIT
                 RelationLimitation.DUMB_MODE_TRANSITION -> RelationRemediation.WAIT_FOR_INDEXING
-                RelationLimitation.UNRESOLVED_TARGET -> RelationRemediation.RESOLVE_SOURCE_ERRORS
+                RelationLimitation.UNRESOLVED_TARGET -> RelationRemediation.CHECK_DIAGNOSTICS
                 RelationLimitation.UNSUPPORTED_ITEM -> RelationRemediation.USE_SUPPORTED_DECLARATIONS
                 RelationLimitation.PROVIDER_FAILURE -> RelationRemediation.RETRY_PROVIDER
                 RelationLimitation.PROVIDER_INCOMPLETE,
@@ -56,6 +63,7 @@ private constructor(
                 reason,
                 RelationOmissionMeasurement.UnmeasuredOnPage,
                 RelationOmissionSamples.Empty,
+                RelationOmissionCause.Unattributed,
             )
 
         fun fromObservedPage(
@@ -63,17 +71,20 @@ private constructor(
             reason: RelationLimitation,
             measurement: RelationOmissionMeasurement,
             samples: RelationOmissionSamples,
+            cause: RelationOmissionCause,
         ): Refinement<RelationOmissionEvidence, RelationOmissionEvidenceFailure> {
             val minimum =
                 samples.locations.size + if (samples.retention == RelationOmissionSampleRetention.TRUNCATED) 1 else 0
             if (measurement is RelationOmissionMeasurement.ObservedOnPage && measurement.items.value < minimum)
                 return Refinement.Rejected(RelationOmissionEvidenceFailure.INCONSISTENT_SAMPLE_MEASUREMENT)
+            if (!cause.explains(reason)) return Refinement.Rejected(RelationOmissionEvidenceFailure.INCONSISTENT_CAUSE)
             return Refinement.Refined(
                 RelationOmissionEvidence(
                     provider = provider,
                     reason = reason,
                     measurement = measurement,
                     samples = samples,
+                    cause = cause,
                 )
             )
         }

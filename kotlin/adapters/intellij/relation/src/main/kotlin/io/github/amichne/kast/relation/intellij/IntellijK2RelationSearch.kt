@@ -102,15 +102,21 @@ internal class IntellijK2RelationSearch(
             }
 
         fun references(plan: IntellijRelationPlan.References): IntellijRelationTermination {
-            if (
-                request.meaning != RelationMeaning.TypeUses &&
-                    projection.conventionSearchCoverage(
-                        project,
-                        subject,
-                        { observation.conventionLinkScope(project, subject, searchedScope()) },
-                    ) == ConventionSearchCoverage.INCOMPLETE
-            )
-                limitations += RelationLimitation.PROVIDER_INCOMPLETE
+            if (request.meaning != RelationMeaning.TypeUses)
+                when (
+                    val coverage =
+                        projection.conventionSearchCoverage(
+                            project,
+                            subject,
+                            { observation.conventionLinkScope(project, subject, searchedScope()) },
+                        )
+                ) {
+                    ConventionSearchCoverage.Exhaustive -> Unit
+                    is ConventionSearchCoverage.Incomplete -> {
+                        limitations += RelationLimitation.PROVIDER_INCOMPLETE
+                        collector.attribute(coverage.gap)
+                    }
+                }
             return readReferences(plan)
         }
 

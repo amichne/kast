@@ -214,6 +214,7 @@ private class RetainedWalkFixture(
                 RelationOmissionSamples.observed(
                     listOf(RelationOccurrence.fromBoundary(selected.file, 300, 301).refinedWalkProgress())
                 ),
+                io.github.amichne.kast.relation.contract.RelationOmissionCause.Unattributed,
             )
             .refinedWalkProgress()
 
