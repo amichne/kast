@@ -757,6 +757,27 @@
     "sites_total": 1,
     "accounted": "b.kt:1:12\nb.kt:2:8"
   },
+  "f45575d05a3bdbcbcb9b0c28": {
+    "completeness": {
+      "state": "partial",
+      "failures": 0,
+      "omissions": 0,
+      "total": 2,
+      "excluded_callback_calls": 4,
+      "gaps": [
+        "COMPLETION_UNPROVEN"
+      ]
+    },
+    "sites": {
+      "b.kt": 1
+    },
+    "documentation_links": 0,
+    "import_lines": 0,
+    "callable_references": 0,
+    "labels": 0,
+    "sites_total": 1,
+    "accounted": "b.kt:2:8"
+  },
   "fb1db3b54e434e675677d8b7": {
     "completeness": {
       "state": "complete",

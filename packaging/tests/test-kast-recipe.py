@@ -662,19 +662,21 @@ class CallSitesTest(KastRecipeCase):
     def test_an_accepted_partial_answer_reaches_kast_and_lists_the_confirmed_sites_as_partial(self) -> None:
         completeness = with_gaps(COMPLETENESS, "OMISSIONS", "COMPLETION_UNPROVEN").replace(
             '"omissions":0', '"omissions":1')
-        reply = sites_reply("exact:v5:A", "--omit-line-text", "--list-callable-references",
-                            "--accepted-completeness=partial", "--jq", sites=[site("a.kt", 2, "call()", 0)],
-                            completeness=completeness)
+        # Kast exits 10 for a partial report, as it does for every partial answer.
+        reply = {**sites_reply("exact:v5:A", "--omit-line-text", "--list-callable-references",
+                               "--accepted-completeness=partial", "--jq", sites=[site("a.kt", 2, "call()", 0)],
+                               completeness=completeness), "status": 10}
         for verb in ("call-sites", "uses"):
             with self.subTest(verb=verb):
                 result, _ = self.run_recipe([dict(reply)], verb, "--ref", "exact:v5:A", "--accepted-completeness=partial")
-                self.assertEqual(0, result.returncode, result.stderr)
+                self.assertEqual(10, result.returncode, result.stderr)
                 listed = json.loads(result.stdout)
                 self.assertEqual(("partial", ["OMISSIONS", "COMPLETION_UNPROVEN"]),
                                  (listed["completeness"]["state"], listed["completeness"]["gaps"]))
                 self.assertEqual([{"file": "a.kt", "line": 2, "context": "CODE"}], listed["sites"])
         result, _ = self.run_recipe([dict(reply)], "call-sites", "--ref", "exact:v5:A", "--accepted-completeness=partial",
                                     text=True)
+        self.assertEqual(10, result.returncode, result.stderr)
         self.assertEqual("Uses: not complete: 1 omission, gap COMPLETION_UNPROVEN; 4 stored-lambda calls left out, 1 site:",
                          result.stdout.splitlines()[0])
 
@@ -1280,6 +1282,21 @@ class FindTest(KastRecipeCase):
         result, _ = self.run_recipe([self.declarations(VALUE_ROW), failure], "find", "value")
         self.assertEqual((4, failure["stdout"]), (result.returncode, result.stdout.strip()))
 
+    def test_a_partial_use_list_keeps_its_confirmed_uses_and_leaves_the_declaration_incomplete(self) -> None:
+        source = "fun value() = 1\nval x = value()\n"
+        (self.directory / "b.kt").write_text(source)
+        row = f"exact:v5:A|demo.value|b.kt|0|15|4|function"
+        uses = self.uses_at(source, "value()\n")
+        uses["report"]["completeness"] = json.loads(with_gaps(COMPLETENESS, "COMPLETION_UNPROVEN"))
+        uses["status"] = 10
+        result, _ = self.run_recipe([self.declarations(row), uses], "find", "value", "--accepted-completeness=partial")
+        self.assertEqual(0, result.returncode, result.stderr)
+        answer = json.loads(result.stdout)
+        self.assertFalse(answer["complete"])
+        self.assertEqual([False], [declaration["complete"] for declaration in answer["declarations"]])
+        self.assertNotIn("rejected", answer["declarations"][0])
+        self.assertEqual(1, answer["declarations"][0]["sites_total"])
+
     def test_a_single_file_scope_keeps_the_path_for_each_text_match(self) -> None:
         (self.directory / "a.kt").write_text("fun value() = 1\n// value\n")
         result, _ = self.run_recipe([self.declarations(VALUE_ROW), self.uses_at("")],
@@ -1742,11 +1759,26 @@ class AffectedTest(KastRecipeCase):
     def test_a_missing_base_and_flags_outside_the_relation_scope_are_refused(self) -> None:
         result, _ = self.run_recipe([], "affected")
         self.assertEqual(64, result.returncode)
-        for flag in ("--in", "--accounted", "--list-callable-references", "--accepted-completeness=partial"):
+        for flag in ("--in", "--accounted", "--list-callable-references"):
             with self.subTest(flag=flag):
                 result, _ = self.run_recipe([], "affected", "--base", "main", flag, "src")
                 self.assertEqual((64, "FLAG_NOT_A_RELATION_SCOPE"),
                                  (result.returncode, json.loads(result.stdout)["reason"]))
+        for flag in ("--accepted-completeness=qualified", "--accepted-completeness"):
+            with self.subTest(flag=flag):
+                result, _ = self.run_recipe([], "affected", "--base", "main", flag)
+                self.assertEqual((64, "ACCEPTED_COMPLETENESS_INVALID"),
+                                 (result.returncode, json.loads(result.stdout)["reason"]))
+
+    def test_an_accepted_partial_answer_reaches_kast_query_affected_and_keeps_status_10(self) -> None:
+        partial = json.dumps(affected_report(complete=False, incomplete=["USES_INCOMPLETE:a:a.kt:COMPLETION_UNPROVEN"]))
+        plan = [{"prefix": ["query", "affected", "--base", "main", "--accepted-completeness=partial", "--json"],
+                 "stdout": partial, "status": 10}]
+        result, _ = self.run_recipe(plan, "affected", "--base", "main", "--accepted-completeness=partial")
+        self.assertEqual((10, json.loads(partial)), (result.returncode, json.loads(result.stdout)), result.stderr)
+        result, _ = self.run_recipe(plan, "affected", "--base", "main", "--accepted-completeness=partial", text=True)
+        self.assertEqual(10, result.returncode, result.stderr)
+        self.assertNotIn("is complete", result.stdout)
 
     def test_the_text_reply_names_the_scripts_outside_every_source_root(self) -> None:
         report = affected_report(changed=[], scripts_outside_source_roots=["build.gradle.kts"])
@@ -1825,6 +1857,26 @@ class ImpactTest(KastRecipeCase):
         plan = [{"prefix": [*self.COMMAND, "--json"], "stdout": report, "status": 10}]
         result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A")
         self.assertEqual((10, json.loads(report)), (result.returncode, json.loads(result.stdout)), result.stderr)
+
+    def test_an_accepted_partial_answer_reaches_kast_query_impact_and_keeps_status_10(self) -> None:
+        report = impact_report("unproven")
+        plan = [{"prefix": [*self.COMMAND, "--accepted-completeness=partial", "--json"], "stdout": report,
+                 "status": 10}]
+        result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", "--accepted-completeness=partial")
+        self.assertEqual((10, json.loads(report)), (result.returncode, json.loads(result.stdout)), result.stderr)
+        self.assertEqual({"state": "partial", "gaps": ["NOT_EXHAUSTIVE", "COMPLETION_UNPROVEN"]},
+                         json.loads(result.stdout)["completeness"])
+        result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", "--accepted-completeness=partial",
+                                    text=True)
+        self.assertEqual(10, result.returncode, result.stderr)
+        self.assertEqual("Impact partial, not complete; the paths stop at:", result.stdout.splitlines()[0])
+
+    def test_an_accepted_completeness_outside_complete_and_partial_runs_no_impact_query(self) -> None:
+        for flag in ("--accepted-completeness=qualified", "--accepted-completeness=PARTIAL", "--accepted-completeness"):
+            with self.subTest(flag=flag):
+                result, _ = self.run_recipe([], "impact", "--ref", "exact:v5:A", flag)
+                self.assertEqual((64, "ACCEPTED_COMPLETENESS_INVALID"),
+                                 (result.returncode, json.loads(result.stdout)["reason"]))
 
     def test_a_view_flag_leaves_the_json_report_unchanged(self) -> None:
         report = impact_report("partial")
