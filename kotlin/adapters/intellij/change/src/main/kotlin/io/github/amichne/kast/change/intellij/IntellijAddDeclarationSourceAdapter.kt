@@ -152,9 +152,11 @@ internal class IntellijChangeSourceAdapter(private val project: Project) :
      * Proof transition: `(MutationAuthority, RollbackIntentDurable) -> AddDeclarationRollbackResult`.
      *
      * RolledBack establishes the exact authority preimage and overwrites only its exact postimage or accepts an already
-     * restored preimage. The durable reservation attributes an already restored preimage to this rollback.
-     * `AddDeclarationRollbackFailure` closes expected mismatch and platform failures. Raw recovery bytes leave only
-     * inside this adapter call.
+     * restored preimage. The acceptance holds for any reservation. When resuming a reservation, the preimage can come
+     * from this rollback's earlier restore. When the reservation is fresh, the bytes alone decide, so a write that
+     * never landed or a hand revert also reads as rolled back. Either way the source holds the exact preimage that
+     * RolledBack claims. `AddDeclarationRollbackFailure` closes expected mismatch and platform failures. Raw recovery
+     * bytes leave only inside this adapter call.
      */
     override fun rollback(
         authority: MutationAuthority,
