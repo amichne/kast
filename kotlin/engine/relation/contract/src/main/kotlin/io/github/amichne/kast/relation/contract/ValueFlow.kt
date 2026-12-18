@@ -108,6 +108,41 @@ enum class ValueFlowUnsupportedCause {
     UNPROVEN_DISPATCH,
 }
 
+/** Where a read stops: at a source expression that it cannot follow, or at a grant that ends the read itself. */
+enum class ValueFlowStopLocation {
+    /** The read examined an expression and has no fact that follows the value through it. */
+    EXPRESSION,
+
+    /** A work, result, time or byte grant ended the read. No expression is the cause. */
+    GRANT,
+}
+
+/** A stop at an expression names that expression's kind and range; a grant stop names none. */
+val ValueFlowUnsupportedCause.stopLocation: ValueFlowStopLocation
+    get() =
+        when (this) {
+            ValueFlowUnsupportedCause.RESULT_LIMIT_REACHED,
+            ValueFlowUnsupportedCause.WORK_LIMIT_REACHED,
+            ValueFlowUnsupportedCause.TIME_LIMIT_REACHED,
+            ValueFlowUnsupportedCause.BYTE_LIMIT_REACHED -> ValueFlowStopLocation.GRANT
+            ValueFlowUnsupportedCause.FINALLY_UNSUPPORTED,
+            ValueFlowUnsupportedCause.ABRUPT_COMPLETION,
+            ValueFlowUnsupportedCause.EXTERNAL_CALL,
+            ValueFlowUnsupportedCause.UNMODELED_CALL,
+            ValueFlowUnsupportedCause.MUTABLE_CONTROL_FLOW,
+            ValueFlowUnsupportedCause.UNSUPPORTED_EXPRESSION,
+            ValueFlowUnsupportedCause.UNRESOLVED_REFERENCE,
+            ValueFlowUnsupportedCause.UNSUPPORTED_PROPERTY,
+            ValueFlowUnsupportedCause.UNSUPPORTED_RETURN,
+            ValueFlowUnsupportedCause.NESTED_EXECUTION,
+            ValueFlowUnsupportedCause.OUTSIDE_DOMAIN,
+            ValueFlowUnsupportedCause.ACCESS_PATH_DEPTH_EXCEEDED,
+            ValueFlowUnsupportedCause.CALL_CONTEXT_DEPTH_EXCEEDED,
+            ValueFlowUnsupportedCause.RECURSIVE_SOURCE_CALL,
+            ValueFlowUnsupportedCause.JAVA_BOUNDARY,
+            ValueFlowUnsupportedCause.UNPROVEN_DISPATCH -> ValueFlowStopLocation.EXPRESSION
+        }
+
 enum class ValueFlowTerminal {
     SupportedDomainExhausted,
     Unresolved,
