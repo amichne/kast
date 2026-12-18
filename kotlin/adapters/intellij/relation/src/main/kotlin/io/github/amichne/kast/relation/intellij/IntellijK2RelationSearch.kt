@@ -102,7 +102,8 @@ internal class IntellijK2RelationSearch(
             }
 
         fun references(plan: IntellijRelationPlan.References): IntellijRelationTermination {
-            if (request.meaning != RelationMeaning.TypeUses)
+            if (request.meaning == RelationMeaning.TypeUses) return readReferences(plan, ConventionSiteSearch.None)
+            val sites =
                 when (
                     val coverage =
                         projection.conventionSearchCoverage(
@@ -111,24 +112,35 @@ internal class IntellijK2RelationSearch(
                             { observation.conventionLinkScope(project, subject, searchedScope()) },
                         )
                 ) {
-                    ConventionSearchCoverage.Exhaustive -> Unit
+                    ConventionSearchCoverage.Exhaustive -> ConventionSiteSearch.None
+                    is ConventionSearchCoverage.Inventoried ->
+                        ConventionSiteSearch.Inventory(
+                            project,
+                            coverage.syntax,
+                            observation.conventionSiteScope(project, subject, searchedScope()),
+                        )
                     is ConventionSearchCoverage.Incomplete -> {
                         limitations += RelationLimitation.PROVIDER_INCOMPLETE
                         collector.attribute(coverage.gap)
+                        ConventionSiteSearch.None
                     }
                 }
-            return readReferences(plan)
+            return readReferences(plan, sites)
         }
 
         /** A caller read also confirms calls that a stored callback makes outside the destination scope. */
         private fun searchedScope(): CompiledRelationScope =
             if (request.meaning == RelationMeaning.Callers) callbackEvidence.sources else scope
 
-        private fun readReferences(plan: IntellijRelationPlan.References): IntellijRelationTermination =
+        private fun readReferences(
+            plan: IntellijRelationPlan.References,
+            conventionSites: ConventionSiteSearch,
+        ): IntellijRelationTermination =
             IntellijRetainedRelationRead(
                     project = project,
                     scope = searchedScope(),
                     memberCalls = KotlinMemberCallSearch.select(plan, scope, searchedScope()),
+                    conventionSites = conventionSites,
                     projection = projection,
                     limits = limits,
                     observation = observation,

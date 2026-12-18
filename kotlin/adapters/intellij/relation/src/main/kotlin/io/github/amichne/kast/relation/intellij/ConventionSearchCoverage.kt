@@ -41,21 +41,35 @@ import org.jetbrains.kotlin.psi.KtPrimaryConstructor
 import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.kotlin.psi.psiUtil.containingClassOrObject
 
-/** Whether exhausting native reference search can prove that no convention use of one subject remains. */
+/**
+ * How a read proves that no convention use of one subject remains. Native reference search proves it only where its
+ * providers reach every use. Where they do not, Kast's own inventory of the subject's call syntax proves it instead.
+ */
 internal sealed interface ConventionSearchCoverage {
+    /** Exhausted native reference search holds every convention use. */
     data object Exhaustive : ConventionSearchCoverage
 
-    /** [gap] names the first rule that leaves native search short of every use. */
+    /**
+     * Native search can miss a use, so the read also enumerates every element of [syntax] in the searched modules that
+     * can see the subject. That inventory is exhaustive by construction, so it needs no rule about how native search
+     * follows types.
+     */
+    data class Inventoried(val syntax: ConventionSiteSyntax) : ConventionSearchCoverage
+
+    /**
+     * Native search misses uses through [gap], and no inventory replaces it. The inventory confirms sites of a source
+     * subject only, so a compiled declaration keeps its gap.
+     */
     data class Incomplete(val gap: ConventionSearchGap) : ConventionSearchCoverage
 }
 
 /**
  * Native search has no provider for loop steps or for the indexed write in a compound assignment, and it misses
  * delegate accessors behind `provideDelegate`. For other operators it follows inferred types, and that route stops at
- * values from a source-declared iterator or delegate. Such a link qualifies the subject only when the link can produce
- * the subject's receiver type, and only when it lies in the scope that [links] computes on demand. The reference
- * inventory enumerates the Kotlin property uses of a Java accessor itself, so property syntax needs no qualification
- * here.
+ * values from a source-declared iterator or delegate. Such a link matters only when the link can produce the subject's
+ * receiver type, and only when it lies in the scope that [links] computes on demand. Where native search can miss a
+ * use, the subject's call syntax is inventoried. The reference inventory enumerates the Kotlin property uses of a Java
+ * accessor itself, so property syntax needs no inventory here.
  */
 internal fun IntellijK2RelationProjection.conventionSearchCoverage(
     project: Project,
@@ -69,7 +83,11 @@ internal fun IntellijK2RelationProjection.conventionSearchCoverage(
             else ConventionSearchCoverage.Exhaustive
         // A data class property is also the target of its generated component function.
         is KtParameter ->
-            if (subject.isDataComponent()) brokenTypeLink(project, links(), dataReceiver(subject))
+            if (subject.isDataComponent())
+                covered(
+                    brokenTypeLink(project, links(), dataReceiver(subject)),
+                    subject.componentPosition()?.let(ConventionSiteSyntax::Destructuring),
+                )
             else ConventionSearchCoverage.Exhaustive
         // Decompiled source lists that property in the class body, and native search misses its destructuring.
         is KtProperty ->
@@ -77,6 +95,25 @@ internal fun IntellijK2RelationProjection.conventionSearchCoverage(
             else ConventionSearchCoverage.Exhaustive
         else -> ConventionSearchCoverage.Exhaustive
     }
+
+/** Whether native reference search alone can reach every convention use of a source subject. */
+private sealed interface NativeSearchReach {
+    data object Exhaustive : NativeSearchReach
+
+    /** [gap] names the first rule that leaves native search short of every use. */
+    data class Misses(val gap: ConventionSearchGap) : NativeSearchReach
+}
+
+/** A use that native search can miss enters the read through the inventory of [syntax], when the name has one. */
+private fun covered(native: NativeSearchReach, syntax: ConventionSiteSyntax?): ConventionSearchCoverage =
+    when (native) {
+        NativeSearchReach.Exhaustive -> ConventionSearchCoverage.Exhaustive
+        is NativeSearchReach.Misses ->
+            syntax?.let(ConventionSearchCoverage::Inventoried) ?: ConventionSearchCoverage.Incomplete(native.gap)
+    }
+
+private fun KtParameter.componentPosition(): Int? =
+    (ownerFunction as? KtPrimaryConstructor)?.valueParameters?.indexOf(this)?.takeIf { it >= 0 }
 
 /**
  * Kotlin accepts a matching Java method as an operator without a modifier. Native search misses the operator uses of a
@@ -87,7 +124,13 @@ private fun javaMethodCoverage(method: PsiMethod): ConventionSearchCoverage =
         null ->
             if (method.isBinaryDeclaration() && isKotlinConventionName(method.name)) COMPILED_DECLARATION
             else ConventionSearchCoverage.Exhaustive
-        is UnsearchableConventionRole -> ConventionSearchCoverage.Incomplete(ConventionSearchGap.NoProvider(role))
+        is UnsearchableConventionRole ->
+            if (method.isBinaryDeclaration()) COMPILED_DECLARATION
+            else
+                covered(
+                    NativeSearchReach.Misses(ConventionSearchGap.NoProvider(role)),
+                    ConventionSiteSyntax.forFunction(method.name),
+                )
     }
 
 /** A compiled operator, a role without a provider, or a reachable type link, checked in that order. */
@@ -97,15 +140,17 @@ private fun IntellijK2RelationProjection.functionCoverage(
     links: () -> GlobalSearchScope,
 ): ConventionSearchCoverage {
     if (function.isBinaryDeclaration()) return COMPILED_DECLARATION
-    return when (val role = UNSEARCHABLE_CONVENTIONS[function.name]) {
-        null ->
-            when (val link = brokenTypeLink(project, links(), functionReceiver(function))) {
-                ConventionSearchCoverage.Exhaustive -> link
-                is ConventionSearchCoverage.Incomplete ->
-                    if (onlyNamedObjectValues(project, function)) ConventionSearchCoverage.Exhaustive else link
-            }
-        is UnsearchableConventionRole -> ConventionSearchCoverage.Incomplete(ConventionSearchGap.NoProvider(role))
-    }
+    val native =
+        when (val role = UNSEARCHABLE_CONVENTIONS[function.name]) {
+            null ->
+                when (val link = brokenTypeLink(project, links(), functionReceiver(function))) {
+                    NativeSearchReach.Exhaustive -> link
+                    is NativeSearchReach.Misses ->
+                        if (onlyNamedObjectValues(project, function)) NativeSearchReach.Exhaustive else link
+                }
+            is UnsearchableConventionRole -> NativeSearchReach.Misses(ConventionSearchGap.NoProvider(role))
+        }
+    return covered(native, function.name?.let(ConventionSiteSyntax::forFunction))
 }
 
 private val COMPILED_DECLARATION = ConventionSearchCoverage.Incomplete(ConventionSearchGap.CompiledDeclaration)
@@ -121,26 +166,62 @@ internal fun IntellijReadObservation.conventionLinkScope(
     project: Project,
     subject: PsiElement,
     searched: CompiledRelationScope,
-): GlobalSearchScope {
-    val everywhere = GlobalSearchScope.projectScope(project)
+): GlobalSearchScope =
+    when (val callers = subjectCallers(project, subject, searched)) {
+        SubjectCallers.Unknown -> GlobalSearchScope.projectScope(project)
+        is SubjectCallers.Known -> union(callers.closures.values.flatten().toSet())
+    }
+
+/**
+ * Where a call of [subject] can be in a search over [searched]: in a searched module that sees the subject's module.
+ * Without a known module graph, every searched file stays possible.
+ */
+internal fun IntellijReadObservation.conventionSiteScope(
+    project: Project,
+    subject: PsiElement,
+    searched: CompiledRelationScope,
+): GlobalSearchScope =
+    when (val callers = subjectCallers(project, subject, searched)) {
+        SubjectCallers.Unknown -> searched.nativeScope
+        is SubjectCallers.Known -> searched.nativeScope.intersectWith(union(callers.closures.keys))
+    }
+
+private fun union(modules: Set<Module>): GlobalSearchScope =
+    // No searched module can call the subject, so no searched call site exists and no link can matter.
+    if (modules.isEmpty()) GlobalSearchScope.EMPTY_SCOPE
+    else GlobalSearchScope.union(modules.map(GlobalSearchScope::moduleScope))
+
+/** The searched modules that can call one subject. */
+private sealed interface SubjectCallers {
+    /** Each searched module that sees the subject's module, with every module that it sees. */
+    data class Known(val closures: Map<Module, Set<Module>>) : SubjectCallers
+
+    /** The subject's module, or a module name on the way, does not name exactly one live module. */
+    data object Unknown : SubjectCallers
+}
+
+private fun IntellijReadObservation.subjectCallers(
+    project: Project,
+    subject: PsiElement,
+    searched: CompiledRelationScope,
+): SubjectCallers {
     val owner = call(IntellijReadCall.MODULE_FOR_ELEMENT) { ModuleUtilCore.findModuleForPsiElement(subject) }
-    if (owner == null || owner.isDisposed) return everywhere
+    if (owner == null || owner.isDisposed) return SubjectCallers.Unknown
     val graph = ModuleVisibility(this, project)
-    val reached = linkedSetOf<Module>()
+    val callers = linkedMapOf<Module, Set<Module>>()
     for (name in searched.sourceRoots.mapTo(linkedSetOf()) { it.module.value }) {
         when (val closure = graph.closure(name)) {
-            ModuleClosure.Unmatched -> return everywhere
-            is ModuleClosure.Known -> if (owner in closure.modules) reached += closure.modules
+            ModuleClosure.Unmatched -> return SubjectCallers.Unknown
+            is ModuleClosure.Known -> if (owner in closure.modules) callers[closure.start] = closure.modules
         }
     }
-    // No searched module can call the subject, so no searched call site takes a value from any link.
-    return if (reached.isEmpty()) GlobalSearchScope.EMPTY_SCOPE
-    else GlobalSearchScope.union(reached.map(GlobalSearchScope::moduleScope))
+    return SubjectCallers.Known(callers)
 }
 
 /** One module and every module that it sees, directly or not. */
 private sealed interface ModuleClosure {
-    data class Known(val modules: Set<Module>) : ModuleClosure
+    /** [modules] holds [start] itself. */
+    data class Known(val start: Module, val modules: Set<Module>) : ModuleClosure
 
     /** A module name on the way does not name exactly one live module. */
     data object Unmatched : ModuleClosure
@@ -166,7 +247,7 @@ private class ModuleVisibility(private val observation: IntellijReadObservation,
                 is ModuleClosure.Known -> pending += direct.modules
             }
         }
-        return ModuleClosure.Known(reached)
+        return ModuleClosure.Known(start, reached)
     }
 
     private fun live(name: String): Module? = byName[name]?.singleOrNull()?.takeUnless(Module::isDisposed)
@@ -183,7 +264,7 @@ private class ModuleVisibility(private val observation: IntellijReadObservation,
             it.additionalVisibleModuleNames + it.dependsOnModuleNames + it.implementedModuleNames
         }
         val facets = named.orEmpty().map { live(it) ?: return ModuleClosure.Unmatched }
-        return ModuleClosure.Known(entries + facets)
+        return ModuleClosure.Known(module, entries + facets)
     }
 }
 
@@ -251,16 +332,16 @@ private fun IntellijK2RelationProjection.brokenTypeLink(
     project: Project,
     scope: GlobalSearchScope,
     receiver: ConventionReceiver,
-): ConventionSearchCoverage {
+): NativeSearchReach {
     for ((name, role) in TYPE_LINKS) {
         val links = mutableListOf<KtNamedFunction>()
         KotlinFunctionShortNameIndex.processElements(name, project, scope) { links.add(it) }
         for (link in links) {
             if (observation.canProduce(link, receiver))
-                return ConventionSearchCoverage.Incomplete(ConventionSearchGap.TypeLink(role, linkLocation(link)))
+                return NativeSearchReach.Misses(ConventionSearchGap.TypeLink(role, linkLocation(link)))
         }
     }
-    return ConventionSearchCoverage.Exhaustive
+    return NativeSearchReach.Exhaustive
 }
 
 /** The link's name locates it; a declaration without one is located by its whole text. */

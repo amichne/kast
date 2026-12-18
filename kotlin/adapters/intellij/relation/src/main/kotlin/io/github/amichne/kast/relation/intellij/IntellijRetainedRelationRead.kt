@@ -31,6 +31,7 @@ internal class IntellijRetainedRelationRead(
     private val cancellationCheck: () -> Unit,
     private val inventories: IntellijReferenceInventoryReuse = IntellijReferenceInventoryReuse.Disabled,
     private val memberCalls: KotlinMemberCallSearch = KotlinMemberCallSearch.None,
+    private val conventionSites: ConventionSiteSearch = ConventionSiteSearch.None,
     private val admitsReference: (PsiReference) -> Boolean = { true },
 ) {
     private val locators = IntellijRelationLocators(project, scope, projection, cancellationCheck, observation)
@@ -55,6 +56,7 @@ internal class IntellijRetainedRelationRead(
                             limits,
                             observation,
                             memberCalls,
+                            conventionSites,
                             admitsReference,
                         )
                         .prepare(subject)

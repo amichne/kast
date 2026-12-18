@@ -29,9 +29,13 @@ import io.github.amichne.kast.workspace.intellij.read.localIdentityRejected
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
 import java.nio.file.Path
 import org.jetbrains.kotlin.analysis.api.projectStructure.kaModule
+import org.jetbrains.kotlin.analysis.api.resolution.KaSuccessCallInfo
+import org.jetbrains.kotlin.idea.references.KtInvokeFunctionReference
 import org.jetbrains.kotlin.idea.references.KtReference
+import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
+import org.jetbrains.kotlin.psi.KtOperationReferenceExpression
 import org.jetbrains.kotlin.psi.KtProperty
 
 /** Request-local exact lookup and K2 projection for relation subjects and endpoints. */
@@ -210,13 +214,32 @@ internal class IntellijK2RelationProjection(
                 JavaPropertySite.Unresolved -> Unit
             }
         }
-        if (!reference.element.isConventionCallSite())
-            return confirmResolvedTarget(reference, resolve(reference), subject)
+        // An operator that calls no function, such as `a == null`, names no declaration.
+        if (site is KtOperationReferenceExpression && !site.callsFunction()) {
+            return IntellijReferenceTargetResult.Different
+        }
+        if (!reference.element.isConventionCallSite()) {
+            val resolved = resolve(reference)
+            if (resolved == IntellijK2ResolvedDeclaration.Unresolved && reference.callsWithoutInvoke())
+                return IntellijReferenceTargetResult.Different
+            return confirmResolvedTarget(reference, resolved, subject)
+        }
         val targets = resolveConventionTargets(reference).map { confirmResolvedTarget(reference, it, subject) }
         return targets.firstOrNull { it is IntellijReferenceTargetResult.Confirmed }
             ?: if (targets.isEmpty() || IntellijReferenceTargetResult.Unresolved in targets)
                 IntellijReferenceTargetResult.Unresolved
             else IntellijReferenceTargetResult.Different
+    }
+
+    /**
+     * An invoke reference without a target belongs to a call that the compiler may still resolve to an ordinary
+     * function. That call invokes nothing, so its invoke reference names no declaration. A call that does not resolve
+     * keeps the reference unresolved.
+     */
+    private fun KtReference.callsWithoutInvoke(): Boolean {
+        if (this !is KtInvokeFunctionReference) return false
+        val call = element as? KtCallExpression ?: return false
+        return observation.observedAnalyze(call) { call.resolveToCall() is KaSuccessCallInfo }
     }
 
     /** A property site names the subject when the subject is one of the accessors that [use] calls. */
