@@ -5,6 +5,9 @@
   "description": "Each document that kast-recipe prints when it refuses a request. The recipe exits 64 after it prints one. A rejection that Kast or a Kast shell command prints passes through unchanged and is not described here.",
   "oneOf": [
     {
+      "$ref": "#/$defs/ACCEPTED_COMPLETENESS_INVALID"
+    },
+    {
       "$ref": "#/$defs/AMBIGUOUS_DECLARATION"
     },
     {
@@ -153,6 +156,23 @@
     }
   ],
   "$defs": {
+    "ACCEPTED_COMPLETENESS_INVALID": {
+      "description": "An --accepted-completeness flag does not have the value complete or partial.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason"
+      ],
+      "properties": {
+        "type": {
+          "const": "recipe_rejected"
+        },
+        "reason": {
+          "const": "ACCEPTED_COMPLETENESS_INVALID"
+        }
+      }
+    },
     "AMBIGUOUS_DECLARATION": {
       "description": "More than one declaration matches the selector.",
       "type": "object",

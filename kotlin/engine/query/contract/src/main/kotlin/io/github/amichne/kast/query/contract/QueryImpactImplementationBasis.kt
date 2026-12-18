@@ -56,7 +56,8 @@ private fun ValueImplementationDispatch.hasForeignBasis(lease: SemanticReadAutho
             is ValueImplementationCoverage.Exhausted -> false
             is ValueImplementationCoverage.Incomplete ->
                 when (val current = covered.evidence) {
-                    is RelationIncompleteCoverage.TerminalIncomplete -> false
+                    is RelationIncompleteCoverage.TerminalIncomplete,
+                    is RelationIncompleteCoverage.Refused -> false
                     is RelationIncompleteCoverage.Resumable -> current.continuation.authority != lease.identity
                 }
         }

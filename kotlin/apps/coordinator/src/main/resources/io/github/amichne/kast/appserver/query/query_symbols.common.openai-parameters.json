@@ -349,6 +349,17 @@
               "type": "null"
             }
           ]
+        },
+        "acceptedCompleteness": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "COMPLETE",
+            "PARTIAL",
+            null
+          ]
         }
       },
       "required": [
@@ -359,7 +370,8 @@
         "retention",
         "executionBudget",
         "executionMode",
-        "declaredEffects"
+        "declaredEffects",
+        "acceptedCompleteness"
       ],
       "additionalProperties": false
     },

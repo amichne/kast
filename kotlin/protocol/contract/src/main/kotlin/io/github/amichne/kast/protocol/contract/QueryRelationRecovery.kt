@@ -49,8 +49,9 @@ internal sealed interface UnprovenReadDirection {
 
 /**
  * The direction of a read whose completion was not proven. A known change to the request or workspace comes first.
- * Otherwise retained rows are read as a partial answer, and a read that retained none is reported. The evidence variant
- * decides between the two, so no read action exists without retained rows.
+ * Otherwise retained rows are read as a partial answer, a refused read runs again as one that accepts a partial answer,
+ * and a read that retained none is reported. The evidence variant decides between them, so no read action exists
+ * without retained rows.
  */
 internal fun QueryRunRejection.CompletionUnproven.recoveryAction(): ReadRecoveryAction =
     when (val retained = evidence) {
@@ -63,6 +64,11 @@ internal fun QueryRunRejection.CompletionUnproven.recoveryAction(): ReadRecovery
             when (val direction = retained.originalEvidenceSummary.direction()) {
                 is UnprovenReadDirection.Rerun -> direction.rerun.action
                 UnprovenReadDirection.Unattributed -> ReadRecoveryAction.REPORT_FAILURE
+            }
+        is QueryCompletionEvidenceDocument.Refused ->
+            when (val direction = retained.originalEvidenceSummary.direction()) {
+                is UnprovenReadDirection.Rerun -> direction.rerun.action
+                UnprovenReadDirection.Unattributed -> ReadRecoveryAction.RERUN_ACCEPTING_PARTIAL
             }
     }
 

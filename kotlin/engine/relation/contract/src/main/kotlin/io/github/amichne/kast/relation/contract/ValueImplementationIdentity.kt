@@ -91,6 +91,7 @@ private fun CanonicalWriter.implementationCoverage(coverage: ValueImplementation
                     field(evidence.continuation.fingerprint.value)
                 }
                 is RelationIncompleteCoverage.TerminalIncomplete -> field("TERMINAL_INCOMPLETE")
+                is RelationIncompleteCoverage.Refused -> field("REFUSED")
             }
             field(evidence.knownMinimum.value.toString())
             field(evidence.limitations.size.toString())

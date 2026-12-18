@@ -647,6 +647,63 @@ class CallSitesTest(KastRecipeCase):
                 self.assertEqual(64, result.returncode)
                 self.assertEqual("FLAG_NOT_A_RELATION_SCOPE", json.loads(result.stdout)["reason"])
 
+    def test_a_refusal_before_the_read_passes_unchanged_and_names_the_request_that_accepts_a_partial_answer(
+        self,
+    ) -> None:
+        plan = [{"prefix": ["query", "sites", "--ref", "exact:v5:A", "--omit-line-text", "--list-callable-references",
+                            "--jq"], "stdout": KNOWN_PARTIAL_REFUSAL, "status": 10}]
+        result, _ = self.run_recipe(plan, "call-sites", "--ref", "exact:v5:A")
+        self.assertEqual((10, json.loads(KNOWN_PARTIAL_REFUSAL)), (result.returncode, json.loads(result.stdout)))
+        result, _ = self.run_recipe(plan, "call-sites", "--ref", "exact:v5:A", text=True)
+        self.assertEqual(10, result.returncode, result.stderr)
+        self.assertIn("rerun_accepting_partial", result.stdout)
+        self.assertIn("acceptedCompleteness: PARTIAL", result.stdout)
+
+    def test_an_accepted_partial_answer_reaches_kast_and_lists_the_confirmed_sites_as_partial(self) -> None:
+        completeness = with_gaps(COMPLETENESS, "OMISSIONS", "COMPLETION_UNPROVEN").replace(
+            '"omissions":0', '"omissions":1')
+        reply = sites_reply("exact:v5:A", "--omit-line-text", "--list-callable-references",
+                            "--accepted-completeness=partial", "--jq", sites=[site("a.kt", 2, "call()", 0)],
+                            completeness=completeness)
+        for verb in ("call-sites", "uses"):
+            with self.subTest(verb=verb):
+                result, _ = self.run_recipe([dict(reply)], verb, "--ref", "exact:v5:A", "--accepted-completeness=partial")
+                self.assertEqual(0, result.returncode, result.stderr)
+                listed = json.loads(result.stdout)
+                self.assertEqual(("partial", ["OMISSIONS", "COMPLETION_UNPROVEN"]),
+                                 (listed["completeness"]["state"], listed["completeness"]["gaps"]))
+                self.assertEqual([{"file": "a.kt", "line": 2, "context": "CODE"}], listed["sites"])
+        result, _ = self.run_recipe([dict(reply)], "call-sites", "--ref", "exact:v5:A", "--accepted-completeness=partial",
+                                    text=True)
+        self.assertEqual("Uses: not complete: 1 omission, gap COMPLETION_UNPROVEN; 4 stored-lambda calls left out, 1 site:",
+                         result.stdout.splitlines()[0])
+
+    def test_an_accepted_completeness_outside_complete_and_partial_runs_no_query(self) -> None:
+        for flag in ("--accepted-completeness=qualified", "--accepted-completeness=PARTIAL", "--accepted-completeness"):
+            with self.subTest(flag=flag):
+                result, _ = self.run_recipe([], "call-sites", "--ref", "exact:v5:A", flag)
+                self.assertEqual((64, "ACCEPTED_COMPLETENESS_INVALID"),
+                                 (result.returncode, json.loads(result.stdout)["reason"]))
+
+
+# A complete-only references query that Kast knows to be partial before its read, as `kast query sites` passes it.
+KNOWN_PARTIAL_REFUSAL = json.dumps({
+    "type": "rejected_document",
+    "document": {
+        "operation": "query.run", "status": "rejected",
+        "rejection": {"type": "COMPLETION_UNPROVEN", "detail": {
+            "header": {"stop": "TERMINAL_INCOMPLETE", "coverage": "PARTIAL", "confirmedRows": {"type": "NOT_READ"},
+                       "absence": "NOT_PROVEN",
+                       "text": "Stopped: TERMINAL_INCOMPLETE. Coverage: PARTIAL. Confirmed rows: not read. "
+                               "Absence is not proven."},
+            "cause": {"type": "OMITTED_EVIDENCE"},
+            "evidence": {"type": "REFUSED", "omissions": [{
+                "subject": "exact:v5:A", "relation": "references",
+                "evidence": {"provider": "INTELLIJ_REFERENCES_V2", "reason": "PROVIDER_INCOMPLETE",
+                             "cause": {"type": "convention_search", "gap": {"type": "compiled_declaration"}}}}],
+                "rerunWith": {"acceptedCompleteness": "PARTIAL"}}}},
+        "next_action": "rerun_accepting_partial"}}, separators=(",", ":"))
+
 
 EMPTY_COMPLETENESS = '{"state":"complete","failures":0,"omissions":0,"total":0,"excluded_callback_calls":0,"gaps":[]}'
 PARTIAL_COMPLETENESS = (
@@ -1685,7 +1742,7 @@ class AffectedTest(KastRecipeCase):
     def test_a_missing_base_and_flags_outside_the_relation_scope_are_refused(self) -> None:
         result, _ = self.run_recipe([], "affected")
         self.assertEqual(64, result.returncode)
-        for flag in ("--in", "--accounted", "--list-callable-references"):
+        for flag in ("--in", "--accounted", "--list-callable-references", "--accepted-completeness=partial"):
             with self.subTest(flag=flag):
                 result, _ = self.run_recipe([], "affected", "--base", "main", flag, "src")
                 self.assertEqual((64, "FLAG_NOT_A_RELATION_SCOPE"),
@@ -2220,10 +2277,18 @@ class CallersTest(KastRecipeCase):
                 result, _ = self.run_recipe(plan, "callers", "--ref", "exact:v5:A")
                 self.assertEqual((expected, json.loads(stdout)), (result.returncode, json.loads(result.stdout)))
 
+    def test_an_accepted_partial_answer_reaches_kast_query_callers(self) -> None:
+        report = callers_report("unproven")
+        plan = [{"prefix": [*self.COMMAND, "--accepted-completeness=partial", "--json"], "stdout": report,
+                 "status": 10}]
+        result, _ = self.run_recipe(plan, "callers", "--ref", "exact:v5:A", "--accepted-completeness=partial")
+        self.assertEqual((10, json.loads(report)), (result.returncode, json.loads(result.stdout)), result.stderr)
+
     def test_flags_outside_the_relation_scope_or_malformed_set_ids_run_no_query(self) -> None:
         for arguments, reason in ((["--in", "src"], "FLAG_NOT_A_RELATION_SCOPE"),
                                   (["--relation", "callees"], "FLAG_NOT_A_RELATION_SCOPE"),
-                                  (["--declared-effects=a,,b"], "DECLARED_EFFECT_SET_IDS_INVALID")):
+                                  (["--declared-effects=a,,b"], "DECLARED_EFFECT_SET_IDS_INVALID"),
+                                  (["--accepted-completeness=qualified"], "ACCEPTED_COMPLETENESS_INVALID")):
             with self.subTest(arguments=arguments):
                 result, _ = self.run_recipe([], "callers", "--ref", "exact:v5:A", *arguments)
                 self.assertEqual((64, reason), (result.returncode, json.loads(result.stdout)["reason"]))
@@ -2301,6 +2366,14 @@ class RelationVerbTest(KastRecipeCase):
                 result, _ = self.run_recipe(plan, verb, "--ref", "exact:v5:A", *extra, "--relation-in", "src")
                 self.assertEqual(0, result.returncode, result.stderr)
                 self.assertEqual(["first"], [row["name"] for row in json.loads(result.stdout)["items"]])
+
+    def test_callees_and_implementations_take_no_accepted_completeness(self) -> None:
+        # Their relations never refuse before the read, so the flag would change nothing.
+        for verb in ("callees", "implementations"):
+            with self.subTest(verb=verb):
+                result, _ = self.run_recipe([], verb, "--ref", "exact:v5:A", "--accepted-completeness=partial")
+                self.assertEqual((64, "FLAG_NOT_A_RELATION_SCOPE"),
+                                 (result.returncode, json.loads(result.stdout)["reason"]))
 
     def test_relation_rows_name_each_declaration_at_its_line(self) -> None:
         # UTF-16 offsets: "é" is one unit in two bytes, so line 3 starts at offset 12, which is byte 13.

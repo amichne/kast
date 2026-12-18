@@ -168,6 +168,24 @@ sealed interface QueryCompletionEvidenceDocument {
         val cause: QueryCompletionRetentionFailure,
         val originalEvidenceSummary: QueryEvidenceSummaryState = QueryEvidenceSummaryState.Uncaptured,
     ) : QueryCompletionEvidenceDocument
+
+    /**
+     * The run accepts only a complete answer, and a hop knew before its read that its answer could not be complete. So
+     * the run read nothing more and retained no row. [omissions] name each gap with its cause. The same request that
+     * accepts a partial answer runs the read.
+     */
+    data class Refused(
+        val omissions: BoundedProtocolList<QueryRelationOmissionDocument>,
+        val originalEvidenceSummary: QueryEvidenceSummaryState = QueryEvidenceSummaryState.Uncaptured,
+    ) : QueryCompletionEvidenceDocument {
+        init {
+            require(omissions.values.isNotEmpty()) { "A refusal names the gap that caused it" }
+        }
+
+        /** The next step: the same request, which now accepts a partial answer. */
+        fun rerunRequest(refused: QueryRunRequest.Run): QueryRunRequest.Run =
+            refused.copy(acceptedCompleteness = QueryAcceptedCompletenessDocument.PARTIAL)
+    }
 }
 
 enum class QueryCompletionLimitationsFailure {

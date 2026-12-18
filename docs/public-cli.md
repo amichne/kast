@@ -147,8 +147,10 @@ The report counts documentation links, imports, callable references and labels w
 Add `--list-callable-references` to list callable references as sites.
 Add `--accounted` to report each resolved position, so a text search can skip it.
 Add `--omit-line-text` to list each site without its line text. The report then grows with the number of sites and not with the length of their lines.
-The command accepts only the relation scope flags.
+The command accepts only the relation scope flags and `--accepted-completeness`.
 A partial or rejected page passes through unchanged with its exit status.
+With `--accepted-completeness=partial`, the command reads the confirmed rows of a partial or unproven answer.
+Its `completeness.state` is then `partial`, and `gaps` names each reason, such as `COMPLETION_UNPROVEN`.
 A refusal is `{"type":"recipe_rejected","reason":TOKEN}`. It exits 5 when a source line is unreadable and 6 otherwise.
 
 ## List callers with their recovery
@@ -175,7 +177,8 @@ An incomplete report with omissions lists `omission_samples`: up to five located
 UTF-16 `start` and `end`, and its `reason`, such as `UNRESOLVED_TARGET`. `remaining` counts the others.
 A listed source use or callable reference has no proven caller. Do not report the function that encloses it as its
 caller.
-The relation scope flags apply to both reads. `--declared-effects` applies to the `callers` query.
+The relation scope flags apply to both reads. `--declared-effects` and `--accepted-completeness` apply to the
+`callers` query. The reference sites always accept only a complete answer.
 A refusal is `{"type":"recipe_rejected","reason":TOKEN}`, with the exit status of its reason.
 
 ## List uses outside a diff
@@ -267,6 +270,32 @@ Without a seeded row at the selected position, the refusal is `PRODUCER_SEED_UNA
 Kast gave for a call without a seed in `causes`, counts the seeded rows in `seeds`, and exits 2.
 Any other `callers` rejection, or a run reply that the command cannot read, passes through unchanged with its exit
 status.
+
+## Accept a partial answer
+
+A `RUN` accepts only a complete answer by default.
+When Kast knows before the read that the answer cannot be complete, the run refuses at once and reads no reference.
+One cause is a convention operator, such as `compareTo`, whose declaration is compiled and has no indexed source.
+The refusal is a `COMPLETION_UNPROVEN` rejection with these parts:
+
+- `evidence.type` is `REFUSED`, and `evidence.omissions` names each gap with its cause.
+- `header.confirmedRows.type` is `NOT_READ`, and `header.absence` is `NOT_PROVEN`.
+- `evidence.rerunWith` gives `{"acceptedCompleteness":"PARTIAL"}`, and `next_action` is `rerun_accepting_partial`.
+- The original coverage progress is `TerminalIncomplete` with the reason `completeness-known-partial`.
+
+To read the confirmed rows, send the same request again with `acceptedCompleteness` set to `PARTIAL`.
+On the command line, add `--accepted-completeness=partial` to `kast query`, `kast query sites` or `kast query callers`:
+
+```sh
+kast query sites --ref "$SYMBOL_REF" --accepted-completeness=partial --json
+```
+
+The read then runs and keeps the confirmed rows of the answer.
+A raw `kast query` returns them as a retained rejection with `nextQuery`.
+`kast query sites` and `kast query callers` read them and report the answer as partial with its gaps.
+A partial answer never proves that a use is absent.
+`--minus`, `--without` and complete-only proofs reject a partial right input with either value.
+`kast query affected` and `kast query impact` accept only a complete answer.
 
 ## Read output and exit status
 

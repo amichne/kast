@@ -341,8 +341,22 @@ private constructor(
     val budget: RelationBudget,
     val position: RelationReadPosition,
     val boundary: RelationSearchBoundary,
+    /** Internal reads keep every confirmed row. Only a reader that needs a complete answer refuses a partial one. */
+    val acceptedCompleteness: RelationAcceptedCompleteness = RelationAcceptedCompleteness.PARTIAL,
 ) {
     val scopeFingerprint: RelationScopeFingerprint = RelationScopeFingerprint.from(subject, boundary)
+
+    /** The same hop for a reader that accepts [completeness]. Only the refusal before the read depends on it. */
+    fun accepting(completeness: RelationAcceptedCompleteness): RelationRequest =
+        RelationRequest(
+            subject = subject,
+            meaning = meaning,
+            budget = budget,
+            position = position,
+            boundary = boundary,
+            acceptedCompleteness = completeness,
+        )
+
     val searchScope: SymbolSearchScope = boundary.effectiveScope(subject)
     val searchConstraints: SymbolDiscoveryConstraints = boundary.effectiveConstraints(subject)
 

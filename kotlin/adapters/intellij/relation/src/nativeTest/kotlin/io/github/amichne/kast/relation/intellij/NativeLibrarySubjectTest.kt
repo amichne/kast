@@ -10,12 +10,17 @@ import com.intellij.openapi.roots.OrderRootType
 import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.search.GlobalSearchScope
 import com.intellij.testFramework.IndexingTestUtil
+import io.github.amichne.kast.relation.contract.ConventionSearchGap
+import io.github.amichne.kast.relation.contract.RelationAcceptedCompleteness
 import io.github.amichne.kast.relation.contract.RelationBatch
 import io.github.amichne.kast.relation.contract.RelationCompilation
 import io.github.amichne.kast.relation.contract.RelationEndpoint
+import io.github.amichne.kast.relation.contract.RelationIncompleteCoverage
 import io.github.amichne.kast.relation.contract.RelationMeaning
+import io.github.amichne.kast.relation.contract.RelationOmissionCause
 import io.github.amichne.kast.relation.contract.RelationRequest
 import io.github.amichne.kast.relation.contract.RelationSearchBoundary
+import io.github.amichne.kast.relation.contract.RelationWorkCount
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
 import io.github.amichne.kast.symbol.contract.SymbolLibraryPolicy
@@ -89,7 +94,7 @@ class NativeLibrarySubjectTest : NativeReferenceFixtureTest() {
                     },
             )
         for ((label, subject) in subjects) {
-            val read = fixture.read(RelationMeaning.References, subject)
+            val read = fixture.read(RelationMeaning.References, subject = subject)
             assertTrue("$label must fail closed, received $read", read is RelationCompilation.Qualified)
         }
     }
@@ -131,6 +136,46 @@ class NativeLibrarySubjectTest : NativeReferenceFixtureTest() {
         assertTrue("compareTo must fail closed, received $read", read is RelationCompilation.Qualified)
     }
 
+    /** A read that needs a complete answer stops before it reads, because no read can find every operator use. */
+    fun testACompleteOnlyConventionReadRefusesBeforeItReads() {
+        val read =
+            libraryFixture().read(RelationMeaning.References, RelationAcceptedCompleteness.COMPLETE) {
+                javaMember("java.io.File", "compareTo")
+            }
+        assertTrue("compareTo must refuse, received $read", read is RelationCompilation.Qualified)
+        val qualified = read as RelationCompilation.Qualified
+        assertTrue(
+            "The refusal reads nothing, received ${qualified.coverage}",
+            qualified.coverage is RelationIncompleteCoverage.Refused,
+        )
+        assertEquals(RelationWorkCount.NONE, qualified.batch.examinedWorkUnits)
+        assertEquals(emptyList<Int>(), qualified.batch.offsets())
+        assertEquals(
+            listOf(RelationOmissionCause.ConventionSearch(ConventionSearchGap.CompiledDeclaration)),
+            qualified.batch.omissions.map { it.cause },
+        )
+    }
+
+    /** A reader that accepts a partial answer gets the confirmed uses, which prove no absence. */
+    fun testAPartialConventionReadKeepsItsConfirmedRows() {
+        val read =
+            libraryFixture().read(RelationMeaning.References, RelationAcceptedCompleteness.PARTIAL) {
+                javaMember("java.io.File", "compareTo")
+            }
+        assertTrue("compareTo must stay partial, received $read", read is RelationCompilation.Qualified)
+        val qualified = read as RelationCompilation.Qualified
+        assertTrue(
+            "The partial read is terminal, received ${qualified.coverage}",
+            qualified.coverage is RelationIncompleteCoverage.TerminalIncomplete,
+        )
+        val confirmed = listOf(SOURCE.indexOf("< java.io.File(\"b\")"), SOURCE.indexOf("compareTo(java.io.File"))
+        assertEquals(confirmed, qualified.batch.offsets())
+        assertEquals(
+            listOf(RelationOmissionCause.ConventionSearch(ConventionSearchGap.CompiledDeclaration)),
+            qualified.batch.omissions.map { it.cause },
+        )
+    }
+
     /** A decompiled body has no calls to read, so an empty callee set would be a false proof. */
     fun testCalleesOfABinaryBodyFailClosed() {
         val read =
@@ -154,16 +199,17 @@ class NativeLibrarySubjectTest : NativeReferenceFixtureTest() {
         meaning: RelationMeaning,
         subject: () -> PsiNamedElement,
     ): RelationBatch {
-        val read = read(meaning, subject)
+        val read = read(meaning, subject = subject)
         assertTrue("Expected a complete $meaning read, received $read", read is RelationCompilation.Complete)
         return (read as RelationCompilation.Complete).batch
     }
 
     private fun NativeReferenceFixture.read(
         meaning: RelationMeaning,
+        accepted: RelationAcceptedCompleteness = RelationAcceptedCompleteness.PARTIAL,
         subject: () -> PsiNamedElement,
     ): RelationCompilation = runBlocking {
-        val selected = readAction { libraryRequest(meaning, subject()) }
+        val selected = readAction { libraryRequest(meaning, subject()).accepting(accepted) }
         IntellijRelationCompilerQuery()
             .read(
                 project = project,
@@ -286,5 +332,6 @@ private val SOURCE =
     fun useJavaAccessor() = java.io.File("x").name /*java accessor*/
     fun useJavaGetter() = java.io.File("x").getParentFile() /*java getter*/
     fun useJavaConvention() = java.io.File("a") < java.io.File("b")
+    fun useJavaConventionCall() = java.io.File("a").compareTo(java.io.File("b"))
     """
         .trimIndent()

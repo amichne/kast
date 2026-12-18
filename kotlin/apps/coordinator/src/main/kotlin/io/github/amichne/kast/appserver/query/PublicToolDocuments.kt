@@ -85,6 +85,12 @@ internal enum class PublicToolRetention {
 }
 
 @Serializable
+internal enum class PublicToolAcceptedCompleteness {
+    @SerialName("COMPLETE") COMPLETE,
+    @SerialName("PARTIAL") PARTIAL,
+}
+
+@Serializable
 internal enum class PublicToolSourcePolicy {
     @SerialName("PRODUCTION_ONLY") PRODUCTION_ONLY,
     @SerialName("TEST_ONLY") TEST_ONLY,
@@ -259,6 +265,7 @@ internal data class PublicToolRunAction(
     val executionBudget: PublicToolExecutionBudget? = null,
     val executionMode: QueryExecutionModeDocument? = null,
     val declaredEffects: io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetsDocument? = null,
+    val acceptedCompleteness: PublicToolAcceptedCompleteness? = null,
 ) : PublicToolAction
 
 @Serializable

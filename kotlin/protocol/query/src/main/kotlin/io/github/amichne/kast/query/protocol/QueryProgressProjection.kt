@@ -50,4 +50,5 @@ private fun QueryTerminalReason.document() =
         QueryTerminalReason.OUTPUT_ITEM_TOO_LARGE -> QueryTerminalReasonDocument.OUTPUT_ITEM_TOO_LARGE
         QueryTerminalReason.CHECKPOINT_CAPACITY_EXCEEDED -> QueryTerminalReasonDocument.CHECKPOINT_CAPACITY_EXCEEDED
         QueryTerminalReason.NO_PROGRESS -> QueryTerminalReasonDocument.NO_PROGRESS
+        QueryTerminalReason.COMPLETENESS_KNOWN_PARTIAL -> QueryTerminalReasonDocument.COMPLETENESS_KNOWN_PARTIAL
     }

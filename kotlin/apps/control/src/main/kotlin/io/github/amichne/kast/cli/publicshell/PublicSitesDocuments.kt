@@ -128,13 +128,17 @@ private constructor(
             excludedCallbackCalls: Int,
             proofModel: QueryProofModelDocument,
             evidenceComplete: Boolean,
+            /** The gap of a listing that accepted a partial answer, absent when the listing is complete. */
+            listing: CompletenessGap? = null,
         ): SitesCompleteness {
             val gaps = buildList {
                 if (!exhaustive) add(CompletenessGap.NOT_EXHAUSTIVE)
                 if (failures != 0) add(CompletenessGap.FAILURES)
                 if (omissions != 0) add(CompletenessGap.OMISSIONS)
                 if (!evidenceComplete) add(CompletenessGap.EVIDENCE_INCOMPLETE)
+                listing?.let(::add)
             }
+                .distinct()
             val state = if (gaps.isEmpty()) CompletenessState.COMPLETE else CompletenessState.PARTIAL
             return SitesCompleteness(state, failures, omissions, total, excludedCallbackCalls, proofModel, gaps)
         }
@@ -155,6 +159,8 @@ internal enum class CompletenessGap {
     FAILURES,
     OMISSIONS,
     EVIDENCE_INCOMPLETE,
+    /** Kast rejected the completion, and the answer lists only the rows that it confirmed. */
+    COMPLETION_UNPROVEN,
 }
 
 /** One listed site: where it is, how Kast classified it and its line without leading space. */

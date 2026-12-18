@@ -201,6 +201,15 @@ enum class QueryExecutionModeDocument {
     RUNNER_CONTROLLED,
 }
 
+/** The completeness that the reader of a run accepts. */
+@Serializable
+enum class QueryAcceptedCompletenessDocument {
+    /** Only a complete answer. A run that is known to be partial before its read refuses at once and reads nothing. */
+    @SerialName("complete") COMPLETE,
+    /** A partial answer too. The read runs, and its confirmed rows never prove that a use is absent. */
+    @SerialName("partial") PARTIAL,
+}
+
 /** Each action carries exactly the input needed for that transition. */
 @Serializable
 @JsonClassDiscriminator("action")
@@ -225,6 +234,9 @@ sealed interface QueryRunRequest : OperationRequest {
         val executionMode: QueryExecutionModeDocument = QueryExecutionModeDocument.BOUNDED,
         /** Absent applies no declared effect set and leaves the answer unchanged. */
         @EncodeDefault(EncodeDefault.Mode.NEVER) val declaredEffects: QueryDeclaredEffectSetsDocument? = null,
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        @SerialName("accepted_completeness")
+        val acceptedCompleteness: QueryAcceptedCompletenessDocument = QueryAcceptedCompletenessDocument.COMPLETE,
         /**
          * The completion basis the Host admitted for this run: the selected sets and the bases of every retained result
          * it reads. It never crosses the wire, so a decoded request is always static until Host admission.
