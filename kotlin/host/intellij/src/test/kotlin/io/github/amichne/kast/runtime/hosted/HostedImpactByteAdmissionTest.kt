@@ -122,7 +122,7 @@ class HostedImpactByteAdmissionTest {
                     budget: RelationBudget,
                 ): ValueModelDeclarationRead = error("Unexpected model read")
             }
-        private val flow = ValueFlowCompilerPort { request ->
+        private val flow = ValueFlowCompilerPort.withoutPlacement { request ->
             check(flowCalls++ == 0) { "Unexpected flow call" }
             assertEquals(site, request.source)
             val step =

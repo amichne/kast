@@ -8,12 +8,20 @@ from pathlib import Path
 import inventory as subject
 
 ROOT = Path(__file__).resolve().parents[1]
-CATALOGUE = Path(__file__).resolve().parents[3] / "gradle/libs.versions.toml"
+# The catalogue that the recorded pin describes. The live gradle/libs.versions.toml can move to a newer platform
+# before the pin records its evidence; that drift is reported by the gate, not by these controls.
+CATALOGUE = Path(__file__).resolve().parent / "fixtures/recorded-catalogue.toml"
 EVIDENCE_CASES = ROOT / "inventory-evidence-cases.tsv"
 BASELINE_JUNIT = (
     ROOT
     / "evidence/baseline/hosted/TEST-io.github.amichne.kast.runtime.hosted.NativeScopedCacheManagerTraceTest.xml"
 )
+
+
+def test_the_recorded_catalogue_names_the_pinned_versions() -> None:
+    pin = subject.read_pin(ROOT)
+    assert isinstance(pin, subject.Accepted)
+    assert subject.catalogue_issues(CATALOGUE, pin.value) == ()
 
 
 def recorded_evidence() -> subject.CaseEvidence:

@@ -49,6 +49,9 @@ import io.github.amichne.kast.protocol.contract.ImpactRuleReferenceDocument
 import io.github.amichne.kast.protocol.contract.ImpactScopeExclusionDocument
 import io.github.amichne.kast.protocol.contract.ImpactSemanticBasisDocument
 import io.github.amichne.kast.protocol.contract.ImpactSiteAdmissionDocument
+import io.github.amichne.kast.protocol.contract.ImpactSitePlacementDocument
+import io.github.amichne.kast.protocol.contract.ImpactSitePlacementFailureDocument
+import io.github.amichne.kast.protocol.contract.ImpactSitePositionDocument
 import io.github.amichne.kast.protocol.contract.ImpactSourceRangeDocument
 import io.github.amichne.kast.protocol.contract.ImpactTransferEvidenceDocument
 import io.github.amichne.kast.protocol.contract.ImpactTransferKindDocument
@@ -304,7 +307,13 @@ class ImpactPathSchemaTest {
     private fun examples(): List<ImpactPathDocument> =
         with(Fixture()) {
             terminals.map {
-                ImpactPathDocument(site, bounded(emptyList()), ImpactRepresentationEvidenceDocument.NotModeled, it)
+                ImpactPathDocument(
+                    site,
+                    bounded(emptyList()),
+                    ImpactRepresentationEvidenceDocument.NotModeled,
+                    it,
+                    bounded(listOf(unplaced(site))),
+                )
             }
         }
 
@@ -492,4 +501,11 @@ class ImpactPathSchemaTest {
             is Refinement.Refined -> value
             is Refinement.Rejected -> error(failure.toString())
         }
+
+    private fun unplaced(site: ImpactValueSiteReferenceDocument) =
+        ImpactSitePositionDocument(
+            site.enclosing.file,
+            site.range,
+            ImpactSitePlacementDocument.Unplaced(ImpactSitePlacementFailureDocument.NOT_PLACED),
+        )
 }

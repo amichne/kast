@@ -92,6 +92,7 @@ internal fun QueryImpactLedger.storageBytes(g: QueryImpactRetainedGraph): Long =
             .saturatedAdd(g.collection(requestedSites) { it.storageBytes(g) })
             .saturatedAdd(g.collection(siteAccounting) { it.storageBytes(g) })
             .saturatedAdd(g.collection(peerBoundaries) { it.storageBytes(g) })
+            .saturatedAdd(placements.size.toLong() * PLACEMENT_STORAGE_BYTES)
             .saturatedAdd(
                 g.node(closure) {
                     when (val current = closure) {
@@ -247,3 +248,6 @@ internal fun QueryImpactPeerSiteAdmission.storageBytes(g: QueryImpactRetainedGra
                 }
             )
     }
+
+/** A key's file and range references and two positions of two integers each. */
+private const val PLACEMENT_STORAGE_BYTES = 64L

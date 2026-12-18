@@ -7,10 +7,14 @@ import com.intellij.openapi.roots.ModuleRootModificationUtil
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiDocumentManager
 import com.intellij.testFramework.IndexingTestUtil
+import io.github.amichne.kast.relation.contract.ConventionSearchGap
+import io.github.amichne.kast.relation.contract.ConventionTypeLinkRole
 import io.github.amichne.kast.relation.contract.RelationBatch
 import io.github.amichne.kast.relation.contract.RelationCompilation
 import io.github.amichne.kast.relation.contract.RelationLimitation
 import io.github.amichne.kast.relation.contract.RelationMeaning
+import io.github.amichne.kast.relation.contract.RelationOmissionCause
+import io.github.amichne.kast.relation.contract.RelationOmissionSample
 import io.github.amichne.kast.workspace.contract.ImportedWorkspaceModelState
 import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModel
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootBoundary
@@ -48,7 +52,28 @@ class NativeConventionLinkScopeTest : NativeConventionFixture() {
                 "Only the convention rule may qualify $meaning: $read",
                 RelationLimitation.PROVIDER_INCOMPLETE in (read as RelationCompilation.Qualified).coverage.limitations,
             )
+            assertDelegateLinkNamed(read as RelationCompilation.Qualified, meaning)
         }
+    }
+
+    /** The omission names the generic delegate and locates its `getValue`, in place of a bare incomplete mark. */
+    private fun assertDelegateLinkNamed(read: RelationCompilation.Qualified, meaning: RelationMeaning) {
+        val omission = read.batch.omissions.single { it.reason == RelationLimitation.PROVIDER_INCOMPLETE }
+        val cause = omission.cause
+        assertTrue("$meaning must name the convention rule: $cause", cause is RelationOmissionCause.ConventionSearch)
+        val gap = (cause as RelationOmissionCause.ConventionSearch).gap
+        assertTrue("$meaning must name the type link: $gap", gap is ConventionSearchGap.TypeLink)
+        val link = gap as ConventionSearchGap.TypeLink
+        assertEquals(ConventionTypeLinkRole.GET_VALUE, link.role)
+        val location = link.location
+        assertTrue("$meaning must locate the link: $location", location is RelationOmissionSample.Located)
+        val occurrence = (location as RelationOmissionSample.Located).occurrence
+        assertTrue(occurrence.file.stableValue, occurrence.file.stableValue.endsWith("side/Held.kt"))
+        val start = SIDE.indexOf("getValue")
+        assertEquals(
+            start to start + "getValue".length,
+            occurrence.range.startInclusive to occurrence.range.endExclusive,
+        )
     }
 
     private fun RelationBatch.sources(): List<String> = facts.map { it.source.name.value }

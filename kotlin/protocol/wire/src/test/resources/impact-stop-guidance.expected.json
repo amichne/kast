@@ -1,0 +1,9 @@
+[
+  {
+    "stop": {
+      "type": "UNRESOLVED_FLOW",
+      "cause": "EXTERNAL_CALL"
+    },
+    "count": 1
+  }
+]

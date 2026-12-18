@@ -266,7 +266,7 @@ class NativeUnresolvedMemberCallTest : NativeReferenceFixtureTest() {
         assertEquals(setOf(RelationLimitation.UNRESOLVED_TARGET), qualified.coverage.limitations)
         val omission = qualified.batch.omissions.single()
         assertEquals(RelationLimitation.UNRESOLVED_TARGET, omission.reason)
-        assertEquals(RelationRemediation.RESOLVE_SOURCE_ERRORS, omission.remediation)
+        assertEquals(RelationRemediation.CHECK_DIAGNOSTICS, omission.remediation)
         assertEquals(1L, (omission.measurement as RelationOmissionMeasurement.ObservedOnPage).items.value)
         val range = omission.samples.locations.single().range
         assertEquals(selectorOffset, range.startInclusive)

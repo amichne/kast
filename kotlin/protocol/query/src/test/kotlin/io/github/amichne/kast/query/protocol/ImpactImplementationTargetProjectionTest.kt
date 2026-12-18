@@ -14,6 +14,7 @@ import io.github.amichne.kast.protocol.contract.admitsExecutionOwner
 import io.github.amichne.kast.query.contract.QueryImpactFlowSemantics
 import io.github.amichne.kast.query.contract.QueryImpactLedger
 import io.github.amichne.kast.query.contract.QueryImpactPath
+import io.github.amichne.kast.query.contract.QueryImpactPlacements
 import io.github.amichne.kast.query.contract.QueryImpactRepresentation
 import io.github.amichne.kast.query.contract.QueryImpactTerminal
 import io.github.amichne.kast.query.contract.QueryImpactWitnessSection
@@ -172,7 +173,7 @@ class ImpactImplementationTargetProjectionTest {
         val encoded =
             Json.encodeToJsonElement(
                     ImpactPathDocument.serializer(),
-                    path.impactDocument().value(),
+                    path.impactDocument(QueryImpactPlacements.NONE).value(),
                 )
                 .jsonObject
         val terminal = encoded.getValue("terminal").jsonObject

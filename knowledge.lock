@@ -340,7 +340,7 @@
     "recovery-stages": {
       "symbol kotlin/engine/evidence/contract/src/main/kotlin/io/github/amichne/kast/evidence/contract/MutationRecoveryRecord.kt::MutationRecoveryStage": {
         "algorithm": "sha256",
-        "sha256": "85055878afdb11ada249d65eee9f4bc2cefe4d2d1bd091168a438d6ba4e53df0"
+        "sha256": "03cb5c261a43cc6fad50f3aba52203d6148303183f26b9217dd0462e2bb8db14"
       }
     },
     "release-owner": {
@@ -398,7 +398,7 @@
       },
       "key docs/public/docs.json#/navigation/groups": {
         "algorithm": "sha256",
-        "sha256": "81c14e6bdc6eb9d3d3d2cf57173aa4131644a826eac53c63a93597818809e5b3"
+        "sha256": "9f5530dd4a3cc7704bc7c6b8f8809198cd977c493a369fb2b58fedf5bfd5ea29"
       }
     },
     "source-regions": {

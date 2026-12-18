@@ -697,6 +697,7 @@ val kastRecipeTest = tasks.register<SealedVerificationTask>("kastRecipeTest") {
     description = "Runs the shipped kast-recipe command against a strictly scripted kast executable."
     sealedInputs.include(
         "agent-tools/skills/kast/scripts/kast-recipe",
+        "agent-tools/skills/kast/scripts/recipe-rejections.sh",
         "packaging/tests/test-kast-recipe.py",
         "kotlin/apps/control/src/test/resources/recipe/*.json",
         "kotlin/apps/control/src/test/resources/affected/*.expected.json",

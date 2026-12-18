@@ -9,6 +9,7 @@ import io.github.amichne.kast.protocol.contract.ImpactFlowObligationEvidenceDocu
 import io.github.amichne.kast.protocol.contract.ImpactPathDocument
 import io.github.amichne.kast.protocol.contract.ImpactStringConstructionDocument
 import io.github.amichne.kast.query.contract.QueryImpactPath
+import io.github.amichne.kast.query.contract.QueryImpactPlacements
 import io.github.amichne.kast.query.contract.QueryImpactRepresentation
 import io.github.amichne.kast.query.contract.QueryImpactTerminal
 import io.github.amichne.kast.relation.contract.RelationBudget
@@ -67,7 +68,10 @@ class ImpactStringConstructionProjectionTest {
                 )
                 .constructionRefined()
         val wire =
-            Json.encodeToJsonElement(ImpactPathDocument.serializer(), path.impactDocument().constructionRefined())
+            Json.encodeToJsonElement(
+                    ImpactPathDocument.serializer(),
+                    path.impactDocument(QueryImpactPlacements.NONE).constructionRefined(),
+                )
                 .jsonObject
         assertEquals(
             encoded,

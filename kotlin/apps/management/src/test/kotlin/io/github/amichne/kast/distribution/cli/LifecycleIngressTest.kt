@@ -106,6 +106,7 @@ class LifecycleIngressTest {
                 "uses",
                 "callees",
                 "implementations",
+                "walk",
                 "affected",
                 "impact",
                 "check",

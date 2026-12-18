@@ -11,6 +11,8 @@ internal fun NativePacketQueryServices.executionSummary(): String {
             null -> "NOT_RUN"
             is QueryExecutionResult.Rejected -> "REJECTED:${result.reason}"
             is QueryExecutionResult.ImpactRejected -> "IMPACT_REJECTED:${result.failure}"
+            is QueryExecutionResult.SourceRootsNotImported ->
+                "SOURCE_ROOTS_NOT_IMPORTED:${result.roots.roots.map { it.workspaceRelativeRoot.value }}"
             is QueryExecutionResult.Complete -> "COMPLETE:${result.result.valuePathCount()}"
             is QueryExecutionResult.Qualified ->
                 "PARTIAL:${result.result.valuePathCount()}:${result.coverage.limitations}"

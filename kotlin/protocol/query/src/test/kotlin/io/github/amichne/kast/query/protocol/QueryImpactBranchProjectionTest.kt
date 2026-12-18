@@ -18,6 +18,7 @@ import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
 import io.github.amichne.kast.query.contract.QueryImpactFlowSemantics
 import io.github.amichne.kast.query.contract.QueryImpactLedger
 import io.github.amichne.kast.query.contract.QueryImpactPath
+import io.github.amichne.kast.query.contract.QueryImpactPlacements
 import io.github.amichne.kast.query.contract.QueryImpactProducer
 import io.github.amichne.kast.query.contract.QueryImpactRepresentation
 import io.github.amichne.kast.query.contract.QueryImpactStep
@@ -58,7 +59,7 @@ class QueryImpactBranchProjectionTest {
                         terminal,
                     )
                     .refined()
-            val document = path.impactDocument().refined()
+            val document = path.impactDocument(QueryImpactPlacements.NONE).refined()
             val proof =
                 (document.steps.values.single() as ImpactPathStepDocument.Compiler).transfer.evidence
                     as ImpactTransferEvidenceDocument.NormalBranchResult

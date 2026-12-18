@@ -25,7 +25,9 @@ class SqliteMutationRecoveryJournalTest {
         assertEquals(MutationRecoverySettlement.Unresolved, open(database).settlement())
         assertDurable(first.recordApplied(fixture.prepared, fixture.applied), fixture.applied)
         assertEquals(MutationRecoverySettlement.Unresolved, open(database).settlement())
-        assertDurable(first.recordTerminal(fixture.applied, fixture.rolledBack), fixture.rolledBack)
+        assertDurable(first.reserveRollback(fixture.intent), fixture.intent)
+        assertEquals(MutationRecoverySettlement.Unresolved, open(database).settlement())
+        assertDurable(first.recordTerminal(fixture.intent, fixture.rolledBack), fixture.rolledBack)
         assertEquals(MutationRecoverySettlement.Settled, open(database).settlement())
     }
 
@@ -37,7 +39,13 @@ class SqliteMutationRecoveryJournalTest {
 
         assertDurable(first.prepare(fixture.prepared), fixture.prepared)
         assertDurable(first.recordApplied(fixture.prepared, fixture.applied), fixture.applied)
-        assertDurable(first.recordTerminal(fixture.applied, fixture.rolledBack), fixture.rolledBack)
+        assertDurable(first.reserveRollback(fixture.intent), fixture.intent)
+        val reserved =
+            assertInstanceOf(MutationRecoveryLoadResult.Found::class.java, open(database).load(fixture.binding))
+        val intent = assertInstanceOf(MutationRecoveryRecord.RollbackIntentDurable::class.java, reserved.record)
+        assertEquals(fixture.applied.digest, intent.applied.digest)
+        assertEquals(fixture.intent.digest, intent.digest)
+        assertDurable(first.recordTerminal(fixture.intent, fixture.rolledBack), fixture.rolledBack)
 
         val loaded =
             assertInstanceOf(
@@ -62,18 +70,25 @@ class SqliteMutationRecoveryJournalTest {
         assertInstanceOf(MutationRecoveryRecord.PreWriteDurable::class.java, beforeApplied.record())
 
         val afterApplied = crashAt(MutationRecoveryFaultPoint.AFTER_APPLIED_COMMIT)
-        assertInstanceOf(
-            MutationRecoveryRecord.RecoveryRequired::class.java,
-            afterApplied.record(),
-        )
+        assertInstanceOf(MutationRecoveryRecord.AppliedWritesDurable::class.java, afterApplied.reopened())
+        assertInstanceOf(MutationRecoveryRecord.RecoveryRequired::class.java, afterApplied.record())
 
+        // Losing the reservation before commit leaves the applied claim, so no source may have been touched.
+        val beforeIntent = crashAt(MutationRecoveryFaultPoint.AFTER_ROLLBACK_INTENT_WRITE)
+        assertInstanceOf(MutationRecoveryRecord.AppliedWritesDurable::class.java, beforeIntent.reopened())
+        assertInstanceOf(MutationRecoveryRecord.RecoveryRequired::class.java, beforeIntent.record())
+
+        val afterIntent = crashAt(MutationRecoveryFaultPoint.AFTER_ROLLBACK_INTENT_COMMIT)
+        assertInstanceOf(MutationRecoveryRecord.RollbackIntentDurable::class.java, afterIntent.reopened())
+        assertInstanceOf(MutationRecoveryRecord.RecoveryRequired::class.java, afterIntent.record())
+
+        // The source may already be restored here; the journal must not fall back to the applied claim.
         val beforeTerminal = crashAt(MutationRecoveryFaultPoint.AFTER_TERMINAL_WRITE)
-        assertInstanceOf(
-            MutationRecoveryRecord.RecoveryRequired::class.java,
-            beforeTerminal.record(),
-        )
+        assertInstanceOf(MutationRecoveryRecord.RollbackIntentDurable::class.java, beforeTerminal.reopened())
+        assertInstanceOf(MutationRecoveryRecord.RecoveryRequired::class.java, beforeTerminal.record())
 
         val afterTerminal = crashAt(MutationRecoveryFaultPoint.AFTER_TERMINAL_COMMIT)
+        assertInstanceOf(MutationRecoveryRecord.RolledBack::class.java, afterTerminal.reopened())
         assertInstanceOf(MutationRecoveryRecord.RolledBack::class.java, afterTerminal.record())
     }
 
@@ -131,21 +146,13 @@ class SqliteMutationRecoveryJournalTest {
         val fixture = MutationRecoveryEvidenceFixture(point.ordinal.toString(16).first())
         val database = temporaryDirectory.resolve("crash-${point.name}.db")
         val baseline = open(database)
-        when (point) {
-            MutationRecoveryFaultPoint.AFTER_PREPARE_WRITE,
-            MutationRecoveryFaultPoint.AFTER_PREPARE_COMMIT -> Unit
-            MutationRecoveryFaultPoint.AFTER_APPLIED_WRITE,
-            MutationRecoveryFaultPoint.AFTER_APPLIED_COMMIT ->
-                assertDurable(baseline.prepare(fixture.prepared), fixture.prepared)
-            MutationRecoveryFaultPoint.AFTER_TERMINAL_WRITE,
-            MutationRecoveryFaultPoint.AFTER_TERMINAL_COMMIT -> {
-                assertDurable(baseline.prepare(fixture.prepared), fixture.prepared)
-                assertDurable(
-                    baseline.recordApplied(fixture.prepared, fixture.applied),
-                    fixture.applied,
-                )
-            }
-        }
+        val reached = point.ordinal
+        if (reached >= MutationRecoveryFaultPoint.AFTER_APPLIED_WRITE.ordinal)
+            assertDurable(baseline.prepare(fixture.prepared), fixture.prepared)
+        if (reached >= MutationRecoveryFaultPoint.AFTER_ROLLBACK_INTENT_WRITE.ordinal)
+            assertDurable(baseline.recordApplied(fixture.prepared, fixture.applied), fixture.applied)
+        if (reached >= MutationRecoveryFaultPoint.AFTER_TERMINAL_WRITE.ordinal)
+            assertDurable(baseline.reserveRollback(fixture.intent), fixture.intent)
         val crashing =
             open(database) { observed ->
                 if (observed == point) throw SimulatedCrash()
@@ -157,9 +164,12 @@ class SqliteMutationRecoveryJournalTest {
                 MutationRecoveryFaultPoint.AFTER_APPLIED_WRITE,
                 MutationRecoveryFaultPoint.AFTER_APPLIED_COMMIT ->
                     crashing.recordApplied(fixture.prepared, fixture.applied)
+                MutationRecoveryFaultPoint.AFTER_ROLLBACK_INTENT_WRITE,
+                MutationRecoveryFaultPoint.AFTER_ROLLBACK_INTENT_COMMIT -> crashing.reserveRollback(fixture.intent)
                 MutationRecoveryFaultPoint.AFTER_TERMINAL_WRITE,
                 MutationRecoveryFaultPoint.AFTER_TERMINAL_COMMIT ->
-                    crashing.recordTerminal(fixture.applied, fixture.rolledBack)
+                    crashing.recordTerminal(fixture.intent, fixture.rolledBack)
+                MutationRecoveryFaultPoint.AFTER_RECOVERY_ROW_READ -> error("A read leaves no durable crash outcome")
             }
         } catch (_: SimulatedCrash) {
             // Simulates abrupt process loss at one exact adapter boundary.
@@ -171,11 +181,12 @@ class SqliteMutationRecoveryJournalTest {
                 is MutationRecoveryLoadResult.Found ->
                     when (val record = loaded.record) {
                         is MutationRecoveryRecord.AppliedWritesDurable -> {
-                            assertDurable(
-                                reopened.recordTerminal(record, fixture.recoveryRequired),
-                                fixture.recoveryRequired,
-                            )
-                            reopened.load(fixture.binding)
+                            assertDurable(reopened.reserveRollback(fixture.intent), fixture.intent)
+                            resolve(reopened, fixture)
+                        }
+                        is MutationRecoveryRecord.RollbackIntentDurable -> {
+                            assertEquals(fixture.intent.digest, record.digest)
+                            resolve(reopened, fixture)
                         }
                         is MutationRecoveryRecord.PreWriteDurable,
                         is MutationRecoveryRecord.RolledBack,
@@ -184,7 +195,15 @@ class SqliteMutationRecoveryJournalTest {
                 is MutationRecoveryLoadResult.Absent,
                 is MutationRecoveryLoadResult.Rejected -> loaded
             }
-        return CrashObservation(resolved)
+        return CrashObservation(loaded, resolved)
+    }
+
+    private fun resolve(
+        journal: SqliteMutationRecoveryJournal,
+        fixture: MutationRecoveryEvidenceFixture,
+    ): MutationRecoveryLoadResult {
+        assertDurable(journal.recordTerminal(fixture.intent, fixture.recoveryRequired), fixture.recoveryRequired)
+        return journal.load(fixture.binding)
     }
 
     private fun open(
@@ -207,9 +226,15 @@ class SqliteMutationRecoveryJournalTest {
         )
     }
 
-    private data class CrashObservation(val loaded: MutationRecoveryLoadResult) {
-        fun record(): MutationRecoveryRecord =
+    private data class CrashObservation(
+        val loaded: MutationRecoveryLoadResult,
+        val resolved: MutationRecoveryLoadResult,
+    ) {
+        fun reopened(): MutationRecoveryRecord =
             assertInstanceOf(MutationRecoveryLoadResult.Found::class.java, loaded).record
+
+        fun record(): MutationRecoveryRecord =
+            assertInstanceOf(MutationRecoveryLoadResult.Found::class.java, resolved).record
     }
 
     private class SimulatedCrash : Error()

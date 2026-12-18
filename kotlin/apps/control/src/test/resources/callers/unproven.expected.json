@@ -40,6 +40,20 @@
     ]
   },
   "excluded_callback_calls": 0,
+  "callable_reference_sites": [
+    {
+      "file": "Steps.kt",
+      "line": 2,
+      "reason": {
+        "type": "UNPROVEN",
+        "cause": {
+          "type": "UNAVAILABLE",
+          "cause": "UNSUPPORTED_CALLBACK_SUPPLY"
+        }
+      }
+    }
+  ],
+  "unlisted_callable_references": 0,
   "source_uses": {
     "type": "LISTED",
     "sites": [
@@ -51,8 +65,7 @@
         "text": "ccccccccccccccccccccccccccccccccccccccccccccccccc"
       }
     ],
-    "accounted": 1,
-    "callable_references": 0
+    "accounted": 2
   },
-  "instruction": "These callers are proven; others can exist. Each listed source use has no proven caller. Do not report the function that encloses it as its caller. Read its source, or select a reviewed declared effect set with --declared-effects."
+  "instruction": "These callers are proven; others can exist. Each listed source use and callable reference has no proven caller. Do not report the function that encloses it as its caller. Read its source, or select a reviewed declared effect set with --declared-effects."
 }

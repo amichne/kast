@@ -160,13 +160,15 @@ private fun executeHostedRecovery(
                 }
             }
             is MutationRecoveryRecord.AppliedWritesDurable -> record
+            // An earlier rollback stopped before its terminal record; resume it under the same reservation.
+            is MutationRecoveryRecord.RollbackIntentDurable -> record.applied
             // Journal success is historical; the shared fresh completion read must still prove both images.
             is MutationRecoveryRecord.RolledBack -> return ChangeRecoveryDocumentState.ROLLED_BACK
             is MutationRecoveryRecord.RecoveryRequired -> return ChangeRecoveryDocumentState.RECOVERY_REQUIRED
         }
     val outcome =
-        service.recover(applied.binding) { actual ->
-            if (actual.digest != applied.digest)
+        service.recover(applied.binding) { intent ->
+            if (intent.applied.digest != applied.digest)
                 AddDeclarationRollbackResult.Rejected(AddDeclarationRollbackFailure.CONTENT_DIVERGED)
             else bindHostedRecoverySource(project).rollback(fresh.authority, fresh.guard)
         }

@@ -175,6 +175,7 @@ class QueryDenseReferenceRetentionTest {
                     checkpoint =
                         assertInstanceOf(QueryContinuationState.Resumable::class.java, page.continuation).checkpoint
                 is QueryExecutionResult.ImpactRejected -> error("Unexpected impact rejection")
+                is QueryExecutionResult.SourceRootsNotImported -> error("Unexpected unimported source roots")
                 is QueryExecutionResult.Rejected -> error("Generous detached checkpoint rejected: ${page.reason}")
             }
         }
@@ -205,6 +206,7 @@ class QueryDenseReferenceRetentionTest {
                             assertInstanceOf(QueryContinuationState.Resumable::class.java, page.continuation).checkpoint
                     }
                     is QueryExecutionResult.ImpactRejected -> error("Unexpected impact rejection")
+                    is QueryExecutionResult.SourceRootsNotImported -> error("Unexpected unimported source roots")
                     is QueryExecutionResult.Rejected -> error("Dense checkpoint rejected: ${page.reason}")
                 }
             }
@@ -326,6 +328,7 @@ class QueryDenseReferenceRetentionTest {
                 is QueryExecutionResult.Complete -> page.result
                 is QueryExecutionResult.Qualified -> page.result
                 is QueryExecutionResult.ImpactRejected -> error("Unexpected impact rejection")
+                is QueryExecutionResult.SourceRootsNotImported -> error("Unexpected unimported source roots")
                 is QueryExecutionResult.Rejected -> error("Expected reference page")
             }
         return (result.rows as QueryRows.Occurrences)

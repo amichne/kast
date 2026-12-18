@@ -2,6 +2,7 @@ package io.github.amichne.kast.relation.intellij
 
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
+import io.github.amichne.kast.relation.contract.NamedReferenceSubject
 import io.github.amichne.kast.relation.contract.RelationCallableObservation
 import io.github.amichne.kast.relation.contract.RelationCallableTarget
 import io.github.amichne.kast.relation.contract.RelationLimitation
@@ -20,10 +21,27 @@ internal class IntellijNamedCallbackObservationEmitter(
     private val observation = summaries.observation
     private val referenceReader = IntellijNamedCallbackReference(context, summaries)
 
-    fun retain(candidate: CalleeProviderItem.Reference): Boolean {
+    /**
+     * A callers read admits a callable value only with [identity]: a class subject confirms the constructor's class
+     * first, and every other subject revalidates the referenced callable. A different target spends no evidence.
+     */
+    fun retain(
+        candidate: CalleeProviderItem.Reference,
+        identity: CallableValueIdentity = CallableValueIdentity.ExactSubject,
+    ): Boolean {
         val expression =
             candidate.reference.element.parent as? org.jetbrains.kotlin.psi.KtCallableReferenceExpression
                 ?: return incomplete(candidate, RelationLimitation.UNSUPPORTED_ITEM)
+        when (identity) {
+            CallableValueIdentity.ExactSubject -> Unit
+            is CallableValueIdentity.Construction ->
+                when (projection.confirmTarget(identity.construction).observedBy(observation)) {
+                    IntellijK2TargetConfirmation.EXACT_SUBJECT -> Unit
+                    IntellijK2TargetConfirmation.DIFFERENT_SYMBOL -> return collector.dismissProviderItem()
+                    IntellijK2TargetConfirmation.UNRESOLVED ->
+                        return incomplete(candidate, RelationLimitation.UNRESOLVED_TARGET)
+                }
+        }
         val owner =
             when (val projected = owner(expression)) {
                 is Refinement.Refined -> projected.value
@@ -46,7 +64,7 @@ internal class IntellijNamedCallbackObservationEmitter(
                     return unavailable(candidate, expression, owner, read.failure)
                 }
             }
-        return retainReference(candidate, expression, owner, reference)
+        return retainReference(candidate, expression, owner, reference, identity)
     }
 
     private fun retainReference(
@@ -54,13 +72,11 @@ internal class IntellijNamedCallbackObservationEmitter(
         expression: KtCallableReferenceExpression,
         owner: CompilerGroundedSymbolEvidence,
         reference: io.github.amichne.kast.relation.contract.NamedCallbackReference,
+        identity: CallableValueIdentity,
     ): Boolean {
         if (
             request.meaning == io.github.amichne.kast.relation.contract.RelationMeaning.Callers &&
-                io.github.amichne.kast.relation.contract.RevalidatedRelationEndpoint.validate(
-                    request.subject,
-                    reference.target.evidence,
-                ) is Refinement.Rejected
+                !names(identity, reference)
         )
             return collector.dismissProviderItem()
         val body = context.owner(expression) ?: return incomplete(candidate, RelationLimitation.UNSUPPORTED_ITEM)
@@ -73,6 +89,7 @@ internal class IntellijNamedCallbackObservationEmitter(
                             io.github.amichne.kast.relation.contract.CallbackResultProjection.Unproven(
                                 CallbackInvocationFlowCause.OUTSIDE_DOMAIN
                             ),
+                            identity.subject(),
                         )
                     )
             ) {
@@ -93,6 +110,26 @@ internal class IntellijNamedCallbackObservationEmitter(
             is Refinement.Rejected -> collector.blockPartition(RelationLimitation.PROVIDER_INCOMPLETE)
         }
     }
+
+    private fun CallableValueIdentity.subject(): NamedReferenceSubject =
+        when (this) {
+            CallableValueIdentity.ExactSubject -> NamedReferenceSubject.CALLABLE
+            is CallableValueIdentity.Construction -> NamedReferenceSubject.CONSTRUCTION
+        }
+
+    /** A confirmed construction names the class subject; any other reference names the subject only as its target. */
+    private fun names(
+        identity: CallableValueIdentity,
+        reference: io.github.amichne.kast.relation.contract.NamedCallbackReference,
+    ): Boolean =
+        when (identity) {
+            is CallableValueIdentity.Construction -> true
+            CallableValueIdentity.ExactSubject ->
+                io.github.amichne.kast.relation.contract.RevalidatedRelationEndpoint.validate(
+                    request.subject,
+                    reference.target.evidence,
+                ) is Refinement.Refined
+        }
 
     private fun owner(
         expression: KtCallableReferenceExpression

@@ -61,13 +61,42 @@ internal sealed interface QueryRejectionCliDocument {
         val reason: io.github.amichne.kast.protocol.contract.QuerySourceRejectionReason,
     ) : QueryRejectionCliDocument
 
+    /**
+     * A `discovery-source-root-not-imported` rejection names each unimported root that holds source, relative to the
+     * workspace, and the command after which the next query imports the workspace again.
+     */
     @Serializable
     @SerialName("execution-rejected")
     data class ExecutionRejected(
         @Serializable(with = QueryExecutionRejectionCliSerializer::class)
-        val reason: io.github.amichne.kast.protocol.contract.QueryExecutionRejectionDocument
-    ) : QueryRejectionCliDocument
+        val reason: io.github.amichne.kast.protocol.contract.QueryExecutionRejectionDocument,
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        @SerialName("unimported_source_roots")
+        val unimportedSourceRoots: List<String>? = null,
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        @SerialName("recovery_command")
+        val recoveryCommand: String? = null,
+    ) : QueryRejectionCliDocument {
+        companion object {
+            fun from(rejection: QueryRunRejection.ExecutionRejected): ExecutionRejected =
+                when (val named = rejection.unimportedSourceRoots) {
+                    null -> ExecutionRejected(rejection.reason)
+                    else ->
+                        ExecutionRejected(
+                            rejection.reason,
+                            named.roots.map { it.value },
+                            "kast stop --workspace ${shellArgument(named.workspace.value)}",
+                        )
+                }
+        }
+    }
 }
+
+private val plainShellArgument = Regex("[A-Za-z0-9_./:@%+=-]+")
+
+/** One POSIX shell word for [value], quoted only when it needs to be. */
+private fun shellArgument(value: String): String =
+    if (plainShellArgument.matches(value)) value else "'" + value.replace("'", "'\\''") + "'"
 
 internal fun QueryRunRejection.toCliDocument(): QueryRejectionCliDocument =
     when (this) {
@@ -95,5 +124,5 @@ internal fun QueryRunRejection.toCliDocument(): QueryRejectionCliDocument =
                 kind,
                 reason,
             )
-        is QueryRunRejection.ExecutionRejected -> QueryRejectionCliDocument.ExecutionRejected(reason)
+        is QueryRunRejection.ExecutionRejected -> QueryRejectionCliDocument.ExecutionRejected.from(this)
     }

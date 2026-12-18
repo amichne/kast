@@ -62,7 +62,11 @@ class InstalledQueryMetadataSchemaTest {
         val summary = definitions.getValue("queryOriginalEvidenceSummary").jsonObject
         val properties = summary.getValue("properties").jsonObject
         assertEquals(
-            summaryReasonFields + summary.requiredNames() + "first_unproven_callback" + "excluded_callback_calls",
+            summaryReasonFields +
+                summary.requiredNames() +
+                "first_unproven_callback" +
+                "excluded_callback_calls" +
+                "callable_references",
             properties.keys,
         )
         for (name in summaryReasonFields) {

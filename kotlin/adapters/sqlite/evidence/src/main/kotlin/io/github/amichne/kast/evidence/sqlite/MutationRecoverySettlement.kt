@@ -27,15 +27,19 @@ internal fun inspectMutationSettlement(
                 is MutationRecoveryRecord.RolledBack -> MutationRecoverySettlement.Settled
                 is MutationRecoveryRecord.PreWriteDurable,
                 is MutationRecoveryRecord.AppliedWritesDurable,
+                is MutationRecoveryRecord.RollbackIntentDurable,
                 is MutationRecoveryRecord.RecoveryRequired -> MutationRecoverySettlement.Unresolved
             }
         is LiveChangeReceiptLookup.Rejected -> corruptSettlement()
+        // A reserved rollback keeps the attempt open whatever its earlier receipt says.
         is LiveChangeReceiptLookup.Found ->
-            when (receipt.receipt.journalState(record)) {
-                ReceiptJournalState.APPLIED,
-                ReceiptJournalState.ROLLED_BACK -> MutationRecoverySettlement.Settled
-                ReceiptJournalState.UNCONFIRMED -> corruptSettlement()
-            }
+            if (record is MutationRecoveryRecord.RollbackIntentDurable) MutationRecoverySettlement.Unresolved
+            else
+                when (receipt.receipt.journalState(record)) {
+                    ReceiptJournalState.APPLIED,
+                    ReceiptJournalState.ROLLED_BACK -> MutationRecoverySettlement.Settled
+                    ReceiptJournalState.UNCONFIRMED -> corruptSettlement()
+                }
     }
 
 internal fun Connection.mutationSettlement(paths: MutationPathSyntax): MutationRecoverySettlement {
@@ -105,6 +109,7 @@ private fun Connection.mutationRecordSettlement(
         is MutationRecoveryLoadResult.Found ->
             when (val record = loaded.record) {
                 is MutationRecoveryRecord.PreWriteDurable,
+                is MutationRecoveryRecord.RollbackIntentDurable,
                 is MutationRecoveryRecord.RecoveryRequired -> MutationRecoverySettlement.Unresolved
                 is MutationRecoveryRecord.RolledBack,
                 is MutationRecoveryRecord.AppliedWritesDurable -> settleDurableRecord(record, paths)

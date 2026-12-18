@@ -300,7 +300,7 @@ internal class ReviewedImpactScript(script: List<ReviewedImpactRead>, private va
     private var unexpectedReads = 0
     val examined = mutableListOf<ValueSite>()
     val grants = mutableListOf<RelationBudget>()
-    val port = ValueFlowCompilerPort { request ->
+    val port = ValueFlowCompilerPort.withoutPlacement { request ->
         if (expected.isEmpty() || expected.first().source != request.source) {
             unexpectedReads++
             error("Unexpected native read in reviewed fixture")

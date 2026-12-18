@@ -36,6 +36,7 @@ class RelationOmissionSamplesTest {
                     RelationLimitation.UNSUPPORTED_ITEM,
                     RelationOmissionMeasurement.ObservedOnPage(RelationWorkCount.parse(40).refined()),
                     RelationOmissionSamples.Empty,
+                    RelationOmissionCause.Unattributed,
                 )
                 .refined()
         assertEquals(emptyList<RelationOccurrence>(), evidence.samples.locations)
@@ -51,6 +52,7 @@ class RelationOmissionSamplesTest {
                 RelationLimitation.UNSUPPORTED_ITEM,
                 RelationOmissionMeasurement.ObservedOnPage(RelationWorkCount.parse(3).refined()),
                 samples,
+                RelationOmissionCause.Unattributed,
             )
         assertEquals(
             RelationOmissionEvidenceFailure.INCONSISTENT_SAMPLE_MEASUREMENT,
@@ -62,6 +64,7 @@ class RelationOmissionSamplesTest {
                     RelationLimitation.UNSUPPORTED_ITEM,
                     RelationOmissionMeasurement.UnmeasuredOnPage,
                     samples,
+                    RelationOmissionCause.Unattributed,
                 )
                 .refined()
         assertSame(samples, unmeasured.samples)

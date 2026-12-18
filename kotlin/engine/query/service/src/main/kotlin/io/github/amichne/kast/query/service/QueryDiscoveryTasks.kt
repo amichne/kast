@@ -11,7 +11,7 @@ internal sealed interface QueryDiscoveryTaskTransition {
 
     data object ContractRejected : QueryDiscoveryTaskTransition
 
-    data class Rejected(val result: QueryExecutionResult.Rejected) : QueryDiscoveryTaskTransition
+    data class Rejected(val result: QueryExecutionResult.Rejection) : QueryDiscoveryTaskTransition
 }
 
 /** Retains discovery producer order and merges sequential coverage without erasing retained evidence. */

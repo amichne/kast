@@ -1,8 +1,10 @@
 package io.github.amichne.kast.relation.intellij
 
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.relation.contract.ConventionSearchGap
 import io.github.amichne.kast.relation.contract.RelationCompilerRejection
 import io.github.amichne.kast.relation.contract.RelationLimitation
+import io.github.amichne.kast.relation.contract.RelationOmissionCause
 import io.github.amichne.kast.relation.contract.RelationOmissionEvidence
 import io.github.amichne.kast.relation.contract.RelationOmissionMeasurement
 import io.github.amichne.kast.relation.contract.RelationOmissionSample
@@ -10,10 +12,19 @@ import io.github.amichne.kast.relation.contract.RelationOmissionSamples
 import io.github.amichne.kast.relation.contract.RelationProviderKind
 import io.github.amichne.kast.relation.contract.RelationWorkCount
 
-/** Finite per-reason counters and at most three detached samples; no provider payloads are retained. */
+/**
+ * Finite per-reason counters, at most three detached samples and one named cause per reason; no provider payloads are
+ * retained.
+ */
 internal class IntellijRelationOmissionObservation(private val provider: RelationProviderKind) {
     private val counts = mutableMapOf<RelationLimitation, Long>()
     private val samples = mutableMapOf<RelationLimitation, RelationOmissionSamples>()
+    private val causes = mutableMapOf<RelationLimitation, RelationOmissionCause>()
+
+    /** Names the first convention rule that left the provider incomplete; later gaps add no new fact for the reason. */
+    fun attribute(gap: ConventionSearchGap) {
+        causes.putIfAbsent(RelationLimitation.PROVIDER_INCOMPLETE, RelationOmissionCause.ConventionSearch(gap))
+    }
 
     fun record(reason: RelationLimitation, sample: RelationOmissionSample) {
         counts[reason] = (counts[reason] ?: 0L) + 1L
@@ -65,6 +76,7 @@ internal class IntellijRelationOmissionObservation(private val provider: Relatio
                     reason = reason,
                     measurement = measurement,
                     samples = samples[reason] ?: RelationOmissionSamples.Empty,
+                    cause = causes[reason] ?: RelationOmissionCause.Unattributed,
                 )
             when (observed) {
                 is Refinement.Refined -> evidence += observed.value

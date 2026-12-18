@@ -25,8 +25,10 @@ import io.github.amichne.kast.query.service.QueryService
 import io.github.amichne.kast.relation.contract.RelationBudget
 import io.github.amichne.kast.relation.contract.RelationByteLimit
 import io.github.amichne.kast.relation.contract.ValueFlowCompilerPort
+import io.github.amichne.kast.relation.contract.ValueFlowRequest
 import io.github.amichne.kast.relation.contract.ValueProducerSeedCompilerPort
 import io.github.amichne.kast.relation.contract.ValueProducerSeedRequest
+import io.github.amichne.kast.relation.contract.ValueSitePlacementRequest
 import io.github.amichne.kast.relation.contract.ValueSiteRevalidationRequest
 import io.github.amichne.kast.relation.intellij.IntellijValueFlowCompilerAdapter
 import io.github.amichne.kast.relation.intellij.ProjectBoundIntellijRelationPort
@@ -134,11 +136,16 @@ internal class NativePacketQueryServices(
     var lastRetention: QueryResultRetentionEvidence? = null
         private set
 
-    private val valueFlow = ValueFlowCompilerPort { request ->
-        compiler.read(project = project, current = lease, request = request, model = compiledModel).also { read ->
-            nativeFlowReads++
+    private val valueFlow =
+        object : ValueFlowCompilerPort {
+            override suspend fun read(request: ValueFlowRequest) =
+                compiler.read(project = project, current = lease, request = request, model = compiledModel).also {
+                    nativeFlowReads++
+                }
+
+            override suspend fun place(request: ValueSitePlacementRequest) =
+                compiler.place(project = project, current = lease, request = request)
         }
-    }
     private val producers =
         object : ValueProducerSeedCompilerPort {
             override suspend fun seed(
@@ -213,8 +220,11 @@ internal class NativePacketQueryServices(
             traversalCeiling = traversal,
             clock = checkpoint ?: QueryNanoClock(System::nanoTime),
             valueFlow =
-                ValueFlowCompilerPort { request ->
-                    valueFlow.read(request).also { checkpoint?.observed(it) }
+                object : ValueFlowCompilerPort {
+                    override suspend fun read(request: ValueFlowRequest) =
+                        valueFlow.read(request).also { checkpoint?.observed(it) }
+
+                    override suspend fun place(request: ValueSitePlacementRequest) = valueFlow.place(request)
                 },
             presentation = presentation,
         )

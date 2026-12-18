@@ -1,7 +1,11 @@
 package io.github.amichne.kast.relation.intellij
 
+import io.github.amichne.kast.relation.contract.ConventionSearchGap
 import io.github.amichne.kast.relation.contract.RelationCompilation
+import io.github.amichne.kast.relation.contract.RelationLimitation
 import io.github.amichne.kast.relation.contract.RelationMeaning
+import io.github.amichne.kast.relation.contract.RelationOmissionCause
+import io.github.amichne.kast.relation.contract.UnsearchableConventionRole
 
 /** Kotlin conventions call functions without call expressions; a complete call relation must include them. */
 class NativeConventionCallTest : NativeConventionFixture() {
@@ -34,6 +38,29 @@ class NativeConventionCallTest : NativeConventionFixture() {
             UNSEARCHABLE.flatMap { callee -> meanings.map { (callee to it) to fixture.rows(callee, it) } }.toMap()
         assertEquals(actual.mapValues { Rows.Incomplete }, actual)
     }
+
+    /** Each refusal names the role that native search has no provider for, in place of a bare incomplete mark. */
+    fun testImplicitUsesOutsideNativeSearchNameTheRoleWithoutAProvider() {
+        val fixture = conventionFixture(CONVENTIONS)
+        val meanings = listOf(RelationMeaning.Callers, RelationMeaning.References)
+        val expected =
+            UNSEARCHABLE_ROLES.flatMap { (callee, role) ->
+                    meanings.map {
+                        (callee to it) to RelationOmissionCause.ConventionSearch(ConventionSearchGap.NoProvider(role))
+                    }
+                }
+                .toMap()
+        val actual = expected.keys.associateWith { (callee, meaning) -> fixture.conventionCause(callee, meaning) }
+        assertEquals(expected, actual)
+    }
+
+    private fun NativeReferenceFixture.conventionCause(name: String, meaning: RelationMeaning): RelationOmissionCause =
+        when (val read = relation(name, meaning)) {
+            is RelationCompilation.Qualified ->
+                read.batch.omissions.single { it.reason == RelationLimitation.PROVIDER_INCOMPLETE }.cause
+            is RelationCompilation.Complete,
+            is RelationCompilation.Rejected -> error("Convention read for $name must be qualified: $read")
+        }
 
     private sealed interface Rows {
         data class Complete(val names: Set<String>) : Rows
@@ -99,7 +126,16 @@ private val EXPECTED_CALLEES: Map<String, Set<String>> =
         "useNonCalls" to emptySet(),
     )
 
-private val UNSEARCHABLE = listOf("Steps.next", "Steps.hasNext", "Delegate.getValue", "Delegate.setValue", "Money.set")
+private val UNSEARCHABLE_ROLES =
+    mapOf(
+        "Steps.next" to UnsearchableConventionRole.NEXT,
+        "Steps.hasNext" to UnsearchableConventionRole.HAS_NEXT,
+        "Delegate.getValue" to UnsearchableConventionRole.GET_VALUE,
+        "Delegate.setValue" to UnsearchableConventionRole.SET_VALUE,
+        "Money.set" to UnsearchableConventionRole.SET,
+    )
+
+private val UNSEARCHABLE = UNSEARCHABLE_ROLES.keys.toList()
 
 private val CONVENTIONS =
     """

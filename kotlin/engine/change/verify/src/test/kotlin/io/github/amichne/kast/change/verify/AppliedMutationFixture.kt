@@ -66,7 +66,7 @@ private class ExactWriteAdapter(private val observation: ObservedMutationPrecond
 
     override fun rollback(
         authority: MutationAuthority,
-        record: MutationRecoveryRecord.AppliedWritesDurable,
+        record: MutationRecoveryRecord.RollbackIntentDurable,
     ): AddDeclarationRollbackResult = AddDeclarationRollbackResult.RolledBack
 }
 
@@ -82,8 +82,16 @@ private class InMemoryVerificationRecoveryStore : MutationRecoveryEvidenceStore 
         record: MutationRecoveryRecord.AppliedWritesDurable,
     ): MutationRecoveryPersistResult<MutationRecoveryRecord.AppliedWritesDurable> = transition(prior, record)
 
+    override fun reserveRollback(
+        record: MutationRecoveryRecord.RollbackIntentDurable
+    ): MutationRecoveryPersistResult<MutationRecoveryRecord.RollbackIntentDurable> = transition(record.applied, record)
+
+    override fun claimRollback(
+        record: MutationRecoveryRecord.RollbackIntentDurable
+    ): MutationRecoveryPersistResult<MutationRecoveryRecord.RollbackIntentDurable> = transition(record, record)
+
     override fun <Record : MutationRecoveryRecord.Terminal> recordTerminal(
-        prior: MutationRecoveryRecord.AppliedWritesDurable,
+        prior: MutationRecoveryRecord.RollbackIntentDurable,
         record: Record,
     ): MutationRecoveryPersistResult<Record> = transition(prior, record)
 

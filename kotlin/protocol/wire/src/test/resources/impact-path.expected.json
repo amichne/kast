@@ -71,6 +71,27 @@
     "classification": {
       "type": "ESTABLISHED",
       "relationship": "EXACT"
-    }
+    },
+    "positions": [
+      {
+        "file": "/workspace/File.kt",
+        "range": {
+          "start": 10,
+          "end": 11
+        },
+        "placement": {
+          "type": "PLACED",
+          "start": {
+            "line": 2,
+            "column": 5
+          },
+          "end": {
+            "line": 2,
+            "column": 6
+          },
+          "column_unit": "UTF16_CODE_UNIT"
+        }
+      }
+    ]
   }
 }

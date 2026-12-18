@@ -25,4 +25,7 @@ enum class QueryProducerSeedUnavailableDocument {
 
     /** The call creates an instance through a constructor without a source declaration. */
     CONSTRUCTOR_UNAVAILABLE,
+
+    /** The compiler inlines a callable reference such as `::f` into its inline call; no call expression invokes it. */
+    INLINED_CALLABLE_REFERENCE,
 }

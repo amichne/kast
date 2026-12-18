@@ -81,8 +81,19 @@ data class QueryOriginalEvidenceSummaryDocument(
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName("excluded_callback_calls")
     val excludedCallbackCalls: ProtocolOffset = offset(0),
+    /**
+     * The callable references to a callers subject that no caller row credits, each with its reason. A reference that
+     * an inline call runs in place is a caller row, so it is not here.
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("callable_references")
+    val callableReferences: QueryCallableReferences = QueryCallableReferences.None,
 ) {
     companion object {
+        /**
+         * The summary of a result's documents. A callable reference's reason needs the completion proof that only the
+         * engine runs, so this summary lists no callable references.
+         */
         fun from(result: QueryRunResult): QueryOriginalEvidenceSummaryDocument {
             val failures = result.failures.values
             val walks = failures.filterIsInstance<QueryItemFailureDocument.Walk>().map { it.reason }

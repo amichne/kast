@@ -30,7 +30,16 @@ import io.github.amichne.kast.symbol.contract.SymbolDescriptionResult
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryMatch
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryOperations
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryPattern
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryResult
 import io.github.amichne.kast.symbol.contract.SymbolLocalDeclarationPolicy
+import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
+import io.github.amichne.kast.workspace.contract.ImportedWorkspaceModelState
+import io.github.amichne.kast.workspace.contract.UnimportedSourceRoots
+import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModel
+import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModelCompilation
+import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootBoundary
+import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootKind
+import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -53,6 +62,19 @@ class QueryRelationSeedTest {
                 "$step from an empty seed",
             )
         }
+    }
+
+    @Test
+    fun `discovery over unimported source roots rejects with every named root instead of an absence`() = runTest {
+        val roots = unimportedRoots()
+        val result =
+            service(
+                    SymbolDiscoveryOperations { SymbolDiscoveryResult.SourceRootsNotImported(roots) },
+                    unexpectedRelations(),
+                )
+                .run(fixture.request(namePlan(emptyList()), workLimit = 8L))
+
+        assertEquals(QueryExecutionResult.SourceRootsNotImported(roots), result)
     }
 
     @Test
@@ -180,6 +202,28 @@ class QueryRelationSeedTest {
             queryTestTraversalCeiling(),
             clock = QueryNanoClock { 0L },
         )
+
+    private fun unimportedRoots(): UnimportedSourceRoots {
+        val workspace = java.nio.file.Path.of("/workspace")
+        val model =
+            (WorkspaceSearchScopeModel.compile(
+                    CanonicalWorkspaceRoot.fromCanonicalPath(workspace).refined(),
+                    ImportedWorkspaceModelState.COMPLETE,
+                    listOf("app/build/generated/sources/version/kotlin", "app/src/main/java").map {
+                        WorkspaceSourceRootBoundary(
+                            "app.main",
+                            workspace,
+                            ":app",
+                            "main",
+                            workspace.resolve(it),
+                            WorkspaceSourceRootKind.PRODUCTION,
+                            WorkspaceSourceRootProvenance.AUTHORED,
+                        )
+                    },
+                ) as WorkspaceSearchScopeModelCompilation.Compiled)
+                .model
+        return UnimportedSourceRoots.of(model, model.sourceRoots.first(), model.sourceRoots.drop(1))
+    }
 
     private fun unexpectedRelations(): RelationOperations = RelationOperations {
         error("An empty seed must not issue a relation read")

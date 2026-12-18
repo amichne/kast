@@ -186,6 +186,7 @@ private class WalkEvidenceFixture {
                     next = assertInstanceOf(QueryContinuationState.Resumable::class.java, page.continuation).checkpoint
                 }
                 is QueryExecutionResult.ImpactRejected -> error("Unexpected impact rejection")
+                is QueryExecutionResult.SourceRootsNotImported -> error("Unexpected unimported source roots")
                 is QueryExecutionResult.Rejected -> fail("Unexpected rejection: ${page.reason}")
             }
         }

@@ -279,6 +279,7 @@ class HostedQueryWalkResponseTest {
                                     BoundedProtocolList.create(emptyList<RelationOmissionLocationDocument>()).refined()
                                 )
                                 .refined(),
+                            io.github.amichne.kast.protocol.contract.RelationOmissionCauseDocument.Unattributed,
                         )
                         .refined()
                 )

@@ -136,6 +136,7 @@ class QueryWalkCliProjectionTest {
                                     BoundedProtocolList.create(emptyList<RelationOmissionLocationDocument>()).value()
                                 )
                                 .value(),
+                            io.github.amichne.kast.protocol.contract.RelationOmissionCauseDocument.Unattributed,
                         )
                         .value()
                 )

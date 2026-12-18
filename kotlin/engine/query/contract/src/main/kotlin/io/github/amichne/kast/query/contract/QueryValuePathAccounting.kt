@@ -7,6 +7,14 @@ sealed interface QueryValuePathAccounting {
     data class Investigated(val ledger: QueryImpactLedger) : QueryValuePathAccounting
 }
 
+/** The Host's positions for the sites these rows name; connectivity-only rows were never placed. */
+val QueryRows.ValuePaths.placements: QueryImpactPlacements
+    get() =
+        when (val accounting = accounting) {
+            QueryValuePathAccounting.EvidenceOnly -> QueryImpactPlacements.NONE
+            is QueryValuePathAccounting.Investigated -> accounting.ledger.placements
+        }
+
 enum class QueryValuePathAccountingFailure {
     DUPLICATE_PATH
 }
@@ -15,8 +23,11 @@ enum class QueryValuePathAccountingFailure {
 sealed interface QueryValuePathAccountingStatus {
     data object EvidenceOnly : QueryValuePathAccountingStatus
 
-    class Unresolved internal constructor(val required: Set<QueryImpactRequiredObligation>) :
-        QueryValuePathAccountingStatus
+    class Unresolved
+    internal constructor(
+        val required: Set<QueryImpactRequiredObligation>,
+        val stops: List<QueryImpactStopCount>,
+    ) : QueryValuePathAccountingStatus
 
     class SelectedSubset internal constructor(val originalClosure: QueryImpactClosure) : QueryValuePathAccountingStatus
 
@@ -35,7 +46,7 @@ val QueryRows.ValuePaths.accountingStatus: QueryValuePathAccountingStatus
                         when (val closure = witness.ledger.closure) {
                             QueryImpactClosure.Discharged -> QueryValuePathAccountingStatus.Conserved
                             is QueryImpactClosure.Unresolved ->
-                                QueryValuePathAccountingStatus.Unresolved(closure.required)
+                                QueryValuePathAccountingStatus.Unresolved(closure.required, closure.stops)
                         }
                 }
         }

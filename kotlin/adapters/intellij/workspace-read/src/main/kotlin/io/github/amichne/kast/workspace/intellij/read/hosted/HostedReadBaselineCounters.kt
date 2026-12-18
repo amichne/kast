@@ -72,6 +72,8 @@ private fun callbackAndSemanticCounters(): List<IntellijReadCounter> =
         IntellijReadCounter.CALLBACK_SUMMARY_RETENTION_REJECTIONS,
         IntellijReadCounter.NAMED_CALLBACK_REFERENCES_CONFIRMED,
         IntellijReadCounter.NAMED_CALLBACK_REFERENCES_REJECTED,
+        IntellijReadCounter.CALLABLE_REFERENCES_INLINED,
+        IntellijReadCounter.CALLABLE_REFERENCES_PASSED_AS_VALUES,
         IntellijReadCounter.SEMANTIC_FACT_PARTITIONS_EXTRACTED,
         IntellijReadCounter.SEMANTIC_FACT_PARTITIONS_REUSED,
         IntellijReadCounter.SEMANTIC_FACT_PARTITIONS_INVALIDATED,

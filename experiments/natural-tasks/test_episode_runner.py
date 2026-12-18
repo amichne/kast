@@ -359,9 +359,11 @@ class TraceSummaryTest(unittest.TestCase):
         trace = self.trace(self.assistant({"totalTokens": 1}, [
             {"type": "toolCall", "name": "bash", "arguments": {"command": "kast find deleteByPrefix"}},
             {"type": "toolCall", "name": "bash", "arguments": {"command": "kast recipe call-sites --ref R"}},
+            {"type": "toolCall", "name": "bash", "arguments": {"command": "kast walk --ref R --relation callers --depth 2"}},
+            {"type": "toolCall", "name": "bash", "arguments": {"command": "kast recipe walk --ref R --relation callees --depth 1"}},
             {"type": "toolCall", "name": "bash", "arguments": {"command": "kast stop --workspace ."}}]))
         summary = runner.summarize_trace(trace, "kast")
-        self.assertEqual((summary["kast_tool_calls"], summary["kast_semantic_calls"]), (3, 2))
+        self.assertEqual((summary["kast_tool_calls"], summary["kast_semantic_calls"]), (5, 4))
         self.assertTrue(summary["provider_ok"])
         self.assertFalse(summary["source_leak"])
 

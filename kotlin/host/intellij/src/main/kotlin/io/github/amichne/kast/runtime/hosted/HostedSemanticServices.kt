@@ -20,6 +20,7 @@ import io.github.amichne.kast.relation.contract.ValueModelSiteRead
 import io.github.amichne.kast.relation.contract.ValueProducerSeedCompilerPort
 import io.github.amichne.kast.relation.contract.ValueProducerSeedRead
 import io.github.amichne.kast.relation.contract.ValueProducerSeedRequest
+import io.github.amichne.kast.relation.contract.ValueSitePlacementRequest
 import io.github.amichne.kast.relation.contract.ValueSiteRevalidationRequest
 import io.github.amichne.kast.relation.intellij.IntellijValueFlowCompilerAdapter
 import io.github.amichne.kast.relation.intellij.ProjectBoundIntellijRelationPort
@@ -132,6 +133,9 @@ internal class HostedSemanticServices(
         object : ValueFlowCompilerPort {
             override suspend fun read(request: ValueFlowRequest) =
                 valueCompiler.read(project, context.authority, request, valueModel)
+
+            override suspend fun place(request: ValueSitePlacementRequest) =
+                valueCompiler.place(project, context.authority, request)
         }
     val producerSeeds =
         object : ValueProducerSeedCompilerPort {

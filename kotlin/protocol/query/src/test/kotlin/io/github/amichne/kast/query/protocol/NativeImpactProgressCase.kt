@@ -53,7 +53,7 @@ internal class NativeImpactProgressCase(
     private val consumed = mutableListOf<Int>()
     private val terminals = mutableListOf<ValueSite>()
     private var producerReads = 0
-    private val service = createService(ValueFlowCompilerPort(::read))
+    private val service = createService(ValueFlowCompilerPort.withoutPlacement(::read))
     private val source =
         QueryImpactSource.admit(listOf(producer), emptyList(), emptyList(), RelationSearchBoundary.RETAINED_SUBJECT)
             .refined()
