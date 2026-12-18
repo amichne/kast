@@ -201,10 +201,11 @@ class PublicImpactTest {
         assertEquals(
             ImpactOutcome.Qualified(
                 ImpactQualifiedReport(
+                    completeness = ReportCompleteness.of(listOf(CompletenessGap.COMPLETION_UNPROVEN)),
                     result = recipeResult.value,
                     live = AgentInterfaceDiscoveryFixture.basis().liveDocument(),
                     frontiers = listOf(ImpactFrontierCount("EXECUTION_STOP", 1)),
-                    seedListing = ImpactSeedListing.Complete,
+                    seedListing = ImpactSeedListing.COMPLETE,
                     valuePaths =
                         listOf(
                             ImpactPathReport(
@@ -250,7 +251,7 @@ class PublicImpactTest {
 
         assertEquals(
             ImpactOutcome.Unseeded(
-                ImpactSeedRefusal(causes = emptyList(), seeds = 0, seedListing = ImpactSeedListing.Complete)
+                ImpactSeedRefusal(causes = emptyList(), seeds = 0, seedListing = ImpactSeedListing.COMPLETE)
             ),
             outcome,
         )

@@ -1,5 +1,6 @@
 package io.github.amichne.kast.cli.publicshell
 
+import io.github.amichne.kast.protocol.contract.QueryCompletionUnprovenReason
 import io.github.amichne.kast.protocol.contract.QueryEvidenceWindowDocument
 import io.github.amichne.kast.protocol.contract.QueryOriginalEvidenceSummaryDocument
 import io.github.amichne.kast.protocol.contract.QueryProofModelDocument
@@ -145,6 +146,53 @@ private constructor(
     }
 }
 
+/**
+ * The completeness of one composed report or one of its lists: the one shape that every agent command prints. [state]
+ * is complete exactly when [gaps] is empty, as [of] derives both from the same gaps. [cause] names why Kast left a
+ * completion unproven, and [reasons] name each part of the report that keeps it partial.
+ */
+@OptIn(ExperimentalSerializationApi::class)
+@ConsistentCopyVisibility
+@Serializable
+internal data class ReportCompleteness
+private constructor(
+    val state: CompletenessState,
+    val gaps: List<CompletenessGap>,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val cause: QueryCompletionUnprovenReason? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val reasons: List<String> = emptyList(),
+) {
+    /** True exactly when the report or list proves every row in its scope. */
+    fun proven(): Boolean = state == CompletenessState.COMPLETE
+
+    companion object {
+        val COMPLETE = ReportCompleteness(CompletenessState.COMPLETE, emptyList())
+
+        /** A partial report names at least one gap; a reason never stands without one. */
+        fun of(gaps: Collection<CompletenessGap>, reasons: List<String> = emptyList()): ReportCompleteness {
+            val distinct = gaps.distinct()
+            require(distinct.isNotEmpty() || reasons.isEmpty()) { "A completeness reason needs a gap" }
+            val state = if (distinct.isEmpty()) CompletenessState.COMPLETE else CompletenessState.PARTIAL
+            return ReportCompleteness(state, distinct, reasons = reasons.distinct())
+        }
+
+        /** The completeness of a callers listing that Kast did not prove complete. */
+        fun of(gap: CallersGap): ReportCompleteness =
+            ReportCompleteness(
+                CompletenessState.PARTIAL,
+                listOf(gap.completenessGap()),
+                (gap as? CallersGap.Unproven)?.cause,
+            )
+    }
+}
+
+/** The gap that [this] names, as every completeness summary names it. */
+internal fun CallersGap.completenessGap(): CompletenessGap =
+    when (this) {
+        CallersGap.Qualified -> CompletenessGap.NOT_EXHAUSTIVE
+        CallersGap.EvidenceIncomplete -> CompletenessGap.EVIDENCE_INCOMPLETE
+        is CallersGap.Unproven -> CompletenessGap.COMPLETION_UNPROVEN
+    }
+
 /** Whether a collected answer proves every row in its scope, or only a known minimum. */
 @Serializable
 internal enum class CompletenessState {
@@ -159,6 +207,8 @@ internal enum class CompletenessGap {
     FAILURES,
     OMISSIONS,
     EVIDENCE_INCOMPLETE,
+    /** A reply was partial or rejected, so it proves only the rows it lists, or none. */
+    PARTIAL_REPLY,
     /** Kast rejected the completion, and the answer lists only the rows that it confirmed. */
     COMPLETION_UNPROVEN,
 }

@@ -81,10 +81,9 @@ internal enum class AffectedEvidenceType {
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
 internal data class AffectedReport(
-    @EncodeDefault(EncodeDefault.Mode.ALWAYS) val type: AffectedReportType = AffectedReportType.AFFECTED,
+    /** Complete only when every list is; its reasons name each part that keeps the answer partial. */
+    val completeness: ReportCompleteness,
     val base: String,
-    val complete: Boolean,
-    val incomplete: List<String>,
     val changed: List<AffectedEntry>,
     val removed: List<AffectedRemovedEntry>,
     @SerialName("unmapped_lines") val unmappedLines: Int,
@@ -98,11 +97,6 @@ internal data class AffectedReport(
      * lists without it found three in four (experiments/answer-truth, run d5).
      */
     @EncodeDefault(EncodeDefault.Mode.ALWAYS) val request: String = AFFECTED_REQUEST
-}
-
-@Serializable
-internal enum class AffectedReportType {
-    @SerialName("affected") AFFECTED
 }
 
 internal const val AFFECTED_REQUEST =
@@ -124,13 +118,16 @@ private constructor(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val first: Int? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val last: Int? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("overridden_by") val overriddenBy: String? = null,
-    val complete: Boolean,
-    /** Why the list is not complete, such as `COMPLETION_UNPROVEN/INCOMPLETE_EXECUTION/PROVIDER_INCOMPLETE`. */
-    val unproven: String?,
+    /**
+     * Whether the list holds every use. A partial list names why in its reasons, such as
+     * `COMPLETION_UNPROVEN/INCOMPLETE_EXECUTION/PROVIDER_INCOMPLETE`.
+     */
+    val completeness: ReportCompleteness,
     val production: List<String>,
     val tests: List<String>,
     @SerialName("uses_in_diff") val usesInDiff: Int,
-    val completeness: SitesCompleteness?,
+    /** The full completeness summary of the use list, absent when a reply stopped the list before its report. */
+    val summary: SitesCompleteness?,
     val rejection: JsonElement?,
 ) {
     companion object {
@@ -147,8 +144,7 @@ private constructor(
                 first,
                 last,
                 overriddenBy,
-                uses.cause == null,
-                uses.cause?.text,
+                uses.cause?.let { ReportCompleteness.of(it.gaps(), listOf(it.text)) } ?: ReportCompleteness.COMPLETE,
                 uses.production,
                 uses.tests,
                 uses.inDiff,
@@ -170,11 +166,11 @@ private constructor(
     val kind: AffectedKind,
     val file: String,
     @SerialName("base_line") val baseLine: Int,
-    val complete: Boolean,
+    /** Whether every broken use is listed; its reasons name why more uses can be left. */
+    val completeness: ReportCompleteness,
     val production: List<String>,
     val tests: List<String>,
     @SerialName("uses_in_diff") val usesInDiff: Int,
-    val unchecked: List<String>,
 ) {
     companion object {
         /** [proven] is false when the census of the file is not proven, so the removal may name a wrong declaration. */
@@ -185,11 +181,11 @@ private constructor(
                 declaration.kind,
                 removal.file,
                 declaration.line,
-                proven && uses.reasons.isEmpty(),
+                if (proven && uses.reasons.isEmpty()) ReportCompleteness.COMPLETE
+                else ReportCompleteness.of(listOf(CompletenessGap.NOT_EXHAUSTIVE), uses.reasons.map(AffectedReason::text)),
                 uses.production,
                 uses.tests,
                 uses.inDiff,
-                uses.reasons.map(AffectedReason::text),
             )
         }
     }

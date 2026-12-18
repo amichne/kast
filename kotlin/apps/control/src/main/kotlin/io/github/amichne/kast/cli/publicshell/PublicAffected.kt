@@ -125,9 +125,14 @@ internal class AffectedCollector(
         reasons += removed.reasons
         return Refinement.Refined(
             AffectedReport(
+                completeness =
+                    ReportCompleteness.of(
+                        (if (reasons.isEmpty()) emptyList() else listOf(CompletenessGap.NOT_EXHAUSTIVE)) +
+                            (entries.map(AffectedEntry::completeness) + removed.entries.map(AffectedRemovedEntry::completeness))
+                                .flatMap(ReportCompleteness::gaps),
+                        reasons.map(AffectedReason::text),
+                    ),
                 base = request.base,
-                complete = reasons.isEmpty() && entries.all(AffectedEntry::complete),
-                incomplete = reasons.map(AffectedReason::text).distinct(),
                 changed = entries,
                 removed = removed.entries,
                 unmappedLines = declared.unmapped.size,

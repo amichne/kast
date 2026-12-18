@@ -1,0 +1,187 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kast.dev/contracts/agent-commands.schema.json",
+  "title": "Agent command JSON",
+  "description": "The JSON document that each agent command prints with --json: kast find, callers, callees, uses, implementations, walk, affected, impact and check, and kast recipe collect. A report states its completeness once, in completeness. A refusal or a Kast reply that the command passes unchanged has a type instead. A complete report exits 0, a partial report exits 10, and a refusal exits 64.",
+  "$defs": {
+    "Gap": {
+      "description": "One reason that an answer does not prove every row in its scope.",
+      "enum": ["NOT_EXHAUSTIVE", "FAILURES", "OMISSIONS", "EVIDENCE_INCOMPLETE", "PARTIAL_REPLY", "COMPLETION_UNPROVEN"]
+    },
+    "Completeness": {
+      "description": "Whether an answer or one of its lists proves every row in its scope. The state is complete exactly when no gap remains. A partial answer proves its rows only: it never proves that a row is absent. Other members, such as total, proof_model, cause or reasons, give more detail.",
+      "type": "object",
+      "required": ["state", "gaps"],
+      "properties": {
+        "state": {"enum": ["complete", "partial"]},
+        "gaps": {"type": "array", "items": {"$ref": "#/$defs/Gap"}, "uniqueItems": true},
+        "reasons": {"type": "array", "items": {"type": "string"}, "minItems": 1}
+      },
+      "oneOf": [
+        {"properties": {"state": {"const": "complete"}, "gaps": {"maxItems": 0}}, "not": {"required": ["reasons"]}},
+        {"properties": {"state": {"const": "partial"}, "gaps": {"minItems": 1}}}
+      ]
+    },
+    "Report": {
+      "description": "A report states its completeness once. It has no complete boolean and no reply type.",
+      "type": "object",
+      "required": ["completeness"],
+      "properties": {"completeness": {"$ref": "#/$defs/Completeness"}},
+      "not": {"anyOf": [{"required": ["complete"]}, {"required": ["type"]}, {"required": ["incomplete"]}]}
+    },
+    "Listed": {
+      "description": "One list inside a report, such as a declaration or a changed declaration, with its own completeness.",
+      "type": "object",
+      "required": ["completeness"],
+      "properties": {"completeness": {"$ref": "#/$defs/Completeness"}},
+      "not": {"anyOf": [{"required": ["complete"]}, {"required": ["unproven"]}, {"required": ["unchecked"]}]}
+    },
+    "Refusal": {
+      "description": "The command refused the request. reason names why; recipe-rejections.schema.json defines the other members of each reason.",
+      "type": "object",
+      "required": ["type", "reason"],
+      "properties": {"type": {"const": "recipe_rejected"}, "reason": {"type": "string"}}
+    },
+    "KastReply": {
+      "description": "A Kast reply that the command cannot read, printed unchanged with Kast's exit status, such as a rejection.",
+      "type": "object",
+      "required": ["type", "document"],
+      "properties": {"type": {"enum": ["complete", "partial", "rejected_document"]}, "document": {"type": "object"}},
+      "not": {"required": ["completeness"]}
+    },
+    "KastFailure": {
+      "description": "A Kast request failure, printed unchanged with Kast's exit status.",
+      "type": "object",
+      "required": ["type"],
+      "properties": {"type": {"const": "rejected"}},
+      "not": {"required": ["completeness"]}
+    },
+    "Unread": {
+      "description": "Either a refusal or a Kast document that the command passes unchanged.",
+      "anyOf": [{"$ref": "#/$defs/Refusal"}, {"$ref": "#/$defs/KastReply"}, {"$ref": "#/$defs/KastFailure"}]
+    },
+    "findOutput": {
+      "description": "kast find: one document per name. The declarations, each with the completeness of its use list, and the word matches that no declaration or resolved use accounts for.",
+      "anyOf": [
+        {
+          "allOf": [{"$ref": "#/$defs/Report"}],
+          "required": ["name", "locals", "declarations", "text_only_total", "text_only"],
+          "properties": {
+            "name": {"type": "string"},
+            "rejected": {"type": "string"},
+            "locals": {"enum": ["exclude", "include"]},
+            "declarations": {
+              "type": "array",
+              "items": {
+                "allOf": [{"$ref": "#/$defs/Listed"}],
+                "required": ["declaration", "at"],
+                "properties": {"declaration": {"type": "string"}, "at": {"type": "string"}, "rejected": {"type": "string"}}
+              }
+            },
+            "text_only_total": {"type": "integer", "minimum": 0},
+            "text_only": {"type": "object"}
+          }
+        },
+        {"$ref": "#/$defs/Unread"}
+      ]
+    },
+    "callersOutput": {
+      "description": "kast callers: each caller with its calls. A partial report also lists the source uses that no proven caller accounts for.",
+      "anyOf": [
+        {
+          "allOf": [{"$ref": "#/$defs/Report"}],
+          "required": ["callers", "result", "proof_model", "callable_reference_sites"],
+          "properties": {"callers": {"type": "array"}, "result": {"type": "string"}}
+        },
+        {"$ref": "#/$defs/Unread"}
+      ]
+    },
+    "collectOutput": {
+      "description": "kast recipe collect, and kast callees and kast implementations: every row of one query. result is null when Kast retained no result.",
+      "anyOf": [
+        {
+          "allOf": [{"$ref": "#/$defs/Report"}],
+          "required": ["result", "items"],
+          "properties": {"result": {"type": ["string", "null"]}, "items": {"type": "array"}}
+        },
+        {"$ref": "#/$defs/Unread"}
+      ]
+    },
+    "calleesOutput": {"$ref": "#/$defs/collectOutput"},
+    "implementationsOutput": {"$ref": "#/$defs/collectOutput"},
+    "usesOutput": {
+      "description": "kast uses: each source use as file and line. With --dispatch, also the completeness of each list it reads in completeness_by_list.",
+      "anyOf": [
+        {
+          "allOf": [{"$ref": "#/$defs/Report"}],
+          "required": ["sites"],
+          "properties": {
+            "sites": {"type": "array"},
+            "completeness_by_list": {
+              "type": "object",
+              "required": ["supers", "overrides", "sites"],
+              "additionalProperties": {"$ref": "#/$defs/Completeness"}
+            }
+          }
+        },
+        {"$ref": "#/$defs/Unread"}
+      ]
+    },
+    "walkOutput": {
+      "description": "kast walk: each record that the walk reaches, by depth.",
+      "anyOf": [
+        {
+          "allOf": [{"$ref": "#/$defs/Report"}],
+          "required": ["walk", "records", "evidence", "result"],
+          "properties": {"walk": {"type": "object"}, "records": {"type": "array"}}
+        },
+        {"$ref": "#/$defs/Unread"}
+      ]
+    },
+    "affectedOutput": {
+      "description": "kast affected: for each declaration that the diff changes or removes, its uses outside the diff, each list with its own completeness. The reasons of the report's completeness name each part that keeps it partial.",
+      "anyOf": [
+        {
+          "allOf": [{"$ref": "#/$defs/Report"}],
+          "required": ["base", "changed", "removed"],
+          "properties": {
+            "base": {"type": "string"},
+            "changed": {"type": "array", "items": {"$ref": "#/$defs/Listed"}},
+            "removed": {"type": "array", "items": {"$ref": "#/$defs/Listed"}}
+          }
+        },
+        {"$ref": "#/$defs/Unread"}
+      ]
+    },
+    "impactOutput": {
+      "description": "kast impact: the value paths of one run. seed_listing states the completeness of the callers listing that numbers the seeds.",
+      "anyOf": [
+        {
+          "allOf": [{"$ref": "#/$defs/Report"}],
+          "required": ["result", "seed_listing", "value_paths", "value_paths_left"],
+          "properties": {
+            "result": {"type": "string"},
+            "seed_listing": {
+              "type": "object",
+              "required": ["completeness"],
+              "properties": {"completeness": {"$ref": "#/$defs/Completeness"}},
+              "not": {"required": ["type"]}
+            }
+          }
+        },
+        {"$ref": "#/$defs/Unread"}
+      ]
+    },
+    "checkOutput": {
+      "description": "kast check: the compiler diagnostics of a path and the files the check read. An empty partial answer does not show that the path is clean.",
+      "anyOf": [
+        {
+          "allOf": [{"$ref": "#/$defs/Report"}],
+          "required": ["diagnostics", "coverage"],
+          "properties": {"diagnostics": {"type": "array"}}
+        },
+        {"$ref": "#/$defs/Unread"}
+      ]
+    }
+  }
+}

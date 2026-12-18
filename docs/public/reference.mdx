@@ -42,17 +42,17 @@ For `REF`, use an [exact reference](/find-uses#select-an-overload) from `kast fi
   | [`kast source read`](/find-uses#select-an-overload) | Read source from a reference that Kast issued. |
   | [`kast diagnostic check`](/diagnostics#inspect-the-result-in-a-script) | Read compiler diagnostics for a path. |
   | [`kast declared-effects check`](/callbacks#check-declared-effects) | Check which rules apply and read the reason for each result. |
-  | `kast describe` | Show installed commands, schemas and examples. |
+  | `kast describe` | Show installed commands, schemas and examples. `kast describe find --section output` shows the JSON schema of an agent command. |
 </Accordion>
 
-Use `--json` for structured output. `kast find` prints one JSON line per name. Use `--jq FILTER` to select fields from a query. Keep the original exit status when you filter output.
+Use `--json` for structured output. `kast find` prints one JSON line per name. Each agent command states its completeness once, as `completeness` with `state` and `gaps`. Run `kast describe COMMAND --section output` for the JSON schema of an agent command. Use `--jq FILTER` to select fields from a query. Keep the original exit status when you filter output.
 
 ### Exit status
 
 | Status | Meaning |
 | --- | --- |
-| `0` | The command finished. For `kast find --json`, still [check `complete`](/answers) before claiming absence. |
-| `10` | Kast did not prove the answer complete. Read its cause. |
+| `0` | The command finished. The answer of an agent command is complete for its scope. |
+| `10` | Kast did not prove the answer complete. Each agent command, including `kast find`, exits `10` for a partial answer. Read [its gaps](/answers#read-completeness-in-json). |
 | `11` | The search finished, but Kast did not deliver or save the rest of the output. |
 | `124` | The `--max-elapsed-ms` or `--wait` budget ran out. Native work may still be running. Avoid automatic retries. |
 | `130`, `143` | Cancelled or terminated. |

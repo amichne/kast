@@ -54,6 +54,18 @@ internal sealed interface AffectedUsesCause {
     }
 }
 
+/** The gaps that [this] leaves in a use list. A reply that stopped the list proves none of its rows. */
+internal fun AffectedUsesCause.gaps(): List<CompletenessGap> =
+    when (this) {
+        is AffectedUsesCause.Rejected,
+        AffectedUsesCause.Qualified,
+        is AffectedUsesCause.Failure,
+        is AffectedUsesCause.Stopped,
+        is AffectedUsesCause.Refused -> listOf(CompletenessGap.PARTIAL_REPLY)
+        is AffectedUsesCause.Incomplete -> gaps
+        AffectedUsesCause.DeclarationsQualified -> listOf(CompletenessGap.NOT_EXHAUSTIVE)
+    }
+
 /** The cause of a use list that stopped before its report. */
 internal fun SitesStop.cause(): AffectedUsesCause =
     when (this) {
