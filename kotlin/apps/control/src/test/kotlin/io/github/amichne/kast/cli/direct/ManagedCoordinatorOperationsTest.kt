@@ -198,6 +198,21 @@ class ManagedCoordinatorOperationsTest {
     }
 
     @Test
+    fun `cancelling a caller during its read releases the request lease`() = runBlocking {
+        val workspaces = ScriptedWorkspaces()
+        ManagedCoordinatorOperations(SERVICE, workspaces).use { operations ->
+            assertEquals("a#1", host(operations.execute(rootA, defaults, prepareRead)))
+            workspaces.blockReads()
+            val abandoned = async(Dispatchers.Default) { operations.execute(rootA, defaults, prepareRead) }
+            workspaces.awaitReadStart()
+            assertEquals(1, workspaces.openLeases.get())
+
+            withTimeout(WAIT) { abandoned.cancelAndJoin() }
+            assertEquals(0, workspaces.openLeases.get())
+        }
+    }
+
+    @Test
     fun `two reads of one workspace run at the same time`() = runBlocking {
         val workspaces = ScriptedWorkspaces()
         ManagedCoordinatorOperations(SERVICE, workspaces).use { operations ->
