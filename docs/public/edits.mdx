@@ -1,32 +1,41 @@
 ---
 title: "What can my agent change through Kast?"
-sidebarTitle: "Edit with MCP"
-description: "Use Kast’s MCP tools to add a declaration or replace a Kotlin function body. Verify the target, inspect the change receipt and handle an interrupted edit."
+sidebarTitle: "Make an edit"
+description: "Use kast edit to add a declaration or replace a Kotlin function body. Verify the target, inspect the change receipt and handle an interrupted edit."
 keywords:
-  - "MCP"
-  - "add_declaration"
-  - "replace_body"
+  - "kast edit"
+  - "add-declaration"
+  - "replace-body"
   - "change receipt"
   - "Kotlin"
 icon: "file-pen-line"
 ---
 
-With the [Kast MCP server](/agents#mcp-tools), your agent can make two kinds of changes to an existing Kotlin file. If you use only the CLI, your agent reads code with Kast and uses its own tools to edit it.
+Your agent can make two kinds of changes to an existing Kotlin file with `kast edit`. For all other changes, your agent reads code with Kast and uses its own tools to edit it.
 
 ## Choose the edit
 
-| If you ask the agent to… | The agent can use |
+| If you ask the agent to… | The agent runs |
 | --- | --- |
-| Add one declaration | `add_declaration` inserts it inside the existing body of a top-level class or object, or after a top-level function, property or type alias. |
-| Change a function’s implementation | `replace_body` replaces the block body of a named, non-inline Kotlin function. It preserves the signature and surrounding source. |
+| Add one declaration | `kast edit add-declaration` inserts it inside the existing body of a top-level class or object, or after a top-level function, property or type alias. |
+| Change a function’s implementation | `kast edit replace-body` replaces the block body of a named, non-inline Kotlin function. It preserves the signature and surrounding source. |
+
+Each command reads one JSON request with `--request FILE`, or with `--request -` from stdin. The request has the exact target reference and the declaration or body text. Run `kast describe edit.add-declaration --section examples --json` or `kast describe edit.replace-body --section examples --json` to see request documents.
+
+```bash
+kast find submitOrder --fields ref
+kast edit replace-body --request - --json < edit.json
+```
 
 ## Verify the target and result
 
 1. Tell the agent what to change and where. For example, specify which overload of `submitOrder` should keep its signature and get a new body.
-2. Have the agent read the tool schema from `tools/list` and select the target with `query_symbols`. Check the file and signature before passing the exact reference unchanged to the edit tool.
-3. Kast checks the target against current source, applies the edit and verifies it. Keep the returned receipt or the failure and recovery details.
+2. Have the agent select the target with `kast find` or `kast query`. Check the file and signature before it copies the exact reference unchanged into the request.
+3. Kast checks the target against current source, applies the edit and verifies it. The command prints the change receipt, or the failure and its recovery details. Use `--json` for the JSON document. Keep the result.
 4. Review the diff, [check Kotlin diagnostics](/diagnostics) and run the relevant tests.
 
+A verified edit exits with status `0`. Any other status means that Kast did not verify the edit. Read the failure code and the recovery details in the result.
+
 <Warning>
-  A cancelled call or missing response can leave a change on disk. Inspect the source, the diff and any receipt before attempting another edit. Never replay the original change to find out whether it ran.
+  A cancelled command or a missing result can leave a change on disk. Inspect the source, the diff and any receipt before you try another edit. Never run the original request again to find out whether it ran.
 </Warning>

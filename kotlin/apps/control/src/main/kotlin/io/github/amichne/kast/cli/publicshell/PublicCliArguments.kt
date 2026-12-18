@@ -87,6 +87,7 @@ internal enum class PublicCliNamespace(val word: String, val commands: List<Publ
     RESULT("result", listOf(PublicCliCommandId.RESULT_READ, PublicCliCommandId.RESULT_RESUME)),
     DIAGNOSTIC("diagnostic", listOf(PublicCliCommandId.DIAGNOSTIC_CHECK)),
     DECLARED_EFFECTS("declared-effects", listOf(PublicCliCommandId.DECLARED_EFFECTS_CHECK)),
+    EDIT("edit", listOf(PublicCliCommandId.EDIT_ADD_DECLARATION, PublicCliCommandId.EDIT_REPLACE_BODY)),
 }
 
 @Serializable
@@ -103,6 +104,8 @@ internal enum class PublicCliCommandId(val argv: List<String>, val id: String) {
     @SerialName("diagnostic.check") DIAGNOSTIC_CHECK(listOf("diagnostic", "check"), "diagnostic.check"),
     @SerialName("declared-effects.check")
     DECLARED_EFFECTS_CHECK(listOf("declared-effects", "check"), "declared-effects.check"),
+    @SerialName("edit.add-declaration") EDIT_ADD_DECLARATION(listOf("edit", "add-declaration"), "edit.add-declaration"),
+    @SerialName("edit.replace-body") EDIT_REPLACE_BODY(listOf("edit", "replace-body"), "edit.replace-body"),
     @SerialName("describe") DESCRIBE(listOf("describe"), "describe"),
 }
 
@@ -227,8 +230,26 @@ private fun executionCommand(
 }
 
 internal fun PublicCliCommandId.toolIdentity(): PublicToolIdentity =
-    if (this == PublicCliCommandId.DIAGNOSTIC_CHECK) PublicToolIdentity.CHECK_DIAGNOSTICS
-    else PublicToolIdentity.QUERY_SYMBOLS
+    when (this) {
+        PublicCliCommandId.DIAGNOSTIC_CHECK -> PublicToolIdentity.CHECK_DIAGNOSTICS
+        PublicCliCommandId.EDIT_ADD_DECLARATION -> PublicToolIdentity.ADD_DECLARATION
+        PublicCliCommandId.EDIT_REPLACE_BODY -> PublicToolIdentity.REPLACE_BODY
+        PublicCliCommandId.QUERY,
+        PublicCliCommandId.QUERY_PLAN,
+        PublicCliCommandId.QUERY_SITES,
+        PublicCliCommandId.QUERY_AFFECTED,
+        PublicCliCommandId.QUERY_IMPACT,
+        PublicCliCommandId.QUERY_CALLERS,
+        PublicCliCommandId.RESULT_READ,
+        PublicCliCommandId.RESULT_RESUME,
+        PublicCliCommandId.SOURCE_READ,
+        PublicCliCommandId.DECLARED_EFFECTS_CHECK,
+        PublicCliCommandId.DESCRIBE -> PublicToolIdentity.QUERY_SYMBOLS
+    }
+
+/** The controlled edits that a public command makes; each takes only a request document. */
+internal val PublicCliCommandId.edits: Boolean
+    get() = this == PublicCliCommandId.EDIT_ADD_DECLARATION || this == PublicCliCommandId.EDIT_REPLACE_BODY
 
 private fun commandInput(
     command: PublicCliCommandId,

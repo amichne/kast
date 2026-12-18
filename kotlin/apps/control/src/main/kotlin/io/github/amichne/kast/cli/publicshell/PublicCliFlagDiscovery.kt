@@ -14,6 +14,7 @@ internal fun flagDescriptor(
 ): PublicCliFlagDescriptor {
     if (command == PublicCliCommandId.DESCRIBE) return describeFlag(flag)
     if (command == PublicCliCommandId.DIAGNOSTIC_CHECK) return diagnosticFlagDescriptor(flag, input)
+    if (command.edits) return describeFlag(flag)
     val schema = QueryFlagSchemas(input, catalog).schema(flag)
     val values =
         when (flag) {
