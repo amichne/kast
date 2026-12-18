@@ -14,6 +14,7 @@ import io.github.amichne.kast.protocol.contract.ImpactExcerptTextDocument
 import io.github.amichne.kast.protocol.contract.ImpactExecutionStopDocument
 import io.github.amichne.kast.protocol.contract.ImpactFindingDocument
 import io.github.amichne.kast.protocol.contract.ImpactFindingEvidenceReferenceDocument
+import io.github.amichne.kast.protocol.contract.ImpactFindingLastEdgeDocument
 import io.github.amichne.kast.protocol.contract.ImpactFindingRepresentationDocument
 import io.github.amichne.kast.protocol.contract.ImpactFindingTerminalDocument
 import io.github.amichne.kast.protocol.contract.ImpactFlowObligationEvidenceDocument
@@ -274,6 +275,16 @@ internal object ImpactReplyFixtures {
                         boundaryObligations =
                             BoundedProtocolList.create(emptyList<ImpactBoundaryObligationDocument>()).fixtureValue(),
                         classification = ImpactPathClassificationDocument.Established(ImpactRelationshipDocument.EXACT),
+                        lastEdge = ImpactFindingLastEdgeDocument.None,
+                        missing = bounded(ImpactRequiredObligationDocument.NATIVE_FLOW),
+                        positions =
+                            bounded(
+                                ImpactSitePositionDocument(
+                                    site.enclosing.file,
+                                    site.range,
+                                    ImpactSitePlacementDocument.Unplaced(ImpactSitePlacementFailureDocument.NOT_PLACED),
+                                )
+                            ),
                     )
                 ),
             )

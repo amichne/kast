@@ -10,6 +10,7 @@ import io.github.amichne.kast.protocol.contract.QueryDiscoveryCountDocument
 import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
 import io.github.amichne.kast.protocol.contract.QueryResultRowReference
 import io.github.amichne.kast.query.contract.QueryImpactProducerEvidence
+import io.github.amichne.kast.query.contract.QueryImpactPlacements
 import io.github.amichne.kast.query.contract.QueryImpactWitnessEntry
 import io.github.amichne.kast.query.contract.QueryImpactWitnessSection
 import io.github.amichne.kast.query.contract.QueryRows
@@ -46,7 +47,8 @@ internal fun QueryRows.ImpactWitness.projectWitnessItems(
         return QueryProjection.Rejected
     val result = mutableListOf<QueryResultItemDocument>()
     for ((index, record) in values.withIndex()) {
-        val document = record.evidence.impactDocument(originalRowIds?.getOrNull(index), originalPathRowIds)
+        val document =
+            record.evidence.impactDocument(originalRowIds?.getOrNull(index), originalPathRowIds, view.ledger.placements)
         val projected =
             count(record.ordinal.value).impactZip(document).impactMap { (ordinal, witness) ->
                 QueryResultItemDocument.ImpactWitness(
@@ -85,13 +87,14 @@ private fun QueryRows.ImpactWitness.hasOriginalFindingLinks(rowIds: List<QueryRe
 private fun QueryImpactWitnessEntry.impactDocument(
     originalRowId: QueryResultRowReference?,
     originalPathRowIds: List<QueryResultRowReference>?,
+    placements: QueryImpactPlacements,
 ): ImpactProjected<ImpactWitnessDocument> =
     when (this) {
         is QueryImpactWitnessEntry.SiteAccounting ->
             accounting.siteAccountingDocument(originalPathRowIds).impactMap(ImpactWitnessDocument::SiteAccounting)
         is QueryImpactWitnessEntry.Finding ->
             if (originalRowId == null) Refinement.Rejected(ImpactPathProjectionFailure.DOMAIN_PROJECTION_REJECTED)
-            else finding.findingDocument(originalRowId).impactMap(ImpactWitnessDocument::Finding)
+            else finding.findingDocument(originalRowId, placements).impactMap(ImpactWitnessDocument::Finding)
         is QueryImpactWitnessEntry.Producer -> evidence.projectProducer()
         is QueryImpactWitnessEntry.RepresentationModel ->
             rule.reference.impactDocument().impactZip(rule.impactDocument()).impactMap { (reference, rule) ->

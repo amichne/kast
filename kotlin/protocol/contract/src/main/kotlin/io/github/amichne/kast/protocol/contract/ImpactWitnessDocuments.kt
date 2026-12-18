@@ -118,7 +118,11 @@ sealed interface ImpactWitnessDocument {
     ) : ImpactWitnessDocument
 }
 
-/** Compact projection of an original retained path; its reference expands the unchanged full evidence. */
+/**
+ * Compact projection of an original retained path; its reference expands the unchanged full evidence. [lastEdge] is
+ * the last edge that the path confirms before it stops, [missing] names each obligation the path leaves open, and
+ * [positions] places the producer, the last edge, the destination and the stop expression, each with its excerpt.
+ */
 @Serializable
 data class ImpactFindingDocument(
     val path: ImpactFindingEvidenceReferenceDocument,
@@ -128,10 +132,57 @@ data class ImpactFindingDocument(
     val terminal: ImpactFindingTerminalDocument,
     val boundaryObligations: BoundedProtocolList<ImpactBoundaryObligationDocument>,
     val classification: ImpactPathClassificationDocument,
+    val lastEdge: ImpactFindingLastEdgeDocument,
+    @ProtocolCollectionConstraint(uniqueItems = true) val missing: BoundedProtocolList<ImpactRequiredObligationDocument>,
+    val positions: BoundedProtocolList<ImpactSitePositionDocument>,
     @EncodeDefault
     val reviewedRelations: BoundedProtocolList<ImpactReviewedValueRelationshipDocument> =
         (BoundedProtocolList.create(emptyList<ImpactReviewedValueRelationshipDocument>()) as Refinement.Refined).value,
+) {
+    init {
+        require(missing.values == missing.values.distinct().sortedBy { it.ordinal }) {
+            "A finding names each missing obligation once, in declared order"
+        }
+    }
+}
+
+/** A site by its identity alone: its workspace file and UTF-16 range. A finding's positions place it. */
+@Serializable
+data class ImpactSiteKeyDocument(
+    @Serializable(with = WorkspaceFileTextSerializer::class) val file: ProtocolText,
+    val range: ImpactSourceRangeDocument,
 )
+
+/** The last edge that a path confirms before it stops, or none when it stops at its producer. */
+@Serializable
+@JsonClassDiscriminator("type")
+sealed interface ImpactFindingLastEdgeDocument {
+    /** The path stops at its producer: it confirms no edge. */
+    @Serializable @SerialName("NONE") data object None : ImpactFindingLastEdgeDocument
+
+    @Serializable
+    @SerialName("COMPILER")
+    data class Compiler(
+        val kind: ImpactTransferKindDocument,
+        val from: ImpactSiteKeyDocument,
+        val to: ImpactSiteKeyDocument,
+    ) : ImpactFindingLastEdgeDocument
+
+    @Serializable
+    @SerialName("REVIEWED_LIBRARY")
+    data class ReviewedLibrary(val from: ImpactSiteKeyDocument, val to: ImpactSiteKeyDocument) :
+        ImpactFindingLastEdgeDocument
+
+    @Serializable
+    @SerialName("MODELED_REPRESENTATION")
+    data class ModeledRepresentation(val from: ImpactSiteKeyDocument, val to: ImpactSiteKeyDocument) :
+        ImpactFindingLastEdgeDocument
+
+    @Serializable
+    @SerialName("MODELED_BOUNDARY")
+    data class ModeledBoundary(val from: ImpactSiteKeyDocument, val to: ImpactSiteKeyDocument) :
+        ImpactFindingLastEdgeDocument
+}
 
 @Serializable
 data class ImpactFindingEvidenceReferenceDocument(

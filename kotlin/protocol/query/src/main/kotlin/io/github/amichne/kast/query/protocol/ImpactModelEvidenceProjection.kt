@@ -80,7 +80,13 @@ internal fun ValueTransfer.impactDocument(): ImpactProjected<ImpactCompilerTrans
         ImpactCompilerTransferDocument(
             source,
             target,
-            when (kind) {
+            kind.impactDocument(),
+            evidence,
+        )
+    }
+
+internal fun ValueTransferKind.impactDocument(): ImpactTransferKindDocument =
+            when (this) {
                 ValueTransferKind.LOCAL_BINDING -> ImpactTransferKindDocument.LOCAL_BINDING
                 ValueTransferKind.LOCAL_READ -> ImpactTransferKindDocument.LOCAL_READ
                 ValueTransferKind.ARGUMENT -> ImpactTransferKindDocument.ARGUMENT
@@ -96,10 +102,7 @@ internal fun ValueTransfer.impactDocument(): ImpactProjected<ImpactCompilerTrans
                 ValueTransferKind.PRIMITIVE_DERIVATION -> ImpactTransferKindDocument.PRIMITIVE_DERIVATION
                 ValueTransferKind.STRING_CONTENT -> ImpactTransferKindDocument.STRING_CONTENT
                 ValueTransferKind.CAST_RESULT -> ImpactTransferKindDocument.CAST_RESULT
-            },
-            evidence,
-        )
-    }
+            }
 
 private fun ValueTransferEvidence.impactDocument(): ImpactProjected<ImpactTransferEvidenceDocument> =
     when (this) {

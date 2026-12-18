@@ -120,8 +120,9 @@ private fun QueryImpactClosure.impactDocument(): ImpactProjected<ImpactClosureDo
         is QueryImpactClosure.Unresolved -> required.impactRequirements().impactMap(ImpactClosureDocument::Unresolved)
     }
 
-private fun Set<QueryImpactRequiredObligation>.impactRequirements():
-    ImpactProjected<BoundedProtocolList<ImpactRequiredObligationDocument>> = sortedBy {
+/** Each distinct obligation once, in declared order. */
+internal fun Collection<QueryImpactRequiredObligation>.impactRequirements():
+    ImpactProjected<BoundedProtocolList<ImpactRequiredObligationDocument>> = distinct().sortedBy {
     it.ordinal
 }
     .map {
