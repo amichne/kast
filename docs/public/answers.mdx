@@ -55,6 +55,27 @@ For the JSON schema of a command, run `kast describe COMMAND --section output`, 
 
 In text, the first line says `complete` or `not complete`, followed by the gaps. A preview or a single [page of results](/queries#read-a-retained-result) cannot establish completeness.
 
+## Accept a partial answer
+
+By default, a command accepts only a complete answer. If Kast knows before the read that the answer is partial, the command refuses at once and names each gap.
+
+To read the rows that Kast can prove, add `--accepted-completeness=partial`. These commands accept the flag:
+
+| Command | What a partial read lists |
+| --- | --- |
+| `kast find` | The confirmed uses of each declaration. |
+| `kast callers` | The proven callers, and each source use with no proven caller. |
+| `kast uses` | The confirmed uses. |
+
+A partial read exits with status `10`. Its `completeness.state` is `partial`, and `gaps` names each reason.
+
+A partial answer can only add rows. Each row it lists is proven, but a row that it does not list can still exist. Do not use a partial answer to subtract rows or to prove absence. A set difference (`kast query --minus`), an anti join (`kast query --without`) and a list of declarations that a change does not affect need a complete answer.
+
+`kast affected` and `kast impact` do not take the flag:
+
+- `kast affected` reads each use list as a complete answer only. A list that Kast does not prove complete has a partial `completeness`, and a list that Kast knows to be partial before its read has no uses. Do not report that a declaration has no uses outside the diff unless its list is complete.
+- `kast impact` seeds from the callers that Kast proves, even when the callers listing is partial. `seed_listing.completeness` says whether other calls can exist. The value paths have their own `completeness`.
+
 ## Check what you asked for
 
 For example, a [module boundary check](/module-boundaries) limited to `main` says nothing about uses in tests. Check the directories, source sets and kinds you selected. A Gradle included build can sit outside the imported workspace.
