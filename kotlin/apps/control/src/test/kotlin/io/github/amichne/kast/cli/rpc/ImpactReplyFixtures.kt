@@ -9,11 +9,14 @@ import io.github.amichne.kast.protocol.contract.ImpactBoundaryObligationDocument
 import io.github.amichne.kast.protocol.contract.ImpactClosureDocument
 import io.github.amichne.kast.protocol.contract.ImpactCompilerTransferDocument
 import io.github.amichne.kast.protocol.contract.ImpactDeclarationReferenceDocument
+import io.github.amichne.kast.protocol.contract.ImpactExcerptExtentDocument
+import io.github.amichne.kast.protocol.contract.ImpactExcerptTextDocument
 import io.github.amichne.kast.protocol.contract.ImpactExecutionStopDocument
 import io.github.amichne.kast.protocol.contract.ImpactFindingDocument
 import io.github.amichne.kast.protocol.contract.ImpactFindingEvidenceReferenceDocument
 import io.github.amichne.kast.protocol.contract.ImpactFindingRepresentationDocument
 import io.github.amichne.kast.protocol.contract.ImpactFindingTerminalDocument
+import io.github.amichne.kast.protocol.contract.ImpactFlowObligationEvidenceDocument
 import io.github.amichne.kast.protocol.contract.ImpactFlowSemanticsDocument
 import io.github.amichne.kast.protocol.contract.ImpactFlowUnsupportedDocument
 import io.github.amichne.kast.protocol.contract.ImpactPathClassificationDocument
@@ -28,6 +31,7 @@ import io.github.amichne.kast.protocol.contract.ImpactSemanticBasisDocument
 import io.github.amichne.kast.protocol.contract.ImpactSitePlacementDocument
 import io.github.amichne.kast.protocol.contract.ImpactSitePlacementFailureDocument
 import io.github.amichne.kast.protocol.contract.ImpactSitePositionDocument
+import io.github.amichne.kast.protocol.contract.ImpactSourceExcerptDocument
 import io.github.amichne.kast.protocol.contract.ImpactSourcePositionDocument
 import io.github.amichne.kast.protocol.contract.ImpactSourceRangeDocument
 import io.github.amichne.kast.protocol.contract.ImpactTransferKindDocument
@@ -46,6 +50,8 @@ import io.github.amichne.kast.protocol.contract.QueryResultRowReference
 
 /** Production-serialized replies of a callers query, an impact run and its findings, for the impact command. */
 internal object ImpactReplyFixtures {
+    private const val EXCERPT_LIMIT = 80
+
     private val owner =
         ImpactDeclarationReferenceDocument(
             ImpactSemanticBasisDocument.Published(text("/workspace"), readTestPositiveGeneration(7).fixtureValue()),
@@ -113,7 +119,10 @@ internal object ImpactReplyFixtures {
         kind: ImpactTransferKindDocument,
     ) = ImpactPathStepDocument.Compiler(ImpactCompilerTransferDocument(source, target, kind))
 
-    /** The value of the call at 10 bound at 30, read at 40 and passed to a call that Kast cannot follow. */
+    /**
+     * The value of the call at 10 bound at 30, read at 40 and passed to the call at 45, which Kast cannot follow. Each
+     * place has the Host's line and the start of its text.
+     */
     val externalPath: ImpactPathDocument =
         ImpactPathDocument(
             producer = site(10, 25),
@@ -124,14 +133,26 @@ internal object ImpactReplyFixtures {
                 ),
             representation = ImpactRepresentationEvidenceDocument.NotModeled,
             terminal =
-                ImpactPathTerminalDocument.UnresolvedFlow(site(40, 43), ImpactFlowUnsupportedDocument.EXTERNAL_CALL),
+                ImpactPathTerminalDocument.UnresolvedFlow(
+                    site(40, 43),
+                    ImpactFlowUnsupportedDocument.EXTERNAL_CALL,
+                    ImpactFlowObligationEvidenceDocument.Expression(
+                        text("KtCallExpression"),
+                        ImpactSourceRangeDocument(offset(29), offset(44)),
+                    ),
+                ),
             positions =
                 bounded(
-                    placed(10, 25, ImpactSourcePositionDocument(2, 1), ImpactSourcePositionDocument(2, 16)),
-                    placed(30, 33, ImpactSourcePositionDocument(3, 5), ImpactSourcePositionDocument(3, 8)),
-                    placed(40, 43, ImpactSourcePositionDocument(4, 5), ImpactSourcePositionDocument(4, 8)),
+                    placed(10, 25, line(2, 1, 16), excerpt("encrypt(secret)")),
+                    placed(30, 33, line(3, 5, 8), excerpt("res")),
+                    placed(40, 43, line(4, 16, 19), excerpt("res")),
+                    placed(29, 44, line(4, 5, 20), excerpt("assertThat(res)")),
                 ),
         )
+
+    /** [externalPath] without the Host's position for the expression where it stops. */
+    val unplacedStopPath: ImpactPathDocument =
+        externalPath.copy(positions = bounded(*externalPath.positions.values.dropLast(1).toTypedArray()))
 
     /** The value of the call at 10, which takes no step before the investigation stops on a cycle. */
     val stoppedPath: ImpactPathDocument =
@@ -153,11 +174,27 @@ internal object ImpactReplyFixtures {
                 ),
         )
 
-    private fun placed(start: Int, end: Int, from: ImpactSourcePositionDocument, to: ImpactSourcePositionDocument) =
+    private fun line(line: Int, from: Int, to: Int) =
+        ImpactSourcePositionDocument(line, from) to ImpactSourcePositionDocument(line, to)
+
+    /** The Host's excerpt of a range on one line, under the Host's bound. */
+    private fun excerpt(raw: String) =
+        ImpactSourceExcerptDocument(
+            ImpactExcerptTextDocument.parse(raw).fixtureValue(),
+            ImpactExcerptExtentDocument.WHOLE,
+            EXCERPT_LIMIT,
+        )
+
+    private fun placed(
+        start: Int,
+        end: Int,
+        positions: Pair<ImpactSourcePositionDocument, ImpactSourcePositionDocument>,
+        excerpt: ImpactSourceExcerptDocument,
+    ) =
         ImpactSitePositionDocument(
             text("/workspace/File.kt"),
             ImpactSourceRangeDocument(offset(start), offset(end)),
-            ImpactSitePlacementDocument.Placed(from, to),
+            ImpactSitePlacementDocument.Placed(positions.first, positions.second, excerpt),
         )
 
     private fun pathRows(paths: Array<out ImpactPathDocument>) =
