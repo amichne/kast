@@ -1,15 +1,22 @@
 package io.github.amichne.kast.query.protocol
 
+import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.protocol.contract.ConventionSearchGapDocument
 import io.github.amichne.kast.protocol.contract.QueryAcceptedCompletenessDocument
+import io.github.amichne.kast.protocol.contract.QueryCompletionCauseDocument
 import io.github.amichne.kast.protocol.contract.QueryCompletionEvidenceDocument
 import io.github.amichne.kast.protocol.contract.QueryExpansionScopeDocument
+import io.github.amichne.kast.protocol.contract.QueryLimitationDocument
+import io.github.amichne.kast.protocol.contract.QueryResultInterpretationDocument
 import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
 import io.github.amichne.kast.protocol.contract.QueryStepDocument
 import io.github.amichne.kast.protocol.contract.ReadRecoveryAction
 import io.github.amichne.kast.protocol.contract.RelationKindDocument
 import io.github.amichne.kast.protocol.contract.RelationOmissionCauseDocument
+import io.github.amichne.kast.protocol.contract.ToolOutputDetail
 import io.github.amichne.kast.protocol.contract.recoveryAction
+import io.github.amichne.kast.protocol.wire.presentation.CanonicalQueryCliDocuments
+import io.github.amichne.kast.protocol.wire.presentation.ProjectedOperationOutcome
 import io.github.amichne.kast.query.service.QueryNanoClock
 import io.github.amichne.kast.query.service.QueryService
 import io.github.amichne.kast.relation.contract.ConventionSearchGap
@@ -45,6 +52,11 @@ import io.github.amichne.kast.traversal.contract.TraversalDepthLimit
 import io.github.amichne.kast.traversal.contract.TraversalFrontierLimit
 import io.github.amichne.kast.traversal.contract.TraversalOperations
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Test
@@ -72,26 +84,69 @@ internal class KnownPartialRefusalQueryTest : AutomaticSymbolQueryCase() {
         }
 
     @Test
-    fun `the same run that accepts a partial answer reads and retains its confirmed rows with the cause`() = runTest {
-        val case = KnownPartial()
-        val run =
-            request.copy(
-                steps = bounded(listOf(hop)),
-                acceptedCompleteness = QueryAcceptedCompletenessDocument.PARTIAL,
-            )
-        val rejection = completionRejection(case.protocol.execute(run, fixture.authority, budget, policy()))
+    fun `the same run that accepts a partial answer returns its confirmed rows on a partial page with its gaps`() =
+        runTest {
+            val case = KnownPartial()
+            val run =
+                request.copy(
+                    steps = bounded(listOf(hop)),
+                    acceptedCompleteness = QueryAcceptedCompletenessDocument.PARTIAL,
+                )
+            val page = case.protocol.execute(run, fixture.authority, budget, policy()) as OperationOutcome.Qualified
 
-        assertEquals(listOf(RelationAcceptedCompleteness.PARTIAL), case.accepted)
+            assertEquals(listOf(RelationAcceptedCompleteness.PARTIAL), case.accepted)
+            assertEquals(
+                listOf("caller"),
+                page.evidence.payload.items.values.map { (it as QueryResultItemDocument.ExactSymbol).name?.value },
+            )
+            assertEquals(1, page.qualification.knownMinimum.value)
+            assertEquals(
+                listOf(QueryLimitationDocument.RELATION_INCOMPLETE, QueryLimitationDocument.STATIC_MODEL_UNPROVEN),
+                page.qualification.limitations,
+            )
+            val interpretation =
+                assertInstanceOf(
+                    QueryResultInterpretationDocument.EvidenceOnly::class.java,
+                    page.evidence.payload.interpretation,
+                )
+            assertEquals(QueryCompletionCauseDocument.IncompleteExecution, interpretation.cause)
+            val completeness = publicCompleteness(page)
+            assertEquals("partial", completeness.getValue("state").jsonPrimitive.content)
+            assertEquals(
+                listOf("relation-incomplete", "static-model-unproven"),
+                completeness.getValue("gaps").jsonArray.map { it.jsonPrimitive.content },
+            )
+            assertEquals("NOT_PROVEN", completeness.getValue("absence").jsonPrimitive.content)
+        }
+
+    @Test
+    fun `a complete-only run whose read is partial still rejects with its retained rows`() = runTest {
+        val case = KnownPartial(refusesFirst = false)
+        val rejection =
+            completionRejection(
+                case.protocol.execute(request.copy(steps = bounded(listOf(hop))), fixture.authority, budget, policy())
+            )
+
+        assertEquals(listOf(RelationAcceptedCompleteness.COMPLETE), case.accepted)
         val retained = retainedEvidence(rejection)
-        assertEquals(
-            "caller",
-            (retained.preview.values.single() as QueryResultItemDocument.ExactSymbol).name?.value,
-        )
+        assertEquals("caller", (retained.preview.values.single() as QueryResultItemDocument.ExactSymbol).name?.value)
         assertEquals(ReadRecoveryAction.READ_RETAINED_RESULT, rejection.recoveryAction())
     }
 
-    /** The provider refuses a complete-only read and reads a partial one, as the native convention search does. */
-    private inner class KnownPartial {
+    /** The completeness object of a partial page as `kast query` prints it. */
+    private fun publicCompleteness(page: QueryPublishedPage): JsonObject {
+        val projected = CanonicalQueryCliDocuments.project(page) as ProjectedOperationOutcome.Qualified
+        return Json.parseToJsonElement(projected.document.present(ToolOutputDetail.COMPACT).value)
+            .jsonObject
+            .getValue("completeness")
+            .jsonObject
+    }
+
+    /**
+     * The provider refuses a complete-only read and reads a partial one, as the native convention search does. With
+     * [refusesFirst] false, it reads a partial answer for every acceptance.
+     */
+    private inner class KnownPartial(private val refusesFirst: Boolean = true) {
         val accepted = mutableListOf<RelationAcceptedCompleteness>()
         private val caller = RelationPagingFixture(fixture.authority, "caller").selector
         private val cause = RelationOmissionCause.ConventionSearch(ConventionSearchGap.CompiledDeclaration)
@@ -111,17 +166,17 @@ internal class KnownPartialRefusalQueryTest : AutomaticSymbolQueryCase() {
                     RelationOperations { child ->
                         accepted += child.acceptedCompleteness
                         val limitations = setOf(RelationLimitation.PROVIDER_INCOMPLETE)
+                        val refuses =
+                            refusesFirst && child.acceptedCompleteness == RelationAcceptedCompleteness.COMPLETE
                         val qualified =
-                            when (child.acceptedCompleteness) {
-                                RelationAcceptedCompleteness.COMPLETE ->
-                                    RelationCompilation.qualifiedRefused(batch(child, emptyList()), limitations)
-                                RelationAcceptedCompleteness.PARTIAL ->
-                                    RelationCompilation.qualifiedTerminal(
-                                        batch(child, listOf(confirmed(child))),
-                                        limitations,
-                                    )
-                            }.refined()
-                        RelationReadResult.Qualified(qualified.batch, qualified.coverage)
+                            if (refuses) RelationCompilation.qualifiedRefused(batch(child, emptyList()), limitations)
+                            else
+                                RelationCompilation.qualifiedTerminal(
+                                    batch(child, listOf(confirmed(child))),
+                                    limitations,
+                                )
+                        val read = qualified.refined()
+                        RelationReadResult.Qualified(read.batch, read.coverage)
                     },
                 traversal = TraversalOperations { error("Unexpected traversal") },
                 traversalCeiling =

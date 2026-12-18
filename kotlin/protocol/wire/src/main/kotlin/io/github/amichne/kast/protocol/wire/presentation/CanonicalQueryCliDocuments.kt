@@ -192,6 +192,7 @@ private fun projectQualified(
             impactAccounting = result.impactAccounting,
             operation = QueryCliOperation.RUN,
             status = QueryQualifiedCliStatus.PARTIAL,
+            completeness = QueryPartialCompletenessCliDocument(gaps = qualification.limitations),
             items = result.items.values.map(QueryResultItemDocument::toCliDocument),
             originalItems = result.items.values,
             presentationOutput = result.presentationOutput,
