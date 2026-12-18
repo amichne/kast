@@ -1,0 +1,117 @@
+# Kast 1.0.0 release checklist
+
+Use this checklist before you promote a preview build to the public version `1.0.0`.
+Do each gate in sequence. A later gate depends on the gates above it.
+Record the evidence of each gate in issue [#1793](https://github.com/amichne/kast/issues/1793) or in the release notes.
+
+## How a public version is cut
+
+A public version is a name for preview bytes that CI already built and qualified. Promotion does not build again.
+
+1. Each successful main CI run can publish a preview build `0.0.N`. `N` is the CI run number.
+   The build gets the immutable pre-release `developer-v0.0.N` and its `build-record.json`.
+   The catalog on the `developer-latest` branch points the preview channel at it.
+2. A maintainer dispatches [`release.yml`](../.github/workflows/release.yml) from `main` with three inputs:
+   `source_tag` (`developer-v0.0.N`), `record_sha256` (the SHA-256 of that `build-record.json`) and
+   `public_version` (for example `1.0.0`).
+3. The job runs `mise run release:stable`. That task runs
+   `publish_developer.py stable` in [`.github/scripts/release`](../.github/scripts/release/publish_developer.py).
+   - It reads the release notes from `docs/releases/<public_version>.md` on `main`, before any download.
+     An absent, empty, unreadable or too large file stops the promotion.
+   - It downloads the preview release and admits it against the record digest. The preview must be published.
+   - `prepare_stable` writes `release-mapping.json` (`publicVersion` and `buildRecordSha256`). It opens no archive for writing.
+   - It creates the release `v<public_version>` on the build revision with the same archives and the mapping.
+     The release body is the notes, then one line of byte provenance. The release becomes the latest release.
+4. The `marketplace` job publishes the agent marketplace for the same public version.
+
+The stable channel reads `releases/latest/download/release-mapping.json`. So the public version and the
+build number are different values: stable `0.55.2` is build `0.0.5106`. The installed product keeps its build number.
+`release.yml` does not check that the new version is larger than the current stable version. Check it yourself.
+
+## Gates
+
+### 1. Frozen contract
+
+All contract changes for 1.0.0 are on `main` in one preview build:
+[#1778](https://github.com/amichne/kast/issues/1778), [#1784](https://github.com/amichne/kast/issues/1784),
+[#1785](https://github.com/amichne/kast/issues/1785), [#1786](https://github.com/amichne/kast/issues/1786),
+[#1787](https://github.com/amichne/kast/issues/1787) and [#1788](https://github.com/amichne/kast/issues/1788).
+
+- [ ] Record `PUBLIC_TOOL_CONTRACT_VERSION` from
+      [`PublicToolIdentity.kt`](../kotlin/protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/PublicToolIdentity.kt)
+      at the candidate revision. It was `22` on 18 December 2026. 1.x freezes the recorded value.
+- [ ] The installed candidate reports the same value as `public_contract_version` in `kast describe --json`.
+- [ ] The declared-effect manifest and set schemas require `format: 2`. 1.x freezes format 2.
+- [ ] Select the candidate: one preview tag `developer-v0.0.N` and the SHA-256 of its `build-record.json`.
+      Every later gate uses these exact bytes. A new commit makes a new candidate and starts the gates again.
+
+### 2. Compiler oracle on the candidate
+
+Depends on gate 1. See [#1790](https://github.com/amichne/kast/issues/1790).
+
+- [ ] Install the candidate in isolation. Run `compiler_oracle.py ask` and `report` from
+      [`experiments/answer-truth`](../experiments/answer-truth/compiler-oracle.md) on those bytes.
+- [ ] Record the build, the workspace, the case digest and the result next to the build.
+- [ ] The public claim in `README.md` and `docs/public/index.mdx` names that workspace and build,
+      or [#1707](https://github.com/amichne/kast/issues/1707) supplies a held-out bound.
+
+### 3. Installed upgrade from stable 0.55.2
+
+Depends on gate 1. The CI upgrade part starts from the baseline in
+[`config/ci/acceptance-baseline.json`](../config/ci/acceptance-baseline.json). That baseline is a main CI build
+(`eb052f6`), not stable `0.55.2` (`5640beb`, build `0.0.5106`). So CI does not prove this gate. Do it by hand.
+
+On a clean macOS ARM64 host and a clean Linux x86-64 host:
+
+- [ ] Install `0.55.2`: `install.sh --version 0.55.2`. Run one query in a fixture workspace.
+- [ ] Upgrade with the installed command: `kast upgrade --commit <40-hex candidate build revision>`.
+      If `0.55.2` refuses that selector, run `install.sh --commit <revision>` and record that the in-product upgrade was not proved.
+      The stable channel cannot select the candidate before promotion.
+- [ ] The upgrade keeps the user configuration that 1.0.0 still reads. A removed setting gets the migration note from
+      [#1795](https://github.com/amichne/kast/issues/1795).
+- [ ] `kast describe --json`, one query and `kast agent install` pass on the upgraded product.
+- [ ] Record each host, its result and the candidate build.
+
+### 4. Release notes
+
+Depends on gates 1 to 3. See [#1795](https://github.com/amichne/kast/issues/1795).
+
+- [ ] Commit `docs/releases/1.0.0.md` to `main` before the dispatch. `release:stable` refuses the promotion without it.
+- [ ] The notes state what 1.x freezes, list each rename and removal since `0.55.2`, and link the migration notes.
+- [ ] The notes name the candidate build and the oracle result from gate 2.
+
+### 5. Promotion
+
+Depends on gates 1 to 4.
+
+- [ ] Dispatch `release.yml` from `main` with the candidate `source_tag`, `record_sha256` and `public_version` `1.0.0`.
+- [ ] `install.sh` with no selector installs `1.0.0`. `install.sh --version 1.0.0` installs the same build record.
+- [ ] The marketplace job published `v1.0.0`.
+
+## Edges that stay on `main`
+
+These two URLs name `main`, not a version. The decision is to keep them on `main` for 1.x.
+
+### Installer URL
+
+`https://raw.githubusercontent.com/amichne/kast/main/install.sh` appears in `README.md`, the public docs and the
+compiled Go command (`control-go/internal/reset/reset.go`).
+
+- The script holds no product identity. It pins the bootstrap executable by URL and SHA-256.
+  It selects the product with `--channel stable` (the default), `--channel preview`, `--version X.Y.Z` or `--commit SHA`.
+  The installed command does each later lifecycle step.
+- Promotion does not build again, so a build cannot know its public version. A version in the compiled URL is not possible.
+- A reader who wants a fixed script can use the tag of the release, for example
+  `https://raw.githubusercontent.com/amichne/kast/v1.0.0/install.sh`, because the stable release tags its build revision.
+
+Obligation for 1.x: the `install.sh` on `main` must install each published 1.x version with `--version`.
+
+### Declared-effect schema `$id`
+
+`DeclaredEffectSetSchemas.PUBLISHED_BASE` generates the `$id` of both schemas in `docs/public/schemas`.
+
+- The version of the document format is the `format` field, not the URL. A document's `$schema` value is free text, and Kast does not resolve it.
+- The schemas are generated in the source tree before the build. A public version is not known at that time.
+
+Obligation for 1.x: the schemas on `main` must accept every `format` that a 1.x release accepts.
+A change that refuses format 2 is a breaking change. It needs 2.0 and a new `$id`.
