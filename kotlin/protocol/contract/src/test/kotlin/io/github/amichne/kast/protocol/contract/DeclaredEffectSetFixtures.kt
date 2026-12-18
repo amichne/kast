@@ -11,11 +11,14 @@ internal object DeclaredEffectSetFixtures {
         private val sets: Map<String, ByteArray>,
         /** A scripted expansion answer; absent expands over [sets]. */
         private val expansion: CallbackEffectGlobExpansion? = null,
+        private val legacy: LegacyManifestPresence = LegacyManifestPresence.Absent,
     ) : DeclaredEffectSetFiles {
         val reads = mutableListOf<String>()
 
         override fun manifest(): CallbackEffectFileRead =
             manifest?.let { CallbackEffectFileRead.Found(it) } ?: CallbackEffectFileRead.Missing
+
+        override fun legacyManifest(): LegacyManifestPresence = legacy
 
         override fun expand(glob: DeclaredEffectSetGlob): CallbackEffectGlobExpansion =
             expansion

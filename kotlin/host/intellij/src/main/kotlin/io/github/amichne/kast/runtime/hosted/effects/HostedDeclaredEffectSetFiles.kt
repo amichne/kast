@@ -7,6 +7,8 @@ import io.github.amichne.kast.protocol.contract.CallbackEffectGlobExpansion
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetFiles
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetGlob
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetPath
+import io.github.amichne.kast.protocol.contract.LEGACY_CALLBACK_EFFECT_MANIFEST_FILE
+import io.github.amichne.kast.protocol.contract.LegacyManifestPresence
 import io.github.amichne.kast.protocol.contract.MAX_CALLBACK_EFFECT_DOCUMENT_BYTES
 import io.github.amichne.kast.protocol.contract.MAX_DECLARED_EFFECT_SETS
 import java.io.IOException
@@ -29,6 +31,12 @@ internal class HostedDeclaredEffectSetFiles(private val root: Path) : DeclaredEf
         }
 
     override fun manifest(): CallbackEffectFileRead = readFile(root.resolve(CALLBACK_EFFECT_MANIFEST_FILE))
+
+    /** Any entry at the legacy name counts, including a link: Kast only names it, and never reads it. */
+    override fun legacyManifest(): LegacyManifestPresence =
+        if (Files.exists(root.resolve(LEGACY_CALLBACK_EFFECT_MANIFEST_FILE), LinkOption.NOFOLLOW_LINKS))
+            LegacyManifestPresence.Present
+        else LegacyManifestPresence.Absent
 
     override fun expand(glob: DeclaredEffectSetGlob): CallbackEffectGlobExpansion {
         val workspace = realRoot ?: return CallbackEffectGlobExpansion.Unreadable

@@ -61,14 +61,14 @@ In the [stored lambda example](/lambda-callers), `Steps.step` stores the block. 
 Create `kast-declared-effects.json` at the workspace root. List effect set files under `files` using workspace-relative paths or glob patterns (`*`, `?`, `**`). If a manifest exists, check whether a pattern already covers your file before adding a path.
 
 ```json
-{ "format": 1, "files": ["kast/effects/*.json"] }
+{ "format": 2, "files": ["kast/effects/*.json"] }
 ```
 
 Save this rule in `kast/effects/steps.json`. It names the first parameter of `step` and the only member that invokes it.
 
 ```json
 {
-  "format": 1,
+  "format": 2,
   "set": { "id": "acme-steps", "version": 1 },
   "rules": [
     {
@@ -80,6 +80,13 @@ Save this rule in `kast/effects/steps.json`. It names the first parameter of `st
   ]
 }
 ```
+
+<Accordion title="Migrate a format 1 file">
+  Kast 1.x reads only format 2 and refuses an older file with a failure that names the file:
+
+  - `LEGACY_MANIFEST`: the workspace root contains `kast-packs.json`. Move its patterns to `kast-declared-effects.json` under `files`, set `format` to `2`, and delete `kast-packs.json`.
+  - `RETIRED_FORMAT`: a manifest or effect set file declares `"format": 1`. Set `format` to `2`. A manifest names its set files under `files`, which replaces `packs`. An effect set file lists its rules under `rules`, which replaces `callbacks`.
+</Accordion>
 
 <Accordion title="Adapt the rule to another function">
   A rule can name a Kotlin function in the workspace or a dependency. A compiled Java method in a dependency or the JDK supports `IN_PLACE` only. A Java method in your workspace cannot carry a rule.

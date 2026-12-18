@@ -15,6 +15,9 @@ sealed interface CallbackEffectDocumentSource {
 sealed interface DeclaredEffectSetFailure {
     data object ManifestMissing : DeclaredEffectSetFailure
 
+    /** The workspace still holds the pre-1.0.0 manifest, [LEGACY_CALLBACK_EFFECT_MANIFEST_FILE]. */
+    data object LegacyManifest : DeclaredEffectSetFailure
+
     data class Unreadable(val source: CallbackEffectDocumentSource) : DeclaredEffectSetFileFailure
 
     data class Oversized(val source: CallbackEffectDocumentSource) : DeclaredEffectSetFileFailure
@@ -24,6 +27,9 @@ sealed interface DeclaredEffectSetFailure {
     data class MalformedDocument(val source: CallbackEffectDocumentSource) : DeclaredEffectSetFileFailure
 
     data class UnknownFormat(val source: CallbackEffectDocumentSource) : DeclaredEffectSetFileFailure
+
+    /** The document declares format 1, which Kast read before 1.0.0. */
+    data class RetiredFormat(val source: CallbackEffectDocumentSource) : DeclaredEffectSetFileFailure
 
     data class InvalidPattern(val pattern: DeclaredEffectSetPatternDocument) : DeclaredEffectSetFailure
 
