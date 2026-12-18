@@ -726,6 +726,8 @@ func TestRecipeVerbsReplaceTheProcessWithTheShippedRecipeCommand(t *testing.T) {
 		{[]string{"callers", "--ref", "exact:v5:A"}, []string{"callers", "--ref", "exact:v5:A"}},
 		{[]string{"uses", "--dispatch", "--ref", "exact:v5:A"}, []string{"uses", "--dispatch", "--ref", "exact:v5:A"}},
 		{[]string{"check", "src/main/kotlin"}, []string{"check", "src/main/kotlin"}},
+		{[]string{"walk", "--ref", "exact:v5:A", "--relation", "callers", "--depth", "2"},
+			[]string{"walk", "--ref", "exact:v5:A", "--relation", "callers", "--depth", "2"}},
 	} {
 		var path string
 		var argv, variables []string

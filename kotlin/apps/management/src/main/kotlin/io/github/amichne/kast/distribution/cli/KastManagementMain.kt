@@ -97,6 +97,7 @@ private enum class AgentVerb(val verb: String, val summary: String) {
     USES("uses", "List each source use of --ref REF. --dispatch adds calls through overrides and supers."),
     CALLEES("callees", "List each declaration that --ref REF calls."),
     IMPLEMENTATIONS("implementations", "List each implementation of --ref REF. --up lists what it overrides."),
+    WALK("walk", "List each declaration that --relation reaches from --ref REF within --depth N hops, by depth."),
     AFFECTED("affected", "List each use that the diff from --base REVISION leaves unedited."),
     IMPACT("impact", "Follow the value of one call to --ref REF."),
     CHECK("check", "Read the compiler diagnostics of a file, or of every file below a directory."),
