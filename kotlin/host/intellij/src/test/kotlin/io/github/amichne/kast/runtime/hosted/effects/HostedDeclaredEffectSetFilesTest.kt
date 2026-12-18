@@ -8,6 +8,7 @@ import io.github.amichne.kast.protocol.contract.DeclaredEffectSetDigest
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetGlob
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetPath
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetPatternDocument
+import io.github.amichne.kast.protocol.contract.LegacyManifestPresence
 import io.github.amichne.kast.protocol.contract.MAX_CALLBACK_EFFECT_DOCUMENT_BYTES
 import io.github.amichne.kast.protocol.contract.MAX_DECLARED_EFFECT_SETS
 import io.github.amichne.kast.protocol.contract.ProtocolText
@@ -71,6 +72,24 @@ class HostedDeclaredEffectSetFilesTest {
             Refinement.Rejected(
                 QueryRunRejection.DeclaredEffectSetRejected(
                     QueryDeclaredEffectSetFailureDocument.ManifestMissing(text("kast-declared-effects.json"))
+                )
+            ),
+            run(QueryDeclaredEffectSetsDocument.All).admitDeclaredEffectSets(root),
+        )
+    }
+
+    @Test
+    fun `a legacy manifest beside the current one rejects the run and names the migration`() {
+        val root = workspace()
+        Files.copy(resource("kast-declared-effects.json"), root.resolve("kast-packs.json"))
+        assertEquals(LegacyManifestPresence.Present, HostedDeclaredEffectSetFiles(root).legacyManifest())
+        assertEquals(
+            Refinement.Rejected(
+                QueryRunRejection.DeclaredEffectSetRejected(
+                    QueryDeclaredEffectSetFailureDocument.LegacyManifest(
+                        text("kast-packs.json"),
+                        text("kast-declared-effects.json"),
+                    )
                 )
             ),
             run(QueryDeclaredEffectSetsDocument.All).admitDeclaredEffectSets(root),

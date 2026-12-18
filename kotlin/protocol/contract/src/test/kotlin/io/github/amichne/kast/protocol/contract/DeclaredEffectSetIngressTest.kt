@@ -109,11 +109,11 @@ class DeclaredEffectSetIngressTest {
         )
         assertEquals(
             Refinement.Rejected(DeclaredEffectSetFailure.MalformedDocument(CallbackEffectDocumentSource.Manifest)),
-            load(manifest.replaceFirst("\"format\":1", "\"format\":\"1\"")),
+            load(manifest.replaceFirst("\"format\":2", "\"format\":\"2\"")),
         )
         assertEquals(
             Refinement.Rejected(DeclaredEffectSetFailure.UnknownFormat(CallbackEffectDocumentSource.Manifest)),
-            load(manifest.replaceFirst("\"format\":1", "\"format\":2")),
+            load(manifest.replaceFirst("\"format\":2", "\"format\":3")),
         )
         assertEquals(
             Refinement.Rejected(DeclaredEffectSetFailure.MalformedDocument(CallbackEffectDocumentSource.Manifest)),
@@ -135,7 +135,7 @@ class DeclaredEffectSetIngressTest {
                     DeclaredEffectSetFailure.MalformedDocument(source),
                 set.replaceFirst("\"rules\":[", "\"rules\":[],\"ignored\":[") to
                     DeclaredEffectSetFailure.MalformedDocument(source),
-                set.replaceFirst("\"format\":1", "\"format\":7") to DeclaredEffectSetFailure.UnknownFormat(source),
+                set.replaceFirst("\"format\":2", "\"format\":7") to DeclaredEffectSetFailure.UnknownFormat(source),
                 String(bytes(set(rules = emptyList()))) to DeclaredEffectSetFailure.MalformedDocument(source),
             )
         for ((raw, failure) in cases) {

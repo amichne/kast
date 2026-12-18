@@ -124,6 +124,24 @@ sealed interface QueryDeclaredEffectSetFailureDocument {
     @SerialName("MANIFEST_MISSING")
     data class ManifestMissing(val manifest: ProtocolText) : QueryDeclaredEffectSetFailureDocument
 
+    /** The workspace still holds the pre-1.0.0 manifest; [hint] names the migration. */
+    @Serializable
+    @SerialName("LEGACY_MANIFEST")
+    data class LegacyManifest(
+        val path: ProtocolText,
+        val manifest: ProtocolText,
+        @Required @EncodeDefault val hint: Hint = Hint.MIGRATE_MANIFEST,
+    ) : QueryDeclaredEffectSetFailureDocument {
+        @Serializable
+        enum class Hint {
+            @SerialName(
+                "Move the patterns from kast-packs.json to kast-declared-effects.json under \"files\", " +
+                    "set \"format\" to 2, and delete kast-packs.json."
+            )
+            MIGRATE_MANIFEST
+        }
+    }
+
     @Serializable
     @SerialName("UNREADABLE")
     data class Unreadable(val path: ProtocolText) : QueryDeclaredEffectSetFailureDocument
@@ -168,6 +186,27 @@ sealed interface QueryDeclaredEffectSetFailureDocument {
     @Serializable
     @SerialName("UNKNOWN_FORMAT")
     data class UnknownFormat(val path: ProtocolText) : QueryDeclaredEffectSetFailureDocument
+
+    /** The file declares format 1, which Kast read before 1.0.0; [hint] names the migration for its kind. */
+    @Serializable
+    @SerialName("RETIRED_FORMAT")
+    data class RetiredFormat(val path: ProtocolText, @Required val hint: Hint) : QueryDeclaredEffectSetFailureDocument {
+        @Serializable
+        enum class Hint {
+            @SerialName("Set \"format\" to 2 and name the set files under \"files\", which replaces \"packs\".")
+            MIGRATE_MANIFEST,
+            @SerialName("Set \"format\" to 2 and list the rules under \"rules\", which replaces \"callbacks\".")
+            MIGRATE_SET;
+
+            companion object {
+                fun of(source: CallbackEffectDocumentSource): Hint =
+                    when (source) {
+                        CallbackEffectDocumentSource.Manifest -> MIGRATE_MANIFEST
+                        is CallbackEffectDocumentSource.EffectSet -> MIGRATE_SET
+                    }
+            }
+        }
+    }
 
     @Serializable
     @SerialName("INVALID_PATTERN")
@@ -244,11 +283,15 @@ sealed interface QueryDeclaredEffectSetFailureDocument {
         fun from(failure: DeclaredEffectSetFailure): QueryDeclaredEffectSetFailureDocument =
             when (failure) {
                 DeclaredEffectSetFailure.ManifestMissing -> ManifestMissing(text(CALLBACK_EFFECT_MANIFEST_FILE))
+                DeclaredEffectSetFailure.LegacyManifest ->
+                    LegacyManifest(text(LEGACY_CALLBACK_EFFECT_MANIFEST_FILE), text(CALLBACK_EFFECT_MANIFEST_FILE))
                 is DeclaredEffectSetFailure.Unreadable -> Unreadable(failure.source.file())
                 is DeclaredEffectSetFailure.Oversized -> Oversized(failure.source.file())
                 is DeclaredEffectSetFailure.TooManyRules -> TooManyRules(text(failure.path.value))
                 is DeclaredEffectSetFailure.MalformedDocument -> Malformed(failure.source.file())
                 is DeclaredEffectSetFailure.UnknownFormat -> UnknownFormat(failure.source.file())
+                is DeclaredEffectSetFailure.RetiredFormat ->
+                    RetiredFormat(failure.source.file(), RetiredFormat.Hint.of(failure.source))
                 is DeclaredEffectSetFailure.InvalidPattern -> InvalidPattern(failure.pattern)
                 is DeclaredEffectSetFailure.OutsideWorkspace -> OutsideWorkspace(failure.pattern)
                 is DeclaredEffectSetFailure.UnmatchedPattern -> UnmatchedPattern(failure.pattern)
