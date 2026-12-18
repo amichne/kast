@@ -257,7 +257,10 @@ problems += [f"network edge with unknown end {m}" for m in miss[:10]]
 print(f"network: {len(net_edges)} edges; uses {len(step_uses)} step pairs ({len(cross)} cross-layer), {total_mined} uses")
 
 data = {"layers": layers, "moduleIds": module_ids, "network": network}
-packed = base64.b64encode(gzip.compress(json.dumps(data, separators=(",", ":")).encode(), 9, mtime=0)).decode()
+gz = bytearray(gzip.compress(json.dumps(data, separators=(",", ":")).encode(), 9, mtime=0))
+# Python versions write different OS bytes into the gzip header; fix it to 255, "unknown", so the page is reproducible.
+gz[9] = 255
+packed = base64.b64encode(bytes(gz)).decode()
 page_file = lambda name: open(os.path.join(here, "page", name)).read()
 template = page_file("template.html").replace("/*SCRIPT*/", page_file("script.js"))
 if docs_page:
