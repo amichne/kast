@@ -100,10 +100,12 @@ internal class QueryInvocationProjection(
                     is QueryExecutionResult.Qualified -> execution.result
                     is QueryExecutionResult.Rejection -> return contractRejected()
                 }
-            when (val admitted = admitCompletion()) {
-                is Refinement.Refined -> Unit
-                is Refinement.Rejected -> return admitted.failure
-            }
+            val model = QueryQuestionDocument.from(request).proofModel.id
+            val answer =
+                when (val admitted = admittedAnswer(request, execution, ::rejectUnproven)) {
+                    is Refinement.Refined -> admitted.value
+                    is Refinement.Rejected -> return admitted.failure
+                }
             val evidence =
                 when (
                     val selected =
@@ -130,26 +132,19 @@ internal class QueryInvocationProjection(
                     is Refinement.Rejected -> return OperationOutcome.Rejected(projected.failure)
                 }
             if (!retentionRequired(evidence.window)) {
-                val inline = present(projectedEvidence, null, evidence.window)
+                val inline =
+                    answer.page(present(projectedEvidence, null, evidence.window), execution, progress, model, count)
                 when (policy.inlinePresentation(inline)) {
                     QueryInlinePresentation.FITS -> return inline
                     QueryInlinePresentation.RETENTION_REQUIRED -> Unit
                     QueryInlinePresentation.INVALID -> return contractRejected()
                 }
             }
-            return presentRetained(projectedEvidence, evidence.window)
+            return answer.page(presentRetained(projectedEvidence, evidence.window), execution, progress, model, count)
         }
 
-        private fun admitCompletion(): Refinement<Unit, QueryPublishedPage> {
-            return when (
-                val proof =
-                    completionProof(execution, QueryCallbackCompletion.from(QueryQuestionDocument.from(request)))
-            ) {
-                is Refinement.Refined -> proof
-                is Refinement.Rejected ->
-                    Refinement.Rejected(rejectCompletion(proof.failure, accumulated, ::completionEvidence))
-            }
-        }
+        private fun rejectUnproven(failure: QueryCompletionFailure) =
+            rejectCompletion(failure, accumulated, ::completionEvidence)
 
         private fun completionEvidence(): Refinement<QueryCompletionEvidenceDocument, QueryRunRejection> =
             when (val extent = execution.readExtent()) {
