@@ -23,7 +23,7 @@ x-slopsentral-claims: |
     in kotlin/engine/evidence/AGENTS.md#scope
     pins symbol kotlin/engine/evidence/read/src/main/kotlin/io/github/amichne/kast/kernel/OperationOutcome.kt::OperationOutcome
 
-  claim recovery-stages "`MutationRecoveryStage` distinguishes durable pre-write evidence, durable applied writes, rollback and required recovery."
+  claim recovery-stages "`MutationRecoveryStage` distinguishes durable pre-write evidence, durable applied writes, a durable rollback reservation, rollback and required recovery."
     in kotlin/engine/evidence/AGENTS.md#scope
     pins symbol kotlin/engine/evidence/contract/src/main/kotlin/io/github/amichne/kast/evidence/contract/MutationRecoveryRecord.kt::MutationRecoveryStage
 ---
@@ -38,7 +38,7 @@ For read results start in [read](read/). The [native path codec](../../platform/
 
 Change durable state here and mutation decisions in [change](../change/AGENTS.md). Exercise recovery after reopening the store.
 
-`MutationRecoveryStage` distinguishes durable pre-write evidence, durable applied writes, rollback and required recovery.
+`MutationRecoveryStage` distinguishes durable pre-write evidence, durable applied writes, a durable rollback reservation, rollback and required recovery.
 
 ## Purpose
 
