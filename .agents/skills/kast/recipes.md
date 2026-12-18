@@ -383,6 +383,10 @@ Run `kast affected --base REVISION`. Check every unedited use against the diff a
 
 The recipe reads one `kast query affected` report. Use that command in a script that needs the report alone.
 
+Add `--accepted-completeness=partial` to keep the confirmed uses of a use list that Kast cannot prove complete. That
+list has the completeness state `partial`, and the answer exits 10. The declaration listings, supers lists and
+removed declarations stay complete-only, because each of them must prove that a declaration or a use is absent.
+
 Require complete declarations, complete use lists and no untracked source. The report names files with partial or rejected listings. A rejected listing keeps the reason
 Kast gave, as in `DECLARATIONS_REJECTED:execution-rejected/discovery-source-set-not-in-model:FILE`, or `unreported`
 when Kast gave none. A partial listing keeps its proven declarations. It counts changed lines outside any declaration
@@ -637,6 +641,9 @@ Relation scope flags, such as `--relation-production-only`, select the `callers`
 `IMPACT` reads no declared effect, so Kast does not send the selection to it.
 A complete run reports its path count and `Result:`.
 A partial run says `not complete`, reports its `Result:` and each frontier where paths stopped, with a count. Report those frontiers as limits of the answer.
+Add `--accepted-completeness=partial` to apply it to the `callers` query and to the run. A run that Kast cannot prove
+complete then reports its confirmed paths with the completeness state `partial` and its gaps, and exits 10. It never
+shows that a path is absent.
 Each value path prints as `Path N:` with its producer, each edge and the site it reaches, and the frontier where it
 stops. A site is `file:line:column`, as the Host places it, then the start of its source text in backticks. The column counts UTF-16 code units from 1.
 The Host reads that text: the first line of the range, at most 80 UTF-16 code units. `...` follows a text that the Host cut.
