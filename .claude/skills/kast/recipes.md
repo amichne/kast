@@ -698,11 +698,11 @@ Check the imported scope, declaration kind and relation before inferring absence
   `SCOPE_DIRECTORY_ABSENT`.
 - Source in a conventional source directory created after the workspace import, such as a new `src/main/java`, is
   not indexed. A query whose scope holds such source is rejected with `discovery-source-root-not-imported` and
-  `next_action` `reimport_workspace`. Import the Gradle project again, then repeat the query. The rejection proves no
-  absence.
-  A Gradle build can create such a directory after the import, such as a generated source root under `build/`.
-  A query without `--in` is then rejected. Pass `--in DIR` with a directory outside the new source, and report that the
-  answer excludes it. Restarting the Host with `kast stop` does not import the project again.
+  `next_action` `reimport_workspace`. The rejection lists each such root in `unimported_source_roots`, relative to the
+  workspace, and gives `recovery_command`, such as `kast stop --workspace /repo`. Run that command, then repeat the
+  query: the next Host start imports the Gradle model again. The rejection proves no absence.
+  A Gradle build can create such a directory after the import, such as a generated source root under `build/`. Build
+  first when the root holds generated sources, so that the import finds them.
 
 - A Gradle included build, such as `build-logic`, is outside the workspace that Kast imports. `find` lists a name
   declared there as a text match only, and names each included build that holds a match (`included_builds` with
