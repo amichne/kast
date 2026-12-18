@@ -56,7 +56,12 @@ enum class QueryImpactRequiredObligation {
 sealed interface QueryImpactClosure {
     data object Discharged : QueryImpactClosure
 
-    class Unresolved internal constructor(val required: Set<QueryImpactRequiredObligation>) : QueryImpactClosure
+    /** [stops] names each distinct cause where an original path stops unresolved, with its count. */
+    class Unresolved
+    internal constructor(
+        val required: Set<QueryImpactRequiredObligation>,
+        val stops: List<QueryImpactStopCount>,
+    ) : QueryImpactClosure
 }
 
 /**
@@ -163,7 +168,7 @@ private fun investigationClosure(
                 else emptyList())
             .toSet()
     return if (required.isEmpty()) QueryImpactClosure.Discharged
-    else QueryImpactClosure.Unresolved(Collections.unmodifiableSet(required))
+    else QueryImpactClosure.Unresolved(Collections.unmodifiableSet(required), impactStops(paths))
 }
 
 internal fun QueryImpactTerminal.isEstablishedBy(observed: ValueFlowStep): Boolean =

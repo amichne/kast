@@ -15,8 +15,11 @@ enum class QueryValuePathAccountingFailure {
 sealed interface QueryValuePathAccountingStatus {
     data object EvidenceOnly : QueryValuePathAccountingStatus
 
-    class Unresolved internal constructor(val required: Set<QueryImpactRequiredObligation>) :
-        QueryValuePathAccountingStatus
+    class Unresolved
+    internal constructor(
+        val required: Set<QueryImpactRequiredObligation>,
+        val stops: List<QueryImpactStopCount>,
+    ) : QueryValuePathAccountingStatus
 
     class SelectedSubset internal constructor(val originalClosure: QueryImpactClosure) : QueryValuePathAccountingStatus
 
@@ -35,7 +38,7 @@ val QueryRows.ValuePaths.accountingStatus: QueryValuePathAccountingStatus
                         when (val closure = witness.ledger.closure) {
                             QueryImpactClosure.Discharged -> QueryValuePathAccountingStatus.Conserved
                             is QueryImpactClosure.Unresolved ->
-                                QueryValuePathAccountingStatus.Unresolved(closure.required)
+                                QueryValuePathAccountingStatus.Unresolved(closure.required, closure.stops)
                         }
                 }
         }

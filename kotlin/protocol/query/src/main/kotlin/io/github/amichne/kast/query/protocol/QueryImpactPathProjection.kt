@@ -116,14 +116,17 @@ private fun QueryImpactTerminal.Unresolved.Boundary.projectBoundary(): ImpactPro
     boundary.source.impactDocument().impactZip(boundary.obligation.impactDocument()).impactMap { (source, obligation) ->
         ImpactPathTerminalDocument.UnresolvedBoundary(
             source,
-            when (boundary.reason) {
-                BoundaryUnresolvedReason.MISSING_MODEL -> ImpactBoundaryUnresolvedDocument.MISSING_MODEL
-                BoundaryUnresolvedReason.INVALID_MODEL -> ImpactBoundaryUnresolvedDocument.INVALID_MODEL
-                BoundaryUnresolvedReason.STALE_MODEL -> ImpactBoundaryUnresolvedDocument.STALE_MODEL
-                BoundaryUnresolvedReason.MISSING_CONSUMER -> ImpactBoundaryUnresolvedDocument.MISSING_CONSUMER
-            },
+            boundary.reason.impactDocument(),
             obligation,
         )
+    }
+
+internal fun BoundaryUnresolvedReason.impactDocument(): ImpactBoundaryUnresolvedDocument =
+    when (this) {
+        BoundaryUnresolvedReason.MISSING_MODEL -> ImpactBoundaryUnresolvedDocument.MISSING_MODEL
+        BoundaryUnresolvedReason.INVALID_MODEL -> ImpactBoundaryUnresolvedDocument.INVALID_MODEL
+        BoundaryUnresolvedReason.STALE_MODEL -> ImpactBoundaryUnresolvedDocument.STALE_MODEL
+        BoundaryUnresolvedReason.MISSING_CONSUMER -> ImpactBoundaryUnresolvedDocument.MISSING_CONSUMER
     }
 
 private fun QueryImpactTerminal.SupportedDomainEnd.projectSupportedDomainEnd():

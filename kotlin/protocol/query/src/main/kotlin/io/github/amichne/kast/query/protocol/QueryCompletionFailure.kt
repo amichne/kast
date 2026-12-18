@@ -111,7 +111,8 @@ private fun investigationProof(rows: QueryRows): Refinement<Unit, QueryCompletio
                                 .sortedBy { it.ordinal }
                                 .map { ImpactRequiredObligationDocument.valueOf(it.name) }
                         )
-                        .required()
+                        .required(),
+                    status.stops.impactStopsDocument().required(),
                 )
         }
     return Refinement.Rejected(QueryCompletionFailure.Investigation(failure))

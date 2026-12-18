@@ -3,6 +3,7 @@ package io.github.amichne.kast.protocol.wire
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
+import io.github.amichne.kast.protocol.contract.ImpactFlowUnsupportedDocument
 import io.github.amichne.kast.protocol.contract.ImpactRequiredObligationDocument
 import io.github.amichne.kast.protocol.contract.ImpactWitnessSectionDocument
 import io.github.amichne.kast.protocol.contract.ProtocolOffset
@@ -13,6 +14,8 @@ import io.github.amichne.kast.protocol.contract.QueryCompletionEvidenceDocument
 import io.github.amichne.kast.protocol.contract.QueryCompletionRetentionFailure
 import io.github.amichne.kast.protocol.contract.QueryFromDocument
 import io.github.amichne.kast.protocol.contract.QueryImpactRequiredObligationsDocument
+import io.github.amichne.kast.protocol.contract.QueryImpactStopCountDocument
+import io.github.amichne.kast.protocol.contract.QueryImpactStopDocument
 import io.github.amichne.kast.protocol.contract.QueryInvestigationCompletionFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryInvocationStop
 import io.github.amichne.kast.protocol.contract.QueryOutputDocument
@@ -124,7 +127,18 @@ class QueryCompletionGuidanceTest {
                         QueryImpactRequiredObligationsDocument.from(
                                 listOf(ImpactRequiredObligationDocument.NATIVE_FLOW)
                             )
-                            .value()
+                            .value(),
+                        BoundedProtocolList.create(
+                                listOf(
+                                    QueryImpactStopCountDocument(
+                                        QueryImpactStopDocument.UnresolvedFlow(
+                                            ImpactFlowUnsupportedDocument.EXTERNAL_CALL
+                                        ),
+                                        1,
+                                    )
+                                )
+                            )
+                            .value(),
                     )
                 ),
                 QueryCompletionCoverageDocument.Complete,
@@ -152,6 +166,10 @@ class QueryCompletionGuidanceTest {
         val original = cause.getValue("investigationFailure").jsonObject
         assertEquals("REQUIRED_OBLIGATIONS_UNRESOLVED", original.getValue("type").jsonPrimitive.content)
         assertEquals(listOf("NATIVE_FLOW"), original.getValue("required").jsonArray.map { it.jsonPrimitive.content })
+        assertEquals(
+            Json.parseToJsonElement("""[{"stop":{"type":"UNRESOLVED_FLOW","cause":"EXTERNAL_CALL"},"count":1}]"""),
+            original.getValue("stops"),
+        )
     }
 
     private fun question(output: QueryOutputDocument): QueryQuestionDocument =
