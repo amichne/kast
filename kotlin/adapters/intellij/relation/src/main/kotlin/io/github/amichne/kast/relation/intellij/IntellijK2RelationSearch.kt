@@ -102,7 +102,8 @@ internal class IntellijK2RelationSearch(
             }
 
         fun references(plan: IntellijRelationPlan.References): IntellijRelationTermination {
-            if (request.meaning != RelationMeaning.TypeUses)
+            if (request.meaning == RelationMeaning.TypeUses) return readReferences(plan, ConventionSiteSearch.None)
+            val sites =
                 when (
                     val coverage =
                         projection.conventionSearchCoverage(
@@ -111,24 +112,35 @@ internal class IntellijK2RelationSearch(
                             { observation.conventionLinkScope(project, subject, searchedScope()) },
                         )
                 ) {
-                    ConventionSearchCoverage.Exhaustive -> Unit
+                    ConventionSearchCoverage.Exhaustive -> ConventionSiteSearch.None
+                    is ConventionSearchCoverage.Inventoried ->
+                        ConventionSiteSearch.Inventory(
+                            project,
+                            coverage.syntax,
+                            observation.conventionSiteScope(project, subject, searchedScope()),
+                        )
                     is ConventionSearchCoverage.Incomplete -> {
                         limitations += RelationLimitation.PROVIDER_INCOMPLETE
                         collector.attribute(coverage.gap)
+                        ConventionSiteSearch.None
                     }
                 }
-            return readReferences(plan)
+            return readReferences(plan, sites)
         }
 
         /** A caller read also confirms calls that a stored callback makes outside the destination scope. */
         private fun searchedScope(): CompiledRelationScope =
             if (request.meaning == RelationMeaning.Callers) callbackEvidence.sources else scope
 
-        private fun readReferences(plan: IntellijRelationPlan.References): IntellijRelationTermination =
+        private fun readReferences(
+            plan: IntellijRelationPlan.References,
+            conventionSites: ConventionSiteSearch,
+        ): IntellijRelationTermination =
             IntellijRetainedRelationRead(
                     project = project,
                     scope = searchedScope(),
                     memberCalls = KotlinMemberCallSearch.select(plan, scope, searchedScope()),
+                    conventionSites = conventionSites,
                     projection = projection,
                     limits = limits,
                     observation = observation,
@@ -162,7 +174,7 @@ internal class IntellijK2RelationSearch(
                     IntellijRelationPackageAdmission.ADMITTED -> Unit
                     IntellijRelationPackageAdmission.OUTSIDE_SCOPE -> return auxiliaryCaller(plan, reference)
                     IntellijRelationPackageAdmission.UNSUPPORTED ->
-                        return incompleteItem(RelationLimitation.UNSUPPORTED_ITEM)
+                        return incompleteItem(RelationLimitation.UNSUPPORTED_ITEM, reference)
                 }
             }
             when (packageDisposition(reference.element)) {
@@ -185,7 +197,7 @@ internal class IntellijK2RelationSearch(
         private fun processJavaReference(plan: IntellijRelationPlan.References, reference: PsiReference): Boolean {
             if (reference.element.containingFile !is PsiJavaFile) {
                 observation.terminated(IntellijReadTermination.NON_KOTLIN_REFERENCE)
-                return incompleteItem(RelationLimitation.UNSUPPORTED_ITEM)
+                return incompleteItem(RelationLimitation.UNSUPPORTED_ITEM, reference)
             }
             if (!plan.admitsJava(reference)) return collector.dismissProviderItem()
             if (request.meaning == RelationMeaning.References || request.meaning == RelationMeaning.TypeUses) {
@@ -197,7 +209,8 @@ internal class IntellijK2RelationSearch(
             return when (projection.confirmJavaTarget(reference, request.subject).observedBy(observation)) {
                 IntellijK2TargetConfirmation.EXACT_SUBJECT -> emitRelatedReference(reference)
                 IntellijK2TargetConfirmation.DIFFERENT_SYMBOL -> collector.dismissProviderItem()
-                IntellijK2TargetConfirmation.UNRESOLVED -> incompleteItem(RelationLimitation.UNRESOLVED_TARGET)
+                IntellijK2TargetConfirmation.UNRESOLVED ->
+                    incompleteItem(RelationLimitation.UNRESOLVED_TARGET, reference)
             }
         }
 
@@ -221,7 +234,7 @@ internal class IntellijK2RelationSearch(
             return when (projection.confirmTarget(admitted).observedBy(observation)) {
                 IntellijK2TargetConfirmation.DIFFERENT_SYMBOL -> collector.dismissProviderItem()
                 IntellijK2TargetConfirmation.UNRESOLVED ->
-                    incompleteItem(RelationLimitation.UNRESOLVED_TARGET, reference.element, reference.rangeInElement)
+                    incompleteItem(RelationLimitation.UNRESOLVED_TARGET, reference)
                 IntellijK2TargetConfirmation.EXACT_SUBJECT -> emitRelatedReference(reference)
             }
         }
@@ -288,16 +301,12 @@ internal class IntellijK2RelationSearch(
             }
             return when (definition) {
                 is IntellijRestoredDefinition.Unsupported ->
-                    incompleteItem(
-                        RelationLimitation.UNSUPPORTED_ITEM,
-                        definition.element,
-                        definition.element.textRange.shiftLeft(definition.element.textRange.startOffset),
-                    )
+                    incompleteItem(RelationLimitation.UNSUPPORTED_ITEM, definition.element)
                 is IntellijRestoredDefinition.Normalized ->
                     when (projection.confirmDefinition(subject, definition.declaration, relation)) {
                         IntellijK2DefinitionConfirmation.DIFFERENT_RELATION -> collector.dismissProviderItem()
                         IntellijK2DefinitionConfirmation.UNSUPPORTED ->
-                            incompleteItem(RelationLimitation.UNSUPPORTED_ITEM)
+                            incompleteItem(RelationLimitation.UNSUPPORTED_ITEM, definition.element)
                         IntellijK2DefinitionConfirmation.CONFIRMED ->
                             factEmitter.emit(
                                 definition.declaration,
@@ -576,7 +585,7 @@ internal class IntellijK2RelationSearch(
                     else ProviderItemDisposition.HALTED
                 }
                 IntellijRelationPackageAdmission.UNSUPPORTED ->
-                    if (incompleteItem(RelationLimitation.UNSUPPORTED_ITEM)) {
+                    if (incompleteItem(RelationLimitation.UNSUPPORTED_ITEM, element)) {
                         ProviderItemDisposition.SKIPPED
                     } else {
                         ProviderItemDisposition.HALTED
@@ -596,6 +605,14 @@ internal class IntellijK2RelationSearch(
             element: PsiElement,
             range: com.intellij.openapi.util.TextRange,
         ): Boolean = incompleteItem(limitation, projection.omissionSample(element, range))
+
+        /** The omission names the whole element that the read could not decide. */
+        private fun incompleteItem(limitation: RelationLimitation, element: PsiElement): Boolean =
+            incompleteItem(limitation, element, element.textRange.shiftLeft(element.textRange.startOffset))
+
+        /** The omission names the reference that the read could not decide. */
+        private fun incompleteItem(limitation: RelationLimitation, reference: PsiReference): Boolean =
+            incompleteItem(limitation, reference.element, reference.rangeInElement)
 
         private fun termination(provider: ProviderTermination): IntellijRelationTermination =
             when {
