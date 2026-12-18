@@ -10,6 +10,7 @@ sealed interface PriorStateEvidence {
 enum class UndurableRecoveryRequirement {
     EVIDENCE_UNAVAILABLE,
     EVIDENCE_CORRUPT,
+    ROLLBACK_INTENT_PERSISTENCE_FAILED,
     TERMINAL_PERSISTENCE_FAILED,
 }
 

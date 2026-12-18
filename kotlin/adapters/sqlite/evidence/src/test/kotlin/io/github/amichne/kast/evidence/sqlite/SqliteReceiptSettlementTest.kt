@@ -13,7 +13,6 @@ import io.github.amichne.kast.evidence.contract.AppliedRecoveryWriteSet
 import io.github.amichne.kast.evidence.contract.MutationPlanBinding
 import io.github.amichne.kast.evidence.contract.MutationRecoveryEvidenceFailure
 import io.github.amichne.kast.evidence.contract.MutationRecoveryLoadResult
-import io.github.amichne.kast.evidence.contract.MutationRecoveryPersistResult
 import io.github.amichne.kast.evidence.contract.MutationRecoveryPreparation
 import io.github.amichne.kast.evidence.contract.MutationRecoveryRecord
 import io.github.amichne.kast.evidence.contract.MutationRecoverySettlement
@@ -58,11 +57,7 @@ class SqliteReceiptSettlementTest {
         val identity = (stores.plans.issuePlan(plan) as LiveChangePlanIssuance.Issued).identity
         stores.attempts.claimApplication(identity)
         val applied = persistAppliedJournal(stores, plan, "prior source")
-        val rollback = MutationRecoveryRecord.rolledBack(applied)
-        assertInstanceOf(
-            MutationRecoveryPersistResult.Durable::class.java,
-            stores.journal.recordTerminal(applied, rollback),
-        )
+        stores.journal.recordRollback(applied)
         assertSettlement(database, fixture().second, false)
     }
 
@@ -95,11 +90,7 @@ class SqliteReceiptSettlementTest {
             )
         else assertEquals(LiveChangeReplay.Unconfirmed, replay)
         assertEquals(LiveChangeReplay.Unconfirmed, lookup.replay(plan) { MutationRecoveryLoadResult.Absent(it) })
-        val rollback = MutationRecoveryRecord.rolledBack(applied)
-        assertInstanceOf(
-            MutationRecoveryPersistResult.Durable::class.java,
-            stores.journal.recordTerminal(applied, rollback),
-        )
+        stores.journal.recordRollback(applied)
         val (_, restored) = fixture(directory)
         assertSettlement(database, restored, matches)
         val historical =
@@ -144,11 +135,7 @@ class SqliteReceiptSettlementTest {
         val record =
             assertInstanceOf(MutationRecoveryLoadResult.Found::class.java, reopened.journal.load(binding)).record
         val applied = assertInstanceOf(MutationRecoveryRecord.AppliedWritesDurable::class.java, record)
-        val rollback = MutationRecoveryRecord.rolledBack(applied)
-        assertInstanceOf(
-            MutationRecoveryPersistResult.Durable::class.java,
-            reopened.journal.recordTerminal(applied, rollback),
-        )
+        reopened.journal.recordRollback(applied)
         assertSettlement(database, fixture().second, true)
     }
 

@@ -104,11 +104,39 @@ private constructor(
         }
     }
 
+    override fun reserveRollback(
+        record: MutationRecoveryRecord.RollbackIntentDurable
+    ): MutationRecoveryPersistResult<MutationRecoveryRecord.RollbackIntentDurable> = storageResult {
+        connections.use { connection ->
+            connection.autoCommit = false
+            try {
+                connection.reserveRollbackFrom(connection.loadMutationRecovery(record.binding), record).also {
+                    if (it is MutationRecoveryPersistResult.Rejected) connection.rollback()
+                }
+            } catch (failure: Throwable) {
+                rollbackBeforeRethrow(connection, failure)
+            }
+        }
+    }
+
+    /** An existing reservation belongs to another owner or an earlier attempt; it is never shared. */
+    private fun Connection.reserveRollbackFrom(
+        current: MutationRecoveryLoadResult,
+        record: MutationRecoveryRecord.RollbackIntentDurable,
+    ): MutationRecoveryPersistResult<MutationRecoveryRecord.RollbackIntentDurable> =
+        when (current) {
+            is MutationRecoveryLoadResult.Found ->
+                if (current.record.digest == record.applied.digest) persistRollbackIntent(record)
+                else rejected(MutationRecoveryEvidenceFailure.PRIOR_STATE_MISMATCH)
+            is MutationRecoveryLoadResult.Absent -> rejected(MutationRecoveryEvidenceFailure.PRIOR_STATE_MISMATCH)
+            is MutationRecoveryLoadResult.Rejected -> rejected(current.failure)
+        }
+
     override fun <Record : MutationRecoveryRecord.Terminal> recordTerminal(
-        prior: MutationRecoveryRecord.AppliedWritesDurable,
+        prior: MutationRecoveryRecord.RollbackIntentDurable,
         record: Record,
     ): MutationRecoveryPersistResult<Record> = storageResult {
-        if (record.binding != prior.binding || record.priorDigest != prior.digest) {
+        if (record.binding != prior.binding || record.priorDigest != prior.applied.digest) {
             return@storageResult rejected(MutationRecoveryEvidenceFailure.PRIOR_STATE_MISMATCH)
         }
         connections.use { connection ->
@@ -183,8 +211,37 @@ private constructor(
         return MutationRecoveryPersistResult.Durable(record)
     }
 
+    /** Inserts the reservation only while the applied row still holds the exact digest it was derived from. */
+    private fun Connection.persistRollbackIntent(
+        record: MutationRecoveryRecord.RollbackIntentDurable
+    ): MutationRecoveryPersistResult<MutationRecoveryRecord.RollbackIntentDurable> {
+        createStatement().use { it.execute(MUTATION_RECOVERY_ROLLBACK_INTENT_SCHEMA) }
+        val inserted =
+            prepareStatement(
+                    """INSERT OR IGNORE INTO mutation_recovery_rollback_intent(
+                    plan_binding, applied_digest, intent_digest
+                ) SELECT plan_binding, record_digest, ? FROM mutation_recovery
+                WHERE plan_binding = ? AND stage = 'APPLIED_WRITES_DURABLE'
+                    AND state_version = 1 AND record_digest = ?"""
+                )
+                .use { statement ->
+                    statement.setString(1, record.digest.value)
+                    statement.setString(2, record.binding.value)
+                    statement.setString(3, record.applied.digest.value)
+                    statement.executeUpdate()
+                }
+        if (inserted != 1) {
+            return rejected(MutationRecoveryEvidenceFailure.PRIOR_STATE_MISMATCH)
+        }
+        faults.observe(MutationRecoveryFaultPoint.AFTER_ROLLBACK_INTENT_WRITE)
+        commit()
+        faults.observe(MutationRecoveryFaultPoint.AFTER_ROLLBACK_INTENT_COMMIT)
+        return MutationRecoveryPersistResult.Durable(record)
+    }
+
+    /** Resolves the exact reservation and records the terminal stage in one transaction. */
     private fun <Record : MutationRecoveryRecord.Terminal> Connection.persistTerminal(
-        prior: MutationRecoveryRecord.AppliedWritesDurable,
+        prior: MutationRecoveryRecord.RollbackIntentDurable,
         record: Record,
     ): MutationRecoveryPersistResult<Record> {
         val requirement =
@@ -192,6 +249,17 @@ private constructor(
                 is MutationRecoveryRecord.RolledBack -> SqlTerminalRequirement.Absent
                 is MutationRecoveryRecord.RecoveryRequired -> SqlTerminalRequirement.Present(record.requirement)
             }
+        val resolved =
+            prepareStatement(
+                    """DELETE FROM mutation_recovery_rollback_intent
+                WHERE plan_binding = ? AND applied_digest = ? AND intent_digest = ?"""
+                )
+                .use { statement ->
+                    statement.setString(1, prior.binding.value)
+                    statement.setString(2, prior.applied.digest.value)
+                    statement.setString(3, prior.digest.value)
+                    statement.executeUpdate()
+                }
         val updated =
             prepareStatement(
                     """UPDATE mutation_recovery
@@ -207,10 +275,10 @@ private constructor(
                     }
                     statement.setString(3, record.digest.value)
                     statement.setString(4, record.binding.value)
-                    statement.setString(5, prior.digest.value)
+                    statement.setString(5, prior.applied.digest.value)
                     statement.executeUpdate()
                 }
-        if (updated != 1) {
+        if (resolved != 1 || updated != 1) {
             return rejected(MutationRecoveryEvidenceFailure.PRIOR_STATE_MISMATCH)
         }
         faults.observe(MutationRecoveryFaultPoint.AFTER_TERMINAL_WRITE)

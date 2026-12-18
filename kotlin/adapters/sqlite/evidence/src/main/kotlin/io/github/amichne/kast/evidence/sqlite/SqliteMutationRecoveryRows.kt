@@ -13,6 +13,7 @@ import io.github.amichne.kast.evidence.contract.RecoveryRequirement
 import io.github.amichne.kast.evidence.contract.RecoverySourcePath
 import io.github.amichne.kast.kernel.Refinement
 import java.sql.Connection
+import java.sql.ResultSet
 
 internal fun Connection.insertPreparation(record: MutationRecoveryRecord.PreWriteDurable): Boolean {
     val inserted =
@@ -49,8 +50,9 @@ internal fun Connection.insertPreparation(record: MutationRecoveryRecord.PreWrit
  * Proof transition: `MutationPlanBinding + SQLite rows -> MutationRecoveryLoadResult`.
  *
  * Reconstructs every state transition from typed planned and applied write evidence, then accepts only the exact stored
- * digest. Corruption is closed by [MutationRecoveryEvidenceFailure]. Raw columns are extracted only inside this SQLite
- * decoder.
+ * digest. An applied row with a stored reservation becomes `RollbackIntentDurable` only when both stored digests match
+ * the reconstruction. Corruption is closed by [MutationRecoveryEvidenceFailure]. Raw columns are extracted only inside
+ * this SQLite decoder.
  */
 internal fun Connection.loadMutationRecovery(binding: MutationPlanBinding): MutationRecoveryLoadResult {
     val raw =
@@ -103,7 +105,7 @@ internal fun Connection.loadMutationRecovery(binding: MutationPlanBinding): Muta
                         is Refinement.Refined -> reconstructed.value
                         is Refinement.Rejected -> return corrupt()
                     }
-                MutationRecoveryRecord.rolledBack(applied)
+                MutationRecoveryRecord.rolledBack(MutationRecoveryRecord.reserveRollback(applied))
             }
             MutationRecoveryStage.RECOVERY_REQUIRED.name -> {
                 if (raw.version != StoredInteger.Exact(2L)) return corrupt()
@@ -114,20 +116,61 @@ internal fun Connection.loadMutationRecovery(binding: MutationPlanBinding): Muta
                         SqlRecoveryRequirement.Invalid -> return corrupt()
                     }
                 MutationRecoveryRecord.recoveryRequired(
-                    when (val reconstructed = reconstructApplied(prepared)) {
-                        is Refinement.Refined -> reconstructed.value
-                        is Refinement.Rejected -> return corrupt()
-                    },
+                    MutationRecoveryRecord.reserveRollback(
+                        when (val reconstructed = reconstructApplied(prepared)) {
+                            is Refinement.Refined -> reconstructed.value
+                            is Refinement.Rejected -> return corrupt()
+                        }
+                    ),
                     requirement,
                 )
             }
             else -> return corrupt()
         }
-    return if (reconstructed.digest.value == raw.digest) {
-        MutationRecoveryLoadResult.Found(reconstructed)
-    } else {
-        corrupt()
+    if (reconstructed.digest.value != raw.digest) return corrupt()
+    return when (val intent = storedRollbackIntent(binding)) {
+        StoredRollbackIntent.Absent -> MutationRecoveryLoadResult.Found(reconstructed)
+        is StoredRollbackIntent.Present -> {
+            // Only an applied row can carry an unresolved reservation; every other stage with one is corrupt.
+            val applied = reconstructed as? MutationRecoveryRecord.AppliedWritesDurable ?: return corrupt()
+            val reserved = MutationRecoveryRecord.reserveRollback(applied)
+            if (intent.appliedDigest == applied.digest.value && intent.intentDigest == reserved.digest.value) {
+                MutationRecoveryLoadResult.Found(reserved)
+            } else {
+                corrupt()
+            }
+        }
+        StoredRollbackIntent.Invalid -> corrupt()
     }
+}
+
+/** A stored reservation, read only when its lazily created table exists. */
+private sealed interface StoredRollbackIntent {
+    data object Absent : StoredRollbackIntent
+
+    data class Present(val appliedDigest: String, val intentDigest: String) : StoredRollbackIntent
+
+    data object Invalid : StoredRollbackIntent
+}
+
+private fun Connection.storedRollbackIntent(binding: MutationPlanBinding): StoredRollbackIntent {
+    if (!hasMutationTable("mutation_recovery_rollback_intent")) return StoredRollbackIntent.Absent
+    return prepareStatement(
+            """SELECT applied_digest, intent_digest FROM mutation_recovery_rollback_intent
+            WHERE plan_binding = ?"""
+        )
+        .use { statement ->
+            statement.setString(1, binding.value)
+            statement.executeQuery().use(::readRollbackIntent)
+        }
+}
+
+private fun readRollbackIntent(rows: ResultSet): StoredRollbackIntent {
+    if (!rows.next()) return StoredRollbackIntent.Absent
+    val applied: String? = rows.getString(1)
+    val intent: String? = rows.getString(2)
+    return if (applied == null || intent == null) StoredRollbackIntent.Invalid
+    else StoredRollbackIntent.Present(applied, intent)
 }
 
 private fun Connection.hasAppliedWrites(binding: MutationPlanBinding): Boolean =
@@ -138,6 +181,7 @@ private fun Connection.hasAppliedWrites(binding: MutationPlanBinding): Boolean =
 
 private fun Connection.confirmAbsence(binding: MutationPlanBinding): MutationRecoveryLoadResult {
     if (hasAppliedWrites(binding)) return corrupt()
+    if (storedRollbackIntent(binding) != StoredRollbackIntent.Absent) return corrupt()
     return prepareStatement("SELECT 1 FROM mutation_recovery_planned_write WHERE plan_binding = ? LIMIT 1").use {
         it.setString(1, binding.value)
         it.executeQuery().use { rows ->
