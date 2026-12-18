@@ -24,6 +24,10 @@ A public version is a name for preview bytes that CI already built and qualified
      The release body is the notes, then one line of byte provenance. The release becomes the latest release.
 4. The `marketplace` job publishes the agent marketplace for the same public version.
 
+A new dispatch for a version that has no `docs/releases/<public_version>.md` on `main` fails with `RELEASE_NOTES_ABSENT`.
+This includes a retry of a version that was promoted before the gate, such as `0.55.2`.
+To publish the marketplace again, dispatch [`publish-marketplace.yml`](../.github/workflows/publish-marketplace.yml) by itself.
+
 The stable channel reads `releases/latest/download/release-mapping.json`. So the public version and the
 build number are different values: stable `0.55.2` is build `0.0.5106`. The installed product keeps its build number.
 `release.yml` does not check that the new version is larger than the current stable version. Check it yourself.
@@ -37,11 +41,12 @@ All contract changes for 1.0.0 are on `main` in one preview build:
 [#1785](https://github.com/amichne/kast/issues/1785), [#1786](https://github.com/amichne/kast/issues/1786),
 [#1787](https://github.com/amichne/kast/issues/1787) and [#1788](https://github.com/amichne/kast/issues/1788).
 
-- [ ] Record `PUBLIC_TOOL_CONTRACT_VERSION` from
+- [ ] Record the value of the constant `PUBLIC_TOOL_CONTRACT_VERSION` in
       [`PublicToolIdentity.kt`](../kotlin/protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/PublicToolIdentity.kt)
-      at the candidate revision. It was `22` on 18 December 2026. 1.x freezes the recorded value.
+      at the candidate revision. Read it with `git show <revision>:kotlin/protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/PublicToolIdentity.kt`.
+      1.x freezes the recorded value.
 - [ ] The installed candidate reports the same value as `public_contract_version` in `kast describe --json`.
-- [ ] The declared-effect manifest and set schemas require `format: 2`. 1.x freezes format 2.
+- [ ] The declared-effect manifest and set schemas require `format: 2`, from [#1788](https://github.com/amichne/kast/issues/1788). 1.x freezes format 2.
 - [ ] Select the candidate: one preview tag `developer-v0.0.N` and the SHA-256 of its `build-record.json`.
       Every later gate uses these exact bytes. A new commit makes a new candidate and starts the gates again.
 
@@ -105,6 +110,7 @@ compiled Go command (`control-go/internal/reset/reset.go`).
   `https://raw.githubusercontent.com/amichne/kast/v1.0.0/install.sh`, because the stable release tags its build revision.
 
 Obligation for 1.x: the `install.sh` on `main` must install each published 1.x version with `--version`.
+The [packaging guide](../packaging/AGENTS.md) repeats this obligation.
 
 ### Declared-effect schema `$id`
 
@@ -115,3 +121,6 @@ Obligation for 1.x: the `install.sh` on `main` must install each published 1.x v
 
 Obligation for 1.x: the schemas on `main` must accept every `format` that a 1.x release accepts.
 A change that refuses format 2 is a breaking change. It needs 2.0 and a new `$id`.
+The other direction is not guaranteed. `main` can run ahead of an installed 1.x, so a document that is valid
+against the schema on `main` can be refused by an earlier 1.0.x. Check a document with the installed `kast`.
+The KDoc of `DeclaredEffectSetSchemas.PUBLISHED_BASE` repeats this obligation.
