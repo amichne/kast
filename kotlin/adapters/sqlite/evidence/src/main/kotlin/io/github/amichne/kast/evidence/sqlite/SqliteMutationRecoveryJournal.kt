@@ -165,9 +165,17 @@ private constructor(
         }
     }
 
+    /** Every table is read in one transaction, so a concurrent transition is seen entirely or not at all. */
     override fun load(binding: MutationPlanBinding): MutationRecoveryLoadResult =
         try {
-            connections.use { connection -> connection.loadMutationRecovery(binding) }
+            connections.use { connection ->
+                connection.autoCommit = false
+                try {
+                    connection.loadMutationRecovery(binding, faults)
+                } finally {
+                    connection.rollback()
+                }
+            }
         } catch (_: SQLException) {
             MutationRecoveryLoadResult.Rejected(MutationRecoveryEvidenceFailure.STORAGE_UNAVAILABLE)
         }

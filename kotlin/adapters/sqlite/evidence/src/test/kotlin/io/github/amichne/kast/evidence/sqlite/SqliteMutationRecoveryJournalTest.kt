@@ -169,6 +169,7 @@ class SqliteMutationRecoveryJournalTest {
                 MutationRecoveryFaultPoint.AFTER_TERMINAL_WRITE,
                 MutationRecoveryFaultPoint.AFTER_TERMINAL_COMMIT ->
                     crashing.recordTerminal(fixture.intent, fixture.rolledBack)
+                MutationRecoveryFaultPoint.AFTER_RECOVERY_ROW_READ -> error("A read leaves no durable crash outcome")
             }
         } catch (_: SimulatedCrash) {
             // Simulates abrupt process loss at one exact adapter boundary.

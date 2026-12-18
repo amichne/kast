@@ -53,6 +53,8 @@ internal enum class MutationRecoveryFaultPoint {
     AFTER_ROLLBACK_INTENT_COMMIT,
     AFTER_TERMINAL_WRITE,
     AFTER_TERMINAL_COMMIT,
+    /** Between the recovery row and the rows that complete it; a concurrent commit may land here. */
+    AFTER_RECOVERY_ROW_READ,
 }
 
 internal fun interface MutationRecoveryFaultInjector {
