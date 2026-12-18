@@ -110,6 +110,8 @@ internal data class QueryQualifiedCliDocument(
     val impactAccounting: io.github.amichne.kast.protocol.contract.ImpactAccountingDocument,
     val operation: QueryCliOperation,
     val status: QueryQualifiedCliStatus,
+    /** The completeness of the page: partial, with each gap, and no proof of absence. */
+    val completeness: QueryPartialCompletenessCliDocument,
     val items: List<QueryResultItemCliDocument>,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val failures: List<QueryItemFailureCliDocument>? = null,

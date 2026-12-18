@@ -934,7 +934,7 @@
             "PARTIAL",
             null
           ],
-          "description": "Omission or null selects COMPLETE: the run returns only a complete answer. When Kast knows before a read that the answer cannot be complete, it refuses at once without the read, names each gap and its cause, and recovers with rerun_accepting_partial. PARTIAL runs the read and returns its confirmed rows as a partial answer with its limitations and omissions. A partial answer never proves that a use is absent, and a set or join step never accepts it as a complete right input."
+          "description": "Omission or null selects COMPLETE: the run returns only a complete answer. When Kast knows before a read that the answer cannot be complete, it refuses at once without the read, names each gap and its cause, and recovers with rerun_accepting_partial. PARTIAL runs the read and returns its confirmed rows on a partial page: its completeness has state partial, a gap for each limitation and absence NOT_PROVEN. A partial answer never proves that a use is absent, and a set difference or anti join never accepts a partial or unproven result as its right input."
         }
       },
       "required": [
@@ -5224,7 +5224,7 @@
       "result": "The existing typed result projection"
     }
   ],
-  "contractVersion": 22,
+  "contractVersion": 23,
   "catalogs": {
     "COMMON": {
       "description": "Choose upfront: declaration selection returns symbols without implicit expansion; EXPAND_RELATION follows one selected compiler-confirmed hop; TRACE uses a fixed affected-use recipe (references, implementations or overrides, direct callers and one further caller layer), returning grouped symbols. TRACE does not track runtime values. Custom-depth WALK and forward value IMPACT require the COMPLETE catalog; COMMON rejects them without promotion. READ_RESULT and RESUME deliver existing evidence; READ_SOURCE reads issued source selectors. Select exact overloads, copy issued references unchanged, and preserve original authority, freshness, completion and recovery evidence. A presentation page does not prove semantic completion.",
