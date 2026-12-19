@@ -250,9 +250,9 @@ class HostedSmartModeWaitTest {
         assertEquals(setOf("connectionId", "wait"), root.keys)
         assertEquals(waits.single().connectionId, root.getValue("connectionId").jsonPrimitive.content)
         val fields = root.getValue("wait").jsonObject
-        assertEquals(setOf("outcome", "elapsed_nanos", "statusPolls", "limitMillis"), fields.keys)
+        assertEquals(setOf("outcome", "elapsedNanos", "statusPolls", "limitMillis"), fields.keys)
         assertEquals("TIMED_OUT", fields.getValue("outcome").jsonPrimitive.content)
-        assertEquals("400", fields.getValue("elapsed_nanos").jsonPrimitive.content)
+        assertEquals("400", fields.getValue("elapsedNanos").jsonPrimitive.content)
         assertEquals("150", fields.getValue("statusPolls").jsonPrimitive.content)
         assertEquals("15000", fields.getValue("limitMillis").jsonPrimitive.content)
     }

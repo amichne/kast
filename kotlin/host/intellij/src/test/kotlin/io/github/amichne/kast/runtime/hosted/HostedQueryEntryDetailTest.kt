@@ -26,6 +26,7 @@ import io.github.amichne.kast.protocol.contract.QueryStaticModelDocument
 import io.github.amichne.kast.protocol.contract.QueryStepDocument
 import java.security.MessageDigest
 import java.util.HexFormat
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -255,12 +256,12 @@ class HostedQueryEntryDetailTest {
     private data class ExpectedRow(
         val type: String = "EXACT_SYMBOL",
         val ref: ExpectedReference = ExpectedReference(),
-        val kind: String = "function",
+        val kind: String = "FUNCTION",
         val name: String,
         val location: String? = null,
         val signature: String? = null,
         val connections: List<String> = emptyList(),
-        val symbolId: String = "sym:" + "A".repeat(43),
+        @SerialName("symbol_id") val symbolId: String = "sym:" + "A".repeat(43),
     )
 
     private fun text(value: String) = ProtocolText.parse(value).value()

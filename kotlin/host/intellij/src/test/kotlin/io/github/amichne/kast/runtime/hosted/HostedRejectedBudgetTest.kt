@@ -37,7 +37,7 @@ class HostedRejectedBudgetTest {
             rejectedHostedEpoch(io.github.amichne.kast.workspace.contract.LiveSemanticReadFailure.EPOCH_MOVED)
                 .withReadBudget(io.github.amichne.kast.protocol.contract.ExecutionBudgetPresence.Present(report()))
         val document = Json.parseToJsonElement(response.document).jsonObject
-        assertEquals("REJECTED", document.getValue("outcome").jsonPrimitive.content)
+        assertEquals("rejected", document.getValue("outcome").jsonPrimitive.content)
         assertEquals("LIVE_AUTHORITY_REJECTED", document.getValue("failure").jsonPrimitive.content)
         assertEquals("EPOCH_MOVED", document.getValue("detail").jsonPrimitive.content)
         assertEquals(
@@ -105,7 +105,7 @@ class HostedRejectedBudgetTest {
         assertEquals(setOf("type", "rejection", "execution_budget"), body.keys)
         assertEquals("7", budget.getValue("max_work_units").jsonObject.getValue("effective").jsonPrimitive.content)
         assertEquals(
-            "configured_default",
+            "CONFIGURED_DEFAULT",
             budget.getValue("max_work_units").jsonObject.getValue("selection").jsonPrimitive.content,
         )
         assertEquals(WireDecoding.Decoded(outcome), binding.decodeOutcome(encoded.document))

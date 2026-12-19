@@ -24,7 +24,7 @@ class HostedQueryUnsupportedIdentityTest {
                 encoded.replace("\"steps\":[]", "\"steps\":[{\"type\":\"take\",\"count\":1}]"),
                 encoded.replace(
                     "\"steps\":[]",
-                    "\"steps\":[{\"type\":\"RELATED\",\"relation\":\"REFERENCES\",\"fanout\":1}]",
+                    "\"steps\":[{\"type\":\"related\",\"relation\":\"references\",\"fanout\":1}]",
                 ),
             )
         malformed.forEach { document ->

@@ -99,7 +99,7 @@ class HostedQueryPresentationHeaderTest {
         assertZeroPresented(header)
         val unknown = encodeHeader(qualified).getValue("semantic").jsonObject.getValue("blockers").jsonObject
         assertEquals("null", unknown.getValue("failure_count").jsonPrimitive.content)
-        assertTrue(unknown.getValue("codes").toString().contains("compiler-identity-unavailable"))
+        assertTrue(unknown.getValue("codes").toString().contains("COMPILER_IDENTITY_UNAVAILABLE"))
     }
 
     @Test
