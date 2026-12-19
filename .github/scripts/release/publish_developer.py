@@ -49,7 +49,7 @@ class Stage(StrEnum):
 @dataclass(frozen=True, slots=True)
 class Rejected:
     stage: Stage
-    reason: catalog.Failure | build_candidate.Failure
+    reason: catalog.Failure | build_candidate.Failure | ReleaseNotesFailure
     evidence: tuple[ReleaseEvent, ...] = ()
 
 
@@ -60,11 +60,55 @@ class PublicationAsset:
     bytes: int
 
 
+# GitHub refuses a release body above 125,000 characters. The notes and the rendered body,
+# which appends byte provenance to the notes, are both held to it.
+MAXIMUM_RELEASE_BODY_CHARACTERS = 125_000
+
+
+class ReleaseNotesFailure(StrEnum):
+    ABSENT = "RELEASE_NOTES_ABSENT"
+    EMPTY = "RELEASE_NOTES_EMPTY"
+    TOO_LARGE = "RELEASE_NOTES_TOO_LARGE"
+    UNREADABLE = "RELEASE_NOTES_UNREADABLE"
+
+
+@dataclass(frozen=True, slots=True)
+class ReleaseNotes:
+    """Reviewed Markdown from main that becomes the body of one stable release."""
+
+    text: str
+
+
+def read_release_notes(path: Path) -> ReleaseNotes | ReleaseNotesFailure:
+    """Admit the checked-in notes before any download or remote effect."""
+    try:
+        if path.is_symlink() or not path.is_file():
+            return ReleaseNotesFailure.ABSENT
+        text = path.read_bytes().decode("utf-8")
+    except FileNotFoundError:
+        return ReleaseNotesFailure.ABSENT
+    except (OSError, UnicodeDecodeError):
+        return ReleaseNotesFailure.UNREADABLE
+    if not text.strip():
+        return ReleaseNotesFailure.EMPTY
+    if len(text) > MAXIMUM_RELEASE_BODY_CHARACTERS:
+        return ReleaseNotesFailure.TOO_LARGE
+    return ReleaseNotes(text)
+
+
+@dataclass(frozen=True, slots=True)
+class StablePromotion:
+    """A public name for retained bytes; it cannot exist without its release notes."""
+
+    mapping: catalog.product.ReleaseMapping
+    notes: ReleaseNotes
+
+
 @dataclass(frozen=True, slots=True)
 class PreparedPublication:
     build: catalog.Entry
     assets: tuple[PublicationAsset, ...]
-    mapping: catalog.product.ReleaseMapping | None = None
+    stable: StablePromotion | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -187,6 +231,10 @@ class ReleaseCreation:
 
 @dataclass(frozen=True, slots=True)
 class ReleasePublication:
+    """Publishes a draft and sets its text, so a resumed draft carries the admitted notes."""
+
+    name: str
+    body: str
     make_latest: LatestPolicy
     draft: bool = False
 
@@ -313,7 +361,7 @@ def prepare_product(directory: Path) -> PreparedPublication | Rejected:
 
 
 def prepare_stable(
-    directory: Path, public_version: str, expected_digest: str
+    directory: Path, public_version: str, expected_digest: str, notes: ReleaseNotes
 ) -> PreparedPublication | Rejected:
     """A stable name maps to the original build record; no archive is opened for writing."""
     record = product_candidate.read(directory, accepted=True)
@@ -327,6 +375,12 @@ def prepare_stable(
     ):
         return Rejected(Stage.INPUT, build_candidate.Failure.INVALID_IDENTITY)
     mapping = catalog.product.ReleaseMapping(1, public_version, expected_digest)
+    entry = catalog.ProductBuild(
+        record.sourceRevision, f"v{public_version}", record, expected_digest
+    )
+    promotion = StablePromotion(mapping, notes)
+    if len(stable_body(entry, promotion)) > MAXIMUM_RELEASE_BODY_CHARACTERS:
+        return Rejected(Stage.INPUT, ReleaseNotesFailure.TOO_LARGE)
     mapping_path = directory.parent / "release-mapping.json"
     raw = (json.dumps(asdict(mapping), separators=(",", ":")) + "\n").encode()
     if mapping_path.exists():
@@ -335,9 +389,6 @@ def prepare_stable(
     else:
         with mapping_path.open("xb") as output:
             _ = output.write(raw)
-    entry = catalog.ProductBuild(
-        record.sourceRevision, f"v{public_version}", record, expected_digest
-    )
     files = tuple(
         PublicationAsset(directory / "payload" / asset.name, asset.sha256, asset.bytes)
         for asset in (*record.assets(), *product_candidate.acceptance.assets(directory, record))
@@ -345,7 +396,7 @@ def prepare_stable(
         PublicationAsset(record_path, expected_digest, record_path.stat().st_size),
         PublicationAsset(mapping_path, hashlib.sha256(raw).hexdigest(), len(raw)),
     )
-    return PreparedPublication(entry, files, mapping)
+    return PreparedPublication(entry, files, promotion)
 
 
 class RemotePublisher:
@@ -591,14 +642,8 @@ class RemotePublisher:
                 ReleaseCreation(
                     build.releaseTag,
                     build.buildRevision,
-                    (
-                        f"Kast developer {build.version}"
-                        if prepared.mapping is None
-                        else f"Kast {prepared.mapping.publicVersion}"
-                    ),
-                    f"Retained build {build.version} from {build.buildRevision}. "
-                    "Publication does not rebuild or change archive bytes.",
-                    prepared.mapping is None,
+                    *release_text(prepared),
+                    prepared.stable is None,
                 ),
             )
             if isinstance(created, ApiDocument):
@@ -641,7 +686,8 @@ class RemotePublisher:
                 "PATCH",
                 f"releases/{identity.value}",
                 ReleasePublication(
-                    LatestPolicy.FALSE if prepared.mapping is None else LatestPolicy.TRUE
+                    *release_text(prepared),
+                    LatestPolicy.FALSE if prepared.stable is None else LatestPolicy.TRUE,
                 ),
             )
             if not isinstance(published, ApiDocument):
@@ -839,6 +885,29 @@ def response_sha(result: ApiDocument | ApiFailure) -> str | catalog.Failure:
     )
 
 
+def provenance(build: catalog.Entry) -> str:
+    return (
+        f"Retained build {build.version} from {build.buildRevision}. "
+        "Publication does not rebuild or change archive bytes."
+    )
+
+
+def stable_body(build: catalog.Entry, promotion: StablePromotion) -> str:
+    """A stable body is its reviewed notes plus byte provenance."""
+    return f"{promotion.notes.text.rstrip()}\n\n---\n\n{provenance(build)}"
+
+
+def release_text(prepared: PreparedPublication) -> tuple[str, str]:
+    """The release name and body."""
+    build = prepared.build
+    if prepared.stable is None:
+        return f"Kast developer {build.version}", provenance(build)
+    return (
+        f"Kast {prepared.stable.mapping.publicVersion}",
+        stable_body(build, prepared.stable),
+    )
+
+
 def inspect_release(
     value: object, prepared: PreparedPublication, inventory: tuple[object, ...] | None = None
 ) -> IncompleteDraft | ReleaseState | catalog.Failure:
@@ -847,7 +916,7 @@ def inspect_release(
     if (
         value.get("tag_name") != prepared.build.releaseTag
         or type(value.get("draft")) is not bool
-        or value.get("prerelease") is not (prepared.mapping is None)
+        or value.get("prerelease") is not (prepared.stable is None)
     ):
         return catalog.Failure.ASSET_MISMATCH
     raw_assets = value.get("assets")
@@ -889,7 +958,7 @@ def publish(
     released = remote.release(prepared)
     if isinstance(released, catalog.Failure):
         return Rejected(Stage.IMMUTABLE_RELEASE, released, tuple(remote.evidence))
-    if prepared.mapping is not None:
+    if prepared.stable is not None:
         return (
             catalog.CommitResult.UNCHANGED
             if released.effect is ReleaseEffect.UNCHANGED
@@ -953,6 +1022,7 @@ def product_main(arguments: list[str]) -> int:
     _ = parser.add_argument("--source-tag")
     _ = parser.add_argument("--record-sha256")
     _ = parser.add_argument("--public-version")
+    _ = parser.add_argument("--release-notes", type=Path)
     args = parser.parse_args(arguments)
     repository = os.environ.get("GITHUB_REPOSITORY", "amichne/kast")
     if repository != catalog.product.REPOSITORY or not os.environ.get("GH_TOKEN"):
@@ -964,6 +1034,22 @@ def product_main(arguments: list[str]) -> int:
             prepared = prepare_product(args.directory)
         else:
             if not all((args.source_tag, args.record_sha256, args.public_version)):
+                return 1
+            # The version names the notes file, so it is admitted before any path is read.
+            if len(args.public_version) > 64 or not catalog.product.VERSION.fullmatch(
+                args.public_version
+            ):
+                print(
+                    f"publish-stable: {build_candidate.Failure.INVALID_IDENTITY.value}",
+                    file=sys.stderr,
+                )
+                return 1
+            if args.release_notes is None:
+                print(f"publish-stable: {ReleaseNotesFailure.ABSENT.value}", file=sys.stderr)
+                return 1
+            notes = read_release_notes(args.release_notes)
+            if isinstance(notes, ReleaseNotesFailure):
+                print(f"publish-stable: {notes.value}: {args.release_notes}", file=sys.stderr)
                 return 1
             directory = Path(temporary) / "candidate"
             fetched = product_candidate.fetch_release(
@@ -999,7 +1085,7 @@ def product_main(arguments: list[str]) -> int:
                 or inspect_release(observed.value, preview) is not ReleaseState.PUBLISHED
             ):
                 return 1
-            prepared = prepare_stable(directory, args.public_version, args.record_sha256)
+            prepared = prepare_stable(directory, args.public_version, args.record_sha256, notes)
         if isinstance(prepared, Rejected):
             print(json.dumps(asdict(prepared)), file=sys.stderr)
             return 1
