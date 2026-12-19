@@ -1664,6 +1664,50 @@ class FindTest(KastRecipeCase):
         self.assertEqual(18, len(rejection["candidates"]["b.kt"]))
         self.assertEqual(1, len(calls))
 
+    def test_an_absent_name_is_complete_and_empty_when_the_search_is_exhaustive(self) -> None:
+        # The declaration search is exhaustive and the word occurs nowhere it covers, so the name is proven absent.
+        (self.directory / "a.kt").write_text("fun other() = 1\n")
+        result, calls = self.run_recipe([self.declarations()], "find", "value")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual({"name": "value", "completeness": {"state": "complete", "gaps": []}, "locals": "exclude",
+                          "declarations": [], "text_only_total": 0, "text_only": {}}, json.loads(result.stdout))
+        self.assertEqual(1, len(calls))
+        text, _ = self.run_recipe([self.declarations()], "find", "value", text=True)
+        self.assertEqual((0, "value: complete. No declaration has this name.\n"), (text.returncode, text.stdout))
+        # A text search that covers the declaration scope proves the same absence inside it.
+        scoped = {**self.declarations(), "prefix": ["query", "--name", "value", "--in", "src/main", *FIND_FIELDS]}
+        (self.directory / "src/main").mkdir(parents=True)
+        result, _ = self.run_recipe([scoped], "find", "value", "--in", "src/main", "--relation-in", "./src/")
+        self.assertEqual((0, "complete"), (result.returncode, json.loads(result.stdout)["completeness"]["state"]))
+
+    def test_an_absent_name_names_its_gap_when_the_search_is_not_exhaustive(self) -> None:
+        (self.directory / "src").mkdir()
+        (self.directory / "src/a.kt").write_text("fun other() = 1\n")
+        partial = {"state": "partial", "gaps": ["NOT_EXHAUSTIVE"]}
+        # A text search narrower than the declaration scope cannot rule out a local or a parameter outside it.
+        result, _ = self.run_recipe([self.declarations()], "find", "value", "--relation-in", "src")
+        self.assertEqual((10, partial, 0), (result.returncode, json.loads(result.stdout)["completeness"],
+                                            json.loads(result.stdout)["text_only_total"]))
+        # A declaration search that Kast did not prove exhaustive names its own gap.
+        incomplete = self.declarations()
+        incomplete["stdout"] = with_gaps(incomplete["stdout"], "NOT_EXHAUSTIVE")
+        result, _ = self.run_recipe([incomplete], "find", "value")
+        self.assertEqual((10, partial, "SELECTION_INCOMPLETE"),
+                         (result.returncode, json.loads(result.stdout)["completeness"], json.loads(result.stdout)["rejected"]))
+        text, _ = self.run_recipe([incomplete], "find", "value", text=True)
+        self.assertEqual("value: not complete: not exhaustive (SELECTION_INCOMPLETE). No declaration has this name. "
+                         "Locals not searched.\n", text.stdout)
+
+    def test_locals_do_not_prove_an_absent_name_that_occurs_in_text(self) -> None:
+        # --locals lists local functions, properties and objects, not parameters, so a word match can still be one.
+        (self.directory / "a.kt").write_text("fun other(value: Int) = 1 // value\n")
+        with_locals = {**self.declarations(), "prefix": ["query", "--name", "value", "--locals", *FIND_FIELDS]}
+        result, _ = self.run_recipe([with_locals], "find", "value", "--locals")
+        self.assertEqual(10, result.returncode, result.stderr)
+        document = json.loads(result.stdout)
+        self.assertEqual(({"state": "partial", "gaps": ["NOT_EXHAUSTIVE"]}, "include", 1),
+                         (document["completeness"], document["locals"], document["text_only_total"]))
+
     def test_no_declaration_with_text_matches_is_not_complete(self) -> None:
         (self.directory / "A.java").write_text("class A { int value; }\n")
         result, _ = self.run_recipe([self.declarations()], "find", "value")
