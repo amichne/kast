@@ -33,7 +33,7 @@ class RetiredCodexCommandTest {
             commandGraphFactory = commandGraphFactory(),
             rootDiscovery = CanonicalRootDiscoverer { error("command must not discover a root") },
             localMetadata =
-                when (val admitted = CliLocalMetadata.admit("1.2.3", "{\"schema_version\":1}")) {
+                when (val admitted = CliLocalMetadata.admit("1.2.3", "{\"schemaVersion\":1}")) {
                     is CliLocalMetadataAdmission.Admitted -> admitted.metadata
                     is CliLocalMetadataAdmission.Rejected -> error(admitted.failure)
                 },

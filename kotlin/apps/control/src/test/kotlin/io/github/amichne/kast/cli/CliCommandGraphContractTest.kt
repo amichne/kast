@@ -149,7 +149,7 @@ class CliCommandGraphContractTest {
                     val admitted =
                         CliLocalMetadata.admit(
                             productVersion = "1.2.3",
-                            schema = "{\"schema_version\":1}",
+                            schema = "{\"schemaVersion\":1}",
                         )
                 ) {
                     is CliLocalMetadataAdmission.Admitted -> admitted.metadata

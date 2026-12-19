@@ -91,7 +91,23 @@ class ExistingIdeSemanticReadTest {
             Triple(
                 "source read",
                 ExistingIdeReadOperation.SOURCE_READ,
-                """{"anchor":{"type":"SYMBOL","selector":"exact:v2:e30:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"},"region":{"type":"ANCHOR"},"entities":{"type":"NONE"},"text":{"type":"COMPLETE"},"entity_limit":10,"text_byte_limit":4096,"page":{"type":"FIRST"}}""",
+                Json {
+                        encodeDefaults = true
+                        classDiscriminator = "type"
+                    }
+                    .encodeToString(
+                        SourceReadRequest.serializer(),
+                        SourceReadRequest(
+                            SourceReadAnchorDocument.Symbol(
+                                text("exact:v2:e30:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a")
+                            ),
+                            SourceRegionSelectionDocument.Anchor,
+                            SourceEntitySelectionDocument.None,
+                            SourceTextRequestDocument.Complete,
+                            SourceEntityLimitDocument.parse(10).refined(),
+                            SourceTextByteLimitDocument.parse(4096).refined(),
+                        ),
+                    ),
             ),
             Triple(
                 "tool check_diagnostics",

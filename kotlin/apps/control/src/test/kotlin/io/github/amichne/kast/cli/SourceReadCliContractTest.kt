@@ -117,7 +117,7 @@ class SourceReadCliContractTest {
             listOf(
                 """{"anchor":{"type":"CANDIDATE","selector":"$token"},"region":{"type":"ANCHOR"},"entities":{"type":"MATCHING","containment":"DIRECT","filters":[]},"text":{"type":"COMPLETE"},"entity_limit":10,"text_byte_limit":4096,"page":{"type":"FIRST"}}""",
                 """{"anchor":{"type":"CANDIDATE","selector":"$token"},"region":{"type":"ANCHOR"},"entities":{"type":"NONE"},"text":{"type":"WINDOW","before_lines":-1,"after_lines":0},"entity_limit":10,"text_byte_limit":4096,"page":{"type":"FIRST"}}""",
-                """{"anchor":{"type":"CANDIDATE","selector":"$token"},"region":{"type":"ANCHOR"},"entities":{"type":"MATCHING","containment":"DIRECT","filters":[{"type":"DECLARATION","kinds":["function","function"],"visibility":{"type":"ANY"}}]},"text":{"type":"COMPLETE"},"entity_limit":10,"text_byte_limit":4096,"page":{"type":"FIRST"}}""",
+                """{"anchor":{"type":"CANDIDATE","selector":"$token"},"region":{"type":"ANCHOR"},"entities":{"type":"MATCHING","containment":"DIRECT","filters":[{"type":"DECLARATION","kinds":["FUNCTION","FUNCTION"],"visibility":{"type":"ANY"}}]},"text":{"type":"COMPLETE"},"entity_limit":10,"text_byte_limit":4096,"page":{"type":"FIRST"}}""",
             )
 
         invalid.forEach { document ->
@@ -129,6 +129,14 @@ class SourceReadCliContractTest {
                     ) is CliCommandParsing.SourceRejected
             )
         }
+        // A repeated declaration kind is rejected for its repetition, not as an unknown kind.
+        val duplicate =
+            commandGraphFactory().parse(listOf("source", "read"), CliRequestDocumentInput.Provided(invalid.last()))
+                as CliCommandParsing.SourceRejected
+        val rejected =
+            duplicate.failure as io.github.amichne.kast.protocol.contract.SourceReadFailureDetail.RequestRejected
+        assertEquals(io.github.amichne.kast.protocol.contract.SourceRequestPath.DECLARATION_KINDS, rejected.field.path)
+        assertEquals(io.github.amichne.kast.protocol.contract.SourceRequestRule.NONEMPTY_UNIQUE_VALUES, rejected.reason)
         assertTrue(
             commandGraphFactory()
                 .parse(

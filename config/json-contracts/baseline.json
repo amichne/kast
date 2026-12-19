@@ -714,36 +714,6 @@
     {
       "fingerprint": {
         "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/CliBoundaryContractTest.kt",
-        "scope": "type:CliBoundaryContractTest/fun:every public command projection parses to its canonical operation()/val:commands",
-        "kind": "JSON_LITERAL",
-        "sha256": "422d5bcb593f3939801f83c6034f21ad6d3587112f44390a69cb036c5bca4c4a"
-      },
-      "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
-    },
-    {
-      "fingerprint": {
-        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/CliBoundaryContractTest.kt",
-        "scope": "type:CliBoundaryContractTest/fun:every public command projection parses to its canonical operation()/val:commands",
-        "kind": "JSON_LITERAL",
-        "sha256": "1c76c07be8c7652b317d281e42ca607b3d455724aac6524cd64bf75dcf63daba"
-      },
-      "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
-    },
-    {
-      "fingerprint": {
-        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/CliBoundaryContractTest.kt",
-        "scope": "type:CliBoundaryContractTest/fun:every public command projection parses to its canonical operation()/val:commands",
-        "kind": "JSON_LITERAL",
-        "sha256": "f8e32f516c5892b9570a829b147725d441945cf1071e5003c7d3e04a3718982f"
-      },
-      "count": 2,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
-    },
-    {
-      "fingerprint": {
-        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/CliBoundaryContractTest.kt",
         "scope": "type:CliBoundaryContractTest/fun:exactSelectorToken()/val:payload",
         "kind": "JSON_LITERAL",
         "sha256": "e951e0529a48f403ef1751f1c42d135f4e10447002446e0a84c5458be8e84ce7"
@@ -759,7 +729,7 @@
         "sha256": "e0db89bcc04a93fa4578af37464cdf73e057fe6031291793b0dd05f63cfe0288"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Independent expected-shape fixture: it pins the contract 24 wire encoding against a literal, so the literal is the proof."
     },
     {
       "fingerprint": {
@@ -769,7 +739,7 @@
         "sha256": "dcbc4893f14fc3f3054254ffa1c705721cc4324fee4d9773dfe5a9a2593855da"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Independent expected-shape fixture: it pins the contract 24 wire encoding against a literal, so the literal is the proof."
     },
     {
       "fingerprint": {
@@ -779,7 +749,7 @@
         "sha256": "3defb9430841469640dd6ee1aa362ae603b71729e2f92c9fd26d576245269f39"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Malformed or negative input that the codec, schema or parser must refuse; contract 24 changed its spelling only."
     },
     {
       "fingerprint": {
@@ -789,14 +759,14 @@
         "sha256": "a4f1668e54ae73a0485964751fd486bd9ab28d029027c51d9aab4c8e7ae42f94"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Malformed or negative input that the codec, schema or parser must refuse; contract 24 changed its spelling only."
     },
     {
       "fingerprint": {
         "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/CliCommandGraphContractTest.kt",
         "scope": "type:CliCommandGraphContractTest/fun:testCli(1:(1:)2:->4:Unit)/val:admitted",
         "kind": "JSON_LITERAL",
-        "sha256": "4960da06416a32c046f6227d500b760973cc8685908c222dfd20f7c40717b00e"
+        "sha256": "69dff89bc2ba1bc81d4baff6eb123f31ff963e476c925e50b874a04b9930e107"
       },
       "count": 1,
       "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
@@ -806,7 +776,7 @@
         "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/CliSurfaceContractTest.kt",
         "scope": "type:CliSurfaceContractTest/fun:local metadata returns before root or runtime demand()",
         "kind": "JSON_LITERAL",
-        "sha256": "4960da06416a32c046f6227d500b760973cc8685908c222dfd20f7c40717b00e"
+        "sha256": "69dff89bc2ba1bc81d4baff6eb123f31ff963e476c925e50b874a04b9930e107"
       },
       "count": 1,
       "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
@@ -816,7 +786,7 @@
         "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/CliSurfaceContractTest.kt",
         "scope": "type:CliSurfaceContractTest/fun:local metadata returns before root or runtime demand()/val:cli/val:admitted",
         "kind": "JSON_LITERAL",
-        "sha256": "4960da06416a32c046f6227d500b760973cc8685908c222dfd20f7c40717b00e"
+        "sha256": "69dff89bc2ba1bc81d4baff6eb123f31ff963e476c925e50b874a04b9930e107"
       },
       "count": 1,
       "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
@@ -856,7 +826,7 @@
         "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/RetiredCodexCommandTest.kt",
         "scope": "type:RetiredCodexCommandTest/fun:testCli()/val:admitted",
         "kind": "JSON_LITERAL",
-        "sha256": "4960da06416a32c046f6227d500b760973cc8685908c222dfd20f7c40717b00e"
+        "sha256": "69dff89bc2ba1bc81d4baff6eb123f31ff963e476c925e50b874a04b9930e107"
       },
       "count": 1,
       "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
@@ -869,7 +839,7 @@
         "sha256": "88d713d3796a963a69bebb356e1def962ae2f70fc17b75ceae40f8f09e3e5997"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Malformed or negative input that the codec, schema or parser must refuse; contract 24 changed its spelling only."
     },
     {
       "fingerprint": {
@@ -879,7 +849,7 @@
         "sha256": "3bfee3a9f8a82c6a148c06c89b0af947d0210b228ca6cb6fc0aff39e496b0a92"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Malformed or negative input that the codec, schema or parser must refuse; contract 24 changed its spelling only."
     },
     {
       "fingerprint": {
@@ -899,7 +869,7 @@
         "sha256": "748eaf7c94d700482efa4b367a1294ce63f60ff31718d5f7c8a28a7fe0a71324"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Contract 24 codec and schema fixtures: the canonical document that must be produced or admitted, and malformed variants that must be refused."
     },
     {
       "fingerprint": {
@@ -909,7 +879,7 @@
         "sha256": "440819e9ec259db1161d63fb9496e04305f4985238a014efdd671a8acacc9e41"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Contract 24 codec and schema fixtures: the canonical document that must be produced or admitted, and malformed variants that must be refused."
     },
     {
       "fingerprint": {
@@ -919,7 +889,7 @@
         "sha256": "a31255ddd9e0cee3eb5a9e388ec51c301d2dc183fabfffbcefe1749650505ee6"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Contract 24 codec and schema fixtures: the canonical document that must be produced or admitted, and malformed variants that must be refused."
     },
     {
       "fingerprint": {
@@ -929,7 +899,7 @@
         "sha256": "dc96aeea792ac1c60289a9c8e57807508cdf58217b725f5048befb5254686c13"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Contract 24 codec and schema fixtures: the canonical document that must be produced or admitted, and malformed variants that must be refused."
     },
     {
       "fingerprint": {
@@ -939,7 +909,7 @@
         "sha256": "dcf8aedbe5650f4656b36164e4f6980a25b3da89ac97dc2522ca4b7b9ce89855"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Contract 24 codec and schema fixtures: the canonical document that must be produced or admitted, and malformed variants that must be refused."
     },
     {
       "fingerprint": {
@@ -999,7 +969,7 @@
         "sha256": "84ac7df8a087905bb1d526b93f93134f5b7830b209780c23326b157c7b7687bd"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Independent expected-shape fixture: it pins the contract 24 wire encoding against a literal, so the literal is the proof."
     },
     {
       "fingerprint": {
@@ -1049,7 +1019,7 @@
         "sha256": "1d397a61019bcd7a3f8e90abc8aa87c2a2e6187fa05cff3abbe94bde8d910307"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Malformed or negative input that the codec, schema or parser must refuse; contract 24 changed its spelling only."
     },
     {
       "fingerprint": {
@@ -1059,7 +1029,7 @@
         "sha256": "3e2af6f29e03477e050026c79addc5b49772aba561cf89bc088d559e4999a303"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Malformed or negative input that the codec, schema or parser must refuse; contract 24 changed its spelling only."
     },
     {
       "fingerprint": {
@@ -1069,17 +1039,17 @@
         "sha256": "0a4079bdaaf3b017d977be8f24cfe1a5bec9164b9cbd13e7e30773a33859816a"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Malformed or negative input that the codec, schema or parser must refuse; contract 24 changed its spelling only."
     },
     {
       "fingerprint": {
         "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/SourceReadCliContractTest.kt",
         "scope": "type:SourceReadCliContractTest/fun:source read invalid combinations fail at usage refinement()/val:invalid",
         "kind": "JSON_LITERAL",
-        "sha256": "48ededa99fcf9bb13a3b5f19620120306d01e7969478788d7e2af2408391070e"
+        "sha256": "b75e13e1761b335677f66a9de6221c86066933d17eaf17f58c55b226d2e0630a"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Malformed or negative input that the codec, schema or parser must refuse; contract 24 changed its spelling only."
     },
     {
       "fingerprint": {
@@ -1173,16 +1143,6 @@
     },
     {
       "fingerprint": {
-        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/ide/ExistingIdeSemanticReadTest.kt",
-        "scope": "type:ExistingIdeSemanticReadTest/val:requests",
-        "kind": "JSON_LITERAL",
-        "sha256": "f587b72cd8d20b23f86eb0b62f2b9d9c7aad6b5ce92f515ba6b724cf331eb1d3"
-      },
-      "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
-    },
-    {
-      "fingerprint": {
         "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/ide/ExistingIdeSocketTest.kt",
         "scope": "type:ExistingIdeSocketTest/fun:native framed client accepts the exact host and rejects oversized and invalid UTF8 responses()/declaration:<anonymous>/val:task/declaration:<anonymous>/declaration:<anonymous>/val:rejected",
         "kind": "JSON_LITERAL",
@@ -1209,7 +1169,7 @@
         "sha256": "dc18668cb66bf575cce9b2b84786800a3f32211ae945cec0289f91aeab10b075"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Malformed or negative input that the codec, schema or parser must refuse; contract 24 changed its spelling only."
     },
     {
       "fingerprint": {
@@ -1219,7 +1179,7 @@
         "sha256": "66ddefd3cd4c17a7879c585c0df1b8a35af9c61ba1944b002fe8c8dd405377ad"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Malformed or negative input that the codec, schema or parser must refuse; contract 24 changed its spelling only."
     },
     {
       "fingerprint": {
@@ -1229,7 +1189,7 @@
         "sha256": "253e7d9c4d977d5e63709f5285e1d9cbbb142d17570b0c603fd950741ad07577"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Malformed or negative input that the codec, schema or parser must refuse; contract 24 changed its spelling only."
     },
     {
       "fingerprint": {
@@ -1239,7 +1199,7 @@
         "sha256": "bdefb550c1fa013c35d9a7d104a1a0c3fff8296d927d72115ac9cebc6d465b0b"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Malformed or negative input that the codec, schema or parser must refuse; contract 24 changed its spelling only."
     },
     {
       "fingerprint": {
@@ -1259,7 +1219,7 @@
         "sha256": "624243c5a4c415ccdf5f02d0aa033a8b162bdb2e03b55ef9ec702d39b0b26abc"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Independent expected-shape fixture: it pins the contract 24 wire encoding against a literal, so the literal is the proof."
     },
     {
       "fingerprint": {
@@ -1509,7 +1469,7 @@
         "sha256": "fcb1fbfda84edba9cee0d608e888008ba875053606f12d6ea50b8c53c758fcb1"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Independent expected-shape fixture: it pins the contract 24 wire encoding against a literal, so the literal is the proof."
     },
     {
       "fingerprint": {
@@ -1519,7 +1479,7 @@
         "sha256": "879edd62a44588117a88bced4486b5266bae294db9c20cb86f94e4e11fc94024"
       },
       "count": 2,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Independent expected-shape fixture: it pins the contract 24 wire encoding against a literal, so the literal is the proof."
     },
     {
       "fingerprint": {
@@ -1529,7 +1489,7 @@
         "sha256": "023fc3e2c44885e44efbe5b53d0b2bbe43559cc987179b2a447818f6b9603c23"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Independent expected-shape fixture: it pins the contract 24 wire encoding against a literal, so the literal is the proof."
     },
     {
       "fingerprint": {
@@ -1539,7 +1499,7 @@
         "sha256": "83d3584777afb54c50198699a67fdffc58ec25422084b013ceb031f057414d13"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Independent expected-shape fixture: it pins the contract 24 wire encoding against a literal, so the literal is the proof."
     },
     {
       "fingerprint": {
@@ -1549,7 +1509,7 @@
         "sha256": "1c59caff02be67067e6f277630be51b9e81856fb4b0b940a389cb1c86c4e6be5"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Independent expected-shape fixture: it pins the contract 24 wire encoding against a literal, so the literal is the proof."
     },
     {
       "fingerprint": {
@@ -1559,7 +1519,7 @@
         "sha256": "be29f55e9d2c16a9a7a16f70b28e4ad3f145f933c70c4f46a1cd98338a16eb2d"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Independent expected-shape fixture: it pins the contract 24 wire encoding against a literal, so the literal is the proof."
     },
     {
       "fingerprint": {
@@ -1569,7 +1529,7 @@
         "sha256": "996a9055fb06edb8ffde413b4da34875b26624e58ec9bdb9c6ea96b16e166c1d"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Independent expected-shape fixture: it pins the contract 24 wire encoding against a literal, so the literal is the proof."
     },
     {
       "fingerprint": {
@@ -1579,7 +1539,7 @@
         "sha256": "a8590c78bbb860649289bbdb732591d03c723cdbcc36b0779edd2d8e6f793fe6"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Independent expected-shape fixture: it pins the contract 24 wire encoding against a literal, so the literal is the proof."
     },
     {
       "fingerprint": {
@@ -1619,7 +1579,7 @@
         "sha256": "e5423c5a4cf55ca7773ae71b65cec498d1629e39ea4ebad94ef22fe385cd4522"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Malformed or negative input that the codec, schema or parser must refuse; contract 24 changed its spelling only."
     },
     {
       "fingerprint": {
@@ -1639,7 +1599,7 @@
         "sha256": "986557c1b043a558ad724fd176919271bc1761c95a0e6ffa2608c478c4a04169"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Independent expected-shape fixture: it pins the contract 24 wire encoding against a literal, so the literal is the proof."
     },
     {
       "fingerprint": {
@@ -1649,7 +1609,7 @@
         "sha256": "bb43d007e5da16471def4a0ec82bf205ad3b638564c0a355afb7f3257d3c4381"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Contract 24 codec and schema fixtures: the canonical document that must be produced or admitted, and malformed variants that must be refused."
     },
     {
       "fingerprint": {
@@ -1659,7 +1619,7 @@
         "sha256": "cd2d31080046cb915a757a3f48ad89c964b6e842538a83790662a5b63f92cdef"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Contract 24 codec and schema fixtures: the canonical document that must be produced or admitted, and malformed variants that must be refused."
     },
     {
       "fingerprint": {
@@ -1669,7 +1629,7 @@
         "sha256": "af45498c55e7871dcdb5a8e804758da9a4c812cd4e8c736f2264a7a5307933f0"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Contract 24 codec and schema fixtures: the canonical document that must be produced or admitted, and malformed variants that must be refused."
     },
     {
       "fingerprint": {
@@ -1699,7 +1659,7 @@
         "sha256": "23b0a0c796ac092ed66d86d3c38c37719246a0dc0e8d829d6c8d54e369987bea"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Malformed or negative input that the codec, schema or parser must refuse; contract 24 changed its spelling only."
     },
     {
       "fingerprint": {
@@ -1719,7 +1679,7 @@
         "sha256": "7182eda140e7385e94ffe3ea03e8e4fc7a14560342ab7868e1cf0f4ec7d65261"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Malformed or negative input that the codec, schema or parser must refuse; contract 24 changed its spelling only."
     },
     {
       "fingerprint": {
