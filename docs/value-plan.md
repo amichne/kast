@@ -1,6 +1,8 @@
 # Value plan: diff impact and an answer-truth evaluation
 
-Status: proposed on December 7, 2026; not accepted.
+Status: proposed on December 7, 2026. The owner has not recorded a decision on it, but work followed the success path.
+Gates A, B and D passed; [the suite results](../experiments/answer-truth/README.md#results) record each run. Gate C has no recorded run.
+Steps 1 and 5 of [the success path](#if-it-succeeds) shipped: the typed `kast affected` command and the README figures. Steps 2, 3 and 4 are not complete.
 Every threshold and time estimate in this file is a proposal for the owner to change.
 The probes ran against revision `ec05d72704` with Kast `0.0.5209`.
 
