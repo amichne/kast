@@ -26,9 +26,6 @@
     <ID>WildcardImport:HostedEndpointProtocol.kt:import io.github.amichne.kast.protocol.contract.*</ID>
     <ID>WildcardImport:HostedEndpointProtocol.kt:import io.github.amichne.kast.protocol.wire.*</ID>
     <ID>WildcardImport:HostedEndpointService.kt:import kotlinx.coroutines.*</ID>
-    <ID>WildcardImport:HostedEndpointTest.kt:import io.github.amichne.kast.protocol.contract.*</ID>
-    <ID>WildcardImport:HostedEndpointTest.kt:import io.github.amichne.kast.protocol.wire.*</ID>
-    <ID>WildcardImport:HostedEndpointTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
     <ID>WildcardImport:HostedPeerCancellation.kt:import kotlinx.coroutines.*</ID>
     <ID>WildcardImport:HostedPeerCancellationTest.kt:import kotlinx.coroutines.*</ID>
     <ID>WildcardImport:HostedPeerCancellationTest.kt:import org.junit.jupiter.api.Assertions.*</ID>

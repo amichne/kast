@@ -68,27 +68,6 @@
     <ID>ComplexCondition:PublishedBrokerServiceCommand.kt:PublishedBrokerServiceCommand$environment["HOME"] != userHome.toString() || environment["CODEX_HOME"] != codexHome.toString() || environment["KAST_CONFIGURATION_FILE"] != installation.configuration.environment.toString() || environment["BROKER_READINESS_FILE"] != observed.readinessFile.toString()</ID>
     <ID>ComplexCondition:SavedConfigurationIngress.kt:InstalledSavedConfigurationIngress$selector.isBlank() || selector.length > 4096 || !path.isAbsolute || path.normalize() != path</ID>
     <ID>ComplexCondition:WorkspaceEnrollment.kt:WorkspaceEnrollmentStore$!destination.isAbsolute || destination.normalize() != destination || Files.isSymbolicLink(destination) || !Files.isDirectory(parent, LinkOption.NOFOLLOW_LINKS) || Files.isSymbolicLink(parent) || parent.toRealPath() != parent</ID>
-    <ID>ConstructorParameterNaming:PublicToolDocuments.kt:PublicToolAllSource$val declaration_kinds: BoundedProtocolList&lt;PublicToolDeclarationKinds>?</ID>
-    <ID>ConstructorParameterNaming:PublicToolDocuments.kt:PublicToolCheckDiagnostics$val max_diagnostics: Int?</ID>
-    <ID>ConstructorParameterNaming:PublicToolDocuments.kt:PublicToolCheckDiagnostics$val relative_path: ProtocolText</ID>
-    <ID>ConstructorParameterNaming:PublicToolDocuments.kt:PublicToolDirectoryScope$val include_subdirectories: Boolean</ID>
-    <ID>ConstructorParameterNaming:PublicToolDocuments.kt:PublicToolDirectoryScope$val relative_directory_path: ProtocolText</ID>
-    <ID>ConstructorParameterNaming:PublicToolDocuments.kt:PublicToolDirectoryScope$val source_set_names: BoundedProtocolList&lt;ProtocolText>?</ID>
-    <ID>ConstructorParameterNaming:PublicToolDocuments.kt:PublicToolPackageScope$val include_subpackages: Boolean</ID>
-    <ID>ConstructorParameterNaming:PublicToolDocuments.kt:PublicToolPackageScope$val package_name: ProtocolText</ID>
-    <ID>ConstructorParameterNaming:PublicToolDocuments.kt:PublicToolPackageScope$val source_set_names: BoundedProtocolList&lt;ProtocolText>?</ID>
-    <ID>ConstructorParameterNaming:PublicToolDocuments.kt:PublicToolQuerySymbols$val return_fields: BoundedProtocolList&lt;PublicToolReturnFields>?</ID>
-    <ID>ConstructorParameterNaming:PublicToolDocuments.kt:PublicToolReferenceSource$val symbol_refs: BoundedProtocolList&lt;ProtocolText></ID>
-    <ID>ConstructorParameterNaming:PublicToolDocuments.kt:PublicToolSearchClasses$val class_name: ProtocolText</ID>
-    <ID>ConstructorParameterNaming:PublicToolDocuments.kt:PublicToolSearchClasses$val name_match: PublicToolNameMatch?</ID>
-    <ID>ConstructorParameterNaming:PublicToolDocuments.kt:PublicToolSearchDeclarations$val declaration_kinds: BoundedProtocolList&lt;PublicToolDeclarationKinds>?</ID>
-    <ID>ConstructorParameterNaming:PublicToolDocuments.kt:PublicToolSearchDeclarations$val declaration_name: ProtocolText</ID>
-    <ID>ConstructorParameterNaming:PublicToolDocuments.kt:PublicToolSearchDeclarations$val name_match: PublicToolNameMatch?</ID>
-    <ID>ConstructorParameterNaming:PublicToolDocuments.kt:PublicToolSearchFunctions$val function_name: ProtocolText</ID>
-    <ID>ConstructorParameterNaming:PublicToolDocuments.kt:PublicToolSearchFunctions$val name_match: PublicToolNameMatch?</ID>
-    <ID>ConstructorParameterNaming:PublicToolDocuments.kt:PublicToolSearchSource$val declaration_kinds: BoundedProtocolList&lt;PublicToolDeclarationKinds>?</ID>
-    <ID>ConstructorParameterNaming:PublicToolDocuments.kt:PublicToolSearchSource$val declaration_name: ProtocolText</ID>
-    <ID>ConstructorParameterNaming:PublicToolDocuments.kt:PublicToolSearchSource$val name_match: PublicToolNameMatch?</ID>
     <ID>CyclomaticComplexMethod:AppServerManagement.kt:InstalledAppServerManager$override fun execute: AppServerManagementResult</ID>
     <ID>CyclomaticComplexMethod:AppServerManagement.kt:InstalledAppServerManager$private fun passiveStatus: AppServerManagementResult</ID>
     <ID>CyclomaticComplexMethod:BrokerInstallationState.kt:BrokerInstallationState$private fun identity: Refinement&lt;String, InstallationStateFailure></ID>

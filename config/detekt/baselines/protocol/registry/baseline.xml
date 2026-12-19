@@ -4,9 +4,6 @@
   <CurrentIssues>
     <ID>LongMethod:CanonicalAgentToolDefinitionsTest.kt:CanonicalAgentToolDefinitionsTest$@Test fun `agent tools preserve canonical hosted semantics and lifecycle free policy`</ID>
     <ID>LongMethod:OperationRegistryContractTest.kt:OperationRegistryContractTest$@Test fun `lookup and outcome binding preserve canonical identity`</ID>
-    <ID>MagicNumber:CanonicalOperationDefinitions.kt:CanonicalOperationDefinitions$10_000</ID>
-    <ID>MagicNumber:CanonicalOperationDefinitions.kt:CanonicalOperationDefinitions$250</ID>
-    <ID>MagicNumber:CanonicalOperationDefinitions.kt:CanonicalOperationDefinitions$5_000</ID>
     <ID>MagicNumber:OperationExecutionBudget.kt:OperationExecutionBudget.GRAPH_BUILD$240_000</ID>
     <ID>MagicNumber:OperationExecutionBudget.kt:OperationExecutionBudget.SEMANTIC_READ$60_000</ID>
     <ID>MaxLineLength:PublicToolIdentity.kt:PublicToolIdentity$enum</ID>

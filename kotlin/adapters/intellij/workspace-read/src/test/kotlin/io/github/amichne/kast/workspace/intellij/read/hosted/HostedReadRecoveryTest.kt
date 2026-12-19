@@ -135,7 +135,8 @@ class HostedReadRecoveryTest {
         val recovery = document.getValue("recovery").jsonObject
         assertEquals("increase_caller_timeout", recovery.getValue("kind").jsonPrimitive.content)
         assertEquals(
-            "The explicitly requested max_elapsed_ms expired, including admission, indexing waits, and model capture. " +
+            "The explicitly requested max_elapsed_ms expired, including admission, " +
+                "indexing waits, and model capture. " +
                 "Increase or omit execution_budget.max_elapsed_ms for a new RUN. " +
                 "Host deadline settings do not extend this caller timeout.",
             recovery.getValue("instruction").jsonPrimitive.content,

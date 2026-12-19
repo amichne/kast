@@ -23,7 +23,6 @@
     <ID>MaxLineLength:CanonicalReadGeneratedSerializationTest.kt:CanonicalReadGeneratedSerializationTest$"""{"known_diagnostic_count":3,"result_limit_reached":true,"analyzed_files":["src/A.kt"],"limitations":[{"file":"src/A.kt","reason":"INDEXING"}]}"""</ID>
     <ID>MaxLineLength:CanonicalReadGeneratedSerializationTest.kt:CanonicalReadGeneratedSerializationTest$"""{"known_diagnostic_count":3,"result_limit_reached":true,"analyzed_files":["src/A.kt"],"limitations":[{"file":"src/B.kt","reason":"INDEXING"}]}"""</ID>
     <ID>MaxLineLength:CanonicalSelectableLocationWireTest.kt:CanonicalSelectableLocationWireTest$"""{"diagnostics":[{"severity":"WARNING","code":"INSERTION_POINT","message":"insert here","location":{"file":"src/A.kt","range":{"start_inclusive":7,"end_exclusive":7}}}]}"""</ID>
-    <ID>WildcardImport:CanonicalQueryDocuments.kt:import io.github.amichne.kast.protocol.contract.*</ID>
     <ID>WildcardImport:CanonicalQueryWireBindingTest.kt:import io.github.amichne.kast.kernel.*</ID>
     <ID>WildcardImport:CanonicalQueryWireBindingTest.kt:import io.github.amichne.kast.protocol.contract.*</ID>
     <ID>WildcardImport:SnapshotEvidenceWireBindingTest.kt:import io.github.amichne.kast.kernel.*</ID>

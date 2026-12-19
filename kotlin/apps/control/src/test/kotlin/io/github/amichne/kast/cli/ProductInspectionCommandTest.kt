@@ -51,7 +51,7 @@ class ProductInspectionCommandTest {
             assertEquals(CliBoundaryExitStatus.USAGE, result.status)
             assertEquals(
                 JsonPrimitive("ARGUMENTS_REJECTED"),
-                Json.parseToJsonElement(result.document.value).jsonObject["reason"],
+                Json.parseToJsonElement(result.document.value).jsonObject["failure"],
             )
         }
         assertTrue(cli().execute(listOf("start", "--cache", "seed"), Path.of("/missing")) is CliExit.BoundaryRejected)
