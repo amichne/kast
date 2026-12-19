@@ -34,7 +34,7 @@ from composed_host_probe import HostIdentity, live_host
 from composition_platform import LAUNCH_PLATFORM_LINE, HostPlatform
 from harness_launchd import retiring_semantic_jobs
 from private_interpreter import PrivateInterpreter
-from product_lifecycle_probe import INVOCATION_FILE, LocalSource, Probe
+from product_lifecycle_probe import INVOCATION_FILE, AnswerContract, LocalSource, Probe
 
 
 @dataclass(frozen=True)
@@ -477,7 +477,7 @@ def run_trials(args: argparse.Namespace, work: Path) -> LocalReport:
             or product.file_digest(invocation) != invocation_digest
         ):
             raise ValueError("repair did not restore exact bytes after prior Host exit")
-        lifetime = probe.query("after-repair", workspace)
+        lifetime = probe.query("after-repair", workspace, contract=AnswerContract.CONTRACT_24)
         replacement = observe_host(probe, workspace, "replacement-host")
         if lifetime != replacement.workspaceLifetime or replacement.lifetime == prior.lifetime:
             raise ValueError("repair reused the retired compiler Host")

@@ -173,7 +173,7 @@ def items(value: object) -> list[object]:
 
 def complete(value: object) -> dict[object, object]:
     result = fields(value)
-    assert result.get("type") == "complete", result
+    assert result.get("type") == "COMPLETE", result
     document = fields(result.get("document"))
     assert fields(document.get("coverage")).get("exhaustive") is True, document
     summary = fields(document.get("original_evidence_summary"))
@@ -183,7 +183,7 @@ def complete(value: object) -> dict[object, object]:
 
 def rejected_reason(result: subprocess.CompletedProcess[bytes]) -> object:
     value = fields(json.loads(result.stdout))
-    assert result.returncode != 0 and value.get("type") == "rejected_document", value
+    assert result.returncode != 0 and value.get("type") == "REJECTED_DOCUMENT", value
     return fields(value.get("document")).get("reason")
 
 
@@ -208,9 +208,9 @@ def caller_names(result: dict[object, object], fixture: Path) -> tuple[str, ...]
         connections = items(row.get("connections"))
         assert len(connections) == 1
         edge = fields(connections[0])
-        assert edge.get("coverage") == "exact-compiler-confirmed"
-        assert edge.get("provenance") == "k2-authored-source"
-        assert fields(edge.get("target")).get("qualifiedIdentity") == (
+        assert edge.get("coverage") == "EXACT_COMPILER_CONFIRMED"
+        assert edge.get("provenance") == "K2_AUTHORED_SOURCE"
+        assert fields(edge.get("target")).get("qualified_identity") == (
             "fixture.staticcallbacks.invocation.invokeCallback"
         )
     return tuple(sorted(names))
@@ -232,15 +232,15 @@ def java_reference_contexts(references: dict[object, object], fixture: Path) -> 
         assert workspace_file(references, span.get("file")) == java
         location = fields(span.get("range"))
         start, end, context = (
-            location.get("startInclusive"),
-            location.get("endExclusive"),
+            location.get("start_inclusive"),
+            location.get("end_exclusive"),
             occurrence.get("context"),
         )
         assert isinstance(start, int) and isinstance(end, int) and isinstance(context, str)
         actual.append((start, end, context))
-        assert occurrence.get("coverage") == "exact-compiler-confirmed"
-        assert occurrence.get("provenance") == "k2-authored-source"
-        assert fields(occurrence.get("target")).get("qualifiedIdentity") == (
+        assert occurrence.get("coverage") == "EXACT_COMPILER_CONFIRMED"
+        assert occurrence.get("provenance") == "K2_AUTHORED_SOURCE"
+        assert fields(occurrence.get("target")).get("qualified_identity") == (
             "fixture.reference.target.ReferenceOuter.Nested"
         )
     assert sorted(actual) == expected, actual

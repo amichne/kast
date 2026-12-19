@@ -281,7 +281,7 @@ class NativeCaseResult:
             return False
         match product.document(self.response):
             case {
-                "type": "rejected_document",
+                "type": "REJECTED_DOCUMENT",
                 "document": {
                     "schemaVersion": int() as version,
                     "outcome": "rejected",
@@ -330,15 +330,42 @@ class LocalSource(product.ReleaseSource):
         )
 
 
-def complete(raw: bytes, name: str, expected_file: Path) -> str:
+class AnswerContract(Enum):
+    """The public contract that printed an answer. An answer carries no contract version, so each read names it.
+
+    Public contract 24 spells every enumerated value in SCREAMING_SNAKE. The pinned acceptance
+    baseline (`config/ci/acceptance-baseline.json`) predates it and prints the lowercase values.
+    """
+
+    BEFORE_24 = "before-24"
+    CONTRACT_24 = "24"
+
+    def complete_reply(self) -> str:
+        """The `type` of a complete public reply."""
+        match self:
+            case AnswerContract.BEFORE_24:
+                return "complete"
+            case AnswerContract.CONTRACT_24:
+                return "COMPLETE"
+
+    def complete_status(self) -> str:
+        """The `status` of a complete semantic document."""
+        match self:
+            case AnswerContract.BEFORE_24:
+                return "complete"
+            case AnswerContract.CONTRACT_24:
+                return "COMPLETE"
+
+
+def complete(raw: bytes, name: str, expected_file: Path, contract: AnswerContract) -> str:
     value = product.document(raw)
-    if not product.mapping(value) or value.get("type") != "complete":
+    if not product.mapping(value) or value.get("type") != contract.complete_reply():
         raise ValueError("semantic operation incomplete")
-    return semantic(value.get("document"), name, expected_file)
+    return semantic(value.get("document"), name, expected_file, contract)
 
 
-def semantic(document: object, name: str, expected_file: Path) -> str:
-    if not product.mapping(document) or document.get("status") != "complete":
+def semantic(document: object, name: str, expected_file: Path, contract: AnswerContract) -> str:
+    if not product.mapping(document) or document.get("status") != contract.complete_status():
         raise ValueError("missing or incomplete semantic document")
     coverage, summary, rows = (
         document.get(key) for key in ("coverage", "original_evidence_summary", "items")
@@ -671,7 +698,7 @@ class Probe:
         document = compiler_complete(product.document(raw))
         live = document.get("live")
         if (
-            document.get("status") != "complete"
+            document.get("status") != AnswerContract.CONTRACT_24.complete_status()
             or not product.mapping(live)
             or live.get("host") != lifetime
         ):
@@ -721,7 +748,7 @@ class Probe:
                 rejected=True,
             )
         )
-        if not product.mapping(unknown) or unknown.get("type") != "rejected_document":
+        if not product.mapping(unknown) or unknown.get("type") != "REJECTED_DOCUMENT":
             raise ValueError("unknown retained result was not rejected")
         self.completed.add(acceptance.Case.UNKNOWN)
         fresh = "freshExternalCaller"
@@ -765,6 +792,7 @@ class Probe:
         workspace: Path,
         name: str = "invokeCallback",
         *,
+        contract: AnswerContract,
         trace: bool = False,
         disposable_caller: bool = False,
     ) -> str:
@@ -783,6 +811,7 @@ class Probe:
             ),
             name,
             expected_file,
+            contract,
         )
 
     def parallel_first_queries(self, workspace: Path) -> str:
@@ -797,13 +826,19 @@ class Probe:
         def cold_query(index: int) -> str:
             _ = gate.wait()
             return self.query(
-                f"parallel-first-{index}", workspace, trace=True, disposable_caller=True
+                f"parallel-first-{index}",
+                workspace,
+                contract=AnswerContract.CONTRACT_24,
+                trace=True,
+                disposable_caller=True,
             )
 
         with ThreadPoolExecutor(max_workers=3) as executor:
             futures = [executor.submit(cold_query, index) for index in range(3)]
             first_hosts = [future.result() for future in futures]
-        current_host = self.query("repeated", workspace, trace=True)
+        current_host = self.query(
+            "repeated", workspace, contract=AnswerContract.CONTRACT_24, trace=True
+        )
         if any(host != current_host for host in first_hosts):
             raise ValueError("parallel first queries did not share one compiler lifetime")
         retained = warm_coordinator_call((self.evidence / "repeated.stderr").read_bytes())
@@ -821,7 +856,10 @@ class Probe:
     def warm_coordinator_reuse(self, workspace: Path, expected_host: str) -> None:
         cases = ("coordinator-warm-first", "coordinator-warm-second")
         for case in cases:
-            if self.query(case, workspace, trace=True) != expected_host:
+            if (
+                self.query(case, workspace, contract=AnswerContract.CONTRACT_24, trace=True)
+                != expected_host
+            ):
                 raise ValueError("warm coordinator read changed compiler workspace lifetime")
         first, second = ((self.evidence / f"{case}.stderr").read_bytes() for case in cases)
         require_warm_coordinator_reuse(first, second)
@@ -949,12 +987,12 @@ def upgrade_part(probe: Probe, subject: Subject) -> None:
     """Upgrade a queried baseline product, then remove it."""
     root, roots = subject.root, subject.roots
     probe.install(subject.baseline_directory, subject.baseline)
-    baseline_host = probe.query("baseline", roots[0])
+    baseline_host = probe.query("baseline", roots[0], contract=AnswerContract.BEFORE_24)
     baseline_identity = probe.observe_host(
         "baseline-host", roots[0], baseline_host, subject.prior.runtime.sha256
     )
     subject.install(probe)
-    upgraded_host = probe.query("upgrade", roots[0])
+    upgraded_host = probe.query("upgrade", roots[0], contract=AnswerContract.CONTRACT_24)
     upgraded_identity = probe.observe_host(
         "upgraded-host", roots[0], upgraded_host, subject.facts.runtime.sha256
     )
@@ -1000,6 +1038,7 @@ def fresh_part(probe: Probe, subject: Subject) -> None:
         probe.read_after_restart(RestartRead.DECLARATION, roots[0]),
         "invokeCallback",
         roots[0] / INVOCATION_FILE,
+        AnswerContract.CONTRACT_24,
     )
     if restarted == current_host:
         raise ValueError("stop did not replace the compiler workspace lifetime")
@@ -1017,20 +1056,32 @@ def fresh_part(probe: Probe, subject: Subject) -> None:
     )
     probe.completed.add(acceptance.Case.RESTART)
     with ThreadPoolExecutor(max_workers=2) as executor:
-        second = executor.submit(probe.query, "second-root", roots[1])
-        first = executor.submit(probe.query, "first-root-again", roots[0])
+        second = executor.submit(
+            probe.query, "second-root", roots[1], contract=AnswerContract.CONTRACT_24
+        )
+        first = executor.submit(
+            probe.query, "first-root-again", roots[0], contract=AnswerContract.CONTRACT_24
+        )
         second_host, first_host = second.result(), first.result()
     if first_host == second_host or first_host != restarted:
         raise ValueError("workspace roots did not retain separate compiler lifetimes")
     second_identity = probe.observe_host("second-host", roots[1], second_host, facts.runtime.sha256)
     _ = probe.run("stop-second-root", roots[1], ("stop", "--workspace", str(roots[1]), "--json"))
     probe.stopped_endpoints(second_identity)
-    if probe.query("first-root-after-scoped-stop", roots[0]) != first_host:
+    if (
+        probe.query("first-root-after-scoped-stop", roots[0], contract=AnswerContract.CONTRACT_24)
+        != first_host
+    ):
         raise ValueError("scoped stop changed the other workspace's compiler lifetime")
     probe.completed.add(acceptance.Case.ROOTS)
     source = roots[0] / "invocation/src/main/kotlin/AcceptanceEdited.kt"
     _ = source.write_text("fun acceptanceEditedDeclaration() = 42\n")
-    if probe.query("edited", roots[0], "acceptanceEditedDeclaration") != restarted:
+    if (
+        probe.query(
+            "edited", roots[0], "acceptanceEditedDeclaration", contract=AnswerContract.CONTRACT_24
+        )
+        != restarted
+    ):
         raise ValueError("new-file edit replaced the compiler workspace lifetime")
     probe.completed.add(acceptance.Case.EDIT)
     _ = retain_host_logs(subject.home, subject.evidence)
