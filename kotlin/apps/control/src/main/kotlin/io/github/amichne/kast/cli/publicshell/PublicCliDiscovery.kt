@@ -4,9 +4,9 @@ import io.github.amichne.kast.appserver.query.PublicToolContract
 import io.github.amichne.kast.appserver.query.PublicToolExample
 import io.github.amichne.kast.cli.effects.DeclaredEffectSetSchemas
 import io.github.amichne.kast.cli.generatedRequestSchema
-import io.github.amichne.kast.cli.mcp.McpStructuredResults
 import io.github.amichne.kast.cli.projection.CliBoundaryDocuments
 import io.github.amichne.kast.cli.queryPlanOutputSchema
+import io.github.amichne.kast.cli.rpc.ToolResults
 import io.github.amichne.kast.cli.rpc.ToolRpcReply
 import io.github.amichne.kast.protocol.registry.PUBLIC_TOOL_CONTRACT_VERSION
 import io.github.amichne.kast.protocol.registry.PublicToolCatalog
@@ -63,6 +63,8 @@ internal data class PublicCliCommandDescriptor(
 internal enum class PublicCliEffect {
     NONE,
     READ,
+    /** The command changes workspace source: a controlled edit. */
+    WRITE,
 }
 
 @Serializable
@@ -143,14 +145,18 @@ private fun commandDescriptor(command: PublicCliCommandId, catalog: PublicToolCa
     return PublicCliCommandDescriptor(
         command,
         listOf("kast") + command.argv,
-        if (command == PublicCliCommandId.QUERY_PLAN || command == PublicCliCommandId.DESCRIBE) PublicCliEffect.NONE
-        else PublicCliEffect.READ,
-        if (
+        when {
+            command == PublicCliCommandId.QUERY_PLAN || command == PublicCliCommandId.DESCRIBE -> PublicCliEffect.NONE
+            command.edits -> PublicCliEffect.WRITE
+            else -> PublicCliEffect.READ
+        },
+        when {
             command in
-                setOf(PublicCliCommandId.QUERY, PublicCliCommandId.QUERY_PLAN, PublicCliCommandId.DIAGNOSTIC_CHECK)
-        )
-            PublicCliInputMode.entries
-        else listOf(PublicCliInputMode.FLAGS),
+                setOf(PublicCliCommandId.QUERY, PublicCliCommandId.QUERY_PLAN, PublicCliCommandId.DIAGNOSTIC_CHECK) ->
+                PublicCliInputMode.entries
+            command.edits -> listOf(PublicCliInputMode.FILE, PublicCliInputMode.STDIN)
+            else -> listOf(PublicCliInputMode.FLAGS)
+        },
         flagsFor(command).map { flag -> flagDescriptor(flag, input, catalog, command) },
         "kast.cli.${command.id}.input.v1:${catalog.name}",
         when (command) {
@@ -187,6 +193,8 @@ private fun inputSchema(command: PublicCliCommandId, catalog: PublicToolCatalog)
         PublicCliCommandId.DIAGNOSTIC_CHECK ->
             PublicToolContract.parameters(PublicToolIdentity.CHECK_DIAGNOSTICS, catalog)
         PublicCliCommandId.DECLARED_EFFECTS_CHECK -> generatedRequestSchema(DeclaredEffectsCheckInput.serializer())
+        PublicCliCommandId.EDIT_ADD_DECLARATION,
+        PublicCliCommandId.EDIT_REPLACE_BODY -> PublicToolContract.parameters(command.toolIdentity(), catalog)
     }
 
 private fun actionInputSchema(action: String, catalog: PublicToolCatalog): JsonObject {
@@ -230,7 +238,7 @@ private fun outputSchema(command: PublicCliCommandId): JsonObject =
             )
         else ->
             PublicCompositeCommand.of(command)?.outputSchema()
-                ?: semanticReplySchema(McpStructuredResults.semanticSchemaFor(command.toolIdentity().toolName))
+                ?: semanticReplySchema(ToolResults.semanticSchemaFor(command.toolIdentity()))
     }
 
 internal fun semanticReplySchema(semantic: JsonObject): JsonObject {
@@ -274,11 +282,10 @@ private fun examples(command: PublicCliCommandId, catalog: PublicToolCatalog): L
             PublicCliCommandId.RESULT_READ -> "READ_RESULT"
             PublicCliCommandId.RESULT_RESUME -> "RESUME"
             PublicCliCommandId.SOURCE_READ -> "READ_SOURCE"
-            PublicCliCommandId.DIAGNOSTIC_CHECK ->
-                return PublicToolContract.examples(PublicToolIdentity.CHECK_DIAGNOSTICS, catalog)
-                    .examples
-                    .values
-                    .toList()
+            PublicCliCommandId.DIAGNOSTIC_CHECK,
+            PublicCliCommandId.EDIT_ADD_DECLARATION,
+            PublicCliCommandId.EDIT_REPLACE_BODY ->
+                return PublicToolContract.examples(command.toolIdentity(), catalog).examples.values.toList()
             PublicCliCommandId.DESCRIBE,
             PublicCliCommandId.QUERY_SITES,
             PublicCliCommandId.QUERY_AFFECTED,
@@ -362,37 +369,4 @@ internal val schemaDisplayJson =
     Json(discoveryJson) {
         prettyPrint = true
         prettyPrintIndent = "  "
-    }
-
-/** Purpose is available in inventory and help without schema navigation or a semantic session. */
-internal fun publicCliDescription(command: PublicCliCommandId, catalog: PublicToolCatalog): String =
-    when (command) {
-        PublicCliCommandId.QUERY -> PublicToolIdentity.QUERY_SYMBOLS.descriptionFor(catalog)
-        PublicCliCommandId.QUERY_PLAN ->
-            "Inspect request shape without workspace preparation or semantic execution. " +
-                PublicToolIdentity.QUERY_SYMBOLS.descriptionFor(catalog)
-        PublicCliCommandId.RESULT_READ ->
-            "Present one page of retained evidence without semantic replay. Preserve the original output kind, " +
-                "result reference, row and evidence cursors, completeness and qualifications. " +
-                "Canonical detail reads also require the original output kind."
-        PublicCliCommandId.RESULT_RESUME ->
-            "Deliver produced output using an issued query-output continuation; no new semantic execution. " +
-                "A retained-result cursor belongs to result read, not result resume."
-        PublicCliCommandId.SOURCE_READ ->
-            "Read a source region under an issued exact or occurrence selector. This does not expand " +
-                "relationships or investigate value flow. Stale selectors reject."
-        PublicCliCommandId.DIAGNOSTIC_CHECK ->
-            "Read compiler diagnostics for one workspace-relative file or directory; preserve coverage and " +
-                "incomplete answers. This does not perform a declaration traversal, trace or impact investigation."
-        PublicCliCommandId.DECLARED_EFFECTS_CHECK ->
-            "List each declared effect set the workspace manifest declares, with each rule's binding on the " +
-                "current read. Runs no query and applies no rule; a set or rule that a --declared-effects run " +
-                "would reject makes the answer partial. The examples section contains the two workspace file schemas."
-        PublicCliCommandId.QUERY_SITES -> PublicCompositeCommand.SITES.purpose
-        PublicCliCommandId.QUERY_AFFECTED -> PublicCompositeCommand.AFFECTED.purpose
-        PublicCliCommandId.QUERY_IMPACT -> PublicCompositeCommand.IMPACT.purpose
-        PublicCliCommandId.QUERY_CALLERS -> PublicCompositeCommand.CALLERS.purpose
-        PublicCliCommandId.DESCRIBE ->
-            "Read the installed command purposes, schemas and examples offline. No workspace preparation " +
-                "or semantic execution. Choose the operation from its purpose before inspecting its syntax."
     }

@@ -6,7 +6,11 @@ enum class NativeControlEntry(val selector: String) {
     MANAGEMENT("management"),
     QUERY("query"),
     JQ("jq"),
-    MCP("mcp"),
+    /**
+     * The MCP server entry of earlier Control versions. Process selection still recognizes it, so reset and shutdown
+     * stop such a process; this Control serves no MCP and refuses the entry.
+     */
+    RETIRED_MCP("mcp"),
     SERVICE("service"),
     DAEMON("daemon"),
     INSTALLER("installer"),

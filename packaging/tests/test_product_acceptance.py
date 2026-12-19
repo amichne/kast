@@ -870,7 +870,6 @@ class AcceptanceTest(unittest.TestCase):
                 "FRESH_INSTALL",
                 "PASSIVE_DISCOVERY",
                 "CLI_SEMANTICS",
-                "MCP_SEMANTICS",
                 "STOP_RESTART",
                 "SAME_ROOT_PARALLEL_FIRST_QUERIES",
                 "TWO_ROOTS",
@@ -949,7 +948,7 @@ class AcceptanceTest(unittest.TestCase):
         self.assertEqual(set(acceptance.Part), set(acceptance.PART_CASES))
         self.assertEqual(set(acceptance.Part), set(probe.PARTS))
         self.assertEqual((acceptance.Case.UPGRADE,), acceptance.PART_CASES[acceptance.Part.UPGRADE])
-        self.assertEqual(16, len(acceptance.PART_CASES[acceptance.Part.FRESH]))
+        self.assertEqual(15, len(acceptance.PART_CASES[acceptance.Part.FRESH]))
         selected = record()
 
         def part(selection: acceptance.Part) -> acceptance.PartReceipt:

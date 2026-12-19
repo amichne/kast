@@ -50,7 +50,7 @@ private fun buildInstalledServerOutputSchema(operation: CanonicalOperation): Jso
         )
         .withLocalOutputDefinitions()
 
-/** The operation owns its semantic document across hosted, MCP, and RPC projections. */
+/** The operation owns its semantic document across hosted and RPC projections. */
 internal fun installedSemanticResultSchema(operation: CanonicalOperation): JsonObject =
     installedOperationSemanticSchemas.computeIfAbsent(operation) {
         operationProcessDocumentSchema(it).withLocalOutputDefinitions()

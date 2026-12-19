@@ -1,7 +1,9 @@
-package io.github.amichne.kast.cli.mcp
+package io.github.amichne.kast.cli.direct
 
+import io.github.amichne.kast.appserver.query.AdmittedPublicTool
 import io.github.amichne.kast.appserver.query.PublicToolContract
 import io.github.amichne.kast.cli.CliExit
+import io.github.amichne.kast.cli.rpc.ToolResults
 import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.EvidenceEnvelope
 import io.github.amichne.kast.kernel.OperationOutcome
@@ -30,9 +32,9 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-class McpSingleChangeToolTest {
+class ControlledEditTest {
     @Test
-    fun `direct MCP advertises both live mutation tools instead of internal phases`() {
+    fun `the tool catalog names both controlled edits instead of internal phases`() {
         val visible = CanonicalAgentToolDefinitions.all.map { it.name.value }
         assertFalse(visible.any { it in setOf("change_plan", "change_apply", "change_recover") })
         assertTrue(visible.contains("query_symbols"))
@@ -41,22 +43,22 @@ class McpSingleChangeToolTest {
 
     @Test
     fun `one call plans and applies through existing transport and returns verified receipt`() {
-        val phases = mutableListOf<McpChangePhase>()
+        val phases = mutableListOf<ControlledEditPhase>()
         val tool =
-            McpSingleChangeTool({ phase, arguments ->
+            ControlledEdit({ phase, arguments ->
                 phases += phase
                 when (phase) {
-                    McpChangePhase.PLAN -> complete(TestPlan())
-                    McpChangePhase.APPLY -> {
+                    ControlledEditPhase.PLAN -> complete(TestPlan())
+                    ControlledEditPhase.APPLY -> {
                         assertEquals(setOf("planIdentity"), arguments.keys)
                         assertEquals("plan:${"a".repeat(64)}", arguments.getValue("planIdentity").jsonPrimitive.content)
                         complete(TestApplication())
                     }
-                    McpChangePhase.RECOVER -> error("verified apply must not recover")
+                    ControlledEditPhase.RECOVER -> error("verified apply must not recover")
                 }
             })
 
-        val result = tool.invoke(Json { encodeDefaults = true }.encodeToJsonElement(TestIntent()).jsonObject)
+        val result = tool.invoke(admit(TestIntent()))
         val admission =
             PublicToolContract.admit(
                 PublicToolIdentity.ADD_DECLARATION,
@@ -66,20 +68,19 @@ class McpSingleChangeToolTest {
         assertInstanceOf(CliExit.Complete::class.java, result)
         val output = Json.parseToJsonElement(result.document.value).jsonObject
         assertEquals("complete", output.getValue("status").jsonPrimitive.content)
-        assertTrue(McpStructuredResults.validates("add_declaration", output))
+        assertTrue(ToolResults.validatesSemantic(PublicToolIdentity.ADD_DECLARATION, output))
         assertEquals(
             "receipt:verified",
             output.getValue("application").jsonObject.getValue("receiptIdentity").jsonPrimitive.content,
         )
-        assertEquals(listOf(McpChangePhase.PLAN, McpChangePhase.APPLY), phases)
+        assertEquals(listOf(ControlledEditPhase.PLAN, ControlledEditPhase.APPLY), phases)
         assertFalse("plan" in output)
         phases.clear()
-        val verbose =
-            tool.invoke(Json { encodeDefaults = true }.encodeToJsonElement(TestIntent(verbose = true)).jsonObject)
+        val verbose = tool.invoke(admit(TestIntent(verbose = true)))
         val full = Json.parseToJsonElement(verbose.document.value).jsonObject
         assertTrue("plan" in full)
         assertEquals(output.getValue("application"), full.getValue("application"))
-        assertEquals(listOf(McpChangePhase.PLAN, McpChangePhase.APPLY), phases)
+        assertEquals(listOf(ControlledEditPhase.PLAN, ControlledEditPhase.APPLY), phases)
     }
 
     @Test
@@ -88,28 +89,31 @@ class McpSingleChangeToolTest {
             PublicToolContract.examples(PublicToolIdentity.REPLACE_BODY).examples.getValue("exactTarget").value
         val admitted = PublicToolContract.admit(PublicToolIdentity.REPLACE_BODY, example)
         assertTrue(admitted is Refinement.Refined, admitted.toString())
-        val phases = mutableListOf<McpChangePhase>()
+        val phases = mutableListOf<ControlledEditPhase>()
         val tool =
-            McpSingleChangeTool({ phase, arguments ->
+            ControlledEdit({ phase, arguments ->
                 phases += phase
-                if (phase == McpChangePhase.PLAN) {
+                if (phase == ControlledEditPhase.PLAN) {
                     val intent = arguments.getValue("intent").jsonObject
                     assertEquals("replace-body", intent.getValue("kind").jsonPrimitive.content)
                     assertEquals("{ return Unit }", intent.getValue("body").jsonPrimitive.content)
                 }
                 when (phase) {
-                    McpChangePhase.PLAN -> complete(TestPlan())
-                    McpChangePhase.APPLY -> complete(TestApplication())
-                    McpChangePhase.RECOVER -> error("verified apply must not recover")
+                    ControlledEditPhase.PLAN -> complete(TestPlan())
+                    ControlledEditPhase.APPLY -> complete(TestApplication())
+                    ControlledEditPhase.RECOVER -> error("verified apply must not recover")
                 }
             })
 
         val result = tool.invoke((admitted as Refinement.Refined).value)
         assertInstanceOf(CliExit.Complete::class.java, result)
         assertTrue(
-            McpStructuredResults.validates("replace_body", Json.parseToJsonElement(result.document.value).jsonObject)
+            ToolResults.validatesSemantic(
+                PublicToolIdentity.REPLACE_BODY,
+                Json.parseToJsonElement(result.document.value).jsonObject,
+            )
         )
-        assertEquals(listOf(McpChangePhase.PLAN, McpChangePhase.APPLY), phases)
+        assertEquals(listOf(ControlledEditPhase.PLAN, ControlledEditPhase.APPLY), phases)
     }
 
     @Test
@@ -125,84 +129,84 @@ class McpSingleChangeToolTest {
         assertProjectedRecovery(ChangeRecoveryDocumentState.RECOVERY_REQUIRED)
 
     private fun assertProjectedRecovery(recoveryState: ChangeRecoveryDocumentState) {
-        val phases = mutableListOf<McpChangePhase>()
+        val phases = mutableListOf<ControlledEditPhase>()
         val tool =
-            McpSingleChangeTool({ phase, _ ->
+            ControlledEdit({ phase, _ ->
                 phases += phase
                 when (phase) {
-                    McpChangePhase.PLAN -> complete(TestPlan())
-                    McpChangePhase.APPLY -> qualified(TestUnverifiedApplication())
-                    McpChangePhase.RECOVER -> projectedRecovery(recoveryState)
+                    ControlledEditPhase.PLAN -> complete(TestPlan())
+                    ControlledEditPhase.APPLY -> qualified(TestUnverifiedApplication())
+                    ControlledEditPhase.RECOVER -> projectedRecovery(recoveryState)
                 }
             })
 
-        val result = tool.invoke(Json { encodeDefaults = true }.encodeToJsonElement(TestIntent()).jsonObject)
+        val result = tool.invoke(admit(TestIntent()))
         assertInstanceOf(CliExit.OperationRejected::class.java, result)
         val output = Json.parseToJsonElement(result.document.value).jsonObject
         assertEquals("rejected", output.getValue("status").jsonPrimitive.content)
-        assertTrue(McpStructuredResults.validates("add_declaration", output))
+        assertTrue(ToolResults.validatesSemantic(PublicToolIdentity.ADD_DECLARATION, output))
         val error = output.getValue("error").jsonObject
         assertEquals(
             "recovery_required",
             error.getValue("application").jsonObject.getValue("state").jsonPrimitive.content,
         )
         assertProjectedRecoveryEvidence(error, recoveryState)
-        assertEquals(McpChangePhase.RECOVER, phases.last())
+        assertEquals(ControlledEditPhase.RECOVER, phases.last())
     }
 
     @Test
     fun `lost apply response triggers recovery and cannot claim verified success`() {
-        val phases = mutableListOf<McpChangePhase>()
+        val phases = mutableListOf<ControlledEditPhase>()
         val tool =
-            McpSingleChangeTool({ phase, _ ->
+            ControlledEdit({ phase, _ ->
                 phases += phase
                 when (phase) {
-                    McpChangePhase.PLAN -> complete(TestPlan())
-                    McpChangePhase.APPLY -> error("transport lost after attempted write")
-                    McpChangePhase.RECOVER -> projectedRecovery()
+                    ControlledEditPhase.PLAN -> complete(TestPlan())
+                    ControlledEditPhase.APPLY -> error("transport lost after attempted write")
+                    ControlledEditPhase.RECOVER -> projectedRecovery()
                 }
             })
 
-        val result = tool.invoke(Json { encodeDefaults = true }.encodeToJsonElement(TestIntent()).jsonObject)
+        val result = tool.invoke(admit(TestIntent()))
         assertInstanceOf(CliExit.OperationRejected::class.java, result)
         val output = Json.parseToJsonElement(result.document.value).jsonObject
         val error = output.getValue("error").jsonObject
         assertEquals("APPLY_UNVERIFIED", error.getValue("code").jsonPrimitive.content)
         assertEquals("rolled-back", error.getValue("recovery").jsonObject.getValue("state").jsonPrimitive.content)
-        assertEquals(McpChangePhase.RECOVER, phases.last())
+        assertEquals(ControlledEditPhase.RECOVER, phases.last())
     }
 
     @Test
     fun `cancellation during apply propagates without claiming write outcome`() {
-        val phases = mutableListOf<McpChangePhase>()
+        val phases = mutableListOf<ControlledEditPhase>()
         val tool =
-            McpSingleChangeTool({ phase, _ ->
+            ControlledEdit({ phase, _ ->
                 phases += phase
                 when (phase) {
-                    McpChangePhase.PLAN -> complete(TestPlan())
-                    McpChangePhase.APPLY -> throw CancellationException("write outcome unknown")
-                    McpChangePhase.RECOVER -> error("caller owns cancellation settlement")
+                    ControlledEditPhase.PLAN -> complete(TestPlan())
+                    ControlledEditPhase.APPLY -> throw CancellationException("write outcome unknown")
+                    ControlledEditPhase.RECOVER -> error("caller owns cancellation settlement")
                 }
             })
 
         assertThrows(CancellationException::class.java) {
-            tool.invoke(Json { encodeDefaults = true }.encodeToJsonElement(TestIntent()).jsonObject)
+            tool.invoke(admit(TestIntent()))
         }
-        assertEquals(listOf(McpChangePhase.PLAN, McpChangePhase.APPLY), phases)
+        assertEquals(listOf(ControlledEditPhase.PLAN, ControlledEditPhase.APPLY), phases)
     }
 
     @Test
     fun `qualified recovery remains unavailable even with a parseable document`() {
         val tool =
-            McpSingleChangeTool({ phase, _ ->
+            ControlledEdit({ phase, _ ->
                 when (phase) {
-                    McpChangePhase.PLAN -> complete(TestPlan())
-                    McpChangePhase.APPLY -> qualified(TestUnverifiedApplication())
-                    McpChangePhase.RECOVER -> projectedRecovery(ChangeRecoveryDocumentState.RECOVERY_REQUIRED)
+                    ControlledEditPhase.PLAN -> complete(TestPlan())
+                    ControlledEditPhase.APPLY -> qualified(TestUnverifiedApplication())
+                    ControlledEditPhase.RECOVER -> projectedRecovery(ChangeRecoveryDocumentState.RECOVERY_REQUIRED)
                 }
             })
 
-        val result = tool.invoke(Json { encodeDefaults = true }.encodeToJsonElement(TestIntent()).jsonObject)
+        val result = tool.invoke(admit(TestIntent()))
         val error = Json.parseToJsonElement(result.document.value).jsonObject.getValue("error").jsonObject
         assertEquals("RECOVERY_UNAVAILABLE", error.getValue("code").jsonPrimitive.content)
         assertEquals("recovery-required", error.getValue("recovery").jsonObject.getValue("state").jsonPrimitive.content)
@@ -211,15 +215,15 @@ class McpSingleChangeToolTest {
     @Test
     fun `rejected recovery remains unavailable even with a parseable document`() {
         val tool =
-            McpSingleChangeTool({ phase, _ ->
+            ControlledEdit({ phase, _ ->
                 when (phase) {
-                    McpChangePhase.PLAN -> complete(TestPlan())
-                    McpChangePhase.APPLY -> qualified(TestUnverifiedApplication())
-                    McpChangePhase.RECOVER -> CliExit.OperationRejected(document(TestRecoveryRejection()))
+                    ControlledEditPhase.PLAN -> complete(TestPlan())
+                    ControlledEditPhase.APPLY -> qualified(TestUnverifiedApplication())
+                    ControlledEditPhase.RECOVER -> CliExit.OperationRejected(document(TestRecoveryRejection()))
                 }
             })
 
-        val result = tool.invoke(Json { encodeDefaults = true }.encodeToJsonElement(TestIntent()).jsonObject)
+        val result = tool.invoke(admit(TestIntent()))
         val error = Json.parseToJsonElement(result.document.value).jsonObject.getValue("error").jsonObject
         assertEquals("RECOVERY_UNAVAILABLE", error.getValue("code").jsonPrimitive.content)
         assertEquals("rejected", error.getValue("recovery").jsonObject.getValue("status").jsonPrimitive.content)
@@ -227,16 +231,16 @@ class McpSingleChangeToolTest {
 
     @Test
     fun `planning rejection cannot enter the write path`() {
-        val phases = mutableListOf<McpChangePhase>()
+        val phases = mutableListOf<ControlledEditPhase>()
         val tool =
-            McpSingleChangeTool({ phase, _ ->
+            ControlledEdit({ phase, _ ->
                 phases += phase
                 CliExit.OperationRejected(document(TestPlanningRejection()))
             })
 
-        val result = tool.invoke(Json { encodeDefaults = true }.encodeToJsonElement(TestIntent()).jsonObject)
+        val result = tool.invoke(admit(TestIntent()))
         assertInstanceOf(CliExit.OperationRejected::class.java, result)
-        assertEquals(listOf(McpChangePhase.PLAN), phases)
+        assertEquals(listOf(ControlledEditPhase.PLAN), phases)
         assertEquals(
             "PLANNING_REJECTED",
             Json.parseToJsonElement(result.document.value)
@@ -248,6 +252,13 @@ class McpSingleChangeToolTest {
                 .content,
         )
     }
+
+    private fun admit(intent: TestIntent): AdmittedPublicTool =
+        (PublicToolContract.admit(
+                PublicToolIdentity.ADD_DECLARATION,
+                Json { encodeDefaults = true }.encodeToJsonElement(intent),
+            ) as Refinement.Refined)
+            .value
 
     private fun projectedRecovery(
         state: ChangeRecoveryDocumentState = ChangeRecoveryDocumentState.ROLLED_BACK

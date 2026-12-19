@@ -98,7 +98,7 @@ internal sealed interface QuerySessionRejectionDetail {
     }
 }
 
-/** One projection for RPC and direct MCP. Absence retains the legacy coarse rejection shape. */
+/** One projection for every RPC reply. Absence retains the legacy coarse rejection shape. */
 internal fun publicToolInputRejectionDetail(failure: PublicToolInputFailure): QuerySessionRejectionDetail? =
     when (failure) {
         is PublicToolInputFailure.Constraint ->

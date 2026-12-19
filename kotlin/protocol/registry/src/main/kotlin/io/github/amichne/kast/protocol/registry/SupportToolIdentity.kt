@@ -2,8 +2,7 @@
 package io.github.amichne.kast.protocol.registry
 
 enum class SupportToolHost {
-    APP_SERVER,
-    MCP,
+    APP_SERVER
 }
 
 enum class SupportToolIdentity(
@@ -24,12 +23,5 @@ enum class SupportToolIdentity(
             "quest_user_close requests exact-target controller approval.",
         "WorkspaceLifecycleToolInput",
         setOf(SupportToolHost.APP_SERVER),
-    ),
-    HEALTH_CHECK(
-        "health_check",
-        "Observe exact workspace binding and saved/indexed readiness. This passive check does not validate " +
-            "semantic answers.",
-        "McpHealthRequest",
-        setOf(SupportToolHost.MCP),
-    ),
+    )
 }

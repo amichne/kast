@@ -52,13 +52,13 @@ class ManagementCliTest {
     }
 }
 
-/** A product installation whose manifest also owns its bundled MCP launcher. */
+/** A product installation whose manifest also owns a bundled launcher. */
 internal fun integrationFixture(temporary: Path): Pair<Path, Path> {
     val product = productFixture(temporary)
     val installation = product.installation
     val root = installation.parent
     val home = Files.createDirectories(temporary.resolve("home"))
-    val relative = "bin/kast-mcp-complete"
+    val relative = "bin/kast-query-complete"
     val source = installation.resolve(relative)
     Files.createDirectories(source.parent)
     Files.writeString(source, "release adapter")

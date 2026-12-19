@@ -8,9 +8,6 @@ import (
 	"strings"
 )
 
-// The MCP server as the plugin's .mcp.json declares it. Pi has no plugin form for a server, so its command adds one.
-const mcpScript = `PATH="${HOME}/.local/bin:${PATH}" exec kast --internal-entrypoint=mcp`
-
 var claude = harness{
 	key: "claude", name: "Claude Code", program: "claude",
 	observe:    observeLists(readClaude),
@@ -45,9 +42,12 @@ var pi = harness{
 	after:      "Start a new Pi session to load it.",
 }
 
+// Each connect first removes the MCP server entry that an earlier Control registered under the marketplace name, since
+// this Control serves no MCP. The removal is a no-op when the entry is absent.
+
 // Claude Code takes over a marketplace of the same name. Its install command keeps an installed version, and its update
-// command moves it. A direct server in the user scope would run beside the plugin's server.
-func connectClaude(ctx context.Context, call caller, current state, composition string, _ bool) error {
+// command moves it.
+func connectClaude(ctx context.Context, call caller, current state, composition string) error {
 	if err := call.clear(ctx, "mcp", "remove", "-s", "user", marketplace); err != nil {
 		return err
 	}
@@ -63,7 +63,7 @@ func connectClaude(ctx context.Context, call caller, current state, composition 
 }
 
 // Codex refuses a second source under one name, and adding the plugin again replaces its copy.
-func connectCodex(ctx context.Context, call caller, current state, composition string, _ bool) error {
+func connectCodex(ctx context.Context, call caller, current state, composition string) error {
 	if err := call.clear(ctx, "mcp", "remove", marketplace); err != nil {
 		return err
 	}
@@ -82,7 +82,7 @@ func connectCodex(ctx context.Context, call caller, current state, composition s
 }
 
 // Copilot refuses a second source under one name, and loads a local plugin in place.
-func connectCopilot(ctx context.Context, call caller, current state, composition string, _ bool) error {
+func connectCopilot(ctx context.Context, call caller, current state, composition string) error {
 	if err := call.clear(ctx, "mcp", "remove", marketplace); err != nil {
 		return err
 	}
@@ -100,20 +100,17 @@ func connectCopilot(ctx context.Context, call caller, current state, composition
 	return call.command(ctx, "plugin", "install", plugin)
 }
 
-// Pi identifies a local package by its path, so another layout must leave first. Its server entry replaces itself.
-func connectPi(ctx context.Context, call caller, current state, composition string, withMCP bool) error {
+// Pi identifies a local package by its path, so another layout must leave first.
+func connectPi(ctx context.Context, call caller, current state, composition string) error {
 	if current.source != "" && current.source != composition {
 		if err := call.command(ctx, "remove", packagePath(current.source)); err != nil {
 			return err
 		}
 	}
-	if err := call.command(ctx, "install", packagePath(composition)); err != nil {
+	if err := call.clear(ctx, "mcp", "remove", marketplace); err != nil {
 		return err
 	}
-	if withMCP {
-		return call.command(ctx, "mcp", "add", marketplace, "--", "/bin/bash", "-c", mcpScript)
-	}
-	return call.clear(ctx, "mcp", "remove", marketplace)
+	return call.command(ctx, "install", packagePath(composition))
 }
 
 func disconnectMarketplace(uninstall []string) func(context.Context, caller, state) error {

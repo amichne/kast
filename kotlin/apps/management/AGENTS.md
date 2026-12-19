@@ -95,7 +95,7 @@ Exact versions and commits create pins. An unqualified upgrade of a pin rejects 
 `BuildSelection` owns selector admission. `BuildCatalog` preserves distinct main revision, build revision, and source tree facts.
 `ManagementBuilds` resolves one selection and invokes the manifest-owned candidate installer.
 
-`ManagedWorkspaceQuery` owns installed-only admission for the CLI and MCP. Semantic requests never contact release servers.
+`ManagedWorkspaceQuery` owns installed-only admission for the CLI. Semantic requests never contact release servers.
 The first explicit semantic request trusts one exact `CanonicalRoot`. Discovery and hooks do not create trust or workspace state.
 Keep the immutable vendor base separate from exact product components. Keep HOME and the IDE profile private to each workspace.
 New workspaces default to `SHARED` and use the Kast-owned shared Gradle home. The `PRIVATE` policy selects a private Gradle home.

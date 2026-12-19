@@ -94,8 +94,8 @@ per-user plugin profile. Control archives carry a Linux platform name. Fresh
 paired installation requires explicit `--idea-home`, verified local assets, an
 absent canonical installation root, and the default XDG data directory. Replacement,
 reset, uninstall and the legacy broker service remain unqualified on Linux.
-Direct MCP uses its own client process. A virtual display is required for graphical
-lifecycle launch; a process start never establishes Host readiness.
+A virtual display is required for graphical lifecycle launch; a process start never
+establishes Host readiness.
 
 ## Capability boundaries
 

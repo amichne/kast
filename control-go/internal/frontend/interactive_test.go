@@ -110,7 +110,7 @@ func TestOnlyCommandsThatKeepTheInstallationRunAsAChild(t *testing.T) {
 		return 0, nil
 	}
 	for _, arguments := range [][]string{
-		{"hook", "session-start"}, {"--internal-entrypoint=mcp"},
+		{"hook", "session-start"}, {"--internal-entrypoint=daemon"},
 		{"--internal-entrypoint=service", "run"}, {"status", "--json"},
 	} {
 		f := installed(t)
@@ -347,7 +347,7 @@ func TestOtherJvmCommandsKeepTheirNativeAccessPolicy(t *testing.T) {
 		{"--", "install", "--output", "skill"}, {"install", "skill", "--help"},
 		{"install", "skill", "other"}, {"install", "skill", "--output"},
 		{"install", "skill", "--dry-run"}, {"install", "skill", "--", "other"},
-		{"--internal-entrypoint=mcp", "install", "skill"},
+		{"--internal-entrypoint=daemon", "install", "skill"},
 	} {
 		f := installed(t)
 		f.run(t, "", nil, arguments...)

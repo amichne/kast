@@ -69,7 +69,7 @@ Owns the semantic coordinator, its installation-owned state, workspace preparati
 
 - Gradle project: `:app-server`.
 - Run `./gradlew :app-server:verifyPublicQueryGeneration` after public schema or generator changes.
-- Private service entry points live in `cli`. Direct MCP and tool RPC share `KastDirectToolSession` there.
+- Private service entry points live in `cli`. The public CLI and tool RPC share `KastDirectToolSession` there.
 - [PublicToolContractTest.kt](src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolContractTest.kt) - public admission cases.
 - [PublicToolCompletionPolicyTest.kt](src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolCompletionPolicyTest.kt) - strict completion policy cases.
 

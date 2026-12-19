@@ -1,7 +1,6 @@
 package io.github.amichne.kast.cli.publicshell
 
 import io.github.amichne.kast.appserver.query.PublicToolContract
-import io.github.amichne.kast.cli.direct.selectDirectCatalog
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.ProtocolOffset
 import io.github.amichne.kast.protocol.contract.ProtocolText
@@ -234,13 +233,8 @@ class PublicCliArgumentsTest {
     }
 
     @Test
-    fun `public complete default does not change the private common default`() {
+    fun `public commands default to the complete catalog`() {
         assertEquals(PublicToolCatalog.COMPLETE, query("query", "--name", "A").catalog)
-        for (privateCommand in listOf(listOf("catalog"), listOf("call", "query_symbols"), listOf("query-session"))) {
-            val privateSelection = (selectDirectCatalog(privateCommand) as Refinement.Refined).value
-            assertEquals(PublicToolCatalog.COMMON, privateSelection.catalog)
-            assertEquals(privateCommand, privateSelection.command)
-        }
     }
 
     @Test

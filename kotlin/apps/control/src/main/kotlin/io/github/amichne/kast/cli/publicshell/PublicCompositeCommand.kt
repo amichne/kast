@@ -1,7 +1,7 @@
 package io.github.amichne.kast.cli.publicshell
 
 import io.github.amichne.kast.cli.generatedRequestSchema
-import io.github.amichne.kast.cli.mcp.McpStructuredResults
+import io.github.amichne.kast.cli.rpc.ToolResults
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
@@ -83,7 +83,7 @@ internal enum class PublicCompositeCommand(val id: PublicCliCommandId, val purpo
                     listOf(
                         generatedRequestSchema(SitesReport.serializer()),
                         generatedRequestSchema(SitesRefusal.serializer()),
-                        semanticReplySchema(McpStructuredResults.semanticSchemaFor(id.toolIdentity().toolName)),
+                        semanticReplySchema(ToolResults.semanticSchemaFor(id.toolIdentity())),
                     )
                 // A report or a refusal; a use list that a reply stopped carries that reply in its rejection.
                 AFFECTED ->
@@ -99,7 +99,7 @@ internal enum class PublicCompositeCommand(val id: PublicCliCommandId, val purpo
                         generatedRequestSchema(ImpactSeedRefusal.serializer()),
                         generatedRequestSchema(ImpactRefusal.serializer()),
                         generatedRequestSchema(SitesRefusal.serializer()),
-                        semanticReplySchema(McpStructuredResults.semanticSchemaFor(id.toolIdentity().toolName)),
+                        semanticReplySchema(ToolResults.semanticSchemaFor(id.toolIdentity())),
                     )
                 // A report, a refusal, or a reply of a query that the command cannot read.
                 CALLERS ->
@@ -108,7 +108,7 @@ internal enum class PublicCompositeCommand(val id: PublicCliCommandId, val purpo
                         generatedRequestSchema(CallersReport.Incomplete.serializer()),
                         generatedRequestSchema(CallersRefusal.serializer()),
                         generatedRequestSchema(SitesRefusal.serializer()),
-                        semanticReplySchema(McpStructuredResults.semanticSchemaFor(id.toolIdentity().toolName)),
+                        semanticReplySchema(ToolResults.semanticSchemaFor(id.toolIdentity())),
                     )
             }
         return discoveryJson.encodeToJsonElement(SchemaUnion(variants)).jsonObject

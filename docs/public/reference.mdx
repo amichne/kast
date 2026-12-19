@@ -42,6 +42,7 @@ For `REF`, use an [exact reference](/find-uses#select-an-overload) from `kast fi
   | [`kast source read`](/find-uses#select-an-overload) | Read source from a reference that Kast issued. |
   | [`kast diagnostic check`](/diagnostics#inspect-the-result-in-a-script) | Read compiler diagnostics for a path. |
   | [`kast declared-effects check`](/callbacks#check-declared-effects) | Check which rules apply and read the reason for each result. |
+  | [`kast edit add-declaration`, `kast edit replace-body`](/edits) | Add one declaration or replace one function body. Print the change receipt. |
   | `kast describe` | Show installed commands, schemas and examples. `kast describe find --section output` shows the JSON schema of an agent command. |
 </Accordion>
 
@@ -79,9 +80,7 @@ Start with [setup](/#set-up). Run [`kast versions`](/updates#choose-a-build) to 
 
 You can also <a id="install-from-a-github-marketplace" href="/agents#install-from-a-github-marketplace">install from GitHub</a> or use `kast install skill` to <a id="connect-an-agent-without-a-kast-plugin" href="/agents#connect-an-agent-without-a-kast-plugin">connect an agent without the plugin</a>.
 
-### MCP tools
-
-The [MCP tool list](/agents#mcp-tools) covers queries, diagnostics and [supported edits](/edits). You can <a id="check-schemas-and-readiness-during-a-request" href="/agents#check-schemas-and-readiness-during-a-request">check schemas and readiness during a request</a>.
+<div id="check-schemas-and-readiness-during-a-request" />
 
 ## Workspace settings
 
