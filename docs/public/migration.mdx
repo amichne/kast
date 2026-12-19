@@ -1,0 +1,192 @@
+---
+title: "How do I migrate from Kast 0.55.2 to 1.0?"
+sidebarTitle: "Migrate to 1.0"
+description: "Replace retired agent commands, update JSON requests and readers, and migrate preview callback files to format 2 before adopting public contract 24."
+keywords:
+  - "migration"
+  - "0.55.2"
+  - "contract 24"
+  - "upgrade"
+icon: "arrow-right-left"
+---
+
+Stable [0.55.2](https://github.com/amichne/kast/releases/tag/v0.55.2) is build `0.0.5106`, public contract 19. The 1.0 interface uses contract 24. Move your scripts and Kast installation together. There are no aliases for the retired names. These instructions target the upcoming release. Check [published versions](https://github.com/amichne/kast/releases) before changing your installation.
+
+If you use the plugin without custom scripts, start with [agent setup](#update-your-agent) and [verify the upgrade](#verify-the-upgrade). If you tried a preview after 0.55.2, also [check your declared effects](#migrate-preview-files).
+
+## Update your agent
+
+Save any pending edits and keep their receipts. Remove a manually registered Kast MCP server from your agent configuration. Kast no longer serves `kast --internal-entrypoint=mcp`. Drop `--without-mcp` from `kast agent install`.
+
+Use [the Kast plugin](/agents) with your usual agent. After you [upgrade](/updates#choose-a-build), refresh an outdated plugin with `kast agent refresh` and start a new session.
+
+For an agent without a plugin, export the updated skill with `kast install skill`. If you get `SKILL_EXISTS`, move the old `.agents/skills/kast` directory aside to preserve your edits and run the export again. You can also select a different parent directory with `--output DIR`.
+
+| Old MCP tool | CLI replacement |
+| --- | --- |
+| `query_symbols` | `kast query`, `kast source read`, `kast result read` or `kast result resume` for the corresponding action |
+| `check_diagnostics` | `kast diagnostic check --path PATH` |
+| `health_check` | `kast status` for passive inspection or `kast workspace wait --wait 30000` to wait for preparation |
+| `add_declaration` | `kast edit add-declaration --request FILE --json` |
+| `replace_body` | `kast edit replace-body --request FILE --json` |
+
+Read the [change receipt](/edits#verify-the-target-and-result) before retrying an interrupted edit. A lost reply can leave a change on disk.
+
+The `kast-codex` launcher, `kast codex`, `kast codex desktop`, `app-server status` and the persistent Codex App Server service are gone. Start Codex directly. The first semantic operation prepares the selected workspace. Remove calls to the old service and its `register_workspace` management operation.
+
+## Clean up settings
+
+- Remove `KAST_OUTPUT_TOON`, `KAST_APP_SERVER_PUBLIC_ENDPOINT`, `KAST_REAL_CODEX_EXECUTABLE` and `KAST_CODEX_DESKTOP_EXECUTABLE` from the environment and any saved Kast settings. Even `KAST_OUTPUT_TOON=0` can produce `RETIRED_KEY`. TOON output is gone. Use `--json` for machine-readable output.
+- Remove `CODEX_EXECUTABLE` and `CODEX_HOME` from saved Kast settings. You can leave them in the environment for Codex itself.
+- The Host now stops after 30 idle minutes by default. To keep the previous behavior, set `KAST_HOST_IDLE_SHUTDOWN` to `off` in [workspace settings](/workspace-settings).
+
+## Change commands and options
+
+Stable 0.55.2 shipped `scripts/kast-recipe` with the skill. Later previews added commands to `kast`. The table covers both. Add `--json` when a script reads the result.
+
+| Previous invocation | Use in 1.0 |
+| --- | --- |
+| `kast-recipe verdict` or `kast recipe verdict` | `kast recipe collect` with the same query selection |
+| `kast-recipe call-sites` or `kast recipe call-sites` | `kast uses` |
+| `kast-recipe dispatch-sites` or `kast recipe dispatch-sites` | `kast uses --dispatch` |
+| `kast-recipe impact` | `kast impact` |
+| `kast find --fields verdict` | `kast find --fields completeness` |
+| `--max-sites N` | `--max-uses N` |
+| `kast implementations --up` | `kast implementations --supers` |
+| `--terminal trace` | `--then=trace` |
+| `--terminal emit` | Omit the flag to emit rows. |
+
+The following options select where a relationship can lead. Keep `--in` and `--source-set` for the starting declarations.
+
+| Previous option | Use in 1.0 |
+| --- | --- |
+| `--relation-production-only` | `--relation-sources=production` |
+| `--relation-exclude-generated` | `--relation-generated=exclude` |
+| `--impl-production-only` or `--impl-tests-only` | `--impl-sources=production` or `--impl-sources=test` |
+| `--site-production-only` or `--site-tests-only` | `--site-sources=production` or `--site-sources=test` |
+| `--impl-exclude-generated` or `--site-exclude-generated` | `--impl-generated=exclude` or `--site-generated=exclude` |
+
+For previews that took values, replace `production-only`, `test-only` and `production-and-test` with `production`, `test` and `all` respectively. Each generated-source option takes `include` or `exclude`.
+
+## Check your search scope
+
+- A name lookup now skips declarations inside functions and initializers by default. If a script needs local declarations, pass `--locals` to `kast query` or `kast find`, or set `local_declarations` to `INCLUDE` in the search source.
+- Select enum entries with `--kind enum-entry` instead of `--kind class`. The JSON kind is `ENUM_ENTRY`. Remove checks for `ENUM_ENTRY_UNSELECTABLE` and `enum-entry-unselectable`.
+- If a module lacks a usable JDK, diagnostics can be partial. Check the [module and JDK configuration](/diagnostics) before treating missing dependency errors as source errors.
+
+## Update saved requests and JSON readers
+
+Keep command-line tokens such as `--fields name,location` lowercase. In public requests and answers, field names use `snake_case` and enumerated values use `SCREAMING_SNAKE_CASE`. A query plan now reports `["NAME","LOCATION"]` for those fields. Leave source identifiers, paths, opaque references and operation names such as `query.run` unchanged.
+
+Management, installation and lifecycle records keep their own schemas. For example, `kast install skill --json` still reports `SKILL_EXISTS` in `reason`.
+
+<Accordion title="Look up all 37 renamed request fields">
+  These keys changed between the input schemas for contracts 19 and 24. Apply the mapping at each level of a saved request, including objects inside arrays.
+
+  | Contract 19 | Contract 24 |
+  | --- | --- |
+  | `afterLines` | `after_lines` |
+  | `beforeLines` | `before_lines` |
+  | `candidateRef` | `candidate_ref` |
+  | `compilerIdentity` | `compiler_identity` |
+  | `contentView` | `content_view` |
+  | `declarationKinds` | `declaration_kinds` |
+  | `declarationName` | `declaration_name` |
+  | `exactTarget` | `exact_target` |
+  | `executionBudget` | `execution_budget` |
+  | `executionMode` | `execution_mode` |
+  | `expansionScope` | `expansion_scope` |
+  | `generatedSources` | `generated_sources` |
+  | `includeSubdirectories` | `include_subdirectories` |
+  | `includeSubpackages` | `include_subpackages` |
+  | `leftName` | `left_name` |
+  | `maxDiagnostics` | `max_diagnostics` |
+  | `maxElapsedMs` | `max_elapsed_ms` |
+  | `maxLines` | `max_lines` |
+  | `maxResults` | `max_results` |
+  | `maxReturnedBytes` | `max_returned_bytes` |
+  | `maxWorkUnits` | `max_work_units` |
+  | `maximumDepth` | `maximum_depth` |
+  | `maximumEdgesPerNode` | `maximum_edges_per_node` |
+  | `nameMatch` | `name_match` |
+  | `packageName` | `package_name` |
+  | `referenceVersion` | `reference_version` |
+  | `relativeDirectoryPath` | `relative_directory_path` |
+  | `relativePath` | `relative_path` |
+  | `requestedSites` | `requested_sites` |
+  | `rightName` | `right_name` |
+  | `rowIds` | `row_ids` |
+  | `schemaVersion` | `schema_version` |
+  | `sourcePolicy` | `source_policy` |
+  | `sourceSetNames` | `source_set_names` |
+  | `sourceSets` | `source_sets` |
+  | `symbolRefs` | `symbol_refs` |
+  | `terminalStep` | `terminal_step` |
+</Accordion>
+
+| Earlier form | Contract 24 |
+| --- | --- |
+| `nextQuery`, `qualifiedIdentity`, `schemaVersion` | `next_query`, `qualified_identity`, `schema_version` |
+| `complete`, `rejected` | `COMPLETE`, `REJECTED` |
+| `qualified`, `QUALIFIED` or `partial` | `PARTIAL` |
+| `qualified-provider` | `PARTIAL_PROVIDER` |
+| `sites`, `sites_total` in use lists | `uses`, `uses_total`. Keep `callable_reference_sites` and the impact request's `requested_sites`. |
+| `verdict`, `verdicts`, `VERDICT/` | `completeness`, `completeness_by_list`, `INCOMPLETE/` |
+| `VERDICT_REQUIRES_START` | `COLLECT_REQUIRES_START` |
+| `question.completion.model` | `question.proof_model.id`. Drop the constant `completion.type`. Read applied sets under `proof_model.declared_effect_sets`. The semantic header still has its own `completion` summary. |
+| Refusal `reason` | Read `type` and `failure`. In a `REJECTED_DOCUMENT`, read `document.failure` for a boundary failure. A semantic rejection can still explain its subtype in `document.rejection.reason`. |
+
+If you filter `kast query --json` with jq, update **both** outcome checks. A complete reply now matches `.type == "COMPLETE" and .document.status == "COMPLETE"`. A filter that still tests for `"complete"` can silently drop every matching row.
+
+Read [completeness](/answers#read-completeness-in-json) from `completeness.state` and `completeness.gaps` for each agent answer or list. Drop the old `complete` boolean and the summary's `type`, `status`, `exhaustive` and `evidence_complete` fields. Counts stay with the list. A complete, empty search proves absence only in its scope. To accept proven rows from an incomplete search, use [`--accepted-completeness=partial`](/answers#accept-a-partial-answer) where supported. In preview requests, rename `acceptedCompleteness` to `accepted_completeness`.
+
+Keep the exit status alongside the JSON. A partial agent answer, including one from `kast find`, exits `10`. Usage errors exit `2`. An agent command that cannot answer a valid request, for example because a name matches several declarations, exits `64`. Setup failures have their own exit statuses. A `--jq` filter can now receive a partial or rejected query reply. Check the [exit status](/reference#exit-status) even if the filter produces a value.
+
+<Accordion title="Update comparisons for proofs, limits and recovery">
+  - Replace `compiler-scan` or `SCAN` with `COMPILER_SCAN`, `binary-contract` or `KOTLIN_BINARY_CONTRACT` with `BINARY_CONTRACT`, and `KOTLIN_INLINE_PARAMETER` with `INLINE_PARAMETER`. A declared rule uses `DECLARED_EFFECT`.
+  - Match `CALLBACK_IN_PLACE`, `CALLBACK_INVOKER` and `CALLBACK_DEFERRED` in place of lowercase, hyphenated values.
+  - Replace `TIME_LIMIT` and `WORK_LIMIT` with `TIME_LIMIT_REACHED` and `WORK_LIMIT_REACHED`. Where a check returned `LIMIT_REACHED`, handle those two values plus `RESULT_LIMIT_REACHED` and `BYTE_LIMIT_REACHED`.
+  - In an impact rejection, replace `WORK_LIMIT_EXCEEDED` and `RESULT_LIMIT_EXCEEDED` with `WORK_LIMIT_REACHED` and `RESULT_LIMIT_REACHED`.
+  - For `UNRESOLVED_TARGET`, replace the recovery action `RESOLVE_SOURCE_ERRORS` with `CHECK_DIAGNOSTICS`. Check the file before deciding whether it needs a fix.
+  - Check for `WORKSPACE_NOT_READY`, `RETENTION_CAPACITY_EXCEEDED` and `DECLARATIONS_PARTIAL` in the corresponding outcomes.
+  - In source read errors, replace the paths `text.beforeLines`, `text.afterLines` and `text.maxLines` with `text.before_lines`, `text.after_lines` and `text.max_lines`.
+</Accordion>
+
+<Accordion title="Clean up old schema and catalog checks">
+  - Remove the TOON-specific jq failures `OUTPUT_VALUE_LOSS`, `OUTPUT_ENCODING_REJECTED` and `INVALID_OUTPUT_FORMAT` and the schema page failure `OUTPUT_ENCODING`. Keep checking `NUMERIC_VALUE_LOSS` when filtering JSON.
+  - If you copied an older operation catalog, remove `index.sync` and `topology.build`. Neither was a working public CLI command. The `PUBLISHED_TOPOLOGY_V1` provider, `TOPOLOGY_BUILD_REQUIRED` rejection and `PROVIDER_STATE_AUTHORITY_MISMATCH` are gone. Run the semantic query directly.
+</Accordion>
+
+## Migrate preview files
+
+If you tried callback rules in a preview, migrate the manifest and every set file together. Both require `"format": 2`.
+
+1. Move the patterns in `kast-packs.json` from `packs` to `files` in `kast-declared-effects.json`. Remove the old manifest after checking the paths.
+2. In each file, change `pack` to `set` and `callbacks` to `rules`. Keep the set's own version separate from the file format. See [a complete example](/callbacks#write-a-declared-effect-set).
+3. Change `kast packs check` to `kast declared-effects check` and `--packs` to `--declared-effects`. In a query request, change `packs` or `declaredEffects` to `declared_effects`. Check the result of each rule before relying on it.
+
+<Accordion title="Update a preview rule checker">
+  Use `kast describe declared-effects.check --section examples --json` in place of the `packs.check` selector. Replace `callback-effect-manifest.schema.json` and `callback-effect-pack.schema.json` with `declared-effect-manifest.schema.json` and `declared-effect-set.schema.json`.
+
+  | Previous check or proof | Current value |
+  | --- | --- |
+  | Rule outcomes `BOUND`, `REJECTED`, `UNPROVEN` | `APPLIES`, `INVALID`, `NOT_APPLIED` |
+  | `PACKS_REJECTED` | `RULES_NOT_APPLIED` |
+  | `DUPLICATE_PACK_ID`, `UNKNOWN_PACK_ID`, `TOO_MANY_PACKS` | `DUPLICATE_SET_ID`, `UNKNOWN_SET_ID`, `TOO_MANY_SETS` |
+  | `CALLBACK_EFFECT_PACK`, `CALLBACK_EFFECT_PACK_REJECTED` | `DECLARED_EFFECT_SET`, `DECLARED_EFFECT_SET_REJECTED` |
+  | `pack-rule`, `PACK_RULE_CONTRADICTED` | `DECLARED_EFFECT`, `DECLARED_EFFECT_CONTRADICTED` |
+  | `completion.packs` | `proof_model.declared_effect_sets` |
+</Accordion>
+
+## Verify the upgrade
+
+Run these commands without starting a Host.
+
+```shell
+kast describe --json
+kast describe query --section input --json
+kast describe find --section output --json
+kast query plan --name Order --fields name,location --jq '.request.output.fields'
+```
+
+Check that `public_contract_version` is `24`. Compare your saved requests and filters with the installed schemas. The last command should print `["NAME","LOCATION"]` from a `kast.query.plan.v2` document. A plan now has type `PLANNED` or `REJECTED`. Then try a known declaration in a trusted project and check both the rows and completeness. See [what stays compatible through 1.x](/stability).
