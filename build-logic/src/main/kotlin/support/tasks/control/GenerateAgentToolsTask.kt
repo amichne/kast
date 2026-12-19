@@ -14,6 +14,7 @@ import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputDirectory
 import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
@@ -21,6 +22,10 @@ import org.gradle.api.tasks.TaskAction
 /** Projects canonical CLI guidance into a versioned marketplace. */
 @CacheableTask
 abstract class GenerateAgentToolsTask : DefaultTask() {
+    companion object {
+        const val CODEX_UPGRADE_DIRECTORY = "share/kast/agent-tools/compositions/mcp/.agents/plugins"
+    }
+
     @get:InputDirectory
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val sourceDirectory: DirectoryProperty
@@ -39,6 +44,10 @@ abstract class GenerateAgentToolsTask : DefaultTask() {
     @get:OutputDirectory
     abstract val outputDirectory: DirectoryProperty
 
+    /** Only Control ships this file. The public marketplace archive contains the current plugin alone. */
+    @get:OutputFile
+    abstract val codexUpgradeCatalog: RegularFileProperty
+
     @TaskAction
     fun generate() {
         val source = sourceDirectory.get().asFile
@@ -52,6 +61,7 @@ abstract class GenerateAgentToolsTask : DefaultTask() {
         check(marketplace.name == "kast" && marketplace.plugins.size == 1) { "expected one Kast marketplace entry" }
         val entry = marketplace.plugins.single()
         check(entry.name == "kast" && entry.source.path == "./agent-tools") { "marketplace source identity changed" }
+        check(entry.policy.installation == AgentInstallationPolicy.AVAILABLE) { "the current Kast plugin must be installable" }
         val pi = agentToolsJson.decodeFromString<PiPackage>(source.resolve("package.json").readText())
         check(pi.pi.extensions == listOf("./pi/session-start.ts") && pi.pi.skills == listOf("./skills")) {
             "The Pi package must select the session hook and the shared skill"
@@ -107,15 +117,19 @@ abstract class GenerateAgentToolsTask : DefaultTask() {
             plugin.resolve("package.json").writeText(
                 agentToolsJson.encodeToString(PiPackage.serializer(), pi.copy(version = version)) + "\n",
             )
-            val destination = composition.resolve(".agents/plugins/marketplace.json")
-            destination.parentFile.mkdirs()
-            destination.writeText(agentToolsJson.encodeToString(
-                AgentMarketplace.serializer(), marketplace.copy(plugins = listOf(
-                    entry.copy(source = entry.source.copy(path = "./plugins/kast")),
-                )),
-            ) + "\n")
+            val current = entry.copy(source = entry.source.copy(path = "./plugins/kast"))
+            marketplace.writeListing(composition.resolve(".agents/plugins/marketplace.json"), current)
+            // Codex reads every configured marketplace before it can list the installed plugins.
+            // An empty list would hide the existing kast@kast from the upgrade's agent refresh.
+            val retired = current.copy(policy = current.policy.copy(installation = AgentInstallationPolicy.NOT_AVAILABLE))
+            marketplace.writeListing(codexUpgradeCatalog.get().asFile, retired)
             writeClaudePlugin(composition, plugin, manifest.copy(version = version))
         }
+    }
+
+    private fun AgentMarketplace.writeListing(destination: File, entry: AgentMarketplaceEntry) {
+        destination.parentFile.mkdirs()
+        destination.writeText(agentToolsJson.encodeToString(AgentMarketplace.serializer(), copy(plugins = listOf(entry))) + "\n")
     }
 
     /** One authored Codex manifest owns the identity that both agents present. */
@@ -234,7 +248,7 @@ internal enum class AgentSourceType { @SerialName("local") LOCAL }
 internal data class AgentPluginPolicy(val installation: AgentInstallationPolicy, val authentication: AgentAuthenticationPolicy)
 
 @Serializable
-internal enum class AgentInstallationPolicy { AVAILABLE }
+internal enum class AgentInstallationPolicy { AVAILABLE, NOT_AVAILABLE }
 
 @Serializable
 internal enum class AgentAuthenticationPolicy { ON_INSTALL }
