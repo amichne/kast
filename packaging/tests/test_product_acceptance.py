@@ -9,7 +9,7 @@ import os
 import sys
 import tempfile
 import unittest
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from unittest.mock import patch
@@ -904,7 +904,7 @@ class AcceptanceTest(unittest.TestCase):
             receipt,
             acceptance.decode(acceptance.encode(receipt), selected, "c" * 64, "linux-x86_64"),
         )
-        self.assertEqual(3, receipt.schemaVersion)
+        self.assertEqual(4, receipt.schemaVersion)
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary)
             (directory / "payload").mkdir()
@@ -941,6 +941,68 @@ class AcceptanceTest(unittest.TestCase):
                 _ = acceptance.decode(
                     acceptance.encode(changed), selected, "c" * 64, "linux-x86_64"
                 )
+
+    def test_a_published_receipt_is_admitted_with_the_cases_of_its_own_version(self) -> None:
+        # Version 3 proved MCP_SEMANTICS after CLI_SEMANTICS. The pinned acceptance baseline and
+        # every developer release built before the MCP removal carry such a receipt.
+        selected = record()
+        current = acceptance.Receipt(
+            "c" * 64,
+            "a" * 40,
+            "linux-x86_64",
+            "8" * 64,
+            selected.producer,
+            "d" * 64,
+            selected.sourceRevision,
+            "1" * 64,
+            "2" * 64,
+            "3" * 64,
+            tuple(acceptance.Case),
+        )
+        published_cases = [
+            "FRESH_INSTALL",
+            "PASSIVE_DISCOVERY",
+            "CLI_SEMANTICS",
+            "MCP_SEMANTICS",
+            "STOP_RESTART",
+            "SAME_ROOT_PARALLEL_FIRST_QUERIES",
+            "TWO_ROOTS",
+            "EDIT_QUERY",
+            "DIFFERENT_BUILD_UPGRADE_QUERY",
+            "UNINSTALL",
+            "DELETION_SENTINELS",
+            "EXACT_CALLER_PROVENANCE",
+            "JAVA_REFERENCE_CONTEXTS_OFFSETS",
+            "UNKNOWN_RESULT_REJECTION",
+            "INSTALLED_HOST_RUNTIME_IDENTITY",
+            "STOP_ENDPOINT_SOCKET_CLEANUP",
+            "CALLER_REANALYSIS_AFTER_EDIT",
+        ]
+        published = {**asdict(current), "schemaVersion": 3, "completedCases": published_cases}
+
+        def raw(document: Mapping[str, object]) -> bytes:
+            return (json.dumps(document, separators=(",", ":")) + "\n").encode()
+
+        decoded = acceptance.decode(raw(published), selected, "c" * 64, "linux-x86_64")
+        self.assertEqual(
+            (3, "d" * 64, selected.sourceRevision),
+            (decoded.schemaVersion, decoded.baselineRecordSha256, decoded.baselineSourceRevision),
+        )
+        self.assertEqual(published_cases, [case.value for case in decoded.completedCases])
+        self.assertEqual(4, current.schemaVersion)
+        current_cases = [case.value for case in acceptance.Case]
+        for changed in (
+            # A current receipt never proves the retired case, and a published one always did.
+            {**published, "schemaVersion": 4},
+            {**published, "completedCases": current_cases},
+            {
+                **published,
+                "completedCases": [*published_cases[:3], *published_cases[4:], "MCP_SEMANTICS"],
+            },
+            {**published, "schemaVersion": 5, "completedCases": current_cases},
+        ):
+            with self.subTest(changed=changed), self.assertRaises(ValueError):
+                _ = acceptance.decode(raw(changed), selected, "c" * 64, "linux-x86_64")
 
     def test_parts_prove_each_case_once_and_join_only_on_one_product_and_baseline(self) -> None:
         # The independent inventory: the upgrade run proves only the upgrade case.
