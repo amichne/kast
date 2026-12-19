@@ -69,7 +69,7 @@ object CanonicalOperationDefinitions {
             OperationScope.SOURCE,
             CompletenessPolicy.QUALIFIED_ALLOWED,
             HostedExposure.PUBLIC,
-            schema = schema("kast.source.read.v6"),
+            schema = schema("kast.source.read.v7"),
         )
 
     val queryRun =
@@ -86,7 +86,7 @@ object CanonicalOperationDefinitions {
             OperationScope.WORKSPACE,
             CompletenessPolicy.QUALIFIED_ALLOWED,
             HostedExposure.PUBLIC,
-            schema = schema("kast.query.run.v10"),
+            schema = schema("kast.query.run.v11"),
         )
 
     val diagnosticCheck =
@@ -103,7 +103,7 @@ object CanonicalOperationDefinitions {
             OperationScope.PROJECT,
             CompletenessPolicy.QUALIFIED_ALLOWED,
             HostedExposure.PUBLIC,
-            schema = schema("kast.diagnostic.check.v5"),
+            schema = schema("kast.diagnostic.check.v6"),
         )
 
     val declaredEffectsCheck =
@@ -120,6 +120,7 @@ object CanonicalOperationDefinitions {
             OperationScope.WORKSPACE,
             CompletenessPolicy.QUALIFIED_ALLOWED,
             HostedExposure.PUBLIC,
+            schema = schema("kast.declared-effects.check.v3"),
         )
 
     val change =
@@ -137,6 +138,7 @@ object CanonicalOperationDefinitions {
             CompletenessPolicy.COMPLETE_REQUIRED,
             HostedExposure.PUBLIC,
             hostedVariants = HostedVariants.Intents(setOf(HostedChangeIntent.ADD_DECLARATION)),
+            schema = schema("kast.change.run.v3"),
         )
 
     val changePlan =
@@ -154,6 +156,7 @@ object CanonicalOperationDefinitions {
             CompletenessPolicy.COMPLETE_REQUIRED,
             HostedExposure.PUBLIC,
             hostedVariants = HostedVariants.Intents(setOf(HostedChangeIntent.ADD_DECLARATION)),
+            schema = schema("kast.change.plan.v3"),
         )
 
     val changeApply =
@@ -170,7 +173,7 @@ object CanonicalOperationDefinitions {
             scope = OperationScope.FILE,
             completeness = CompletenessPolicy.COMPLETE_REQUIRED,
             hostedExposure = HostedExposure.PUBLIC,
-            schema = schema("kast.change.apply.v3"),
+            schema = schema("kast.change.apply.v4"),
         )
 
     val changeRecover =
@@ -187,6 +190,7 @@ object CanonicalOperationDefinitions {
             OperationScope.FILE,
             CompletenessPolicy.COMPLETE_REQUIRED,
             HostedExposure.PUBLIC,
+            schema = schema("kast.change.recover.v3"),
         )
 
     val all: List<OperationDefinition<*, *, *, *, *>> =

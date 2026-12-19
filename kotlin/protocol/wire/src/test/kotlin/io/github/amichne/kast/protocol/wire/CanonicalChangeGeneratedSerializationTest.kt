@@ -187,7 +187,7 @@ class CanonicalChangeGeneratedSerializationTest {
     @Test
     fun `unverified and recovery effects round trip without manufacturing a receipt`() {
         val binding = CanonicalOperationWireBindings.changeApply
-        assertEquals("kast.change.apply.v3", binding.schema.value)
+        assertEquals("kast.change.apply.v4", binding.schema.value)
         val cases =
             ChangeApplyUnverifiedReason.entries.map {
                 ChangeApplyResult.AppliedUnverified(text("plan:1"), preview(), it)
@@ -224,7 +224,7 @@ class CanonicalChangeGeneratedSerializationTest {
                 )
             assertTrue(binding.decodeOutcome(counterfeit) is WireDecoding.Rejected)
             assertTrue(
-                binding.decodeOutcome(document.replace("kast.change.apply.v3", "kast.change.apply.v2"))
+                binding.decodeOutcome(document.replace("kast.change.apply.v4", "kast.change.apply.v3"))
                     is WireDecoding.Rejected
             )
         }

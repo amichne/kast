@@ -55,7 +55,7 @@ internal object HostedDescriptorFixture {
         val type: String = "KAST_IDE_HOST",
         val protocol: Int = 3,
         val hostPid: Long = 123,
-        val querySchema: String = "kast.query.run.v10",
+        val querySchema: String = "kast.query.run.v11",
         val operations: List<Operation> = HostedDescriptorFixture.operations,
         val indexAuthority: String = "existing_ide_kotlin_stub_index",
         val compatibility: HostedCompatibilityDocument = HostedDescriptorFixture.compatibility,
@@ -69,7 +69,7 @@ internal object HostedDescriptorFixture {
         val host: String,
         val type: String = "KAST_IDE_ENDPOINT",
         val hostPid: Long = 123,
-        val querySchema: String = "kast.query.run.v10",
+        val querySchema: String = "kast.query.run.v11",
         val operations: List<Operation> = HostedDescriptorFixture.operations,
         @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
         val application: IdeHostApplicationAdvertisement? = null,

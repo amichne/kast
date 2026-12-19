@@ -26,7 +26,7 @@ class HostedManagedApplicationEncodingTest {
         val document = descriptor()
         val encoded = json.encodeToString(document)
         assertTrue(schema.validate(encoded, InputFormat.JSON).isEmpty(), encoded)
-        val obsoleteSchema = json.encodeToString(document.copy(querySchema = "kast.query.run.v9"))
+        val obsoleteSchema = json.encodeToString(document.copy(querySchema = "kast.query.run.v10"))
         assertTrue(schema.validate(obsoleteSchema, InputFormat.JSON).isNotEmpty())
         // A Host identity has no mode or reload switch: retired desktop members are rejected.
         for (retired in listOf("\"mode\":\"DESKTOP\"", "\"autoReload\":\"ENABLED\"", "\"autoReload\":\"DISABLED\"")) {
