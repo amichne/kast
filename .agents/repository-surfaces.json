@@ -4,6 +4,7 @@
     {"scope": "public", "path": "README.md", "kind": "file"},
     {"scope": "public", "path": "AGENTS.md", "kind": "file"},
     {"scope": "public", "path": "docs/repository-map.md", "kind": "file"},
+    {"scope": "public", "path": "docs/release-checklist.md", "kind": "file"},
     {"scope": "public", "path": "gradle/projects.tsv", "kind": "file"},
     {"scope": "public", "path": "install.sh", "kind": "file"},
     {"scope": "public", "path": "mise.toml", "kind": "file"},
