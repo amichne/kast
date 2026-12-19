@@ -71,9 +71,9 @@ class PublicAffectedRemovedTest {
         val report = collect(rename, listOf(listed, usesOfNew, still), listOf(spelledInUse), listOf(brokenUse))
 
         val removed = report.removed.single()
-        assertEquals(listOf("REMOVED_STILL_DECLARED:old"), report.incomplete)
+        assertEquals(listOf("REMOVED_STILL_DECLARED:old"), report.completeness.reasons)
         assertEquals(Triple(false, listOf("$use:1"), listOf("REMOVED_STILL_DECLARED:old")), removed.summary())
-        assertFalse(report.complete)
+        assertFalse(report.completeness.proven())
     }
 
     @Test
@@ -90,7 +90,7 @@ class PublicAffectedRemovedTest {
                 emptyList(),
             )
 
-        assertEquals(listOf("REMOVED_CENSUS_UNVERIFIED:$gone"), report.incomplete)
+        assertEquals(listOf("REMOVED_CENSUS_UNVERIFIED:$gone"), report.completeness.reasons)
         assertEquals(listOf(gone), report.deletedFiles)
         val removed = report.removed.single()
         assertEquals(listOf("gone", gone, "2"), listOf(removed.name, removed.file, removed.baseLine.toString()))
@@ -102,7 +102,7 @@ class PublicAffectedRemovedTest {
         val stale = rename.replace("+fun new() = 1", "+fun new() = 2")
         val report = collect(stale, listOf(listed, usesOfNew), emptyList(), emptyList())
 
-        assertEquals(listOf("REMOVED_BASE_UNREADABLE:$file"), report.incomplete)
+        assertEquals(listOf("REMOVED_BASE_UNREADABLE:$file"), report.completeness.reasons)
         assertEquals(emptyList<AffectedRemovedEntry>(), report.removed)
     }
 
@@ -117,7 +117,7 @@ class PublicAffectedRemovedTest {
                 emptyList(),
             )
 
-        assertEquals(listOf("REMOVED_CHECK_LIMIT:old"), report.incomplete)
+        assertEquals(listOf("REMOVED_CHECK_LIMIT:old"), report.completeness.reasons)
     }
 
     @Test
@@ -139,8 +139,8 @@ class PublicAffectedRemovedTest {
                 emptyList(),
             )
 
-        assertEquals(listOf("REMOVED_DIAGNOSTICS_UNPROVEN:old:$use"), qualified.incomplete)
-        assertEquals(listOf("REMOVED_SEARCH_UNPROVEN:old"), unsearched.incomplete)
+        assertEquals(listOf("REMOVED_DIAGNOSTICS_UNPROVEN:old:$use"), qualified.completeness.reasons)
+        assertEquals(listOf("REMOVED_SEARCH_UNPROVEN:old"), unsearched.completeness.reasons)
     }
 
     @Test
@@ -159,7 +159,7 @@ class PublicAffectedRemovedTest {
                 emptyList(),
             )
 
-        assertEquals(listOf("REMOVED_OPERATOR:plus"), report.incomplete)
+        assertEquals(listOf("REMOVED_OPERATOR:plus"), report.completeness.reasons)
     }
 
     @Test
@@ -181,7 +181,7 @@ class PublicAffectedRemovedTest {
         val production = scoped(CliSourcePolicy.PRODUCTION_ONLY)
 
         assertEquals(Triple(true, listOf("$use:1"), emptyList<String>()), directory.removed.single().summary())
-        assertEquals(listOf("REMOVED_DOMAIN_UNAPPLIED:old"), production.incomplete)
+        assertEquals(listOf("REMOVED_DOMAIN_UNAPPLIED:old"), production.completeness.reasons)
         assertEquals(
             Triple(false, listOf("$use:1"), listOf("REMOVED_DOMAIN_UNAPPLIED:old")),
             production.removed.single().summary(),
@@ -223,14 +223,14 @@ class PublicAffectedRemovedTest {
         val importedType = checked("import demo.old as Renamed\ntypealias Legacy = Renamed\n", "old")
 
         assertEquals(Triple(true, listOf("$use:1", "$use:2"), emptyList<String>()), imported.removed.single().summary())
-        assertEquals(listOf("REMOVED_TYPE_ALIASED:old:$use"), aliased.incomplete)
+        assertEquals(listOf("REMOVED_TYPE_ALIASED:old:$use"), aliased.completeness.reasons)
         assertEquals(
             Triple(false, listOf("$use:1"), listOf("REMOVED_TYPE_ALIASED:old:$use")),
             aliased.removed.single().summary(),
         )
-        assertEquals(listOf("REMOVED_TYPE_ALIASED:old:$use"), multiline.incomplete)
+        assertEquals(listOf("REMOVED_TYPE_ALIASED:old:$use"), multiline.completeness.reasons)
         assertEquals(Triple(true, listOf("$use:2"), emptyList<String>()), nextLine.removed.single().summary())
-        assertEquals(listOf("REMOVED_TYPE_ALIASED:old:$use"), importedType.incomplete)
+        assertEquals(listOf("REMOVED_TYPE_ALIASED:old:$use"), importedType.completeness.reasons)
     }
 
     @Test
@@ -281,13 +281,13 @@ class PublicAffectedRemovedTest {
         val unread = rename.replace("-fun old() = 1", "-fun old() = 1; fun stray = 2")
         val report = collect(unread, listOf(listed, usesOfNew, noOther), listOf(spelledInUse), listOf(brokenUse))
 
-        assertEquals(listOf("REMOVED_CENSUS_UNREAD:$file:1"), report.incomplete)
+        assertEquals(listOf("REMOVED_CENSUS_UNREAD:$file:1"), report.completeness.reasons)
         assertEquals(listOf("old"), report.removed.map { it.name })
         assertEquals(Triple(false, listOf("$use:1"), emptyList<String>()), report.removed.single().summary())
-        assertFalse(report.complete)
+        assertFalse(report.completeness.proven())
     }
 
-    private fun AffectedRemovedEntry.summary() = Triple(complete, production, unchecked)
+    private fun AffectedRemovedEntry.summary() = Triple(completeness.proven(), production, completeness.reasons)
 
     private fun resource(name: String) = checkNotNull(javaClass.getResource("/$name")).readText()
 

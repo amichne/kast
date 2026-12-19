@@ -105,7 +105,8 @@ internal fun replayAdmission(
                         replaySession(argv, stdin, ReplayOperation.CALLERS, command.workspace, directory)
                     is PublicCliCommand.Help,
                     is PublicCliCommand.NamespaceHelp,
-                    is PublicCliCommand.Describe -> replayMetadata(argv, stdin, directory)
+                    is PublicCliCommand.Describe,
+                    is PublicCliCommand.DescribeAgent -> replayMetadata(argv, stdin, directory)
                 }
         }
     )

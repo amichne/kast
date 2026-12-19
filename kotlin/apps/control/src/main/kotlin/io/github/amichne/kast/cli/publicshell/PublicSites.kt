@@ -111,12 +111,7 @@ internal class SitesCollector(tool: SitesTool, private val files: SitesFiles) {
 private fun CallersListing<*>.gap(): CompletenessGap? =
     when (this) {
         is CallersListing.Complete -> null
-        is CallersListing.Incomplete ->
-            when (gap) {
-                CallersGap.Qualified -> CompletenessGap.NOT_EXHAUSTIVE
-                CallersGap.EvidenceIncomplete -> CompletenessGap.EVIDENCE_INCOMPLETE
-                is CallersGap.Unproven -> CompletenessGap.COMPLETION_UNPROVEN
-            }
+        is CallersListing.Incomplete -> gap.completenessGap()
     }
 
 private fun SitesPageDocument<*>.completeness(evidenceComplete: Boolean, listing: CompletenessGap?): SitesCompleteness =

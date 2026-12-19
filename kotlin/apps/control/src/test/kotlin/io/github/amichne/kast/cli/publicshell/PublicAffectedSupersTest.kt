@@ -61,7 +61,7 @@ class PublicAffectedSupersTest {
                 uses("exact:v5:T", "src/main/Use.kt" to 0),
             )
 
-        assertEquals(true to emptyList<String>(), report.complete to report.incomplete)
+        assertEquals(true to emptyList<String>(), report.completeness.proven() to report.completeness.reasons)
         val (own, inherited) = report.changed
         assertEquals(Triple("save", 1, 0), Triple(own.name, own.usesInDiff, own.production.size))
         val encoded = sitesReportJson.encodeToString(AffectedEntry.serializer(), inherited)
@@ -72,7 +72,7 @@ class PublicAffectedSupersTest {
     fun `a Kotlin declaration without override reads no supers`() {
         val report = collect("src/main/a.kt", kotlinPlain, uses("exact:v5:A", "src/main/Use.kt" to 0))
 
-        assertEquals(true to listOf("save"), report.complete to report.changed.map(AffectedEntry::name))
+        assertEquals(true to listOf("save"), report.completeness.proven() to report.changed.map(AffectedEntry::name))
     }
 
     @Test
@@ -99,7 +99,10 @@ class PublicAffectedSupersTest {
                 uses("exact:v5:A", "src/main/Use.kt" to 0),
             )
 
-        assertEquals(false to listOf("SUPERS_INCOMPLETE:save"), report.complete to report.incomplete)
+        assertEquals(
+            false to listOf("SUPERS_INCOMPLETE:save"),
+            report.completeness.proven() to report.completeness.reasons,
+        )
         assertEquals(listOf("save"), report.changed.map(AffectedEntry::name))
     }
 
@@ -122,7 +125,7 @@ class PublicAffectedSupersTest {
                 uses("exact:v5:A", "src/main/Use.kt" to 0),
             )
 
-        assertEquals(listOf("SUPERS_REJECTED:SIGNATURE_UNAVAILABLE"), report.incomplete)
+        assertEquals(listOf("SUPERS_REJECTED:SIGNATURE_UNAVAILABLE"), report.completeness.reasons)
         assertEquals(listOf("save"), report.changed.map(AffectedEntry::name))
     }
 

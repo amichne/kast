@@ -8,7 +8,7 @@ description: Find Kotlin and Java callers, overrides, implementations, absence p
 
 A complete answer covers the requested relation and scope in the imported model.
 If source suggests a missing use, check diagnostics for unresolved dependencies before claiming absence.
-An incomplete answer means "at least these". Check `complete` even when `kast find NAME --json` exits 0.
+An incomplete answer means "at least these". With `--json`, read `completeness.state` and `completeness.gaps`; a partial answer, including one from `kast find`, exits 10.
 Inspect text-only matches in source before attributing a use.
 
 ## Find declarations and uses

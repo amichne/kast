@@ -104,7 +104,10 @@ class PublicCallersTest {
             )
 
         val report = assertInstanceOf(CallersReport.Incomplete::class.java, (outcome as CallersOutcome.Reported).report)
-        assertEquals(CallersGap.Unproven(QueryCompletionUnprovenReason.CALLBACK_GRAPH_UNPROVEN), report.gap)
+        assertEquals(
+            ReportCompleteness.of(CallersGap.Unproven(QueryCompletionUnprovenReason.CALLBACK_GRAPH_UNPROVEN)),
+            report.completeness,
+        )
         assertEquals(listOf(1 to RelationCallerAttributionCliDocument.Lexical), sitesOf(report))
         assertEquals(listOf(CallersCallableReference("Steps.kt", 2, unsupported)), report.callableReferenceSites)
         val uses = assertInstanceOf(CallersSourceUses.Listed::class.java, report.sourceUses)
@@ -132,7 +135,10 @@ class PublicCallersTest {
         tool.assertConsumed()
 
         val report = assertInstanceOf(CallersReport.Incomplete::class.java, (outcome as CallersOutcome.Reported).report)
-        assertEquals(CallersGap.Unproven(QueryCompletionUnprovenReason.CALLBACK_GRAPH_UNPROVEN), report.gap)
+        assertEquals(
+            ReportCompleteness.of(CallersGap.Unproven(QueryCompletionUnprovenReason.CALLBACK_GRAPH_UNPROVEN)),
+            report.completeness,
+        )
         assertEquals(listOf(1 to RelationCallerAttributionCliDocument.Lexical), sitesOf(report))
         assertEquals(PublicShellExit.SEMANTIC, presentCallers(outcome).exit)
     }
@@ -194,7 +200,7 @@ class PublicCallersTest {
             )
 
         val report = assertInstanceOf(CallersReport.Incomplete::class.java, (outcome as CallersOutcome.Reported).report)
-        assertEquals(CallersGap.Qualified, report.gap)
+        assertEquals(ReportCompleteness.of(CallersGap.Qualified), report.completeness)
         assertEquals(listOf(1, 2), report.callers.single().sites.map { it.line })
         assertEquals(PublicShellExit.SEMANTIC, presentCallers(outcome).exit)
     }

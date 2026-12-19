@@ -120,6 +120,7 @@ internal fun preparePublicCli(
                         is PublicCliCommand.Help -> helpOutput(publicCliHelp(command.command))
                         is PublicCliCommand.NamespaceHelp -> helpOutput(publicCliHelp(command.namespace.commands))
                         is PublicCliCommand.Describe -> preparePublicDescriptor(command)
+                        is PublicCliCommand.DescribeAgent -> describeAgentCommand(command)
                         is PublicCliCommand.DeclaredEffectsCheck ->
                             prepareDeclaredEffectsCheck(command, directory, session)
                         is PublicCliCommand.Sites -> prepareSites(command, directory, session)
