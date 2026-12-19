@@ -509,13 +509,20 @@ FINDINGS_SCHEMA = {
 }
 
 
+def proven(document: Mapping[str, object]) -> bool:
+    """Whether the completeness of an affected report or of one of its lists is complete."""
+    completeness = document.get("completeness")
+    return isinstance(completeness, dict) and cast(dict[str, object], completeness).get("state") == "complete"
+
+
 def presented_report(report: Mapping[str, object]) -> str:
-    """The affected report without receipts the reviewer cannot use."""
+    """The affected report without receipts the reviewer cannot use, in the form that the measured runs presented."""
     changed = [
-        {key: entry[key] for key in ("name", "kind", "file", "first", "last", "complete", "production", "tests", "uses_in_diff")}
+        {**{key: entry[key] for key in ("name", "kind", "file", "first", "last")}, "complete": proven(entry),
+         **{key: entry[key] for key in ("production", "tests", "uses_in_diff")}}
         for entry in cast(list[dict[str, object]], report.get("changed", []))
     ]
-    return json.dumps({"complete": report.get("complete"), "changed": changed}, indent=1)
+    return json.dumps({"complete": proven(report), "changed": changed}, indent=1)
 
 
 USES_SECTION = """
@@ -543,12 +550,12 @@ def presented_uses(report: Mapping[str, object]) -> str:
             f"- `{entry['name']}`, {entry['kind']} at {entry['file']} lines {entry['first']}-{entry['last']}, "
             f"used {entry['uses_in_diff']} times inside the diff."
         )
-        unproven = "" if entry["complete"] else " This list may be incomplete."
+        unproven = "" if proven(entry) else " This list may be incomplete."
         if uses:
             entries.append(f"{head} Uses the diff does not edit:{unproven}\n" + "\n".join(uses))
         else:
             entries.append(f"{head} No uses outside the diff were found.{unproven}")
-    incomplete = "" if report.get("complete") else " The step could not prove that every list is complete."
+    incomplete = "" if proven(report) else " The step could not prove that every list is complete."
     return USES_SECTION.format(incomplete=incomplete, entries="\n".join(entries))
 
 

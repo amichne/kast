@@ -183,8 +183,12 @@ class PublicAffectedTest {
         assertNull(entry.summary)
         assertEquals("partial", entry.rejection?.jsonObject?.get("type")?.toString()?.trim('"'))
         assertFalse(entry.completeness.proven() || report.completeness.proven())
-        assertEquals(listOf("PARTIAL"), entry.completeness.reasons)
-        assertEquals(listOf("USES_INCOMPLETE:a:$file:PARTIAL"), report.completeness.reasons)
+        // The gap names the partial reply, so no reason restates it; the report's reason only locates the list.
+        assertEquals(
+            listOf(CompletenessGap.PARTIAL_REPLY) to emptyList<String>(),
+            entry.completeness.gaps to entry.completeness.reasons,
+        )
+        assertEquals(listOf("USES_INCOMPLETE:a:$file"), report.completeness.reasons)
     }
 
     @Test

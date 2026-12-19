@@ -689,7 +689,7 @@ class CallSitesTest(KastRecipeCase):
         self.assertIn("acceptedCompleteness: PARTIAL", result.stdout)
 
     def test_an_accepted_partial_answer_reaches_kast_and_lists_the_confirmed_sites_as_partial(self) -> None:
-        completeness = with_gaps(COMPLETENESS, "OMISSIONS", "COMPLETION_UNPROVEN").replace(
+        completeness = with_gaps(COMPLETENESS, "OMISSIONS", "PARTIAL_REPLY").replace(
             '"omissions":0', '"omissions":1')
         reply = sites_reply("exact:v5:A", "--omit-line-text", "--list-callable-references",
                             "--accepted-completeness=partial", "--jq", sites=[site("a.kt", 2, "call()", 0)],
@@ -699,12 +699,12 @@ class CallSitesTest(KastRecipeCase):
                 result, _ = self.run_recipe([dict(reply)], verb, "--ref", "exact:v5:A", "--accepted-completeness=partial")
                 self.assertEqual(0, result.returncode, result.stderr)
                 listed = json.loads(result.stdout)
-                self.assertEqual(("partial", ["OMISSIONS", "COMPLETION_UNPROVEN"]),
+                self.assertEqual(("partial", ["OMISSIONS", "PARTIAL_REPLY"]),
                                  (listed["completeness"]["state"], listed["completeness"]["gaps"]))
                 self.assertEqual([{"file": "a.kt", "line": 2, "context": "CODE"}], listed["sites"])
         result, _ = self.run_recipe([dict(reply)], "call-sites", "--ref", "exact:v5:A", "--accepted-completeness=partial",
                                     text=True)
-        self.assertEqual("Uses: not complete: 1 omission, completion unproven; 4 stored-lambda calls left out, 1 site:",
+        self.assertEqual("Uses: not complete: 1 omission, partial reply; 4 stored-lambda calls left out, 1 site:",
                          result.stdout.splitlines()[0])
 
     def test_an_accepted_completeness_outside_complete_and_partial_runs_no_query(self) -> None:
@@ -2072,7 +2072,7 @@ class TextReplyTest(KastRecipeCase):
         result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", text=True)
         self.assertEqual(10, result.returncode, result.stderr)
         self.assertEqual(
-            "Impact not complete: not exhaustive; the paths stop at:\n"
+            "Impact not complete: partial reply; the paths stop at:\n"
             "  - EXECUTION_STOP: 1\n"
             "  - UNRESOLVED_FLOW:EXTERNAL_CALL: 2\n"
             "  - UNRESOLVED_FLOW:UNSUPPORTED_PROPERTY: 1\n"
@@ -2090,7 +2090,7 @@ class TextReplyTest(KastRecipeCase):
         result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", text=True)
         self.assertEqual(10, result.returncode, result.stderr)
         self.assertEqual(
-            "Impact not complete: completion unproven; the paths stop at:\n"
+            "Impact not complete: partial reply; the paths stop at:\n"
             "  - EXECUTION_STOP: 1\n"
             f"{LIVE_BASIS}"
             "Path 1: /workspace/File.kt@10 (no line: AUTHORITY_MOVED), stops at EXECUTION_STOP\n"
@@ -2186,7 +2186,7 @@ class TextReplyTest(KastRecipeCase):
         result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", "--path", "1", text=True)
         self.assertEqual(10, result.returncode, result.stderr)
         self.assertEqual(
-            "Impact not complete: not exhaustive; the paths stop at:\n"
+            "Impact not complete: partial reply; the paths stop at:\n"
             "  - EXECUTION_STOP: 1\n"
             "  - UNRESOLVED_FLOW:EXTERNAL_CALL: 2\n"
             "  - UNRESOLVED_FLOW:UNSUPPORTED_PROPERTY: 1\n"
@@ -2206,7 +2206,7 @@ class TextReplyTest(KastRecipeCase):
         result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", text=True)
         self.assertEqual(10, result.returncode, result.stderr)
         self.assertEqual(
-            "Impact not complete: not exhaustive; the paths stop at:\n"
+            "Impact not complete: partial reply; the paths stop at:\n"
             "  - UNRESOLVED_FLOW:EXTERNAL_CALL: 1\n"
             f"{LIVE_BASIS}"
             "Path 1: /workspace/File.kt:2:1 `encrypt(secret)`,"
@@ -2222,7 +2222,7 @@ class TextReplyTest(KastRecipeCase):
         result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", "--findings", text=True)
         self.assertEqual(10, result.returncode, result.stderr)
         self.assertEqual(
-            "Impact not complete: not exhaustive; the paths stop at:\n"
+            "Impact not complete: partial reply; the paths stop at:\n"
             "  - EXECUTION_STOP: 1\n"
             "  - UNRESOLVED_FLOW:EXTERNAL_CALL: 2\n"
             "  - UNRESOLVED_FLOW:UNSUPPORTED_PROPERTY: 1\n"
@@ -2255,7 +2255,7 @@ class TextReplyTest(KastRecipeCase):
         self.assertEqual(0, result.returncode, result.stderr)
         lines = result.stdout.splitlines()
         self.assertEqual(LIVE_BASIS.rstrip("\n"), lines[1])
-        self.assertTrue(lines[2].startswith("Seed listing: not complete: completion unproven (CALLBACK_GRAPH_UNPROVEN). Kast did not"),
+        self.assertTrue(lines[2].startswith("Seed listing: not complete: partial reply (CALLBACK_GRAPH_UNPROVEN). Kast did not"),
                         lines)
 
 
@@ -2366,7 +2366,7 @@ class CallersTest(KastRecipeCase):
         result, _ = self.run_recipe(plan, "callers", "--ref", "exact:v5:A", text=True)
         self.assertEqual(10, result.returncode, result.stderr)
         lines = result.stdout.splitlines()
-        self.assertEqual("Callers: not complete: completion unproven (CALLBACK_GRAPH_UNPROVEN), 1 proven caller.", lines[0])
+        self.assertEqual("Callers: not complete: partial reply (CALLBACK_GRAPH_UNPROVEN), 1 proven caller.", lines[0])
         self.assertIn("  - Steps.kt:2 unproven (UNAVAILABLE: UNSUPPORTED_CALLBACK_SUPPLY)", lines)
         self.assertIn("Source uses in the same scope with no proven caller, 1 use (2 more are listed above)."
                       " Each names where the call text is, not who runs it:", lines)

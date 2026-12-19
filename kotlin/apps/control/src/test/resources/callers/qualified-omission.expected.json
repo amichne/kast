@@ -1,5 +1,5 @@
 {
-  "completeness": {"state": "partial", "gaps": ["NOT_EXHAUSTIVE"]},
+  "completeness": {"state": "partial", "gaps": ["PARTIAL_REPLY"]},
   "callers": [
     {
       "caller": "demo.Steps.run",
