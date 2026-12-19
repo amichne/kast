@@ -20,6 +20,8 @@ Save any pending edits and keep their receipts. Remove a manually registered Kas
 
 Use [the Kast plugin](/agents) with your usual agent. After you [upgrade](/updates#choose-a-build), refresh an outdated plugin with `kast agent refresh` and start a new session.
 
+If Codex reports `marketplace root does not contain a supported manifest` for `compositions/mcp` on an older preview, [switch to a newer build](/updates#choose-a-build) and run `kast agent refresh`. Run `codex --disable remote_plugin plugin list` to check that the installed `kast@kast` version matches `kast --version`.
+
 For an agent without a plugin, export the updated skill with `kast install skill`. If you get `SKILL_EXISTS`, move the old `.agents/skills/kast` directory aside to preserve your edits and run the export again. You can also select a different parent directory with `--output DIR`.
 
 | Old MCP tool | CLI replacement |
