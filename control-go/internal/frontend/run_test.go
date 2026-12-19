@@ -278,7 +278,7 @@ func TestRootHelpUsesOnlyAnExactPublishedVectorWithoutARuntime(t *testing.T) {
 	f.receipt(t, "/runtimes/abc")
 	for _, argv := range [][]string{
 		{"status"}, {"--help", "--json"}, {"-Duser.home=/home/caller", "-h"},
-		{"--internal-entrypoint=mcp", "--help"}, {"--internal-entrypoint=query", "--help"},
+		{"--internal-entrypoint=daemon", "--help"}, {"--internal-entrypoint=query", "--help"},
 	} {
 		f.executed = nil
 		if got := f.run(t, "", nil, argv...); got.status != 9 || len(f.executed) != 1 || got.stdout != "" {
@@ -585,7 +585,7 @@ func TestEveryEntryOtherThanPublicQueriesReplacesTheProcessWithTheJvmEntry(t *te
 	touchFrontend(t, f)
 	f.receipt(t, "/runtimes/abc")
 	for _, arguments := range [][]string{
-		{"-Duser.home=/home/caller", "--internal-entrypoint=mcp", "--catalog", "common"},
+		{"-Duser.home=/home/caller", "--internal-entrypoint=daemon", "--catalog", "common"},
 		{"-Xmx512m", "-XX:+UseSerialGC", "--internal-entrypoint=jq", "FILTER"},
 		{"workspace", "session-start"},
 		{"--internal-entrypoint=query", "hook", "pre-tool"},
@@ -599,9 +599,9 @@ func TestEveryEntryOtherThanPublicQueriesReplacesTheProcessWithTheJvmEntry(t *te
 		"-Dkast.command=" + filepath.Join(f.root, payloadPath),
 		"-Duser.home=/home/caller", "-Xmx256m", "-cp",
 		filepath.Join(f.root, "lib/kast-cli.jar") + ":" + filepath.Join(f.root, "lib/kotlin-stdlib.jar"),
-		"io.github.amichne.kast.cli.KastControlMain", "--internal-entrypoint=mcp", "--catalog", "common"}
+		"io.github.amichne.kast.cli.KastControlMain", "--internal-entrypoint=daemon", "--catalog", "common"}
 	f.executed = nil
-	f.run(t, "", nil, "-Duser.home=/home/caller", "-Xmx256m", "--internal-entrypoint=mcp", "--catalog", "common")
+	f.run(t, "", nil, "-Duser.home=/home/caller", "-Xmx256m", "--internal-entrypoint=daemon", "--catalog", "common")
 	if !slices.Equal(f.executed[0], want) {
 		t.Fatalf("JVM command %v, want %v", f.executed[0], want)
 	}

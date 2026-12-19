@@ -14,10 +14,11 @@ import (
 const (
 	installation = "/home/u/.local/share/kast/installation"
 	tools        = installation + "/share/kast/agent-tools"
-	withMCP      = tools + "/compositions/mcp"
-	older        = "/old/kast/installation/share/kast/agent-tools"
-	foreign      = "/home/u/kast"
-	version      = "1.2.3"
+	// legacyMCP is the MCP composition that earlier Controls shipped.
+	legacyMCP = tools + "/compositions/mcp"
+	older     = "/old/kast/installation/share/kast/agent-tools"
+	foreign   = "/home/u/kast"
+	version   = "1.2.3"
 	// Every Codex command skips the remote plugin catalog.
 	codexCommand = "codex --disable remote_plugin"
 )
@@ -166,8 +167,6 @@ func steps(parts ...any) []step {
 	return all
 }
 
-const piServer = "pi mcp add kast -- /bin/bash -c " + mcpScript
-
 func TestAnInstallReplacesWhateverTheAgentHasAndProvesTheVersion(t *testing.T) {
 	for name, test := range map[string]struct {
 		arguments []string
@@ -175,39 +174,40 @@ func TestAnInstallReplacesWhateverTheAgentHasAndProvesTheVersion(t *testing.T) {
 		says      string
 	}{
 		"claude, nothing": {[]string{"install", "claude"}, steps(claudeLists("", ""),
-			"claude mcp remove -s user kast", "claude plugin marketplace add "+withMCP, "claude plugin install kast@kast",
-			claudeLists(withMCP, version)), "Installed Kast 1.2.3 in Claude Code"},
-		"claude, older version": {[]string{"install", "claude"}, steps(claudeLists(withMCP, "1.0.0"),
+			"claude mcp remove -s user kast", "claude plugin marketplace add "+tools, "claude plugin install kast@kast",
+			claudeLists(tools, version)), "Installed Kast 1.2.3 in Claude Code"},
+		"claude, older version": {[]string{"install", "claude"}, steps(claudeLists(tools, "1.0.0"),
 			"claude mcp remove -s user kast", "claude plugin install kast@kast", "claude plugin update kast@kast",
-			claudeLists(withMCP, version)), "Updated from 1.0.0 to Kast 1.2.3 in Claude Code"},
+			claudeLists(tools, version)), "Updated from 1.0.0 to Kast 1.2.3 in Claude Code"},
 		"claude, foreign": {[]string{"install", "claude"}, steps(claudeLists(foreign, version),
-			"claude mcp remove -s user kast", "claude plugin marketplace add "+withMCP, "claude plugin install kast@kast",
-			"claude plugin update kast@kast", claudeLists(withMCP, version)), "Replaced the existing Kast"},
-		"claude, without MCP": {[]string{"install", "claude", "--without-mcp"}, steps(claudeLists(withMCP, version),
+			"claude mcp remove -s user kast", "claude plugin marketplace add "+tools, "claude plugin install kast@kast",
+			"claude plugin update kast@kast", claudeLists(tools, version)), "Replaced the existing Kast"},
+		"claude, legacy MCP composition": {[]string{"install", "claude"}, steps(claudeLists(legacyMCP, version),
 			"claude mcp remove -s user kast", "claude plugin marketplace add "+tools, "claude plugin install kast@kast",
 			"claude plugin update kast@kast", claudeLists(tools, version)), "Replaced the existing Kast"},
 		"codex, nothing": {[]string{"install", "codex"}, steps(codexLists("", ""),
-			codexCommand+" mcp remove kast", codexCommand+" plugin marketplace add "+withMCP, codexCommand+" plugin add kast@kast",
-			codexLists(withMCP, version)), "/hooks"},
-		"codex, after an upgrade": {[]string{"install", "codex"}, steps(codexLists(withMCP, "1.0.0"),
-			codexCommand+" mcp remove kast", codexCommand+" plugin add kast@kast", codexLists(withMCP, version)), "Updated from 1.0.0"},
+			codexCommand+" mcp remove kast", codexCommand+" plugin marketplace add "+tools, codexCommand+" plugin add kast@kast",
+			codexLists(tools, version)), "/hooks"},
+		"codex, after an upgrade": {[]string{"install", "codex"}, steps(codexLists(tools, "1.0.0"),
+			codexCommand+" mcp remove kast", codexCommand+" plugin add kast@kast", codexLists(tools, version)), "Updated from 1.0.0"},
 		"codex, foreign": {[]string{"install", "codex"}, steps(codexLists(foreign, ""),
-			codexCommand+" mcp remove kast", codexCommand+" plugin marketplace remove kast", codexCommand+" plugin marketplace add "+withMCP,
-			codexCommand+" plugin add kast@kast", codexLists(withMCP, version)), "Replaced the existing Kast"},
+			codexCommand+" mcp remove kast", codexCommand+" plugin marketplace remove kast", codexCommand+" plugin marketplace add "+tools,
+			codexCommand+" plugin add kast@kast", codexLists(tools, version)), "Replaced the existing Kast"},
 		"copilot, nothing": {[]string{"install", "copilot"}, steps(copilotLists("", ""),
-			"copilot mcp remove kast", "copilot plugin marketplace add "+withMCP, "copilot plugin install kast@kast",
-			copilotLists(withMCP, version)), "trusted folder"},
+			"copilot mcp remove kast", "copilot plugin marketplace add "+tools, "copilot plugin install kast@kast",
+			copilotLists(tools, version)), "trusted folder"},
 		"copilot, another root": {[]string{"install", "copilot"}, steps(copilotLists(older, "1.0.0"),
 			"copilot mcp remove kast", "copilot plugin marketplace remove kast --force",
-			"copilot plugin marketplace add "+withMCP, "copilot plugin install kast@kast",
-			copilotLists(withMCP, version)), "Updated from 1.0.0"},
+			"copilot plugin marketplace add "+tools, "copilot plugin install kast@kast",
+			copilotLists(tools, version)), "Updated from 1.0.0"},
 		"pi, nothing": {[]string{"install", "pi"}, steps(piLists("", ""),
-			"pi install "+withMCP+"/plugins/kast", piServer, piLists(withMCP, "")), "Installed Kast 1.2.3 in Pi"},
+			"pi mcp remove kast", "pi install "+tools+"/plugins/kast", piLists(tools, "")), "Installed Kast 1.2.3 in Pi"},
 		"pi, another root": {[]string{"install", "pi"}, steps(piLists(older, ""),
-			"pi remove "+older+"/plugins/kast", "pi install "+withMCP+"/plugins/kast", piServer,
-			piLists(withMCP, "")), "Replaced the existing Kast"},
-		"pi, without MCP": {[]string{"install", "pi", "--without-mcp"}, steps(piLists("", ""),
-			"pi install "+tools+"/plugins/kast", "pi mcp remove kast", piLists(tools, "")), "Installed"},
+			"pi remove "+older+"/plugins/kast", "pi mcp remove kast", "pi install "+tools+"/plugins/kast",
+			piLists(tools, "")), "Replaced the existing Kast"},
+		"pi, legacy MCP composition": {[]string{"install", "pi"}, steps(piLists(legacyMCP, ""),
+			"pi remove "+legacyMCP+"/plugins/kast", "pi mcp remove kast", "pi install "+tools+"/plugins/kast",
+			piLists(tools, "")), "Replaced the existing Kast"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			s := &script{expected: test.steps, agents: keys(), manifest: current}
@@ -215,11 +215,7 @@ func TestAnInstallReplacesWhateverTheAgentHasAndProvesTheVersion(t *testing.T) {
 			if err != nil || !strings.Contains(out, test.says) {
 				t.Errorf("out %q err %v", out, err)
 			}
-			root := withMCP
-			if slices.Contains(test.arguments, "--without-mcp") {
-				root = tools
-			}
-			if !slices.Equal(s.read, []string{root + "/plugins/kast/package.json"}) {
+			if !slices.Equal(s.read, []string{tools + "/plugins/kast/package.json"}) {
 				t.Errorf("read %v", s.read)
 			}
 		})
@@ -231,8 +227,8 @@ func TestAnAbsentDirectServerDoesNotStopAnInstallation(t *testing.T) {
 	absent := errors.New("exit status 1")
 	expected := steps(copilotLists("", ""))
 	expected = append(expected, step{"copilot mcp remove kast", "", absent})
-	expected = append(expected, steps("copilot plugin marketplace add "+withMCP, "copilot plugin install kast@kast",
-		copilotLists(withMCP, version))...)
+	expected = append(expected, steps("copilot plugin marketplace add "+tools, "copilot plugin install kast@kast",
+		copilotLists(tools, version))...)
 	if _, err := perform(t, &script{expected: expected, agents: keys(), manifest: current}, installation, "install", "copilot"); err != nil {
 		t.Error(err)
 	}
@@ -240,11 +236,11 @@ func TestAnAbsentDirectServerDoesNotStopAnInstallation(t *testing.T) {
 
 func TestAnInstallationThatKeepsAnOldVersionIsAFailure(t *testing.T) {
 	for name, after := range map[string][]step{
-		"old version":   claudeLists(withMCP, "1.0.0"),
+		"old version":   claudeLists(tools, "1.0.0"),
 		"old directory": claudeLists(older, version),
-		"not installed": claudeLists(withMCP, ""),
+		"not installed": claudeLists(tools, ""),
 	} {
-		expected := steps(claudeLists(withMCP, "1.0.0"), "claude mcp remove -s user kast", "claude plugin install kast@kast",
+		expected := steps(claudeLists(tools, "1.0.0"), "claude mcp remove -s user kast", "claude plugin install kast@kast",
 			"claude plugin update kast@kast", after)
 		out, err := perform(t, &script{expected: expected, agents: keys(), manifest: current}, installation, "install", "claude")
 		if rejection := failure(t, err); rejection.Failure != VersionStale || out != "" {
@@ -256,10 +252,10 @@ func TestAnInstallationThatKeepsAnOldVersionIsAFailure(t *testing.T) {
 func connected(agent string) []step {
 	switch agent {
 	case "codex":
-		return steps(codexLists(withMCP, version), codexCommand+" mcp remove kast", codexCommand+" plugin add kast@kast",
-			codexLists(withMCP, version))
+		return steps(codexLists(tools, version), codexCommand+" mcp remove kast", codexCommand+" plugin add kast@kast",
+			codexLists(tools, version))
 	case "pi":
-		return steps(piLists(withMCP, ""), "pi install "+withMCP+"/plugins/kast", piServer, piLists(withMCP, ""))
+		return steps(piLists(tools, ""), "pi mcp remove kast", "pi install "+tools+"/plugins/kast", piLists(tools, ""))
 	}
 	panic(agent)
 }
@@ -321,9 +317,15 @@ func TestARefreshMovesOnlyTheAgentsThatHaveThisKast(t *testing.T) {
 	if err != nil || !strings.Contains(out, "Updated from 1.0.0 to Kast 1.2.3 in Codex") {
 		t.Errorf("out %q err %v", out, err)
 	}
-	// The composition without the server stays the choice.
 	if !slices.Equal(s.read, []string{tools + "/plugins/kast/package.json"}) {
 		t.Errorf("read %v", s.read)
+	}
+	// An agent on the MCP composition of an earlier Control moves to the one composition.
+	legacy := &script{expected: steps(codexLists(legacyMCP, "1.0.0"), codexCommand+" mcp remove kast",
+		codexCommand+" plugin marketplace remove kast", codexCommand+" plugin marketplace add "+tools,
+		codexCommand+" plugin add kast@kast", codexLists(tools, version)), agents: []string{"codex"}, manifest: current}
+	if out, err := perform(t, legacy, installation, "refresh"); err != nil || !strings.Contains(out, "Updated from 1.0.0") {
+		t.Errorf("out %q err %v", out, err)
 	}
 	nothing := &script{expected: piLists("", ""), agents: []string{"pi"}, manifest: current}
 	if out, err := perform(t, nothing, installation, "refresh"); err != nil ||
@@ -371,12 +373,12 @@ func TestARemovalRemovesOnlyWhatTheAgentHasAndNeedsNoInstallation(t *testing.T) 
 		steps []step
 		says  string
 	}{
-		"claude": {"claude", steps(claudeLists(withMCP, version), "claude plugin uninstall kast@kast",
+		"claude": {"claude", steps(claudeLists(legacyMCP, version), "claude plugin uninstall kast@kast",
 			"claude plugin marketplace remove kast"), "Removed"},
 		"codex": {"codex", steps(codexLists(tools, version), codexCommand+" plugin remove kast@kast",
 			codexCommand+" plugin marketplace remove kast"), "Removed"},
-		"copilot":          {"copilot", steps(copilotLists(withMCP, version), "copilot plugin marketplace remove kast --force"), "Removed"},
-		"pi":               {"pi", steps(piLists(withMCP, ""), "pi remove "+withMCP+"/plugins/kast", "pi mcp remove kast"), "Removed"},
+		"copilot":          {"copilot", steps(copilotLists(tools, version), "copilot plugin marketplace remove kast --force"), "Removed"},
+		"pi":               {"pi", steps(piLists(legacyMCP, ""), "pi remove "+legacyMCP+"/plugins/kast", "pi mcp remove kast"), "Removed"},
 		"marketplace only": {"claude", steps(claudeLists(tools, ""), "claude plugin marketplace remove kast"), "Removed"},
 		"plugin only":      {"codex", steps(codexLists("", version), codexCommand+" plugin remove kast@kast"), "Removed"},
 		"nothing":          {"pi", piLists("", ""), "has no Kast plugin"},
@@ -447,7 +449,7 @@ func TestEachFailureStopsBeforeTheNextEffect(t *testing.T) {
 		"unknown action":    {script{}, installation, []string{"status", "codex"}, UsageRejected},
 		"help of no action": {script{}, installation, []string{"status", "--help"}, UsageRejected},
 		"unknown option":    {script{}, installation, []string{"install", "codex", "--mcp"}, UsageRejected},
-		"repeated option":   {script{}, installation, []string{"install", "codex", "--without-mcp", "--without-mcp"}, UsageRejected},
+		"removed option":    {script{}, installation, []string{"install", "codex", "--without-mcp"}, UsageRejected},
 		"repeated agent":    {script{}, installation, []string{"install", "codex", "codex"}, UsageRejected},
 		"removal option":    {script{}, installation, []string{"remove", "codex", "--without-mcp"}, UsageRejected},
 		"refresh argument":  {script{}, installation, []string{"refresh", "codex"}, UsageRejected},
@@ -459,11 +461,11 @@ func TestEachFailureStopsBeforeTheNextEffect(t *testing.T) {
 		"agent not found":   {script{manifest: current}, installation, []string{"install", "pi"}, AgentUnavailable},
 		"remove, no agent":  {script{}, "", []string{"remove", "codex"}, AgentUnavailable},
 		"add fails": {script{agents: keys(), manifest: current, expected: append(steps(codexLists("", ""), codexCommand+" mcp remove kast"),
-			step{codexCommand + " plugin marketplace add " + withMCP, "", broken})}, installation, []string{"install", "codex"}, CommandFailed},
+			step{codexCommand + " plugin marketplace add " + tools, "", broken})}, installation, []string{"install", "codex"}, CommandFailed},
 		"old source stays": {script{agents: keys(), manifest: current, expected: append(steps(copilotLists(older, ""), "copilot mcp remove kast"),
 			step{"copilot plugin marketplace remove kast --force", "", broken})}, installation, []string{"install", "copilot"}, CommandFailed},
-		"server fails": {script{agents: keys(), manifest: current, expected: append(steps(piLists("", ""),
-			"pi install "+withMCP+"/plugins/kast"), step{piServer, "", broken})}, installation, []string{"install", "pi"}, CommandFailed},
+		"pi install fails": {script{agents: keys(), manifest: current, expected: append(steps(piLists("", ""),
+			"pi mcp remove kast"), step{"pi install " + tools + "/plugins/kast", "", broken})}, installation, []string{"install", "pi"}, CommandFailed},
 		"uninstall fails": {script{agents: keys(), expected: append(steps(claudeLists(tools, version)),
 			step{"claude plugin uninstall kast@kast", "", broken})}, "", []string{"remove", "claude"}, CommandFailed},
 	} {
@@ -482,8 +484,8 @@ func TestEachFailureStopsBeforeTheNextEffect(t *testing.T) {
 
 func TestOwnershipNeedsTheExactLayout(t *testing.T) {
 	for source, want := range map[string]bool{
-		tools: true, withMCP: true, withMCP + "/": true, "/other/share/kast/agent-tools": true,
-		tools + "/plugins/kast": true, withMCP + "/plugins/kast": true,
+		tools: true, legacyMCP: true, legacyMCP + "/": true, "/other/share/kast/agent-tools": true,
+		tools + "/plugins/kast": true, legacyMCP + "/plugins/kast": true,
 		installation: false, tools + "/compositions": false, tools + "/compositions/mcp/plugins": false,
 		tools + "/plugins/kast/skills": false, foreign + "/plugins/kast": false,
 		"/myshare/kast/agent-tools": false, "share/kast/agent-tools": false, "": false, "a github source": false,

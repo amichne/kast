@@ -3,8 +3,8 @@ package io.github.amichne.kast.cli.publicshell
 import io.github.amichne.kast.appserver.DaemonCanonicalRead
 import io.github.amichne.kast.cli.direct.InstalledToolAdmission
 import io.github.amichne.kast.cli.direct.KastDirectToolSession
-import io.github.amichne.kast.cli.mcp.McpStructuredResults
 import io.github.amichne.kast.cli.rpc.InvocationRecordKind
+import io.github.amichne.kast.cli.rpc.ToolResults
 import io.github.amichne.kast.cli.rpc.ToolRpcFailure
 import io.github.amichne.kast.cli.rpc.presentToolRpcExit
 import io.github.amichne.kast.distribution.managed.CanonicalRootDiscovery
@@ -44,7 +44,7 @@ internal fun invokeDeclaredEffectsCheck(session: KastDirectToolSession): PublicP
                     val exit = session.invokeCanonical(DaemonCanonicalRead.DeclaredEffectsCheck)
                     preparePublicReply(
                             presentToolRpcExit(exit) {
-                                McpStructuredResults.validatesOperation(CanonicalOperation.DECLARED_EFFECTS_CHECK, it)
+                                ToolResults.validatesOperation(CanonicalOperation.DECLARED_EFFECTS_CHECK, it)
                             }
                         )
                         .withRuntimeExit(exit)

@@ -85,12 +85,10 @@ internal class OneShotInvocationRecord private constructor(private val path: Pat
 }
 
 internal enum class InvocationRecordKind {
-    RPC,
-    MCP_SESSION;
+    RPC;
 
     fun directory(installation: InstallationLayout): Path =
         when (this) {
             RPC -> installation.state.run.oneShotInvocations
-            MCP_SESSION -> installation.state.run.toolSessions
         }
 }

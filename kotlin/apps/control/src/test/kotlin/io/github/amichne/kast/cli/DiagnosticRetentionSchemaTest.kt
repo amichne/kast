@@ -1,6 +1,6 @@
 package io.github.amichne.kast.cli
 
-import io.github.amichne.kast.cli.mcp.McpStructuredResults
+import io.github.amichne.kast.cli.rpc.ToolResults
 import io.github.amichne.kast.evidence.read.ReadRootSyntax
 import io.github.amichne.kast.kernel.EvidenceBasis
 import io.github.amichne.kast.kernel.EvidenceEnvelope
@@ -15,6 +15,7 @@ import io.github.amichne.kast.protocol.contract.DiagnosticKnownCountDocument
 import io.github.amichne.kast.protocol.contract.DiagnosticRetentionFailureDocument
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.ToolOutputDetail
+import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalDiagnosticCliDocuments
 import java.nio.file.FileSystems
 import java.util.UUID
@@ -42,7 +43,7 @@ class DiagnosticRetentionSchemaTest {
                         document.getValue("qualification").jsonObject["retentionFailure"],
                     )
                     assertAdmits(CanonicalOperation.DIAGNOSTIC_CHECK, document)
-                    assertTrue(McpStructuredResults.validates("check_diagnostics", document))
+                    assertTrue(ToolResults.validatesSemantic(PublicToolIdentity.CHECK_DIAGNOSTICS, document))
                 }
             }
         }
@@ -55,7 +56,7 @@ class DiagnosticRetentionSchemaTest {
             for (invalid in listOf(JsonNull, JsonPrimitive("UNKNOWN"))) {
                 val malformed = document.with("qualification", qualification.with("retentionFailure", invalid))
                 assertRejects(CanonicalOperation.DIAGNOSTIC_CHECK, malformed)
-                assertFalse(McpStructuredResults.validates("check_diagnostics", malformed))
+                assertFalse(ToolResults.validatesSemantic(PublicToolIdentity.CHECK_DIAGNOSTICS, malformed))
             }
         }
 
@@ -66,7 +67,7 @@ class DiagnosticRetentionSchemaTest {
                 val document = projection(detail, retentionFailure = null)
                 assertFalse(document.getValue("qualification").jsonObject.containsKey("retentionFailure"))
                 assertAdmits(CanonicalOperation.DIAGNOSTIC_CHECK, document)
-                assertTrue(McpStructuredResults.validates("check_diagnostics", document))
+                assertTrue(ToolResults.validatesSemantic(PublicToolIdentity.CHECK_DIAGNOSTICS, document))
             }
         }
 

@@ -231,6 +231,8 @@ internal fun flagsFor(command: PublicCliCommandId): Set<PublicCliFlag> =
         PublicCliCommandId.QUERY_AFFECTED -> processFlags + affectedFlags
         PublicCliCommandId.QUERY_IMPACT -> processFlags + impactFlags
         PublicCliCommandId.QUERY_CALLERS -> processFlags + callersFlags
+        PublicCliCommandId.EDIT_ADD_DECLARATION,
+        PublicCliCommandId.EDIT_REPLACE_BODY -> processFlags + PublicCliFlag.REQUEST
         PublicCliCommandId.DESCRIBE ->
             jqFlags +
                 setOf(

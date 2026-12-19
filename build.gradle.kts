@@ -176,7 +176,7 @@ val generateInstallerSupport = tasks.register<Exec>("generateInstallerSupport") 
 val agentToolsDirectory = layout.buildDirectory.dir("generated/agent-tools")
 val generateKastAgentTools = tasks.register<GenerateAgentToolsTask>("generateKastAgentTools") {
     group = "distribution"
-    description = "Validates and versions session context, MCP plugins, and the marketplace."
+    description = "Validates and versions session context, agent plugins, and the marketplace."
     dependsOn(":app-server:verifyPublicQueryGeneration")
     sourceDirectory.set(layout.projectDirectory.dir("agent-tools"))
     marketplaceFile.set(layout.projectDirectory.file(".agents/plugins/marketplace.json"))
@@ -229,7 +229,6 @@ val assembleKastControlDist = tasks.register<Tar>("assembleKastControlDist") {
     eachFile {
         if (relativePath.pathString in setOf(
                 "bin/kast",
-                "bin/kast-mcp",
                 "bin/kast-query",
                 "share/kast/libexec/kast-daemon",
                 "share/kast/libexec/kast-service",

@@ -6,7 +6,7 @@ Keep request documents and issued references unchanged.
 ## Start a CLI session
 #topic/session
 
-The installed `kast` command answers Kotlin queries without MCP registration.
+The installed `kast` command answers Kotlin queries and makes controlled edits without agent registration.
 Kast supplies a private IntelliJ Host; no user IDEA installation is needed.
 Session hooks and discovery remain passive. Use the first useful operation rather than a readiness probe.
 Queries do not fetch releases. A missing runtime requires explicit management repair.
@@ -364,20 +364,19 @@ A projected answer retains the original exit status. For exit 4, check the [caus
 | `reimport_workspace` | The `next_action` when the query scope holds source in a directory that the imported model does not contain | Run the rejection's `recovery_command`, such as `kast stop --workspace /repo`, then repeat the query. The next Host start imports the Gradle project again. |
 | `CALLBACK_GRAPH_UNPROVEN` | Kast cannot prove who runs a stored lambda | Do not name the enclosing function as the caller. Run `seedQuery` for its source uses, or `--declared-effects` when `kast declared-effects check` shows an `APPLIES` rule. |
 
-## Optional MCP tools
-#topic/mcp
+## Controlled edits
+#topic/edit
 
-The Kast plugin can register the Kast MCP server.
-The CLI and MCP share the managed workspace Host and semantic contracts.
-The server lists `query_symbols`, `check_diagnostics`, `add_declaration`, `replace_body`, and `health_check`.
-Read each tool's input schema from `tools/list` before the first call.
-Select an exact declaration with `query_symbols` before a relationship query or a source change.
-Check declared effect sets with the CLI. Neither MCP catalog lists a declared effect check tool.
-To select a reviewed set with `query_symbols`, add `"declaredEffects":{"type":"NAMED","ids":["acme-steps"]}` to
-`arguments.request`. Read `structuredContent.question.proof_model` and
-`structuredContent.items[].connections[].attribution`.
+`kast edit add-declaration` adds one declaration at an exact top-level target. `kast edit replace-body` replaces the
+block body of one named, non-inline function. Each command reads one JSON request with `--request FILE` or
+`--request -`: the issued `exactTarget` and the `declaration` or `body` text.
+Read the request documents with `kast describe edit.add-declaration --section examples --json`.
+Select the exact target with `kast find NAME --fields ref` before a source change, and copy the ref unchanged.
 Source changes need the user's request and an issued exact target.
-Do not infer live readiness from registration or schema admission.
+Status `0` means a verified change receipt. Any other status means that Kast did not verify the edit: read the failure
+code and its recovery evidence.
+A cancelled command or a missing answer does not prove that no write occurred. Inspect the source and the diff, and
+never run the request again to find out.
 
 ## Fresh sessions
 #topic/session/update

@@ -33,7 +33,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
-/** Native canonical ingress and CLI output, not an installed MCP session or a performance benchmark. */
+/** Native canonical ingress and CLI output, not an installed product session or a performance benchmark. */
 class NativeTraceBranchEvidenceTest : NativeSmartModeFixtureTest() {
     override fun getModuleType() = JavaModuleType.getModuleType()
 

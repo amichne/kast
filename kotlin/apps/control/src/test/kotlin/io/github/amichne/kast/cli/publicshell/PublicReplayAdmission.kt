@@ -192,7 +192,7 @@ private fun replayInputReadFailure(failure: PublicInputReadFailure): PublicPrepa
         PublicInputReadFailure.IO ->
             preparePublicReply(
                 presentToolRpcExit(
-                    PublicToolIdentity.QUERY_SYMBOLS.toolName,
+                    PublicToolIdentity.QUERY_SYMBOLS,
                     boundaryExit(CliBoundaryExitStatus.TRANSPORT, "request-input-io"),
                 )
             )

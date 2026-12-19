@@ -39,7 +39,8 @@ The maintainer decided these items on 2026-12-17. The next release swaps each na
 | `completion` becomes `proof_model` with `id` and `declared_effect_sets`. Its `type` field, which had only the value `COMPLETE_ONLY`, is removed. | Done in public contract 21. The semantic header keeps its `completion` summary, because it reports the policy and the model of one reply. |
 | `completeness.type`, `status`, `exhaustive` and `evidence_complete` become `completeness.state` and `completeness.gaps[]`. The counts stay beside the list. | Done in the recipe shell and the CLI. The gaps are `PARTIAL_REPLY`, `NOT_EXHAUSTIVE`, `FAILURES`, `OMISSIONS` and `EVIDENCE_INCOMPLETE`. The last name matches the existing `INCOMPLETE/` cause of `kast affected`, in place of the proposed `EVIDENCE_DEFERRED`. |
 | The internal types `CallbackEffectRuleVerdict` and `DeclaredCallbackEffectVerdict` become `EffectRuleCheck` and `EffectRuleApplication`. | Done. The rename changes no contract. |
-| Casing, the flag renames, the MCP tool names and the lower-impact names. | Deferred to a later change. |
+| Casing, the flag renames and the lower-impact names. | Deferred to a later change. |
+| The MCP tool names. | Not needed. Kast removed MCP before 1.0.0 (#1785), so 1.x has no MCP tool name to freeze. |
 
 ## Criteria
 
@@ -62,7 +63,7 @@ That guide also requires a glossary definition before a term becomes shared voca
 | High | One concept has several spellings: proof kinds, limit codes, workspace readiness, and the case of field names. | One spelling per concept and one case per token kind, in one contract version. |
 | Medium | Two flags take a value that contradicts the flag name. | Name the flag by the axis it selects. |
 | Medium | Six nouns name a place that uses a symbol. | Keep `references` and `uses` with distinct meanings. Remove `call-sites` and `sites`. |
-| Medium | The MCP tools `query_symbols` and `health_check` do not do what their names say. | `run_query` and `workspace_status`. |
+| Medium | The MCP tools `query_symbols` and `health_check` do not do what their names say. | Not needed: MCP is removed (#1785). |
 | Low | Aliases, the word `recipe`, `--up`, the set stages, and a single-value enum. | See [lower-impact names](#lower-impact-names). |
 
 ## Dependencies between the changes
@@ -239,12 +240,7 @@ The name `call-sites` also says "calls", but the list holds every reference exce
 
 ## MCP tool names
 
-| Now | Problem | Proposed |
-| --- | --- | --- |
-| `query_symbols` | It runs every query kind: selection, relations, trace, impact, result reads and source reads. | `run_query` |
-| `health_check` | It reports the workspace binding and the index state. The reference page says that it does not check answers. | `workspace_status`, to match `kast status` |
-| `check_diagnostics` | The docs say "read compiler diagnostics". | Keep, or `read_diagnostics` to match the docs |
-| `replace_body` | It replaces only a function body. | Keep, or `replace_function_body` |
+Kast removed MCP before 1.0.0 (#1785). The controlled edits are the CLI commands `kast edit add-declaration` and `kast edit replace-body`. No MCP tool name needs a rename.
 
 ## Lower-impact names
 

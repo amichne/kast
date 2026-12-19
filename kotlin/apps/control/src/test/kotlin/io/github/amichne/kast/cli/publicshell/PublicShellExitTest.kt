@@ -32,6 +32,7 @@ import io.github.amichne.kast.protocol.contract.QueryScopeDocument
 import io.github.amichne.kast.protocol.contract.QueryStepDocument
 import io.github.amichne.kast.protocol.contract.QuerySymbolFieldDocument
 import io.github.amichne.kast.protocol.contract.QueryTerminalReasonDocument
+import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalQueryCliDocuments
 import io.github.amichne.kast.protocol.wire.presentation.ProjectedOperationOutcome
 import kotlinx.serialization.json.Json
@@ -79,11 +80,17 @@ class PublicShellExitTest {
                 as ProjectedOperationOutcome.Qualified
         assertEquals(
             0,
-            classifyPublicReply(presentToolRpcExit("query_symbols", CliExit.Complete(complete.document))).code,
+            classifyPublicReply(
+                    presentToolRpcExit(PublicToolIdentity.QUERY_SYMBOLS, CliExit.Complete(complete.document))
+                )
+                .code,
         )
         assertEquals(
             10,
-            classifyPublicReply(presentToolRpcExit("query_symbols", CliExit.Qualified(qualified.document))).code,
+            classifyPublicReply(
+                    presentToolRpcExit(PublicToolIdentity.QUERY_SYMBOLS, CliExit.Qualified(qualified.document))
+                )
+                .code,
         )
     }
 
@@ -110,7 +117,7 @@ class PublicShellExitTest {
             CanonicalQueryCliDocuments.project(
                 OperationOutcome.Complete(EvidenceEnvelope(CanonicalOperation.QUERY_RUN.id, basis, result))
             ) as ProjectedOperationOutcome.Complete
-        val reply = presentToolRpcExit("query_symbols", CliExit.Complete(complete.document))
+        val reply = presentToolRpcExit(PublicToolIdentity.QUERY_SYMBOLS, CliExit.Complete(complete.document))
         assertEquals(ToolRpcReply.Complete::class, reply::class)
     }
 
@@ -160,7 +167,7 @@ class PublicShellExitTest {
                 )
             )
         val projected = CanonicalQueryCliDocuments.project(outcome) as ProjectedOperationOutcome.Complete
-        val reply = presentToolRpcExit("query_symbols", CliExit.Complete(projected.document))
+        val reply = presentToolRpcExit(PublicToolIdentity.QUERY_SYMBOLS, CliExit.Complete(projected.document))
         assertEquals(0, classifyPublicReply(reply).code)
     }
 

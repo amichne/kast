@@ -1,6 +1,6 @@
 # Kast coordinator
 
-The installed CLI, direct MCP, and tool RPC use the same coordinator. The
+The installed CLI and tool RPC use the same coordinator. The
 coordinator owns workspace preparation and keeps one binding per canonical
 workspace root. The first request that needs preparation can start the
 coordinator and the managed Host for that workspace. `kast workspace wait` uses the
@@ -17,9 +17,8 @@ The service runs outside the caller's process group. An installation transition
 blocks new requests before it asks the coordinator to stop. The transition
 checks that the recorded process exits before replacement or removal.
 
-The Codex plugin uses the same coordinator through direct MCP. Its
-`SessionStart` hook supplies context. `kast install codex --mcp` installs the
-integration.
+The agent plugins use the same coordinator through the installed CLI. Their
+`SessionStart` hook supplies context. `kast agent install` installs them.
 
 ## Daemon management
 

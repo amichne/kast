@@ -37,6 +37,8 @@ internal fun lowerFlags(
             )
             .takeUnless { it == CliBudget() }
     if (command == PublicCliCommandId.DIAGNOSTIC_CHECK) return lowerDiagnosticFlags(arguments, budget)
+    // An edit has no flag form: its declaration or body text arrives only in the request document.
+    if (command.edits) return Refinement.Rejected(PublicCliArgumentFailure.MISSING_VALUE)
     val output =
         when (val parsed = parseOutput(arguments)) {
             is Refinement.Rejected -> return parsed
@@ -96,7 +98,9 @@ private fun lowerAction(
         PublicCliCommandId.QUERY_SITES,
         PublicCliCommandId.QUERY_AFFECTED,
         PublicCliCommandId.QUERY_IMPACT,
-        PublicCliCommandId.QUERY_CALLERS -> Refinement.Rejected(PublicCliArgumentFailure.INVALID_COMMAND)
+        PublicCliCommandId.QUERY_CALLERS,
+        PublicCliCommandId.EDIT_ADD_DECLARATION,
+        PublicCliCommandId.EDIT_REPLACE_BODY -> Refinement.Rejected(PublicCliArgumentFailure.INVALID_COMMAND)
     }
 
 private fun lowerRun(

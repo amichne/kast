@@ -296,52 +296,6 @@ class NativeCaseResult:
                 return False
 
 
-@dataclass(frozen=True)
-class Source:
-    declarationName: str
-    type: str = "SEARCH_DECLARATIONS"
-
-
-@dataclass(frozen=True)
-class Terminal:
-    type: str = "EMIT"
-
-
-@dataclass(frozen=True)
-class Query:
-    source: Source
-    terminalStep: Terminal = Terminal()
-    type: str = "RUN"
-
-
-@dataclass(frozen=True)
-class Arguments:
-    request: Query
-
-
-@dataclass(frozen=True)
-class Initialize:
-    protocolVersion: str = "2025-06-18"
-
-
-@dataclass(frozen=True)
-class Call:
-    arguments: Arguments
-    name: str = "query_symbols"
-
-
-@dataclass(frozen=True)
-class McpRequest:
-    id: int
-    method: str
-    params: Initialize | Call
-    jsonrpc: str = "2.0"
-
-
-def encoded(value: Arguments | McpRequest | product.ProductSelection) -> bytes:
-    return (json.dumps(asdict(value), separators=(",", ":")) + "\n").encode()
-
-
 class LocalSource(product.ReleaseSource):
     """Exact retained URLs only; no network fallback or dependency resolution."""
 
@@ -914,72 +868,6 @@ class Probe:
         if code != 0:
             raise ValueError("native product installation rejected")
 
-    def mcp(self, workspace: Path, lifetime: str) -> None:
-        with (
-            (self.evidence / "mcp.stderr").open("wb") as errors,
-            subprocess.Popen(
-                [str(self.control), "--internal-entrypoint=mcp", "--catalog=COMPLETE"],
-                cwd=workspace,
-                env=self.environment,
-                stdin=subprocess.PIPE,
-                stdout=subprocess.PIPE,
-                stderr=errors,
-                bufsize=0,
-            ) as process,
-        ):
-            assert process.stdin is not None and process.stdout is not None
-            try:
-                with selectors.DefaultSelector() as selector:
-                    _ = selector.register(process.stdout, selectors.EVENT_READ)
-                    for request in (
-                        McpRequest(1, "initialize", Initialize()),
-                        McpRequest(
-                            2, "tools/call", Call(Arguments(Query(Source("invokeCallback"))))
-                        ),
-                    ):
-                        _ = process.stdin.write(encoded(request))
-                        process.stdin.flush()
-                        if not selector.select(timeout=1800):
-                            raise ValueError("MCP native response timeout")
-                        raw = process.stdout.readline(16_777_217)
-                        value = product.document(raw)
-                        if (
-                            not product.mapping(value)
-                            or value.get("id") != request.id
-                            or "error" in value
-                        ):
-                            raise ValueError("MCP native response rejected")
-                        _ = (self.evidence / f"mcp-{request.id}.json").write_bytes(raw)
-                        if request.id == 2:
-                            result = value.get("result")
-                            if not product.mapping(result) or result.get("isError") is not False:
-                                raise ValueError("MCP semantic rejection")
-                            content = result.get("content")
-                            if (
-                                not product.sequence(content)
-                                or len(content) != 1
-                                or not product.mapping(content[0])
-                                or not isinstance(content[0].get("text"), str)
-                            ):
-                                raise ValueError("MCP semantic content absent")
-                            document = product.document(str(content[0]["text"]).encode())
-                            if result.get("structuredContent") != document:
-                                raise ValueError("MCP text and structured evidence differ")
-                            observed = semantic(
-                                document,
-                                "invokeCallback",
-                                workspace / INVOCATION_FILE,
-                            )
-                            if observed != lifetime:
-                                raise ValueError("MCP answered from a different Host lifetime")
-                process.stdin.close()
-                if process.wait(timeout=60):
-                    raise ValueError("MCP child failed")
-            finally:
-                if process.poll() is None:
-                    process.kill()
-                    _ = process.wait(timeout=60)
-
 
 HOST_LOG_NAMES = frozenset({"idea.log", "launcher.log"})
 # IDE caches and scratch space hold no Host logs; skipping them keeps the walk small.
@@ -1105,8 +993,6 @@ def fresh_part(probe: Probe, subject: Subject) -> None:
     probe.warm_coordinator_reuse(roots[0], current_host)
     probe.completed.update((acceptance.Case.FRESH, acceptance.Case.CLI, acceptance.Case.PARALLEL))
     observed_host = probe.compiler_cases(roots[0], current_host, facts.runtime.sha256)
-    probe.mcp(roots[0], current_host)
-    probe.completed.add(acceptance.Case.MCP)
     _ = probe.run("stop", roots[0], ("stop", "--all", "--json"))
     probe.stopped_endpoints(observed_host)
     probe.completed.add(acceptance.Case.CLEANUP)

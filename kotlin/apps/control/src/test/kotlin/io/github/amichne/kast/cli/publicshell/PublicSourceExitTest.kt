@@ -16,6 +16,7 @@ import io.github.amichne.kast.protocol.contract.SourceQualifiedProgressDocument
 import io.github.amichne.kast.protocol.contract.SourceReadLimitationDocument
 import io.github.amichne.kast.protocol.contract.SourceReadQualification
 import io.github.amichne.kast.protocol.contract.SourceTerminalReasonDocument
+import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalSourceReadCliDocuments
 import io.github.amichne.kast.protocol.wire.presentation.ProjectedOperationOutcome
 import io.github.amichne.kast.protocol.wire.presentation.QueryPresentationHeaderDocument
@@ -33,7 +34,7 @@ class PublicSourceExitTest {
             Json.decodeFromJsonElement<QueryPresentationHeaderDocument>(reply.document)
                 .copy(deliveryStop = QueryPresentationHeaderStop.DETAIL_SECTION, detail = null)
         val projected = header.project() as ProjectedOperationOutcome.Complete
-        val admitted = presentToolRpcExit("query_symbols", CliExit.Complete(projected.document))
+        val admitted = presentToolRpcExit(PublicToolIdentity.QUERY_SYMBOLS, CliExit.Complete(projected.document))
         assertEquals(11, classifyPublicReply(admitted).code)
     }
 
@@ -58,7 +59,7 @@ class PublicSourceExitTest {
                     qualification,
                 )
             ) as ProjectedOperationOutcome.Qualified
-        val admitted = presentToolRpcExit("query_symbols", CliExit.Qualified(projected.document))
+        val admitted = presentToolRpcExit(PublicToolIdentity.QUERY_SYMBOLS, CliExit.Qualified(projected.document))
         assertEquals(124, classifyPublicReply(admitted, PublicElapsedGrant.EXPLICIT).code)
         assertEquals(10, classifyPublicReply(admitted, PublicElapsedGrant.ABSENT).code)
     }

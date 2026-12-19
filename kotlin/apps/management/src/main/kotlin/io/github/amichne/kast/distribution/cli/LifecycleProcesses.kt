@@ -172,7 +172,7 @@ internal sealed class OwnedLifecycleProcess private constructor(val snapshot: Li
                 (admitNativeControlProcessInvocation(arguments) as? Refinement.Refined)?.value ?: return false
             return when (invocation.entry) {
                 NativeControlEntry.QUERY,
-                NativeControlEntry.MCP -> true
+                NativeControlEntry.RETIRED_MCP -> true
                 NativeControlEntry.MANAGEMENT ->
                     isPublicQueryNamespace(invocation.arguments.firstOrNull()) &&
                         invocation.arguments.none { it.startsWith("--internal-entrypoint=") }

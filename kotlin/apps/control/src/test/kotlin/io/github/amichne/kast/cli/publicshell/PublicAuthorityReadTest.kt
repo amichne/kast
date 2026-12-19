@@ -3,11 +3,9 @@ package io.github.amichne.kast.cli.publicshell
 import io.github.amichne.kast.appserver.query.PublicToolContract
 import io.github.amichne.kast.cli.CliBoundaryExitStatus
 import io.github.amichne.kast.cli.boundaryExit
-import io.github.amichne.kast.cli.direct.DirectToolDocument
 import io.github.amichne.kast.cli.direct.KastDirectToolSession
 import io.github.amichne.kast.distribution.managed.FilesystemCanonicalRootDiscovery
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.protocol.registry.OperationEffect
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import java.nio.file.Files
 import java.nio.file.Path
@@ -32,15 +30,7 @@ class PublicAuthorityReadTest {
         var invocations = 0
         val session =
             KastDirectToolSession(
-                catalog =
-                    listOf(
-                        DirectToolDocument(
-                            identity.toolName,
-                            "Query",
-                            PublicToolContract.parameters(identity),
-                            OperationEffect.INTELLIJ_READ,
-                        )
-                    ),
+                tools = setOf(identity),
                 root = { FilesystemCanonicalRootDiscovery.discover(root) },
                 invokePublic = { request ->
                     assertSame(admitted, request)

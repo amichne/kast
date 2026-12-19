@@ -214,7 +214,7 @@ private fun prepareQuery(
                     PublicInputReadFailure.IO ->
                         preparePublicReply(
                             presentToolRpcExit(
-                                PublicToolIdentity.QUERY_SYMBOLS.toolName,
+                                PublicToolIdentity.QUERY_SYMBOLS,
                                 boundaryExit(CliBoundaryExitStatus.TRANSPORT, "request-input-io"),
                             )
                         )
@@ -238,7 +238,7 @@ internal fun invokePublicSession(session: KastDirectToolSession, admitted: Admit
     when {
         session.admission() != InstalledToolAdmission.AVAILABLE -> publicFailure(ToolRpcFailure.INSTALLATION_STOPPED)
         admitted.catalog != session.queryCatalog -> publicFailure(ToolRpcFailure.INVALID_ARGUMENTS)
-        !session.supports(admitted.identity.toolName) -> publicFailure(ToolRpcFailure.UNKNOWN_TOOL)
+        !session.supports(admitted.identity) -> publicFailure(ToolRpcFailure.UNKNOWN_TOOL)
         else ->
             when (val root = session.root()) {
                 is CanonicalRootDiscovery.Rejected -> publicFailure(ToolRpcFailure.OUT_OF_SCOPE)
@@ -249,8 +249,23 @@ internal fun invokePublicSession(session: KastDirectToolSession, admitted: Admit
     }
 
 private fun prepareSessionExit(exit: io.github.amichne.kast.cli.CliExit, admitted: AdmittedPublicTool) =
-    preparePublicReply(presentToolRpcExit(admitted.identity.toolName, exit), elapsedGrant(admitted))
+    preparePublicReply(
+            presentToolRpcExit(admitted.identity, exit),
+            elapsedGrant(admitted),
+            classifier(admitted),
+        )
         .withRuntimeExit(exit)
+
+/** A controlled edit answers with a change run document; every other tool answers with a read document. */
+private fun classifier(admitted: AdmittedPublicTool): (ToolRpcReply, PublicElapsedGrant) -> PublicShellExit =
+    when (admitted.canonical) {
+        is PublicToolCanonical.Change -> { reply, _ ->
+            classifyChangeReply(reply)
+        }
+        is PublicToolCanonical.Query,
+        is PublicToolCanonical.Source,
+        is PublicToolCanonical.Diagnostics -> ::classifyPublicReply
+    }
 
 /** A runtime boundary rejection keeps its own exit status; every other exit keeps the reply's classification. */
 internal fun PublicPreparedOutput.withRuntimeExit(exit: io.github.amichne.kast.cli.CliExit): PublicPreparedOutput =
@@ -283,13 +298,14 @@ internal fun elapsedGrant(admitted: AdmittedPublicTool): PublicElapsedGrant =
 internal fun preparePublicReply(
     reply: ToolRpcReply,
     grant: PublicElapsedGrant = PublicElapsedGrant.ABSENT,
+    classify: (ToolRpcReply, PublicElapsedGrant) -> PublicShellExit = ::classifyPublicReply,
 ): PublicPreparedOutput {
-    val classified = classifyPublicReply(reply, grant)
+    val classified = classify(reply, grant)
     val text = publicShellJson.encodeToString(ToolRpcReply.serializer(), reply)
     return if (text.toByteArray(Charsets.UTF_8).size > BrokerOperationalLimits.maximumToolRpcResponseBytes) {
         val failure =
             presentToolRpcExit(
-                PublicToolIdentity.QUERY_SYMBOLS.toolName,
+                PublicToolIdentity.QUERY_SYMBOLS,
                 boundaryExit(CliBoundaryExitStatus.TRANSPORT, "response-output-limit"),
             )
         PublicPreparedOutput(publicShellJson.encodeToString(ToolRpcReply.serializer(), failure), PublicShellExit.IO)

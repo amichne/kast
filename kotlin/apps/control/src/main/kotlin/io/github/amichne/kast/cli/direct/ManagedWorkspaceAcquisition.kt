@@ -6,7 +6,7 @@ import io.github.amichne.kast.appserver.DaemonOperationClientRejection
 import io.github.amichne.kast.appserver.DaemonOperationFailure
 import io.github.amichne.kast.appserver.DaemonOperationProtocolFailure
 import io.github.amichne.kast.appserver.DaemonOperationResult
-import io.github.amichne.kast.appserver.PreparedMcpWorkspace
+import io.github.amichne.kast.appserver.PreparedDirectWorkspace
 import io.github.amichne.kast.appserver.WorkspaceOperationAdmission
 import io.github.amichne.kast.distribution.cli.ContainerFailure
 import io.github.amichne.kast.distribution.cli.InstalledProductRuntime
@@ -95,7 +95,7 @@ internal class PreparedWorkspaceBinding(
     val identity: WorkspaceHostIdentity,
     private val client: DaemonOperationClient,
     private val readiness: () -> Refinement<Unit, DaemonOperationFailure>,
-    val authority: PreparedMcpWorkspace? = null,
+    val authority: PreparedDirectWorkspace? = null,
     private val owner: AutoCloseable,
 ) : AutoCloseable {
     /** A workspace wait reports success only after the current Host confirms this exact retained project target. */
