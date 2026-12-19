@@ -4,6 +4,10 @@ import com.networknt.schema.InputFormat
 import com.networknt.schema.SchemaRegistry
 import com.networknt.schema.SpecificationVersion
 import io.github.amichne.kast.kernel.Refinement
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -22,7 +26,7 @@ class PublicAgentCommandSchemaTest {
 
     private fun validator(command: PublicAgentCommand) =
         SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12)
-            .getSchema(agentCommandSchema(command).toString())
+            .getSchema(encodeAgentCommandSchema(command))
 
     private fun errors(command: PublicAgentCommand, document: String) =
         validator(command).validate(document, InputFormat.JSON)
@@ -82,28 +86,66 @@ class PublicAgentCommandSchemaTest {
 
     @Test
     fun `a report with a complete boolean or a reply type does not meet the schema`() {
-        val complete = """{"state":"complete","gaps":[]}"""
+        val complete = OldCompleteness("complete", emptyList())
+        val find =
+            OldFind("a", locals = "exclude", declarations = emptyList(), textOnlyTotal = 0, textOnly = emptyMap())
         val rejected =
             listOf(
                 PublicAgentCommand.CALLERS to
-                    """{"type":"complete","callers":[],"result":"r","proof_model":{},"callable_reference_sites":[]}""",
+                    oldJson.encodeToString(OldCallers.serializer(), OldCallers("complete", emptyList(), "r")),
+                PublicAgentCommand.FIND to oldJson.encodeToString(OldFind.serializer(), find.copy(complete = true)),
                 PublicAgentCommand.FIND to
-                    """{"name":"a","complete":true,"locals":"exclude","declarations":[],"text_only_total":0,""" +
-                        """"text_only":{}}""",
-                PublicAgentCommand.FIND to
-                    """{"name":"a","completeness":$complete,"complete":true,"locals":"exclude","declarations":[],""" +
-                        """"text_only_total":0,"text_only":{}}""",
+                    oldJson.encodeToString(OldFind.serializer(), find.copy(completeness = complete, complete = true)),
                 // A partial answer names at least one gap, and a complete one names none.
                 PublicAgentCommand.CHECK to
-                    """{"completeness":{"state":"partial","gaps":[]},"diagnostics":[],"coverage":null}""",
+                    oldJson.encodeToString(OldCheck.serializer(), OldCheck(OldCompleteness("partial", emptyList()))),
                 PublicAgentCommand.CHECK to
-                    """{"completeness":{"state":"complete","gaps":["NOT_EXHAUSTIVE"]},"diagnostics":[],"coverage":null}""",
+                    oldJson.encodeToString(
+                        OldCheck.serializer(),
+                        OldCheck(OldCompleteness("complete", listOf("NOT_EXHAUSTIVE"))),
+                    ),
             )
         for ((command, document) in rejected) {
             assertFalse(errors(command, document).isEmpty(), document)
         }
-        assertTrue(errors(PublicAgentCommand.CHECK, """{"completeness":$complete,"diagnostics":[],"coverage":null}""").isEmpty())
+        val accepted = oldJson.encodeToString(OldCheck.serializer(), OldCheck(complete))
+        assertTrue(errors(PublicAgentCommand.CHECK, accepted).isEmpty(), accepted)
     }
 
     private fun resource(name: String) = checkNotNull(javaClass.getResource("/$name")).readText()
 }
+
+/** Writes each test document as it is declared, with its nulls, so a required member is present when null. */
+private val oldJson = Json { encodeDefaults = true }
+
+@Serializable private data class OldCompleteness(val state: String, val gaps: List<String>)
+
+/** The callers report as it was before 1.0: a reply type in place of a completeness object. */
+@Serializable
+private data class OldCallers(
+    val type: String,
+    val callers: List<String>,
+    val result: String,
+    @SerialName("proof_model") val proofModel: Map<String, String> = emptyMap(),
+    @SerialName("callable_reference_sites") val callableReferenceSites: List<String> = emptyList(),
+)
+
+/** A find answer that can carry the removed complete boolean beside, or in place of, its completeness. */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+private data class OldFind(
+    val name: String,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val completeness: OldCompleteness? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val complete: Boolean? = null,
+    val locals: String,
+    val declarations: List<String>,
+    @SerialName("text_only_total") val textOnlyTotal: Int,
+    @SerialName("text_only") val textOnly: Map<String, Int>,
+)
+
+@Serializable
+private data class OldCheck(
+    val completeness: OldCompleteness,
+    val diagnostics: List<String> = emptyList(),
+    val coverage: String? = null,
+)

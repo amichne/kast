@@ -194,25 +194,29 @@ class PublicJqLibraryTest {
         val recipe = Files.readString(Path.of("../../../agent-tools/skills/kast/scripts/kast-recipe"))
         val check = Regex("""(?ms)^CHECK='(.*?)'$""").find(recipe)?.groupValues?.get(1)
         checkNotNull(check) { "the recipe defines no CHECK projection" }
-        val complete =
-            """{"type":"complete","document":{"status":"complete","diagnostics":[],""" +
-                """"coverage":{"filesAnalyzed":1,"exhaustive":true}}}"""
+        fun projected(reply: CheckReply) =
+            parsed(evaluate(check, checkJson.encodeToString(CheckReply.serializer(), reply)))
+        fun expected(projection: CheckProjection) =
+            checkJson.encodeToJsonElement(CheckProjection.serializer(), projection)
+
+        val read = CheckCoverage(filesAnalyzed = 1, exhaustive = true)
         assertEquals(
-            parsed(
-                """{"completeness":{"state":"complete","gaps":[]},"diagnostics":[],""" +
-                    """"coverage":{"filesAnalyzed":1,"exhaustive":true}}"""
-            ),
-            parsed(evaluate(check, complete)),
+            expected(CheckProjection(CheckCompleteness("complete", emptyList()), coverage = read)),
+            projected(CheckReply("complete", CheckDocument("complete", coverage = read))),
         )
-        val partial =
-            """{"type":"partial","document":{"status":"partial","diagnostics":[],""" +
-                """"qualification":{"knownDiagnosticCount":0},"coverage":{"filesAnalyzed":0,"exhaustive":false}}}"""
+        val unread = CheckCoverage(filesAnalyzed = 0, exhaustive = false)
+        val qualification = CheckQualification(knownDiagnosticCount = 0)
         assertEquals(
-            parsed(
-                """{"completeness":{"state":"partial","gaps":["PARTIAL_REPLY","NOT_EXHAUSTIVE"]},"diagnostics":[],""" +
-                    """"coverage":{"filesAnalyzed":0,"exhaustive":false},"qualification":{"knownDiagnosticCount":0}}"""
+            expected(
+                CheckProjection(
+                    CheckCompleteness("partial", listOf("PARTIAL_REPLY", "NOT_EXHAUSTIVE")),
+                    coverage = unread,
+                    qualification = qualification,
+                )
             ),
-            parsed(evaluate(check, partial)),
+            projected(
+                CheckReply("partial", CheckDocument("partial", qualification = qualification, coverage = unread))
+            ),
         )
     }
 
@@ -261,3 +265,34 @@ private data class GuardQuestion(
 @Serializable private data class GuardNextQuery(val result: String)
 
 @OptIn(ExperimentalSerializationApi::class) private val guardJson = Json { explicitNulls = false }
+
+/** Omits an absent member, as Kast omits a qualification that a complete check does not have. */
+private val checkJson = Json {
+    encodeDefaults = true
+    explicitNulls = false
+}
+
+@Serializable private data class CheckReply(val type: String, val document: CheckDocument)
+
+@Serializable
+private data class CheckDocument(
+    val status: String,
+    val diagnostics: List<String> = emptyList(),
+    val qualification: CheckQualification? = null,
+    val coverage: CheckCoverage,
+)
+
+@Serializable private data class CheckQualification(val knownDiagnosticCount: Int)
+
+@Serializable private data class CheckCoverage(val filesAnalyzed: Int, val exhaustive: Boolean)
+
+@Serializable private data class CheckCompleteness(val state: String, val gaps: List<String>)
+
+/** The agent shape that the recipe's check projection prints. */
+@Serializable
+private data class CheckProjection(
+    val completeness: CheckCompleteness,
+    val diagnostics: List<String> = emptyList(),
+    val coverage: CheckCoverage,
+    val qualification: CheckQualification? = null,
+)

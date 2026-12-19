@@ -118,7 +118,8 @@ internal sealed interface CallersReport {
     /** Every caller in the requested scope. */
     @Serializable
     data class Complete(
-        @EncodeDefault(EncodeDefault.Mode.ALWAYS) override val completeness: ReportCompleteness = ReportCompleteness.COMPLETE,
+        @EncodeDefault(EncodeDefault.Mode.ALWAYS)
+        override val completeness: ReportCompleteness = ReportCompleteness.COMPLETE,
         override val callers: List<CallersCaller>,
         /** An issued retained-result reference, copied unchanged. */
         val result: String,

@@ -1,13 +1,13 @@
 package io.github.amichne.kast.cli.publicshell
 
 import io.github.amichne.kast.protocol.registry.PUBLIC_TOOL_CONTRACT_VERSION
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.jsonObject
 
 /**
  * An agent command that the shipped recipe answers. Its JSON is part of the public contract, and the schema resource
@@ -34,29 +34,49 @@ internal enum class PublicAgentCommand(val id: String) {
     }
 }
 
+/**
+ * The shipped schema of every agent command's JSON, or that schema selecting one command's definition. The definitions
+ * are the contract that the resource states, so they pass unchanged as JSON Schema content.
+ */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+internal data class AgentCommandsSchemaDocument(
+    @SerialName("\$schema") val dialect: String,
+    @SerialName("\$id") val id: String,
+    val title: String,
+    val description: String,
+    @SerialName("\$defs") val definitions: JsonObject,
+    /** The definition that this document selects; the shipped resource selects none. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("\$ref") val selected: String? = null,
+)
+
 /** `kast describe COMMAND --section output` for an agent command: the schema of the JSON that it prints. */
 @Serializable
 internal data class AgentDescribeDocument(
     val command: PublicAgentCommand,
-    val content: JsonObject,
+    val content: AgentCommandsSchemaDocument,
     @Required val section: PublicCliDescribeSection = PublicCliDescribeSection.OUTPUT,
     @Required val schema: String = "kast.cli.describe.v1",
     @Required @SerialName("public_contract_version") val publicContractVersion: Int = PUBLIC_TOOL_CONTRACT_VERSION,
 )
 
-/** The shipped schema of every agent command's JSON, read once from its resource. */
-internal val agentCommandsSchema: JsonObject by lazy {
+/** The shipped schema, decoded once from its resource. Every member of its root is a field of the document type. */
+internal val agentCommandsSchema: AgentCommandsSchemaDocument by lazy {
     val text =
         checkNotNull(PublicAgentCommand::class.java.getResource("/agent-commands.schema.json")) {
                 "The control module ships agent-commands.schema.json"
             }
             .readText()
-    Json.parseToJsonElement(text).jsonObject
+    Json.decodeFromString(AgentCommandsSchemaDocument.serializer(), text)
 }
 
 /** The schema of [command]'s JSON: the shipped schema whose root refers to that command's definition. */
-internal fun agentCommandSchema(command: PublicAgentCommand): JsonObject =
-    JsonObject(agentCommandsSchema + ("\$ref" to JsonPrimitive("#/\$defs/${command.definition}")))
+internal fun agentCommandSchema(command: PublicAgentCommand): AgentCommandsSchemaDocument =
+    agentCommandsSchema.copy(selected = "#/\$defs/${command.definition}")
+
+/** The schema of [command]'s JSON as the text that a JSON Schema validator reads. */
+internal fun encodeAgentCommandSchema(command: PublicAgentCommand): String =
+    schemaDisplayJson.encodeToString(AgentCommandsSchemaDocument.serializer(), agentCommandSchema(command))
 
 internal fun describeAgentCommand(command: PublicCliCommand.DescribeAgent): PublicPreparedOutput =
     PublicPreparedOutput(

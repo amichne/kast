@@ -128,7 +128,8 @@ internal class AffectedCollector(
                 completeness =
                     ReportCompleteness.of(
                         (if (reasons.isEmpty()) emptyList() else listOf(CompletenessGap.NOT_EXHAUSTIVE)) +
-                            (entries.map(AffectedEntry::completeness) + removed.entries.map(AffectedRemovedEntry::completeness))
+                            (entries.map(AffectedEntry::completeness) +
+                                    removed.entries.map(AffectedRemovedEntry::completeness))
                                 .flatMap(ReportCompleteness::gaps),
                         reasons.map(AffectedReason::text),
                     ),

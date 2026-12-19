@@ -78,7 +78,10 @@ class PublicAffectedTest {
             )
 
         // The listing lacks `b`, so the census of the removed line is not proven either.
-        assertEquals(listOf("DECLARATIONS_PARTIAL:$file", "REMOVED_CENSUS_UNVERIFIED:$file"), report.completeness.reasons)
+        assertEquals(
+            listOf("DECLARATIONS_PARTIAL:$file", "REMOVED_CENSUS_UNVERIFIED:$file"),
+            report.completeness.reasons,
+        )
         assertEquals(listOf("a" to false), report.changed.map { it.name to it.completeness.proven() })
         assertFalse(report.completeness.proven())
     }
@@ -88,7 +91,10 @@ class PublicAffectedTest {
         val report = collect(lineTwo, listingAction(file) to AffectedReplyFixtures.qualified(file, rowA), usesOfA)
 
         // The listing lacks `b`, so the census of the removed line is not proven either.
-        assertEquals(listOf("DECLARATIONS_PARTIAL:$file", "REMOVED_CENSUS_UNVERIFIED:$file"), report.completeness.reasons)
+        assertEquals(
+            listOf("DECLARATIONS_PARTIAL:$file", "REMOVED_CENSUS_UNVERIFIED:$file"),
+            report.completeness.reasons,
+        )
         assertEquals(listOf("src/main/Use.kt:1"), report.changed.single().production)
         // The row names its cause, and the file's own reason names it once in incomplete.
         assertEquals("DECLARATIONS_PARTIAL", report.changed.single().completeness.reasons.single())

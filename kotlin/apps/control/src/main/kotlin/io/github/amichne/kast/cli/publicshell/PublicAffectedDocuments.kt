@@ -182,7 +182,11 @@ private constructor(
                 removal.file,
                 declaration.line,
                 if (proven && uses.reasons.isEmpty()) ReportCompleteness.COMPLETE
-                else ReportCompleteness.of(listOf(CompletenessGap.NOT_EXHAUSTIVE), uses.reasons.map(AffectedReason::text)),
+                else
+                    ReportCompleteness.of(
+                        listOf(CompletenessGap.NOT_EXHAUSTIVE),
+                        uses.reasons.map(AffectedReason::text),
+                    ),
                 uses.production,
                 uses.tests,
                 uses.inDiff,
