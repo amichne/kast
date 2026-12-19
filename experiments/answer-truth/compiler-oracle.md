@@ -62,6 +62,79 @@ counts. No case is removed.
 - The compiler sees only the compiled scope. A use in another module of the workspace is not graded here.
 - A COMPILE_FAILED or NOT_ANNOTATABLE probe has no expected set. It is reported, not graded.
 
+## Results, 18 December 2026
+
+This run grades the 1.0.0 candidate against the same frozen probes. No probe was compiled again. It is the
+current result. The [14 December result](#results-14-december-2026) is for an older build.
+
+Kast 0.0.5639, preview, from main commit `0a3f00618525b0323d17dd42c69a50883f8c71e8`. Installed with
+`bash install.sh --channel preview`. Executable SHA-256 `c8cebddc…`, bundle SHA-256 `c53a0ecb…`, build record
+SHA-256 `aafcc2e5…`, qualification SHA-256 `893ae630…`. Recipe `kast-recipe` SHA-256 `a3ff430a…`, the file
+at the same commit. Frozen probes [`cases/compiler-http4k-core.json`](cases/compiler-http4k-core.json), digest
+`8aefa1c1…`. `report` accepted the checkout: the same revision, no tracked change, and 355 scope files with
+contents SHA-256 `710909b8…`. The Kast ledger has SHA-256 `a3ab3042…`.
+
+### Both primary bars pass
+
+| Measure | Graded cases | Exact complete | Wrong complete | Not complete | 95% upper bound on wrong |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1. Kast scoped to `core/core` | 673 | 671 | **0** | 2 | 0.445% |
+| 2. Kast unscoped, inside the compiled scope | 673 | 659 | **0** | 14 | 0.454% |
+
+- 468 of the 671 exact answers have at least one use. They hold 2,718 uses in `core/core`.
+- The 659 exact unscoped answers hold 2,782 uses inside the compiled scope. 139 of these, in 50
+  declarations, are in the other 13 modules of the compiled scope.
+- The 3 probes that did not compile (`HmacSha256`) are not graded. For all three, Kast gives a complete answer
+  with no use.
+- The bytecode inventory agrees with the compiler in `core/core` for all 673 graded cases, as on 14 December.
+
+### Where Kast declines
+
+Scoped to `core/core`, Kast declined 2 cases: the companion `invoke` of `ZipkinTraces` (COMPLETION_UNPROVEN)
+and `remove` in a local class of `RequestContextsTest` (NO_DECLARATION). On 14 December it declined 14.
+
+Unscoped, Kast declined 14 cases: 10 COMPLETION_UNPROVEN, 3 timeouts at 600 s and 1 NO_DECLARATION.
+
+- COMPLETION_UNPROVEN: `RequestContext.get`, the companion `invoke` of `ZipkinTraces`, three `toString`
+  overrides (`Status`, `Cookie`, `lensFailure`) and five shared-name `map` functions (`body.kt`, `lensSpec.kt`
+  three times, `path.kt`).
+- Timeouts: `Uri.compareTo`, `extractInject.get` and the `iterator` of `lens.kt`.
+
+### Text search
+
+The text-search figures do not depend on the Kast build. They are equal to the 14 December figures: 227 of 673
+cases exact in the compiled scope. Of the 11 cases where the source line does not name the declaration, Kast
+scoped to `core/core` is now exact and complete on 10. Only the companion `invoke` of `ZipkinTraces` is
+declined. Unscoped, Kast is exact and complete on 8 of the 11.
+
+### Cost of each answer
+
+| Source | Median | 95th percentile | Slowest |
+| --- | ---: | ---: | ---: |
+| Kast scoped to `core/core` | 0.44 s | 1.16 s | 394 s (`Uri.compareTo`) |
+| Kast unscoped | 0.48 s | 4.28 s | 600 s, the timeout (3 cases) |
+
+The unscoped answers name uses in 216 modules. 5,018 of their sites, in 164 declarations, are outside the
+compiled scope. This run does not grade them.
+
+### Deviations from the plan
+
+- The inventory was rebuilt in a new checkout of the same revision, with JDK 21 (Temurin 21.0.13.1) and
+  `./gradlew :http4k-core:testClasses :http4k-core:compileTestJava`. Its rows give the 676 cases. Its stratum
+  counts include the 14 December corrections, so `sample` gives a different case list from
+  `cases/http4k-core.json`; the oracle selects the frozen case IDs and does not use `sample`.
+- One call-site query ran on the checkout before `ask`, to start the workspace Host. It took 5.4 minutes. It is
+  not in the ledger.
+- `ask` ran once, with 2 jobs and the 600 s timeout.
+
+### What this shows, and what it does not
+
+- On http4k `core/core` at `3200e873`, each complete answer of Kast 0.0.5639 was the compiler's own set of
+  resolved uses, inside the scope that the compiler saw: 671 scoped and 659 unscoped.
+- This is one workspace. It is not a bound for other repositories. A held-out bound is
+  [#1707](https://github.com/amichne/kast/issues/1707). No workflow runs this oracle yet
+  ([#1708](https://github.com/amichne/kast/issues/1708)).
+
 ## Results, 14 December 2026
 
 Kast 0.0.5419 (`ed66eda527`), recipe `kast-recipe` SHA-256 `fac59f31…`, the same file as in this commit.
