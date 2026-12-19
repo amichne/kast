@@ -1,4 +1,4 @@
-"""Run the optional index download against a local registry fixture and an installed command."""
+"""Exercise cloud seed preparation and index downloads with a private store and local commands."""
 
 from __future__ import annotations
 
@@ -15,7 +15,9 @@ import zipfile
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parents[3] / "config/cloud-seed/kast-cloud-seed"
+ROOT = Path(__file__).resolve().parents[3]
+SCRIPT = ROOT / "config/cloud-seed/kast-cloud-seed"
+ANSWERS = ROOT / "kotlin/apps/control/src/test/resources/recipe/answers.json"
 INDEX = "opt/kast-cloud-seed/kast-index.zip"
 
 
@@ -53,6 +55,21 @@ class Token:
 @dataclass
 class Index:
     schemaVersion: int
+
+
+@dataclass
+class Container:
+    workspace: str
+
+
+@dataclass
+class SeedResult:
+    type: str = "SNAPSHOT_SEEDED"
+
+
+@dataclass
+class WorkspaceSeed:
+    result: SeedResult
 
 
 @unittest.skipUnless(all(shutil.which(cmd) for cmd in ("jq", "sha256sum")), "cloud seed tests require jq and sha256sum")
@@ -112,6 +129,70 @@ cp "$6" "$HOME/imported"
         script = self.bin / name
         script.write_text("#!/bin/bash\nset -eu\n" + body)
         script.chmod(0o700)
+
+    def verify(self, answer: str) -> subprocess.CompletedProcess[str]:
+        self.properties.write_text("systemProp.javax.net.ssl.trustStore=/fixture/cacerts\n")
+        container = self.store / "containers/fixture"
+        state = container / "state"
+        state.mkdir(parents=True, exist_ok=True)
+        (container / "container.json").write_text(json.dumps(asdict(Container(str(self.checkout)))))
+        (state / "workspace-seed.json").write_text(json.dumps(asdict(WorkspaceSeed(SeedResult()))))
+        (self.home / "answer").write_text(answer)
+        calls = self.home / "calls"
+        calls.write_text("")
+        self.command(
+            "kast",
+            """
+echo "$1 $2" >> "$HOME/calls"
+case "$1 $2" in
+  "config show" | "workspace wait") ;;
+  "query --workspace") cat "$HOME/answer" ;;
+  *) exit 91 ;;
+esac
+""",
+        )
+        result = subprocess.run(
+            ["bash", SCRIPT, "verify", self.checkout],
+            cwd=self.home,
+            env={"HOME": str(self.home), "PATH": f"{self.bin}:{os.environ['PATH']}"},
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        self.assertEqual(calls.read_text().splitlines(), ["config show", "workspace wait", "query --workspace"])
+        return result
+
+    def test_cloud_seed_accepts_the_current_query_contract(self) -> None:
+        # Preserve the CLI fixture's wire spelling, substituting the declaration the seed looks up.
+        answer = json.loads(ANSWERS.read_text())["widget"]
+        item = answer["document"]["items"][0]
+        item["name"] = "KastDirectToolSession"
+        item["location"]["file"] = (
+            "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt"
+        )
+        item["signature"] = None
+        result = self.verify(json.dumps(answer))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("queued library=0 jdk=0", result.stdout)
+
+        for scope, field, value in (
+            (answer, "type", "complete"),
+            (answer, "type", "PARTIAL"),
+            (answer["document"], "status", "complete"),
+            (answer["document"], "status", "PARTIAL"),
+            (answer["document"], "failures", ["unexpected failure"]),
+            (answer["document"], "omissions", ["unexpected omission"]),
+            (answer["document"], "items", []),
+            (answer["document"], "items", [item, item]),
+            (item["location"], "file", "Other.kt"),
+        ):
+            with self.subTest(field=field, value=value):
+                previous = scope[field]
+                scope[field] = value
+                result = self.verify(json.dumps(answer))
+                scope[field] = previous
+                self.assertEqual(result.returncode, 1)
+                self.assertIn("KAST_QUERY_INCOMPLETE", result.stderr)
 
     def blob(self, data: bytes, kind: str) -> Descriptor:
         digest = "sha256:" + hashlib.sha256(data).hexdigest()
