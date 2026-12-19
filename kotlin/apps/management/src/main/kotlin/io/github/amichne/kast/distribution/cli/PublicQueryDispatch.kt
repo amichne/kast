@@ -19,9 +19,6 @@ fun isPublicQueryNamespace(name: String?): Boolean = name in publicQueryNamespac
 fun publicQueryNamespaceNames(): List<String> = publicQueryNamespaces.sorted()
 
 internal class PublicQueryNamespace(private val namespace: String) : ManagementNode(namespace) {
-    // The agent commands compose these namespaces, so root help names only declared-effects. Each stays callable.
-    override val hiddenFromHelp: Boolean = namespace != "declared-effects"
-
     override fun help(context: Context) =
         when (namespace) {
             "query" -> "Select declarations, traverse relations, trace affected uses, or investigate value flow."

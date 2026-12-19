@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/amichne/kast/packaging/internal/recipe/recipe-rejections.schema.json",
   "title": "kast-recipe rejection",
-  "description": "Each document that kast-recipe prints when it refuses a request. The recipe exits 64 after it prints one. A rejection that Kast or a Kast shell command prints passes through unchanged and is not described here.",
+  "description": "Each document that kast-recipe prints when it refuses a request. x-recipe-exit names its status: usage exits 2, because the arguments are invalid; refusal exits 64, because the recipe cannot answer a valid request. A rejection that Kast or a Kast shell command prints passes through unchanged and is not described here.",
   "oneOf": [
     {
       "$ref": "#/$defs/ACCEPTED_COMPLETENESS_INVALID"
@@ -158,6 +158,7 @@
   "$defs": {
     "ACCEPTED_COMPLETENESS_INVALID": {
       "description": "An --accepted-completeness flag does not have the value complete or partial.",
+      "x-recipe-exit": "usage",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -175,6 +176,7 @@
     },
     "AMBIGUOUS_DECLARATION": {
       "description": "More than one declaration matches the selector.",
+      "x-recipe-exit": "refusal",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -220,6 +222,7 @@
     },
     "CANDIDATE_MISSING": {
       "description": "A source use names no candidate that Kast can place.",
+      "x-recipe-exit": "refusal",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -237,6 +240,7 @@
     },
     "COLLECT_REQUIRES_START": {
       "description": "A retained read starts after the first row or evidence item, so the recipe cannot collect every page.",
+      "x-recipe-exit": "refusal",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -254,6 +258,7 @@
     },
     "COMPILER_GENERATED": {
       "description": "The name is a member that the Kotlin compiler generates, so it has no source declaration to select.",
+      "x-recipe-exit": "refusal",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -279,6 +284,7 @@
     },
     "CONSTRUCTOR_SELECTION_INCOMPLETE": {
       "description": "The listing of the class's constructors is not complete, so the recipe cannot select each constructor.",
+      "x-recipe-exit": "refusal",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -296,6 +302,7 @@
     },
     "CONTEXT_UNRECOGNIZED": {
       "description": "A source use carries a context token that the recipe does not know.",
+      "x-recipe-exit": "refusal",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -313,6 +320,7 @@
     },
     "DECLARED_EFFECT_SET_IDS_INVALID": {
       "description": "A --declared-effects value is not a comma-separated list of declared effect set IDs.",
+      "x-recipe-exit": "usage",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -330,6 +338,7 @@
     },
     "EVIDENCE_CURSOR_STALLED": {
       "description": "An evidence page did not advance its cursor.",
+      "x-recipe-exit": "refusal",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -347,6 +356,7 @@
     },
     "EXACT_REF_UNAVAILABLE": {
       "description": "Kast returned a row without an exact ref.",
+      "x-recipe-exit": "refusal",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -364,6 +374,7 @@
     },
     "FIELD_UNKNOWN": {
       "description": "A --fields value names a field that the command does not project.",
+      "x-recipe-exit": "usage",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -381,6 +392,7 @@
     },
     "FLAG_NOT_A_RELATION_SCOPE": {
       "description": "A flag in the relation scope position is not a relation scope flag.",
+      "x-recipe-exit": "usage",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -398,6 +410,7 @@
     },
     "FLAG_OWNED_BY_RECIPE": {
       "description": "The command sets --jq and --retain itself, so it does not accept them.",
+      "x-recipe-exit": "usage",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -415,6 +428,7 @@
     },
     "FLOW_INVALID": {
       "description": "The --flow value is not a value flow that impact knows.",
+      "x-recipe-exit": "usage",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -432,6 +446,7 @@
     },
     "IMPACT_VIEW_CONFLICT": {
       "description": "--path and --findings select different views of one impact reply.",
+      "x-recipe-exit": "usage",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -453,6 +468,7 @@
     },
     "LINE_UNAVAILABLE": {
       "description": "Neither the file nor Kast places a row on a line.",
+      "x-recipe-exit": "refusal",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -470,6 +486,7 @@
     },
     "LOCATION_UNAVAILABLE": {
       "description": "A row has no start offset.",
+      "x-recipe-exit": "refusal",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -487,6 +504,7 @@
     },
     "MAX_DECLARATIONS_INVALID": {
       "description": "The --max-declarations value is not a positive integer.",
+      "x-recipe-exit": "usage",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -504,6 +522,7 @@
     },
     "MAX_SITES_INVALID": {
       "description": "The --max-sites value is not a positive integer or all.",
+      "x-recipe-exit": "usage",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -521,6 +540,7 @@
     },
     "NAME_INVALID": {
       "description": "The name is not a Kotlin or Java identifier.",
+      "x-recipe-exit": "usage",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -538,6 +558,7 @@
     },
     "NAME_NOT_REPRESENTABLE": {
       "description": "A name or path holds a quote, backslash or tab, which the recipe cannot carry.",
+      "x-recipe-exit": "refusal",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -555,6 +576,7 @@
     },
     "NO_DECLARATION": {
       "description": "No declaration matches the selector.",
+      "x-recipe-exit": "refusal",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -576,6 +598,7 @@
     },
     "NO_DECLARATION_AT_LINE": {
       "description": "No declaration of the name spans the selected line. The candidates are every declaration of the name in the file.",
+      "x-recipe-exit": "refusal",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -621,6 +644,7 @@
     },
     "OWNER_UNRECOGNIZED": {
       "description": "A row names an owner that the recipe cannot read.",
+      "x-recipe-exit": "refusal",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -638,6 +662,7 @@
     },
     "PACKAGE_NAME_INVALID": {
       "description": "The package is not a dotted name.",
+      "x-recipe-exit": "usage",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -655,6 +680,7 @@
     },
     "PAGES_NOT_RETAINED": {
       "description": "A first page has more rows but no retained result to read them from.",
+      "x-recipe-exit": "refusal",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -672,6 +698,7 @@
     },
     "PAGE_OUTPUT_UNSUPPORTED": {
       "description": "A retained result has an output that the recipe cannot page.",
+      "x-recipe-exit": "refusal",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -689,6 +716,7 @@
     },
     "PAGE_UNREADABLE": {
       "description": "A page from Kast did not have the shape that the recipe reads.",
+      "x-recipe-exit": "refusal",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -706,6 +734,7 @@
     },
     "PATH_INDEX_INVALID": {
       "description": "The --path value is not a positive integer.",
+      "x-recipe-exit": "usage",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -727,6 +756,7 @@
     },
     "PATH_NOT_REPRESENTABLE": {
       "description": "A file path is empty or holds a quote, backslash, tab or control character, which the recipe cannot carry.",
+      "x-recipe-exit": "refusal",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -744,6 +774,7 @@
     },
     "PATH_NOT_SHOWN": {
       "description": "The impact reply prints fewer value paths than --path names.",
+      "x-recipe-exit": "refusal",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -777,6 +808,7 @@
     },
     "REQUEST_TAKES_ONE_FILE": {
       "description": "--request takes one request file and no other arguments.",
+      "x-recipe-exit": "usage",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -794,6 +826,7 @@
     },
     "SEED_INDEX_INVALID": {
       "description": "The --seed value is not a positive integer.",
+      "x-recipe-exit": "usage",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -811,6 +844,7 @@
     },
     "SELECTION_INCOMPLETE": {
       "description": "The declaration listing for the selector is not complete, so the selection is not proven.",
+      "x-recipe-exit": "refusal",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -828,6 +862,7 @@
     },
     "SELECTOR_FILE_UNAVAILABLE": {
       "description": "The --file value is not a regular file.",
+      "x-recipe-exit": "refusal",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -845,6 +880,7 @@
     },
     "SIGNATURE_UNAVAILABLE": {
       "description": "A row has no signature.",
+      "x-recipe-exit": "refusal",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -862,6 +898,7 @@
     },
     "SIGNATURE_UNRECOGNIZED": {
       "description": "A row has a signature that the recipe cannot read.",
+      "x-recipe-exit": "refusal",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -879,6 +916,7 @@
     },
     "SOURCE_LINE_UNREADABLE": {
       "description": "The file holds no line at the position that Kast gave.",
+      "x-recipe-exit": "refusal",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -896,6 +934,7 @@
     },
     "SUBJECT_INCOMPLETE": {
       "description": "The subject declaration was not read completely.",
+      "x-recipe-exit": "refusal",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -913,6 +952,7 @@
     },
     "SUBJECT_KIND_UNRECOGNIZED": {
       "description": "The subject declaration has a kind that the recipe does not know.",
+      "x-recipe-exit": "refusal",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -930,6 +970,7 @@
     },
     "SUBJECT_NOT_OVERRIDABLE": {
       "description": "Only a function or a property takes part in overriding, so no call can dispatch to a subject of this kind.",
+      "x-recipe-exit": "refusal",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -962,6 +1003,7 @@
     },
     "TARGET_UNRECOGNIZED": {
       "description": "A source use binds to a target that the recipe did not request.",
+      "x-recipe-exit": "refusal",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -979,6 +1021,7 @@
     },
     "TEMPORARY_FILE_UNAVAILABLE": {
       "description": "The recipe cannot make a temporary file or directory.",
+      "x-recipe-exit": "refusal",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -996,6 +1039,7 @@
     },
     "TEXT_SEARCH_FAILED": {
       "description": "The text search for the name failed.",
+      "x-recipe-exit": "refusal",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -1013,6 +1057,7 @@
     },
     "TOO_MANY_DECLARATIONS": {
       "description": "More declarations match the name than --max-declarations allows.",
+      "x-recipe-exit": "refusal",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -1065,6 +1110,7 @@
     },
     "VALUE_NOT_REPRESENTABLE": {
       "description": "A flag value holds a quote, backslash or semicolon, which the recipe cannot carry.",
+      "x-recipe-exit": "usage",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -1082,6 +1128,7 @@
     },
     "WALK_BOUND_UNCONFIRMED": {
       "description": "Kast's walk answer does not name the --depth bound that the walk asked for, so the recipe cannot state what bounds the answer.",
+      "x-recipe-exit": "refusal",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -1099,6 +1146,7 @@
     },
     "WALK_DEPTH_INVALID": {
       "description": "The --depth value is missing or is not a whole number from 1 to 1000.",
+      "x-recipe-exit": "usage",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -1120,6 +1168,7 @@
     },
     "WALK_DISPATCH_REQUIRES_CALLERS": {
       "description": "--through-supers follows calls through the supers of each node, so only a callers walk accepts it.",
+      "x-recipe-exit": "usage",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -1137,6 +1186,7 @@
     },
     "WALK_RELATION_INVALID": {
       "description": "The --relation value is missing or is not a relation that walk follows.",
+      "x-recipe-exit": "usage",
       "type": "object",
       "additionalProperties": false,
       "required": [

@@ -8,7 +8,10 @@
 # on stdout; --json prints the document itself. A Kast rejection passes through
 # with Kast's exit status. A recipe refusal is {"type":"recipe_rejected",
 # "reason":TOKEN} and the fields that recipe-rejections.schema.json defines for
-# TOKEN. It is printed as "Refused: TOKEN." and exits 64.
+# TOKEN. It is printed as "Refused: TOKEN." Its schema entry names its status: 2 for
+# invalid arguments, 64 for a valid request that the recipe cannot answer.
+# --help or -h prints the usage of the selected command on stdout and exits 0. A command line that does not parse
+# prints that usage on stderr, prints no document, and exits 2.
 #
 # Every Kast call passes --json: the parsers below read JSON whatever form a
 # command's reply takes by default.
@@ -16,8 +19,8 @@
 # Requires only the installed `kast` command and POSIX sh, sed, grep, sort, uniq, paste and awk.
 set -eu
 
-# refuse REASON [VALUE...] prints each recipe refusal and exits 64. The file is generated from the rejection schema
-# and lies next to this command.
+# refuse REASON [VALUE...] prints each recipe refusal and exits 2 or 64, as its schema class names. The file is
+# generated from the rejection schema and lies next to this command.
 case $0 in */*) recipe_directory=${0%/*} ;; *) recipe_directory=. ;; esac
 if [ ! -r "$recipe_directory/recipe-rejections.sh" ]; then
     printf 'kast-recipe: %s/recipe-rejections.sh is missing. Reinstall Kast.\n' "$recipe_directory" >&2
@@ -56,8 +59,9 @@ kast_json() {
     "$KAST" "$@" --json
 }
 
-usage() {
-    cat >&2 <<'EOF'
+# usage_text prints the whole usage on stdout. Each command's section starts at a line that begins with "  kast ".
+usage_text() {
+    cat <<'EOF'
 Usage: kast VERB, for the agent commands below. Every command prints its answer as text. --json, anywhere in
   the arguments, prints one compact JSON document per answer instead.
   kast find NAME [NAME...] [--preview] [--in DIR] [--kind KIND] [--locals] [--max-declarations N] [--max-sites N|all]
@@ -150,7 +154,46 @@ QUERY_FLAGS are ordinary `kast query` flags, without --jq or --retain.
 RELATION_SCOPE_FLAGS are --relation-in DIR, --relation-source-set NAME,
 --relation-production-only and --relation-exclude-generated.
 EOF
-    exit 64
+}
+
+# recipe_commands are the commands that have their own usage section.
+recipe_commands=" find callers uses callees implementations walk affected impact check collect call-sites dispatch-sites "
+# recipe_command selects the usage section that a usage error prints. It is empty until a known command is selected.
+recipe_command=
+
+# help_for COMMAND prints the usage section of COMMAND, and the flag definitions that it names, on stdout. An empty
+# COMMAND prints the whole usage.
+help_for() {
+    if [ -z "$1" ]; then usage_text; return; fi
+    usage_text | awk -v topic="$1" '
+        /^  kast / { split($0, w, " "); inside = (w[2] == "recipe" ? w[3] : w[2]) == topic }
+        /^[^ ]/ {
+            inside = 0
+            if ($0 ~ /^QUERY_FLAGS /) group = "QUERY_FLAGS"
+            else if ($0 ~ /^RELATION_SCOPE_FLAGS /) group = "RELATION_SCOPE_FLAGS"
+            else if ($0 !~ /^--/) group = ""
+            if (group != "") footer[group] = footer[group] $0 "\n"
+            next
+        }
+        inside { body = body $0 "\n" }
+        END {
+            printf "Usage: add --json anywhere for one compact JSON document per answer.\n%s", body
+            if (index(body, "QUERY_FLAGS")) printf "%s", footer["QUERY_FLAGS"]
+            if (index(body, "RELATION_SCOPE_FLAGS")) printf "%s", footer["RELATION_SCOPE_FLAGS"]
+        }'
+}
+
+# usage rejects the arguments of the selected command: its usage section goes to stderr and the status is 2, as for
+# every Kast usage error. It never prints a document.
+usage() {
+    help_for "$recipe_command" >&2
+    exit 2
+}
+
+# help answers --help or -h with the usage of the selected command on stdout and status 0.
+help() {
+    help_for "$recipe_command"
+    exit 0
 }
 
 # Print a captured Kast or recipe document unchanged and exit with its status. A Kast rejection arrives as $REJECTED.
@@ -665,7 +708,7 @@ else . end'
 
 # The reference sites of one declaration from `kast query sites`, which reads every page, settles the evidence, places
 # each site on its line and classifies it. $@ is the query sites argv after the command; the last argument is the jq
-# projection. A refusal from Kast exits 64, as the recipe's own refusals do.
+# projection. A refusal from Kast exits 64, as the recipe's own refusals of a valid request do.
 reference_sites() {
     sites=$(kast_json query sites "$@") || {
         status=$?
@@ -738,7 +781,7 @@ require_relation_flags() {
 
 # The callers of one declaration from `kast query callers`, which reads every page, places each call on its line and,
 # for an answer that Kast cannot prove, keeps the proven callers and lists the source uses in the same scope. An
-# incomplete report keeps its status 10. A refusal from Kast exits 64, as the recipe's own refusals do.
+# incomplete report keeps its status 10. A refusal from Kast exits 64, as the recipe's own refusals of a valid request do.
 cmd_callers() {
     [ "${1:-}" = "--ref" ] && [ -n "${2:-}" ] || usage
     ref=$2
@@ -1586,7 +1629,7 @@ cmd_find() {
 
 # A value impact investigation from `kast query impact`, which reads every callers page, selects the Nth row that
 # carries a producer seed, runs one retained impact investigation from it, and counts where the paths of a run that
-# is not proven complete stop. A refusal from Kast exits 64, as the recipe's own refusals do.
+# is not proven complete stop. A refusal from Kast exits 64, as the recipe's own refusals of a valid request do.
 cmd_impact() {
     [ "${1:-}" = "--ref" ] && [ -n "${2:-}" ] || usage
     ref=$2 seed_index=1 flow=KOTLIN_FORWARD_V1 path_index= findings=false
@@ -1848,7 +1891,7 @@ cmd_walk() {
 AFFECTED_TEXT_REQUEST="Check every use listed above against the diff. Report each use that the diff breaks as its own finding, at that use's file and line."
 
 # The uses outside a diff from `kast query affected`, which reads the diff, maps each changed line to its declarations
-# and their supers, and lists each one's reference sites. A refusal from Kast exits 64, as the recipe's own refusals do.
+# and their supers, and lists each one's reference sites. A refusal from Kast exits 64, as the recipe's own refusals of a valid request do.
 cmd_affected() {
     [ "${1:-}" = "--base" ] && [ -n "${2:-}" ] || usage
     base=$2
@@ -2675,6 +2718,12 @@ while [ "$remaining" -gt 0 ]; do
     if [ "$argument" = --json ]; then form=json; else set -- "$@" "$argument"; fi
 done
 [ "$#" -gt 0 ] || usage
+case "$recipe_commands" in *" $1 "*) recipe_command=$1 ;; esac
+# --help or -h anywhere answers with the usage of the selected command. Alone it answers with the whole usage. After
+# an unknown command it is a usage error.
+for argument in "$@"; do
+    case "$argument" in --help|-h) [ -n "$recipe_command" ] || [ "$1" = "$argument" ] || usage; help ;; esac
+done
 # The text view of an impact reply: every path, one path in full (--path N), or where the paths stop (--findings).
 impact_view=paths impact_path=0
 if [ "${1:-}" = impact ]; then

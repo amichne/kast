@@ -69,11 +69,15 @@ class LifecycleIngressTest {
     }
 
     @Test
-    fun `ordinary stop uses current workspace and help lists only supported management verbs`() {
+    fun `ordinary stop uses current workspace`() {
         assertEquals(
             ManagementParsing.Selected(ManagementCommand.Stop(WorkspaceScope.Current, true)),
             parseManagementCommand(listOf("stop", "--json")),
         )
+    }
+
+    @Test
+    fun `root help lists every public command and no private one`() {
         val help = parseManagementCommand(listOf("--help")) as ManagementParsing.Print
         assertFalse(help.error)
         for (name in
@@ -83,11 +87,6 @@ class LifecycleIngressTest {
                 "disconnect",
                 "hook",
                 "workspace",
-                "query",
-                "result",
-                "source",
-                "describe",
-                "diagnostic",
             )) assertFalse(
             Regex("(?m)^  $name\\s").containsMatchIn(help.text),
             help.text,
@@ -110,6 +109,16 @@ class LifecycleIngressTest {
                 "affected",
                 "impact",
                 "check",
+                "agent",
+                "recipe",
+                "reset",
+                "config",
+                "index",
+                "query",
+                "result",
+                "source",
+                "diagnostic",
+                "describe",
             )) assertTrue(
             Regex("(?m)^  $name\\s").containsMatchIn(help.text),
             help.text,

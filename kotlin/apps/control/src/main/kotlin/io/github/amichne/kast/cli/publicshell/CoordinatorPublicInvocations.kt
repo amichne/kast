@@ -27,7 +27,7 @@ internal class CoordinatorPublicInvocations(private val product: Path) : PublicI
         val arguments = invocation.arguments
         if (arguments.firstOrNull() in processLocalNamespaces) {
             diagnostics.add("kast: hook commands read process-local state and are not served by the coordinator.")
-            return presentPublicOutput(publicFailure(ToolRpcFailure.INVALID_COMMAND)).outcome(diagnostics)
+            return presentPublicOutput(publicUsageRejection(arguments)).outcome(diagnostics)
         }
         return try {
             presentPublicOutput(

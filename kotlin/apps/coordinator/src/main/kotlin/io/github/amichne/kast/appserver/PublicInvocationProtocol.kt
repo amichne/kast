@@ -46,7 +46,10 @@ internal sealed interface PublicInvocationReply {
     /** The admitted command reads stdin; the frontend answers with one binary frame of at most [maximumBytes]. */
     @Serializable @SerialName("input_required") data class InputRequired(val maximumBytes: Int) : PublicInvocationReply
 
-    /** [output] is the complete presented document; the frontend owns its delivery and the process status. */
+    /**
+     * [output] is the complete presented document, or empty for a usage rejection without `--json` or `--jq`, whose
+     * guidance is in [diagnostics]. The frontend owns delivery and the process status, and writes nothing for empty.
+     */
     @Serializable
     @SerialName("completed")
     data class Completed(

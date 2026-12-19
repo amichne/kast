@@ -27,6 +27,13 @@ SHELL = shutil.which("sh")
 HOSTILE = 'a"b\\c\nd\te\rf\bg\fh\x01i\x1fj\x7fk %s %% \' $HOME `x` é 🙂'
 CANDIDATE_ROWS = '[{"location":"src/A.kt:3","signature":"fun a(): Unit","ref":"exact:v5:A"}]'
 CANDIDATE_FILES = '{"src/A.kt":["3","9"],"src/B.kt":4}'
+# Each reason that rejects the arguments rather than a valid request. It exits 2, as every Kast usage error does.
+USAGE_REASONS = {
+    "ACCEPTED_COMPLETENESS_INVALID", "DECLARED_EFFECT_SET_IDS_INVALID", "FIELD_UNKNOWN", "FLAG_NOT_A_RELATION_SCOPE",
+    "FLAG_OWNED_BY_RECIPE", "FLOW_INVALID", "IMPACT_VIEW_CONFLICT", "MAX_DECLARATIONS_INVALID", "MAX_SITES_INVALID",
+    "NAME_INVALID", "PACKAGE_NAME_INVALID", "PATH_INDEX_INVALID", "REQUEST_TAKES_ONE_FILE", "SEED_INDEX_INVALID",
+    "VALUE_NOT_REPRESENTABLE", "WALK_DEPTH_INVALID", "WALK_DISPATCH_REQUIRES_CALLERS", "WALK_RELATION_INVALID",
+}
 
 
 def load_generator():
@@ -84,8 +91,15 @@ class RejectionContractTest(unittest.TestCase):
             values = [sample(shape) for shape in variant["properties"].values() if "const" not in shape]
             with self.subTest(reason=reason):
                 result = refuse(reason, *values)
-                self.assertEqual((64, b""), (result.returncode, result.stderr))
+                status = 2 if reason in USAGE_REASONS else 64
+                self.assertEqual((status, b""), (result.returncode, result.stderr))
                 self.assertEqual(expected(reason, values), result.stdout)
+
+    def test_each_argument_reason_is_a_usage_error_and_each_other_reason_a_refusal(self) -> None:
+        for reason, variant in schema()["$defs"].items():
+            with self.subTest(reason=reason):
+                self.assertEqual("usage" if reason in USAGE_REASONS else "refusal", variant["x-recipe-exit"])
+        self.assertLessEqual(USAGE_REASONS, set(schema()["$defs"]))
 
     def test_text_is_escaped_as_the_json_encoder_escapes_it(self) -> None:
         for text in (HOSTILE, "plain", "\\", '"', "".join(chr(c) for c in range(1, 32)), "émoji 🙂 中文"):
@@ -151,7 +165,8 @@ class GeneratorRefusalTest(unittest.TestCase):
 
     def variant(self, reason: str, **extra: dict) -> dict:
         properties = {"type": {"const": "recipe_rejected"}, "reason": {"const": reason}, **extra}
-        return {"type": "object", "additionalProperties": False, "required": list(properties), "properties": properties}
+        return {"type": "object", "x-recipe-exit": "refusal", "additionalProperties": False, "required": list(properties),
+                "properties": properties}
 
     def schema_of(self, **definitions: dict) -> dict:
         return {"oneOf": [{"$ref": f"#/$defs/{reason}"} for reason in definitions], "$defs": definitions}
@@ -172,6 +187,9 @@ class GeneratorRefusalTest(unittest.TestCase):
             refusal.ENVELOPE_INVALID: json.dumps(self.schema_of(A={**self.variant("A"), "properties": {
                 "reason": {"const": "A"}, "type": {"const": "recipe_rejected"}}, "required": ["reason", "type"]})),
             refusal.PROPERTY_UNSUPPORTED: json.dumps(self.schema_of(A=self.variant("A", n={"type": "number"}))),
+            refusal.EXIT_INVALID: json.dumps(self.schema_of(A={**self.variant("A"), "x-recipe-exit": "warning"})),
+            refusal.EXIT_INVALID + "/absent": json.dumps(self.schema_of(
+                A={key: value for key, value in self.variant("A").items() if key != "x-recipe-exit"})),
         }
         for name, text in cases.items():
             with self.subTest(case=name):
