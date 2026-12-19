@@ -23,8 +23,9 @@ import kotlinx.serialization.encoding.Encoder
 internal sealed interface QuerySessionRejectionDetail {
     @Serializable
     @SerialName("OUTPUT_ALLOWANCE_REJECTED")
-    data class OutputAllowance(@Required val minimumBytes: Long = PUBLIC_QUERY_OUTPUT_MINIMUM_BYTES) :
-        QuerySessionRejectionDetail
+    data class OutputAllowance(
+        @Required @SerialName("minimum_bytes") val minimumBytes: Long = PUBLIC_QUERY_OUTPUT_MINIMUM_BYTES
+    ) : QuerySessionRejectionDetail
 
     @Serializable
     @SerialName("DETAIL_SELECTOR_REJECTED")

@@ -11,6 +11,16 @@ import io.github.amichne.kast.distribution.managed.CanonicalRootFailure
 import io.github.amichne.kast.distribution.managed.FilesystemCanonicalRootDiscovery
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
+import io.github.amichne.kast.protocol.contract.ChangeApplyRequest
+import io.github.amichne.kast.protocol.contract.ChangeIntentDocument
+import io.github.amichne.kast.protocol.contract.ChangePlanRequest
+import io.github.amichne.kast.protocol.contract.ChangeRecoverRequest
+import io.github.amichne.kast.protocol.contract.ProtocolText
+import io.github.amichne.kast.protocol.contract.SourceEntitySelectionDocument
+import io.github.amichne.kast.protocol.contract.SourceReadAnchorDocument
+import io.github.amichne.kast.protocol.contract.SourceReadRequest
+import io.github.amichne.kast.protocol.contract.SourceRegionSelectionDocument
+import io.github.amichne.kast.protocol.contract.SourceTextRequestDocument
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalJsonDocument
 import io.github.amichne.kast.protocol.wire.presentation.canonicalCliRequestPreparers
 import java.nio.charset.StandardCharsets
@@ -45,22 +55,33 @@ class CliBoundaryContractTest {
             listOf(
                 SemanticCase(
                     listOf("source", "read"),
-                    """{"anchor":{"type":"symbol","selector":"$selector"},"region":{"type":"anchor"},"entities":{"type":"none"},"text":{"type":"complete"},"entityLimit":250,"textByteLimit":65536,"page":{"type":"first"}}""",
+                    requestJson.encodeToString(
+                        SourceReadRequest.serializer(),
+                        SourceReadRequest(
+                            SourceReadAnchorDocument.Symbol(text(selector)),
+                            SourceRegionSelectionDocument.Anchor,
+                            SourceEntitySelectionDocument.None,
+                            SourceTextRequestDocument.Complete,
+                        ),
+                    ),
                     CanonicalOperation.SOURCE_READ,
                 ),
                 SemanticCase(
                     listOf("change", "plan"),
-                    """{"intent":{"kind":"add-file","relativePath":"A.kt","content":"class A"}}""",
+                    requestJson.encodeToString(
+                        ChangePlanRequest.serializer(),
+                        ChangePlanRequest(ChangeIntentDocument.AddFile(text("A.kt"), text("class A"))),
+                    ),
                     CanonicalOperation.CHANGE_PLAN,
                 ),
                 SemanticCase(
                     listOf("change", "apply"),
-                    """{"planIdentity":"plan"}""",
+                    requestJson.encodeToString(ChangeApplyRequest.serializer(), ChangeApplyRequest(text("plan"))),
                     CanonicalOperation.CHANGE_APPLY,
                 ),
                 SemanticCase(
                     listOf("change", "recover"),
-                    """{"planIdentity":"plan"}""",
+                    requestJson.encodeToString(ChangeRecoverRequest.serializer(), ChangeRecoverRequest(text("plan"))),
                     CanonicalOperation.CHANGE_RECOVER,
                 ),
             )
@@ -182,6 +203,14 @@ class CliBoundaryContractTest {
             is Refinement.Refined -> value
             is Refinement.Rejected -> error("Expected refined value, got $failure")
         }
+
+    /** A request document as a caller writes it: the canonical encoding of the request type, with its defaults. */
+    private val requestJson = Json {
+        encodeDefaults = true
+        classDiscriminator = "type"
+    }
+
+    private fun text(value: String): ProtocolText = ProtocolText.parse(value).refinedValue()
 
     private fun exactSelectorToken(): String {
         val payload = "{}".toByteArray(StandardCharsets.UTF_8)

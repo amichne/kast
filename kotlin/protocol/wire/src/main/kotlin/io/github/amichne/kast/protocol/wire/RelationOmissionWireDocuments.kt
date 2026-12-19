@@ -33,23 +33,23 @@ internal data class RelationOmissionWireDocument(
 
 @Serializable
 internal sealed interface RelationOmissionCauseWireDocument {
-    @Serializable @SerialName("unattributed") data object Unattributed : RelationOmissionCauseWireDocument
+    @Serializable @SerialName("UNATTRIBUTED") data object Unattributed : RelationOmissionCauseWireDocument
 
     @Serializable
-    @SerialName("convention_search")
+    @SerialName("CONVENTION_SEARCH")
     data class ConventionSearch(val gap: ConventionSearchGapWireDocument) : RelationOmissionCauseWireDocument
 }
 
 @Serializable
 internal sealed interface ConventionSearchGapWireDocument {
     @Serializable
-    @SerialName("no_provider")
+    @SerialName("NO_PROVIDER")
     data class NoProvider(val role: UnsearchableConventionRoleDocument) : ConventionSearchGapWireDocument
 
-    @Serializable @SerialName("compiled_declaration") data object CompiledDeclaration : ConventionSearchGapWireDocument
+    @Serializable @SerialName("COMPILED_DECLARATION") data object CompiledDeclaration : ConventionSearchGapWireDocument
 
     @Serializable
-    @SerialName("type_link")
+    @SerialName("TYPE_LINK")
     data class TypeLink(val role: ConventionTypeLinkRoleDocument, val location: ConventionLinkLocationWireDocument) :
         ConventionSearchGapWireDocument
 }
@@ -57,20 +57,20 @@ internal sealed interface ConventionSearchGapWireDocument {
 @Serializable
 internal sealed interface ConventionLinkLocationWireDocument {
     @Serializable
-    @SerialName("located")
+    @SerialName("LOCATED")
     data class Located(val file: String, val range: SourceRangeWireDocument) : ConventionLinkLocationWireDocument
 
-    @Serializable @SerialName("unavailable") data object Unavailable : ConventionLinkLocationWireDocument
+    @Serializable @SerialName("UNAVAILABLE") data object Unavailable : ConventionLinkLocationWireDocument
 }
 
 @Serializable
 internal sealed interface RelationOmissionMeasurementWireDocument {
     @Serializable
-    @SerialName("observed_on_page")
+    @SerialName("OBSERVED_ON_PAGE")
     data class ObservedOnPage(val items: Long) : RelationOmissionMeasurementWireDocument
 
     @Serializable
-    @SerialName("unmeasured_on_page")
+    @SerialName("UNMEASURED_ON_PAGE")
     data object UnmeasuredOnPage : RelationOmissionMeasurementWireDocument
 }
 
@@ -79,12 +79,12 @@ internal sealed interface RelationOmissionSamplesWireDocument {
     val locations: List<RelationOmissionLocationWireDocument>
 
     @Serializable
-    @SerialName("complete")
+    @SerialName("COMPLETE")
     data class Complete(override val locations: List<RelationOmissionLocationWireDocument>) :
         RelationOmissionSamplesWireDocument
 
     @Serializable
-    @SerialName("truncated")
+    @SerialName("TRUNCATED")
     data class Truncated(override val locations: List<RelationOmissionLocationWireDocument>) :
         RelationOmissionSamplesWireDocument
 }

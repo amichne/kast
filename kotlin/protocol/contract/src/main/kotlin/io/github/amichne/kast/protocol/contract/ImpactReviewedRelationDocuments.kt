@@ -28,7 +28,9 @@ data class ImpactReviewedCallValueBindingDocument(
     val invocation: ImpactInvocationReferenceDocument,
     val selected: ImpactReviewedOrdinaryTargetDocument,
     override val artifacts: ImpactReviewedArtifactsDocument,
-    @Required val entryReadOrder: ImpactReviewedEntryReadOrderDocument = ImpactReviewedEntryReadOrderDocument.Direct,
+    @Required
+    @SerialName("entry_read_order")
+    val entryReadOrder: ImpactReviewedEntryReadOrderDocument = ImpactReviewedEntryReadOrderDocument.Direct,
 ) : ImpactReviewedValueAuthorityDocument {
     override val supplierRange: ImpactSourceRangeDocument
         get() = invocation.range
@@ -50,10 +52,10 @@ sealed interface ImpactReviewedOrdinaryTargetDocument {
     @SerialName("PROPERTY")
     data class Property(
         override val declaration: ImpactDeclarationReferenceDocument,
-        val qualifiedIdentity: ProtocolText,
+        @SerialName("qualified_identity") val qualifiedIdentity: ProtocolText,
         val receiver: ImpactDeclaredCallbackReceiverDocument,
-        val contextReceivers: BoundedProtocolList<ProtocolText>,
-        val returnType: ProtocolText,
+        @SerialName("context_receivers") val contextReceivers: BoundedProtocolList<ProtocolText>,
+        @SerialName("return_type") val returnType: ProtocolText,
     ) : ImpactReviewedOrdinaryTargetDocument
 }
 
@@ -92,7 +94,9 @@ enum class ImpactReviewedCollectionSelectionDocument {
 @Serializable
 data class ImpactReviewedTupleOriginDocument(
     val binding: ImpactReviewedCallValueBindingDocument,
-    @ProtocolCollectionConstraint(maximumItems = 32) val callStack: BoundedProtocolList<ImpactCallFrameDocument>,
+    @ProtocolCollectionConstraint(maximumItems = 32)
+    @SerialName("call_stack")
+    val callStack: BoundedProtocolList<ImpactCallFrameDocument>,
 )
 
 /** One symbolic returned-pair family, without a runtime iteration or distinct-key assertion. */
@@ -100,11 +104,14 @@ data class ImpactReviewedTupleOriginDocument(
 @SerialName("ASSOCIATION")
 data class ImpactReviewedMapEntryCorrelationDocument(
     val binding: ImpactReviewedValueBindingDocument,
-    val tupleOrigin: ImpactReviewedTupleOriginDocument,
-    val returnRange: ImpactSourceRangeDocument,
-    val returnExecution: ImpactExecutionReferenceDocument,
-    @ProtocolCollectionConstraint(maximumItems = 32) val callStack: BoundedProtocolList<ImpactCallFrameDocument>,
+    @SerialName("tuple_origin") val tupleOrigin: ImpactReviewedTupleOriginDocument,
+    @SerialName("return_range") val returnRange: ImpactSourceRangeDocument,
+    @SerialName("return_execution") val returnExecution: ImpactExecutionReferenceDocument,
+    @ProtocolCollectionConstraint(maximumItems = 32)
+    @SerialName("call_stack")
+    val callStack: BoundedProtocolList<ImpactCallFrameDocument>,
     @EncodeDefault
+    @SerialName("key_evidence")
     val keyEvidence: ImpactReviewedEntryKeyEvidenceDocument = ImpactReviewedEntryKeyEvidenceDocument.Conditional,
 ) : ImpactReviewedMapEntryOriginDocument
 

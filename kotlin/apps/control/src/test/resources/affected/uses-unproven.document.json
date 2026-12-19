@@ -1,16 +1,16 @@
 {
   "operation": "query.run",
-  "status": "rejected",
+  "status": "REJECTED",
   "rejection": {
     "type": "COMPLETION_UNPROVEN",
     "detail": {
       "model": "COMPILER_RESOLVED_STATIC_V1",
       "cause": { "type": "INCOMPLETE_EXECUTION" },
-      "originalCoverage": {
+      "original_coverage": {
         "type": "PARTIAL",
-        "knownMinimum": 13,
+        "known_minimum": 13,
         "limitations": ["RELATION_INCOMPLETE"],
-        "progress": { "type": "terminal_incomplete", "reason": "upstream-incomplete" }
+        "progress": { "type": "TERMINAL_INCOMPLETE", "reason": "UPSTREAM_INCOMPLETE" }
       },
       "stop": "TERMINAL_INCOMPLETE",
       "evidence": {

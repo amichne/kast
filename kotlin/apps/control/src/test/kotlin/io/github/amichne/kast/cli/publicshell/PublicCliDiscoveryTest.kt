@@ -3,11 +3,20 @@ package io.github.amichne.kast.cli.publicshell
 import com.networknt.schema.InputFormat
 import com.networknt.schema.SchemaRegistry
 import com.networknt.schema.SpecificationVersion
+import io.github.amichne.kast.appserver.DaemonOperationFailure
+import io.github.amichne.kast.appserver.ide.ExistingIdeFailure
 import io.github.amichne.kast.appserver.query.PublicToolContract
+import io.github.amichne.kast.cli.CliBoundaryExitStatus
+import io.github.amichne.kast.cli.boundaryExit
+import io.github.amichne.kast.cli.direct.managedPreparationRejected
+import io.github.amichne.kast.cli.direct.managedWorkspaceRejected
 import io.github.amichne.kast.cli.effects.DeclaredEffectSetSchemas
 import io.github.amichne.kast.cli.rpc.QueryCostPlanReply
 import io.github.amichne.kast.cli.rpc.QueryDeliveryFixtures
+import io.github.amichne.kast.cli.rpc.ToolRpcReply
 import io.github.amichne.kast.cli.rpc.planToolQuery
+import io.github.amichne.kast.cli.rpc.presentToolRpcExit
+import io.github.amichne.kast.distribution.contract.ContainerFailure
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.registry.PUBLIC_TOOL_CONTRACT_VERSION
 import io.github.amichne.kast.protocol.registry.PublicToolCatalog
@@ -155,7 +164,7 @@ class PublicCliDiscoveryTest {
                 summary.getValue("flags").jsonArray.associateBy { it.jsonObject.getValue("name").jsonPrimitive.content }
             val seed = flags.getValue("--impact-seed").jsonObject.getValue("schema").jsonObject
             assertEquals(
-                setOf("enclosing", "callable", "anchor", "candidateRef"),
+                setOf("enclosing", "callable", "anchor", "candidate_ref"),
                 seed.getValue("properties").jsonObject.keys,
             )
             assertEquals(listOf("kotlin-forward-v1", "kotlin-java-forward-v2"), flags.spellings("--flow"))
@@ -218,8 +227,33 @@ class PublicCliDiscoveryTest {
     }
 
     @Test
+    fun `query schema accepts boundary failures and rejects the former reason field`() {
+        val schema = document(PublicCliCommandId.QUERY, PublicCliDescribeSection.OUTPUT).getValue("content").jsonObject
+        val validator =
+            SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12).getSchema(schema.toString())
+        val failures =
+            listOf(
+                boundaryExit(CliBoundaryExitStatus.PROTOCOL, "response-decoding-rejected"),
+                managedWorkspaceRejected(DaemonOperationFailure.ManagedWorkspace(ContainerFailure.INVALID_GRADLE_HOME)),
+                managedPreparationRejected(DaemonOperationFailure.Host(ExistingIdeFailure.HOST_UNAVAILABLE)),
+            )
+        for (exit in failures) {
+            val reply = presentToolRpcExit(PublicToolIdentity.QUERY_SYMBOLS, exit)
+            val encoded = Json.encodeToString<ToolRpcReply>(reply)
+            assertTrue(validator.validate(encoded, InputFormat.JSON).isEmpty(), encoded)
+            val previous = encoded.replaceFirst("\"failure\"", "\"reason\"")
+            assertFalse(validator.validate(previous, InputFormat.JSON).isEmpty(), previous)
+        }
+    }
+
+    @Test
     fun `plan output resolves every recursive definition and validates all packaged plans`() {
         for (catalog in PublicToolCatalog.entries) {
+            val summary = document(PublicCliCommandId.QUERY_PLAN, PublicCliDescribeSection.SUMMARY, catalog)
+            assertEquals(
+                "kast.query.plan.v2",
+                summary.getValue("content").jsonObject.getValue("output_schema").jsonPrimitive.content,
+            )
             val schema =
                 document(PublicCliCommandId.QUERY_PLAN, PublicCliDescribeSection.OUTPUT, catalog)
                     .getValue("content")

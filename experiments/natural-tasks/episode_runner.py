@@ -521,7 +521,7 @@ def grade(args: argparse.Namespace) -> dict:
 # Summary --------------------------------------------------------------------------------------------------
 
 KAST_SEMANTIC = re.compile(
-    r"\bkast (find|recipe|query|diagnostic|source|symbols|callers|references|diagnostics|call-sites|dispatch-sites|walk)\b")
+    r"\bkast (find|recipe|query|diagnostic|source|symbols|callers|callees|uses|implementations|references|diagnostics|walk|affected|impact|check)\b")
 
 
 def summarize_trace(trace: str, arm: str) -> dict:

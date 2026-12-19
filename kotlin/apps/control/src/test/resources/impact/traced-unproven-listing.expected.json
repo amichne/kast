@@ -1,9 +1,9 @@
 {
-  "completeness": {"state": "complete", "gaps": []},
+  "completeness": {"state": "COMPLETE", "gaps": []},
   "paths": 0,
   "result": "result:v1:0d6e2c5a-7b3f-4c1d-9e8a-6f5b4a3c2d1e",
-  "live": {"root": "/workspace", "host": "b41c43b0-1f11-4ca9-9ec0-b6fc88cd31c4", "epoch": 7, "contentView": "SAVED_PSI_COMMITTED", "version": 1},
-  "seed_listing": {"completeness": {"state": "partial", "gaps": ["PARTIAL_REPLY"], "cause": "CALLBACK_GRAPH_UNPROVEN"}, "instruction": "Kast did not prove the callers listing complete: other calls to the declaration can exist, and --seed numbers only the seeds this listing proves. The value flow from the selected seed does not depend on that listing."},
+  "live": {"root": "/workspace", "host": "b41c43b0-1f11-4ca9-9ec0-b6fc88cd31c4", "epoch": 7, "content_view": "SAVED_PSI_COMMITTED", "version": 1},
+  "seed_listing": {"completeness": {"state": "PARTIAL", "gaps": ["PARTIAL_REPLY"], "cause": "CALLBACK_GRAPH_UNPROVEN"}, "instruction": "Kast did not prove the callers listing complete: other calls to the declaration can exist, and --seed numbers only the seeds this listing proves. The value flow from the selected seed does not depend on that listing."},
   "value_paths": [],
   "value_paths_left": 0
 }

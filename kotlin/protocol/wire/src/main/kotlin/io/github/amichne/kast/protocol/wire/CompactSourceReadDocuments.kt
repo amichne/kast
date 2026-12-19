@@ -34,12 +34,12 @@ data class CompactSourceReadDocument(
 
 @Serializable(with = CompactSnapshotCodec::class)
 data class CompactSourceSnapshotDocument(
-    val canonicalRoot: String,
+    @SerialName("canonical_root") val canonicalRoot: String,
     val generation: GenerationField? = null,
-    val sourceState: String? = null,
+    @SerialName("source_state") val sourceState: String? = null,
     val file: String,
-    val textIdentity: String,
-    val coordinateUnit: SourceCoordinateUnitWireDocument,
+    @SerialName("text_identity") val textIdentity: String,
+    @SerialName("coordinate_unit") val coordinateUnit: SourceCoordinateUnitWireDocument,
     val length: Int,
     val live: CompactSourceLiveDocument? = null,
 )
@@ -49,7 +49,7 @@ data class CompactSourceLiveDocument(
     val root: String,
     val host: String,
     val epoch: Long,
-    val contentView: String,
+    @SerialName("content_view") val contentView: String,
     val version: Int,
 )
 
@@ -57,8 +57,8 @@ data class CompactSourceLiveDocument(
 
 @Serializable
 data class CompactSourceRangeDocument(
-    @ProtocolIntegerConstraint(minimum = 0) val startInclusive: Int,
-    @ProtocolIntegerConstraint(minimum = 0) val endExclusive: Int,
+    @ProtocolIntegerConstraint(minimum = 0) @SerialName("start_inclusive") val startInclusive: Int,
+    @ProtocolIntegerConstraint(minimum = 0) @SerialName("end_exclusive") val endExclusive: Int,
 )
 
 @Serializable
@@ -73,14 +73,18 @@ data class CompactSourceRegionDocument(
     val selection: CompactSourceSelectionDocument,
 )
 
-@Serializable data class CompactSourceLinesDocument(val startInclusive: Long, val endInclusive: Long)
+@Serializable
+data class CompactSourceLinesDocument(
+    @SerialName("start_inclusive") val startInclusive: Long,
+    @SerialName("end_inclusive") val endInclusive: Long,
+)
 
 @Serializable
 sealed interface CompactSourceTextDocument {
-    @Serializable @SerialName("not-requested") data object NotRequested : CompactSourceTextDocument
+    @Serializable @SerialName("NOT_REQUESTED") data object NotRequested : CompactSourceTextDocument
 
     @Serializable
-    @SerialName("returned")
+    @SerialName("RETURNED")
     data class Returned(
         val text: String,
         val selection: CompactSourceSelectionDocument,
@@ -88,50 +92,50 @@ sealed interface CompactSourceTextDocument {
     ) : CompactSourceTextDocument
 
     @Serializable
-    @SerialName("withheld")
+    @SerialName("WITHHELD")
     data class Withheld(val reason: SourceTextWithheldReasonWireDocument) : CompactSourceTextDocument
 }
 
 @Serializable
 sealed interface CompactSourceTargetDocument {
-    @Serializable @SerialName("candidate") data class Candidate(val selector: String) : CompactSourceTargetDocument
+    @Serializable @SerialName("CANDIDATE") data class Candidate(val selector: String) : CompactSourceTargetDocument
 
     @Serializable
-    @SerialName("local")
+    @SerialName("LOCAL")
     data class Local(@ProtocolIntegerConstraint(minimum = 0) val selection: Int) : CompactSourceTargetDocument
 
     @Serializable
-    @SerialName("unresolved")
+    @SerialName("UNRESOLVED")
     data class Unresolved(val reason: SourceUnresolvedReasonWireDocument) : CompactSourceTargetDocument
 }
 
 @Serializable
 sealed interface CompactSourceEntityDocument {
     @Serializable
-    @SerialName("declaration")
+    @SerialName("DECLARATION")
     data class Declaration(
         val kind: SourceDeclarationKindDocument,
         val name: String,
         val visibility: SourceDeclarationVisibilityDocument,
-        @ProtocolIntegerConstraint(minimum = 0) val nestingDepth: Int,
+        @ProtocolIntegerConstraint(minimum = 0) @SerialName("nesting_depth") val nestingDepth: Int,
         @ProtocolIntegerConstraint(minimum = 0) val parent: Int,
         val selection: CompactSourceSelectionDocument,
         val target: CompactSourceTargetDocument.Candidate,
     ) : CompactSourceEntityDocument
 
     @Serializable
-    @SerialName("value-parameter")
+    @SerialName("VALUE_PARAMETER")
     data class ValueParameter(
         val name: String,
-        @ProtocolIntegerConstraint(minimum = 0) val nestingDepth: Int,
+        @ProtocolIntegerConstraint(minimum = 0) @SerialName("nesting_depth") val nestingDepth: Int,
         @ProtocolIntegerConstraint(minimum = 0) val parent: Int,
         val selection: CompactSourceSelectionDocument,
     ) : CompactSourceEntityDocument
 
     @Serializable
-    @SerialName("call")
+    @SerialName("CALL")
     data class Call(
-        @ProtocolIntegerConstraint(minimum = 0) val nestingDepth: Int,
+        @ProtocolIntegerConstraint(minimum = 0) @SerialName("nesting_depth") val nestingDepth: Int,
         @ProtocolIntegerConstraint(minimum = 0) val parent: Int,
         val selection: CompactSourceSelectionDocument,
         val callee: CompactSourceSelectionDocument,
@@ -139,10 +143,10 @@ sealed interface CompactSourceEntityDocument {
     ) : CompactSourceEntityDocument
 
     @Serializable
-    @SerialName("reference")
+    @SerialName("REFERENCE")
     data class Reference(
         val name: String,
-        @ProtocolIntegerConstraint(minimum = 0) val nestingDepth: Int,
+        @ProtocolIntegerConstraint(minimum = 0) @SerialName("nesting_depth") val nestingDepth: Int,
         @ProtocolIntegerConstraint(minimum = 0) val parent: Int,
         val selection: CompactSourceSelectionDocument,
         val target: CompactSourceTargetDocument,

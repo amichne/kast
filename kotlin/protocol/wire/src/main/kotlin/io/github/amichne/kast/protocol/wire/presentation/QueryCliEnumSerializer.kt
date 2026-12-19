@@ -31,7 +31,7 @@ internal abstract class QueryCliEnumSerializer<Value : Enum<Value>>(
         buildSerialDescriptor(name, SerialKind.ENUM) {
             values.forEach {
                 element(
-                    it.cliName(),
+                    it.name,
                     kotlinx.serialization.descriptors.PrimitiveSerialDescriptor(
                         "$name.${it.name}",
                         kotlinx.serialization.descriptors.PrimitiveKind.STRING,

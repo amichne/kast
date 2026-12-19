@@ -103,7 +103,7 @@ class CallbackEffectRuleLimitTest {
         val valid = Json.encodeToString(serializer, failure)
         for (invalid in
             listOf(
-                valid.replace("\"rules\"", "\"parameters\""),
+                valid.replace("\"RULES\"", "\"PARAMETERS\""),
                 valid.replace("1000", "1001"),
                 valid.replace("Split", "Drop"),
             )) {

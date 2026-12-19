@@ -174,7 +174,7 @@ class PublicCliProcessTest {
         assertEquals(0, fromFile.first)
         assertEquals(fromFile, fromStdin)
         assertEquals(
-            "planned",
+            "PLANNED",
             Json.parseToJsonElement(fromFile.second.trim()).jsonObject.getValue("type").jsonPrimitive.content,
         )
         assertTrue(fromFile.second.endsWith("\n"))
@@ -205,7 +205,7 @@ class PublicCliProcessTest {
         val result = children.child(listOf("query", "--name", "OrderService", "--fields", "name,name", "--json"))
         assertEquals(2, result.first)
         assertEquals(
-            "rejected",
+            "REJECTED",
             Json.parseToJsonElement(result.second).jsonObject.getValue("type").jsonPrimitive.content,
         )
         assertEquals(1, result.second.count { it == '\n' })

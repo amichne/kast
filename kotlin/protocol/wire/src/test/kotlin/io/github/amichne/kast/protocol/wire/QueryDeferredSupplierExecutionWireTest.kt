@@ -197,9 +197,9 @@ class QueryDeferredSupplierExecutionWireTest {
         assertEquals(setOf("file", "range", "name", "kind", "compiler_evidence"), target.keys)
         assertEquals(FILE, target.getValue("file").jsonPrimitive.content)
         assertEquals("read", target.getValue("name").jsonPrimitive.content)
-        assertEquals("function", target.getValue("kind").jsonPrimitive.content)
+        assertEquals("FUNCTION", target.getValue("kind").jsonPrimitive.content)
         val signature = target.getValue("compiler_evidence").jsonObject.getValue("signature").jsonObject
-        assertEquals("sample.read", signature.getValue("qualifiedIdentity").jsonPrimitive.content)
+        assertEquals("sample.read", signature.getValue("qualified_identity").jsonPrimitive.content)
     }
 
     private fun assertAnonymousOwner(raw: JsonObject, start: Int, end: Int) {
@@ -216,17 +216,17 @@ class QueryDeferredSupplierExecutionWireTest {
     private fun assertAnonymousSite(raw: JsonObject, start: Int, end: Int) {
         assertOccurrence(raw.getValue("occurrence").jsonObject, start, end)
         val signature = raw.getValue("compiler_evidence").jsonObject.getValue("signature").jsonObject
-        assertEquals("anonymous@Seed.kt#$start:$end", signature.getValue("qualifiedIdentity").jsonPrimitive.content)
+        assertEquals("anonymous@Seed.kt#$start:$end", signature.getValue("qualified_identity").jsonPrimitive.content)
     }
 
     private fun assertOccurrence(raw: JsonObject, start: Int, end: Int) {
-        assertEquals(setOf("candidateSelector", "file", "range"), raw.keys)
-        assertEquals("candidate:Seed.kt:$start:$end", raw.getValue("candidateSelector").jsonPrimitive.content)
+        assertEquals(setOf("candidate_selector", "file", "range"), raw.keys)
+        assertEquals("candidate:Seed.kt:$start:$end", raw.getValue("candidate_selector").jsonPrimitive.content)
         assertEquals(FILE, raw.getValue("file").jsonPrimitive.content)
         val range = raw.getValue("range").jsonObject
-        assertEquals(setOf("startInclusive", "endExclusive"), range.keys)
-        assertEquals(start, range.getValue("startInclusive").jsonPrimitive.content.toInt())
-        assertEquals(end, range.getValue("endExclusive").jsonPrimitive.content.toInt())
+        assertEquals(setOf("start_inclusive", "end_exclusive"), range.keys)
+        assertEquals(start, range.getValue("start_inclusive").jsonPrimitive.content.toInt())
+        assertEquals(end, range.getValue("end_exclusive").jsonPrimitive.content.toInt())
     }
 
     private fun decodeLegacy(

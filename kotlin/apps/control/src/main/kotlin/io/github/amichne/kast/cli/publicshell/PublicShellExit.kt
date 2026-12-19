@@ -1,8 +1,8 @@
 package io.github.amichne.kast.cli.publicshell
 
-import io.github.amichne.kast.appserver.runtime.isMovedHostedRead
 import io.github.amichne.kast.cli.rpc.ToolRpcFailure
 import io.github.amichne.kast.cli.rpc.ToolRpcReply
+import io.github.amichne.kast.cli.rpc.isMovedPublicRead
 import io.github.amichne.kast.protocol.contract.ChangeRunDocument
 import io.github.amichne.kast.protocol.contract.QuerySemanticHeaderDocumentCoverageType
 import io.github.amichne.kast.protocol.contract.QuerySemanticHeaderDocumentOriginalOutcome
@@ -64,8 +64,7 @@ internal fun classifyPublicReply(
         is ToolRpcReply.Complete -> classifyDocument(reply.document, grant)
         is ToolRpcReply.Qualified -> classifyDocument(reply.document, grant)
         is ToolRpcReply.RejectedDocument ->
-            if (isMovedHostedRead(reply.document.toString())) PublicShellExit.SEMANTIC
-            else classifyDocument(reply.document, grant)
+            if (isMovedPublicRead(reply.document)) PublicShellExit.SEMANTIC else classifyDocument(reply.document, grant)
     }
 
 /**
@@ -103,7 +102,7 @@ internal fun classifyChangeReply(reply: ToolRpcReply): PublicShellExit {
  * its own rejection. Host, boundary, runtime, and moved-read documents are failure evidence, not answers.
  */
 internal fun isSemanticRejection(document: JsonObject): Boolean =
-    !isMovedHostedRead(document.toString()) &&
+    !isMovedPublicRead(document) &&
         try {
             val facts = classificationJson.decodeFromJsonElement<PublicAnswerFacts>(document)
             facts.operation != null &&
@@ -178,7 +177,7 @@ private fun classifyHeader(header: QueryPresentationHeaderDocument, grant: Publi
             "POLICY_REJECTED_EVIDENCE" -> PublicHeaderInterpretation.POLICY_REJECTED_EVIDENCE
             else -> return PublicShellExit.PROTOCOL
         }
-    if (grant == PublicElapsedGrant.EXPLICIT && header.semantic.blockers.stop?.value == "TIME_LIMIT")
+    if (grant == PublicElapsedGrant.EXPLICIT && header.semantic.blockers.stop?.value == "TIME_LIMIT_REACHED")
         return PublicShellExit.ELAPSED
     if (
         interpretation == PublicHeaderInterpretation.POLICY_REJECTED_EVIDENCE ||
@@ -252,12 +251,12 @@ private enum class PublicOutcomeType {
 
 @Serializable
 private enum class PublicFailureCategory {
-    @SerialName("usage") USAGE,
-    @SerialName("root") ROOT,
-    @SerialName("runtime") RUNTIME,
-    @SerialName("transport") TRANSPORT,
-    @SerialName("protocol") PROTOCOL,
-    @SerialName("bootstrap") BOOTSTRAP,
+    USAGE,
+    ROOT,
+    RUNTIME,
+    TRANSPORT,
+    PROTOCOL,
+    BOOTSTRAP,
 }
 
 private enum class PublicHeaderInterpretation {

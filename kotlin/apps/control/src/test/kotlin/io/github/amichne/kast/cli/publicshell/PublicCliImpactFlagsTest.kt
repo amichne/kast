@@ -72,7 +72,7 @@ class PublicCliImpactFlagsTest {
                 listOf("query", "--impact-seed", seed, "--in", "src"),
                 listOf("query", "--impact-seed", seed, "--impact-seed", seed),
                 listOf("query", "--impact-seed", seed, "--output", "value-paths", "--fields", "name"),
-                listOf("query", "--impact-seed", seed, "--terminal", "trace", "--output", "value-paths"),
+                listOf("query", "--impact-seed", seed, "--then", "trace", "--output", "value-paths"),
                 listOf("query", "--name", "target", "--flow", "kotlin-forward-v1"),
             )
             .forEach { assertTrue(parsePublicCliArguments(it) is Refinement.Rejected, it.toString()) }

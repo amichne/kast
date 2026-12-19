@@ -9,7 +9,7 @@ import kotlinx.serialization.json.JsonClassDiscriminator
 /** Original target ordinal and native identity, separate from producer relationship proof. */
 @Serializable
 data class ImpactSiteAccountingDocument(
-    val requestedSiteOrdinal: QueryDiscoveryCountDocument,
+    @SerialName("requested_site_ordinal") val requestedSiteOrdinal: QueryDiscoveryCountDocument,
     val site: ImpactValueSiteReferenceDocument,
     val outcome: ImpactSiteOutcomeDocument,
     val admission: ImpactSiteAdmissionDocument,
@@ -38,7 +38,7 @@ sealed interface ImpactSiteOutcomeDocument {
 @Serializable
 data class ImpactSiteAdmissionDocument(
     val budget: ImpactFlowBudgetDocument,
-    val examinedWorkUnits: QueryDiscoveryCountDocument,
+    @SerialName("examined_work_units") val examinedWorkUnits: QueryDiscoveryCountDocument,
 )
 
 @Serializable

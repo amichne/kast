@@ -117,11 +117,11 @@ class GeneratedCliProjectionTest {
 
         val diagnosticsDocument = Json.parseToJsonElement(diagnosticsProjected.document.value).jsonObject
         assertEquals("diagnostic.check", diagnosticsDocument.getValue("operation").jsonPrimitive.content)
-        assertEquals("partial", diagnosticsDocument.getValue("status").jsonPrimitive.content)
-        assertEquals("IDE_FILE_DIAGNOSTICS", diagnosticsDocument.getValue("analysisKind").jsonPrimitive.content)
+        assertEquals("PARTIAL", diagnosticsDocument.getValue("status").jsonPrimitive.content)
+        assertEquals("IDE_FILE_DIAGNOSTICS", diagnosticsDocument.getValue("analysis_kind").jsonPrimitive.content)
         assertEquals(1, diagnosticsDocument.getValue("diagnostics").jsonArray.size)
         assertEquals(
-            "indexing",
+            "INDEXING",
             diagnosticsDocument
                 .getValue("qualification")
                 .jsonObject
@@ -146,14 +146,14 @@ class GeneratedCliProjectionTest {
             ) as ProjectedOperationOutcome.Qualified
         val qualification = diagnostics.qualification().jsonObject
         assertEquals(
-            setOf("knownDiagnosticCount", "resultLimitReached", "analyzedFiles", "limitations"),
+            setOf("known_diagnostic_count", "result_limit_reached", "analyzed_files", "limitations"),
             qualification.keys,
         )
-        assertEquals("0", qualification.getValue("knownDiagnosticCount").jsonPrimitive.content)
-        assertEquals("true", qualification.getValue("resultLimitReached").jsonPrimitive.content)
+        assertEquals("0", qualification.getValue("known_diagnostic_count").jsonPrimitive.content)
+        assertEquals("true", qualification.getValue("result_limit_reached").jsonPrimitive.content)
         assertEquals(
             listOf("src/A.kt"),
-            qualification.getValue("analyzedFiles").jsonArray.map { it.jsonPrimitive.content },
+            qualification.getValue("analyzed_files").jsonArray.map { it.jsonPrimitive.content },
         )
         assertTrue(qualification.getValue("limitations").jsonArray.isEmpty())
     }
@@ -165,7 +165,7 @@ class GeneratedCliProjectionTest {
                 as ProjectedOperationOutcome.Rejected
 
         assertEquals(
-            "{\"operation\":\"change.recover\",\"status\":\"rejected\"," + "\"reason\":\"journal-unavailable\"}",
+            "{\"operation\":\"change.recover\",\"status\":\"REJECTED\"," + "\"reason\":\"JOURNAL_UNAVAILABLE\"}",
             projected.document.value,
         )
     }

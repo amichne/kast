@@ -32,7 +32,7 @@ class PublicSitesCommandTest {
                 firstAction(scoped) to
                     listOf("query", "--ref", "exact:v5:T", "--relation", "references", "--output", "occurrences") +
                         listOf("--relation-in", "src", "--relation-source-set", "main") +
-                        listOf("--relation-production-only", "--relation-exclude-generated", "--retain") +
+                        listOf("--relation-sources=production", "--relation-generated=exclude", "--retain") +
                         budget,
                 rowsAction(result, QueryResultCursor.parse(3).fixtureValue()) to
                     listOf("result", "read", "--ref", result, "--cursor", "3", "--output", "occurrences") + budget,

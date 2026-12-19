@@ -15,7 +15,7 @@ sealed interface ImpactExecutionStopDocument {
     data class Cycle(
         val producer: ImpactValueSiteReferenceDocument,
         val prefix: BoundedProtocolList<ImpactPathStepDocument>,
-        val repeatedAt: QueryDiscoveryCountDocument,
+        @SerialName("repeated_at") val repeatedAt: QueryDiscoveryCountDocument,
         val source: ImpactValueSiteReferenceDocument,
     ) : ImpactExecutionStopDocument
 
@@ -23,7 +23,7 @@ sealed interface ImpactExecutionStopDocument {
     @SerialName("CHECKPOINT_CAPACITY")
     data class CheckpointCapacity(
         val source: ImpactValueSiteReferenceDocument,
-        val requiredBytes: QueryDiscoveryCountDocument,
-        val availableBytes: QueryDiscoveryCountDocument,
+        @SerialName("required_bytes") val requiredBytes: QueryDiscoveryCountDocument,
+        @SerialName("available_bytes") val availableBytes: QueryDiscoveryCountDocument,
     ) : ImpactExecutionStopDocument
 }

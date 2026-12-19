@@ -27,9 +27,9 @@ None establishes runtime behavior or unrestricted transitive reachability.
 | Question | Operation | Inputs and expansion | Evidence returned |
 | --- | --- | --- | --- |
 | Which declaration is this? | Selection | Name, scope, location, or issued exact refs; no implicit relationship expansion | Exact symbols with signatures and locations |
-| Who calls it, or what lies within N relationship hops? | Relation / traversal | `EXPAND_RELATION` follows one selected relation; `WALK` repeats it to `maximumDepth` | Symbols or individual occurrences; `TRAVERSAL_RECORDS` preserve walk depth |
+| Who calls it, or what lies within N relationship hops? | Relation / traversal | `EXPAND_RELATION` follows one selected relation; `WALK` repeats it to `maximum_depth` | Symbols or individual occurrences; `TRAVERSAL_RECORDS` preserve walk depth |
 | What declarations are affected through the standard use recipe? | `TRACE` terminal | Exact declarations; references, implementations or overrides, direct callers, and one further caller layer | Grouped symbols with proven connections and occurrences |
-| Where does this produced value flow? | `IMPACT` source | A `producerSeed` from a `callers` row with `--output occurrences`, given unchanged with `--impact-seed`; a row without one names why in `producerSeedUnavailable`; forward Kotlin value flow | `VALUE_PATHS` or six `IMPACT_WITNESS` views, retaining model provenance and unresolved boundaries |
+| Where does this produced value flow? | `IMPACT` source | A `producer_seed` from a `callers` row with `--output occurrences`, given unchanged with `--impact-seed`; a row without one names why in `producer_seed_unavailable`; forward Kotlin value flow | `VALUE_PATHS` or six `IMPACT_WITNESS` views, retaining model provenance and unresolved boundaries |
 | Which declarations satisfy a compound condition? | Set stages over retained results | `--intersect`, `--union`, `--minus`, `--with`, `--without` with a retained right side | Symbols by canonical identity; absence stages need complete right coverage |
 
 ### Details — Climb supers and identify companion uses
@@ -43,9 +43,9 @@ It is a use of the class, and the call binds to the companion.
 ### Details — Set expansion scope
 
 Discovery scope selects seeds; expansion scope restricts destinations.
-Without an expansion scope, `EXPAND_RELATION`, `TRACE`, and a `WALK` without `maximumDepth` search the workspace.
-A `WALK` with `maximumDepth` searches only the scope of each seed, `RETAINED_SEED`.
-To compare a `WALK` with a `CALLERS` query, give both the same `expansionScope`.
+Without an expansion scope, `EXPAND_RELATION`, `TRACE`, and a `WALK` without `maximum_depth` search the workspace.
+A `WALK` with `maximum_depth` searches only the scope of each seed, `RETAINED_SEED`.
+To compare a `WALK` with a `CALLERS` query, give both the same `expansion_scope`.
 `CALLERS` follows incoming calls; `CALLEES` follows outgoing calls, including constructors.
 
 ## Calls inside stored lambdas
@@ -70,9 +70,9 @@ A Kast caller is a declaration that runs the call. Each caller row has an `attri
 | `attribution.kind` | The row names | Proof |
 | --- | --- | --- |
 | `"lexical"` | The function that contains the call and runs it in its body, also through an inline lambda. | The compiler. |
-| `"callback-in-place"` | The function that contains a lambda that runs before its callee returns. | `proof.kind` is `compiler-scan`, `binary-contract`, or `declared-effect`. |
-| `"callback-invoker"` | The member that a declared effect names as the code that later runs the stored lambda. | `rule` names the declared effect set and rule. |
-| `"callback-deferred"` | The property whose `by lazy` delegate runs the lambda on its first read. | The `kotlin.lazy` binary. |
+| `"CALLBACK_IN_PLACE"` | The function that contains a lambda that runs before its callee returns. | `proof.kind` is `COMPILER_SCAN`, `BINARY_CONTRACT`, or `DECLARED_EFFECT`. |
+| `"CALLBACK_INVOKER"` | The member that a declared effect names as the code that later runs the stored lambda. | `rule` names the declared effect set and rule. |
+| `"CALLBACK_DEFERRED"` | The property whose `by lazy` delegate runs the lambda on its first read. | The `kotlin.lazy` binary. |
 
 ### Example — Distinguish registration from invocation
 
@@ -90,15 +90,15 @@ For a raw `kast query`, inspect `.document.rejection.detail.cause.type` and the 
 `.document.rejection.detail.evidence`.
 Use only requests present in the answer. Preserve the original expansion scope.
 
-- `nextQuery` reads retained evidence. A partial answer (exit 10) can contain proven callers and omissions.
+- `next_query` reads retained evidence. A partial answer (exit 10) can contain proven callers and omissions.
   Zero retained rows leaves the caller question open.
 - `.document.rejection.detail.header` gives the stop, the coverage and the count of confirmed rows.
   Its `absence` is always `NOT_PROVEN`.
 - `omission_samples` in the original evidence summary lists up to five omitted locations as file, range and reason.
   `remaining` counts the located omissions that the list does not show.
-- `seedQuery` asks for source uses of the same symbols. It can identify the enclosing declaration even when
+- `seed_query` asks for source uses of the same symbols. It can identify the enclosing declaration even when
   Kast cannot establish who executes a callback. An `INCOMPLETE_EXECUTION` rejection can omit this request.
-  In that case use `kast recipe call-sites --ref "$ref"` with the same relation scope for each exact ref.
+  In that case use `kast uses --ref "$ref"` with the same relation scope for each exact ref.
 
 ### Example — Read retained callers
 
@@ -106,15 +106,15 @@ Save the rejection as `answer.json`. With external `jq`, extract the issued requ
 through standard input. Shell process substitution can produce an invalid request path.
 
 ```sh
-request=$(jq -ec '.document.rejection.detail.evidence.nextQuery' answer.json) &&
+request=$(jq -ec '.document.rejection.detail.evidence.next_query' answer.json) &&
   printf '%s\n' "$request" | kast query --request - --json
 ```
 
-For source uses, substitute `seedQuery` for `nextQuery` when present. Check the returned completeness on each read.
+For source uses, substitute `seed_query` for `next_query` when present. Check the returned completeness on each read.
 
 ### Details — Check a proof dependency outside the scope
 
-With a `SOURCE_DOMAIN`, `.document.rejection.detail.proofDependency` names the stored lambda as a proof dependency.
+With a `SOURCE_DOMAIN`, `.document.rejection.detail.proof_dependency` names the stored lambda as a proof dependency.
 It is not a destination, and it can lie outside the scope.
 A declaration inside the scope can invoke that lambda, so the lambda decides which callers the scope has.
 
@@ -124,7 +124,7 @@ A declaration inside the scope can invoke that lambda, so the lambda decides whi
 For `steps.step { target() }`, ask who calls **`target`**. Asking who calls `step` finds the registration site.
 Use `kast find target --fields ref` or [select by signature](recipes.md#select-exactly) for overloads.
 Keep the requested scope on both queries.
-Start without declared effect sets. If you only need source uses, follow the [`seedQuery` recovery](#recover-callers-after-callback-rejection).
+Start without declared effect sets. If you only need source uses, follow the [`seed_query` recovery](#recover-callers-after-callback-rejection).
 
 Review the workspace's claims against source before opting in. Replace `acme-steps` with the reviewed ID.
 Use `--declared-effects=ID,ID` for several sets, with no spaces. Bare `--declared-effects` selects all sets for that query.
@@ -156,7 +156,7 @@ Use the full query for attribution and callback observations.
 Read `.document.question.proof_model.id` and `.document.question.proof_model.declared_effect_sets[].rules[]`.
 Under `COMPILER_RESOLVED_DECLARED_EFFECTS_V1`, cite the set and applied rule. An empty rule list means
 no rule from that set was applied. For each `.document.items[].connections[].attribution`, distinguish
-`lexical` from `callback-invoker` and check the proof of `callback-in-place`. A `declared-effect` is a workspace claim.
+`lexical` from `CALLBACK_INVOKER` and check the proof of `CALLBACK_IN_PLACE`. A `DECLARED_EFFECT` is a workspace claim.
 Use `--fields name,signature,location` to tell overloaded callers apart.
 
 ### Details — Check callback proof and scope
@@ -211,7 +211,7 @@ In `kast/effects/steps.json` use a unique set ID and a stable rule ID.
 }
 ```
 
-Run the check and the named query again. For the example, look for `run` with `callback-invoker` and
+Run the check and the named query again. For the example, look for `run` with `CALLBACK_INVOKER` and
 `acme-steps` rule `steps.step`. Preserve any rejection or incomplete result.
 
 ### Details — Select the owner and count callback inputs
@@ -268,7 +268,7 @@ kast query --all --kind function --in services/orders --source-set main --visibi
 
 ### Details — Limit relation destinations
 
-`--relation-in DIR`, `--relation-source-set NAME`, `--relation-production-only`, and `--relation-exclude-generated` lower to one `SOURCE_DOMAIN` expansion scope.
+`--relation-in DIR`, `--relation-source-set NAME`, `--relation-sources=production|test|all`, and `--relation-generated=exclude|include` lower to one `SOURCE_DOMAIN` expansion scope.
 That scope applies to every `EXPAND_RELATION` stage and to a `TRACE` terminal. It restricts destinations before native enumeration.
 Omit the source-set flags to include all imported source sets in scope. A `SOURCE_DOMAIN` includes test and generated
 sources unless the policy flags exclude them. The default workspace caller query excludes generated sources.
@@ -281,7 +281,7 @@ These flags reject when the query has no relation stage and no trace.
 To walk one relation, run [`kast walk`](recipes.md#walk-several-hops-of-one-relation); it writes the request.
 For any other `WALK`, `IMPACT`, retention, or composition, adapt one installed example.
 
-Replace each placeholder ref with an issued ref. For a `RUN` request, set `request.executionBudget.maxResults`.
+Replace each placeholder ref with an issued ref. For a `RUN` request, set `request.execution_budget.max_results`.
 Pass the document with `kast query --request FILE`, or with `--request -` when stdin holds it.
 
 ### Example — Select an installed request
@@ -325,7 +325,7 @@ Set `KAST_DEBUG=1` to send preparation stages to stderr.
 ### Details — Project a rejected answer
 
 `--jq` projects complete, partial, and rejected answers. The exit status keeps the completeness, so a nonzero status with projected output is still a partial or rejected answer.
-On a rejected answer, project the cause and its recovery, for example `--jq '.document | {rejection, next_action}'`; a retained rejection names `nextQuery` under `.document.rejection.detail.evidence`.
+On a rejected answer, project the cause and its recovery, for example `--jq '.document | {rejection, next_action}'`; a retained rejection names `next_query` under `.document.rejection.detail.evidence`.
 If the filter fails on a partial or rejected answer, Kast prints the original document instead. Command, runtime, I/O, and protocol failures always print their whole document.
 
 ## Interpret CLI exit codes
@@ -357,19 +357,19 @@ A projected answer retains the original exit status. For exit 4, check the [caus
 
 | Code | Meaning | Action |
 | --- | --- | --- |
-| `read_retained_result` | The `next_action` when Kast did not prove an answer complete but kept its confirmed rows | Run `nextQuery` unchanged. Report the rows as a partial answer. Inspect `omission_samples` for where rows can be missing. |
-| `rerun_accepting_partial` | The `next_action` when Kast refused before the read, because the answer cannot be complete | Read `evidence.omissions` for each gap and its cause. To read the confirmed rows, send the same request again with `acceptedCompleteness` set to `PARTIAL`, or add `--accepted-completeness=partial`. The answer is then a partial page with `completeness.state` `partial` and its `gaps`. Report those rows as a partial answer. |
-| `report_failure` | The `next_action` when Kast kept no rows and no change to the request is known to help | Report the cause. Do not repeat the same request. |
-| `reacquire_authority` | The `next_action` for a reference that this Host does not accept | Select the declaration again and use the new ref. |
-| `reimport_workspace` | The `next_action` when the query scope holds source in a directory that the imported model does not contain | Run the rejection's `recovery_command`, such as `kast stop --workspace /repo`, then repeat the query. The next Host start imports the Gradle project again. |
-| `CALLBACK_GRAPH_UNPROVEN` | Kast cannot prove who runs a stored lambda | Do not name the enclosing function as the caller. Run `seedQuery` for its source uses, or `--declared-effects` when `kast declared-effects check` shows an `APPLIES` rule. |
+| `READ_RETAINED_RESULT` | The `next_action` when Kast did not prove an answer complete but kept its confirmed rows | Run `next_query` unchanged. Report the rows as a partial answer. Inspect `omission_samples` for where rows can be missing. |
+| `RERUN_ACCEPTING_PARTIAL` | The `next_action` when Kast refused before the read, because the answer cannot be complete | Read `evidence.omissions` for each gap and its cause. To read the confirmed rows, send the same request again with `accepted_completeness` set to `PARTIAL`, or add `--accepted-completeness=partial`. The answer is then a partial page with `completeness.state` `PARTIAL` and its `gaps`. Report those rows as a partial answer. |
+| `REPORT_FAILURE` | The `next_action` when Kast kept no rows and no change to the request is known to help | Report the cause. Do not repeat the same request. |
+| `REACQUIRE_AUTHORITY` | The `next_action` for a reference that this Host does not accept | Select the declaration again and use the new ref. |
+| `REIMPORT_WORKSPACE` | The `next_action` when the query scope holds source in a directory that the imported model does not contain | Run the rejection's `recovery_command`, such as `kast stop --workspace /repo`, then repeat the query. The next Host start imports the Gradle project again. |
+| `CALLBACK_GRAPH_UNPROVEN` | Kast cannot prove who runs a stored lambda | Do not name the enclosing function as the caller. Run `seed_query` for its source uses, or `--declared-effects` when `kast declared-effects check` shows an `APPLIES` rule. |
 
 ## Controlled edits
 #topic/edit
 
 `kast edit add-declaration` adds one declaration at an exact top-level target. `kast edit replace-body` replaces the
 block body of one named, non-inline function. Each command reads one JSON request with `--request FILE` or
-`--request -`: the issued `exactTarget` and the `declaration` or `body` text.
+`--request -`: the issued `exact_target` and the `declaration` or `body` text.
 Read the request documents with `kast describe edit.add-declaration --section examples --json`.
 Select the exact target with `kast find NAME --fields ref` before a source change, and copy the ref unchanged.
 Source changes need the user's request and an issued exact target.

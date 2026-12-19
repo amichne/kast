@@ -18,7 +18,7 @@ class SavedConfigurationAdmissionTest {
             assertEquals(2, exit.code)
             assertTrue(exit is CliExit.BoundaryRejected)
             assertTrue(
-                (exit as CliExit.BoundaryRejected).document.value.contains("unsupported-private-installer-command")
+                (exit as CliExit.BoundaryRejected).document.value.contains("UNSUPPORTED_PRIVATE_INSTALLER_COMMAND")
             )
         }
     }

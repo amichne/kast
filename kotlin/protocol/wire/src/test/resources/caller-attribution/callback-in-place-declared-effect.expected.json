@@ -1,7 +1,7 @@
 {
-  "kind": "callback-in-place",
+  "kind": "CALLBACK_IN_PLACE",
   "proof": {
-    "kind": "declared-effect",
+    "kind": "DECLARED_EFFECT",
     "rule": {
       "set": "acme-flow",
       "version": 2,

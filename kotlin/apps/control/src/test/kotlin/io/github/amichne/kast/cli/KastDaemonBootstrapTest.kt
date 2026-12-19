@@ -23,7 +23,7 @@ class KastDaemonBootstrapTest {
         }
         assertEquals(
             BrokerServerRun.Rejected(BrokerServerFailure.CONFIGURATION_REJECTED),
-            runDaemonBootstrap(emptyList(), managed + ("KAST_SAVED_CONFIGURATION_FAILURE" to "rejected")) {
+            runDaemonBootstrap(emptyList(), managed + ("KAST_SAVED_CONFIGURATION_FAILURE" to "REJECTED")) {
                 error("Must not admit coordinator")
             },
         )

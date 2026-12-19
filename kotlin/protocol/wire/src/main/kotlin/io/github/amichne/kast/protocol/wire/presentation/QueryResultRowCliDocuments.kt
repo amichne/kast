@@ -28,7 +28,7 @@ internal sealed interface QueryResultItemCliDocument {
     ) : QueryResultItemCliDocument
 
     @Serializable
-    @SerialName("exact-symbol-node")
+    @SerialName("EXACT_SYMBOL_NODE")
     data class ExactSymbolNode(
         @ProtocolStringConstraint(pattern = "^node:v1:[0-9a-f]{64}$") val node: String,
         val kind: SymbolKindWireDocument,
@@ -49,7 +49,7 @@ internal sealed interface QueryResultItemCliDocument {
     ) : QueryResultItemCliDocument
 
     @Serializable
-    @SerialName("reference-edge")
+    @SerialName("REFERENCE_EDGE")
     data class ReferenceEdge(
         @SerialName("row_id")
         @ProtocolStringConstraint(pattern = QueryResultRowReference.SERIALIZED_PATTERN)
@@ -73,7 +73,7 @@ internal sealed interface QueryResultItemCliDocument {
     ) : QueryResultItemCliDocument
 
     @Serializable
-    @SerialName("exact-symbol")
+    @SerialName("EXACT_SYMBOL")
     data class ExactSymbol(
         @ProtocolStringConstraint(pattern = "^exact:v[2345]:") val ref: String,
         val kind: SymbolKindWireDocument,
@@ -93,7 +93,7 @@ internal sealed interface QueryResultItemCliDocument {
     ) : QueryResultItemCliDocument
 
     @Serializable
-    @SerialName("occurrence")
+    @SerialName("OCCURRENCE")
     data class Occurrence(
         @ProtocolStringConstraint(pattern = "^exact:v[2345]:") val ref: String,
         val relation: RelationFactCliDocument,
@@ -102,14 +102,16 @@ internal sealed interface QueryResultItemCliDocument {
         @ProtocolStringConstraint(pattern = QueryResultRowReference.SERIALIZED_PATTERN)
         val rowId: String? = null,
         @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        @SerialName("producer_seed")
         val producerSeed: io.github.amichne.kast.protocol.contract.QueryImpactProducerDocument? = null,
         @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        @SerialName("producer_seed_unavailable")
         val producerSeedUnavailable: io.github.amichne.kast.protocol.contract.QueryProducerSeedUnavailableDocument? =
             null,
     ) : QueryResultItemCliDocument
 
     @Serializable
-    @SerialName("reference-occurrence")
+    @SerialName("REFERENCE_OCCURRENCE")
     data class ReferenceOccurrence(
         @ProtocolStringConstraint(pattern = "^exact:v[2345]:") val ref: String,
         val occurrence: RelationReferenceOccurrenceWireDocument,
@@ -120,7 +122,7 @@ internal sealed interface QueryResultItemCliDocument {
     ) : QueryResultItemCliDocument
 
     @Serializable
-    @SerialName("traversal_record")
+    @SerialName("TRAVERSAL_RECORD")
     data class TraversalRecord(
         @ProtocolStringConstraint(pattern = "^exact:v[2345]:") val ref: String,
         val record: QueryTraversalRecordCliDocument,
@@ -131,7 +133,7 @@ internal sealed interface QueryResultItemCliDocument {
     ) : QueryResultItemCliDocument
 
     @Serializable
-    @SerialName("binding_row")
+    @SerialName("BINDING_ROW")
     data class BindingRow(
         val left: QueryBindingCellCliDocument,
         val right: QueryBindingCellCliDocument,
@@ -145,14 +147,14 @@ internal sealed interface QueryResultItemCliDocument {
 @Serializable
 internal sealed interface QueryBindingCellCliDocument {
     @Serializable
-    @SerialName("symbol")
+    @SerialName("SYMBOL")
     data class Symbol(
         @ProtocolStringConstraint(pattern = "^[A-Za-z][A-Za-z0-9_]{0,63}$", maximumLength = 64) val name: String,
         val symbol: QueryResultItemCliDocument.ExactSymbol,
     ) : QueryBindingCellCliDocument
 
     @Serializable
-    @SerialName("occurrence")
+    @SerialName("OCCURRENCE")
     data class Occurrence(
         @ProtocolStringConstraint(pattern = "^[A-Za-z][A-Za-z0-9_]{0,63}$", maximumLength = 64) val name: String,
         val symbol: QueryResultItemCliDocument.ExactSymbol,
@@ -163,8 +165,12 @@ internal sealed interface QueryBindingCellCliDocument {
 @Serializable
 internal data class QuerySourceWindowCliDocument(
     val text: String,
-    @io.github.amichne.kast.protocol.contract.ProtocolIntegerConstraint(minimum = 1) val startLine: Long,
-    @io.github.amichne.kast.protocol.contract.ProtocolIntegerConstraint(minimum = 1) val endLine: Long,
+    @io.github.amichne.kast.protocol.contract.ProtocolIntegerConstraint(minimum = 1)
+    @SerialName("start_line")
+    val startLine: Long,
+    @io.github.amichne.kast.protocol.contract.ProtocolIntegerConstraint(minimum = 1)
+    @SerialName("end_line")
+    val endLine: Long,
 )
 
 @Serializable
@@ -172,6 +178,7 @@ internal data class QueryExactLocationCliDocument(
     @Serializable(with = io.github.amichne.kast.protocol.contract.WorkspaceFileSerializer::class) val file: String,
     val range: SourceRangeCliDocument,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    @SerialName("name_offset")
     val nameOffset: ProtocolOffset? = null,
 )
 

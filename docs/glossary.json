@@ -459,7 +459,74 @@
         }
       ],
       "related": [],
-      "rejectedForms": []
+      "rejectedForms": [
+        {
+          "type": "REPLACE",
+          "form": "relation-production-only",
+          "reason": "The flag name contradicted its value, or two flags selected one choice. Public contract 24 names each flag by the axis it selects, with no alias for the old name.",
+          "evidence": [
+            {
+              "type": "JUSTIFICATION",
+              "text": "PublicCliFlag names --relation-sources=production|test|all and --relation-generated=exclude|include; the recipe shell names --impl-sources and --site-sources."
+            }
+          ]
+        },
+        {
+          "type": "REPLACE",
+          "form": "relation-exclude-generated",
+          "reason": "The flag name contradicted its value, or two flags selected one choice. Public contract 24 names each flag by the axis it selects, with no alias for the old name.",
+          "evidence": [
+            {
+              "type": "JUSTIFICATION",
+              "text": "PublicCliFlag names --relation-sources=production|test|all and --relation-generated=exclude|include; the recipe shell names --impl-sources and --site-sources."
+            }
+          ]
+        },
+        {
+          "type": "REPLACE",
+          "form": "impl-production-only",
+          "reason": "The flag name contradicted its value, or two flags selected one choice. Public contract 24 names each flag by the axis it selects, with no alias for the old name.",
+          "evidence": [
+            {
+              "type": "JUSTIFICATION",
+              "text": "PublicCliFlag names --relation-sources=production|test|all and --relation-generated=exclude|include; the recipe shell names --impl-sources and --site-sources."
+            }
+          ]
+        },
+        {
+          "type": "REPLACE",
+          "form": "impl-tests-only",
+          "reason": "The flag name contradicted its value, or two flags selected one choice. Public contract 24 names each flag by the axis it selects, with no alias for the old name.",
+          "evidence": [
+            {
+              "type": "JUSTIFICATION",
+              "text": "PublicCliFlag names --relation-sources=production|test|all and --relation-generated=exclude|include; the recipe shell names --impl-sources and --site-sources."
+            }
+          ]
+        },
+        {
+          "type": "REPLACE",
+          "form": "site-production-only",
+          "reason": "The flag name contradicted its value, or two flags selected one choice. Public contract 24 names each flag by the axis it selects, with no alias for the old name.",
+          "evidence": [
+            {
+              "type": "JUSTIFICATION",
+              "text": "PublicCliFlag names --relation-sources=production|test|all and --relation-generated=exclude|include; the recipe shell names --impl-sources and --site-sources."
+            }
+          ]
+        },
+        {
+          "type": "REPLACE",
+          "form": "site-tests-only",
+          "reason": "The flag name contradicted its value, or two flags selected one choice. Public contract 24 names each flag by the axis it selects, with no alias for the old name.",
+          "evidence": [
+            {
+              "type": "JUSTIFICATION",
+              "text": "PublicCliFlag names --relation-sources=production|test|all and --relation-generated=exclude|include; the recipe shell names --impl-sources and --site-sources."
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "complete-coverage",
@@ -518,6 +585,50 @@
             {
               "type": "JUSTIFICATION",
               "text": "Public documents carry the status value `partial` for a proved minimum with stated limits."
+            }
+          ]
+        },
+        {
+          "type": "REPLACE",
+          "form": "time-limit-reached",
+          "reason": "One concept had several spellings. Public contract 24 spells each limit and readiness value once, in SCREAMING_SNAKE.",
+          "evidence": [
+            {
+              "type": "JUSTIFICATION",
+              "text": "Every limitation, stop and rejection document spells TIME_LIMIT_REACHED, WORK_LIMIT_REACHED, WORKSPACE_NOT_READY and RETENTION_CAPACITY_EXCEEDED."
+            }
+          ]
+        },
+        {
+          "type": "REPLACE",
+          "form": "work-limit-reached",
+          "reason": "One concept had several spellings. Public contract 24 spells each limit and readiness value once, in SCREAMING_SNAKE.",
+          "evidence": [
+            {
+              "type": "JUSTIFICATION",
+              "text": "Every limitation, stop and rejection document spells TIME_LIMIT_REACHED, WORK_LIMIT_REACHED, WORKSPACE_NOT_READY and RETENTION_CAPACITY_EXCEEDED."
+            }
+          ]
+        },
+        {
+          "type": "REPLACE",
+          "form": "workspace-not-ready",
+          "reason": "One concept had several spellings. Public contract 24 spells each limit and readiness value once, in SCREAMING_SNAKE.",
+          "evidence": [
+            {
+              "type": "JUSTIFICATION",
+              "text": "Every limitation, stop and rejection document spells TIME_LIMIT_REACHED, WORK_LIMIT_REACHED, WORKSPACE_NOT_READY and RETENTION_CAPACITY_EXCEEDED."
+            }
+          ]
+        },
+        {
+          "type": "REPLACE",
+          "form": "retention-capacity-exceeded",
+          "reason": "One concept had several spellings. Public contract 24 spells each limit and readiness value once, in SCREAMING_SNAKE.",
+          "evidence": [
+            {
+              "type": "JUSTIFICATION",
+              "text": "Every limitation, stop and rejection document spells TIME_LIMIT_REACHED, WORK_LIMIT_REACHED, WORKSPACE_NOT_READY and RETENTION_CAPACITY_EXCEEDED."
             }
           ]
         }
@@ -716,7 +827,18 @@
           "evidence": [
             {
               "type": "JUSTIFICATION",
-              "text": "CallbackInPlaceProof.DeclaredEffect and the `declared-effect` attribution proof name a rule that a query applied."
+              "text": "CallbackInPlaceProof.DeclaredEffect and the `DECLARED_EFFECT` attribution proof name a rule that a query applied."
+            }
+          ]
+        },
+        {
+          "type": "REPLACE",
+          "form": "LIMIT_REACHED",
+          "reason": "One value named both the work limit and the time limit. Public contract 24 gives each limit its own value.",
+          "evidence": [
+            {
+              "type": "JUSTIFICATION",
+              "text": "DeclaredEffectsCheckRuleNotAppliedReasonDocument names WORK_LIMIT_REACHED, TIME_LIMIT_REACHED, RESULT_LIMIT_REACHED and BYTE_LIMIT_REACHED."
             }
           ]
         }
@@ -725,10 +847,10 @@
     {
       "id": "caller-attribution",
       "term": "caller attribution",
-      "definition": "The typed reason that a `CALLERS` row names its declaration: `lexical`, `callback-in-place`, `callback-invoker`, or `callback-deferred`.",
+      "definition": "The typed reason that a `CALLERS` row names its declaration: `LEXICAL`, `CALLBACK_IN_PLACE`, `CALLBACK_INVOKER`, or `CALLBACK_DEFERRED`.",
       "scope": "Current Kast documentation and agent instructions. Historical records and literal identifiers keep their original terms.",
-      "example": "A bound `INVOKED_BY` rule gives a `callback-invoker` row that names the rule.",
-      "distinction": "An attribution other than `lexical` needs the callback observation that proves it. A call that has no proof has no row and stays in `excluded_callback_calls`.",
+      "example": "A bound `INVOKED_BY` rule gives a `CALLBACK_INVOKER` row that names the rule.",
+      "distinction": "An attribution other than `LEXICAL` needs the callback observation that proves it. A call that has no proof has no row and stays in `excluded_callback_calls`.",
       "justification": "The cited Kast source defines the attribution variants and the rule that decides which declaration a callback edge names.",
       "usage": [
         {
@@ -749,7 +871,85 @@
         }
       ],
       "related": ["declared-effect-set"],
-      "rejectedForms": []
+      "rejectedForms": [
+        {
+          "type": "REPLACE",
+          "form": "callback-in-place",
+          "reason": "Public contract 24 spells every enumerated value in SCREAMING_SNAKE and each in-place proof kind once, with no alias for the old spelling.",
+          "evidence": [
+            {
+              "type": "JUSTIFICATION",
+              "text": "RelationCallerAttributionCliDocument names CALLBACK_IN_PLACE, CALLBACK_INVOKER and CALLBACK_DEFERRED, and InPlaceProofKind names COMPILER_SCAN, BINARY_CONTRACT, INLINE_PARAMETER and DECLARED_EFFECT."
+            }
+          ]
+        },
+        {
+          "type": "REPLACE",
+          "form": "callback-invoker",
+          "reason": "Public contract 24 spells every enumerated value in SCREAMING_SNAKE and each in-place proof kind once, with no alias for the old spelling.",
+          "evidence": [
+            {
+              "type": "JUSTIFICATION",
+              "text": "RelationCallerAttributionCliDocument names CALLBACK_IN_PLACE, CALLBACK_INVOKER and CALLBACK_DEFERRED, and InPlaceProofKind names COMPILER_SCAN, BINARY_CONTRACT, INLINE_PARAMETER and DECLARED_EFFECT."
+            }
+          ]
+        },
+        {
+          "type": "REPLACE",
+          "form": "callback-deferred",
+          "reason": "Public contract 24 spells every enumerated value in SCREAMING_SNAKE and each in-place proof kind once, with no alias for the old spelling.",
+          "evidence": [
+            {
+              "type": "JUSTIFICATION",
+              "text": "RelationCallerAttributionCliDocument names CALLBACK_IN_PLACE, CALLBACK_INVOKER and CALLBACK_DEFERRED, and InPlaceProofKind names COMPILER_SCAN, BINARY_CONTRACT, INLINE_PARAMETER and DECLARED_EFFECT."
+            }
+          ]
+        },
+        {
+          "type": "REPLACE",
+          "form": "compiler-scan",
+          "reason": "Public contract 24 spells every enumerated value in SCREAMING_SNAKE and each in-place proof kind once, with no alias for the old spelling.",
+          "evidence": [
+            {
+              "type": "JUSTIFICATION",
+              "text": "RelationCallerAttributionCliDocument names CALLBACK_IN_PLACE, CALLBACK_INVOKER and CALLBACK_DEFERRED, and InPlaceProofKind names COMPILER_SCAN, BINARY_CONTRACT, INLINE_PARAMETER and DECLARED_EFFECT."
+            }
+          ]
+        },
+        {
+          "type": "REPLACE",
+          "form": "binary-contract",
+          "reason": "Public contract 24 spells every enumerated value in SCREAMING_SNAKE and each in-place proof kind once, with no alias for the old spelling.",
+          "evidence": [
+            {
+              "type": "JUSTIFICATION",
+              "text": "RelationCallerAttributionCliDocument names CALLBACK_IN_PLACE, CALLBACK_INVOKER and CALLBACK_DEFERRED, and InPlaceProofKind names COMPILER_SCAN, BINARY_CONTRACT, INLINE_PARAMETER and DECLARED_EFFECT."
+            }
+          ]
+        },
+        {
+          "type": "REPLACE",
+          "form": "KOTLIN_INLINE_PARAMETER",
+          "reason": "Public contract 24 spells every enumerated value in SCREAMING_SNAKE and each in-place proof kind once, with no alias for the old spelling.",
+          "evidence": [
+            {
+              "type": "JUSTIFICATION",
+              "text": "RelationCallerAttributionCliDocument names CALLBACK_IN_PLACE, CALLBACK_INVOKER and CALLBACK_DEFERRED, and InPlaceProofKind names COMPILER_SCAN, BINARY_CONTRACT, INLINE_PARAMETER and DECLARED_EFFECT."
+            }
+          ]
+        },
+        {
+          "type": "REPLACE",
+          "form": "KOTLIN_BINARY_CONTRACT",
+          "reason": "Public contract 24 spells every enumerated value in SCREAMING_SNAKE and each in-place proof kind once, with no alias for the old spelling.",
+          "evidence": [
+            {
+              "type": "JUSTIFICATION",
+              "text": "RelationCallerAttributionCliDocument names CALLBACK_IN_PLACE, CALLBACK_INVOKER and CALLBACK_DEFERRED, and InPlaceProofKind names COMPILER_SCAN, BINARY_CONTRACT, INLINE_PARAMETER and DECLARED_EFFECT."
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "semantic-completion",
@@ -1065,7 +1265,52 @@
       "related": [
         "declaration"
       ],
-      "rejectedForms": []
+      "rejectedForms": [
+        {
+          "type": "REPLACE",
+          "form": "call-sites",
+          "reason": "Public contract 24 names a place that uses a symbol a use: kast uses replaces call-sites, kast uses --dispatch replaces dispatch-sites, and JSON uses and uses_total replace sites and sites_total.",
+          "evidence": [
+            {
+              "type": "JUSTIFICATION",
+              "text": "The recipe shell accepts kast uses and --max-uses, and SitesReport encodes its list as uses."
+            }
+          ]
+        },
+        {
+          "type": "REPLACE",
+          "form": "dispatch-sites",
+          "reason": "Public contract 24 names a place that uses a symbol a use: kast uses replaces call-sites, kast uses --dispatch replaces dispatch-sites, and JSON uses and uses_total replace sites and sites_total.",
+          "evidence": [
+            {
+              "type": "JUSTIFICATION",
+              "text": "The recipe shell accepts kast uses and --max-uses, and SitesReport encodes its list as uses."
+            }
+          ]
+        },
+        {
+          "type": "REPLACE",
+          "form": "max-sites",
+          "reason": "Public contract 24 names a place that uses a symbol a use: kast uses replaces call-sites, kast uses --dispatch replaces dispatch-sites, and JSON uses and uses_total replace sites and sites_total.",
+          "evidence": [
+            {
+              "type": "JUSTIFICATION",
+              "text": "The recipe shell accepts kast uses and --max-uses, and SitesReport encodes its list as uses."
+            }
+          ]
+        },
+        {
+          "type": "REPLACE",
+          "form": "sites_total",
+          "reason": "Public contract 24 names a place that uses a symbol a use: kast uses replaces call-sites, kast uses --dispatch replaces dispatch-sites, and JSON uses and uses_total replace sites and sites_total.",
+          "evidence": [
+            {
+              "type": "JUSTIFICATION",
+              "text": "The recipe shell accepts kast uses and --max-uses, and SitesReport encodes its list as uses."
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "value-impact-investigation",

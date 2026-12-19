@@ -70,7 +70,7 @@ class InstalledServerChangeProjectionTest {
     @Test
     fun `hosted change output rejects unknown result and failure variants`() {
         val schema = projectionTools().tool("add_declaration").outputSchema()
-        val unknownResult = completeChange().replace("\"status\":\"complete\"", "\"status\":\"unknown\"")
+        val unknownResult = completeChange().replace("\"status\":\"COMPLETE\"", "\"status\":\"unknown\"")
         assertTrue(schema.validate(unknownResult).isNotEmpty())
         assertTrue(schema.validate(rejectedChange().replace("PLANNING_REJECTED", "UNKNOWN")).isNotEmpty())
     }

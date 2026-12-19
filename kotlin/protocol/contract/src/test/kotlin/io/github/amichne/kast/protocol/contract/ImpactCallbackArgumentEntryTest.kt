@@ -18,10 +18,10 @@ class ImpactCallbackArgumentEntryTest {
         val encoded = Json.encodeToString(transfer)
         val operation =
             Json.parseToJsonElement(encoded).jsonObject.getValue("evidence").jsonObject.getValue("operation").jsonObject
-        assertEquals(setOf("type", "invocation", "supplierFrame", "parameter", "argumentRange"), operation.keys)
+        assertEquals(setOf("type", "invocation", "supplier_frame", "parameter", "argument_range"), operation.keys)
         assertEquals("CALLBACK_ARGUMENT_ENTRY", operation.getValue("type").jsonPrimitive.content)
         assertEquals("first", operation.getValue("parameter").jsonObject.getValue("name").jsonPrimitive.content)
-        assertEquals("131", operation.getValue("argumentRange").jsonObject.getValue("start").jsonPrimitive.content)
+        assertEquals("131", operation.getValue("argument_range").jsonObject.getValue("start").jsonPrimitive.content)
         val decoded = Json.decodeFromString<ImpactCompilerTransferDocument>(encoded)
         assertEquals(transfer, decoded)
         assertTrue(decoded.admitsEvidence())
@@ -81,7 +81,7 @@ class ImpactCallbackArgumentEntryTest {
                     .jsonObject
                     .getValue("source")
                     .jsonObject
-                    .getValue("executionOwner")
+                    .getValue("execution_owner")
                     .jsonObject
             assertEquals("EXACT", execution.getValue("selection").jsonObject.getValue("type").jsonPrimitive.content)
             val expectedStart = if (index == 0) "130" else "150"
@@ -131,7 +131,7 @@ class ImpactCallbackArgumentEntryTest {
                 .jsonObject
                 .getValue("target")
                 .jsonObject
-                .getValue("executionOwner")
+                .getValue("execution_owner")
                 .jsonObject
         assertFalse("selection" in encoded)
         assertTrue(unique.admitsEvidence())

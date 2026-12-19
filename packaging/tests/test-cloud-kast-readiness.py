@@ -11,6 +11,9 @@ import unittest
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+# A production-serialized contract 24 answer that the CLI projection test admits; it fixes the real spellings.
+RECIPE_ANSWERS = Path(__file__).parents[2] / "kotlin/apps/control/src/test/resources/recipe/answers.json"
+
 spec = importlib.util.spec_from_file_location("cloud_kast_readiness", Path(__file__).parents[1] / "cloud/verify-kast.py")
 assert spec is not None and spec.loader is not None
 readiness = importlib.util.module_from_spec(spec)
@@ -31,12 +34,12 @@ class Summary:
 
 @dataclass
 class Signature:
-    qualifiedIdentity: str = "fixture.OrderService"
+    qualified_identity: str = "fixture.OrderService"
 
 
 @dataclass
 class Symbol:
-    type: str = "exact-symbol"
+    type: str = "EXACT_SYMBOL"
     signature: Signature = field(default_factory=Signature)
 
 
@@ -52,7 +55,7 @@ class Question:
 
 @dataclass
 class Document:
-    status: str = "complete"
+    status: str = "COMPLETE"
     coverage: Coverage = field(default_factory=Coverage)
     original_evidence_summary: Summary = field(default_factory=Summary)
     items: list[Symbol] = field(default_factory=lambda: [Symbol()])
@@ -61,7 +64,7 @@ class Document:
 
 @dataclass
 class Complete:
-    type: str = "complete"
+    type: str = "COMPLETE"
     document: Document = field(default_factory=Document)
 
 
@@ -82,10 +85,33 @@ class CloudKastReadinessTest(unittest.TestCase):
             readiness.complete_symbol(asdict(Complete()), "fixture.OrderService"),
         )
 
+    def test_production_contract_24_answer_is_admitted(self):
+        answer = json.loads(RECIPE_ANSWERS.read_text())["widget"]
+        self.assertEqual(readiness.VerifiedSymbol("demo.Widget"), readiness.complete_symbol(answer, "demo.Widget"))
+
+    def test_answers_spelled_before_contract_24_are_not_readiness(self):
+        """The checkout verifies the product it builds, so the pre-24 spelling is never admitted."""
+        before = asdict(Complete())
+        before["type"] = "complete"
+        self.assertEqual(readiness.Failure.INCOMPLETE, readiness.complete_symbol(before, "fixture.OrderService"))
+        before = asdict(Complete())
+        before["document"]["status"] = "complete"
+        self.assertEqual(readiness.Failure.INCOMPLETE, readiness.complete_symbol(before, "fixture.OrderService"))
+        before = asdict(Complete())
+        before["document"]["items"][0]["type"] = "exact-symbol"
+        self.assertEqual(
+            readiness.Failure.UNEXPECTED_SYMBOL, readiness.complete_symbol(before, "fixture.OrderService")
+        )
+        before = asdict(Complete())
+        before["document"]["items"][0]["signature"] = {"qualifiedIdentity": "fixture.OrderService"}
+        self.assertEqual(
+            readiness.Failure.UNEXPECTED_SYMBOL, readiness.complete_symbol(before, "fixture.OrderService")
+        )
+
     def test_incomplete_failed_omitted_and_boolean_counts_do_not_prove_readiness(self):
         variants = [
-            Complete(type="partial"),
-            Complete(document=Document(status="partial")),
+            Complete(type="PARTIAL"),
+            Complete(document=Document(status="PARTIAL")),
             Complete(document=Document(coverage=Coverage(False))),
             Complete(document=Document(original_evidence_summary=Summary(failure_count=1))),
             Complete(document=Document(original_evidence_summary=Summary(omission_count=1))),

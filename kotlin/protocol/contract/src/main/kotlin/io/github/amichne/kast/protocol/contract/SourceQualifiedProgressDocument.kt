@@ -5,16 +5,16 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 enum class SourceTerminalReasonDocument {
-    @SerialName("upstream-incomplete") UPSTREAM_INCOMPLETE,
-    @SerialName("text-projection-withheld") TEXT_PROJECTION_WITHHELD,
-    @SerialName("retention-capacity-exceeded") RETENTION_CAPACITY_EXCEEDED,
+    UPSTREAM_INCOMPLETE,
+    TEXT_PROJECTION_WITHHELD,
+    RETENTION_CAPACITY_EXCEEDED,
 }
 
 /** The qualification owns progress; legacy cursor availability is a derived projection. */
 @Serializable
 sealed interface SourceQualifiedProgressDocument {
     @Serializable
-    @SerialName("resumable")
+    @SerialName("RESUMABLE")
     data class Resumable(
         val checkpoint: SourceCheckpointDocument,
         @SerialName("next_action") val nextAction: ReadResumeActionDocument,
@@ -22,11 +22,11 @@ sealed interface SourceQualifiedProgressDocument {
 
     /** The captured universe proof survives a refusal to retain its detached output suffix. */
     @Serializable
-    @SerialName("retention_unavailable")
+    @SerialName("RETENTION_UNAVAILABLE")
     data class RetentionUnavailable(val upstream: SourcePreparedCoverageDocument) : SourceQualifiedProgressDocument
 
     @Serializable
-    @SerialName("terminal_incomplete")
+    @SerialName("TERMINAL_INCOMPLETE")
     data class TerminalIncomplete(val reason: SourceTerminalReasonDocument) : SourceQualifiedProgressDocument
 }
 
@@ -35,11 +35,11 @@ sealed interface SourceCheckpointDocument {
     val token: ProtocolText
 
     @Serializable
-    @SerialName("upstream")
+    @SerialName("UPSTREAM")
     data class Upstream(override val token: ProtocolText) : SourceCheckpointDocument
 
     @Serializable
-    @SerialName("retained_output")
+    @SerialName("RETAINED_OUTPUT")
     data class RetainedOutput(
         override val token: ProtocolText,
         val upstream: SourcePreparedCoverageDocument,
@@ -49,12 +49,12 @@ sealed interface SourceCheckpointDocument {
 /** Draining retained entities cannot strengthen the original source coverage. */
 @Serializable
 sealed interface SourcePreparedCoverageDocument {
-    @Serializable @SerialName("complete") data object Complete : SourcePreparedCoverageDocument
+    @Serializable @SerialName("COMPLETE") data object Complete : SourcePreparedCoverageDocument
 
-    @Serializable @SerialName("resumable") data object Resumable : SourcePreparedCoverageDocument
+    @Serializable @SerialName("RESUMABLE") data object Resumable : SourcePreparedCoverageDocument
 
     @Serializable
-    @SerialName("terminal_incomplete")
+    @SerialName("TERMINAL_INCOMPLETE")
     data class TerminalIncomplete(val reason: SourceTerminalReasonDocument) : SourcePreparedCoverageDocument
 }
 

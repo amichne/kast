@@ -55,7 +55,7 @@ class QueryInvocationStorageWorkTest {
         val accepted = case.facts()
         assertInstanceOf(Refinement.Refined::class.java, accepted.append(case.page, Long.MAX_VALUE))
         assertCharge(accepted)
-        val required = 357_738L
+        val required = 357_767L
         val rejected = case.facts()
         // The original grant remains a rejection after the required evidence and the positions add 458 bytes.
         val originalGrant = assertInstanceOf(Refinement.Rejected::class.java, rejected.append(case.page, 357_280L))
@@ -113,9 +113,9 @@ class QueryInvocationStorageWorkTest {
         // Producer, transfer source/target and terminal site each encode the required 16-byte ,"conditions":[] field.
         // The required EXACT classification adds 63 bytes; the empty construction field adds 25 bytes.
         // The positions field names each distinct site, unplaced because this page has no Host: 242 bytes.
-        assertEquals(3_058L, facts.retentionEstimate.preview.value)
+        assertEquals(3_087L, facts.retentionEstimate.preview.value)
         assertEquals(256L, facts.retentionEstimate.rowReferenceCells.value)
-        assertEquals(357_738L, facts.retainedBytes)
+        assertEquals(357_767L, facts.retainedBytes)
     }
 
     private class Case(overhead: Long = 1_024L) {

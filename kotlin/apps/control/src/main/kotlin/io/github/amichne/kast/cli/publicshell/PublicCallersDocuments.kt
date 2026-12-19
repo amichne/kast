@@ -19,7 +19,7 @@ internal sealed interface CallersRowDocument {
     val relation: CallersRelationDocument
 
     @Serializable
-    @SerialName("occurrence")
+    @SerialName("OCCURRENCE")
     data class Occurrence(override val ref: String, override val relation: CallersRelationDocument) : CallersRowDocument
 }
 
@@ -31,7 +31,11 @@ internal data class CallersRelationDocument(
     val attribution: RelationCallerAttributionCliDocument,
 )
 
-@Serializable internal data class CallersSourceDocument(val name: String, val qualifiedIdentity: String? = null)
+@Serializable
+internal data class CallersSourceDocument(
+    val name: String,
+    @SerialName("qualified_identity") val qualifiedIdentity: String? = null,
+)
 
 /** The cause of an unproven completion: only its reason is read; the rest stays on the rejection. */
 @Serializable internal data class CallersCompletionDetailDocument(val cause: CallersCauseDocument)
@@ -45,7 +49,7 @@ internal data class CallersCaller(
     val caller: String,
     /** An issued exact reference, copied unchanged. */
     val ref: String,
-    val sites: List<CallersSite>,
+    @SerialName("uses") val sites: List<CallersSite>,
 )
 
 @Serializable
@@ -89,7 +93,7 @@ internal sealed interface CallersSourceUses {
     @Serializable
     @SerialName("LISTED")
     data class Listed(
-        val sites: List<SitesSite>,
+        @SerialName("uses") val sites: List<SitesSite>,
         /** The uses at the position of a listed call or a listed callable reference, which the report accounts for. */
         val accounted: Int,
     ) : CallersSourceUses
@@ -173,7 +177,7 @@ internal fun encodeCallersReport(report: CallersReport): String =
 internal data class CallersRefusal(
     /** First, as the recipe shell reads a refusal from its opening characters. */
     @EncodeDefault(EncodeDefault.Mode.ALWAYS) val type: SitesRefusalType = SitesRefusalType.RECIPE_REJECTED,
-    val reason: CallersRefusalReason,
+    @kotlinx.serialization.SerialName("failure") val reason: CallersRefusalReason,
 )
 
 /** Each reason the callers command states no report, other than a page refusal, with its exit status. */

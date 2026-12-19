@@ -826,8 +826,8 @@
                 "selection": {
                   "type": "string",
                   "enum": [
-                    "configured_default",
-                    "caller"
+                    "CONFIGURED_DEFAULT",
+                    "CALLER"
                   ]
                 },
                 "requested": {
@@ -841,11 +841,11 @@
                     }
                   ]
                 },
-                "configuredDefault": {
+                "configured_default": {
                   "type": "integer",
                   "minimum": 1
                 },
-                "operatorCeiling": {
+                "operator_ceiling": {
                   "type": "integer",
                   "minimum": 1
                 },
@@ -858,9 +858,9 @@
                   "items": {
                     "type": "string",
                     "enum": [
-                      "operator_ceiling",
-                      "transport_capacity",
-                      "deadline_remaining"
+                      "OPERATOR_CEILING",
+                      "TRANSPORT_CAPACITY",
+                      "DEADLINE_REMAINING"
                     ]
                   }
                 }
@@ -868,8 +868,8 @@
               "required": [
                 "selection",
                 "requested",
-                "configuredDefault",
-                "operatorCeiling",
+                "configured_default",
+                "operator_ceiling",
                 "effective",
                 "clamping"
               ]
@@ -881,8 +881,8 @@
                 "selection": {
                   "type": "string",
                   "enum": [
-                    "configured_default",
-                    "caller"
+                    "CONFIGURED_DEFAULT",
+                    "CALLER"
                   ]
                 },
                 "requested": {
@@ -896,11 +896,11 @@
                     }
                   ]
                 },
-                "configuredDefault": {
+                "configured_default": {
                   "type": "integer",
                   "minimum": 1
                 },
-                "operatorCeiling": {
+                "operator_ceiling": {
                   "type": "integer",
                   "minimum": 1
                 },
@@ -913,9 +913,9 @@
                   "items": {
                     "type": "string",
                     "enum": [
-                      "operator_ceiling",
-                      "transport_capacity",
-                      "deadline_remaining"
+                      "OPERATOR_CEILING",
+                      "TRANSPORT_CAPACITY",
+                      "DEADLINE_REMAINING"
                     ]
                   }
                 }
@@ -923,8 +923,8 @@
               "required": [
                 "selection",
                 "requested",
-                "configuredDefault",
-                "operatorCeiling",
+                "configured_default",
+                "operator_ceiling",
                 "effective",
                 "clamping"
               ]
@@ -936,8 +936,8 @@
                 "selection": {
                   "type": "string",
                   "enum": [
-                    "configured_default",
-                    "caller"
+                    "CONFIGURED_DEFAULT",
+                    "CALLER"
                   ]
                 },
                 "requested": {
@@ -951,11 +951,11 @@
                     }
                   ]
                 },
-                "configuredDefault": {
+                "configured_default": {
                   "type": "integer",
                   "minimum": 1
                 },
-                "operatorCeiling": {
+                "operator_ceiling": {
                   "type": "integer",
                   "minimum": 1
                 },
@@ -968,9 +968,9 @@
                   "items": {
                     "type": "string",
                     "enum": [
-                      "operator_ceiling",
-                      "transport_capacity",
-                      "deadline_remaining"
+                      "OPERATOR_CEILING",
+                      "TRANSPORT_CAPACITY",
+                      "DEADLINE_REMAINING"
                     ]
                   }
                 }
@@ -978,8 +978,8 @@
               "required": [
                 "selection",
                 "requested",
-                "configuredDefault",
-                "operatorCeiling",
+                "configured_default",
+                "operator_ceiling",
                 "effective",
                 "clamping"
               ]
@@ -991,8 +991,8 @@
                 "selection": {
                   "type": "string",
                   "enum": [
-                    "configured_default",
-                    "caller"
+                    "CONFIGURED_DEFAULT",
+                    "CALLER"
                   ]
                 },
                 "requested": {
@@ -1006,11 +1006,11 @@
                     }
                   ]
                 },
-                "configuredDefault": {
+                "configured_default": {
                   "type": "integer",
                   "minimum": 1
                 },
-                "operatorCeiling": {
+                "operator_ceiling": {
                   "type": "integer",
                   "minimum": 1
                 },
@@ -1023,9 +1023,9 @@
                   "items": {
                     "type": "string",
                     "enum": [
-                      "operator_ceiling",
-                      "transport_capacity",
-                      "deadline_remaining"
+                      "OPERATOR_CEILING",
+                      "TRANSPORT_CAPACITY",
+                      "DEADLINE_REMAINING"
                     ]
                   }
                 }
@@ -1033,8 +1033,8 @@
               "required": [
                 "selection",
                 "requested",
-                "configuredDefault",
-                "operatorCeiling",
+                "configured_default",
+                "operator_ceiling",
                 "effective",
                 "clamping"
               ]
@@ -1076,8 +1076,8 @@
                 "selection": {
                   "type": "string",
                   "enum": [
-                    "configured_default",
-                    "caller"
+                    "CONFIGURED_DEFAULT",
+                    "CALLER"
                   ]
                 },
                 "requested": {
@@ -1091,11 +1091,11 @@
                     }
                   ]
                 },
-                "configuredDefault": {
+                "configured_default": {
                   "type": "integer",
                   "minimum": 1
                 },
-                "operatorCeiling": {
+                "operator_ceiling": {
                   "type": "integer",
                   "minimum": 1
                 },
@@ -1108,9 +1108,9 @@
                   "items": {
                     "type": "string",
                     "enum": [
-                      "operator_ceiling",
-                      "transport_capacity",
-                      "deadline_remaining"
+                      "OPERATOR_CEILING",
+                      "TRANSPORT_CAPACITY",
+                      "DEADLINE_REMAINING"
                     ]
                   }
                 }
@@ -1118,8 +1118,8 @@
               "required": [
                 "selection",
                 "requested",
-                "configuredDefault",
-                "operatorCeiling",
+                "configured_default",
+                "operator_ceiling",
                 "effective",
                 "clamping"
               ]
@@ -1131,8 +1131,8 @@
                 "selection": {
                   "type": "string",
                   "enum": [
-                    "configured_default",
-                    "caller"
+                    "CONFIGURED_DEFAULT",
+                    "CALLER"
                   ]
                 },
                 "requested": {
@@ -1146,11 +1146,11 @@
                     }
                   ]
                 },
-                "configuredDefault": {
+                "configured_default": {
                   "type": "integer",
                   "minimum": 1
                 },
-                "operatorCeiling": {
+                "operator_ceiling": {
                   "type": "integer",
                   "minimum": 1
                 },
@@ -1163,9 +1163,9 @@
                   "items": {
                     "type": "string",
                     "enum": [
-                      "operator_ceiling",
-                      "transport_capacity",
-                      "deadline_remaining"
+                      "OPERATOR_CEILING",
+                      "TRANSPORT_CAPACITY",
+                      "DEADLINE_REMAINING"
                     ]
                   }
                 }
@@ -1173,8 +1173,8 @@
               "required": [
                 "selection",
                 "requested",
-                "configuredDefault",
-                "operatorCeiling",
+                "configured_default",
+                "operator_ceiling",
                 "effective",
                 "clamping"
               ]

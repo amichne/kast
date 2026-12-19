@@ -61,7 +61,7 @@ class QueryReferenceSurfaceTest {
         schema.assertAdmits(CanonicalOperation.QUERY_RUN, document)
         val output = document.getValue("items").jsonArray.single().jsonObject
         assertEquals(JsonPrimitive(exactToken), output["ref"])
-        assertEquals(JsonPrimitive("exact-symbol"), output["type"])
+        assertEquals(JsonPrimitive("EXACT_SYMBOL"), output["type"])
         assertEquals(
             setOf("type", "ref", "kind", "name", "location", "signature", "connections"),
             output.keys,
@@ -120,7 +120,7 @@ class QueryReferenceSurfaceTest {
         val document = project(listOf(row))
         schema.assertAdmits(CanonicalOperation.QUERY_RUN, document)
         val item = document.getValue("items").jsonArray.single().jsonObject
-        assertEquals(JsonPrimitive("binding_row"), item["type"])
+        assertEquals(JsonPrimitive("BINDING_ROW"), item["type"])
         assertEquals(JsonPrimitive(rowId.value), item["row_id"])
         assertEquals(JsonPrimitive("left"), item.getValue("left").jsonObject["name"])
         assertEquals(JsonPrimitive("right"), item.getValue("right").jsonObject["name"])
@@ -130,7 +130,7 @@ class QueryReferenceSurfaceTest {
 
     @Test
     fun `legacy reference objects and duplicated identity aliases are not the new output contract`() {
-        val legacy = json.encodeToJsonElement(LegacyReference.serializer(), LegacyReference("exact-symbol", exactToken))
+        val legacy = json.encodeToJsonElement(LegacyReference.serializer(), LegacyReference("EXACT_SYMBOL", exactToken))
         for (invalid in
             listOf(
                 InvalidExactItem(legacy),
@@ -202,14 +202,14 @@ class QueryReferenceSurfaceTest {
         assertEquals(null, output.first()["ref"])
         assertEquals(JsonPrimitive(42), output.first().getValue("location").jsonObject.getValue("offset"))
         assertEquals(
-            listOf("refinement", "exact-reference", "predicate", "relation"),
+            listOf("REFINEMENT", "EXACT_REFERENCE", "PREDICATE", "RELATION"),
             output.map { it.getValue("type").jsonPrimitive.content },
         )
         assertEquals(
-            listOf("stale-generation", "stale-generation", "predicate-unproven", "stale-selector"),
+            listOf("STALE_GENERATION", "STALE_GENERATION", "PREDICATE_UNPROVEN", "STALE_SELECTOR"),
             output.map { it.getValue("reason").jsonPrimitive.content },
         )
-        assertEquals(JsonPrimitive("callers"), output.last()["relation"])
+        assertEquals(JsonPrimitive("CALLERS"), output.last()["relation"])
     }
 
     @Test
@@ -271,7 +271,7 @@ class QueryReferenceSurfaceTest {
     @Serializable
     private data class InvalidExactItem(
         val ref: JsonElement,
-        val type: String = "exact-symbol",
+        val type: String = "EXACT_SYMBOL",
         val kind: String = "function",
         val name: String = "run",
         val location: String? = null,

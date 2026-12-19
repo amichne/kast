@@ -70,7 +70,7 @@ internal data class PublicSchemaNode(
 @Serializable
 internal sealed interface PublicSchemaPageReply {
     @Serializable
-    @SerialName("page")
+    @SerialName("PAGE")
     data class Page(
         val node: PublicSchemaNode,
         val cursor: Int,
@@ -81,7 +81,7 @@ internal sealed interface PublicSchemaPageReply {
     ) : PublicSchemaPageReply
 
     @Serializable
-    @SerialName("rejected")
+    @SerialName("REJECTED")
     data class Rejected(
         val failure: PublicSchemaPageFailure,
         @Required val schema: String = "kast.cli.schema-page.v1",

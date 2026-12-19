@@ -9,8 +9,8 @@
   {"type":"NESTED_EXECUTION"},
   {"type":"HOST_UNAVAILABLE","operation":"FLOW_READ","prerequisite":"PROJECT_DISPOSED"},
   {"type":"HOST_UNAVAILABLE","operation":"MODEL_SITE","prerequisite":"INDEXES_UNAVAILABLE"},
-  {"type":"UNEXPECTED_NATIVE_FAILURE","operation":"FLOW_READ","kind":"RUNTIME","exceptionType":"java.lang.IllegalStateException","adapterFrames":["io.github.amichne.kast.Adapter.read:12"]},
-  {"type":"UNEXPECTED_NATIVE_FAILURE","operation":"PRODUCER_SEED","kind":"LINKAGE","exceptionType":"java.lang.NoSuchMethodError","adapterFrames":[]},
+  {"type":"UNEXPECTED_NATIVE_FAILURE","operation":"FLOW_READ","kind":"RUNTIME","exception_type":"java.lang.IllegalStateException","adapter_frames":["io.github.amichne.kast.Adapter.read:12"]},
+  {"type":"UNEXPECTED_NATIVE_FAILURE","operation":"PRODUCER_SEED","kind":"LINKAGE","exception_type":"java.lang.NoSuchMethodError","adapter_frames":[]},
   {"type":"NESTED_RELATION_REJECTED","origin":"IMPLEMENTATION_DISPATCH","rejection":"WORKSPACE_INDEX_UNAVAILABLE"},
   {"type":"NESTED_RELATION_REJECTED","origin":"RETURN_CALLER_REFERENCES","rejection":"COMPILER_CONTRACT_VIOLATION"},
   {"type":"PORT_UNCONFIGURED","operation":"FLOW_READ"}

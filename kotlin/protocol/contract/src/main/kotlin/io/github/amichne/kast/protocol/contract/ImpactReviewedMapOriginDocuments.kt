@@ -20,8 +20,8 @@ enum class ImpactReviewedEntrySelectionDocument {
 @SerialName("MAPPED_RETURN")
 data class ImpactReviewedMappedEntryOriginDocument(
     val family: ImpactReviewedMapEntryFamilyDocument,
-    val returnRange: ImpactSourceRangeDocument,
-    val returnExecution: ImpactExecutionReferenceDocument,
+    @SerialName("return_range") val returnRange: ImpactSourceRangeDocument,
+    @SerialName("return_execution") val returnExecution: ImpactExecutionReferenceDocument,
     @Required val selection: ImpactReviewedEntrySelectionDocument = ImpactReviewedEntrySelectionDocument.COMPONENT,
 ) : ImpactReviewedMapEntryOriginDocument {
     val binding
@@ -34,15 +34,17 @@ data class ImpactReviewedMappedEntryOriginDocument(
 @Serializable
 data class ImpactReviewedMapEntryFamilyDocument(
     val binding: ImpactReviewedValueBindingDocument,
-    @ProtocolCollectionConstraint(maximumItems = 32) val callStack: BoundedProtocolList<ImpactCallFrameDocument>,
+    @ProtocolCollectionConstraint(maximumItems = 32)
+    @SerialName("call_stack")
+    val callStack: BoundedProtocolList<ImpactCallFrameDocument>,
 )
 
 @Serializable
 @SerialName("INPUT")
 data class ImpactReviewedInputEntryOriginDocument(
     val family: ImpactReviewedMapEntryFamilyDocument,
-    val receiverRange: ImpactSourceRangeDocument,
-    val receiverExecution: ImpactExecutionReferenceDocument,
+    @SerialName("receiver_range") val receiverRange: ImpactSourceRangeDocument,
+    @SerialName("receiver_execution") val receiverExecution: ImpactExecutionReferenceDocument,
     @Required val selection: ImpactReviewedEntrySelectionDocument = ImpactReviewedEntrySelectionDocument.COMPONENT,
 ) : ImpactReviewedMapEntryOriginDocument
 
@@ -50,8 +52,8 @@ data class ImpactReviewedInputEntryOriginDocument(
 @SerialName("PRESERVED_KEY")
 data class ImpactReviewedPreservedKeyOriginDocument(
     val family: ImpactReviewedMapEntryFamilyDocument,
-    val receiverRange: ImpactSourceRangeDocument,
-    val receiverExecution: ImpactExecutionReferenceDocument,
+    @SerialName("receiver_range") val receiverRange: ImpactSourceRangeDocument,
+    @SerialName("receiver_execution") val receiverExecution: ImpactExecutionReferenceDocument,
     @Required val selection: ImpactReviewedEntrySelectionDocument = ImpactReviewedEntrySelectionDocument.COMPONENT,
 ) : ImpactReviewedMapEntryOriginDocument
 
@@ -59,14 +61,19 @@ data class ImpactReviewedPreservedKeyOriginDocument(
 @SerialName("commonMain/kotlin/collections/Maps.kt")
 data class ImpactReviewedMapArtifactsDocument(
     @ProtocolStringConstraint(pattern = "^[0-9a-f]{64}$", minimumLength = 64, maximumLength = 64)
+    @SerialName("binary_artifact_sha256")
     override val binaryArtifactSha256: ProtocolText,
     @ProtocolStringConstraint(pattern = "^[0-9a-f]{64}$", minimumLength = 64, maximumLength = 64)
+    @SerialName("source_artifact_sha256")
     override val sourceArtifactSha256: ProtocolText,
     @ProtocolStringConstraint(pattern = "^[0-9a-f]{64}$", minimumLength = 64, maximumLength = 64)
+    @SerialName("source_entry_sha256")
     override val sourceEntrySha256: ProtocolText,
     @ProtocolStringConstraint(pattern = "^[0-9a-f]{64}$", minimumLength = 64, maximumLength = 64)
+    @SerialName("facade_sha256")
     override val facadeSha256: ProtocolText,
     @ProtocolStringConstraint(pattern = "^[0-9a-f]{64}$", minimumLength = 64, maximumLength = 64)
+    @SerialName("implementation_sha256")
     override val implementationSha256: ProtocolText,
     val sections: ImpactReviewedMapSectionsDocument,
     val helpers: BoundedProtocolList<ImpactReviewedLibraryHelperDocument>,
@@ -78,11 +85,12 @@ sealed interface ImpactReviewedMapSectionsDocument {
     @Serializable
     @SerialName("MAP_VALUES")
     data class MapValues(
-        val mapValuesLines: ImpactReviewedSourceLinesDocument,
-        val mapValuesToLines: ImpactReviewedSourceLinesDocument,
+        @SerialName("map_values_lines") val mapValuesLines: ImpactReviewedSourceLinesDocument,
+        @SerialName("map_values_to_lines") val mapValuesToLines: ImpactReviewedSourceLinesDocument,
     ) : ImpactReviewedMapSectionsDocument
 
     @Serializable
     @SerialName("ENTRY_COMPONENT")
-    data class EntryComponent(val componentLines: ImpactReviewedSourceLinesDocument) : ImpactReviewedMapSectionsDocument
+    data class EntryComponent(@SerialName("component_lines") val componentLines: ImpactReviewedSourceLinesDocument) :
+        ImpactReviewedMapSectionsDocument
 }

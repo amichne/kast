@@ -1,10 +1,10 @@
 {
   "name": "demo.Store.save",
-  "kind": "function",
+  "kind": "FUNCTION",
   "file": "src/main/Store.kt",
   "overridden_by": "save",
   "completeness": {
-    "state": "complete",
+    "state": "COMPLETE",
     "gaps": []
   },
   "production": [

@@ -169,7 +169,7 @@ class SnapshotSourceReadTest {
         val encoded = Json.encodeToJsonElement(SourceReadRequest.serializer(), request)
         val anchor = encoded.jsonObject.getValue("anchor").jsonObject
         assertEquals(setOf("type", "selector"), anchor.keys)
-        assertEquals("symbol-snapshot", anchor.getValue("type").jsonPrimitive.content)
+        assertEquals("SYMBOL_SNAPSHOT", anchor.getValue("type").jsonPrimitive.content)
         assertEquals(fixture.exact.value, anchor.getValue("selector").jsonPrimitive.content)
         assertEquals(request, Json.decodeFromJsonElement(SourceReadRequest.serializer(), encoded))
         val candidate = (ProtocolText.parse("candidate:v5:AAAAAAAAAAAAAAAAAAAAAA") as Refinement.Refined).value

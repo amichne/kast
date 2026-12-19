@@ -15,6 +15,7 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.CallbackBindingEvidence
 import io.github.amichne.kast.relation.contract.CallbackCallerRow
 import io.github.amichne.kast.relation.contract.CallbackCallerRowAbsence
+import io.github.amichne.kast.relation.contract.CallbackDependencyContractProvenance
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowRead
 import io.github.amichne.kast.relation.contract.CallbackResultProjection
@@ -108,7 +109,7 @@ class NativeCallbackDirectoryIsolationTest : NativeReferenceFixtureTest() {
         assertEquals(emptySet<CallbackInvocationFlowCause>(), flow.obligations)
         val binding = flow.binding as CallbackBindingEvidence.DependencyContract
         assertEquals("UNKNOWN", binding.binding.invocationKind.name)
-        assertEquals("KOTLIN_INLINE_PARAMETER", binding.binding.binary.provenance.name)
+        assertEquals(CallbackDependencyContractProvenance.KOTLIN_INLINE_PARAMETER, binding.binding.binary.provenance)
     }
 
     private fun assertDependency(expression: String, callable: String, declared: Boolean) {
@@ -125,7 +126,7 @@ class NativeCallbackDirectoryIsolationTest : NativeReferenceFixtureTest() {
             assertEquals(emptySet<CallbackInvocationFlowCause>(), flow.obligations)
             val binding = flow.binding as CallbackBindingEvidence.DependencyContract
             assertEquals("EXACTLY_ONCE", binding.binding.invocationKind.name)
-            assertEquals("KOTLIN_BINARY_CONTRACT", binding.binding.binary.provenance.name)
+            assertEquals(CallbackDependencyContractProvenance.KOTLIN_BINARY_CONTRACT, binding.binding.binary.provenance)
             assertTrue(CompleteStaticCallbackGraph.admit(callback) is Refinement.Refined)
         } else {
             assertEquals(setOf(CallbackInvocationFlowCause.DEPENDENCY_CONTRACT_EFFECT_UNPROVEN), flow.obligations)

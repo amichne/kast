@@ -12,7 +12,7 @@ import kotlinx.serialization.json.JsonClassDiscriminator
 data class ImpactLoopProtocolDocument(
     val enclosing: ImpactDeclarationReferenceDocument,
     val iterator: ImpactInvocationReferenceDocument,
-    val hasNext: ImpactInvocationReferenceDocument,
+    @SerialName("has_next") val hasNext: ImpactInvocationReferenceDocument,
     val next: ImpactInvocationReferenceDocument,
 )
 

@@ -1,10 +1,10 @@
 {
-  "schemaVersion": 1,
+  "schema_version": 1,
   "serverProjection": {
-    "schemaVersion": 18,
+    "schema_version": 18,
     "namespace": "kast",
     "hostedBootstrap": {
-      "schemaVersion": 3,
+      "schema_version": 3,
       "policy": @POLICY@,
       "tools": [
       {
@@ -14,7 +14,7 @@
         "deferLoading": true,
         "effect": "intellij_write",
         "approvalPolicy": "explicit",
-        "executionBudget": {"readinessMillis": 1020000, "operationMillis": 60000},
+        "execution_budget": {"readinessMillis": 1020000, "operationMillis": 60000},
         "inputSchema": {
           "type": "object",
           "additionalProperties": false,
@@ -34,7 +34,7 @@
       ]
     },
     "cliInvocations": {
-      "schemaVersion": 4,
+      "schema_version": 4,
       "operations": [
         {
           "operationId": "change.apply",

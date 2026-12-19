@@ -5,12 +5,12 @@
     "arguments": {
       "request": {
         "type": "RUN",
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT"
         },
         "source": {
           "type": "SEARCH_DECLARATIONS",
-          "declarationName": "Order"
+          "declaration_name": "Order"
         }
       }
     }
@@ -23,20 +23,20 @@
         "type": "RUN",
         "source": {
           "type": "SEARCH_DECLARATIONS",
-          "declarationName": "OrderService",
-          "declarationKinds": [
+          "declaration_name": "OrderService",
+          "declaration_kinds": [
             "CLASS"
           ],
           "scope": {
             "type": "PACKAGE",
-            "packageName": "com.example.orders",
-            "includeSubpackages": false,
-            "sourceSetNames": [
+            "package_name": "com.example.orders",
+            "include_subpackages": false,
+            "source_set_names": [
               "main"
             ]
           }
         },
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": {
             "type": "SYMBOLS",
@@ -48,8 +48,8 @@
             ]
           }
         },
-        "executionBudget": {
-          "maxResults": 20
+        "execution_budget": {
+          "max_results": 20
         }
       }
     }
@@ -62,13 +62,13 @@
         "type": "RUN",
         "source": {
           "type": "ALL_DECLARATIONS",
-          "declarationKinds": [
+          "declaration_kinds": [
             "FUNCTION"
           ],
           "scope": {
             "type": "DIRECTORY",
-            "relativeDirectoryPath": "services/orders",
-            "sourceSetNames": [
+            "relative_directory_path": "services/orders",
+            "source_set_names": [
               "main"
             ]
           }
@@ -93,7 +93,7 @@
             }
           }
         ],
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": {
             "type": "SYMBOLS",
@@ -104,8 +104,8 @@
             ]
           }
         },
-        "executionBudget": {
-          "maxResults": 50
+        "execution_budget": {
+          "max_results": 50
         }
       }
     }
@@ -118,21 +118,21 @@
         "type": "RUN",
         "source": {
           "type": "SEARCH_DECLARATIONS",
-          "declarationName": "OrderServ",
-          "nameMatch": "FUZZY",
-          "declarationKinds": [
+          "declaration_name": "OrderServ",
+          "name_match": "FUZZY",
+          "declaration_kinds": [
             "CLASS",
             "FUNCTION"
           ],
           "scope": {
             "type": "DIRECTORY",
-            "relativeDirectoryPath": "services/orders",
-            "sourceSetNames": [
+            "relative_directory_path": "services/orders",
+            "source_set_names": [
               "main"
             ]
           }
         },
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": {
             "type": "SYMBOLS",
@@ -143,8 +143,8 @@
             ]
           }
         },
-        "executionBudget": {
-          "maxResults": 20
+        "execution_budget": {
+          "max_results": 20
         }
       }
     }
@@ -157,8 +157,8 @@
         "type": "RUN",
         "source": {
           "type": "SEARCH_LIBRARY",
-          "declarationName": "listOfNotNull",
-          "packageName": "kotlin.collections"
+          "declaration_name": "listOfNotNull",
+          "package_name": "kotlin.collections"
         },
         "steps": [
           {
@@ -166,7 +166,7 @@
             "relation": "REFERENCES"
           }
         ],
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": {
             "type": "OCCURRENCES"
@@ -186,7 +186,7 @@
           "file": "services/orders/src/main/kotlin/com/example/orders/OrderService.kt",
           "offset": 100
         },
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": {
             "type": "SYMBOLS",
@@ -209,7 +209,7 @@
         "type": "RUN",
         "source": {
           "type": "SYMBOL_REFS",
-          "symbolRefs": [
+          "symbol_refs": [
             "exact:v5:NON_ISSUED_EXAMPLE_ONLY"
           ]
         },
@@ -219,14 +219,14 @@
             "relation": "REFERENCES"
           }
         ],
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": {
             "type": "OCCURRENCES"
           }
         },
-        "executionBudget": {
-          "maxResults": 50
+        "execution_budget": {
+          "max_results": 50
         }
       }
     }
@@ -239,7 +239,7 @@
         "type": "RUN",
         "source": {
           "type": "SYMBOL_REFS",
-          "symbolRefs": [
+          "symbol_refs": [
             "<exact-ref-returned-by-Kast>"
           ]
         },
@@ -252,7 +252,7 @@
             "type": "DISTINCT_SYMBOLS"
           }
         ],
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": {
             "type": "SYMBOLS",
@@ -263,8 +263,8 @@
             ]
           }
         },
-        "executionBudget": {
-          "maxResults": 50
+        "execution_budget": {
+          "max_results": 50
         }
       }
     }
@@ -277,7 +277,7 @@
         "type": "RUN",
         "source": {
           "type": "SYMBOL_REFS",
-          "symbolRefs": [
+          "symbol_refs": [
             "<exact-ref-returned-by-Kast>"
           ]
         },
@@ -290,7 +290,7 @@
             "type": "DISTINCT_SYMBOLS"
           }
         ],
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": {
             "type": "SYMBOLS",
@@ -301,8 +301,8 @@
             ]
           }
         },
-        "executionBudget": {
-          "maxResults": 50
+        "execution_budget": {
+          "max_results": 50
         }
       }
     }
@@ -315,7 +315,7 @@
         "type": "RUN",
         "source": {
           "type": "SYMBOL_REFS",
-          "symbolRefs": [
+          "symbol_refs": [
             "<exact-ref-returned-by-Kast>"
           ]
         },
@@ -328,7 +328,7 @@
             "type": "DISTINCT_SYMBOLS"
           }
         ],
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": {
             "type": "SYMBOLS",
@@ -339,8 +339,8 @@
             ]
           }
         },
-        "executionBudget": {
-          "maxResults": 50
+        "execution_budget": {
+          "max_results": 50
         }
       }
     }
@@ -353,7 +353,7 @@
         "type": "RUN",
         "source": {
           "type": "SYMBOL_REFS",
-          "symbolRefs": [
+          "symbol_refs": [
             "<exact-ref-returned-by-Kast>"
           ]
         },
@@ -361,17 +361,17 @@
           {
             "type": "WALK",
             "relation": "CALLERS",
-            "maximumDepth": 2
+            "maximum_depth": 2
           }
         ],
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": {
             "type": "TRAVERSAL_RECORDS"
           }
         },
-        "executionBudget": {
-          "maxResults": 50
+        "execution_budget": {
+          "max_results": 50
         }
       }
     }
@@ -384,12 +384,12 @@
         "type": "RUN",
         "source": {
           "type": "SEARCH_DECLARATIONS",
-          "declarationName": "OrderService",
-          "declarationKinds": [
+          "declaration_name": "OrderService",
+          "declaration_kinds": [
             "CLASS"
           ]
         },
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": {
             "type": "SYMBOLS",
@@ -401,8 +401,8 @@
           }
         },
         "retention": "RETAIN",
-        "executionBudget": {
-          "maxResults": 20
+        "execution_budget": {
+          "max_results": 20
         }
       }
     }
@@ -422,8 +422,8 @@
             "SIGNATURE"
           ]
         },
-        "executionBudget": {
-          "maxResults": 20
+        "execution_budget": {
+          "max_results": 20
         }
       }
     }
@@ -447,7 +447,7 @@
             }
           }
         ],
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": {
             "type": "SYMBOLS",
@@ -468,8 +468,8 @@
       "request": {
         "type": "RESUME",
         "continuation": "query-output:v1:00000000-0000-0000-0000-000000000000",
-        "executionBudget": {
-          "maxResults": 50
+        "execution_budget": {
+          "max_results": 50
         }
       }
     }
@@ -480,22 +480,22 @@
     "arguments": {
       "request": {
         "type": "RUN",
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT"
         },
         "source": {
           "type": "SEARCH_DECLARATIONS",
-          "declarationName": "InstalledAppServerManager",
-          "declarationKinds": [
+          "declaration_name": "InstalledAppServerManager",
+          "declaration_kinds": [
             "CLASS"
           ],
           "scope": {
             "type": "DIRECTORY",
-            "relativeDirectoryPath": "app-server"
+            "relative_directory_path": "app-server"
           }
         },
-        "executionBudget": {
-          "maxResults": 10
+        "execution_budget": {
+          "max_results": 10
         }
       }
     }
@@ -511,16 +511,16 @@
           "word": "launchd",
           "scope": {
             "type": "DIRECTORY",
-            "relativeDirectoryPath": "app-server",
-            "sourceSetNames": [
+            "relative_directory_path": "app-server",
+            "source_set_names": [
               "main"
             ]
           },
-          "declarationKinds": [
+          "declaration_kinds": [
             "FUNCTION"
           ]
         },
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": {
             "type": "SYMBOLS",
@@ -530,8 +530,8 @@
             ]
           }
         },
-        "executionBudget": {
-          "maxResults": 10
+        "execution_budget": {
+          "max_results": 10
         }
       }
     }
@@ -562,7 +562,7 @@
           "models": []
         },
         "steps": [],
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": {
             "type": "VALUE_PATHS"
@@ -588,7 +588,7 @@
   },
   {
     "name": "readImpactFindings",
-    "summary": "Read compact findings for an illustrative retained investigation. Each finding preserves its terminal qualification and links to the exact original VALUE_PATHS row; expand that row using its path ordinal as the presentation cursor and executionBudget.maxResults 1.",
+    "summary": "Read compact findings for an illustrative retained investigation. Each finding preserves its terminal qualification and links to the exact original VALUE_PATHS row; expand that row using its path ordinal as the presentation cursor and execution_budget.max_results 1.",
     "arguments": {
       "request": {
         "type": "READ_RESULT",
@@ -608,7 +608,7 @@
         "type": "RUN",
         "source": {
           "type": "SYMBOL_REFS",
-          "symbolRefs": [
+          "symbol_refs": [
             "exact:v5:AAAAAAAAAAAAAAAAAAAAAQ"
           ]
         },
@@ -616,19 +616,19 @@
           {
             "type": "EXPAND_RELATION",
             "relation": "REFERENCES",
-            "expansionScope": {
+            "expansion_scope": {
               "type": "SOURCE_DOMAIN",
-              "sourceSets": [
+              "source_sets": [
                 "main"
               ],
               "directory": "logging/src/main/kotlin/representation/fixture",
-              "includeSubdirectories": false,
-              "sourcePolicy": "PRODUCTION_ONLY",
-              "generatedSources": "EXCLUDE"
+              "include_subdirectories": false,
+              "source_policy": "PRODUCTION_ONLY",
+              "generated_sources": "EXCLUDE"
             }
           }
         ],
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": {
             "type": "OCCURRENCES"
@@ -646,7 +646,7 @@
         "type": "RUN",
         "source": {
           "type": "SYMBOL_REFS",
-          "symbolRefs": [
+          "symbol_refs": [
             "exact:v5:AAAAAAAAAAAAAAAAAAAAAQ"
           ]
         },
@@ -654,13 +654,13 @@
           {
             "type": "WALK",
             "relation": "REFERENCES",
-            "maximumDepth": 1,
-            "expansionScope": {
+            "maximum_depth": 1,
+            "expansion_scope": {
               "type": "WORKSPACE"
             }
           }
         ],
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": {
             "type": "TRAVERSAL_RECORDS"
@@ -694,7 +694,7 @@
           },
           "flow": "KOTLIN_FORWARD_V1",
           "models": [],
-          "requestedSites": [
+          "requested_sites": [
             {
               "enclosing": {
                 "basis": {
@@ -707,7 +707,7 @@
                   "start": 0,
                   "end": 200
                 },
-                "compilerIdentity": "canonical-signature-sha256-v1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                "compiler_identity": "canonical-signature-sha256-v1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
               },
               "range": {
                 "start": 160,
@@ -720,7 +720,7 @@
           ]
         },
         "steps": [],
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": {
             "type": "VALUE_PATHS"
@@ -750,7 +750,7 @@
     "arguments": {
       "request": {
         "type": "READ_SOURCE",
-        "candidateRef": "candidate:v5:AAAAAAAAAAAAAAAAAAAAAA"
+        "candidate_ref": "candidate:v5:AAAAAAAAAAAAAAAAAAAAAA"
       }
     }
   },
@@ -780,7 +780,7 @@
           "models": []
         },
         "steps": [],
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": {
             "type": "IMPACT_WITNESS",
@@ -799,14 +799,14 @@
         "type": "RUN",
         "source": {
           "type": "SYMBOL_REFS",
-          "symbolRefs": [
+          "symbol_refs": [
             "exact:v5:NON_ISSUED_EXAMPLE_ONLY"
           ]
         },
         "steps": [],
-        "terminalStep": {
+        "terminal_step": {
           "type": "TRACE",
-          "expansionScope": {
+          "expansion_scope": {
             "type": "WORKSPACE"
           },
           "output": {
@@ -819,8 +819,8 @@
           }
         },
         "retention": "RETAIN",
-        "executionBudget": {
-          "maxResults": 20
+        "execution_budget": {
+          "max_results": 20
         }
       }
     }
@@ -833,20 +833,20 @@
         "type": "RUN",
         "source": {
           "type": "SEARCH_DECLARATIONS",
-          "declarationName": "OrderRepository",
-          "declarationKinds": [
+          "declaration_name": "OrderRepository",
+          "declaration_kinds": [
             "CLASS"
           ],
           "scope": {
             "type": "PACKAGE",
-            "packageName": "com.example.orders",
-            "includeSubpackages": false,
-            "sourceSetNames": [
+            "package_name": "com.example.orders",
+            "include_subpackages": false,
+            "source_set_names": [
               "main"
             ]
           }
         },
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": {
             "type": "SYMBOLS",
@@ -857,8 +857,8 @@
             ]
           }
         },
-        "executionBudget": {
-          "maxResults": 20
+        "execution_budget": {
+          "max_results": 20
         }
       }
     }
@@ -869,12 +869,12 @@
     "arguments": {
       "request": {
         "type": "READ_SOURCE",
-        "candidateRef": "candidate:v5:AAAAAAAAAAAAAAAAAAAAAA",
+        "candidate_ref": "candidate:v5:AAAAAAAAAAAAAAAAAAAAAA",
         "region": "ENCLOSING_CALLABLE_BODY",
         "text": {
           "type": "WINDOW",
-          "beforeLines": 2,
-          "afterLines": 3
+          "before_lines": 2,
+          "after_lines": 3
         }
       }
     }
@@ -885,7 +885,7 @@
     "arguments": {
       "request": {
         "type": "READ_SOURCE",
-        "candidateRef": "exact:v5:AAAAAAAAAAAAAAAAAAAAAA",
+        "candidate_ref": "exact:v5:AAAAAAAAAAAAAAAAAAAAAA",
         "region": "CALLABLE_BODY"
       }
     }

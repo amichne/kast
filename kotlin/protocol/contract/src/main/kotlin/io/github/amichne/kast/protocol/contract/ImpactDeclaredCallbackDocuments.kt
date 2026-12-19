@@ -19,33 +19,35 @@ sealed interface ImpactDeclaredCallbackReceiverDocument {
 
     @Serializable
     @SerialName("PRESENT")
-    data class Present(val compilerType: ProtocolText) : ImpactDeclaredCallbackReceiverDocument
+    data class Present(@SerialName("compiler_type") val compilerType: ProtocolText) :
+        ImpactDeclaredCallbackReceiverDocument
 }
 
 /** Structured compiler signature of the exact selected binary declaration. */
 @Serializable
 data class ImpactDeclaredCallbackTargetDocument(
     val declaration: ImpactDeclarationReferenceDocument,
-    val qualifiedIdentity: ProtocolText,
+    @SerialName("qualified_identity") val qualifiedIdentity: ProtocolText,
     val receiver: ImpactDeclaredCallbackReceiverDocument,
-    val contextReceivers: BoundedProtocolList<ProtocolText>,
-    val valueParameters: BoundedProtocolList<ProtocolText>,
-    val typeParameterCount: QueryDiscoveryCountDocument,
+    @SerialName("context_receivers") val contextReceivers: BoundedProtocolList<ProtocolText>,
+    @SerialName("value_parameters") val valueParameters: BoundedProtocolList<ProtocolText>,
+    @SerialName("type_parameter_count") val typeParameterCount: QueryDiscoveryCountDocument,
 )
 
 /** The occurrence belongs to source; no range inside the dependency is invented. */
 @Serializable
 data class ImpactCallbackDependencyContractDocument(
     val basis: ImpactSemanticBasisDocument,
-    val occurrenceFile: ProtocolText,
-    val occurrenceRange: ImpactSourceRangeDocument,
+    @SerialName("occurrence_file") val occurrenceFile: ProtocolText,
+    @SerialName("occurrence_range") val occurrenceRange: ImpactSourceRangeDocument,
     val owner: ImpactCapturedBodyDocument,
     val target: ImpactDeclaredCallbackTargetDocument,
     val position: ProtocolOffset,
     @ProtocolStringConstraint(pattern = "^[0-9a-f]{64}$", minimumLength = 64, maximumLength = 64)
+    @SerialName("class_digest")
     val classDigest: ProtocolText,
     val provenance: QueryCallbackDependencyContractProvenanceDocument,
-    val invocationKind: QueryCallbackDependencyInvocationKindDocument,
+    @SerialName("invocation_kind") val invocationKind: QueryCallbackDependencyInvocationKindDocument,
 )
 
 @Serializable
@@ -53,5 +55,5 @@ data class ImpactDeclaredCallbackValueBindingDocument(
     val enclosing: ImpactDeclarationReferenceDocument,
     val body: ImpactCapturedBodyDocument,
     val contract: ImpactCallbackDependencyContractDocument,
-    val resultEffect: ImpactDeclaredCallbackResultEffectDocument,
+    @SerialName("result_effect") val resultEffect: ImpactDeclaredCallbackResultEffectDocument,
 )

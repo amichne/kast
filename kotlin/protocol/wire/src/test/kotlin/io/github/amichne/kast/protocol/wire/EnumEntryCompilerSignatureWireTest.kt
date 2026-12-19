@@ -47,9 +47,9 @@ class EnumEntryCompilerSignatureWireTest {
         val raw = expected().toString()
         for (malformed in
             listOf(
-                raw.replace(",\"qualifiedIdentity\":\"sample.Mode.ACTIVE\"", ""),
+                raw.replace(",\"qualified_identity\":\"sample.Mode.ACTIVE\"", ""),
                 raw.dropLast(1) + ",\"extra\":true}",
-                raw.replace("\"enum-entry\"", "\"enum-constant\""),
+                raw.replace("\"ENUM_ENTRY\"", "\"enum-constant\""),
             )) assertThrows(SerializationException::class.java) {
             wireJson.decodeFromString(CompilerSignatureWireDocument.serializer(), malformed)
         }

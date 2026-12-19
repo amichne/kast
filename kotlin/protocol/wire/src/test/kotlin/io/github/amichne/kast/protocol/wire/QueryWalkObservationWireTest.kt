@@ -73,12 +73,12 @@ class QueryWalkObservationWireTest {
                 wireJson.parseToJsonElement(
                     checkNotNull(javaClass.getResource("/query/walk-partial-expansion.json"))
                         .readText()
-                        .replace("not_explored", remainder.name.lowercase())
+                        .replace("NOT_EXPLORED", remainder.name)
                 )
             assertEquals(expectedPartial, encoded.jsonObject.getValue("partial_expansions").jsonArray.single())
             assertEquals(WireDocumentConversion.Converted(observation), wire.toContract())
 
-            val unknown = encoded.toString().replace(remainder.name.lowercase(), "unknown")
+            val unknown = encoded.toString().replace(remainder.name, "UNKNOWN")
             assertThrows(SerializationException::class.java) {
                 wireJson.decodeFromString(QueryWalkObservationWireDocument.serializer(), unknown)
             }

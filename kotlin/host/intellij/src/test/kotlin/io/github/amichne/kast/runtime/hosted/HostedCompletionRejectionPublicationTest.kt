@@ -248,7 +248,7 @@ class HostedCompletionRejectionPublicationTest {
         rejection: OperationOutcome.Rejected<QueryRunRejection>,
     ) {
         val body = Json.parseToJsonElement(response.document).jsonObject.getValue("body").jsonObject
-        assertEquals("rejected", body.getValue("type").jsonPrimitive.content)
+        assertEquals("REJECTED", body.getValue("type").jsonPrimitive.content)
         val encoded = body.getValue("rejection").jsonObject
         assertEquals("COMPLETION_UNPROVEN", encoded.getValue("type").jsonPrimitive.content)
         val detail = encoded.getValue("detail").jsonObject

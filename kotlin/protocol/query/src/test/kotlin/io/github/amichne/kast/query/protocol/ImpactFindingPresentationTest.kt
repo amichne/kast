@@ -207,16 +207,16 @@ class ImpactFindingPresentationTest {
                 "destination",
                 "representation",
                 "terminal",
-                "boundaryObligations",
+                "boundary_obligations",
                 "classification",
-                "lastEdge",
+                "last_edge",
                 "missing",
                 "positions",
-                "reviewedRelations",
+                "reviewed_relations",
             ),
             encoded.keys,
         )
-        assertEquals(setOf("pathOrdinal", "pathRowId"), encoded.getValue("path").jsonObject.keys)
+        assertEquals(setOf("path_ordinal", "path_row_id"), encoded.getValue("path").jsonObject.keys)
         val fullBytes =
             Json.encodeToString(
                     io.github.amichne.kast.protocol.contract.ImpactPathDocument.serializer(),

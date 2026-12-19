@@ -38,10 +38,10 @@ internal sealed interface QueryRejectionCliDocument {
         val cause: io.github.amichne.kast.protocol.contract.ImpactPresentationFailureDocument
     ) : QueryRejectionCliDocument
 
-    @Serializable @SerialName("workspace-not-ready") data object WorkspaceNotReady : QueryRejectionCliDocument
+    @Serializable @SerialName("WORKSPACE_NOT_READY") data object WorkspaceNotReady : QueryRejectionCliDocument
 
     @Serializable
-    @SerialName("reference-rejected")
+    @SerialName("REFERENCE_REJECTED")
     data class ReferenceRejected(
         val path: String,
         @Serializable(with = QueryReferenceRejectionCliSerializer::class)
@@ -52,9 +52,9 @@ internal sealed interface QueryRejectionCliDocument {
     ) : QueryRejectionCliDocument
 
     @Serializable
-    @SerialName("source-rejected")
+    @SerialName("SOURCE_REJECTED")
     data class SourceRejected(
-        @io.github.amichne.kast.protocol.contract.ProtocolAllowedValues("constructor")
+        @io.github.amichne.kast.protocol.contract.ProtocolAllowedValues("CONSTRUCTOR")
         @Serializable(with = QueryDeclarationKindCliSerializer::class)
         val kind: io.github.amichne.kast.protocol.contract.QueryDeclarationKindDocument,
         @Serializable(with = QuerySourceRejectionCliSerializer::class)
@@ -66,7 +66,7 @@ internal sealed interface QueryRejectionCliDocument {
      * workspace, and the command after which the next query imports the workspace again.
      */
     @Serializable
-    @SerialName("execution-rejected")
+    @SerialName("EXECUTION_REJECTED")
     data class ExecutionRejected(
         @Serializable(with = QueryExecutionRejectionCliSerializer::class)
         val reason: io.github.amichne.kast.protocol.contract.QueryExecutionRejectionDocument,

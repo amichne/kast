@@ -3,6 +3,7 @@ package io.github.amichne.kast.appserver.query
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.encodeToJsonElement
@@ -29,8 +30,8 @@ class PublicToolSourceAdmissionTest {
                 )
                 .jsonObject
         val text = encoded.getValue("text").jsonObject
-        assertEquals("excerpt", text.getValue("type").jsonPrimitive.content)
-        assertEquals("7", text.getValue("maxLines").jsonPrimitive.content)
+        assertEquals("EXCERPT", text.getValue("type").jsonPrimitive.content)
+        assertEquals("7", text.getValue("max_lines").jsonPrimitive.content)
         assertEquals(
             io.github.amichne.kast.protocol.contract.SourceRegionSelectionDocument.Body(
                 io.github.amichne.kast.protocol.contract.SourceBodyKindDocument.CALLABLE
@@ -56,7 +57,7 @@ class PublicToolSourceAdmissionTest {
                 )
                 .jsonObject
         val anchor = encoded.getValue("anchor").jsonObject
-        assertEquals("symbol-snapshot", anchor.getValue("type").jsonPrimitive.content)
+        assertEquals("SYMBOL_SNAPSHOT", anchor.getValue("type").jsonPrimitive.content)
         assertEquals(reference.value, anchor.getValue("selector").jsonPrimitive.content)
         assertEquals(
             io.github.amichne.kast.protocol.contract.SourceRegionSelectionDocument.Body(
@@ -153,11 +154,11 @@ class PublicToolSourceAdmissionTest {
             listOf(
                 "\"region\":\"NEAREST_GUESS\"",
                 "\"startOffset\":20",
-                "\"text\":{\"type\":\"WINDOW\",\"beforeLines\":-1}",
-                "\"text\":{\"type\":\"WINDOW\",\"afterLines\":1001}",
-                "\"text\":{\"type\":\"EXCERPT\",\"maxLines\":0}",
-                "\"text\":{\"type\":\"EXCERPT\",\"maxLines\":1001}",
-                "\"text\":{\"type\":\"COMPLETE\",\"afterLines\":2}",
+                "\"text\":{\"type\":\"WINDOW\",\"before_lines\":-1}",
+                "\"text\":{\"type\":\"WINDOW\",\"after_lines\":1001}",
+                "\"text\":{\"type\":\"EXCERPT\",\"max_lines\":0}",
+                "\"text\":{\"type\":\"EXCERPT\",\"max_lines\":1001}",
+                "\"text\":{\"type\":\"COMPLETE\",\"after_lines\":2}",
             )
         for (fields in invalid) {
             val raw =
@@ -165,7 +166,7 @@ class PublicToolSourceAdmissionTest {
                     """
                     {"request":{
                       "type":"READ_SOURCE",
-                      "candidateRef":"candidate:v5:AAAAAAAAAAAAAAAAAAAAAA",
+                      "candidate_ref":"candidate:v5:AAAAAAAAAAAAAAAAAAAAAA",
                       $fields
                     }}
                     """
@@ -242,7 +243,7 @@ class PublicToolSourceAdmissionTest {
 
 @Serializable
 private data class FocusedReadAction(
-    val candidateRef: String,
+    @SerialName("candidate_ref") val candidateRef: String,
     val region: String,
     val text: FocusedTextWindow,
     val type: String = "READ_SOURCE",
@@ -250,8 +251,8 @@ private data class FocusedReadAction(
 
 @Serializable
 private data class FocusedTextWindow(
-    val beforeLines: Int,
-    val afterLines: Int,
+    @SerialName("before_lines") val beforeLines: Int,
+    @SerialName("after_lines") val afterLines: Int,
     val type: String = "WINDOW",
 )
 
@@ -259,10 +260,10 @@ private data class FocusedTextWindow(
 
 @Serializable
 private data class ExcerptReadAction(
-    val candidateRef: String,
+    @SerialName("candidate_ref") val candidateRef: String,
     val text: ExcerptText,
     val region: String = "CALLABLE_BODY",
     val type: String = "READ_SOURCE",
 )
 
-@Serializable private data class ExcerptText(val maxLines: Int, val type: String = "EXCERPT")
+@Serializable private data class ExcerptText(@SerialName("max_lines") val maxLines: Int, val type: String = "EXCERPT")

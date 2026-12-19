@@ -3,5 +3,5 @@
 Find declarations by exact name.
 
 ```json
-{"request":{"type":"RUN","terminalStep":{"type":"EMIT"},"source":{"type":"SEARCH_DECLARATIONS","declarationName":"Order"}}}
+{"request":{"type":"RUN","terminal_step":{"type":"EMIT"},"source":{"type":"SEARCH_DECLARATIONS","declaration_name":"Order"}}}
 ```

@@ -1,15 +1,15 @@
 {
-  "completeness": {"state": "partial", "gaps": ["PARTIAL_REPLY"], "cause": "CALLBACK_GRAPH_UNPROVEN"},
+  "completeness": {"state": "PARTIAL", "gaps": ["PARTIAL_REPLY"], "cause": "CALLBACK_GRAPH_UNPROVEN"},
   "callers": [
     {
       "caller": "demo.Steps.run",
       "ref": "exact:v5:run",
-      "sites": [
+      "uses": [
         {
           "file": "Steps.kt",
           "line": 1,
           "attribution": {
-            "kind": "lexical"
+            "kind": "LEXICAL"
           }
         }
       ]
@@ -52,7 +52,7 @@
   "unlisted_callable_references": 0,
   "source_uses": {
     "type": "LISTED",
-    "sites": [
+    "uses": [
       {
         "file": "Steps.kt",
         "line": 3,

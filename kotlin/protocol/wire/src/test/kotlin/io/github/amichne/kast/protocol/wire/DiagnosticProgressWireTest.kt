@@ -26,13 +26,14 @@ class DiagnosticProgressWireTest {
             CanonicalReadSerializers.diagnosticCheckResult.encode(value, WireValueRole.RESULT)
                 as WireValueEncoding.Encoded
         val document = encoded.value.jsonObject.getValue("progress").jsonObject
-        assertEquals("enumeration", document.getValue("stage").jsonPrimitive.content)
-        assertEquals("enumeration_file_limit", document.getValue("stop").jsonPrimitive.content)
-        assertEquals("0", document.getValue("knownDiagnosticCount").jsonPrimitive.content)
+        assertEquals("ENUMERATION", document.getValue("stage").jsonPrimitive.content)
+        assertEquals("ENUMERATION_FILE_LIMIT", document.getValue("stop").jsonPrimitive.content)
+        assertEquals("0", document.getValue("known_diagnostic_count").jsonPrimitive.content)
         val inventory = document.getValue("inventory").jsonObject
         assertEquals(setOf("type"), inventory.keys)
-        assertEquals("enumerating", inventory.getValue("type").jsonPrimitive.content)
-        assertFalse(document.containsKey("executionBudget"))
+        assertEquals("ENUMERATING", inventory.getValue("type").jsonPrimitive.content)
+        // Without a measured budget, the wire states the absent report as an explicit null.
+        assertEquals(kotlinx.serialization.json.JsonNull, document.getValue("execution_budget"))
     }
 
     @Test
@@ -71,7 +72,7 @@ class DiagnosticProgressWireTest {
         val encoded =
             CanonicalReadSerializers.diagnosticCheckQualification.encode(qualification, WireValueRole.QUALIFICATION)
                 as WireValueEncoding.Encoded
-        assertEquals("capacity_exceeded", encoded.value.jsonObject.getValue("retentionFailure").jsonPrimitive.content)
+        assertEquals("CAPACITY_EXCEEDED", encoded.value.jsonObject.getValue("retention_failure").jsonPrimitive.content)
         assertFalse(encoded.value.jsonObject.containsKey("continuation"))
         assertEquals(
             WireDecoding.Decoded(qualification),
@@ -113,7 +114,7 @@ class DiagnosticProgressWireTest {
             val encoded =
                 CanonicalReadSerializers.diagnosticCheckRejection.encode(reason, WireValueRole.REJECTION)
                     as WireValueEncoding.Encoded
-            assertEquals(reason.name.lowercase(), encoded.value.jsonPrimitive.content)
+            assertEquals(reason.name, encoded.value.jsonPrimitive.content)
             assertEquals(
                 WireDecoding.Decoded(reason),
                 CanonicalReadSerializers.diagnosticCheckRejection.decode(encoded.value, WireValueRole.REJECTION),
@@ -126,7 +127,7 @@ class DiagnosticProgressWireTest {
         val valid =
             CanonicalReadSerializers.diagnosticCheckResult.encode(enumerationResult(), WireValueRole.RESULT)
                 as WireValueEncoding.Encoded
-        val malformed = Json.parseToJsonElement(valid.value.toString().replaceFirst("\"enumeration\"", "\"invented\""))
+        val malformed = Json.parseToJsonElement(valid.value.toString().replaceFirst("\"ENUMERATION\"", "\"INVENTED\""))
         val decoded = CanonicalReadSerializers.diagnosticCheckResult.decode(malformed, WireValueRole.RESULT)
         assertEquals(WireDecoding.Rejected(WireFailure.InvalidPayload(WireValueRole.RESULT)), decoded)
     }

@@ -170,7 +170,7 @@ sealed interface QueryDeclaredEffectSetFailureDocument {
 
         @Serializable
         enum class RuleCollection {
-            @SerialName("rules") RULES
+            RULES
         }
 
         @Serializable

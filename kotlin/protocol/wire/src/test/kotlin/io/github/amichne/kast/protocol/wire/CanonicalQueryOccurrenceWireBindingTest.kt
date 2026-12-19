@@ -52,9 +52,9 @@ class CanonicalQueryOccurrenceWireBindingTest {
             QueryRunResult(fixtureQueryQuestion(), bounded(listOf(row)), bounded(emptyList()), bounded(emptyList()))
         val encoded = CanonicalQuerySerializers.result.encode(result, WireValueRole.RESULT) as WireValueEncoding.Encoded
         val item = encoded.value.jsonObject.getValue("items").jsonArray.single().jsonObject
-        assertEquals("binding_row", item.getValue("type").jsonPrimitive.content)
+        assertEquals("BINDING_ROW", item.getValue("type").jsonPrimitive.content)
         assertEquals("left", item.getValue("left").jsonObject.getValue("name").jsonPrimitive.content)
-        assertEquals("occurrence", item.getValue("right").jsonObject.getValue("type").jsonPrimitive.content)
+        assertEquals("OCCURRENCE", item.getValue("right").jsonObject.getValue("type").jsonPrimitive.content)
         assertEquals(
             result,
             (CanonicalQuerySerializers.result.decode(encoded.value, WireValueRole.RESULT) as WireDecoding.Decoded)
@@ -65,7 +65,7 @@ class CanonicalQueryOccurrenceWireBindingTest {
         val forged =
             encoded.value
                 .toString()
-                .replaceFirst("\"symbolId\":\"sym:${"A".repeat(43)}\"", "\"symbolId\":\"${otherId.value}\"")
+                .replaceFirst("\"symbol_id\":\"sym:${"A".repeat(43)}\"", "\"symbol_id\":\"${otherId.value}\"")
         assertTrue(decode(forged) is WireDecoding.Rejected)
     }
 
@@ -134,7 +134,7 @@ class CanonicalQueryOccurrenceWireBindingTest {
         val encoded = CanonicalQuerySerializers.result.encode(result, WireValueRole.RESULT) as WireValueEncoding.Encoded
         val body = encoded.value.jsonObject
         assertEquals(
-            "occurrence",
+            "OCCURRENCE",
             body.getValue("items").jsonArray.single().jsonObject.getValue("type").jsonPrimitive.content,
         )
         assertEquals(
@@ -155,10 +155,10 @@ class CanonicalQueryOccurrenceWireBindingTest {
             (CanonicalQuerySerializers.result.decode(encoded.value, WireValueRole.RESULT) as WireDecoding.Decoded)
                 .value,
         )
-        val missingSelector = encoded.value.toString().replaceFirst("\"candidateSelector\":\"candidate:call\",", "")
+        val missingSelector = encoded.value.toString().replaceFirst("\"candidate_selector\":\"candidate:call\",", "")
         assertTrue(missingSelector != encoded.value.toString())
         assertTrue(decode(missingSelector) is WireDecoding.Rejected)
-        val retired = encoded.value.toString().replaceFirst("\"type\":\"occurrence\"", "\"type\":\"relation-read\"")
+        val retired = encoded.value.toString().replaceFirst("\"type\":\"OCCURRENCE\"", "\"type\":\"relation-read\"")
         assertTrue(decode(retired) is WireDecoding.Rejected)
     }
 
@@ -183,13 +183,13 @@ class CanonicalQueryOccurrenceWireBindingTest {
                 QueryOccurrenceProducerDocument.None to emptyMap(),
                 QueryOccurrenceProducerDocument.Seed(seed) to
                     mapOf(
-                        "producerSeed.enclosing" to "exact:v2:Caller",
-                        "producerSeed.callable" to "exact:v2:Callee",
-                        "producerSeed.anchor.start" to "2",
-                        "producerSeed.anchor.end" to "5",
+                        "producer_seed.enclosing" to "exact:v2:Caller",
+                        "producer_seed.callable" to "exact:v2:Callee",
+                        "producer_seed.anchor.start" to "2",
+                        "producer_seed.anchor.end" to "5",
                     ),
                 QueryOccurrenceProducerDocument.Unavailable(QueryProducerSeedUnavailableDocument.JAVA_CALL_SITE) to
-                    mapOf("producerSeedUnavailable" to "JAVA_CALL_SITE"),
+                    mapOf("producer_seed_unavailable" to "JAVA_CALL_SITE"),
             )
         for ((producer, keys) in expectedKeys) {
             val (result, encoded) = item(producer)
@@ -198,7 +198,10 @@ class CanonicalQueryOccurrenceWireBindingTest {
         }
         val seeded = encodedResult(occurrenceResult(QueryOccurrenceProducerDocument.Seed(seed)))
         val both =
-            seeded.replaceFirst("\"producerSeed\":", "\"producerSeedUnavailable\":\"JAVA_CALL_SITE\",\"producerSeed\":")
+            seeded.replaceFirst(
+                "\"producer_seed\":",
+                "\"producer_seed_unavailable\":\"JAVA_CALL_SITE\",\"producer_seed\":",
+            )
         assertTrue(both != seeded)
         assertTrue(decode(both) is WireDecoding.Rejected)
         val unavailable =

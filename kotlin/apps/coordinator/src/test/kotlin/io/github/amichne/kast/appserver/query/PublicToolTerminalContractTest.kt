@@ -17,6 +17,7 @@ import io.github.amichne.kast.protocol.contract.QueryStepDocument
 import io.github.amichne.kast.protocol.contract.QuerySymbolFieldDocument
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -210,23 +211,23 @@ class PublicToolTerminalContractTest {
                 "type",
                 "source",
                 "steps",
-                "terminalStep",
+                "terminal_step",
                 "retention",
-                "executionBudget",
-                "executionMode",
-                "declaredEffects",
-                "acceptedCompleteness",
+                "execution_budget",
+                "execution_mode",
+                "declared_effects",
+                "accepted_completeness",
             ),
             run.keys,
         )
         assertEquals(
             json.encodeToJsonElement(PublicToolTerminalStep.serializer(), terminal),
-            run.getValue("terminalStep"),
+            run.getValue("terminal_step"),
         )
         assertEquals(JsonNull, run.getValue("steps"))
         assertEquals(JsonNull, run.getValue("retention"))
-        assertEquals(JsonNull, run.getValue("executionBudget"))
-        assertEquals(JsonNull, run.getValue("executionMode"))
+        assertEquals(JsonNull, run.getValue("execution_budget"))
+        assertEquals(JsonNull, run.getValue("execution_mode"))
     }
 
     private inline fun <reified T> admit(run: T): AdmittedPublicTool =
@@ -329,7 +330,7 @@ private fun terminalOptionRejections(): List<JsonElement> = buildList {
     val emit = Json.encodeToString(TerminalEnvelope(TerminalRunFixture(TerminalFixture("EMIT"))))
     for ((original, replacement) in
         listOf(
-            "\"EMIT\"" to "\"EMIT\",\"expansionScope\":null",
+            "\"EMIT\"" to "\"EMIT\",\"expansion_scope\":null",
             "\"EMIT\"" to "\"EMIT\",\"options\":null",
             "\"RUN\"" to "\"RUN\",\"output\":null",
             "\"RUN\"" to "\"RUN\",\"traceOptions\":null",
@@ -384,7 +385,7 @@ private fun nonRunTerminalRejections(): List<JsonElement> = buildList {
         val action = example.value.jsonObject.getValue("request").jsonObject.getValue("type").jsonPrimitive.content
         if (action == "RUN") continue
         check(PublicToolContract.admit(PublicToolIdentity.QUERY_SYMBOLS, example.value) is Refinement.Refined)
-        for (field in listOf("terminalStep", "traceOptions")) {
+        for (field in listOf("terminal_step", "traceOptions")) {
             add(
                 Json.parseToJsonElement(
                     example.value.toString().replace("\"type\":\"$action\"", "\"type\":\"$action\",\"$field\":null")
@@ -399,7 +400,7 @@ private fun nonRunTerminalRejections(): List<JsonElement> = buildList {
 @Serializable
 private data class TraceEncodedShape(
     val type: String,
-    val expansionScope: PublicToolExpansionScope? = null,
+    @SerialName("expansion_scope") val expansionScope: PublicToolExpansionScope? = null,
     val output: SymbolOutputShape? = null,
 )
 
@@ -409,7 +410,7 @@ private data class TraceEncodedShape(
 
 @Serializable
 private data class TerminalRunFixture<T>(
-    val terminalStep: T,
+    @SerialName("terminal_step") val terminalStep: T,
     val steps: List<PublicToolStep>? = null,
     @EncodeDefault val source: PublicToolSource = PublicToolAllSource(),
     @EncodeDefault val type: String = "RUN",
@@ -429,7 +430,7 @@ private data class MissingTerminalRun(
 @Serializable
 private data class InvalidTerminalFixture(
     val type: String? = null,
-    val expansionScope: PublicToolExpansionScope? = null,
+    @SerialName("expansion_scope") val expansionScope: PublicToolExpansionScope? = null,
     val output: InvalidOutputFixture? = null,
     val options: List<String>? = null,
 )
@@ -442,7 +443,7 @@ private data class InvalidTerminalFixture(
 
 @Serializable
 private data class LegacyRunFixture(
-    val terminalStep: TerminalFixture,
+    @SerialName("terminal_step") val terminalStep: TerminalFixture,
     @EncodeDefault val type: String = "RUN",
     @EncodeDefault val source: PublicToolSource = PublicToolAllSource(),
     val steps: List<LegacyTraceFixture> = emptyList(),

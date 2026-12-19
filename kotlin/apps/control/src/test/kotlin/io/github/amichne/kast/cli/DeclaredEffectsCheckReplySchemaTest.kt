@@ -21,8 +21,8 @@ import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleBindingD
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleNotAppliedReasonDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleOriginDocument
-import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleProofDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckSetDocument
+import io.github.amichne.kast.protocol.contract.InPlaceProofKind
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryRunRejection
@@ -189,7 +189,7 @@ class DeclaredEffectsCheckReplySchemaTest {
                             "flow.once",
                             DeclaredEffectsCheckRuleBindingDocument.CompilerProven(
                                 DeclaredEffectsCheckRuleOriginDocument.WORKSPACE,
-                                DeclaredEffectsCheckRuleProofDocument.SCAN,
+                                InPlaceProofKind.COMPILER_SCAN,
                             ),
                         ),
                         rule(

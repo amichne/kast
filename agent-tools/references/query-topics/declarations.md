@@ -3,7 +3,7 @@
 Find an interface by its simple name and Kotlin package. Interfaces use the CLASS declaration family.
 
 ```json
-{"request":{"type":"RUN","source":{"type":"SEARCH_DECLARATIONS","declarationName":"OrderRepository","declarationKinds":["CLASS"],"scope":{"type":"PACKAGE","packageName":"com.example.orders","includeSubpackages":false,"sourceSetNames":["main"]}},"terminalStep":{"type":"EMIT","output":{"type":"SYMBOLS","fields":["NAME","LOCATION","SIGNATURE"]}},"executionBudget":{"maxResults":20}}}
+{"request":{"type":"RUN","source":{"type":"SEARCH_DECLARATIONS","declaration_name":"OrderRepository","declaration_kinds":["CLASS"],"scope":{"type":"PACKAGE","package_name":"com.example.orders","include_subpackages":false,"source_set_names":["main"]}},"terminal_step":{"type":"EMIT","output":{"type":"SYMBOLS","fields":["NAME","LOCATION","SIGNATURE"]}},"execution_budget":{"max_results":20}}}
 ```
 
 Accepted references: None.
@@ -12,9 +12,9 @@ Legal next actions: Select the exact owner, file, and signature. Read exact-sele
 
 Canonical choices and defaults:
 - `SearchSource.type`: choices: `["SEARCH_DECLARATIONS"]`, default: `"SEARCH_DECLARATIONS"`.
-- `SearchSource.nameMatch`: choices: `["EXACT","FUZZY",null]`.
-- `SearchSource.localDeclarations`: choices: `["EXCLUDE","INCLUDE",null]`.
-- `SearchSource.declarationKinds`: choices: `["CLASS","ENUM_ENTRY","FUNCTION","PROPERTY","TYPE_ALIAS"]`.
+- `SearchSource.name_match`: choices: `["EXACT","FUZZY",null]`.
+- `SearchSource.local_declarations`: choices: `["EXCLUDE","INCLUDE",null]`.
+- `SearchSource.declaration_kinds`: choices: `["CLASS","ENUM_ENTRY","FUNCTION","PROPERTY","TYPE_ALIAS"]`.
 - `SymbolsOutput.type`: choices: `["SYMBOLS"]`, default: `"SYMBOLS"`.
 - `SymbolsOutput.fields`: choices: `["NAME","LOCATION","SIGNATURE","SOURCE"]`.
 

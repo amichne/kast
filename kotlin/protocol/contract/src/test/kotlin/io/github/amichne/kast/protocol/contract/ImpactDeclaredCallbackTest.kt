@@ -25,30 +25,30 @@ class ImpactDeclaredCallbackTest {
         assertEquals(setOf("type", "binding"), operation.keys)
         assertEquals("DECLARED_CALLBACK_RESULT", operation.getValue("type").jsonPrimitive.content)
         val binding = operation.getValue("binding").jsonObject
-        assertEquals(setOf("enclosing", "body", "contract", "resultEffect"), binding.keys)
-        assertEquals("RETURNS_RESULT_OF", binding.getValue("resultEffect").jsonPrimitive.content)
+        assertEquals(setOf("enclosing", "body", "contract", "result_effect"), binding.keys)
+        assertEquals("RETURNS_RESULT_OF", binding.getValue("result_effect").jsonPrimitive.content)
         val contract = binding.getValue("contract").jsonObject
         assertEquals(
             setOf(
                 "basis",
-                "occurrenceFile",
-                "occurrenceRange",
+                "occurrence_file",
+                "occurrence_range",
                 "owner",
                 "target",
                 "position",
-                "classDigest",
+                "class_digest",
                 "provenance",
-                "invocationKind",
+                "invocation_kind",
             ),
             contract.keys,
         )
-        assertEquals("ab".repeat(32), contract.getValue("classDigest").jsonPrimitive.content)
+        assertEquals("ab".repeat(32), contract.getValue("class_digest").jsonPrimitive.content)
         assertEquals("0", contract.getValue("position").jsonPrimitive.content)
-        assertEquals("AT_MOST_ONCE", contract.getValue("invocationKind").jsonPrimitive.content)
-        assertEquals("KOTLIN_BINARY_CONTRACT", contract.getValue("provenance").jsonPrimitive.content)
+        assertEquals("AT_MOST_ONCE", contract.getValue("invocation_kind").jsonPrimitive.content)
+        assertEquals("BINARY_CONTRACT", contract.getValue("provenance").jsonPrimitive.content)
         val fact = Json.parseToJsonElement(Json.encodeToString<ImpactValueConditionDocument>(f.condition)).jsonObject
-        assertEquals(setOf("type", "origin", "useRange", "binding"), fact.keys)
-        assertFalse(encoded.contains("invocationOwner"))
+        assertEquals(setOf("type", "origin", "use_range", "binding"), fact.keys)
+        assertFalse(encoded.contains("invocation_owner"))
         val restored = Json.decodeFromString<ImpactCompilerTransferDocument>(encoded)
         assertEquals(transfer, restored)
         assertTrue(restored.admitsEvidence())
@@ -62,8 +62,8 @@ class ImpactDeclaredCallbackTest {
             listOf(
                 encoded.replace("RETURNS_RESULT_OF", "RETURNS_RECEIVER"),
                 encoded.replace("AT_MOST_ONCE", "SOMETIMES"),
-                encoded.replace(",\"resultEffect\":\"RETURNS_RESULT_OF\"", ""),
-                encoded.replace("\"classDigest\":\"${"ab".repeat(32)}\",", ""),
+                encoded.replace(",\"result_effect\":\"RETURNS_RESULT_OF\"", ""),
+                encoded.replace("\"class_digest\":\"${"ab".repeat(32)}\",", ""),
             )) {
             assertNotEquals(encoded, malformed)
             assertThrows(SerializationException::class.java) {
@@ -91,10 +91,10 @@ class ImpactDeclaredCallbackTest {
         assertTrue(source.admitsExecutionOwner())
         assertFalse(f.transfer.copy(source = source, evidence = proof(inline)).admitsEvidence())
         val contract = Json.parseToJsonElement(Json.encodeToString(inline)).jsonObject
-        assertEquals("UNSPECIFIED", contract.getValue("resultEffect").jsonPrimitive.content)
+        assertEquals("UNSPECIFIED", contract.getValue("result_effect").jsonPrimitive.content)
         val encoded = contract.getValue("contract").jsonObject
-        assertEquals("KOTLIN_INLINE_PARAMETER", encoded.getValue("provenance").jsonPrimitive.content)
-        assertEquals("UNKNOWN", encoded.getValue("invocationKind").jsonPrimitive.content)
+        assertEquals("INLINE_PARAMETER", encoded.getValue("provenance").jsonPrimitive.content)
+        assertEquals("UNKNOWN", encoded.getValue("invocation_kind").jsonPrimitive.content)
     }
 
     @Test
@@ -231,7 +231,7 @@ private class DeclaredDocumentFixture {
                 target,
                 base.offset(0),
                 base.text("ab".repeat(32)),
-                QueryCallbackDependencyContractProvenanceDocument.KOTLIN_BINARY_CONTRACT,
+                QueryCallbackDependencyContractProvenanceDocument.BINARY_CONTRACT,
                 QueryCallbackDependencyInvocationKindDocument.AT_MOST_ONCE,
             ),
             ImpactDeclaredCallbackResultEffectDocument.RETURNS_RESULT_OF,
@@ -276,7 +276,7 @@ private class DeclaredDocumentFixture {
         binding.copy(
             contract =
                 binding.contract.copy(
-                    provenance = QueryCallbackDependencyContractProvenanceDocument.KOTLIN_INLINE_PARAMETER,
+                    provenance = QueryCallbackDependencyContractProvenanceDocument.INLINE_PARAMETER,
                     invocationKind = QueryCallbackDependencyInvocationKindDocument.UNKNOWN,
                 ),
             resultEffect = ImpactDeclaredCallbackResultEffectDocument.UNSPECIFIED,

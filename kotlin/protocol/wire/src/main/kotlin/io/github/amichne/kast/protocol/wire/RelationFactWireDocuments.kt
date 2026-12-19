@@ -25,30 +25,46 @@ internal data class RelationFactWireDocument(
 @Serializable
 @JsonClassDiscriminator("kind")
 internal sealed interface RelationCallerAttributionWireDocument {
-    @Serializable @SerialName("lexical") data object Lexical : RelationCallerAttributionWireDocument
+    @Serializable @SerialName("LEXICAL") data object Lexical : RelationCallerAttributionWireDocument
 
     @Serializable
-    @SerialName("callback-invoker")
+    @SerialName("CALLBACK_INVOKER")
     data class CallbackInvoker(val rule: QueryCallbackEffectRuleReferenceDocument) :
         RelationCallerAttributionWireDocument
 
     @Serializable
-    @SerialName("callback-in-place")
+    @SerialName("CALLBACK_IN_PLACE")
     data class CallbackInPlace(val proof: CallbackInPlaceProofWireDocument) : RelationCallerAttributionWireDocument
 
-    @Serializable @SerialName("callback-deferred") data object CallbackDeferred : RelationCallerAttributionWireDocument
+    @Serializable @SerialName("CALLBACK_DEFERRED") data object CallbackDeferred : RelationCallerAttributionWireDocument
 }
 
 @Serializable
 @JsonClassDiscriminator("kind")
 internal sealed interface CallbackInPlaceProofWireDocument {
-    @Serializable @SerialName("compiler-scan") data object CompilerScan : CallbackInPlaceProofWireDocument
-
-    @Serializable @SerialName("binary-contract") data object BinaryContract : CallbackInPlaceProofWireDocument
+    /** The one proof kind; its name is this proof's `kind` on the wire. */
+    val kind: io.github.amichne.kast.protocol.contract.InPlaceProofKind
 
     @Serializable
-    @SerialName("declared-effect")
-    data class DeclaredEffect(val rule: QueryCallbackEffectRuleReferenceDocument) : CallbackInPlaceProofWireDocument
+    @SerialName("COMPILER_SCAN")
+    data object CompilerScan : CallbackInPlaceProofWireDocument {
+        override val kind
+            get() = io.github.amichne.kast.protocol.contract.InPlaceProofKind.COMPILER_SCAN
+    }
+
+    @Serializable
+    @SerialName("BINARY_CONTRACT")
+    data object BinaryContract : CallbackInPlaceProofWireDocument {
+        override val kind
+            get() = io.github.amichne.kast.protocol.contract.InPlaceProofKind.BINARY_CONTRACT
+    }
+
+    @Serializable
+    @SerialName("DECLARED_EFFECT")
+    data class DeclaredEffect(val rule: QueryCallbackEffectRuleReferenceDocument) : CallbackInPlaceProofWireDocument {
+        override val kind
+            get() = io.github.amichne.kast.protocol.contract.InPlaceProofKind.DECLARED_EFFECT
+    }
 }
 
 internal fun RelationFactDocument.toWireDocument(): RelationFactWireDocument =

@@ -3,7 +3,7 @@
 Read the body of an issued exact declaration under its original authority.
 
 ```json
-{"request":{"type":"READ_SOURCE","candidateRef":"exact:v5:AAAAAAAAAAAAAAAAAAAAAA","region":"CALLABLE_BODY"}}
+{"request":{"type":"READ_SOURCE","candidate_ref":"exact:v5:AAAAAAAAAAAAAAAAAAAAAA","region":"CALLABLE_BODY"}}
 ```
 
 Accepted references: Issued candidate, exact symbol, or source selector.

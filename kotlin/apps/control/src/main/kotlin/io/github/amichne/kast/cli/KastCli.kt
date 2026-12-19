@@ -101,6 +101,7 @@ internal constructor(
         }
 }
 
+@kotlinx.serialization.Serializable
 enum class CliBoundaryExitStatus(val code: Int) {
     USAGE(2),
     ROOT(3),

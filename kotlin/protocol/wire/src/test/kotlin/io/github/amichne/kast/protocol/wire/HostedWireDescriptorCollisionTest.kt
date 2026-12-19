@@ -24,8 +24,8 @@ class HostedWireDescriptorCollisionTest {
             listOf(
                 setOf("max_elapsed_ms", "max_work_units", "max_results", "max_returned_bytes"),
                 setOf("max_elapsed_ms", "max_results", "max_returned_bytes"),
-                setOf("maxElapsedMillis", "maxWorkUnits", "maxResults", "maxReturnedBytes"),
-                setOf("maxResults", "maxReturnedBytes"),
+                setOf("max_elapsed_millis", "max_work_units", "max_results", "max_returned_bytes"),
+                setOf("max_results", "max_returned_bytes"),
             )
         for (fields in expected) {
             assertTrue(shape.types.any { type -> type.fields.map { it.name }.toSet() == fields }, fields.toString())
@@ -56,7 +56,7 @@ private fun SerialDescriptor.renamedImpactField(): SerialDescriptor {
     return object : SerialDescriptor by original {
         override fun getElementName(index: Int): String =
             original.getElementName(index).let { name ->
-                if (serialName == "BOUNDED" && name == "maxElapsedMillis") "changedElapsedMillis" else name
+                if (serialName == "BOUNDED" && name == "max_elapsed_millis") "changedElapsedMillis" else name
             }
 
         override fun getElementDescriptor(index: Int): SerialDescriptor =

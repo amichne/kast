@@ -7,24 +7,24 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 enum class QueryVisibilityDocument {
-    @SerialName("public") PUBLIC,
-    @SerialName("protected") PROTECTED,
-    @SerialName("internal") INTERNAL,
-    @SerialName("private") PRIVATE,
-    @SerialName("local") LOCAL,
+    PUBLIC,
+    PROTECTED,
+    INTERNAL,
+    PRIVATE,
+    LOCAL,
 }
 
 @Serializable
 sealed interface QueryPredicateDocument {
     @Serializable
-    @SerialName("visibility")
+    @SerialName("VISIBILITY")
     data class Visibility(
         @ProtocolCollectionConstraint(minimumItems = 1, uniqueItems = true)
         val values: BoundedProtocolList<QueryVisibilityDocument>
     ) : QueryPredicateDocument
 
     @Serializable
-    @SerialName("primitive")
+    @SerialName("PRIMITIVE")
     data class Primitive(
         val field: QueryPrimitiveFieldDocument,
         val operator: QueryPrimitiveOperatorDocument,
@@ -34,17 +34,17 @@ sealed interface QueryPredicateDocument {
 
 @Serializable
 enum class QueryPrimitiveFieldDocument {
-    @SerialName("name") NAME,
-    @SerialName("kind") KIND,
-    @SerialName("file") FILE,
+    NAME,
+    KIND,
+    FILE,
 }
 
 @Serializable
 enum class QueryPrimitiveOperatorDocument {
-    @SerialName("equals") EQUALS,
-    @SerialName("not_equals") NOT_EQUALS,
-    @SerialName("starts_with") STARTS_WITH,
-    @SerialName("ends_with") ENDS_WITH,
+    EQUALS,
+    NOT_EQUALS,
+    STARTS_WITH,
+    ENDS_WITH,
 }
 
 /**
@@ -53,8 +53,8 @@ enum class QueryPrimitiveOperatorDocument {
  */
 @Serializable
 enum class QueryWalkDispatchDocument {
-    @SerialName("DECLARED") DECLARED,
-    @SerialName("THROUGH_SUPERS") THROUGH_SUPERS,
+    DECLARED,
+    THROUGH_SUPERS,
 }
 
 @Serializable
@@ -67,10 +67,10 @@ sealed interface QueryStepDocument {
         val expansionScope: QueryExpansionScopeDocument = QueryExpansionScopeDocument.Workspace
     ) : QueryStepDocument
 
-    @Serializable @SerialName("where") data class Where(val predicate: QueryPredicateDocument) : QueryStepDocument
+    @Serializable @SerialName("WHERE") data class Where(val predicate: QueryPredicateDocument) : QueryStepDocument
 
     @Serializable
-    @SerialName("related")
+    @SerialName("RELATED")
     data class Related(
         val relation: RelationKindDocument,
         @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
@@ -79,7 +79,7 @@ sealed interface QueryStepDocument {
     ) : QueryStepDocument
 
     @Serializable
-    @SerialName("walk")
+    @SerialName("WALK")
     data class Walk(
         val relation: RelationKindDocument,
         @kotlinx.serialization.EncodeDefault val extent: TraversalExtentDocument = TraversalExtentDocument.Exhaustive,
@@ -99,23 +99,23 @@ sealed interface QueryStepDocument {
         ) : this(relation, TraversalExtentDocument.ThroughDepth(maximumDepth), strategy, expansionScope, dispatch)
     }
 
-    @Serializable @SerialName("distinct") data object Distinct : QueryStepDocument
+    @Serializable @SerialName("DISTINCT") data object Distinct : QueryStepDocument
 
     @Serializable
-    @SerialName("project_binding")
+    @SerialName("PROJECT_BINDING")
     data class ProjectBinding(val name: QueryBindingNameDocument) : QueryStepDocument
 
     @Serializable
-    @SerialName("join")
+    @SerialName("JOIN")
     data class Join(val mode: QueryJoinModeDocument, val right: QueryFromDocument.Result) : QueryStepDocument
 
-    @Serializable @SerialName("concat") data class Concat(val input: QueryCompositionInputDocument) : QueryStepDocument
+    @Serializable @SerialName("CONCAT") data class Concat(val input: QueryCompositionInputDocument) : QueryStepDocument
 
-    @Serializable @SerialName("intersect") data class Intersect(val right: QueryFromDocument.Result) : QueryStepDocument
+    @Serializable @SerialName("INTERSECT") data class Intersect(val right: QueryFromDocument.Result) : QueryStepDocument
 
-    @Serializable @SerialName("union") data class Union(val right: QueryFromDocument.Result) : QueryStepDocument
+    @Serializable @SerialName("UNION") data class Union(val right: QueryFromDocument.Result) : QueryStepDocument
 
     @Serializable
-    @SerialName("difference")
+    @SerialName("DIFFERENCE")
     data class Difference(val right: QueryFromDocument.Result) : QueryStepDocument
 }

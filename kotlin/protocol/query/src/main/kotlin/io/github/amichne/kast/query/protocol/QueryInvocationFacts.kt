@@ -260,8 +260,8 @@ internal class QueryInvocationFacts(
 
     private fun qualifyStop(stop: QueryInvocationStop) {
         when (stop) {
-            QueryInvocationStop.TIME_LIMIT -> limitations += QueryLimitation.TIME_LIMIT_REACHED
-            QueryInvocationStop.WORK_LIMIT -> limitations += QueryLimitation.WORK_LIMIT_REACHED
+            QueryInvocationStop.TIME_LIMIT_REACHED -> limitations += QueryLimitation.TIME_LIMIT_REACHED
+            QueryInvocationStop.WORK_LIMIT_REACHED -> limitations += QueryLimitation.WORK_LIMIT_REACHED
             QueryInvocationStop.RETAINED_BYTES_LIMIT,
             QueryInvocationStop.RETENTION_FAILED -> limitations += QueryLimitation.BYTE_LIMIT_REACHED
             QueryInvocationStop.COMPLETED,

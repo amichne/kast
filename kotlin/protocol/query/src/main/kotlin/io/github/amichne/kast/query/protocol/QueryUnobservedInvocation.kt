@@ -9,8 +9,8 @@ internal fun QueryInvocationTransition.Stopped.unobservedFailure(): QueryRunReje
     failure
         ?: QueryRunRejection.ExecutionRejected(
             when (reason) {
-                QueryInvocationStop.TIME_LIMIT -> QueryExecutionRejectionDocument.INVOCATION_TIME_LIMIT
-                QueryInvocationStop.WORK_LIMIT -> QueryExecutionRejectionDocument.INVOCATION_WORK_LIMIT
+                QueryInvocationStop.TIME_LIMIT_REACHED -> QueryExecutionRejectionDocument.INVOCATION_TIME_LIMIT
+                QueryInvocationStop.WORK_LIMIT_REACHED -> QueryExecutionRejectionDocument.INVOCATION_WORK_LIMIT
                 QueryInvocationStop.RETAINED_BYTES_LIMIT ->
                     QueryExecutionRejectionDocument.INVOCATION_RETAINED_BYTES_LIMIT
                 QueryInvocationStop.CANCELLED -> QueryExecutionRejectionDocument.INVOCATION_CANCELLED

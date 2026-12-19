@@ -12,21 +12,21 @@ import kotlinx.serialization.json.JsonObject
 @JsonClassDiscriminator("status")
 sealed interface ChangeRunDocument {
     @Serializable
-    @SerialName("complete")
+    @SerialName("COMPLETE")
     data class Complete(
-        val planIdentity: String,
+        @SerialName("plan_identity") val planIdentity: String,
         @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
         val plan: JsonObject? = null,
         val application: JsonObject,
     ) : ChangeRunDocument
 
-    @Serializable @SerialName("rejected") data class Rejected(val error: ChangeRunError) : ChangeRunDocument
+    @Serializable @SerialName("REJECTED") data class Rejected(val error: ChangeRunError) : ChangeRunDocument
 }
 
 @Serializable
 data class ChangeRunError(
     val code: ChangeRejection,
-    val planIdentity: String? = null,
+    @SerialName("plan_identity") val planIdentity: String? = null,
     val plan: JsonObject? = null,
     val application: JsonObject? = null,
     val recovery: JsonObject? = null,

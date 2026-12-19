@@ -1,6 +1,7 @@
 package io.github.amichne.kast.cli.publicshell
 
 import io.github.amichne.kast.kernel.Refinement
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonArray
@@ -101,9 +102,9 @@ class PublicCliPipelineTest {
                 )
             )
         val source = lowered.getValue("request").jsonObject.getValue("source").jsonObject
-        assertEquals(setOf("type", "declarationName", "packageName"), source.keys)
+        assertEquals(setOf("type", "declaration_name", "package_name"), source.keys)
         assertEquals("SEARCH_LIBRARY", source.getValue("type").jsonPrimitive.content)
-        assertEquals("kotlin.collections", source.getValue("packageName").jsonPrimitive.content)
+        assertEquals("kotlin.collections", source.getValue("package_name").jsonPrimitive.content)
         assertTrue(admission(lowered) is Refinement.Refined)
     }
 
@@ -173,7 +174,7 @@ class PublicCliPipelineTest {
                     "query",
                     "--ref",
                     "exact:v5:AAAAAAAAAAAAAAAAAAAAAA",
-                    "--terminal",
+                    "--then",
                     "trace",
                     "--relation-in",
                     "app",
@@ -181,7 +182,7 @@ class PublicCliPipelineTest {
             )
         assertEquals(
             oracleJson.encodeToJsonElement(OracleSourceDomain(sourceSets = null, directory = "app")),
-            defaults.getValue("request").jsonObject.getValue("terminalStep").jsonObject.getValue("expansionScope"),
+            defaults.getValue("request").jsonObject.getValue("terminal_step").jsonObject.getValue("expansion_scope"),
         )
         assertTrue(admission(defaults) is Refinement.Refined)
     }
@@ -196,8 +197,10 @@ class PublicCliPipelineTest {
                     "exact:v5:AAAAAAAAAAAAAAAAAAAAAA",
                     "--relation",
                     "callers",
-                    "--relation-production-only",
-                    "--relation-exclude-generated",
+                    "--relation-sources",
+                    "production",
+                    "--relation-generated",
+                    "exclude",
                 )
             )
         assertEquals(
@@ -216,16 +219,49 @@ class PublicCliPipelineTest {
                 .jsonArray
                 .single()
                 .jsonObject
-                .getValue("expansionScope"),
+                .getValue("expansion_scope"),
         )
         assertTrue(admission(narrowed) is Refinement.Refined)
+    }
+
+    @Test
+    fun `relation sources select production, test or all sources`() {
+        for ((value, policy) in
+            listOf("production" to "PRODUCTION_ONLY", "test" to "TEST_ONLY", "all" to "PRODUCTION_AND_TEST")) {
+            val scoped =
+                arguments(
+                    query(
+                        "query",
+                        "--ref",
+                        "exact:v5:AAAAAAAAAAAAAAAAAAAAAA",
+                        "--relation",
+                        "callers",
+                        "--relation-sources=$value",
+                    )
+                )
+            assertEquals(
+                oracleJson.encodeToJsonElement(
+                    OracleSourceDomain(sourceSets = null, directory = null, sourcePolicy = policy)
+                ),
+                scoped
+                    .getValue("request")
+                    .jsonObject
+                    .getValue("steps")
+                    .jsonArray
+                    .single()
+                    .jsonObject
+                    .getValue("expansion_scope"),
+                value,
+            )
+            assertTrue(admission(scoped) is Refinement.Refined, value)
+        }
     }
 
     @Test
     fun `relation omits the expansion scope without destination flags`() {
         val unscoped = arguments(query("query", "--ref", "exact:v5:AAAAAAAAAAAAAAAAAAAAAA", "--relation", "callers"))
         assertFalse(
-            "expansionScope" in unscoped.getValue("request").jsonObject.getValue("steps").jsonArray.single().jsonObject
+            "expansion_scope" in unscoped.getValue("request").jsonObject.getValue("steps").jsonArray.single().jsonObject
         )
     }
 
@@ -234,7 +270,7 @@ class PublicCliPipelineTest {
         listOf(
                 listOf("query", "--name", "A", "--relation-in", "app"),
                 listOf("query", "--all", "--relation-source-set", "main"),
-                listOf("query", "--name", "A", "--relation-production-only"),
+                listOf("query", "--name", "A", "--relation-sources", "production"),
                 listOf("query", "--name", "A", "--relation", "callers", "--relation-in", "a", "--relation-in", "b"),
                 listOf("source", "read", "--ref", "R", "--relation-in", "app"),
             )
@@ -251,20 +287,20 @@ private data class OraclePipelineRun(
     val source: OracleAllSource,
     val steps: List<OracleStep>,
     val type: String = "RUN",
-    val terminalStep: OracleTerminal = OracleTerminal(),
+    @SerialName("terminal_step") val terminalStep: OracleTerminal = OracleTerminal(),
 )
 
 @Serializable
 private data class OracleAllSource(
-    val declarationKinds: List<String>,
+    @SerialName("declaration_kinds") val declarationKinds: List<String>,
     val scope: OracleDirectory,
     val type: String = "ALL_DECLARATIONS",
 )
 
 @Serializable
 private data class OracleDirectory(
-    val relativeDirectoryPath: String,
-    val sourceSetNames: List<String>,
+    @SerialName("relative_directory_path") val relativeDirectoryPath: String,
+    @SerialName("source_set_names") val sourceSetNames: List<String>,
     val type: String = "DIRECTORY",
 )
 
@@ -286,15 +322,15 @@ private data class OracleStep(
 @Serializable
 private data class OracleRelationStep(
     val relation: String,
-    val expansionScope: OracleSourceDomain,
+    @SerialName("expansion_scope") val expansionScope: OracleSourceDomain,
     val type: String = "EXPAND_RELATION",
 )
 
 @Serializable
 private data class OracleSourceDomain(
-    val sourceSets: List<String>?,
+    @SerialName("source_sets") val sourceSets: List<String>?,
     val directory: String?,
-    val sourcePolicy: String = "PRODUCTION_AND_TEST",
-    val generatedSources: String = "INCLUDE",
+    @SerialName("source_policy") val sourcePolicy: String = "PRODUCTION_AND_TEST",
+    @SerialName("generated_sources") val generatedSources: String = "INCLUDE",
     val type: String = "SOURCE_DOMAIN",
 )

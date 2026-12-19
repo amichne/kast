@@ -34,8 +34,8 @@ object SourceRequestIngress {
             validateSourceEntities(root)
             if (
                 policy == SourceEntityLimitPolicy.PUBLIC &&
-                    "entityLimit" in root &&
-                    ((root["entities"] as? JsonObject)?.get("type") as? JsonPrimitive)?.content == "none"
+                    "entity_limit" in root &&
+                    ((root["entities"] as? JsonObject)?.get("type") as? JsonPrimitive)?.content == "NONE"
             ) {
                 rejectSourceField(SourceRequestPath.ENTITY_LIMIT, SourceRequestRule.ENTITY_LIMIT_NOT_APPLICABLE)
             }
@@ -49,7 +49,7 @@ object SourceRequestIngress {
                     "format",
                     SourceRequestPath.FORMAT,
                     SourceRequestRule.FORMAT,
-                    listOf("compact", "expanded"),
+                    listOf("COMPACT", "EXPANDED"),
                 )
             val result =
                 try {
@@ -66,19 +66,19 @@ object SourceRequestIngress {
 }
 
 private fun validateSourceLimits(root: JsonObject) {
-    if ("entityLimit" in root)
+    if ("entity_limit" in root)
         sourceNumber(
             root,
-            "entityLimit",
+            "entity_limit",
             SourceRequestPath.ENTITY_LIMIT,
             1,
             MAX_SOURCE_READ_ENTITY_LIMIT.toLong(),
             SourceRequestRule.ENTITY_COUNT,
         )
-    if ("textByteLimit" in root)
+    if ("text_byte_limit" in root)
         sourceNumber(
             root,
-            "textByteLimit",
+            "text_byte_limit",
             SourceRequestPath.TEXT_BYTE_LIMIT,
             1,
             Long.MAX_VALUE,
@@ -100,7 +100,7 @@ private fun validateSourceAnchor(root: JsonObject) {
             "type",
             SourceRequestPath.ANCHOR_TYPE,
             SourceRequestRule.ANCHOR_TYPE,
-            listOf("candidate", "symbol", "symbol-snapshot", "source"),
+            listOf("CANDIDATE", "SYMBOL", "SYMBOL_SNAPSHOT", "SOURCE"),
         )
     val selector =
         sourceString(
@@ -137,12 +137,12 @@ private fun validateAnchorFamily(text: ProtocolText, role: String) {
         is Refinement.Refined -> {
             val actual =
                 when (family.value) {
-                    is SourceReadAnchorDocument.Candidate -> "candidate"
+                    is SourceReadAnchorDocument.Candidate -> "CANDIDATE"
                     is SourceReadAnchorDocument.Symbol,
-                    is SourceReadAnchorDocument.SnapshotSymbol -> "symbol"
-                    is SourceReadAnchorDocument.Source -> "source"
+                    is SourceReadAnchorDocument.SnapshotSymbol -> "SYMBOL"
+                    is SourceReadAnchorDocument.Source -> "SOURCE"
                 }
-            val requestedFamily = if (role == "symbol-snapshot") "symbol" else role
+            val requestedFamily = if (role == "SYMBOL_SNAPSHOT") "SYMBOL" else role
             if (requestedFamily != actual)
                 throw SourceRequestSerializationException(
                     SourceReadFailureDetail.ReferenceRejected(role.role(), SourceReferenceFailure.WRONG_FAMILY)
@@ -159,27 +159,27 @@ private fun validateSourceRegion(root: JsonObject) {
             "type",
             SourceRequestPath.REGION_TYPE,
             SourceRequestRule.REGION_TYPE,
-            listOf("anchor", "body", "file", "enclosing"),
+            listOf("ANCHOR", "BODY", "FILE", "ENCLOSING"),
         )
     ) {
-        "body" -> {
+        "BODY" -> {
             sourceFields(region, SourceRequestPath.REGION, setOf("type", "kind"))
             sourceChoice(
                 region,
                 "kind",
                 SourceRequestPath.REGION_KIND,
                 SourceRequestRule.BODY_KIND,
-                listOf("callable", "class"),
+                listOf("CALLABLE", "CLASS"),
             )
         }
-        "enclosing" -> {
+        "ENCLOSING" -> {
             sourceFields(region, SourceRequestPath.REGION, setOf("type", "kind"))
             sourceChoice(
                 region,
                 "kind",
                 SourceRequestPath.REGION_KIND,
                 SourceRequestRule.ENCLOSING_KIND,
-                listOf("declaration", "callable-body", "class-body"),
+                listOf("DECLARATION", "CALLABLE_BODY", "CLASS_BODY"),
             )
         }
         else -> sourceFields(region, SourceRequestPath.REGION, setOf("type"))
@@ -195,10 +195,10 @@ private fun validateSourceEntities(root: JsonObject) {
             "type",
             SourceRequestPath.ENTITIES_TYPE,
             SourceRequestRule.ENTITY_SELECTION_TYPE,
-            listOf("none", "matching"),
+            listOf("NONE", "MATCHING"),
         )
     ) {
-        "none" -> sourceFields(entities, SourceRequestPath.ENTITIES, setOf("type"))
+        "NONE" -> sourceFields(entities, SourceRequestPath.ENTITIES, setOf("type"))
         else -> {
             sourceFields(entities, SourceRequestPath.ENTITIES, setOf("type", "containment", "filters"))
             sourceChoice(
@@ -206,7 +206,7 @@ private fun validateSourceEntities(root: JsonObject) {
                 "containment",
                 SourceRequestPath.CONTAINMENT,
                 SourceRequestRule.CONTAINMENT,
-                listOf("direct", "descendants"),
+                listOf("DIRECT", "DESCENDANTS"),
             )
             validateSourceFilters(entities)
         }
@@ -227,12 +227,12 @@ private fun validateSourceFilters(entities: JsonObject) {
                 "type",
                 SourceRequestPath.FILTER_TYPE,
                 SourceRequestRule.FILTER_TYPE,
-                listOf("declaration", "parameters", "calls", "references"),
+                listOf("DECLARATION", "PARAMETERS", "CALLS", "REFERENCES"),
                 index,
             )
         if (!families.add(family))
             rejectSourceField(SourceRequestPath.FILTER_TYPE, SourceRequestRule.UNIQUE_FILTER_FAMILIES, index)
-        if (family == "declaration") validateDeclarationFilter(filter, index)
+        if (family == "DECLARATION") validateDeclarationFilter(filter, index)
         else sourceFields(filter, SourceRequestPath.FILTERS, setOf("type"), index)
     }
 }
@@ -244,7 +244,7 @@ private fun validateDeclarationFilter(filter: JsonObject, index: Int) {
         "kinds",
         SourceRequestPath.DECLARATION_KINDS,
         SourceRequestRule.DECLARATION_KIND,
-        listOf("classlike", "constructor", "enum-entry", "function", "property", "type-alias"),
+        listOf("CLASSLIKE", "CONSTRUCTOR", "ENUM_ENTRY", "FUNCTION", "PROPERTY", "TYPE_ALIAS"),
         index,
     )
     validateSourceVisibility(filter, index)
@@ -263,11 +263,11 @@ private fun validateSourceVisibility(filter: JsonObject, index: Int) {
             "type",
             SourceRequestPath.VISIBILITY_TYPE,
             SourceRequestRule.VISIBILITY_TYPE,
-            listOf("any", "exact"),
+            listOf("ANY", "EXACT"),
             index,
         )
     ) {
-        "any" -> sourceFields(visibility, SourceRequestPath.VISIBILITY, setOf("type"), index)
+        "ANY" -> sourceFields(visibility, SourceRequestPath.VISIBILITY, setOf("type"), index)
         else -> {
             sourceFields(visibility, SourceRequestPath.VISIBILITY, setOf("type", "values"), index)
             sourceChoices(
@@ -275,7 +275,7 @@ private fun validateSourceVisibility(filter: JsonObject, index: Int) {
                 "values",
                 SourceRequestPath.VISIBILITY_VALUES,
                 SourceRequestRule.VISIBILITY,
-                listOf("public", "protected", "internal", "private", "local"),
+                listOf("PUBLIC", "PROTECTED", "INTERNAL", "PRIVATE", "LOCAL"),
                 index,
             )
         }
@@ -290,14 +290,14 @@ private fun validateSourceText(root: JsonObject) {
             "type",
             SourceRequestPath.TEXT_TYPE,
             SourceRequestRule.TEXT_TYPE,
-            listOf("complete", "none", "window", "excerpt"),
+            listOf("COMPLETE", "NONE", "WINDOW", "EXCERPT"),
         )
     ) {
-        "window" -> {
-            sourceFields(projection, SourceRequestPath.TEXT, setOf("type", "beforeLines", "afterLines"))
+        "WINDOW" -> {
+            sourceFields(projection, SourceRequestPath.TEXT, setOf("type", "before_lines", "after_lines"))
             sourceNumber(
                 projection,
-                "beforeLines",
+                "before_lines",
                 SourceRequestPath.BEFORE_LINES,
                 0,
                 MAX_SOURCE_READ_LINE_COUNT.toLong(),
@@ -305,18 +305,18 @@ private fun validateSourceText(root: JsonObject) {
             )
             sourceNumber(
                 projection,
-                "afterLines",
+                "after_lines",
                 SourceRequestPath.AFTER_LINES,
                 0,
                 MAX_SOURCE_READ_LINE_COUNT.toLong(),
                 SourceRequestRule.LINE_COUNT,
             )
         }
-        "excerpt" -> {
-            sourceFields(projection, SourceRequestPath.TEXT, setOf("type", "maxLines"))
+        "EXCERPT" -> {
+            sourceFields(projection, SourceRequestPath.TEXT, setOf("type", "max_lines"))
             sourceNumber(
                 projection,
-                "maxLines",
+                "max_lines",
                 SourceRequestPath.MAX_LINES,
                 1,
                 MAX_SOURCE_READ_LINE_COUNT.toLong(),
@@ -335,10 +335,10 @@ private fun validateSourcePage(root: JsonObject) {
             "type",
             SourceRequestPath.PAGE_TYPE,
             SourceRequestRule.PAGE_TYPE,
-            listOf("first", "continue"),
+            listOf("FIRST", "CONTINUE"),
         )
     ) {
-        "first" -> sourceFields(page, SourceRequestPath.PAGE, setOf("type"))
+        "FIRST" -> sourceFields(page, SourceRequestPath.PAGE, setOf("type"))
         else -> {
             sourceFields(page, SourceRequestPath.PAGE, setOf("type", "continuation"))
             val token =
@@ -354,8 +354,8 @@ private fun validateSourcePage(root: JsonObject) {
 
 private fun String.role(): SourceReferenceRole =
     when (this) {
-        "candidate" -> SourceReferenceRole.CANDIDATE
-        "symbol",
-        "symbol-snapshot" -> SourceReferenceRole.SYMBOL
+        "CANDIDATE" -> SourceReferenceRole.CANDIDATE
+        "SYMBOL",
+        "SYMBOL_SNAPSHOT" -> SourceReferenceRole.SYMBOL
         else -> SourceReferenceRole.SOURCE
     }

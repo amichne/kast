@@ -123,10 +123,10 @@ class ImpactWitnessSchemaTest {
         val finding = witnessExamples().filterIsInstance<ImpactWitnessDocument.Finding>().single()
         val raw = Json.encodeToString(ImpactWitnessDocument.serializer(), finding)
         assertTrue(schema.validate(raw, InputFormat.JSON).isEmpty(), raw)
-        val missingOrdinal = raw.replace("\"pathOrdinal\":0,", "")
+        val missingOrdinal = raw.replace("\"path_ordinal\":0,", "")
         val missingRow =
             raw.replace(
-                ",\"pathRowId\":\"result-row:v1:00000000-0000-0000-0000-000000000001\"",
+                ",\"path_row_id\":\"result-row:v1:00000000-0000-0000-0000-000000000001\"",
                 "",
             )
         assertTrue(missingOrdinal != raw)
@@ -191,7 +191,7 @@ class ImpactWitnessSchemaTest {
         assertEquals(setOf("acquisition", "selection"), requiredFields(admission))
         val acquisition = admission.getValue("properties").jsonObject.getValue("acquisition").jsonObject
         assertEquals(
-            setOf("completedBasis", "budget", "examinedWorkUnits", "elapsedNanos"),
+            setOf("completed_basis", "budget", "examined_work_units", "elapsed_nanos"),
             requiredFields(acquisition),
         )
         val schema =
@@ -202,8 +202,8 @@ class ImpactWitnessSchemaTest {
         for (malformed in
             listOf(
                 raw.replace("\"type\":\"CONTINUATION\",", ""),
-                raw.replace(",\"elapsedNanos\":2", ""),
-                raw.replace("\"completedBasis\":", "\"unprovenBasis\":"),
+                raw.replace(",\"elapsed_nanos\":2", ""),
+                raw.replace("\"completed_basis\":", "\"unprovenBasis\":"),
             )) {
             assertTrue(malformed != raw)
             assertTrue(schema.validate(malformed, InputFormat.JSON).isNotEmpty(), malformed)

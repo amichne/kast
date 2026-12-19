@@ -59,7 +59,7 @@ class ImpactReviewedParentTest {
         )
         assertEquals(
             "NOT_ESTABLISHED",
-            authority.getValue("invocationEvidence").jsonObject.getValue("type").jsonPrimitive.content,
+            authority.getValue("invocation_evidence").jsonObject.getValue("type").jsonPrimitive.content,
         )
     }
 

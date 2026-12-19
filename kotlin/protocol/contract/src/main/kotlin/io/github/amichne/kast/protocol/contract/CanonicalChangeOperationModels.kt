@@ -14,38 +14,38 @@ import kotlinx.serialization.json.JsonClassDiscriminator
 @JsonClassDiscriminator("kind")
 sealed interface ChangeIntentDocument {
     @Serializable
-    @SerialName("add-file")
+    @SerialName("ADD_FILE")
     data class AddFile(
-        val relativePath: ProtocolText,
+        @SerialName("relative_path") val relativePath: ProtocolText,
         val content: ProtocolText,
     ) : ChangeIntentDocument
 
     @Serializable
-    @SerialName("add-declaration")
+    @SerialName("ADD_DECLARATION")
     data class AddDeclaration(
-        val exactTarget: ProtocolText,
+        @SerialName("exact_target") val exactTarget: ProtocolText,
         val declaration: ProtocolText,
     ) : ChangeIntentDocument
 
     @Serializable
-    @SerialName("replace-body")
+    @SerialName("REPLACE_BODY")
     data class ReplaceBody(
-        val exactTarget: ProtocolText,
+        @SerialName("exact_target") val exactTarget: ProtocolText,
         val body: ProtocolText,
     ) : ChangeIntentDocument
 
     @Serializable
-    @SerialName("replace-declaration")
+    @SerialName("REPLACE_DECLARATION")
     data class ReplaceDeclaration(
-        val exactTarget: ProtocolText,
+        @SerialName("exact_target") val exactTarget: ProtocolText,
         val replacement: ProtocolText,
     ) : ChangeIntentDocument
 
     @Serializable
-    @SerialName("rename-symbol")
+    @SerialName("RENAME_SYMBOL")
     data class RenameSymbol(
-        val exactTarget: ProtocolText,
-        val newName: ProtocolText,
+        @SerialName("exact_target") val exactTarget: ProtocolText,
+        @SerialName("new_name") val newName: ProtocolText,
     ) : ChangeIntentDocument
 }
 
@@ -55,7 +55,10 @@ sealed interface ChangeIntentDocument {
 @Serializable data class ChangeRequest(val intent: ChangeIntentDocument) : OperationRequest
 
 @Serializable
-data class ChangeResult(val planIdentity: ProtocolText, val receiptIdentity: ProtocolText) : OperationResult
+data class ChangeResult(
+    @SerialName("plan_identity") val planIdentity: ProtocolText,
+    @SerialName("receipt_identity") val receiptIdentity: ProtocolText,
+) : OperationResult
 
 @Serializable
 enum class ChangeQualification : OperationQualification {
@@ -190,7 +193,8 @@ enum class ChangePlanRejection : OperationRejection {
     INTENT_REJECTED,
 }
 
-@Serializable data class ChangeApplyRequest(val planIdentity: ProtocolText) : OperationRequest
+@Serializable
+data class ChangeApplyRequest(@SerialName("plan_identity") val planIdentity: ProtocolText) : OperationRequest
 
 /** An observed write effect never implies that verification or receipt issuance succeeded. */
 sealed interface ChangeApplyResult : OperationResult {
@@ -256,7 +260,8 @@ enum class ChangeApplyRejection : OperationRejection {
     SEMANTIC_DELTA_REJECTED,
 }
 
-@Serializable data class ChangeRecoverRequest(val planIdentity: ProtocolText) : OperationRequest
+@Serializable
+data class ChangeRecoverRequest(@SerialName("plan_identity") val planIdentity: ProtocolText) : OperationRequest
 
 data class ChangeRecoverResult(val state: ChangeRecoveryDocumentState) : OperationResult
 

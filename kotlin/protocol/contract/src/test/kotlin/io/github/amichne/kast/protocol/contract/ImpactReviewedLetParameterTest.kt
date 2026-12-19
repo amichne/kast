@@ -22,7 +22,7 @@ class ImpactReviewedLetParameterTest {
         assertEquals("CONDITIONAL_RECEIVER_TO_CALLBACK_PARAMETER", relation.getValue("semantics").jsonPrimitive.content)
         val authority = encoded.getValue("binding").jsonObject.getValue("authority").jsonObject
         assertEquals("KOTLIN_2_3_0_LET_V1", authority.getValue("rule").jsonPrimitive.content)
-        assertEquals("NOT_ESTABLISHED", authority.getValue("actualExecution").jsonPrimitive.content)
+        assertEquals("NOT_ESTABLISHED", authority.getValue("actual_execution").jsonPrimitive.content)
         assertEquals(
             ImpactPathClassificationDocument.Established(ImpactRelationshipDocument.EXACT),
             f.base
@@ -80,7 +80,7 @@ class ImpactReviewedLetParameterTest {
             )
         val fact = ImpactValueConditionDocument.ReceiverNonNull(origin, source.range)
         val encoded = Json.parseToJsonElement(Json.encodeToString<ImpactValueConditionDocument>(fact)).jsonObject
-        assertEquals(setOf("type", "origin", "useRange"), encoded.keys)
+        assertEquals(setOf("type", "origin", "use_range"), encoded.keys)
         assertEquals("RECEIVER_NON_NULL", encoded.getValue("type").jsonPrimitive.content)
         val conditions = f.base.bounded<ImpactValueConditionDocument>(listOf(fact))
         val receiver = edge.source.copy(conditions = conditions)

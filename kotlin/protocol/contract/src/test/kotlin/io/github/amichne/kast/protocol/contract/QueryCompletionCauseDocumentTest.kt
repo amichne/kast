@@ -1,6 +1,7 @@
 package io.github.amichne.kast.protocol.contract
 
 import io.github.amichne.kast.kernel.Refinement
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -43,12 +44,12 @@ class QueryCompletionCauseDocumentTest {
         }
         val callback = QueryCompletionCauseDocument.CallbackGraphUnproven(graph)
         val encoded = Json.encodeToJsonElement(QueryCompletionCauseDocument.serializer(), callback).jsonObject
-        assertEquals(setOf("type", "graphFailure"), encoded.keys)
+        assertEquals(setOf("type", "graph_failure"), encoded.keys)
         assertEquals("CALLBACK_GRAPH_UNPROVEN", encoded.getValue("type").jsonPrimitive.content)
         assertEquals(
             "STORED_CALLBACK",
             encoded
-                .getValue("graphFailure")
+                .getValue("graph_failure")
                 .jsonObject
                 .getValue("cause")
                 .jsonObject
@@ -77,9 +78,9 @@ class QueryCompletionCauseDocumentTest {
         for ((type, failure) in failures) {
             val cause = QueryCompletionCauseDocument.InvestigationUnproven(failure)
             val encoded = Json.encodeToJsonElement(QueryCompletionCauseDocument.serializer(), cause).jsonObject
-            assertEquals(setOf("type", "investigationFailure"), encoded.keys)
+            assertEquals(setOf("type", "investigation_failure"), encoded.keys)
             assertEquals("INVESTIGATION_UNPROVEN", encoded.getValue("type").jsonPrimitive.content)
-            val detail = encoded.getValue("investigationFailure").jsonObject
+            val detail = encoded.getValue("investigation_failure").jsonObject
             assertEquals(type, detail.getValue("type").jsonPrimitive.content)
             assertEquals(
                 if (failure is QueryInvestigationCompletionFailureDocument.ObligationsUnresolved)
@@ -203,7 +204,10 @@ private data class MissingGraphSubject(
 )
 
 @Serializable
-private data class InvalidCompletionCause(val type: String, val graphFailure: QueryCallbackGraphFailureDocument? = null)
+private data class InvalidCompletionCause(
+    val type: String,
+    @SerialName("graph_failure") val graphFailure: QueryCallbackGraphFailureDocument? = null,
+)
 
 @Serializable
 private data class InvalidInvestigationFailure(

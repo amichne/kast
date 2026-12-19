@@ -1,5 +1,6 @@
 package io.github.amichne.kast.protocol.wire
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -22,8 +23,8 @@ class SourceCompletionAuthorityTest {
 /** Deliberately incompatible old shape lacks a closed progress authority. */
 @Serializable
 private data class LegacySourceQualification(
-    val knownMinimumEntityCount: Int = 0,
-    val limitations: List<String> = listOf("work-limit-reached"),
+    @SerialName("known_minimum_entity_count") val knownMinimumEntityCount: Int = 0,
+    val limitations: List<String> = listOf("WORK_LIMIT_REACHED"),
     val continuation: LegacyUnavailable = LegacyUnavailable(),
 )
 

@@ -157,7 +157,7 @@ class PublicJqLibraryTest {
         val guard = "if .document.status == \"rejected\" then $rejected else (.document.items | length) end"
         fun answer(evidence: GuardEvidence) =
             GuardReply(
-                "rejected_document",
+                "REJECTED_DOCUMENT",
                 GuardDocument(
                     "rejected",
                     GuardRejection(
@@ -182,8 +182,8 @@ class PublicJqLibraryTest {
             guardJson.encodeToJsonElement(GuardQuestion(proofModel, "SYMBOLS")),
             guardJson.encodeToJsonElement(GuardQuestion(proofModel)),
         )
-        // A rejection without retained evidence, such as workspace-not-ready, passes whole.
-        val bare = GuardReply("rejected_document", GuardDocument("rejected", GuardRejection("workspace-not-ready")))
+        // A rejection without retained evidence, such as WORKSPACE_NOT_READY, passes whole.
+        val bare = GuardReply("REJECTED_DOCUMENT", GuardDocument("rejected", GuardRejection("WORKSPACE_NOT_READY")))
         assertEquals(guardJson.encodeToJsonElement(bare), parsed(evaluate(guard, guardJson.encodeToString(bare))))
         val complete = GuardReply("complete", GuardDocument("complete", items = listOf("a", "b")))
         assertEquals("2", evaluate(guard, guardJson.encodeToString(complete)))
@@ -201,21 +201,21 @@ class PublicJqLibraryTest {
 
         val read = CheckCoverage(filesAnalyzed = 1, exhaustive = true)
         assertEquals(
-            expected(CheckProjection(CheckCompleteness("complete", emptyList()), coverage = read)),
-            projected(CheckReply("complete", CheckDocument("complete", coverage = read))),
+            expected(CheckProjection(CheckCompleteness("COMPLETE", emptyList()), coverage = read)),
+            projected(CheckReply("COMPLETE", CheckDocument("COMPLETE", coverage = read))),
         )
         val unread = CheckCoverage(filesAnalyzed = 0, exhaustive = false)
         val qualification = CheckQualification(knownDiagnosticCount = 0)
         assertEquals(
             expected(
                 CheckProjection(
-                    CheckCompleteness("partial", listOf("PARTIAL_REPLY", "NOT_EXHAUSTIVE")),
+                    CheckCompleteness("PARTIAL", listOf("PARTIAL_REPLY", "NOT_EXHAUSTIVE")),
                     coverage = unread,
                     qualification = qualification,
                 )
             ),
             projected(
-                CheckReply("partial", CheckDocument("partial", qualification = qualification, coverage = unread))
+                CheckReply("PARTIAL", CheckDocument("PARTIAL", qualification = qualification, coverage = unread))
             ),
         )
     }
@@ -252,7 +252,11 @@ private data class GuardDocument(
 // Only the question is opaque at the jq guard. Exercise a deliberately incompatible scalar beside
 // typed GuardQuestion inputs, while keeping the enclosing rejection and its recovery fixed.
 @Serializable
-private data class GuardEvidence(val preview: List<String>?, val question: JsonElement?, val nextQuery: GuardNextQuery)
+private data class GuardEvidence(
+    val preview: List<String>?,
+    val question: JsonElement?,
+    @SerialName("next_query") val nextQuery: GuardNextQuery,
+)
 
 @Serializable
 private data class GuardQuestion(
@@ -282,9 +286,10 @@ private data class CheckDocument(
     val coverage: CheckCoverage,
 )
 
-@Serializable private data class CheckQualification(val knownDiagnosticCount: Int)
+@Serializable private data class CheckQualification(@SerialName("known_diagnostic_count") val knownDiagnosticCount: Int)
 
-@Serializable private data class CheckCoverage(val filesAnalyzed: Int, val exhaustive: Boolean)
+@Serializable
+private data class CheckCoverage(@SerialName("files_analyzed") val filesAnalyzed: Int, val exhaustive: Boolean)
 
 @Serializable private data class CheckCompleteness(val state: String, val gaps: List<String>)
 

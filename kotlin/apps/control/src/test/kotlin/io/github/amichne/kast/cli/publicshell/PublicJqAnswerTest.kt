@@ -41,8 +41,8 @@ class PublicJqAnswerTest {
         assertEquals(PublicSemanticAnswer.REJECTED, original.answer)
 
         val diagnostics = mutableListOf<String>()
-        val prepared = query(original, ".document.rejection.type", "\"workspace-not-ready\"\n", diagnostics)
-        assertEquals("\"workspace-not-ready\"", prepared.text)
+        val prepared = query(original, ".document.rejection.type", "\"WORKSPACE_NOT_READY\"\n", diagnostics)
+        assertEquals("\"WORKSPACE_NOT_READY\"", prepared.text)
         assertEquals(PublicShellExit.SEMANTIC, prepared.exit)
         assertTrue(prepared.content is PublicOutputContent.Projection)
         assertTrue(diagnostics.single().contains("rejected answer"), diagnostics.toString())
@@ -51,33 +51,33 @@ class PublicJqAnswerTest {
     @Test
     fun `source and diagnostic rejections are answers and other operations are not`() {
         for (operation in listOf("source.read", "diagnostic.check", "query.run")) {
-            val prepared = preparePublicReply(ToolRpcReply.RejectedDocument(document(operation, "rejected")))
+            val prepared = preparePublicReply(ToolRpcReply.RejectedDocument(document(operation, "REJECTED")))
             assertEquals(PublicSemanticAnswer.REJECTED, prepared.answer, operation)
         }
-        val change = preparePublicReply(ToolRpcReply.RejectedDocument(document("change.plan", "rejected")))
+        val change = preparePublicReply(ToolRpcReply.RejectedDocument(document("change.plan", "REJECTED")))
         assertEquals(PublicSemanticAnswer.ABSENT, change.answer)
     }
 
     @Test
     fun `a partial answer is projected and keeps its exit status`() {
-        val original = preparePublicReply(ToolRpcReply.Qualified(document("diagnostic.check", "partial")))
+        val original = preparePublicReply(ToolRpcReply.Qualified(document("diagnostic.check", "PARTIAL")))
         assertEquals(PublicShellExit.SEMANTIC, original.exit)
         assertEquals(PublicSemanticAnswer.PARTIAL, original.answer)
 
         val diagnostics = mutableListOf<String>()
-        val prepared = query(original, ".document.status", "\"partial\"\n", diagnostics)
-        assertEquals("\"partial\"", prepared.text)
+        val prepared = query(original, ".document.status", "\"PARTIAL\"\n", diagnostics)
+        assertEquals("\"PARTIAL\"", prepared.text)
         assertEquals(PublicShellExit.SEMANTIC, prepared.exit)
         assertTrue(diagnostics.single().contains("partial document"), diagnostics.toString())
     }
 
     @Test
     fun `a complete answer is still projected with a zero exit status`() {
-        val original = preparePublicReply(ToolRpcReply.Complete(document("diagnostic.check", "complete")))
+        val original = preparePublicReply(ToolRpcReply.Complete(document("diagnostic.check", "COMPLETE")))
         assertEquals(PublicShellExit.COMPLETE, original.exit)
         assertEquals(PublicSemanticAnswer.ABSENT, original.answer)
-        val prepared = query(original, ".document.status", "\"complete\"\n", mutableListOf())
-        assertEquals("\"complete\"", prepared.text)
+        val prepared = query(original, ".document.status", "\"COMPLETE\"\n", mutableListOf())
+        assertEquals("\"COMPLETE\"", prepared.text)
         assertEquals(PublicShellExit.COMPLETE, prepared.exit)
     }
 
@@ -92,7 +92,7 @@ class PublicJqAnswerTest {
                 boundary(CliBoundaryExitStatus.TRANSPORT) to PublicShellExit.IO,
                 boundary(CliBoundaryExitStatus.PROTOCOL) to PublicShellExit.PROTOCOL,
                 // A qualified reply whose completeness fails classification is protocol evidence, not an answer.
-                ToolRpcReply.Qualified(document("diagnostic", "partial")) to PublicShellExit.PROTOCOL,
+                ToolRpcReply.Qualified(document("diagnostic", "PARTIAL")) to PublicShellExit.PROTOCOL,
             )
         for ((reply, exit) in failures) {
             val original = preparePublicReply(reply)
@@ -127,7 +127,7 @@ class PublicJqAnswerTest {
 
     @Test
     fun `a filter failure on a partial answer keeps the original document`() {
-        val original = preparePublicReply(ToolRpcReply.Qualified(document("diagnostic.check", "partial")))
+        val original = preparePublicReply(ToolRpcReply.Qualified(document("diagnostic.check", "PARTIAL")))
         val diagnostics = mutableListOf<String>()
         val executor = ScriptedAnswerJq(listOf(PublicJqCapture(0, ""), PublicJqCapture(22, "")))
         val prepared = run(original, ".x", executor, diagnostics)
@@ -152,7 +152,7 @@ class PublicJqAnswerTest {
 
     @Test
     fun `a filter failure on a complete answer still prints the jq rejection`() {
-        val original = preparePublicReply(ToolRpcReply.Complete(document("diagnostic.check", "complete")))
+        val original = preparePublicReply(ToolRpcReply.Complete(document("diagnostic.check", "COMPLETE")))
         val executor = ScriptedAnswerJq(listOf(PublicJqCapture(0, ""), PublicJqCapture(22, "")))
         val prepared = run(original, ".x", executor, mutableListOf())
         assertEquals(PublicShellExit.INPUT, prepared.exit)

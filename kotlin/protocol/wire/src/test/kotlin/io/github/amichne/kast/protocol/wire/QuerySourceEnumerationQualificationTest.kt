@@ -76,13 +76,13 @@ class QuerySourceEnumerationQualificationTest {
 
     private fun assertQualification(failure: kotlinx.serialization.json.JsonObject) {
         val progress = failure.getValue("qualification").jsonObject
-        assertEquals("3", progress.getValue("knownMinimumEntityCount").jsonPrimitive.content)
+        assertEquals("3", progress.getValue("known_minimum_entity_count").jsonPrimitive.content)
         assertEquals(
-            listOf("semantic-resolution-incomplete"),
+            listOf("SEMANTIC_RESOLUTION_INCOMPLETE"),
             progress.getValue("limitations").jsonArray.map { it.jsonPrimitive.content },
         )
         assertEquals(
-            "terminal_incomplete",
+            "TERMINAL_INCOMPLETE",
             progress.getValue("progress").jsonObject.getValue("type").jsonPrimitive.content,
         )
     }

@@ -37,10 +37,14 @@ class CanonicalOperationDefinitionsTest {
         definitions.forEach { definition ->
             val version =
                 when (definition.operation) {
-                    CanonicalOperation.SOURCE_READ -> 6
-                    CanonicalOperation.DIAGNOSTIC_CHECK -> 5
-                    CanonicalOperation.QUERY_RUN -> 10
-                    CanonicalOperation.CHANGE_APPLY -> 3
+                    CanonicalOperation.SOURCE_READ -> 7
+                    CanonicalOperation.DIAGNOSTIC_CHECK -> 6
+                    CanonicalOperation.QUERY_RUN -> 11
+                    CanonicalOperation.CHANGE_APPLY -> 4
+                    CanonicalOperation.CHANGE,
+                    CanonicalOperation.CHANGE_PLAN,
+                    CanonicalOperation.CHANGE_RECOVER,
+                    CanonicalOperation.DECLARED_EFFECTS_CHECK -> 3
                     else -> 2
                 }
             assertEquals("kast.${definition.operation.id.value}.v$version", definition.schema.value)

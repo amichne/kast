@@ -6,27 +6,27 @@ import kotlinx.serialization.Serializable
 /** Admitted producer progress resumes; retained-output fitting can require an increased allowance. */
 @Serializable
 enum class ReadResumeActionDocument {
-    @SerialName("resume") RESUME,
-    @SerialName("increase_execution_budget") INCREASE_EXECUTION_BUDGET,
+    RESUME,
+    INCREASE_EXECUTION_BUDGET,
 }
 
 /** Qualified completion is closed evidence, carried only by the qualification owner. */
 @Serializable
 sealed interface QueryQualifiedProgressDocument {
     @Serializable
-    @SerialName("resumable")
+    @SerialName("RESUMABLE")
     data class Resumable(
         val checkpoint: QueryCheckpointDocument,
         @SerialName("next_action") val nextAction: ReadResumeActionDocument,
     ) : QueryQualifiedProgressDocument
 
     @Serializable
-    @SerialName("terminal_incomplete")
+    @SerialName("TERMINAL_INCOMPLETE")
     data class TerminalIncomplete(val reason: QueryTerminalReasonDocument) : QueryQualifiedProgressDocument
 
     /** Useful proven prefix, with original coverage retained and no usable retained successor. */
     @Serializable
-    @SerialName("retention_unavailable")
+    @SerialName("RETENTION_UNAVAILABLE")
     data class RetentionUnavailable(val upstream: QueryPreparedCoverageDocument) : QueryQualifiedProgressDocument
 }
 
@@ -36,11 +36,11 @@ sealed interface QueryCheckpointDocument {
     val token: QueryExecutionContinuation
 
     @Serializable
-    @SerialName("upstream")
+    @SerialName("UPSTREAM")
     data class Upstream(override val token: QueryExecutionContinuation.Pipeline) : QueryCheckpointDocument
 
     @Serializable
-    @SerialName("retained_output")
+    @SerialName("RETAINED_OUTPUT")
     data class RetainedOutput(
         override val token: QueryExecutionContinuation.Output,
         val upstream: QueryPreparedCoverageDocument,
@@ -50,12 +50,12 @@ sealed interface QueryCheckpointDocument {
 /** Immutable projection of the original canonical outcome retained with an encoded suffix. */
 @Serializable
 sealed interface QueryPreparedCoverageDocument {
-    @Serializable @SerialName("complete") data object Complete : QueryPreparedCoverageDocument
+    @Serializable @SerialName("COMPLETE") data object Complete : QueryPreparedCoverageDocument
 
-    @Serializable @SerialName("resumable") data object Resumable : QueryPreparedCoverageDocument
+    @Serializable @SerialName("RESUMABLE") data object Resumable : QueryPreparedCoverageDocument
 
     @Serializable
-    @SerialName("terminal_incomplete")
+    @SerialName("TERMINAL_INCOMPLETE")
     data class TerminalIncomplete(val reason: QueryTerminalReasonDocument) : QueryPreparedCoverageDocument
 }
 

@@ -1,7 +1,7 @@
 package io.github.amichne.kast.relation.intellij
 
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleNotAppliedReasonDocument
-import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleProofDocument
+import io.github.amichne.kast.protocol.contract.InPlaceProofKind
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.DeclaredCallbackEffect
 
@@ -15,7 +15,7 @@ internal sealed interface EffectRuleCheck {
     data object Applies : EffectRuleCheck
 
     /** The compiler already proves the answer, so the rule changes nothing. */
-    data class CompilerProven(val proof: DeclaredEffectsCheckRuleProofDocument) : EffectRuleCheck
+    data class CompilerProven(val proof: InPlaceProofKind) : EffectRuleCheck
 
     /** The compiler refutes the rule, so a query keeps the rule in its evidence and fails closed. */
     data object Contradicted : EffectRuleCheck
@@ -40,19 +40,19 @@ internal fun DeclaredCallbackEffectEvidence.ruleCheck(effect: DeclaredCallbackEf
         is EffectRuleApplication.Contradicted -> EffectRuleCheck.Contradicted
         EffectRuleApplication.StillFailing ->
             EffectRuleCheck.Unproven(
-                if (causes().any { it.isLimit() }) DeclaredEffectsCheckRuleNotAppliedReasonDocument.LIMIT_REACHED
-                else DeclaredEffectsCheckRuleNotAppliedReasonDocument.CAUSE_NOT_CLOSED
+                causes().firstNotNullOfOrNull { it.limitReason() }
+                    ?: DeclaredEffectsCheckRuleNotAppliedReasonDocument.CAUSE_NOT_CLOSED
             )
     }
 }
 
-private fun DeclaredCallbackEffectEvidence.proof(): DeclaredEffectsCheckRuleProofDocument =
+private fun DeclaredCallbackEffectEvidence.proof(): InPlaceProofKind =
     when (this) {
-        is DeclaredCallbackEffectEvidence.BinaryContract -> DeclaredEffectsCheckRuleProofDocument.BINARY_CONTRACT
+        is DeclaredCallbackEffectEvidence.BinaryContract -> InPlaceProofKind.BINARY_CONTRACT
         DeclaredCallbackEffectEvidence.DeclaredEffectContract,
         is DeclaredCallbackEffectEvidence.Scanned,
         is DeclaredCallbackEffectEvidence.Unavailable,
-        DeclaredCallbackEffectEvidence.Failed -> DeclaredEffectsCheckRuleProofDocument.SCAN
+        DeclaredCallbackEffectEvidence.Failed -> InPlaceProofKind.COMPILER_SCAN
     }
 
 private fun DeclaredCallbackEffectEvidence.causes(): Set<CallbackInvocationFlowCause> =
@@ -64,8 +64,42 @@ private fun DeclaredCallbackEffectEvidence.causes(): Set<CallbackInvocationFlowC
         DeclaredCallbackEffectEvidence.Failed -> emptySet()
     }
 
-private fun CallbackInvocationFlowCause.isLimit(): Boolean =
-    this == CallbackInvocationFlowCause.WORK_LIMIT_REACHED ||
-        this == CallbackInvocationFlowCause.TIME_LIMIT_REACHED ||
-        this == CallbackInvocationFlowCause.RESULT_LIMIT_REACHED ||
-        this == CallbackInvocationFlowCause.BYTE_LIMIT_REACHED
+/** The limit that stopped the read, each as its own reason, or none when [this] is not a limit. */
+internal fun CallbackInvocationFlowCause.limitReason(): DeclaredEffectsCheckRuleNotAppliedReasonDocument? =
+    when (this) {
+        CallbackInvocationFlowCause.WORK_LIMIT_REACHED ->
+            DeclaredEffectsCheckRuleNotAppliedReasonDocument.WORK_LIMIT_REACHED
+        CallbackInvocationFlowCause.TIME_LIMIT_REACHED ->
+            DeclaredEffectsCheckRuleNotAppliedReasonDocument.TIME_LIMIT_REACHED
+        CallbackInvocationFlowCause.RESULT_LIMIT_REACHED ->
+            DeclaredEffectsCheckRuleNotAppliedReasonDocument.RESULT_LIMIT_REACHED
+        CallbackInvocationFlowCause.BYTE_LIMIT_REACHED ->
+            DeclaredEffectsCheckRuleNotAppliedReasonDocument.BYTE_LIMIT_REACHED
+        CallbackInvocationFlowCause.FINALLY_UNSUPPORTED,
+        CallbackInvocationFlowCause.ABRUPT_COMPLETION,
+        CallbackInvocationFlowCause.STORED_CALLBACK,
+        CallbackInvocationFlowCause.RETURNED_CALLBACK,
+        CallbackInvocationFlowCause.UNSUPPORTED_CALLBACK_SUPPLY,
+        CallbackInvocationFlowCause.ANONYMOUS_IDENTITY_UNAVAILABLE,
+        CallbackInvocationFlowCause.UNRESOLVED_ARGUMENT_MAPPING,
+        CallbackInvocationFlowCause.SUPPLIER_TARGET_MISMATCH,
+        CallbackInvocationFlowCause.SUPPLIER_INVOCATION_UNAVAILABLE,
+        CallbackInvocationFlowCause.SUPPLIER_INVOCATION_MISMATCH,
+        CallbackInvocationFlowCause.SUPPLIER_BINDING_REJECTED,
+        CallbackInvocationFlowCause.SUPPLIER_ARGUMENT_UNAVAILABLE,
+        CallbackInvocationFlowCause.UNRESOLVED_PARAMETER_REFERENCE,
+        CallbackInvocationFlowCause.EXTERNAL_CALLABLE,
+        CallbackInvocationFlowCause.OUTSIDE_DOMAIN,
+        CallbackInvocationFlowCause.DEPENDENCY_CONTRACT_EFFECT_UNPROVEN,
+        CallbackInvocationFlowCause.DEPENDENCY_DEFERRED_MODEL_UNPROVEN,
+        CallbackInvocationFlowCause.DEPENDENCY_BINARY_UNAVAILABLE,
+        CallbackInvocationFlowCause.DEPENDENCY_BINARY_CHANGED,
+        CallbackInvocationFlowCause.DEPENDENCY_TARGET_UNAVAILABLE,
+        CallbackInvocationFlowCause.PARAMETER_ESCAPES,
+        CallbackInvocationFlowCause.CALLBACK_CYCLE,
+        CallbackInvocationFlowCause.NESTED_CALLBACK_EXECUTION,
+        CallbackInvocationFlowCause.NO_INVOCATION_PROVEN,
+        CallbackInvocationFlowCause.UNIMPLEMENTED_CALLEE,
+        CallbackInvocationFlowCause.OVERRIDABLE_CALLEE,
+        CallbackInvocationFlowCause.DECLARED_EFFECT_CONTRADICTED -> null
+    }

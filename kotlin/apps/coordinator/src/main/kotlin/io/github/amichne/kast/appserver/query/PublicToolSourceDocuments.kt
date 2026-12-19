@@ -8,10 +8,10 @@ import kotlinx.serialization.Serializable
 @Serializable
 @SerialName("READ_SOURCE")
 internal data class PublicToolReadSourceAction(
-    val candidateRef: ProtocolText,
+    @SerialName("candidate_ref") val candidateRef: ProtocolText,
     val region: PublicToolRegion? = null,
     val text: PublicToolSourceText? = null,
-    val executionBudget: PublicToolExecutionBudget? = null,
+    @SerialName("execution_budget") val executionBudget: PublicToolExecutionBudget? = null,
 ) : PublicToolAction
 
 @Serializable @SerialName("COMPLETE") internal data object PublicToolSourceTextComplete : PublicToolSourceText
@@ -21,13 +21,14 @@ internal data class PublicToolReadSourceAction(
 @Serializable
 @SerialName("WINDOW")
 internal data class PublicToolSourceTextWindow(
-    val beforeLines: Int? = null,
-    val afterLines: Int? = null,
+    @SerialName("before_lines") val beforeLines: Int? = null,
+    @SerialName("after_lines") val afterLines: Int? = null,
 ) : PublicToolSourceText
 
 @Serializable
 @SerialName("EXCERPT")
-internal data class PublicToolSourceTextExcerpt(val maxLines: Int? = null) : PublicToolSourceText
+internal data class PublicToolSourceTextExcerpt(@SerialName("max_lines") val maxLines: Int? = null) :
+    PublicToolSourceText
 
 @Serializable
 internal enum class PublicToolRegion {

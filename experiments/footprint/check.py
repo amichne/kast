@@ -117,7 +117,7 @@ def check(directory):
         )
     if "prepared" in result:
         report = (data / "reference.json").read_bytes()
-        require(json.loads(report)["completeness"]["state"] == "complete", "incomplete reference")
+        require(json.loads(report)["completeness"]["state"] == "COMPLETE", "incomplete reference")
         for name in ("edit", "fresh", "prepared", "restart", "after-invalidation"):
             require(
                 result[name + "-report"]["sha256"]
@@ -150,7 +150,7 @@ def check(directory):
                 name + " started Gradle",
             )
         require(
-            result["diagnostic-result"]["outcome"] == "complete",
+            result["diagnostic-result"]["outcome"] == "COMPLETE",
             "incomplete diagnostics",
         )
         require(result["after-restore"]["current"] >= 1, "unproven current model")

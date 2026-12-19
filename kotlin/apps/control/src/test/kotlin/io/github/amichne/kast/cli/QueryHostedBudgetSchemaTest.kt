@@ -55,7 +55,7 @@ class QueryHostedBudgetSchemaTest {
                 val report = document.getValue("execution_budget").jsonObject
                 val results = report.getValue("max_results").jsonObject
                 assertEquals(JsonPrimitive(128), results["effective"])
-                assertEquals(JsonPrimitive("caller"), results["selection"])
+                assertEquals(JsonPrimitive("CALLER"), results["selection"])
                 assertRejects(
                     CanonicalOperation.QUERY_RUN,
                     document.with(

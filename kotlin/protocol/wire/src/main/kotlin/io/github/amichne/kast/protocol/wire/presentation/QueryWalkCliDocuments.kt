@@ -48,17 +48,17 @@ internal data class QueryWalkObservationCliDocument(
 @Serializable
 @JsonClassDiscriminator("kind")
 internal sealed interface QueryWalkCoverageCliDocument {
-    @Serializable @SerialName("complete") data object Complete : QueryWalkCoverageCliDocument
+    @Serializable @SerialName("COMPLETE") data object Complete : QueryWalkCoverageCliDocument
 
     @Serializable
-    @SerialName("resumable")
+    @SerialName("RESUMABLE")
     data class Resumable(
         val limitations: List<String>,
         @SerialName("relation_limitations") val relationLimitations: List<String>,
     ) : QueryWalkCoverageCliDocument
 
     @Serializable
-    @SerialName("terminal_incomplete")
+    @SerialName("TERMINAL_INCOMPLETE")
     data class TerminalIncomplete(
         val limitations: List<String>,
         @SerialName("relation_limitations") val relationLimitations: List<String>,
@@ -68,7 +68,7 @@ internal sealed interface QueryWalkCoverageCliDocument {
 internal fun QueryWalkObservationDocument.toQueryCliDocument() =
     QueryWalkObservationCliDocument(
         subject.token.value,
-        relation.cliName(),
+        relation.name,
         extent,
         expandedFrontier.value,
         progress,
@@ -78,13 +78,13 @@ internal fun QueryWalkObservationDocument.toQueryCliDocument() =
             QueryWalkCoverageDocument.Complete -> QueryWalkCoverageCliDocument.Complete
             is QueryWalkCoverageDocument.Resumable ->
                 QueryWalkCoverageCliDocument.Resumable(
-                    selected.limitations.map { it.cliName() },
-                    selected.relationLimitations.map { it.cliName() },
+                    selected.limitations.map { it.name },
+                    selected.relationLimitations.map { it.name },
                 )
             is QueryWalkCoverageDocument.TerminalIncomplete ->
                 QueryWalkCoverageCliDocument.TerminalIncomplete(
-                    selected.limitations.map { it.cliName() },
-                    selected.relationLimitations.map { it.cliName() },
+                    selected.limitations.map { it.name },
+                    selected.relationLimitations.map { it.name },
                 )
         },
         requestedDomain,
@@ -101,24 +101,24 @@ internal fun QueryWalkObservationDocument.toQueryCliDocument() =
 @JsonClassDiscriminator("kind")
 internal sealed interface QueryWalkFailureCliDocument {
     @Serializable
-    @SerialName("one_hop")
+    @SerialName("ONE_HOP")
     data class OneHop(
         @Serializable(with = QueryRelationFailureCliSerializer::class)
         val reason: io.github.amichne.kast.protocol.contract.QueryRelationFailureDocument
     ) : QueryWalkFailureCliDocument
 
     @Serializable
-    @SerialName("required_evidence_unavailable")
+    @SerialName("REQUIRED_EVIDENCE_UNAVAILABLE")
     data object RequiredEvidenceUnavailable : QueryWalkFailureCliDocument
 
-    @Serializable @SerialName("required_evidence_stale") data object RequiredEvidenceStale : QueryWalkFailureCliDocument
+    @Serializable @SerialName("REQUIRED_EVIDENCE_STALE") data object RequiredEvidenceStale : QueryWalkFailureCliDocument
 
     @Serializable
-    @SerialName("reader_contract_violation")
+    @SerialName("READER_CONTRACT_VIOLATION")
     data object ReaderContractViolation : QueryWalkFailureCliDocument
 
     @Serializable
-    @SerialName("traversal_contract_violation")
+    @SerialName("TRAVERSAL_CONTRACT_VIOLATION")
     data object TraversalContractViolation : QueryWalkFailureCliDocument
 }
 

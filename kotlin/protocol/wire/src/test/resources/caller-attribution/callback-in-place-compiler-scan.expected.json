@@ -1,1 +1,1 @@
-{ "kind": "callback-in-place", "proof": { "kind": "compiler-scan" } }
+{ "kind": "CALLBACK_IN_PLACE", "proof": { "kind": "COMPILER_SCAN" } }

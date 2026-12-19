@@ -19,7 +19,7 @@ import kotlinx.serialization.json.JsonPrimitive
 @kotlinx.serialization.json.JsonClassDiscriminator("type")
 sealed interface SourceReadFailureDetail : SourceReadCause {
     @Serializable
-    @SerialName("request-rejected")
+    @SerialName("REQUEST_REJECTED")
     data class RequestRejected(val field: SourceRequestField, val reason: SourceRequestRule) : SourceReadFailureDetail {
         @kotlinx.serialization.Required
         @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.ALWAYS)
@@ -27,7 +27,7 @@ sealed interface SourceReadFailureDetail : SourceReadCause {
     }
 
     @Serializable
-    @SerialName("reference-rejected")
+    @SerialName("REFERENCE_REJECTED")
     data class ReferenceRejected
     private constructor(
         val role: SourceReferenceRole,
@@ -45,7 +45,7 @@ sealed interface SourceReadFailureDetail : SourceReadCause {
     }
 
     @Serializable
-    @SerialName("internal-contract-failure")
+    @SerialName("INTERNAL_CONTRACT_FAILURE")
     data class InternalContractFailure(val obligation: SourceInternalObligation) : SourceReadFailureDetail
 }
 
@@ -54,20 +54,20 @@ sealed interface SourceReadFailureDetail : SourceReadCause {
 data class SourceRequestField(
     val path: SourceRequestPath,
     val index: SourceFilterIndex? = null,
-    val elementIndex: SourceValueIndex? = null,
+    @SerialName("element_index") val elementIndex: SourceValueIndex? = null,
 )
 
 @Serializable
 enum class SourceRequestPath {
     @SerialName("$") DOCUMENT,
-    @SerialName("symbol") SYMBOL,
-    @SerialName("anchor") ANCHOR,
+    SYMBOL,
+    ANCHOR,
     @SerialName("anchor.type") ANCHOR_TYPE,
     @SerialName("anchor.selector") ANCHOR_SELECTOR,
-    @SerialName("region") REGION,
+    REGION,
     @SerialName("region.type") REGION_TYPE,
     @SerialName("region.kind") REGION_KIND,
-    @SerialName("entities") ENTITIES,
+    ENTITIES,
     @SerialName("entities.type") ENTITIES_TYPE,
     @SerialName("entities.containment") CONTAINMENT,
     @SerialName("entities.filters") FILTERS,
@@ -76,18 +76,18 @@ enum class SourceRequestPath {
     @SerialName("entities.filters[].visibility") VISIBILITY,
     @SerialName("entities.filters[].visibility.type") VISIBILITY_TYPE,
     @SerialName("entities.filters[].visibility.values") VISIBILITY_VALUES,
-    @SerialName("text") TEXT,
+    TEXT,
     @SerialName("text.type") TEXT_TYPE,
-    @SerialName("text.beforeLines") BEFORE_LINES,
-    @SerialName("text.afterLines") AFTER_LINES,
-    @SerialName("text.maxLines") MAX_LINES,
-    @SerialName("entityLimit") ENTITY_LIMIT,
-    @SerialName("textByteLimit") TEXT_BYTE_LIMIT,
-    @SerialName("page") PAGE,
+    @SerialName("text.before_lines") BEFORE_LINES,
+    @SerialName("text.after_lines") AFTER_LINES,
+    @SerialName("text.max_lines") MAX_LINES,
+    ENTITY_LIMIT,
+    TEXT_BYTE_LIMIT,
+    PAGE,
     @SerialName("page.type") PAGE_TYPE,
     @SerialName("page.continuation") CONTINUATION,
-    @SerialName("format") FORMAT,
-    @SerialName("execution_budget") EXECUTION_BUDGET,
+    FORMAT,
+    EXECUTION_BUDGET,
     @SerialName("execution_budget.max_elapsed_ms") BUDGET_ELAPSED,
     @SerialName("execution_budget.max_work_units") BUDGET_WORK,
     @SerialName("execution_budget.max_results") BUDGET_RESULTS,
@@ -142,96 +142,96 @@ internal object SourceValueIndexSerializer :
 
 @Serializable
 enum class SourceRequestRule {
-    @SerialName("required") REQUIRED,
-    @SerialName("object-required") OBJECT_REQUIRED,
-    @SerialName("string-required") STRING_REQUIRED,
-    @SerialName("integer-required") INTEGER_REQUIRED,
-    @SerialName("array-required") ARRAY_REQUIRED,
-    @SerialName("unknown-field") UNKNOWN_FIELD,
-    @SerialName("invalid-json") INVALID_JSON,
-    @SerialName("anchor-type") ANCHOR_TYPE,
-    @SerialName("region-type") REGION_TYPE,
-    @SerialName("body-kind") BODY_KIND,
-    @SerialName("enclosing-kind") ENCLOSING_KIND,
-    @SerialName("entity-selection-type") ENTITY_SELECTION_TYPE,
-    @SerialName("containment") CONTAINMENT,
-    @SerialName("filter-type") FILTER_TYPE,
-    @SerialName("declaration-kind") DECLARATION_KIND,
-    @SerialName("visibility-type") VISIBILITY_TYPE,
-    @SerialName("visibility") VISIBILITY,
-    @SerialName("text-type") TEXT_TYPE,
-    @SerialName("page-type") PAGE_TYPE,
-    @SerialName("format") FORMAT,
-    @SerialName("line-count-0-to-1000") LINE_COUNT,
-    @SerialName("line-count-1-to-1000") POSITIVE_LINE_COUNT,
-    @SerialName("entity-count-1-to-1000") ENTITY_COUNT,
-    @SerialName("entity-limit-not-applicable") ENTITY_LIMIT_NOT_APPLICABLE,
-    @SerialName("positive-byte-count") BYTE_COUNT,
-    @SerialName("filter-count-1-to-4") FILTER_COUNT,
-    @SerialName("nonempty-unique-values") NONEMPTY_UNIQUE_VALUES,
-    @SerialName("unique-filter-families") UNIQUE_FILTER_FAMILIES,
-    @SerialName("continuation-format") CONTINUATION_FORMAT,
-    @SerialName("execution-budget") EXECUTION_BUDGET,
+    REQUIRED,
+    OBJECT_REQUIRED,
+    STRING_REQUIRED,
+    INTEGER_REQUIRED,
+    ARRAY_REQUIRED,
+    UNKNOWN_FIELD,
+    INVALID_JSON,
+    ANCHOR_TYPE,
+    REGION_TYPE,
+    BODY_KIND,
+    ENCLOSING_KIND,
+    ENTITY_SELECTION_TYPE,
+    CONTAINMENT,
+    FILTER_TYPE,
+    DECLARATION_KIND,
+    VISIBILITY_TYPE,
+    VISIBILITY,
+    TEXT_TYPE,
+    PAGE_TYPE,
+    FORMAT,
+    @SerialName("LINE_COUNT_0_TO_1000") LINE_COUNT,
+    @SerialName("LINE_COUNT_1_TO_1000") POSITIVE_LINE_COUNT,
+    @SerialName("ENTITY_COUNT_1_TO_1000") ENTITY_COUNT,
+    ENTITY_LIMIT_NOT_APPLICABLE,
+    @SerialName("POSITIVE_BYTE_COUNT") BYTE_COUNT,
+    @SerialName("FILTER_COUNT_1_TO_4") FILTER_COUNT,
+    NONEMPTY_UNIQUE_VALUES,
+    UNIQUE_FILTER_FAMILIES,
+    CONTINUATION_FORMAT,
+    EXECUTION_BUDGET,
 }
 
 @Serializable
 enum class SourceReferenceRole {
-    @SerialName("candidate") CANDIDATE,
-    @SerialName("symbol") SYMBOL,
-    @SerialName("source") SOURCE,
-    @SerialName("continuation") CONTINUATION,
+    CANDIDATE,
+    SYMBOL,
+    SOURCE,
+    CONTINUATION,
 }
 
 @Serializable
 enum class SourceReferenceFailure {
-    @SerialName("revalidation-wrong-kind") REVALIDATION_WRONG_KIND,
-    @SerialName("revalidation-unretained") REVALIDATION_UNRETAINED,
-    @SerialName("revalidation-expired") REVALIDATION_EXPIRED,
-    @SerialName("revalidation-capacity") REVALIDATION_CAPACITY,
-    @SerialName("revalidation-work-limit-reached") REVALIDATION_WORK_LIMIT_REACHED,
-    @SerialName("revalidation-time-limit-reached") REVALIDATION_TIME_LIMIT_REACHED,
-    @SerialName("revalidation-retired") REVALIDATION_RETIRED,
-    @SerialName("revalidation-capture-unavailable") REVALIDATION_CAPTURE_UNAVAILABLE,
-    @SerialName("revalidation-workspace-mismatch") REVALIDATION_WORKSPACE_MISMATCH,
-    @SerialName("revalidation-owner-mismatch") REVALIDATION_OWNER_MISMATCH,
-    @SerialName("revalidation-workspace-not-ready") REVALIDATION_WORKSPACE_NOT_READY,
-    @SerialName("revalidation-basis-moved") REVALIDATION_BASIS_MOVED,
-    @SerialName("revalidation-content-changed") REVALIDATION_CONTENT_CHANGED,
-    @SerialName("revalidation-content-uncommitted") REVALIDATION_CONTENT_UNCOMMITTED,
-    @SerialName("revalidation-scope-rejected") REVALIDATION_SCOPE_REJECTED,
-    @SerialName("revalidation-declaration-missing") REVALIDATION_DECLARATION_MISSING,
-    @SerialName("revalidation-unsupported-declaration") REVALIDATION_UNSUPPORTED_DECLARATION,
-    @SerialName("revalidation-ambiguous") REVALIDATION_AMBIGUOUS,
-    @SerialName("revalidation-compiler-identity-changed") REVALIDATION_COMPILER_IDENTITY_CHANGED,
-    @SerialName("revalidation-compiler-unavailable") REVALIDATION_COMPILER_UNAVAILABLE,
-    @SerialName("wrong-family") WRONG_FAMILY,
-    @SerialName("malformed") MALFORMED,
-    @SerialName("invalid-payload-encoding") INVALID_PAYLOAD_ENCODING,
-    @SerialName("payload-digest-mismatch") PAYLOAD_DIGEST_MISMATCH,
-    @SerialName("invalid-document") INVALID_DOCUMENT,
-    @SerialName("foreign-workspace") FOREIGN_WORKSPACE,
-    @SerialName("incompatible-authority") INCOMPATIBLE_AUTHORITY,
-    @SerialName("stale-authority") STALE_AUTHORITY,
-    @SerialName("unsupported-version") UNSUPPORTED_VERSION,
-    @SerialName("live-authority-required") LIVE_AUTHORITY_REQUIRED,
-    @SerialName("unavailable") UNAVAILABLE,
-    @SerialName("token-too-long") TOKEN_TOO_LONG,
-    @SerialName("snapshot-rejected") SNAPSHOT_REJECTED,
-    @SerialName("selector-rejected") SELECTOR_REJECTED,
-    @SerialName("selector-too-deep") SELECTOR_TOO_DEEP,
+    REVALIDATION_WRONG_KIND,
+    REVALIDATION_UNRETAINED,
+    REVALIDATION_EXPIRED,
+    REVALIDATION_CAPACITY,
+    REVALIDATION_WORK_LIMIT_REACHED,
+    REVALIDATION_TIME_LIMIT_REACHED,
+    REVALIDATION_RETIRED,
+    REVALIDATION_CAPTURE_UNAVAILABLE,
+    REVALIDATION_WORKSPACE_MISMATCH,
+    REVALIDATION_OWNER_MISMATCH,
+    REVALIDATION_WORKSPACE_NOT_READY,
+    REVALIDATION_BASIS_MOVED,
+    REVALIDATION_CONTENT_CHANGED,
+    REVALIDATION_CONTENT_UNCOMMITTED,
+    REVALIDATION_SCOPE_REJECTED,
+    REVALIDATION_DECLARATION_MISSING,
+    REVALIDATION_UNSUPPORTED_DECLARATION,
+    REVALIDATION_AMBIGUOUS,
+    REVALIDATION_COMPILER_IDENTITY_CHANGED,
+    REVALIDATION_COMPILER_UNAVAILABLE,
+    WRONG_FAMILY,
+    MALFORMED,
+    INVALID_PAYLOAD_ENCODING,
+    PAYLOAD_DIGEST_MISMATCH,
+    INVALID_DOCUMENT,
+    FOREIGN_WORKSPACE,
+    INCOMPATIBLE_AUTHORITY,
+    STALE_AUTHORITY,
+    UNSUPPORTED_VERSION,
+    LIVE_AUTHORITY_REQUIRED,
+    UNAVAILABLE,
+    TOKEN_TOO_LONG,
+    SNAPSHOT_REJECTED,
+    SELECTOR_REJECTED,
+    SELECTOR_TOO_DEEP,
 }
 
 @Serializable
 enum class SourceInternalObligation {
-    @SerialName("context-lease") CONTEXT_LEASE,
-    @SerialName("snapshot-context") SNAPSHOT_CONTEXT,
-    @SerialName("snapshot-scope") SNAPSHOT_SCOPE,
-    @SerialName("anchor-snapshot") ANCHOR_SNAPSHOT,
-    @SerialName("declaration-visibility") DECLARATION_VISIBILITY,
-    @SerialName("request-refinement") REQUEST_REFINEMENT,
-    @SerialName("result-projection") RESULT_PROJECTION,
-    @SerialName("qualification-projection") QUALIFICATION_PROJECTION,
-    @SerialName("provider-contract") PROVIDER_CONTRACT,
+    CONTEXT_LEASE,
+    SNAPSHOT_CONTEXT,
+    SNAPSHOT_SCOPE,
+    ANCHOR_SNAPSHOT,
+    DECLARATION_VISIBILITY,
+    REQUEST_REFINEMENT,
+    RESULT_PROJECTION,
+    QUALIFICATION_PROJECTION,
+    PROVIDER_CONTRACT,
 }
 
 /** Legacy finite conditions retain their encoding; new causes are disjoint typed objects. */
@@ -274,43 +274,43 @@ private fun SourceReadCause.requireConsistentAuthority(): SourceReadCause {
 @Serializable
 @kotlinx.serialization.json.JsonClassDiscriminator("type")
 sealed interface SourceRequestExpectation {
-    @Serializable @SerialName("rule") data object Rule : SourceRequestExpectation
+    @Serializable @SerialName("RULE") data object Rule : SourceRequestExpectation
 
     @Serializable
-    @SerialName("alternatives")
+    @SerialName("ALTERNATIVES")
     data class Alternatives(
         @ProtocolCollectionConstraint(minimumItems = 1, maximumItems = 6, uniqueItems = true) val values: List<String>
     ) : SourceRequestExpectation
 
     @Serializable
-    @SerialName("bounds")
+    @SerialName("BOUNDS")
     data class Bounds(val minimum: Long, val maximum: Long) : SourceRequestExpectation
 }
 
 private fun SourceRequestRule.expectation(): SourceRequestExpectation =
     when (this) {
         SourceRequestRule.ANCHOR_TYPE ->
-            SourceRequestExpectation.Alternatives(listOf("candidate", "symbol", "symbol-snapshot", "source"))
+            SourceRequestExpectation.Alternatives(listOf("CANDIDATE", "SYMBOL", "SYMBOL_SNAPSHOT", "SOURCE"))
         SourceRequestRule.REGION_TYPE ->
-            SourceRequestExpectation.Alternatives(listOf("anchor", "body", "file", "enclosing"))
-        SourceRequestRule.BODY_KIND -> SourceRequestExpectation.Alternatives(listOf("callable", "class"))
+            SourceRequestExpectation.Alternatives(listOf("ANCHOR", "BODY", "FILE", "ENCLOSING"))
+        SourceRequestRule.BODY_KIND -> SourceRequestExpectation.Alternatives(listOf("CALLABLE", "CLASS"))
         SourceRequestRule.ENCLOSING_KIND ->
-            SourceRequestExpectation.Alternatives(listOf("declaration", "callable-body", "class-body"))
-        SourceRequestRule.ENTITY_SELECTION_TYPE -> SourceRequestExpectation.Alternatives(listOf("none", "matching"))
-        SourceRequestRule.CONTAINMENT -> SourceRequestExpectation.Alternatives(listOf("direct", "descendants"))
+            SourceRequestExpectation.Alternatives(listOf("DECLARATION", "CALLABLE_BODY", "CLASS_BODY"))
+        SourceRequestRule.ENTITY_SELECTION_TYPE -> SourceRequestExpectation.Alternatives(listOf("NONE", "MATCHING"))
+        SourceRequestRule.CONTAINMENT -> SourceRequestExpectation.Alternatives(listOf("DIRECT", "DESCENDANTS"))
         SourceRequestRule.FILTER_TYPE ->
-            SourceRequestExpectation.Alternatives(listOf("declaration", "parameters", "calls", "references"))
+            SourceRequestExpectation.Alternatives(listOf("DECLARATION", "PARAMETERS", "CALLS", "REFERENCES"))
         SourceRequestRule.DECLARATION_KIND ->
             SourceRequestExpectation.Alternatives(
-                listOf("classlike", "constructor", "enum-entry", "function", "property", "type-alias")
+                listOf("CLASSLIKE", "CONSTRUCTOR", "ENUM_ENTRY", "FUNCTION", "PROPERTY", "TYPE_ALIAS")
             )
-        SourceRequestRule.VISIBILITY_TYPE -> SourceRequestExpectation.Alternatives(listOf("any", "exact"))
+        SourceRequestRule.VISIBILITY_TYPE -> SourceRequestExpectation.Alternatives(listOf("ANY", "EXACT"))
         SourceRequestRule.VISIBILITY ->
-            SourceRequestExpectation.Alternatives(listOf("public", "protected", "internal", "private", "local"))
+            SourceRequestExpectation.Alternatives(listOf("PUBLIC", "PROTECTED", "INTERNAL", "PRIVATE", "LOCAL"))
         SourceRequestRule.TEXT_TYPE ->
-            SourceRequestExpectation.Alternatives(listOf("complete", "none", "window", "excerpt"))
-        SourceRequestRule.PAGE_TYPE -> SourceRequestExpectation.Alternatives(listOf("first", "continue"))
-        SourceRequestRule.FORMAT -> SourceRequestExpectation.Alternatives(listOf("expanded", "compact"))
+            SourceRequestExpectation.Alternatives(listOf("COMPLETE", "NONE", "WINDOW", "EXCERPT"))
+        SourceRequestRule.PAGE_TYPE -> SourceRequestExpectation.Alternatives(listOf("FIRST", "CONTINUE"))
+        SourceRequestRule.FORMAT -> SourceRequestExpectation.Alternatives(listOf("EXPANDED", "COMPACT"))
         SourceRequestRule.LINE_COUNT -> SourceRequestExpectation.Bounds(0, MAX_SOURCE_READ_LINE_COUNT.toLong())
         SourceRequestRule.POSITIVE_LINE_COUNT -> SourceRequestExpectation.Bounds(1, MAX_SOURCE_READ_LINE_COUNT.toLong())
         SourceRequestRule.ENTITY_COUNT -> SourceRequestExpectation.Bounds(1, MAX_SOURCE_READ_ENTITY_LIMIT.toLong())

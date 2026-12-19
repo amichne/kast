@@ -76,10 +76,10 @@ class ImpactPathWireTest {
                     .jsonArray
                     .single()
                     .jsonObject
-            assertEquals(setOf("type", "origin", "useRange", "kind", "originalType", "targetType"), fact.keys)
+            assertEquals(setOf("type", "origin", "use_range", "kind", "original_type", "target_type"), fact.keys)
             assertEquals("CAST_SUCCESS", fact.getValue("type").jsonPrimitive.content)
             assertEquals(encodedKind, fact.getValue("kind").jsonPrimitive.content)
-            assertEquals("kotlin/collections/List<kotlin/String>", fact.getValue("targetType").jsonPrimitive.content)
+            assertEquals("kotlin/collections/List<kotlin/String>", fact.getValue("target_type").jsonPrimitive.content)
             assertEquals(item, (item.toWire().toContract() as WireDocumentConversion.Converted).value)
         }
     }

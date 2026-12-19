@@ -34,12 +34,12 @@ class ImpactLocalVersionTest {
         val expected = checkNotNull(javaClass.getResource("/impact-local-versions.expected.json")).readText()
         assertEquals(Json.parseToJsonElement(expected), Json.parseToJsonElement(Json.encodeToString(versions)))
         assertFalse(
-            Json.parseToJsonElement(Json.encodeToString(fixture.producer)).jsonObject.containsKey("localVersion")
+            Json.parseToJsonElement(Json.encodeToString(fixture.producer)).jsonObject.containsKey("local_version")
         )
         val encoded = Json.parseToJsonElement(Json.encodeToString(binding(first))).jsonObject
         assertEquals(
             Json.parseToJsonElement(Json.encodeToString<ImpactLocalVersionDocument>(first)),
-            encoded["localVersion"],
+            encoded["local_version"],
         )
         assertThrows(SerializationException::class.java) {
             Json.decodeFromString<ImpactLocalVersionDocument>(Json.encodeToString(UnknownVersion("UNKNOWN")))

@@ -26,7 +26,7 @@ import kotlinx.serialization.json.JsonObject
 @Serializable
 internal sealed interface QueryCostPlanReply {
     @Serializable
-    @SerialName("planned")
+    @SerialName("PLANNED")
     @OptIn(ExperimentalSerializationApi::class)
     data class Planned(
         val request: QueryRunRequest.Run,
@@ -35,7 +35,7 @@ internal sealed interface QueryCostPlanReply {
         @EncodeDefault(EncodeDefault.Mode.ALWAYS) val estimate: QueryCostEstimate = QueryCostEstimate.NOT_MEASURED,
     ) : QueryCostPlanReply
 
-    @Serializable @SerialName("rejected") data class Rejected(val failure: QueryCostPlanFailure) : QueryCostPlanReply
+    @Serializable @SerialName("REJECTED") data class Rejected(val failure: QueryCostPlanFailure) : QueryCostPlanReply
 }
 
 @Serializable

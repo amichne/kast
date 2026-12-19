@@ -12,6 +12,7 @@ import io.github.amichne.kast.protocol.contract.QueryResultCursor
 import io.github.amichne.kast.protocol.contract.QueryResultReference
 import io.github.amichne.kast.protocol.registry.PublicToolCatalog
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.encodeToJsonElement
@@ -57,14 +58,14 @@ class PublicCliArgumentsTest {
             )
         val source = search.getValue("request").jsonObject.getValue("source").jsonObject
         assertEquals("SEARCH_DECLARATIONS", source.getValue("type").jsonPrimitive.content)
-        assertEquals("FUZZY", source.getValue("nameMatch").jsonPrimitive.content)
+        assertEquals("FUZZY", source.getValue("name_match").jsonPrimitive.content)
         assertEquals(
             listOf("CLASS", "FUNCTION"),
-            source.getValue("declarationKinds").jsonArray.map { it.jsonPrimitive.content },
+            source.getValue("declaration_kinds").jsonArray.map { it.jsonPrimitive.content },
         )
         assertEquals(
             "services/orders",
-            source.getValue("scope").jsonObject.getValue("relativeDirectoryPath").jsonPrimitive.content,
+            source.getValue("scope").jsonObject.getValue("relative_directory_path").jsonPrimitive.content,
         )
         assertTrue(admission(search) is Refinement.Refined)
     }
@@ -81,7 +82,7 @@ class PublicCliArgumentsTest {
                 .jsonObject
                 .getValue("scope")
                 .jsonObject
-                .getValue("relativeDirectoryPath")
+                .getValue("relative_directory_path")
                 .jsonPrimitive
                 .content,
         )
@@ -97,7 +98,7 @@ class PublicCliArgumentsTest {
         )
         assertEquals(
             listOf("exact:v5:AAAAAAAAAAAAAAAAAAAAAA", "exact:v5:AAAAAAAAAAAAAAAAAAAAAQ"),
-            request.getValue("source").jsonObject.getValue("symbolRefs").jsonArray.map { it.jsonPrimitive.content },
+            request.getValue("source").jsonObject.getValue("symbol_refs").jsonArray.map { it.jsonPrimitive.content },
         )
         assertTrue(admission(refs) is Refinement.Refined)
         val reversed = relationQuery("callees", "callers", "callers")
@@ -135,7 +136,7 @@ class PublicCliArgumentsTest {
     @Test
     fun `absent empty and selected fields remain different`() {
         val absent = arguments(query("query", "--name", "OrderService"))
-        assertFalse(absent.getValue("request").jsonObject.getValue("terminalStep").jsonObject.containsKey("output"))
+        assertFalse(absent.getValue("request").jsonObject.getValue("terminal_step").jsonObject.containsKey("output"))
         val empty = arguments(query("query", "--name", "OrderService", "--fields="))
         assertEquals(emptyList<String>(), fields(empty))
         val selected = arguments(query("query", "--name", "OrderService", "--fields", "signature,name"))
@@ -162,7 +163,7 @@ class PublicCliArgumentsTest {
                 listOf("query", "--name", "A", "--fields", "name,"),
                 listOf("query", "--name", "A", "--fields", "Name"),
                 listOf("query", "--name", "A", "--output", "occurrences", "--fields="),
-                listOf("query", "--name", "A", "--terminal", "trace", "--output", "occurrences"),
+                listOf("query", "--name", "A", "--then", "trace", "--output", "occurrences"),
                 listOf("query", "--request", "-", "--verbose"),
                 listOf("query", "--request", "x.json", "--name", "A"),
                 listOf("query", "--name", "A", "--max-results", "x"),
@@ -228,8 +229,8 @@ class PublicCliArgumentsTest {
             assertTrue(admission(arguments(command)) is Refinement.Rejected)
         }
         val request = arguments(query("query", "--name", "A")).getValue("request").jsonObject
-        assertFalse(request.containsKey("executionBudget"))
-        assertFalse(request.containsKey("executionMode"))
+        assertFalse(request.containsKey("execution_budget"))
+        assertFalse(request.containsKey("execution_mode"))
     }
 
     @Test
@@ -372,7 +373,7 @@ private fun fields(input: kotlinx.serialization.json.JsonObject) =
     input
         .getValue("request")
         .jsonObject
-        .getValue("terminalStep")
+        .getValue("terminal_step")
         .jsonObject
         .getValue("output")
         .jsonObject
@@ -408,13 +409,20 @@ private fun deferredRelationSelector(): QueryEntryDetailSelectorDocument {
 private data class OracleRun(
     val type: String = "RUN",
     val source: OracleSource = OracleSource(),
-    val terminalStep: OracleTerminal = OracleTerminal(),
-    val executionBudget: OracleBudget? = null,
+    @SerialName("terminal_step") val terminalStep: OracleTerminal = OracleTerminal(),
+    @SerialName("execution_budget") val executionBudget: OracleBudget? = null,
 )
 
 @Serializable
-private data class OracleSource(val type: String = "SEARCH_DECLARATIONS", val declarationName: String = "OrderService")
+private data class OracleSource(
+    val type: String = "SEARCH_DECLARATIONS",
+    @SerialName("declaration_name") val declarationName: String = "OrderService",
+)
 
 @Serializable internal data class OracleTerminal(val type: String = "EMIT")
 
-@Serializable private data class OracleBudget(val maxElapsedMs: Long? = null, val maxReturnedBytes: Long? = null)
+@Serializable
+private data class OracleBudget(
+    @SerialName("max_elapsed_ms") val maxElapsedMs: Long? = null,
+    @SerialName("max_returned_bytes") val maxReturnedBytes: Long? = null,
+)

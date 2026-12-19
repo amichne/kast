@@ -30,7 +30,7 @@ internal sealed interface QueryRelationGraphConnectionCliDocument {
     val id: String
 
     @Serializable
-    @SerialName("direct")
+    @SerialName("DIRECT")
     data class Direct(
         @ProtocolStringConstraint(pattern = "^connection:v1:[0-9a-f]{64}$") override val id: String,
         @ProtocolStringConstraint(pattern = "^node:v1:[0-9a-f]{64}$") val source: String,
@@ -44,7 +44,7 @@ internal sealed interface QueryRelationGraphConnectionCliDocument {
     ) : QueryRelationGraphConnectionCliDocument
 
     @Serializable
-    @SerialName("reference-backed")
+    @SerialName("REFERENCE_BACKED")
     data class ReferenceBacked(
         @ProtocolStringConstraint(pattern = "^connection:v1:[0-9a-f]{64}$") override val id: String,
         @ProtocolStringConstraint(pattern = "^witness:v1:[0-9a-f]{64}$") val witness: String,
@@ -69,7 +69,7 @@ private constructor(
     @ProtocolStringConstraint(pattern = "^exact:v[2345]:") val selector: String,
     val kind: SymbolKindWireDocument,
     val name: String,
-    val qualifiedIdentity: String?,
+    @SerialName("qualified_identity") val qualifiedIdentity: String?,
     @Serializable(with = io.github.amichne.kast.protocol.contract.WorkspaceFileSerializer::class) val file: String,
     val range: SourceRangeWireDocument,
     @SerialName("compiler_identity") val compilerIdentity: String,
@@ -111,25 +111,25 @@ internal enum class QueryRelationGraphDirectionCliDocument {
 @Serializable
 internal sealed interface QueryRelationGraphOwnershipCliDocument {
     @Serializable
-    @SerialName("declaration-owned")
+    @SerialName("DECLARATION_OWNED")
     data class DeclarationOwned(@ProtocolStringConstraint(pattern = "^node:v1:[0-9a-f]{64}$") val declaration: String) :
         QueryRelationGraphOwnershipCliDocument
 
     /** [local] owns the occurrence and is the edge source; [enclosing] is its nearest qualified container. */
     @Serializable
-    @SerialName("local-declaration-owned")
+    @SerialName("LOCAL_DECLARATION_OWNED")
     data class LocalDeclarationOwned(
         @ProtocolStringConstraint(pattern = "^node:v1:[0-9a-f]{64}$") val local: String,
         @ProtocolStringConstraint(pattern = "^node:v1:[0-9a-f]{64}$") val enclosing: String,
     ) : QueryRelationGraphOwnershipCliDocument
 
     @Serializable
-    @SerialName("file-scoped")
+    @SerialName("FILE_SCOPED")
     data class FileScoped(val context: io.github.amichne.kast.protocol.contract.RelationReferenceContextDocument) :
         QueryRelationGraphOwnershipCliDocument
 
     @Serializable
-    @SerialName("unavailable")
+    @SerialName("UNAVAILABLE")
     data class Unavailable(
         val cause: io.github.amichne.kast.protocol.contract.RelationOwnershipUnavailableCauseDocument
     ) : QueryRelationGraphOwnershipCliDocument

@@ -6,7 +6,7 @@
       "default": false,
       "description": "Return execution diagnostics and redundant phase detail when true. Omitted or false returns compact semantic results, preserving qualifications, references, continuation and recovery evidence."
     },
-    "exactTarget": {
+    "exact_target": {
       "type": "string",
       "minLength": 1,
       "maxLength": 1048576,
@@ -20,7 +20,7 @@
     }
   },
   "required": [
-    "exactTarget",
+    "exact_target",
     "body"
   ],
   "additionalProperties": false

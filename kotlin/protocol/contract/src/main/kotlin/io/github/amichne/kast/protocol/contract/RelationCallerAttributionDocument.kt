@@ -15,17 +15,28 @@ sealed interface RelationCallerAttributionDocument {
     data object CallbackDeferred : RelationCallerAttributionDocument
 }
 
-/** Who proves that a callback runs before its callee returns. */
+/** Who proves that a callback runs before its callee returns. Each proof names its one [InPlaceProofKind]. */
 sealed interface CallbackInPlaceProofDocument {
+    val kind: InPlaceProofKind
+
     /** An exhaustive compiler scan of the callee body found every invocation of the parameter. */
-    data object CompilerScan : CallbackInPlaceProofDocument
+    data object CompilerScan : CallbackInPlaceProofDocument {
+        override val kind: InPlaceProofKind
+            get() = InPlaceProofKind.COMPILER_SCAN
+    }
 
     /**
      * The dependency binary declares the parameter in place: a `callsInPlace` contract, a reviewed model, or an inline
      * parameter. The binding's provenance names which one.
      */
-    data object BinaryContract : CallbackInPlaceProofDocument
+    data object BinaryContract : CallbackInPlaceProofDocument {
+        override val kind: InPlaceProofKind
+            get() = InPlaceProofKind.BINARY_CONTRACT
+    }
 
     /** The set rule [rule] declares that the callee runs the parameter in place. */
-    data class DeclaredEffect(val rule: QueryCallbackEffectRuleReferenceDocument) : CallbackInPlaceProofDocument
+    data class DeclaredEffect(val rule: QueryCallbackEffectRuleReferenceDocument) : CallbackInPlaceProofDocument {
+        override val kind: InPlaceProofKind
+            get() = InPlaceProofKind.DECLARED_EFFECT
+    }
 }

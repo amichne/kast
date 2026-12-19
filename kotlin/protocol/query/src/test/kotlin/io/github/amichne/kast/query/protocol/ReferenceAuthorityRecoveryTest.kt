@@ -76,8 +76,8 @@ class ReferenceAuthorityRecoveryTest {
     @Test
     fun `source stale epoch preserves exact pair and safe action before provider effects`() = runTest {
         val rejected = read(candidate(live.copy(epoch = 2)), expectedCalls = 0)
-        assertEquals("stale-authority", rejected.getValue("reason").jsonObject.getValue("reason").jsonPrimitive.content)
-        assertEquals("reacquire_authority", rejected.getValue("next_action").jsonPrimitive.content)
+        assertEquals("STALE_AUTHORITY", rejected.getValue("reason").jsonObject.getValue("reason").jsonPrimitive.content)
+        assertEquals("REACQUIRE_AUTHORITY", rejected.getValue("next_action").jsonPrimitive.content)
         val mismatch = rejected.getValue("reason").jsonObject.getValue("authority_mismatch").jsonObject
         assertEquals(setOf("type", "expected_epoch", "observed_epoch"), mismatch.keys)
         assertEquals("EPOCH_MISMATCH", mismatch.getValue("type").jsonPrimitive.content)
@@ -122,7 +122,7 @@ class ReferenceAuthorityRecoveryTest {
             val mismatch = document.getValue("rejection").jsonObject.getValue("authority_mismatch").jsonObject
             assertEquals("1", mismatch.getValue("expected_epoch").jsonPrimitive.content)
             assertEquals("2", mismatch.getValue("observed_epoch").jsonPrimitive.content)
-            assertEquals("reacquire_authority", document.getValue("next_action").jsonPrimitive.content)
+            assertEquals("REACQUIRE_AUTHORITY", document.getValue("next_action").jsonPrimitive.content)
             val outcome = OperationOutcome.Rejected(rejected.failure)
             val encoded = CanonicalOperationWireBindings.queryRun.encodeOutcome(outcome) as WireEncoding.Encoded
             assertTrue(encoded.document.contains("\"expected_epoch\":1"))
@@ -140,20 +140,20 @@ class ReferenceAuthorityRecoveryTest {
         val mismatch = rejected.getValue("reason").jsonObject.getValue("authority_mismatch").jsonObject
         assertEquals(setOf("type"), mismatch.keys)
         assertEquals("CONTENT_VIEW_MISMATCH", mismatch.getValue("type").jsonPrimitive.content)
-        assertEquals("reacquire_authority", rejected.getValue("next_action").jsonPrimitive.content)
+        assertEquals("REACQUIRE_AUTHORITY", rejected.getValue("next_action").jsonPrimitive.content)
     }
 
     @Test
     fun `foreign root host unsupported version and invalid epoch issue no epoch pair`() = runTest {
         val cases =
             listOf(
-                candidate(live.copy(epoch = 2), "/foreign") to "foreign-workspace",
+                candidate(live.copy(epoch = 2), "/foreign") to "FOREIGN_WORKSPACE",
                 candidate(
                     live.copy(host = UUID.fromString("00000000-0000-0000-0000-000000000009").toString(), epoch = 2)
-                ) to "incompatible-authority",
-                candidate(live.copy(version = 2, epoch = 2)) to "unsupported-version",
-                candidate(live.copy(epoch = 0)) to "stale-authority",
-                candidate(live.copy(epoch = -1)) to "stale-authority",
+                ) to "INCOMPATIBLE_AUTHORITY",
+                candidate(live.copy(version = 2, epoch = 2)) to "UNSUPPORTED_VERSION",
+                candidate(live.copy(epoch = 0)) to "STALE_AUTHORITY",
+                candidate(live.copy(epoch = -1)) to "STALE_AUTHORITY",
             )
         for ((token, expected) in cases) {
             val reason = read(token, expectedCalls = 0).getValue("reason").jsonObject
@@ -165,12 +165,12 @@ class ReferenceAuthorityRecoveryTest {
     @Test
     fun `matching candidate reaches source while malformed and wrong-family candidates reject`() = runTest {
         val admitted = read(candidate(live), expectedCalls = 1)
-        assertEquals("source-unavailable", admitted.getValue("reason").jsonPrimitive.content)
+        assertEquals("SOURCE_UNAVAILABLE", admitted.getValue("reason").jsonPrimitive.content)
         val malformed = parsed(ProtocolText.parse(candidate(live).value.replaceAfterLast(':', "0".repeat(64))))
         val wrongFamily = parsed(ProtocolText.parse(candidate(live).value.replaceFirst("candidate:", "exact:")))
-        for ((token, failure) in listOf(malformed to "payload-digest-mismatch", wrongFamily to "malformed")) {
+        for ((token, failure) in listOf(malformed to "PAYLOAD_DIGEST_MISMATCH", wrongFamily to "MALFORMED")) {
             val reason = read(token, expectedCalls = 0).getValue("reason").jsonObject
-            assertEquals("candidate", reason.getValue("role").jsonPrimitive.content)
+            assertEquals("CANDIDATE", reason.getValue("role").jsonPrimitive.content)
             assertEquals(failure, reason.getValue("reason").jsonPrimitive.content)
             assertFalse("authority_mismatch" in reason)
         }

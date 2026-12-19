@@ -491,9 +491,9 @@ private class ReferenceAdmissionBoundFixture(
 
     private fun ownershipName(proof: RelationReferenceOccurrence): String =
         when (proof.ownership) {
-            is RelationReferenceOwnership.DeclarationOwned -> "declaration-owned"
-            is RelationReferenceOwnership.LocalDeclarationOwned -> "local-declaration-owned"
-            is RelationReferenceOwnership.FileScoped -> "file-scoped"
+            is RelationReferenceOwnership.DeclarationOwned -> "DECLARATION_OWNED"
+            is RelationReferenceOwnership.LocalDeclarationOwned -> "LOCAL_DECLARATION_OWNED"
+            is RelationReferenceOwnership.FileScoped -> "FILE_SCOPED"
             is RelationReferenceOwnership.Unavailable -> "unavailable"
         }
 

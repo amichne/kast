@@ -59,8 +59,8 @@ class HostedRejectedBudgetTest {
         val reported = outcome.withSourceBudget(report())
         val encoded = CanonicalOperationWireBindings.sourceRead.encodeOutcome(reported) as WireEncoding.Encoded
         val body = Json.parseToJsonElement(encoded.document).jsonObject.getValue("body").jsonObject
-        assertEquals("rejected", body.getValue("type").jsonPrimitive.content)
-        assertEquals("compiler-analysis-unavailable", body.getValue("rejection").jsonPrimitive.content)
+        assertEquals("REJECTED", body.getValue("type").jsonPrimitive.content)
+        assertEquals("COMPILER_ANALYSIS_UNAVAILABLE", body.getValue("rejection").jsonPrimitive.content)
         assertNotNull(body["execution_budget"], "Admitted source rejection must retain its effective grant")
     }
 
@@ -105,7 +105,7 @@ class HostedRejectedBudgetTest {
         assertEquals(setOf("type", "rejection", "execution_budget"), body.keys)
         assertEquals("7", budget.getValue("max_work_units").jsonObject.getValue("effective").jsonPrimitive.content)
         assertEquals(
-            "configured_default",
+            "CONFIGURED_DEFAULT",
             budget.getValue("max_work_units").jsonObject.getValue("selection").jsonPrimitive.content,
         )
         assertEquals(WireDecoding.Decoded(outcome), binding.decodeOutcome(encoded.document))

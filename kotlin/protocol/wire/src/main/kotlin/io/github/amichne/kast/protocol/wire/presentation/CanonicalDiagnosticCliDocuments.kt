@@ -12,6 +12,7 @@ import io.github.amichne.kast.protocol.contract.DiagnosticInventoryDocument
 import io.github.amichne.kast.protocol.contract.DiagnosticLimitationDocument
 import io.github.amichne.kast.protocol.contract.DiagnosticProgressDocument
 import io.github.amichne.kast.protocol.contract.DiagnosticProgressStage
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /** Canonical IDE diagnostic results retain check kind and exact file coverage. */
@@ -30,7 +31,7 @@ object CanonicalDiagnosticCliDocuments {
                 diagnosticCompleteFactory.create(
                     DiagnosticCompleteCliDocument(
                         operation = CanonicalOperation.DIAGNOSTIC_CHECK.id.value,
-                        status = "complete",
+                        status = "COMPLETE",
                         diagnostics = result.diagnostics.values.map { it.toCliDocument() },
                         progress = result.progress,
                         analysisKind = DiagnosticAnalysisKindCliDocument.IDE_FILE_DIAGNOSTICS,
@@ -43,7 +44,7 @@ object CanonicalDiagnosticCliDocuments {
                 diagnosticQualifiedFactory.create(
                     DiagnosticQualifiedCliDocument(
                         operation = CanonicalOperation.DIAGNOSTIC_CHECK.id.value,
-                        status = "partial",
+                        status = "PARTIAL",
                         diagnostics = result.diagnostics.values.map { it.toCliDocument() },
                         progress = result.progress,
                         qualification = qualification.toCliDocument(),
@@ -66,7 +67,7 @@ private data class DiagnosticCompleteCliDocument(
     val diagnostics: List<DiagnosticCliDocument>,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val progress: io.github.amichne.kast.protocol.contract.DiagnosticProgressDocument? = null,
-    val analysisKind: DiagnosticAnalysisKindCliDocument,
+    @SerialName("analysis_kind") val analysisKind: DiagnosticAnalysisKindCliDocument,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val coverage: DiagnosticCoverageCliDocument? = null,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
@@ -81,7 +82,7 @@ private data class DiagnosticQualifiedCliDocument(
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val progress: io.github.amichne.kast.protocol.contract.DiagnosticProgressDocument? = null,
     val qualification: DiagnosticQualificationCliDocument,
-    val analysisKind: DiagnosticAnalysisKindCliDocument,
+    @SerialName("analysis_kind") val analysisKind: DiagnosticAnalysisKindCliDocument,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val coverage: DiagnosticCoverageCliDocument? = null,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
@@ -95,10 +96,10 @@ enum class DiagnosticAnalysisKindCliDocument {
 
 @Serializable
 data class DiagnosticCoverageCliDocument(
-    val requestedPath: String?,
-    val filesDiscovered: Int?,
-    val filesAnalyzed: Int,
-    val filesSkipped: Int?,
+    @SerialName("requested_path") val requestedPath: String?,
+    @SerialName("files_discovered") val filesDiscovered: Int?,
+    @SerialName("files_analyzed") val filesAnalyzed: Int,
+    @SerialName("files_skipped") val filesSkipped: Int?,
     val exhaustive: Boolean,
 )
 
@@ -117,13 +118,14 @@ private fun DiagnosticProgressDocument.coverage(exhaustive: Boolean): Diagnostic
 
 @Serializable
 private data class DiagnosticQualificationCliDocument(
-    val knownDiagnosticCount: Int,
-    val resultLimitReached: Boolean,
-    val analyzedFiles: List<String>,
+    @SerialName("known_diagnostic_count") val knownDiagnosticCount: Int,
+    @SerialName("result_limit_reached") val resultLimitReached: Boolean,
+    @SerialName("analyzed_files") val analyzedFiles: List<String>,
     val limitations: List<DiagnosticLimitationCliDocument>,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val continuation: String? = null,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    @SerialName("retention_failure")
     val retentionFailure: io.github.amichne.kast.protocol.contract.DiagnosticRetentionFailureDocument? = null,
 )
 
@@ -143,14 +145,14 @@ private data class DiagnosticCliDocument(
 
 @Serializable
 private data class DiagnosticLocationCliDocument(
-    val candidateSelector: String,
+    @SerialName("candidate_selector") val candidateSelector: String,
     @Serializable(with = io.github.amichne.kast.protocol.contract.WorkspaceFileSerializer::class) val file: String,
     val range: SourceRangeCliDocument,
 )
 
 private fun DiagnosticDocument.toCliDocument(): DiagnosticCliDocument =
     DiagnosticCliDocument(
-        severity.cliName(),
+        severity.name,
         code.value,
         message.value,
         DiagnosticLocationCliDocument(
@@ -176,7 +178,7 @@ private fun DiagnosticCheckQualification.toCliDocument() =
 private fun DiagnosticLimitationDocument.toCliDocument() =
     DiagnosticLimitationCliDocument(
         file.value,
-        reason.cliName(),
+        reason.name,
     )
 
 private val diagnosticCompleteFactory =

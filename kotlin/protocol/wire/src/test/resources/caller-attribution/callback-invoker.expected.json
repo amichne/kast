@@ -1,5 +1,5 @@
 {
-  "kind": "callback-invoker",
+  "kind": "CALLBACK_INVOKER",
   "rule": {
     "set": "acme-steps",
     "version": 1,

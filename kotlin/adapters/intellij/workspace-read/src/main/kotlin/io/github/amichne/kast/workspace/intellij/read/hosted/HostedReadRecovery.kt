@@ -36,7 +36,7 @@ sealed interface HostedReadRecovery {
 
         @kotlinx.serialization.EncodeDefault
         val instruction: String =
-            "The explicitly requested maxElapsedMs expired, including admission, indexing waits, and model capture. Increase or omit executionBudget.maxElapsedMs for a new RUN. Host deadline settings do not extend this caller timeout."
+            "The explicitly requested max_elapsed_ms expired, including admission, indexing waits, and model capture. Increase or omit execution_budget.max_elapsed_ms for a new RUN. Host deadline settings do not extend this caller timeout."
     }
 
     @Serializable

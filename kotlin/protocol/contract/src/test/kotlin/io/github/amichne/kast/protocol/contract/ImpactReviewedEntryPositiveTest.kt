@@ -36,16 +36,16 @@ class ImpactReviewedEntryPositiveTest {
             val artifact =
                 Json.parseToJsonElement(Json.encodeToString<ImpactReviewedArtifactsDocument>(authority.artifacts))
                     .jsonObject
-            assertEquals("commonMain/kotlin/Collections.kt", artifact.getValue("sourceEntry").jsonPrimitive.content)
-            assertFalse("facadeSha256" in artifact)
-            assertFalse("implementationSha256" in artifact)
+            assertEquals("commonMain/kotlin/Collections.kt", artifact.getValue("source_entry").jsonPrimitive.content)
+            assertFalse("facade_sha256" in artifact)
+            assertFalse("implementation_sha256" in artifact)
             assertEquals(
                 setOf(
-                    "sourceEntry",
-                    "binaryArtifactSha256",
-                    "sourceArtifactSha256",
-                    "sourceEntrySha256",
-                    "declarationLines",
+                    "source_entry",
+                    "binary_artifact_sha256",
+                    "source_artifact_sha256",
+                    "source_entry_sha256",
+                    "declaration_lines",
                     "metadata",
                 ),
                 artifact.keys,

@@ -30,8 +30,8 @@ fun canonicalDiagnosticRejectedDocument(failure: DiagnosticCheckFailure): Canoni
     diagnosticRejectedFactory.create(
         DiagnosticRejectedCliDocument(
             CanonicalOperation.DIAGNOSTIC_CHECK.id.value,
-            "rejected",
-            failure.reason().cliName(),
+            "REJECTED",
+            failure.reason().name,
             failure.diagnosticRecoveryAction(),
             failure.budgetPresence(),
         )

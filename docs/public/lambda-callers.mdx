@@ -35,18 +35,18 @@ When the invoker is unknown, Kast counts the call in `excluded_callback_calls` a
   Each row’s `attribution.kind` describes the evidence for its caller.
 
   - `lexical` identifies the function that runs the call in its body, including through an inline lambda.
-  - `callback-in-place` identifies the function containing a lambda that runs before the callee returns. Check `proof.kind` for `compiler-scan`, `binary-contract` or `declared-effect`.
-  - `callback-invoker` identifies the member that runs a stored lambda. The `rule` field names the declared effect set and rule.
-  - `callback-deferred` identifies a property whose `by lazy` delegate runs the lambda on first read. The evidence comes from the `kotlin.lazy` binary.
+  - `CALLBACK_IN_PLACE` identifies the function containing a lambda that runs before the callee returns. Check `proof.kind` for `COMPILER_SCAN`, `BINARY_CONTRACT` or `DECLARED_EFFECT`.
+  - `CALLBACK_INVOKER` identifies the member that runs a stored lambda. The `rule` field names the declared effect set and rule.
+  - `CALLBACK_DEFERRED` identifies a property whose `by lazy` delegate runs the lambda on first read. The evidence comes from the `kotlin.lazy` binary.
 
   Look in `relation_observations[].callback_observations` for excluded calls. A non-inline argument can have `named_policy.type` set to `EXCLUDED` with reason `NON_INLINE_ARGUMENT`.
 </Accordion>
 
 <Accordion title="How Kast checks inline and nested lambdas">
-  Kast can give a `callback-in-place` row without a declared effect in two cases.
+  Kast can give a `CALLBACK_IN_PLACE` row without a declared effect in two cases.
 
-  - `compiler-scan`: Kast reads the callee body and finds every invocation of the parameter before it returns.
-  - `binary-contract`: the dependency binary declares a `callsInPlace` contract for the parameter.
+  - `COMPILER_SCAN`: Kast reads the callee body and finds every invocation of the parameter before it returns.
+  - `BINARY_CONTRACT`: the dependency binary declares a `callsInPlace` contract for the parameter.
 
   A compiler scan reads only the body of the declared member, so the callee must be final and have a body.
   A lambda passed to an interface, abstract or open member counts as a stored lambda, because an implementation or override can run or keep it.
@@ -72,17 +72,17 @@ If `kast callers` exits `10` with an incomplete list, keep the proven callers an
 
   | Request | Use it to |
   | --- | --- |
-  | `nextQuery` | Read the callers that Kast did prove. A partial answer (exit `10`) can hold proven callers and omissions. Zero rows leave the caller question open. |
-  | `seedQuery` | Find every source use of the same symbols. It names the enclosing declaration of each use, not the code that runs it. |
+  | `next_query` | Read the callers that Kast did prove. A partial answer (exit `10`) can hold proven callers and omissions. Zero rows leave the caller question open. |
+  | `seed_query` | Find every source use of the same symbols. It names the enclosing declaration of each use, not the code that runs it. |
 
   If you have `jq`, save the rejection as `answer.json` and pass the request unchanged on standard input.
 
   ```shell
-  request=$(jq -ec '.document.rejection.detail.evidence.nextQuery' answer.json) &&
+  request=$(jq -ec '.document.rejection.detail.evidence.next_query' answer.json) &&
     printf '%s\n' "$request" | kast query --request - --json
   ```
 
-  An `INCOMPLETE_EXECUTION` rejection can leave out `seedQuery`. Then run `kast recipe call-sites --ref "$ref"` with the same relation scope.
+  An `INCOMPLETE_EXECUTION` rejection can leave out `seed_query`. Then run `kast uses --ref "$ref"` with the same relation scope.
   Keep the original scope and the original completeness when you report the rows.
 </Accordion>
 

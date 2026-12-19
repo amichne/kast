@@ -49,9 +49,9 @@ For the full grammar, submit one public argument document:
     "type": "RUN",
     "source": {
       "type": "SEARCH_DECLARATIONS",
-      "declarationName": "OrderService"
+      "declaration_name": "OrderService"
     },
-    "terminalStep": {
+    "terminal_step": {
       "type": "EMIT",
       "output": {
         "type": "SYMBOLS",
@@ -140,7 +140,7 @@ kast query sites --ref "$SYMBOL_REF" --relation-in core/src/main/kotlin --json
 ```
 
 The command retains its result, then reads each row and evidence page of that result.
-It places each use on its source line and applies the classification of `kast recipe call-sites`.
+It places each use on its source line and applies the classification of `kast uses`.
 Each listed site has its file, line, context, UTF-16 column and line text.
 Kast omits the column when it places the line from the candidate instead of the file.
 The report counts documentation links, imports, callable references and labels without listing them.
@@ -150,24 +150,24 @@ Add `--omit-line-text` to list each site without its line text. The report then 
 The command accepts only the relation scope flags and `--accepted-completeness`.
 A partial or rejected page passes through unchanged with its exit status.
 With `--accepted-completeness=partial`, the command reads the confirmed rows of a partial or unproven answer.
-Its `completeness.state` is then `partial`, and `gaps` names each reason, such as `PARTIAL_REPLY`.
+Its `completeness.state` is then `PARTIAL`, and `gaps` names each reason, such as `PARTIAL_REPLY`.
 A complete report exits 0. A partial report exits 10, as a partial `callers` report does.
-A refusal is `{"type":"recipe_rejected","reason":TOKEN}`. It exits 5 when a source line is unreadable and 6 otherwise.
+A refusal is `{"type":"RECIPE_REJECTED","failure":TOKEN}`. It exits 5 when a source line is unreadable and 6 otherwise.
 
 ## List callers with their recovery
 
 Use `kast query callers` to answer one callers question as a whole:
 
 ```sh
-kast query callers --ref "$ref" --relation-production-only --json
+kast query callers --ref "$ref" --relation-sources=production --json
 ```
 
 The command retains one `callers` query of `--ref` and reads each page of its occurrences.
 It groups the calls by the calling declaration. Each call has its file, line and attribution, such as `lexical` or
-`callback-invoker` with its declared effect set and rule.
-A proven answer is `{"completeness":{"state":"complete","gaps":[]},"callers":[...],"result":RESULT,"proof_model":...}`
+`CALLBACK_INVOKER` with its declared effect set and rule.
+A proven answer is `{"completeness":{"state":"COMPLETE","gaps":[]},"callers":[...],"result":RESULT,"proof_model":...}`
 and exits 0.
-When Kast cannot prove the answer complete, `completeness.state` is `partial` and the report exits 10.
+When Kast cannot prove the answer complete, `completeness.state` is `PARTIAL` and the report exits 10.
 Its one gap is `PARTIAL_REPLY` for a partial page or a rejected completion, or `EVIDENCE_INCOMPLETE`. A rejected
 completion also names its `cause`, such as `CALLBACK_GRAPH_UNPROVEN`.
 For an unproven rejection, the command reads the retained callers that Kast proved.
@@ -182,7 +182,7 @@ A listed source use or callable reference has no proven caller. Do not report th
 caller.
 The relation scope flags apply to both reads. `--declared-effects` and `--accepted-completeness` apply to the
 `callers` query. The reference sites always accept only a complete answer.
-A refusal is `{"type":"recipe_rejected","reason":TOKEN}`, with the exit status of its reason.
+A refusal is `{"type":"RECIPE_REJECTED","failure":TOKEN}`, with the exit status of its failure.
 
 ## List uses outside a diff
 
@@ -207,12 +207,12 @@ broken use under `removed`. A removed declaration stays unproven when the name i
 operator, an override, a data class property or has a JVM name, or when a type alias spells it
 (`REMOVED_TYPE_ALIASED:NAME:FILE`). A deleted file has no compiler listing, so its census is never proven.
 Text only chooses which files to check. Build-generated sources and library declarations are not searched.
-`--relation-in` limits this search to its directory. `--relation-source-set`, `--relation-production-only` and
-`--relation-exclude-generated` need the compiler's model of the workspace, which this check does not have. With one of
+`--relation-in` limits this search to its directory. `--relation-source-set`, `--relation-sources` and
+`--relation-generated` need the compiler's model of the workspace, which this check does not have. With one of
 them, each removed declaration gives `REMOVED_DOMAIN_UNAPPLIED:NAME`. Its uses then come from each file in the
 directory.
 The report is `{"completeness":{"state":...,"gaps":[...]},"base":BASE,"changed":[...],"removed":[...], ...}`.
-`completeness.state` is `complete` only when each listing, use list and removal is complete.
+`completeness.state` is `COMPLETE` only when each listing, use list and removal is complete.
 A complete report exits 0. A report that is not complete still lists every use it found, and exits 10.
 `completeness.reasons` names each file listing, supers list, removal or untracked source that keeps the report
 partial. It names each use list that is not complete as `USES_INCOMPLETE:NAME:FILE`. When the gaps do not say why,
@@ -223,10 +223,10 @@ A row of a partial file gives `DECLARATIONS_PARTIAL`, which its file's own entry
 `unmapped_ranges` gives at most 64 `FILE:FIRST-LAST` ranges of the lines that `unmapped_lines` counts.
 The command accepts `--base`, the relation scope flags and `--accepted-completeness`.
 With `--accepted-completeness=partial`, each use list accepts a partial answer and lists its confirmed uses.
-The `completeness` of that list has the state `partial` and its gaps, and the report exits 10.
+The `completeness` of that list has the state `PARTIAL` and its gaps, and the report exits 10.
 The declaration listings, the supers lists and the removed declarations stay complete-only, because each of them
 must prove that a declaration or a use is absent. Each of them still names its own reason when it is not proven.
-A refusal is `{"type":"recipe_rejected","reason":TOKEN}`, with the exit status of its reason.
+A refusal is `{"type":"RECIPE_REJECTED","failure":TOKEN}`, with the exit status of its failure.
 
 ## Follow the value of one call
 
@@ -243,14 +243,14 @@ A seed is a call expression, so its value flow does not depend on a complete `ca
 A qualified `callers` page, and a `COMPLETION_UNPROVEN` rejection that retains its proven rows, still supply seeds.
 `--seed N` then numbers only the seeds of the proven rows.
 Each report names the listing in `seed_listing`: its `completeness`, as the `callers` command states it, such as
-`{"state":"partial","gaps":["PARTIAL_REPLY"],"cause":"CALLBACK_GRAPH_UNPROVEN"}`, and for a partial listing an
+`{"state":"PARTIAL","gaps":["PARTIAL_REPLY"],"cause":"CALLBACK_GRAPH_UNPROVEN"}`, and for a partial listing an
 `instruction`.
 An incomplete listing does not change the exit status of the run.
 `--flow` takes `kotlin-forward-v1`, the default, or `kotlin-java-forward-v2`.
 The relation scope flags and `--declared-effects` apply only to the `callers` query. They restrict the seeds, not the
 flow. The run reads no declared effect.
 `--accepted-completeness` applies to the `callers` query and to the run.
-A proven run is `{"completeness":{"state":"complete","gaps":[]},"paths":N,"result":RESULT,"seed_listing":...}` and
+A proven run is `{"completeness":{"state":"COMPLETE","gaps":[]},"paths":N,"result":RESULT,"seed_listing":...}` and
 exits 0.
 `paths` counts the value paths of every page.
 `value_paths` prints at most 32 paths of the first page, and `value_paths_left` counts the paths it does not print.
@@ -274,7 +274,7 @@ read the file. Each Host read is charged to the query's work grant. The command 
 `EDGE` is the transfer kind of a compiler step, such as `RETURN` or `LOCAL_READ`, or the kind of another step, such
 as `REVIEWED_LIBRARY`. A `MODELED_BOUNDARY` step and a stop without a site omit the site.
 A run that is not proven complete is
-`{"completeness":{"state":"partial","gaps":[...]},"result":RESULT,"frontiers":[...],"seed_listing":...}`.
+`{"completeness":{"state":"PARTIAL","gaps":[...]},"result":RESULT,"frontiers":[...],"seed_listing":...}`.
 Each gap is `NOT_EXHAUSTIVE` or `PARTIAL_REPLY`. The report never proves that a path is absent.
 It prints the proven paths of the first retained page in `value_paths` in the same form.
 The command reads the findings of the retained result. Each frontier names one terminal of a finding, and its closed
@@ -294,11 +294,11 @@ One cause is a convention operator, such as `compareTo`, whose declaration is co
 The refusal is a `COMPLETION_UNPROVEN` rejection with these parts:
 
 - `evidence.type` is `REFUSED`, and `evidence.omissions` names each gap with its cause.
-- `header.confirmedRows.type` is `NOT_READ`, and `header.absence` is `NOT_PROVEN`.
-- `evidence.rerunWith` gives `{"acceptedCompleteness":"PARTIAL"}`, and `next_action` is `rerun_accepting_partial`.
-- The original coverage progress is `TerminalIncomplete` with the reason `completeness-known-partial`.
+- `header.confirmed_rows.type` is `NOT_READ`, and `header.absence` is `NOT_PROVEN`.
+- `evidence.rerun_with` gives `{"accepted_completeness":"PARTIAL"}`, and `next_action` is `RERUN_ACCEPTING_PARTIAL`.
+- The original coverage progress is `TerminalIncomplete` with the reason `COMPLETENESS_KNOWN_PARTIAL`.
 
-To read the confirmed rows, send the same request again with `acceptedCompleteness` set to `PARTIAL`.
+To read the confirmed rows, send the same request again with `accepted_completeness` set to `PARTIAL`.
 On the command line, add `--accepted-completeness=partial` to `kast query`, `kast query sites`, `kast query callers`,
 `kast query affected` or `kast query impact`:
 
@@ -307,10 +307,10 @@ kast query sites --ref "$SYMBOL_REF" --accepted-completeness=partial --json
 ```
 
 The read then runs and keeps the confirmed rows of the answer.
-A raw `kast query` returns them on a normal page with `status` `partial`, as in this example:
+A raw `kast query` returns them on a normal page with `status` `PARTIAL`, as in this example:
 
 ```json
-{"status":"partial","completeness":{"state":"partial","gaps":["static-model-unproven"],"absence":"NOT_PROVEN"},"items":[...]}
+{"status":"PARTIAL","completeness":{"state":"PARTIAL","gaps":["STATIC_MODEL_UNPROVEN"],"absence":"NOT_PROVEN"},"items":[...]}
 ```
 
 Each gap names one limitation of the answer. `static-model-unproven` means that Kast did not prove the completion.
@@ -319,7 +319,7 @@ The other commands report the answer as partial with its gaps.
 Every partial answer exits 10.
 A partial answer can only add confirmed rows. It never proves that a use, a caller or a path is absent.
 A set difference (`--minus`) and an anti join (`--without`) reject a partial or unproven right input with either
-value of `acceptedCompleteness`. A request without the field gets the same answer as before: a refusal before the
+value of `accepted_completeness`. A request without the field gets the same answer as before: a refusal before the
 read when Kast knows that the answer is partial, or else a `COMPLETION_UNPROVEN` rejection with retained evidence.
 
 ## Read output and exit status

@@ -21,7 +21,7 @@ class Model:
 
 @dataclass(frozen=True)
 class Summary:
-    state: str = "complete"
+    state: str = "COMPLETE"
     total: int = 0
     failures: int = 0
     omissions: int = 0
@@ -50,13 +50,13 @@ class Reply:
 
 @dataclass(frozen=True)
 class Preparation:
-    type: str = "preparation"
+    type: str = "PREPARATION"
     failure: str = "DEADLINE_EXCEEDED"
 
 
 @dataclass(frozen=True)
 class WorkspaceFailure:
-    type: str = "workspace"
+    type: str = "WORKSPACE"
     id: str = "workspace-1"
     cause: Preparation = Preparation()
 
@@ -64,13 +64,13 @@ class WorkspaceFailure:
 @dataclass(frozen=True)
 class Rejection:
     failure: WorkspaceFailure = WorkspaceFailure()
-    status: str = "rejected"
-    boundary: str = "managed_preparation"
+    status: str = "REJECTED"
+    boundary: str = "MANAGED_PREPARATION"
 
 
 @dataclass(frozen=True)
 class RejectedReply:
-    type: str = "rejected_document"
+    type: str = "REJECTED_DOCUMENT"
     document: Rejection = Rejection()
 
 
@@ -81,7 +81,7 @@ class ScanTest(unittest.TestCase):
     def test_empty_needs_proof(self):
         self.assertEqual(assess(0, Reply().encode()), Outcome.NO_REFERENCES)
         for change in (
-            Summary(state="partial"),
+            Summary(state="PARTIAL"),
             Summary(total=1),
             Summary(failures=1),
             Summary(omissions=1),

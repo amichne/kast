@@ -221,7 +221,7 @@ internal class AutomaticImpactQueryTest : AutomaticSymbolQueryCase() {
         val page = case.automatic()
         val rejected = assertInstanceOf(OperationOutcome.Rejected::class.java, page)
         val failure = assertInstanceOf(QueryRunRejection.CompletionUnproven::class.java, rejected.reason)
-        assertEquals(QueryInvocationStop.WORK_LIMIT, failure.stop)
+        assertEquals(QueryInvocationStop.WORK_LIMIT_REACHED, failure.stop)
         val cause = assertInstanceOf(QueryCompletionCauseDocument.InvestigationUnproven::class.java, failure.cause)
         assertInstanceOf(
             QueryInvestigationCompletionFailureDocument.SelectionIncomplete::class.java,

@@ -81,7 +81,7 @@ class PublicToolCompletionRecoveryTest {
                     output,
                 )
             val evidence = strictEvidence(question, emptyList())
-            val next = evidence.getValue("nextQuery")
+            val next = evidence.getValue("next_query")
             val admitted =
                 assertInstanceOf(
                         Refinement.Refined::class.java,
@@ -121,15 +121,15 @@ class PublicToolCompletionRecoveryTest {
             )
         val question = QueryQuestionDocument(source, bounded(emptyList()), output)
         val evidence = strictEvidence(question, listOf(proven))
-        assertTrue(evidence.containsKey("seedQuery"), "Known declaration should avoid another broad search")
+        assertTrue(evidence.containsKey("seed_query"), "Known declaration should avoid another broad search")
         val admitted =
-            PublicToolContract.admit(PublicToolIdentity.QUERY_SYMBOLS, evidence.getValue("seedQuery"))
+            PublicToolContract.admit(PublicToolIdentity.QUERY_SYMBOLS, evidence.getValue("seed_query"))
                 as Refinement.Refined
         val run = (admitted.value.canonical as PublicToolCanonical.Query).request as QueryRunRequest.Run
         assertEquals(QueryFromDocument.References(bounded(listOf(proven.ref))), run.from)
         assertEquals(output, run.output)
         assertTrue(run.steps.values.isEmpty())
-        assertFalse(strictEvidence(question, emptyList()).containsKey("seedQuery"))
+        assertFalse(strictEvidence(question, emptyList()).containsKey("seed_query"))
         assertFalse(
             strictEvidence(
                     question.copy(
@@ -141,7 +141,7 @@ class PublicToolCompletionRecoveryTest {
                     ),
                     listOf(proven),
                 )
-                .containsKey("seedQuery")
+                .containsKey("seed_query")
         )
     }
 
@@ -153,9 +153,9 @@ class PublicToolCompletionRecoveryTest {
         val output = QueryOutputDocument.Symbols(bounded(listOf(QuerySymbolFieldDocument.NAME)))
         val question = QueryQuestionDocument(refs, bounded(listOf(callers)), output)
         val evidence = strictEvidence(question, emptyList(), unprovenCallbackGraph())
-        assertTrue(evidence.containsKey("seedQuery"), "A caller without proof needs a route to its source uses")
+        assertTrue(evidence.containsKey("seed_query"), "A caller without proof needs a route to its source uses")
         val admitted =
-            PublicToolContract.admit(PublicToolIdentity.QUERY_SYMBOLS, evidence.getValue("seedQuery"))
+            PublicToolContract.admit(PublicToolIdentity.QUERY_SYMBOLS, evidence.getValue("seed_query"))
                 as Refinement.Refined
         val run = (admitted.value.canonical as PublicToolCanonical.Query).request as QueryRunRequest.Run
         assertEquals(refs, run.from)
@@ -189,9 +189,9 @@ class PublicToolCompletionRecoveryTest {
             val question = QueryQuestionDocument(refs, bounded(listOf(callers)), output)
             val detail = strictDetail(question, emptyList(), unprovenCallbackGraph())
             val evidence = detail.getValue("evidence").jsonObject
-            assertTrue(evidence.containsKey("seedQuery"), "A scoped caller without proof needs a route to its uses")
+            assertTrue(evidence.containsKey("seed_query"), "A scoped caller without proof needs a route to its uses")
             val admitted =
-                PublicToolContract.admit(PublicToolIdentity.QUERY_SYMBOLS, evidence.getValue("seedQuery"))
+                PublicToolContract.admit(PublicToolIdentity.QUERY_SYMBOLS, evidence.getValue("seed_query"))
                     as Refinement.Refined
             val run = (admitted.value.canonical as PublicToolCanonical.Query).request as QueryRunRequest.Run
             assertEquals(refs, run.from)
@@ -201,10 +201,10 @@ class PublicToolCompletionRecoveryTest {
             )
             assertEquals(QueryOutputDocument.Occurrences, run.output)
 
-            val dependency = detail.getValue("proofDependency").jsonObject
+            val dependency = detail.getValue("proof_dependency").jsonObject
             assertEquals("PROOF_DEPENDENCY", dependency.getValue("role").jsonPrimitive.content)
             assertEquals("src/Zips.kt", callbackFile(dependency.getValue("evidence").jsonObject))
-            val scoped = seedStep(evidence).getValue("expansionScope")
+            val scoped = seedStep(evidence).getValue("expansion_scope")
             assertEquals(scoped, dependency.getValue("destination"), "The destination is the one seedQuery keeps")
             val explanation = detail.getValue("explanation").jsonPrimitive.content
             assertTrue(explanation.contains("outside destination can be invoked by a declaration inside it"))
@@ -223,14 +223,14 @@ class PublicToolCompletionRecoveryTest {
                 emptyList(),
                 unprovenCallbackGraph(),
             )
-        assertFalse(detail.containsKey("proofDependency"))
-        assertFalse(seedStep(detail.getValue("evidence").jsonObject).containsKey("expansionScope"))
+        assertFalse(detail.containsKey("proof_dependency"))
+        assertFalse(seedStep(detail.getValue("evidence").jsonObject).containsKey("expansion_scope"))
         assertFalse(detail.getValue("explanation").jsonPrimitive.content.contains("destination"))
     }
 
     private fun seedStep(evidence: JsonObject): JsonObject =
         evidence
-            .getValue("seedQuery")
+            .getValue("seed_query")
             .jsonObject
             .getValue("request")
             .jsonObject
@@ -259,10 +259,10 @@ class PublicToolCompletionRecoveryTest {
                 question.copy(from = QueryFromDocument.Location(text("Example.kt"), ProtocolOffset.parse(0).refined())),
             )
         for (other in withheld) assertFalse(
-            strictEvidence(other, emptyList(), unprovenCallbackGraph()).containsKey("seedQuery"),
+            strictEvidence(other, emptyList(), unprovenCallbackGraph()).containsKey("seed_query"),
             "$other must not gain a wider or different question",
         )
-        assertFalse(strictEvidence(question, emptyList()).containsKey("seedQuery"))
+        assertFalse(strictEvidence(question, emptyList()).containsKey("seed_query"))
     }
 
     private fun unprovenCallbackGraph(): QueryCompletionCauseDocument {
@@ -310,7 +310,7 @@ class PublicToolCompletionRecoveryTest {
                             QueryTerminalReasonDocument.UPSTREAM_INCOMPLETE
                         ),
                     ),
-                stop = QueryInvocationStop.TIME_LIMIT,
+                stop = QueryInvocationStop.TIME_LIMIT_REACHED,
                 evidence = retained,
             )
         val projected =

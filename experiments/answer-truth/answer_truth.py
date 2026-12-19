@@ -309,7 +309,7 @@ class Answer:
     rejection: str | None
 
 
-_COMPLETE_SUMMARY = {"state": "complete", "failures": 0, "omissions": 0, "gaps": []}
+_COMPLETE_SUMMARY = {"state": "COMPLETE", "failures": 0, "omissions": 0, "gaps": []}
 
 
 def proves_complete(completeness: object) -> bool:
@@ -321,8 +321,8 @@ def proves_complete(completeness: object) -> bool:
 
 def rejection_reason(document: Mapping[str, object]) -> str:
     """The reason a recipe or Kast document gives for refusing, as one token."""
-    if document.get("type") == "recipe_rejected":
-        return f"recipe:{document.get('reason')}"
+    if document.get("type") == "RECIPE_REJECTED":
+        return f"recipe:{document.get('failure')}"
     inner = document.get("document")
     if isinstance(inner, dict):
         rejection = cast(dict[str, object], inner).get("rejection")
@@ -331,7 +331,7 @@ def rejection_reason(document: Mapping[str, object]) -> str:
             reason = fields.get("reason")
             return f"kast:{fields.get('type')}" + (f":{reason}" if reason else "")
         fields = cast(dict[str, object], inner)
-        if fields.get("status") == "rejected" and fields.get("reason"):
+        if fields.get("status") == "REJECTED" and fields.get("reason"):
             return f"kast:{fields.get('operation')}:{fields.get('reason')}"
     return f"unrecognized:{document.get('type')}"
 
@@ -344,9 +344,9 @@ def read_answer(exit_code: int, stdout: str) -> Answer:
     if not isinstance(document, dict):
         return Answer(False, None, f"unparseable:exit-{exit_code}")
     fields = cast(dict[str, object], document)
-    if exit_code != 0 or "sites" not in fields:
+    if exit_code != 0 or "uses" not in fields:
         return Answer(False, None, rejection_reason(fields))
-    sites = cast(list[dict[str, object]], fields["sites"])
+    sites = cast(list[dict[str, object]], fields["uses"])
     return Answer(
         proves_complete(fields.get("completeness")),
         frozenset(f"{site['file']}:{site['line']}" for site in sites),
@@ -575,7 +575,7 @@ def command_run(arguments: argparse.Namespace) -> None:
             recipe,
             checkout,
             [
-                "call-sites",
+                "uses",
                 "--name", str(case["name"]),
                 "--file", str(case["file"]),
                 "--line", str(case["line"]),
@@ -724,7 +724,7 @@ def score_affected(report: Mapping[str, object], probes: Sequence[Probe]) -> dic
     if report.get("unmapped_lines") != 0:
         problems.append(f"UNMAPPED:{report.get('unmapped_lines')}")
     completeness = report.get("completeness")
-    complete = isinstance(completeness, dict) and completeness.get("state") == "complete"
+    complete = isinstance(completeness, dict) and completeness.get("state") == "COMPLETE"
     if not isinstance(completeness, dict) or "changed" not in report:
         outcome = Outcome.REJECTED
     elif problems:

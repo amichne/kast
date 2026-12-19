@@ -88,8 +88,8 @@ sealed interface QueryRunRejection : QueryRunFailure {
     @SerialName("STEP_REFERENCE")
     data class StepReferenceRejected
     private constructor(
-        val stepPosition: ProtocolOffset,
-        val referencePosition: ProtocolOffset,
+        @SerialName("step_position") val stepPosition: ProtocolOffset,
+        @SerialName("reference_position") val referencePosition: ProtocolOffset,
         val reason: QueryReferenceRejectionReason,
         @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
         @SerialName("authority_mismatch")

@@ -40,8 +40,8 @@ sealed interface ImpactNativeReadRejectionDocument {
     data class Unexpected(
         val operation: ImpactNativeOperationDocument,
         val kind: ImpactNativeUnexpectedKindDocument,
-        val exceptionType: String,
-        val adapterFrames: List<String>,
+        @SerialName("exception_type") val exceptionType: String,
+        @SerialName("adapter_frames") val adapterFrames: List<String>,
     ) : Operational
 
     @Serializable

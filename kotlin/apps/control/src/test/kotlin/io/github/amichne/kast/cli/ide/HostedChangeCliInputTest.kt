@@ -82,11 +82,11 @@ class HostedChangeCliInputTest {
     fun `private flags and malformed envelopes fail before host effects`() {
         val malformed =
             listOf(
-                """{"arguments":{"planIdentity":"$identity"},"approval":"$assertion","extra":1}""",
-                """{"arguments":{"planIdentity":"$identity","planIdentity":"$identity"},"approval":"$assertion"}""",
-                """{"arguments":{"planIdentity":"$identity"},"approval":"$assertion"} {}""",
-                """{"arguments":{"planIdentity":"$identity"},"approval":"true"}""",
-                """{"arguments":{"planIdentity":"invalid"},"approval":"$assertion"}""",
+                """{"arguments":{"plan_identity":"$identity"},"approval":"$assertion","extra":1}""",
+                """{"arguments":{"plan_identity":"$identity","plan_identity":"$identity"},"approval":"$assertion"}""",
+                """{"arguments":{"plan_identity":"$identity"},"approval":"$assertion"} {}""",
+                """{"arguments":{"plan_identity":"$identity"},"approval":"true"}""",
+                """{"arguments":{"plan_identity":"invalid"},"approval":"$assertion"}""",
             )
         for (document in malformed) assertTrue(
             admitHostedCliInput(

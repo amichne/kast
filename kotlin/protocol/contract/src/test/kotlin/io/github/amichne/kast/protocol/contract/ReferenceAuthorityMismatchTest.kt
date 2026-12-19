@@ -72,7 +72,7 @@ class ReferenceAuthorityMismatchTest {
         val input =
             Json.encodeToString(
                 RawSourceFailure(
-                    "reference-rejected",
+                    "REFERENCE_REJECTED",
                     SourceReferenceRole.CANDIDATE,
                     SourceReferenceFailure.MALFORMED,
                     mismatch,
@@ -125,8 +125,8 @@ private data class RawReferenceFailure(
 
 @Serializable
 private data class RawStepFailure(
-    val stepPosition: ProtocolOffset,
-    val referencePosition: ProtocolOffset,
+    @SerialName("step_position") val stepPosition: ProtocolOffset,
+    @SerialName("reference_position") val referencePosition: ProtocolOffset,
     val reason: QueryReferenceRejectionReason,
     @SerialName("authority_mismatch") val authority: ReferenceAuthorityMismatch,
 )

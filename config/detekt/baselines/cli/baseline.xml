@@ -9,7 +9,6 @@
     <ID>CognitiveComplexMethod:ExistingIdeSocketTest.kt:ExistingIdeSocketTest$@Test fun `native framed client accepts the exact host and rejects oversized and invalid UTF8 responses`</ID>
     <ID>CognitiveComplexMethod:InstalledKastCliComposition.kt:InstalledKastCliComposition$override fun create: KastCliCompositionConstruction</ID>
     <ID>CognitiveComplexMethod:InstalledServerProjectionDocuments.kt:private fun JsonObject.withLocalOutputDefinitions: JsonObject</ID>
-    <ID>CognitiveComplexMethod:KastCli.kt:KastCli$private fun executeRequest: CliExit</ID>
     <ID>ComplexCondition:ExistingIdeQuery.kt:ExistingIdeClassName.Companion$raw.toByteArray(Charsets.UTF_8).size in 1..512 &amp;&amp; (raw.first().isLetter() || raw.first() == '_') &amp;&amp; raw.all { it.isLetterOrDigit() || it == '_' }</ID>
     <ID>ComplexCondition:ExistingIdeSocketClient.kt:ExistingIdeDocuments$operation == ExistingIdeOperation.Status &amp;&amp; node.path("type").asString() == "KAST_IDE_HOST" &amp;&amp; node.path("root").asString() == root.path.toString() &amp;&amp; node.path("hostPid").asLong() == descriptor.hostPid &amp;&amp; node.path("host").asString() == descriptor.host.toString()</ID>
     <ID>CyclomaticComplexMethod:CliCommandGraph.kt:CliCommandGraph$fun parse: CliCommandParsing</ID>
@@ -47,8 +46,6 @@
     <ID>LongMethod:ExistingIdeSocketClient.kt:ExistingIdeDocuments$fun response: ExistingIdeExchange</ID>
     <ID>LongMethod:ExistingIdeSocketClient.kt:ExistingIdeSocketClient$override fun query: ExistingIdeExchange</ID>
     <ID>LongMethod:ExistingIdeSocketTest.kt:ExistingIdeSocketTest$@Test fun `native framed client accepts the exact host and rejects oversized and invalid UTF8 responses`</ID>
-    <ID>LongMethod:GeneratedCliProjectionTest.kt:GeneratedCliProjectionTest$@Test fun `qualified read outputs retain structured proof instead of one reason label`</ID>
-    <ID>LongMethod:GeneratedCliProjectionTest.kt:GeneratedCliProjectionTest$@Test fun `traversal graph normalizes repeated nodes and retains compact proof references`</ID>
     <ID>LongMethod:InstalledKastCliComposition.kt:InstalledKastCliComposition$fun retireUnreserved: io.github.amichne.kast.appserver.InstalledWorkerRetirement</ID>
     <ID>LongMethod:InstalledKastCliComposition.kt:InstalledKastCliComposition$fun sidecarDemander: RootRuntimeDemander</ID>
     <ID>LongMethod:InstalledKastCliComposition.kt:InstalledKastCliComposition$override fun create: KastCliCompositionConstruction</ID>
@@ -57,12 +54,10 @@
     <ID>LongMethod:InstalledServerProjectionDocuments.kt:private fun queryResultItemSchema: JsonObject</ID>
     <ID>LongMethod:InstalledServerProjectionTest.kt:InstalledServerProjectionTest$@Test fun `installed schema owns broker tool shapes and exact whole document cli invocations`</ID>
     <ID>LongMethod:LiveReadOutputSchemaTest.kt:LiveReadOutputSchemaTest$private fun qualifiedDocuments: List&lt;Pair&lt;CanonicalOperation, JsonObject>></ID>
-    <ID>LongMethod:ProductInspectionCommandTest.kt:ProductInspectionCommandTest$@Test fun `product inspection reports sidecar cache and per-socket telemetry without runtime demand`</ID>
     <ID>MagicNumber:ExistingIdeQuery.kt:ExistingIdeClassName.Companion$512</ID>
     <ID>MagicNumber:ExistingIdeQuery.kt:ExistingIdeQualifiedClassName.Companion$4096</ID>
     <ID>MagicNumber:InstalledServerProjectionDocuments.kt:4096</ID>
     <ID>MagicNumber:InstalledServerProjectionDocuments.kt:7</ID>
-    <ID>MagicNumber:InstalledServerProjectionDocuments.kt:99</ID>
     <ID>MagicNumber:KastCli.kt:CliBoundaryExitStatus.BOOTSTRAP$9</ID>
     <ID>MagicNumber:KastCli.kt:CliBoundaryExitStatus.PROTOCOL$6</ID>
     <ID>MagicNumber:KastCli.kt:CliBoundaryExitStatus.ROOT$3</ID>
@@ -73,42 +68,18 @@
     <ID>MatchingDeclarationName:IdeCommands.kt:ExistingIdeRootSelection</ID>
     <ID>MatchingDeclarationName:SavedConfigurationIngress.kt:SavedConfigurationIngressCompositionFailure : KastCliCompositionFailure</ID>
     <ID>MaxLineLength:AppServerCommands.kt:AppServerRepairLeaf$"Delete this installation's owned broker, runtime, cache, and workspace-registry state before rebuilding it."</ID>
-    <ID>MaxLineLength:CliBoundaryContractTest.kt:CliBoundaryContractTest$"""{"anchor":{"type":"symbol","selector":"$selector"},"region":{"type":"anchor"},"entities":{"type":"none"},"text":{"type":"complete"},"entityLimit":250,"textByteLimit":65536,"page":{"type":"first"}}"""</ID>
-    <ID>MaxLineLength:CliBoundaryContractTest.kt:CliBoundaryContractTest$"""{"exactSelector":"selector","relation":"callees","maximumDepth":2,"maximumResults":10,"position":{"type":"resume","continuation":"${traversalContinuationToken()}"}}"""</ID>
-    <ID>MaxLineLength:CliBoundaryContractTest.kt:CliBoundaryContractTest$"""{"exactSelector":"selector","relation":"callees","maximumDepth":2,"maximumResults":10,"position":{"type":"resume","continuation":"bad"}}"""</ID>
-    <ID>MaxLineLength:CliBoundaryContractTest.kt:CliBoundaryContractTest$"""{"exactSelector":"selector","relation":"callers","maximumDepth":2,"maximumResults":10,"position":{"type":"start"}}"""</ID>
-    <ID>MaxLineLength:CliBoundaryContractTest.kt:CliBoundaryContractTest$"""{"type":"QUERY","from":{"type":"ALL","kinds":["CLASS"],"scope":{"type":"DIRECTORY","value":".","sourceSets":["main"]}}}"""</ID>
     <ID>MaxLineLength:ExistingIdeCliTest.kt:ExistingIdeCliTest$return """{"file":"/workspace/Classes.kt","compilerIdentity":"canonical-signature-sha256-v1|$identity","canonicalSignature":"$signature","signature":{"kind":"class_like","qualifiedIdentity":"$name"},"documentStamp":1,"vfsStamp":1,"module":"fixture","gradleBuildRoot":"/workspace","gradleProject":":fixture","sourceRoot":"src","sourceKind":"PRODUCTION","provenanceAuthority":"cached_source_folder_flag"}"""</ID>
-    <ID>MaxLineLength:ExistingIdeSemanticReadTest.kt:ExistingIdeSemanticReadTest$"""{"anchor":{"type":"symbol","selector":"exact:v2:e30:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"},"region":{"type":"anchor"},"entities":{"type":"none"},"text":{"type":"complete"},"entityLimit":10,"textByteLimit":4096,"page":{"type":"first"}}"""</ID>
-    <ID>MaxLineLength:ExistingIdeSemanticReadTest.kt:ExistingIdeSemanticReadTest$"""{"exactSelector":"exact:v2:e30:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a","relation":"references","limit":10}"""</ID>
-    <ID>MaxLineLength:ExistingIdeSemanticReadTest.kt:ExistingIdeSemanticReadTest$"""{"exactSelector":"exact:v2:e30:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a","relation":"references","maximumDepth":1,"maximumResults":10}"""</ID>
-    <ID>MaxLineLength:ExistingIdeSemanticReadTest.kt:ExistingIdeSemanticReadTest$"""{"target":{"type":"exact","selector":"exact:v2:e30:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"}}"""</ID>
     <ID>MaxLineLength:InstalledConfigurationSchema.kt:InstalledConfigurationSchema$"CoordinatorStatusProtocol.maximumMessageBytes; generated maximum scalar widths and admitted worker count"</ID>
-    <ID>MaxLineLength:InstalledServerProjectionDocuments.kt:"Opaque exact-symbol token. Copy verbatim into query_symbols source.symbol_refs; identical to ref.token."</ID>
-    <ID>MaxLineLength:InstalledServerProjectionTest.kt:InstalledServerProjectionTest$"""{"source":{"type":"all_declarations","declaration_kinds":null,"scope":null},"steps":[{"type":"check_diagnostics"}],"return_fields":null}"""</ID>
-    <ID>MaxLineLength:InstalledServerProjectionTest.kt:InstalledServerProjectionTest$"""{"source":{"type":"all_declarations","declaration_kinds":null,"scope":null},"steps":null,"return_fields":[]}"""</ID>
-    <ID>MaxLineLength:InstalledServerProjectionTest.kt:InstalledServerProjectionTest$"""{"source":{"type":"search_declarations","declaration_name":"OrderService","name_match":null,"declaration_kinds":null,"scope":null},"steps":null,"return_fields":null}"""</ID>
-    <ID>MaxLineLength:InstalledServerProjectionTest.kt:InstalledServerProjectionTest$"""{"source":{"type":"symbol_refs","symbol_refs":["NON_ISSUED_SCHEMA_TEST_ONLY"]},"steps":null,"return_fields":null}"""</ID>
-    <ID>MaxLineLength:InstalledServerProjectionTest.kt:InstalledServerProjectionTest$"""{"status":"completed","document":{"operation":"change.apply","status":"complete","receiptIdentity":"receipt:opaque",$preview}}"""</ID>
-    <ID>MaxLineLength:InstalledServerProjectionTest.kt:InstalledServerProjectionTest$"""{"status":"completed","document":{"operation":"change.plan","status":"complete","planIdentity":"plan:opaque",$preview}}"""</ID>
-    <ID>MaxLineLength:InstalledServerProjectionTest.kt:InstalledServerProjectionTest$"""{"status":"completed","document":{"operation":"diagnostic.check","status":"complete","diagnostics":[]}}"""</ID>
-    <ID>MaxLineLength:InstalledServerProjectionTest.kt:InstalledServerProjectionTest$"""{"status":"completed","document":{"operation":"query.run","status":"complete","items":[],"failures":[]}}"""</ID>
-    <ID>MaxLineLength:InstalledServerProjectionTest.kt:InstalledServerProjectionTest$"""{"status":"completed","document":{"operation":"query.run","status":"partial","items":[],"failures":[],"qualification":{"knownMinimum":0,"limitations":["discovery-incomplete"]}}}"""</ID>
-    <ID>MaxLineLength:InstalledServerProjectionTest.kt:InstalledServerProjectionTest$"""{"type":"property","qualifiedIdentity":"sample.Controller","receiver":{"type":"present","compilerType":"kotlin.String"},"contextReceivers":["sample.Context"],"returnType":"kotlin.Int"}"""</ID>
-    <ID>MaxLineLength:InstalledServerProjectionTest.kt:InstalledServerProjectionTest$",\"compilerEvidence\":{\"identity\":\"$compilerIdentity\",\"signature\":{\"type\":\"class-like\",\"qualifiedIdentity\":\"sample.Alpha\"}}"</ID>
-    <ID>MaxLineLength:InstalledServerProjectionTest.kt:InstalledServerProjectionTest$"\"selection\":{\"selector\":\"source-selector-v1:payload:digest\",\"range\":{\"startInclusive\":0,\"endExclusive\":0}},"</ID>
+    <ID>MaxLineLength:InstalledServerProjectionTest.kt:InstalledServerProjectionTest$"\"selection\":{\"selector\":\"source-selector-v1:payload:digest\",\"range\":{\"start_inclusive\":0,\"end_exclusive\":0}},"</ID>
     <ID>MaxLineLength:LiveReadOutputSchemaTest.kt:LiveReadOutputSchemaTest$"""{"schemaVersion":1,"outcome":"rejected","failure":"DIRTY_DOCUMENTS","detail":"saved content required","stage":"EPOCH_OBSERVATION"}"""</ID>
-    <ID>MaxLineLength:PublicToolCommandTest.kt:PublicToolCommandTest$"""{"declaration_name":"order","name_match":null,"scope":null,"declaration_kinds":["property","type_alias"]}"""</ID>
-    <ID>MaxLineLength:PublicToolCommandTest.kt:PublicToolCommandTest$"""{"source":{"type":"all_declarations","declaration_kinds":null,"scope":null},"steps":null,"return_fields":[]}"""</ID>
-    <ID>MaxLineLength:SourceReadCliContractTest.kt:SourceReadCliContractTest$"""{"anchor":{"type":"candidate","selector":"$token"},"region":{"type":"anchor"},"entities":{"type":"matching","containment":"direct","filters":[]},"text":{"type":"complete"},"entityLimit":10,"textByteLimit":4096,"page":{"type":"first"}}"""</ID>
-    <ID>MaxLineLength:SourceReadCliContractTest.kt:SourceReadCliContractTest$"""{"anchor":{"type":"candidate","selector":"$token"},"region":{"type":"anchor"},"entities":{"type":"matching","containment":"direct","filters":[{"type":"declaration","kinds":["function","function"],"visibility":{"type":"any"}}]},"text":{"type":"complete"},"entityLimit":10,"textByteLimit":4096,"page":{"type":"first"}}"""</ID>
-    <ID>MaxLineLength:SourceReadCliContractTest.kt:SourceReadCliContractTest$"""{"anchor":{"type":"candidate","selector":"$token"},"region":{"type":"anchor"},"entities":{"type":"none"},"text":{"type":"window","beforeLines":-1,"afterLines":0},"entityLimit":10,"textByteLimit":4096,"page":{"type":"first"}}"""</ID>
-    <ID>MaxLineLength:SourceReadCliContractTest.kt:SourceReadCliContractTest$"""{"anchor":{"type":"candidate","selector":"unknown:selector"},"region":{"type":"anchor"},"entities":{"type":"none"},"text":{"type":"complete"},"entityLimit":10,"textByteLimit":4096,"page":{"type":"first"}}"""</ID>
+    <ID>MaxLineLength:SourceReadCliContractTest.kt:SourceReadCliContractTest$"""{"anchor":{"type":"CANDIDATE","selector":"$token"},"region":{"type":"ANCHOR"},"entities":{"type":"MATCHING","containment":"DIRECT","filters":[]},"text":{"type":"COMPLETE"},"entity_limit":10,"text_byte_limit":4096,"page":{"type":"FIRST"}}"""</ID>
+    <ID>MaxLineLength:SourceReadCliContractTest.kt:SourceReadCliContractTest$"""{"anchor":{"type":"CANDIDATE","selector":"$token"},"region":{"type":"ANCHOR"},"entities":{"type":"MATCHING","containment":"DIRECT","filters":[{"type":"DECLARATION","kinds":["FUNCTION","FUNCTION"],"visibility":{"type":"ANY"}}]},"text":{"type":"COMPLETE"},"entity_limit":10,"text_byte_limit":4096,"page":{"type":"FIRST"}}"""</ID>
+    <ID>MaxLineLength:SourceReadCliContractTest.kt:SourceReadCliContractTest$"""{"anchor":{"type":"CANDIDATE","selector":"$token"},"region":{"type":"ANCHOR"},"entities":{"type":"NONE"},"text":{"type":"WINDOW","before_lines":-1,"after_lines":0},"entity_limit":10,"text_byte_limit":4096,"page":{"type":"FIRST"}}"""</ID>
+    <ID>MaxLineLength:SourceReadCliContractTest.kt:SourceReadCliContractTest$"""{"anchor":{"type":"CANDIDATE","selector":"unknown:selector"},"region":{"type":"ANCHOR"},"entities":{"type":"NONE"},"text":{"type":"COMPLETE"},"entity_limit":10,"text_byte_limit":4096,"page":{"type":"FIRST"}}"""</ID>
     <ID>MaxLineLength:WireIoDeadline.kt:JsonLineWireActivitySink$"{\"component\":\"kast-wire\",\"stage\":\"${activity.stage.name.lowercase()}\",\"outcome\":\"${activity.outcome.name.lowercase()}\"}"</ID>
     <ID>NestedBlockDepth:CliCommandGraph.kt:CliCommandGraph$fun parse: CliCommandParsing</ID>
     <ID>NestedBlockDepth:ExistingIdeSocketClient.kt:ExistingIdeSocketClient$override fun query: ExistingIdeExchange</ID>
     <ID>NestedBlockDepth:ExistingIdeSocketTest.kt:ExistingIdeSocketTest$@Test fun `native framed client accepts the exact host and rejects oversized and invalid UTF8 responses`</ID>
-    <ID>NestedBlockDepth:KastCli.kt:KastCli$private fun executeRequest: CliExit</ID>
     <ID>NestedBlockDepth:WireDeadlineTest.kt:WireDeadlineTest$@Test fun `successful frame preserves its reusable connection and reports completion`</ID>
     <ID>NestedBlockDepth:WireDeadlineTest.kt:WireDeadlineTest$private fun stalledPeer</ID>
     <ID>VariableNaming:CanonicalQueryCliDocuments.kt:QueryResultItemCliDocument.ExactSymbol$// Migration alias is derived from the retained exact reference, never an independent input. val symbol_ref: String = ref.token</ID>
@@ -116,7 +87,6 @@
     <ID>WildcardImport:AppServerCommands.kt:import io.github.amichne.kast.cli.command.*</ID>
     <ID>WildcardImport:BrokerOperationalCatalogueTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
     <ID>WildcardImport:CanonicalQueryCliDocuments.kt:import io.github.amichne.kast.protocol.contract.*</ID>
-    <ID>WildcardImport:CliBoundaryDocumentsTest.kt:import io.github.amichne.kast.distribution.contract.bootstrap.*</ID>
     <ID>WildcardImport:ExistingIdeCli.kt:import io.github.amichne.kast.cli.*</ID>
     <ID>WildcardImport:ExistingIdeCli.kt:import io.github.amichne.kast.cli.command.*</ID>
     <ID>WildcardImport:ExistingIdeCliTest.kt:import io.github.amichne.kast.cli.*</ID>

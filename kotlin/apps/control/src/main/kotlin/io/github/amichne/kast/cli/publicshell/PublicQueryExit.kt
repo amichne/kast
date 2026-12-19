@@ -9,7 +9,7 @@ import io.github.amichne.kast.protocol.wire.presentation.QueryClassificationFact
 import io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus
 
 internal fun classifySemantic(facts: QueryClassificationFacts, grant: PublicElapsedGrant): PublicShellExit {
-    if (grant == PublicElapsedGrant.EXPLICIT && facts.stop == QueryInvocationStop.TIME_LIMIT)
+    if (grant == PublicElapsedGrant.EXPLICIT && facts.stop == QueryInvocationStop.TIME_LIMIT_REACHED)
         return PublicShellExit.ELAPSED
     return classifyQueryProof(facts)
 }

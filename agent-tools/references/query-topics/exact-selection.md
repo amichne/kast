@@ -3,7 +3,7 @@
 Find the named declaration containing a known UTF-16 offset; adapt the illustrative relative file and offset.
 
 ```json
-{"request":{"type":"RUN","source":{"type":"AT_LOCATION","file":"services/orders/src/main/kotlin/com/example/orders/OrderService.kt","offset":100},"terminalStep":{"type":"EMIT","output":{"type":"SYMBOLS","fields":["NAME","LOCATION","SIGNATURE","SOURCE"]}}}}
+{"request":{"type":"RUN","source":{"type":"AT_LOCATION","file":"services/orders/src/main/kotlin/com/example/orders/OrderService.kt","offset":100},"terminal_step":{"type":"EMIT","output":{"type":"SYMBOLS","fields":["NAME","LOCATION","SIGNATURE","SOURCE"]}}}}
 ```
 
 Accepted references: None for AT_LOCATION. SYMBOL_REFS needs issued exact symbols.

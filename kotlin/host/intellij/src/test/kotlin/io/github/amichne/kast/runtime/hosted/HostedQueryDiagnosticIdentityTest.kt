@@ -33,7 +33,7 @@ class HostedQueryDiagnosticIdentityTest {
                 QueryStaticModelDocument.COMPILER_RESOLVED_STATIC_V1,
                 QueryCompletionCauseDocument.IncompleteExecution,
                 QueryCompletionCoverageDocument.Complete,
-                QueryInvocationStop.TIME_LIMIT,
+                QueryInvocationStop.TIME_LIMIT_REACHED,
                 QueryCompletionEvidenceDocument.Unavailable(QueryCompletionRetentionFailure.CAPACITY_EXCEEDED),
             )
         )

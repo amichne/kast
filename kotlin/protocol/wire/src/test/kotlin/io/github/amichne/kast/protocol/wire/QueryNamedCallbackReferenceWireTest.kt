@@ -251,9 +251,7 @@ class QueryNamedCallbackReferenceWireTest {
         )
         assertEquals(
             WireDocumentConversion.Rejected,
-            suppliedBy(
-                    binding.copy(provenance = QueryCallbackDependencyContractProvenanceDocument.KOTLIN_BINARY_CONTRACT)
-                )
+            suppliedBy(binding.copy(provenance = QueryCallbackDependencyContractProvenanceDocument.BINARY_CONTRACT))
                 .toContract(),
         )
     }

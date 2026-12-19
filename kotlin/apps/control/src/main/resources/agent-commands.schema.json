@@ -13,14 +13,14 @@
       "type": "object",
       "required": ["state", "gaps"],
       "properties": {
-        "state": {"enum": ["complete", "partial"]},
+        "state": {"enum": ["COMPLETE", "PARTIAL"]},
         "gaps": {"type": "array", "items": {"$ref": "#/$defs/Gap"}, "uniqueItems": true},
         "cause": {"description": "The reason that Kast names for a rejected completion behind PARTIAL_REPLY, such as CALLBACK_GRAPH_UNPROVEN.", "type": "string"},
         "reasons": {"type": "array", "items": {"type": "string"}, "minItems": 1}
       },
       "oneOf": [
-        {"properties": {"state": {"const": "complete"}, "gaps": {"maxItems": 0}}, "not": {"anyOf": [{"required": ["reasons"]}, {"required": ["cause"]}]}},
-        {"properties": {"state": {"const": "partial"}, "gaps": {"minItems": 1}}}
+        {"properties": {"state": {"const": "COMPLETE"}, "gaps": {"maxItems": 0}}, "not": {"anyOf": [{"required": ["reasons"]}, {"required": ["cause"]}]}},
+        {"properties": {"state": {"const": "PARTIAL"}, "gaps": {"minItems": 1}}}
       ]
     },
     "Report": {
@@ -38,23 +38,23 @@
       "not": {"anyOf": [{"required": ["complete"]}, {"required": ["unproven"]}, {"required": ["unchecked"]}]}
     },
     "Refusal": {
-      "description": "The command refused the request. reason names why; recipe-rejections.schema.json defines the other members of each reason.",
+      "description": "The command refused the request. failure names why; recipe-rejections.schema.json defines the other members of each failure.",
       "type": "object",
-      "required": ["type", "reason"],
-      "properties": {"type": {"const": "recipe_rejected"}, "reason": {"type": "string"}}
+      "required": ["type", "failure"],
+      "properties": {"type": {"const": "RECIPE_REJECTED"}, "failure": {"type": "string"}}
     },
     "KastReply": {
       "description": "A Kast reply that the command cannot read, printed unchanged with Kast's exit status, such as a rejection.",
       "type": "object",
       "required": ["type", "document"],
-      "properties": {"type": {"enum": ["complete", "partial", "rejected_document"]}, "document": {"type": "object"}},
+      "properties": {"type": {"enum": ["COMPLETE", "PARTIAL", "REJECTED_DOCUMENT"]}, "document": {"type": "object"}},
       "not": {"required": ["completeness"]}
     },
     "KastFailure": {
       "description": "A Kast request failure, printed unchanged with Kast's exit status.",
       "type": "object",
       "required": ["type"],
-      "properties": {"type": {"const": "rejected"}},
+      "properties": {"type": {"const": "REJECTED"}},
       "not": {"required": ["completeness"]}
     },
     "Unread": {
@@ -70,7 +70,7 @@
           "properties": {
             "name": {"type": "string"},
             "rejected": {"type": "string"},
-            "locals": {"enum": ["exclude", "include"]},
+            "locals": {"enum": ["EXCLUDE", "INCLUDE"]},
             "declarations": {
               "type": "array",
               "items": {
@@ -115,12 +115,12 @@
       "anyOf": [
         {
           "allOf": [{"$ref": "#/$defs/Report"}],
-          "required": ["sites"],
+          "required": ["uses"],
           "properties": {
-            "sites": {"type": "array"},
+            "uses": {"type": "array"},
             "completeness_by_list": {
               "type": "object",
-              "required": ["supers", "overrides", "sites"],
+              "required": ["supers", "overrides", "uses"],
               "additionalProperties": {"$ref": "#/$defs/Completeness"}
             }
           }

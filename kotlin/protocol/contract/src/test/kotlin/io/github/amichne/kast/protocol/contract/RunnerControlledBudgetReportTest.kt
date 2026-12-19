@@ -73,10 +73,10 @@ private data class ExpectedRunnerReport(
 
 @Serializable
 private data class ExpectedOutputGrant(
-    val configuredDefault: Long,
+    @SerialName("configured_default") val configuredDefault: Long,
     val selection: ExecutionBudgetSelectionDocument = ExecutionBudgetSelectionDocument.CONFIGURED_DEFAULT,
     val requested: Long? = null,
-    val operatorCeiling: Long = configuredDefault,
+    @SerialName("operator_ceiling") val operatorCeiling: Long = configuredDefault,
     val effective: Long = configuredDefault,
     val clamping: List<ExecutionBudgetClampDocument> = emptyList(),
 )

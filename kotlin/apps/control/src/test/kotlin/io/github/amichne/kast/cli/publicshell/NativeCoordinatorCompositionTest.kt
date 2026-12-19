@@ -41,12 +41,12 @@ class NativeCoordinatorCompositionTest {
                 listOf("query", "--workspace", fixture.workspace.toString(), "--name", "OrderService", "--json")
             fixture.assertExit(fixture.start("unadmitted", arguments), 5, "unadmitted")
             val reply = Json.parseToJsonElement(Files.readString(evidence.resolve("unadmitted.stdout"))).jsonObject
-            assertEquals("rejected_document", reply.getValue("type").jsonPrimitive.content)
+            assertEquals("REJECTED_DOCUMENT", reply.getValue("type").jsonPrimitive.content)
             val document = reply.getValue("document").jsonObject
-            assertEquals("runtime", document.getValue("boundary").jsonPrimitive.content)
+            assertEquals("RUNTIME", document.getValue("boundary").jsonPrimitive.content)
             assertEquals(
-                "daemon-operation-startup-ownership-rejected",
-                document.getValue("reason").jsonPrimitive.content,
+                "DAEMON_OPERATION_STARTUP_OWNERSHIP_REJECTED",
+                document.getValue("failure").jsonPrimitive.content,
             )
             assertEquals("{", Files.readString(readiness))
         }

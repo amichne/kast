@@ -19,7 +19,9 @@ internal fun flagDescriptor(
     val values =
         when (flag) {
             PublicCliFlag.CATALOG -> PublicToolCatalog.entries.map { it.name.lowercase() }
-            PublicCliFlag.TERMINAL -> listOf("emit", "trace")
+            PublicCliFlag.THEN -> CliThen.entries.map { it.spelling }
+            PublicCliFlag.RELATION_SOURCES -> CliRelationSources.entries.map { it.spelling }
+            PublicCliFlag.RELATION_GENERATED -> CliRelationGenerated.entries.map { it.spelling }
             PublicCliFlag.OUTPUT -> listOf("symbols", "occurrences", "value-paths")
             PublicCliFlag.TEXT -> listOf("complete", "none")
             PublicCliFlag.SECTION -> listOf("input", "output", "examples")
@@ -53,29 +55,29 @@ private class QueryFlagSchemas(private val input: JsonObject, private val catalo
     @Suppress("LongMethod")
     fun schema(flag: PublicCliFlag): JsonObject? =
         when (flag) {
-            PublicCliFlag.NAME -> property("SearchSource", "Search", "declarationName")
-            PublicCliFlag.NAME_MATCH -> property("SearchSource", "Search", "nameMatch")
-            PublicCliFlag.LOCALS -> property("SearchSource", "Search", "localDeclarations")
+            PublicCliFlag.NAME -> property("SearchSource", "Search", "declaration_name")
+            PublicCliFlag.NAME_MATCH -> property("SearchSource", "Search", "name_match")
+            PublicCliFlag.LOCALS -> property("SearchSource", "Search", "local_declarations")
             // An enumeration accepts every kind a search accepts, and constructors.
-            PublicCliFlag.KIND -> property("AllSource", "Search", "declarationKinds")
-            PublicCliFlag.DIRECTORY -> property("DirectoryScope", "Scope", "relativeDirectoryPath")
-            PublicCliFlag.SOURCE_SET -> property("DirectoryScope", "Scope", "sourceSetNames")
+            PublicCliFlag.KIND -> property("AllSource", "Search", "declaration_kinds")
+            PublicCliFlag.DIRECTORY -> property("DirectoryScope", "Scope", "relative_directory_path")
+            PublicCliFlag.SOURCE_SET -> property("DirectoryScope", "Scope", "source_set_names")
             PublicCliFlag.FIELDS -> property("SymbolsOutput", "Symbols", "fields")
             PublicCliFlag.RELATION -> property("ExpandRelation", "Relation", "relation")
             PublicCliFlag.RETAIN -> property("RunAction", "Run", "retention")
-            PublicCliFlag.ACCEPTED_COMPLETENESS -> property("RunAction", "Run", "acceptedCompleteness")
+            PublicCliFlag.ACCEPTED_COMPLETENESS -> property("RunAction", "Run", "accepted_completeness")
             PublicCliFlag.DECLARED_EFFECTS ->
-                definitions["DeclaredEffectSets"] as? JsonObject ?: property("RunAction", "Run", "declaredEffects")
-            PublicCliFlag.MAX_RESULTS -> property("ExecutionBudget", "ExecutionBudget", "maxResults")
-            PublicCliFlag.MAX_BYTES -> property("ExecutionBudget", "ExecutionBudget", "maxReturnedBytes")
-            PublicCliFlag.MAX_ELAPSED -> property("ExecutionBudget", "ExecutionBudget", "maxElapsedMs")
+                definitions["DeclaredEffectSets"] as? JsonObject ?: property("RunAction", "Run", "declared_effects")
+            PublicCliFlag.MAX_RESULTS -> property("ExecutionBudget", "ExecutionBudget", "max_results")
+            PublicCliFlag.MAX_BYTES -> property("ExecutionBudget", "ExecutionBudget", "max_returned_bytes")
+            PublicCliFlag.MAX_ELAPSED -> property("ExecutionBudget", "ExecutionBudget", "max_elapsed_ms")
             PublicCliFlag.CURSOR -> cursor("ResultCursor", "cursor")
             PublicCliFlag.EVIDENCE_CURSOR -> cursor("EvidenceCursor", "evidence_cursor")
             PublicCliFlag.DETAIL -> property("ReadResultAction", "ReadResultAction", "detail")
             PublicCliFlag.REGION -> property("ReadSourceAction", "ReadSource", "region")
             PublicCliFlag.FILE -> property("LocationSource", "LocationSource", "file")
             PublicCliFlag.OFFSET -> property("LocationSource", "LocationSource", "offset")
-            PublicCliFlag.LIBRARY -> property("LibrarySource", "LibrarySource", "packageName")
+            PublicCliFlag.LIBRARY -> property("LibrarySource", "LibrarySource", "package_name")
             PublicCliFlag.CONTINUATION -> property("ResumeAction", "Resume", "continuation")
             PublicCliFlag.VERBOSE -> input.getValue("properties").jsonObject["verbose"] as? JsonObject
             PublicCliFlag.ALL -> definitions["AllSource"] as? JsonObject
@@ -90,9 +92,9 @@ private class QueryFlagSchemas(private val input: JsonObject, private val catalo
             PublicCliFlag.WITH -> definitions["SemiJoinMode"] as? JsonObject
             PublicCliFlag.WITHOUT -> definitions["AntiJoinMode"] as? JsonObject
             PublicCliFlag.RELATION_IN -> destination("directory")
-            PublicCliFlag.RELATION_SOURCE_SET -> destination("sourceSets")
-            PublicCliFlag.RELATION_PRODUCTION_ONLY -> destination("sourcePolicy")
-            PublicCliFlag.RELATION_EXCLUDE_GENERATED -> destination("generatedSources")
+            PublicCliFlag.RELATION_SOURCE_SET -> destination("source_sets")
+            PublicCliFlag.RELATION_SOURCES -> destination("source_policy")
+            PublicCliFlag.RELATION_GENERATED -> destination("generated_sources")
             PublicCliFlag.WORKSPACE,
             PublicCliFlag.CATALOG,
             PublicCliFlag.JSON,
@@ -102,7 +104,7 @@ private class QueryFlagSchemas(private val input: JsonObject, private val catalo
             PublicCliFlag.HELP,
             PublicCliFlag.REQUEST,
             PublicCliFlag.REF,
-            PublicCliFlag.TERMINAL,
+            PublicCliFlag.THEN,
             PublicCliFlag.OUTPUT,
             PublicCliFlag.TEXT,
             PublicCliFlag.SECTION,
@@ -123,8 +125,8 @@ private class QueryFlagSchemas(private val input: JsonObject, private val catalo
 private fun diagnosticFlagDescriptor(flag: PublicCliFlag, input: JsonObject): PublicCliFlagDescriptor {
     val property =
         when (flag) {
-            PublicCliFlag.PATH -> "relativePath"
-            PublicCliFlag.MAX_DIAGNOSTICS -> "maxDiagnostics"
+            PublicCliFlag.PATH -> "relative_path"
+            PublicCliFlag.MAX_DIAGNOSTICS -> "max_diagnostics"
             PublicCliFlag.CONTINUATION -> "continuation"
             PublicCliFlag.VERBOSE -> "verbose"
             else -> null

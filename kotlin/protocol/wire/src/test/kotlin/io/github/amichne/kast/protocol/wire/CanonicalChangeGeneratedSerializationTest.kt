@@ -68,15 +68,15 @@ class CanonicalChangeGeneratedSerializationTest {
         val cases =
             listOf(
                 ChangeIntentDocument.AddFile(text("src/New.kt"), text("class New")) to
-                    """{"intent":{"kind":"add-file","relativePath":"src/New.kt","content":"class New"}}""",
+                    """{"intent":{"kind":"ADD_FILE","relative_path":"src/New.kt","content":"class New"}}""",
                 ChangeIntentDocument.AddDeclaration(text("exact:Target"), text("fun added() = Unit")) to
-                    """{"intent":{"kind":"add-declaration","exactTarget":"exact:Target",""" +
+                    """{"intent":{"kind":"ADD_DECLARATION","exact_target":"exact:Target",""" +
                         """"declaration":"fun added() = Unit"}}""",
                 ChangeIntentDocument.ReplaceDeclaration(text("exact:Target"), text("class Target")) to
-                    """{"intent":{"kind":"replace-declaration","exactTarget":"exact:Target",""" +
+                    """{"intent":{"kind":"REPLACE_DECLARATION","exact_target":"exact:Target",""" +
                         """"replacement":"class Target"}}""",
                 ChangeIntentDocument.RenameSymbol(text("exact:Target"), text("Renamed")) to
-                    """{"intent":{"kind":"rename-symbol","exactTarget":"exact:Target","newName":"Renamed"}}""",
+                    """{"intent":{"kind":"RENAME_SYMBOL","exact_target":"exact:Target","new_name":"Renamed"}}""",
             )
 
         cases.forEach { (intent, expected) ->
@@ -91,27 +91,28 @@ class CanonicalChangeGeneratedSerializationTest {
     fun `generated documents preserve exact change scalar payload shapes`() {
         assertEquals(
             wireJson.parseToJsonElement(
-                """{"planIdentity":"plan:1","changes":[{"path":"src/Target.kt","kind":"update","diff":"-old\n+new"}]}"""
+                """{"plan_identity":"plan:1",""" +
+                    """"changes":[{"path":"src/Target.kt","kind":"UPDATE","diff":"-old\n+new"}]}"""
             ),
             CanonicalOperationWireBindings.changePlan.resultPayload(ChangePlanResult(text("plan:1"), preview())),
         )
         assertEquals(
-            wireJson.parseToJsonElement("""{"planIdentity":"plan:1"}"""),
+            wireJson.parseToJsonElement("""{"plan_identity":"plan:1"}"""),
             CanonicalOperationWireBindings.changeApply.requestPayload(ChangeApplyRequest(text("plan:1"))),
         )
         assertEquals(
             wireJson.parseToJsonElement(
-                """{"state":"verified","receiptIdentity":"receipt:1","changes":[{"path":"src/Target.kt",""" +
-                    """"kind":"update","diff":"-old\n+new"}]}"""
+                """{"state":"VERIFIED","receipt_identity":"receipt:1","changes":[{"path":"src/Target.kt",""" +
+                    """"kind":"UPDATE","diff":"-old\n+new"}]}"""
             ),
             CanonicalOperationWireBindings.changeApply.resultPayload(ChangeApplyResult(text("receipt:1"), preview())),
         )
         assertEquals(
-            wireJson.parseToJsonElement("""{"planIdentity":"plan:1"}"""),
+            wireJson.parseToJsonElement("""{"plan_identity":"plan:1"}"""),
             CanonicalOperationWireBindings.changeRecover.requestPayload(ChangeRecoverRequest(text("plan:1"))),
         )
         assertEquals(
-            wireJson.parseToJsonElement("""{"state":"rolled_back"}"""),
+            wireJson.parseToJsonElement("""{"state":"ROLLED_BACK"}"""),
             CanonicalOperationWireBindings.changeRecover.resultPayload(
                 ChangeRecoverResult(ChangeRecoveryDocumentState.ROLLED_BACK)
             ),
@@ -121,40 +122,40 @@ class CanonicalChangeGeneratedSerializationTest {
     @Test
     fun `generated enum documents preserve established primitive spellings`() {
         assertEquals(
-            JsonPrimitive("optional_evidence_incomplete"),
+            JsonPrimitive("OPTIONAL_EVIDENCE_INCOMPLETE"),
             CanonicalOperationWireBindings.changePlan.qualificationPayload(
                 ChangePlanResult(text("plan:1"), preview()),
                 ChangePlanQualification.OPTIONAL_EVIDENCE_INCOMPLETE,
             ),
         )
         assertEquals(
-            JsonPrimitive("relation_read_required"),
+            JsonPrimitive("RELATION_READ_REQUIRED"),
             CanonicalOperationWireBindings.changePlan.rejectionPayload(ChangePlanRejection.RELATION_READ_REQUIRED),
         )
         assertEquals(
-            JsonPrimitive("recovery_required"),
+            JsonPrimitive("RECOVERY_REQUIRED"),
             CanonicalOperationWireBindings.changeApply.qualificationPayload(
                 ChangeApplyResult(text("receipt:1"), preview()),
                 ChangeApplyQualification.RECOVERY_REQUIRED,
             ),
         )
         assertEquals(
-            JsonPrimitive("content_changed"),
+            JsonPrimitive("CONTENT_CHANGED"),
             CanonicalOperationWireBindings.changeApply.rejectionPayload(ChangeApplyRejection.CONTENT_CHANGED),
         )
         assertEquals(
-            JsonPrimitive("semantic_delta_rejected"),
+            JsonPrimitive("SEMANTIC_DELTA_REJECTED"),
             CanonicalOperationWireBindings.changeApply.rejectionPayload(ChangeApplyRejection.SEMANTIC_DELTA_REJECTED),
         )
         assertEquals(
-            JsonPrimitive("manual_recovery_required"),
+            JsonPrimitive("MANUAL_RECOVERY_REQUIRED"),
             CanonicalOperationWireBindings.changeRecover.qualificationPayload(
                 ChangeRecoverResult(ChangeRecoveryDocumentState.RECOVERY_REQUIRED),
                 ChangeRecoverQualification.MANUAL_RECOVERY_REQUIRED,
             ),
         )
         assertEquals(
-            JsonPrimitive("recovery_failed"),
+            JsonPrimitive("RECOVERY_FAILED"),
             CanonicalOperationWireBindings.changeRecover.rejectionPayload(ChangeRecoverRejection.RECOVERY_FAILED),
         )
     }
@@ -170,7 +171,7 @@ class CanonicalChangeGeneratedSerializationTest {
             listOf(
                 encoded.replace("\"content\":\"class New\"", "\"content\":\"class New\",\"extra\":true"),
                 encoded.replace(",\"content\":\"class New\"", ""),
-                encoded.replace("add-file", "unknown-intent"),
+                encoded.replace("ADD_FILE", "unknown-intent"),
                 encoded.replace("src/New.kt", ""),
             )
 
@@ -186,7 +187,7 @@ class CanonicalChangeGeneratedSerializationTest {
     @Test
     fun `unverified and recovery effects round trip without manufacturing a receipt`() {
         val binding = CanonicalOperationWireBindings.changeApply
-        assertEquals("kast.change.apply.v3", binding.schema.value)
+        assertEquals("kast.change.apply.v4", binding.schema.value)
         val cases =
             ChangeApplyUnverifiedReason.entries.map {
                 ChangeApplyResult.AppliedUnverified(text("plan:1"), preview(), it)
@@ -214,16 +215,16 @@ class CanonicalChangeGeneratedSerializationTest {
             val decoded = binding.decodeOutcome(document) as WireDecoding.Decoded
             assertEquals(result, (decoded.value as OperationOutcome.Qualified).evidence.payload)
             val payload = document.qualifiedBody().fields.result.jsonObject
-            assertEquals("plan:1", payload.getValue("planIdentity").jsonPrimitive.content)
-            assertTrue("receiptIdentity" !in payload)
+            assertEquals("plan:1", payload.getValue("plan_identity").jsonPrimitive.content)
+            assertTrue("receipt_identity" !in payload)
             val counterfeit =
                 document.replace(
-                    "\"planIdentity\":\"plan:1\"",
-                    "\"planIdentity\":\"plan:1\",\"receiptIdentity\":\"fake\"",
+                    "\"plan_identity\":\"plan:1\"",
+                    "\"plan_identity\":\"plan:1\",\"receipt_identity\":\"fake\"",
                 )
             assertTrue(binding.decodeOutcome(counterfeit) is WireDecoding.Rejected)
             assertTrue(
-                binding.decodeOutcome(document.replace("kast.change.apply.v3", "kast.change.apply.v2"))
+                binding.decodeOutcome(document.replace("kast.change.apply.v4", "kast.change.apply.v3"))
                     is WireDecoding.Rejected
             )
         }

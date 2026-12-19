@@ -18,42 +18,65 @@ internal object CliBoundaryDocuments {
     val boundarySerializer: kotlinx.serialization.KSerializer<*> = BoundaryRejectedDocument.serializer()
 
     fun boundaryRejected(status: CliBoundaryExitStatus, reason: String): CanonicalJsonDocument =
-        boundaryFactory.create(BoundaryRejectedDocument("rejected", status.name.lowercase(), reason))
+        boundaryFactory.create(BoundaryRejectedDocument(boundary = status, failure = boundaryFailure(reason)))
 
     fun startupRejected(rejection: DaemonOperationClientRejection.Startup): CanonicalJsonDocument =
         boundaryFactory.create(
-            BoundaryRejectedDocument("rejected", "runtime", rejection.diagnosticCode(), next = rejection.recovery())
+            BoundaryRejectedDocument(
+                boundary = CliBoundaryExitStatus.RUNTIME,
+                failure = boundaryFailure(rejection.diagnosticCode()),
+                next = rejection.recovery(),
+            )
         )
 
     fun publicInputRejected(failure: PublicToolInputFailure): CanonicalJsonDocument =
         boundaryFactory.create(
             BoundaryRejectedDocument(
-                "rejected",
-                "usage",
-                "invalid-public-tool-arguments",
-                publicToolInputRejectionDetail(failure),
+                boundary = CliBoundaryExitStatus.USAGE,
+                failure = "INVALID_PUBLIC_TOOL_ARGUMENTS",
+                detail = publicToolInputRejectionDetail(failure),
             )
         )
 
     fun usageRejected(failure: CliCommandFailure, diagnostic: CliTextDocument): CanonicalJsonDocument =
-        usageFactory.create(UsageRejectedDocument("rejected", "usage", failure.outputReason(), diagnostic.value))
+        usageFactory.create(
+            UsageRejectedDocument(
+                boundary = CliBoundaryExitStatus.USAGE,
+                failure = boundaryFailure(failure.outputReason()),
+                diagnostic = diagnostic.value,
+            )
+        )
+}
+
+/**
+ * A boundary rejection spells its failure in SCREAMING_SNAKE, like every other public enumerated value. The codes are
+ * composed from kebab-case prefixes and enum names, so this is the one place that spells them for the wire.
+ */
+private fun boundaryFailure(code: String): String = code.uppercase(java.util.Locale.ROOT).replace('-', '_')
+
+/** The one status of a boundary rejection: the same `REJECTED` that a semantic rejection prints. */
+@Serializable
+private enum class BoundaryOutcome {
+    REJECTED
 }
 
 @Serializable
+@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
 private data class BoundaryRejectedDocument(
-    val status: String,
-    val boundary: String,
-    val reason: String,
+    @kotlinx.serialization.Required val status: BoundaryOutcome = BoundaryOutcome.REJECTED,
+    val boundary: CliBoundaryExitStatus,
+    val failure: String,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val detail: QuerySessionRejectionDetail? = null,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER) val next: String? = null,
 )
 
 @Serializable
+@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
 private data class UsageRejectedDocument(
-    val status: String,
-    val boundary: String,
-    val reason: String,
+    @kotlinx.serialization.Required val status: BoundaryOutcome = BoundaryOutcome.REJECTED,
+    val boundary: CliBoundaryExitStatus,
+    val failure: String,
     val diagnostic: String,
 )
 

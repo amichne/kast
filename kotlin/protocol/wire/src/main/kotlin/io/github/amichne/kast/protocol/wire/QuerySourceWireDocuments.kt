@@ -14,28 +14,28 @@ internal data class QuerySourceWindowWireDocument(val text: String, val lines: S
 @Serializable
 internal sealed interface QueryItemFailureWireDocument {
     @Serializable
-    @SerialName("refinement")
+    @SerialName("REFINEMENT")
     data class Refinement(
         val location: QueryRefinementLocationWireDocument,
         val reason: QueryExactFailureWireDocument,
     ) : QueryItemFailureWireDocument
 
     @Serializable
-    @SerialName("exact-reference")
+    @SerialName("EXACT_REFERENCE")
     data class ExactReference(
         val ref: QueryReferenceWireDocument.ExactSymbol,
         val reason: QueryExactFailureWireDocument,
     ) : QueryItemFailureWireDocument
 
     @Serializable
-    @SerialName("predicate")
+    @SerialName("PREDICATE")
     data class Predicate(
         val ref: QueryReferenceWireDocument.ExactSymbol,
         val reason: QueryPredicateFailureWireDocument,
     ) : QueryItemFailureWireDocument
 
     @Serializable
-    @SerialName("source")
+    @SerialName("SOURCE")
     data class Source(
         val ref: QueryReferenceWireDocument.ExactSymbol,
         val reason: QuerySourceFailureWireDocument,
@@ -49,7 +49,7 @@ internal sealed interface QueryItemFailureWireDocument {
     ) : QueryItemFailureWireDocument
 
     @Serializable
-    @SerialName("relation")
+    @SerialName("RELATION")
     data class Relation(
         val ref: QueryReferenceWireDocument.ExactSymbol,
         val relation: RelationKindWireDocument,
@@ -57,7 +57,7 @@ internal sealed interface QueryItemFailureWireDocument {
     ) : QueryItemFailureWireDocument
 
     @Serializable
-    @SerialName("walk")
+    @SerialName("WALK")
     data class Walk(
         val ref: QueryReferenceWireDocument.ExactSymbol,
         val relation: RelationKindWireDocument,

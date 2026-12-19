@@ -113,7 +113,11 @@ private fun lowerRun(
             is Refinement.Rejected -> return parsed
             is Refinement.Refined -> parsed.value
         }
-    val domain = relationDomain(arguments)
+    val domain =
+        when (val parsed = relationDomain(arguments)) {
+            is Refinement.Rejected -> return parsed
+            is Refinement.Refined -> parsed.value
+        }
     val steps =
         when (val parsed = parseSteps(arguments, domain)) {
             is Refinement.Rejected -> return parsed
@@ -178,18 +182,32 @@ internal fun parseDeclaredEffects(
     }
 }
 
-internal fun relationDomain(arguments: LexicalArguments): CliSourceDomain? {
+internal fun relationDomain(arguments: LexicalArguments): Refinement<CliSourceDomain?, PublicCliArgumentFailure> {
     val sets = arguments.values(PublicCliFlag.RELATION_SOURCE_SET)
     val directory = arguments[PublicCliFlag.RELATION_IN]
-    val productionOnly = arguments.has(PublicCliFlag.RELATION_PRODUCTION_ONLY)
-    val excludeGenerated = arguments.has(PublicCliFlag.RELATION_EXCLUDE_GENERATED)
-    val restrictSourcePolicy = productionOnly || excludeGenerated
-    if (directory == null && sets.isEmpty() && !restrictSourcePolicy) return null
-    return CliSourceDomain(
-        sourceSets = sets.takeIf { it.isNotEmpty() },
-        directory = directory,
-        sourcePolicy = if (productionOnly) CliSourcePolicy.PRODUCTION_ONLY else CliSourcePolicy.PRODUCTION_AND_TEST,
-        generatedSources = if (excludeGenerated) CliGeneratedSources.EXCLUDE else CliGeneratedSources.INCLUDE,
+    val sources =
+        when (val raw = arguments[PublicCliFlag.RELATION_SOURCES]) {
+            null -> null
+            else ->
+                CliRelationSources.entries.singleOrNull { it.spelling == raw }
+                    ?: return Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
+        }
+    val generated =
+        when (val raw = arguments[PublicCliFlag.RELATION_GENERATED]) {
+            null -> null
+            else ->
+                CliRelationGenerated.entries.singleOrNull { it.spelling == raw }
+                    ?: return Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
+        }
+    val filtered = sources != null || generated != null
+    if (directory == null && sets.isEmpty() && !filtered) return Refinement.Refined(null)
+    return Refinement.Refined(
+        CliSourceDomain(
+            sourceSets = sets.takeIf { it.isNotEmpty() },
+            directory = directory,
+            sourcePolicy = (sources ?: CliRelationSources.ALL).policy,
+            generatedSources = (generated ?: CliRelationGenerated.INCLUDE).sources,
+        )
     )
 }
 
@@ -228,10 +246,11 @@ private fun parseTerminal(
     output: CliOutput?,
     domain: CliSourceDomain?,
 ): Refinement<CliTerminal, PublicCliArgumentFailure> =
-    when (arguments[PublicCliFlag.TERMINAL]) {
-        null,
-        "emit" -> Refinement.Refined(CliTerminal.Emit(output))
-        "trace" ->
+    when (arguments[PublicCliFlag.THEN]?.let { raw -> CliThen.entries.singleOrNull { it.spelling == raw } }) {
+        null ->
+            if (arguments.has(PublicCliFlag.THEN)) Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
+            else Refinement.Refined(CliTerminal.Emit(output))
+        CliThen.TRACE ->
             when (output) {
                 is CliOutput.Symbols,
                 null -> Refinement.Refined(CliTerminal.Trace(output, domain))
@@ -239,7 +258,6 @@ private fun parseTerminal(
                 CliOutput.Occurrences,
                 CliOutput.ValuePaths -> Refinement.Rejected(PublicCliArgumentFailure.IRRELEVANT_OPTION)
             }
-        else -> Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
     }
 
 private fun lowerReadResult(

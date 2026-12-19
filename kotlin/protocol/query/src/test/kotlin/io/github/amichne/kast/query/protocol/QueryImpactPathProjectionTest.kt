@@ -113,7 +113,7 @@ class QueryImpactPathProjectionTest {
                 .jsonObject
                 .getValue("declaration")
                 .jsonObject
-                .getValue("compilerIdentity")
+                .getValue("compiler_identity")
                 .jsonPrimitive
                 .content,
         )
@@ -207,7 +207,7 @@ class QueryImpactPathProjectionTest {
         assertEquals(13, projected.domain.budget.bounded().maxWorkUnits.value)
         assertEquals(ImpactFlowReadPositionDocument.Start, projected.domain.position)
         val encoded = Json.encodeToJsonElement(ImpactFlowEndObservationDocument.serializer(), projected).jsonObject
-        assertEquals(setOf("source", "domain", "examinedWorkUnits", "retainedBytes", "terminal"), encoded.keys)
+        assertEquals(setOf("source", "domain", "examined_work_units", "retained_bytes", "terminal"), encoded.keys)
         assertEquals("SUPPORTED_DOMAIN_EXHAUSTED", encoded.getValue("terminal").jsonPrimitive.content)
     }
 
@@ -249,7 +249,8 @@ class QueryImpactPathProjectionTest {
                 )
             val projected = rejected.impactDocument().refined() as ImpactReadRejectionDocument.Contract
             assertEquals(ImpactRequestedBoundaryDocument.RetainedSeed, projected.domain)
-            assertEquals(cause.name, projected.cause.name)
+            // A limit has one wire spelling, `_LIMIT_REACHED`; every other cause keeps its own name.
+            assertEquals(cause.name.replace("_LIMIT_EXCEEDED", "_LIMIT_REACHED"), projected.cause.name)
             assertEquals(2L, projected.examinedWorkUnits.value)
         }
     }
