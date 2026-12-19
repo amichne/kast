@@ -125,14 +125,7 @@ internal class AffectedCollector(
         reasons += removed.reasons
         return Refinement.Refined(
             AffectedReport(
-                completeness =
-                    ReportCompleteness.of(
-                        (if (reasons.isEmpty()) emptyList() else listOf(CompletenessGap.NOT_EXHAUSTIVE)) +
-                            (entries.map(AffectedEntry::completeness) +
-                                    removed.entries.map(AffectedRemovedEntry::completeness))
-                                .flatMap(ReportCompleteness::gaps),
-                        reasons.map(AffectedReason::text),
-                    ),
+                completeness = reportCompleteness(reasons, entries, removed.entries),
                 base = request.base,
                 changed = entries,
                 removed = removed.entries,
@@ -144,6 +137,23 @@ internal class AffectedCollector(
             )
         )
     }
+
+    /**
+     * The report is complete only when no reason names a part it does not prove and every list is complete. A reason is
+     * a gap in coverage; each list adds its own gaps.
+     */
+    private fun reportCompleteness(
+        reasons: List<AffectedReason>,
+        changed: List<AffectedEntry>,
+        removed: List<AffectedRemovedEntry>,
+    ): ReportCompleteness =
+        ReportCompleteness.of(
+            (if (reasons.isEmpty()) emptyList() else listOf(CompletenessGap.NOT_EXHAUSTIVE)) +
+                (changed.map(AffectedEntry::completeness) + removed.map(AffectedRemovedEntry::completeness)).flatMap(
+                    ReportCompleteness::gaps
+                ),
+            reasons.map(AffectedReason::text),
+        )
 
     /**
      * The declarations the diff removes and the uses of each that no longer compile. Past [AFFECTED_REMOVALS], a
