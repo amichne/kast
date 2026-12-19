@@ -651,7 +651,7 @@ class ProductCandidateTest(unittest.TestCase):
             empty = root / "empty.md"
             _ = empty.write_text(" \n\n")
             large = root / "large.md"
-            _ = large.write_text("x" * (publisher.MAXIMUM_RELEASE_NOTES_CHARACTERS + 1))
+            _ = large.write_text("x" * (publisher.MAXIMUM_RELEASE_BODY_CHARACTERS + 1))
             invalid = root / "invalid.md"
             _ = invalid.write_bytes(b"\xff\xfe")
             link = root / "link.md"
@@ -667,6 +667,28 @@ class ProductCandidateTest(unittest.TestCase):
             ):
                 with self.subTest(path=path.name):
                     self.assertEqual(expected, publisher.read_release_notes(path))
+
+    def test_stable_promotion_refuses_notes_whose_rendered_body_exceeds_the_limit(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary) / "candidate"
+            record = fixture(directory)
+            accepted_fixture(directory, record)
+            digest = product.file_digest(directory / "build-record.json")
+            notes = publisher.ReleaseNotes("x" * publisher.MAXIMUM_RELEASE_BODY_CHARACTERS)
+            notes_path = Path(temporary) / "notes.md"
+            _ = notes_path.write_text(notes.text)
+            # The notes alone fit, so only the rendered body can refuse them.
+            self.assertEqual(notes, publisher.read_release_notes(notes_path))
+            self.assertEqual(
+                publisher.Rejected(publisher.Stage.INPUT, publisher.ReleaseNotesFailure.TOO_LARGE),
+                publisher.prepare_stable(directory, "1.2.3", digest, notes),
+            )
+            self.assertFalse((directory.parent / "release-mapping.json").exists())
+            prepared = publisher.prepare_stable(directory, "1.2.3", digest, NOTES)
+            assert isinstance(prepared, publisher.PreparedPublication)
+            self.assertLessEqual(
+                len(publisher.release_text(prepared)[1]), publisher.MAXIMUM_RELEASE_BODY_CHARACTERS
+            )
 
     def test_stable_command_refuses_an_invalid_version_before_reading_notes(self) -> None:
         with (
