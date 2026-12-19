@@ -31,7 +31,7 @@ kast edit replace-body --request - --json < edit.json
 
 1. Tell the agent what to change and where. For example, specify which overload of `submitOrder` should keep its signature and get a new body.
 2. Have the agent select the target with `kast find` or `kast query`. Check the file and signature before it copies the exact reference unchanged into the request.
-3. Kast checks the target against current source, applies the edit and verifies it. The command prints the change receipt, or the failure and its recovery details. Use `--json` for the JSON document. Keep the result.
+3. Kast checks the target against current source, applies the edit and verifies it. The command prints one JSON document: the change receipt, or the failure and its recovery details. A terminal shows the same document as an indented outline; `--json` and a pipe get the JSON text. A plain-text reply is tracked in [#1580](https://github.com/amichne/kast/issues/1580). Keep the result.
 4. Review the diff, [check Kotlin diagnostics](/diagnostics) and run the relevant tests.
 
 A verified edit exits with status `0`. Any other status means that Kast did not verify the edit. Read the failure code and the recovery details in the result.
