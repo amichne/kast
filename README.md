@@ -41,6 +41,9 @@ The comment shows up as a text match. Only the call adds a use.
 You need an Apple silicon Mac or a Linux x86-64 machine, a Gradle project with Kotlin or Java sources, and a coding agent such as Claude Code or Codex.
 Kast supplies its runtime. You do not need desktop IDEA, Python, or uv.
 
+Java support is narrower than Kotlin support. Kast finds uses of Java declarations, including Kotlin property reads of Java getters.
+It cannot select a Java field yet, it does not list the calls inside a Java method, and it checks diagnostics and makes edits in Kotlin files only.
+
 1. Install Kast:
 
    ```shell
