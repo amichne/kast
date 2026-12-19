@@ -93,7 +93,7 @@ class PublicCliUsabilityProcessTest {
         assertEquals(0, fromPipe.first)
         assertEquals(fromFile, fromPipe)
         assertEquals(
-            "planned",
+            "PLANNED",
             Json.parseToJsonElement(fromPipe.second).jsonObject.getValue("type").jsonPrimitive.content,
         )
     }

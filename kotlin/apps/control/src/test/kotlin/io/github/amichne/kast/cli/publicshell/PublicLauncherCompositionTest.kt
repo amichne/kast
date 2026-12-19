@@ -88,7 +88,7 @@ class PublicLauncherCompositionTest {
                         arguments.first() == "describe" ->
                             assertEquals("kast.cli.describe.v1", document.getValue("schema").jsonPrimitive.content)
                         arguments.contains("plan") ->
-                            assertEquals("planned", document.getValue("type").jsonPrimitive.content)
+                            assertEquals("PLANNED", document.getValue("type").jsonPrimitive.content)
                         else -> assertEquals("REJECTED", document.getValue("type").jsonPrimitive.content)
                     }
                 }

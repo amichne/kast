@@ -9,7 +9,7 @@ class CliBoundaryDocumentsTest {
     @Test
     fun `generated boundary documents preserve distinct rejection schemas`() {
         assertEquals(
-            "{\"status\":\"REJECTED\",\"boundary\":\"PROTOCOL\"," + "\"reason\":\"RESPONSE_DECODING_REJECTED\"}",
+            "{\"status\":\"REJECTED\",\"boundary\":\"PROTOCOL\"," + "\"failure\":\"RESPONSE_DECODING_REJECTED\"}",
             CliBoundaryDocuments.boundaryRejected(
                     CliBoundaryExitStatus.PROTOCOL,
                     "response-decoding-rejected",
@@ -18,7 +18,7 @@ class CliBoundaryDocumentsTest {
         )
         assertEquals(
             "{\"status\":\"REJECTED\",\"boundary\":\"USAGE\"," +
-                "\"reason\":\"ARGUMENTS_REJECTED\",\"diagnostic\":\"invalid option\"}",
+                "\"failure\":\"ARGUMENTS_REJECTED\",\"diagnostic\":\"invalid option\"}",
             CliBoundaryDocuments.usageRejected(
                     CliCommandFailure.ARGUMENTS_REJECTED,
                     textDocument("invalid option"),

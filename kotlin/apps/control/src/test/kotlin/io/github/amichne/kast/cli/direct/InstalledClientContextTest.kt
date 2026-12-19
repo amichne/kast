@@ -154,7 +154,7 @@ class InstalledClientContextTest {
         val document = Json.parseToJsonElement(rejection.document.value).jsonObject
         assertEquals("REJECTED", document.getValue("status").jsonPrimitive.content)
         assertEquals("RUNTIME", document.getValue("boundary").jsonPrimitive.content)
-        assertEquals("DAEMON_OPERATION_UNAVAILABLE", document.getValue("reason").jsonPrimitive.content)
+        assertEquals("DAEMON_OPERATION_UNAVAILABLE", document.getValue("failure").jsonPrimitive.content)
         assertFalse(Files.exists(payload.parent.parent.parent.resolveSibling("kast-workspaces")))
     }
 
@@ -191,13 +191,13 @@ class InstalledClientContextTest {
             val rejection =
                 assertInstanceOf(CliExit.BoundaryRejected::class.java, session.invokeAdmitted(admit(identity, request)))
             val document = Json.parseToJsonElement(rejection.document.value).jsonObject
-            val keys = setOf("status", "boundary", "reason")
+            val keys = setOf("status", "boundary", "failure")
             if (expected == "DAEMON_OPERATION_STARTUP_OWNERSHIP_REJECTED") {
                 assertEquals(keys + "next", document.keys)
                 assertTrue("`kast reset`" in document.getValue("next").jsonPrimitive.content)
             } else assertEquals(keys, document.keys, expected)
             assertEquals("RUNTIME", document.getValue("boundary").jsonPrimitive.content, expected)
-            assertEquals(expected, document.getValue("reason").jsonPrimitive.content)
+            assertEquals(expected, document.getValue("failure").jsonPrimitive.content)
             assertFalse(Files.exists(installation.resolve("state/broker")), expected)
         }
     }

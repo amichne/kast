@@ -64,7 +64,7 @@ class PublicJqCliProcessTest {
         val options = jq(".type") + "--json"
         val stdin = children.child(listOf("query", "plan", "--request", "-") + options, bytes = input.toByteArray())
         val fromFile = children.child(listOf("query", "plan", "--request", file.toString()) + options)
-        assertEquals(0 to "\"planned\"\n", stdin)
+        assertEquals(0 to "\"PLANNED\"\n", stdin)
         assertEquals(stdin, fromFile)
     }
 

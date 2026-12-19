@@ -174,7 +174,7 @@ class PublicCliProcessTest {
         assertEquals(0, fromFile.first)
         assertEquals(fromFile, fromStdin)
         assertEquals(
-            "planned",
+            "PLANNED",
             Json.parseToJsonElement(fromFile.second.trim()).jsonObject.getValue("type").jsonPrimitive.content,
         )
         assertTrue(fromFile.second.endsWith("\n"))

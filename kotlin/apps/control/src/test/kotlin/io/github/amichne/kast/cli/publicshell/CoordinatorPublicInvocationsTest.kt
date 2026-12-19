@@ -33,7 +33,7 @@ class CoordinatorPublicInvocationsTest {
                 )
         assertEquals(PublicShellExit.COMPLETE.code, outcome.exitCode, outcome.output)
         assertEquals(
-            "planned",
+            "PLANNED",
             Json.parseToJsonElement(outcome.output).jsonObject.getValue("type").jsonPrimitive.content,
         )
     }

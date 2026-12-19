@@ -27,6 +27,7 @@ import io.github.amichne.kast.protocol.contract.GradleJvmSource
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalJsonDocument
 import java.nio.file.Path
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Required
 import kotlinx.serialization.Serializable
 
@@ -198,3 +199,7 @@ private data class ManagedPreparationRejection(
 
 private val managedWorkspaceRejection = CanonicalJsonDocument.generated(ManagedWorkspaceRejection.serializer())
 private val managedPreparationRejection = CanonicalJsonDocument.generated(ManagedPreparationRejection.serializer())
+
+/** The managed boundary documents that Control can deliver inside REJECTED_DOCUMENT. */
+internal val managedRejectionSerializers: List<KSerializer<*>> =
+    listOf(ManagedWorkspaceRejection.serializer(), ManagedPreparationRejection.serializer())

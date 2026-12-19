@@ -25,7 +25,7 @@ class NativeJqCompositionTest {
             val success = fixture.start("default-json", base + jq("{type}"), environment = mapOf("PATH" to ""))
             fixture.assertExit(success, 0, "default-json")
             val value = Json.parseToJsonElement(Files.readString(temporary.resolve("default-json.stdout"))).jsonObject
-            assertEquals("planned", value.getValue("type").jsonPrimitive.content)
+            assertEquals("PLANNED", value.getValue("type").jsonPrimitive.content)
             val rejected = fixture.start("default-error", base + jq("empty"), environment = mapOf("PATH" to ""))
             fixture.assertExit(rejected, 2, "default-error")
             val error = Json.parseToJsonElement(Files.readString(temporary.resolve("default-error.stdout"))).jsonObject

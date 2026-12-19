@@ -80,7 +80,7 @@ class PublicRuntimeFailureTest {
                 mapOf(
                     "status" to "REJECTED",
                     "boundary" to "RUNTIME",
-                    "reason" to "DAEMON_OPERATION_STARTUP_$suffix",
+                    "failure" to "DAEMON_OPERATION_STARTUP_$suffix",
                     "next" to action,
                 ),
                 Json.parseToJsonElement(document.value).jsonObject.mapValues { it.value.jsonPrimitive.content },

@@ -2,6 +2,7 @@ package io.github.amichne.kast.cli.publicshell
 
 import io.github.amichne.kast.appserver.query.PublicToolContract
 import io.github.amichne.kast.appserver.query.PublicToolExample
+import io.github.amichne.kast.cli.direct.managedRejectionSerializers
 import io.github.amichne.kast.cli.effects.DeclaredEffectSetSchemas
 import io.github.amichne.kast.cli.generatedRequestSchema
 import io.github.amichne.kast.cli.projection.CliBoundaryDocuments
@@ -160,7 +161,7 @@ private fun commandDescriptor(command: PublicCliCommandId, catalog: PublicToolCa
         flagsFor(command).map { flag -> flagDescriptor(flag, input, catalog, command) },
         "kast.cli.${command.id}.input.v1:${catalog.name}",
         when (command) {
-            PublicCliCommandId.QUERY_PLAN -> "kast.query.plan.v1"
+            PublicCliCommandId.QUERY_PLAN -> "kast.query.plan.v2"
             PublicCliCommandId.DESCRIBE -> "kast.cli.describe.v1"
             else -> "kast.cli.query.reply.v1"
         },
@@ -249,7 +250,8 @@ internal fun semanticReplySchema(semantic: JsonObject): JsonObject {
                     discoveryJson
                         .encodeToJsonElement(
                             SchemaUnion(
-                                listOf(semantic, generatedRequestSchema(CliBoundaryDocuments.boundarySerializer))
+                                listOf(semantic, generatedRequestSchema(CliBoundaryDocuments.boundarySerializer)) +
+                                    managedRejectionSerializers.map(::generatedRequestSchema)
                             )
                         )
                         .jsonObject

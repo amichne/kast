@@ -18,13 +18,13 @@ internal object CliBoundaryDocuments {
     val boundarySerializer: kotlinx.serialization.KSerializer<*> = BoundaryRejectedDocument.serializer()
 
     fun boundaryRejected(status: CliBoundaryExitStatus, reason: String): CanonicalJsonDocument =
-        boundaryFactory.create(BoundaryRejectedDocument(boundary = status, reason = boundaryReason(reason)))
+        boundaryFactory.create(BoundaryRejectedDocument(boundary = status, failure = boundaryFailure(reason)))
 
     fun startupRejected(rejection: DaemonOperationClientRejection.Startup): CanonicalJsonDocument =
         boundaryFactory.create(
             BoundaryRejectedDocument(
                 boundary = CliBoundaryExitStatus.RUNTIME,
-                reason = boundaryReason(rejection.diagnosticCode()),
+                failure = boundaryFailure(rejection.diagnosticCode()),
                 next = rejection.recovery(),
             )
         )
@@ -33,7 +33,7 @@ internal object CliBoundaryDocuments {
         boundaryFactory.create(
             BoundaryRejectedDocument(
                 boundary = CliBoundaryExitStatus.USAGE,
-                reason = "INVALID_PUBLIC_TOOL_ARGUMENTS",
+                failure = "INVALID_PUBLIC_TOOL_ARGUMENTS",
                 detail = publicToolInputRejectionDetail(failure),
             )
         )
@@ -42,17 +42,17 @@ internal object CliBoundaryDocuments {
         usageFactory.create(
             UsageRejectedDocument(
                 boundary = CliBoundaryExitStatus.USAGE,
-                reason = boundaryReason(failure.outputReason()),
+                failure = boundaryFailure(failure.outputReason()),
                 diagnostic = diagnostic.value,
             )
         )
 }
 
 /**
- * A boundary rejection spells its reason in SCREAMING_SNAKE, like every other public enumerated value. The reason codes
- * are composed from kebab-case prefixes and enum names, so this is the one place that spells them for the wire.
+ * A boundary rejection spells its failure in SCREAMING_SNAKE, like every other public enumerated value. The codes are
+ * composed from kebab-case prefixes and enum names, so this is the one place that spells them for the wire.
  */
-private fun boundaryReason(code: String): String = code.uppercase(java.util.Locale.ROOT).replace('-', '_')
+private fun boundaryFailure(code: String): String = code.uppercase(java.util.Locale.ROOT).replace('-', '_')
 
 /** The one status of a boundary rejection: the same `REJECTED` that a semantic rejection prints. */
 @Serializable
@@ -65,7 +65,7 @@ private enum class BoundaryOutcome {
 private data class BoundaryRejectedDocument(
     @kotlinx.serialization.Required val status: BoundaryOutcome = BoundaryOutcome.REJECTED,
     val boundary: CliBoundaryExitStatus,
-    val reason: String,
+    val failure: String,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val detail: QuerySessionRejectionDetail? = null,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER) val next: String? = null,
@@ -76,7 +76,7 @@ private data class BoundaryRejectedDocument(
 private data class UsageRejectedDocument(
     @kotlinx.serialization.Required val status: BoundaryOutcome = BoundaryOutcome.REJECTED,
     val boundary: CliBoundaryExitStatus,
-    val reason: String,
+    val failure: String,
     val diagnostic: String,
 )
 

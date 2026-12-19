@@ -61,10 +61,10 @@ class DirectSessionAdmissionTest {
             exit.failure,
         )
         val document = Json.parseToJsonElement(exit.document.value).jsonObject
-        assertEquals(setOf("status", "boundary", "reason", "detail"), document.keys)
+        assertEquals(setOf("status", "boundary", "failure", "detail"), document.keys)
         assertEquals("REJECTED", document.getValue("status").jsonPrimitive.content)
         assertEquals("USAGE", document.getValue("boundary").jsonPrimitive.content)
-        assertEquals("INVALID_PUBLIC_TOOL_ARGUMENTS", document.getValue("reason").jsonPrimitive.content)
+        assertEquals("INVALID_PUBLIC_TOOL_ARGUMENTS", document.getValue("failure").jsonPrimitive.content)
         val detail = document.getValue("detail").jsonObject
         assertEquals(setOf("type", "minimum_bytes"), detail.keys)
         assertEquals("OUTPUT_ALLOWANCE_REJECTED", detail.getValue("type").jsonPrimitive.content)

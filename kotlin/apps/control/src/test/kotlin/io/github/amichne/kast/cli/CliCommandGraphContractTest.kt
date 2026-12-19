@@ -131,7 +131,7 @@ class CliCommandGraphContractTest {
             )
         assertTrue(exit is CliExit.BoundaryRejected)
         assertEquals(CliBoundaryExitStatus.USAGE, (exit as CliExit.BoundaryRejected).status)
-        assertTrue(exit.document.value.contains("\"reason\":\"ARGUMENTS_REJECTED\""))
+        assertTrue(exit.document.value.contains("\"failure\":\"ARGUMENTS_REJECTED\""))
         assertTrue(exit.document.value.contains("\"diagnostic\":"))
         assertFalse(boundaryTouched)
     }

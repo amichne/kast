@@ -726,7 +726,7 @@
         "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/CliBoundaryDocumentsTest.kt",
         "scope": "type:CliBoundaryDocumentsTest/fun:generated boundary documents preserve distinct rejection schemas()",
         "kind": "JSON_LITERAL",
-        "sha256": "e0db89bcc04a93fa4578af37464cdf73e057fe6031291793b0dd05f63cfe0288"
+        "sha256": "640ae627f107e920fe893e7e07fc57336e91c4591b29962deaca84a50cacdc99"
       },
       "count": 1,
       "justification": "Independent expected-shape fixture: it pins the contract 24 wire encoding against a literal, so the literal is the proof."
@@ -736,7 +736,7 @@
         "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/CliBoundaryDocumentsTest.kt",
         "scope": "type:CliBoundaryDocumentsTest/fun:generated boundary documents preserve distinct rejection schemas()",
         "kind": "JSON_LITERAL",
-        "sha256": "dcbc4893f14fc3f3054254ffa1c705721cc4324fee4d9773dfe5a9a2593855da"
+        "sha256": "60b7b9689502e8cb7502e87bf3b39b86fe2dc878c3a06aa89b816ff700027881"
       },
       "count": 1,
       "justification": "Independent expected-shape fixture: it pins the contract 24 wire encoding against a literal, so the literal is the proof."
