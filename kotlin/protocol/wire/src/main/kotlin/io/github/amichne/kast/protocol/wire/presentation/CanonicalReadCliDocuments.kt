@@ -53,13 +53,29 @@ sealed interface RelationCallerAttributionCliDocument {
 @Serializable
 @JsonClassDiscriminator("kind")
 sealed interface CallbackInPlaceProofCliDocument {
-    @Serializable @SerialName("COMPILER_SCAN") data object CompilerScan : CallbackInPlaceProofCliDocument
+    /** The one proof kind; its name is this proof's `kind` on the wire. */
+    val kind: io.github.amichne.kast.protocol.contract.InPlaceProofKind
 
-    @Serializable @SerialName("BINARY_CONTRACT") data object BinaryContract : CallbackInPlaceProofCliDocument
+    @Serializable
+    @SerialName("COMPILER_SCAN")
+    data object CompilerScan : CallbackInPlaceProofCliDocument {
+        override val kind
+            get() = io.github.amichne.kast.protocol.contract.InPlaceProofKind.COMPILER_SCAN
+    }
+
+    @Serializable
+    @SerialName("BINARY_CONTRACT")
+    data object BinaryContract : CallbackInPlaceProofCliDocument {
+        override val kind
+            get() = io.github.amichne.kast.protocol.contract.InPlaceProofKind.BINARY_CONTRACT
+    }
 
     @Serializable
     @SerialName("DECLARED_EFFECT")
-    data class DeclaredEffect(val rule: QueryCallbackEffectRuleReferenceDocument) : CallbackInPlaceProofCliDocument
+    data class DeclaredEffect(val rule: QueryCallbackEffectRuleReferenceDocument) : CallbackInPlaceProofCliDocument {
+        override val kind
+            get() = io.github.amichne.kast.protocol.contract.InPlaceProofKind.DECLARED_EFFECT
+    }
 }
 
 @Serializable

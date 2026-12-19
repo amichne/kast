@@ -32,8 +32,8 @@ sealed interface ImpactReadRejectionDocument {
 @Serializable
 enum class ImpactReadContractRejectionDocument {
     INVALID_PROGRESS,
-    WORK_LIMIT_EXCEEDED,
-    RESULT_LIMIT_EXCEEDED,
+    WORK_LIMIT_REACHED,
+    RESULT_LIMIT_REACHED,
     DETACHED_CAPACITY_EXCEEDED,
     DOMAIN_MISMATCH,
     SOURCE_MISMATCH,

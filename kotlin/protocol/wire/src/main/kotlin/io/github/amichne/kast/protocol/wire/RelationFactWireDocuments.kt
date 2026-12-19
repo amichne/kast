@@ -42,13 +42,29 @@ internal sealed interface RelationCallerAttributionWireDocument {
 @Serializable
 @JsonClassDiscriminator("kind")
 internal sealed interface CallbackInPlaceProofWireDocument {
-    @Serializable @SerialName("COMPILER_SCAN") data object CompilerScan : CallbackInPlaceProofWireDocument
+    /** The one proof kind; its name is this proof's `kind` on the wire. */
+    val kind: io.github.amichne.kast.protocol.contract.InPlaceProofKind
 
-    @Serializable @SerialName("BINARY_CONTRACT") data object BinaryContract : CallbackInPlaceProofWireDocument
+    @Serializable
+    @SerialName("COMPILER_SCAN")
+    data object CompilerScan : CallbackInPlaceProofWireDocument {
+        override val kind
+            get() = io.github.amichne.kast.protocol.contract.InPlaceProofKind.COMPILER_SCAN
+    }
+
+    @Serializable
+    @SerialName("BINARY_CONTRACT")
+    data object BinaryContract : CallbackInPlaceProofWireDocument {
+        override val kind
+            get() = io.github.amichne.kast.protocol.contract.InPlaceProofKind.BINARY_CONTRACT
+    }
 
     @Serializable
     @SerialName("DECLARED_EFFECT")
-    data class DeclaredEffect(val rule: QueryCallbackEffectRuleReferenceDocument) : CallbackInPlaceProofWireDocument
+    data class DeclaredEffect(val rule: QueryCallbackEffectRuleReferenceDocument) : CallbackInPlaceProofWireDocument {
+        override val kind
+            get() = io.github.amichne.kast.protocol.contract.InPlaceProofKind.DECLARED_EFFECT
+    }
 }
 
 internal fun RelationFactDocument.toWireDocument(): RelationFactWireDocument =

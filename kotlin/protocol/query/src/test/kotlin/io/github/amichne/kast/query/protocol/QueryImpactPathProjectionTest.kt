@@ -249,7 +249,8 @@ class QueryImpactPathProjectionTest {
                 )
             val projected = rejected.impactDocument().refined() as ImpactReadRejectionDocument.Contract
             assertEquals(ImpactRequestedBoundaryDocument.RetainedSeed, projected.domain)
-            assertEquals(cause.name, projected.cause.name)
+            // A limit has one wire spelling, `_LIMIT_REACHED`; every other cause keeps its own name.
+            assertEquals(cause.name.replace("_LIMIT_EXCEEDED", "_LIMIT_REACHED"), projected.cause.name)
             assertEquals(2L, projected.examinedWorkUnits.value)
         }
     }

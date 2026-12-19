@@ -161,7 +161,7 @@ class NativeDirectCalleeEvidenceTest : NativeSmartModeFixtureTest() {
                 .jsonObject
         val preview = detail.getValue("evidence").jsonObject.getValue("preview").jsonArray
         assertEquals("sink", preview.single().jsonObject.getValue("name").jsonPrimitive.content)
-        val graph = detail.getValue("cause").jsonObject.getValue("graphFailure").jsonObject
+        val graph = detail.getValue("cause").jsonObject.getValue("graph_failure").jsonObject
         assertEquals(cause.name, graph.getValue("cause").jsonObject.getValue("cause").jsonPrimitive.content)
     }
 

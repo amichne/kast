@@ -172,7 +172,7 @@ class NativeTraceBranchEvidenceTest : NativeSmartModeFixtureTest() {
         assertTrue(projected is ProjectedOperationOutcome.Complete)
         val output =
             json.parseToJsonElement((projected as ProjectedOperationOutcome.Complete).document.value).jsonObject
-        assertEquals("complete", output.getValue("status").jsonPrimitive.content)
+        assertEquals("COMPLETE", output.getValue("status").jsonPrimitive.content)
         assertEquals(result.items.values.size, output.getValue("items").jsonArray.size)
         val names =
             result.items.values

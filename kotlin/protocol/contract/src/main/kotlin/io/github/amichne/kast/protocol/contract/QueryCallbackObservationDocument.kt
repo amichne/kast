@@ -201,14 +201,16 @@ enum class QueryCallbackFlowFailureDocument {
     INVALID_DEPENDENCY_CONTRACT,
 }
 
+/**
+ * Where a dependency binary's in-place contract comes from. A compiled contract and an inline parameter are themselves
+ * in-place proof kinds and spell [proof]'s name; a reviewed library model proves a binary contract.
+ */
 @Serializable
-enum class QueryCallbackDependencyContractProvenanceDocument {
-    /** The same spelling as [InPlaceProofKind.BINARY_CONTRACT]. */
-    BINARY_CONTRACT,
-    /** The same spelling as [InPlaceProofKind.INLINE_PARAMETER]. */
-    INLINE_PARAMETER,
-    REVIEWED_KOTLIN_2_4_10_INT_ARRAY_FOR_EACH,
-    REVIEWED_KOTLIN_2_4_10_ITERABLE_FOR_EACH,
+enum class QueryCallbackDependencyContractProvenanceDocument(val proof: InPlaceProofKind) {
+    BINARY_CONTRACT(InPlaceProofKind.BINARY_CONTRACT),
+    INLINE_PARAMETER(InPlaceProofKind.INLINE_PARAMETER),
+    REVIEWED_KOTLIN_2_4_10_INT_ARRAY_FOR_EACH(InPlaceProofKind.BINARY_CONTRACT),
+    REVIEWED_KOTLIN_2_4_10_ITERABLE_FOR_EACH(InPlaceProofKind.BINARY_CONTRACT),
 }
 
 /** The binary that states a contract, or the exact set rule a query applied. */
