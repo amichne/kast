@@ -74,7 +74,7 @@ Owns installer adapters, isolated runtime archives, offline lifecycle helpers, c
 
 ## Entry Points
 
-- Public installation starts at the root `install.sh`.
+- Public installation starts at the root `install.sh`. Its public URL names `main`. For 1.x, `install.sh` on `main` must install each published 1.x version with `--version`. See the [release checklist](../docs/release-checklist.md#installer-url).
 - `install-candidate.sh` invokes the candidate coordinator. It does not replace the current public bootstrap.
 - Candidate admission reads `managed-install-v1`, component manifests, and immutable selected assets before active installation effects.
 - For offline packaging tests, run `mise run suite` from the repository root.
