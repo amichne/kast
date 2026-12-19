@@ -1,7 +1,10 @@
 # Resumable installation recovery
 
-Status: accepted requirements; implementation pending. This is the holding plan
-for extending recovery, not a description of commands already available.
+Status: accepted requirements; partly implemented. Forced daemon retirement and
+product replacement recovery exist, as [Implementation boundaries](#implementation-boundaries)
+describes. The full recovery sequence, a typed application exit contract and
+resumable IDE restart do not exist yet. This is the holding plan for extending
+recovery. It does not describe the full sequence as available.
 
 ## Decision
 
