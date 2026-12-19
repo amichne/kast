@@ -31,6 +31,11 @@ if not kast:
 (DATA / "kast-version.txt").write_text(subprocess.run([kast, "--version"], capture_output=True, text=True, check=True).stdout)
 
 
+
+def proven(document: dict) -> bool:
+    """Whether a kast find answer, or one of its declarations, states that its completeness is complete."""
+    return (document.get("completeness") or {}).get("state") == "complete"
+
 def mine(wanted: dict[str, set[str]], path: Path) -> None:
     mined = json.loads(path.read_text()) if path.exists() else {}
     # Drop names no file cites any more, and names whose mined files were renamed, so they are mined again.
@@ -49,9 +54,9 @@ def mine(wanted: dict[str, set[str]], path: Path) -> None:
             name = doc.get("name")
             if name not in wanted:
                 continue
-            keep = [{"file": d["at"].rsplit(":", 1)[0], "complete": d.get("complete"), "sites": d.get("sites", {})}
+            keep = [{"file": d["at"].rsplit(":", 1)[0], "complete": proven(d), "sites": d.get("sites", {})}
                     for d in doc.get("declarations", []) if d.get("at", "").rsplit(":", 1)[0] in wanted[name]]
-            mined[name] = {"complete": doc.get("complete"), "declarations": keep, "rejection": doc.get("rejection")}
+            mined[name] = {"complete": proven(doc), "declarations": keep, "rejection": doc.get("rejection")}
         for n in names:
             mined.setdefault(n, {"complete": False, "declarations": [], "error": (r.stderr or "")[-400:]})
         path.write_text(json.dumps(mined, indent=1) + "\n")

@@ -1,8 +1,5 @@
 {
-  "type": "incomplete",
-  "gap": {
-    "type": "PARTIAL"
-  },
+  "completeness": {"state": "partial", "gaps": ["PARTIAL_REPLY"]},
   "callers": [
     {
       "caller": "demo.Steps.run",

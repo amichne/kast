@@ -430,6 +430,27 @@
     "sites_total": 5,
     "accounted": "b.kt:2:9\nb.kt:7:9\nb.kt:11:10\nc.kt:1:9\nc.kt:3:9"
   },
+  "9b88f3a50e4995152d0dc123": {
+    "completeness": {
+      "state": "partial",
+      "failures": 0,
+      "omissions": 0,
+      "total": 2,
+      "excluded_callback_calls": 4,
+      "gaps": [
+        "PARTIAL_REPLY"
+      ]
+    },
+    "sites": {
+      "b.kt": 1
+    },
+    "documentation_links": 0,
+    "import_lines": 0,
+    "callable_references": 0,
+    "labels": 0,
+    "sites_total": 1,
+    "accounted": "b.kt:2:8"
+  },
   "a26f109e1ea920f4b7e4f9d1": {
     "completeness": {
       "state": "complete",
@@ -508,31 +529,6 @@
     "labels": 0,
     "sites_total": 2,
     "accounted": "b.kt:1:8\nb.kt:2:8"
-  },
-  "bb29051cb3873f00974eb46a": {
-    "completeness": {
-      "state": "partial",
-      "failures": 0,
-      "omissions": 1,
-      "total": 2,
-      "excluded_callback_calls": 4,
-      "gaps": [
-        "OMISSIONS",
-        "COMPLETION_UNPROVEN"
-      ]
-    },
-    "sites": [
-      {
-        "file": "a.kt",
-        "line": 2,
-        "context": "CODE"
-      }
-    ],
-    "callable_reference_sites": [],
-    "documentation_links": 0,
-    "import_lines": 0,
-    "callable_references": 0,
-    "labels": 0
   },
   "bce9ede1e1f1962e9882a85b": [
     "1 result:v1:7a1c0e52-3b9d-4f6a-8c2e-5d4b3a2f1e0d THROUGH_DEPTH:2 none none",
@@ -709,6 +705,31 @@
       }
     }
   },
+  "e3a568062fa40c23be2dbf71": {
+    "completeness": {
+      "state": "partial",
+      "failures": 0,
+      "omissions": 1,
+      "total": 2,
+      "excluded_callback_calls": 4,
+      "gaps": [
+        "OMISSIONS",
+        "PARTIAL_REPLY"
+      ]
+    },
+    "sites": [
+      {
+        "file": "a.kt",
+        "line": 2,
+        "context": "CODE"
+      }
+    ],
+    "callable_reference_sites": [],
+    "documentation_links": 0,
+    "import_lines": 0,
+    "callable_references": 0,
+    "labels": 0
+  },
   "e590a6fb1216920f0ade92c8": {
     "completeness": {
       "state": "complete",
@@ -756,27 +777,6 @@
     "labels": 0,
     "sites_total": 1,
     "accounted": "b.kt:1:12\nb.kt:2:8"
-  },
-  "f45575d05a3bdbcbcb9b0c28": {
-    "completeness": {
-      "state": "partial",
-      "failures": 0,
-      "omissions": 0,
-      "total": 2,
-      "excluded_callback_calls": 4,
-      "gaps": [
-        "COMPLETION_UNPROVEN"
-      ]
-    },
-    "sites": {
-      "b.kt": 1
-    },
-    "documentation_links": 0,
-    "import_lines": 0,
-    "callable_references": 0,
-    "labels": 0,
-    "sites_total": 1,
-    "accounted": "b.kt:2:8"
   },
   "fb1db3b54e434e675677d8b7": {
     "completeness": {

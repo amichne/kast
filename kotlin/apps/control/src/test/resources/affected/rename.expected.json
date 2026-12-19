@@ -1,45 +1,8 @@
 {
-  "type": "affected",
+  "completeness": {"state": "complete", "gaps": []},
   "base": "main",
-  "complete": true,
-  "incomplete": [],
-  "changed": [
-    {
-      "name": "new",
-      "kind": "function",
-      "file": "src/main/a.kt",
-      "first": 1,
-      "last": 1,
-      "complete": true,
-      "unproven": null,
-      "production": [],
-      "tests": [],
-      "uses_in_diff": 0,
-      "completeness": {
-        "state": "complete",
-        "failures": 0,
-        "omissions": 0,
-        "total": 0,
-        "excluded_callback_calls": 0,
-        "proof_model": { "id": "COMPILER_RESOLVED_STATIC_V1" },
-        "gaps": []
-      },
-      "rejection": null
-    }
-  ],
-  "removed": [
-    {
-      "name": "old",
-      "kind": "function",
-      "file": "src/main/a.kt",
-      "base_line": 1,
-      "complete": true,
-      "production": ["src/main/Use.kt:1"],
-      "tests": [],
-      "uses_in_diff": 0,
-      "unchecked": []
-    }
-  ],
+  "changed": [{"name": "new", "kind": "function", "file": "src/main/a.kt", "first": 1, "last": 1, "completeness": {"state": "complete", "gaps": []}, "production": [], "tests": [], "uses_in_diff": 0, "summary": {"failures": 0, "omissions": 0, "total": 0, "excluded_callback_calls": 0, "proof_model": {"id": "COMPILER_RESOLVED_STATIC_V1"}}, "rejection": null}],
+  "removed": [{"name": "old", "kind": "function", "file": "src/main/a.kt", "base_line": 1, "completeness": {"state": "complete", "gaps": []}, "production": ["src/main/Use.kt:1"], "tests": [], "uses_in_diff": 0}],
   "unmapped_lines": 0,
   "unmapped_ranges": [],
   "deleted_files": [],

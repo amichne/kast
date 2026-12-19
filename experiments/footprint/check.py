@@ -117,7 +117,7 @@ def check(directory):
         )
     if "prepared" in result:
         report = (data / "reference.json").read_bytes()
-        require(json.loads(report)["complete"] is True, "incomplete reference")
+        require(json.loads(report)["completeness"]["state"] == "complete", "incomplete reference")
         for name in ("edit", "fresh", "prepared", "restart", "after-invalidation"):
             require(
                 result[name + "-report"]["sha256"]
