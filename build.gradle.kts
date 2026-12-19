@@ -185,6 +185,7 @@ val generateKastAgentTools = tasks.register<GenerateAgentToolsTask>("generateKas
     ))
     productVersion.set(controlVersion)
     outputDirectory.set(agentToolsDirectory)
+    codexUpgradeCatalog.set(layout.buildDirectory.file("generated/codex-upgrade/marketplace.json"))
 }
 val stageKastControlProduct = tasks.register<Sync>("stageKastControlProduct") {
     group = "distribution"
@@ -198,6 +199,9 @@ val stageKastControlProduct = tasks.register<Sync>("stageKastControlProduct") {
     }
     from(agentToolsDirectory) {
         into("share/kast/agent-tools")
+    }
+    from(generateKastAgentTools.flatMap { it.codexUpgradeCatalog }) {
+        into(GenerateAgentToolsTask.CODEX_UPGRADE_DIRECTORY)
     }
     from(buildControlExecutable) { into("share/kast/libexec") }
     from("control-go/THIRD_PARTY_NOTICES.txt") { into("share/kast/licenses/frontend") }
@@ -249,6 +253,7 @@ val verifyKastControlDistLayout = tasks.register<VerifyControlDistributionTask>(
     controlDirectory.set(controlProductDirectory)
     controlArchive.set(assembleKastControlDist.flatMap(Tar::getArchiveFile))
     qualifiedControlExecutable.set(controlExecutableFile)
+    codexUpgradeCatalog.set(generateKastAgentTools.flatMap { it.codexUpgradeCatalog })
     targetPlatform.set(controlArchivePlatform)
     maximumEntries.set(controlDistributionMaximumEntries)
     maximumArchiveBytes.set(96L * 1024L * 1024L)
