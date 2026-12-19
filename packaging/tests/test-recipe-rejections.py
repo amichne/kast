@@ -30,9 +30,10 @@ CANDIDATE_FILES = '{"src/A.kt":["3","9"],"src/B.kt":4}'
 # Each reason that rejects the arguments rather than a valid request. It exits 2, as every Kast usage error does.
 USAGE_REASONS = {
     "ACCEPTED_COMPLETENESS_INVALID", "DECLARED_EFFECT_SET_IDS_INVALID", "FIELD_UNKNOWN", "FLAG_NOT_A_RELATION_SCOPE",
-    "FLAG_OWNED_BY_RECIPE", "FLOW_INVALID", "IMPACT_VIEW_CONFLICT", "MAX_DECLARATIONS_INVALID", "MAX_USES_INVALID",
-    "NAME_INVALID", "PACKAGE_NAME_INVALID", "PATH_INDEX_INVALID", "REQUEST_TAKES_ONE_FILE", "SEED_INDEX_INVALID",
-    "VALUE_NOT_REPRESENTABLE", "WALK_DEPTH_INVALID", "WALK_DISPATCH_REQUIRES_CALLERS", "WALK_RELATION_INVALID",
+    "FLAG_OWNED_BY_RECIPE", "FLOW_INVALID", "GENERATED_INVALID", "IMPACT_VIEW_CONFLICT", "MAX_DECLARATIONS_INVALID",
+    "MAX_USES_INVALID", "NAME_INVALID", "PACKAGE_NAME_INVALID", "PATH_INDEX_INVALID", "REQUEST_TAKES_ONE_FILE",
+    "SEED_INDEX_INVALID", "SOURCES_INVALID", "VALUE_NOT_REPRESENTABLE", "WALK_DEPTH_INVALID",
+    "WALK_DISPATCH_REQUIRES_CALLERS", "WALK_RELATION_INVALID",
 }
 
 
@@ -196,6 +197,37 @@ class GeneratorRefusalTest(unittest.TestCase):
                 result = self.generator.parse_schema(text)
                 self.assertIsInstance(result, self.generator.Refused)
                 self.assertEqual(name.split("/")[0], result.refusal)
+
+
+class ScopeValueRefusalTest(unittest.TestCase):
+    """A bad scope value refuses with one {type, reason} document and status 2, before any Kast call, for each command."""
+
+    def refusal(self, *arguments: str) -> tuple[int, str]:
+        # A Kast that fails loudly: the refusal must come before any call.
+        result = subprocess.run(
+            [SHELL, str(RECIPE), *arguments, "--json"], capture_output=True, text=True, timeout=60,
+            env={"PATH": "/usr/bin:/bin", "KAST_RECIPE_KAST": "/bin/false"},
+        )
+        return result.returncode, result.stdout
+
+    def test_each_query_command_refuses_a_bad_scope_value_in_the_same_shape(self) -> None:
+        ref = "exact:v5:AAAAAAAAAAAAAAAAAAAAAA"
+        cases = {
+            ("callers", "--ref", ref, "--relation-sources=bogus"): "SOURCES_INVALID",
+            ("callers", "--ref", ref, "--relation-sources", "production-only"): "SOURCES_INVALID",
+            ("callers", "--ref", ref, "--relation-generated=excluded"): "GENERATED_INVALID",
+            ("implementations", "--ref", ref, "--relation-sources=bogus"): "SOURCES_INVALID",
+            ("implementations", "--ref", ref, "--supers", "--relation-generated", "no"): "GENERATED_INVALID",
+            ("walk", "--ref", ref, "--relation", "callers", "--relation-sources=bogus"): "SOURCES_INVALID",
+            ("walk", "--ref", ref, "--relation", "callers", "--relation-generated", "no"): "GENERATED_INVALID",
+            ("uses", "--ref", ref, "--relation-sources=bogus"): "SOURCES_INVALID",
+            ("uses", "--ref", ref, "--dispatch", "--impl-sources=bogus"): "SOURCES_INVALID",
+            ("uses", "--ref", ref, "--dispatch", "--site-generated=no"): "GENERATED_INVALID",
+        }
+        for arguments, reason in cases.items():
+            with self.subTest(arguments=arguments):
+                status, stdout = self.refusal(*arguments)
+                self.assertEqual((2, {"type": "RECIPE_REJECTED", "reason": reason}), (status, json.loads(stdout)))
 
 
 if __name__ == "__main__":

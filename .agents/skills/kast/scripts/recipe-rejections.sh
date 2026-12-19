@@ -19,6 +19,7 @@
 #   refuse FLAG_NOT_A_RELATION_SCOPE  (exit 2)
 #   refuse FLAG_OWNED_BY_RECIPE  (exit 2)
 #   refuse FLOW_INVALID  (exit 2)
+#   refuse GENERATED_INVALID  (exit 2)
 #   refuse IMPACT_VIEW_CONFLICT  (exit 2)
 #   refuse LINE_UNAVAILABLE  (exit 64)
 #   refuse LOCATION_UNAVAILABLE  (exit 64)
@@ -42,6 +43,7 @@
 #   refuse SELECTOR_FILE_UNAVAILABLE  (exit 64)
 #   refuse SIGNATURE_UNAVAILABLE  (exit 64)
 #   refuse SIGNATURE_UNRECOGNIZED  (exit 64)
+#   refuse SOURCES_INVALID  (exit 2)
 #   refuse SOURCE_LINE_UNREADABLE  (exit 64)
 #   refuse SUBJECT_INCOMPLETE  (exit 64)
 #   refuse SUBJECT_KIND_UNRECOGNIZED  (exit 64)
@@ -139,6 +141,10 @@ refuse() {
             [ "$#" -eq 1 ] || rejection_misuse
             printf '%s\n' '{"type":"RECIPE_REJECTED","reason":"FLOW_INVALID"}'
             exit 2 ;;
+        GENERATED_INVALID)
+            [ "$#" -eq 1 ] || rejection_misuse
+            printf '%s\n' '{"type":"RECIPE_REJECTED","reason":"GENERATED_INVALID"}'
+            exit 2 ;;
         IMPACT_VIEW_CONFLICT)
             [ "$#" -eq 1 ] || rejection_misuse
             printf '%s\n' '{"type":"RECIPE_REJECTED","reason":"IMPACT_VIEW_CONFLICT","recovery":"Pass --path N to print one path, or --findings to print where the paths stop, not both."}'
@@ -234,6 +240,10 @@ refuse() {
             [ "$#" -eq 1 ] || rejection_misuse
             printf '%s\n' '{"type":"RECIPE_REJECTED","reason":"SIGNATURE_UNRECOGNIZED"}'
             exit 64 ;;
+        SOURCES_INVALID)
+            [ "$#" -eq 1 ] || rejection_misuse
+            printf '%s\n' '{"type":"RECIPE_REJECTED","reason":"SOURCES_INVALID"}'
+            exit 2 ;;
         SOURCE_LINE_UNREADABLE)
             [ "$#" -eq 1 ] || rejection_misuse
             printf '%s\n' '{"type":"RECIPE_REJECTED","reason":"SOURCE_LINE_UNREADABLE"}'

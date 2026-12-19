@@ -1,5 +1,6 @@
 package io.github.amichne.kast.cli.publicshell
 
+import io.github.amichne.kast.appserver.query.PublicToolContract
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.CallbackEffectDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetDocument
@@ -12,6 +13,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.serializer
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -86,6 +88,23 @@ class PublicSkillCommandDriftTest {
                 val receipt = replayAdmission(argv)
                 assertEquals(ReplayAdmissionType.ADMITTED, receipt.type, "$argv -> ${receipt.cause}")
             }
+        }
+    }
+
+    /** A request document the skill tells an agent to write must pass the same admission as `kast query --request`. */
+    @Test
+    fun `every request document in the bundled guidance is admitted by the query contract`() {
+        val requests =
+            guidance.values
+                .flatMap { text ->
+                    Regex("```json\n(.*?)```", RegexOption.DOT_MATCHES_ALL).findAll(text).map { it.groupValues[1] }
+                }
+                .map { Json.parseToJsonElement(it.replace("REF_OF_A", placeholders.getValue("A"))) }
+                .filter { it is JsonObject && "request" in it }
+        assertTrue(requests.isNotEmpty(), "expected the guidance's request documents")
+        for (request in requests) {
+            val admitted = PublicToolContract.admit(PublicToolIdentity.QUERY_SYMBOLS, request)
+            assertTrue(admitted is Refinement.Refined, "$request -> $admitted")
         }
     }
 

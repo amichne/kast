@@ -733,6 +733,33 @@ reference_sites() {
     printf '%s\n' "$sites"
 }
 
+# A --*-sources or --*-generated value outside its closed set is a usage error that names its flag family, so an agent
+# reads the same refusal shape for every query command instead of the usage text.
+require_scope_value() {
+    case "$1" in
+        --relation-sources|--impl-sources|--site-sources) source_policy "$2" > /dev/null || refuse SOURCES_INVALID ;;
+        --relation-generated|--impl-generated|--site-generated)
+            generated_policy "$2" > /dev/null || refuse GENERATED_INVALID ;;
+    esac
+}
+
+# Every relation scope value in "$@", in the separate and the --flag=value form.
+require_scope_values() {
+    _sv_flag=""
+    for argument in "$@"; do
+        if [ -n "$_sv_flag" ]; then
+            require_scope_value "$_sv_flag" "$argument"
+            _sv_flag=""
+            continue
+        fi
+        case "$argument" in
+            --relation-sources|--relation-generated) _sv_flag=$argument ;;
+            --relation-sources=*|--relation-generated=*) require_scope_value "${argument%%=*}" "${argument#*=}" ;;
+        esac
+    done
+    [ -z "$_sv_flag" ] || usage
+}
+
 # The use lists of uses, find and affected accept these flags of `kast query sites`.
 require_relation_scope() {
     for argument in "$@"; do
@@ -741,6 +768,7 @@ require_relation_scope() {
             --*) refuse FLAG_NOT_A_RELATION_SCOPE ;;
         esac
     done
+    require_scope_values "$@"
 }
 
 # The answer that one query accepts: complete, the default, or partial. A query that accepts only a complete answer
@@ -792,6 +820,7 @@ require_relation_flags() {
             --*) refuse FLAG_NOT_A_RELATION_SCOPE ;;
         esac
     done
+    require_scope_values "$@"
 }
 
 # The callers of one declaration from `kast query callers`, which reads every page, places each call on its line and,
@@ -1159,10 +1188,18 @@ cmd_uses_dispatch() {
             --impl-exclude) excludes=${excludes:+$excludes;}$2 ;;
             --site-in) [ -z "$site_in" ] || usage; site_in=$2 ;;
             --site-source-set) site_sets=${site_sets:+$site_sets;}$2 ;;
-            --impl-sources) [ -z "$impl_policy" ] || usage; impl_policy=$(source_policy "$2") || usage ;;
-            --site-sources) [ -z "$site_policy" ] || usage; site_policy=$(source_policy "$2") || usage ;;
-            --impl-generated) [ -z "$impl_generated" ] || usage; impl_generated=$(generated_policy "$2") || usage ;;
-            --site-generated) [ -z "$site_generated" ] || usage; site_generated=$(generated_policy "$2") || usage ;;
+            --impl-sources) [ -z "$impl_policy" ] || usage; require_scope_value "$1" "$2"; impl_policy=$(source_policy "$2") ;;
+            --site-sources) [ -z "$site_policy" ] || usage; require_scope_value "$1" "$2"; site_policy=$(source_policy "$2") ;;
+            --impl-generated)
+                [ -z "$impl_generated" ] || usage
+                require_scope_value "$1" "$2"
+                impl_generated=$(generated_policy "$2")
+                ;;
+            --site-generated)
+                [ -z "$site_generated" ] || usage
+                require_scope_value "$1" "$2"
+                site_generated=$(generated_policy "$2")
+                ;;
             *) usage ;;
         esac
         shift 2
@@ -1740,13 +1777,16 @@ cmd_impact() {
                     --seed) seed_index=$2 ;;
                     --flow) flow=$2 ;;
                     --path) path_index=$2 ;;
-                    *) set -- "$@" "$1" "$2" ;;
+                    *) require_scope_value "$1" "$2"; set -- "$@" "$1" "$2" ;;
                 esac
                 shift
                 remaining=$((remaining - 1))
                 ;;
             --findings) findings=true ;;
-            --relation-sources=*|--relation-generated=*) set -- "$@" "$1" ;;
+            --relation-sources=*|--relation-generated=*)
+                require_scope_value "${1%%=*}" "${1#*=}"
+                set -- "$@" "$1"
+                ;;
             --declared-effects) set -- "$@" "$1" ;;
             --declared-effects=*)
                 ids=${1#--declared-effects=}
@@ -1879,10 +1919,15 @@ cmd_walk() {
                 case "$2" in *'"'*|*'\'*|*';'*) refuse VALUE_NOT_REPRESENTABLE ;; esac
                 case "$1" in
                     --relation-in) [ -z "$scope_in" ] || usage; scope_in=$2 ;;
-                    --relation-sources) [ -z "$scope_policy" ] || usage; scope_policy=$(source_policy "$2") || usage ;;
+                    --relation-sources)
+                        [ -z "$scope_policy" ] || usage
+                        require_scope_value "$1" "$2"
+                        scope_policy=$(source_policy "$2")
+                        ;;
                     --relation-generated)
                         [ -z "$scope_generated" ] || usage
-                        scope_generated=$(generated_policy "$2") || usage
+                        require_scope_value "$1" "$2"
+                        scope_generated=$(generated_policy "$2")
                         ;;
                     *) scope_sets=${scope_sets:+$scope_sets;}$2 ;;
                 esac

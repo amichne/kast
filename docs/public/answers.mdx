@@ -46,7 +46,7 @@ With `--json`, each agent command prints one `completeness` object in its answer
 
 A list inside an answer, such as one declaration of `kast find` or one changed declaration of `kast affected`, has its own `completeness` object of the same shape.
 
-A complete answer exits with status `0`. A partial answer exits with status `10`, and `kast find` follows the same rule. A refusal has a `type` and a `reason` instead. It exits with status `2` for an invalid request, and with status `64` for a valid request that the command cannot answer.
+A complete answer exits with status `0`. A partial answer exits with status `10`, and `kast find` follows the same rule. A refusal has a `type` and a `reason` instead. It exits with status `2` for an invalid request, and with status `64` for a valid request that the command cannot answer. A refusal that Kast itself prints, with the type `REJECTED`, names its cause in `failure`, as every Kast rejection does.
 
 For `kast find`, a name without a declaration is complete and empty only when the declaration search is exhaustive and the name occurs nowhere in its scope. If the name occurs in text, such as a comment, a local or a parameter, the answer is partial with the gap `NOT_EXHAUSTIVE`. This holds with `--locals` too: it searches local functions, properties and objects, but not parameters.
 

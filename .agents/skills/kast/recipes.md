@@ -547,10 +547,10 @@ kast recipe collect --request owners.json
 Write `owners.json` with the ref of `A`:
 
 ```json
-{"request":{"type":"RUN","source":{"type":"SYMBOL_REFS","symbolRefs":["REF_OF_A"]},
+{"request":{"type":"RUN","source":{"type":"SYMBOL_REFS","symbol_refs":["REF_OF_A"]},
   "steps":[{"type":"EXPAND_RELATION","relation":"REFERENCES"},{"type":"DISTINCT_SYMBOLS"}],
   "retention":"RETAIN",
-  "terminalStep":{"type":"EMIT","output":{"type":"SYMBOLS","fields":["NAME"]}}}}
+  "terminal_step":{"type":"EMIT","output":{"type":"SYMBOLS","fields":["NAME"]}}}}
 ```
 
 The first result's row count counts use sites. The second counts the declarations that own them.

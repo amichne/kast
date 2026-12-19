@@ -1025,10 +1025,15 @@ class DispatchSitesTest(KastRecipeCase):
                                     "--site-sources=test")
         self.assertEqual((2, ""), (result.returncode, result.stdout))
         self.assertIn("  kast uses (--ref REF", result.stderr)
-        for value in ("--impl-sources=production-only", "--site-generated=excluded", "--impl-sources="):
+        # A value outside its closed set names its axis; a missing value is a usage error with the command's help.
+        for value, reason in (("--impl-sources=production-only", "SOURCES_INVALID"),
+                              ("--site-generated=excluded", "GENERATED_INVALID")):
             with self.subTest(value=value):
                 result, _ = self.run_recipe([], "uses", "--dispatch", "--ref", "exact:v5:S", value)
-                self.assertEqual((2, ""), (result.returncode, result.stdout))
+                self.assertEqual((2, {"type": "RECIPE_REJECTED", "reason": reason}),
+                                 (result.returncode, json.loads(result.stdout)))
+        result, _ = self.run_recipe([], "uses", "--dispatch", "--ref", "exact:v5:S", "--impl-sources=")
+        self.assertEqual((2, ""), (result.returncode, result.stdout))
 
     def test_the_retired_scope_flags_of_dispatch_are_usage_errors(self) -> None:
         for flag in ("--impl-production-only", "--impl-tests-only", "--impl-exclude-generated",
@@ -3072,11 +3077,13 @@ class RetiredSpellingTest(KastRecipeCase):
                 self.assertIn("  kast impact --ref REF", result.stderr)
 
     def test_a_walk_scope_value_outside_its_axis_is_a_usage_error(self) -> None:
-        for flag in ("--relation-sources=production-only", "--relation-generated=excluded"):
+        for flag, reason in (("--relation-sources=production-only", "SOURCES_INVALID"),
+                             ("--relation-generated=excluded", "GENERATED_INVALID")):
             with self.subTest(flag=flag):
                 result, calls = self.run_recipe([], "walk", "--ref", "exact:v5:T", "--relation", "callers",
                                                 "--depth", "1", flag)
-                self.assertEqual((2, "", []), (result.returncode, result.stdout, calls))
+                self.assertEqual((2, {"type": "RECIPE_REJECTED", "reason": reason}, []),
+                                 (result.returncode, json.loads(result.stdout), calls))
 
 
 class AgentSchemaTest(unittest.TestCase):

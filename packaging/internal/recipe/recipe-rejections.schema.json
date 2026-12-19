@@ -47,6 +47,9 @@
       "$ref": "#/$defs/FLOW_INVALID"
     },
     {
+      "$ref": "#/$defs/GENERATED_INVALID"
+    },
+    {
       "$ref": "#/$defs/IMPACT_VIEW_CONFLICT"
     },
     {
@@ -114,6 +117,9 @@
     },
     {
       "$ref": "#/$defs/SIGNATURE_UNRECOGNIZED"
+    },
+    {
+      "$ref": "#/$defs/SOURCES_INVALID"
     },
     {
       "$ref": "#/$defs/SOURCE_LINE_UNREADABLE"
@@ -441,6 +447,24 @@
         },
         "reason": {
           "const": "FLOW_INVALID"
+        }
+      }
+    },
+    "GENERATED_INVALID": {
+      "description": "A --relation-generated, --impl-generated or --site-generated value is not exclude or include.",
+      "x-recipe-exit": "usage",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason"
+      ],
+      "properties": {
+        "type": {
+          "const": "RECIPE_REJECTED"
+        },
+        "reason": {
+          "const": "GENERATED_INVALID"
         }
       }
     },
@@ -911,6 +935,24 @@
         },
         "reason": {
           "const": "SIGNATURE_UNRECOGNIZED"
+        }
+      }
+    },
+    "SOURCES_INVALID": {
+      "description": "A --relation-sources, --impl-sources or --site-sources value is not production, test or all.",
+      "x-recipe-exit": "usage",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "reason"
+      ],
+      "properties": {
+        "type": {
+          "const": "RECIPE_REJECTED"
+        },
+        "reason": {
+          "const": "SOURCES_INVALID"
         }
       }
     },
