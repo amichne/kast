@@ -75,7 +75,13 @@ internal class PublicInvocationOwner {
     fun publish(prepared: PublicPreparedOutput, output: OutputStream) {
         if (state.compareAndSet(State.Active, State.Writing)) {
             try {
-                val bytes = (prepared.text + "\n").toByteArray(Charsets.UTF_8)
+                val bytes =
+                    when (prepared.content) {
+                        PublicOutputContent.ABSENT -> ByteArray(0)
+                        PublicOutputContent.DOCUMENT,
+                        PublicOutputContent.HELP,
+                        is PublicOutputContent.Projection -> (prepared.text + "\n").toByteArray(Charsets.UTF_8)
+                    }
                 var offset = 0
                 while (offset < bytes.size && active) {
                     val size = minOf(8192, bytes.size - offset)

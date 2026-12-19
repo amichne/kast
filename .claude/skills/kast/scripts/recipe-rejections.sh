@@ -2,58 +2,59 @@
 # Generated from packaging/internal/recipe/recipe-rejections.schema.json by packaging/internal/recipe/generate_recipe_rejections.py. Do not edit.
 # Change the schema, then run `mise run generated --write recipe-rejections`.
 #
-# refuse REASON [VALUE...] prints the rejection that the schema defines for REASON and exits
-# 64. It takes one VALUE for each property that is not a constant, in document order:
-#   refuse ACCEPTED_COMPLETENESS_INVALID
-#   refuse AMBIGUOUS_DECLARATION CANDIDATES
-#   refuse CANDIDATE_MISSING
-#   refuse COLLECT_REQUIRES_START
-#   refuse COMPILER_GENERATED
-#   refuse CONSTRUCTOR_SELECTION_INCOMPLETE
-#   refuse CONTEXT_UNRECOGNIZED
-#   refuse DECLARED_EFFECT_SET_IDS_INVALID
-#   refuse EVIDENCE_CURSOR_STALLED
-#   refuse EXACT_REF_UNAVAILABLE
-#   refuse FIELD_UNKNOWN
-#   refuse FLAG_NOT_A_RELATION_SCOPE
-#   refuse FLAG_OWNED_BY_RECIPE
-#   refuse FLOW_INVALID
-#   refuse IMPACT_VIEW_CONFLICT
-#   refuse LINE_UNAVAILABLE
-#   refuse LOCATION_UNAVAILABLE
-#   refuse MAX_DECLARATIONS_INVALID
-#   refuse MAX_SITES_INVALID
-#   refuse NAME_INVALID
-#   refuse NAME_NOT_REPRESENTABLE
-#   refuse NO_DECLARATION
-#   refuse NO_DECLARATION_AT_LINE CANDIDATES
-#   refuse OWNER_UNRECOGNIZED
-#   refuse PACKAGE_NAME_INVALID
-#   refuse PAGES_NOT_RETAINED
-#   refuse PAGE_OUTPUT_UNSUPPORTED
-#   refuse PAGE_UNREADABLE
-#   refuse PATH_INDEX_INVALID
-#   refuse PATH_NOT_REPRESENTABLE
-#   refuse PATH_NOT_SHOWN PATH SHOWN
-#   refuse REQUEST_TAKES_ONE_FILE
-#   refuse SEED_INDEX_INVALID
-#   refuse SELECTION_INCOMPLETE
-#   refuse SELECTOR_FILE_UNAVAILABLE
-#   refuse SIGNATURE_UNAVAILABLE
-#   refuse SIGNATURE_UNRECOGNIZED
-#   refuse SOURCE_LINE_UNREADABLE
-#   refuse SUBJECT_INCOMPLETE
-#   refuse SUBJECT_KIND_UNRECOGNIZED
-#   refuse SUBJECT_NOT_OVERRIDABLE KIND
-#   refuse TARGET_UNRECOGNIZED
-#   refuse TEMPORARY_FILE_UNAVAILABLE
-#   refuse TEXT_SEARCH_FAILED
-#   refuse TOO_MANY_DECLARATIONS NAME TOTAL CANDIDATES
-#   refuse VALUE_NOT_REPRESENTABLE
-#   refuse WALK_BOUND_UNCONFIRMED
-#   refuse WALK_DEPTH_INVALID
-#   refuse WALK_DISPATCH_REQUIRES_CALLERS
-#   refuse WALK_RELATION_INVALID
+# refuse REASON [VALUE...] prints the rejection that the schema defines for REASON and exits 2
+# for invalid arguments or 64 for a valid request that the recipe cannot answer, as each line
+# below states. It takes one VALUE for each property that is not a constant, in document order:
+#   refuse ACCEPTED_COMPLETENESS_INVALID  (exit 2)
+#   refuse AMBIGUOUS_DECLARATION CANDIDATES  (exit 64)
+#   refuse CANDIDATE_MISSING  (exit 64)
+#   refuse COLLECT_REQUIRES_START  (exit 64)
+#   refuse COMPILER_GENERATED  (exit 64)
+#   refuse CONSTRUCTOR_SELECTION_INCOMPLETE  (exit 64)
+#   refuse CONTEXT_UNRECOGNIZED  (exit 64)
+#   refuse DECLARED_EFFECT_SET_IDS_INVALID  (exit 2)
+#   refuse EVIDENCE_CURSOR_STALLED  (exit 64)
+#   refuse EXACT_REF_UNAVAILABLE  (exit 64)
+#   refuse FIELD_UNKNOWN  (exit 2)
+#   refuse FLAG_NOT_A_RELATION_SCOPE  (exit 2)
+#   refuse FLAG_OWNED_BY_RECIPE  (exit 2)
+#   refuse FLOW_INVALID  (exit 2)
+#   refuse IMPACT_VIEW_CONFLICT  (exit 2)
+#   refuse LINE_UNAVAILABLE  (exit 64)
+#   refuse LOCATION_UNAVAILABLE  (exit 64)
+#   refuse MAX_DECLARATIONS_INVALID  (exit 2)
+#   refuse MAX_SITES_INVALID  (exit 2)
+#   refuse NAME_INVALID  (exit 2)
+#   refuse NAME_NOT_REPRESENTABLE  (exit 64)
+#   refuse NO_DECLARATION  (exit 64)
+#   refuse NO_DECLARATION_AT_LINE CANDIDATES  (exit 64)
+#   refuse OWNER_UNRECOGNIZED  (exit 64)
+#   refuse PACKAGE_NAME_INVALID  (exit 2)
+#   refuse PAGES_NOT_RETAINED  (exit 64)
+#   refuse PAGE_OUTPUT_UNSUPPORTED  (exit 64)
+#   refuse PAGE_UNREADABLE  (exit 64)
+#   refuse PATH_INDEX_INVALID  (exit 2)
+#   refuse PATH_NOT_REPRESENTABLE  (exit 64)
+#   refuse PATH_NOT_SHOWN PATH SHOWN  (exit 64)
+#   refuse REQUEST_TAKES_ONE_FILE  (exit 2)
+#   refuse SEED_INDEX_INVALID  (exit 2)
+#   refuse SELECTION_INCOMPLETE  (exit 64)
+#   refuse SELECTOR_FILE_UNAVAILABLE  (exit 64)
+#   refuse SIGNATURE_UNAVAILABLE  (exit 64)
+#   refuse SIGNATURE_UNRECOGNIZED  (exit 64)
+#   refuse SOURCE_LINE_UNREADABLE  (exit 64)
+#   refuse SUBJECT_INCOMPLETE  (exit 64)
+#   refuse SUBJECT_KIND_UNRECOGNIZED  (exit 64)
+#   refuse SUBJECT_NOT_OVERRIDABLE KIND  (exit 64)
+#   refuse TARGET_UNRECOGNIZED  (exit 64)
+#   refuse TEMPORARY_FILE_UNAVAILABLE  (exit 64)
+#   refuse TEXT_SEARCH_FAILED  (exit 64)
+#   refuse TOO_MANY_DECLARATIONS NAME TOTAL CANDIDATES  (exit 64)
+#   refuse VALUE_NOT_REPRESENTABLE  (exit 2)
+#   refuse WALK_BOUND_UNCONFIRMED  (exit 64)
+#   refuse WALK_DEPTH_INVALID  (exit 2)
+#   refuse WALK_DISPATCH_REQUIRES_CALLERS  (exit 2)
+#   refuse WALK_RELATION_INVALID  (exit 2)
 # A call with an unknown reason, or with a value that its property does not admit, is a defect
 # in the recipe. It prints nothing on stdout, names the call on stderr and exits 70.
 
@@ -83,163 +84,212 @@ refuse() {
     case "${1:-}" in
         ACCEPTED_COMPLETENESS_INVALID)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"recipe_rejected","reason":"ACCEPTED_COMPLETENESS_INVALID"}' ;;
+            printf '%s\n' '{"type":"recipe_rejected","reason":"ACCEPTED_COMPLETENESS_INVALID"}'
+            exit 2 ;;
         AMBIGUOUS_DECLARATION)
             [ "$#" -eq 2 ] || rejection_misuse
             case "$2" in '['*']') ;; *) rejection_misuse ;; esac
-            printf '%s%s%s\n' '{"type":"recipe_rejected","reason":"AMBIGUOUS_DECLARATION","candidates":' "$2" '}' ;;
+            printf '%s%s%s\n' '{"type":"recipe_rejected","reason":"AMBIGUOUS_DECLARATION","candidates":' "$2" '}'
+            exit 64 ;;
         CANDIDATE_MISSING)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"recipe_rejected","reason":"CANDIDATE_MISSING"}' ;;
+            printf '%s\n' '{"type":"recipe_rejected","reason":"CANDIDATE_MISSING"}'
+            exit 64 ;;
         COLLECT_REQUIRES_START)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"recipe_rejected","reason":"COLLECT_REQUIRES_START"}' ;;
+            printf '%s\n' '{"type":"recipe_rejected","reason":"COLLECT_REQUIRES_START"}'
+            exit 64 ;;
         COMPILER_GENERATED)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"recipe_rejected","reason":"COMPILER_GENERATED","explanation":"The name is a member the Kotlin compiler generates for a class declared in the selected file: componentN, copy, equals, hashCode or toString of a data class, or values, valueOf or entries of an enum class. The member exists, but it has no source declaration to select.","recovery":"Select the owning class instead: collect --name CLASS --file FILE --kind class, then call-sites --ref REF for the code that builds or receives it. For componentN, select the constructor property it returns with --name PROPERTY --kind property. Destructuring sites call componentN, so neither answer is proven to list them."}' ;;
+            printf '%s\n' '{"type":"recipe_rejected","reason":"COMPILER_GENERATED","explanation":"The name is a member the Kotlin compiler generates for a class declared in the selected file: componentN, copy, equals, hashCode or toString of a data class, or values, valueOf or entries of an enum class. The member exists, but it has no source declaration to select.","recovery":"Select the owning class instead: collect --name CLASS --file FILE --kind class, then call-sites --ref REF for the code that builds or receives it. For componentN, select the constructor property it returns with --name PROPERTY --kind property. Destructuring sites call componentN, so neither answer is proven to list them."}'
+            exit 64 ;;
         CONSTRUCTOR_SELECTION_INCOMPLETE)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"recipe_rejected","reason":"CONSTRUCTOR_SELECTION_INCOMPLETE"}' ;;
+            printf '%s\n' '{"type":"recipe_rejected","reason":"CONSTRUCTOR_SELECTION_INCOMPLETE"}'
+            exit 64 ;;
         CONTEXT_UNRECOGNIZED)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"recipe_rejected","reason":"CONTEXT_UNRECOGNIZED"}' ;;
+            printf '%s\n' '{"type":"recipe_rejected","reason":"CONTEXT_UNRECOGNIZED"}'
+            exit 64 ;;
         DECLARED_EFFECT_SET_IDS_INVALID)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"recipe_rejected","reason":"DECLARED_EFFECT_SET_IDS_INVALID"}' ;;
+            printf '%s\n' '{"type":"recipe_rejected","reason":"DECLARED_EFFECT_SET_IDS_INVALID"}'
+            exit 2 ;;
         EVIDENCE_CURSOR_STALLED)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"recipe_rejected","reason":"EVIDENCE_CURSOR_STALLED"}' ;;
+            printf '%s\n' '{"type":"recipe_rejected","reason":"EVIDENCE_CURSOR_STALLED"}'
+            exit 64 ;;
         EXACT_REF_UNAVAILABLE)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"recipe_rejected","reason":"EXACT_REF_UNAVAILABLE"}' ;;
+            printf '%s\n' '{"type":"recipe_rejected","reason":"EXACT_REF_UNAVAILABLE"}'
+            exit 64 ;;
         FIELD_UNKNOWN)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"recipe_rejected","reason":"FIELD_UNKNOWN"}' ;;
+            printf '%s\n' '{"type":"recipe_rejected","reason":"FIELD_UNKNOWN"}'
+            exit 2 ;;
         FLAG_NOT_A_RELATION_SCOPE)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"recipe_rejected","reason":"FLAG_NOT_A_RELATION_SCOPE"}' ;;
+            printf '%s\n' '{"type":"recipe_rejected","reason":"FLAG_NOT_A_RELATION_SCOPE"}'
+            exit 2 ;;
         FLAG_OWNED_BY_RECIPE)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"recipe_rejected","reason":"FLAG_OWNED_BY_RECIPE"}' ;;
+            printf '%s\n' '{"type":"recipe_rejected","reason":"FLAG_OWNED_BY_RECIPE"}'
+            exit 2 ;;
         FLOW_INVALID)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"recipe_rejected","reason":"FLOW_INVALID"}' ;;
+            printf '%s\n' '{"type":"recipe_rejected","reason":"FLOW_INVALID"}'
+            exit 2 ;;
         IMPACT_VIEW_CONFLICT)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"recipe_rejected","reason":"IMPACT_VIEW_CONFLICT","recovery":"Pass --path N to print one path, or --findings to print where the paths stop, not both."}' ;;
+            printf '%s\n' '{"type":"recipe_rejected","reason":"IMPACT_VIEW_CONFLICT","recovery":"Pass --path N to print one path, or --findings to print where the paths stop, not both."}'
+            exit 2 ;;
         LINE_UNAVAILABLE)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"recipe_rejected","reason":"LINE_UNAVAILABLE"}' ;;
+            printf '%s\n' '{"type":"recipe_rejected","reason":"LINE_UNAVAILABLE"}'
+            exit 64 ;;
         LOCATION_UNAVAILABLE)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"recipe_rejected","reason":"LOCATION_UNAVAILABLE"}' ;;
+            printf '%s\n' '{"type":"recipe_rejected","reason":"LOCATION_UNAVAILABLE"}'
+            exit 64 ;;
         MAX_DECLARATIONS_INVALID)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"recipe_rejected","reason":"MAX_DECLARATIONS_INVALID"}' ;;
+            printf '%s\n' '{"type":"recipe_rejected","reason":"MAX_DECLARATIONS_INVALID"}'
+            exit 2 ;;
         MAX_SITES_INVALID)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"recipe_rejected","reason":"MAX_SITES_INVALID"}' ;;
+            printf '%s\n' '{"type":"recipe_rejected","reason":"MAX_SITES_INVALID"}'
+            exit 2 ;;
         NAME_INVALID)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"recipe_rejected","reason":"NAME_INVALID"}' ;;
+            printf '%s\n' '{"type":"recipe_rejected","reason":"NAME_INVALID"}'
+            exit 2 ;;
         NAME_NOT_REPRESENTABLE)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"recipe_rejected","reason":"NAME_NOT_REPRESENTABLE"}' ;;
+            printf '%s\n' '{"type":"recipe_rejected","reason":"NAME_NOT_REPRESENTABLE"}'
+            exit 64 ;;
         NO_DECLARATION)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"recipe_rejected","reason":"NO_DECLARATION","recovery":"Check the declaration name or offset, the file, and the imported source sets. On older Kast builds that limit the default scope to main and test, use collect --name NAME --in FILE --source-set SET --fields name,signature,location. Use the matching ref with call-sites --ref REF and repeat --relation-source-set SET for each requested destination set."}' ;;
+            printf '%s\n' '{"type":"recipe_rejected","reason":"NO_DECLARATION","recovery":"Check the declaration name or offset, the file, and the imported source sets. On older Kast builds that limit the default scope to main and test, use collect --name NAME --in FILE --source-set SET --fields name,signature,location. Use the matching ref with call-sites --ref REF and repeat --relation-source-set SET for each requested destination set."}'
+            exit 64 ;;
         NO_DECLARATION_AT_LINE)
             [ "$#" -eq 2 ] || rejection_misuse
             case "$2" in '['*']') ;; *) rejection_misuse ;; esac
-            printf '%s%s%s\n' '{"type":"recipe_rejected","reason":"NO_DECLARATION_AT_LINE","candidates":' "$2" '}' ;;
+            printf '%s%s%s\n' '{"type":"recipe_rejected","reason":"NO_DECLARATION_AT_LINE","candidates":' "$2" '}'
+            exit 64 ;;
         OWNER_UNRECOGNIZED)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"recipe_rejected","reason":"OWNER_UNRECOGNIZED"}' ;;
+            printf '%s\n' '{"type":"recipe_rejected","reason":"OWNER_UNRECOGNIZED"}'
+            exit 64 ;;
         PACKAGE_NAME_INVALID)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"recipe_rejected","reason":"PACKAGE_NAME_INVALID"}' ;;
+            printf '%s\n' '{"type":"recipe_rejected","reason":"PACKAGE_NAME_INVALID"}'
+            exit 2 ;;
         PAGES_NOT_RETAINED)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"recipe_rejected","reason":"PAGES_NOT_RETAINED"}' ;;
+            printf '%s\n' '{"type":"recipe_rejected","reason":"PAGES_NOT_RETAINED"}'
+            exit 64 ;;
         PAGE_OUTPUT_UNSUPPORTED)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"recipe_rejected","reason":"PAGE_OUTPUT_UNSUPPORTED"}' ;;
+            printf '%s\n' '{"type":"recipe_rejected","reason":"PAGE_OUTPUT_UNSUPPORTED"}'
+            exit 64 ;;
         PAGE_UNREADABLE)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"recipe_rejected","reason":"PAGE_UNREADABLE"}' ;;
+            printf '%s\n' '{"type":"recipe_rejected","reason":"PAGE_UNREADABLE"}'
+            exit 64 ;;
         PATH_INDEX_INVALID)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"recipe_rejected","reason":"PATH_INDEX_INVALID","recovery":"Pass --path N, where N counts the printed value paths from 1."}' ;;
+            printf '%s\n' '{"type":"recipe_rejected","reason":"PATH_INDEX_INVALID","recovery":"Pass --path N, where N counts the printed value paths from 1."}'
+            exit 2 ;;
         PATH_NOT_REPRESENTABLE)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"recipe_rejected","reason":"PATH_NOT_REPRESENTABLE"}' ;;
+            printf '%s\n' '{"type":"recipe_rejected","reason":"PATH_NOT_REPRESENTABLE"}'
+            exit 64 ;;
         PATH_NOT_SHOWN)
             [ "$#" -eq 3 ] || rejection_misuse
             case "$2" in 0|[1-9]|[1-9]*[0-9]) ;; *) rejection_misuse ;; esac; case "$2" in *[!0-9]*) rejection_misuse ;; esac
             case "$3" in 0|[1-9]|[1-9]*[0-9]) ;; *) rejection_misuse ;; esac; case "$3" in *[!0-9]*) rejection_misuse ;; esac
-            printf '%s%s%s%s%s\n' '{"type":"recipe_rejected","reason":"PATH_NOT_SHOWN","path":' "$2" ',"shown":' "$3" ',"recovery":"Choose a path from 1 to the number shown. The other paths stay on the retained result that the reply names."}' ;;
+            printf '%s%s%s%s%s\n' '{"type":"recipe_rejected","reason":"PATH_NOT_SHOWN","path":' "$2" ',"shown":' "$3" ',"recovery":"Choose a path from 1 to the number shown. The other paths stay on the retained result that the reply names."}'
+            exit 64 ;;
         REQUEST_TAKES_ONE_FILE)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"recipe_rejected","reason":"REQUEST_TAKES_ONE_FILE"}' ;;
+            printf '%s\n' '{"type":"recipe_rejected","reason":"REQUEST_TAKES_ONE_FILE"}'
+            exit 2 ;;
         SEED_INDEX_INVALID)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"recipe_rejected","reason":"SEED_INDEX_INVALID"}' ;;
+            printf '%s\n' '{"type":"recipe_rejected","reason":"SEED_INDEX_INVALID"}'
+            exit 2 ;;
         SELECTION_INCOMPLETE)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"recipe_rejected","reason":"SELECTION_INCOMPLETE"}' ;;
+            printf '%s\n' '{"type":"recipe_rejected","reason":"SELECTION_INCOMPLETE"}'
+            exit 64 ;;
         SELECTOR_FILE_UNAVAILABLE)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"recipe_rejected","reason":"SELECTOR_FILE_UNAVAILABLE"}' ;;
+            printf '%s\n' '{"type":"recipe_rejected","reason":"SELECTOR_FILE_UNAVAILABLE"}'
+            exit 64 ;;
         SIGNATURE_UNAVAILABLE)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"recipe_rejected","reason":"SIGNATURE_UNAVAILABLE"}' ;;
+            printf '%s\n' '{"type":"recipe_rejected","reason":"SIGNATURE_UNAVAILABLE"}'
+            exit 64 ;;
         SIGNATURE_UNRECOGNIZED)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"recipe_rejected","reason":"SIGNATURE_UNRECOGNIZED"}' ;;
+            printf '%s\n' '{"type":"recipe_rejected","reason":"SIGNATURE_UNRECOGNIZED"}'
+            exit 64 ;;
         SOURCE_LINE_UNREADABLE)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"recipe_rejected","reason":"SOURCE_LINE_UNREADABLE"}' ;;
+            printf '%s\n' '{"type":"recipe_rejected","reason":"SOURCE_LINE_UNREADABLE"}'
+            exit 64 ;;
         SUBJECT_INCOMPLETE)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"recipe_rejected","reason":"SUBJECT_INCOMPLETE"}' ;;
+            printf '%s\n' '{"type":"recipe_rejected","reason":"SUBJECT_INCOMPLETE"}'
+            exit 64 ;;
         SUBJECT_KIND_UNRECOGNIZED)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"recipe_rejected","reason":"SUBJECT_KIND_UNRECOGNIZED"}' ;;
+            printf '%s\n' '{"type":"recipe_rejected","reason":"SUBJECT_KIND_UNRECOGNIZED"}'
+            exit 64 ;;
         SUBJECT_NOT_OVERRIDABLE)
             [ "$#" -eq 2 ] || rejection_misuse
             case "$2" in 'classlike'|'constructor'|'enum-entry'|'type-alias') ;; *) rejection_misuse ;; esac
-            printf '%s%s%s\n' '{"type":"recipe_rejected","reason":"SUBJECT_NOT_OVERRIDABLE","kind":' "$(rejection_text "$2")" ',"recovery":"Select a function or a property. For a class, interface, object or type alias, select each member whose calls you need."}' ;;
+            printf '%s%s%s\n' '{"type":"recipe_rejected","reason":"SUBJECT_NOT_OVERRIDABLE","kind":' "$(rejection_text "$2")" ',"recovery":"Select a function or a property. For a class, interface, object or type alias, select each member whose calls you need."}'
+            exit 64 ;;
         TARGET_UNRECOGNIZED)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"recipe_rejected","reason":"TARGET_UNRECOGNIZED"}' ;;
+            printf '%s\n' '{"type":"recipe_rejected","reason":"TARGET_UNRECOGNIZED"}'
+            exit 64 ;;
         TEMPORARY_FILE_UNAVAILABLE)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"recipe_rejected","reason":"TEMPORARY_FILE_UNAVAILABLE"}' ;;
+            printf '%s\n' '{"type":"recipe_rejected","reason":"TEMPORARY_FILE_UNAVAILABLE"}'
+            exit 64 ;;
         TEXT_SEARCH_FAILED)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"recipe_rejected","reason":"TEXT_SEARCH_FAILED"}' ;;
+            printf '%s\n' '{"type":"recipe_rejected","reason":"TEXT_SEARCH_FAILED"}'
+            exit 64 ;;
         TOO_MANY_DECLARATIONS)
             [ "$#" -eq 4 ] || rejection_misuse
             [ -n "$2" ] || rejection_misuse
             case "$3" in 0|[1-9]|[1-9]*[0-9]) ;; *) rejection_misuse ;; esac; case "$3" in *[!0-9]*) rejection_misuse ;; esac
             case "$4" in '{'*'}') ;; *) rejection_misuse ;; esac
-            printf '%s%s%s%s%s%s%s\n' '{"type":"recipe_rejected","reason":"TOO_MANY_DECLARATIONS","name":' "$(rejection_text "$2")" ',"total":' "$3" ',"candidates":' "$4" ',"recovery":"Select with --in DIR or --kind KIND, or raise --max-declarations N."}' ;;
+            printf '%s%s%s%s%s%s%s\n' '{"type":"recipe_rejected","reason":"TOO_MANY_DECLARATIONS","name":' "$(rejection_text "$2")" ',"total":' "$3" ',"candidates":' "$4" ',"recovery":"Select with --in DIR or --kind KIND, or raise --max-declarations N."}'
+            exit 64 ;;
         VALUE_NOT_REPRESENTABLE)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"recipe_rejected","reason":"VALUE_NOT_REPRESENTABLE"}' ;;
+            printf '%s\n' '{"type":"recipe_rejected","reason":"VALUE_NOT_REPRESENTABLE"}'
+            exit 2 ;;
         WALK_BOUND_UNCONFIRMED)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"recipe_rejected","reason":"WALK_BOUND_UNCONFIRMED"}' ;;
+            printf '%s\n' '{"type":"recipe_rejected","reason":"WALK_BOUND_UNCONFIRMED"}'
+            exit 64 ;;
         WALK_DEPTH_INVALID)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"recipe_rejected","reason":"WALK_DEPTH_INVALID","recovery":"Pass --depth N with N from 1 to 1000. N bounds the walk: no declaration more than N hops away is read."}' ;;
+            printf '%s\n' '{"type":"recipe_rejected","reason":"WALK_DEPTH_INVALID","recovery":"Pass --depth N with N from 1 to 1000. N bounds the walk: no declaration more than N hops away is read."}'
+            exit 2 ;;
         WALK_DISPATCH_REQUIRES_CALLERS)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"recipe_rejected","reason":"WALK_DISPATCH_REQUIRES_CALLERS"}' ;;
+            printf '%s\n' '{"type":"recipe_rejected","reason":"WALK_DISPATCH_REQUIRES_CALLERS"}'
+            exit 2 ;;
         WALK_RELATION_INVALID)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"recipe_rejected","reason":"WALK_RELATION_INVALID","recovery":"Pass --relation callers, callees, references, overrides or supers."}' ;;
+            printf '%s\n' '{"type":"recipe_rejected","reason":"WALK_RELATION_INVALID","recovery":"Pass --relation callers, callees, references, overrides or supers."}'
+            exit 2 ;;
         *) rejection_misuse ;;
     esac
-    exit 64
 }

@@ -95,6 +95,36 @@ var harnesses = []harness{claude, codex, copilot, pi}
 var usage = "Run `kast agent install [" + strings.Join(keys(), "|") + "]... [--without-mcp]`, " +
 	"`kast agent remove [AGENT]...`, or `kast agent refresh`."
 
+// actionHelp is one `kast agent` action with its usage. actions is the order that help presents.
+type actionHelp struct {
+	name     string
+	synopsis string
+	summary  string
+}
+
+var actions = []actionHelp{
+	{"install", "kast agent install [AGENT]... [--without-mcp]",
+		"Install the Kast plugin in each named agent. Without a name, use each agent on the PATH; a terminal asks first."},
+	{"remove", "kast agent remove [AGENT]...",
+		"Remove the Kast plugin from each named agent, or from each agent on the PATH."},
+	{"refresh", "kast agent refresh", "Update the Kast plugin in each agent that already has it."},
+}
+
+// asksHelp reports an argument that asks for usage instead of an effect.
+func asksHelp(argument string) bool { return argument == "--help" || argument == "-h" }
+
+// help is the usage of the named actions: every action for `kast agent --help`, or one for `kast agent ACTION --help`.
+func help(selected []actionHelp) string {
+	var text strings.Builder
+	text.WriteString("Usage: kast agent ACTION [AGENT]...\n")
+	text.WriteString("Connect coding agents to this Kast installation through each agent's own commands.\n")
+	text.WriteString("AGENT is one of " + strings.Join(keys(), ", ") + ".\n")
+	for _, a := range selected {
+		text.WriteString("  " + a.synopsis + "\n      " + a.summary + "\n")
+	}
+	return text.String()
+}
+
 func keys() []string {
 	names := make([]string, 0, len(harnesses))
 	for _, h := range harnesses {
@@ -108,6 +138,16 @@ func keys() []string {
 func Run(ctx context.Context, effects Effects, installation string, arguments []string, out io.Writer) error {
 	if len(arguments) == 0 {
 		return reject(UsageRejected, usage, "an action is required")
+	}
+	// Help changes nothing and needs no installation.
+	if len(arguments) == 1 && asksHelp(arguments[0]) {
+		_, err := io.WriteString(out, help(actions))
+		return err
+	}
+	if index := slices.IndexFunc(actions, func(a actionHelp) bool { return a.name == arguments[0] }); index >= 0 &&
+		slices.ContainsFunc(arguments[1:], asksHelp) {
+		_, err := io.WriteString(out, help(actions[index:index+1]))
+		return err
 	}
 	named, withMCP, err := targets(arguments[0], arguments[1:])
 	if err != nil {
@@ -189,7 +229,7 @@ func (i invocation) refresh(ctx context.Context) error {
 		return i.connect(ctx, h, current, product, current.withMCP())
 	})
 	if err == nil && connected == 0 {
-		_, err = fmt.Fprintln(i.out, "No agent has the Kast plugin.")
+		_, err = fmt.Fprintln(i.out, "No agent has the Kast plugin. Run `kast agent install` to connect an agent.")
 	}
 	return err
 }

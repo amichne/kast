@@ -326,8 +326,42 @@ func TestARefreshMovesOnlyTheAgentsThatHaveThisKast(t *testing.T) {
 		t.Errorf("read %v", s.read)
 	}
 	nothing := &script{expected: piLists("", ""), agents: []string{"pi"}, manifest: current}
-	if out, err := perform(t, nothing, installation, "refresh"); err != nil || !strings.Contains(out, "No agent") {
+	if out, err := perform(t, nothing, installation, "refresh"); err != nil ||
+		out != "No agent has the Kast plugin. Run `kast agent install` to connect an agent.\n" {
 		t.Errorf("out %q err %v", out, err)
+	}
+}
+
+func TestHelpPrintsTheUsageAndChangesNothing(t *testing.T) {
+	for name, test := range map[string]struct {
+		arguments []string
+		present   []string
+		absent    []string
+	}{
+		"every action":   {[]string{"--help"}, []string{"kast agent install", "kast agent remove", "kast agent refresh"}, nil},
+		"short flag":     {[]string{"-h"}, []string{"kast agent install", "kast agent refresh"}, nil},
+		"install":        {[]string{"install", "--help"}, []string{"kast agent install [AGENT]..."}, []string{"kast agent remove"}},
+		"install agents": {[]string{"install", "codex", "-h"}, []string{"kast agent install"}, []string{"kast agent refresh"}},
+		"remove":         {[]string{"remove", "--help"}, []string{"kast agent remove"}, []string{"kast agent install"}},
+		"refresh":        {[]string{"refresh", "--help"}, []string{"kast agent refresh"}, []string{"kast agent remove"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			// No agent, no installation and no manifest: help reads and runs nothing.
+			out, err := perform(t, &script{}, "", test.arguments...)
+			if err != nil || !strings.HasPrefix(out, "Usage: kast agent ACTION") {
+				t.Fatalf("out %q err %v", out, err)
+			}
+			for _, text := range test.present {
+				if !strings.Contains(out, text) {
+					t.Errorf("%q lacks %q", out, text)
+				}
+			}
+			for _, text := range test.absent {
+				if strings.Contains(out, text) {
+					t.Errorf("%q has %q", out, text)
+				}
+			}
+		})
 	}
 }
 
@@ -408,21 +442,22 @@ func TestEachFailureStopsBeforeTheNextEffect(t *testing.T) {
 		arguments []string
 		want      Failure
 	}{
-		"no arguments":     {script{}, installation, nil, UsageRejected},
-		"unknown agent":    {script{}, installation, []string{"install", "gemini"}, UsageRejected},
-		"unknown action":   {script{}, installation, []string{"status", "codex"}, UsageRejected},
-		"unknown option":   {script{}, installation, []string{"install", "codex", "--mcp"}, UsageRejected},
-		"repeated option":  {script{}, installation, []string{"install", "codex", "--without-mcp", "--without-mcp"}, UsageRejected},
-		"repeated agent":   {script{}, installation, []string{"install", "codex", "codex"}, UsageRejected},
-		"removal option":   {script{}, installation, []string{"remove", "codex", "--without-mcp"}, UsageRejected},
-		"refresh argument": {script{}, installation, []string{"refresh", "codex"}, UsageRejected},
-		"no installation":  {script{manifest: current}, "", []string{"install", "claude"}, PluginUnavailable},
-		"older plugin":     {script{}, installation, []string{"install", "claude"}, PluginUnavailable},
-		"other manifest":   {script{manifest: `{"name":"other","version":"1"}`}, installation, []string{"install", "pi"}, PluginUnavailable},
-		"no version":       {script{manifest: `{"name":"kast"}`}, installation, []string{"install", "pi"}, PluginUnavailable},
-		"no agent":         {script{manifest: current}, installation, []string{"install"}, AgentUnavailable},
-		"agent not found":  {script{manifest: current}, installation, []string{"install", "pi"}, AgentUnavailable},
-		"remove, no agent": {script{}, "", []string{"remove", "codex"}, AgentUnavailable},
+		"no arguments":      {script{}, installation, nil, UsageRejected},
+		"unknown agent":     {script{}, installation, []string{"install", "gemini"}, UsageRejected},
+		"unknown action":    {script{}, installation, []string{"status", "codex"}, UsageRejected},
+		"help of no action": {script{}, installation, []string{"status", "--help"}, UsageRejected},
+		"unknown option":    {script{}, installation, []string{"install", "codex", "--mcp"}, UsageRejected},
+		"repeated option":   {script{}, installation, []string{"install", "codex", "--without-mcp", "--without-mcp"}, UsageRejected},
+		"repeated agent":    {script{}, installation, []string{"install", "codex", "codex"}, UsageRejected},
+		"removal option":    {script{}, installation, []string{"remove", "codex", "--without-mcp"}, UsageRejected},
+		"refresh argument":  {script{}, installation, []string{"refresh", "codex"}, UsageRejected},
+		"no installation":   {script{manifest: current}, "", []string{"install", "claude"}, PluginUnavailable},
+		"older plugin":      {script{}, installation, []string{"install", "claude"}, PluginUnavailable},
+		"other manifest":    {script{manifest: `{"name":"other","version":"1"}`}, installation, []string{"install", "pi"}, PluginUnavailable},
+		"no version":        {script{manifest: `{"name":"kast"}`}, installation, []string{"install", "pi"}, PluginUnavailable},
+		"no agent":          {script{manifest: current}, installation, []string{"install"}, AgentUnavailable},
+		"agent not found":   {script{manifest: current}, installation, []string{"install", "pi"}, AgentUnavailable},
+		"remove, no agent":  {script{}, "", []string{"remove", "codex"}, AgentUnavailable},
 		"add fails": {script{agents: keys(), manifest: current, expected: append(steps(codexLists("", ""), codexCommand+" mcp remove kast"),
 			step{codexCommand + " plugin marketplace add " + withMCP, "", broken})}, installation, []string{"install", "codex"}, CommandFailed},
 		"old source stays": {script{agents: keys(), manifest: current, expected: append(steps(copilotLists(older, ""), "copilot mcp remove kast"),

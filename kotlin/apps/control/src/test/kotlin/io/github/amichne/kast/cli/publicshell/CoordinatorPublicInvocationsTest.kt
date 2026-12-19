@@ -41,13 +41,19 @@ class CoordinatorPublicInvocationsTest {
     @Test
     fun `hook namespaces are refused because they read the coordinator's own process state`(@TempDir caller: Path) {
         for (namespace in listOf("hook", "workspace")) {
-            val outcome =
+            val refuse = { arguments: List<String> ->
                 CoordinatorPublicInvocations(caller)
                     .invoke(
-                        invocation(caller, listOf(namespace, "session-start")),
+                        invocation(caller, arguments),
                         { _, _ -> error("a refused hook reaches no semantic client") },
                         { error("a refused hook reads no input") },
                     )
+            }
+            // Without --json the refusal is stderr guidance only.
+            val plain = refuse(listOf(namespace, "session-start"))
+            assertEquals(PublicShellExit.INPUT.code to "", plain.exitCode to plain.output)
+            assertTrue(plain.diagnostics.single().contains("not served by the coordinator"))
+            val outcome = refuse(listOf(namespace, "session-start", "--json"))
             assertEquals(PublicShellExit.INPUT.code, outcome.exitCode)
             assertEquals(
                 "rejected",
