@@ -11,7 +11,7 @@ import answer_truth as at
 import review_placement as rp
 from callsite_oracle import JvmMethod, MethodId
 
-COMPLETE = {"state": "complete", "failures": 0, "omissions": 0, "total": 1, "excluded_callback_calls": 0, "gaps": []}
+COMPLETE = {"state": "COMPLETE", "failures": 0, "omissions": 0, "total": 1, "excluded_callback_calls": 0, "gaps": []}
 
 
 class StratumTest(unittest.TestCase):
@@ -81,20 +81,20 @@ class WholeProgramTest(unittest.TestCase):
 
 class AnswerTest(unittest.TestCase):
     def test_a_complete_answer_lists_its_sites(self) -> None:
-        stdout = json.dumps({"completeness": COMPLETE, "sites": [{"file": "a.kt", "line": 3, "context": "CODE"}]})
+        stdout = json.dumps({"completeness": COMPLETE, "uses": [{"file": "a.kt", "line": 3, "context": "CODE"}]})
         self.assertEqual(at.Answer(True, frozenset({"a.kt:3"}), None), at.read_answer(0, stdout))
 
     def test_a_verdict_short_of_complete_qualifies_the_answer(self) -> None:
-        stdout = json.dumps({"completeness": {**COMPLETE, "failures": 1}, "sites": []})
+        stdout = json.dumps({"completeness": {**COMPLETE, "failures": 1}, "uses": []})
         self.assertFalse(at.read_answer(0, stdout).complete)
 
     def test_each_refusal_shape_names_its_reason(self) -> None:
         cases = {
-            '{"type":"recipe_rejected","reason":"LINE_UNAVAILABLE"}': "recipe:LINE_UNAVAILABLE",
-            '{"type":"rejected_document","document":{"rejection":{"type":"COMPLETION_UNPROVEN"}}}':
+            '{"type":"RECIPE_REJECTED","reason":"LINE_UNAVAILABLE"}': "recipe:LINE_UNAVAILABLE",
+            '{"type":"REJECTED_DOCUMENT","document":{"rejection":{"type":"COMPLETION_UNPROVEN"}}}':
                 "kast:COMPLETION_UNPROVEN",
-            '{"type":"rejected_document","document":{"operation":"source.read","status":"rejected",'
-            '"reason":"compiler-analysis-unavailable"}}': "kast:source.read:compiler-analysis-unavailable",
+            '{"type":"REJECTED_DOCUMENT","document":{"operation":"source.read","status":"REJECTED",'
+            '"reason":"COMPILER_ANALYSIS_UNAVAILABLE"}}': "kast:source.read:COMPILER_ANALYSIS_UNAVAILABLE",
             "not json": "unparseable:exit-10",
         }
         for stdout, reason in cases.items():
@@ -138,7 +138,7 @@ class AffectedScoreTest(unittest.TestCase):
 
     def report(self, **overrides: object) -> dict[str, object]:
         entry = {"name": "f", "file": "a.kt", "first": 2, "last": 6, "production": ["b.kt:4", "a.kt:10"], "tests": []}
-        return {"completeness": {"state": "complete", "gaps": []}, "base": "HEAD", "changed": [entry], "removed": [],
+        return {"completeness": {"state": "COMPLETE", "gaps": []}, "base": "HEAD", "changed": [entry], "removed": [],
                 "unmapped_lines": 0, **overrides}
 
     def test_insertion_lands_after_the_first_line_that_opens_a_block(self) -> None:
@@ -161,7 +161,7 @@ class AffectedScoreTest(unittest.TestCase):
         self.assertEqual(["USES_DIFFER:a.kt:2:f:missing=['a.kt:10']:extra=[]"], scored["problems"])
 
     def test_unmapped_lines_and_extra_declarations_are_problems(self) -> None:
-        report = self.report(unmapped_lines=1, completeness={"state": "partial", "gaps": ["NOT_EXHAUSTIVE"]})
+        report = self.report(unmapped_lines=1, completeness={"state": "PARTIAL", "gaps": ["NOT_EXHAUSTIVE"]})
         report["changed"].append({"name": "g", "file": "c.kt", "first": 1, "last": 1, "production": [], "tests": []})  # type: ignore[union-attr]
         scored = at.score_affected(report, [self.PROBE])
         self.assertEqual(("WRONG_QUALIFIED", ["CHANGED_COUNT:2!=1", "UNMAPPED:1"]),
@@ -256,17 +256,17 @@ class ReviewScoreTest(unittest.TestCase):
         self.assertFalse(rp.names_omitted([{**anchored, "problem": "follows redirects in ClientFiltersTest"}], omitted))
 
     def test_the_prompt_scopes_the_review_to_the_module(self) -> None:
-        case = {"diff": "+x", "report": {"completeness": {"state": "complete", "gaps": []}, "changed": []}}
+        case = {"diff": "+x", "report": {"completeness": {"state": "COMPLETE", "gaps": []}, "changed": []}}
         plain, report = (rp.prompt(case, c, "core/core") for c in (rp.Condition.PLAIN, rp.Condition.JSON))
         self.assertIn("review only\nfiles under `core/core/`", plain)
         self.assertNotIn("<affected-report>", plain)
         self.assertIn("<affected-report>", report)
 
     def test_the_uses_presentation_lists_each_declaration_with_the_uses_the_diff_leaves(self) -> None:
-        partial = {"state": "partial", "gaps": ["PARTIAL_REPLY"]}
+        partial = {"state": "PARTIAL", "gaps": ["PARTIAL_REPLY"]}
         report = {"completeness": partial, "changed": [
             {"name": "query", "kind": "function", "file": "m/routing.kt", "first": 24, "last": 27,
-             "completeness": {"state": "complete", "gaps": []},
+             "completeness": {"state": "COMPLETE", "gaps": []},
              "production": [], "tests": ["m/RouterTest.kt:84"], "uses_in_diff": 2},
             {"name": "helper", "kind": "function", "file": "m/Use.kt", "first": 3, "last": 9, "completeness": partial,
              "production": [], "tests": [], "uses_in_diff": 0},
@@ -289,7 +289,7 @@ class ReviewScoreTest(unittest.TestCase):
         self.assertIn("<affected-report>", instructed)
 
     def test_run_refuses_case_reports_without_a_completeness_object(self) -> None:
-        complete = {"state": "complete", "gaps": []}
+        complete = {"state": "COMPLETE", "gaps": []}
         rp.require_completeness([{"id": "a", "report": {"completeness": complete, "changed": []}}])
         with self.assertRaises(SystemExit) as refused:
             rp.require_completeness([{"id": "a", "report": {"completeness": complete, "changed": []}},

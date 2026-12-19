@@ -161,25 +161,25 @@ def semantic_answer(status: int, text: str) -> truth.Answer:
     doc = json.loads(text)
     if not isinstance(doc, dict):
         raise ValueError("Expected a Kast document")
-    if status == 64 and doc.get("type") == "recipe_rejected" and doc.get("reason") == "NO_DECLARATION":
+    if status == 64 and doc.get("type") == "RECIPE_REJECTED" and doc.get("reason") == "NO_DECLARATION":
         # checkout() has proved the declaration exists. Local classes need not be selectable.
         return truth.read_answer(status, json.dumps(doc))
-    if status == 10 and doc.get("type") == "rejected_document":
+    if status == 10 and doc.get("type") == "REJECTED_DOCUMENT":
         if doc.get("document", {}).get("rejection", {}).get("type") == "COMPLETION_UNPROVEN":
             return truth.read_answer(status, json.dumps(doc))
-    completeness, sites = doc.get("completeness"), doc.get("sites")
+    completeness, sites = doc.get("completeness"), doc.get("uses")
     if not isinstance(completeness, dict) or not isinstance(sites, list):
         raise ValueError(f"Unexpected Kast result (exit {status}): {text[:200]}")
     state, gaps = completeness.get("state"), completeness.get("gaps")
     if (
-        state not in ("partial", "complete")
+        state not in ("PARTIAL", "COMPLETE")
         or not isinstance(gaps, list)
         or any(gap not in GAPS for gap in gaps)
-        or (state == "complete") != (gaps == [])
+        or (state == "COMPLETE") != (gaps == [])
         or status not in ((0, 10, 11) if "PARTIAL_REPLY" in gaps else (0,))
         or any(type(completeness.get(k)) is not int or completeness[k] < 0 for k in ("failures", "omissions"))
     ):
-        raise ValueError("Malformed call-sites completeness")
+        raise ValueError("Malformed uses completeness")
     for site in sites:
         if (
             not isinstance(site, dict)
@@ -215,7 +215,7 @@ def retrieve(root: Path, row: Record, arm: contract.Arm) -> tuple[list[str], con
             [
                 "kast",
                 "recipe",
-                "call-sites",
+                "uses",
                 "--name",
                 row["name"],
                 "--file",
