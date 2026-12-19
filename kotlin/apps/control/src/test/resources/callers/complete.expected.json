@@ -1,5 +1,5 @@
 {
-  "type": "complete",
+  "completeness": {"state": "complete", "gaps": []},
   "callers": [
     {
       "caller": "demo.Steps.run",

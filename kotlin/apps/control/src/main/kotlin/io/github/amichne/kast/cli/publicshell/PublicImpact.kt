@@ -103,8 +103,9 @@ internal class ImpactCollector(private val tool: SitesTool) {
                 if (exit == PublicShellExit.COMPLETE) traced(reply.document, listing) else passed
             is ToolRpcReply.Qualified ->
                 if (exit == PublicShellExit.SEMANTIC)
-                    retainedPaths(reply.document)?.let { qualified(it.result, exit, listing, it.shown, it.shown.gaps) }
-                        ?: passed
+                    retainedPaths(reply.document)?.let {
+                        qualified(it.result, exit, listing, it.shown, it.shown.gaps + CompletenessGap.PARTIAL_REPLY)
+                    } ?: passed
                 else passed
             // An unproven completion retains its proven paths; summarize them as a qualified run.
             is ToolRpcReply.RejectedDocument ->
@@ -173,7 +174,7 @@ internal class ImpactCollector(private val tool: SitesTool) {
             is Refinement.Rejected -> ImpactOutcome.Stopped(page.failure)
             is Refinement.Refined ->
                 ImpactPathsShown.of(page.value)?.let {
-                    qualified(result, exit, listing, it, it.gaps + CompletenessGap.COMPLETION_UNPROVEN)
+                    qualified(result, exit, listing, it, it.gaps + CompletenessGap.PARTIAL_REPLY)
                 } ?: ImpactOutcome.Stopped(SitesStop.Refused(SitesRefusalReason.PAGE_UNREADABLE))
         }
 
@@ -205,11 +206,7 @@ internal class ImpactCollector(private val tool: SitesTool) {
             is Refinement.Refined ->
                 ImpactOutcome.Qualified(
                     ImpactQualifiedReport(
-                        // A partial reply that names no gap of its own still does not prove every path.
-                        completeness =
-                            ImpactPartialCompleteness(
-                                gaps = gaps.distinct().ifEmpty { listOf(CompletenessGap.NOT_EXHAUSTIVE) }
-                            ),
+                        completeness = ReportCompleteness.of(gaps),
                         result = result,
                         live = shown.live,
                         frontiers = frontiers(read.value.rows),
@@ -236,8 +233,8 @@ private fun frontiers(rows: List<ImpactFindingRow>): List<ImpactFrontierCount> =
 /** Whether the callers listing that numbers the seeds is proven complete. */
 private fun CallersListing<*>.seedListing(): ImpactSeedListing =
     when (this) {
-        is CallersListing.Complete -> ImpactSeedListing.Complete
-        is CallersListing.Incomplete -> ImpactSeedListing.Incomplete(gap)
+        is CallersListing.Complete -> ImpactSeedListing.COMPLETE
+        is CallersListing.Incomplete -> ImpactSeedListing.of(gap)
     }
 
 /** What a callers row says about the value its call produces. A row cannot name a seed and a reason for none. */

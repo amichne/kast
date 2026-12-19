@@ -138,7 +138,8 @@ class AffectedScoreTest(unittest.TestCase):
 
     def report(self, **overrides: object) -> dict[str, object]:
         entry = {"name": "f", "file": "a.kt", "first": 2, "last": 6, "production": ["b.kt:4", "a.kt:10"], "tests": []}
-        return {"type": "affected", "complete": True, "changed": [entry], "unmapped_lines": 0, **overrides}
+        return {"completeness": {"state": "complete", "gaps": []}, "base": "HEAD", "changed": [entry], "removed": [],
+                "unmapped_lines": 0, **overrides}
 
     def test_insertion_lands_after_the_first_line_that_opens_a_block(self) -> None:
         lines = ["", "fun f(", "  x: Int", ") {", "  x", "}"]
@@ -160,7 +161,7 @@ class AffectedScoreTest(unittest.TestCase):
         self.assertEqual(["USES_DIFFER:a.kt:2:f:missing=['a.kt:10']:extra=[]"], scored["problems"])
 
     def test_unmapped_lines_and_extra_declarations_are_problems(self) -> None:
-        report = self.report(unmapped_lines=1, complete=False)
+        report = self.report(unmapped_lines=1, completeness={"state": "partial", "gaps": ["NOT_EXHAUSTIVE"]})
         report["changed"].append({"name": "g", "file": "c.kt", "first": 1, "last": 1, "production": [], "tests": []})  # type: ignore[union-attr]
         scored = at.score_affected(report, [self.PROBE])
         self.assertEqual(("WRONG_QUALIFIED", ["CHANGED_COUNT:2!=1", "UNMAPPED:1"]),
@@ -255,17 +256,19 @@ class ReviewScoreTest(unittest.TestCase):
         self.assertFalse(rp.names_omitted([{**anchored, "problem": "follows redirects in ClientFiltersTest"}], omitted))
 
     def test_the_prompt_scopes_the_review_to_the_module(self) -> None:
-        case = {"diff": "+x", "report": {"complete": True, "changed": []}}
+        case = {"diff": "+x", "report": {"completeness": {"state": "complete", "gaps": []}, "changed": []}}
         plain, report = (rp.prompt(case, c, "core/core") for c in (rp.Condition.PLAIN, rp.Condition.JSON))
         self.assertIn("review only\nfiles under `core/core/`", plain)
         self.assertNotIn("<affected-report>", plain)
         self.assertIn("<affected-report>", report)
 
     def test_the_uses_presentation_lists_each_declaration_with_the_uses_the_diff_leaves(self) -> None:
-        report = {"complete": False, "changed": [
-            {"name": "query", "kind": "function", "file": "m/routing.kt", "first": 24, "last": 27, "complete": True,
+        partial = {"state": "partial", "gaps": ["PARTIAL_REPLY"]}
+        report = {"completeness": partial, "changed": [
+            {"name": "query", "kind": "function", "file": "m/routing.kt", "first": 24, "last": 27,
+             "completeness": {"state": "complete", "gaps": []},
              "production": [], "tests": ["m/RouterTest.kt:84"], "uses_in_diff": 2},
-            {"name": "helper", "kind": "function", "file": "m/Use.kt", "first": 3, "last": 9, "complete": False,
+            {"name": "helper", "kind": "function", "file": "m/Use.kt", "first": 3, "last": 9, "completeness": partial,
              "production": [], "tests": [], "uses_in_diff": 0},
         ]}
         case = {"diff": "+x", "report": report}
@@ -284,6 +287,19 @@ class ReviewScoreTest(unittest.TestCase):
         instructed = rp.prompt(case, rp.Condition.JSON_INSTRUCTED, "m")
         self.assertEqual(rp.prompt(case, rp.Condition.JSON, "m") + rp.INSTRUCTION, instructed)
         self.assertIn("<affected-report>", instructed)
+
+    def test_run_refuses_case_reports_without_a_completeness_object(self) -> None:
+        complete = {"state": "complete", "gaps": []}
+        rp.require_completeness([{"id": "a", "report": {"completeness": complete, "changed": []}}])
+        with self.assertRaises(SystemExit) as refused:
+            rp.require_completeness([{"id": "a", "report": {"completeness": complete, "changed": []}},
+                                     {"id": "b", "report": {"complete": True, "changed": []}}])
+        self.assertTrue(str(refused.exception.code).startswith("CASES_OLD_SHAPE: 1 case reports"), refused.exception.code)
+        # The preregistered case files keep their digests, so this revision refuses them rather than misread them.
+        for name in ("review-http4k-core.json", "review-http4k-core-d3.json"):
+            document = json.loads((Path(__file__).parent / "cases" / name).read_text(encoding="utf-8"))
+            with self.subTest(cases=name), self.assertRaises(SystemExit):
+                rp.require_completeness(document["cases"])
 
     def test_ledger_rows_before_d5_map_to_their_conditions(self) -> None:
         self.assertIs(rp.Condition.PLAIN, rp.ledger_condition({"arm": "plain"}))

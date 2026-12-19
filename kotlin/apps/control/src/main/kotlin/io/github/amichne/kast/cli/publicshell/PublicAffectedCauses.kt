@@ -6,53 +6,67 @@ import io.github.amichne.kast.kernel.Refinement
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** Why one use list is not proven complete, as the text of its `unproven` field. */
+/**
+ * Why one use list is not proven complete. [gaps] name what kind of gap it leaves; [detail] names only what the gaps do
+ * not, such as Kast's rejection, and is null when the gaps say it all.
+ */
 internal sealed interface AffectedUsesCause {
-    val text: String
+    val detail: String?
 
     /**
      * Kast rejected the list. [type] is its rejection type, [cause] the type of its detail's cause, and [omissions] the
      * omission reasons of its evidence, each copied only when it is one of the identifier forms Kast prints.
      */
     data class Rejected(val type: String, val cause: String?, val omissions: List<String>) : AffectedUsesCause {
-        override val text: String
+        override val detail: String
             get() = listOfNotNull(type, cause, omissions.joinToString("+").ifEmpty { null }).joinToString("/")
     }
 
     /** A qualified reply: its rows are proven, but its coverage is not. */
     data object Qualified : AffectedUsesCause {
-        override val text: String = "PARTIAL"
+        override val detail: String? = null
     }
 
     /** The tool refused the request before any query ran. */
     data class Failure(val failure: ToolRpcFailure) : AffectedUsesCause {
-        override val text: String
+        override val detail: String
             get() = "rejected/${failure.name}"
     }
 
     /** Any other reply, named by the exit the public shell gives it. */
     data class Stopped(val exit: PublicShellExit) : AffectedUsesCause {
-        override val text: String
+        override val detail: String
             get() = "exit/${exit.name}"
     }
 
     /** A page that this command could not read. */
     data class Refused(val reason: SitesRefusalReason) : AffectedUsesCause {
-        override val text: String
+        override val detail: String
             get() = reason.name
     }
 
     /** Every page was read, but the completeness summary proves less than every use. */
     data class Incomplete(val gaps: List<CompletenessGap>) : AffectedUsesCause {
-        override val text: String
-            get() = "INCOMPLETE/" + gaps.joinToString("+")
+        override val detail: String? = null
     }
 
     /** The list is proven, but the declarations of its file are qualified, so the declaration itself is not. */
     data object DeclarationsQualified : AffectedUsesCause {
-        override val text: String = "DECLARATIONS_PARTIAL"
+        override val detail: String = "DECLARATIONS_PARTIAL"
     }
 }
+
+/** The gaps that [this] leaves in a use list. A reply that stopped the list proves none of its rows. */
+internal fun AffectedUsesCause.gaps(): List<CompletenessGap> =
+    when (this) {
+        is AffectedUsesCause.Rejected,
+        AffectedUsesCause.Qualified,
+        is AffectedUsesCause.Failure,
+        is AffectedUsesCause.Stopped,
+        is AffectedUsesCause.Refused -> listOf(CompletenessGap.PARTIAL_REPLY)
+        is AffectedUsesCause.Incomplete -> gaps
+        AffectedUsesCause.DeclarationsQualified -> listOf(CompletenessGap.PARTIAL_REPLY)
+    }
 
 /** The cause of a use list that stopped before its report. */
 internal fun SitesStop.cause(): AffectedUsesCause =
@@ -109,11 +123,11 @@ internal data class AffectedOmissionSummaryDocument(
     @SerialName("omission_reasons") val omissionReasons: List<String> = emptyList()
 )
 
-/** A use list that is not proven complete, as the text of one `incomplete` entry. */
+/** A use list that is not proven complete, as one reason of the report's completeness, with its cause's detail. */
 internal data class AffectedUsesIncomplete(val name: String, val file: String, val cause: AffectedUsesCause) :
     AffectedReason {
     override val text: String
-        get() = "USES_INCOMPLETE:$name:$file:${cause.text}"
+        get() = "USES_INCOMPLETE:$name:$file" + (cause.detail?.let { ":$it" } ?: "")
 }
 
 /**

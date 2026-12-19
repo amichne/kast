@@ -47,7 +47,7 @@ internal fun presentCallers(outcome: CallersOutcome): PublicPreparedOutput =
     when (outcome) {
         is CallersOutcome.Reported ->
             PublicPreparedOutput(
-                sitesReportJson.encodeToString(CallersReport.serializer(), outcome.report),
+                encodeCallersReport(outcome.report),
                 when (outcome.report) {
                     is CallersReport.Complete -> PublicShellExit.COMPLETE
                     is CallersReport.Incomplete -> PublicShellExit.SEMANTIC

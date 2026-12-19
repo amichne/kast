@@ -11,6 +11,7 @@ import io.github.amichne.kast.protocol.contract.QueryOccurrenceProducerDocument
 import io.github.amichne.kast.protocol.contract.QueryProducerSeedUnavailableDocument
 import io.github.amichne.kast.protocol.wire.presentation.LiveReadCliEvidence
 import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -131,8 +132,8 @@ private fun <E : Enum<E>> named(terminal: SerialDescriptor, reasons: KSerializer
 /** The report of a proven run, in the field order the recipe shell printed. */
 @Serializable
 internal data class ImpactTracedReport(
-    @EncodeDefault(EncodeDefault.Mode.ALWAYS) val type: ImpactTracedType = ImpactTracedType.COMPLETE,
-    @EncodeDefault(EncodeDefault.Mode.ALWAYS) val status: ImpactTracedType = ImpactTracedType.COMPLETE,
+    /** Complete: the run proved every value path. */
+    @EncodeDefault(EncodeDefault.Mode.ALWAYS) val completeness: ReportCompleteness = ReportCompleteness.COMPLETE,
     /** Every value path of the run, on every page. */
     val paths: Int,
     /** An issued retained-result reference, copied unchanged. */
@@ -144,19 +145,17 @@ internal data class ImpactTracedReport(
     @SerialName("value_paths") val valuePaths: List<ImpactPathReport>,
     /** The paths of the run that [valuePaths] does not print; read them from [result]. */
     @SerialName("value_paths_left") val valuePathsLeft: Int,
-)
-
-@Serializable
-internal enum class ImpactTracedType {
-    @SerialName("complete") COMPLETE
+) {
+    init {
+        require(completeness.state == CompletenessState.COMPLETE) { "A traced run is complete" }
+    }
 }
 
 /** The report of a run that is not proven complete: where its retained paths stop. */
 @Serializable
 internal data class ImpactQualifiedReport(
-    @EncodeDefault(EncodeDefault.Mode.ALWAYS) val type: ImpactQualifiedType = ImpactQualifiedType.PARTIAL,
-    /** The run is partial: its paths and findings are confirmed, and they never prove that a path is absent. */
-    val completeness: ImpactPartialCompleteness,
+    /** Partial, with the gap that keeps the run from being proven complete. */
+    val completeness: ReportCompleteness,
     /** An issued retained-result reference, copied unchanged. */
     val result: String,
     /** The live basis of the printed paths, stated once; a site on another basis prints its own. */
@@ -167,21 +166,9 @@ internal data class ImpactQualifiedReport(
     @SerialName("value_paths") val valuePaths: List<ImpactPathReport>,
     /** The paths on that page that [valuePaths] does not print; read every path from [result]. */
     @SerialName("value_paths_left") val valuePathsLeft: Int,
-)
-
-@Serializable
-internal enum class ImpactQualifiedType {
-    @SerialName("partial") PARTIAL
-}
-
-/** The completeness of a partial run, in the public shape: its state is partial, and [gaps] names why. */
-@Serializable
-internal data class ImpactPartialCompleteness(
-    @EncodeDefault(EncodeDefault.Mode.ALWAYS) val state: CompletenessState = CompletenessState.PARTIAL,
-    val gaps: List<CompletenessGap>,
 ) {
     init {
-        require(state == CompletenessState.PARTIAL && gaps.isNotEmpty()) { "A partial run names at least one gap" }
+        require(completeness.state == CompletenessState.PARTIAL) { "A qualified run is partial" }
     }
 }
 
@@ -209,24 +196,29 @@ internal data class ImpactSeedRefusal(
 
 /**
  * The callers listing that `--seed` numbers. A seed is a call expression, so its value flow does not depend on this
- * listing; only the choice of seeds does.
+ * listing; only the choice of seeds does. A partial listing proves its rows only, and [instruction] says so.
  */
+@OptIn(ExperimentalSerializationApi::class)
+@ConsistentCopyVisibility
 @Serializable
-internal sealed interface ImpactSeedListing {
-    /** Kast proved every callers row in the requested scope. */
-    @Serializable @SerialName("COMPLETE") data object Complete : ImpactSeedListing
+internal data class ImpactSeedListing
+private constructor(
+    val completeness: ReportCompleteness,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val instruction: String? = null,
+) {
+    companion object {
+        /** Kast proved every callers row in the requested scope. */
+        val COMPLETE = ImpactSeedListing(ReportCompleteness.COMPLETE)
 
-    /** Kast proved the listed rows only; [gap] says why the rest is open. */
-    @Serializable
-    @SerialName("INCOMPLETE")
-    data class Incomplete(val gap: CallersGap) : ImpactSeedListing {
-        @EncodeDefault(EncodeDefault.Mode.ALWAYS)
-        val instruction: String =
-            "Kast did not prove the callers listing complete: other calls to the declaration can exist, and --seed " +
-                "numbers only the seeds this listing proves. The value flow from the selected seed does not depend " +
-                "on that listing."
+        /** Kast proved the listed rows only; [gap] says why the rest is open. */
+        fun of(gap: CallersGap) = ImpactSeedListing(ReportCompleteness.of(gap), SEED_LISTING_INSTRUCTION)
     }
 }
+
+private const val SEED_LISTING_INSTRUCTION =
+    "Kast did not prove the callers listing complete: other calls to the declaration can exist, and --seed " +
+        "numbers only the seeds this listing proves. The value flow from the selected seed does not depend " +
+        "on that listing."
 
 private fun seedRecovery(causes: List<ImpactSeedCause>, seeds: Int): String {
     val reasons =

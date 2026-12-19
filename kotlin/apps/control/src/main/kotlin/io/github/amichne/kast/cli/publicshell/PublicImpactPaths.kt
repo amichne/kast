@@ -302,7 +302,7 @@ internal data class ImpactPathsShown(
     val paths: List<ImpactPathReport>,
     val left: Int,
     val live: LiveReadCliEvidence?,
-    /** What keeps the page from proving every path: its coverage, and an unproven completion that it names. */
+    /** What keeps the page from proving every path: its coverage, and a rejected completion that it names. */
     val gaps: List<CompletenessGap>,
 ) {
     companion object {
@@ -314,7 +314,7 @@ internal data class ImpactPathsShown(
             val gaps = buildList {
                 if (!page.coverage.exhaustive) add(CompletenessGap.NOT_EXHAUSTIVE)
                 when (page.interpretation) {
-                    is SitesInterpretationDocument.EvidenceOnly -> add(CompletenessGap.COMPLETION_UNPROVEN)
+                    is SitesInterpretationDocument.EvidenceOnly -> add(CompletenessGap.PARTIAL_REPLY)
                     SitesInterpretationDocument.QueryResult,
                     SitesInterpretationDocument.SourceRelationships -> Unit
                 }
