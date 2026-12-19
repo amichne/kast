@@ -49,7 +49,7 @@ def rows(status: int, output: str) -> list | Failure:
             return Failure.RUNTIME_FAILED
         if (
             isinstance(cause, dict)
-            and cause.get("type") == "preparation"
+            and cause.get("type") == "PREPARATION"
             and cause.get("failure") == "DEADLINE_EXCEEDED"
         ):
             return Failure.PREPARATION_DEADLINE

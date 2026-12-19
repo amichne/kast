@@ -3,7 +3,7 @@
 
 `recipe-rejections.schema.json` is the one definition of every `RECIPE_REJECTED` document. This
 generator writes `agent-tools/skills/kast/scripts/recipe-rejections.sh`, which `kast-recipe`
-sources. Its `refuse REASON [VALUE...]` prints one rejection and exits with the status that the
+sources. Its `refuse FAILURE [VALUE...]` prints one rejection and exits with the status that the
 definition's `x-recipe-exit` names: `usage` exits 2 for invalid arguments, and `refusal` exits 64 for
 a valid request that the recipe cannot answer.
 
@@ -58,10 +58,10 @@ class Refusal(StrEnum):
     VARIANTS_MISMATCHED = "VARIANTS_MISMATCHED"
     # Not an object with additionalProperties false and every property required.
     VARIANT_NOT_CLOSED = "VARIANT_NOT_CLOSED"
-    # type and reason are not the first two properties, or type is not the document type.
+    # type and failure are not the first two properties, or type is not the document type.
     ENVELOPE_INVALID = "ENVELOPE_INVALID"
     # Not an upper-case token, or not equal to the name of its definition.
-    REASON_INVALID = "REASON_INVALID"
+    FAILURE_INVALID = "FAILURE_INVALID"
     # A property shape outside the generator's subset.
     PROPERTY_UNSUPPORTED = "PROPERTY_UNSUPPORTED"
     # x-recipe-exit is absent or names no Exit.
@@ -113,9 +113,9 @@ type Property = Constant | Value
 
 @dataclass(frozen=True, slots=True)
 class Rejection:
-    reason: str
+    failure: str
     exit: Exit
-    properties: tuple[Property, ...]  # after type and reason, in document order
+    properties: tuple[Property, ...]  # after type and failure, in document order
 
 
 # --- Schema ingress -------------------------------------------------------------------------------
@@ -145,7 +145,7 @@ def is_token(value: str) -> bool:
     return value != "" and all(c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_" for c in value)
 
 
-def parse_property(reason: str, name: str, shape: JsonObject) -> Property | Refused:
+def parse_property(failure: str, name: str, shape: JsonObject) -> Property | Refused:
     keys = set(shape) - {"description"}
     constant = shape.get("const")
     values = strings(shape.get("enum"))
@@ -163,12 +163,12 @@ def parse_property(reason: str, name: str, shape: JsonObject) -> Property | Refu
         case "object" if keys & {"properties", "additionalProperties"}:
             return Fragment(name, Container.OBJECT)
         case _:
-            return Refused(Refusal.PROPERTY_UNSUPPORTED, f"{reason}.{name}")
+            return Refused(Refusal.PROPERTY_UNSUPPORTED, f"{failure}.{name}")
 
 
-def parse_rejection(reason: str, variant: JsonObject) -> Rejection | Refused:
-    if not is_token(reason):
-        return Refused(Refusal.REASON_INVALID, reason)
+def parse_rejection(failure: str, variant: JsonObject) -> Rejection | Refused:
+    if not is_token(failure):
+        return Refused(Refusal.FAILURE_INVALID, failure)
     shapes = json_object(variant.get("properties"))
     if (
         shapes is None
@@ -176,27 +176,27 @@ def parse_rejection(reason: str, variant: JsonObject) -> Rejection | Refused:
         or variant.get("additionalProperties") is not False
         or variant.get("required") != list(shapes)
     ):
-        return Refused(Refusal.VARIANT_NOT_CLOSED, reason)
+        return Refused(Refusal.VARIANT_NOT_CLOSED, failure)
     names = list(shapes)
-    if names[:2] != ["type", "reason"] or shapes["type"] != {"const": DOCUMENT_TYPE}:
-        return Refused(Refusal.ENVELOPE_INVALID, reason)
-    if shapes["reason"] != {"const": reason}:
-        return Refused(Refusal.REASON_INVALID, reason)
+    if names[:2] != ["type", "failure"] or shapes["type"] != {"const": DOCUMENT_TYPE}:
+        return Refused(Refusal.ENVELOPE_INVALID, failure)
+    if shapes["failure"] != {"const": failure}:
+        return Refused(Refusal.FAILURE_INVALID, failure)
     exit_value = variant.get("x-recipe-exit")
     if exit_value not in {member.value for member in Exit}:
-        return Refused(Refusal.EXIT_INVALID, reason)
+        return Refused(Refusal.EXIT_INVALID, failure)
     exit_class = Exit(cast(str, exit_value))
     properties: list[Property] = []
     for name in names[2:]:
         shape = json_object(shapes[name])
         if shape is None:
-            return Refused(Refusal.PROPERTY_UNSUPPORTED, f"{reason}.{name}")
-        match parse_property(reason, name, shape):
+            return Refused(Refusal.PROPERTY_UNSUPPORTED, f"{failure}.{name}")
+        match parse_property(failure, name, shape):
             case Refused() as refused:
                 return refused
             case Constant() | Text() | Token() | Count() | Fragment() as parsed:
                 properties.append(parsed)
-    return Rejection(reason, exit_class, tuple(properties))
+    return Rejection(failure, exit_class, tuple(properties))
 
 
 def parse_schema(text: str) -> tuple[Rejection, ...] | Refused:
@@ -207,14 +207,14 @@ def parse_schema(text: str) -> tuple[Rejection, ...] | Refused:
     definitions = json_object(document.get("$defs")) if document is not None else None
     if document is None or definitions is None:
         return Refused(Refusal.SCHEMA_UNREADABLE, "$defs")
-    if document.get("oneOf") != [{"$ref": f"#/$defs/{reason}"} for reason in definitions]:
+    if document.get("oneOf") != [{"$ref": f"#/$defs/{failure}"} for failure in definitions]:
         return Refused(Refusal.VARIANTS_MISMATCHED, "oneOf")
     rejections: list[Rejection] = []
-    for reason, definition in definitions.items():
+    for failure, definition in definitions.items():
         variant = json_object(definition)
         if variant is None:
-            return Refused(Refusal.VARIANT_NOT_CLOSED, reason)
-        match parse_rejection(reason, variant):
+            return Refused(Refusal.VARIANT_NOT_CLOSED, failure)
+        match parse_rejection(failure, variant):
             case Refused() as refused:
                 return refused
             case Rejection() as rejection:
@@ -275,7 +275,7 @@ def branch(rejection: Rejection) -> str:
 
     Constant text alternates with each value in the printed words.
     """
-    literal = '{"type":' + encoded(DOCUMENT_TYPE) + ',"reason":' + encoded(rejection.reason)
+    literal = '{"type":' + encoded(DOCUMENT_TYPE) + ',"failure":' + encoded(rejection.failure)
     words: list[str] = []
     checks: list[str] = []
     for prop in rejection.properties:
@@ -292,7 +292,7 @@ def branch(rejection: Rejection) -> str:
                 assert_never(prop)
     words.append(quoted(literal + "}"))
     lines = [
-        f"        {rejection.reason})",
+        f"        {rejection.failure})",
         f'            [ "$#" -eq {len(checks) + 1} ] || rejection_misuse',
         *(f"            {check}" for check in checks),
         f"            printf '{'%s' * len(words)}\\n' {' '.join(words)}",
@@ -305,18 +305,18 @@ def usage_line(rejection: Rejection) -> str:
     names = "".join(
         " " + p.name.upper() for p in rejection.properties if not isinstance(p, Constant)
     )
-    return f"#   refuse {rejection.reason}{names}  (exit {status(rejection.exit)})"
+    return f"#   refuse {rejection.failure}{names}  (exit {status(rejection.exit)})"
 
 
 TEMPLATE = r"""# shellcheck shell=sh
 # Generated from @SCHEMA@ by @GENERATOR@. Do not edit.
 # Change the schema, then run `mise run generated --write recipe-rejections`.
 #
-# refuse REASON [VALUE...] prints the rejection that the schema defines for REASON and exits 2
+# refuse FAILURE [VALUE...] prints the rejection that the schema defines for FAILURE and exits 2
 # for invalid arguments or 64 for a valid request that the recipe cannot answer, as each line
 # below states. It takes one VALUE for each property that is not a constant, in document order:
 @USAGES@
-# A call with an unknown reason, or with a value that its property does not admit, is a defect
+# A call with an unknown failure, or with a value that its property does not admit, is a defect
 # in the recipe. It prints nothing on stdout, names the call on stderr and exits @MISUSED@.
 
 # VALUE as a JSON string. A quote, a backslash and each control character are escaped as

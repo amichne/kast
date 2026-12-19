@@ -22,10 +22,13 @@ internal fun presentToolRpcExit(identity: PublicToolIdentity, exit: CliExit): To
 
 /** [validates] admits a semantic document against the schema its operation owns. */
 internal fun presentToolRpcExit(exit: CliExit, validates: (JsonObject) -> Boolean): ToolRpcReply {
+    // A Host read rejection takes its public spelling first, so admission, classification and stdout read one spelling.
     val document =
         try {
-            toolRpcJson.parseToJsonElement(exit.document.value) as? JsonObject
-                ?: return ToolRpcReply.Rejected(ToolRpcFailure.INVALID_RESULT)
+            publicHostedReadSpelling(
+                toolRpcJson.parseToJsonElement(exit.document.value) as? JsonObject
+                    ?: return ToolRpcReply.Rejected(ToolRpcFailure.INVALID_RESULT)
+            )
         } catch (_: SerializationException) {
             return ToolRpcReply.Rejected(ToolRpcFailure.INVALID_RESULT)
         }

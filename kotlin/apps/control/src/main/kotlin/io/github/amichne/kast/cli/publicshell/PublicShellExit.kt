@@ -1,8 +1,8 @@
 package io.github.amichne.kast.cli.publicshell
 
-import io.github.amichne.kast.appserver.runtime.isMovedHostedRead
 import io.github.amichne.kast.cli.rpc.ToolRpcFailure
 import io.github.amichne.kast.cli.rpc.ToolRpcReply
+import io.github.amichne.kast.cli.rpc.isMovedPublicRead
 import io.github.amichne.kast.protocol.contract.ChangeRunDocument
 import io.github.amichne.kast.protocol.contract.QuerySemanticHeaderDocumentCoverageType
 import io.github.amichne.kast.protocol.contract.QuerySemanticHeaderDocumentOriginalOutcome
@@ -64,8 +64,7 @@ internal fun classifyPublicReply(
         is ToolRpcReply.Complete -> classifyDocument(reply.document, grant)
         is ToolRpcReply.Qualified -> classifyDocument(reply.document, grant)
         is ToolRpcReply.RejectedDocument ->
-            if (isMovedHostedRead(reply.document.toString())) PublicShellExit.SEMANTIC
-            else classifyDocument(reply.document, grant)
+            if (isMovedPublicRead(reply.document)) PublicShellExit.SEMANTIC else classifyDocument(reply.document, grant)
     }
 
 /**
@@ -103,7 +102,7 @@ internal fun classifyChangeReply(reply: ToolRpcReply): PublicShellExit {
  * its own rejection. Host, boundary, runtime, and moved-read documents are failure evidence, not answers.
  */
 internal fun isSemanticRejection(document: JsonObject): Boolean =
-    !isMovedHostedRead(document.toString()) &&
+    !isMovedPublicRead(document) &&
         try {
             val facts = classificationJson.decodeFromJsonElement<PublicAnswerFacts>(document)
             facts.operation != null &&

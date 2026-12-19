@@ -1,6 +1,6 @@
 """Prove each kast-recipe rejection against its schema, through the generated shell function that prints it.
 
-The expected document of each reason is built here from the schema and the values given, and encoded by Python's JSON
+The expected document of each failure is built here from the schema and the values given, and encoded by Python's JSON
 encoder. The shell output must equal it byte for byte, so the generated escaping is checked against an independent
 encoder rather than against itself.
 """
@@ -27,8 +27,8 @@ SHELL = shutil.which("sh")
 HOSTILE = 'a"b\\c\nd\te\rf\bg\fh\x01i\x1fj\x7fk %s %% \' $HOME `x` é 🙂'
 CANDIDATE_ROWS = '[{"location":"src/A.kt:3","signature":"fun a(): Unit","ref":"exact:v5:A"}]'
 CANDIDATE_FILES = '{"src/A.kt":["3","9"],"src/B.kt":4}'
-# Each reason that rejects the arguments rather than a valid request. It exits 2, as every Kast usage error does.
-USAGE_REASONS = {
+# Each failure that rejects the arguments rather than a valid request. It exits 2, as every Kast usage error does.
+USAGE_FAILURES = {
     "ACCEPTED_COMPLETENESS_INVALID", "DECLARED_EFFECT_SET_IDS_INVALID", "FIELD_UNKNOWN", "FLAG_NOT_A_RELATION_SCOPE",
     "FLAG_OWNED_BY_RECIPE", "FLOW_INVALID", "GENERATED_INVALID", "IMPACT_VIEW_CONFLICT", "MAX_DECLARATIONS_INVALID",
     "MAX_USES_INVALID", "NAME_INVALID", "PACKAGE_NAME_INVALID", "PATH_INDEX_INVALID", "REQUEST_TAKES_ONE_FILE",
@@ -66,11 +66,11 @@ def sample(shape: dict) -> str:
     raise AssertionError(f"no sample for {shape}")
 
 
-def expected(reason: str, values: list[str]) -> bytes:
-    """The document that the schema defines for REASON with VALUES, as Python's encoder writes it."""
+def expected(failure: str, values: list[str]) -> bytes:
+    """The document that the schema defines for FAILURE with VALUES, as Python's encoder writes it."""
     document = {}
     remaining = iter(values)
-    for name, shape in schema()["$defs"][reason]["properties"].items():
+    for name, shape in schema()["$defs"][failure]["properties"].items():
         if "const" in shape:
             document[name] = shape["const"]
         else:
@@ -87,20 +87,20 @@ def refuse(*arguments: str) -> subprocess.CompletedProcess[bytes]:
 
 
 class RejectionContractTest(unittest.TestCase):
-    def test_each_reason_prints_the_document_its_schema_defines(self) -> None:
-        for reason, variant in schema()["$defs"].items():
+    def test_each_failure_prints_the_document_its_schema_defines(self) -> None:
+        for failure, variant in schema()["$defs"].items():
             values = [sample(shape) for shape in variant["properties"].values() if "const" not in shape]
-            with self.subTest(reason=reason):
-                result = refuse(reason, *values)
-                status = 2 if reason in USAGE_REASONS else 64
+            with self.subTest(failure=failure):
+                result = refuse(failure, *values)
+                status = 2 if failure in USAGE_FAILURES else 64
                 self.assertEqual((status, b""), (result.returncode, result.stderr))
-                self.assertEqual(expected(reason, values), result.stdout)
+                self.assertEqual(expected(failure, values), result.stdout)
 
-    def test_each_argument_reason_is_a_usage_error_and_each_other_reason_a_refusal(self) -> None:
-        for reason, variant in schema()["$defs"].items():
-            with self.subTest(reason=reason):
-                self.assertEqual("usage" if reason in USAGE_REASONS else "refusal", variant["x-recipe-exit"])
-        self.assertLessEqual(USAGE_REASONS, set(schema()["$defs"]))
+    def test_each_argument_failure_is_a_usage_error_and_each_other_failure_a_refusal(self) -> None:
+        for failure, variant in schema()["$defs"].items():
+            with self.subTest(failure=failure):
+                self.assertEqual("usage" if failure in USAGE_FAILURES else "refusal", variant["x-recipe-exit"])
+        self.assertLessEqual(USAGE_FAILURES, set(schema()["$defs"]))
 
     def test_text_is_escaped_as_the_json_encoder_escapes_it(self) -> None:
         for text in (HOSTILE, "plain", "\\", '"', "".join(chr(c) for c in range(1, 32)), "émoji 🙂 中文"):
@@ -118,8 +118,8 @@ class RejectionContractTest(unittest.TestCase):
 
     def test_a_call_that_breaks_the_contract_prints_no_document(self) -> None:
         calls = {
-            "unknown reason": ("NOT_A_REASON",),
-            "no reason": (),
+            "unknown failure": ("NOT_A_FAILURE",),
+            "no failure": (),
             "extra value": ("NO_DECLARATION", "x"),
             "missing value": ("TOO_MANY_DECLARATIONS", "name", "3"),
             "token outside its enum": ("SUBJECT_NOT_OVERRIDABLE", "function"),
@@ -136,12 +136,12 @@ class RejectionContractTest(unittest.TestCase):
                 self.assertEqual((70, b""), (result.returncode, result.stdout))
                 self.assertIn(b"kast-recipe: defect: refuse", result.stderr)
 
-    def test_the_recipe_names_each_reason_of_the_schema_and_no_other(self) -> None:
+    def test_the_recipe_names_each_failure_of_the_schema_and_no_other(self) -> None:
         code = "\n".join(line for line in RECIPE.read_text(encoding="utf-8").splitlines()
                          if not line.lstrip().startswith("#"))
         named = set(re.findall(r"\brefuse ([A-Z][A-Z_]*)\b", code))
-        named |= set(re.findall(r'type: "RECIPE_REJECTED", reason: "([A-Z_]+)"', code))
-        self.assertNotRegex(code, r'\brefuse "?\$', "a reason chosen at run time escapes this check")
+        named |= set(re.findall(r'type: "RECIPE_REJECTED", failure: "([A-Z_]+)"', code))
+        self.assertNotRegex(code, r'\brefuse "?\$', "a failure chosen at run time escapes this check")
         self.assertEqual(set(schema()["$defs"]), named)
 
     def test_the_recipe_writes_no_rejection_by_hand(self) -> None:
@@ -149,9 +149,9 @@ class RejectionContractTest(unittest.TestCase):
         printed = [line for line in recipe.splitlines() if re.search(r"""printf[^|]*'\{"type":"RECIPE_REJECTED\"""", line)]
         self.assertEqual([], printed)
 
-    def test_a_property_outside_the_jq_projection_shape_is_reason_only(self) -> None:
-        # The sites projection builds PATH_NOT_REPRESENTABLE inside Kast's jq, so its shape must stay reason-only.
-        self.assertEqual(["type", "reason"], list(schema()["$defs"]["PATH_NOT_REPRESENTABLE"]["properties"]))
+    def test_a_property_outside_the_jq_projection_shape_is_failure_only(self) -> None:
+        # The sites projection builds PATH_NOT_REPRESENTABLE inside Kast's jq, so its shape must stay failure-only.
+        self.assertEqual(["type", "failure"], list(schema()["$defs"]["PATH_NOT_REPRESENTABLE"]["properties"]))
 
     def test_the_helper_is_the_generator_output(self) -> None:
         generator = load_generator()
@@ -164,29 +164,32 @@ class GeneratorRefusalTest(unittest.TestCase):
     def setUp(self) -> None:
         self.generator = load_generator()
 
-    def variant(self, reason: str, **extra: dict) -> dict:
-        properties = {"type": {"const": "RECIPE_REJECTED"}, "reason": {"const": reason}, **extra}
+    def variant(self, failure: str, **extra: dict) -> dict:
+        properties = {"type": {"const": "RECIPE_REJECTED"}, "failure": {"const": failure}, **extra}
         return {"type": "object", "x-recipe-exit": "refusal", "additionalProperties": False, "required": list(properties),
                 "properties": properties}
 
     def schema_of(self, **definitions: dict) -> dict:
-        return {"oneOf": [{"$ref": f"#/$defs/{reason}"} for reason in definitions], "$defs": definitions}
+        return {"oneOf": [{"$ref": f"#/$defs/{failure}"} for failure in definitions], "$defs": definitions}
 
     def test_each_malformed_schema_is_refused_by_name(self) -> None:
         refusal = self.generator.Refusal
         open_variant = self.variant("OPEN")
         open_variant["additionalProperties"] = True
         optional = self.variant("OPTIONAL", note={"type": "string", "minLength": 1})
-        optional["required"] = ["type", "reason"]
+        optional["required"] = ["type", "failure"]
         cases = {
             refusal.SCHEMA_UNREADABLE: "{",
             refusal.VARIANTS_MISMATCHED: json.dumps({"oneOf": [], "$defs": {"A": self.variant("A")}}),
             refusal.VARIANT_NOT_CLOSED: json.dumps(self.schema_of(OPEN=open_variant)),
             refusal.VARIANT_NOT_CLOSED + "/optional": json.dumps(self.schema_of(OPTIONAL=optional)),
-            refusal.REASON_INVALID: json.dumps(self.schema_of(lower=self.variant("lower"))),
-            refusal.REASON_INVALID + "/mismatch": json.dumps(self.schema_of(A=self.variant("B"))),
+            refusal.FAILURE_INVALID: json.dumps(self.schema_of(lower=self.variant("lower"))),
+            refusal.FAILURE_INVALID + "/mismatch": json.dumps(self.schema_of(A=self.variant("B"))),
             refusal.ENVELOPE_INVALID: json.dumps(self.schema_of(A={**self.variant("A"), "properties": {
-                "reason": {"const": "A"}, "type": {"const": "RECIPE_REJECTED"}}, "required": ["reason", "type"]})),
+                "failure": {"const": "A"}, "type": {"const": "RECIPE_REJECTED"}}, "required": ["failure", "type"]})),
+            # The field was once named reason. No alias remains: a variant that names its failure reason is refused.
+            refusal.ENVELOPE_INVALID + "/retired": json.dumps(self.schema_of(A={**self.variant("A"), "properties": {
+                "type": {"const": "RECIPE_REJECTED"}, "reason": {"const": "A"}}, "required": ["type", "reason"]})),
             refusal.PROPERTY_UNSUPPORTED: json.dumps(self.schema_of(A=self.variant("A", n={"type": "number"}))),
             refusal.EXIT_INVALID: json.dumps(self.schema_of(A={**self.variant("A"), "x-recipe-exit": "warning"})),
             refusal.EXIT_INVALID + "/absent": json.dumps(self.schema_of(
@@ -200,7 +203,7 @@ class GeneratorRefusalTest(unittest.TestCase):
 
 
 class ScopeValueRefusalTest(unittest.TestCase):
-    """A bad scope value refuses with one {type, reason} document and status 2, before any Kast call, for each command."""
+    """A bad scope value refuses with one {type, failure} document and status 2, before any Kast call, for each command."""
 
     def refusal(self, *arguments: str) -> tuple[int, str]:
         # A Kast that fails loudly: the refusal must come before any call.
@@ -224,10 +227,10 @@ class ScopeValueRefusalTest(unittest.TestCase):
             ("uses", "--ref", ref, "--dispatch", "--impl-sources=bogus"): "SOURCES_INVALID",
             ("uses", "--ref", ref, "--dispatch", "--site-generated=no"): "GENERATED_INVALID",
         }
-        for arguments, reason in cases.items():
+        for arguments, failure in cases.items():
             with self.subTest(arguments=arguments):
                 status, stdout = self.refusal(*arguments)
-                self.assertEqual((2, {"type": "RECIPE_REJECTED", "reason": reason}), (status, json.loads(stdout)))
+                self.assertEqual((2, {"type": "RECIPE_REJECTED", "failure": failure}), (status, json.loads(stdout)))
 
 
 if __name__ == "__main__":

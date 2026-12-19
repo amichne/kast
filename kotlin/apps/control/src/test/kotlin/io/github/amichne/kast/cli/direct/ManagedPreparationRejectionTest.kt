@@ -1,7 +1,17 @@
 package io.github.amichne.kast.cli.direct
 
 import io.github.amichne.kast.appserver.DaemonOperationFailure
+import io.github.amichne.kast.appserver.DaemonOperationInputFailure
+import io.github.amichne.kast.appserver.DaemonOperationProtocolFailure
+import io.github.amichne.kast.appserver.DaemonRuntimeSettingsFailure
+import io.github.amichne.kast.appserver.ide.ExistingIdeFailure
+import io.github.amichne.kast.appserver.query.PublicToolParameter
+import io.github.amichne.kast.appserver.query.PublicToolRule
 import io.github.amichne.kast.appserver.runtime.WorkspaceDemandCause
+import io.github.amichne.kast.appserver.runtime.WorkspacePreparationFailure
+import io.github.amichne.kast.distribution.contract.WorkspaceConfigurationConflict
+import io.github.amichne.kast.distribution.contract.configuration.ConfigurationSource
+import io.github.amichne.kast.distribution.managed.CanonicalRootFailure
 import io.github.amichne.kast.protocol.contract.GradleJvmRejection
 import io.github.amichne.kast.protocol.contract.GradleJvmRejectionReason
 import io.github.amichne.kast.protocol.contract.GradleJvmSource
@@ -16,7 +26,12 @@ import org.junit.jupiter.api.Test
 class ManagedPreparationRejectionTest {
     @Serializable private data class ExpectedJvm(val reason: String, val source: String)
 
-    @Serializable private data class Cause(val type: String, val reason: String, val gradleJvm: ExpectedJvm)
+    @Serializable
+    private data class Cause(
+        val type: String,
+        val reason: String,
+        @kotlinx.serialization.SerialName("gradle_jvm") val gradleJvm: ExpectedJvm,
+    )
 
     @Serializable private data class Failure(val type: String, val id: String, val cause: Cause)
 
@@ -65,10 +80,65 @@ class ManagedPreparationRejectionTest {
     fun `unrelated and legacy failures gain no JVM evidence or advice`() {
         for (reason in listOf(IdeLifecycleFailure.IMPORT_FAILED, IdeLifecycleFailure.GRADLE_JVM_UNAVAILABLE)) {
             val encoded = rejection(WorkspaceDemandCause.Lifecycle(reason))
-            val failure = LegacyFailure("workspace", "request", LegacyCause("lifecycle", reason.name))
+            val failure = LegacyFailure("WORKSPACE", "request", LegacyCause("LIFECYCLE", reason.name))
             val expected = LegacyRejection("REJECTED", "MANAGED_PREPARATION", failure)
             assertEquals(expected, Json.decodeFromString<LegacyRejection>(encoded))
         }
+    }
+
+    @Test
+    fun `every preparation failure prints SCREAMING discriminators and snake fields`() {
+        val failures =
+            listOf(
+                DaemonOperationFailure.Protocol(DaemonOperationProtocolFailure.UNAVAILABLE),
+                DaemonOperationFailure.Root(CanonicalRootFailure.ROOT_MARKER_NOT_FOUND),
+                DaemonOperationFailure.Input(DaemonOperationInputFailure.SchemaMismatch),
+                DaemonOperationFailure.Input(
+                    DaemonOperationInputFailure.Constraint(
+                        PublicToolParameter.SOURCE_WORD,
+                        setOf(PublicToolParameter.LOCATION_FILE),
+                        PublicToolRule.SIMPLE_NAME,
+                    )
+                ),
+                DaemonOperationFailure.Input(
+                    DaemonOperationInputFailure.RuntimeSettings(DaemonRuntimeSettingsFailure.CapacityExceeded)
+                ),
+                DaemonOperationFailure.Preparation(WorkspacePreparationFailure.entries.first()),
+                DaemonOperationFailure.Workspace("request", WorkspaceDemandCause.HostChanged),
+                DaemonOperationFailure.ManagedWorkspace(
+                    WorkspaceConfigurationConflict.GradleSelection(
+                        listOf(":a"),
+                        listOf(":b"),
+                        ConfigurationSource.COMMAND_LINE,
+                    )
+                ),
+                DaemonOperationFailure.Host(ExistingIdeFailure.HOST_UNAVAILABLE),
+            )
+        val printed = failures.map { managedPreparationRejected(it).document.value }
+        val discriminators =
+            printed.flatMap { text -> Regex(""""type":"([^"]*)"""").findAll(text).map { it.groupValues[1] }.toList() }
+        assertEquals(
+            listOf(
+                "PROTOCOL",
+                "ROOT",
+                "INPUT",
+                "SCHEMA_MISMATCH",
+                "INPUT",
+                "CONSTRAINT",
+                "INPUT",
+                "RUNTIME_SETTINGS",
+                "CAPACITY_EXCEEDED",
+                "PREPARATION",
+                "WORKSPACE",
+                "HOST_CHANGED",
+                "MANAGED_WORKSPACE",
+                "GRADLE_IMPORT_SELECTION",
+                "HOST",
+            ),
+            discriminators,
+        )
+        assertTrue(printed[3].contains(""""first_parameter":"SOURCE_WORD","remaining_parameters":["LOCATION_FILE"]"""))
+        assertTrue(printed[7].contains(""""requested_names":[":a"],"selected_names":[":b"]"""))
     }
 
     private fun recovery(reason: GradleJvmRejectionReason, source: GradleJvmSource): String {
@@ -80,8 +150,8 @@ class ManagedPreparationRejectionTest {
         val document = Json.decodeFromString<Rejection>(rejection(cause))
         assertEquals("REJECTED", document.status)
         assertEquals("MANAGED_PREPARATION", document.boundary)
-        val expected = Cause("lifecycle", "GRADLE_JVM_UNAVAILABLE", ExpectedJvm(reason.name, source.name))
-        assertEquals(Failure("workspace", "request", expected), document.failure)
+        val expected = Cause("LIFECYCLE", "GRADLE_JVM_UNAVAILABLE", ExpectedJvm(reason.name, source.name))
+        assertEquals(Failure("WORKSPACE", "request", expected), document.failure)
         return document.recovery
     }
 

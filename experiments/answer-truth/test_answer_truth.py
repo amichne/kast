@@ -90,7 +90,7 @@ class AnswerTest(unittest.TestCase):
 
     def test_each_refusal_shape_names_its_reason(self) -> None:
         cases = {
-            '{"type":"RECIPE_REJECTED","reason":"LINE_UNAVAILABLE"}': "recipe:LINE_UNAVAILABLE",
+            '{"type":"RECIPE_REJECTED","failure":"LINE_UNAVAILABLE"}': "recipe:LINE_UNAVAILABLE",
             '{"type":"REJECTED_DOCUMENT","document":{"rejection":{"type":"COMPLETION_UNPROVEN"}}}':
                 "kast:COMPLETION_UNPROVEN",
             '{"type":"REJECTED_DOCUMENT","document":{"operation":"source.read","status":"REJECTED",'

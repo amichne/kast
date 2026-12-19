@@ -177,7 +177,7 @@ internal fun encodeCallersReport(report: CallersReport): String =
 internal data class CallersRefusal(
     /** First, as the recipe shell reads a refusal from its opening characters. */
     @EncodeDefault(EncodeDefault.Mode.ALWAYS) val type: SitesRefusalType = SitesRefusalType.RECIPE_REJECTED,
-    val reason: CallersRefusalReason,
+    @kotlinx.serialization.SerialName("failure") val reason: CallersRefusalReason,
 )
 
 /** Each reason the callers command states no report, other than a page refusal, with its exit status. */

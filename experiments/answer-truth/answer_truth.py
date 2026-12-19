@@ -322,7 +322,7 @@ def proves_complete(completeness: object) -> bool:
 def rejection_reason(document: Mapping[str, object]) -> str:
     """The reason a recipe or Kast document gives for refusing, as one token."""
     if document.get("type") == "RECIPE_REJECTED":
-        return f"recipe:{document.get('reason')}"
+        return f"recipe:{document.get('failure')}"
     inner = document.get("document")
     if isinstance(inner, dict):
         rejection = cast(dict[str, object], inner).get("rejection")

@@ -276,22 +276,12 @@ class NativeCaseResult:
             raise ValueError(f"native case failed: {case} (exit {self.code})")
         return self.response
 
-    def requests_fresh_read(self) -> bool:
+    def requests_fresh_read(self, contract: AnswerContract) -> bool:
         if self.code != 10:
             return False
         match product.document(self.response):
-            case {
-                "type": "REJECTED_DOCUMENT",
-                "document": {
-                    "schemaVersion": int() as version,
-                    "outcome": "rejected",
-                    "failure": "FRESHNESS_REJECTED",
-                    "detail": "MOVED",
-                    "stage": "CONTENT_REVALIDATION" | "EPOCH_OBSERVATION" | "MODEL_CAPTURE",
-                    "recovery": {"kind": "restart_read"},
-                },
-            }:
-                return type(version) is int and version == 1
+            case {"type": "REJECTED_DOCUMENT", "document": dict() as document}:
+                return contract.moved_read(document)
             case _:
                 return False
 
@@ -355,6 +345,40 @@ class AnswerContract(Enum):
                 return "complete"
             case AnswerContract.CONTRACT_24:
                 return "COMPLETE"
+
+    def moved_read(self, document: dict[str, object]) -> bool:
+        """Whether a hosted read rejection asks for one fresh read because the source moved.
+
+        Contract 24 Control prints the host rejection in the public spelling. Earlier Controls
+        printed the host transport spelling.
+        """
+        match self:
+            case AnswerContract.BEFORE_24:
+                match document:
+                    case {
+                        "schemaVersion": int() as version,
+                        "outcome": "rejected",
+                        "failure": "FRESHNESS_REJECTED",
+                        "detail": "MOVED",
+                        "stage": "CONTENT_REVALIDATION" | "EPOCH_OBSERVATION" | "MODEL_CAPTURE",
+                        "recovery": {"kind": "restart_read"},
+                    }:
+                        return type(version) is int and version == 1
+                    case _:
+                        return False
+            case AnswerContract.CONTRACT_24:
+                match document:
+                    case {
+                        "schema_version": int() as version,
+                        "outcome": "REJECTED",
+                        "failure": "FRESHNESS_REJECTED",
+                        "detail": "MOVED",
+                        "stage": "CONTENT_REVALIDATION" | "EPOCH_OBSERVATION" | "MODEL_CAPTURE",
+                        "recovery": {"kind": "RESTART_READ"},
+                    }:
+                        return type(version) is int and version == 1
+                    case _:
+                        return False
 
 
 def complete(raw: bytes, name: str, expected_file: Path, contract: AnswerContract) -> str:
@@ -561,9 +585,11 @@ class Probe:
         )
         return result.expect(case, rejected=rejected)
 
-    def read_after_restart(self, read: RestartRead, workspace: Path) -> bytes:
+    def read_after_restart(
+        self, read: RestartRead, workspace: Path, contract: AnswerContract
+    ) -> bytes:
         result = self._invoke(read.value, workspace, read.arguments)
-        if result.requests_fresh_read():
+        if result.requests_fresh_read(contract):
             return self.run(f"{read.value}-fresh-read", workspace, read.arguments)
         return result.expect(read.value)
 
@@ -1035,7 +1061,7 @@ def fresh_part(probe: Probe, subject: Subject) -> None:
     probe.stopped_endpoints(observed_host)
     probe.completed.add(acceptance.Case.CLEANUP)
     restarted = complete(
-        probe.read_after_restart(RestartRead.DECLARATION, roots[0]),
+        probe.read_after_restart(RestartRead.DECLARATION, roots[0], AnswerContract.CONTRACT_24),
         "invokeCallback",
         roots[0] / INVOCATION_FILE,
         AnswerContract.CONTRACT_24,
@@ -1049,7 +1075,7 @@ def fresh_part(probe: Probe, subject: Subject) -> None:
     ):
         raise ValueError("stop did not replace the native Host process incarnation")
     _ = probe.require_callers(
-        probe.read_after_restart(RestartRead.CALLERS, roots[0]),
+        probe.read_after_restart(RestartRead.CALLERS, roots[0], AnswerContract.CONTRACT_24),
         roots[0],
         CALLERS | {"freshExternalCaller"},
         restarted,

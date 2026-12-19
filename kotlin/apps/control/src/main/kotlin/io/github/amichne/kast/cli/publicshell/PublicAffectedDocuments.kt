@@ -229,7 +229,7 @@ private constructor(
 internal data class AffectedRefusal(
     /** First, as the recipe shell reads a refusal from its opening characters. */
     @EncodeDefault(EncodeDefault.Mode.ALWAYS) val type: SitesRefusalType = SitesRefusalType.RECIPE_REJECTED,
-    val reason: AffectedRefusalReason,
+    @kotlinx.serialization.SerialName("failure") val reason: AffectedRefusalReason,
 )
 
 /** Each reason the affected command states no report, with the shell status it exits with. */

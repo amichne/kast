@@ -152,7 +152,7 @@ A partial or rejected page passes through unchanged with its exit status.
 With `--accepted-completeness=partial`, the command reads the confirmed rows of a partial or unproven answer.
 Its `completeness.state` is then `PARTIAL`, and `gaps` names each reason, such as `PARTIAL_REPLY`.
 A complete report exits 0. A partial report exits 10, as a partial `callers` report does.
-A refusal is `{"type":"RECIPE_REJECTED","reason":TOKEN}`. It exits 5 when a source line is unreadable and 6 otherwise.
+A refusal is `{"type":"RECIPE_REJECTED","failure":TOKEN}`. It exits 5 when a source line is unreadable and 6 otherwise.
 
 ## List callers with their recovery
 
@@ -182,7 +182,7 @@ A listed source use or callable reference has no proven caller. Do not report th
 caller.
 The relation scope flags apply to both reads. `--declared-effects` and `--accepted-completeness` apply to the
 `callers` query. The reference sites always accept only a complete answer.
-A refusal is `{"type":"RECIPE_REJECTED","reason":TOKEN}`, with the exit status of its reason.
+A refusal is `{"type":"RECIPE_REJECTED","failure":TOKEN}`, with the exit status of its failure.
 
 ## List uses outside a diff
 
@@ -226,7 +226,7 @@ With `--accepted-completeness=partial`, each use list accepts a partial answer a
 The `completeness` of that list has the state `PARTIAL` and its gaps, and the report exits 10.
 The declaration listings, the supers lists and the removed declarations stay complete-only, because each of them
 must prove that a declaration or a use is absent. Each of them still names its own reason when it is not proven.
-A refusal is `{"type":"RECIPE_REJECTED","reason":TOKEN}`, with the exit status of its reason.
+A refusal is `{"type":"RECIPE_REJECTED","failure":TOKEN}`, with the exit status of its failure.
 
 ## Follow the value of one call
 

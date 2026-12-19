@@ -169,13 +169,13 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason"
+        "failure"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "ACCEPTED_COMPLETENESS_INVALID"
         }
       }
@@ -187,14 +187,14 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason",
+        "failure",
         "candidates"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "AMBIGUOUS_DECLARATION"
         },
         "candidates": {
@@ -233,13 +233,13 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason"
+        "failure"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "CANDIDATE_MISSING"
         }
       }
@@ -251,13 +251,13 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason"
+        "failure"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "COLLECT_REQUIRES_START"
         }
       }
@@ -269,7 +269,7 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason",
+        "failure",
         "explanation",
         "recovery"
       ],
@@ -277,7 +277,7 @@
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "COMPILER_GENERATED"
         },
         "explanation": {
@@ -295,13 +295,13 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason"
+        "failure"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "CONSTRUCTOR_SELECTION_INCOMPLETE"
         }
       }
@@ -313,13 +313,13 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason"
+        "failure"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "CONTEXT_UNRECOGNIZED"
         }
       }
@@ -331,13 +331,13 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason"
+        "failure"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "DECLARED_EFFECT_SET_IDS_INVALID"
         }
       }
@@ -349,13 +349,13 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason"
+        "failure"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "EVIDENCE_CURSOR_STALLED"
         }
       }
@@ -367,13 +367,13 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason"
+        "failure"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "EXACT_REF_UNAVAILABLE"
         }
       }
@@ -385,13 +385,13 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason"
+        "failure"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "FIELD_UNKNOWN"
         }
       }
@@ -403,13 +403,13 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason"
+        "failure"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "FLAG_NOT_A_RELATION_SCOPE"
         }
       }
@@ -421,13 +421,13 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason"
+        "failure"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "FLAG_OWNED_BY_RECIPE"
         }
       }
@@ -439,13 +439,13 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason"
+        "failure"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "FLOW_INVALID"
         }
       }
@@ -457,13 +457,13 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason"
+        "failure"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "GENERATED_INVALID"
         }
       }
@@ -475,14 +475,14 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason",
+        "failure",
         "recovery"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "IMPACT_VIEW_CONFLICT"
         },
         "recovery": {
@@ -497,13 +497,13 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason"
+        "failure"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "LINE_UNAVAILABLE"
         }
       }
@@ -515,13 +515,13 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason"
+        "failure"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "LOCATION_UNAVAILABLE"
         }
       }
@@ -533,13 +533,13 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason"
+        "failure"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "MAX_DECLARATIONS_INVALID"
         }
       }
@@ -551,13 +551,13 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason"
+        "failure"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "MAX_USES_INVALID"
         }
       }
@@ -569,13 +569,13 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason"
+        "failure"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "NAME_INVALID"
         }
       }
@@ -587,13 +587,13 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason"
+        "failure"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "NAME_NOT_REPRESENTABLE"
         }
       }
@@ -605,14 +605,14 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason",
+        "failure",
         "recovery"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "NO_DECLARATION"
         },
         "recovery": {
@@ -627,14 +627,14 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason",
+        "failure",
         "candidates"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "NO_DECLARATION_AT_LINE"
         },
         "candidates": {
@@ -673,13 +673,13 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason"
+        "failure"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "OWNER_UNRECOGNIZED"
         }
       }
@@ -691,13 +691,13 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason"
+        "failure"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "PACKAGE_NAME_INVALID"
         }
       }
@@ -709,13 +709,13 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason"
+        "failure"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "PAGES_NOT_RETAINED"
         }
       }
@@ -727,13 +727,13 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason"
+        "failure"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "PAGE_OUTPUT_UNSUPPORTED"
         }
       }
@@ -745,13 +745,13 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason"
+        "failure"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "PAGE_UNREADABLE"
         }
       }
@@ -763,14 +763,14 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason",
+        "failure",
         "recovery"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "PATH_INDEX_INVALID"
         },
         "recovery": {
@@ -785,13 +785,13 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason"
+        "failure"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "PATH_NOT_REPRESENTABLE"
         }
       }
@@ -803,7 +803,7 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason",
+        "failure",
         "path",
         "shown",
         "recovery"
@@ -812,7 +812,7 @@
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "PATH_NOT_SHOWN"
         },
         "path": {
@@ -837,13 +837,13 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason"
+        "failure"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "REQUEST_TAKES_ONE_FILE"
         }
       }
@@ -855,13 +855,13 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason"
+        "failure"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "SEED_INDEX_INVALID"
         }
       }
@@ -873,13 +873,13 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason"
+        "failure"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "SELECTION_INCOMPLETE"
         }
       }
@@ -891,13 +891,13 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason"
+        "failure"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "SELECTOR_FILE_UNAVAILABLE"
         }
       }
@@ -909,13 +909,13 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason"
+        "failure"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "SIGNATURE_UNAVAILABLE"
         }
       }
@@ -927,13 +927,13 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason"
+        "failure"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "SIGNATURE_UNRECOGNIZED"
         }
       }
@@ -945,13 +945,13 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason"
+        "failure"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "SOURCES_INVALID"
         }
       }
@@ -963,13 +963,13 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason"
+        "failure"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "SOURCE_LINE_UNREADABLE"
         }
       }
@@ -981,13 +981,13 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason"
+        "failure"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "SUBJECT_INCOMPLETE"
         }
       }
@@ -999,13 +999,13 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason"
+        "failure"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "SUBJECT_KIND_UNRECOGNIZED"
         }
       }
@@ -1017,7 +1017,7 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason",
+        "failure",
         "kind",
         "recovery"
       ],
@@ -1025,7 +1025,7 @@
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "SUBJECT_NOT_OVERRIDABLE"
         },
         "kind": {
@@ -1050,13 +1050,13 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason"
+        "failure"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "TARGET_UNRECOGNIZED"
         }
       }
@@ -1068,13 +1068,13 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason"
+        "failure"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "TEMPORARY_FILE_UNAVAILABLE"
         }
       }
@@ -1086,13 +1086,13 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason"
+        "failure"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "TEXT_SEARCH_FAILED"
         }
       }
@@ -1104,7 +1104,7 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason",
+        "failure",
         "name",
         "total",
         "candidates",
@@ -1114,7 +1114,7 @@
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "TOO_MANY_DECLARATIONS"
         },
         "name": {
@@ -1157,13 +1157,13 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason"
+        "failure"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "VALUE_NOT_REPRESENTABLE"
         }
       }
@@ -1175,13 +1175,13 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason"
+        "failure"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "WALK_BOUND_UNCONFIRMED"
         }
       }
@@ -1193,14 +1193,14 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason",
+        "failure",
         "recovery"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "WALK_DEPTH_INVALID"
         },
         "recovery": {
@@ -1215,13 +1215,13 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason"
+        "failure"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "WALK_DISPATCH_REQUIRES_CALLERS"
         }
       }
@@ -1233,14 +1233,14 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "reason",
+        "failure",
         "recovery"
       ],
       "properties": {
         "type": {
           "const": "RECIPE_REJECTED"
         },
-        "reason": {
+        "failure": {
           "const": "WALK_RELATION_INVALID"
         },
         "recovery": {

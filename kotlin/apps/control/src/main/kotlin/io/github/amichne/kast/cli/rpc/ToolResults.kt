@@ -48,7 +48,7 @@ internal object ToolResults {
             is CliExit.Qualified -> variant(document) == ToolResultVariant.PARTIAL
             is CliExit.OperationRejected ->
                 variant(document) in setOf(ToolResultVariant.REJECTED, ToolResultVariant.HOST_REJECTED) ||
-                    document["outcome"] == JsonPrimitive("rejected")
+                    document["outcome"] == JsonPrimitive("REJECTED")
             is CliExit.BoundaryRejected,
             is CliExit.PublicInputRejected,
             is CliExit.Delegated -> false

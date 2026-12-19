@@ -1,48 +1,4 @@
 {
-  "013accf019fced12cf886ab1": {
-    "completeness": {
-      "state": "COMPLETE",
-      "failures": 0,
-      "omissions": 0,
-      "total": 2,
-      "excluded_callback_calls": 4,
-      "gaps": []
-    },
-    "uses": {
-      "b.kt": [
-        "2: val v2 = value()",
-        "7: val v7 = value()"
-      ]
-    },
-    "documentation_links": 0,
-    "import_lines": 0,
-    "callable_references": 0,
-    "labels": 0,
-    "uses_total": 5,
-    "accounted": "b.kt:2:9\nb.kt:7:9\nb.kt:11:10\nc.kt:1:9\nc.kt:3:9"
-  },
-  "04e4b5ebbe275c8e4585594b": {
-    "completeness": {
-      "state": "COMPLETE",
-      "failures": 0,
-      "omissions": 0,
-      "total": 2,
-      "excluded_callback_calls": 4,
-      "gaps": []
-    },
-    "uses": {
-      "b.kt": [
-        "1: val x = \"é😀\" + value() + other.value",
-        "1: val x = \"é😀\" + value() + other.value"
-      ]
-    },
-    "documentation_links": 0,
-    "import_lines": 0,
-    "callable_references": 0,
-    "labels": 0,
-    "uses_total": 2,
-    "accounted": "b.kt:1:16\nb.kt:1:32"
-  },
   "0ef2b8153b366a69a42ced53": [
     "null result:v1:7a1c0e52-3b9d-4f6a-8c2e-5d4b3a2f1e0d THROUGH_DEPTH:2 OMITTED_EVIDENCE TRAVERSAL_INCOMPLETE",
     {
@@ -137,7 +93,7 @@
       }
     ]
   ],
-  "1dbcfe57332a6b97210703ec": {
+  "1c16ceb98d907ad7c7df4841": {
     "completeness": {
       "state": "COMPLETE",
       "failures": 0,
@@ -148,15 +104,16 @@
     },
     "uses": {
       "b.kt": [
-        "1: val x = \"é😀\" + value() + other.value"
+        "2: val v2 = value()",
+        "7: val v7 = value()"
       ]
     },
     "documentation_links": 0,
     "import_lines": 0,
     "callable_references": 0,
     "labels": 0,
-    "uses_total": 1,
-    "accounted": "b.kt:1:16"
+    "uses_total": 5,
+    "accounted": "b.kt:2:9\nb.kt:7:9\nb.kt:11:10\nc.kt:1:9\nc.kt:3:9"
   },
   "2118de131999b92fe795e864": {
     "completeness": {
@@ -183,7 +140,7 @@
     "callable_references": 0,
     "labels": 0
   },
-  "2a79a1eed0edd1c8babc4e93": {
+  "23f76af904e713b1f251c05f": {
     "completeness": {
       "state": "COMPLETE",
       "failures": 0,
@@ -192,19 +149,15 @@
       "excluded_callback_calls": 4,
       "gaps": []
     },
-    "uses": {
-      "b.kt": [
-        "1: value()"
-      ]
-    },
+    "uses": {},
     "documentation_links": 0,
     "import_lines": 0,
     "callable_references": 0,
     "labels": 0,
-    "uses_total": 3,
-    "accounted": "b.kt:1:0\nb.kt:2:0\nb.kt:3:0"
+    "uses_total": 0,
+    "accounted": ""
   },
-  "2d9e1867c31837a683e51c9d": {
+  "2a92b6d11cf5a131e999e38c": {
     "completeness": {
       "state": "COMPLETE",
       "failures": 0,
@@ -215,15 +168,37 @@
     },
     "uses": {
       "b.kt": [
-        "1: val x = value()"
+        "2: val x = value()"
       ]
     },
     "documentation_links": 0,
-    "import_lines": 0,
+    "import_lines": 1,
     "callable_references": 0,
     "labels": 0,
     "uses_total": 1,
-    "accounted": "b.kt:1:8"
+    "accounted": "b.kt:1:12\nb.kt:2:8"
+  },
+  "3252ce74cafaadd3baa07972": {
+    "completeness": {
+      "state": "COMPLETE",
+      "failures": 0,
+      "omissions": 0,
+      "total": 2,
+      "excluded_callback_calls": 4,
+      "gaps": []
+    },
+    "uses": {
+      "b.kt": [
+        "1: val x = value() + other.value",
+        "1: val x = value() + other.value"
+      ]
+    },
+    "documentation_links": 0,
+    "import_lines": 0,
+    "callable_references": 0,
+    "labels": 0,
+    "uses_total": 2,
+    "accounted": "b.kt:1:8\nb.kt:1:24"
   },
   "3ace6d3ceeb67920d1928223": [
     "MORE 1 0",
@@ -244,31 +219,6 @@
       }
     ]
   ],
-  "426e2e7e9c18272c37210ce5": {
-    "completeness": {
-      "state": "COMPLETE",
-      "failures": 0,
-      "omissions": 0,
-      "total": 2,
-      "excluded_callback_calls": 4,
-      "gaps": []
-    },
-    "uses": {
-      "b.kt": [
-        "1: value()"
-      ],
-      "m/src/integrationTest/kotlin/T.kt": [
-        "1: value()",
-        "2: value()"
-      ]
-    },
-    "documentation_links": 0,
-    "import_lines": 0,
-    "callable_references": 0,
-    "labels": 0,
-    "uses_total": 3,
-    "accounted": "b.kt:1:0\nm/src/integrationTest/kotlin/T.kt:1:0\nm/src/integrationTest/kotlin/T.kt:2:0"
-  },
   "4357dab1c7aabe33492bb1a5": {
     "type": "REJECTED_DOCUMENT",
     "document": {
@@ -283,7 +233,7 @@
       }
     }
   },
-  "4d1d7b62c3c15edf30f8ba7c": {
+  "475dbfde6a34ef058ca86901": {
     "completeness": {
       "state": "COMPLETE",
       "failures": 0,
@@ -292,18 +242,13 @@
       "excluded_callback_calls": 4,
       "gaps": []
     },
-    "uses": {
-      "b.kt": [
-        "1: val x = value() + other.value",
-        "2: val y = value()"
-      ]
-    },
+    "uses": {},
     "documentation_links": 0,
     "import_lines": 0,
     "callable_references": 0,
     "labels": 0,
-    "uses_total": 2,
-    "accounted": "b.kt:1:8\nb.kt:2:8"
+    "uses_total": 0,
+    "accounted": ""
   },
   "5086ef6d5bf523ba4ee30625": [
     "null",
@@ -340,6 +285,52 @@
       }
     ]
   ],
+  "536b7354fa18bd0b9db95e4e": {
+    "completeness": {
+      "state": "COMPLETE",
+      "failures": 0,
+      "omissions": 0,
+      "total": 2,
+      "excluded_callback_calls": 4,
+      "gaps": []
+    },
+    "uses": {
+      "b.kt": [
+        "1: val x = value() + valueOf + my_value"
+      ]
+    },
+    "documentation_links": 0,
+    "import_lines": 0,
+    "callable_references": 0,
+    "labels": 0,
+    "uses_total": 1,
+    "accounted": "b.kt:1:8"
+  },
+  "56b4975dfc3898a386dc46eb": {
+    "completeness": {
+      "state": "COMPLETE",
+      "failures": 0,
+      "omissions": 0,
+      "total": 2,
+      "excluded_callback_calls": 4,
+      "gaps": []
+    },
+    "uses": {
+      "b.kt": [
+        "1: value()"
+      ],
+      "m/src/integrationTest/kotlin/T.kt": [
+        "1: value()",
+        "2: value()"
+      ]
+    },
+    "documentation_links": 0,
+    "import_lines": 0,
+    "callable_references": 0,
+    "labels": 0,
+    "uses_total": 3,
+    "accounted": "b.kt:1:0\nm/src/integrationTest/kotlin/T.kt:1:0\nm/src/integrationTest/kotlin/T.kt:2:0"
+  },
   "5c5b272501b341a787fc857c": {
     "completeness": {
       "state": "COMPLETE",
@@ -415,7 +406,28 @@
       }
     ]
   ],
-  "6b370794bbd2ae36b7fe2073": {
+  "760167b591c446a68748b78c": {
+    "completeness": {
+      "state": "COMPLETE",
+      "failures": 0,
+      "omissions": 0,
+      "total": 2,
+      "excluded_callback_calls": 4,
+      "gaps": []
+    },
+    "uses": {
+      "b.kt": [
+        "1: value()"
+      ]
+    },
+    "documentation_links": 0,
+    "import_lines": 0,
+    "callable_references": 0,
+    "labels": 0,
+    "uses_total": 3,
+    "accounted": "b.kt:1:0\nb.kt:2:0\nb.kt:3:0"
+  },
+  "779f89bedf00159582ea7217": {
     "completeness": {
       "state": "COMPLETE",
       "failures": 0,
@@ -432,26 +444,7 @@
     "uses_total": 0,
     "accounted": ""
   },
-  "6bd36632add15b0733bebfd1": {
-    "completeness": {
-      "state": "COMPLETE",
-      "failures": 0,
-      "omissions": 0,
-      "total": 2,
-      "excluded_callback_calls": 4,
-      "gaps": []
-    },
-    "uses": {
-      "b.kt": 1
-    },
-    "documentation_links": 0,
-    "import_lines": 0,
-    "callable_references": 0,
-    "labels": 0,
-    "uses_total": 1,
-    "accounted": "b.kt:1:8"
-  },
-  "7310c6c26e4f3b41033bfe73": {
+  "787fdd7fe6c67f639ad61ac6": {
     "completeness": {
       "state": "COMPLETE",
       "failures": 0,
@@ -462,21 +455,38 @@
     },
     "uses": {
       "b.kt": [
-        "2: val v2 = value()",
-        "7: val v7 = value()",
-        "11: val v11 = value()"
-      ],
-      "c.kt": [
-        "1: val v1 = value()",
-        "3: val v3 = value()"
+        "1: val x = value() + other.value",
+        "2: val y = value()"
       ]
     },
     "documentation_links": 0,
     "import_lines": 0,
     "callable_references": 0,
     "labels": 0,
-    "uses_total": 5,
-    "accounted": "b.kt:2:9\nb.kt:7:9\nb.kt:11:10\nc.kt:1:9\nc.kt:3:9"
+    "uses_total": 2,
+    "accounted": "b.kt:1:8\nb.kt:2:8"
+  },
+  "83dd3e03595087b20db5464b": {
+    "completeness": {
+      "state": "COMPLETE",
+      "failures": 0,
+      "omissions": 0,
+      "total": 2,
+      "excluded_callback_calls": 4,
+      "gaps": []
+    },
+    "uses": {
+      "b.kt": [
+        "1: value()"
+      ],
+      "m/src/integrationTest/kotlin/T.kt": 2
+    },
+    "documentation_links": 0,
+    "import_lines": 0,
+    "callable_references": 0,
+    "labels": 0,
+    "uses_total": 3,
+    "accounted": "b.kt:1:0\nm/src/integrationTest/kotlin/T.kt:1:0\nm/src/integrationTest/kotlin/T.kt:2:0"
   },
   "841a8dc7c167f1c007a0b331": [
     "null result:v1:7a1c0e52-3b9d-4f6a-8c2e-5d4b3a2f1e0d EXHAUSTIVE:0 none none",
@@ -493,61 +503,6 @@
     },
     []
   ],
-  "8688618d66c3deb289598494": {
-    "completeness": {
-      "state": "COMPLETE",
-      "failures": 0,
-      "omissions": 0,
-      "total": 2,
-      "excluded_callback_calls": 4,
-      "gaps": []
-    },
-    "uses": {},
-    "documentation_links": 0,
-    "import_lines": 0,
-    "callable_references": 0,
-    "labels": 0,
-    "uses_total": 0,
-    "accounted": ""
-  },
-  "8be59920ccd7cb310463e689": {
-    "completeness": {
-      "state": "COMPLETE",
-      "failures": 0,
-      "omissions": 0,
-      "total": 2,
-      "excluded_callback_calls": 4,
-      "gaps": []
-    },
-    "uses": {},
-    "documentation_links": 0,
-    "import_lines": 0,
-    "callable_references": 0,
-    "labels": 0,
-    "uses_total": 0,
-    "accounted": ""
-  },
-  "8c771dfd29ffe4bbbe453ea9": {
-    "completeness": {
-      "state": "COMPLETE",
-      "failures": 0,
-      "omissions": 0,
-      "total": 2,
-      "excluded_callback_calls": 4,
-      "gaps": []
-    },
-    "uses": {
-      "b.kt": [
-        "2: val x = value()"
-      ]
-    },
-    "documentation_links": 0,
-    "import_lines": 1,
-    "callable_references": 0,
-    "labels": 0,
-    "uses_total": 1,
-    "accounted": "b.kt:1:12\nb.kt:2:8"
-  },
   "983d61ff8540ff60318b905c": {
     "completeness": {
       "state": "COMPLETE",
@@ -579,79 +534,7 @@
       }
     ]
   ],
-  "a67b9bee16830ba6fc2a01c8": {
-    "type": "PARTIAL",
-    "document": {
-      "status": "PARTIAL",
-      "items": []
-    }
-  },
-  "ae81c361e03044c850921f4b": {
-    "completeness": {
-      "state": "COMPLETE",
-      "failures": 0,
-      "omissions": 0,
-      "total": 2,
-      "excluded_callback_calls": 4,
-      "gaps": []
-    },
-    "uses": {
-      "b.kt": [
-        "1: val x = value() + valueOf + my_value"
-      ]
-    },
-    "documentation_links": 0,
-    "import_lines": 0,
-    "callable_references": 0,
-    "labels": 0,
-    "uses_total": 1,
-    "accounted": "b.kt:1:8"
-  },
-  "b482f319c5e0d13c913d532e": {
-    "completeness": {
-      "state": "COMPLETE",
-      "failures": 0,
-      "omissions": 0,
-      "total": 2,
-      "excluded_callback_calls": 4,
-      "gaps": []
-    },
-    "uses": {
-      "b.kt": [
-        "1: val x = value() + other.value",
-        "1: val x = value() + other.value"
-      ]
-    },
-    "documentation_links": 0,
-    "import_lines": 0,
-    "callable_references": 0,
-    "labels": 0,
-    "uses_total": 2,
-    "accounted": "b.kt:1:8\nb.kt:1:24"
-  },
-  "be45f0a7cbd2c1b7763e2676": {
-    "completeness": {
-      "state": "COMPLETE",
-      "failures": 0,
-      "omissions": 0,
-      "total": 2,
-      "excluded_callback_calls": 4,
-      "gaps": []
-    },
-    "uses": {
-      "b.kt": [
-        "1: value()"
-      ],
-      "m/src/integrationTest/kotlin/T.kt": 2
-    },
-    "documentation_links": 0,
-    "import_lines": 0,
-    "callable_references": 0,
-    "labels": 0,
-    "uses_total": 3,
-    "accounted": "b.kt:1:0\nm/src/integrationTest/kotlin/T.kt:1:0\nm/src/integrationTest/kotlin/T.kt:2:0"
-  },
-  "bea69e021ef4fd6e3dbbdd01": {
+  "a2f4260d46297047cdaf1b25": {
     "completeness": {
       "state": "COMPLETE",
       "failures": 0,
@@ -671,6 +554,74 @@
     "labels": 0,
     "uses_total": 1,
     "accounted": "b.kt:1:9"
+  },
+  "a3b25e99ff93297a9c8c089e": {
+    "completeness": {
+      "state": "COMPLETE",
+      "failures": 0,
+      "omissions": 0,
+      "total": 2,
+      "excluded_callback_calls": 4,
+      "gaps": []
+    },
+    "uses": {
+      "b.kt": 1
+    },
+    "documentation_links": 0,
+    "import_lines": 0,
+    "callable_references": 0,
+    "labels": 0,
+    "uses_total": 1,
+    "accounted": "b.kt:1:8"
+  },
+  "a67b9bee16830ba6fc2a01c8": {
+    "type": "PARTIAL",
+    "document": {
+      "status": "PARTIAL",
+      "items": []
+    }
+  },
+  "abd805fa2d1bbc74dfe7f03e": {
+    "completeness": {
+      "state": "COMPLETE",
+      "failures": 0,
+      "omissions": 0,
+      "total": 2,
+      "excluded_callback_calls": 4,
+      "gaps": []
+    },
+    "uses": {
+      "b.kt": [
+        "1: val x = value()"
+      ]
+    },
+    "documentation_links": 0,
+    "import_lines": 0,
+    "callable_references": 0,
+    "labels": 0,
+    "uses_total": 1,
+    "accounted": "b.kt:1:8"
+  },
+  "b51017758129109ec9339173": {
+    "completeness": {
+      "state": "PARTIAL",
+      "failures": 0,
+      "omissions": 0,
+      "total": 2,
+      "excluded_callback_calls": 4,
+      "gaps": [
+        "PARTIAL_REPLY"
+      ]
+    },
+    "uses": {
+      "b.kt": 1
+    },
+    "documentation_links": 0,
+    "import_lines": 0,
+    "callable_references": 0,
+    "labels": 0,
+    "uses_total": 1,
+    "accounted": "b.kt:2:8"
   },
   "beaa6a0d98f650a9dd79cc46": [
     "FINAL 0 0",
@@ -703,6 +654,55 @@
     "callable_references": 3,
     "labels": 4
   },
+  "bf9fe388eba69274238ec212": {
+    "completeness": {
+      "state": "COMPLETE",
+      "failures": 0,
+      "omissions": 0,
+      "total": 2,
+      "excluded_callback_calls": 4,
+      "gaps": []
+    },
+    "uses": {
+      "b.kt": [
+        "1: val x = \"é😀\" + value() + other.value",
+        "1: val x = \"é😀\" + value() + other.value"
+      ]
+    },
+    "documentation_links": 0,
+    "import_lines": 0,
+    "callable_references": 0,
+    "labels": 0,
+    "uses_total": 2,
+    "accounted": "b.kt:1:16\nb.kt:1:32"
+  },
+  "de78b9f1b0779d672434c0f7": {
+    "completeness": {
+      "state": "COMPLETE",
+      "failures": 0,
+      "omissions": 0,
+      "total": 2,
+      "excluded_callback_calls": 4,
+      "gaps": []
+    },
+    "uses": {
+      "b.kt": [
+        "2: val v2 = value()",
+        "7: val v7 = value()",
+        "11: val v11 = value()"
+      ],
+      "c.kt": [
+        "1: val v1 = value()",
+        "3: val v3 = value()"
+      ]
+    },
+    "documentation_links": 0,
+    "import_lines": 0,
+    "callable_references": 0,
+    "labels": 0,
+    "uses_total": 5,
+    "accounted": "b.kt:2:9\nb.kt:7:9\nb.kt:11:10\nc.kt:1:9\nc.kt:3:9"
+  },
   "e359041dd734bf8adfb96a51": {
     "completeness": {
       "state": "PARTIAL",
@@ -729,26 +729,26 @@
     "callable_references": 0,
     "labels": 0
   },
-  "eec5d8ba516e71776d9fa7f3": {
+  "e778a8a8df4a140e042e6884": {
     "completeness": {
-      "state": "PARTIAL",
+      "state": "COMPLETE",
       "failures": 0,
       "omissions": 0,
       "total": 2,
       "excluded_callback_calls": 4,
-      "gaps": [
-        "PARTIAL_REPLY"
-      ]
+      "gaps": []
     },
     "uses": {
-      "b.kt": 1
+      "b.kt": [
+        "1: val x = \"é😀\" + value() + other.value"
+      ]
     },
     "documentation_links": 0,
     "import_lines": 0,
     "callable_references": 0,
     "labels": 0,
     "uses_total": 1,
-    "accounted": "b.kt:2:8"
+    "accounted": "b.kt:1:16"
   },
   "fccb84b575f9458e78a3a4ca": {
     "type": "REJECTED_DOCUMENT",

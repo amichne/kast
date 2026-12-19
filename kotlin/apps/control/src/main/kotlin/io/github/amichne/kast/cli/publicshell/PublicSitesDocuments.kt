@@ -270,7 +270,7 @@ internal data class SitesReport(
 internal data class SitesRefusal(
     /** First, as the recipe shell reads a refusal from its opening characters. */
     @EncodeDefault(EncodeDefault.Mode.ALWAYS) val type: SitesRefusalType = SitesRefusalType.RECIPE_REJECTED,
-    val reason: SitesRefusalReason,
+    @kotlinx.serialization.SerialName("failure") val reason: SitesRefusalReason,
 )
 
 @Serializable

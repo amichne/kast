@@ -429,7 +429,8 @@ class LiveReadOutputSchemaTest {
     private fun validate(operation: CanonicalOperation, document: JsonObject) =
         outputSchema(operation)
             .validate(
-                completedSchemaEnvelope(document),
+                // The installed schema describes what Control prints: a Host read rejection in its public spelling.
+                completedSchemaEnvelope(io.github.amichne.kast.cli.rpc.publicHostedReadSpelling(document)),
                 InputFormat.JSON,
             )
 

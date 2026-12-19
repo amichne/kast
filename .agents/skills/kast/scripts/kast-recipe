@@ -7,7 +7,7 @@
 # Each command builds one compact JSON document per answer and prints it as text
 # on stdout; --json prints the document itself. A Kast rejection passes through
 # with Kast's exit status. A recipe refusal is {"type":"RECIPE_REJECTED",
-# "reason":TOKEN} and the fields that recipe-rejections.schema.json defines for
+# "failure":TOKEN} and the fields that recipe-rejections.schema.json defines for
 # TOKEN. It is printed as "Refused: TOKEN." Its schema entry names its status: 2 for
 # invalid arguments, 64 for a valid request that the recipe cannot answer.
 # --help or -h prints the usage of the selected command on stdout and exits 0. A command line that does not parse
@@ -708,7 +708,7 @@ FIND_SITES='if .completeness then . as $report
 | [($report.accounted // [])[] | .file + ":" + (.line | tostring) + ":"
     + (if .column == null then "*" else (.column | tostring) end)] as $keys
 | if any(($report.uses[], ($report.accounted // [])[]) | .file; test("[\"\\\\[:cntrl:]]"))
-  then {type: "RECIPE_REJECTED", reason: "PATH_NOT_REPRESENTABLE"}
+  then {type: "RECIPE_REJECTED", failure: "PATH_NOT_REPRESENTABLE"}
   else {completeness: $report.completeness,
     uses: (reduce $grouped.order[] as $file ({}; .[$file] = ($grouped.count[$file] // $grouped.body[$file]))),
     documentation_links: $report.documentation_links, import_lines: $report.import_lines,
@@ -1699,11 +1699,11 @@ included_builds() {
     done | sed -e 's|^\./||' -e 's|/*$||' | grep -v -e '^$' -e '[][*?\\ ]' -e '^\.\.' | sort -u
 }
 
-# A rejection as one short reason: a recipe refusal's reason, or Kast's rejection type with its limitations joined
+# A rejection as one short reason: a recipe refusal's failure, or Kast's rejection type with its limitations joined
 # by "+", such as COMPLETION_UNPROVEN:DISCOVERY_INCOMPLETE. Fails for any other document, which the caller then
 # prints whole.
 rejection_reason() {
-    reason=$(printf '%s' "$1" | head -n 1 | sed -n 's/^{"type":"RECIPE_REJECTED","reason":"\([A-Z_]*\)".*$/\1/p')
+    reason=$(printf '%s' "$1" | head -n 1 | sed -n 's/^{"type":"RECIPE_REJECTED","failure":"\([A-Z_]*\)".*$/\1/p')
     if [ -z "$reason" ]; then
         reason=$(printf '%s' "$1" | head -n 1 | sed -n 's/^.*"rejection":{"type":"\([A-Z_]*\)".*$/\1/p')
         limits=$(printf '%s' "$1" | head -n 1 | sed -n 's/^.*"limitations":\[\([A-Z_",]*\)\].*$/\1/p' | tr -d '"' | tr ',' '+')
@@ -2250,7 +2250,7 @@ function more(shown, total, indent) {
 }
 
 function refused(root,    line, candidates, i, c, signature) {
-    line = "Refused" (present(root, "name") ? " " str(root, "name") : "") ": " str(root, "reason")
+    line = "Refused" (present(root, "name") ? " " str(root, "name") : "") ": " str(root, "failure")
     if (present(root, "total")) line = line ", " plural(str(root, "total"), "declaration", "declarations")
     if (present(root, "kind")) line = line ", kind " str(root, "kind")
     print line "."
@@ -2845,7 +2845,7 @@ function joined(list,    i, out) {
 
 # A rejection document as one short reason.
 function reason(id,    document, r) {
-    if (str(id, "type") == "RECIPE_REJECTED") return str(id, "reason")
+    if (str(id, "type") == "RECIPE_REJECTED") return str(id, "failure")
     document = get(id, "document")
     r = document ? get(document, "rejection") : 0
     if (r && T[r] == "o" && present(r, "type")) return str(r, "type")

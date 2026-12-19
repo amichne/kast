@@ -38,10 +38,10 @@
       "not": {"anyOf": [{"required": ["complete"]}, {"required": ["unproven"]}, {"required": ["unchecked"]}]}
     },
     "Refusal": {
-      "description": "The command refused the request. reason names why; recipe-rejections.schema.json defines the other members of each reason.",
+      "description": "The command refused the request. failure names why; recipe-rejections.schema.json defines the other members of each failure.",
       "type": "object",
-      "required": ["type", "reason"],
-      "properties": {"type": {"const": "RECIPE_REJECTED"}, "reason": {"type": "string"}}
+      "required": ["type", "failure"],
+      "properties": {"type": {"const": "RECIPE_REJECTED"}, "failure": {"type": "string"}}
     },
     "KastReply": {
       "description": "A Kast reply that the command cannot read, printed unchanged with Kast's exit status, such as a rejection.",

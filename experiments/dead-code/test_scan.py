@@ -50,13 +50,13 @@ class Reply:
 
 @dataclass(frozen=True)
 class Preparation:
-    type: str = "preparation"
+    type: str = "PREPARATION"
     failure: str = "DEADLINE_EXCEEDED"
 
 
 @dataclass(frozen=True)
 class WorkspaceFailure:
-    type: str = "workspace"
+    type: str = "WORKSPACE"
     id: str = "workspace-1"
     cause: Preparation = Preparation()
 

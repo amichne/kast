@@ -161,7 +161,7 @@ def semantic_answer(status: int, text: str) -> truth.Answer:
     doc = json.loads(text)
     if not isinstance(doc, dict):
         raise ValueError("Expected a Kast document")
-    if status == 64 and doc.get("type") == "RECIPE_REJECTED" and doc.get("reason") == "NO_DECLARATION":
+    if status == 64 and doc.get("type") == "RECIPE_REJECTED" and doc.get("failure") == "NO_DECLARATION":
         # checkout() has proved the declaration exists. Local classes need not be selectable.
         return truth.read_answer(status, json.dumps(doc))
     if status == 10 and doc.get("type") == "REJECTED_DOCUMENT":

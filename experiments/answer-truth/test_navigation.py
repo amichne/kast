@@ -57,7 +57,7 @@ fun absent() = resend(4)
                 nav.semantic_answer(status, text)
 
     def test_unselectable_declaration_is_not_a_missing_or_malformed_invocation(self):
-        local = json.dumps({"type": "RECIPE_REJECTED", "reason": "NO_DECLARATION"})
+        local = json.dumps({"type": "RECIPE_REJECTED", "failure": "NO_DECLARATION"})
         self.assertEqual(nav.semantic_answer(64, local).rejection, "recipe:NO_DECLARATION")
         for status, output in [(64, local.replace("NO_DECLARATION", "FLAG_NOT_A_RELATION_SCOPE")), (10, local)]:
             with self.assertRaises(ValueError):

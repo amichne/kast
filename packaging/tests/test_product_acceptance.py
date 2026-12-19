@@ -140,14 +140,28 @@ class RejectedDocument:
 
 @dataclass(frozen=True)
 class ReadRecovery:
-    kind: str = "restart_read"
+    kind: str = "RESTART_READ"
 
 
 @dataclass(frozen=True)
 class MovedRead:
+    """A moved hosted read as contract 24 Control prints it."""
+
     detail: str = "MOVED"
     stage: str = "CONTENT_REVALIDATION"
     recovery: ReadRecovery = ReadRecovery()
+    schema_version: int = 1
+    outcome: str = "REJECTED"
+    failure: str = "FRESHNESS_REJECTED"
+
+
+@dataclass(frozen=True)
+class HostMovedRead:
+    """A moved hosted read as Control printed it before contract 24, in the host transport spelling."""
+
+    detail: str = "MOVED"
+    stage: str = "CONTENT_REVALIDATION"
+    recovery: ReadRecovery = ReadRecovery("restart_read")
     schemaVersion: int = 1
     outcome: str = "rejected"
     failure: str = "FRESHNESS_REJECTED"
@@ -155,7 +169,7 @@ class MovedRead:
 
 @dataclass(frozen=True)
 class MovedReply:
-    document: MovedRead = MovedRead()
+    document: MovedRead | HostMovedRead = MovedRead()
     type: str = "REJECTED_DOCUMENT"
 
 
@@ -268,10 +282,17 @@ class AcceptanceTest(unittest.TestCase):
                         )
                         with patch.object(probe, "run_captured", side_effect=replies) as invoke:
                             if status == 0:
-                                self.assertEqual(raw, runner.read_after_restart(read, root))
+                                self.assertEqual(
+                                    raw,
+                                    runner.read_after_restart(
+                                        read, root, probe.AnswerContract.CONTRACT_24
+                                    ),
+                                )
                             else:
                                 with self.assertRaisesRegex(ValueError, "fresh-read"):
-                                    _ = runner.read_after_restart(read, root)
+                                    _ = runner.read_after_restart(
+                                        read, root, probe.AnswerContract.CONTRACT_24
+                                    )
                         self.assertEqual(2, invoke.call_count)
                         # The same command, environment and input; only the start time differs.
                         first, fresh = (call.args for call in invoke.call_args_list)
@@ -294,13 +315,33 @@ class AcceptanceTest(unittest.TestCase):
             (10, replace(moved, detail="UNAVAILABLE")),
             (10, replace(moved, stage="SEMANTIC_READ")),
             (10, replace(moved, recovery=ReadRecovery("save_source"))),
-            (10, replace(moved, schemaVersion=2)),
+            (10, replace(moved, recovery=ReadRecovery("SAVE_SOURCE"))),
+            (10, replace(moved, schema_version=2)),
         ):
             response = json.dumps(asdict(MovedReply(document))).encode()
-            self.assertFalse(probe.NativeCaseResult(status, response).requests_fresh_read())
+            self.assertFalse(
+                probe.NativeCaseResult(status, response).requests_fresh_read(
+                    probe.AnswerContract.CONTRACT_24
+                )
+            )
         for stage in ("EPOCH_OBSERVATION", "MODEL_CAPTURE"):
             capture = json.dumps(asdict(MovedReply(replace(moved, stage=stage)))).encode()
-            self.assertTrue(probe.NativeCaseResult(10, capture).requests_fresh_read())
+            self.assertTrue(
+                probe.NativeCaseResult(10, capture).requests_fresh_read(
+                    probe.AnswerContract.CONTRACT_24
+                )
+            )
+
+    def test_restart_read_takes_each_spelling_only_under_its_own_contract(self) -> None:
+        public = json.dumps(asdict(MovedReply(MovedRead()))).encode()
+        host = json.dumps(asdict(MovedReply(HostMovedRead()))).encode()
+        for contract, accepted, refused in (
+            (probe.AnswerContract.CONTRACT_24, public, host),
+            (probe.AnswerContract.BEFORE_24, host, public),
+        ):
+            with self.subTest(contract=contract):
+                self.assertTrue(probe.NativeCaseResult(10, accepted).requests_fresh_read(contract))
+                self.assertFalse(probe.NativeCaseResult(10, refused).requests_fresh_read(contract))
 
     def test_go_and_jvm_callers_must_identify_the_same_serving_process(self) -> None:
         generation = "19785c96-1977-4cb6-8388-592dc0c36bf5"

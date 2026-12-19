@@ -1,1 +1,1 @@
-{ "type": "RECIPE_REJECTED", "reason": "BASE_UNRESOLVED" }
+{ "type": "RECIPE_REJECTED", "failure": "BASE_UNRESOLVED" }

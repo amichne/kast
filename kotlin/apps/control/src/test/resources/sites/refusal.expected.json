@@ -1,1 +1,1 @@
-{ "type": "RECIPE_REJECTED", "reason": "LINE_UNAVAILABLE" }
+{ "type": "RECIPE_REJECTED", "failure": "LINE_UNAVAILABLE" }
