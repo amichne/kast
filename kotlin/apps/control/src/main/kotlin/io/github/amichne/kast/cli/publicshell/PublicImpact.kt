@@ -99,7 +99,7 @@ internal class ImpactCollector(private val tool: SitesTool) {
             is ToolRpcReply.Qualified ->
                 if (exit == PublicShellExit.SEMANTIC)
                     retainedPaths(reply.document)?.let {
-                        qualified(it.result, exit, listing, it.shown, CompletenessGap.NOT_EXHAUSTIVE)
+                        qualified(it.result, exit, listing, it.shown)
                     } ?: passed
                 else passed
             // An unproven completion retains its proven paths; summarize them as a qualified run.
@@ -169,7 +169,7 @@ internal class ImpactCollector(private val tool: SitesTool) {
             is Refinement.Rejected -> ImpactOutcome.Stopped(page.failure)
             is Refinement.Refined ->
                 ImpactPathsShown.of(page.value)?.let {
-                    qualified(result, exit, listing, it, CompletenessGap.COMPLETION_UNPROVEN)
+                    qualified(result, exit, listing, it)
                 } ?: ImpactOutcome.Stopped(SitesStop.Refused(SitesRefusalReason.PAGE_UNREADABLE))
         }
 
@@ -186,8 +186,6 @@ internal class ImpactCollector(private val tool: SitesTool) {
         exit: PublicShellExit,
         listing: ImpactSeedListing,
         shown: ImpactPathsShown,
-        /** Why the run is not proven complete: a partial reply or an unproven completion. */
-        gap: CompletenessGap,
     ): ImpactOutcome =
         when (
             val read =
@@ -202,7 +200,7 @@ internal class ImpactCollector(private val tool: SitesTool) {
             is Refinement.Refined ->
                 ImpactOutcome.Qualified(
                     ImpactQualifiedReport(
-                        completeness = ReportCompleteness.of(listOf(gap)),
+                        completeness = ReportCompleteness.of(listOf(CompletenessGap.PARTIAL_REPLY)),
                         result = result,
                         live = shown.live,
                         frontiers = frontiers(read.value.rows),

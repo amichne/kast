@@ -42,8 +42,7 @@ With `--json`, each agent command prints one `completeness` object in its answer
 | `FAILURES` | Some items failed, or Kast did not count the failures. |
 | `OMISSIONS` | Kast left out some items, or did not count the omissions. |
 | `EVIDENCE_INCOMPLETE` | Kast did not deliver all of the evidence for the rows. |
-| `PARTIAL_REPLY` | A reply was partial or rejected, so it proves only the rows it lists. |
-| `COMPLETION_UNPROVEN` | Kast kept the proven rows but could not prove the rest. `cause` names why. |
+| `PARTIAL_REPLY` | A reply was partial, or Kast kept the proven rows but could not prove the rest. It proves only the rows it lists. `cause` names why, where Kast names a reason. |
 
 A list inside an answer, such as one declaration of `kast find` or one changed declaration of `kast affected`, has its own `completeness` object of the same shape.
 

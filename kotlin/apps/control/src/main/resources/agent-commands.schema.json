@@ -6,19 +6,20 @@
   "$defs": {
     "Gap": {
       "description": "One reason that an answer does not prove every row in its scope.",
-      "enum": ["NOT_EXHAUSTIVE", "FAILURES", "OMISSIONS", "EVIDENCE_INCOMPLETE", "PARTIAL_REPLY", "COMPLETION_UNPROVEN"]
+      "enum": ["NOT_EXHAUSTIVE", "FAILURES", "OMISSIONS", "EVIDENCE_INCOMPLETE", "PARTIAL_REPLY"]
     },
     "Completeness": {
-      "description": "Whether an answer or one of its lists proves every row in its scope. The state is complete exactly when no gap remains. A partial answer proves its rows only: it never proves that a row is absent. Other members, such as total, proof_model, cause or reasons, give more detail.",
+      "description": "Whether an answer or one of its lists proves every row in its scope. The state is complete exactly when no gap remains. A partial answer proves its rows only: it never proves that a row is absent. Other members give detail without restating the state or a gap: total and proof_model describe the rows, cause is the reason Kast names for a rejected completion behind PARTIAL_REPLY, and reasons locate each part of a report that its gaps leave open.",
       "type": "object",
       "required": ["state", "gaps"],
       "properties": {
         "state": {"enum": ["complete", "partial"]},
         "gaps": {"type": "array", "items": {"$ref": "#/$defs/Gap"}, "uniqueItems": true},
+        "cause": {"description": "The reason that Kast names for a rejected completion behind PARTIAL_REPLY, such as CALLBACK_GRAPH_UNPROVEN.", "type": "string"},
         "reasons": {"type": "array", "items": {"type": "string"}, "minItems": 1}
       },
       "oneOf": [
-        {"properties": {"state": {"const": "complete"}, "gaps": {"maxItems": 0}}, "not": {"required": ["reasons"]}},
+        {"properties": {"state": {"const": "complete"}, "gaps": {"maxItems": 0}}, "not": {"anyOf": [{"required": ["reasons"]}, {"required": ["cause"]}]}},
         {"properties": {"state": {"const": "partial"}, "gaps": {"minItems": 1}}}
       ]
     },

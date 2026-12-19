@@ -2058,12 +2058,11 @@ function completeness_words(v,    words, gaps, i) {
 
 # One completeness gap as words. A count that Kast did not report is named as unknown.
 function gap_words(v, gap) {
-    if (gap == "PARTIAL_REPLY") return "partial reply"
+    if (gap == "PARTIAL_REPLY") return "partial reply" (present(v, "cause") ? " (" str(v, "cause") ")" : "")
     if (gap == "NOT_EXHAUSTIVE") return "not exhaustive"
     if (gap == "FAILURES") return present(v, "failures") ? plural(str(v, "failures"), "failure", "failures") : "failures unknown"
     if (gap == "OMISSIONS") return present(v, "omissions") ? plural(str(v, "omissions"), "omission", "omissions") : "omissions unknown"
     if (gap == "EVIDENCE_INCOMPLETE") return "evidence incomplete"
-    if (gap == "COMPLETION_UNPROVEN") return "completion unproven" (present(v, "cause") ? " (" str(v, "cause") ")" : "")
     return "gap " gap
 }
 

@@ -148,8 +148,9 @@ private constructor(
 
 /**
  * The completeness of one composed report or one of its lists: the one shape that every agent command prints. [state]
- * is complete exactly when [gaps] is empty, as [of] derives both from the same gaps. [cause] names why Kast left a
- * completion unproven, and [reasons] name each part of the report that keeps it partial.
+ * is complete exactly when [gaps] is empty, as [of] derives both from the same gaps. Neither detail restates the state
+ * or the kind of a gap: [cause] is the reason that Kast names for a rejected completion behind a PARTIAL_REPLY gap, and
+ * [reasons] locate each part of a report, such as one file or one declaration's list, that its gaps leave open.
  */
 @OptIn(ExperimentalSerializationApi::class)
 @ConsistentCopyVisibility
@@ -188,9 +189,9 @@ private constructor(
 /** The gap that [this] names, as every completeness summary names it. */
 internal fun CallersGap.completenessGap(): CompletenessGap =
     when (this) {
-        CallersGap.Qualified -> CompletenessGap.NOT_EXHAUSTIVE
+        CallersGap.Qualified,
+        is CallersGap.Unproven -> CompletenessGap.PARTIAL_REPLY
         CallersGap.EvidenceIncomplete -> CompletenessGap.EVIDENCE_INCOMPLETE
-        is CallersGap.Unproven -> CompletenessGap.COMPLETION_UNPROVEN
     }
 
 /** Whether a collected answer proves every row in its scope, or only a known minimum. */
@@ -207,10 +208,11 @@ internal enum class CompletenessGap {
     FAILURES,
     OMISSIONS,
     EVIDENCE_INCOMPLETE,
-    /** A reply was partial or rejected, so it proves only the rows it lists, or none. */
+    /**
+     * A reply was partial, or Kast rejected its completion and kept the rows it proved, so it proves only the rows it
+     * lists. A cause, where Kast names one, says why.
+     */
     PARTIAL_REPLY,
-    /** Kast rejected the completion, and the answer lists only the rows that it confirmed. */
-    COMPLETION_UNPROVEN,
 }
 
 /** One listed site: where it is, how Kast classified it and its line without leading space. */

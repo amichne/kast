@@ -1,5 +1,6 @@
 package io.github.amichne.kast.cli.publicshell
 
+import io.github.amichne.kast.protocol.contract.QueryProofModelDocument
 import io.github.amichne.kast.protocol.wire.presentation.CompilerSignatureCliDocument
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -119,15 +120,15 @@ private constructor(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val last: Int? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("overridden_by") val overriddenBy: String? = null,
     /**
-     * Whether the list holds every use. A partial list names why in its reasons, such as
-     * `COMPLETION_UNPROVEN/INCOMPLETE_EXECUTION/PROVIDER_INCOMPLETE`.
+     * Whether the list holds every use: the gaps of its read, and of its file's declarations. A reason names what the
+     * gaps do not, such as Kast's rejection `COMPLETION_UNPROVEN/INCOMPLETE_EXECUTION/PROVIDER_INCOMPLETE`.
      */
     val completeness: ReportCompleteness,
     val production: List<String>,
     val tests: List<String>,
     @SerialName("uses_in_diff") val usesInDiff: Int,
-    /** The full completeness summary of the use list, absent when a reply stopped the list before its report. */
-    val summary: SitesCompleteness?,
+    /** The counts and proof model of the use list, absent when a reply stopped the list before its report. */
+    val summary: AffectedUsesSummary?,
     val rejection: JsonElement?,
 ) {
     companion object {
@@ -144,14 +145,38 @@ private constructor(
                 first,
                 last,
                 overriddenBy,
-                uses.cause?.let { ReportCompleteness.of(it.gaps(), listOf(it.text)) } ?: ReportCompleteness.COMPLETE,
+                ReportCompleteness.of(
+                    uses.completeness?.gaps.orEmpty() + uses.cause?.gaps().orEmpty(),
+                    listOfNotNull(uses.cause?.detail),
+                ),
                 uses.production,
                 uses.tests,
                 uses.inDiff,
-                uses.completeness,
+                uses.completeness?.let(AffectedUsesSummary::of),
                 uses.rejection,
             )
         }
+    }
+}
+
+/** What a use list's read counted and under which proof model. Its state and gaps are its row's completeness. */
+@Serializable
+internal data class AffectedUsesSummary(
+    val failures: Int?,
+    val omissions: Int?,
+    val total: Int,
+    @SerialName("excluded_callback_calls") val excludedCallbackCalls: Int,
+    @SerialName("proof_model") val proofModel: QueryProofModelDocument,
+) {
+    companion object {
+        fun of(listed: SitesCompleteness) =
+            AffectedUsesSummary(
+                listed.failures,
+                listed.omissions,
+                listed.total,
+                listed.excludedCallbackCalls,
+                listed.proofModel,
+            )
     }
 }
 

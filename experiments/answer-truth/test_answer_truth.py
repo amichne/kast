@@ -256,17 +256,19 @@ class ReviewScoreTest(unittest.TestCase):
         self.assertFalse(rp.names_omitted([{**anchored, "problem": "follows redirects in ClientFiltersTest"}], omitted))
 
     def test_the_prompt_scopes_the_review_to_the_module(self) -> None:
-        case = {"diff": "+x", "report": {"complete": True, "changed": []}}
+        case = {"diff": "+x", "report": {"completeness": {"state": "complete", "gaps": []}, "changed": []}}
         plain, report = (rp.prompt(case, c, "core/core") for c in (rp.Condition.PLAIN, rp.Condition.JSON))
         self.assertIn("review only\nfiles under `core/core/`", plain)
         self.assertNotIn("<affected-report>", plain)
         self.assertIn("<affected-report>", report)
 
     def test_the_uses_presentation_lists_each_declaration_with_the_uses_the_diff_leaves(self) -> None:
-        report = {"complete": False, "changed": [
-            {"name": "query", "kind": "function", "file": "m/routing.kt", "first": 24, "last": 27, "complete": True,
+        partial = {"state": "partial", "gaps": ["PARTIAL_REPLY"]}
+        report = {"completeness": partial, "changed": [
+            {"name": "query", "kind": "function", "file": "m/routing.kt", "first": 24, "last": 27,
+             "completeness": {"state": "complete", "gaps": []},
              "production": [], "tests": ["m/RouterTest.kt:84"], "uses_in_diff": 2},
-            {"name": "helper", "kind": "function", "file": "m/Use.kt", "first": 3, "last": 9, "complete": False,
+            {"name": "helper", "kind": "function", "file": "m/Use.kt", "first": 3, "last": 9, "completeness": partial,
              "production": [], "tests": [], "uses_in_diff": 0},
         ]}
         case = {"diff": "+x", "report": report}

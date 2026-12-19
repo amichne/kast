@@ -10,7 +10,7 @@ import kotlinx.serialization.json.JsonElement
  */
 internal data class AffectedRequest(val base: String, val domain: CliSourceDomain?)
 
-/** Why the answer is not proven complete, as the text of one `incomplete` entry. */
+/** Why the answer is not proven complete, as the text of one reason of its completeness. */
 internal sealed interface AffectedReason {
     val text: String
 
