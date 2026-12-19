@@ -9,6 +9,9 @@ internal sealed interface PublicOutputContent {
     ) : PublicOutputContent
 
     data object HELP : PublicOutputContent
+
+    /** Nothing on stdout: a usage rejection for a caller that selects no machine output reads stderr guidance only. */
+    data object ABSENT : PublicOutputContent
 }
 
 /**

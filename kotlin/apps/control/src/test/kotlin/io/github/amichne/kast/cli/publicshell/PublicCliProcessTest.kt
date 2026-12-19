@@ -199,8 +199,10 @@ class PublicCliProcessTest {
     }
 
     @Test
-    fun `real invalid child emits one JSON document with nonzero status`() {
-        val result = children.child(listOf("query", "--name", "OrderService", "--fields", "name,name"))
+    fun `real invalid child emits one JSON document only with json and keeps the input status`() {
+        val plain = children.child(listOf("query", "--name", "OrderService", "--fields", "name,name"))
+        assertEquals(2 to "", plain)
+        val result = children.child(listOf("query", "--name", "OrderService", "--fields", "name,name", "--json"))
         assertEquals(2, result.first)
         assertEquals(
             "rejected",

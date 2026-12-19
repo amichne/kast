@@ -216,6 +216,18 @@ func TestDeliversTheCoordinatorsDocumentStatusAndDiagnostics(t *testing.T) {
 	}
 }
 
+func TestAUsageRejectionWithoutADocumentWritesNothingToStdout(t *testing.T) {
+	f := newFixture(t)
+	touchFrontend(t, f)
+	f.serve(t, func(ctx context.Context, conn *websocket.Conn, _ invocationRequest) {
+		send(t, ctx, conn, completed(2, "", "kast: INVALID_COMMAND. Use kast --help."))
+	})
+	got := f.run(t, "", nil, "query", "--bogus")
+	if got.status != 2 || got.stdout != "" || !strings.Contains(got.stderr, "kast: INVALID_COMMAND") {
+		t.Fatalf("unexpected outcome %+v", got)
+	}
+}
+
 func TestFrontendTraceIdentifiesCallerAndServingCoordinator(t *testing.T) {
 	f := newFixture(t)
 	touchFrontend(t, f)

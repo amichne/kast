@@ -45,7 +45,8 @@ type coordinator struct {
 	ProcessID         int64  `json:"processId"`
 }
 
-// Completed is the coordinator's presented result. The frontend delivers Output and exits with ExitCode.
+// Completed is the coordinator's presented result. The frontend delivers Output, nothing when it is empty, and exits
+// with ExitCode.
 type Completed struct {
 	Coordinator coordinator
 	ExitCode    int

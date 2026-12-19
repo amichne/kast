@@ -3,7 +3,9 @@
 
 `recipe-rejections.schema.json` is the one definition of every `recipe_rejected` document. This
 generator writes `agent-tools/skills/kast/scripts/recipe-rejections.sh`, which `kast-recipe`
-sources. Its `refuse REASON [VALUE...]` prints one rejection and exits 64.
+sources. Its `refuse REASON [VALUE...]` prints one rejection and exits with the status that the
+definition's `x-recipe-exit` names: `usage` exits 2 for invalid arguments, and `refusal` exits 64 for
+a valid request that the recipe cannot answer.
 
 Each schema property is a constant, which the generator encodes here, or a value that `refuse`
 takes in property order. Text and enumerated tokens are escaped as JSON strings at run time. A
@@ -27,9 +29,27 @@ ROOT = Path(__file__).resolve().parents[3]
 SCHEMA = Path("packaging/internal/recipe/recipe-rejections.schema.json")
 OUTPUT = Path("agent-tools/skills/kast/scripts/recipe-rejections.sh")
 DOCUMENT_TYPE = "recipe_rejected"
-# The recipe's exit status for a refusal, and for a call that breaks this contract.
-REFUSED = 64
+# The recipe's exit status for a call that breaks this contract.
 MISUSED = 70
+
+
+class Exit(StrEnum):
+    """What a rejection rejects, as each definition's `x-recipe-exit` names it."""
+
+    # The arguments are invalid: the status of every Kast usage error.
+    USAGE = "usage"
+    # The arguments are valid, but the recipe cannot answer them.
+    REFUSAL = "refusal"
+
+
+def status(exit_class: Exit) -> int:
+    match exit_class:
+        case Exit.USAGE:
+            return 2
+        case Exit.REFUSAL:
+            return 64
+        case _:
+            assert_never(exit_class)
 
 
 class Refusal(StrEnum):
@@ -44,6 +64,8 @@ class Refusal(StrEnum):
     REASON_INVALID = "REASON_INVALID"
     # A property shape outside the generator's subset.
     PROPERTY_UNSUPPORTED = "PROPERTY_UNSUPPORTED"
+    # x-recipe-exit is absent or names no Exit.
+    EXIT_INVALID = "EXIT_INVALID"
 
 
 @dataclass(frozen=True, slots=True)
@@ -92,6 +114,7 @@ type Property = Constant | Value
 @dataclass(frozen=True, slots=True)
 class Rejection:
     reason: str
+    exit: Exit
     properties: tuple[Property, ...]  # after type and reason, in document order
 
 
@@ -159,6 +182,10 @@ def parse_rejection(reason: str, variant: JsonObject) -> Rejection | Refused:
         return Refused(Refusal.ENVELOPE_INVALID, reason)
     if shapes["reason"] != {"const": reason}:
         return Refused(Refusal.REASON_INVALID, reason)
+    exit_value = variant.get("x-recipe-exit")
+    if exit_value not in {member.value for member in Exit}:
+        return Refused(Refusal.EXIT_INVALID, reason)
+    exit_class = Exit(cast(str, exit_value))
     properties: list[Property] = []
     for name in names[2:]:
         shape = json_object(shapes[name])
@@ -169,7 +196,7 @@ def parse_rejection(reason: str, variant: JsonObject) -> Rejection | Refused:
                 return refused
             case Constant() | Text() | Token() | Count() | Fragment() as parsed:
                 properties.append(parsed)
-    return Rejection(reason, tuple(properties))
+    return Rejection(reason, exit_class, tuple(properties))
 
 
 def parse_schema(text: str) -> tuple[Rejection, ...] | Refused:
@@ -268,7 +295,8 @@ def branch(rejection: Rejection) -> str:
         f"        {rejection.reason})",
         f'            [ "$#" -eq {len(checks) + 1} ] || rejection_misuse',
         *(f"            {check}" for check in checks),
-        f"            printf '{'%s' * len(words)}\\n' {' '.join(words)} ;;",
+        f"            printf '{'%s' * len(words)}\\n' {' '.join(words)}",
+        f"            exit {status(rejection.exit)} ;;",
     ]
     return "\n".join(lines)
 
@@ -277,15 +305,16 @@ def usage_line(rejection: Rejection) -> str:
     names = "".join(
         " " + p.name.upper() for p in rejection.properties if not isinstance(p, Constant)
     )
-    return f"#   refuse {rejection.reason}{names}"
+    return f"#   refuse {rejection.reason}{names}  (exit {status(rejection.exit)})"
 
 
 TEMPLATE = r"""# shellcheck shell=sh
 # Generated from @SCHEMA@ by @GENERATOR@. Do not edit.
 # Change the schema, then run `mise run generated --write recipe-rejections`.
 #
-# refuse REASON [VALUE...] prints the rejection that the schema defines for REASON and exits
-# @REFUSED@. It takes one VALUE for each property that is not a constant, in document order:
+# refuse REASON [VALUE...] prints the rejection that the schema defines for REASON and exits 2
+# for invalid arguments or 64 for a valid request that the recipe cannot answer, as each line
+# below states. It takes one VALUE for each property that is not a constant, in document order:
 @USAGES@
 # A call with an unknown reason, or with a value that its property does not admit, is a defect
 # in the recipe. It prints nothing on stdout, names the call on stderr and exits @MISUSED@.
@@ -317,7 +346,6 @@ refuse() {
 @BRANCHES@
         *) rejection_misuse ;;
     esac
-    exit @REFUSED@
 }
 """
 
@@ -328,7 +356,6 @@ def render(rejections: tuple[Rejection, ...]) -> str:
         "@GENERATOR@": Path(__file__).resolve().relative_to(ROOT).as_posix(),
         "@USAGES@": "\n".join(usage_line(rejection) for rejection in rejections),
         "@BRANCHES@": "\n".join(branch(rejection) for rejection in rejections),
-        "@REFUSED@": str(REFUSED),
         "@MISUSED@": str(MISUSED),
     }
     text = TEMPLATE
