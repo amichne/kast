@@ -54,36 +54,36 @@ class ImpactReviewedScopeTest {
             "CONDITIONAL_CALLBACK_RESULT_TO_CALL_RESULT",
             relationship.getValue("relation").jsonObject.getValue("semantics").jsonPrimitive.content,
         )
-        assertEquals("NOT_ESTABLISHED", binding.getValue("actualExecution").jsonPrimitive.content)
-        assertEquals("NOT_ESTABLISHED", binding.getValue("invocationCount").jsonPrimitive.content)
-        val invocation = binding.getValue("invocationEvidence").jsonObject
+        assertEquals("NOT_ESTABLISHED", binding.getValue("actual_execution").jsonPrimitive.content)
+        assertEquals("NOT_ESTABLISHED", binding.getValue("invocation_count").jsonPrimitive.content)
+        val invocation = binding.getValue("invocation_evidence").jsonObject
         assertEquals(setOf("type", "binding"), invocation.keys)
         assertEquals("COMPILER_DECLARED", invocation.getValue("type").jsonPrimitive.content)
         val declared = invocation.getValue("binding").jsonObject
-        assertEquals("UNSPECIFIED", declared.getValue("resultEffect").jsonPrimitive.content)
+        assertEquals("UNSPECIFIED", declared.getValue("result_effect").jsonPrimitive.content)
         assertEquals(
             "EXACTLY_ONCE",
-            declared.getValue("contract").jsonObject.getValue("invocationKind").jsonPrimitive.content,
+            declared.getValue("contract").jsonObject.getValue("invocation_kind").jsonPrimitive.content,
         )
         val artifacts = binding.getValue("artifacts").jsonObject
         assertEquals(
             setOf(
-                "sourceEntry",
-                "binaryArtifactSha256",
-                "sourceArtifactSha256",
-                "sourceEntrySha256",
-                "facadeSha256",
-                "implementationSha256",
-                "functionLines",
+                "source_entry",
+                "binary_artifact_sha256",
+                "source_artifact_sha256",
+                "source_entry_sha256",
+                "facade_sha256",
+                "implementation_sha256",
+                "function_lines",
             ),
             artifacts.keys,
         )
-        assertEquals("commonMain/kotlin/util/Standard.kt", artifacts.getValue("sourceEntry").jsonPrimitive.content)
-        assertEquals("114", artifacts.getValue("functionLines").jsonObject.getValue("first").jsonPrimitive.content)
-        assertEquals("119", artifacts.getValue("functionLines").jsonObject.getValue("last").jsonPrimitive.content)
+        assertEquals("commonMain/kotlin/util/Standard.kt", artifacts.getValue("source_entry").jsonPrimitive.content)
+        assertEquals("114", artifacts.getValue("function_lines").jsonObject.getValue("first").jsonPrimitive.content)
+        assertEquals("119", artifacts.getValue("function_lines").jsonObject.getValue("last").jsonPrimitive.content)
         assertEquals(
-            transfer.getValue("source").jsonObject.getValue("valuePath"),
-            transfer.getValue("target").jsonObject.getValue("valuePath"),
+            transfer.getValue("source").jsonObject.getValue("value_path"),
+            transfer.getValue("target").jsonObject.getValue("value_path"),
         )
         assertEquals(f.transfer, Json.decodeFromString<ImpactReviewedValueTransferDocument>(encoded))
     }
@@ -96,8 +96,8 @@ class ImpactReviewedScopeTest {
                 encoded.replace("KOTLIN_2_3_0_LET_V1", "CUSTOM_RULE"),
                 encoded.replace("commonMain/kotlin/util/Standard.kt", "wrong/source.kt"),
                 encoded.replace("COMPILER_DECLARED", "NAME_ONLY"),
-                encoded.replace("\"actualExecution\":\"NOT_ESTABLISHED\"", "\"actualExecution\":\"EXECUTED\""),
-                encoded.replace("\"invocationCount\":\"NOT_ESTABLISHED\"", "\"invocationCount\":\"EXACTLY_ONCE\""),
+                encoded.replace("\"actual_execution\":\"NOT_ESTABLISHED\"", "\"actual_execution\":\"EXECUTED\""),
+                encoded.replace("\"invocation_count\":\"NOT_ESTABLISHED\"", "\"invocation_count\":\"EXACTLY_ONCE\""),
             )) {
             assertNotEquals(encoded, malformed)
             assertThrows(SerializationException::class.java) {

@@ -6,6 +6,7 @@ import io.github.amichne.kast.protocol.contract.QueryExecutionContinuation
 import io.github.amichne.kast.protocol.contract.QueryPreparedCoverageDocument
 import io.github.amichne.kast.protocol.contract.QueryQualifiedProgressDocument
 import io.github.amichne.kast.protocol.contract.ReadResumeActionDocument
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -19,10 +20,10 @@ class QueryCompletionAuthorityTest {
         for (value in
             listOf(
                 LegacyQueryResult(continuation = "query:v1:00000000-0000-0000-0000-000000000001"),
-                LegacyQueryResult(terminalReason = "upstream-incomplete"),
+                LegacyQueryResult(terminalReason = "UPSTREAM_INCOMPLETE"),
                 LegacyQueryResult(
                     continuation = "query:v1:00000000-0000-0000-0000-000000000001",
-                    terminalReason = "no-progress",
+                    terminalReason = "NO_PROGRESS",
                 ),
             )) assertInstanceOf(
             WireDecoding.Rejected::class.java,
@@ -85,11 +86,11 @@ private data class LegacyQueryResult(
     val items: List<String> = emptyList(),
     val failures: List<String> = emptyList(),
     val continuation: String? = null,
-    val terminalReason: String? = null,
+    @SerialName("terminal_reason") val terminalReason: String? = null,
 )
 
 @Serializable
 private data class QualificationWithoutProgress(
-    val knownMinimum: Int = 0,
-    val limitations: List<String> = listOf("work-limit-reached"),
+    @SerialName("known_minimum") val knownMinimum: Int = 0,
+    val limitations: List<String> = listOf("WORK_LIMIT_REACHED"),
 )

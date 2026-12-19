@@ -714,36 +714,6 @@
     {
       "fingerprint": {
         "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/CliBoundaryContractTest.kt",
-        "scope": "type:CliBoundaryContractTest/fun:every public command projection parses to its canonical operation()/val:commands",
-        "kind": "JSON_LITERAL",
-        "sha256": "93e81ef1a6ca1359a408b4a59803fc55d708ce9ee3ea334cda801e2a618f9142"
-      },
-      "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
-    },
-    {
-      "fingerprint": {
-        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/CliBoundaryContractTest.kt",
-        "scope": "type:CliBoundaryContractTest/fun:every public command projection parses to its canonical operation()/val:commands",
-        "kind": "JSON_LITERAL",
-        "sha256": "e839ef6abe7d52c1e6b6f8972976b901df5ebca20efc54d62b68f3089831ccc0"
-      },
-      "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
-    },
-    {
-      "fingerprint": {
-        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/CliBoundaryContractTest.kt",
-        "scope": "type:CliBoundaryContractTest/fun:every public command projection parses to its canonical operation()/val:commands",
-        "kind": "JSON_LITERAL",
-        "sha256": "93d4203454248163cfc26b6a23ecb59b361992d7a76aeb45289a890b3791f1a3"
-      },
-      "count": 2,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
-    },
-    {
-      "fingerprint": {
-        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/CliBoundaryContractTest.kt",
         "scope": "type:CliBoundaryContractTest/fun:exactSelectorToken()/val:payload",
         "kind": "JSON_LITERAL",
         "sha256": "e951e0529a48f403ef1751f1c42d135f4e10447002446e0a84c5458be8e84ce7"
@@ -756,40 +726,40 @@
         "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/CliBoundaryDocumentsTest.kt",
         "scope": "type:CliBoundaryDocumentsTest/fun:generated boundary documents preserve distinct rejection schemas()",
         "kind": "JSON_LITERAL",
-        "sha256": "c683d809d0e3d80076063bff6823e8611dadc547375c3c307397a5f809d5de86"
+        "sha256": "640ae627f107e920fe893e7e07fc57336e91c4591b29962deaca84a50cacdc99"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Independent expected-shape fixture: it pins the contract 24 wire encoding against a literal, so the literal is the proof."
     },
     {
       "fingerprint": {
         "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/CliBoundaryDocumentsTest.kt",
         "scope": "type:CliBoundaryDocumentsTest/fun:generated boundary documents preserve distinct rejection schemas()",
         "kind": "JSON_LITERAL",
-        "sha256": "f34346d1bf811454af5dd63a87ace132e671517b5ae069aed093f44ffec8fb59"
+        "sha256": "60b7b9689502e8cb7502e87bf3b39b86fe2dc878c3a06aa89b816ff700027881"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Independent expected-shape fixture: it pins the contract 24 wire encoding against a literal, so the literal is the proof."
     },
     {
       "fingerprint": {
         "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/CliCommandGraphContractTest.kt",
         "scope": "type:CliCommandGraphContractTest/fun:extra arguments and malformed request documents become deterministic usage data()/val:duplicate",
         "kind": "JSON_LITERAL",
-        "sha256": "0d6c9d3a91cfb0240a6bfab423aa71d743e20e3fd13c5c7512662fb4e566bc0c"
+        "sha256": "3defb9430841469640dd6ee1aa362ae603b71729e2f92c9fd26d576245269f39"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Malformed or negative input that the codec, schema or parser must refuse; contract 24 changed its spelling only."
     },
     {
       "fingerprint": {
         "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/CliCommandGraphContractTest.kt",
         "scope": "type:CliCommandGraphContractTest/fun:extra arguments and malformed request documents become deterministic usage data()/val:exit",
         "kind": "JSON_LITERAL",
-        "sha256": "945e39fb729af8d05c102824d13925c2513ccb3aca221b956d792468e422a039"
+        "sha256": "a4f1668e54ae73a0485964751fd486bd9ab28d029027c51d9aab4c8e7ae42f94"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Malformed or negative input that the codec, schema or parser must refuse; contract 24 changed its spelling only."
     },
     {
       "fingerprint": {
@@ -866,20 +836,20 @@
         "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/HostedChangeProjectionTest.kt",
         "scope": "type:HostedChangeProjectionTest/fun:every observed apply effect satisfies output schema without a counterfeit receipt()/val:counterfeit",
         "kind": "JSON_OBJECT",
-        "sha256": "35242f400a2c5f2dac8ef9f190c5b11af4db2ae7c854ae4881d6b6409e786fee"
+        "sha256": "88d713d3796a963a69bebb356e1def962ae2f70fc17b75ceae40f8f09e3e5997"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Malformed or negative input that the codec, schema or parser must refuse; contract 24 changed its spelling only."
     },
     {
       "fingerprint": {
         "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/HostedChangeProjectionTest.kt",
         "scope": "type:HostedChangeProjectionTest/fun:every observed apply effect satisfies output schema without a counterfeit receipt()/val:counterfeit",
         "kind": "JSON_OBJECT",
-        "sha256": "54c2ee4dc592bf657d5348f0bbc598aa7369b4793fed8fd367bf2876a78c35ad"
+        "sha256": "3bfee3a9f8a82c6a148c06c89b0af947d0210b228ca6cb6fc0aff39e496b0a92"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Malformed or negative input that the codec, schema or parser must refuse; contract 24 changed its spelling only."
     },
     {
       "fingerprint": {
@@ -896,50 +866,50 @@
         "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/HostedChangeProjectionTest.kt",
         "scope": "type:HostedChangeProjectionTest/fun:hosted plan schema retains generated constraints and only canonical supported intent()",
         "kind": "JSON_LITERAL",
-        "sha256": "8604f3839bc3637bc7196ece9f911cf89d2d0ce4fc21365058237ef69d16a5fa"
+        "sha256": "748eaf7c94d700482efa4b367a1294ce63f60ff31718d5f7c8a28a7fe0a71324"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Contract 24 codec and schema fixtures: the canonical document that must be produced or admitted, and malformed variants that must be refused."
     },
     {
       "fingerprint": {
         "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/HostedChangeProjectionTest.kt",
         "scope": "type:HostedChangeProjectionTest/fun:hosted plan schema retains generated constraints and only canonical supported intent()",
         "kind": "JSON_LITERAL",
-        "sha256": "a0b9d62bf45f9e555afe705066d3ffea82dd4add8ee910daff3335cd93e07841"
+        "sha256": "440819e9ec259db1161d63fb9496e04305f4985238a014efdd671a8acacc9e41"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Contract 24 codec and schema fixtures: the canonical document that must be produced or admitted, and malformed variants that must be refused."
     },
     {
       "fingerprint": {
         "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/HostedChangeProjectionTest.kt",
         "scope": "type:HostedChangeProjectionTest/fun:hosted plan schema retains generated constraints and only canonical supported intent()",
         "kind": "JSON_LITERAL",
-        "sha256": "b07f98a041db82b878b6ebd24e5c162b99964e6603c8136db5569582bb8e6d48"
+        "sha256": "a31255ddd9e0cee3eb5a9e388ec51c301d2dc183fabfffbcefe1749650505ee6"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Contract 24 codec and schema fixtures: the canonical document that must be produced or admitted, and malformed variants that must be refused."
     },
     {
       "fingerprint": {
         "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/HostedChangeProjectionTest.kt",
         "scope": "type:HostedChangeProjectionTest/fun:hosted plan schema retains generated constraints and only canonical supported intent()",
         "kind": "JSON_LITERAL",
-        "sha256": "d5faf2c287b8ab272b75264709bc2edc27d4f9f7e65e3d5dd0c562d46acd1455"
+        "sha256": "dc96aeea792ac1c60289a9c8e57807508cdf58217b725f5048befb5254686c13"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Contract 24 codec and schema fixtures: the canonical document that must be produced or admitted, and malformed variants that must be refused."
     },
     {
       "fingerprint": {
         "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/HostedChangeProjectionTest.kt",
         "scope": "type:HostedChangeProjectionTest/fun:hosted plan schema retains generated constraints and only canonical supported intent()",
         "kind": "JSON_LITERAL",
-        "sha256": "17d1e6c445ec861a72838e2db9d651d14f67a7df20618763f0aa599c4de79e2b"
+        "sha256": "dcf8aedbe5650f4656b36164e4f6980a25b3da89ac97dc2522ca4b7b9ce89855"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Contract 24 codec and schema fixtures: the canonical document that must be produced or admitted, and malformed variants that must be refused."
     },
     {
       "fingerprint": {
@@ -996,10 +966,10 @@
         "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/InstalledServerProjectionTest.kt",
         "scope": "type:InstalledServerProjectionTest/fun:source read projection accepts one canonical request document and proof rich outcomes()/val:complete",
         "kind": "JSON_LITERAL",
-        "sha256": "76f089ecc069db28ff91aa5e9de786f68e5e51cbba2fb3976f606f93c9e6d1c8"
+        "sha256": "84ac7df8a087905bb1d526b93f93134f5b7830b209780c23326b157c7b7687bd"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Independent expected-shape fixture: it pins the contract 24 wire encoding against a literal, so the literal is the proof."
     },
     {
       "fingerprint": {
@@ -1046,40 +1016,40 @@
         "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/SourceReadCliContractTest.kt",
         "scope": "type:SourceReadCliContractTest/fun:source read invalid combinations fail at usage refinement()",
         "kind": "JSON_LITERAL",
-        "sha256": "655c846bc8ad3980d6201892efc2867b06f0c3bb5a1c2ea78efcca78d95257d8"
+        "sha256": "1d397a61019bcd7a3f8e90abc8aa87c2a2e6187fa05cff3abbe94bde8d910307"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Malformed or negative input that the codec, schema or parser must refuse; contract 24 changed its spelling only."
     },
     {
       "fingerprint": {
         "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/SourceReadCliContractTest.kt",
         "scope": "type:SourceReadCliContractTest/fun:source read invalid combinations fail at usage refinement()/val:invalid",
         "kind": "JSON_LITERAL",
-        "sha256": "0535b093b24642b1e72cab28dd529a9d43787af5e08d62f99712b0f53d55a88d"
+        "sha256": "3e2af6f29e03477e050026c79addc5b49772aba561cf89bc088d559e4999a303"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Malformed or negative input that the codec, schema or parser must refuse; contract 24 changed its spelling only."
     },
     {
       "fingerprint": {
         "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/SourceReadCliContractTest.kt",
         "scope": "type:SourceReadCliContractTest/fun:source read invalid combinations fail at usage refinement()/val:invalid",
         "kind": "JSON_LITERAL",
-        "sha256": "4f90882b60a835dcd230671572ff4cd52605ecd9876077668cc78c130affcb4a"
+        "sha256": "0a4079bdaaf3b017d977be8f24cfe1a5bec9164b9cbd13e7e30773a33859816a"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Malformed or negative input that the codec, schema or parser must refuse; contract 24 changed its spelling only."
     },
     {
       "fingerprint": {
         "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/SourceReadCliContractTest.kt",
         "scope": "type:SourceReadCliContractTest/fun:source read invalid combinations fail at usage refinement()/val:invalid",
         "kind": "JSON_LITERAL",
-        "sha256": "1eddfbd69cc6a7949e15ce6a8401cd14b99d46e67039fd39bb659cd40b450706"
+        "sha256": "b75e13e1761b335677f66a9de6221c86066933d17eaf17f58c55b226d2e0630a"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Malformed or negative input that the codec, schema or parser must refuse; contract 24 changed its spelling only."
     },
     {
       "fingerprint": {
@@ -1173,16 +1143,6 @@
     },
     {
       "fingerprint": {
-        "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/ide/ExistingIdeSemanticReadTest.kt",
-        "scope": "type:ExistingIdeSemanticReadTest/val:requests",
-        "kind": "JSON_LITERAL",
-        "sha256": "d2e7b6b51d060a836736c2115429903dc46d65a0b89eb25906cf7a65dc276943"
-      },
-      "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
-    },
-    {
-      "fingerprint": {
         "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/ide/ExistingIdeSocketTest.kt",
         "scope": "type:ExistingIdeSocketTest/fun:native framed client accepts the exact host and rejects oversized and invalid UTF8 responses()/declaration:<anonymous>/val:task/declaration:<anonymous>/declaration:<anonymous>/val:rejected",
         "kind": "JSON_LITERAL",
@@ -1206,40 +1166,40 @@
         "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/ide/HostedChangeCliInputTest.kt",
         "scope": "type:HostedChangeCliInputTest/fun:private flags and malformed envelopes fail before host effects()/val:malformed",
         "kind": "JSON_LITERAL",
-        "sha256": "0551343b9467185fc451e874a8f349c353020ef9f9b9c827b11d79cbc2e576a1"
+        "sha256": "dc18668cb66bf575cce9b2b84786800a3f32211ae945cec0289f91aeab10b075"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Malformed or negative input that the codec, schema or parser must refuse; contract 24 changed its spelling only."
     },
     {
       "fingerprint": {
         "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/ide/HostedChangeCliInputTest.kt",
         "scope": "type:HostedChangeCliInputTest/fun:private flags and malformed envelopes fail before host effects()/val:malformed",
         "kind": "JSON_LITERAL",
-        "sha256": "c32d99806a394c0a1282a69e9bdbbe0d9ea925154743b309dbdd712772e47b2d"
+        "sha256": "66ddefd3cd4c17a7879c585c0df1b8a35af9c61ba1944b002fe8c8dd405377ad"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Malformed or negative input that the codec, schema or parser must refuse; contract 24 changed its spelling only."
     },
     {
       "fingerprint": {
         "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/ide/HostedChangeCliInputTest.kt",
         "scope": "type:HostedChangeCliInputTest/fun:private flags and malformed envelopes fail before host effects()/val:malformed",
         "kind": "JSON_LITERAL",
-        "sha256": "a311c2e03108ebbf03a04f18ecf97ed9c54c8d47cc48f63cb164ad194a401d1c"
+        "sha256": "253e7d9c4d977d5e63709f5285e1d9cbbb142d17570b0c603fd950741ad07577"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Malformed or negative input that the codec, schema or parser must refuse; contract 24 changed its spelling only."
     },
     {
       "fingerprint": {
         "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/ide/HostedChangeCliInputTest.kt",
         "scope": "type:HostedChangeCliInputTest/fun:private flags and malformed envelopes fail before host effects()/val:malformed",
         "kind": "JSON_LITERAL",
-        "sha256": "8fd6bcfa7fb0a6b81ca1810c136f71b76d591cfc9b39fd784677654c3f86f505"
+        "sha256": "bdefb550c1fa013c35d9a7d104a1a0c3fff8296d927d72115ac9cebc6d465b0b"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Malformed or negative input that the codec, schema or parser must refuse; contract 24 changed its spelling only."
     },
     {
       "fingerprint": {
@@ -1256,10 +1216,10 @@
         "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/projection/GeneratedCliProjectionTest.kt",
         "scope": "type:GeneratedCliProjectionTest/fun:generated rejection serializer retains operation-specific reason()",
         "kind": "JSON_LITERAL",
-        "sha256": "f44f5d3c82b29f8a6bf91de2337d387c05afce7a16b0837f0fffccc6afb004d2"
+        "sha256": "624243c5a4c415ccdf5f02d0aa033a8b162bdb2e03b55ef9ec702d39b0b26abc"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Independent expected-shape fixture: it pins the contract 24 wire encoding against a literal, so the literal is the proof."
     },
     {
       "fingerprint": {
@@ -1506,80 +1466,80 @@
         "path": "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalChangeGeneratedSerializationTest.kt",
         "scope": "type:CanonicalChangeGeneratedSerializationTest/fun:generated documents preserve exact change scalar payload shapes()",
         "kind": "JSON_LITERAL",
-        "sha256": "c708e220e98676d4665d91a116c67de27e32ccbe13e518d91f76472225d3432c"
+        "sha256": "fcb1fbfda84edba9cee0d608e888008ba875053606f12d6ea50b8c53c758fcb1"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Independent expected-shape fixture: it pins the contract 24 wire encoding against a literal, so the literal is the proof."
     },
     {
       "fingerprint": {
         "path": "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalChangeGeneratedSerializationTest.kt",
         "scope": "type:CanonicalChangeGeneratedSerializationTest/fun:generated documents preserve exact change scalar payload shapes()",
         "kind": "JSON_LITERAL",
-        "sha256": "f9e2c568b56bc4978248285de575750aa01f5d006caaf5f72415fc5f58b2bcb9"
+        "sha256": "879edd62a44588117a88bced4486b5266bae294db9c20cb86f94e4e11fc94024"
       },
       "count": 2,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Independent expected-shape fixture: it pins the contract 24 wire encoding against a literal, so the literal is the proof."
     },
     {
       "fingerprint": {
         "path": "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalChangeGeneratedSerializationTest.kt",
         "scope": "type:CanonicalChangeGeneratedSerializationTest/fun:generated documents preserve exact change scalar payload shapes()",
         "kind": "JSON_LITERAL",
-        "sha256": "6f58a37579da3c92ae7196c13fd8d178bea77d1aeb92dc72ec807504f767d68f"
+        "sha256": "023fc3e2c44885e44efbe5b53d0b2bbe43559cc987179b2a447818f6b9603c23"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Independent expected-shape fixture: it pins the contract 24 wire encoding against a literal, so the literal is the proof."
     },
     {
       "fingerprint": {
         "path": "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalChangeGeneratedSerializationTest.kt",
         "scope": "type:CanonicalChangeGeneratedSerializationTest/fun:generated documents preserve exact change scalar payload shapes()",
         "kind": "JSON_LITERAL",
-        "sha256": "c20fa95067c0f6ca6085caea2b2b1deabe38188c8439bf73fa20af452fca4fc4"
+        "sha256": "83d3584777afb54c50198699a67fdffc58ec25422084b013ceb031f057414d13"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Independent expected-shape fixture: it pins the contract 24 wire encoding against a literal, so the literal is the proof."
     },
     {
       "fingerprint": {
         "path": "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalChangeGeneratedSerializationTest.kt",
         "scope": "type:CanonicalChangeGeneratedSerializationTest/fun:generated plan request preserves the exact four intent shapes()/val:cases",
         "kind": "JSON_LITERAL",
-        "sha256": "bd2d57cde7754fd21c0a45027bcd2508f5fdfef6a18c635a950fccb94070af26"
+        "sha256": "1c59caff02be67067e6f277630be51b9e81856fb4b0b940a389cb1c86c4e6be5"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Independent expected-shape fixture: it pins the contract 24 wire encoding against a literal, so the literal is the proof."
     },
     {
       "fingerprint": {
         "path": "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalChangeGeneratedSerializationTest.kt",
         "scope": "type:CanonicalChangeGeneratedSerializationTest/fun:generated plan request preserves the exact four intent shapes()/val:cases",
         "kind": "JSON_LITERAL",
-        "sha256": "dc412760fe188be219d612de2ace24c5fbb824f6422d237d4a79ea642e2262e6"
+        "sha256": "be29f55e9d2c16a9a7a16f70b28e4ad3f145f933c70c4f46a1cd98338a16eb2d"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Independent expected-shape fixture: it pins the contract 24 wire encoding against a literal, so the literal is the proof."
     },
     {
       "fingerprint": {
         "path": "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalChangeGeneratedSerializationTest.kt",
         "scope": "type:CanonicalChangeGeneratedSerializationTest/fun:generated plan request preserves the exact four intent shapes()/val:cases",
         "kind": "JSON_LITERAL",
-        "sha256": "e5f52a3aec1bab2c17ba9139ad8f8481adb5e2e434963eb8a7fcc621bc68f72f"
+        "sha256": "996a9055fb06edb8ffde413b4da34875b26624e58ec9bdb9c6ea96b16e166c1d"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Independent expected-shape fixture: it pins the contract 24 wire encoding against a literal, so the literal is the proof."
     },
     {
       "fingerprint": {
         "path": "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalChangeGeneratedSerializationTest.kt",
         "scope": "type:CanonicalChangeGeneratedSerializationTest/fun:generated plan request preserves the exact four intent shapes()/val:cases",
         "kind": "JSON_LITERAL",
-        "sha256": "247097a54b27e2c7138217081b764f004b933498bcfe47653831422f0ca978f5"
+        "sha256": "a8590c78bbb860649289bbdb732591d03c723cdbcc36b0779edd2d8e6f793fe6"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Independent expected-shape fixture: it pins the contract 24 wire encoding against a literal, so the literal is the proof."
     },
     {
       "fingerprint": {
@@ -1616,10 +1576,10 @@
         "path": "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalReadGeneratedSerializationTest.kt",
         "scope": "type:CanonicalReadGeneratedSerializationTest/fun:generated empty and list documents reject unknown missing and invalid content()",
         "kind": "JSON_LITERAL",
-        "sha256": "0b8d02d8cc5d32a9fc2e0504d3b5d4ab681b1181dbe53146b7678d8372a7ebcb"
+        "sha256": "e5423c5a4cf55ca7773ae71b65cec498d1629e39ea4ebad94ef22fe385cd4522"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Malformed or negative input that the codec, schema or parser must refuse; contract 24 changed its spelling only."
     },
     {
       "fingerprint": {
@@ -1636,40 +1596,40 @@
         "path": "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalReadGeneratedSerializationTest.kt",
         "scope": "type:CanonicalReadGeneratedSerializationTest/fun:generated empty and list documents reject unknown missing and invalid content()/val:document",
         "kind": "JSON_LITERAL",
-        "sha256": "753dab2683c2cf8147de753171c9ab99823fbb8ba9636b7bb78497a623bfe0b5"
+        "sha256": "986557c1b043a558ad724fd176919271bc1761c95a0e6ffa2608c478c4a04169"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Independent expected-shape fixture: it pins the contract 24 wire encoding against a literal, so the literal is the proof."
     },
     {
       "fingerprint": {
         "path": "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalReadGeneratedSerializationTest.kt",
         "scope": "type:CanonicalReadGeneratedSerializationTest/fun:proof carrying qualifications round trip and malformed claims fail closed()",
         "kind": "JSON_LITERAL",
-        "sha256": "aa1e03d894e81e2fc5e1e036d5048376ef473da72eab1a3ceca312e9afe12736"
+        "sha256": "bb43d007e5da16471def4a0ec82bf205ad3b638564c0a355afb7f3257d3c4381"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Contract 24 codec and schema fixtures: the canonical document that must be produced or admitted, and malformed variants that must be refused."
     },
     {
       "fingerprint": {
         "path": "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalReadGeneratedSerializationTest.kt",
         "scope": "type:CanonicalReadGeneratedSerializationTest/fun:proof carrying qualifications round trip and malformed claims fail closed()",
         "kind": "JSON_LITERAL",
-        "sha256": "bcdc96a656eb7ee40d8e66b09c04f508b0cc9ba9574a9a99c819db33cdd36a63"
+        "sha256": "cd2d31080046cb915a757a3f48ad89c964b6e842538a83790662a5b63f92cdef"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Contract 24 codec and schema fixtures: the canonical document that must be produced or admitted, and malformed variants that must be refused."
     },
     {
       "fingerprint": {
         "path": "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalReadGeneratedSerializationTest.kt",
         "scope": "type:CanonicalReadGeneratedSerializationTest/fun:proof carrying qualifications round trip and malformed claims fail closed()",
         "kind": "JSON_LITERAL",
-        "sha256": "700a01a7def956fd90c05a708d3ab3b487530232dbd591fa0c570c0051dc61bc"
+        "sha256": "af45498c55e7871dcdb5a8e804758da9a4c812cd4e8c736f2264a7a5307933f0"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Contract 24 codec and schema fixtures: the canonical document that must be produced or admitted, and malformed variants that must be refused."
     },
     {
       "fingerprint": {
@@ -1696,10 +1656,10 @@
         "path": "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalRequestDtoSerializationTest.kt",
         "scope": "type:CanonicalRequestDtoSerializationTest/fun:request deserialization rejects non-canonical aggregate syntax at parse time()/declaration:<anonymous>",
         "kind": "JSON_LITERAL",
-        "sha256": "8c3fdebbc7d863da658e61edc872964a65bfe6745de64ec3e106756d9a813c12"
+        "sha256": "23b0a0c796ac092ed66d86d3c38c37719246a0dc0e8d829d6c8d54e369987bea"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Malformed or negative input that the codec, schema or parser must refuse; contract 24 changed its spelling only."
     },
     {
       "fingerprint": {
@@ -1716,10 +1676,10 @@
         "path": "kotlin/protocol/wire/src/test/kotlin/io/github/amichne/kast/protocol/wire/CanonicalSelectableLocationWireTest.kt",
         "scope": "type:CanonicalSelectableLocationWireTest/fun:zero width diagnostic selector is required and round trips()",
         "kind": "JSON_LITERAL",
-        "sha256": "e5b363515b876f4119aaca41638a154d1762c3a25aa1850b268678a6620713d6"
+        "sha256": "7182eda140e7385e94ffe3ea03e8e4fc7a14560342ab7868e1cf0f4ec7d65261"
       },
       "count": 1,
-      "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
+      "justification": "Malformed or negative input that the codec, schema or parser must refuse; contract 24 changed its spelling only."
     },
     {
       "fingerprint": {

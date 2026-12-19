@@ -1,16 +1,15 @@
 package io.github.amichne.kast.protocol.contract
 
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
 enum class QueryTerminalReasonDocument {
-    @SerialName("upstream-incomplete") UPSTREAM_INCOMPLETE,
-    @SerialName("output-item-too-large") OUTPUT_ITEM_TOO_LARGE,
-    @SerialName("checkpoint-capacity-exceeded") CHECKPOINT_CAPACITY_EXCEEDED,
-    @SerialName("no-progress") NO_PROGRESS,
+    UPSTREAM_INCOMPLETE,
+    OUTPUT_ITEM_TOO_LARGE,
+    CHECKPOINT_CAPACITY_EXCEEDED,
+    NO_PROGRESS,
     /** A complete-only query stopped before a read whose answer it knew could not be complete. */
-    @SerialName("completeness-known-partial") COMPLETENESS_KNOWN_PARTIAL,
+    COMPLETENESS_KNOWN_PARTIAL,
 }
 
 @Serializable

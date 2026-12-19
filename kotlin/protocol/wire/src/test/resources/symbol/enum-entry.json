@@ -1,4 +1,4 @@
 {
-  "type": "enum-entry",
-  "qualifiedIdentity": "sample.Mode.ACTIVE"
+  "type": "ENUM_ENTRY",
+  "qualified_identity": "sample.Mode.ACTIVE"
 }

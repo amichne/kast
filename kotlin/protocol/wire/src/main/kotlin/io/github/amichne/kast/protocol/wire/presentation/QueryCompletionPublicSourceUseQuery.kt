@@ -14,6 +14,7 @@ import io.github.amichne.kast.protocol.contract.QueryQuestionDocument
 import io.github.amichne.kast.protocol.contract.QueryStepDocument
 import io.github.amichne.kast.protocol.contract.RelationKindDocument
 import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -29,7 +30,9 @@ internal enum class QueryCompletionPublicSourceUseStepKind {
 @Serializable
 internal data class QueryCompletionPublicSourceUseStep(
     /** Omitted for the default workspace; otherwise the original destination scope, unchanged. */
-    @EncodeDefault(EncodeDefault.Mode.NEVER) val expansionScope: QueryCompletionPublicSourceDomain? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("expansion_scope")
+    val expansionScope: QueryCompletionPublicSourceDomain? = null,
     @EncodeDefault(EncodeDefault.Mode.ALWAYS)
     val relation: QueryCompletionPublicSourceUseRelation = QueryCompletionPublicSourceUseRelation.REFERENCES,
     @EncodeDefault(EncodeDefault.Mode.ALWAYS)
@@ -57,13 +60,15 @@ internal enum class QueryCompletionPublicSourceDomainKind {
 /** The public `SOURCE_DOMAIN` syntax that lowers to exactly the original destination scope. */
 @Serializable
 internal data class QueryCompletionPublicSourceDomain(
-    @EncodeDefault(EncodeDefault.Mode.NEVER) val sourceSets: List<ProtocolText>? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("source_sets") val sourceSets: List<ProtocolText>? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val directory: ProtocolText? = null,
-    @EncodeDefault(EncodeDefault.Mode.NEVER) val includeSubdirectories: Boolean? = null,
-    @EncodeDefault(EncodeDefault.Mode.NEVER) val packageName: ProtocolText? = null,
-    @EncodeDefault(EncodeDefault.Mode.NEVER) val includeSubpackages: Boolean? = null,
-    val sourcePolicy: QueryCompletionPublicSourcePolicy,
-    val generatedSources: QueryCompletionPublicGeneratedSources,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("include_subdirectories")
+    val includeSubdirectories: Boolean? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("package_name") val packageName: ProtocolText? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("include_subpackages") val includeSubpackages: Boolean? = null,
+    @SerialName("source_policy") val sourcePolicy: QueryCompletionPublicSourcePolicy,
+    @SerialName("generated_sources") val generatedSources: QueryCompletionPublicGeneratedSources,
     @EncodeDefault(EncodeDefault.Mode.ALWAYS)
     val type: QueryCompletionPublicSourceDomainKind = QueryCompletionPublicSourceDomainKind.SOURCE_DOMAIN,
 )

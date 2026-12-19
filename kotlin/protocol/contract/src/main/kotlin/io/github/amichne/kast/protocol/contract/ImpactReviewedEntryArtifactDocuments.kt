@@ -16,12 +16,15 @@ interface ImpactReviewedJvmArtifactHashes {
 @SerialName("commonMain/kotlin/Collections.kt")
 data class ImpactReviewedEntryDeclarationArtifactDocument(
     @ProtocolStringConstraint(pattern = "^[0-9a-f]{64}$", minimumLength = 64, maximumLength = 64)
+    @SerialName("binary_artifact_sha256")
     override val binaryArtifactSha256: ProtocolText,
     @ProtocolStringConstraint(pattern = "^[0-9a-f]{64}$", minimumLength = 64, maximumLength = 64)
+    @SerialName("source_artifact_sha256")
     override val sourceArtifactSha256: ProtocolText,
     @ProtocolStringConstraint(pattern = "^[0-9a-f]{64}$", minimumLength = 64, maximumLength = 64)
+    @SerialName("source_entry_sha256")
     override val sourceEntrySha256: ProtocolText,
-    val declarationLines: ImpactReviewedSourceLinesDocument,
+    @SerialName("declaration_lines") val declarationLines: ImpactReviewedSourceLinesDocument,
     val metadata: ImpactReviewedMetadataEvidenceDocument,
 ) : ImpactReviewedArtifactsDocument
 

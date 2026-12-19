@@ -107,9 +107,9 @@ object QueryResultCursorSerializer : KSerializer<QueryResultCursor> {
 @Serializable
 @JsonClassDiscriminator("kind")
 sealed interface QueryResultRetention {
-    @Serializable @SerialName("not_requested") data object NotRequested : QueryResultRetention
+    @Serializable @SerialName("NOT_REQUESTED") data object NotRequested : QueryResultRetention
 
     @Serializable
-    @SerialName("retained")
+    @SerialName("RETAINED")
     data class Retained(val reference: QueryResultReference) : QueryResultRetention
 }

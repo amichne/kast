@@ -51,10 +51,10 @@ class ImpactReviewedDistinctProjectionTest {
                 .jsonObject
         assertEquals("DISTINCT", encoded.getValue("type").jsonPrimitive.content)
         val proof = encoded.getValue("proof").jsonObject
-        assertEquals(setOf("input", "key", "associationInvocation", "receiverRange"), proof.keys)
+        assertEquals(setOf("input", "key", "association_invocation", "receiver_range"), proof.keys)
         val input = proof.getValue("input").jsonObject
-        assertEquals("2", input.getValue("actualArgumentCount").jsonPrimitive.content)
-        assertEquals(2, input.getValue("actualArgumentRanges").jsonArray.size)
+        assertEquals("2", input.getValue("actual_argument_count").jsonPrimitive.content)
+        assertEquals(2, input.getValue("actual_argument_ranges").jsonArray.size)
         assertEquals(
             listOf("", " value "),
             input.getValue("arguments").jsonArray.map { it.jsonObject.getValue("value").jsonPrimitive.content },

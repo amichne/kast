@@ -50,9 +50,9 @@ enum class QueryPresentationHeaderStop {
 
 @Serializable
 enum class QueryPresentationHeaderStatus {
-    @SerialName("complete") COMPLETE,
-    @SerialName("partial") PARTIAL,
-    @SerialName("rejected") REJECTED,
+    COMPLETE,
+    PARTIAL,
+    REJECTED,
 }
 
 /** Native presentation control. Its original semantic result remains under the existing retained-result owner. */
@@ -60,7 +60,7 @@ enum class QueryPresentationHeaderStatus {
 data class QueryPresentationHeaderDocument(
     val semantic: QuerySemanticHeaderDocument,
     val binding: QuerySemanticHeaderDocumentAuthority,
-    val nextQuery: QueryCompletionPublicReadQuery?,
+    @SerialName("next_query") val nextQuery: QueryCompletionPublicReadQuery?,
     val detail: QueryEntryDetailDocument? = null,
     @Required val type: QueryPresentationHeaderType = QueryPresentationHeaderType.QUERY_PRESENTATION_HEADER,
     @Required val operation: QueryPresentationHeaderOperation = QueryPresentationHeaderOperation.QUERY_RUN,

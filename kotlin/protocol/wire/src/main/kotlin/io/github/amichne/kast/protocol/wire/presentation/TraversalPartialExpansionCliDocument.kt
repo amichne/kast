@@ -18,20 +18,20 @@ data class TraversalPartialExpansionCliDocument(
 
 @Serializable
 enum class TraversalExpansionScopeCliDocument {
-    @SerialName("page") PAGE
+    PAGE
 }
 
 @Serializable
 enum class TraversalExpansionRemainderCliDocument {
-    @SerialName("continuation_retained") CONTINUATION_RETAINED,
-    @SerialName("not_explored") NOT_EXPLORED,
+    CONTINUATION_RETAINED,
+    NOT_EXPLORED,
 }
 
 fun TraversalPartialExpansionDocument.toCliDocument() =
     TraversalPartialExpansionCliDocument(
         subject.value,
         depth.value,
-        limitations.map { it.cliName() },
+        limitations.map { it.name },
         when (remainder) {
             TraversalExpansionRemainderDocument.CONTINUATION_RETAINED ->
                 TraversalExpansionRemainderCliDocument.CONTINUATION_RETAINED

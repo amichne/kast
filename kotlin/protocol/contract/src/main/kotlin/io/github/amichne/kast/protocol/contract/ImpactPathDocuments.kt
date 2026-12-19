@@ -122,7 +122,7 @@ sealed interface ImpactTransferEvidenceDocument {
     @SerialName("LOOP_ADVANCE")
     data class LoopAdvance(
         val iteration: ImpactLoopIterationDocument,
-        val receiverKind: ImpactReceiverKindDocument,
+        @SerialName("receiver_kind") val receiverKind: ImpactReceiverKindDocument,
     ) : ImpactTransferEvidenceDocument
 
     @Serializable

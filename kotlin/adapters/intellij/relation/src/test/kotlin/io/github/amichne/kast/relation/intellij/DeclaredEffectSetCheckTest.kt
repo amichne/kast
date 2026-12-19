@@ -14,8 +14,8 @@ import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleBindingD
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleNotAppliedReasonDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleOriginDocument
-import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleProofDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckSetDocument
+import io.github.amichne.kast.protocol.contract.InPlaceProofKind
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleReferenceDocument
 import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetFailureDocument
@@ -146,8 +146,7 @@ class DeclaredEffectSetCheckTest {
                 listOf(run, again) to
                     mapOf(
                         run.declared.identity to EffectRuleCheck.Applies,
-                        again.declared.identity to
-                            EffectRuleCheck.CompilerProven(DeclaredEffectsCheckRuleProofDocument.INLINE_PARAMETER),
+                        again.declared.identity to EffectRuleCheck.CompilerProven(InPlaceProofKind.INLINE_PARAMETER),
                     ),
             )
 
@@ -160,7 +159,7 @@ class DeclaredEffectSetCheckTest {
                         "steps-again" to
                             DeclaredEffectsCheckRuleBindingDocument.CompilerProven(
                                 DeclaredEffectsCheckRuleOriginDocument.WORKSPACE,
-                                DeclaredEffectsCheckRuleProofDocument.INLINE_PARAMETER,
+                                InPlaceProofKind.INLINE_PARAMETER,
                             ),
                     )
                 )
@@ -181,10 +180,11 @@ class DeclaredEffectSetCheckTest {
                 listOf(run, again, every) to
                     mapOf(
                         run.declared.identity to EffectRuleCheck.Contradicted,
-                        again.declared.identity to
-                            EffectRuleCheck.CompilerProven(DeclaredEffectsCheckRuleProofDocument.SCAN),
+                        again.declared.identity to EffectRuleCheck.CompilerProven(InPlaceProofKind.COMPILER_SCAN),
                         every.declared.identity to
-                            EffectRuleCheck.Unproven(DeclaredEffectsCheckRuleNotAppliedReasonDocument.LIMIT_REACHED),
+                            EffectRuleCheck.Unproven(
+                                DeclaredEffectsCheckRuleNotAppliedReasonDocument.WORK_LIMIT_REACHED
+                            ),
                     ),
             )
 
@@ -200,7 +200,7 @@ class DeclaredEffectSetCheckTest {
                         "steps-again" to
                             DeclaredEffectsCheckRuleBindingDocument.CompilerProven(
                                 DeclaredEffectsCheckRuleOriginDocument.WORKSPACE,
-                                DeclaredEffectsCheckRuleProofDocument.SCAN,
+                                InPlaceProofKind.COMPILER_SCAN,
                             ),
                     ),
                     admitted(
@@ -208,7 +208,7 @@ class DeclaredEffectSetCheckTest {
                         "mock-every" to
                             DeclaredEffectsCheckRuleBindingDocument.NotApplied(
                                 DeclaredEffectsCheckRuleOriginDocument.LIBRARY,
-                                DeclaredEffectsCheckRuleNotAppliedReasonDocument.LIMIT_REACHED,
+                                DeclaredEffectsCheckRuleNotAppliedReasonDocument.WORK_LIMIT_REACHED,
                             ),
                     ),
                 )

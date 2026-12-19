@@ -19,20 +19,20 @@ sealed interface SourceReadAnchorDocument {
     val selector: ProtocolText
 
     @Serializable
-    @SerialName("candidate")
+    @SerialName("CANDIDATE")
     data class Candidate(override val selector: ProtocolText) : SourceReadAnchorDocument
 
     @Serializable
-    @SerialName("symbol")
+    @SerialName("SYMBOL")
     data class Symbol(override val selector: ProtocolText) : SourceReadAnchorDocument
 
     /** This anchor requests strict restoration of the original exact reference without reacquisition. */
     @Serializable
-    @SerialName("symbol-snapshot")
+    @SerialName("SYMBOL_SNAPSHOT")
     data class SnapshotSymbol(override val selector: ProtocolText) : SourceReadAnchorDocument
 
     @Serializable
-    @SerialName("source")
+    @SerialName("SOURCE")
     data class Source(override val selector: ProtocolText) : SourceReadAnchorDocument
 
     companion object {

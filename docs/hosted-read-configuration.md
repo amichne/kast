@@ -1,7 +1,7 @@
 # Configure semantic reads and diagnose limits
 
 Public query `RUN` defaults to `RUNNER_CONTROLLED`: no implicit semantic time or work limit.
-Caller cancellation stops execution. An explicit `executionBudget.maxElapsedMs` timeout includes hosted model capture and semantic execution.
+Caller cancellation stops execution. An explicit `execution_budget.max_elapsed_ms` timeout includes hosted model capture and semantic execution.
 The explicit `BOUNDED` mode retains configured defaults of 15,000 milliseconds and 2,000,000 work units.
 Responses keep the defaults of 128 results per page and 49,152 bytes.
 The elapsed allowance is a ceiling. It does not impose a wait. More work does not force a larger response.
@@ -234,19 +234,19 @@ Query continuations retain detached pipeline state and encoded-output suffixes i
 
 ## Per-call execution budgets
 
-Public `query_symbols` accepts an optional `executionBudget` object inside `request`.
-Its fields are `maxElapsedMs`, `maxWorkUnits`, `maxResults`, and `maxReturnedBytes`.
-Default `RUNNER_CONTROLLED` queries accept an optional exact `maxElapsedMs` timeout and output grants, but reject `maxWorkUnits`.
+Public `query_symbols` accepts an optional `execution_budget` object inside `request`.
+Its fields are `max_elapsed_ms`, `max_work_units`, `max_results`, and `max_returned_bytes`.
+Default `RUNNER_CONTROLLED` queries accept an optional exact `max_elapsed_ms` timeout and output grants, but reject `max_work_units`.
 They bypass configured semantic work, host query time, traversal depth and frontier limits; cancellation and proof obligations remain enforced.
 Output pages, retention, configuration admission and workspace preparation retain their separate constraints.
 The `READ_SOURCE` action uses the source profile and its separate work and entity defaults.
 
 ```json
 {
-  "executionMode": "BOUNDED",
-  "executionBudget": {
-    "maxElapsedMs": 15000,
-    "maxWorkUnits": 2000000
+  "execution_mode": "BOUNDED",
+  "execution_budget": {
+    "max_elapsed_ms": 15000,
+    "max_work_units": 2000000
   }
 }
 ```

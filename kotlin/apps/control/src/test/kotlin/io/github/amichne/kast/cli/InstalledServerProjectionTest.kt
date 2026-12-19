@@ -9,6 +9,7 @@ import io.github.amichne.kast.cli.command.CliCommandGraphFactory
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalJsonDocument
 import io.github.amichne.kast.protocol.wire.presentation.canonicalCliRequestPreparers
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -37,7 +38,7 @@ class InstalledServerProjectionTest {
                 .jsonArray
                 .map(JsonElement::jsonObject)
 
-        assertEquals(23, projection.getValue("schemaVersion").jsonPrimitive.content.toInt())
+        assertEquals(24, projection.getValue("schemaVersion").jsonPrimitive.content.toInt())
         assertEquals(
             4,
             projection.getValue("cliInvocations").jsonObject.getValue("schemaVersion").jsonPrimitive.content.toInt(),
@@ -139,7 +140,7 @@ class InstalledServerProjectionTest {
             }
 
         assertEquals(5, tools.size)
-        assertEquals(23, projection.getValue("schemaVersion").jsonPrimitive.content.toInt())
+        assertEquals(24, projection.getValue("schemaVersion").jsonPrimitive.content.toInt())
         assertEquals("kast", projection.getValue("namespace").jsonPrimitive.content)
         assertEquals(
             expectedPublicOperations.toSet(),
@@ -177,11 +178,11 @@ class InstalledServerProjectionTest {
         assertEquals(4, tools.map { it.getValue("outputSchema") }.distinct().size)
 
         assertEquals(
-            setOf("verbose", "exactTarget", "declaration"),
+            setOf("verbose", "exact_target", "declaration"),
             tools.tool("add_declaration").getValue("inputSchema").jsonObject.getValue("properties").jsonObject.keys,
         )
         assertEquals(
-            setOf("verbose", "exactTarget", "body"),
+            setOf("verbose", "exact_target", "body"),
             tools.tool("replace_body").getValue("inputSchema").jsonObject.getValue("properties").jsonObject.keys,
         )
     }
@@ -211,18 +212,18 @@ class InstalledServerProjectionTest {
         val schema = installedServerOutputSchema(CanonicalOperation.SOURCE_READ)
 
         val complete =
-            """{"status":"completed","document":{"operation":"source.read","status":"complete",""" +
-                """"snapshot":{"canonicalRoot":"/workspace","generation":17,"sourceState":"state",""" +
-                """"file":"src/Empty.kt","textIdentity":"identity","coordinateUnit":"utf16-code-unit",""" +
-                """"length":0},"region":{"kind":"file",""" +
-                """"selection":{"selector":"source-selector-v1:payload:digest","range":{"startInclusive":0,""" +
-                """"endExclusive":0}}},"entities":[],"text":{"type":"returned","lines":{"startInclusive":1,""" +
-                """"endInclusive":1},"selection":{"selector":"source-selector-v1:payload:digest",""" +
-                """"range":{"startInclusive":0,"endExclusive":0}},"text":""}}} """
+            """{"status":"completed","document":{"operation":"source.read","status":"COMPLETE",""" +
+                """"snapshot":{"canonical_root":"/workspace","generation":17,"source_state":"state",""" +
+                """"file":"src/Empty.kt","text_identity":"identity","coordinate_unit":"UTF16_CODE_UNIT",""" +
+                """"length":0},"region":{"kind":"FILE",""" +
+                """"selection":{"selector":"source-selector-v1:payload:digest","range":{"start_inclusive":0,""" +
+                """"end_exclusive":0}}},"entities":[],"text":{"type":"RETURNED","lines":{"start_inclusive":1,""" +
+                """"end_inclusive":1},"selection":{"selector":"source-selector-v1:payload:digest",""" +
+                """"range":{"start_inclusive":0,"end_exclusive":0}},"text":""}}} """
         val qualified = LiveReadOutputSchemaTest().qualifiedEnvelope(CanonicalOperation.SOURCE_READ)
         val missingRegionSelector =
             complete.replace(
-                "\"selection\":{\"selector\":\"source-selector-v1:payload:digest\",\"range\":{\"startInclusive\":0,\"endExclusive\":0}},",
+                "\"selection\":{\"selector\":\"source-selector-v1:payload:digest\",\"range\":{\"start_inclusive\":0,\"end_exclusive\":0}},",
                 "",
             )
 
@@ -330,6 +331,10 @@ class InstalledServerProjectionTest {
     }
 }
 
-@Serializable private data class DiagnosticInputFixture(val relativePath: String = ".", val maxDiagnostics: Int? = null)
+@Serializable
+private data class DiagnosticInputFixture(
+    @SerialName("relative_path") val relativePath: String = ".",
+    @SerialName("max_diagnostics") val maxDiagnostics: Int? = null,
+)
 
 @Serializable private data class RetiredDiagnosticInputFixture(val scope: String = "workspace", val limit: Int = 100)

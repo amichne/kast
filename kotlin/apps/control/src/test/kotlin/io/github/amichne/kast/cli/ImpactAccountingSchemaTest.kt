@@ -49,8 +49,8 @@ class ImpactAccountingSchemaTest {
         for (example in examples) {
             val raw = Json.encodeToString(ImpactAccountingDocument.serializer(), example)
             if (example is ImpactAccountingDocument.Investigated) {
-                assertEquals(0, Json.parseToJsonElement(raw).jsonObject.getValue("requestedSites").jsonArray.size)
-                assertTrue(schema.validate(raw.replace(",\"requestedSites\":[]", ""), InputFormat.JSON).isNotEmpty())
+                assertEquals(0, Json.parseToJsonElement(raw).jsonObject.getValue("requested_sites").jsonArray.size)
+                assertTrue(schema.validate(raw.replace(",\"requested_sites\":[]", ""), InputFormat.JSON).isNotEmpty())
             }
             assertTrue(schema.validate(raw, InputFormat.JSON).isEmpty(), raw)
             assertTrue(schema.validate(raw.dropLast(1) + ",\"complete\":true}", InputFormat.JSON).isNotEmpty())
@@ -158,16 +158,16 @@ class ImpactAccountingSchemaTest {
                 .map { it.jsonPrimitive.content }
                 .containsAll(
                     listOf(
-                        "requestedSites",
+                        "requested_sites",
                         "seeds",
-                        "requestedDomain",
+                        "requested_domain",
                         "semantics",
-                        "representationModelReferences",
-                        "boundaryModelReferences",
-                        "originalReadRejectionCount",
-                        "originalObservationCount",
-                        "originalPathCount",
-                        "pagePathCount",
+                        "representation_model_references",
+                        "boundary_model_references",
+                        "original_read_rejection_count",
+                        "original_observation_count",
+                        "original_path_count",
+                        "page_path_count",
                         "status",
                         "view",
                     )

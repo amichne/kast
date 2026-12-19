@@ -43,8 +43,8 @@ data class ExecutionLimitDocument
 private constructor(
     val selection: ExecutionBudgetSelectionDocument,
     val requested: ExecutionReportAmount?,
-    val configuredDefault: ExecutionReportAmount,
-    val operatorCeiling: ExecutionReportAmount,
+    @SerialName("configured_default") val configuredDefault: ExecutionReportAmount,
+    @SerialName("operator_ceiling") val operatorCeiling: ExecutionReportAmount,
     val effective: ExecutionReportAmount,
     val clamping: List<ExecutionBudgetClampDocument>,
 ) {
@@ -99,8 +99,8 @@ private constructor(
 internal data class ExecutionLimitBoundary(
     val selection: ExecutionBudgetSelectionDocument,
     val requested: ExecutionReportAmount?,
-    val configuredDefault: ExecutionReportAmount,
-    val operatorCeiling: ExecutionReportAmount,
+    @SerialName("configured_default") val configuredDefault: ExecutionReportAmount,
+    @SerialName("operator_ceiling") val operatorCeiling: ExecutionReportAmount,
     val effective: ExecutionReportAmount,
     val clamping: List<ExecutionBudgetClampDocument>,
 ) {

@@ -1,40 +1,40 @@
 {
   "operation": "diagnostic.check",
-  "status": "complete",
+  "status": "COMPLETE",
   "diagnostics": [
     {
       "severity": "fatal",
       "code": "UNRESOLVED_REFERENCE",
       "message": "Unresolved reference 'old'.",
       "location": {
-        "candidateSelector": "candidate:v5:AAAA",
+        "candidate_selector": "candidate:v5:AAAA",
         "file": "src/main/Use.kt",
         "range": {
-          "startInclusive": 0,
-          "endExclusive": 3
+          "start_inclusive": 0,
+          "end_exclusive": 3
         }
       }
     },
     {
-      "severity": "warning",
+      "severity": "WARNING",
       "code": "UNUSED_VARIABLE",
       "message": "Variable 'x' is never used.",
       "location": {
-        "candidateSelector": "candidate:v5:BBBB",
+        "candidate_selector": "candidate:v5:BBBB",
         "file": "src/main/Use.kt",
         "range": {
-          "startInclusive": 10,
-          "endExclusive": 11
+          "start_inclusive": 10,
+          "end_exclusive": 11
         }
       }
     }
   ],
-  "analysisKind": "IDE_FILE_DIAGNOSTICS",
+  "analysis_kind": "IDE_FILE_DIAGNOSTICS",
   "coverage": {
-    "requestedPath": "src/main/Use.kt",
-    "filesDiscovered": 1,
-    "filesAnalyzed": 1,
-    "filesSkipped": 0,
+    "requested_path": "src/main/Use.kt",
+    "files_discovered": 1,
+    "files_analyzed": 1,
+    "files_skipped": 0,
     "exhaustive": true
   }
 }

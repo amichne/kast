@@ -33,6 +33,7 @@ import io.github.amichne.kast.protocol.wire.presentation.preparedOperationFixtur
 import java.nio.file.FileSystems
 import java.nio.file.Path
 import java.util.UUID
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.*
 import org.junit.jupiter.api.Assertions.*
@@ -90,7 +91,23 @@ class ExistingIdeSemanticReadTest {
             Triple(
                 "source read",
                 ExistingIdeReadOperation.SOURCE_READ,
-                """{"anchor":{"type":"symbol","selector":"exact:v2:e30:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"},"region":{"type":"anchor"},"entities":{"type":"none"},"text":{"type":"complete"},"entityLimit":10,"textByteLimit":4096,"page":{"type":"first"}}""",
+                Json {
+                        encodeDefaults = true
+                        classDiscriminator = "type"
+                    }
+                    .encodeToString(
+                        SourceReadRequest.serializer(),
+                        SourceReadRequest(
+                            SourceReadAnchorDocument.Symbol(
+                                text("exact:v2:e30:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a")
+                            ),
+                            SourceRegionSelectionDocument.Anchor,
+                            SourceEntitySelectionDocument.None,
+                            SourceTextRequestDocument.Complete,
+                            SourceEntityLimitDocument.parse(10).refined(),
+                            SourceTextByteLimitDocument.parse(4096).refined(),
+                        ),
+                    ),
             ),
             Triple(
                 "tool check_diagnostics",
@@ -101,8 +118,8 @@ class ExistingIdeSemanticReadTest {
 
     @Serializable
     private data class CheckDiagnosticsFixture(
-        val relativePath: String,
-        val maxDiagnostics: Int,
+        @SerialName("relative_path") val relativePath: String,
+        @SerialName("max_diagnostics") val maxDiagnostics: Int,
     )
 
     @Test
@@ -145,7 +162,7 @@ class ExistingIdeSemanticReadTest {
                 )
             assertEquals(0, calls, command)
             assertEquals(1, daemonCalls, command)
-            assertTrue(result.document.value.contains("daemon-operation-host-host-unavailable"), command)
+            assertTrue(result.document.value.contains("DAEMON_OPERATION_HOST_HOST_UNAVAILABLE"), command)
         }
     }
 

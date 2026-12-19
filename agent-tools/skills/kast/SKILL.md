@@ -22,7 +22,7 @@ Add `--fields lines` for the use lines as `line: text`. Test files stay counts u
 The counts leave out callable references such as `::name`; the answer says how many there are, and `kast uses` lists them.
 `--in DIR` selects declarations only. Add `--relation-in DIR` to scope the uses and the text matches too.
 Each list shows 10 files and says how many it leaves out; the totals count every entry.
-[Find options](recipes.md#find-options) cover `--max-sites`, the other fields, and scope flags.
+[Find options](recipes.md#find-options) cover `--max-uses`, the other fields, and scope flags.
 
 ## Inspect callers, implementations and edit impact
 #topic/relations/callers
@@ -39,7 +39,7 @@ Choose the verb by the question:
 | Which lines break if its signature changes? | `kast uses --ref "$ref"` |
 | Which calls can run it or an override of it? | `kast uses --ref "$ref" --dispatch` |
 | What implements or overrides it? | `kast implementations --ref "$ref"` |
-| What does it override or implement? | `kast implementations --ref "$ref" --up` |
+| What does it override or implement? | `kast implementations --ref "$ref" --supers` |
 | What does it call? | `kast callees --ref "$ref"` |
 | What does it reach within N hops? | [`kast walk --ref "$ref" --relation callers --depth N`](recipes.md#walk-several-hops-of-one-relation) |
 

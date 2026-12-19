@@ -22,13 +22,13 @@ internal data class TraversalPartialExpansionWireDocument(
 
 @Serializable
 internal enum class TraversalExpansionScopeWireDocument {
-    @SerialName("page") PAGE
+    PAGE
 }
 
 @Serializable
 internal enum class TraversalExpansionRemainderWireDocument {
-    @SerialName("continuation_retained") CONTINUATION_RETAINED,
-    @SerialName("not_explored") NOT_EXPLORED,
+    CONTINUATION_RETAINED,
+    NOT_EXPLORED,
 }
 
 internal fun TraversalPartialExpansionDocument.toWireDocument() =

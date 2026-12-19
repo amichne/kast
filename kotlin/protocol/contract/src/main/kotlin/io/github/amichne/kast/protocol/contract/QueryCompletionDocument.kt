@@ -129,7 +129,7 @@ sealed interface QueryCompletionCoverageDocument {
     @Serializable
     @SerialName("PARTIAL")
     data class Qualified(
-        val knownMinimum: ProtocolOffset,
+        @SerialName("known_minimum") val knownMinimum: ProtocolOffset,
         @ProtocolCollectionConstraint(minimumItems = 1, uniqueItems = true)
         val limitations: QueryCompletionLimitationsDocument,
         val progress: QueryQualifiedProgressDocument,
@@ -256,6 +256,7 @@ sealed interface QueryResultInterpretationDocument {
     data class SourceRelationships(
         @kotlinx.serialization.Required
         @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.ALWAYS)
+        @SerialName("callback_effects")
         val callbackEffects: QueryCallbackEffectInterpretationDocument =
             QueryCallbackEffectInterpretationDocument.EVIDENCE_ONLY
     ) : QueryResultInterpretationDocument
@@ -265,7 +266,7 @@ sealed interface QueryResultInterpretationDocument {
     data class EvidenceOnly(
         val model: QueryStaticModelDocument,
         val cause: QueryCompletionCauseDocument,
-        val originalCoverage: QueryCompletionCoverageDocument,
+        @SerialName("original_coverage") val originalCoverage: QueryCompletionCoverageDocument,
     ) : QueryResultInterpretationDocument {
         val reason
             get() = cause.reason

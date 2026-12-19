@@ -71,27 +71,6 @@
     <ID>ComplexCondition:PublishedBrokerServiceCommand.kt:PublishedBrokerServiceCommand$environment["HOME"] != userHome.toString() || environment["CODEX_HOME"] != codexHome.toString() || environment["KAST_CONFIGURATION_FILE"] != installation.configuration.environment.toString() || environment["BROKER_READINESS_FILE"] != observed.readinessFile.toString()</ID>
     <ID>ComplexCondition:SavedConfigurationIngress.kt:InstalledSavedConfigurationIngress$selector.isBlank() || selector.length > 4096 || !path.isAbsolute || path.normalize() != path</ID>
     <ID>ComplexCondition:WorkspaceEnrollment.kt:WorkspaceEnrollmentStore$!destination.isAbsolute || destination.normalize() != destination || Files.isSymbolicLink(destination) || !Files.isDirectory(parent, LinkOption.NOFOLLOW_LINKS) || Files.isSymbolicLink(parent) || parent.toRealPath() != parent</ID>
-    <ID>ConstructorParameterNaming:PublicToolDocuments.kt:PublicToolAllSource$val declaration_kinds: BoundedProtocolList&lt;PublicToolDeclarationKinds>?</ID>
-    <ID>ConstructorParameterNaming:PublicToolDocuments.kt:PublicToolCheckDiagnostics$val max_diagnostics: Int?</ID>
-    <ID>ConstructorParameterNaming:PublicToolDocuments.kt:PublicToolCheckDiagnostics$val relative_path: ProtocolText</ID>
-    <ID>ConstructorParameterNaming:PublicToolDocuments.kt:PublicToolDirectoryScope$val include_subdirectories: Boolean</ID>
-    <ID>ConstructorParameterNaming:PublicToolDocuments.kt:PublicToolDirectoryScope$val relative_directory_path: ProtocolText</ID>
-    <ID>ConstructorParameterNaming:PublicToolDocuments.kt:PublicToolDirectoryScope$val source_set_names: BoundedProtocolList&lt;ProtocolText>?</ID>
-    <ID>ConstructorParameterNaming:PublicToolDocuments.kt:PublicToolPackageScope$val include_subpackages: Boolean</ID>
-    <ID>ConstructorParameterNaming:PublicToolDocuments.kt:PublicToolPackageScope$val package_name: ProtocolText</ID>
-    <ID>ConstructorParameterNaming:PublicToolDocuments.kt:PublicToolPackageScope$val source_set_names: BoundedProtocolList&lt;ProtocolText>?</ID>
-    <ID>ConstructorParameterNaming:PublicToolDocuments.kt:PublicToolQuerySymbols$val return_fields: BoundedProtocolList&lt;PublicToolReturnFields>?</ID>
-    <ID>ConstructorParameterNaming:PublicToolDocuments.kt:PublicToolReferenceSource$val symbol_refs: BoundedProtocolList&lt;ProtocolText></ID>
-    <ID>ConstructorParameterNaming:PublicToolDocuments.kt:PublicToolSearchClasses$val class_name: ProtocolText</ID>
-    <ID>ConstructorParameterNaming:PublicToolDocuments.kt:PublicToolSearchClasses$val name_match: PublicToolNameMatch?</ID>
-    <ID>ConstructorParameterNaming:PublicToolDocuments.kt:PublicToolSearchDeclarations$val declaration_kinds: BoundedProtocolList&lt;PublicToolDeclarationKinds>?</ID>
-    <ID>ConstructorParameterNaming:PublicToolDocuments.kt:PublicToolSearchDeclarations$val declaration_name: ProtocolText</ID>
-    <ID>ConstructorParameterNaming:PublicToolDocuments.kt:PublicToolSearchDeclarations$val name_match: PublicToolNameMatch?</ID>
-    <ID>ConstructorParameterNaming:PublicToolDocuments.kt:PublicToolSearchFunctions$val function_name: ProtocolText</ID>
-    <ID>ConstructorParameterNaming:PublicToolDocuments.kt:PublicToolSearchFunctions$val name_match: PublicToolNameMatch?</ID>
-    <ID>ConstructorParameterNaming:PublicToolDocuments.kt:PublicToolSearchSource$val declaration_kinds: BoundedProtocolList&lt;PublicToolDeclarationKinds>?</ID>
-    <ID>ConstructorParameterNaming:PublicToolDocuments.kt:PublicToolSearchSource$val declaration_name: ProtocolText</ID>
-    <ID>ConstructorParameterNaming:PublicToolDocuments.kt:PublicToolSearchSource$val name_match: PublicToolNameMatch?</ID>
     <ID>CyclomaticComplexMethod:AppServerManagement.kt:InstalledAppServerManager$override fun execute: AppServerManagementResult</ID>
     <ID>CyclomaticComplexMethod:AppServerManagement.kt:InstalledAppServerManager$private fun passiveStatus: AppServerManagementResult</ID>
     <ID>CyclomaticComplexMethod:BrokerInstallationState.kt:BrokerInstallationState$private fun identity: Refinement&lt;String, InstallationStateFailure></ID>
@@ -289,9 +268,6 @@
     <ID>MaxLineLength:PublicToolContractTest.kt:PublicToolSchemaTest$"""{"class_name":"Order","name_match":null,"scope":{"relative_directory_path":".","include_subdirectories":true,"source_set_names":["main","main"]}}"""</ID>
     <ID>MaxLineLength:PublicToolContractTest.kt:PublicToolSchemaTest$"""{"declaration_name":"Order","name_match":null,"scope":null,"declaration_kinds":["class","class"]}"""</ID>
     <ID>MaxLineLength:PublicToolContractTest.kt:PublicToolSchemaTest$"""{"source":{"type":"all_declarations","declaration_kinds":null,"scope":null},"steps":null,"return_fields":["name","name"]}"""</ID>
-    <ID>MaxLineLength:PublicToolDocuments.kt:PublicToolDefaults$val returnFields = toolDefault(BoundedProtocolList.create(listOf(PublicToolReturnFields.NAME, PublicToolReturnFields.LOCATION)))</ID>
-    <ID>MaxLineLength:PublicToolDocuments.kt:PublicToolDefaults$val searchFields = toolDefault(BoundedProtocolList.create(listOf(PublicToolReturnFields.NAME, PublicToolReturnFields.LOCATION, PublicToolReturnFields.SIGNATURE)))</ID>
-    <ID>MaxLineLength:PublicToolDocuments.kt:PublicToolDefaults$val sourceSets = toolDefault(BoundedProtocolList.create(listOf(toolDefault(ProtocolText.parse("main")), toolDefault(ProtocolText.parse("test")))))</ID>
     <ID>MaxLineLength:PublicToolDocuments.kt:PublicToolScopeSerializer$override</ID>
     <ID>MaxLineLength:PublicToolDocuments.kt:internal</ID>
     <ID>NestedBlockDepth:AppServerManagement.kt:InstalledAppServerManager$override fun execute: AppServerManagementResult</ID>

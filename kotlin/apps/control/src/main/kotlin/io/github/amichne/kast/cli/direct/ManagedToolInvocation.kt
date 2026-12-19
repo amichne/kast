@@ -17,7 +17,6 @@ import io.github.amichne.kast.distribution.cli.ContainerFailure
 import io.github.amichne.kast.distribution.cli.ControlStage
 import io.github.amichne.kast.distribution.cli.ControlStageTrace
 import io.github.amichne.kast.distribution.cli.ManagedWorkspaceQuery
-import io.github.amichne.kast.distribution.contract.WorkspaceConfigurationConflict
 import io.github.amichne.kast.distribution.managed.CanonicalRoot
 import io.github.amichne.kast.distribution.managed.FilesystemCanonicalRootDiscovery
 import io.github.amichne.kast.kernel.ElapsedTimeAllowance
@@ -28,6 +27,7 @@ import io.github.amichne.kast.protocol.contract.GradleJvmSource
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalJsonDocument
 import java.nio.file.Path
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Required
 import kotlinx.serialization.Serializable
 
@@ -127,7 +127,7 @@ internal fun managedWorkspaceRejected(rejection: DaemonOperationFailure.ManagedW
             ManagedWorkspaceRejection(
                 rejection.reason,
                 rejection.conflict?.recovery() ?: containerRecovery(rejection.reason),
-                rejection.conflict,
+                rejection.conflict?.publicConflict(),
             )
         ),
         CliFailureCause.Runtime(DaemonOperationClientRejection.Server(rejection)),
@@ -146,7 +146,9 @@ private fun containerRecovery(reason: ContainerFailure): String? =
 internal fun managedPreparationRejected(failure: DaemonOperationFailure): CliExit.BoundaryRejected =
     CliExit.BoundaryRejected(
         CliBoundaryExitStatus.RUNTIME,
-        managedPreparationRejection.create(ManagedPreparationRejection(failure, failure.gradleJvmRecovery())),
+        managedPreparationRejection.create(
+            ManagedPreparationRejection(failure.publicFailure(), failure.gradleJvmRecovery())
+        ),
         CliFailureCause.Runtime(DaemonOperationClientRejection.Server(failure)),
     )
 
@@ -182,18 +184,22 @@ private fun GradleJvmRejection.recovery(): String {
 private data class ManagedWorkspaceRejection(
     val failure: ContainerFailure,
     val recovery: String?,
-    val conflict: WorkspaceConfigurationConflict?,
-    @Required val status: String = "rejected",
-    @Required val boundary: String = "managed_workspace",
+    val conflict: PublicConfigurationConflict?,
+    @Required val status: String = "REJECTED",
+    @Required val boundary: String = "MANAGED_WORKSPACE",
 )
 
 @Serializable
 private data class ManagedPreparationRejection(
-    val failure: DaemonOperationFailure,
+    val failure: PublicPreparationFailure,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER) val recovery: String? = null,
-    @Required val status: String = "rejected",
-    @Required val boundary: String = "managed_preparation",
+    @Required val status: String = "REJECTED",
+    @Required val boundary: String = "MANAGED_PREPARATION",
 )
 
 private val managedWorkspaceRejection = CanonicalJsonDocument.generated(ManagedWorkspaceRejection.serializer())
 private val managedPreparationRejection = CanonicalJsonDocument.generated(ManagedPreparationRejection.serializer())
+
+/** The managed boundary documents that Control can deliver inside REJECTED_DOCUMENT. */
+internal val managedRejectionSerializers: List<KSerializer<*>> =
+    listOf(ManagedWorkspaceRejection.serializer(), ManagedPreparationRejection.serializer())

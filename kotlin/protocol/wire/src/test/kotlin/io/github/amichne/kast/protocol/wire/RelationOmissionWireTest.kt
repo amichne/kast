@@ -46,7 +46,7 @@ class RelationOmissionWireTest {
             assertEquals(reason.name, encoded.getValue("reason").jsonPrimitive.content)
             assertEquals(remediation.name, encoded.getValue("remediation").jsonPrimitive.content)
             assertEquals(
-                "unmeasured_on_page",
+                "UNMEASURED_ON_PAGE",
                 encoded.getValue("measurement").jsonObject.getValue("type").jsonPrimitive.content,
             )
             val incorrect =
@@ -142,7 +142,7 @@ class RelationOmissionWireTest {
                 .toContract() is WireDocumentConversion.Rejected
         )
         org.junit.jupiter.api.Assertions.assertThrows(kotlinx.serialization.SerializationException::class.java) {
-            Json.decodeFromString(RelationOmissionWireDocument.serializer(), encoded.replace("truncated", "unknown"))
+            Json.decodeFromString(RelationOmissionWireDocument.serializer(), encoded.replace("TRUNCATED", "unknown"))
         }
     }
 
@@ -177,7 +177,7 @@ class RelationOmissionWireTest {
             Json.encodeToString(RelationOmissionCliDocument.serializer(), admitted.value.toCliDocument()),
         )
         org.junit.jupiter.api.Assertions.assertThrows(kotlinx.serialization.SerializationException::class.java) {
-            Json.decodeFromString(RelationOmissionWireDocument.serializer(), encoded.replace("type_link", "unknown"))
+            Json.decodeFromString(RelationOmissionWireDocument.serializer(), encoded.replace("TYPE_LINK", "unknown"))
         }
     }
 

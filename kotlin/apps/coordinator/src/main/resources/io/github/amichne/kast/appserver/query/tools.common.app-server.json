@@ -31,12 +31,12 @@
                   "SEARCH_DECLARATIONS"
                 ]
               },
-              "declarationName": {
+              "declaration_name": {
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 256
               },
-              "nameMatch": {
+              "name_match": {
                 "type": [
                   "string",
                   "null"
@@ -47,7 +47,7 @@
                   null
                 ]
               },
-              "localDeclarations": {
+              "local_declarations": {
                 "type": [
                   "string",
                   "null"
@@ -58,7 +58,7 @@
                   null
                 ]
               },
-              "declarationKinds": {
+              "declaration_kinds": {
                 "type": [
                   "array",
                   "null"
@@ -90,7 +90,7 @@
             },
             "required": [
               "type",
-              "declarationName"
+              "declaration_name"
             ],
             "additionalProperties": false
           },
@@ -188,7 +188,7 @@
                   "TYPE_USES"
                 ]
               },
-              "expansionScope": {
+              "expansion_scope": {
                 "anyOf": [
                   {
                     "$ref": "#/$defs/Expansion"
@@ -211,7 +211,7 @@
               "null"
             ],
             "properties": {
-              "maxResults": {
+              "max_results": {
                 "type": [
                   "integer",
                   "null"
@@ -219,7 +219,7 @@
                 "minimum": 1,
                 "maximum": 2147483647
               },
-              "maxReturnedBytes": {
+              "max_returned_bytes": {
                 "type": [
                   "integer",
                   "null"
@@ -261,7 +261,7 @@
                 "minItems": 0,
                 "maxItems": 1000
               },
-              "terminalStep": {
+              "terminal_step": {
                 "$ref": "#/$defs/Terminal"
               },
               "retention": {
@@ -275,7 +275,7 @@
                   null
                 ]
               },
-              "executionBudget": {
+              "execution_budget": {
                 "anyOf": [
                   {
                     "$ref": "#/$defs/ExecutionBudget"
@@ -285,7 +285,7 @@
                   }
                 ]
               },
-              "executionMode": {
+              "execution_mode": {
                 "anyOf": [
                   {
                     "type": [
@@ -302,7 +302,7 @@
                   }
                 ]
               },
-              "declaredEffects": {
+              "declared_effects": {
                 "anyOf": [
                   {
                     "anyOf": [
@@ -359,7 +359,7 @@
                   }
                 ]
               },
-              "acceptedCompleteness": {
+              "accepted_completeness": {
                 "type": [
                   "string",
                   "null"
@@ -374,7 +374,7 @@
             "required": [
               "type",
               "source",
-              "terminalStep"
+              "terminal_step"
             ],
             "additionalProperties": false
           },
@@ -393,7 +393,7 @@
                 "minLength": 52,
                 "maxLength": 52
               },
-              "executionBudget": {
+              "execution_budget": {
                 "anyOf": [
                   {
                     "$ref": "#/$defs/ExecutionBudget"
@@ -447,7 +447,7 @@
                   }
                 ]
               },
-              "executionBudget": {
+              "execution_budget": {
                 "anyOf": [
                   {
                     "$ref": "#/$defs/ExecutionBudget"
@@ -500,18 +500,18 @@
                       "DIRECTORY"
                     ]
                   },
-                  "relativeDirectoryPath": {
+                  "relative_directory_path": {
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 1048576
                   },
-                  "includeSubdirectories": {
+                  "include_subdirectories": {
                     "type": [
                       "boolean",
                       "null"
                     ]
                   },
-                  "sourceSetNames": {
+                  "source_set_names": {
                     "type": [
                       "array",
                       "null"
@@ -528,7 +528,7 @@
                 },
                 "required": [
                   "type",
-                  "relativeDirectoryPath"
+                  "relative_directory_path"
                 ],
                 "additionalProperties": false
               },
@@ -541,18 +541,18 @@
                       "PACKAGE"
                     ]
                   },
-                  "packageName": {
+                  "package_name": {
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 1048576
                   },
-                  "includeSubpackages": {
+                  "include_subpackages": {
                     "type": [
                       "boolean",
                       "null"
                     ]
                   },
-                  "sourceSetNames": {
+                  "source_set_names": {
                     "type": [
                       "array",
                       "null"
@@ -569,7 +569,7 @@
                 },
                 "required": [
                   "type",
-                  "packageName"
+                  "package_name"
                 ],
                 "additionalProperties": false
               },
@@ -618,7 +618,7 @@
                       "SYMBOL_REFS"
                     ]
                   },
-                  "symbolRefs": {
+                  "symbol_refs": {
                     "type": "array",
                     "items": {
                       "type": "string",
@@ -632,7 +632,7 @@
                 },
                 "required": [
                   "type",
-                  "symbolRefs"
+                  "symbol_refs"
                 ],
                 "additionalProperties": false
               }
@@ -702,7 +702,7 @@
                       "SOURCE_DOMAIN"
                     ]
                   },
-                  "sourceSets": {
+                  "source_sets": {
                     "type": [
                       "array",
                       "null"
@@ -724,13 +724,13 @@
                     "minLength": 1,
                     "maxLength": 4096
                   },
-                  "includeSubdirectories": {
+                  "include_subdirectories": {
                     "type": [
                       "boolean",
                       "null"
                     ]
                   },
-                  "packageName": {
+                  "package_name": {
                     "type": [
                       "string",
                       "null"
@@ -738,13 +738,13 @@
                     "minLength": 1,
                     "maxLength": 4096
                   },
-                  "includeSubpackages": {
+                  "include_subpackages": {
                     "type": [
                       "boolean",
                       "null"
                     ]
                   },
-                  "sourcePolicy": {
+                  "source_policy": {
                     "type": "string",
                     "enum": [
                       "PRODUCTION_ONLY",
@@ -752,7 +752,7 @@
                       "PRODUCTION_AND_TEST"
                     ]
                   },
-                  "generatedSources": {
+                  "generated_sources": {
                     "type": "string",
                     "enum": [
                       "EXCLUDE",
@@ -762,8 +762,8 @@
                 },
                 "required": [
                   "type",
-                  "sourcePolicy",
-                  "generatedSources"
+                  "source_policy",
+                  "generated_sources"
                 ],
                 "additionalProperties": false
               }
@@ -778,7 +778,7 @@
                   "READ_SOURCE"
                 ]
               },
-              "candidateRef": {
+              "candidate_ref": {
                 "type": "string",
                 "minLength": 1,
                 "pattern": "^(?:(?:candidate|exact):(?:v4:[0-9a-f]{64}|v5:[A-Za-z0-9_-]{21}[AQgw]|v[23]:[A-Za-z0-9_-]+:[0-9a-f]{64})|source-selector-v[12]:[A-Za-z0-9_-]+:[0-9a-f]{64})$"
@@ -809,7 +809,7 @@
                   }
                 ]
               },
-              "executionBudget": {
+              "execution_budget": {
                 "anyOf": [
                   {
                     "$ref": "#/$defs/ExecutionBudget"
@@ -822,7 +822,7 @@
             },
             "required": [
               "type",
-              "candidateRef"
+              "candidate_ref"
             ],
             "additionalProperties": false
           },
@@ -877,7 +877,7 @@
                   "TRACE"
                 ]
               },
-              "expansionScope": {
+              "expansion_scope": {
                 "anyOf": [
                   {
                     "$ref": "#/$defs/Expansion"
@@ -944,7 +944,7 @@
                       "WINDOW"
                     ]
                   },
-                  "beforeLines": {
+                  "before_lines": {
                     "type": [
                       "integer",
                       "null"
@@ -952,7 +952,7 @@
                     "minimum": 0,
                     "maximum": 1000
                   },
-                  "afterLines": {
+                  "after_lines": {
                     "type": [
                       "integer",
                       "null"
@@ -975,7 +975,7 @@
                       "EXCERPT"
                     ]
                   },
-                  "maxLines": {
+                  "max_lines": {
                     "type": [
                       "integer",
                       "null"
@@ -1075,13 +1075,13 @@
             "default": false,
             "description": "Return execution diagnostics and redundant phase detail when true. Omitted or false returns compact semantic results, preserving qualifications, references, continuation and recovery evidence."
           },
-          "relativePath": {
+          "relative_path": {
             "type": "string",
             "description": "File or directory path relative to the session workspace root, such as src/main/kotlin/orders/OrderService.kt or services/orders. Use '.' for the root. Not a package name, glob, absolute path, or parent traversal.",
             "minLength": 1,
             "maxLength": 1048576
           },
-          "maxDiagnostics": {
+          "max_diagnostics": {
             "type": [
               "integer",
               "null"
@@ -1100,7 +1100,7 @@
             "maxLength": 1048576,
             "description": "Opaque same-basis diagnostic continuation. Omit or use null to start. Resume the same relative_path; increase execution_budget if a grant cannot cross the enumeration prefix."
           },
-          "executionBudget": {
+          "execution_budget": {
             "anyOf": [
               {
                 "$ref": "#/$defs/ExecutionBudget"
@@ -1112,7 +1112,7 @@
           }
         },
         "required": [
-          "relativePath"
+          "relative_path"
         ],
         "additionalProperties": false,
         "$defs": {
@@ -1123,7 +1123,7 @@
             ],
             "description": "RUNNER_CONTROLLED has no implicit semantic work or time limit. It accepts an explicit timeout and output page controls. Legacy BOUNDED mode uses configured grants and ceilings.",
             "properties": {
-              "maxElapsedMs": {
+              "max_elapsed_ms": {
                 "description": "Explicit timeout in milliseconds for RUNNER_CONTROLLED execution, including model capture. Omission adds no timeout. Legacy BOUNDED mode uses KAST_READ_SEMANTIC_MILLIS and host clamps.",
                 "type": [
                   "integer",
@@ -1132,7 +1132,7 @@
                 "minimum": 1,
                 "maximum": 9223372036854775807
               },
-              "maxWorkUnits": {
+              "max_work_units": {
                 "description": "Accounted work allowance. Query omission uses KAST_READ_SEMANTIC_WORK. Time and response size do not change this allowance.",
                 "type": [
                   "integer",
@@ -1141,7 +1141,7 @@
                 "minimum": 1,
                 "maximum": 9223372036854775807
               },
-              "maxResults": {
+              "max_results": {
                 "description": "In BOUNDED mode, this caps results. In RUNNER_CONTROLLED mode, this caps each output page.",
                 "type": [
                   "integer",
@@ -1150,7 +1150,7 @@
                 "minimum": 1,
                 "maximum": 2147483647
               },
-              "maxReturnedBytes": {
+              "max_returned_bytes": {
                 "description": "Query minimum: 4096 UTF-8 bytes. Omission uses KAST_READ_SEMANTIC_RETURNED_BYTES.",
                 "type": [
                   "integer",
@@ -1180,7 +1180,7 @@
             "default": false,
             "description": "Return execution diagnostics and redundant phase detail when true. Omitted or false returns compact semantic results, preserving qualifications, references, continuation and recovery evidence."
           },
-          "exactTarget": {
+          "exact_target": {
             "type": "string",
             "minLength": 1,
             "maxLength": 1048576,
@@ -1194,7 +1194,7 @@
           }
         },
         "required": [
-          "exactTarget",
+          "exact_target",
           "declaration"
         ],
         "additionalProperties": false
@@ -1213,7 +1213,7 @@
             "default": false,
             "description": "Return execution diagnostics and redundant phase detail when true. Omitted or false returns compact semantic results, preserving qualifications, references, continuation and recovery evidence."
           },
-          "exactTarget": {
+          "exact_target": {
             "type": "string",
             "minLength": 1,
             "maxLength": 1048576,
@@ -1227,7 +1227,7 @@
           }
         },
         "required": [
-          "exactTarget",
+          "exact_target",
           "body"
         ],
         "additionalProperties": false

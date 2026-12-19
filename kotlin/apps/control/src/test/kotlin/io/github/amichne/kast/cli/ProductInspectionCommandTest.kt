@@ -50,8 +50,8 @@ class ProductInspectionCommandTest {
             val result = cli().execute(listOf(command), Path.of("/missing")) as CliExit.BoundaryRejected
             assertEquals(CliBoundaryExitStatus.USAGE, result.status)
             assertEquals(
-                JsonPrimitive("arguments-rejected"),
-                Json.parseToJsonElement(result.document.value).jsonObject["reason"],
+                JsonPrimitive("ARGUMENTS_REJECTED"),
+                Json.parseToJsonElement(result.document.value).jsonObject["failure"],
             )
         }
         assertTrue(cli().execute(listOf("start", "--cache", "seed"), Path.of("/missing")) is CliExit.BoundaryRejected)

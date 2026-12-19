@@ -33,11 +33,11 @@ sealed interface ImpactFlowObligationEvidenceDocument {
     @Serializable
     @SerialName("STRING_CONVERSION")
     data class StringConversion(
-        val compilerIdentity: ProtocolText,
+        @SerialName("compiler_identity") val compilerIdentity: ProtocolText,
         val signature: ProtocolText,
         val origin: ImpactStringConversionOriginDocument,
-        val entryRange: ImpactSourceRangeDocument,
-        val inputRange: ImpactSourceRangeDocument,
+        @SerialName("entry_range") val entryRange: ImpactSourceRangeDocument,
+        @SerialName("input_range") val inputRange: ImpactSourceRangeDocument,
     ) : ImpactFlowObligationEvidenceDocument
 
     @Serializable
@@ -87,14 +87,15 @@ data class ImpactImplementationFactDocument(
 data class ImpactImplementationDispatchDocument(
     val question: ImpactFlowDomainDocument,
     @ProtocolStringConstraint(pattern = "^[0-9a-f]{64}$", minimumLength = 64, maximumLength = 64)
+    @SerialName("subject_fingerprint")
     val subjectFingerprint: ProtocolText,
     val provider: RelationProviderDocument,
     val facts: BoundedProtocolList<ImpactImplementationFactDocument>,
-    val encodedBytes: QueryDiscoveryCountDocument,
-    val examinedWorkUnits: QueryDiscoveryCountDocument,
-    val resultCount: QueryDiscoveryCountDocument,
+    @SerialName("encoded_bytes") val encodedBytes: QueryDiscoveryCountDocument,
+    @SerialName("examined_work_units") val examinedWorkUnits: QueryDiscoveryCountDocument,
+    @SerialName("result_count") val resultCount: QueryDiscoveryCountDocument,
     val omissions: BoundedProtocolList<ImpactImplementationOmissionDocument>,
-    val scopeExclusions: BoundedProtocolList<ImpactImplementationExclusionDocument>,
+    @SerialName("scope_exclusions") val scopeExclusions: BoundedProtocolList<ImpactImplementationExclusionDocument>,
     val coverage: ImpactImplementationCoverageDocument,
 )
 
@@ -103,12 +104,13 @@ data class ImpactImplementationDispatchDocument(
 sealed interface ImpactImplementationCoverageDocument {
     @Serializable
     @SerialName("EXHAUSTED")
-    data class Exhausted(val exactCount: QueryDiscoveryCountDocument) : ImpactImplementationCoverageDocument
+    data class Exhausted(@SerialName("exact_count") val exactCount: QueryDiscoveryCountDocument) :
+        ImpactImplementationCoverageDocument
 
     @Serializable
     @SerialName("RESUMABLE")
     data class Resumable(
-        val knownMinimum: QueryDiscoveryCountDocument,
+        @SerialName("known_minimum") val knownMinimum: QueryDiscoveryCountDocument,
         @ProtocolCollectionConstraint(minimumItems = 1, maximumItems = 13, uniqueItems = true)
         val limitations: BoundedProtocolList<RelationLimitationDocument>,
         val continuation: ImpactFlowReadPositionDocument.Resume,
@@ -117,7 +119,7 @@ sealed interface ImpactImplementationCoverageDocument {
     @Serializable
     @SerialName("TERMINAL_INCOMPLETE")
     data class TerminalIncomplete(
-        val knownMinimum: QueryDiscoveryCountDocument,
+        @SerialName("known_minimum") val knownMinimum: QueryDiscoveryCountDocument,
         @ProtocolCollectionConstraint(minimumItems = 1, maximumItems = 13, uniqueItems = true)
         val limitations: BoundedProtocolList<RelationLimitationDocument>,
     ) : ImpactImplementationCoverageDocument
@@ -142,7 +144,7 @@ data class ImpactImplementationOmissionDocument(
     val measurement: ImpactImplementationOmissionMeasurementDocument,
     @ProtocolCollectionConstraint(maximumItems = 3, uniqueItems = true)
     val samples: BoundedProtocolList<ImpactImplementationOccurrenceDocument>,
-    val sampleRetention: RelationOmissionSampleRetentionDocument,
+    @SerialName("sample_retention") val sampleRetention: RelationOmissionSampleRetentionDocument,
 )
 
 @Serializable
@@ -155,15 +157,16 @@ data class ImpactImplementationExcludedTargetDocument(
 @Serializable
 data class ImpactImplementationExclusionDocument(
     @ProtocolStringConstraint(pattern = "^[0-9a-f]{64}$", minimumLength = 64, maximumLength = 64)
+    @SerialName("subject_fingerprint")
     val subjectFingerprint: ProtocolText,
     val basis: ImpactSemanticBasisDocument,
-    val requestedDomain: QueryRelationRequestedDomainDocument,
-    val effectiveDomain: QueryRelationDomainDocument,
-    val domainFingerprint: QueryRelationDomainFingerprint,
+    @SerialName("requested_domain") val requestedDomain: QueryRelationRequestedDomainDocument,
+    @SerialName("effective_domain") val effectiveDomain: QueryRelationDomainDocument,
+    @SerialName("domain_fingerprint") val domainFingerprint: QueryRelationDomainFingerprint,
     val occurrence: ImpactImplementationOccurrenceDocument,
     val target: ImpactImplementationExcludedTargetDocument,
     val reason: QueryScopeExclusionReasonDocument,
-    val membershipAuthority: QueryScopeMembershipAuthorityDocument,
+    @SerialName("membership_authority") val membershipAuthority: QueryScopeMembershipAuthorityDocument,
 )
 
 @Serializable
@@ -181,11 +184,11 @@ enum class ImpactSourceProvenanceDocument {
 @Serializable
 data class ImpactSourceRootDocument(
     val module: ProtocolText,
-    val buildRoot: ProtocolText,
-    val projectPath: ProtocolText,
-    val sourceSet: ProtocolText,
-    val sourceRoot: ProtocolText,
-    val sourceKind: ImpactSourceKindDocument,
+    @SerialName("build_root") val buildRoot: ProtocolText,
+    @SerialName("project_path") val projectPath: ProtocolText,
+    @SerialName("source_set") val sourceSet: ProtocolText,
+    @SerialName("source_root") val sourceRoot: ProtocolText,
+    @SerialName("source_kind") val sourceKind: ImpactSourceKindDocument,
     val provenance: ImpactSourceProvenanceDocument,
 )
 

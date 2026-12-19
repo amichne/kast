@@ -34,17 +34,17 @@ sealed interface PublicToolInputFailure {
 
 @Serializable
 enum class PublicToolParameter(val path: String) {
-    SOURCE_DECLARATION_NAME("source.declarationName"),
+    SOURCE_DECLARATION_NAME("source.declaration_name"),
     SOURCE_WORD("source.word"),
     LOCATION_FILE("source.file"),
-    DIRECTORY("scope.relativeDirectoryPath"),
-    PACKAGE("scope.packageName"),
-    SOURCE_PACKAGE("source.packageName"),
-    DIAGNOSTIC_PATH("relativePath"),
-    TERMINAL_STEP("terminalStep"),
-    EXECUTION_MODE("executionMode"),
-    EXECUTION_BUDGET_MAX_WORK_UNITS("executionBudget.maxWorkUnits"),
-    EXECUTION_BUDGET_MAX_RETURNED_BYTES("executionBudget.maxReturnedBytes"),
+    DIRECTORY("scope.relative_directory_path"),
+    PACKAGE("scope.package_name"),
+    SOURCE_PACKAGE("source.package_name"),
+    DIAGNOSTIC_PATH("relative_path"),
+    TERMINAL_STEP("terminal_step"),
+    EXECUTION_MODE("execution_mode"),
+    EXECUTION_BUDGET_MAX_WORK_UNITS("execution_budget.max_work_units"),
+    EXECUTION_BUDGET_MAX_RETURNED_BYTES("execution_budget.max_returned_bytes"),
     DETAIL_RESULT("detail.result"),
     DETAIL_KIND("detail.kind"),
     DETAIL_CURSOR("detail.ordinal"),
@@ -52,7 +52,7 @@ enum class PublicToolParameter(val path: String) {
 
 @Serializable
 enum class PublicToolRule(val correction: String) {
-    SIMPLE_NAME("Supply an unqualified declaration name; put its package in scope.packageName."),
+    SIMPLE_NAME("Supply an unqualified declaration name; put its package in scope.package_name."),
     INDEXED_WORD(
         "Supply one ASCII identifier word of at most 256 characters; matching is case-sensitive and whole-word."
     ),
@@ -60,10 +60,10 @@ enum class PublicToolRule(val correction: String) {
     PACKAGE_NAME("Supply a Kotlin package name such as com.example.orders."),
     CANONICAL_STEP_LIMIT("Use at most 1000 steps before EMIT or 999 before the canonical TRACE suffix."),
     RUNNER_CONTROLLED_WORK_LIMIT(
-        "RUNNER_CONTROLLED does not accept maxWorkUnits; remove executionBudget.maxWorkUnits or select BOUNDED."
+        "RUNNER_CONTROLLED does not accept max_work_units; remove execution_budget.max_work_units or select BOUNDED."
     ),
     OUTPUT_CONTROL_ALLOWANCE(
-        "maxReturnedBytes must be at least $PUBLIC_QUERY_OUTPUT_MINIMUM_BYTES bytes. " +
+        "max_returned_bytes must be at least $PUBLIC_QUERY_OUTPUT_MINIMUM_BYTES bytes. " +
             "Smaller requests use the protocol control allowance."
     ),
     SAME_RETAINED_RESULT("Use the detail selector with its original retained result."),
@@ -249,10 +249,10 @@ fun PublicToolInputFailure.explanation(): String =
         PublicToolInputFailure.SchemaMismatch -> "Tool contract mismatch; use the schema for the selected tool."
         PublicToolInputFailure.SchemaRejected ->
             "Arguments must match the selected tool's fields and variants. " +
-                "For RUN, provide terminalStep with type EMIT or TRACE; put output there and never TRACE in steps. " +
+                "For RUN, provide terminal_step with type EMIT or TRACE; put output there and never TRACE in steps. " +
                 "Omit optional controls to use their defaults."
         PublicToolInputFailure.SyntaxRejected -> "Arguments violate the selected tool's bounded value grammar."
-        is PublicToolInputFailure.SourceAnchor -> "candidateRef: source anchor rejected (${cause.name})."
+        is PublicToolInputFailure.SourceAnchor -> "candidate_ref: source anchor rejected (${cause.name})."
         is PublicToolInputFailure.Parameter -> "${parameter.path}: ${rule.correction}"
         is PublicToolInputFailure.Constraint -> "${parameters.joinToString { it.path }}: ${rule.correction}"
     }

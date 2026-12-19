@@ -17,15 +17,15 @@ internal class SymbolGraphReconstruction(document: JsonObject) {
     fun connection(link: String): SymbolGraphResolvedConnection {
         val entry = connections.getValue(link)
         return when (entry.getValue("type").jsonPrimitive.content) {
-            "direct" -> {
+            "DIRECT" -> {
                 assertEquals("SOURCE_TO_TARGET", entry.getValue("direction").jsonPrimitive.content)
                 SymbolGraphResolvedConnection(node(entry, "source"), node(entry, "target"), entry)
             }
-            "reference-backed" -> {
+            "REFERENCE_BACKED" -> {
                 val witness = references.getValue(entry.getValue("witness").jsonPrimitive.content)
                 assertEquals("DECLARATION_TO_TARGET", witness.getValue("direction").jsonPrimitive.content)
                 val ownership = witness.getValue("ownership").jsonObject
-                assertEquals("declaration-owned", ownership.getValue("type").jsonPrimitive.content)
+                assertEquals("DECLARATION_OWNED", ownership.getValue("type").jsonPrimitive.content)
                 SymbolGraphResolvedConnection(node(ownership, "declaration"), node(witness, "target"), witness)
             }
             else -> error("An unknown connection cannot establish a lossless relation")
@@ -76,11 +76,11 @@ internal fun assertLosslessRows(full: JsonObject, compact: JsonObject) {
 }
 
 internal fun assertNodeDescription(original: JsonObject, compact: JsonObject) {
-    for (field in listOf("selector", "kind", "name", "qualifiedIdentity", "file", "range")) {
+    for (field in listOf("selector", "kind", "name", "qualified_identity", "file", "range")) {
         assertEquals(original.getValue(field), compact.getValue(field), field)
     }
     assertEquals(
-        original.getValue("compilerEvidence").jsonObject.getValue("identity"),
+        original.getValue("compiler_evidence").jsonObject.getValue("identity"),
         compact.getValue("compiler_identity"),
     )
 }

@@ -142,7 +142,7 @@ internal sealed interface PublicToolExpansionScope
 @Serializable
 @SerialName("SYMBOL_REFS")
 internal data class PublicToolReferenceSource(
-    val symbolRefs: BoundedProtocolList<ProtocolText>,
+    @SerialName("symbol_refs") val symbolRefs: BoundedProtocolList<ProtocolText>,
 ) : PublicToolCompositionInput, PublicToolSource
 
 @Serializable
@@ -183,7 +183,7 @@ internal data class PublicToolWhere(
 @SerialName("EXPAND_RELATION")
 internal data class PublicToolExpandRelation(
     val relation: PublicToolRelation,
-    val expansionScope: PublicToolExpansionScope? = null,
+    @SerialName("expansion_scope") val expansionScope: PublicToolExpansionScope? = null,
 ) : PublicToolStep
 
 @Serializable
@@ -193,16 +193,16 @@ internal data object PublicToolBreadthFirstStrategy : PublicToolWalkStrategy
 @Serializable
 @SerialName("BOUNDED_FAN_OUT")
 internal data class PublicToolBoundedFanOutStrategy(
-    val maximumEdgesPerNode: Int? = null,
+    @SerialName("maximum_edges_per_node") val maximumEdgesPerNode: Int? = null,
 ) : PublicToolWalkStrategy
 
 @Serializable
 @SerialName("WALK")
 internal data class PublicToolWalk(
     val relation: PublicToolRelation,
-    val maximumDepth: ProtocolCount? = null,
+    @SerialName("maximum_depth") val maximumDepth: ProtocolCount? = null,
     val strategy: PublicToolWalkStrategy? = null,
-    val expansionScope: PublicToolExpansionScope? = null,
+    @SerialName("expansion_scope") val expansionScope: PublicToolExpansionScope? = null,
     val dispatch: PublicToolWalkDispatch? = null,
 ) : PublicToolStep
 
@@ -218,10 +218,10 @@ internal data class PublicToolProjectBinding(
 
 @Serializable
 internal data class PublicToolExecutionBudget(
-    val maxElapsedMs: Long? = null,
-    val maxWorkUnits: Long? = null,
-    val maxResults: Int? = null,
-    val maxReturnedBytes: Long? = null,
+    @SerialName("max_elapsed_ms") val maxElapsedMs: Long? = null,
+    @SerialName("max_work_units") val maxWorkUnits: Long? = null,
+    @SerialName("max_results") val maxResults: Int? = null,
+    @SerialName("max_returned_bytes") val maxReturnedBytes: Long? = null,
 )
 
 @Serializable
@@ -252,7 +252,7 @@ internal data class PublicToolDifference(
 @SerialName("RESULT")
 internal data class PublicToolResultSource(
     val result: QueryResultReference,
-    val rowIds: BoundedProtocolList<QueryResultRowReference>? = null,
+    @SerialName("row_ids") val rowIds: BoundedProtocolList<QueryResultRowReference>? = null,
 ) : PublicToolCompositionInput, PublicToolSource, PublicToolRetainedInput
 
 @Serializable
@@ -260,19 +260,20 @@ internal data class PublicToolResultSource(
 internal data class PublicToolRunAction(
     val source: PublicToolSource,
     val steps: BoundedProtocolList<PublicToolStep>? = null,
-    val terminalStep: PublicToolTerminalStep,
+    @SerialName("terminal_step") val terminalStep: PublicToolTerminalStep,
     val retention: PublicToolRetention? = null,
-    val executionBudget: PublicToolExecutionBudget? = null,
-    val executionMode: QueryExecutionModeDocument? = null,
+    @SerialName("execution_budget") val executionBudget: PublicToolExecutionBudget? = null,
+    @SerialName("execution_mode") val executionMode: QueryExecutionModeDocument? = null,
+    @SerialName("declared_effects")
     val declaredEffects: io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetsDocument? = null,
-    val acceptedCompleteness: PublicToolAcceptedCompleteness? = null,
+    @SerialName("accepted_completeness") val acceptedCompleteness: PublicToolAcceptedCompleteness? = null,
 ) : PublicToolAction
 
 @Serializable
 @SerialName("RESUME")
 internal data class PublicToolResumeAction(
     val continuation: io.github.amichne.kast.protocol.contract.QueryExecutionContinuation.Output,
-    val executionBudget: PublicToolExecutionBudget? = null,
+    @SerialName("execution_budget") val executionBudget: PublicToolExecutionBudget? = null,
 ) : PublicToolAction
 
 @Serializable
@@ -281,7 +282,7 @@ internal data class PublicToolReadResultAction(
     val result: QueryResultReference,
     val cursor: QueryResultCursor? = null,
     val output: PublicToolReadResultOutput? = null,
-    val executionBudget: PublicToolExecutionBudget? = null,
+    @SerialName("execution_budget") val executionBudget: PublicToolExecutionBudget? = null,
     @SerialName("evidence_cursor")
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val evidenceCursor: QueryEvidenceCursor? = null,
@@ -291,8 +292,8 @@ internal data class PublicToolReadResultAction(
 @Serializable
 @SerialName("INNER")
 internal data class PublicToolInnerJoinMode(
-    val leftName: QueryBindingNameDocument,
-    val rightName: QueryBindingNameDocument,
+    @SerialName("left_name") val leftName: QueryBindingNameDocument,
+    @SerialName("right_name") val rightName: QueryBindingNameDocument,
 ) : PublicToolJoinMode
 
 @Serializable
@@ -326,23 +327,23 @@ internal data class PublicToolQuerySymbols(
 
 @Serializable
 internal data class PublicToolCheckDiagnostics(
-    val relativePath: ProtocolText,
-    val maxDiagnostics: Int? = null,
+    @SerialName("relative_path") val relativePath: ProtocolText,
+    @SerialName("max_diagnostics") val maxDiagnostics: Int? = null,
     val continuation: ProtocolText? = null,
-    val executionBudget: PublicToolExecutionBudget? = null,
+    @SerialName("execution_budget") val executionBudget: PublicToolExecutionBudget? = null,
     override val verbose: Boolean = false,
 ) : PublicToolDocument
 
 @Serializable
 internal data class PublicToolAddDeclaration(
-    val exactTarget: ProtocolText,
+    @SerialName("exact_target") val exactTarget: ProtocolText,
     val declaration: ProtocolText,
     override val verbose: Boolean = false,
 ) : PublicToolDocument
 
 @Serializable
 internal data class PublicToolReplaceBody(
-    val exactTarget: ProtocolText,
+    @SerialName("exact_target") val exactTarget: ProtocolText,
     val body: ProtocolText,
     override val verbose: Boolean = false,
 ) : PublicToolDocument

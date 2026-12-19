@@ -29,13 +29,13 @@ internal typealias SourceSnapshotWireDocument =
 
 @Serializable
 enum class SourceCoordinateUnitWireDocument {
-    @SerialName("utf16-code-unit") UTF16_CODE_UNIT
+    UTF16_CODE_UNIT
 }
 
 @Serializable
 internal data class SourceSelectionRangeWireDocument(
-    val startInclusive: Int,
-    val endExclusive: Int,
+    @SerialName("start_inclusive") val startInclusive: Int,
+    @SerialName("end_exclusive") val endExclusive: Int,
 )
 
 @Serializable
@@ -52,79 +52,79 @@ internal data class SourceRegionWireDocument(
 
 @Serializable
 enum class SourceRegionKindWireDocument {
-    @SerialName("anchor") ANCHOR,
-    @SerialName("declaration") DECLARATION,
-    @SerialName("callable-body") CALLABLE_BODY,
-    @SerialName("class-body") CLASS_BODY,
-    @SerialName("file") FILE,
-    @SerialName("window") WINDOW,
+    ANCHOR,
+    DECLARATION,
+    CALLABLE_BODY,
+    CLASS_BODY,
+    FILE,
+    WINDOW,
 }
 
 @Serializable
 internal sealed interface SourceDeclarationSemanticIdentityWireDocument {
     @Serializable
-    @SerialName("candidate")
+    @SerialName("CANDIDATE")
     data class Candidate(val selector: String) : SourceDeclarationSemanticIdentityWireDocument
 }
 
 @Serializable
 internal sealed interface SourceEntityTargetWireDocument {
-    @Serializable @SerialName("candidate") data class Candidate(val selector: String) : SourceEntityTargetWireDocument
+    @Serializable @SerialName("CANDIDATE") data class Candidate(val selector: String) : SourceEntityTargetWireDocument
 
-    @Serializable @SerialName("local") data class Local(val selector: String) : SourceEntityTargetWireDocument
+    @Serializable @SerialName("LOCAL") data class Local(val selector: String) : SourceEntityTargetWireDocument
 
     @Serializable
-    @SerialName("unresolved")
+    @SerialName("UNRESOLVED")
     data class Unresolved(val reason: SourceUnresolvedReasonWireDocument) : SourceEntityTargetWireDocument
 }
 
 @Serializable
 enum class SourceUnresolvedReasonWireDocument {
-    @SerialName("name-not-found") NAME_NOT_FOUND,
-    @SerialName("ambiguous") AMBIGUOUS,
-    @SerialName("error-type") ERROR_TYPE,
-    @SerialName("unsupported-target") UNSUPPORTED_TARGET,
+    NAME_NOT_FOUND,
+    AMBIGUOUS,
+    ERROR_TYPE,
+    UNSUPPORTED_TARGET,
 }
 
 @Serializable
 internal sealed interface SourceEntityWireDocument {
     @Serializable
-    @SerialName("declaration")
+    @SerialName("DECLARATION")
     data class Declaration(
         val kind: SourceDeclarationKindDocument,
         val name: String,
         val visibility: SourceDeclarationVisibilityDocument,
-        val nestingDepth: Int,
-        val parentSelector: String,
+        @SerialName("nesting_depth") val nestingDepth: Int,
+        @SerialName("parent_selector") val parentSelector: String,
         val selection: SourceSelectionWireDocument,
-        val semanticIdentity: SourceDeclarationSemanticIdentityWireDocument,
+        @SerialName("semantic_identity") val semanticIdentity: SourceDeclarationSemanticIdentityWireDocument,
     ) : SourceEntityWireDocument
 
     @Serializable
-    @SerialName("value-parameter")
+    @SerialName("VALUE_PARAMETER")
     data class ValueParameter(
         val name: String,
-        val nestingDepth: Int,
-        val parentSelector: String,
+        @SerialName("nesting_depth") val nestingDepth: Int,
+        @SerialName("parent_selector") val parentSelector: String,
         val selection: SourceSelectionWireDocument,
     ) : SourceEntityWireDocument
 
     @Serializable
-    @SerialName("call")
+    @SerialName("CALL")
     data class Call(
-        val nestingDepth: Int,
-        val parentSelector: String,
+        @SerialName("nesting_depth") val nestingDepth: Int,
+        @SerialName("parent_selector") val parentSelector: String,
         val selection: SourceSelectionWireDocument,
         val callee: SourceSelectionWireDocument,
         val target: SourceEntityTargetWireDocument,
     ) : SourceEntityWireDocument
 
     @Serializable
-    @SerialName("reference")
+    @SerialName("REFERENCE")
     data class Reference(
         val name: String,
-        val nestingDepth: Int,
-        val parentSelector: String,
+        @SerialName("nesting_depth") val nestingDepth: Int,
+        @SerialName("parent_selector") val parentSelector: String,
         val selection: SourceSelectionWireDocument,
         val target: SourceEntityTargetWireDocument,
     ) : SourceEntityWireDocument
@@ -132,10 +132,10 @@ internal sealed interface SourceEntityWireDocument {
 
 @Serializable
 internal sealed interface SourceTextProjectionWireDocument {
-    @Serializable @SerialName("not-requested") data object NotRequested : SourceTextProjectionWireDocument
+    @Serializable @SerialName("NOT_REQUESTED") data object NotRequested : SourceTextProjectionWireDocument
 
     @Serializable
-    @SerialName("returned")
+    @SerialName("RETURNED")
     data class Returned(
         val selection: SourceSelectionWireDocument,
         val text: String,
@@ -143,35 +143,39 @@ internal sealed interface SourceTextProjectionWireDocument {
     ) : SourceTextProjectionWireDocument
 
     @Serializable
-    @SerialName("withheld")
+    @SerialName("WITHHELD")
     data class Withheld(val reason: SourceTextWithheldReasonWireDocument) : SourceTextProjectionWireDocument
 }
 
 @Serializable
 enum class SourceTextWithheldReasonWireDocument {
-    @SerialName("byte-limit-reached") BYTE_LIMIT_REACHED,
-    @SerialName("provider-unavailable") PROVIDER_UNAVAILABLE,
+    BYTE_LIMIT_REACHED,
+    PROVIDER_UNAVAILABLE,
 }
 
 @Serializable
 internal data class SourceReadQualificationWireDocument(
-    val knownMinimumEntityCount: Int,
+    @SerialName("known_minimum_entity_count") val knownMinimumEntityCount: Int,
     val limitations: List<SourceReadLimitationWireDocument>,
     val progress: io.github.amichne.kast.protocol.contract.SourceQualifiedProgressDocument,
 )
 
 @Serializable
 internal enum class SourceReadLimitationWireDocument {
-    @SerialName("entity-limit-reached") ENTITY_LIMIT_REACHED,
-    @SerialName("text-byte-limit-reached") TEXT_BYTE_LIMIT_REACHED,
-    @SerialName("returned-byte-limit-reached") RETURNED_BYTE_LIMIT_REACHED,
-    @SerialName("work-limit-reached") WORK_LIMIT_REACHED,
-    @SerialName("time-limit-reached") TIME_LIMIT_REACHED,
-    @SerialName("dumb-mode-transition") DUMB_MODE_TRANSITION,
-    @SerialName("semantic-resolution-incomplete") SEMANTIC_RESOLUTION_INCOMPLETE,
-    @SerialName("unsupported-entity") UNSUPPORTED_ENTITY,
-    @SerialName("provider-failure") PROVIDER_FAILURE,
-    @SerialName("retention-limit-reached") RETENTION_LIMIT_REACHED,
+    ENTITY_LIMIT_REACHED,
+    TEXT_BYTE_LIMIT_REACHED,
+    RETURNED_BYTE_LIMIT_REACHED,
+    WORK_LIMIT_REACHED,
+    TIME_LIMIT_REACHED,
+    DUMB_MODE_TRANSITION,
+    SEMANTIC_RESOLUTION_INCOMPLETE,
+    UNSUPPORTED_ENTITY,
+    PROVIDER_FAILURE,
+    RETENTION_LIMIT_REACHED,
 }
 
-@Serializable internal data class SourceLineRangeWireDocument(val startInclusive: Long, val endInclusive: Long)
+@Serializable
+internal data class SourceLineRangeWireDocument(
+    @SerialName("start_inclusive") val startInclusive: Long,
+    @SerialName("end_inclusive") val endInclusive: Long,
+)

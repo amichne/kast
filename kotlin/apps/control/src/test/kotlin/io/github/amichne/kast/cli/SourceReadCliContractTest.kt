@@ -115,9 +115,9 @@ class SourceReadCliContractTest {
         val token = selectorToken("candidate", "v2")
         val invalid =
             listOf(
-                """{"anchor":{"type":"candidate","selector":"$token"},"region":{"type":"anchor"},"entities":{"type":"matching","containment":"direct","filters":[]},"text":{"type":"complete"},"entityLimit":10,"textByteLimit":4096,"page":{"type":"first"}}""",
-                """{"anchor":{"type":"candidate","selector":"$token"},"region":{"type":"anchor"},"entities":{"type":"none"},"text":{"type":"window","beforeLines":-1,"afterLines":0},"entityLimit":10,"textByteLimit":4096,"page":{"type":"first"}}""",
-                """{"anchor":{"type":"candidate","selector":"$token"},"region":{"type":"anchor"},"entities":{"type":"matching","containment":"direct","filters":[{"type":"declaration","kinds":["function","function"],"visibility":{"type":"any"}}]},"text":{"type":"complete"},"entityLimit":10,"textByteLimit":4096,"page":{"type":"first"}}""",
+                """{"anchor":{"type":"CANDIDATE","selector":"$token"},"region":{"type":"ANCHOR"},"entities":{"type":"MATCHING","containment":"DIRECT","filters":[]},"text":{"type":"COMPLETE"},"entity_limit":10,"text_byte_limit":4096,"page":{"type":"FIRST"}}""",
+                """{"anchor":{"type":"CANDIDATE","selector":"$token"},"region":{"type":"ANCHOR"},"entities":{"type":"NONE"},"text":{"type":"WINDOW","before_lines":-1,"after_lines":0},"entity_limit":10,"text_byte_limit":4096,"page":{"type":"FIRST"}}""",
+                """{"anchor":{"type":"CANDIDATE","selector":"$token"},"region":{"type":"ANCHOR"},"entities":{"type":"MATCHING","containment":"DIRECT","filters":[{"type":"DECLARATION","kinds":["FUNCTION","FUNCTION"],"visibility":{"type":"ANY"}}]},"text":{"type":"COMPLETE"},"entity_limit":10,"text_byte_limit":4096,"page":{"type":"FIRST"}}""",
             )
 
         invalid.forEach { document ->
@@ -129,12 +129,20 @@ class SourceReadCliContractTest {
                     ) is CliCommandParsing.SourceRejected
             )
         }
+        // A repeated declaration kind is rejected for its repetition, not as an unknown kind.
+        val duplicate =
+            commandGraphFactory().parse(listOf("source", "read"), CliRequestDocumentInput.Provided(invalid.last()))
+                as CliCommandParsing.SourceRejected
+        val rejected =
+            duplicate.failure as io.github.amichne.kast.protocol.contract.SourceReadFailureDetail.RequestRejected
+        assertEquals(io.github.amichne.kast.protocol.contract.SourceRequestPath.DECLARATION_KINDS, rejected.field.path)
+        assertEquals(io.github.amichne.kast.protocol.contract.SourceRequestRule.NONEMPTY_UNIQUE_VALUES, rejected.reason)
         assertTrue(
             commandGraphFactory()
                 .parse(
                     listOf("source", "read"),
                     CliRequestDocumentInput.Provided(
-                        """{"anchor":{"type":"candidate","selector":"unknown:selector"},"region":{"type":"anchor"},"entities":{"type":"none"},"text":{"type":"complete"},"entityLimit":10,"textByteLimit":4096,"page":{"type":"first"}}"""
+                        """{"anchor":{"type":"CANDIDATE","selector":"unknown:selector"},"region":{"type":"ANCHOR"},"entities":{"type":"NONE"},"text":{"type":"COMPLETE"},"entity_limit":10,"text_byte_limit":4096,"page":{"type":"FIRST"}}"""
                     ),
                 ) is CliCommandParsing.SourceRejected
         )

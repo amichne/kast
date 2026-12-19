@@ -21,6 +21,7 @@ import io.github.amichne.kast.protocol.wire.presentation.ProjectedOperationOutco
 import java.io.ByteArrayInputStream
 import java.nio.file.Files
 import java.nio.file.Path
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -83,12 +84,12 @@ class PublicEditCommandTest {
         assertEquals(PublicShellExit.COMPLETE, output.exit)
         assertEquals(listOf(ControlledEditPhase.PLAN, ControlledEditPhase.APPLY), phases)
         val reply = Json.parseToJsonElement(output.text).jsonObject
-        assertEquals("complete", reply.getValue("type").jsonPrimitive.content)
+        assertEquals("COMPLETE", reply.getValue("type").jsonPrimitive.content)
         val document = reply.getValue("document").jsonObject
-        assertEquals("complete", document.getValue("status").jsonPrimitive.content)
+        assertEquals("COMPLETE", document.getValue("status").jsonPrimitive.content)
         assertEquals(
             "receipt:verified",
-            document.getValue("application").jsonObject.getValue("receiptIdentity").jsonPrimitive.content,
+            document.getValue("application").jsonObject.getValue("receipt_identity").jsonPrimitive.content,
         )
     }
 
@@ -100,7 +101,7 @@ class PublicEditCommandTest {
                 when (phase) {
                     ControlledEditPhase.PLAN -> {
                         val intent = arguments.getValue("intent").jsonObject
-                        assertEquals("replace-body", intent.getValue("kind").jsonPrimitive.content)
+                        assertEquals("REPLACE_BODY", intent.getValue("kind").jsonPrimitive.content)
                         complete(TestPlan())
                     }
                     ControlledEditPhase.APPLY -> complete(TestApplication())
@@ -109,7 +110,7 @@ class PublicEditCommandTest {
             }
         assertEquals(PublicShellExit.COMPLETE, output.exit)
         val document = Json.parseToJsonElement(output.text).jsonObject.getValue("document").jsonObject
-        assertEquals("complete", document.getValue("status").jsonPrimitive.content)
+        assertEquals("COMPLETE", document.getValue("status").jsonPrimitive.content)
     }
 
     @Test
@@ -128,7 +129,7 @@ class PublicEditCommandTest {
         assertEquals(listOf(ControlledEditPhase.PLAN, ControlledEditPhase.APPLY, ControlledEditPhase.RECOVER), phases)
         val error = errorOf(output)
         assertEquals("APPLY_UNVERIFIED", error.getValue("code").jsonPrimitive.content)
-        assertEquals("rolled-back", error.getValue("recovery").jsonObject.getValue("state").jsonPrimitive.content)
+        assertEquals("ROLLED_BACK", error.getValue("recovery").jsonObject.getValue("state").jsonPrimitive.content)
     }
 
     @Test
@@ -238,25 +239,28 @@ class PublicEditCommandTest {
 /** The `add_declaration` request: an issued exact target and the declaration text. */
 @Serializable
 private data class AddDeclarationRequest(
-    val exactTarget: String = "exact:v5:AAAAAAAAAAAAAAAAAAAAAQ",
+    @SerialName("exact_target") val exactTarget: String = "exact:v5:AAAAAAAAAAAAAAAAAAAAAQ",
     val declaration: String = "fun added() = Unit",
 )
 
 /** The `replace_body` request: an issued exact target and one block body. */
 @Serializable
 private data class ReplaceBodyRequest(
-    val exactTarget: String = "exact:v5:AAAAAAAAAAAAAAAAAAAAAQ",
+    @SerialName("exact_target") val exactTarget: String = "exact:v5:AAAAAAAAAAAAAAAAAAAAAQ",
     val body: String = "{ return Unit }",
 )
 
 @Serializable
-private data class TestPlan(val status: String = "complete", val planIdentity: String = "plan:${"a".repeat(64)}")
+private data class TestPlan(
+    val status: String = "COMPLETE",
+    @SerialName("plan_identity") val planIdentity: String = "plan:${"a".repeat(64)}",
+)
 
 @Serializable
 private data class TestApplication(
-    val status: String = "complete",
-    val state: String = "verified",
-    val receiptIdentity: String = "receipt:verified",
+    val status: String = "COMPLETE",
+    val state: String = "VERIFIED",
+    @SerialName("receipt_identity") val receiptIdentity: String = "receipt:verified",
 )
 
-@Serializable private data class TestPlanningRejection(val status: String = "rejected", val reason: String = "stale")
+@Serializable private data class TestPlanningRejection(val status: String = "REJECTED", val reason: String = "stale")

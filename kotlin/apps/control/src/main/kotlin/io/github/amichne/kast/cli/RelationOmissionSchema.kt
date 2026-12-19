@@ -53,7 +53,7 @@ private fun omissionMeasurementSchema(): JsonObject =
         objectSchema(
             ServerSchemaProperty(
                 "type",
-                constantSchema("observed_on_page", "Only omitted inputs consumed on this page are counted."),
+                constantSchema("OBSERVED_ON_PAGE", "Only omitted inputs consumed on this page are counted."),
             ),
             ServerSchemaProperty(
                 "items",
@@ -66,7 +66,7 @@ private fun omissionMeasurementSchema(): JsonObject =
         objectSchema(
             ServerSchemaProperty(
                 "type",
-                constantSchema("unmeasured_on_page", "This page did not measure the missing population."),
+                constantSchema("UNMEASURED_ON_PAGE", "This page did not measure the missing population."),
             )
         ),
     )
@@ -74,12 +74,12 @@ private fun omissionMeasurementSchema(): JsonObject =
 private fun omissionSamplesSchema(): JsonObject =
     unionSchema(
         omissionSampleVariant(
-            "complete",
+            "COMPLETE",
             0,
             "All distinct located samples observed so far are retained; unlocated omissions remain possible.",
         ),
         omissionSampleVariant(
-            "truncated",
+            "TRUNCATED",
             MAXIMUM_OMISSION_SAMPLES,
             "At least one further distinct located sample was observed and discarded.",
         ),
@@ -97,8 +97,8 @@ private fun omissionLocationSchema(): JsonObject =
         ServerSchemaProperty(
             "range",
             objectSchema(
-                ServerSchemaProperty("startInclusive", integerSchema(0, description = "Observed occurrence start.")),
-                ServerSchemaProperty("endExclusive", integerSchema(0, description = "Observed occurrence end.")),
+                ServerSchemaProperty("start_inclusive", integerSchema(0, description = "Observed occurrence start.")),
+                ServerSchemaProperty("end_exclusive", integerSchema(0, description = "Observed occurrence end.")),
             ),
         ),
     )

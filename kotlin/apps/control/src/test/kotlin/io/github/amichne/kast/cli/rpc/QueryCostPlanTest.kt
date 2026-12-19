@@ -75,7 +75,7 @@ class QueryCostPlanTest {
         )
         val encoded = Json.parseToJsonElement(Json.encodeToString<QueryCostPlanReply>(plan)).jsonObject
         assertEquals(setOf("type", "request", "advice", "basis", "estimate"), encoded.keys)
-        assertEquals("planned", encoded.getValue("type").jsonPrimitive.content)
+        assertEquals("PLANNED", encoded.getValue("type").jsonPrimitive.content)
         assertEquals("REQUEST_SHAPE_ONLY", encoded.getValue("basis").jsonPrimitive.content)
         assertEquals("NOT_MEASURED", encoded.getValue("estimate").jsonPrimitive.content)
         assertEquals(2, encoded.getValue("advice").jsonArray.size)
@@ -150,7 +150,7 @@ class QueryCostPlanTest {
                 )
                 .jsonObject
         assertEquals(setOf("type", "failure"), rejected.keys)
-        assertEquals("rejected", rejected.getValue("type").jsonPrimitive.content)
+        assertEquals("REJECTED", rejected.getValue("type").jsonPrimitive.content)
         assertEquals("RUN_REQUIRED", rejected.getValue("failure").jsonPrimitive.content)
     }
 

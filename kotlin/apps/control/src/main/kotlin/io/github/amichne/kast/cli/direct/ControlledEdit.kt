@@ -174,17 +174,18 @@ internal enum class ControlledEditPhase {
     RECOVER,
 }
 
-@Serializable private data class EditPlanIdentityInput(val planIdentity: String)
+@Serializable private data class EditPlanIdentityInput(@SerialName("plan_identity") val planIdentity: String)
 
 private fun planIdentityArguments(identity: String): JsonObject =
     changeJson.encodeToJsonElement(EditPlanIdentityInput(identity)) as JsonObject
 
-@Serializable private data class EditStoredPlan(val status: EditPlanStatus, val planIdentity: String)
+@Serializable
+private data class EditStoredPlan(val status: EditPlanStatus, @SerialName("plan_identity") val planIdentity: String)
 
 @Serializable
 private enum class EditPlanStatus {
-    @SerialName("complete") COMPLETE,
-    @SerialName("partial") PARTIAL,
+    COMPLETE,
+    PARTIAL,
 }
 
 @Serializable
@@ -192,24 +193,24 @@ private data class EditApplicationState(val status: EditApplicationStatus, val s
 
 @Serializable
 private enum class EditApplicationStatus {
-    @SerialName("complete") COMPLETE,
-    @SerialName("partial") PARTIAL,
+    COMPLETE,
+    PARTIAL,
 }
 
 @Serializable
 private enum class EditApplicationOutcome {
-    @SerialName("verified") VERIFIED,
-    @SerialName("applied_unverified") APPLIED_UNVERIFIED,
-    @SerialName("recovery_required") RECOVERY_REQUIRED,
+    VERIFIED,
+    APPLIED_UNVERIFIED,
+    RECOVERY_REQUIRED,
 }
 
 @Serializable private data class EditRecoveryState(val status: EditRecoveryStatus, val state: ChangeRecoveryCliState)
 
 @Serializable
 private enum class EditRecoveryStatus {
-    @SerialName("complete") COMPLETE,
-    @SerialName("partial") PARTIAL,
-    @SerialName("rejected") REJECTED,
+    COMPLETE,
+    PARTIAL,
+    REJECTED,
 }
 
 private val changeJson = Json {

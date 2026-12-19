@@ -34,8 +34,8 @@ sealed interface ImpactSemanticBasisDocument {
         @ProtocolStringConstraint(pattern = "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
         val host: ProtocolText,
         val epoch: ImpactEvidenceRevisionDocument,
-        val contentView: ImpactContentViewDocument,
-        val referenceVersion: ImpactModelFormatDocument,
+        @SerialName("content_view") val contentView: ImpactContentViewDocument,
+        @SerialName("reference_version") val referenceVersion: ImpactModelFormatDocument,
     ) : ImpactSemanticBasisDocument
 }
 
@@ -56,6 +56,7 @@ data class ImpactDeclarationReferenceDocument(
         minimumLength = 94,
         maximumLength = 94,
     )
+    @SerialName("compiler_identity")
     val compilerIdentity: ProtocolText,
 )
 
@@ -125,7 +126,7 @@ sealed interface ImpactModelDocument {
     @Serializable
     @SerialName("REPRESENTATION")
     data class Representation(
-        override val schemaVersion: ImpactModelFormatDocument,
+        @SerialName("schema_version") override val schemaVersion: ImpactModelFormatDocument,
         override val model: ImpactModelIdentityDocument,
         @ProtocolCollectionConstraint(minimumItems = 1, maximumItems = 32, uniqueItems = true)
         val states: BoundedProtocolList<ImpactModelIdentifierDocument>,
@@ -136,7 +137,7 @@ sealed interface ImpactModelDocument {
     @Serializable
     @SerialName("BOUNDARY")
     data class Boundary(
-        override val schemaVersion: ImpactModelFormatDocument,
+        @SerialName("schema_version") override val schemaVersion: ImpactModelFormatDocument,
         override val model: ImpactModelIdentityDocument,
         @ProtocolCollectionConstraint(minimumItems = 1, uniqueItems = true)
         val rules: BoundedProtocolList<ImpactBoundaryRuleDocument>,

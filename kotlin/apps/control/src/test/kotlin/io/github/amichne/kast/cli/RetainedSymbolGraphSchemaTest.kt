@@ -53,12 +53,12 @@ class RetainedSymbolGraphSchemaTest {
         val valid = completedSchemaEnvelope(pages.first())
         val malformed =
             listOf(
-                valid.replace("\"type\":\"reference-backed\"", "\"type\":\"name-backed\""),
+                valid.replace("\"type\":\"REFERENCE_BACKED\"", "\"type\":\"name-backed\""),
                 valid.replace("connection:v1:", "connection:v2:"),
                 valid.replace("witness:v1:", "witness:v2:"),
                 valid.replace("\"type\":\"SYMBOLS\",\"fields\":[]", "\"type\":\"SYMBOLS\""),
                 valid.replace("\"type\":\"SYMBOLS\",\"fields\":[]", "\"type\":\"SYMBOLS\",\"fields\":[\"BODY\"]"),
-                valid.replace("\"type\":\"exact-symbol-node\"", "\"type\":\"name-node\""),
+                valid.replace("\"type\":\"EXACT_SYMBOL_NODE\"", "\"type\":\"name-node\""),
             )
         for ((index, document) in malformed.withIndex()) {
             assertTrue(document != valid, "The negative control must change the captured document")

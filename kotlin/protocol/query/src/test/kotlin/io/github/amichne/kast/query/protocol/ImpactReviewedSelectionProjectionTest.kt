@@ -41,8 +41,8 @@ class ImpactReviewedSelectionProjectionTest {
         )
         val encoded = Json.encodeToJsonElement(ImpactReviewedValueTransferDocument.serializer(), transfer).jsonObject
         val authority = encoded.getValue("binding").jsonObject.getValue("authority").jsonObject
-        assertEquals("NOT_ESTABLISHED", authority.getValue("actualExecution").jsonPrimitive.content)
-        assertEquals("NOT_ESTABLISHED", authority.getValue("invocationCount").jsonPrimitive.content)
+        assertEquals("NOT_ESTABLISHED", authority.getValue("actual_execution").jsonPrimitive.content)
+        assertEquals("NOT_ESTABLISHED", authority.getValue("invocation_count").jsonPrimitive.content)
         assertEquals(
             "NON_NULL_CALLBACK_RESULT",
             encoded

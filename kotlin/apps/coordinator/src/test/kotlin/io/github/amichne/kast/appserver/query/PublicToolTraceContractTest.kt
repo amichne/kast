@@ -13,6 +13,7 @@ import io.github.amichne.kast.protocol.contract.QueryExpansionScopeDocument
 import io.github.amichne.kast.protocol.contract.QueryRunRequest
 import io.github.amichne.kast.protocol.contract.QueryStepDocument
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.serializer
@@ -121,13 +122,17 @@ private fun <V, F> Refinement<V, F>.refined(): V =
 
 @Serializable private data class TraceShape(val type: String)
 
-@Serializable private data class RejectedTraceFixture(val type: String? = null, val maximumDepth: Int? = null)
+@Serializable
+private data class RejectedTraceFixture(
+    val type: String? = null,
+    @SerialName("maximum_depth") val maximumDepth: Int? = null,
+)
 
 @Serializable
 private data class RejectedTraceRequest(
     val type: String = "RUN",
     val source: PublicToolSource = PublicToolAllSource(),
-    val terminalStep: RejectedTraceFixture,
+    @SerialName("terminal_step") val terminalStep: RejectedTraceFixture,
 )
 
 @Serializable private data class RejectedTraceEnvelope(val request: RejectedTraceRequest)

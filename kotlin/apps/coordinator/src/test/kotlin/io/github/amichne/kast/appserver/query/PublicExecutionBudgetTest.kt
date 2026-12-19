@@ -189,20 +189,20 @@ class PublicExecutionBudgetTest {
 private data class InvalidRunQuery<T>(
     val type: String = "RUN",
     val source: PublicToolSource,
-    val executionBudget: InvalidBudget<T>,
+    @SerialName("execution_budget") val executionBudget: InvalidBudget<T>,
     val steps: String? = null,
     val output: QueryOutputDocument? = null,
 )
 
-@Serializable private data class InvalidBudget<T>(val maxWorkUnits: T)
+@Serializable private data class InvalidBudget<T>(@SerialName("max_work_units") val maxWorkUnits: T)
 
 /** The malformed scalar values exercise the public schema and typed numeric decoder. */
 @Serializable
 private data class InvalidPublicBudget(
-    @SerialName("maxElapsedMs") val elapsed: JsonElement? = null,
-    @SerialName("maxWorkUnits") val work: JsonElement? = null,
-    @SerialName("maxResults") val results: JsonElement? = null,
-    @SerialName("maxReturnedBytes") val bytes: JsonElement? = null,
+    @SerialName("max_elapsed_ms") val elapsed: JsonElement? = null,
+    @SerialName("max_work_units") val work: JsonElement? = null,
+    @SerialName("max_results") val results: JsonElement? = null,
+    @SerialName("max_returned_bytes") val bytes: JsonElement? = null,
 )
 
 @Serializable private data class UnsupportedPublicBudget(val unsupported: Int)

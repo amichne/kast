@@ -24,13 +24,13 @@ class ImpactReviewedMappedPositiveTest {
             relationship.getValue("relation").jsonObject.getValue("type").jsonPrimitive.content,
         )
         val authority = relationship.getValue("authority").jsonObject
-        assertEquals("NOT_ESTABLISHED", authority.getValue("actualExecution").jsonPrimitive.content)
-        assertEquals("NOT_ESTABLISHED", authority.getValue("invocationCount").jsonPrimitive.content)
-        val component = document.getValue("target").jsonObject.getValue("valuePath").jsonArray.first().jsonObject
+        assertEquals("NOT_ESTABLISHED", authority.getValue("actual_execution").jsonPrimitive.content)
+        assertEquals("NOT_ESTABLISHED", authority.getValue("invocation_count").jsonPrimitive.content)
+        val component = document.getValue("target").jsonObject.getValue("value_path").jsonArray.first().jsonObject
         assertEquals("VALUE", component.getValue("slot").jsonPrimitive.content)
         val origin = component.getValue("entry").jsonObject
         assertEquals("MAPPED_RETURN", origin.getValue("type").jsonPrimitive.content)
-        assertEquals(setOf("type", "family", "returnRange", "returnExecution", "selection"), origin.keys)
+        assertEquals(setOf("type", "family", "return_range", "return_execution", "selection"), origin.keys)
         assertEquals(f.transfer, Json.decodeFromString<ImpactReviewedValueTransferDocument>(encoded))
     }
 }

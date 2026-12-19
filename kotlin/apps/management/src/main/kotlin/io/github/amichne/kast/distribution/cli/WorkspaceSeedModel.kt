@@ -8,7 +8,6 @@ import java.nio.file.Path
 import java.nio.file.StandardOpenOption.CREATE_NEW
 import java.nio.file.StandardOpenOption.WRITE
 import java.nio.file.attribute.PosixFilePermissions
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 
@@ -16,16 +15,16 @@ import kotlinx.serialization.encodeToString
 @Serializable
 internal enum class WorkspaceSeedModel {
     /** The model files and a relocation record wait for the first Host, which decides whether the model is current. */
-    @SerialName("RELOCATABLE") RELOCATABLE,
+    RELOCATABLE,
 
     /** A locally saved model returned to its own checkout, with no path changes. */
-    @SerialName("RESTORED") RESTORED,
+    RESTORED,
 
     /** The donor saved no complete model, or the model names a Gradle cache JAR that is gone. */
-    @SerialName("NO_COMPLETE_MODEL") NO_COMPLETE_MODEL,
+    NO_COMPLETE_MODEL,
 
     /** The caller must discard the unpublished seed because a model file could not be written. */
-    @SerialName("COPY_FAILED") COPY_FAILED,
+    COPY_FAILED,
 }
 
 /** Where a donor's project file goes in a sibling workspace's layout. */

@@ -62,7 +62,7 @@ private constructor(
     val start: QueryEvidenceCursor,
     val end: QueryEvidenceCursor,
     val total: QueryEvidenceCursor,
-    val deferredCount: Int = 0,
+    @SerialName("deferred_count") val deferredCount: Int = 0,
 ) {
     val type: QueryEvidenceWindowKind
         get() =

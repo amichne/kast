@@ -152,9 +152,9 @@ class InstalledClientContextTest {
         val rejection =
             assertInstanceOf(CliExit.BoundaryRejected::class.java, session.invokeAdmitted(admit(identity, request)))
         val document = Json.parseToJsonElement(rejection.document.value).jsonObject
-        assertEquals("rejected", document.getValue("status").jsonPrimitive.content)
-        assertEquals("runtime", document.getValue("boundary").jsonPrimitive.content)
-        assertEquals("daemon-operation-unavailable", document.getValue("reason").jsonPrimitive.content)
+        assertEquals("REJECTED", document.getValue("status").jsonPrimitive.content)
+        assertEquals("RUNTIME", document.getValue("boundary").jsonPrimitive.content)
+        assertEquals("DAEMON_OPERATION_UNAVAILABLE", document.getValue("failure").jsonPrimitive.content)
         assertFalse(Files.exists(payload.parent.parent.parent.resolveSibling("kast-workspaces")))
     }
 
@@ -162,13 +162,13 @@ class InstalledClientContextTest {
     fun `installed semantic entry preserves the exact coordinator startup rejection`(@TempDir temporary: Path) {
         val cases =
             mapOf<String, (Path) -> Unit>(
-                "daemon-operation-startup-ownership-rejected" to
+                "DAEMON_OPERATION_STARTUP_OWNERSHIP_REJECTED" to
                     { installation ->
                         Files.createDirectories(installation.resolve("state/run"))
                         Files.writeString(installation.resolve("state/run/c.sock"), "foreign")
                     },
                 // The digest check rejects the submission before any supervisor or process effect.
-                "daemon-operation-startup-submission-kast-qualification-rejected" to
+                "DAEMON_OPERATION_STARTUP_SUBMISSION_KAST_QUALIFICATION_REJECTED" to
                     { installation ->
                         Files.writeString(installation.resolve("bin/kast-query"), "unqualified bytes")
                     },
@@ -191,13 +191,13 @@ class InstalledClientContextTest {
             val rejection =
                 assertInstanceOf(CliExit.BoundaryRejected::class.java, session.invokeAdmitted(admit(identity, request)))
             val document = Json.parseToJsonElement(rejection.document.value).jsonObject
-            val keys = setOf("status", "boundary", "reason")
-            if (expected == "daemon-operation-startup-ownership-rejected") {
+            val keys = setOf("status", "boundary", "failure")
+            if (expected == "DAEMON_OPERATION_STARTUP_OWNERSHIP_REJECTED") {
                 assertEquals(keys + "next", document.keys)
                 assertTrue("`kast reset`" in document.getValue("next").jsonPrimitive.content)
             } else assertEquals(keys, document.keys, expected)
-            assertEquals("runtime", document.getValue("boundary").jsonPrimitive.content, expected)
-            assertEquals(expected, document.getValue("reason").jsonPrimitive.content)
+            assertEquals("RUNTIME", document.getValue("boundary").jsonPrimitive.content, expected)
+            assertEquals(expected, document.getValue("failure").jsonPrimitive.content)
             assertFalse(Files.exists(installation.resolve("state/broker")), expected)
         }
     }

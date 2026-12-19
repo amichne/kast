@@ -54,7 +54,7 @@ class RetainedSymbolGraphSharingTest {
             val candidate = withReferences(page, references)
             val (full, compact) = documents(candidate)
             assertLosslessRows(full, compact)
-            assertEquals("direct", connection(compact).getValue("type").jsonPrimitive.content)
+            assertEquals("DIRECT", connection(compact).getValue("type").jsonPrimitive.content)
         }
         assertEquals(0, fixture.retained.semanticCalls)
     }
@@ -73,7 +73,7 @@ class RetainedSymbolGraphSharingTest {
             )
         val (full, compact) = documents(candidate)
         assertLosslessRows(full, compact)
-        assertEquals("direct", connection(compact).getValue("type").jsonPrimitive.content)
+        assertEquals("DIRECT", connection(compact).getValue("type").jsonPrimitive.content)
         assertEquals(0, fixture.retained.semanticCalls)
     }
 
@@ -96,7 +96,7 @@ class RetainedSymbolGraphSharingTest {
         assertLosslessRows(full, compact)
         assertEquals(1, reconstruction.nodes.size)
         assertEquals(1, reconstruction.connections.size)
-        assertEquals("reference-backed", connection(compact).getValue("type").jsonPrimitive.content)
+        assertEquals("REFERENCE_BACKED", connection(compact).getValue("type").jsonPrimitive.content)
         val restored = reconstruction.connection(connection(compact).getValue("id").jsonPrimitive.content)
         assertEquals(restored.source, restored.target)
         val encoded =

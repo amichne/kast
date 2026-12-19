@@ -11,6 +11,7 @@ import io.github.amichne.kast.protocol.contract.requestedExecutionBudget
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -156,8 +157,8 @@ class PublicRunnerControlledExecutionTest {
 @Serializable
 private data class ExplicitNullableModeRun(
     val source: PublicToolSource,
-    @EncodeDefault val terminalStep: PublicToolTerminalStep = PublicToolEmit(),
-    @EncodeDefault val executionMode: QueryExecutionModeDocument? = null,
+    @EncodeDefault @SerialName("terminal_step") val terminalStep: PublicToolTerminalStep = PublicToolEmit(),
+    @EncodeDefault @SerialName("execution_mode") val executionMode: QueryExecutionModeDocument? = null,
     @EncodeDefault val type: String = "RUN",
 )
 
@@ -166,8 +167,8 @@ private data class ExplicitNullableModeRun(
 @Serializable
 private data class InvalidModeRun(
     val source: PublicToolSource,
-    val executionMode: JsonElement,
-    @EncodeDefault val terminalStep: PublicToolTerminalStep = PublicToolEmit(),
+    @SerialName("execution_mode") val executionMode: JsonElement,
+    @EncodeDefault @SerialName("terminal_step") val terminalStep: PublicToolTerminalStep = PublicToolEmit(),
     @EncodeDefault val type: String = "RUN",
 )
 
@@ -176,7 +177,9 @@ private data class InvalidModeRun(
 @Serializable
 private data class InvalidModeResume(
     val continuation: QueryExecutionContinuation.Output,
-    @EncodeDefault val executionMode: QueryExecutionModeDocument = QueryExecutionModeDocument.RUNNER_CONTROLLED,
+    @EncodeDefault
+    @SerialName("execution_mode")
+    val executionMode: QueryExecutionModeDocument = QueryExecutionModeDocument.RUNNER_CONTROLLED,
     @EncodeDefault val type: String = "RESUME",
 )
 
@@ -186,9 +189,11 @@ private data class InvalidModeResume(
 @Serializable
 private data class RunnerControlledRun(
     val source: PublicToolSource,
-    @EncodeDefault val terminalStep: PublicToolTerminalStep = PublicToolEmit(),
+    @EncodeDefault @SerialName("terminal_step") val terminalStep: PublicToolTerminalStep = PublicToolEmit(),
     @EncodeDefault val type: String = "RUN",
-    @EncodeDefault val executionMode: ProposedExecutionMode = ProposedExecutionMode.RUNNER_CONTROLLED,
+    @EncodeDefault
+    @SerialName("execution_mode")
+    val executionMode: ProposedExecutionMode = ProposedExecutionMode.RUNNER_CONTROLLED,
 )
 
 @Serializable

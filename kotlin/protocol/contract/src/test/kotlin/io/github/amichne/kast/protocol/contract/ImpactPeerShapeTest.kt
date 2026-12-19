@@ -60,7 +60,7 @@ class ImpactPeerShapeTest {
         val malformed =
             listOf(
                 terminal.replace(",\"reason\":\"PEER_FLOW_NOT_INVESTIGATED\"", ""),
-                terminal.replace("\"completedBasis\"", "\"unprovenBasis\""),
+                terminal.replace("\"completed_basis\"", "\"unprovenBasis\""),
                 terminal.replace("PEER_FLOW_NOT_INVESTIGATED", "UNKNOWN"),
             )
         malformed.forEach { raw ->

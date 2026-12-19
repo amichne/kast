@@ -54,8 +54,8 @@ internal sealed interface SitesInterpretationDocument {
  */
 @Serializable
 internal enum class SitesPageStatus {
-    @SerialName("complete") COMPLETE,
-    @SerialName("partial") PARTIAL,
+    COMPLETE,
+    PARTIAL,
 }
 
 @Serializable internal data class SitesCoverageDocument(val exhaustive: Boolean)
@@ -73,7 +73,7 @@ internal sealed interface SitesRowDocument {
     val context: RelationReferenceContextDocument
 
     @Serializable
-    @SerialName("reference-occurrence")
+    @SerialName("REFERENCE_OCCURRENCE")
     data class Reference(val occurrence: SitesReferenceDocument) : SitesRowDocument {
         override val site: SitesOccurrenceDocument
             get() = occurrence.occurrence
@@ -84,7 +84,7 @@ internal sealed interface SitesRowDocument {
 
     /** A relation occurrence, such as a caller edge, is a code occurrence. */
     @Serializable
-    @SerialName("occurrence")
+    @SerialName("OCCURRENCE")
     data class Relation(val relation: SitesRelationDocument) : SitesRowDocument {
         override val site: SitesOccurrenceDocument
             get() = relation.occurrence
@@ -104,19 +104,19 @@ internal data class SitesReferenceDocument(
 
 @Serializable
 internal data class SitesOccurrenceDocument(
-    val candidateSelector: String,
+    @SerialName("candidate_selector") val candidateSelector: String,
     val file: String,
     val range: SitesRangeDocument,
 )
 
-@Serializable internal data class SitesRangeDocument(val startInclusive: Int)
+@Serializable internal data class SitesRangeDocument(@SerialName("start_inclusive") val startInclusive: Int)
 
 /** The line span of a `source read` document; only its first line places a site. */
 @Serializable internal data class SitesSourceDocument(val text: SitesSourceTextDocument)
 
 @Serializable internal data class SitesSourceTextDocument(val lines: SitesSourceLinesDocument)
 
-@Serializable internal data class SitesSourceLinesDocument(val startInclusive: Int)
+@Serializable internal data class SitesSourceLinesDocument(@SerialName("start_inclusive") val startInclusive: Int)
 
 /**
  * The completeness summary of one collected answer, in the field order that the recipe shell matches. [state] is
@@ -212,8 +212,8 @@ internal fun CallersGap.completenessGap(): CompletenessGap =
 /** Whether a collected answer proves every row in its scope, or only a known minimum. */
 @Serializable
 internal enum class CompletenessState {
-    @SerialName("complete") COMPLETE,
-    @SerialName("partial") PARTIAL,
+    COMPLETE,
+    PARTIAL,
 }
 
 /** What keeps a collected answer from proving every row. An unknown count is a gap, as a nonzero count is. */
@@ -256,7 +256,7 @@ internal data class SitesAccountedPosition(
 @Serializable
 internal data class SitesReport(
     val completeness: SitesCompleteness,
-    val sites: List<SitesSite>,
+    @SerialName("uses") val sites: List<SitesSite>,
     @SerialName("documentation_links") val documentationLinks: Int,
     @SerialName("import_lines") val importLines: Int,
     @SerialName("callable_references") val callableReferences: Int,
@@ -270,12 +270,12 @@ internal data class SitesReport(
 internal data class SitesRefusal(
     /** First, as the recipe shell reads a refusal from its opening characters. */
     @EncodeDefault(EncodeDefault.Mode.ALWAYS) val type: SitesRefusalType = SitesRefusalType.RECIPE_REJECTED,
-    val reason: SitesRefusalReason,
+    @kotlinx.serialization.SerialName("failure") val reason: SitesRefusalReason,
 )
 
 @Serializable
 internal enum class SitesRefusalType {
-    @SerialName("recipe_rejected") RECIPE_REJECTED
+    RECIPE_REJECTED
 }
 
 /** Each reason the sites command cannot state its sites, with the shell status it exits with. */

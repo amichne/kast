@@ -520,13 +520,13 @@ class Trial:
         body = doc.get("document", {})
         counts = body.get("original_evidence_summary", {})
         callers = [
-            (c["source"]["file"], c["source"]["qualifiedIdentity"])
+            (c["source"]["file"], c["source"]["qualified_identity"])
             for item in body.get("items", [])
             for c in item.get("connections", [])
         ]
         if (
-            doc.get("type") != "complete"
-            or body.get("status") != "complete"
+            doc.get("type") != "COMPLETE"
+            or body.get("status") != "COMPLETE"
             or counts.get("failure_count") != 0
             or counts.get("omission_count") != 0
             or len(callers) != 1
@@ -596,7 +596,7 @@ class Trial:
             for f in ("Kept", "Removed")
         ]
         if (
-            document["completeness"] != {"state": "complete", "gaps": []}
+            document["completeness"] != {"state": "COMPLETE", "gaps": []}
             or [
                 (c["name"], c["production"], c["uses_in_diff"])
                 for c in document["changed"]
@@ -698,14 +698,14 @@ class Trial:
         items = body.get("diagnostics")
         coverage = body.get("coverage")
         if (
-            doc["type"] != "complete"
-            or body.get("status") != "complete"
+            doc["type"] != "COMPLETE"
+            or body.get("status") != "COMPLETE"
             or not isinstance(items, list)
             or (
                 coverage is not None
                 and (
                     coverage.get("exhaustive") is not True
-                    or coverage.get("filesAnalyzed") != 1
+                    or coverage.get("files_analyzed") != 1
                 )
             )
         ):
@@ -1010,8 +1010,8 @@ class Trial:
         document = json.loads(raw)
         (change,) = document["changed"]
         if (
-            document["completeness"] != {"state": "complete", "gaps": []}
-            or change["completeness"]["state"] != "complete"
+            document["completeness"] != {"state": "COMPLETE", "gaps": []}
+            or change["completeness"]["state"] != "COMPLETE"
             or change["name"] != symbol
             or change["file"] != filename
             or change["production"] != [filename + ":197"]

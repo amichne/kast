@@ -6,8 +6,8 @@
 # numbers, documentation-link filtering, and IMPACT request construction.
 # Each command builds one compact JSON document per answer and prints it as text
 # on stdout; --json prints the document itself. A Kast rejection passes through
-# with Kast's exit status. A recipe refusal is {"type":"recipe_rejected",
-# "reason":TOKEN} and the fields that recipe-rejections.schema.json defines for
+# with Kast's exit status. A recipe refusal is {"type":"RECIPE_REJECTED",
+# "failure":TOKEN} and the fields that recipe-rejections.schema.json defines for
 # TOKEN. It is printed as "Refused: TOKEN." Its schema entry names its status: 2 for
 # invalid arguments, 64 for a valid request that the recipe cannot answer.
 # --help or -h prints the usage of the selected command on stdout and exits 0. A command line that does not parse
@@ -36,14 +36,16 @@ ROWS=1000
 # find's refusal for too many declarations lists this many candidates; its total counts them all.
 CANDIDATES_SHOWN=20
 
-# Keep a rejection and its recovery, including the proof model of a retained question. A preview is not proof.
-REJECTED='{type, document: (.document | del(.rejection.detail.evidence.preview)
+# Keep a rejection and its recovery, including the proof model of a retained question. A preview is not proof. A
+# REJECTED reply has no document; it prints whole, with its failure and detail.
+REJECTED='if .type == "REJECTED" then . else {type, document: (.document | del(.rejection.detail.evidence.preview)
   | if (.rejection.detail.evidence.question | type) == "object" and .rejection.detail.evidence.question.proof_model
     then .rejection.detail.evidence.question |= {proof_model}
-    else del(.rejection.detail.evidence.question) end)}'
+    else del(.rejection.detail.evidence.question) end)} end'
 
 # Every Kast call. A --jq program is guarded so that a rejected answer prints as $REJECTED, never as a projection
-# that would read it as rows.
+# that would read it as rows. The reply type alone decides: every rejection, semantic, boundary or Host, replies
+# REJECTED_DOCUMENT or REJECTED, and no other reply does.
 kast_json() {
     _kj_left=$# _kj_jq=false
     while [ "$_kj_left" -gt 0 ]; do
@@ -51,7 +53,7 @@ kast_json() {
         shift
         _kj_left=$((_kj_left - 1))
         if "$_kj_jq"; then
-            _kj_value="if .document.status == \"rejected\" then $REJECTED else ($_kj_value) end"
+            _kj_value="if .type == \"REJECTED_DOCUMENT\" or .type == \"REJECTED\" then $REJECTED else ($_kj_value) end"
         fi
         if [ "$_kj_value" = --jq ]; then _kj_jq=true; else _kj_jq=false; fi
         set -- "$@" "$_kj_value"
@@ -64,13 +66,13 @@ usage_text() {
     cat <<'EOF'
 Usage: kast VERB, for the agent commands below. Every command prints its answer as text. --json, anywhere in
   the arguments, prints one compact JSON document per answer instead.
-  kast find NAME [NAME...] [--preview] [--in DIR] [--kind KIND] [--locals] [--max-declarations N] [--max-sites N|all]
+  kast find NAME [NAME...] [--preview] [--in DIR] [--kind KIND] [--locals] [--max-declarations N] [--max-uses N|all]
                    [--fields lines,tests,ref,completeness,counts] [--accepted-completeness=partial]
                    [RELATION_SCOPE_FLAGS...]
       Find every declaration named NAME with its file and line span, and count its compiler-resolved uses in
       each file. Then count per file the ripgrep word matches of NAME that no declaration or resolved use
       accounts for, such as comments, strings and reflection; with no declaration, list their lines. Each list
-      shows its first --max-sites files or lines (default 10) and counts all of them. A rejection marks the
+      shows its first --max-uses files or lines (default 10) and counts all of them. A rejection marks the
       answer or one declaration incomplete and names its reason. A partial answer exits 10. Several names print
       one answer each.
       --preview shows up to three word matches per name while the compiler starts, then the first confirmed
@@ -93,14 +95,28 @@ Usage: kast VERB, for the agent commands below. Every command prints its answer 
       no caller row credits it. --declared-effects applies the declared effect sets to the callers query only.
       A callers query that Kast knows to be partial before its read refuses at once and names each gap.
       --accepted-completeness=partial runs the read and keeps the proven callers as an incomplete answer.
-  kast uses (--ref REF | --name NAME --file PATH [--line LINE]) [--dispatch] [FLAGS...]
-      The same as call-sites: each use as file:line, then each callable reference such as ::f apart, since a
-      signature change breaks both. --dispatch runs dispatch-sites, with its IMPLEMENTATION_FLAGS and SITE_FLAGS.
+  kast uses (--ref REF | --name NAME --file PATH [--line LINE]) [--accepted-completeness=partial] [RELATION_SCOPE_FLAGS...]
+      List source uses of REF as file and line, then its callable references such as ::f apart, since a signature
+      change breaks both. Documentation links, imports and labels are counted, not listed. A references query that
+      Kast knows to be partial before its read refuses at once and names each gap. --accepted-completeness=partial
+      runs the read and lists the confirmed uses with completeness state PARTIAL and its gaps. A partial list never
+      proves that a use is absent. --file PATH --offset N also selects a declaration.
+      Example: kast uses --name submit --file src/main/kotlin/Orders.kt --line 42
+  kast uses (--ref REF | --name NAME --file PATH [--line LINE]) --dispatch [IMPLEMENTATION_FLAGS...] [SITE_FLAGS...]
+      List the source uses of a declaration, of every declaration it overrides or implements, and of every
+      declaration below it that overrides it. Each use names the target it binds to and that target's role.
+      IMPLEMENTATION_FLAGS select the overriding declarations: --impl-in DIR, --impl-package PACKAGE,
+      --impl-source-set NAME, --impl-sources=production|test|all, --impl-generated=exclude|include, and
+      --impl-include GLOB or --impl-exclude GLOB over the qualified name, such as '*.Fake*' or 'com.acme.billing.*'.
+      SITE_FLAGS scope the uses: --site-in DIR, --site-package PACKAGE, --site-source-set NAME,
+      --site-sources=production|test|all, and --site-generated=exclude|include.
+      --site-package selects uses in files that declare PACKAGE or a subpackage, across every source root.
+      --site-in selects one directory, so it cannot stand for a package that spans source roots.
   kast callees (--ref REF | --name NAME --file PATH [--line LINE]) [RELATION_SCOPE_FLAGS...]
       List the declarations that REF calls, including constructors, with one completeness summary.
-  kast implementations (--ref REF | --name NAME --file PATH [--line LINE]) [--up] [RELATION_SCOPE_FLAGS...]
+  kast implementations (--ref REF | --name NAME --file PATH [--line LINE]) [--supers] [RELATION_SCOPE_FLAGS...]
       List the implementations of an interface, an abstract declaration or an open declaration, with one completeness summary.
-      --up lists the declarations it overrides or implements, and its base classes and interfaces, instead.
+      --supers lists the declarations it overrides or implements, and its base classes and interfaces, instead.
   kast walk (--ref REF | --name NAME --file PATH [--line LINE]) --relation callers|callees|references|overrides|supers
           --depth N [--through-supers] [RELATION_SCOPE_FLAGS...]
       Run one WALK of the relation through N hops (1 to 1000) and read every page. Each record names its depth,
@@ -139,32 +155,14 @@ Usage: kast VERB, for the agent commands below. Every command prints its answer 
 Advanced: `kast recipe COMMAND` runs these and every command above. Prefer the verbs above.
   kast recipe collect QUERY_FLAGS...
       Run `kast query QUERY_FLAGS`, read every page, and print all rows with one completeness summary.
-  kast recipe call-sites --ref REF [--accepted-completeness=partial] [RELATION_SCOPE_FLAGS...]
-      List source uses of REF as file and line, then its callable references such as ::f apart. Documentation
-      links, imports and labels are counted, not listed. A references query that Kast knows to be partial before
-      its read refuses at once and names each gap. --accepted-completeness=partial runs the read and lists the
-      confirmed uses with completeness state partial and its gaps. A partial list never proves that a use is absent.
-  kast recipe call-sites --name NAME --file PATH [--line LINE] [RELATION_SCOPE_FLAGS...]
-      Select a declaration by name and file. Both call-sites and collect also accept --file PATH --offset N.
-      Example: kast recipe call-sites --name submit --file src/main/kotlin/Orders.kt --line 42
-  kast recipe dispatch-sites (--ref REF | --name NAME --file PATH [--line LINE]) [IMPLEMENTATION_FLAGS...] [SITE_FLAGS...]
-      List the source uses of a declaration, of every declaration it overrides or implements, and of every
-      declaration below it that overrides it. Each site names the target it binds to and that target's role.
-      IMPLEMENTATION_FLAGS select the overriding declarations: --impl-in DIR, --impl-package PACKAGE,
-      --impl-source-set NAME, --impl-production-only or --impl-tests-only, --impl-exclude-generated, and
-      --impl-include GLOB or --impl-exclude GLOB over the qualified name, such as '*.Fake*' or 'com.acme.billing.*'.
-      SITE_FLAGS scope the uses: --site-in DIR, --site-package PACKAGE, --site-source-set NAME,
-      --site-production-only or --site-tests-only, and --site-exclude-generated.
-      --site-package selects uses in files that declare PACKAGE or a subpackage, across every source root.
-      --site-in selects one directory, so it cannot stand for a package that spans source roots.
 QUERY_FLAGS are ordinary `kast query` flags, without --jq or --retain.
 RELATION_SCOPE_FLAGS are --relation-in DIR, --relation-source-set NAME,
---relation-production-only and --relation-exclude-generated.
+--relation-sources=production|test|all and --relation-generated=exclude|include.
 EOF
 }
 
 # recipe_commands are the commands that have their own usage section.
-recipe_commands=" find callers uses callees implementations walk affected impact check collect call-sites dispatch-sites "
+recipe_commands=" find callers uses callees implementations walk affected impact check collect "
 # recipe_command selects the usage section that a usage error prints. It is empty until a known command is selected.
 recipe_command=
 
@@ -220,43 +218,43 @@ EVIDENCE='((.document.evidence_window.type // "FINAL") == "FINAL") and ((.docume
 # The completeness summary of the first page. Each gap is a reason that the page does not prove every row; an unknown
 # count is a gap, as a nonzero count is. The state is complete exactly when no gap remains. EVIDENCE_INCOMPLETE is
 # the last gap, so that a later evidence read can settle it at the end of the summary.
-COMPLETENESS="(([] + (if .type != \"complete\" or .document.status != \"complete\" then [\"PARTIAL_REPLY\"] else [] end)
+COMPLETENESS="(([] + (if .type != \"COMPLETE\" or .document.status != \"COMPLETE\" then [\"PARTIAL_REPLY\"] else [] end)
   + (if .document.coverage.exhaustive != true then [\"NOT_EXHAUSTIVE\"] else [] end)
   + (if .document.original_evidence_summary.failure_count != 0 then [\"FAILURES\"] else [] end)
   + (if .document.original_evidence_summary.omission_count != 0 then [\"OMISSIONS\"] else [] end)
   + (if ($EVIDENCE) then [] else [\"EVIDENCE_INCOMPLETE\"] end)) as \$gaps
-  | {state: (if (\$gaps | length) == 0 then \"complete\" else \"partial\" end),
+  | {state: (if (\$gaps | length) == 0 then \"COMPLETE\" else \"PARTIAL\" end),
   failures: .document.original_evidence_summary.failure_count,
   omissions: .document.original_evidence_summary.omission_count,
   total: (.document.row_window.total // (.document.items | length)),
   excluded_callback_calls: ($EXCLUDED), proof_model: .document.question.proof_model, gaps: \$gaps})"
 # The declaration that owns a reference occurrence. A local owner, such as a val in a function body, has no
 # qualified name: it is named beside the nearest qualified declaration that contains it.
-LOCAL_OWNER='(if .local.compilerEvidence.signature.type == "ANONYMOUS_OBJECT" then "anonymous object"
-  elif .local.compilerEvidence.signature.type == "LOCAL_FUNCTION" then "local function " + .local.name
-  elif .local.compilerEvidence.signature.type == "LOCAL_PROPERTY" then "local property " + .local.name
+LOCAL_OWNER='(if .local.compiler_evidence.signature.type == "ANONYMOUS_OBJECT" then "anonymous object"
+  elif .local.compiler_evidence.signature.type == "LOCAL_FUNCTION" then "local function " + .local.name
+  elif .local.compiler_evidence.signature.type == "LOCAL_PROPERTY" then "local property " + .local.name
   else "local declaration " + .local.name end)'
-OWNER="(.occurrence.ownership | if .type == \"declaration-owned\" then .declaration.qualifiedIdentity
-  elif .type == \"local-declaration-owned\" then .enclosing.qualifiedIdentity + \" (\" + $LOCAL_OWNER + \")\"
+OWNER="(.occurrence.ownership | if .type == \"DECLARATION_OWNED\" then .declaration.qualified_identity
+  elif .type == \"LOCAL_DECLARATION_OWNED\" then .enclosing.qualified_identity + \" (\" + $LOCAL_OWNER + \")\"
   else null end)"
 # Keep each proof on its own oriented edge. The two exact refs identify the declarations without repeating
 # their full compiler signatures for every occurrence of a call.
 EDGE='{meaning, source: .source.selector, target: .target.selector, occurrence, provenance, coverage, attribution}'
 # A chain retains prior edges on the final symbol. Keep short endpoint names for the text rendering of those paths.
-ENDPOINT_NAMES='{source_name: (.source.qualifiedIdentity // .source.name), target_name: (.target.qualifiedIdentity // .target.name)}'
-SYMBOL="if .type == \"exact-symbol\" then {name, signature, ref, file: .location.file,
+ENDPOINT_NAMES='{source_name: (.source.qualified_identity // .source.name), target_name: (.target.qualified_identity // .target.name)}'
+SYMBOL="if .type == \"EXACT_SYMBOL\" then {name, signature, ref, file: .location.file,
     connections: [(.connections | length) as \$count | .connections[]? | $EDGE
-      + (if \$count > 1 and .meaning == \"callers\" and (.source.qualifiedIdentity // .source.name)
+      + (if \$count > 1 and .meaning == \"CALLERS\" and (.source.qualified_identity // .source.name)
           then $ENDPOINT_NAMES else {} end)]}
-  elif .occurrence then {target: .occurrence.target.qualifiedIdentity, file: .occurrence.occurrence.file,
+  elif .occurrence then {target: .occurrence.target.qualified_identity, file: .occurrence.occurrence.file,
     context: .occurrence.context, owner: $OWNER}
-    + (.occurrence.ownership | if .type == \"unavailable\" then {owner_unavailable: .cause} else {} end)
+    + (.occurrence.ownership | if .type == \"UNAVAILABLE\" then {owner_unavailable: .cause} else {} end)
   elif .relation.occurrence then {file: .relation.occurrence.file, caller: .ref, relation: (.relation | $EDGE)}
   else . end"
 OCCURRENCE='(.occurrence.occurrence.file // .relation.occurrence.file) + "|"
-  + (.occurrence.occurrence.candidateSelector // .relation.occurrence.candidateSelector) + "|"
+  + (.occurrence.occurrence.candidate_selector // .relation.occurrence.candidate_selector) + "|"
   + (.occurrence.context // "CODE") + "|"
-  + ((.occurrence.occurrence.range.startInclusive // .relation.occurrence.range.startInclusive // "") | tostring)'
+  + ((.occurrence.occurrence.range.start_inclusive // .relation.occurrence.range.start_inclusive // "") | tostring)'
 
 meta_of() { printf '%s' "$1" | sed -n 's/^\["\([^"]*\)",.*$/\1/p'; }
 
@@ -269,7 +267,7 @@ completeness_of() {
 # The summary $1 without its EVIDENCE_INCOMPLETE gap. With no gap left, the state becomes complete.
 evidence_settled() {
     printf '%s' "$1" | sed -e 's/,"EVIDENCE_INCOMPLETE"\]}$/]}/' -e 's/\["EVIDENCE_INCOMPLETE"\]}$/[]}/' \
-        -e 's/^{"state":"partial",\(.*,"gaps":\[\]}\)$/{"state":"complete",\1/'
+        -e 's/^{"state":"PARTIAL",\(.*,"gaps":\[\]}\)$/{"state":"COMPLETE",\1/'
 }
 
 # The summary $1 with an EVIDENCE_INCOMPLETE gap, which is the last gap. The state becomes partial.
@@ -277,7 +275,7 @@ evidence_unsettled() {
     case "$1" in
         *'"EVIDENCE_INCOMPLETE"]}') printf '%s' "$1" ;;
         *'"gaps":[]}') printf '%s' "$1" | sed -e 's/"gaps":\[\]}$/"gaps":["EVIDENCE_INCOMPLETE"]}/' \
-            -e 's/^{"state":"complete",/{"state":"partial",/' ;;
+            -e 's/^{"state":"COMPLETE",/{"state":"PARTIAL",/' ;;
         *) printf '%s' "$1" | sed 's/"\]}$/","EVIDENCE_INCOMPLETE"]}/' ;;
     esac
 }
@@ -308,7 +306,7 @@ site_line() {
             fi
             ;;
     esac
-    kast_json source read --ref "$3" --jq '.document.text.lines.startInclusive'
+    kast_json source read --ref "$3" --jq '.document.text.lines.start_inclusive'
 }
 
 # Both ends of a nonempty declaration range. Count ASCII bytes in one bounded pass. A final marker lets
@@ -338,7 +336,7 @@ declaration_span() {
             fi
             ;;
     esac
-    bounds=$(kast_json source read --ref "$4" --jq '[.document.text.lines.startInclusive,.document.text.lines.endInclusive]') ||
+    bounds=$(kast_json source read --ref "$4" --jq '[.document.text.lines.start_inclusive,.document.text.lines.end_inclusive]') ||
         pass_through "$bounds" $?
     first=${bounds#\[}
     first=${first%%,*}
@@ -517,7 +515,7 @@ cmd_collect() {
     if [ "$query_status" -ne 0 ]; then
         partial_exit "$query_status" || pass_through "$first" "$query_status"
         case "$first" in
-            '["'*'",{"state":"partial",'*'"gaps":["PARTIAL_REPLY"'*) PARTIAL_PAGES=accept ;;
+            '["'*'",{"state":"PARTIAL",'*'"gaps":["PARTIAL_REPLY"'*) PARTIAL_PAGES=accept ;;
             *) pass_through "$first" "$query_status" ;;
         esac
     fi
@@ -528,7 +526,12 @@ cmd_collect() {
     case "$ref" in
         *' '*)
             output=${ref#* } ref=${ref%% *} kind=${output%% *}
-            if [ "$kind" = symbols ]; then fields=${output#* }; fi
+            # The page names its presentation as the wire spells it; the read flags take the CLI spelling.
+            case "$kind" in
+                SYMBOLS) kind=symbols; fields=$(printf '%s' "${output#* }" | tr 'A-Z' 'a-z') ;;
+                OCCURRENCES) kind=occurrences ;;
+                *) refuse PAGE_OUTPUT_UNSUPPORTED ;;
+            esac
             ;;
     esac
     # An explicit empty fields list requests identity and kind only. Omitting --fields selects the defaults.
@@ -567,12 +570,12 @@ select_declaration() {
     discovery=$(SYMBOL='.ref' cmd_collect "$@" --fields name,signature,location) || {
         status=$?
         case "$discovery" in
-            *'"reason":"discovery-name-compiler-generated"'*) refuse COMPILER_GENERATED ;;
+            *'"reason":"DISCOVERY_NAME_COMPILER_GENERATED"'*) refuse COMPILER_GENERATED ;;
         esac
         pass_through "$discovery" $status
     }
     case "$discovery" in
-        '{"completeness":{"state":"complete",'*'"gaps":[]}'*) ;;
+        '{"completeness":{"state":"COMPLETE",'*'"gaps":[]}'*) ;;
         *) refuse SELECTION_INCOMPLETE ;;
     esac
     refs=$(printf '%s' "$discovery" | sed -e 's/^.*,"items":\[//' -e 's/\]}$//')
@@ -587,7 +590,7 @@ select_declaration() {
         ref=$(printf '%s' "$entry" | sed -n 's/^"\(exact:v[0-9][0-9]*:[A-Za-z0-9_-][A-Za-z0-9_:-]*\)"$/\1/p')
         [ -n "$ref" ] || refuse EXACT_REF_UNAVAILABLE
         if [ -z "$selector_line$choices$refs" ]; then printf '%s' "$ref"; return; fi
-        bounds=$(kast_json source read --ref "$ref" --jq '[.document.text.lines.startInclusive,.document.text.lines.endInclusive]') ||
+        bounds=$(kast_json source read --ref "$ref" --jq '[.document.text.lines.start_inclusive,.document.text.lines.end_inclusive]') ||
             pass_through "$bounds" $?
         line=$(printf '%s' "$bounds" | sed -n 's/^\[\([1-9][0-9]*\),[1-9][0-9]*\]$/\1/p')
         last=$(printf '%s' "$bounds" | sed -n 's/^\[[1-9][0-9]*,\([1-9][0-9]*\)\]$/\1/p')
@@ -642,16 +645,16 @@ run_selector() {
         [ -z "$resolved" ] || printf '%s\n' "$resolved"
         exit "$status"
     }
-    if [ "$action" = call-sites ]; then
-        cmd_call_sites --ref "$resolved" "$@"
+    if [ "$action" = uses ] && "$uses_dispatch"; then
+        cmd_uses_dispatch --ref "$resolved" "$@"
+    elif [ "$action" = uses ]; then
+        cmd_uses --ref "$resolved" "$@"
     elif [ "$action" = callers ]; then
         cmd_callers --ref "$resolved" "$@"
     elif [ "$action" = callees ]; then
         cmd_callees --ref "$resolved" "$@"
     elif [ "$action" = implementations ]; then
         cmd_implementations --ref "$resolved" "$@"
-    elif [ "$action" = dispatch-sites ]; then
-        cmd_dispatch_sites --ref "$resolved" "$@"
     elif [ "$action" = walk ]; then
         cmd_walk --ref "$resolved" "$@"
     else
@@ -676,23 +679,23 @@ remaining_rows() {
     printf '%s' "$joined"
 }
 
-# The projection of a `kast query sites` report that call-sites prints: each listed site as its file, line and context.
+# The projection of a `kast query sites` report that uses prints: each listed site as its file, line and context.
 # The report lists callable references as sites too. They stay out of sites, which lists the uses that run the
 # declaration, and each one is listed apart by file and line, because a signature change breaks it as it breaks a call.
 # A partial or rejected Kast document has no completeness field here and passes unchanged.
 SITES='if .completeness then
-  [.sites[] | select(.context == "CALLABLE_REFERENCE") | {file, line}] as $references
-  | {completeness, sites: [.sites[] | select(.context != "CALLABLE_REFERENCE") | {file, line, context}],
+  [.uses[] | select(.context == "CALLABLE_REFERENCE") | {file, line}] as $references
+  | {completeness, uses: [.uses[] | select(.context != "CALLABLE_REFERENCE") | {file, line, context}],
   callable_reference_sites: $references, documentation_links, import_lines,
   callable_references: (.callable_references + ($references | length)), labels} else . end'
 
 # find's view of one declaration's sites. Each file maps to its "line: text" entries, or to the count of its lines
-# when lines are off or it is a test file without tests; site_limit caps the entries in report order, and sites_total
-# counts every listed site. accounted joins each position Kast resolved as "file:line:column", or as "file:line:*" for
+# when lines are off or it is a test file without tests; site_limit caps the entries in report order, and uses_total
+# counts every listed use. accounted joins each position Kast resolved as "file:line:column", or as "file:line:*" for
 # a line Kast placed itself, so the text search lists only what Kast did not resolve. A path that cannot be a key
 # refuses. The Gradle test source set convention is the one of is_test_path.
 FIND_SITES='if .completeness then . as $report
-| (reduce $report.sites[] as $site ({order: [], body: {}, count: {}, shown: 0};
+| (reduce $report.uses[] as $site ({order: [], body: {}, count: {}, shown: 0};
     $site.file as $file
     | if (site_lines | not) or ((site_tests | not) and (("/" + $file) | test("/src/(test/|test[A-Z].*/|.*Tests?/)")))
       then
@@ -704,13 +707,13 @@ FIND_SITES='if .completeness then . as $report
         | .body[$file] += [($site.line | tostring) + ": " + $site.text] | .shown += 1 end)) as $grouped
 | [($report.accounted // [])[] | .file + ":" + (.line | tostring) + ":"
     + (if .column == null then "*" else (.column | tostring) end)] as $keys
-| if any(($report.sites[], ($report.accounted // [])[]) | .file; test("[\"\\\\[:cntrl:]]"))
-  then {type: "recipe_rejected", reason: "PATH_NOT_REPRESENTABLE"}
+| if any(($report.uses[], ($report.accounted // [])[]) | .file; test("[\"\\\\[:cntrl:]]"))
+  then {type: "RECIPE_REJECTED", failure: "PATH_NOT_REPRESENTABLE"}
   else {completeness: $report.completeness,
-    sites: (reduce $grouped.order[] as $file ({}; .[$file] = ($grouped.count[$file] // $grouped.body[$file]))),
+    uses: (reduce $grouped.order[] as $file ({}; .[$file] = ($grouped.count[$file] // $grouped.body[$file]))),
     documentation_links: $report.documentation_links, import_lines: $report.import_lines,
     callable_references: $report.callable_references, labels: $report.labels,
-    sites_total: ($report.sites | length), accounted: ($keys | join("\n"))} end
+    uses_total: ($report.uses | length), accounted: ($keys | join("\n"))} end
 else . end'
 
 # The reference sites of one declaration from `kast query sites`, which reads every page, settles the evidence, places
@@ -724,20 +727,48 @@ reference_sites() {
     case "$_rs_status:$sites" in
         0:*) ;;
         10:'{"completeness":'*) printf '%s\n' "$sites"; return 10 ;;
-        *:'{"type":"recipe_rejected",'*) pass_through "$sites" 64 ;;
+        *:'{"type":"RECIPE_REJECTED",'*) pass_through "$sites" 64 ;;
         *) pass_through "$sites" "$_rs_status" ;;
     esac
     printf '%s\n' "$sites"
 }
 
-# The use lists of call-sites, find and affected accept these flags of `kast query sites`.
+# A --*-sources or --*-generated value outside its closed set is a usage error that names its flag family, so an agent
+# reads the same refusal shape for every query command instead of the usage text.
+require_scope_value() {
+    case "$1" in
+        --relation-sources|--impl-sources|--site-sources) source_policy "$2" > /dev/null || refuse SOURCES_INVALID ;;
+        --relation-generated|--impl-generated|--site-generated)
+            generated_policy "$2" > /dev/null || refuse GENERATED_INVALID ;;
+    esac
+}
+
+# Every relation scope value in "$@", in the separate and the --flag=value form.
+require_scope_values() {
+    _sv_flag=""
+    for argument in "$@"; do
+        if [ -n "$_sv_flag" ]; then
+            require_scope_value "$_sv_flag" "$argument"
+            _sv_flag=""
+            continue
+        fi
+        case "$argument" in
+            --relation-sources|--relation-generated) _sv_flag=$argument ;;
+            --relation-sources=*|--relation-generated=*) require_scope_value "${argument%%=*}" "${argument#*=}" ;;
+        esac
+    done
+    [ -z "$_sv_flag" ] || usage
+}
+
+# The use lists of uses, find and affected accept these flags of `kast query sites`.
 require_relation_scope() {
     for argument in "$@"; do
         case "$argument" in
-            --relation-in|--relation-source-set|--relation-production-only|--relation-exclude-generated) ;;
+            --relation-in|--relation-source-set|--relation-sources|--relation-sources=*|--relation-generated|--relation-generated=*) ;;
             --*) refuse FLAG_NOT_A_RELATION_SCOPE ;;
         esac
     done
+    require_scope_values "$@"
 }
 
 # The answer that one query accepts: complete, the default, or partial. A query that accepts only a complete answer
@@ -749,7 +780,7 @@ require_accepted_completeness() {
     esac
 }
 
-# The use lists of call-sites, find and affected accept the relation scope and the accepted answer of `kast query sites`.
+# The use lists of uses, find and affected accept the relation scope and the accepted answer of `kast query sites`.
 require_sites_flags() {
     for argument in "$@"; do
         case "$argument" in
@@ -759,7 +790,7 @@ require_sites_flags() {
     done
 }
 
-cmd_call_sites() {
+cmd_uses() {
     [ "${1:-}" = "--ref" ] && [ -n "${2:-}" ] || usage
     ref=$2
     shift 2
@@ -775,7 +806,7 @@ require_relation_flags() {
     shift
     for argument in "$@"; do
         case "$argument" in
-            --relation-in|--relation-source-set|--relation-production-only|--relation-exclude-generated) ;;
+            --relation-in|--relation-source-set|--relation-sources|--relation-sources=*|--relation-generated|--relation-generated=*) ;;
             --accepted-completeness|--accepted-completeness=*)
                 "$_rf_effects" || refuse FLAG_NOT_A_RELATION_SCOPE
                 require_accepted_completeness "$argument"
@@ -789,6 +820,7 @@ require_relation_flags() {
             --*) refuse FLAG_NOT_A_RELATION_SCOPE ;;
         esac
     done
+    require_scope_values "$@"
 }
 
 # The callers of one declaration from `kast query callers`, which reads every page, places each call on its line and,
@@ -801,7 +833,7 @@ cmd_callers() {
     require_relation_flags true "$@"
     report=$(kast_json query callers --ref "$ref" "$@") || {
         status=$?
-        case "$report" in '{"type":"recipe_rejected",'*) status=64 ;; esac
+        case "$report" in '{"type":"RECIPE_REJECTED",'*) status=64 ;; esac
         pass_through "$report" "$status"
     }
     printf '%s\n' "$report"
@@ -809,7 +841,7 @@ cmd_callers() {
 
 # The SYMBOL projection with each declaration's UTF-16 start offset beside its file, for add_row_lines.
 LOCATED_SYMBOL=$(printf '%s\n' "$SYMBOL" |
-    sed 's/file: \.location\.file,$/file: .location.file, start: .location.range.startInclusive,/')
+    sed 's/file: \.location\.file,$/file: .location.file, start: .location.range.start_inclusive,/')
 
 # A collected document with "line" after each row's "file" and "start": the 1-based line that holds the start.
 # A row whose file this checkout cannot read, such as a library, or whose start is past its end keeps no line.
@@ -876,7 +908,7 @@ cmd_callees() {
     located_relation "$ref" callees "$@"
 }
 
-# Implementations go down from the declaration; --up climbs to what it overrides or implements.
+# Implementations go down from the declaration; --supers climbs to what it overrides or implements.
 cmd_implementations() {
     [ "${1:-}" = "--ref" ] && [ -n "${2:-}" ] || usage
     ref=$2 relation=implementations
@@ -884,7 +916,7 @@ cmd_implementations() {
     remaining=$#
     while [ "$remaining" -gt 0 ]; do
         remaining=$((remaining - 1))
-        if [ "$1" = --up ]; then relation=supers; else set -- "$@" "$1"; fi
+        if [ "$1" = --supers ]; then relation=supers; else set -- "$@" "$1"; fi
         shift
     done
     require_relation_flags false "$@"
@@ -893,9 +925,9 @@ cmd_implementations() {
 
 # The diagnostic check as the one agent shape: the completeness of the check, then its findings and the files it read.
 # A reply that is not complete, or coverage that Kast marks not exhaustive, is a gap. A rejection passes as $REJECTED.
-CHECK='([] + (if .type != "complete" or .document.status != "complete" then ["PARTIAL_REPLY"] else [] end)
+CHECK='([] + (if .type != "COMPLETE" or .document.status != "COMPLETE" then ["PARTIAL_REPLY"] else [] end)
   + (if .document.coverage.exhaustive == false then ["NOT_EXHAUSTIVE"] else [] end)) as $gaps
-  | {completeness: {state: (if ($gaps | length) == 0 then "complete" else "partial" end), gaps: $gaps},
+  | {completeness: {state: (if ($gaps | length) == 0 then "COMPLETE" else "PARTIAL" end), gaps: $gaps},
     diagnostics: .document.diagnostics, coverage: .document.coverage}
   + (if .document.qualification then {qualification: .document.qualification} else {} end)
   + (if .document.live then {live: .document.live} else {} end)'
@@ -968,7 +1000,7 @@ group_by_file() {
 # True for a completeness summary that proves a complete answer.
 is_complete() {
     case "$1" in
-        '{"state":"complete",'*'"gaps":[]}')
+        '{"state":"COMPLETE",'*'"gaps":[]}')
             return 0 ;;
     esac
     return 1
@@ -989,8 +1021,8 @@ completeness_object() {
             *) _co_seen="$_co_seen $_co_gap" _co_gaps="${_co_gaps:+$_co_gaps,}\"$_co_gap\"" ;;
         esac
     done
-    if [ -z "$_co_gaps" ]; then printf '{"state":"complete","gaps":[]}'
-    else printf '{"state":"partial","gaps":[%s]}' "$_co_gaps"; fi
+    if [ -z "$_co_gaps" ]; then printf '{"state":"COMPLETE","gaps":[]}'
+    else printf '{"state":"PARTIAL","gaps":[%s]}' "$_co_gaps"; fi
 }
 
 # The ';'-joined string items of a recipe document {"completeness":..,"result":..,"items":[..]}.
@@ -998,14 +1030,14 @@ items_of() {
     printf '%s' "$1" | sed -e 's/^.*,"items":\[//' -e 's/\]}$//' -e 's/^"//' -e 's/"$//' -e 's/","/;/g'
 }
 
-# One declaration row of dispatch-sites: its ref, its compiler signature variant, a name, its file and its UTF-16
+# One declaration row of uses --dispatch: its ref, its compiler signature variant, a name, its file and its UTF-16
 # start. The variant is "qualified" when the signature carries a qualified name, which is then the name. A local
 # declaration, such as an override inside an object expression, has a signature variant without one; the name is its
 # simple name. "unavailable" means Kast sent no signature.
-DECLARATION_ROW='(.ref + "|" + (if .signature.qualifiedIdentity then "qualified"
+DECLARATION_ROW='(.ref + "|" + (if .signature.qualified_identity then "qualified"
   elif .signature.address then .signature.type else "unavailable" end) + "|"
-  + (.signature.qualifiedIdentity // .name // "") + "|" + .location.file + "|"
-  + ((.location.range.startInclusive // "") | tostring))'
+  + (.signature.qualified_identity // .name // "") + "|" + .location.file + "|"
+  + ((.location.range.start_inclusive // "") | tostring))'
 
 # Split one DECLARATION_ROW into row_ref, row_name (the qualified name, empty for a local declaration), row_file,
 # row_key (file and start: the identity a use names for its target) and row_label. A local declaration's label names
@@ -1094,13 +1126,32 @@ matches_any() {
 # $1 directory, $2 ';'-joined source sets, $3 source policy, $4 generated policy.
 expansion_scope() {
     [ -n "$1$2$3$4${5:-}" ] || return 0
-    printf ',"expansionScope":{"type":"SOURCE_DOMAIN","sourcePolicy":"%s","generatedSources":"%s"' \
+    printf ',"expansion_scope":{"type":"SOURCE_DOMAIN","source_policy":"%s","generated_sources":"%s"' \
         "${3:-PRODUCTION_AND_TEST}" "${4:-INCLUDE}"
     if [ -n "$1" ]; then printf ',"directory":"%s"' "$1"; fi
-    if [ -n "$2" ]; then printf ',"sourceSets":["%s"]' "$(printf '%s' "$2" | sed 's/;/","/g')"; fi
+    if [ -n "$2" ]; then printf ',"source_sets":["%s"]' "$(printf '%s' "$2" | sed 's/;/","/g')"; fi
     # Kast reads each destination file's package statement; the package and its subpackages are admitted.
-    if [ -n "${5:-}" ]; then printf ',"packageName":"%s"' "$5"; fi
+    if [ -n "${5:-}" ]; then printf ',"package_name":"%s"' "$5"; fi
     printf '}'
+}
+
+# The source policy of a --*-sources value: production, test or all, as --relation-sources spells them.
+source_policy() {
+    case "$1" in
+        production) printf PRODUCTION_ONLY ;;
+        test) printf TEST_ONLY ;;
+        all) printf PRODUCTION_AND_TEST ;;
+        *) return 1 ;;
+    esac
+}
+
+# The generated-source policy of a --*-generated value: exclude or include, as --relation-generated spells them.
+generated_policy() {
+    case "$1" in
+        exclude) printf EXCLUDE ;;
+        include) printf INCLUDE ;;
+        *) return 1 ;;
+    esac
 }
 
 # A package is a dotted name, never a path; Kast admits the same grammar.
@@ -1110,7 +1161,7 @@ require_package_name() {
     esac
 }
 
-cmd_dispatch_sites() {
+cmd_uses_dispatch() {
     [ "${1:-}" = "--ref" ] && [ -n "${2:-}" ] || usage
     subject=$2
     shift 2
@@ -1118,16 +1169,13 @@ cmd_dispatch_sites() {
     site_in="" site_sets="" site_policy="" site_generated="" site_package=""
     while [ "$#" -gt 0 ]; do
         case "$1" in
-            --impl-production-only|--impl-tests-only)
-                [ -z "$impl_policy" ] || usage
-                if [ "$1" = --impl-tests-only ]; then impl_policy=TEST_ONLY; else impl_policy=PRODUCTION_ONLY; fi
-                shift; continue ;;
-            --site-production-only|--site-tests-only)
-                [ -z "$site_policy" ] || usage
-                if [ "$1" = --site-tests-only ]; then site_policy=TEST_ONLY; else site_policy=PRODUCTION_ONLY; fi
-                shift; continue ;;
-            --impl-exclude-generated) impl_generated=EXCLUDE; shift; continue ;;
-            --site-exclude-generated) site_generated=EXCLUDE; shift; continue ;;
+            # Each scope flag names its axis; its value selects along it, as --relation-sources and
+            # --relation-generated do.
+            --impl-sources=*|--site-sources=*|--impl-generated=*|--site-generated=*)
+                _ds_flag=${1%%=*} _ds_value=${1#*=}
+                shift
+                set -- "$_ds_flag" "$_ds_value" "$@"
+                ;;
         esac
         [ "$#" -ge 2 ] && [ -n "$2" ] || usage
         case "$2" in *'"'*|*'\'*|*';'*) refuse VALUE_NOT_REPRESENTABLE ;; esac
@@ -1140,6 +1188,18 @@ cmd_dispatch_sites() {
             --impl-exclude) excludes=${excludes:+$excludes;}$2 ;;
             --site-in) [ -z "$site_in" ] || usage; site_in=$2 ;;
             --site-source-set) site_sets=${site_sets:+$site_sets;}$2 ;;
+            --impl-sources) [ -z "$impl_policy" ] || usage; require_scope_value "$1" "$2"; impl_policy=$(source_policy "$2") ;;
+            --site-sources) [ -z "$site_policy" ] || usage; require_scope_value "$1" "$2"; site_policy=$(source_policy "$2") ;;
+            --impl-generated)
+                [ -z "$impl_generated" ] || usage
+                require_scope_value "$1" "$2"
+                impl_generated=$(generated_policy "$2")
+                ;;
+            --site-generated)
+                [ -z "$site_generated" ] || usage
+                require_scope_value "$1" "$2"
+                site_generated=$(generated_policy "$2")
+                ;;
             *) usage ;;
         esac
         shift 2
@@ -1157,9 +1217,9 @@ cmd_dispatch_sites() {
     # relation read: a walk over its overrides would end incomplete without this reason.
     subject_kind=${own_row%%|*}
     case "$subject_kind" in
-        function|property) ;;
+        FUNCTION|PROPERTY) ;;
         # Only a function or a property takes part in overriding, so no call can dispatch to any other kind.
-        classlike|constructor|enum-entry|type-alias) refuse SUBJECT_NOT_OVERRIDABLE "$subject_kind" ;;
+        CLASSLIKE|CONSTRUCTOR|ENUM_ENTRY|TYPE_ALIAS) refuse SUBJECT_NOT_OVERRIDABLE "$subject_kind" ;;
         *) refuse SUBJECT_KIND_UNRECOGNIZED ;;
     esac
     parse_row "${own_row#*|}"
@@ -1180,7 +1240,7 @@ cmd_dispatch_sites() {
     # The include and exclude patterns then select among them by qualified name.
     request=$(mktemp "${TMPDIR:-/tmp}/kast-dispatch.XXXXXX") || refuse TEMPORARY_FILE_UNAVAILABLE
     trap 'rm -f "$request"' EXIT
-    printf '{"request":{"type":"RUN","source":{"type":"SYMBOL_REFS","symbolRefs":["%s"]},"steps":[{"type":"WALK","relation":"OVERRIDES"%s},{"type":"DISTINCT_SYMBOLS"}],"retention":"RETAIN","terminalStep":{"type":"EMIT","output":{"type":"SYMBOLS","fields":["NAME","SIGNATURE","LOCATION"]}},"executionBudget":{"maxReturnedBytes":%s}}}\n' \
+    printf '{"request":{"type":"RUN","source":{"type":"SYMBOL_REFS","symbol_refs":["%s"]},"steps":[{"type":"WALK","relation":"OVERRIDES"%s},{"type":"DISTINCT_SYMBOLS"}],"retention":"RETAIN","terminal_step":{"type":"EMIT","output":{"type":"SYMBOLS","fields":["NAME","SIGNATURE","LOCATION"]}},"execution_budget":{"max_returned_bytes":%s}}}\n' \
         "$subject" "$(expansion_scope "$impl_in" "$impl_sets" "$impl_policy" "$impl_generated" "$impl_package")" "$BUDGET" > "$request"
     overrides=$(SYMBOL=$row cmd_collect --request "$request") ||
         pass_through "$overrides" $?
@@ -1206,17 +1266,17 @@ cmd_dispatch_sites() {
 
     # Every source use of every target, in the site scope. Each row keeps the target it binds to and its owner.
     site='(.occurrence.occurrence.file // .relation.occurrence.file) + "|"
-      + (.occurrence.occurrence.candidateSelector // .relation.occurrence.candidateSelector) + "|"
+      + (.occurrence.occurrence.candidate_selector // .relation.occurrence.candidate_selector) + "|"
       + (.occurrence.context // "CODE") + "|" + (.occurrence.target.file // "") + "|"
-      + ((.occurrence.target.range.startInclusive // "") | tostring) + "|"
-      + ((.occurrence.ownership // {}) | if .type == "declaration-owned" then "declaration/" + (.declaration.qualifiedIdentity // "")
-          elif .type == "local-declaration-owned" then "local/" + (.enclosing.qualifiedIdentity // "") + "/"
-            + (.local.compilerEvidence.signature.type // "") + "/" + (.local.name // "")
-          elif .type == "file-scoped" then "file/" + (.context // "")
-          elif .type == "unavailable" then "unavailable/" + (.cause // "")
+      + ((.occurrence.target.range.start_inclusive // "") | tostring) + "|"
+      + ((.occurrence.ownership // {}) | if .type == "DECLARATION_OWNED" then "declaration/" + (.declaration.qualified_identity // "")
+          elif .type == "LOCAL_DECLARATION_OWNED" then "local/" + (.enclosing.qualified_identity // "") + "/"
+            + (.local.compiler_evidence.signature.type // "") + "/" + (.local.name // "")
+          elif .type == "FILE_SCOPED" then "file/" + (.context // "")
+          elif .type == "UNAVAILABLE" then "unavailable/" + (.cause // "")
           elif .type == null then "none/" else "unrecognized/" + .type end) + "|"
-      + ((.occurrence.occurrence.range.startInclusive // "") | tostring)'
-    printf '{"request":{"type":"RUN","source":{"type":"SYMBOL_REFS","symbolRefs":[%s]},"steps":[{"type":"EXPAND_RELATION","relation":"REFERENCES"%s}],"retention":"RETAIN","terminalStep":{"type":"EMIT","output":{"type":"OCCURRENCES"}},"executionBudget":{"maxReturnedBytes":%s}}}\n' \
+      + ((.occurrence.occurrence.range.start_inclusive // "") | tostring)'
+    printf '{"request":{"type":"RUN","source":{"type":"SYMBOL_REFS","symbol_refs":[%s]},"steps":[{"type":"EXPAND_RELATION","relation":"REFERENCES"%s}],"retention":"RETAIN","terminal_step":{"type":"EMIT","output":{"type":"OCCURRENCES"}},"execution_budget":{"max_returned_bytes":%s}}}\n' \
         "$refs" "$(expansion_scope "$site_in" "$site_sets" "$site_policy" "$site_generated" "$site_package")" "$BUDGET" > "$request"
     first=$(kast_json query --request "$request" --jq "[$META, $COMPLETENESS, ([.document.items[]? | $site] | join(\";\"))]") ||
         pass_through "$first" $?
@@ -1276,7 +1336,7 @@ cmd_dispatch_sites() {
     # The answer is complete only when each of its three lists is; each list keeps its own full summary.
     dispatch_completeness=$(completeness_object "$(summary_gaps "$supers_completeness") \
         $(summary_gaps "$overrides_completeness") $(summary_gaps "$completeness")")
-    printf '{"completeness":%s,"completeness_by_list":{"supers":%s,"overrides":%s,"sites":%s},"subject":"%s","targets":[%s],"excluded_overrides":[%s],"sites":[%s],"callable_reference_sites":[%s],"documentation_links":%s,"import_lines":%s,"callable_references":%s,"labels":%s}\n' \
+    printf '{"completeness":%s,"completeness_by_list":{"supers":%s,"overrides":%s,"uses":%s},"subject":"%s","targets":[%s],"excluded_overrides":[%s],"uses":[%s],"callable_reference_sites":[%s],"documentation_links":%s,"import_lines":%s,"callable_references":%s,"labels":%s}\n' \
         "$dispatch_completeness" "$supers_completeness" "$overrides_completeness" "$completeness" "$subject_name" "$targets" "$excluded" "$sites" \
         "$reference_sites" "$documentation" "$imports" "$references" "$labels"
     is_complete "$dispatch_completeness" || return 10
@@ -1299,7 +1359,7 @@ text_search() {
     if "$preview" && [ "${#searched}" -le 100 ] && [ "$status" -eq 0 ] && [ ! -f "$work/selected" ]; then
         # Reuse the same scan. Never send source lines, control characters or unbounded paths to the terminal.
         # A preview cannot prove absence or stand in for the declaration and reference queries.
-        LC_ALL=C awk -F : -v name="$searched" -v limit="$max_sites" '
+        LC_ALL=C awk -F : -v name="$searched" -v limit="$max_uses" '
             NR > 100 { exit }
             $1 ~ /^[[:print:]]+\.(kt|kts|java)$/ && length($1) <= 200 && $2 ~ /^[1-9][0-9]*$/ && length($2) <= 10 {
                 file = $1
@@ -1315,13 +1375,13 @@ text_search() {
 # A Java constructor declares the class name at a separate token. The exact-name index selects the class only.
 # Ask for constructors in this file and keep only those whose compiler signature names the selected class.
 constructor_names() {
-    projection='(.location.file + "|" + (.signature.qualifiedIdentity // "") + "||"
-        + ((.location.nameOffset // "") | tostring))'
+    projection='(.location.file + "|" + (.signature.qualified_identity // "") + "||"
+        + ((.location.name_offset // "") | tostring))'
     status=0
     listing=$(SYMBOL=$projection cmd_collect --all --in "$1" --kind constructor --fields signature,location) || status=$?
     if [ "$status" -ne 0 ]; then
         case "$listing" in
-            '{"completeness":{"state":"partial",'*) partial_exit "$status" && refuse CONSTRUCTOR_SELECTION_INCOMPLETE ;;
+            '{"completeness":{"state":"PARTIAL",'*) partial_exit "$status" && refuse CONSTRUCTOR_SELECTION_INCOMPLETE ;;
         esac
         pass_through "$listing" "$status"
     fi
@@ -1331,23 +1391,23 @@ constructor_names() {
 }
 
 # The typed reason of a Kast rejection document, as "type/reason" when Kast names a reason, such as
-# execution-rejected/discovery-directory-outside-source-roots, or as the type alone. "unreported" when the document
+# EXECUTION_REJECTED/DISCOVERY_DIRECTORY_OUTSIDE_SOURCE_ROOTS, or as the type alone. "unreported" when the document
 # names neither.
 listing_rejection() {
     rejection=$(printf '%s' "$1" | head -n 1 |
-        sed -n 's/^.*"rejection":{"type":"\([A-Za-z_-]*\)",\("kind":"constructor",\)\{0,1\}"reason":"\([a-z-]*\)".*$/\1\/\3/p')
+        sed -n 's/^.*"rejection":{"type":"\([A-Z_]*\)",\("kind":"CONSTRUCTOR",\)\{0,1\}"reason":"\([A-Z_]*\)".*$/\1\/\3/p')
     [ -n "$rejection" ] ||
-        rejection=$(printf '%s' "$1" | head -n 1 | sed -n 's/^.*"rejection":{"type":"\([A-Za-z_-]*\)".*$/\1/p')
+        rejection=$(printf '%s' "$1" | head -n 1 | sed -n 's/^.*"rejection":{"type":"\([A-Z_]*\)".*$/\1/p')
     printf '%s' "${rejection:-unreported}"
 }
 
 # Only a recognized query rejection can turn a failed inventory into an incomplete answer.
 constructor_rejection() {
     case "$2:$1" in
-        '10:{"type":"rejected_document","document":{'*'"status":"rejected"'*)
+        '10:{"type":"REJECTED_DOCUMENT","document":{'*'"status":"REJECTED"'*)
             cause=$(listing_rejection "$1")
             case "$cause" in
-                execution-rejected/?*|source-rejected/?*) printf '%s' "$cause"; return 0 ;;
+                EXECUTION_REJECTED/?*|SOURCE_REJECTED/?*) printf '%s' "$cause"; return 0 ;;
             esac ;;
     esac
     rejection_reason "$1"
@@ -1372,16 +1432,16 @@ find_one() {
     # An identifier, so the text search receives a literal word and no pattern syntax.
     case "$name" in ''|[0-9]*|*[!A-Za-z0-9_]*) refuse NAME_INVALID ;; esac
     preview=$interactive_preview
-    declaration_in="" kind="" max=10 text_in="" fields="" max_sites=10 locals=exclude remaining=$#
+    declaration_in="" kind="" max=10 text_in="" fields="" max_uses=10 locals=EXCLUDE remaining=$#
     while [ "$remaining" -gt 0 ]; do
         flag=$1
         shift
         remaining=$((remaining - 1))
         case "$flag" in
             # Local declarations sit in function bodies, which no name index covers; reading them costs a source walk.
-            --locals) locals=include ;;
+            --locals) locals=INCLUDE ;;
             --preview) preview=true ;;
-            --in|--kind|--max-declarations|--relation-in|--fields|--max-sites)
+            --in|--kind|--max-declarations|--relation-in|--fields|--max-uses)
                 [ "$remaining" -gt 0 ] && [ -n "$1" ] || usage
                 case "$1" in *'"'*|*'\'*|*';'*) refuse VALUE_NOT_REPRESENTABLE ;; esac
                 case "$flag" in
@@ -1390,7 +1450,7 @@ find_one() {
                     --max-declarations) max=$1 ;;
                     --relation-in) [ -z "$text_in" ] || usage; text_in=$1; set -- "$@" "$flag" "$1" ;;
                     --fields) [ -z "$fields" ] || usage; fields=$1 ;;
-                    --max-sites) max_sites=$1 ;;
+                    --max-uses) max_uses=$1 ;;
                 esac
                 shift
                 remaining=$((remaining - 1))
@@ -1399,7 +1459,9 @@ find_one() {
         esac
     done
     case "$max" in ''|0*|*[!0-9]*) refuse MAX_DECLARATIONS_INVALID ;; esac
-    case "$max_sites" in all) max_sites=999999999 ;; ''|0*|*[!0-9]*) refuse MAX_SITES_INVALID ;; esac
+    case "$max_uses" in all) max_uses=999999999 ;; ''|0*|*[!0-9]*) refuse MAX_USES_INVALID ;; esac
+    # The use lists take only the relation scope and the accepted answer; refuse any other flag before Kast runs.
+    require_sites_flags "$@"
     # The default answer is short: declaration spans and per-file counts, capped. --fields adds the rest. Cost is
     # mostly the text an agent reads once, so a lookup that wants only the declaration pays for nothing else.
     with_ref=false with_completeness=false with_counts=false tests="" lines="" with_lines=false with_tests=false
@@ -1422,13 +1484,13 @@ find_one() {
     text_search "$name" "${text_in:-.}" "$work/hits" &
     searching=$!
 
-    row='(.ref + "|" + (.signature.qualifiedIdentity // "") + "|" + .location.file + "|"
-      + ((.location.range.startInclusive // "") | tostring) + "|" + ((.location.range.endExclusive // "") | tostring) + "|"
-      + ((.location.nameOffset // "") | tostring) + "|" + .kind)'
+    row='(.ref + "|" + (.signature.qualified_identity // "") + "|" + .location.file + "|"
+      + ((.location.range.start_inclusive // "") | tostring) + "|" + ((.location.range.end_exclusive // "") | tostring) + "|"
+      + ((.location.name_offset // "") | tostring) + "|" + .kind)'
     # A rejected or incomplete declaration search names its reason and still lists the text matches, never complete.
     rejected="" rows="" find_gaps=""
     locals_flag=""
-    if [ "$locals" = include ]; then locals_flag=--locals; fi
+    if [ "$locals" = INCLUDE ]; then locals_flag=--locals; fi
     status=0
     found=$(SYMBOL=$row cmd_collect --name "$name" ${locals_flag:+"$locals_flag"} \
         ${declaration_in:+--in "$declaration_in"} ${kind:+--kind "$kind"} --fields name,signature,location) || status=$?
@@ -1478,7 +1540,7 @@ find_one() {
         # A declaration accounts for its identifier only. Missing identifiers never stand for a whole line.
         if [ -n "$name_offset" ]; then printf '%s|||%s\n' "$file" "$name_offset" >> "$work/names"; fi
         case "$declaration_kind:$file" in
-            classlike:*.java)
+            CLASSLIKE:*.java)
                 if constructors=$(constructor_names "$file" "$qualified" "$start" "$end"); then
                     if [ -n "$constructors" ]; then printf '%s\n' "$constructors" >> "$work/names"; fi
                 else
@@ -1496,10 +1558,10 @@ find_one() {
         text_flag=--omit-line-text
         if "$with_lines"; then text_flag=""; fi
         uses=$(require_sites_flags "$@" && reference_sites --ref "$ref" --accounted ${text_flag:+"$text_flag"} "$@" \
-            --jq "def site_limit: $max_sites; def site_lines: $with_lines; def site_tests: $with_tests; $FIND_SITES") ||
+            --jq "def site_limit: $max_uses; def site_lines: $with_lines; def site_tests: $with_tests; $FIND_SITES") ||
             status=$?
-        case "$uses" in '{"type":"recipe_rejected",'*) [ "$status" -ne 0 ] || status=64 ;; esac
-        # A partial use list keeps its confirmed sites; its completeness leaves the declaration and the answer incomplete.
+        case "$uses" in '{"type":"RECIPE_REJECTED",'*) [ "$status" -ne 0 ] || status=64 ;; esac
+        # A partial use list keeps its confirmed uses; its completeness leaves the declaration and the answer incomplete.
         case "$status:$uses" in 10:'{"completeness":'*) status=0 ;; esac
         if [ "$status" -ne 0 ]; then
             reason=$(rejection_reason "$uses") || pass_through "$uses" "$status"
@@ -1511,12 +1573,12 @@ find_one() {
         completeness=$(completeness_of "$uses")
         listed_gaps=$(summary_gaps "$completeness")
         find_gaps="$find_gaps $listed_gaps"
-        # Escaped source text cannot contain an unescaped quote, so the last },"documentation_links" ends the sites.
-        sites=$(printf '%s' "$uses" | sed 's/^.*,"sites":\({.*}\),"documentation_links".*$/\1/')
+        # Escaped source text cannot contain an unescaped quote, so the last },"documentation_links" ends the uses.
+        listed_uses=$(printf '%s' "$uses" | sed 's/^.*,"uses":\({.*}\),"documentation_links".*$/\1/')
         counts=$(printf '%s' "$uses" | sed -n \
-            's/^.*},\("documentation_links":[0-9]*,"import_lines":[0-9]*,"callable_references":[0-9]*,"labels":[0-9]*\),"sites_total":[0-9]*,"accounted":"[^"]*"}$/\1/p')
-        sites_total=$(printf '%s' "$uses" | sed -n 's/^.*"labels":[0-9]*,"sites_total":\([0-9]*\),"accounted":"[^"]*"}$/\1/p')
-        [ -n "$counts" ] && [ -n "$sites_total" ] || refuse PAGE_UNREADABLE
+            's/^.*},\("documentation_links":[0-9]*,"import_lines":[0-9]*,"callable_references":[0-9]*,"labels":[0-9]*\),"uses_total":[0-9]*,"accounted":"[^"]*"}$/\1/p')
+        uses_total=$(printf '%s' "$uses" | sed -n 's/^.*"labels":[0-9]*,"uses_total":\([0-9]*\),"accounted":"[^"]*"}$/\1/p')
+        [ -n "$counts" ] && [ -n "$uses_total" ] || refuse PAGE_UNREADABLE
         # Accounted paths hold no quote, backslash or control character, so each key ends at an escaped newline.
         printf '%s' "$uses" | sed -n 's/^.*,"accounted":"\([^"]*\)"}$/\1/p' |
             awk '{ n = split($0, key, /\\n/); for (i = 1; i <= n; i++) if (key[i] != "") print key[i] }' >> "$keys"
@@ -1528,8 +1590,8 @@ find_one() {
             callable=$(printf '%s' "$counts" | sed -n 's/^.*"callable_references":\([0-9]*\),.*$/\1/p')
             case "$callable" in ''|0) ;; *) extra="$extra,\"callable_references\":$callable" ;; esac
         fi
-        declarations=${declarations:+$declarations,}$(printf '{"declaration":"%s","at":"%s:%s","completeness":%s,"sites_total":%s,"sites":%s%s}' \
-            "$qualified" "$file" "$span" "$listed" "$sites_total" "$sites" "$extra")
+        declarations=${declarations:+$declarations,}$(printf '{"declaration":"%s","at":"%s:%s","completeness":%s,"uses_total":%s,"uses":%s%s}' \
+            "$qualified" "$file" "$span" "$listed" "$uses_total" "$listed_uses" "$extra")
     done
     if [ "$count" -gt "$max" ]; then
         refuse TOO_MANY_DECLARATIONS "$name" "$count" "$(printf '%s' "$entries" | group_by_file)"
@@ -1584,7 +1646,7 @@ find_one() {
     # Beside a declaration, text matches are leads, so each file shows its count. Without one, the lines are the answer.
     counted_text=false
     if [ -n "$declarations" ] && [ -z "$lines" ]; then counted_text=true; fi
-    entries="" shown=0 test_files="" limit=$max_sites
+    entries="" shown=0 test_files="" limit=$max_uses
     while IFS= read -r hit; do
         [ -n "$hit" ] || continue
         location=${hit%%"$TAB"*}
@@ -1637,11 +1699,11 @@ included_builds() {
     done | sed -e 's|^\./||' -e 's|/*$||' | grep -v -e '^$' -e '[][*?\\ ]' -e '^\.\.' | sort -u
 }
 
-# A rejection as one short reason: a recipe refusal's reason, or Kast's rejection type with its limitations joined
+# A rejection as one short reason: a recipe refusal's failure, or Kast's rejection type with its limitations joined
 # by "+", such as COMPLETION_UNPROVEN:DISCOVERY_INCOMPLETE. Fails for any other document, which the caller then
 # prints whole.
 rejection_reason() {
-    reason=$(printf '%s' "$1" | head -n 1 | sed -n 's/^{"type":"recipe_rejected","reason":"\([A-Z_]*\)".*$/\1/p')
+    reason=$(printf '%s' "$1" | head -n 1 | sed -n 's/^{"type":"RECIPE_REJECTED","failure":"\([A-Z_]*\)".*$/\1/p')
     if [ -z "$reason" ]; then
         reason=$(printf '%s' "$1" | head -n 1 | sed -n 's/^.*"rejection":{"type":"\([A-Z_]*\)".*$/\1/p')
         limits=$(printf '%s' "$1" | head -n 1 | sed -n 's/^.*"limitations":\[\([A-Z_",]*\)\].*$/\1/p' | tr -d '"' | tr ',' '+')
@@ -1709,19 +1771,22 @@ cmd_impact() {
     while [ "$remaining" -gt 0 ]; do
         remaining=$((remaining - 1))
         case "$1" in
-            --seed|--flow|--path|--relation-in|--relation-source-set)
+            --seed|--flow|--path|--relation-in|--relation-source-set|--relation-sources|--relation-generated)
                 [ "$remaining" -ge 1 ] || usage
                 case "$1" in
                     --seed) seed_index=$2 ;;
                     --flow) flow=$2 ;;
                     --path) path_index=$2 ;;
-                    *) set -- "$@" "$1" "$2" ;;
+                    *) require_scope_value "$1" "$2"; set -- "$@" "$1" "$2" ;;
                 esac
                 shift
                 remaining=$((remaining - 1))
                 ;;
             --findings) findings=true ;;
-            --relation-production-only|--relation-exclude-generated) set -- "$@" "$1" ;;
+            --relation-sources=*|--relation-generated=*)
+                require_scope_value "${1%%=*}" "${1#*=}"
+                set -- "$@" "$1"
+                ;;
             --declared-effects) set -- "$@" "$1" ;;
             --declared-effects=*)
                 ids=${1#--declared-effects=}
@@ -1746,7 +1811,7 @@ cmd_impact() {
     status=0
     report=$(kast_json query impact --ref "$ref" --seed "$seed_index" \
         --flow "$(printf '%s' "$flow" | tr 'A-Z_' 'a-z-')" "$@") || status=$?
-    case "$status:$report" in [!0]*:'{"type":"recipe_rejected",'*) pass_through "$report" 64 ;; esac
+    case "$status:$report" in [!0]*:'{"type":"RECIPE_REJECTED",'*) pass_through "$report" 64 ;; esac
     # A report names its paths as Kast prints them: each one's producer site opens with "from":{"file":.
     if [ -n "$path_index" ]; then
         case "$report" in
@@ -1764,26 +1829,26 @@ cmd_impact() {
 # target of the edge by the relation's orientation; the other endpoint is the declaration the edge reached it from.
 # The reached declaration keeps its UTF-16 start beside its file, and the edge's site too, for add_row_lines. A record
 # whose ref names neither endpoint, or a deferred detail, is kept as Kast sent it.
-WALK_ENDPOINT_NAME='(if .compilerEvidence.signature.type == "ANONYMOUS_OBJECT" then "anonymous object"
-  elif .compilerEvidence.signature.type == "LOCAL_FUNCTION" then "local function " + .name
-  elif .compilerEvidence.signature.type == "LOCAL_PROPERTY" then "local property " + .name
-  else (.qualifiedIdentity // .name // .selector) end)'
-WALK_RECORD="if .type == \"traversal_record\"
+WALK_ENDPOINT_NAME='(if .compiler_evidence.signature.type == "ANONYMOUS_OBJECT" then "anonymous object"
+  elif .compiler_evidence.signature.type == "LOCAL_FUNCTION" then "local function " + .name
+  elif .compiler_evidence.signature.type == "LOCAL_PROPERTY" then "local property " + .name
+  else (.qualified_identity // .name // .selector) end)'
+WALK_RECORD="if .type == \"TRAVERSAL_RECORD\"
     and (.record.relation.source.selector == .ref or .record.relation.target.selector == .ref) then
   .ref as \$ref | .record.relation as \$edge
   | (if \$edge.source.selector == \$ref then [\$edge.source, \$edge.target] else [\$edge.target, \$edge.source] end)
     as \$ends
   | {depth: .record.depth, ref: \$ref, kind: \$ends[0].kind, name: \$ends[0].name,
-    signature: \$ends[0].compilerEvidence.signature, file: \$ends[0].file, start: \$ends[0].range.startInclusive,
+    signature: \$ends[0].compiler_evidence.signature, file: \$ends[0].file, start: \$ends[0].range.start_inclusive,
     edge: {meaning: \$edge.meaning, from: \$ends[1].selector, from_name: (\$ends[1] | $WALK_ENDPOINT_NAME),
-      site: (if \$edge.occurrence then {file: \$edge.occurrence.file, start: \$edge.occurrence.range.startInclusive}
+      site: (if \$edge.occurrence then {file: \$edge.occurrence.file, start: \$edge.occurrence.range.start_inclusive}
         else null end),
       attribution: \$edge.attribution}}
 else . end"
 # The first page of a walk: the row cursor, the result, the bound Kast read the walk under as TYPE:DEPTH, and for a
 # read of a rejected walk's rows the cause and limitations that Kast keeps for them. Each is one token.
 WALK_META='(.document.next_cursor|tostring) + " " + (.document.retention.reference // "none") + " "
-  + ([.document.question.steps[]? | select(.type == "walk") | .extent | .type + ":" + ((.maximum_depth // 0) | tostring)]
+  + ([.document.question.steps[]? | select(.type == "WALK") | .extent | .type + ":" + ((.maximum_depth // 0) | tostring)]
     | if length == 1 then .[0] else "unknown" end) + " "
   + (.document.interpretation.cause.type // "none") + " "
   + ((.document.qualification.limitations // []) | if length == 0 then "none" else join(",") end)'
@@ -1792,12 +1857,12 @@ WALK_META='(.document.next_cursor|tostring) + " " + (.document.retention.referen
 # each item failure.
 WALK_EVIDENCE='[(.document.evidence_window.type // "FINAL") + " " + ((.document.evidence_window.end // 0)|tostring)
   + " " + ((.document.deferred_evidence // []) | length | tostring),
-  [(.document.walk_observations[]? | {type: "coverage", subject, relation, coverage,
-      checkpoint: .progress.checkpointSequence, maximum_depth_reached: .progress.maximumDepthReached}),
-    (.document.omissions[]? | {type: "omission", subject, relation, reason: .evidence.reason,
+  [(.document.walk_observations[]? | {type: "COVERAGE", subject, relation, coverage,
+      checkpoint: .progress.checkpoint_sequence, maximum_depth_reached: .progress.maximum_depth_reached}),
+    (.document.omissions[]? | {type: "OMISSION", subject, relation, reason: .evidence.reason,
       provider: .evidence.provider, cause: .evidence.cause, samples: .evidence.samples,
       remediation: .evidence.remediation}),
-    (.document.failures[]? | {type: "failure", failure: .})]]'
+    (.document.failures[]? | {type: "FAILURE", failure: .})]]'
 
 # Write the READ_RESULT request of retained walk $1 at row cursor $2, and at evidence cursor $3 when it is given.
 walk_read_request() {
@@ -1808,7 +1873,7 @@ walk_read_request() {
         case "$3" in ''|*[!0-9]*) refuse PAGE_UNREADABLE ;; esac
         _wr_evidence=,'"evidence_cursor":'$3
     fi
-    printf '{"request":{"type":"READ_RESULT","result":"%s","cursor":%s%s,"output":{"type":"TRAVERSAL_RECORDS"},"executionBudget":{"maxReturnedBytes":%s,"maxResults":%s}}}\n' \
+    printf '{"request":{"type":"READ_RESULT","result":"%s","cursor":%s%s,"output":{"type":"TRAVERSAL_RECORDS"},"execution_budget":{"max_returned_bytes":%s,"max_results":%s}}}\n' \
         "$1" "$2" "$_wr_evidence" "$BUDGET" "$ROWS" > "$walk_request"
 }
 
@@ -1837,9 +1902,12 @@ cmd_walk() {
     while [ "$#" -gt 0 ]; do
         case "$1" in
             --through-supers) dispatch=',"dispatch":"THROUGH_SUPERS"'; shift; continue ;;
-            --relation-production-only) scope_policy=PRODUCTION_ONLY; shift; continue ;;
-            --relation-exclude-generated) scope_generated=EXCLUDE; shift; continue ;;
-            --relation|--depth|--relation-in|--relation-source-set) ;;
+            --relation-sources=*|--relation-generated=*)
+                _wk_flag=${1%%=*} _wk_value=${1#*=}
+                shift
+                set -- "$_wk_flag" "$_wk_value" "$@"
+                ;;
+            --relation|--depth|--relation-in|--relation-source-set|--relation-sources|--relation-generated) ;;
             *) refuse FLAG_NOT_A_RELATION_SCOPE ;;
         esac
         if [ "$#" -lt 2 ]; then set -- "$1" ""; fi
@@ -1849,12 +1917,20 @@ cmd_walk() {
             *)
                 [ -n "$2" ] || usage
                 case "$2" in *'"'*|*'\'*|*';'*) refuse VALUE_NOT_REPRESENTABLE ;; esac
-                if [ "$1" = --relation-in ]; then
-                    [ -z "$scope_in" ] || usage
-                    scope_in=$2
-                else
-                    scope_sets=${scope_sets:+$scope_sets;}$2
-                fi
+                case "$1" in
+                    --relation-in) [ -z "$scope_in" ] || usage; scope_in=$2 ;;
+                    --relation-sources)
+                        [ -z "$scope_policy" ] || usage
+                        require_scope_value "$1" "$2"
+                        scope_policy=$(source_policy "$2")
+                        ;;
+                    --relation-generated)
+                        [ -z "$scope_generated" ] || usage
+                        require_scope_value "$1" "$2"
+                        scope_generated=$(generated_policy "$2")
+                        ;;
+                    *) scope_sets=${scope_sets:+$scope_sets;}$2 ;;
+                esac
                 ;;
         esac
         shift 2
@@ -1870,10 +1946,10 @@ cmd_walk() {
     # A WALK with a depth and no expansion scope searches only the scope of its seed. Without relation scope flags the
     # walk searches the workspace, as one hop of the relation verbs does.
     scope=$(expansion_scope "$scope_in" "$scope_sets" "$scope_policy" "$scope_generated")
-    if [ -z "$scope" ]; then scope=',"expansionScope":{"type":"WORKSPACE"}'; fi
+    if [ -z "$scope" ]; then scope=',"expansion_scope":{"type":"WORKSPACE"}'; fi
     walk_request=$(mktemp "${TMPDIR:-/tmp}/kast-walk.XXXXXX") || refuse TEMPORARY_FILE_UNAVAILABLE
     trap 'rm -f "$walk_request"' EXIT
-    printf '{"request":{"type":"RUN","source":{"type":"SYMBOL_REFS","symbolRefs":["%s"]},"steps":[{"type":"WALK","relation":"%s","maximumDepth":%s%s%s}],"retention":"RETAIN","terminalStep":{"type":"EMIT","output":{"type":"TRAVERSAL_RECORDS"}},"executionBudget":{"maxReturnedBytes":%s,"maxResults":%s}}}\n' \
+    printf '{"request":{"type":"RUN","source":{"type":"SYMBOL_REFS","symbol_refs":["%s"]},"steps":[{"type":"WALK","relation":"%s","maximum_depth":%s%s%s}],"retention":"RETAIN","terminal_step":{"type":"EMIT","output":{"type":"TRAVERSAL_RECORDS"}},"execution_budget":{"max_returned_bytes":%s,"max_results":%s}}}\n' \
         "$subject" "$kind" "$depth" "$dispatch" "$scope" "$BUDGET" "$ROWS" > "$walk_request"
     first_projection="[$WALK_META, $COMPLETENESS, [.document.items[]? | $WALK_RECORD]]"
     walk_status=0 walk_partial=false
@@ -1956,7 +2032,7 @@ cmd_walk() {
     through=false
     if [ -n "$dispatch" ]; then through=true; fi
     printf '{"walk":{"subject":"%s","relation":"%s","depth":%s,"through_supers":%s},"completeness":%s,"unproven":%s,"records":[%s],"evidence":[%s],"result":"%s"}\n' \
-        "$subject" "$relation" "$depth" "$through" "$completeness" "$unproven" "$records" "$evidence" "$result" |
+        "$subject" "$kind" "$depth" "$through" "$completeness" "$unproven" "$records" "$evidence" "$result" |
         add_row_lines
     return "$walk_status"
 }
@@ -1974,7 +2050,7 @@ cmd_affected() {
     require_sites_flags "$@"
     report=$(kast_json query affected --base "$base" "$@") || {
         status=$?
-        case "$report" in '{"type":"recipe_rejected",'*) status=64 ;; esac
+        case "$report" in '{"type":"RECIPE_REJECTED",'*) status=64 ;; esac
         pass_through "$report" "$status"
     }
     printf '%s\n' "$report"
@@ -2064,7 +2140,7 @@ function plural(count, one, many) { return count " " (count + 0 == 1 ? one : man
 
 function render(root,    type) {
     type = str(root, "type")
-    if (type == "recipe_rejected") refused(root)
+    if (type == "RECIPE_REJECTED") refused(root)
     else if (get(root, "completeness") && get(root, "changed") && get(root, "removed")) affected(root)
     else if (get(root, "completeness") && get(root, "callers")) callers_report(root)
     else if (get(root, "completeness") && get(root, "diagnostics")) checked(root)
@@ -2072,7 +2148,7 @@ function render(root,    type) {
     else if (get(root, "completeness_by_list") && get(root, "targets")) dispatched(root)
     else if (get(root, "walk") && get(root, "records")) walked(root)
     else if (get(root, "completeness") && get(root, "items")) completeness_document(root)
-    else if (get(root, "completeness") && get(root, "sites")) call_sites(root)
+    else if (get(root, "completeness") && get(root, "uses")) uses_report(root)
     else if (get(root, "frontiers") || get(root, "paths")) impact(root)
     else outline(root, "")
 }
@@ -2081,7 +2157,7 @@ function render(root,    type) {
 function completeness_words(v,    words, gaps, i) {
     if (!v || T[v] != "o") return "completeness unknown"
     gaps = get(v, "gaps")
-    if (str(v, "state") == "complete" && gaps && C[gaps] == 0) words = "complete"
+    if (str(v, "state") == "COMPLETE" && gaps && C[gaps] == 0) words = "complete"
     else {
         words = "not complete:"
         for (i = 1; gaps && i <= C[gaps]; i++) words = words (i > 1 ? "," : "") " " gap_words(v, V[E[gaps, i]])
@@ -2133,7 +2209,7 @@ function found(root,    name, rejected, declarations, i, d, total, head, shown, 
     head = name ": " completeness_words(get(root, "completeness")) (rejected != "" ? " (" rejected ")" : "") "."
     if (C[declarations] == 0) head = head " No declaration has this name."
     # A complete empty answer found no word match, so no local declaration has the name either.
-    if (str(root, "locals") == "exclude" && !(C[declarations] == 0 && str(get(root, "completeness"), "state") == "complete"))
+    if (str(root, "locals") == "EXCLUDE" && !(C[declarations] == 0 && str(get(root, "completeness"), "state") == "COMPLETE"))
         head = head " Locals not searched."
     print head
     for (i = 1; i <= C[declarations]; i++) {
@@ -2142,9 +2218,9 @@ function found(root,    name, rejected, declarations, i, d, total, head, shown, 
         if (present(d, "rejected")) {
             print head ". Its uses could not be listed: " str(d, "rejected") "."
         } else {
-            total = str(d, "sites_total")
+            total = str(d, "uses_total")
             head = head ", " (total + 0 == 0 ? "no uses" : "used " plural(total, "time", "times"))
-            if (str(get(d, "completeness"), "state") != "complete") head = head ", not proven complete"
+            if (str(get(d, "completeness"), "state") != "COMPLETE") head = head ", not proven complete"
             print head "."
         }
         if (present(d, "ref")) print "  ref: " str(d, "ref")
@@ -2158,7 +2234,7 @@ function found(root,    name, rejected, declarations, i, d, total, head, shown, 
         else if (present(d, "callable_references"))
             print "  " plural(str(d, "callable_references"), "callable reference, such as ::name, is", "callable references, such as ::name, are") \
                 " not counted; kast uses lists them."
-        if (present(d, "sites")) more(by_file(get(d, "sites"), "  "), total, "  ")
+        if (present(d, "uses")) more(by_file(get(d, "uses"), "  "), total, "  ")
     }
     total = str(root, "text_only_total")
     if (total + 0 == 0) { if (C[declarations] > 0) print "No other text matches."; return }
@@ -2170,11 +2246,11 @@ function found(root,    name, rejected, declarations, i, d, total, head, shown, 
 }
 
 function more(shown, total, indent) {
-    if (shown < total + 0) print indent "(" (total - shown) " more not shown; pass --max-sites all to list them.)"
+    if (shown < total + 0) print indent "(" (total - shown) " more not shown; pass --max-uses all to list them.)"
 }
 
 function refused(root,    line, candidates, i, c, signature) {
-    line = "Refused" (present(root, "name") ? " " str(root, "name") : "") ": " str(root, "reason")
+    line = "Refused" (present(root, "name") ? " " str(root, "name") : "") ": " str(root, "failure")
     if (present(root, "total")) line = line ", " plural(str(root, "total"), "declaration", "declarations")
     if (present(root, "kind")) line = line ", kind " str(root, "kind")
     print line "."
@@ -2209,29 +2285,29 @@ function proof_model(basis,    sets, i, set, rules, j, applied) {
 }
 
 function caller_edge(edge, endpoints,    a, kind, proof, rule, why, site) {
-    if (str(edge, "meaning") != "callers") return
+    if (str(edge, "meaning") != "CALLERS") return
     a = get(edge, "attribution")
     kind = str(a, "kind")
     proof = get(a, "proof")
-    if (kind == "callback-invoker") rule = get(a, "rule")
-    else if (kind == "callback-in-place" && str(proof, "kind") == "declared-effect") rule = get(proof, "rule")
+    if (kind == "CALLBACK_INVOKER") rule = get(a, "rule")
+    else if (kind == "CALLBACK_IN_PLACE" && str(proof, "kind") == "DECLARED_EFFECT") rule = get(proof, "rule")
     if (rule) why = "workspace rule " str(rule, "set") " / " str(rule, "rule")
-    else if (kind == "lexical" || kind == "callback-deferred") why = "compiler evidence"
-    else if (kind == "callback-in-place") why = str(proof, "kind")
+    else if (kind == "LEXICAL" || kind == "CALLBACK_DEFERRED") why = "compiler evidence"
+    else if (kind == "CALLBACK_IN_PLACE") why = str(proof, "kind")
     site = get(edge, "occurrence")
     print "  " endpoints kind (why == "" ? "" : " (" why ")") " at " str(site, "file") \
-        ", UTF-16 offset " str(get(site, "range"), "startInclusive")
+        ", UTF-16 offset " str(get(site, "range"), "start_inclusive")
 }
 
 # Why Kast names a caller: its attribution kind and the proof or rule behind it.
 function attribution_words(a,    kind, proof, rule, why) {
     kind = str(a, "kind")
     proof = get(a, "proof")
-    if (kind == "callback-invoker") rule = get(a, "rule")
-    else if (kind == "callback-in-place" && str(proof, "kind") == "declared-effect") rule = get(proof, "rule")
+    if (kind == "CALLBACK_INVOKER") rule = get(a, "rule")
+    else if (kind == "CALLBACK_IN_PLACE" && str(proof, "kind") == "DECLARED_EFFECT") rule = get(proof, "rule")
     if (rule) why = "workspace rule " str(rule, "set") " / " str(rule, "rule")
-    else if (kind == "lexical" || kind == "callback-deferred") why = "compiler evidence"
-    else if (kind == "callback-in-place") why = str(proof, "kind")
+    else if (kind == "LEXICAL" || kind == "CALLBACK_DEFERRED") why = "compiler evidence"
+    else if (kind == "CALLBACK_IN_PLACE") why = str(proof, "kind")
     return kind (why == "" ? "" : " (" why ")")
 }
 
@@ -2239,7 +2315,7 @@ function attribution_words(a,    kind, proof, rule, why) {
 function callers_report(root,    list, v, i, c, sites, j, site, uses, listed, excluded, references, unlisted) {
     list = get(root, "callers")
     v = get(root, "completeness")
-    if (str(v, "state") == "complete") print "Callers: complete, " plural(C[list], "caller", "callers") "."
+    if (str(v, "state") == "COMPLETE") print "Callers: complete, " plural(C[list], "caller", "callers") "."
     else print "Callers: " completeness_words(v) ", " plural(C[list], "proven caller", "proven callers") "."
     proof_model(get(root, "proof_model"))
     excluded = str(root, "excluded_callback_calls") + 0
@@ -2248,7 +2324,7 @@ function callers_report(root,    list, v, i, c, sites, j, site, uses, listed, ex
     for (i = 1; i <= C[list]; i++) {
         c = E[list, i]
         print "- " str(c, "caller") " (" str(c, "ref") ")"
-        sites = get(c, "sites")
+        sites = get(c, "uses")
         for (j = 1; j <= C[sites]; j++) {
             site = E[sites, j]
             print "  - " str(site, "file") ":" str(site, "line") " " attribution_words(get(site, "attribution"))
@@ -2268,7 +2344,7 @@ function callers_report(root,    list, v, i, c, sites, j, site, uses, listed, ex
     if (present(root, "source_uses")) {
         uses = get(root, "source_uses")
         if (str(uses, "type") == "LISTED") {
-            listed = get(uses, "sites")
+            listed = get(uses, "uses")
             print "Source uses in the same scope with no proven caller, " plural(C[listed], "use", "uses") \
                 (str(uses, "accounted") + 0 > 0 ? " (" str(uses, "accounted") " more are listed above)" : "") \
                 ". Each names where the call text is, not who runs it:"
@@ -2301,9 +2377,9 @@ function omission_locations(samples,    locations, j, range, listed) {
     listed = ""
     for (j = 1; j <= C[locations]; j++) {
         range = get(E[locations, j], "range")
-        listed = listed "\n  - " str(E[locations, j], "file") "@" str(range, "startInclusive") "-" str(range, "endExclusive")
+        listed = listed "\n  - " str(E[locations, j], "file") "@" str(range, "start_inclusive") "-" str(range, "end_exclusive")
     }
-    if (str(samples, "type") == "truncated") listed = listed "\n  The provider kept only these locations."
+    if (str(samples, "type") == "TRUNCATED") listed = listed "\n  The provider kept only these locations."
     return listed
 }
 
@@ -2337,7 +2413,7 @@ function graph_cause_words(cause,    words, detail, obligations, policy, i) {
 function caller_connections(edges,    i, edge, pair, previous, show, side, key, name, ref, refs, source, target) {
     if (C[edges] > 1) for (i = 1; i <= C[edges]; i++) {
         edge = E[edges, i]
-        if (str(edge, "meaning") != "callers") continue
+        if (str(edge, "meaning") != "CALLERS") continue
         pair = str(edge, "source") SUBSEP str(edge, "target")
         if (previous != "" && pair != previous) show = 1
         previous = pair
@@ -2394,9 +2470,9 @@ function declaration_label(item,    signature, type, label, parameters, i, param
     if (type == "ANONYMOUS_OBJECT") return "anonymous object"
     if (type == "LOCAL_FUNCTION") return "local function " str(item, "name")
     if (type == "LOCAL_PROPERTY") return "local property " str(item, "name")
-    label = signature && present(signature, "qualifiedIdentity") ? str(signature, "qualifiedIdentity") : str(item, "name")
-    if (type != "function") return label
-    parameters = get(signature, "valueParameters")
+    label = signature && present(signature, "qualified_identity") ? str(signature, "qualified_identity") : str(item, "name")
+    if (type != "FUNCTION") return label
+    parameters = get(signature, "value_parameters")
     label = label "("
     for (i = 1; parameters && i <= C[parameters]; i++) {
         parameter = V[E[parameters, i]]
@@ -2413,8 +2489,8 @@ function site_owner(site) {
     return str(site, "caller") (present(site, "local_owner") ? " (" str(site, "local_owner") ")" : "")
 }
 
-function call_sites(root,    sites, i, site, file, previous, line) {
-    sites = get(root, "sites")
+function uses_report(root,    sites, i, site, file, previous, line) {
+    sites = get(root, "uses")
     print "Uses: " completeness_words(get(root, "completeness")) ", " plural(C[sites], "site", "sites") (C[sites] ? ":" : ".")
     previous = ""
     for (i = 1; i <= C[sites]; i++) {
@@ -2429,7 +2505,7 @@ function call_sites(root,    sites, i, site, file, previous, line) {
     left_out(root)
 }
 
-# The callable references of a call-sites report, such as ::build, by file. Each one passes the declaration as a value.
+# The callable references of a uses report, such as ::build, by file. Each one passes the declaration as a value.
 function callable_reference_sites(references,    i, reference, file, previous, line) {
     if (!references || C[references] == 0) return
     print "Callable references, " C[references] ", which a signature change breaks as it breaks a call:"
@@ -2456,9 +2532,9 @@ function left_out(root) {
 function dispatched(root,    by_list, targets, excluded, sites, i, t, site) {
     by_list = get(root, "completeness_by_list")
     print "Dispatch sites of " str(root, "subject") ": " completeness_words(get(root, "completeness")) "."
-    if (str(get(root, "completeness"), "state") != "complete")
+    if (str(get(root, "completeness"), "state") != "COMPLETE")
         print "  supers " completeness_words(get(by_list, "supers")) "; overrides " completeness_words(get(by_list, "overrides")) \
-            "; sites " completeness_words(get(by_list, "sites"))
+            "; uses " completeness_words(get(by_list, "uses"))
     targets = get(root, "targets")
     print "Targets:"
     for (i = 1; i <= C[targets]; i++) {
@@ -2473,8 +2549,8 @@ function dispatched(root,    by_list, targets, excluded, sites, i, t, site) {
             print "  - " str(t, "target") " in " str(t, "file") ": " str(t, "reason")
         }
     }
-    sites = get(root, "sites")
-    print "Sites, " C[sites] (C[sites] ? ":" : ".")
+    sites = get(root, "uses")
+    print "Uses, " C[sites] (C[sites] ? ":" : ".")
     for (i = 1; i <= C[sites]; i++) {
         site = E[sites, i]
         print "  - " str(site, "file") ":" str(site, "line") " binds " str(site, "target") " (" str(site, "target_role") ")" \
@@ -2493,7 +2569,7 @@ function walked(root,    w, v, records, evidence, open_walk, i, r, e, edge, name
         if (str(E[records, i], "depth") + 0 > deepest) deepest = str(E[records, i], "depth") + 0
     }
     name = str(w, "subject") in names ? names[str(w, "subject")] : str(w, "subject")
-    print "Walk " str(w, "relation") " of " name " through depth " str(w, "depth") \
+    print "Walk " tolower(str(w, "relation")) " of " name " through depth " str(w, "depth") \
         (str(w, "through_supers") == "true" ? ", through supers" : "") ": " completeness_words(v) "; " \
         plural(C[records], "record", "records") "."
     print "--depth " str(w, "depth") " bounds this answer: it covers declarations within " str(w, "depth") \
@@ -2506,13 +2582,13 @@ function walked(root,    w, v, records, evidence, open_walk, i, r, e, edge, name
             ". Report these records as an incomplete answer."
     for (i = 1; i <= C[evidence]; i++) {
         e = E[evidence, i]
-        if (str(e, "type") == "coverage") {
+        if (str(e, "type") == "COVERAGE") {
             if (!(str(e, "subject") in last)) subjects[++count] = str(e, "subject")
             last[str(e, "subject")] = e
-        } else if (str(e, "type") == "omission")
-            print "Omission: " str(e, "relation") " of " (str(e, "subject") in names ? names[str(e, "subject")] : str(e, "subject")) \
+        } else if (str(e, "type") == "OMISSION")
+            print "Omission: " tolower(str(e, "relation")) " of " (str(e, "subject") in names ? names[str(e, "subject")] : str(e, "subject")) \
                 ", " str(e, "reason") " from " str(e, "provider") \
-                (present(e, "cause") && str(get(e, "cause"), "type") != "unattributed" ? " (" flat(get(e, "cause")) ")" : "") \
+                (present(e, "cause") && str(get(e, "cause"), "type") != "UNATTRIBUTED" ? " (" flat(get(e, "cause")) ")" : "") \
                 "; remediation " str(e, "remediation") "." omission_locations(get(e, "samples"))
         else print "Failure: " flat(get(e, "failure") ? get(e, "failure") : e)
     }
@@ -2547,11 +2623,11 @@ function walk_record(r,    edge, meaning, from, words, site) {
     edge = get(r, "edge")
     meaning = str(edge, "meaning")
     from = str(edge, "from_name")
-    if (meaning == "callers") words = "calls " from
-    else if (meaning == "callees") words = "called by " from
-    else if (meaning == "references") words = "refers to " from
-    else if (meaning == "overrides") words = "overrides " from
-    else if (meaning == "supers") words = "is a super of " from
+    if (meaning == "CALLERS") words = "calls " from
+    else if (meaning == "CALLEES") words = "called by " from
+    else if (meaning == "REFERENCES") words = "refers to " from
+    else if (meaning == "OVERRIDES") words = "overrides " from
+    else if (meaning == "SUPERS") words = "is a super of " from
     else words = meaning " of " from
     site = get(edge, "site")
     if (site && T[site] == "o" && present(site, "file")) words = words " at " walk_site(site)
@@ -2567,7 +2643,7 @@ function walk_site(site) {
 # A complete run counts its paths; any other run says it is not complete and counts where its paths stop. The view
 # then prints every path, the Nth path in full, or nothing more.
 function impact(root,    frontiers, i, f) {
-    if (str(get(root, "completeness"), "state") == "complete") {
+    if (str(get(root, "completeness"), "state") == "COMPLETE") {
         print "Impact complete: " plural(str(root, "paths"), "value path", "value paths") "."
         if (impact_view == "findings") print "No stop findings: the investigation is complete."
     } else {
@@ -2602,7 +2678,7 @@ function site_basis(basis) {
 # Whether the callers listing that numbers the seeds is complete. An incomplete one still seeds a proven call.
 function seed_listing(listing,    v) {
     v = listing ? get(listing, "completeness") : 0
-    if (!v || str(v, "state") == "complete") return
+    if (!v || str(v, "state") == "COMPLETE") return
     print "Seed listing: " completeness_words(v) ". " str(listing, "instruction")
 }
 
@@ -2713,7 +2789,7 @@ function unproven(e,    reasons) {
 }
 
 # Whether the completeness of a report or one of its lists is complete.
-function proven(e) { return str(get(e, "completeness"), "state") == "complete" }
+function proven(e) { return str(get(e, "completeness"), "state") == "COMPLETE" }
 
 # The rows that need action: those with uses or broken uses, and those that are not proven.
 function affected_summary(changed, removed,    i, used, open, broken, unchecked) {
@@ -2753,12 +2829,12 @@ function checked(root,    v, list, i, d, location, coverage) {
         d = E[list, i]
         location = get(d, "location")
         print "- " str(d, "severity") " " str(d, "code") " at " str(location, "file") ", UTF-16 offset " \
-            str(get(location, "range"), "startInclusive") ": " str(d, "message")
+            str(get(location, "range"), "start_inclusive") ": " str(d, "message")
     }
     coverage = get(root, "coverage")
     if (coverage && T[coverage] == "o")
-        print "Files analyzed: " str(coverage, "filesAnalyzed") (present(coverage, "filesDiscovered") ? " of " str(coverage, "filesDiscovered") : "") "."
-    if (str(v, "state") != "complete") print "An answer that is not complete does not show that the path is clean."
+        print "Files analyzed: " str(coverage, "files_analyzed") (present(coverage, "files_discovered") ? " of " str(coverage, "files_discovered") : "") "."
+    if (str(v, "state") != "COMPLETE") print "An answer that is not complete does not show that the path is clean."
 }
 
 function joined(list,    i, out) {
@@ -2769,7 +2845,7 @@ function joined(list,    i, out) {
 
 # A rejection document as one short reason.
 function reason(id,    document, r) {
-    if (str(id, "type") == "recipe_rejected") return str(id, "reason")
+    if (str(id, "type") == "RECIPE_REJECTED") return str(id, "failure")
     document = get(id, "document")
     r = document ? get(document, "rejection") : 0
     if (r && T[r] == "o" && present(r, "type")) return str(r, "type")
@@ -2854,24 +2930,25 @@ if [ "$form" = text ]; then
 fi
 command=$1
 shift
-# uses names call-sites, and dispatch-sites with --dispatch.
+# uses lists the uses of one declaration; --dispatch adds every declaration it overrides and every override below it.
+uses_dispatch=false
 if [ "$command" = uses ]; then
-    command=call-sites remaining=$#
+    remaining=$#
     while [ "$remaining" -gt 0 ]; do
         remaining=$((remaining - 1))
-        if [ "$1" = --dispatch ]; then command=dispatch-sites; else set -- "$@" "$1"; fi
+        if [ "$1" = --dispatch ]; then uses_dispatch=true; else set -- "$@" "$1"; fi
         shift
     done
 fi
 case "$command" in
-    collect|call-sites|dispatch-sites|callers|callees|implementations|walk)
+    collect|uses|callers|callees|implementations|walk)
         has_file=false has_name=false has_line=false has_offset=false
         for flag in "$@"; do
             case "$flag" in --file) has_file=true ;; --name) has_name=true ;; --line) has_line=true ;; --offset) has_offset=true ;; esac
         done
         # A positional collect with additional query flags keeps its native
         # query semantics. A plain position selects exactly one declaration.
-        if "$has_file" && { [ "$command" != collect ] && [ "$command" != dispatch-sites ] || "$has_name" || "$has_line" || { "$has_offset" && [ "$#" = 4 ]; }; }; then
+        if "$has_file" && { [ "$command" != collect ] && ! { [ "$command" = uses ] && "$uses_dispatch"; } || "$has_name" || "$has_line" || { "$has_offset" && [ "$#" = 4 ]; }; }; then
             run_selector "$command" "$@"
             exit
         fi
@@ -2879,8 +2956,7 @@ case "$command" in
 esac
 case "$command" in
     collect) cmd_collect "$@" ;;
-    call-sites) cmd_call_sites "$@" ;;
-    dispatch-sites) cmd_dispatch_sites "$@" ;;
+    uses) if "$uses_dispatch"; then cmd_uses_dispatch "$@"; else cmd_uses "$@"; fi ;;
     impact) cmd_impact "$@" ;;
     affected) cmd_affected "$@" ;;
     callers) cmd_callers "$@" ;;

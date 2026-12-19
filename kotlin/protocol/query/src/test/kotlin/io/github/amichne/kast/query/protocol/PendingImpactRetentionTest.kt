@@ -98,7 +98,8 @@ class PendingImpactRetentionTest {
                 .project(
                     request = f.request,
                     lease = f.symbols.authority,
-                    accumulated = AccumulatedSymbolQuery(execution, items, QueryInvocationStop.WORK_LIMIT, null),
+                    accumulated =
+                        AccumulatedSymbolQuery(execution, items, QueryInvocationStop.WORK_LIMIT_REACHED, null),
                     policy = policy,
                     owner = claim,
                 )

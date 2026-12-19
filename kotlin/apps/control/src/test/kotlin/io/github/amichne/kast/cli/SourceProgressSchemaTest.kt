@@ -75,12 +75,12 @@ class SourceProgressSchemaTest {
         val cursor = qualified.getValue("continuation").jsonObject
         when (progress) {
             is SourceQualifiedProgressDocument.Resumable -> {
-                assertEquals(JsonPrimitive("available"), cursor["type"])
+                assertEquals(JsonPrimitive("AVAILABLE"), cursor["type"])
                 assertEquals(JsonPrimitive(progress.checkpoint.token.value), cursor["continuation"])
             }
             is SourceQualifiedProgressDocument.TerminalIncomplete,
             is SourceQualifiedProgressDocument.RetentionUnavailable ->
-                assertEquals(JsonPrimitive("unavailable"), cursor["type"])
+                assertEquals(JsonPrimitive("UNAVAILABLE"), cursor["type"])
         }
     }
 

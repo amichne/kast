@@ -2,8 +2,6 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>ComplexCondition:CanonicalQueryOperationModels.kt:directory != null &amp;&amp; directory != "." &amp;&amp; (directory.startsWith('/') || directory.any(Char::isISOControl) || directory.split('/').any { it.isBlank() || it == "." || it == ".." })</ID>
-    <ID>CyclomaticComplexMethod:CanonicalQueryOperationModels.kt:private fun QueryDiscoveryDocument.isCanonical: Boolean</ID>
     <ID>CyclomaticComplexMethod:CanonicalSourceReadOperationModels.kt:SourceReadAnchorDocument.Companion$fun admit: Refinement&lt;SourceReadAnchorDocument, SourceReadAnchorDocumentFailure></ID>
     <ID>CyclomaticComplexMethod:SymbolProtocolModels.kt:private fun CompilerSignatureDocument.matchesCanonical: Boolean</ID>
     <ID>InvalidPackageDeclaration:IdeHostCapability.kt:package io.github.amichne.kast.protocol.contract</ID>
@@ -11,12 +9,7 @@
     <ID>LongParameterList:IdeHostCompatibility.kt:AdmittedIdeHostCompatibility</ID>
     <ID>LongParameterList:SymbolProtocolModels.kt:SymbolDocument.Companion$fun create: Refinement&lt;SymbolDocument, SymbolDocumentFailure></ID>
     <ID>MagicNumber:CanonicalQueryOperationModels.kt:256</ID>
-    <ID>MagicNumber:CanonicalReadOperationModels.kt:0xff</ID>
-    <ID>MagicNumber:CanonicalReadOperationModels.kt:16</ID>
-    <ID>MagicNumber:CanonicalReadOperationModels.kt:RelationContinuationDocument.Companion$3</ID>
-    <ID>MagicNumber:CanonicalSourceReadOperationModels.kt:0xff</ID>
     <ID>MagicNumber:CanonicalSourceReadOperationModels.kt:16</ID>
-    <ID>NamedArguments:CanonicalReadOperationModels.kt:DiagnosticCheckQualification.Companion$DiagnosticCheckQualification( knownDiagnosticCount, resultLimitReached, java.util.List.copyOf(analyzedFiles), java.util.List.copyOf(limitations), )</ID>
     <ID>NamedArguments:IdeHostCompatibility.kt:AdmittedIdeHostCompatibility.Companion$AdmittedIdeHostCompatibility( ideBuild, kotlinBuild, pluginVersion, runtimeProtocol, registryDigest, wireDigest, capabilities, )</ID>
     <ID>NamedArguments:IdeHostCompatibility.kt:IdeBuildIdentity.Companion$refineIdentity(raw, IdeHostCompatibilityField.IDE_BUILD, IDE_BUILD_FORMAT, ::IdeBuildIdentity)</ID>
     <ID>NamedArguments:IdeHostCompatibility.kt:KastPluginVersion.Companion$refineIdentity( raw, IdeHostCompatibilityField.KAST_PLUGIN_VERSION, KAST_PLUGIN_VERSION_FORMAT, ::KastPluginVersion, )</ID>

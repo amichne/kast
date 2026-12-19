@@ -48,7 +48,7 @@ internal class AutomaticRelationTimeGrantTest : AutomaticSymbolQueryCase() {
         var now = 0L
         var descriptions = 0
         var relations = 0
-        val caller = RelationPagingFixture(fixture.authority, "caller").selector
+        val caller = RelationPagingFixture(fixture.authority, "CALLER").selector
         val service =
             QueryService(
                 discovery = SymbolDiscoveryOperations { error("Unexpected discovery") },
@@ -94,7 +94,7 @@ internal class AutomaticRelationTimeGrantTest : AutomaticSymbolQueryCase() {
         val complete = result as OperationOutcome.Complete
         assertEquals(1, complete.evidence.payload.items.values.size)
         val returned = complete.evidence.payload.items.values.single() as QueryResultItemDocument.ExactSymbol
-        assertEquals("caller", returned.name?.value)
+        assertEquals("CALLER", returned.name?.value)
         assertEquals(QueryInvocationStop.COMPLETED, complete.evidence.payload.invocation!!.stop)
         assertEquals(1, descriptions, "Unconsumed exact observation")
         assertEquals(1, relations, "Unconsumed caller observation")

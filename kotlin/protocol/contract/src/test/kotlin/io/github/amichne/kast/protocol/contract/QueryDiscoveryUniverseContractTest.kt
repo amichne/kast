@@ -25,15 +25,15 @@ class QueryDiscoveryUniverseContractTest {
             )
         val progresses =
             listOf(
-                QueryDiscoveryProgressDocument.Exhausted to "exhausted",
+                QueryDiscoveryProgressDocument.Exhausted to "EXHAUSTED",
                 QueryDiscoveryProgressDocument.Resumable(
                     count(1),
                     ProtocolOffset.parse(12).refined(),
                     count(2),
                     count(1),
                     QueryDiscoveryBytesDocument.parse(512).refined(),
-                ) to "resumable",
-                QueryDiscoveryProgressDocument.Blocked(QueryDiscoveryBlockDocument.PARTITION_CAPACITY) to "blocked",
+                ) to "RESUMABLE",
+                QueryDiscoveryProgressDocument.Blocked(QueryDiscoveryBlockDocument.PARTITION_CAPACITY) to "BLOCKED",
             )
         for (match in matches) {
             for ((progress, kind) in progresses) {
@@ -55,12 +55,12 @@ class QueryDiscoveryUniverseContractTest {
                     universe.keys,
                 )
                 assertEquals(
-                    if (match is QueryMatchDocument.All) "kotlin-and-java" else "kotlin",
+                    if (match is QueryMatchDocument.All) "KOTLIN_AND_JAVA" else "KOTLIN",
                     universe.getValue("declaration_language").jsonPrimitive.content,
                 )
                 assertEquals(kind, encoded.getValue("progress").jsonObject.getValue("kind").jsonPrimitive.content)
                 assertEquals(
-                    if (match is QueryMatchDocument.All) "all" else "name",
+                    if (match is QueryMatchDocument.All) "ALL" else "NAME",
                     universe.getValue("match").jsonObject.getValue("type").jsonPrimitive.content,
                 )
             }
@@ -70,9 +70,9 @@ class QueryDiscoveryUniverseContractTest {
     @Test
     fun `missing or unsupported declaration language cannot be admitted`() {
         val encoded = json.encodeToString(observation(QueryMatchDocument.All, QueryDiscoveryProgressDocument.Exhausted))
-        val missing = encoded.replace("\"declaration_language\":\"kotlin-and-java\",", "")
+        val missing = encoded.replace("\"declaration_language\":\"KOTLIN_AND_JAVA\",", "")
         val unsupported =
-            encoded.replace("\"declaration_language\":\"kotlin-and-java\"", "\"declaration_language\":\"java\"")
+            encoded.replace("\"declaration_language\":\"KOTLIN_AND_JAVA\"", "\"declaration_language\":\"java\"")
         assertThrows(SerializationException::class.java) {
             json.decodeFromString<QueryDiscoveryObservationDocument>(missing)
         }
@@ -91,7 +91,7 @@ class QueryDiscoveryUniverseContractTest {
             )
         val encoded = json.encodeToString(observation)
         assertEquals(
-            listOf("class", "enum-entry"),
+            listOf("CLASS", "ENUM_ENTRY"),
             json
                 .parseToJsonElement(encoded)
                 .jsonObject

@@ -37,7 +37,9 @@ data class ImpactReviewedGroupBucketDocument(
     val callbacks: ImpactReviewedGroupCallbacksDocument,
     val placement: ImpactReviewedGroupPlacementDocument,
     val selection: ImpactReviewedEntrySelectionDocument,
-    val sourceRange: ImpactSourceRangeDocument,
-    val sourceExecution: ImpactExecutionReferenceDocument,
-    @ProtocolCollectionConstraint(maximumItems = 32) val callStack: BoundedProtocolList<ImpactCallFrameDocument>,
+    @SerialName("source_range") val sourceRange: ImpactSourceRangeDocument,
+    @SerialName("source_execution") val sourceExecution: ImpactExecutionReferenceDocument,
+    @ProtocolCollectionConstraint(maximumItems = 32)
+    @SerialName("call_stack")
+    val callStack: BoundedProtocolList<ImpactCallFrameDocument>,
 ) : ImpactReviewedMapEntryOriginDocument

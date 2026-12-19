@@ -6,26 +6,21 @@ import io.github.amichne.kast.protocol.contract.ImpactWitnessSectionDocument
 import io.github.amichne.kast.protocol.contract.MAX_PROTOCOL_ITEMS
 import io.github.amichne.kast.protocol.contract.ProtocolCollectionConstraint
 import io.github.amichne.kast.protocol.contract.ProtocolOffset
-import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryCompletionCauseDocument
 import io.github.amichne.kast.protocol.contract.QueryCompletionCoverageDocument
 import io.github.amichne.kast.protocol.contract.QueryCompletionEvidenceDocument
 import io.github.amichne.kast.protocol.contract.QueryCompletionPolicyProgressDocument
 import io.github.amichne.kast.protocol.contract.QueryCompletionRetentionFailure
 import io.github.amichne.kast.protocol.contract.QueryEvidenceSummaryState
-import io.github.amichne.kast.protocol.contract.QueryFromDocument
 import io.github.amichne.kast.protocol.contract.QueryInvocationStop
-import io.github.amichne.kast.protocol.contract.QueryMatchDocument
 import io.github.amichne.kast.protocol.contract.QueryOriginalFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryOutputDocument
 import io.github.amichne.kast.protocol.contract.QueryQuestionDocument
 import io.github.amichne.kast.protocol.contract.QueryResultCursor
-import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
 import io.github.amichne.kast.protocol.contract.QueryResultReference
 import io.github.amichne.kast.protocol.contract.QueryRunRejection
 import io.github.amichne.kast.protocol.contract.QueryStaticModelDocument
 import io.github.amichne.kast.protocol.contract.QuerySymbolFieldDocument
-import io.github.amichne.kast.protocol.contract.SymbolDiscoveryMatchDocument
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -35,15 +30,21 @@ internal data class QueryCompletionRejectionCliDocument(
     val header: QueryCompletionHeaderCliDocument,
     val model: QueryStaticModelDocument,
     val cause: QueryCompletionCauseDocument,
-    val originalCoverage: QueryCompletionCoverageDocument,
+    @SerialName("original_coverage") val originalCoverage: QueryCompletionCoverageDocument,
     val stop: QueryInvocationStop,
     val evidence: QueryCompletionEvidenceCliDocument,
     @EncodeDefault(EncodeDefault.Mode.ALWAYS)
+    @SerialName("policy_progress")
     val policyProgress: QueryCompletionPolicyProgressDocument = QueryCompletionPolicyProgressDocument.EvidenceOnly,
-    @EncodeDefault(EncodeDefault.Mode.NEVER) val originalFailure: QueryOriginalFailureDocument? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("original_failure")
+    val originalFailure: QueryOriginalFailureDocument? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("diagnostic_read_id")
     val diagnosticReadId: io.github.amichne.kast.protocol.contract.QueryDiagnosticReadIdentity? = null,
-    @EncodeDefault(EncodeDefault.Mode.NEVER) val proofDependency: QueryCompletionProofDependencyCliDocument? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("proof_dependency")
+    val proofDependency: QueryCompletionProofDependencyCliDocument? = null,
 ) {
     @EncodeDefault(EncodeDefault.Mode.ALWAYS)
     val explanation: String = completionExplanation(cause, stop, destinationScoped = proofDependency != null)
@@ -82,7 +83,7 @@ internal sealed interface QueryConfirmedRowsCliDocument {
 internal data class QueryCompletionHeaderCliDocument(
     val stop: QueryInvocationStop,
     val coverage: QueryCompletionHeaderCoverage,
-    val confirmedRows: QueryConfirmedRowsCliDocument,
+    @SerialName("confirmed_rows") val confirmedRows: QueryConfirmedRowsCliDocument,
 ) {
     @EncodeDefault(EncodeDefault.Mode.ALWAYS) val absence: QueryCompletionAbsence = QueryCompletionAbsence.NOT_PROVEN
 
@@ -119,17 +120,19 @@ internal sealed interface QueryCompletionEvidenceCliDocument {
     data class Retained(
         val result: QueryResultReference,
         @ProtocolCollectionConstraint(maximumItems = MAX_PROTOCOL_ITEMS) val preview: List<QueryResultItemCliDocument>,
-        val confirmedRows: ProtocolOffset,
+        @SerialName("confirmed_rows") val confirmedRows: ProtocolOffset,
         val question: QueryQuestionDocument,
-        val nextQuery: QueryCompletionPublicReadQuery,
-        @EncodeDefault(EncodeDefault.Mode.NEVER) val seedQuery: QueryCompletionPublicSeedQuery? = null,
+        @SerialName("next_query") val nextQuery: QueryCompletionPublicReadQuery,
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        @SerialName("seed_query")
+        val seedQuery: QueryCompletionPublicSeedQuery? = null,
         @EncodeDefault(EncodeDefault.Mode.ALWAYS)
         @SerialName("original_evidence_summary_state")
         val originalEvidenceSummary: QueryEvidenceSummaryState = QueryEvidenceSummaryState.Uncaptured,
     ) : QueryCompletionEvidenceCliDocument {
         @EncodeDefault(EncodeDefault.Mode.ALWAYS)
         val instruction: String =
-            "Retained output is available. Use nextQuery to read it without another semantic read. Report these rows as an incomplete answer. Inspect omission_samples in the original evidence summary for where rows can be missing."
+            "Retained output is available. Use next_query to read it without another semantic read. Report these rows as an incomplete answer. Inspect omission_samples in the original evidence summary for where rows can be missing."
     }
 
     @Serializable
@@ -156,13 +159,14 @@ internal sealed interface QueryCompletionEvidenceCliDocument {
     ) : QueryCompletionEvidenceCliDocument {
         /** The change that turns this request into its next step. Every other field of the request stays the same. */
         @EncodeDefault(EncodeDefault.Mode.ALWAYS)
+        @SerialName("rerun_with")
         val rerunWith: QueryCompletionRerunCliDocument = QueryCompletionRerunCliDocument()
 
         @EncodeDefault(EncodeDefault.Mode.ALWAYS)
         val instruction: String =
             "Kast stopped before the read, because the answer cannot be complete. " +
                 "The omissions name each gap and its cause. To read the confirmed rows, send the same request " +
-                "again with acceptedCompleteness set to PARTIAL. Report those rows as a partial answer: " +
+                "again with accepted_completeness set to PARTIAL. Report those rows as a partial answer: " +
                 "they never prove that a use is absent."
     }
 }
@@ -176,8 +180,8 @@ private fun completionExplanation(
     when (cause) {
         QueryCompletionCauseDocument.IncompleteExecution ->
             when (stop) {
-                QueryInvocationStop.TIME_LIMIT -> "The query reached its time limit before completion."
-                QueryInvocationStop.WORK_LIMIT -> "The query reached its work limit before completion."
+                QueryInvocationStop.TIME_LIMIT_REACHED -> "The query reached its time limit before completion."
+                QueryInvocationStop.WORK_LIMIT_REACHED -> "The query reached its work limit before completion."
                 QueryInvocationStop.RETAINED_BYTES_LIMIT -> "The query reached its retention limit before completion."
                 QueryInvocationStop.RETENTION_FAILED -> "The query did not retain its complete output."
                 QueryInvocationStop.BUDGET_INCREASE_REQUIRED ->
@@ -196,21 +200,21 @@ private fun completionExplanation(
         is QueryCompletionCauseDocument.CallbackGraphUnproven ->
             CALLBACK_EXPLANATION + if (destinationScoped) SCOPED_CALLBACK_EXPLANATION else ""
         is QueryCompletionCauseDocument.InvestigationUnproven ->
-            "The value investigation has an unresolved proof obligation. Inspect investigationFailure before you change resource limits."
+            "The value investigation has an unresolved proof obligation. Inspect investigation_failure before you change resource limits."
         is QueryCompletionCauseDocument.RetentionUnavailable -> "The query did not retain its output."
     } + " This does not establish that the requested data is absent."
 
 private const val CALLBACK_EXPLANATION =
     "The callback graph has an unresolved proof obligation, so calls inside stored lambdas have no proven caller." +
-        " Inspect graphFailure before you change resource limits." +
-        " A seedQuery, if present, finds every source use of the same symbols without naming a caller."
+        " Inspect graph_failure before you change resource limits." +
+        " A seed_query, if present, finds every source use of the same symbols without naming a caller."
 
 /** Why a callback outside the destination scope still decides caller attribution inside it. */
 private const val SCOPED_CALLBACK_EXPLANATION =
     " The destination scope limits which callers are reported, not which callbacks the proof needs." +
         " A stored lambda outside destination can be invoked by a declaration inside it," +
         " and that declaration would then be a caller." +
-        " proofDependency names that callback. The seedQuery keeps the same destination scope."
+        " proof_dependency names that callback. The seed_query keeps the same destination scope."
 
 /** Copyable query_symbols arguments, encoded from retained result identity and its original output. */
 @Serializable data class QueryCompletionPublicReadQuery(val request: QueryCompletionPublicReadRequest)
@@ -337,64 +341,3 @@ fun QueryOutputDocument.toCompletionPublicOutput(): QueryCompletionPublicReadOut
         QueryOutputDocument.ValuePaths -> QueryCompletionPublicReadOutput.ValuePaths
         is QueryOutputDocument.ImpactWitness -> QueryCompletionPublicReadOutput.ImpactWitness(section)
     }
-
-@Serializable internal data class QueryCompletionPublicSeedQuery(val request: QueryCompletionPublicSeedRequest)
-
-@Serializable
-internal enum class QueryCompletionPublicSeedAction {
-    RUN
-}
-
-@Serializable
-internal enum class QueryCompletionPublicSeedSourceKind {
-    SYMBOL_REFS
-}
-
-@Serializable
-internal data class QueryCompletionPublicSeedSource(
-    @ProtocolCollectionConstraint(minimumItems = 1, maximumItems = MAX_PROTOCOL_ITEMS)
-    val symbolRefs: List<ProtocolText>,
-    @EncodeDefault(EncodeDefault.Mode.ALWAYS)
-    val type: QueryCompletionPublicSeedSourceKind = QueryCompletionPublicSeedSourceKind.SYMBOL_REFS,
-)
-
-@Serializable
-internal data class QueryCompletionPublicSeedRequest(
-    val source: QueryCompletionPublicSeedSource,
-    val terminalStep: QueryCompletionPublicSeedTerminal,
-    @EncodeDefault(EncodeDefault.Mode.NEVER)
-    @ProtocolCollectionConstraint(minimumItems = 1, maximumItems = 1)
-    val steps: List<QueryCompletionPublicSourceUseStep>? = null,
-    @EncodeDefault(EncodeDefault.Mode.ALWAYS)
-    val type: QueryCompletionPublicSeedAction = QueryCompletionPublicSeedAction.RUN,
-)
-
-@Serializable
-internal enum class QueryCompletionPublicSeedTerminalKind {
-    EMIT
-}
-
-@Serializable
-internal data class QueryCompletionPublicSeedTerminal(
-    val output: QueryCompletionPublicReadOutput,
-    @EncodeDefault(EncodeDefault.Mode.ALWAYS)
-    val type: QueryCompletionPublicSeedTerminalKind = QueryCompletionPublicSeedTerminalKind.EMIT,
-)
-
-/** An exact seed is a separate, smaller question, never a replacement for original discovery coverage. */
-private fun completionSeedQuery(retained: QueryCompletionEvidenceDocument.Retained): QueryCompletionPublicSeedQuery? {
-    val source = retained.question.from as? QueryFromDocument.Symbols ?: return null
-    val match = source.match as? QueryMatchDocument.Name ?: return null
-    if (match.matching != SymbolDiscoveryMatchDocument.EXACT_NAME || retained.question.steps.values.isNotEmpty())
-        return null
-    val output = retained.question.output as? QueryOutputDocument.Symbols ?: return null
-    val row =
-        retained.preview.values.firstOrNull { it is QueryResultItemDocument.ExactSymbol }
-            as? QueryResultItemDocument.ExactSymbol ?: return null
-    return QueryCompletionPublicSeedQuery(
-        QueryCompletionPublicSeedRequest(
-            QueryCompletionPublicSeedSource(listOf(row.ref.token)),
-            QueryCompletionPublicSeedTerminal(output.toCompletionPublicOutput()),
-        )
-    )
-}

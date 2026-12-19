@@ -11,8 +11,8 @@ PRESENTATION_SCHEMA = ROOT / 'kotlin/protocol/contract/src/main/resources/ide-ho
 def render_presentation_schema(schema: dict, public_read_schema: dict) -> str:
     import copy
     native = copy.deepcopy(schema['$defs']['QueryPresentationHeader'])
-    native['required'].append('nextQuery')
-    native['properties']['nextQuery'] = {'oneOf': [
+    native['required'].append('next_query')
+    native['properties']['next_query'] = {'oneOf': [
         {key: value for key, value in public_read_schema.items() if key != '$defs'}, {'type': 'null'}]}
     native['required'].append('detail')
     detail_offset = public_read_schema['$defs']['DetailSelector']['properties']['offset']

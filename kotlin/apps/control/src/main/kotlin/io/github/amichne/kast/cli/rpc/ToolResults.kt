@@ -48,7 +48,7 @@ internal object ToolResults {
             is CliExit.Qualified -> variant(document) == ToolResultVariant.PARTIAL
             is CliExit.OperationRejected ->
                 variant(document) in setOf(ToolResultVariant.REJECTED, ToolResultVariant.HOST_REJECTED) ||
-                    document["outcome"] == JsonPrimitive("rejected")
+                    document["outcome"] == JsonPrimitive("REJECTED")
             is CliExit.BoundaryRejected,
             is CliExit.PublicInputRejected,
             is CliExit.Delegated -> false
@@ -56,9 +56,9 @@ internal object ToolResults {
 
     private fun variant(content: JsonObject): ToolResultVariant =
         when ((content["status"] as? JsonPrimitive)?.content) {
-            "complete" -> ToolResultVariant.COMPLETE
-            "partial" -> ToolResultVariant.PARTIAL
-            "rejected" -> ToolResultVariant.REJECTED
+            "COMPLETE" -> ToolResultVariant.COMPLETE
+            "PARTIAL" -> ToolResultVariant.PARTIAL
+            "REJECTED" -> ToolResultVariant.REJECTED
             else ->
                 if (content["type"] == JsonPrimitive("HOST_REJECTED")) ToolResultVariant.HOST_REJECTED
                 else ToolResultVariant.UNKNOWN

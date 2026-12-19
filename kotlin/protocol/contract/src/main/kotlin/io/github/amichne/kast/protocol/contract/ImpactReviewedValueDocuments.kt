@@ -66,16 +66,16 @@ enum class ImpactInvocationCountKnowledgeDocument {
 @Serializable
 data class ImpactReviewedFunctionDocument(
     val declaration: ImpactDeclarationReferenceDocument,
-    val qualifiedIdentity: ProtocolText,
+    @SerialName("qualified_identity") val qualifiedIdentity: ProtocolText,
     val receiver: ImpactDeclaredCallbackReceiverDocument,
-    val contextReceivers: BoundedProtocolList<ProtocolText>,
-    val valueParameters: BoundedProtocolList<ProtocolText>,
-    val typeParameterCount: QueryDiscoveryCountDocument,
-    val formalIndex: ProtocolOffset,
+    @SerialName("context_receivers") val contextReceivers: BoundedProtocolList<ProtocolText>,
+    @SerialName("value_parameters") val valueParameters: BoundedProtocolList<ProtocolText>,
+    @SerialName("type_parameter_count") val typeParameterCount: QueryDiscoveryCountDocument,
+    @SerialName("formal_index") val formalIndex: ProtocolOffset,
 )
 
 @Serializable
-@JsonClassDiscriminator("sourceEntry")
+@JsonClassDiscriminator("source_entry")
 sealed interface ImpactReviewedArtifactsDocument {
     val binaryArtifactSha256: ProtocolText
     val sourceArtifactSha256: ProtocolText
@@ -86,14 +86,19 @@ sealed interface ImpactReviewedArtifactsDocument {
 @SerialName("commonMain/generated/_Collections.kt")
 data class ImpactReviewedCollectionArtifactsDocument(
     @ProtocolStringConstraint(pattern = "^[0-9a-f]{64}$", minimumLength = 64, maximumLength = 64)
+    @SerialName("binary_artifact_sha256")
     override val binaryArtifactSha256: ProtocolText,
     @ProtocolStringConstraint(pattern = "^[0-9a-f]{64}$", minimumLength = 64, maximumLength = 64)
+    @SerialName("source_artifact_sha256")
     override val sourceArtifactSha256: ProtocolText,
     @ProtocolStringConstraint(pattern = "^[0-9a-f]{64}$", minimumLength = 64, maximumLength = 64)
+    @SerialName("source_entry_sha256")
     override val sourceEntrySha256: ProtocolText,
     @ProtocolStringConstraint(pattern = "^[0-9a-f]{64}$", minimumLength = 64, maximumLength = 64)
+    @SerialName("facade_sha256")
     override val facadeSha256: ProtocolText,
     @ProtocolStringConstraint(pattern = "^[0-9a-f]{64}$", minimumLength = 64, maximumLength = 64)
+    @SerialName("implementation_sha256")
     override val implementationSha256: ProtocolText,
     val sections: ImpactReviewedCollectionSectionsDocument,
     val helpers: BoundedProtocolList<ImpactReviewedLibraryHelperDocument>,
@@ -103,30 +108,40 @@ data class ImpactReviewedCollectionArtifactsDocument(
 @SerialName("commonMain/kotlin/util/Standard.kt")
 data class ImpactReviewedScopeArtifactsDocument(
     @ProtocolStringConstraint(pattern = "^[0-9a-f]{64}$", minimumLength = 64, maximumLength = 64)
+    @SerialName("binary_artifact_sha256")
     override val binaryArtifactSha256: ProtocolText,
     @ProtocolStringConstraint(pattern = "^[0-9a-f]{64}$", minimumLength = 64, maximumLength = 64)
+    @SerialName("source_artifact_sha256")
     override val sourceArtifactSha256: ProtocolText,
     @ProtocolStringConstraint(pattern = "^[0-9a-f]{64}$", minimumLength = 64, maximumLength = 64)
+    @SerialName("source_entry_sha256")
     override val sourceEntrySha256: ProtocolText,
     @ProtocolStringConstraint(pattern = "^[0-9a-f]{64}$", minimumLength = 64, maximumLength = 64)
+    @SerialName("facade_sha256")
     override val facadeSha256: ProtocolText,
     @ProtocolStringConstraint(pattern = "^[0-9a-f]{64}$", minimumLength = 64, maximumLength = 64)
+    @SerialName("implementation_sha256")
     override val implementationSha256: ProtocolText,
-    val functionLines: ImpactReviewedSourceLinesDocument,
+    @SerialName("function_lines") val functionLines: ImpactReviewedSourceLinesDocument,
 ) : ImpactReviewedArtifactsDocument, ImpactReviewedJvmArtifactHashes
 
 @Serializable
 @SerialName("commonMain/kotlin/util/Tuples.kt")
 data class ImpactReviewedTupleArtifactsDocument(
     @ProtocolStringConstraint(pattern = "^[0-9a-f]{64}$", minimumLength = 64, maximumLength = 64)
+    @SerialName("binary_artifact_sha256")
     override val binaryArtifactSha256: ProtocolText,
     @ProtocolStringConstraint(pattern = "^[0-9a-f]{64}$", minimumLength = 64, maximumLength = 64)
+    @SerialName("source_artifact_sha256")
     override val sourceArtifactSha256: ProtocolText,
     @ProtocolStringConstraint(pattern = "^[0-9a-f]{64}$", minimumLength = 64, maximumLength = 64)
+    @SerialName("source_entry_sha256")
     override val sourceEntrySha256: ProtocolText,
     @ProtocolStringConstraint(pattern = "^[0-9a-f]{64}$", minimumLength = 64, maximumLength = 64)
+    @SerialName("facade_sha256")
     override val facadeSha256: ProtocolText,
     @ProtocolStringConstraint(pattern = "^[0-9a-f]{64}$", minimumLength = 64, maximumLength = 64)
+    @SerialName("implementation_sha256")
     override val implementationSha256: ProtocolText,
     val sections: ImpactReviewedTupleSectionsDocument,
 ) : ImpactReviewedArtifactsDocument, ImpactReviewedJvmArtifactHashes
@@ -135,32 +150,42 @@ data class ImpactReviewedTupleArtifactsDocument(
 @SerialName("SINGLETON_COLLECTION_FACTORY")
 data class ImpactReviewedSingletonArtifactsDocument(
     @ProtocolStringConstraint(pattern = "^[0-9a-f]{64}$", minimumLength = 64, maximumLength = 64)
+    @SerialName("binary_artifact_sha256")
     override val binaryArtifactSha256: ProtocolText,
     @ProtocolStringConstraint(pattern = "^[0-9a-f]{64}$", minimumLength = 64, maximumLength = 64)
+    @SerialName("source_artifact_sha256")
     override val sourceArtifactSha256: ProtocolText,
     @ProtocolStringConstraint(pattern = "^[0-9a-f]{64}$", minimumLength = 64, maximumLength = 64)
+    @SerialName("source_entry_sha256")
     override val sourceEntrySha256: ProtocolText,
     @ProtocolStringConstraint(pattern = "^[0-9a-f]{64}$", minimumLength = 64, maximumLength = 64)
+    @SerialName("facade_sha256")
     override val facadeSha256: ProtocolText,
     @ProtocolStringConstraint(pattern = "^[0-9a-f]{64}$", minimumLength = 64, maximumLength = 64)
+    @SerialName("implementation_sha256")
     override val implementationSha256: ProtocolText,
-    val functionLines: ImpactReviewedSourceLinesDocument,
+    @SerialName("function_lines") val functionLines: ImpactReviewedSourceLinesDocument,
 ) : ImpactReviewedArtifactsDocument, ImpactReviewedJvmArtifactHashes
 
 @Serializable
 @SerialName("jvmMain/kotlin/util/MathJVM.kt")
 data class ImpactReviewedMathArtifactsDocument(
     @ProtocolStringConstraint(pattern = "^[0-9a-f]{64}$", minimumLength = 64, maximumLength = 64)
+    @SerialName("binary_artifact_sha256")
     override val binaryArtifactSha256: ProtocolText,
     @ProtocolStringConstraint(pattern = "^[0-9a-f]{64}$", minimumLength = 64, maximumLength = 64)
+    @SerialName("source_artifact_sha256")
     override val sourceArtifactSha256: ProtocolText,
     @ProtocolStringConstraint(pattern = "^[0-9a-f]{64}$", minimumLength = 64, maximumLength = 64)
+    @SerialName("source_entry_sha256")
     override val sourceEntrySha256: ProtocolText,
     @ProtocolStringConstraint(pattern = "^[0-9a-f]{64}$", minimumLength = 64, maximumLength = 64)
+    @SerialName("facade_sha256")
     override val facadeSha256: ProtocolText,
     @ProtocolStringConstraint(pattern = "^[0-9a-f]{64}$", minimumLength = 64, maximumLength = 64)
+    @SerialName("implementation_sha256")
     override val implementationSha256: ProtocolText,
-    val functionLines: ImpactReviewedSourceLinesDocument,
+    @SerialName("function_lines") val functionLines: ImpactReviewedSourceLinesDocument,
 ) : ImpactReviewedArtifactsDocument, ImpactReviewedJvmArtifactHashes
 
 /** Inclusive one-based lines in the artifact's exact source entry. */
@@ -174,12 +199,13 @@ data class ImpactReviewedValueBindingDocument(
     override val basis: ImpactSemanticBasisDocument,
     override val enclosing: ImpactDeclarationReferenceDocument,
     val body: ImpactCapturedBodyDocument,
-    override val supplierRange: ImpactSourceRangeDocument,
+    @SerialName("supplier_range") override val supplierRange: ImpactSourceRangeDocument,
     val selected: ImpactReviewedFunctionDocument,
     override val artifacts: ImpactReviewedArtifactsDocument,
-    val actualExecution: ImpactActualExecutionDocument,
-    val invocationCount: ImpactInvocationCountKnowledgeDocument,
+    @SerialName("actual_execution") val actualExecution: ImpactActualExecutionDocument,
+    @SerialName("invocation_count") val invocationCount: ImpactInvocationCountKnowledgeDocument,
     @Required
+    @SerialName("invocation_evidence")
     val invocationEvidence: ImpactReviewedInvocationEvidenceDocument =
         ImpactReviewedInvocationEvidenceDocument.Unestablished,
     @Required val parent: ImpactReviewedCallbackParentDocument = ImpactReviewedCallbackParentDocument.Declaration,

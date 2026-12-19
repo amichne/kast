@@ -35,14 +35,14 @@ class ImpactRejectedReadReceiptTest {
             val encoded = Json.encodeToJsonElement(ImpactWitnessDocument.serializer(), witness).jsonObject
             assertEquals(setOf("type", "rejection", "receipts"), encoded.keys)
             val actual = encoded.getValue("receipts").jsonArray.single().jsonObject
-            assertEquals(setOf("domain", "examinedWorkUnits", "returnedResults", "returnedBytes"), actual.keys)
-            assertEquals("1", actual.getValue("examinedWorkUnits").jsonPrimitive.content)
-            assertEquals("0", actual.getValue("returnedResults").jsonPrimitive.content)
-            assertEquals("0", actual.getValue("returnedBytes").jsonPrimitive.content)
+            assertEquals(setOf("domain", "examined_work_units", "returned_results", "returned_bytes"), actual.keys)
+            assertEquals("1", actual.getValue("examined_work_units").jsonPrimitive.content)
+            assertEquals("0", actual.getValue("returned_results").jsonPrimitive.content)
+            assertEquals("0", actual.getValue("returned_bytes").jsonPrimitive.content)
             val grant = actual.getValue("domain").jsonObject.getValue("budget").jsonObject
-            assertEquals("100", grant.getValue("maxWorkUnits").jsonPrimitive.content)
-            assertEquals("10", grant.getValue("maxResults").jsonPrimitive.content)
-            assertEquals("100000", grant.getValue("maxReturnedBytes").jsonPrimitive.content)
+            assertEquals("100", grant.getValue("max_work_units").jsonPrimitive.content)
+            assertEquals("10", grant.getValue("max_results").jsonPrimitive.content)
+            assertEquals("100000", grant.getValue("max_returned_bytes").jsonPrimitive.content)
         }
     }
 

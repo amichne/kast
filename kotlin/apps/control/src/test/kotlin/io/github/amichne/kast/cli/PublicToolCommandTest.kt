@@ -29,9 +29,9 @@ class PublicToolCommandTest {
         val diagnostic = rejected.diagnostic.value.replace(Regex("\\s+"), " ")
         assertTrue(
             diagnostic.contains(
-                "executionMode, executionBudget.maxWorkUnits: " +
-                    "RUNNER_CONTROLLED does not accept maxWorkUnits; " +
-                    "remove executionBudget.maxWorkUnits or select BOUNDED."
+                "execution_mode, execution_budget.max_work_units: " +
+                    "RUNNER_CONTROLLED does not accept max_work_units; " +
+                    "remove execution_budget.max_work_units or select BOUNDED."
             ),
             diagnostic,
         )
@@ -110,6 +110,6 @@ class PublicToolCommandTest {
 
 @Serializable
 private data class DiagnosticFixture(
-    @SerialName("relativePath") val path: String,
-    @SerialName("maxDiagnostics") val maximum: Int?,
+    @SerialName("relative_path") val path: String,
+    @SerialName("max_diagnostics") val maximum: Int?,
 )

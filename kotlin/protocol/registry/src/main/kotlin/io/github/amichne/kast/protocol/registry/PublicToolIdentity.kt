@@ -3,7 +3,7 @@ package io.github.amichne.kast.protocol.registry
 
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
 
-const val PUBLIC_TOOL_CONTRACT_VERSION = 23
+const val PUBLIC_TOOL_CONTRACT_VERSION = 24
 enum class PublicToolCatalog { COMMON, COMPLETE }
 
 const val PUBLIC_COMMON_QUERY_DESCRIPTION =
@@ -30,24 +30,24 @@ enum class PublicToolIdentity(
             "orithm.\n\nSELECT: use SEARCH_DECLARATIONS, ALL_DECLARATIONS, AT_LOCATION or issued SYMBOL_REFS to" +
             " return declarations; no relationship expansion is implicit.\n\nRELATION/TRAVERSAL: EXPAND_RELATIO" +
             "N follows one compiler-confirmed relationship hop; WALK repeats one selected relation to an explic" +
-            "it maximumDepth and returns depth-bearing TRAVERSAL_RECORDS. CALLERS follows incoming calls; CALLE" +
-            "ES follows outgoing calls, including constructors.\n\nTRACE: a fixed affected-use recipe over exac" +
-            "t declarations: references, implementations or overrides, direct callers, and one further caller l" +
-            "ayer. It returns grouped SYMBOLS with proven connections and occurrences; it has no arbitrary dept" +
-            "h control and does not follow runtime values.\n\nIMPACT: a forward Kotlin value investigation from" +
-            " an exact producer invocation, requiring enclosing and callable refs plus the whole invocation ran" +
-            "ge. It returns VALUE_PATHS or IMPACT_WITNESS; model-assisted transfers and unresolved boundaries k" +
-            "eep their qualifications. It is not a general declaration dependency walk.\n\nExpansion scope rest" +
-            "ricts destinations independently of discovery scope. None of these proves runtime behavior or unre" +
-            "stricted transitive reachability.\n\nREAD_RESULT and RESUME only deliver produced evidence; READ_S" +
-            "OURCE reads source under an issued selector. Use simple exact-name flags for discovery; use one JS" +
-            "ON RUN request for WALK or IMPACT. Inspect only the needed syntax after choosing the operation.\n" +
-            "\nEvery RUN uses the complete-only policy unless it sets acceptedCompleteness to PARTIAL. A comple" +
-            "te-only RUN that is known to be partial before its read refuses at once. Its proof model is COMPIL" +
-            "ER_RESOLVED_STATIC_V1, or COMPILER_RESOLVED_DECLARED_EFFECTS_V1 when the run applies a declared ef" +
-            "fect set. Preserve incomplete answers and recovery evidence. Presentation limits do not reduce the" +
-            " semantic question. Copy issued references unchanged; inspect overload signatures before exact sel" +
-            "ection.",
+            "it maximum_depth and returns depth-bearing TRAVERSAL_RECORDS. CALLERS follows incoming calls; CALL" +
+            "EES follows outgoing calls, including constructors.\n\nTRACE: a fixed affected-use recipe over exa" +
+            "ct declarations: references, implementations or overrides, direct callers, and one further caller " +
+            "layer. It returns grouped SYMBOLS with proven connections and occurrences; it has no arbitrary dep" +
+            "th control and does not follow runtime values.\n\nIMPACT: a forward Kotlin value investigation fro" +
+            "m an exact producer invocation, requiring enclosing and callable refs plus the whole invocation ra" +
+            "nge. It returns VALUE_PATHS or IMPACT_WITNESS; model-assisted transfers and unresolved boundaries " +
+            "keep their qualifications. It is not a general declaration dependency walk.\n\nExpansion scope res" +
+            "tricts destinations independently of discovery scope. None of these proves runtime behavior or unr" +
+            "estricted transitive reachability.\n\nREAD_RESULT and RESUME only deliver produced evidence; READ_" +
+            "SOURCE reads source under an issued selector. Use simple exact-name flags for discovery; use one J" +
+            "SON RUN request for WALK or IMPACT. Inspect only the needed syntax after choosing the operation.\n" +
+            "\nEvery RUN uses the complete-only policy unless it sets accepted_completeness to PARTIAL. A compl" +
+            "ete-only RUN that is known to be partial before its read refuses at once. Its proof model is COMPI" +
+            "LER_RESOLVED_STATIC_V1, or COMPILER_RESOLVED_DECLARED_EFFECTS_V1 when the run applies a declared e" +
+            "ffect set. Preserve incomplete answers and recovery evidence. Presentation limits do not reduce th" +
+            "e semantic question. Copy issued references unchanged; inspect overload signatures before exact se" +
+            "lection.",
         HostedToolLoading.DEFERRED,
     ),
     CHECK_DIAGNOSTICS("check_diagnostics", CanonicalOperation.DIAGNOSTIC_CHECK,

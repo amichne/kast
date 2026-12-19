@@ -33,7 +33,7 @@ object CanonicalChangeCliDocuments {
                 planCompleteFactory.create(
                     ChangePlanCompleteCliDocument(
                         CanonicalOperation.CHANGE_PLAN.id.value,
-                        "complete",
+                        "COMPLETE",
                         result.planIdentity.value,
                         result.changes.entries.map(ChangeFilePreview::cliDocument),
                         live = live,
@@ -44,16 +44,16 @@ object CanonicalChangeCliDocuments {
                 planQualifiedFactory.create(
                     ChangePlanQualifiedCliDocument(
                         CanonicalOperation.CHANGE_PLAN.id.value,
-                        "partial",
+                        "PARTIAL",
                         result.planIdentity.value,
                         result.changes.entries.map(ChangeFilePreview::cliDocument),
-                        qualification.cliName(),
+                        qualification.name,
                         live = live,
                     )
                 )
             },
             rejected = { rejection ->
-                canonicalRejectedDocument(CanonicalOperation.CHANGE_PLAN, rejection.cliName())
+                canonicalRejectedDocument(CanonicalOperation.CHANGE_PLAN, rejection.name)
             },
         )
 
@@ -69,10 +69,10 @@ object CanonicalChangeCliDocuments {
             outcome,
             complete = { result, live -> applicationDocument(result, ApplicationStatus.COMPLETE, null, live) },
             qualified = { result, qualification, live ->
-                applicationDocument(result, ApplicationStatus.PARTIAL, qualification.cliName(), live)
+                applicationDocument(result, ApplicationStatus.PARTIAL, qualification.name, live)
             },
             rejected = { rejection ->
-                canonicalRejectedDocument(CanonicalOperation.CHANGE_APPLY, rejection.cliName())
+                canonicalRejectedDocument(CanonicalOperation.CHANGE_APPLY, rejection.name)
             },
         )
 
@@ -90,7 +90,7 @@ object CanonicalChangeCliDocuments {
                 recoveryCompleteFactory.create(
                     ChangeRecoveryCompleteCliDocument(
                         CanonicalOperation.CHANGE_RECOVER.id.value,
-                        "complete",
+                        "COMPLETE",
                         result.state.cliState(),
                         live = live,
                     )
@@ -100,15 +100,15 @@ object CanonicalChangeCliDocuments {
                 recoveryQualifiedFactory.create(
                     ChangeRecoveryQualifiedCliDocument(
                         CanonicalOperation.CHANGE_RECOVER.id.value,
-                        "partial",
+                        "PARTIAL",
                         result.state.cliState(),
-                        qualification.cliName(),
+                        qualification.name,
                         live = live,
                     )
                 )
             },
             rejected = { rejection ->
-                canonicalRejectedDocument(CanonicalOperation.CHANGE_RECOVER, rejection.cliName())
+                canonicalRejectedDocument(CanonicalOperation.CHANGE_RECOVER, rejection.name)
             },
         )
 }
@@ -117,7 +117,7 @@ object CanonicalChangeCliDocuments {
 private data class ChangePlanCompleteCliDocument(
     val operation: String,
     val status: String,
-    val planIdentity: String,
+    @SerialName("plan_identity") val planIdentity: String,
     val changes: List<ChangeFilePreviewCliDocument>,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val live: LiveReadCliEvidence? = null,
@@ -127,7 +127,7 @@ private data class ChangePlanCompleteCliDocument(
 private data class ChangePlanQualifiedCliDocument(
     val operation: String,
     val status: String,
-    val planIdentity: String,
+    @SerialName("plan_identity") val planIdentity: String,
     val changes: List<ChangeFilePreviewCliDocument>,
     val qualification: String,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
@@ -137,8 +137,8 @@ private data class ChangePlanQualifiedCliDocument(
 /** Projection preserves the finite write effect and never invents a receipt for an unverified write. */
 @Serializable
 private enum class ApplicationStatus {
-    @kotlinx.serialization.SerialName("complete") COMPLETE,
-    @kotlinx.serialization.SerialName("partial") PARTIAL,
+    COMPLETE,
+    PARTIAL,
 }
 
 private fun applicationDocument(
@@ -170,7 +170,7 @@ private fun applicationDocument(
                     UnverifiedApplicationDocument(
                         status,
                         result.planIdentity.value,
-                        result.reason.cliName(),
+                        result.reason.name,
                         changes,
                         qualification,
                         live,
@@ -182,7 +182,7 @@ private fun applicationDocument(
                     RecoveryApplicationDocument(
                         status,
                         result.planIdentity.value,
-                        result.reason.cliName(),
+                        result.reason.name,
                         changes,
                         qualification,
                         live,
@@ -194,34 +194,34 @@ private fun applicationDocument(
 @Serializable
 private data class VerifiedApplicationDocument(
     val status: ApplicationStatus,
-    val receiptIdentity: String,
+    @SerialName("receipt_identity") val receiptIdentity: String,
     val changes: List<ChangeFilePreviewCliDocument>,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val qualification: String? = null,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val live: LiveReadCliEvidence? = null,
     val operation: String = "change.apply",
-    val state: String = "verified",
+    val state: String = "VERIFIED",
 )
 
 @Serializable
 private data class VerifiedBodyApplicationDocument(
     val status: ApplicationStatus,
-    val receiptIdentity: String,
-    val freshReference: String,
+    @SerialName("receipt_identity") val receiptIdentity: String,
+    @SerialName("fresh_reference") val freshReference: String,
     val changes: List<ChangeFilePreviewCliDocument>,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val qualification: String? = null,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val live: LiveReadCliEvidence? = null,
     val operation: String = "change.apply",
-    val state: String = "verified",
+    val state: String = "VERIFIED",
 )
 
 @Serializable
 private data class UnverifiedApplicationDocument(
     val status: ApplicationStatus,
-    val planIdentity: String,
+    @SerialName("plan_identity") val planIdentity: String,
     val reason: String,
     val changes: List<ChangeFilePreviewCliDocument>,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
@@ -229,13 +229,13 @@ private data class UnverifiedApplicationDocument(
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val live: LiveReadCliEvidence? = null,
     val operation: String = "change.apply",
-    val state: String = "applied_unverified",
+    val state: String = "APPLIED_UNVERIFIED",
 )
 
 @Serializable
 private data class RecoveryApplicationDocument(
     val status: ApplicationStatus,
-    val planIdentity: String,
+    @SerialName("plan_identity") val planIdentity: String,
     val reason: String,
     val changes: List<ChangeFilePreviewCliDocument>,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
@@ -243,7 +243,7 @@ private data class RecoveryApplicationDocument(
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val live: LiveReadCliEvidence? = null,
     val operation: String = "change.apply",
-    val state: String = "recovery_required",
+    val state: String = "RECOVERY_REQUIRED",
 )
 
 @Serializable
@@ -254,7 +254,7 @@ private data class ChangeFilePreviewCliDocument(
 )
 
 private fun ChangeFilePreview.cliDocument(): ChangeFilePreviewCliDocument =
-    ChangeFilePreviewCliDocument(path.value, kind.name.lowercase(), diff.value)
+    ChangeFilePreviewCliDocument(path.value, kind.name, diff.value)
 
 @Serializable
 private data class ChangeRecoveryCompleteCliDocument(
@@ -278,9 +278,9 @@ private data class ChangeRecoveryQualifiedCliDocument(
 /** Closed recovery states shared by the CLI projection and its one-call mutation consumers. */
 @Serializable
 enum class ChangeRecoveryCliState {
-    @SerialName("prior-state") PRIOR_STATE,
-    @SerialName("rolled-back") ROLLED_BACK,
-    @SerialName("recovery-required") RECOVERY_REQUIRED,
+    PRIOR_STATE,
+    ROLLED_BACK,
+    RECOVERY_REQUIRED,
 }
 
 private fun ChangeRecoveryDocumentState.cliState(): ChangeRecoveryCliState =

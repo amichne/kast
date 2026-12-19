@@ -10,7 +10,7 @@ enum class HostedExposure {
 
 /** The only mutation intent admitted by the first hosted writer slice. */
 enum class HostedChangeIntent(val identity: String) {
-    ADD_DECLARATION("add-declaration")
+    ADD_DECLARATION("ADD_DECLARATION")
 }
 
 /** Closed variant metadata for an operation's hosted surface. */

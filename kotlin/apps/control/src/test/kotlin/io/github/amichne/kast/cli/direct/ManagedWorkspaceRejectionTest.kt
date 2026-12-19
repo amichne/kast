@@ -29,7 +29,7 @@ class ManagedWorkspaceRejectionTest {
     private fun expected(failure: String, recovery: String?): JsonElement =
         json.encodeToJsonElement(
             ExpectedRejection.serializer(),
-            ExpectedRejection(failure, recovery, null, "rejected", "managed_workspace"),
+            ExpectedRejection(failure, recovery, null, "REJECTED", "MANAGED_WORKSPACE"),
         )
 
     @Test

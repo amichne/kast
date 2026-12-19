@@ -30,7 +30,7 @@ fun canonicalReadRejectedDocument(failure: SourceReadFailure): CanonicalJsonDocu
     sourceRejectedFactory.create(
         SourceRejectedCliDocument(
             CanonicalOperation.SOURCE_READ.id.value,
-            "rejected",
+            "REJECTED",
             failure.reason(),
             failure.recoveryAction(),
             failure.budgetPresence(),

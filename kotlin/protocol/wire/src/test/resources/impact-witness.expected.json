@@ -18,7 +18,7 @@
               "start": 0,
               "end": 100
             },
-            "compilerIdentity": "canonical-signature-sha256-v1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            "compiler_identity": "canonical-signature-sha256-v1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           },
           "range": {
             "start": 10,
@@ -27,11 +27,11 @@
           "role": {
             "type": "EXPRESSION_RESULT"
           },
-          "executionOwner": {
+          "execution_owner": {
             "type": "DECLARATION"
           },
-          "valuePath": [],
-          "callStack": [],
+          "value_path": [],
+          "call_stack": [],
           "conditions": []
         },
         "invocation": {
@@ -50,9 +50,9 @@
               "start": 0,
               "end": 100
             },
-            "compilerIdentity": "canonical-signature-sha256-v1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            "compiler_identity": "canonical-signature-sha256-v1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           },
-          "executionOwner": {
+          "execution_owner": {
             "type": "DECLARATION"
           }
         }
@@ -78,7 +78,7 @@
               "start": 0,
               "end": 100
             },
-            "compilerIdentity": "canonical-signature-sha256-v1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            "compiler_identity": "canonical-signature-sha256-v1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           },
           "range": {
             "start": 10,
@@ -87,11 +87,11 @@
           "role": {
             "type": "EXPRESSION_RESULT"
           },
-          "executionOwner": {
+          "execution_owner": {
             "type": "DECLARATION"
           },
-          "valuePath": [],
-          "callStack": [],
+          "value_path": [],
+          "call_stack": [],
           "conditions": []
         }
       }
@@ -104,8 +104,8 @@
       "ordinal": 2,
       "witness": {
         "type": "FLOW_OBLIGATION",
-        "observationOrdinal": 0,
-        "obligationOrdinal": 0,
+        "observation_ordinal": 0,
+        "obligation_ordinal": 0,
         "site": {
           "enclosing": {
             "basis": {
@@ -118,7 +118,7 @@
               "start": 0,
               "end": 100
             },
-            "compilerIdentity": "canonical-signature-sha256-v1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            "compiler_identity": "canonical-signature-sha256-v1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           },
           "range": {
             "start": 10,
@@ -127,11 +127,11 @@
           "role": {
             "type": "EXPRESSION_RESULT"
           },
-          "executionOwner": {
+          "execution_owner": {
             "type": "DECLARATION"
           },
-          "valuePath": [],
-          "callStack": [],
+          "value_path": [],
+          "call_stack": [],
           "conditions": []
         },
         "cause": "EXTERNAL_CALL",
@@ -162,7 +162,7 @@
                 "start": 0,
                 "end": 100
               },
-              "compilerIdentity": "canonical-signature-sha256-v1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              "compiler_identity": "canonical-signature-sha256-v1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
             },
             "range": {
               "start": 10,
@@ -171,18 +171,18 @@
             "role": {
               "type": "EXPRESSION_RESULT"
             },
-            "executionOwner": {
+            "execution_owner": {
               "type": "DECLARATION"
             },
-            "valuePath": [],
-            "callStack": [],
+            "value_path": [],
+            "call_stack": [],
             "conditions": []
           },
           "domain": {
             "type": "WORKSPACE"
           },
           "cause": {"type": "PORT_UNCONFIGURED", "operation": "FLOW_READ"},
-          "examinedWorkUnits": 3
+          "examined_work_units": 3
         }
       }
     }

@@ -41,7 +41,7 @@ class PublicCliMissingMetadataTest {
             assertEquals(1, process.exitValue(), Files.readString(stderr))
             assertTrue(Files.readString(stderr).contains("missing packaged query schema"))
             val text = Files.readString(stdout)
-            assertEquals("rejected", Json.parseToJsonElement(text).jsonObject.getValue("type").jsonPrimitive.content)
+            assertEquals("REJECTED", Json.parseToJsonElement(text).jsonObject.getValue("type").jsonPrimitive.content)
             assertEquals(1, text.count { it == '\n' })
         } finally {
             if (process.isAlive) process.destroyForcibly().waitFor()

@@ -6,15 +6,61 @@ import io.github.amichne.kast.protocol.contract.CallbackInPlaceProofDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetDigest
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetIdDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetVersionDocument
+import io.github.amichne.kast.protocol.contract.InPlaceProofKind
+import io.github.amichne.kast.protocol.contract.QueryCallbackDependencyContractProvenanceDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleReferenceDocument
 import io.github.amichne.kast.protocol.contract.RelationCallerAttributionDocument
+import io.github.amichne.kast.protocol.wire.presentation.CallbackInPlaceProofCliDocument
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.descriptors.elementNames
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 
 /** Each caller attribution has one closed wire form, and the wire form keeps the rule that states it. */
 class RelationCallerAttributionWireTest {
+    /** A caller row and `declared-effects check` spell an in-place proof with the one [InPlaceProofKind]. */
+    @Test
+    fun `every in-place proof of a caller row spells an in-place proof kind`() {
+        val rule = rule("acme-flow", 2, 'd', "flow.once")
+        val cli =
+            listOf(
+                CallbackInPlaceProofCliDocument.CompilerScan,
+                CallbackInPlaceProofCliDocument.BinaryContract,
+                CallbackInPlaceProofCliDocument.DeclaredEffect(rule),
+            )
+        for (proof in cli) {
+            val encoded = wireJson.encodeToJsonElement(CallbackInPlaceProofCliDocument.serializer(), proof)
+            assertEquals(proof.kind.name, encoded.jsonObject.getValue("kind").jsonPrimitive.content)
+        }
+        val wire =
+            listOf(
+                CallbackInPlaceProofWireDocument.CompilerScan,
+                CallbackInPlaceProofWireDocument.BinaryContract,
+                CallbackInPlaceProofWireDocument.DeclaredEffect(rule),
+            )
+        for (proof in wire) {
+            val encoded = wireJson.encodeToJsonElement(CallbackInPlaceProofWireDocument.serializer(), proof)
+            assertEquals(proof.kind.name, encoded.jsonObject.getValue("kind").jsonPrimitive.content)
+        }
+        // The subclasses listed above are every subclass: the descriptors admit exactly these spellings.
+        for (descriptor in
+            listOf(
+                CallbackInPlaceProofWireDocument.serializer().descriptor,
+                CallbackInPlaceProofCliDocument.serializer().descriptor,
+            )) {
+            assertEquals(cli.map { it.kind.name }.toSet(), descriptor.getElementDescriptor(1).elementNames.toSet())
+        }
+        // A provenance that is itself an in-place proof kind spells that kind.
+        for (provenance in QueryCallbackDependencyContractProvenanceDocument.entries) {
+            if (provenance.name in InPlaceProofKind.entries.map { it.name }) {
+                assertEquals(provenance.proof.name, provenance.name)
+            }
+        }
+    }
+
     @Test
     fun `each attribution encodes its kind and evidence and decodes to the same document`() {
         val cases =

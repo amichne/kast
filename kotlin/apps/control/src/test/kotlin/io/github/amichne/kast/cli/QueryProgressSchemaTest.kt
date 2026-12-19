@@ -214,12 +214,12 @@ class QueryProgressSchemaTest {
             }
             is QueryQualifiedProgressDocument.RetentionUnavailable -> {
                 assertNull(document["continuation"])
-                assertEquals(JsonPrimitive("checkpoint-capacity-exceeded"), document["terminal_reason"])
+                assertEquals(JsonPrimitive("CHECKPOINT_CAPACITY_EXCEEDED"), document["terminal_reason"])
             }
             is QueryQualifiedProgressDocument.TerminalIncomplete -> {
                 assertNull(document["continuation"])
                 assertEquals(
-                    JsonPrimitive(progress.reason.name.lowercase().replace('_', '-')),
+                    JsonPrimitive(progress.reason.name),
                     document["terminal_reason"],
                 )
             }

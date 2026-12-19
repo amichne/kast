@@ -5,10 +5,10 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 enum class QuerySymbolFieldDocument {
-    @SerialName("name") NAME,
-    @SerialName("location") LOCATION,
-    @SerialName("signature") SIGNATURE,
-    @SerialName("source") SOURCE,
+    NAME,
+    LOCATION,
+    SIGNATURE,
+    SOURCE,
 }
 
 @Serializable
@@ -18,16 +18,16 @@ sealed interface QueryOutputDocument {
     data class ImpactWitness(val section: ImpactWitnessSectionDocument) : QueryOutputDocument
 
     @Serializable
-    @SerialName("symbols")
+    @SerialName("SYMBOLS")
     data class Symbols(
         @ProtocolCollectionConstraint(uniqueItems = true) val fields: BoundedProtocolList<QuerySymbolFieldDocument>
     ) : QueryOutputDocument
 
-    @Serializable @SerialName("occurrences") data object Occurrences : QueryOutputDocument
+    @Serializable @SerialName("OCCURRENCES") data object Occurrences : QueryOutputDocument
 
-    @Serializable @SerialName("traversal_records") data object TraversalRecords : QueryOutputDocument
+    @Serializable @SerialName("TRAVERSAL_RECORDS") data object TraversalRecords : QueryOutputDocument
 
-    @Serializable @SerialName("binding_rows") data object BindingRows : QueryOutputDocument
+    @Serializable @SerialName("BINDING_ROWS") data object BindingRows : QueryOutputDocument
 
     @Serializable @SerialName("VALUE_PATHS") data object ValuePaths : QueryOutputDocument
 }

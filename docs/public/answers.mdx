@@ -30,10 +30,10 @@ Kast can rule out a match only when the answer is complete for the question you 
 With `--json`, each agent command prints one `completeness` object in its answer: `kast find`, `callers`, `callees`, `uses`, `implementations`, `walk`, `affected`, `impact` and `check`.
 
 ```json
-{"completeness": {"state": "partial", "gaps": ["NOT_EXHAUSTIVE"]}}
+{"completeness": {"state": "PARTIAL", "gaps": ["NOT_EXHAUSTIVE"]}}
 ```
 
-- `state` is `complete` or `partial`.
+- `state` is `COMPLETE` or `PARTIAL`.
 - `gaps` is empty for a complete answer. A partial answer names at least one gap:
 
 | Gap | What Kast could not establish |
@@ -46,7 +46,15 @@ With `--json`, each agent command prints one `completeness` object in its answer
 
 A list inside an answer, such as one declaration of `kast find` or one changed declaration of `kast affected`, has its own `completeness` object of the same shape.
 
-A complete answer exits with status `0`. A partial answer exits with status `10`, and `kast find` follows the same rule. A refusal has a `type` and a `reason` instead. It exits with status `2` for an invalid request, and with status `64` for a valid request that the command cannot answer.
+A complete answer exits with status `0`. A partial answer exits with status `10`, and `kast find` follows the same rule. A refusal has a `type` and a `failure` instead. It exits with status `2` for an invalid request, and with status `64` for a valid request that the command cannot answer.
+
+For example, a refusal from `kast query plan` can look like this.
+
+```json
+{"type":"REJECTED","failure":"RUN_REQUIRED"}
+```
+
+When `kast query` returns `REJECTED_DOCUMENT`, look inside `document`. A CLI boundary failure names the boundary in `boundary` and the code in `failure`. A semantic rejection can give a more specific `rejection.reason` for its `rejection.type`. For example, an `EXECUTION_REJECTED` result with `DISCOVERY_SOURCE_ROOT_NOT_IMPORTED` means the workspace model does not include a source root you asked to search.
 
 For `kast find`, a name without a declaration is complete and empty only when the declaration search is exhaustive and the name occurs nowhere in its scope. If the name occurs in text, such as a comment, a local or a parameter, the answer is partial with the gap `NOT_EXHAUSTIVE`. This holds with `--locals` too: it searches local functions, properties and objects, but not parameters.
 
@@ -68,7 +76,7 @@ To read the rows that Kast can prove, add `--accepted-completeness=partial`. The
 | `kast affected` | The confirmed uses of each use list that Kast cannot prove complete. |
 | `kast impact` | The confirmed value paths of a run that Kast cannot prove complete. The flag also applies to the callers query that supplies the seeds. |
 
-A partial read exits with status `10`. Its `completeness.state` is `partial`, and `gaps` names each reason.
+A partial read exits with status `10`. Its `completeness.state` is `PARTIAL`, and `gaps` names each reason.
 
 A partial answer can only add rows. Each row it lists is proven, but a row that it does not list can still exist. Do not use a partial answer to subtract rows or to prove absence. A set difference (`kast query --minus`), an anti join (`kast query --without`) and a list of declarations that a change does not affect need a complete answer.
 

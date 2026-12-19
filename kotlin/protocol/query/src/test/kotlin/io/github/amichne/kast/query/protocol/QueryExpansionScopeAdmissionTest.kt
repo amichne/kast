@@ -73,7 +73,7 @@ class QueryExpansionScopeAdmissionTest {
             listOf(
                 encoded.replace("SOURCE_DOMAIN", "UNKNOWN"),
                 encoded.replace("\"type\":\"SOURCE_DOMAIN\",", ""),
-                encoded.replace("\"source_policy\":\"production-only\",", ""),
+                encoded.replace("\"source_policy\":\"PRODUCTION_ONLY\",", ""),
                 encoded.replace("\"source_sets\"", "\"package_name\""),
             )) {
             assertThrows(SerializationException::class.java) {

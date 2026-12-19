@@ -27,7 +27,7 @@ internal fun sourceReadOutputSchema(operation: CanonicalOperation): JsonObject =
             sourceReadQualificationSchema(),
             executionBudgetProperty(),
             referenceAcquisitionsProperty(),
-            ServerSchemaProperty("format", constantSchema("compact", "Source projection format.")),
+            ServerSchemaProperty("format", constantSchema("COMPACT", "Source projection format.")),
             ServerSchemaProperty("content", compactSourceContentSchema()),
         ),
     )
@@ -42,7 +42,7 @@ internal fun compactSourceContentSchema(
                 prefixItems =
                     listOf(
                         objectSchema(
-                            ServerSchemaProperty("type", constantSchema("source", "Primary source presentation.")),
+                            ServerSchemaProperty("type", constantSchema("SOURCE", "Primary source presentation.")),
                             ServerSchemaProperty(
                                 "text",
                                 generatedRequestSchema(CompactSourceTextDocument.serializer()),
@@ -51,7 +51,7 @@ internal fun compactSourceContentSchema(
                         objectSchema(
                             ServerSchemaProperty(
                                 "type",
-                                constantSchema("structure", "Structural detail after source."),
+                                constantSchema("STRUCTURE", "Structural detail after source."),
                             ),
                             ServerSchemaProperty(
                                 "snapshot",

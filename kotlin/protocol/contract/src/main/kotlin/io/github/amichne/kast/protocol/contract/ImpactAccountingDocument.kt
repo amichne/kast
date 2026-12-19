@@ -30,23 +30,27 @@ sealed interface ImpactAccountingDocument {
 
     @Serializable
     @SerialName("EVIDENCE_ONLY")
-    data class EvidenceOnly(val pagePathCount: QueryDiscoveryCountDocument) : ImpactAccountingDocument
+    data class EvidenceOnly(@SerialName("page_path_count") val pagePathCount: QueryDiscoveryCountDocument) :
+        ImpactAccountingDocument
 
     @Serializable
     @SerialName("INVESTIGATED")
     data class Investigated(
         val seeds: BoundedProtocolList<ImpactValueSiteReferenceDocument>,
-        val requestedDomain: ImpactRequestedBoundaryDocument,
+        @SerialName("requested_domain") val requestedDomain: ImpactRequestedBoundaryDocument,
         val semantics: ImpactFlowSemanticsDocument,
+        @SerialName("representation_model_references")
         val representationModelReferences: BoundedProtocolList<ImpactRuleReferenceDocument>,
+        @SerialName("boundary_model_references")
         val boundaryModelReferences: BoundedProtocolList<ImpactRuleReferenceDocument>,
-        val originalReadRejectionCount: QueryDiscoveryCountDocument,
-        val originalObservationCount: QueryDiscoveryCountDocument,
-        val originalPathCount: QueryDiscoveryCountDocument,
-        val pagePathCount: QueryDiscoveryCountDocument,
+        @SerialName("original_read_rejection_count") val originalReadRejectionCount: QueryDiscoveryCountDocument,
+        @SerialName("original_observation_count") val originalObservationCount: QueryDiscoveryCountDocument,
+        @SerialName("original_path_count") val originalPathCount: QueryDiscoveryCountDocument,
+        @SerialName("page_path_count") val pagePathCount: QueryDiscoveryCountDocument,
         val status: ImpactAccountingStatusDocument,
         val view: ImpactAccountingViewDocument,
         @ProtocolCollectionConstraint(maximumItems = 128)
+        @SerialName("requested_sites")
         val requestedSites: BoundedProtocolList<ImpactValueSiteReferenceDocument>,
     ) : ImpactAccountingDocument
 }
@@ -63,7 +67,8 @@ sealed interface ImpactAccountingStatusDocument {
 
     @Serializable
     @SerialName("SELECTED_SUBSET")
-    data class SelectedSubset(val originalClosure: ImpactClosureDocument) : ImpactAccountingStatusDocument
+    data class SelectedSubset(@SerialName("original_closure") val originalClosure: ImpactClosureDocument) :
+        ImpactAccountingStatusDocument
 }
 
 @Serializable

@@ -82,9 +82,9 @@ class ImpactSiteAccountingPresentationTest {
         val encoded =
             Json.encodeToJsonElement(ImpactSiteAccountingDocument.serializer(), next.siteAccounting().single())
                 .jsonObject
-        assertEquals(setOf("requestedSiteOrdinal", "site", "outcome", "admission"), encoded.keys)
+        assertEquals(setOf("requested_site_ordinal", "site", "outcome", "admission"), encoded.keys)
         assertEquals(setOf("type"), encoded.getValue("outcome").jsonObject.keys)
-        assertEquals(setOf("budget", "examinedWorkUnits"), encoded.getValue("admission").jsonObject.keys)
+        assertEquals(setOf("budget", "examined_work_units"), encoded.getValue("admission").jsonObject.keys)
         assertInstanceOf(
             ImpactSiteOutcomeDocument.RelationshipUnproven::class.java,
             next.siteAccounting().single().outcome,

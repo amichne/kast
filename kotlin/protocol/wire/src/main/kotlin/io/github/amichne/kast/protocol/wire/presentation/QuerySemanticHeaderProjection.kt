@@ -49,8 +49,8 @@ private class SemanticHeaderProjection(
     private val question = document.objectAt("question") ?: evidence?.objectAt("question")
     private val proofModel = question?.objectAt("proof_model")
     private val coverage =
-        detail?.objectAt("originalCoverage")
-            ?: interpretation?.objectAt("originalCoverage")
+        detail?.objectAt("original_coverage")
+            ?: interpretation?.objectAt("original_coverage")
             ?: document.objectAt("coverage")
     private val progress = coverage?.objectAt("progress") ?: document.objectAt("qualification")?.objectAt("progress")
     private val resultText = evidence?.stringAt("result") ?: document.objectAt("retention")?.stringAt("reference")
@@ -101,7 +101,7 @@ private class SemanticHeaderProjection(
                     requireNotNull(live.stringAt("root")).protocolText(),
                     requireNotNull(live.stringAt("host")).protocolText(),
                     requireNotNull(live.longAt("epoch")),
-                    requireNotNull(live.stringAt("contentView")).protocolText(),
+                    requireNotNull(live.stringAt("content_view")).protocolText(),
                     requireNotNull(live.longAt("version")),
                 )
             else -> QuerySemanticHeaderDocumentAuthorityUnavailable
@@ -111,7 +111,7 @@ private class SemanticHeaderProjection(
         QuerySemanticHeaderDocumentCoverage(
             coverageKind(),
             (coverage?.get("exhaustive") as? JsonPrimitive)?.booleanOrNull,
-            coverage?.longAt("knownMinimum") ?: document.objectAt("qualification")?.longAt("knownMinimum"),
+            coverage?.longAt("known_minimum") ?: document.objectAt("qualification")?.longAt("known_minimum"),
             (coverage?.arrayAt("limitations")?.takeIf { it.isNotEmpty() }
                     ?: document.objectAt("qualification")?.arrayAt("limitations"))
                 .orEmpty()

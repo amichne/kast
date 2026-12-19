@@ -4,7 +4,6 @@ package io.github.amichne.kast.protocol.wire.presentation
 
 import io.github.amichne.kast.protocol.contract.QueryLimitationDocument
 import kotlinx.serialization.EncodeDefault
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
@@ -26,5 +25,5 @@ internal data class QueryPartialCompletenessCliDocument(
 /** The state of a partial page. A complete page has no completeness object: its status is complete. */
 @Serializable
 internal enum class QueryPartialStateCliDocument {
-    @SerialName("partial") PARTIAL
+    PARTIAL
 }

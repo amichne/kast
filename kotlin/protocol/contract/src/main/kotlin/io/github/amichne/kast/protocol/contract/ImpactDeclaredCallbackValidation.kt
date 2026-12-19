@@ -22,9 +22,9 @@ internal fun ImpactDeclaredCallbackValueBindingDocument.admits(host: ImpactDecla
  */
 private fun ImpactDeclaredCallbackValueBindingDocument.admitsInPlaceProof(): Boolean =
     when (contract.provenance) {
-        QueryCallbackDependencyContractProvenanceDocument.KOTLIN_BINARY_CONTRACT ->
+        QueryCallbackDependencyContractProvenanceDocument.BINARY_CONTRACT ->
             contract.invocationKind != QueryCallbackDependencyInvocationKindDocument.ZERO_OR_MORE
-        QueryCallbackDependencyContractProvenanceDocument.KOTLIN_INLINE_PARAMETER ->
+        QueryCallbackDependencyContractProvenanceDocument.INLINE_PARAMETER ->
             contract.invocationKind == QueryCallbackDependencyInvocationKindDocument.UNKNOWN &&
                 resultEffect == ImpactDeclaredCallbackResultEffectDocument.UNSPECIFIED
         QueryCallbackDependencyContractProvenanceDocument.REVIEWED_KOTLIN_2_4_10_INT_ARRAY_FOR_EACH,

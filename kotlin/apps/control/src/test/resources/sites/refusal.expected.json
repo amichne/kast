@@ -1,1 +1,1 @@
-{ "type": "recipe_rejected", "reason": "LINE_UNAVAILABLE" }
+{ "type": "RECIPE_REJECTED", "failure": "LINE_UNAVAILABLE" }

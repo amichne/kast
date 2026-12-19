@@ -11,39 +11,39 @@ import kotlinx.serialization.json.JsonClassDiscriminator
 
 @Serializable
 enum class SymbolDiscoveryMatchDocument {
-    @SerialName("fuzzy") FUZZY,
-    @SerialName("exact-name") EXACT_NAME,
+    FUZZY,
+    EXACT_NAME,
 }
 
 /** Whether a name search read local declarations; the question states it on every answer. */
 @Serializable
 enum class QueryLocalDeclarationsDocument {
-    @SerialName("include") INCLUDE,
-    @SerialName("exclude") EXCLUDE,
+    INCLUDE,
+    EXCLUDE,
 }
 
 @Serializable
 enum class QueryDeclarationKindDocument {
-    @SerialName("class") CLASS,
-    @SerialName("constructor") CONSTRUCTOR,
-    @SerialName("enum-entry") ENUM_ENTRY,
-    @SerialName("function") FUNCTION,
-    @SerialName("property") PROPERTY,
-    @SerialName("type-alias") TYPE_ALIAS,
+    CLASS,
+    CONSTRUCTOR,
+    ENUM_ENTRY,
+    FUNCTION,
+    PROPERTY,
+    TYPE_ALIAS,
 }
 
 @Serializable
 enum class QueryContainmentDocument {
-    @SerialName("direct") DIRECT,
-    @SerialName("descendants") DESCENDANTS,
+    DIRECT,
+    DESCENDANTS,
 }
 
 @Serializable
 sealed interface QueryMatchDocument {
-    @Serializable @SerialName("all") data object All : QueryMatchDocument
+    @Serializable @SerialName("ALL") data object All : QueryMatchDocument
 
     @Serializable
-    @SerialName("name")
+    @SerialName("NAME")
     data class Name(
         @ProtocolStringConstraint(maximumLength = 256) val text: ProtocolText,
         val matching: SymbolDiscoveryMatchDocument,
@@ -74,9 +74,10 @@ data class QueryPackageScopeDocument(
 @Serializable
 data class QueryScopeDocument(
     @ProtocolCollectionConstraint(minimumItems = 1, uniqueItems = true)
+    @SerialName("source_sets")
     val sourceSets: BoundedProtocolList<ProtocolText>? = null,
     val directory: QueryDirectoryScopeDocument?,
-    val packageName: QueryPackageScopeDocument?,
+    @SerialName("package_name") val packageName: QueryPackageScopeDocument?,
 )
 
 @Serializable
@@ -84,7 +85,8 @@ data class QueryDiscoveryDocument(
     val match: QueryMatchDocument,
     val scope: QueryScopeDocument,
     @ProtocolCollectionConstraint(minimumItems = 1, uniqueItems = true)
-    @ProtocolAllowedValues("class", "constructor", "enum-entry", "function", "property", "type-alias")
+    @ProtocolAllowedValues("CLASS", "CONSTRUCTOR", "ENUM_ENTRY", "FUNCTION", "PROPERTY", "TYPE_ALIAS")
+    @SerialName("declaration_kinds")
     val declarationKinds: BoundedProtocolList<QueryDeclarationKindDocument>,
 )
 
@@ -94,7 +96,7 @@ sealed interface QueryReferenceDocument {
     val token: ProtocolText
 
     @Serializable
-    @SerialName("exact-symbol")
+    @SerialName("EXACT_SYMBOL")
     data class ExactSymbol(override val token: ProtocolText) : QueryReferenceDocument
 }
 
@@ -114,7 +116,8 @@ sealed interface QueryFromDocument {
         @ProtocolStringConstraint(pattern = "^[A-Za-z_][A-Za-z0-9_]*$", maximumLength = 256) val word: ProtocolText,
         val scope: QueryScopeDocument,
         @ProtocolCollectionConstraint(minimumItems = 1, uniqueItems = true)
-        @ProtocolAllowedValues("class", "enum-entry", "function", "property", "type-alias")
+        @ProtocolAllowedValues("CLASS", "ENUM_ENTRY", "FUNCTION", "PROPERTY", "TYPE_ALIAS")
+        @SerialName("declaration_kinds")
         val declarationKinds: BoundedProtocolList<QueryDeclarationKindDocument>,
     ) : QueryFromDocument
 
@@ -123,24 +126,25 @@ sealed interface QueryFromDocument {
      * repeated question schema states only the shape.
      */
     @Serializable
-    @SerialName("library")
+    @SerialName("LIBRARY")
     data class Library(val name: ProtocolText, @SerialName("package") val packageName: ProtocolText) : QueryFromDocument
 
     /** The nearest named declaration containing a UTF-16 offset in a workspace-relative file. */
     @Serializable
-    @SerialName("location")
+    @SerialName("LOCATION")
     data class Location(
         val file: ProtocolText,
         val offset: ProtocolOffset,
     ) : QueryFromDocument
 
     @Serializable
-    @SerialName("symbols")
+    @SerialName("SYMBOLS")
     data class Symbols(
         val match: QueryMatchDocument,
         val scope: QueryScopeDocument,
         @ProtocolCollectionConstraint(minimumItems = 1, uniqueItems = true)
-        @ProtocolAllowedValues("class", "constructor", "enum-entry", "function", "property", "type-alias")
+        @ProtocolAllowedValues("CLASS", "CONSTRUCTOR", "ENUM_ENTRY", "FUNCTION", "PROPERTY", "TYPE_ALIAS")
+        @SerialName("declaration_kinds")
         val declarationKinds: BoundedProtocolList<QueryDeclarationKindDocument>,
     ) : QueryFromDocument {
         constructor(
@@ -156,14 +160,14 @@ sealed interface QueryFromDocument {
     }
 
     @Serializable
-    @SerialName("references")
+    @SerialName("REFERENCES")
     data class References(
         @ProtocolCollectionConstraint(minimumItems = 1)
         val values: BoundedProtocolList<QueryReferenceDocument.ExactSymbol>
     ) : QueryFromDocument, QueryCompositionInputDocument
 
     @Serializable
-    @SerialName("result")
+    @SerialName("RESULT")
     data class Result(
         val reference: QueryResultReference,
         @ProtocolCollectionConstraint(uniqueItems = true)
@@ -175,12 +179,12 @@ sealed interface QueryFromDocument {
 
 @Serializable
 enum class QueryExecutionKindDocument {
-    @SerialName("exhaustive") EXHAUSTIVE
+    EXHAUSTIVE
 }
 
 @Serializable
 enum class QueryExecutionBudgetDocument {
-    @SerialName("interactive") INTERACTIVE
+    INTERACTIVE
 }
 
 @Serializable
@@ -191,8 +195,8 @@ data class QueryExecutionDocument(
 
 @Serializable
 enum class QueryRetentionModeDocument {
-    @SerialName("discard") DISCARD,
-    @SerialName("retain") RETAIN,
+    DISCARD,
+    RETAIN,
 }
 
 @Serializable
@@ -205,9 +209,9 @@ enum class QueryExecutionModeDocument {
 @Serializable
 enum class QueryAcceptedCompletenessDocument {
     /** Only a complete answer. A run that is known to be partial before its read refuses at once and reads nothing. */
-    @SerialName("complete") COMPLETE,
+    COMPLETE,
     /** A partial answer too. The read runs, and its confirmed rows never prove that a use is absent. */
-    @SerialName("partial") PARTIAL,
+    PARTIAL,
 }
 
 /** Each action carries exactly the input needed for that transition. */
@@ -219,7 +223,7 @@ sealed interface QueryRunRequest : OperationRequest {
     /** Semantic transition compatibility is established by plan admission. */
     @Serializable(with = QueryRunActionSerializer::class)
     @KeepGeneratedSerializer
-    @SerialName("run")
+    @SerialName("RUN")
     data class Run(
         val from: QueryFromDocument,
         val steps: BoundedProtocolList<QueryStepDocument>,
@@ -233,7 +237,9 @@ sealed interface QueryRunRequest : OperationRequest {
         @SerialName("execution_mode")
         val executionMode: QueryExecutionModeDocument = QueryExecutionModeDocument.BOUNDED,
         /** Absent applies no declared effect set and leaves the answer unchanged. */
-        @EncodeDefault(EncodeDefault.Mode.NEVER) val declaredEffects: QueryDeclaredEffectSetsDocument? = null,
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        @SerialName("declared_effects")
+        val declaredEffects: QueryDeclaredEffectSetsDocument? = null,
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         @SerialName("accepted_completeness")
         val acceptedCompleteness: QueryAcceptedCompletenessDocument = QueryAcceptedCompletenessDocument.COMPLETE,
@@ -241,11 +247,13 @@ sealed interface QueryRunRequest : OperationRequest {
          * The completion basis the Host admitted for this run: the selected sets and the bases of every retained result
          * it reads. It never crosses the wire, so a decoded request is always static until Host admission.
          */
-        @kotlinx.serialization.Transient val completionBasis: QueryProofModelDocument = QueryProofModelDocument(),
+        @kotlinx.serialization.Transient
+        @SerialName("completion_basis")
+        val completionBasis: QueryProofModelDocument = QueryProofModelDocument(),
     ) : QueryRunRequest
 
     @Serializable
-    @SerialName("resume")
+    @SerialName("RESUME")
     data class Resume(
         val continuation: QueryExecutionContinuation,
         @EncodeDefault(EncodeDefault.Mode.NEVER)
@@ -254,7 +262,7 @@ sealed interface QueryRunRequest : OperationRequest {
     ) : QueryRunRequest
 
     @Serializable
-    @SerialName("read-result")
+    @SerialName("READ_RESULT")
     @ConsistentCopyVisibility
     data class ReadResult
     private constructor(

@@ -27,13 +27,17 @@ import kotlinx.serialization.Serializable
 internal data class QueryCompletionRejectionWireDocument(
     val model: QueryStaticModelDocument,
     val cause: QueryCompletionCauseDocument,
-    val originalCoverage: QueryCompletionCoverageDocument,
+    @SerialName("original_coverage") val originalCoverage: QueryCompletionCoverageDocument,
     val stop: QueryInvocationStop,
     val evidence: QueryCompletionEvidenceWireDocument,
     @EncodeDefault(EncodeDefault.Mode.ALWAYS)
+    @SerialName("policy_progress")
     val policyProgress: QueryCompletionPolicyProgressDocument = QueryCompletionPolicyProgressDocument.EvidenceOnly,
-    @EncodeDefault(EncodeDefault.Mode.NEVER) val originalFailure: QueryOriginalFailureDocument? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("original_failure")
+    val originalFailure: QueryOriginalFailureDocument? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("diagnostic_read_id")
     val diagnosticReadId: io.github.amichne.kast.protocol.contract.QueryDiagnosticReadIdentity? = null,
 )
 
@@ -44,7 +48,7 @@ internal sealed interface QueryCompletionEvidenceWireDocument {
     data class Retained(
         val result: QueryResultReference,
         @ProtocolCollectionConstraint(maximumItems = MAX_PROTOCOL_ITEMS) val preview: List<QueryResultItemWireDocument>,
-        val confirmedRows: ProtocolOffset,
+        @SerialName("confirmed_rows") val confirmedRows: ProtocolOffset,
         val question: QueryQuestionDocument,
         @EncodeDefault(EncodeDefault.Mode.ALWAYS)
         @SerialName("original_evidence_summary_state")

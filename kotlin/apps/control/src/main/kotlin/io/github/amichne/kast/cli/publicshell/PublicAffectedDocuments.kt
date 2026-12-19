@@ -11,19 +11,19 @@ import kotlinx.serialization.json.JsonElement
 /** The declaration kinds a symbols page names, as it spells them. */
 @Serializable
 internal enum class AffectedKind {
-    @SerialName("classlike") CLASSLIKE,
-    @SerialName("constructor") CONSTRUCTOR,
-    @SerialName("enum-entry") ENUM_ENTRY,
-    @SerialName("function") FUNCTION,
-    @SerialName("property") PROPERTY,
-    @SerialName("type-alias") TYPE_ALIAS,
+    CLASSLIKE,
+    CONSTRUCTOR,
+    ENUM_ENTRY,
+    FUNCTION,
+    PROPERTY,
+    TYPE_ALIAS,
 }
 
 /** A row of a symbols page. Any other row type is outside the affected contract and fails the decode. */
 @Serializable
 internal sealed interface AffectedRowDocument {
     @Serializable
-    @SerialName("exact-symbol")
+    @SerialName("EXACT_SYMBOL")
     data class ExactSymbol(
         /** An issued exact reference, copied unchanged; query admission owns its syntax. */
         val ref: String,
@@ -37,7 +37,11 @@ internal sealed interface AffectedRowDocument {
 @Serializable internal data class AffectedLocationDocument(val file: String, val range: AffectedRangeDocument)
 
 /** UTF-16 offsets in the file as Kast numbers it. */
-@Serializable internal data class AffectedRangeDocument(val startInclusive: Int, val endExclusive: Int)
+@Serializable
+internal data class AffectedRangeDocument(
+    @SerialName("start_inclusive") val startInclusive: Int,
+    @SerialName("end_exclusive") val endExclusive: Int,
+)
 
 /** The fields of a rejected query document that name why a listing proved no rows. */
 @Serializable
@@ -48,7 +52,7 @@ internal data class AffectedRejectedDocument(
 
 @Serializable
 internal enum class AffectedRejectedStatus {
-    @SerialName("rejected") REJECTED
+    REJECTED
 }
 
 /**
@@ -225,7 +229,7 @@ private constructor(
 internal data class AffectedRefusal(
     /** First, as the recipe shell reads a refusal from its opening characters. */
     @EncodeDefault(EncodeDefault.Mode.ALWAYS) val type: SitesRefusalType = SitesRefusalType.RECIPE_REJECTED,
-    val reason: AffectedRefusalReason,
+    @kotlinx.serialization.SerialName("failure") val reason: AffectedRefusalReason,
 )
 
 /** Each reason the affected command states no report, with the shell status it exits with. */

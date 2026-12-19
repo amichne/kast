@@ -53,9 +53,9 @@ class ImpactStringConstructionProjectionTest {
                     record.impactDocument().constructionRefined(),
                 )
                 .jsonObject
-        assertEquals(setOf("source", "templateRange", "entryRange", "inputRange", "kind"), encoded.keys)
+        assertEquals(setOf("source", "template_range", "entry_range", "input_range", "kind"), encoded.keys)
         assertEquals("CONSTANT_NULL_TEXT_WITHOUT_SOURCE_CONTENT", encoded.getValue("kind").jsonPrimitive.content)
-        val template = encoded.getValue("templateRange").jsonObject
+        val template = encoded.getValue("template_range").jsonObject
         assertEquals(setOf("start", "end"), template.keys)
         assertEquals("28", template.getValue("start").jsonPrimitive.content)
         assertEquals("42", template.getValue("end").jsonPrimitive.content)
@@ -80,7 +80,7 @@ class ImpactStringConstructionProjectionTest {
                 .jsonObject
                 .getValue("observation")
                 .jsonObject
-                .getValue("stringConstructions")
+                .getValue("string_constructions")
                 .jsonArray
                 .single(),
         )
@@ -142,7 +142,7 @@ class ImpactStringConstructionProjectionTest {
                 Json.encodeToJsonElement(ImpactFlowObligationEvidenceDocument.serializer(), document).jsonObject
             assertEquals("STRING_CONVERSION", encoded.getValue("type").jsonPrimitive.content)
             assertEquals(origin.name, encoded.getValue("origin").jsonPrimitive.content)
-            assertEquals(selection.compilerIdentity.value, encoded.getValue("compilerIdentity").jsonPrimitive.content)
+            assertEquals(selection.compilerIdentity.value, encoded.getValue("compiler_identity").jsonPrimitive.content)
             assertEquals(signature.canonicalEncoding().value, encoded.getValue("signature").jsonPrimitive.content)
         }
     }

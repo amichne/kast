@@ -2,7 +2,7 @@ package io.github.amichne.kast.relation.intellij
 
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleNotAppliedReasonDocument
-import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleProofDocument
+import io.github.amichne.kast.protocol.contract.InPlaceProofKind
 import io.github.amichne.kast.relation.contract.CallbackDependencyInvocationKind
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.CallbackInvocationScan
@@ -53,12 +53,12 @@ class EffectRuleCheckTest {
     @Test
     fun `a compiler proof names its source, and the rule changes nothing`() {
         assertEquals(
-            EffectRuleCheck.CompilerProven(DeclaredEffectsCheckRuleProofDocument.SCAN),
+            EffectRuleCheck.CompilerProven(InPlaceProofKind.COMPILER_SCAN),
             DeclaredCallbackEffectEvidence.Scanned(true, emptySet(), CallbackInvocationScan.EXHAUSTIVE)
                 .ruleCheck(exactlyOnce),
         )
         assertEquals(
-            EffectRuleCheck.CompilerProven(DeclaredEffectsCheckRuleProofDocument.BINARY_CONTRACT),
+            EffectRuleCheck.CompilerProven(InPlaceProofKind.BINARY_CONTRACT),
             DeclaredCallbackEffectEvidence.BinaryContract(CallbackDependencyInvocationKind.EXACTLY_ONCE)
                 .ruleCheck(exactlyOnce),
         )
@@ -90,22 +90,27 @@ class EffectRuleCheckTest {
     /** A check that could not finish its read never reports that a query applies the rule. */
     @Test
     fun `a limit leaves the rule unproven, even beside a cause the rule closes`() {
+        // Each limit keeps its own reason, so a client can tell a time limit from a work limit.
         val limits =
             listOf(
-                CallbackInvocationFlowCause.WORK_LIMIT_REACHED,
-                CallbackInvocationFlowCause.TIME_LIMIT_REACHED,
-                CallbackInvocationFlowCause.RESULT_LIMIT_REACHED,
-                CallbackInvocationFlowCause.BYTE_LIMIT_REACHED,
+                CallbackInvocationFlowCause.WORK_LIMIT_REACHED to
+                    DeclaredEffectsCheckRuleNotAppliedReasonDocument.WORK_LIMIT_REACHED,
+                CallbackInvocationFlowCause.TIME_LIMIT_REACHED to
+                    DeclaredEffectsCheckRuleNotAppliedReasonDocument.TIME_LIMIT_REACHED,
+                CallbackInvocationFlowCause.RESULT_LIMIT_REACHED to
+                    DeclaredEffectsCheckRuleNotAppliedReasonDocument.RESULT_LIMIT_REACHED,
+                CallbackInvocationFlowCause.BYTE_LIMIT_REACHED to
+                    DeclaredEffectsCheckRuleNotAppliedReasonDocument.BYTE_LIMIT_REACHED,
             )
-        for (limit in limits) {
+        for ((limit, reason) in limits) {
             for (effect in listOf(exactlyOnce, invokedBy)) {
                 assertEquals(
-                    EffectRuleCheck.Unproven(DeclaredEffectsCheckRuleNotAppliedReasonDocument.LIMIT_REACHED),
+                    EffectRuleCheck.Unproven(reason),
                     DeclaredCallbackEffectEvidence.Unavailable(limit).ruleCheck(effect),
                     "$limit $effect",
                 )
                 assertEquals(
-                    EffectRuleCheck.Unproven(DeclaredEffectsCheckRuleNotAppliedReasonDocument.LIMIT_REACHED),
+                    EffectRuleCheck.Unproven(reason),
                     scanned(false, CallbackInvocationFlowCause.NO_INVOCATION_PROVEN, limit).ruleCheck(effect),
                     "$limit $effect",
                 )

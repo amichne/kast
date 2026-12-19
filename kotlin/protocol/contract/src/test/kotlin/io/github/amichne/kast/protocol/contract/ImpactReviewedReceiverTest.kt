@@ -84,9 +84,9 @@ class ImpactReviewedReceiverTest {
             "CONDITIONAL_RECEIVER_TO_CALL_RESULT",
             relationship.getValue("relation").jsonObject.getValue("semantics").jsonPrimitive.content,
         )
-        assertEquals("NOT_ESTABLISHED", binding.getValue("actualExecution").jsonPrimitive.content)
-        assertEquals("NOT_ESTABLISHED", binding.getValue("invocationCount").jsonPrimitive.content)
-        val lines = binding.getValue("artifacts").jsonObject.getValue("functionLines").jsonObject
+        assertEquals("NOT_ESTABLISHED", binding.getValue("actual_execution").jsonPrimitive.content)
+        assertEquals("NOT_ESTABLISHED", binding.getValue("invocation_count").jsonPrimitive.content)
+        val lines = binding.getValue("artifacts").jsonObject.getValue("function_lines").jsonObject
         assertEquals("99", lines.getValue("first").jsonPrimitive.content)
         assertEquals("105", lines.getValue("last").jsonPrimitive.content)
     }
@@ -138,16 +138,16 @@ class ImpactReviewedReceiverTest {
                 .jsonArray
                 .single()
                 .jsonObject
-        assertEquals(setOf("type", "origin", "useRange", "binding"), premise.keys)
+        assertEquals(setOf("type", "origin", "use_range", "binding"), premise.keys)
         assertEquals("REVIEWED_CALLBACK_NORMAL_RETURN", premise.getValue("type").jsonPrimitive.content)
         assertEquals(
             "30",
             premise.getValue("origin").jsonObject.getValue("range").jsonObject.getValue("start").jsonPrimitive.content,
         )
-        assertEquals("90", premise.getValue("useRange").jsonObject.getValue("end").jsonPrimitive.content)
+        assertEquals("90", premise.getValue("use_range").jsonObject.getValue("end").jsonPrimitive.content)
         assertEquals(
             "NOT_ESTABLISHED",
-            premise.getValue("binding").jsonObject.getValue("actualExecution").jsonPrimitive.content,
+            premise.getValue("binding").jsonObject.getValue("actual_execution").jsonPrimitive.content,
         )
         assertEquals(transfer, Json.decodeFromString<ImpactReviewedValueTransferDocument>(encoded))
         assertThrows(SerializationException::class.java) {

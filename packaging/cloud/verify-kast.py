@@ -69,7 +69,7 @@ def execute(arguments: tuple[str, ...], workspace: Path, timeout: int) -> Comman
 
 
 def complete_symbol(raw: object, expected: str) -> VerifiedSymbol | Failure:
-    if not isinstance(raw, dict) or raw.get("type") != "complete":
+    if not isinstance(raw, dict) or raw.get("type") != "COMPLETE":
         return Failure.INCOMPLETE
     document = raw.get("document")
     if not isinstance(document, dict):
@@ -78,7 +78,7 @@ def complete_symbol(raw: object, expected: str) -> VerifiedSymbol | Failure:
     question = document.get("question")
     proof_model = question.get("proof_model") if isinstance(question, dict) else None
     if (
-        document.get("status") != "complete"
+        document.get("status") != "COMPLETE"
         or not isinstance(coverage, dict)
         or coverage.get("exhaustive") is not True
         or not isinstance(summary, dict)
@@ -96,9 +96,9 @@ def complete_symbol(raw: object, expected: str) -> VerifiedSymbol | Failure:
     row = rows[0]
     signature = row.get("signature")
     if (
-        row.get("type") != "exact-symbol"
+        row.get("type") != "EXACT_SYMBOL"
         or not isinstance(signature, dict)
-        or signature.get("qualifiedIdentity") != expected
+        or signature.get("qualified_identity") != expected
     ):
         return Failure.UNEXPECTED_SYMBOL
     return VerifiedSymbol(expected)

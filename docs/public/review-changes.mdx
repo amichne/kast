@@ -47,7 +47,7 @@ Kast maps each changed line to the smallest enclosing declaration and each enclo
 [Select the exact declaration](/find-uses#select-an-overload) and save its reference as `ref`. Keep the list of affected files before you edit the source.
 
 ```shell
-kast recipe collect --ref "$ref" --terminal trace
+kast recipe collect --ref "$ref" --then=trace
 ```
 
 This traces references, implementations or overrides, direct callers and one more layer of callers.

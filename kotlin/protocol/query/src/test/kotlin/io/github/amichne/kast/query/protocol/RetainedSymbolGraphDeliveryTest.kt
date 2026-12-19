@@ -106,7 +106,7 @@ class RetainedSymbolGraphDeliveryTest {
         assertEquals(listOf("SOURCE"), fields.map { it.jsonPrimitive.content })
         assertFalse("presentation_output" in compact)
         val verboseFields = full.getValue("presentation_output").jsonObject.getValue("fields").jsonArray
-        assertEquals(listOf("source"), verboseFields.map { it.jsonPrimitive.content })
+        assertEquals(listOf("SOURCE"), verboseFields.map { it.jsonPrimitive.content })
         assertEquals(full.getValue("qualification"), compact.getValue("qualification"))
         assertEquals(full.getValue("failures"), compact.getValue("failures"))
         assertTrue(compact.getValue("items").jsonArray.all { "source" !in it.jsonObject })
@@ -153,8 +153,8 @@ class RetainedSymbolGraphDeliveryTest {
                 item.jsonObject.getValue("connections").jsonArray.map { link ->
                     val restored = reconstruction.connection(link.jsonPrimitive.content)
                     listOf(
-                        restored.source.getValue("qualifiedIdentity").jsonPrimitive.content,
-                        restored.target.getValue("qualifiedIdentity").jsonPrimitive.content,
+                        restored.source.getValue("qualified_identity").jsonPrimitive.content,
+                        restored.target.getValue("qualified_identity").jsonPrimitive.content,
                         restored.evidence.getValue("meaning").jsonPrimitive.content,
                         "SOURCE_TO_TARGET",
                         restored.evidence
@@ -162,7 +162,7 @@ class RetainedSymbolGraphDeliveryTest {
                             .jsonObject
                             .getValue("range")
                             .jsonObject
-                            .getValue("startInclusive")
+                            .getValue("start_inclusive")
                             .jsonPrimitive
                             .content,
                         restored.evidence.getValue("provenance").jsonPrimitive.content,
@@ -179,11 +179,11 @@ class RetainedSymbolGraphDeliveryTest {
                 listOf(
                     "fixture.owner${index % 2}",
                     "sample.subject",
-                    "references",
+                    "REFERENCES",
                     "SOURCE_TO_TARGET",
                     "${100 + index * 16}",
-                    "k2-authored-source",
-                    "exact-compiler-confirmed",
+                    "K2_AUTHORED_SOURCE",
+                    "EXACT_COMPILER_CONFIRMED",
                 )
             }
         assertEquals(expected, observed)
@@ -208,5 +208,5 @@ private data class ExpectedSymbolPresentationOutput(
 
 @Serializable
 private enum class ExpectedSymbolPresentationKind {
-    @SerialName("symbols") SYMBOLS
+    @SerialName("SYMBOLS") SYMBOLS
 }

@@ -38,7 +38,7 @@ class AdmittedReadRejectionSchemaTest {
                     ),
                     document.keys,
                 )
-                assertEquals("rejected", document.getValue("status").jsonPrimitive.content)
+                assertEquals("REJECTED", document.getValue("status").jsonPrimitive.content)
                 val reason =
                     if (case.operation == CanonicalOperation.QUERY_RUN)
                         document.getValue("rejection").jsonObject.getValue("type")
@@ -68,7 +68,7 @@ class AdmittedReadRejectionSchemaTest {
                         AdmittedDiagnosticCheckRejection(DiagnosticCheckRejection.OUTPUT_GRANT_TOO_SMALL, report)
                     )
                 ),
-                "output-grant-too-small",
+                "OUTPUT_GRANT_TOO_SMALL",
             ),
             Case(
                 CanonicalOperation.SOURCE_READ,
@@ -77,14 +77,14 @@ class AdmittedReadRejectionSchemaTest {
                         AdmittedSourceReadRejection(SourceReadRejection.COMPILER_ANALYSIS_UNAVAILABLE, report)
                     )
                 ),
-                "compiler-analysis-unavailable",
+                "COMPILER_ANALYSIS_UNAVAILABLE",
             ),
             Case(
                 CanonicalOperation.QUERY_RUN,
                 CanonicalQueryCliDocuments.project(
                     OperationOutcome.Rejected(AdmittedQueryRunRejection(QueryRunRejection.WorkspaceNotReady, report))
                 ),
-                "workspace-not-ready",
+                "WORKSPACE_NOT_READY",
             ),
         )
 

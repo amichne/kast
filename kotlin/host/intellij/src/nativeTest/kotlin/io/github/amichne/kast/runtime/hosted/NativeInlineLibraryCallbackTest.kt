@@ -4,7 +4,7 @@ import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.protocol.contract.CompilerSignatureDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleBindingDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleOriginDocument
-import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleProofDocument
+import io.github.amichne.kast.protocol.contract.InPlaceProofKind
 import io.github.amichne.kast.protocol.contract.QueryCallbackBindingDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackDependencyContractAuthorityDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackDependencyContractProvenanceDocument
@@ -43,7 +43,7 @@ internal class NativeInlineLibraryCallbackTest : NativeDeclaredEffectSetFixtureT
                 "stdlib.runCatching" to
                     DeclaredEffectsCheckRuleBindingDocument.CompilerProven(
                         DeclaredEffectsCheckRuleOriginDocument.LIBRARY,
-                        DeclaredEffectsCheckRuleProofDocument.INLINE_PARAMETER,
+                        InPlaceProofKind.INLINE_PARAMETER,
                     )
             ),
             checkedRules(fixture),
@@ -99,7 +99,7 @@ internal class NativeInlineLibraryCallbackTest : NativeDeclaredEffectSetFixtureT
         )
         assertEquals(QueryCallbackDependencyInvocationKindDocument.UNKNOWN, binding.invocationKind)
         val authority = binding.authority as QueryCallbackDependencyContractAuthorityDocument.Binary
-        assertEquals(QueryCallbackDependencyContractProvenanceDocument.KOTLIN_INLINE_PARAMETER, authority.provenance)
+        assertEquals(QueryCallbackDependencyContractProvenanceDocument.INLINE_PARAMETER, authority.provenance)
     }
 
     private fun prepare(caller: Pair<String, String>): NativeScopedTraceFixture =

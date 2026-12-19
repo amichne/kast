@@ -33,8 +33,9 @@ enum class ImpactReviewedStringListRuleDocument {
 
 @Serializable
 data class ImpactReviewedStringListSectionDocument(
-    val sourceEntry: ProtocolText,
+    @SerialName("source_entry") val sourceEntry: ProtocolText,
     @ProtocolStringConstraint(pattern = "^[0-9a-f]{64}$", minimumLength = 64, maximumLength = 64)
+    @SerialName("source_entry_sha256")
     val sourceEntrySha256: ProtocolText,
     val lines: ImpactReviewedSourceLinesDocument,
 )
@@ -43,10 +44,13 @@ data class ImpactReviewedStringListSectionDocument(
 data class ImpactReviewedStringListArtifactDocument(
     val rule: ImpactReviewedStringListRuleDocument,
     @ProtocolStringConstraint(pattern = "^[0-9a-f]{64}$", minimumLength = 64, maximumLength = 64)
+    @SerialName("binary_artifact_sha256")
     val binaryArtifactSha256: ProtocolText,
     @ProtocolStringConstraint(pattern = "^[0-9a-f]{64}$", minimumLength = 64, maximumLength = 64)
+    @SerialName("source_artifact_sha256")
     val sourceArtifactSha256: ProtocolText,
     @ProtocolCollectionConstraint(maximumItems = 3)
+    @SerialName("source_sections")
     val sourceSections: BoundedProtocolList<ImpactReviewedStringListSectionDocument>,
     @ProtocolCollectionConstraint(maximumItems = 5)
     val classes: BoundedProtocolList<ImpactReviewedClassEvidenceDocument>,
@@ -56,8 +60,8 @@ data class ImpactReviewedStringListArtifactDocument(
 data class ImpactReviewedStringListInputDocument(
     val formal: ImpactReviewedVarargFormalDocument,
     val artifact: ImpactReviewedStringListArtifactDocument,
-    val actualArgumentCount: QueryDiscoveryCountDocument,
-    val actualArgumentRanges: BoundedProtocolList<ImpactSourceRangeDocument>,
+    @SerialName("actual_argument_count") val actualArgumentCount: QueryDiscoveryCountDocument,
+    @SerialName("actual_argument_ranges") val actualArgumentRanges: BoundedProtocolList<ImpactSourceRangeDocument>,
     val arguments: BoundedProtocolList<ImpactReviewedStringVarargArgumentDocument>,
 )
 
@@ -65,17 +69,17 @@ data class ImpactReviewedStringListInputDocument(
 data class ImpactReviewedDirectFormalKeyDocument(
     val binding: ImpactReviewedValueBindingDocument,
     val formal: ImpactFormalParameterDocument,
-    val tupleOrigin: ImpactReviewedTupleOriginDocument,
-    val keyRange: ImpactSourceRangeDocument,
-    val returnRange: ImpactSourceRangeDocument,
+    @SerialName("tuple_origin") val tupleOrigin: ImpactReviewedTupleOriginDocument,
+    @SerialName("key_range") val keyRange: ImpactSourceRangeDocument,
+    @SerialName("return_range") val returnRange: ImpactSourceRangeDocument,
 )
 
 @Serializable
 data class ImpactReviewedDistinctStringKeysDocument(
     val input: ImpactReviewedStringListInputDocument,
     val key: ImpactReviewedDirectFormalKeyDocument,
-    val associationInvocation: ImpactInvocationReferenceDocument,
-    val receiverRange: ImpactSourceRangeDocument,
+    @SerialName("association_invocation") val associationInvocation: ImpactInvocationReferenceDocument,
+    @SerialName("receiver_range") val receiverRange: ImpactSourceRangeDocument,
 )
 
 @Serializable

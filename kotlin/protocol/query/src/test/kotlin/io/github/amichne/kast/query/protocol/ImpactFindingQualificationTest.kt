@@ -203,7 +203,8 @@ class ImpactFindingQualificationTest {
                 (QueryImpactTerminal.Unresolved.ReadRejected(rejection).findingDocument().value()
                         as ImpactFindingTerminalDocument.UnresolvedRead)
                     .rejection as ImpactReadRejectionDocument.Contract
-            assertEquals(cause.name, projected.cause.name)
+            // A limit has one wire spelling, `_LIMIT_REACHED`; every other cause keeps its own name.
+            assertEquals(cause.name.replace("_LIMIT_EXCEEDED", "_LIMIT_REACHED"), projected.cause.name)
             assertEquals(2L, projected.examinedWorkUnits.value)
         }
     }

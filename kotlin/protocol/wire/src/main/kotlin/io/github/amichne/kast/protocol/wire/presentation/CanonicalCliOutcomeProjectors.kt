@@ -25,6 +25,7 @@ import io.github.amichne.kast.protocol.contract.QueryRunResult
 import io.github.amichne.kast.protocol.contract.SourceReadFailure
 import io.github.amichne.kast.protocol.contract.SourceReadQualification
 import io.github.amichne.kast.protocol.contract.SourceReadResult
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 val sourceReadCliProjector =
@@ -134,10 +135,8 @@ fun canonicalRejectedDocument(
     rejectedDocumentFactory.create(
         RejectedCliDocument(
             operation = operation.id.value,
-            status = "rejected",
+            status = "REJECTED",
             reason = reason,
             executionBudget = executionBudget,
         )
     )
-
-fun Enum<*>.cliName(): String = name.lowercase().replace('_', '-')

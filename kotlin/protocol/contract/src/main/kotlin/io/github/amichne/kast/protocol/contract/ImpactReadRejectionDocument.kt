@@ -16,7 +16,7 @@ sealed interface ImpactReadRejectionDocument {
         val source: ImpactValueSiteReferenceDocument,
         val domain: ImpactRequestedBoundaryDocument,
         val cause: ImpactNativeReadRejectionDocument,
-        val examinedWorkUnits: QueryDiscoveryCountDocument,
+        @SerialName("examined_work_units") val examinedWorkUnits: QueryDiscoveryCountDocument,
     ) : ImpactReadRejectionDocument
 
     @Serializable
@@ -25,15 +25,15 @@ sealed interface ImpactReadRejectionDocument {
         val source: ImpactValueSiteReferenceDocument,
         val domain: ImpactRequestedBoundaryDocument,
         val cause: ImpactReadContractRejectionDocument,
-        val examinedWorkUnits: QueryDiscoveryCountDocument,
+        @SerialName("examined_work_units") val examinedWorkUnits: QueryDiscoveryCountDocument,
     ) : ImpactReadRejectionDocument
 }
 
 @Serializable
 enum class ImpactReadContractRejectionDocument {
     INVALID_PROGRESS,
-    WORK_LIMIT_EXCEEDED,
-    RESULT_LIMIT_EXCEEDED,
+    WORK_LIMIT_REACHED,
+    RESULT_LIMIT_REACHED,
     DETACHED_CAPACITY_EXCEEDED,
     DOMAIN_MISMATCH,
     SOURCE_MISMATCH,

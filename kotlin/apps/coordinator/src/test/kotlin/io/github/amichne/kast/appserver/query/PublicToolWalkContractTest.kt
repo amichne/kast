@@ -101,13 +101,13 @@ class PublicToolWalkContractTest {
             val request = encoded.jsonObject.getValue("request").jsonObject
             val walk = request.getValue("steps").jsonArray.single().jsonObject
             assertEquals("WALK", walk.getValue("type").jsonPrimitive.content)
-            assertEquals(3, walk.getValue("maximumDepth").jsonPrimitive.int)
-            val output = request.getValue("terminalStep").jsonObject.getValue("output").jsonObject
+            assertEquals(3, walk.getValue("maximum_depth").jsonPrimitive.int)
+            val output = request.getValue("terminal_step").jsonObject.getValue("output").jsonObject
             assertEquals("TRAVERSAL_RECORDS", output.getValue("type").jsonPrimitive.content)
             if (provided == fanOut) {
                 val strategy = walk.getValue("strategy").jsonObject
                 assertEquals("BOUNDED_FAN_OUT", strategy.getValue("type").jsonPrimitive.content)
-                assertEquals(2, strategy.getValue("maximumEdgesPerNode").jsonPrimitive.int)
+                assertEquals(2, strategy.getValue("maximum_edges_per_node").jsonPrimitive.int)
             }
             val admitted = PublicToolContract.admit(PublicToolIdentity.QUERY_SYMBOLS, encoded) as Refinement.Refined
             val run = (admitted.value.canonical as PublicToolCanonical.Query).request as QueryRunRequest.Run

@@ -171,13 +171,14 @@ internal class AutomaticSymbolQueryRunner(
         private fun nextBudget(): Refinement<QueryBudget, QueryInvocationTransition.Stopped> {
             if (policy.cancelled()) return stopped(QueryInvocationStop.CANCELLED)
             val elapsed = (policy.nanoTime() - started).coerceAtLeast(0L) / 1_000_000L
-            if (!allowance.resources.hasTimeRemaining(elapsed)) return stopped(QueryInvocationStop.TIME_LIMIT)
+            if (!allowance.resources.hasTimeRemaining(elapsed)) return stopped(QueryInvocationStop.TIME_LIMIT_REACHED)
             consumedWork = consumedWork.saturatedAdd(1L)
-            if (!allowance.resources.hasWorkCapacity(consumedWork)) return stopped(QueryInvocationStop.WORK_LIMIT)
+            if (!allowance.resources.hasWorkCapacity(consumedWork))
+                return stopped(QueryInvocationStop.WORK_LIMIT_REACHED)
             val resources =
                 when (val remaining = allowance.resources.remainingAfter(consumedWork, elapsed)) {
                     is Refinement.Refined -> remaining.value
-                    is Refinement.Rejected -> return stopped(QueryInvocationStop.WORK_LIMIT)
+                    is Refinement.Rejected -> return stopped(QueryInvocationStop.WORK_LIMIT_REACHED)
                 }
             return when (val admitted = retentionAdmission(QueryInvocationRetentionStage.BEFORE_EXECUTION).capacity) {
                 QueryInvocationRetentionCapacity.Unlimited -> Refinement.Refined(allowance.copy(resources = resources))
@@ -262,8 +263,8 @@ internal class AutomaticSymbolQueryRunner(
             if (stop == QueryInvocationStop.TERMINAL_INCOMPLETE) return facts.progress
             val resumableStops =
                 setOf(
-                    QueryInvocationStop.WORK_LIMIT,
-                    QueryInvocationStop.TIME_LIMIT,
+                    QueryInvocationStop.WORK_LIMIT_REACHED,
+                    QueryInvocationStop.TIME_LIMIT_REACHED,
                     QueryInvocationStop.CANCELLED,
                     QueryInvocationStop.BUDGET_INCREASE_REQUIRED,
                 )

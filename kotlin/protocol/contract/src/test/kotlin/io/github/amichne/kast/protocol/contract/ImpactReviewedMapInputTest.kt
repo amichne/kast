@@ -51,10 +51,10 @@ class ImpactReviewedMapInputTest {
             "CONDITIONAL_RECEIVER_CONTENT_TO_CALLBACK_PARAMETER",
             relation.getValue("semantics").jsonPrimitive.content,
         )
-        assertEquals("NOT_ESTABLISHED", authority.getValue("actualExecution").jsonPrimitive.content)
-        assertEquals("NOT_ESTABLISHED", authority.getValue("invocationCount").jsonPrimitive.content)
+        assertEquals("NOT_ESTABLISHED", authority.getValue("actual_execution").jsonPrimitive.content)
+        assertEquals("NOT_ESTABLISHED", authority.getValue("invocation_count").jsonPrimitive.content)
         val owner =
-            encoded.getValue("target").jsonObject.getValue("executionOwner").jsonObject.getValue("binding").jsonObject
+            encoded.getValue("target").jsonObject.getValue("execution_owner").jsonObject.getValue("binding").jsonObject
         assertFalse("semantics" in owner)
         assertEquals("KOTLIN_2_4_21_ITERABLE_MAP_V1", owner.getValue("rule").jsonPrimitive.content)
         val steps =

@@ -19,61 +19,61 @@ private const val MAX_SOURCE_READ_TEXT_LENGTH = 1_048_576
 
 @Serializable
 enum class SourceBodyKindDocument {
-    @SerialName("callable") CALLABLE,
-    @SerialName("class") CLASS,
+    CALLABLE,
+    CLASS,
 }
 
 @Serializable
 enum class SourceEnclosingRegionKindDocument {
-    @SerialName("declaration") DECLARATION,
-    @SerialName("callable-body") CALLABLE_BODY,
-    @SerialName("class-body") CLASS_BODY,
+    DECLARATION,
+    CALLABLE_BODY,
+    CLASS_BODY,
 }
 
 @Serializable
 sealed interface SourceRegionSelectionDocument {
-    @Serializable @SerialName("anchor") data object Anchor : SourceRegionSelectionDocument
+    @Serializable @SerialName("ANCHOR") data object Anchor : SourceRegionSelectionDocument
 
-    @Serializable @SerialName("body") data class Body(val kind: SourceBodyKindDocument) : SourceRegionSelectionDocument
+    @Serializable @SerialName("BODY") data class Body(val kind: SourceBodyKindDocument) : SourceRegionSelectionDocument
 
-    @Serializable @SerialName("file") data object File : SourceRegionSelectionDocument
+    @Serializable @SerialName("FILE") data object File : SourceRegionSelectionDocument
 
     @Serializable
-    @SerialName("enclosing")
+    @SerialName("ENCLOSING")
     data class Enclosing(val kind: SourceEnclosingRegionKindDocument) : SourceRegionSelectionDocument
 }
 
 @Serializable
 enum class SourceDeclarationKindDocument {
-    @SerialName("classlike") CLASSLIKE,
-    @SerialName("constructor") CONSTRUCTOR,
-    @SerialName("enum-entry") ENUM_ENTRY,
-    @SerialName("function") FUNCTION,
-    @SerialName("property") PROPERTY,
-    @SerialName("type-alias") TYPE_ALIAS,
+    CLASSLIKE,
+    CONSTRUCTOR,
+    ENUM_ENTRY,
+    FUNCTION,
+    PROPERTY,
+    TYPE_ALIAS,
 }
 
 @Serializable
 enum class SourceDeclarationVisibilityDocument {
-    @SerialName("public") PUBLIC,
-    @SerialName("protected") PROTECTED,
-    @SerialName("internal") INTERNAL,
-    @SerialName("private") PRIVATE,
-    @SerialName("local") LOCAL,
+    PUBLIC,
+    PROTECTED,
+    INTERNAL,
+    PRIVATE,
+    LOCAL,
 }
 
 @Serializable
 enum class SourceContainmentDocument {
-    @SerialName("direct") DIRECT,
-    @SerialName("descendants") DESCENDANTS,
+    DIRECT,
+    DESCENDANTS,
 }
 
 @Serializable
 sealed interface SourceVisibilitySelectionDocument {
-    @Serializable @SerialName("any") data object Any : SourceVisibilitySelectionDocument
+    @Serializable @SerialName("ANY") data object Any : SourceVisibilitySelectionDocument
 
     @Serializable
-    @SerialName("exact")
+    @SerialName("EXACT")
     data class Exact(
         @ProtocolCollectionConstraint(minimumItems = 1, uniqueItems = true)
         val values: List<SourceDeclarationVisibilityDocument>
@@ -83,26 +83,26 @@ sealed interface SourceVisibilitySelectionDocument {
 @Serializable
 sealed interface SourceEntityFilterDocument {
     @Serializable
-    @SerialName("declaration")
+    @SerialName("DECLARATION")
     data class Declarations(
         @ProtocolCollectionConstraint(minimumItems = 1, uniqueItems = true)
         val kinds: List<SourceDeclarationKindDocument>,
         val visibility: SourceVisibilitySelectionDocument,
     ) : SourceEntityFilterDocument
 
-    @Serializable @SerialName("parameters") data object Parameters : SourceEntityFilterDocument
+    @Serializable @SerialName("PARAMETERS") data object Parameters : SourceEntityFilterDocument
 
-    @Serializable @SerialName("calls") data object Calls : SourceEntityFilterDocument
+    @Serializable @SerialName("CALLS") data object Calls : SourceEntityFilterDocument
 
-    @Serializable @SerialName("references") data object References : SourceEntityFilterDocument
+    @Serializable @SerialName("REFERENCES") data object References : SourceEntityFilterDocument
 }
 
 @Serializable
 sealed interface SourceEntitySelectionDocument {
-    @Serializable @SerialName("none") data object None : SourceEntitySelectionDocument
+    @Serializable @SerialName("NONE") data object None : SourceEntitySelectionDocument
 
     @Serializable
-    @SerialName("matching")
+    @SerialName("MATCHING")
     data class Matching(
         val containment: SourceContainmentDocument,
         @ProtocolCollectionConstraint(minimumItems = 1, uniqueItems = true)
@@ -141,21 +141,24 @@ internal object SourceLineCountDocumentSerializer :
 
 @Serializable
 sealed interface SourceTextRequestDocument {
-    @Serializable @SerialName("complete") data object Complete : SourceTextRequestDocument
+    @Serializable @SerialName("COMPLETE") data object Complete : SourceTextRequestDocument
 
-    @Serializable @SerialName("none") data object None : SourceTextRequestDocument
+    @Serializable @SerialName("NONE") data object None : SourceTextRequestDocument
 
     @Serializable
-    @SerialName("window")
+    @SerialName("WINDOW")
     data class Window(
-        val beforeLines: SourceLineCountDocument,
-        val afterLines: SourceLineCountDocument,
+        @SerialName("before_lines") val beforeLines: SourceLineCountDocument,
+        @SerialName("after_lines") val afterLines: SourceLineCountDocument,
     ) : SourceTextRequestDocument
 
     @Serializable
-    @SerialName("excerpt")
-    data class Excerpt(@ProtocolIntegerConstraint(minimum = 1, maximum = 1000) val maxLines: SourceLineCountDocument) :
-        SourceTextRequestDocument
+    @SerialName("EXCERPT")
+    data class Excerpt(
+        @ProtocolIntegerConstraint(minimum = 1, maximum = 1000)
+        @SerialName("max_lines")
+        val maxLines: SourceLineCountDocument
+    ) : SourceTextRequestDocument
 }
 
 enum class SourceEntityLimitDocumentFailure {
@@ -216,15 +219,15 @@ internal object SourceTextByteLimitDocumentSerializer :
 
 @Serializable
 sealed interface SourceReadPageDocument {
-    @Serializable @SerialName("first") data object First : SourceReadPageDocument
+    @Serializable @SerialName("FIRST") data object First : SourceReadPageDocument
 
-    @Serializable @SerialName("continue") data class Continue(val continuation: ProtocolText) : SourceReadPageDocument
+    @Serializable @SerialName("CONTINUE") data class Continue(val continuation: ProtocolText) : SourceReadPageDocument
 }
 
 @Serializable
 enum class SourceReadFormatDocument {
-    @SerialName("expanded") EXPANDED,
-    @SerialName("compact") COMPACT,
+    EXPANDED,
+    COMPACT,
 }
 
 @Serializable(with = SourceReadRequestSerializer::class)
@@ -235,8 +238,10 @@ data class SourceReadRequest(
     val region: SourceRegionSelectionDocument,
     val entities: SourceEntitySelectionDocument,
     val text: SourceTextRequestDocument,
+    @SerialName("entity_limit")
     val entityLimit: SourceEntityLimitDocument =
         sourceReadDefault(SourceEntityLimitDocument.parse(DEFAULT_SOURCE_ENTITY_LIMIT)),
+    @SerialName("text_byte_limit")
     val textByteLimit: SourceTextByteLimitDocument =
         sourceReadDefault(SourceTextByteLimitDocument.parse(DEFAULT_SOURCE_TEXT_BYTE_LIMIT)),
     val page: SourceReadPageDocument = SourceReadPageDocument.First,

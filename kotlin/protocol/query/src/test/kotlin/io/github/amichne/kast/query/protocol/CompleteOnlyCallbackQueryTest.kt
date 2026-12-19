@@ -242,7 +242,7 @@ internal class CompleteOnlyCallbackQueryTest : CompleteOnlyCallbackQueryCase() {
                 .jsonObject
                 .getValue("detail")
                 .jsonObject
-        val graph = encoded.getValue("cause").jsonObject.getValue("graphFailure").jsonObject
+        val graph = encoded.getValue("cause").jsonObject.getValue("graph_failure").jsonObject
         assertTrue("cause" in graph)
         assertEquals("STORED_CALLBACK", graph.getValue("cause").jsonObject.getValue("cause").jsonPrimitive.content)
         val subject = graph.getValue("subject").jsonObject

@@ -6,7 +6,7 @@
     {
       "type": "function",
       "name": "query_symbols",
-      "description": "Choose the operation before execution. QUERY is the pipeline envelope, not a separate analysis algorithm.\n\nSELECT: use SEARCH_DECLARATIONS, ALL_DECLARATIONS, AT_LOCATION or issued SYMBOL_REFS to return declarations; no relationship expansion is implicit.\n\nRELATION/TRAVERSAL: EXPAND_RELATION follows one compiler-confirmed relationship hop; WALK repeats one selected relation to an explicit maximumDepth and returns depth-bearing TRAVERSAL_RECORDS. CALLERS follows incoming calls; CALLEES follows outgoing calls, including constructors.\n\nTRACE: a fixed affected-use recipe over exact declarations: references, implementations or overrides, direct callers, and one further caller layer. It returns grouped SYMBOLS with proven connections and occurrences; it has no arbitrary depth control and does not follow runtime values.\n\nIMPACT: a forward Kotlin value investigation from an exact producer invocation, requiring enclosing and callable refs plus the whole invocation range. It returns VALUE_PATHS or IMPACT_WITNESS; model-assisted transfers and unresolved boundaries keep their qualifications. It is not a general declaration dependency walk.\n\nExpansion scope restricts destinations independently of discovery scope. None of these proves runtime behavior or unrestricted transitive reachability.\n\nREAD_RESULT and RESUME only deliver produced evidence; READ_SOURCE reads source under an issued selector. Use simple exact-name flags for discovery; use one JSON RUN request for WALK or IMPACT. Inspect only the needed syntax after choosing the operation.\n\nEvery RUN uses the complete-only policy unless it sets acceptedCompleteness to PARTIAL. A complete-only RUN that is known to be partial before its read refuses at once. Its proof model is COMPILER_RESOLVED_STATIC_V1, or COMPILER_RESOLVED_DECLARED_EFFECTS_V1 when the run applies a declared effect set. Preserve incomplete answers and recovery evidence. Presentation limits do not reduce the semantic question. Copy issued references unchanged; inspect overload signatures before exact selection.",
+      "description": "Choose the operation before execution. QUERY is the pipeline envelope, not a separate analysis algorithm.\n\nSELECT: use SEARCH_DECLARATIONS, ALL_DECLARATIONS, AT_LOCATION or issued SYMBOL_REFS to return declarations; no relationship expansion is implicit.\n\nRELATION/TRAVERSAL: EXPAND_RELATION follows one compiler-confirmed relationship hop; WALK repeats one selected relation to an explicit maximum_depth and returns depth-bearing TRAVERSAL_RECORDS. CALLERS follows incoming calls; CALLEES follows outgoing calls, including constructors.\n\nTRACE: a fixed affected-use recipe over exact declarations: references, implementations or overrides, direct callers, and one further caller layer. It returns grouped SYMBOLS with proven connections and occurrences; it has no arbitrary depth control and does not follow runtime values.\n\nIMPACT: a forward Kotlin value investigation from an exact producer invocation, requiring enclosing and callable refs plus the whole invocation range. It returns VALUE_PATHS or IMPACT_WITNESS; model-assisted transfers and unresolved boundaries keep their qualifications. It is not a general declaration dependency walk.\n\nExpansion scope restricts destinations independently of discovery scope. None of these proves runtime behavior or unrestricted transitive reachability.\n\nREAD_RESULT and RESUME only deliver produced evidence; READ_SOURCE reads source under an issued selector. Use simple exact-name flags for discovery; use one JSON RUN request for WALK or IMPACT. Inspect only the needed syntax after choosing the operation.\n\nEvery RUN uses the complete-only policy unless it sets accepted_completeness to PARTIAL. A complete-only RUN that is known to be partial before its read refuses at once. Its proof model is COMPILER_RESOLVED_STATIC_V1, or COMPILER_RESOLVED_DECLARED_EFFECTS_V1 when the run applies a declared effect set. Preserve incomplete answers and recovery evidence. Presentation limits do not reduce the semantic question. Copy issued references unchanged; inspect overload signatures before exact selection.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -35,13 +35,13 @@
                 ],
                 "default": "DIRECTORY"
               },
-              "relativeDirectoryPath": {
+              "relative_directory_path": {
                 "type": "string",
                 "description": "Directory relative to the session workspace root, such as services/orders. Use '.' for the root. Not a file path, absolute path, glob, or package name. Parent traversal and non-canonical paths are rejected by server admission.",
                 "minLength": 1,
                 "maxLength": 1048576
               },
-              "includeSubdirectories": {
+              "include_subdirectories": {
                 "type": [
                   "boolean",
                   "null"
@@ -49,7 +49,7 @@
                 "description": "true includes the named directory and nested directories; false selects only the named directory.",
                 "default": true
               },
-              "sourceSetNames": {
+              "source_set_names": {
                 "type": [
                   "array",
                   "null"
@@ -68,7 +68,7 @@
             },
             "required": [
               "type",
-              "relativeDirectoryPath"
+              "relative_directory_path"
             ],
             "additionalProperties": false
           },
@@ -82,13 +82,13 @@
                 ],
                 "default": "PACKAGE"
               },
-              "packageName": {
+              "package_name": {
                 "type": "string",
                 "description": "Semantic Kotlin package name, such as com.example.orders. Not a filesystem path. Uses Kast's supported package-name grammar.",
                 "minLength": 1,
                 "maxLength": 1048576
               },
-              "includeSubpackages": {
+              "include_subpackages": {
                 "type": [
                   "boolean",
                   "null"
@@ -96,7 +96,7 @@
                 "description": "true includes the named package and subpackages; false selects only the named package.",
                 "default": true
               },
-              "sourceSetNames": {
+              "source_set_names": {
                 "type": [
                   "array",
                   "null"
@@ -115,7 +115,7 @@
             },
             "required": [
               "type",
-              "packageName"
+              "package_name"
             ],
             "additionalProperties": false
           },
@@ -129,13 +129,13 @@
                 ],
                 "default": "SEARCH_DECLARATIONS"
               },
-              "declarationName": {
+              "declaration_name": {
                 "type": "string",
                 "description": "Simple declaration name. Not a signature, source-text query, or qualified name.",
                 "minLength": 1,
                 "maxLength": 256
               },
-              "nameMatch": {
+              "name_match": {
                 "type": [
                   "string",
                   "null"
@@ -147,7 +147,7 @@
                 ],
                 "description": "Omission or null means exact, case-sensitive declaration-name matching. Exact matching returns every matching overload; it does not select one overload. Fuzzy matching requires explicit opt-in."
               },
-              "localDeclarations": {
+              "local_declarations": {
                 "type": [
                   "string",
                   "null"
@@ -159,7 +159,7 @@
                 ],
                 "description": "Omission or null excludes declarations inside function bodies and initializers; the answer states it. INCLUDE also searches them, which reads source and is much slower."
               },
-              "declarationKinds": {
+              "declaration_kinds": {
                 "type": [
                   "array",
                   "null"
@@ -193,7 +193,7 @@
             },
             "required": [
               "type",
-              "declarationName"
+              "declaration_name"
             ],
             "additionalProperties": false,
             "description": "Find declarations and establish exact symbol identities. Exact-name discovery uses name indexes and a supplemental declaration scan in the admitted scope to prove completeness. Apply known directory, package, source-set and declaration-kind constraints before discovery. Source scope restricts discovery only, not later expansion destinations."
@@ -208,7 +208,7 @@
                 ],
                 "default": "ALL_DECLARATIONS"
               },
-              "declarationKinds": {
+              "declaration_kinds": {
                 "type": [
                   "array",
                   "null"
@@ -257,7 +257,7 @@
                 ],
                 "default": "SYMBOL_REFS"
               },
-              "symbolRefs": {
+              "symbol_refs": {
                 "type": "array",
                 "items": {
                   "type": "string",
@@ -271,7 +271,7 @@
             },
             "required": [
               "type",
-              "symbolRefs"
+              "symbol_refs"
             ],
             "additionalProperties": false
           },
@@ -527,7 +527,7 @@
                 ],
                 "description": "One semantic hop. callers means declarations calling the current symbols; callees means declarations called by them. Choose output type occurrences to return individual relation facts, including repeated use sites."
               },
-              "expansionScope": {
+              "expansion_scope": {
                 "anyOf": [
                   {
                     "$ref": "#/$defs/ExpansionScope"
@@ -595,7 +595,7 @@
                 ],
                 "default": "BOUNDED_FAN_OUT"
               },
-              "maximumEdgesPerNode": {
+              "maximum_edges_per_node": {
                 "type": [
                   "integer",
                   "null"
@@ -633,7 +633,7 @@
                   "TYPE_USES"
                 ]
               },
-              "maximumDepth": {
+              "maximum_depth": {
                 "anyOf": [
                   {
                     "$ref": "#/$defs/WalkDepth"
@@ -653,7 +653,7 @@
                   }
                 ]
               },
-              "expansionScope": {
+              "expansion_scope": {
                 "anyOf": [
                   {
                     "$ref": "#/$defs/ExpansionScope"
@@ -674,7 +674,7 @@
                   "THROUGH_SUPERS",
                   null
                 ],
-                "description": "Which calls a CALLERS walk follows. Omission, null or DECLARED follows only calls that bind to each node. THROUGH_SUPERS also reads the supers of each node, so a call through an interface or open member that the node overrides joins the walk. Each supers step is its own SUPERS record and counts as one hop toward maximumDepth. A call through a super can dispatch to another override. Only relation CALLERS accepts THROUGH_SUPERS."
+                "description": "Which calls a CALLERS walk follows. Omission, null or DECLARED follows only calls that bind to each node. THROUGH_SUPERS also reads the supers of each node, so a call through an interface or open member that the node overrides joins the walk. Each supers step is its own SUPERS record and counts as one hop toward maximum_depth. A call through a super can dispatch to another override. Only relation CALLERS accepts THROUGH_SUPERS."
               }
             },
             "required": [
@@ -682,7 +682,7 @@
               "relation"
             ],
             "additionalProperties": false,
-            "description": "Traverse the reachable compiler-confirmed relation graph to exhaustion by default. Omitted or null maximumDepth with omitted or null expansionScope traverses the workspace, even when seed discovery was narrow. Explicit maximumDepth selects a bounded question. Apply destination scope before enumeration; later output filters do not reduce native search work. Resource grants do not shorten the requested question; incomplete proof rejects the answer under the complete-only policy."
+            "description": "Traverse the reachable compiler-confirmed relation graph to exhaustion by default. Omitted or null maximum_depth with omitted or null expansion_scope traverses the workspace, even when seed discovery was narrow. Explicit maximum_depth selects a bounded question. Apply destination scope before enumeration; later output filters do not reduce native search work. Resource grants do not shorten the requested question; incomplete proof rejects the answer under the complete-only policy."
           },
           "DistinctSymbols": {
             "type": "object",
@@ -729,7 +729,7 @@
             ],
             "description": "RUNNER_CONTROLLED has no implicit semantic work or time limit. It accepts an explicit timeout and output page controls. Legacy BOUNDED mode uses configured grants and ceilings.",
             "properties": {
-              "maxElapsedMs": {
+              "max_elapsed_ms": {
                 "description": "Explicit timeout in milliseconds for RUNNER_CONTROLLED execution, including model capture. Omission adds no timeout. Legacy BOUNDED mode uses KAST_READ_SEMANTIC_MILLIS and host clamps.",
                 "type": [
                   "integer",
@@ -738,7 +738,7 @@
                 "minimum": 1,
                 "maximum": 9223372036854775807
               },
-              "maxWorkUnits": {
+              "max_work_units": {
                 "description": "Accounted work allowance. Query omission uses KAST_READ_SEMANTIC_WORK. Time and response size do not change this allowance.",
                 "type": [
                   "integer",
@@ -747,7 +747,7 @@
                 "minimum": 1,
                 "maximum": 9223372036854775807
               },
-              "maxResults": {
+              "max_results": {
                 "description": "In BOUNDED mode, this caps results. In RUNNER_CONTROLLED mode, this caps each output page.",
                 "type": [
                   "integer",
@@ -756,7 +756,7 @@
                 "minimum": 1,
                 "maximum": 2147483647
               },
-              "maxReturnedBytes": {
+              "max_returned_bytes": {
                 "description": "Query minimum: 4096 UTF-8 bytes. Omission uses KAST_READ_SEMANTIC_RETURNED_BYTES.",
                 "type": [
                   "integer",
@@ -900,7 +900,7 @@
               "result": {
                 "$ref": "#/$defs/ResultReference"
               },
-              "rowIds": {
+              "row_ids": {
                 "type": [
                   "array",
                   "null"
@@ -948,7 +948,7 @@
                 "description": "Ordered transformations executed left to right. null and [] mean no transformations. A join reads its right side from a retained symbol result. Inner join yields binding rows with named left and right cells; project_binding selects one named cell before symbol stages continue. Semi and anti joins retain symbol rows; anti requires complete right coverage.",
                 "default": []
               },
-              "terminalStep": {
+              "terminal_step": {
                 "$ref": "#/$defs/TerminalStep"
               },
               "retention": {
@@ -963,7 +963,7 @@
                 ],
                 "description": "Omission or null discards the completed result after returning it. retain publishes an immutable bounded same-basis result reference; publication failure is reported without erasing the query result."
               },
-              "executionBudget": {
+              "execution_budget": {
                 "anyOf": [
                   {
                     "$ref": "#/$defs/ExecutionBudget"
@@ -973,7 +973,7 @@
                   }
                 ]
               },
-              "executionMode": {
+              "execution_mode": {
                 "anyOf": [
                   {
                     "$ref": "#/$defs/ExecutionMode"
@@ -983,7 +983,7 @@
                   }
                 ]
               },
-              "declaredEffects": {
+              "declared_effects": {
                 "anyOf": [
                   {
                     "$ref": "#/$defs/DeclaredEffectSets"
@@ -993,7 +993,7 @@
                   }
                 ]
               },
-              "acceptedCompleteness": {
+              "accepted_completeness": {
                 "type": [
                   "string",
                   "null"
@@ -1009,10 +1009,10 @@
             "required": [
               "type",
               "source",
-              "terminalStep"
+              "terminal_step"
             ],
             "additionalProperties": false,
-            "description": "Run a source through zero or more nonterminal steps and exactly one terminalStep object. EMIT accepts every output projection; TRACE accepts only symbols and owns expansionScope. Keep retention and execution controls on RUN. EMIT permits 1000 steps; TRACE permits 999 before its canonical suffix."
+            "description": "Run a source through zero or more nonterminal steps and exactly one terminal_step object. EMIT accepts every output projection; TRACE accepts only symbols and owns expansion_scope. Keep retention and execution controls on RUN. EMIT permits 1000 steps; TRACE permits 999 before its canonical suffix."
           },
           "ResumeAction": {
             "type": "object",
@@ -1027,7 +1027,7 @@
               "continuation": {
                 "$ref": "#/$defs/ExecutionContinuation"
               },
-              "executionBudget": {
+              "execution_budget": {
                 "anyOf": [
                   {
                     "$ref": "#/$defs/ExecutionBudget"
@@ -1078,7 +1078,7 @@
                   }
                 ]
               },
-              "executionBudget": {
+              "execution_budget": {
                 "anyOf": [
                   {
                     "$ref": "#/$defs/ExecutionBudget"
@@ -1140,17 +1140,17 @@
                 ],
                 "default": "INNER"
               },
-              "leftName": {
+              "left_name": {
                 "$ref": "#/$defs/BindingName"
               },
-              "rightName": {
+              "right_name": {
                 "$ref": "#/$defs/BindingName"
               }
             },
             "required": [
               "type",
-              "leftName",
-              "rightName"
+              "left_name",
+              "right_name"
             ],
             "additionalProperties": false,
             "description": "Emit one typed binding row per matching pair. The two output column names must differ."
@@ -1272,12 +1272,12 @@
                 ],
                 "default": "SEARCH_LIBRARY"
               },
-              "declarationName": {
+              "declaration_name": {
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 256
               },
-              "packageName": {
+              "package_name": {
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 256
@@ -1285,8 +1285,8 @@
             },
             "required": [
               "type",
-              "declarationName",
-              "packageName"
+              "declaration_name",
+              "package_name"
             ],
             "additionalProperties": false,
             "description": "Dependency declarations by exact name and package, one row per overload."
@@ -1429,7 +1429,7 @@
                 "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
                 "description": "One ASCII identifier word, matched case-sensitively as a whole word by the index. No phrases, qualified literals, substrings, alternation, or regex."
               },
-              "declarationKinds": {
+              "declaration_kinds": {
                 "type": [
                   "array",
                   "null"
@@ -1478,7 +1478,7 @@
               "callable": {
                 "$ref": "#/$defs/ImpactReferenceText"
               },
-              "candidateRef": {
+              "candidate_ref": {
                 "anyOf": [
                   {
                     "$ref": "#/$defs/ImpactReferenceText"
@@ -1527,7 +1527,7 @@
                     "type": "string",
                     "default": "BOUNDARY"
                   },
-                  "schemaVersion": {
+                  "schema_version": {
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 1
@@ -2202,7 +2202,7 @@
                 },
                 "required": [
                   "type",
-                  "schemaVersion",
+                  "schema_version",
                   "model",
                   "rules"
                 ]
@@ -2218,7 +2218,7 @@
                     "type": "string",
                     "default": "REPRESENTATION"
                   },
-                  "schemaVersion": {
+                  "schema_version": {
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 1
@@ -2726,7 +2726,7 @@
                 },
                 "required": [
                   "type",
-                  "schemaVersion",
+                  "schema_version",
                   "model",
                   "states",
                   "rules"
@@ -2784,7 +2784,7 @@
                 ],
                 "default": "SOURCE_DOMAIN"
               },
-              "sourceSets": {
+              "source_sets": {
                 "type": [
                   "array",
                   "null"
@@ -2808,14 +2808,14 @@
                 "minLength": 1,
                 "maxLength": 4096
               },
-              "includeSubdirectories": {
+              "include_subdirectories": {
                 "type": [
                   "boolean",
                   "null"
                 ],
                 "default": true
               },
-              "packageName": {
+              "package_name": {
                 "type": [
                   "string",
                   "null"
@@ -2825,14 +2825,14 @@
                 "minLength": 1,
                 "maxLength": 4096
               },
-              "includeSubpackages": {
+              "include_subpackages": {
                 "type": [
                   "boolean",
                   "null"
                 ],
                 "default": true
               },
-              "sourcePolicy": {
+              "source_policy": {
                 "type": "string",
                 "enum": [
                   "PRODUCTION_ONLY",
@@ -2840,7 +2840,7 @@
                   "PRODUCTION_AND_TEST"
                 ]
               },
-              "generatedSources": {
+              "generated_sources": {
                 "type": "string",
                 "enum": [
                   "EXCLUDE",
@@ -2850,8 +2850,8 @@
             },
             "required": [
               "type",
-              "sourcePolicy",
-              "generatedSources"
+              "source_policy",
+              "generated_sources"
             ],
             "additionalProperties": false
           },
@@ -2898,7 +2898,7 @@
                 "$ref": "#/$defs/ImpactFlow",
                 "description": "Versioned supported forward Kotlin value transfers. Unsupported flow retains explicit unresolved obligations."
               },
-              "requestedSites": {
+              "requested_sites": {
                 "type": [
                   "array",
                   "null"
@@ -3138,7 +3138,7 @@
                 ],
                 "default": "READ_SOURCE"
               },
-              "candidateRef": {
+              "candidate_ref": {
                 "$ref": "#/$defs/SourceCandidateReference"
               },
               "region": {
@@ -3170,7 +3170,7 @@
                 ],
                 "description": "Select text independently of the structural region. Omission or null selects COMPLETE."
               },
-              "executionBudget": {
+              "execution_budget": {
                 "anyOf": [
                   {
                     "$ref": "#/$defs/ExecutionBudget"
@@ -3183,7 +3183,7 @@
             },
             "required": [
               "type",
-              "candidateRef"
+              "candidate_ref"
             ],
             "additionalProperties": false,
             "description": "Read an issued focus with separate region and text choices. Stale references reject. Query stages do not replay."
@@ -3244,7 +3244,7 @@
                 ],
                 "default": "TRACE"
               },
-              "expansionScope": {
+              "expansion_scope": {
                 "anyOf": [
                   {
                     "$ref": "#/$defs/ExpansionScope"
@@ -3312,14 +3312,14 @@
                         "type": "integer",
                         "minimum": 1
                       },
-                      "contentView": {
+                      "content_view": {
                         "type": "string",
                         "enum": [
                           "SAVED_PSI_COMMITTED"
                         ],
                         "default": "SAVED_PSI_COMMITTED"
                       },
-                      "referenceVersion": {
+                      "reference_version": {
                         "type": "integer",
                         "minimum": 1,
                         "maximum": 1
@@ -3330,8 +3330,8 @@
                       "root",
                       "host",
                       "epoch",
-                      "contentView",
-                      "referenceVersion"
+                      "content_view",
+                      "reference_version"
                     ]
                   },
                   {
@@ -3370,7 +3370,7 @@
               "range": {
                 "$ref": "#/$defs/ImpactSourceRange"
               },
-              "compilerIdentity": {
+              "compiler_identity": {
                 "type": "string",
                 "minLength": 94,
                 "maxLength": 94,
@@ -3388,7 +3388,7 @@
               "basis",
               "file",
               "range",
-              "compilerIdentity"
+              "compiler_identity"
             ]
           },
           "ImpactSourceRange": {
@@ -3453,7 +3453,7 @@
                 ],
                 "default": "WINDOW"
               },
-              "beforeLines": {
+              "before_lines": {
                 "type": [
                   "integer",
                   "null"
@@ -3462,7 +3462,7 @@
                 "maximum": 1000,
                 "default": 5
               },
-              "afterLines": {
+              "after_lines": {
                 "type": [
                   "integer",
                   "null"
@@ -3504,7 +3504,7 @@
                 ],
                 "default": "EXCERPT"
               },
-              "maxLines": {
+              "max_lines": {
                 "type": [
                   "integer",
                   "null"
@@ -3518,7 +3518,7 @@
               "type"
             ],
             "additionalProperties": false,
-            "description": "Cap the view at maxLines around the anchor start, clipped to the region."
+            "description": "Cap the view at max_lines around the anchor start, clipped to the region."
           },
           "ExecutionMode": {
             "type": [
@@ -3531,7 +3531,7 @@
               null
             ],
             "default": null,
-            "description": "RUNNER_CONTROLLED is the default. It runs until completion, caller cancellation, or an explicit maxElapsedMs timeout, without semantic work quotas. BOUNDED is an explicit legacy opt-in."
+            "description": "RUNNER_CONTROLLED is the default. It runs until completion, caller cancellation, or an explicit max_elapsed_ms timeout, without semantic work quotas. BOUNDED is an explicit legacy opt-in."
           },
           "DeclaredEffectSets": {
             "anyOf": [
@@ -3681,13 +3681,13 @@
             "default": false,
             "description": "Return execution diagnostics and redundant phase detail when true. Omitted or false returns compact semantic results, preserving qualifications, references, continuation and recovery evidence."
           },
-          "relativePath": {
+          "relative_path": {
             "type": "string",
             "description": "File or directory path relative to the session workspace root, such as src/main/kotlin/orders/OrderService.kt or services/orders. Use '.' for the root. Not a package name, glob, absolute path, or parent traversal.",
             "minLength": 1,
             "maxLength": 1048576
           },
-          "maxDiagnostics": {
+          "max_diagnostics": {
             "type": [
               "integer",
               "null"
@@ -3706,7 +3706,7 @@
             "maxLength": 1048576,
             "description": "Opaque same-basis diagnostic continuation. Omit or use null to start. Resume the same relative_path; increase execution_budget if a grant cannot cross the enumeration prefix."
           },
-          "executionBudget": {
+          "execution_budget": {
             "anyOf": [
               {
                 "$ref": "#/$defs/ExecutionBudget"
@@ -3718,7 +3718,7 @@
           }
         },
         "required": [
-          "relativePath"
+          "relative_path"
         ],
         "additionalProperties": false,
         "$defs": {
@@ -3729,7 +3729,7 @@
             ],
             "description": "RUNNER_CONTROLLED has no implicit semantic work or time limit. It accepts an explicit timeout and output page controls. Legacy BOUNDED mode uses configured grants and ceilings.",
             "properties": {
-              "maxElapsedMs": {
+              "max_elapsed_ms": {
                 "description": "Explicit timeout in milliseconds for RUNNER_CONTROLLED execution, including model capture. Omission adds no timeout. Legacy BOUNDED mode uses KAST_READ_SEMANTIC_MILLIS and host clamps.",
                 "type": [
                   "integer",
@@ -3738,7 +3738,7 @@
                 "minimum": 1,
                 "maximum": 9223372036854775807
               },
-              "maxWorkUnits": {
+              "max_work_units": {
                 "description": "Accounted work allowance. Query omission uses KAST_READ_SEMANTIC_WORK. Time and response size do not change this allowance.",
                 "type": [
                   "integer",
@@ -3747,7 +3747,7 @@
                 "minimum": 1,
                 "maximum": 9223372036854775807
               },
-              "maxResults": {
+              "max_results": {
                 "description": "In BOUNDED mode, this caps results. In RUNNER_CONTROLLED mode, this caps each output page.",
                 "type": [
                   "integer",
@@ -3756,7 +3756,7 @@
                 "minimum": 1,
                 "maximum": 2147483647
               },
-              "maxReturnedBytes": {
+              "max_returned_bytes": {
                 "description": "Query minimum: 4096 UTF-8 bytes. Omission uses KAST_READ_SEMANTIC_RETURNED_BYTES.",
                 "type": [
                   "integer",
@@ -3786,7 +3786,7 @@
             "default": false,
             "description": "Return execution diagnostics and redundant phase detail when true. Omitted or false returns compact semantic results, preserving qualifications, references, continuation and recovery evidence."
           },
-          "exactTarget": {
+          "exact_target": {
             "type": "string",
             "minLength": 1,
             "maxLength": 1048576,
@@ -3800,7 +3800,7 @@
           }
         },
         "required": [
-          "exactTarget",
+          "exact_target",
           "declaration"
         ],
         "additionalProperties": false
@@ -3819,7 +3819,7 @@
             "default": false,
             "description": "Return execution diagnostics and redundant phase detail when true. Omitted or false returns compact semantic results, preserving qualifications, references, continuation and recovery evidence."
           },
-          "exactTarget": {
+          "exact_target": {
             "type": "string",
             "minLength": 1,
             "maxLength": 1048576,
@@ -3833,7 +3833,7 @@
           }
         },
         "required": [
-          "exactTarget",
+          "exact_target",
           "body"
         ],
         "additionalProperties": false

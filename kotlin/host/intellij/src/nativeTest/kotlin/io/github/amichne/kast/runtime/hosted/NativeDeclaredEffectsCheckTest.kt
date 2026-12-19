@@ -6,8 +6,8 @@ import io.github.amichne.kast.protocol.contract.DeclaredEffectSetDigest
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleBindingDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleNotAppliedReasonDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleOriginDocument
-import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleProofDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckSetDocument
+import io.github.amichne.kast.protocol.contract.InPlaceProofKind
 import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetFailureDocument
 import io.github.amichne.kast.relation.intellij.DeclaredEffectSetCheck
 import io.github.amichne.kast.runtime.hosted.NativeDeclaredEffectQuery.resourceBytes
@@ -73,8 +73,8 @@ internal class NativeDeclaredEffectsCheckTest : NativeDeclaredEffectSetFixtureTe
         assertTrue("Expected compiler proven, received $check", check is DeclaredEffectSetCheck.CompilerProven)
         assertEquals(
             listOf(
-                "flow.once" to proven(DeclaredEffectsCheckRuleProofDocument.SCAN),
-                "flow.inlined" to proven(DeclaredEffectsCheckRuleProofDocument.INLINE_PARAMETER),
+                "flow.once" to proven(InPlaceProofKind.COMPILER_SCAN),
+                "flow.inlined" to proven(InPlaceProofKind.INLINE_PARAMETER),
             ),
             checkedRules(fixture),
         )
@@ -97,7 +97,7 @@ internal class NativeDeclaredEffectsCheckTest : NativeDeclaredEffectSetFixtureTe
         )
     }
 
-    private fun proven(proof: DeclaredEffectsCheckRuleProofDocument) =
+    private fun proven(proof: InPlaceProofKind) =
         DeclaredEffectsCheckRuleBindingDocument.CompilerProven(DeclaredEffectsCheckRuleOriginDocument.WORKSPACE, proof)
 
     fun testAMissingManifestLeavesNothingToList(): Unit = runBlocking {

@@ -24,9 +24,12 @@ internal fun affectedCommand(
             is Refinement.Rejected -> return parsed
             is Refinement.Refined -> parsed.value
         }
-    return Refinement.Refined(
-        PublicCliCommand.Affected(catalog, workspace, AffectedRequest(base, relationDomain(arguments), accepted))
-    )
+    val domain =
+        when (val parsed = relationDomain(arguments)) {
+            is Refinement.Rejected -> return parsed
+            is Refinement.Refined -> parsed.value
+        }
+    return Refinement.Refined(PublicCliCommand.Affected(catalog, workspace, AffectedRequest(base, domain, accepted)))
 }
 
 /** Every query of one affected command runs in one invocation; git runs in the canonical workspace root. */

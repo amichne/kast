@@ -55,15 +55,16 @@ private fun otherNotes(commands: List<PublicCliCommandId>): String =
                 "Bound presentation with --max-results and --max-returned-bytes; preserve qualifications.\n" +
                 "Sources: --name, --ref, --file/--offset, --all (with --kind, --in, --source-set), " +
                 "--library PACKAGE with --name, --from RESULT for a retained result, or --impact-seed SEED.\n" +
-                "--impact-seed copies one producerSeed of a callers row unchanged; add --flow " +
+                "--impact-seed copies one producer_seed of a callers row unchanged; add --flow " +
                 "kotlin-forward-v1 or kotlin-java-forward-v2, and --output value-paths --retain.\n" +
                 "Pipeline stages apply in argv order: --relation, --visibility LIST, and set stages " +
                 "--intersect, --union, --minus, --with (semi join), --without (anti join), each naming a " +
                 "retained RESULT from --retain. --minus and --without prove absence only from " +
                 "complete right coverage.\n" +
-                "--relation-in DIR, --relation-source-set NAME, --relation-production-only, and " +
-                "--relation-exclude-generated restrict destinations of every --relation hop and trace before " +
-                "enumeration across all imported source sets, with test and generated sources included.\n" +
+                "--relation-in DIR, --relation-source-set NAME, --relation-sources=production|test|all, and " +
+                "--relation-generated=exclude|include restrict every --relation hop and trace before enumeration; " +
+                "by default they span all imported source sets, with test and generated sources included.\n" +
+                "--then=trace ends the query with a trace; without it, the query emits its rows.\n" +
                 "Use --declared-effects for all declared effect sets or --declared-effects=ID,ID for reviewed IDs " +
                 "without spaces.\n" +
                 "A run accepts only a complete answer, and refuses at once when it is known to be partial before " +
@@ -82,7 +83,7 @@ private fun otherNotes(commands: List<PublicCliCommandId>): String =
                 "Query the call inside the lambda before and after selecting the reviewed declared effect set.\n" +
                 "kast query --name target --relation callers --json\n" +
                 "kast query --name target --relation callers --declared-effects=acme-steps --json\n" +
-                "Check .document.question.proofModel and .document.items[].connections[].attribution."
+                "Check .document.question.proof_model and .document.items[].connections[].attribution."
         commands.all { it.edits } -> editNotes(commands.first())
         commands.singleOrNull() == PublicCliCommandId.DESCRIBE ->
             "Use --section input or output with --pointer '' for the root, or a returned JSON Pointer.\n" +
