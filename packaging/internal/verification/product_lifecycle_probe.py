@@ -279,11 +279,11 @@ class NativeCaseResult:
     def requests_fresh_read(self, contract: AnswerContract) -> bool:
         if self.code != 10:
             return False
-        match product.document(self.response):
-            case {"type": "REJECTED_DOCUMENT", "document": dict() as document}:
-                return contract.moved_read(document)
-            case _:
-                return False
+        reply = product.document(self.response)
+        if not product.mapping(reply) or reply.get("type") != "REJECTED_DOCUMENT":
+            return False
+        document = reply.get("document")
+        return product.mapping(document) and contract.moved_read(document)
 
 
 class LocalSource(product.ReleaseSource):
@@ -346,7 +346,7 @@ class AnswerContract(Enum):
             case AnswerContract.CONTRACT_24:
                 return "COMPLETE"
 
-    def moved_read(self, document: dict[str, object]) -> bool:
+    def moved_read(self, document: dict[object, object]) -> bool:
         """Whether a hosted read rejection asks for one fresh read because the source moved.
 
         Contract 24 Control prints the host rejection in the public spelling. Earlier Controls

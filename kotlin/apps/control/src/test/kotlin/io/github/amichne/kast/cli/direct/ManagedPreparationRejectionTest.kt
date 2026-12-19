@@ -88,35 +88,10 @@ class ManagedPreparationRejectionTest {
 
     @Test
     fun `every preparation failure prints SCREAMING discriminators and snake fields`() {
-        val failures =
-            listOf(
-                DaemonOperationFailure.Protocol(DaemonOperationProtocolFailure.UNAVAILABLE),
-                DaemonOperationFailure.Root(CanonicalRootFailure.ROOT_MARKER_NOT_FOUND),
-                DaemonOperationFailure.Input(DaemonOperationInputFailure.SchemaMismatch),
-                DaemonOperationFailure.Input(
-                    DaemonOperationInputFailure.Constraint(
-                        PublicToolParameter.SOURCE_WORD,
-                        setOf(PublicToolParameter.LOCATION_FILE),
-                        PublicToolRule.SIMPLE_NAME,
-                    )
-                ),
-                DaemonOperationFailure.Input(
-                    DaemonOperationInputFailure.RuntimeSettings(DaemonRuntimeSettingsFailure.CapacityExceeded)
-                ),
-                DaemonOperationFailure.Preparation(WorkspacePreparationFailure.entries.first()),
-                DaemonOperationFailure.Workspace("request", WorkspaceDemandCause.HostChanged),
-                DaemonOperationFailure.ManagedWorkspace(
-                    WorkspaceConfigurationConflict.GradleSelection(
-                        listOf(":a"),
-                        listOf(":b"),
-                        ConfigurationSource.COMMAND_LINE,
-                    )
-                ),
-                DaemonOperationFailure.Host(ExistingIdeFailure.HOST_UNAVAILABLE),
-            )
-        val printed = failures.map { managedPreparationRejected(it).document.value }
-        val discriminators =
-            printed.flatMap { text -> Regex(""""type":"([^"]*)"""").findAll(text).map { it.groupValues[1] }.toList() }
+        val printed = preparationFailures().map { managedPreparationRejected(it).document.value }
+        val discriminators = printed.flatMap { text ->
+            Regex(""""type":"([^"]*)"""").findAll(text).map { it.groupValues[1] }.toList()
+        }
         assertEquals(
             listOf(
                 "PROTOCOL",
@@ -140,6 +115,33 @@ class ManagedPreparationRejectionTest {
         assertTrue(printed[3].contains(""""first_parameter":"SOURCE_WORD","remaining_parameters":["LOCATION_FILE"]"""))
         assertTrue(printed[7].contains(""""requested_names":[":a"],"selected_names":[":b"]"""))
     }
+
+    private fun preparationFailures() =
+        listOf(
+            DaemonOperationFailure.Protocol(DaemonOperationProtocolFailure.UNAVAILABLE),
+            DaemonOperationFailure.Root(CanonicalRootFailure.ROOT_MARKER_NOT_FOUND),
+            DaemonOperationFailure.Input(DaemonOperationInputFailure.SchemaMismatch),
+            DaemonOperationFailure.Input(
+                DaemonOperationInputFailure.Constraint(
+                    PublicToolParameter.SOURCE_WORD,
+                    setOf(PublicToolParameter.LOCATION_FILE),
+                    PublicToolRule.SIMPLE_NAME,
+                )
+            ),
+            DaemonOperationFailure.Input(
+                DaemonOperationInputFailure.RuntimeSettings(DaemonRuntimeSettingsFailure.CapacityExceeded)
+            ),
+            DaemonOperationFailure.Preparation(WorkspacePreparationFailure.entries.first()),
+            DaemonOperationFailure.Workspace("request", WorkspaceDemandCause.HostChanged),
+            DaemonOperationFailure.ManagedWorkspace(
+                WorkspaceConfigurationConflict.GradleSelection(
+                    listOf(":a"),
+                    listOf(":b"),
+                    ConfigurationSource.COMMAND_LINE,
+                )
+            ),
+            DaemonOperationFailure.Host(ExistingIdeFailure.HOST_UNAVAILABLE),
+        )
 
     private fun recovery(reason: GradleJvmRejectionReason, source: GradleJvmSource): String {
         val cause =

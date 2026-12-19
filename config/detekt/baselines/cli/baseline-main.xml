@@ -62,7 +62,6 @@
     <ID>MatchingDeclarationName:SavedConfigurationIngress.kt:SavedConfigurationIngressCompositionFailure : KastCliCompositionFailure</ID>
     <ID>MaxLineLength:AppServerCommands.kt:AppServerRepairLeaf$"Delete this installation's owned broker, runtime, cache, and workspace-registry state before rebuilding it."</ID>
     <ID>MaxLineLength:InstalledConfigurationSchema.kt:InstalledConfigurationSchema$"CoordinatorStatusProtocol.maximumMessageBytes; generated maximum scalar widths and admitted worker count"</ID>
-    <ID>MaxLineLength:InstalledServerProjectionDocuments.kt:"Opaque exact-symbol token. Copy verbatim into query_symbols source.symbol_refs; identical to ref.token."</ID>
     <ID>MaxLineLength:WireIoDeadline.kt:JsonLineWireActivitySink$"{\"component\":\"kast-wire\",\"stage\":\"${activity.stage.name.lowercase()}\",\"outcome\":\"${activity.outcome.name.lowercase()}\"}"</ID>
     <ID>MultilineLambdaItParameter:CanonicalQueryCliDocuments.kt:{ QueryExactLocationCliDocument( it.file.value, SourceRangeCliDocument(it.range.startInclusive.value, it.range.endExclusive.value), ) }</ID>
     <ID>MultilineLambdaItParameter:IdeCommands.kt:IdeClassesCommand${ when (val parsed = ExistingIdeClassName.parse(it)) { is Refinement.Refined -> parsed.value is Refinement.Rejected -> fail("Expected a Kotlin class short name of at most 512 UTF-8 bytes") } }</ID>

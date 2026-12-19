@@ -3,10 +3,14 @@ package io.github.amichne.kast.cli.rpc
 import io.github.amichne.kast.cli.CliExit
 import io.github.amichne.kast.cli.publicshell.PublicShellExit
 import io.github.amichne.kast.cli.publicshell.preparePublicReply
+import io.github.amichne.kast.protocol.contract.HostedEndpointFailure
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalJsonDocument
+import kotlinx.serialization.Required
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -79,12 +83,15 @@ class HostedReadRejectionSpellingTest {
 
     @Test
     fun `every other document passes through unchanged`() {
-        val transport = """{"type":"HOST_REJECTED","failure":"WRONG_ROOT"}"""
-        assertEquals(
-            Json.parseToJsonElement(transport),
-            publicHostedReadSpelling(Json.parseToJsonElement(transport).jsonObject),
-        )
+        val transport = Json.encodeToJsonElement(EndpointRejection(HostedEndpointFailure.WRONG_ROOT)).jsonObject
+        assertEquals(transport, publicHostedReadSpelling(transport))
     }
+
+    @Serializable
+    private data class EndpointRejection(
+        val failure: HostedEndpointFailure,
+        @Required val type: String = "HOST_REJECTED",
+    )
 
     private fun printed(host: String): String =
         preparePublicReply(presentToolRpcExit(PublicToolIdentity.QUERY_SYMBOLS, CliExit.OperationRejected(json(host))))

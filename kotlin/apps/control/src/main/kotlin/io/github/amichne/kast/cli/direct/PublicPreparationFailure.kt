@@ -28,10 +28,7 @@ import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/**
- * The public spelling of a [DaemonOperationFailure] in a managed rejection document. The daemon operation protocol keeps
- * its own spelling; [publicFailure] is the one egress function between them, and it names every case.
- */
+/** [publicFailure] converts each [DaemonOperationFailure] to its public form without changing the daemon protocol. */
 @Serializable
 internal sealed interface PublicPreparationFailure {
     @Serializable
