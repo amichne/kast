@@ -210,7 +210,7 @@ internal fun <Row> RetainedPager.callersListing(
         is Refinement.Refined ->
             Refinement.Refined(
                 when {
-                    read.value.qualified -> CallersListing.Incomplete(read.value, CallersGap.Qualified)
+                    read.value.qualified -> CallersListing.Incomplete(read.value, read.value.first.partialGap())
                     !read.value.evidenceComplete -> CallersListing.Incomplete(read.value, CallersGap.EvidenceIncomplete)
                     else -> CallersListing.Complete(read.value)
                 }
@@ -220,6 +220,17 @@ internal fun <Row> RetainedPager.callersListing(
                 is SitesStop.Refused -> read
                 is SitesStop.Passed -> unprovenListing(stop, row)
             }
+    }
+
+/**
+ * The gap of a partial page. A run that accepts a partial answer gets its unproven completion as such a page, which
+ * names the cause; any other partial page is not exhaustive.
+ */
+private fun SitesPageDocument<*>.partialGap(): CallersGap =
+    when (val read = interpretation) {
+        is SitesInterpretationDocument.EvidenceOnly -> CallersGap.Unproven(read.cause.type)
+        SitesInterpretationDocument.QueryResult,
+        SitesInterpretationDocument.SourceRelationships -> CallersGap.Qualified
     }
 
 private fun <Row> RetainedPager.unprovenListing(

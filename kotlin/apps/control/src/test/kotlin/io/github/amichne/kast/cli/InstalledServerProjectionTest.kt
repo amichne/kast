@@ -37,7 +37,7 @@ class InstalledServerProjectionTest {
                 .jsonArray
                 .map(JsonElement::jsonObject)
 
-        assertEquals(22, projection.getValue("schemaVersion").jsonPrimitive.content.toInt())
+        assertEquals(23, projection.getValue("schemaVersion").jsonPrimitive.content.toInt())
         assertEquals(
             4,
             projection.getValue("cliInvocations").jsonObject.getValue("schemaVersion").jsonPrimitive.content.toInt(),
@@ -139,7 +139,7 @@ class InstalledServerProjectionTest {
             }
 
         assertEquals(5, tools.size)
-        assertEquals(22, projection.getValue("schemaVersion").jsonPrimitive.content.toInt())
+        assertEquals(23, projection.getValue("schemaVersion").jsonPrimitive.content.toInt())
         assertEquals("kast", projection.getValue("namespace").jsonPrimitive.content)
         assertEquals(
             expectedPublicOperations.toSet(),

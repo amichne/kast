@@ -39,6 +39,11 @@ internal data class ImpactRequest(
      * run would only load the sets and name them in the completion basis of an answer that no rule changed.
      */
     val declaredEffects: QueryDeclaredEffectSetsDocument?,
+    /**
+     * The answer that the callers query and the run accept. A partial callers listing still supplies the seeds it
+     * confirms, and a partial run keeps its confirmed paths and findings. Neither proves that a path is absent.
+     */
+    val acceptedCompleteness: CliAcceptedCompleteness = CliAcceptedCompleteness.COMPLETE,
 )
 
 /** How one impact command ends. Each outcome names its own exit status. */
@@ -99,7 +104,7 @@ internal class ImpactCollector(private val tool: SitesTool) {
             is ToolRpcReply.Qualified ->
                 if (exit == PublicShellExit.SEMANTIC)
                     retainedPaths(reply.document)?.let {
-                        qualified(it.result, exit, listing, it.shown)
+                        qualified(it.result, exit, listing, it.shown, it.shown.gaps + CompletenessGap.PARTIAL_REPLY)
                     } ?: passed
                 else passed
             // An unproven completion retains its proven paths; summarize them as a qualified run.
@@ -169,7 +174,7 @@ internal class ImpactCollector(private val tool: SitesTool) {
             is Refinement.Rejected -> ImpactOutcome.Stopped(page.failure)
             is Refinement.Refined ->
                 ImpactPathsShown.of(page.value)?.let {
-                    qualified(result, exit, listing, it)
+                    qualified(result, exit, listing, it, it.gaps + CompletenessGap.PARTIAL_REPLY)
                 } ?: ImpactOutcome.Stopped(SitesStop.Refused(SitesRefusalReason.PAGE_UNREADABLE))
         }
 
@@ -186,6 +191,7 @@ internal class ImpactCollector(private val tool: SitesTool) {
         exit: PublicShellExit,
         listing: ImpactSeedListing,
         shown: ImpactPathsShown,
+        gaps: List<CompletenessGap>,
     ): ImpactOutcome =
         when (
             val read =
@@ -200,7 +206,7 @@ internal class ImpactCollector(private val tool: SitesTool) {
             is Refinement.Refined ->
                 ImpactOutcome.Qualified(
                     ImpactQualifiedReport(
-                        completeness = ReportCompleteness.of(listOf(CompletenessGap.PARTIAL_REPLY)),
+                        completeness = ReportCompleteness.of(gaps),
                         result = result,
                         live = shown.live,
                         frontiers = frontiers(read.value.rows),
@@ -255,7 +261,8 @@ internal fun unavailableCauses(producers: List<QueryOccurrenceProducerDocument>)
 }
 
 /**
- * `query --ref R --relation callers --output occurrences [scope] [--declared-effects] --retain` with the page budget.
+ * `query --ref R --relation callers --output occurrences [scope] [--declared-effects] [--accepted-completeness]
+ * --retain` with the page budget.
  */
 internal fun callersAction(request: ImpactRequest): CliAction =
     CliAction.Run(
@@ -265,9 +272,13 @@ internal fun callersAction(request: ImpactRequest): CliAction =
         retention = CliRetention.RETAIN,
         executionBudget = sitesBudget,
         declaredEffects = request.declaredEffects,
+        acceptedCompleteness = request.acceptedCompleteness,
     )
 
-/** `query --impact-seed SEED --flow FLOW --output value-paths --retain` with the byte budget of a page. */
+/**
+ * `query --impact-seed SEED --flow FLOW --output value-paths [--accepted-completeness] --retain` with the byte budget
+ * of a page.
+ */
 internal fun runAction(request: ImpactRequest, seed: QueryImpactProducerDocument): CliAction =
     CliAction.Run(
         source = CliSource.Impact(listOf(seed), flow = request.flow),
@@ -275,6 +286,7 @@ internal fun runAction(request: ImpactRequest, seed: QueryImpactProducerDocument
         terminalStep = CliTerminal.Emit(CliOutput.ValuePaths),
         retention = CliRetention.RETAIN,
         executionBudget = CliBudget(maxReturnedBytes = SITES_PAGE_BYTES),
+        acceptedCompleteness = request.acceptedCompleteness,
     )
 
 /** `result read --ref RESULT --output value-paths` with a byte budget and at most the paths a report prints. */

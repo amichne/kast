@@ -6,7 +6,10 @@ import io.github.amichne.kast.protocol.contract.QueryImpactFlowDocument
 import io.github.amichne.kast.protocol.registry.PublicToolCatalog
 import java.nio.file.Path
 
-/** `kast query impact --ref REF [--seed N] [--flow FLOW] [relation scope] [--declared-effects[=IDS]]`. */
+/**
+ * `kast query impact --ref REF [--seed N] [--flow FLOW] [relation scope] [--declared-effects[=IDS]]
+ * [--accepted-completeness=partial]`.
+ */
 internal fun impactCommand(
     arguments: LexicalArguments,
     catalog: PublicToolCatalog,
@@ -30,11 +33,16 @@ internal fun impactCommand(
             is Refinement.Rejected -> return parsed
             is Refinement.Refined -> parsed.value
         }
+    val accepted =
+        when (val parsed = parseAcceptedCompleteness(arguments)) {
+            is Refinement.Rejected -> return parsed
+            is Refinement.Refined -> parsed.value
+        }
     return Refinement.Refined(
         PublicCliCommand.Impact(
             catalog,
             workspace,
-            ImpactRequest(reference, seed, flow, relationDomain(arguments), sets),
+            ImpactRequest(reference, seed, flow, relationDomain(arguments), sets, accepted),
         )
     )
 }
