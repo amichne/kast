@@ -1,0 +1,46 @@
+---
+title: "What stays compatible in Kast 1.x?"
+sidebarTitle: "Stability policy"
+description: "Check which commands, exit statuses, JSON fields and declared effect files a script can rely on across stable 1.x releases."
+keywords:
+  - "compatibility"
+  - "public contract"
+  - "breaking changes"
+  - "versioning"
+icon: "shield-check"
+---
+
+If a script works with the public interface of a stable Kast 1.x release, it should keep working on later stable 1.x releases. The policy starts with 1.0.0. If you use 0.55.2 or a preview, [migrate your scripts first](/migration).
+
+## What stays compatible
+
+| Interface | Promise for 1.x |
+| --- | --- |
+| [Commands and flags](/reference) | Documented public commands, option names, accepted values and their meanings stay available. |
+| [Exit statuses](/reference#exit-status) | The status for each documented outcome keeps its meaning. For example, an agent command returns `0` for a complete answer and `10` for a partial answer. |
+| [Requests and answers](/answers) | Public contract 24 keeps the names, casing, types and meanings of existing JSON fields and enumerated values. Requests that use the published schema stay valid. This includes agent command JSON. |
+| [Declared effects](/callbacks) | Both the manifest and each set file keep `"format": 2`. A valid file stays readable. Whether its rule applies depends on the code Kast examines. |
+
+The installer on `main` continues to accept `--version` for each published 1.x release. The published [declared effect schemas](/reference#declared-effect-sets) keep accepting format 2. They can describe additions that an older installation does not yet support. Run `kast declared-effects check` with the build that will use the files.
+
+## What can change
+
+A release can add a command, an option or optional output fields. Read the fields your program needs and tolerate additional fields. A fix to compiler analysis can change which calls Kast finds, whether a search finishes or which gaps it reports. Check the [scope and completeness](/answers) of each new answer.
+
+Use `--json` for scripts. Terminal layout, help text, progress messages, timings, cache contents and private service protocols may change. Treat issued references, cursors and continuations as opaque. Follow them in the context that issued them. Run the query again if Kast reports stale evidence.
+
+## How a break is announced
+
+An incompatible change requires a new major release. The [changelog](https://github.com/amichne/kast/blob/main/CHANGELOG.md) and [release notes](https://github.com/amichne/kast/releases) name the affected command, field or file, give the replacement and link to migration instructions. Check these before changing major versions. You can [pin a release](/updates#choose-a-build) while you update your scripts.
+
+## Check your installation
+
+```shell
+kast describe --json
+kast describe query --section input --json
+kast describe find --section output --json
+```
+
+Read `public_contract_version` in the first result. The next two commands show the schemas that this installation uses. The public release number, installed build number and contract version are separate values.
+
+Keep the CLI and the workspace Host on the same build. They check compatibility when connecting and cannot negotiate an older contract. If an upgrade leaves a workspace running an older build, [stop that Host and retry](/fix-errors#the-workspace-runs-an-old-build).

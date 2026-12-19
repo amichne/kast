@@ -1,0 +1,26 @@
+# Kast changelog
+
+## 1.0.0 (unreleased)
+
+The first stable 1.x release will freeze [public contract 24](docs/public/stability.mdx) and declared effect file format 2. [Migrate from 0.55.2](docs/public/migration.mdx) before switching a script or an agent.
+
+### Agent commands
+
+- Run `kast find`, `callers`, `callees`, `uses`, `implementations`, `walk`, `affected`, `impact` and `check` directly. Each answer reports `completeness.state` and `completeness.gaps`. A partial answer exits `10`. An exhaustive search can establish that a name is absent.
+- Make controlled changes with `kast edit add-declaration` and `kast edit replace-body`. Keep the receipt and inspect interrupted changes before retrying.
+- Declare how a library invokes callbacks in a workspace file and verify the rules with `kast declared-effects check`.
+
+### Changes for scripts
+
+- Use snake_case fields and uppercase enumerated values in public requests and answers. Read `failure` on query and agent refusals. Inspect the installed schemas with `kast describe`.
+- Use `kast recipe collect` to read every page. Use `kast uses` for source locations and `kast uses --dispatch` for dispatch targets. Update relation filters, result limits and trace options using the [command table](docs/public/migration.mdx#change-commands-and-options).
+- Choose `--accepted-completeness=partial` where supported to keep proven rows when Kast cannot establish the full answer. A partial result cannot establish absence.
+- Name searches skip local declarations by default. Use `--locals` when you need them. Select enum entries with `--kind enum-entry`.
+- The Host stops after 30 idle minutes by default. Set `KAST_HOST_IDLE_SHUTDOWN` to `off` to keep the earlier behavior.
+
+### Removed
+
+- The MCP server and its tools, the Codex launcher and the persistent Codex App Server integration. Use the Kast plugin or export the skill for a CLI-capable agent.
+- TOON output and six obsolete [configuration keys](docs/public/migration.mdx#clean-up-settings). Use `--json` in scripts.
+
+[Earlier releases](https://github.com/amichne/kast/releases)

@@ -33,6 +33,8 @@ Keep the starting pages, CLI reference and troubleshooting one click away. Under
 | | [`/workspace-settings`](../public/workspace-settings.mdx) | Inspect and change settings for a project root. |
 | | [`/reuse-index`](../public/reuse-index.mdx) | Transfer a compatible index and optionally a Gradle model. |
 | Reference and help | [`/reference`](../public/reference.mdx) | Look up commands, options and exit statuses. |
+| | [`/stability`](../public/stability.mdx) | Check the 1.x compatibility policy and how Kast announces a break. |
+| | [`/migration`](../public/migration.mdx) | Update scripts and settings from stable 0.55.2 or a preview. |
 | | [`/fix-errors`](../public/fix-errors.mdx) | Diagnose setup, workspace and query failures. |
 
 `/simulator` replays documented answers in the browser and runs no Kast. Its page is generated; [the simulator guide](tooling/simulator/README.md) names its source and the guides its claims must match.
