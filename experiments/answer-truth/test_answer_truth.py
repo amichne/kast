@@ -288,6 +288,19 @@ class ReviewScoreTest(unittest.TestCase):
         self.assertEqual(rp.prompt(case, rp.Condition.JSON, "m") + rp.INSTRUCTION, instructed)
         self.assertIn("<affected-report>", instructed)
 
+    def test_run_refuses_case_reports_without_a_completeness_object(self) -> None:
+        complete = {"state": "complete", "gaps": []}
+        rp.require_completeness([{"id": "a", "report": {"completeness": complete, "changed": []}}])
+        with self.assertRaises(SystemExit) as refused:
+            rp.require_completeness([{"id": "a", "report": {"completeness": complete, "changed": []}},
+                                     {"id": "b", "report": {"complete": True, "changed": []}}])
+        self.assertTrue(str(refused.exception.code).startswith("CASES_OLD_SHAPE: 1 case reports"), refused.exception.code)
+        # The preregistered case files keep their digests, so this revision refuses them rather than misread them.
+        for name in ("review-http4k-core.json", "review-http4k-core-d3.json"):
+            document = json.loads((Path(__file__).parent / "cases" / name).read_text(encoding="utf-8"))
+            with self.subTest(cases=name), self.assertRaises(SystemExit):
+                rp.require_completeness(document["cases"])
+
     def test_ledger_rows_before_d5_map_to_their_conditions(self) -> None:
         self.assertIs(rp.Condition.PLAIN, rp.ledger_condition({"arm": "plain"}))
         self.assertIs(rp.Condition.JSON, rp.ledger_condition({"arm": "report"}))

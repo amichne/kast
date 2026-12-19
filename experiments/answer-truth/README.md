@@ -33,6 +33,9 @@ python3 review_placement.py run --cases cases/review-http4k-core.json --checkout
 python3 review_placement.py report --ledger LEDGER.jsonl --cases cases/review-http4k-core.json
 ```
 
+The stored review cases predate the completeness object of `kast affected`, and their digests are preregistered.
+`run` refuses them with `CASES_OLD_SHAPE`: run them at the revision that built them, or build the cases again.
+
 [The compiler oracle](compiler-oracle.md) grades the same call-site answers by the Kotlin compiler's own warnings:
 
 ```sh

@@ -710,11 +710,26 @@ def episode(
     }
 
 
+def require_completeness(cases: Sequence[Mapping[str, object]]) -> None:
+    """Refuse cases whose reports predate the completeness object: this revision would read each as not complete.
+
+    A preregistered case file keeps its digest, so it is never rewritten. Run it at the revision that built it, or build
+    the cases again.
+    """
+    old = [str(case["id"]) for case in cases if "completeness" not in cast(dict[str, object], case["report"])]
+    if old:
+        raise SystemExit(
+            f"CASES_OLD_SHAPE: {len(old)} case reports have no completeness object, such as {old[0]}; run them at the "
+            "revision that built them, or build the cases again"
+        )
+
+
 def command_run(arguments: argparse.Namespace) -> None:
     document = cast(dict[str, object], json.loads(Path(arguments.cases).read_text(encoding="utf-8")))
     cases = cast(list[dict[str, object]], document["cases"])
     if hashlib.sha256(json.dumps(cases, sort_keys=True).encode()).hexdigest() != document["digest"]:
         raise SystemExit("CASES_CHANGED: the case file no longer matches its digest")
+    require_completeness(cases)
     checkout, root = Path(arguments.checkout).resolve(), Path(arguments.episodes).resolve()
     module = str(cast(dict[str, object], document["workspace"])["module_dir"])
     conditions = [Condition(name) for name in arguments.conditions.split(",")]

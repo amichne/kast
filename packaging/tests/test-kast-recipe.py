@@ -35,9 +35,10 @@ Draft202012Validator.check_schema(AGENT_SCHEMA)
 AGENT_OUTPUTS = {"find": "find", "callers": "callers", "callees": "callees", "implementations": "implementations",
                  "uses": "uses", "call-sites": "uses", "dispatch-sites": "uses", "walk": "walk",
                  "affected": "affected", "impact": "impact", "check": "check", "collect": "collect"}
-# The statuses with which a command prints its own documents: a report, or a refusal. Any other status passes a
-# Kast document through unchanged, and these cases script some of those as bare markers.
-AGENT_STATUSES = (0, 10, 64)
+# The statuses with which a command prints its own documents: a report, a refusal of an invalid request (2), or a
+# refusal of a valid request that it cannot answer (64). Any other status passes a Kast document through unchanged, and
+# these cases script some of those as bare markers.
+AGENT_STATUSES = (0, 2, 10, 64)
 
 
 def agent_output_validator(command: str) -> Draft202012Validator:
@@ -2893,10 +2894,6 @@ class UsageTest(KastRecipeCase):
                 self.assertIn("  kast check PATH", result.stderr)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class AgentSchemaTest(unittest.TestCase):
     """The published schema names every agent command, and the shapes that 1.0 removed do not meet it."""
 
@@ -2930,3 +2927,7 @@ class AgentSchemaTest(unittest.TestCase):
             with self.subTest(command=command, document=document):
                 self.assertTrue(list(agent_output_validator(command).iter_errors(document)))
         self.assertEqual([], list(agent_output_validator("find").iter_errors({**find, "completeness": complete})))
+
+
+if __name__ == "__main__":
+    unittest.main()
