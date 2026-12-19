@@ -99,7 +99,10 @@ class PublicAffectedSupersTest {
                 uses("exact:v5:A", "src/main/Use.kt" to 0),
             )
 
-        assertEquals(false to listOf("SUPERS_INCOMPLETE:save"), report.completeness.proven() to report.completeness.reasons)
+        assertEquals(
+            false to listOf("SUPERS_INCOMPLETE:save"),
+            report.completeness.proven() to report.completeness.reasons,
+        )
         assertEquals(listOf("save"), report.changed.map(AffectedEntry::name))
     }
 

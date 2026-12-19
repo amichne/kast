@@ -170,8 +170,7 @@ internal class ImpactCollector(private val tool: SitesTool) {
             is Refinement.Refined ->
                 ImpactPathsShown.of(page.value)?.let {
                     qualified(result, exit, listing, it, CompletenessGap.COMPLETION_UNPROVEN)
-                }
-                    ?: ImpactOutcome.Stopped(SitesStop.Refused(SitesRefusalReason.PAGE_UNREADABLE))
+                } ?: ImpactOutcome.Stopped(SitesStop.Refused(SitesRefusalReason.PAGE_UNREADABLE))
         }
 
     /** The retained result of an unproven completion, or null for any other rejection. */
