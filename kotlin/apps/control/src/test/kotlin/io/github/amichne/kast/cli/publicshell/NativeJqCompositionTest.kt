@@ -63,15 +63,15 @@ class NativeJqCompositionTest {
                 listOf(
                     NativeProjection(
                         ".request.output.fields",
-                        Json.encodeToString(listOf("name", "location")) + "\n",
+                        Json.encodeToString(listOf("NAME", "LOCATION")) + "\n",
                     ),
                     NativeProjection(
                         "[.request.output.fields[] | select(false)]",
                         Json.encodeToString(emptyList<String>()) + "\n",
                     ),
                     NativeProjection(
-                        ".request.output.fields | map(ascii_upcase)",
-                        Json.encodeToString(listOf("NAME", "LOCATION")) + "\n",
+                        ".request.output.fields | map(ascii_downcase)",
+                        Json.encodeToString(listOf("name", "location")) + "\n",
                     ),
                     NativeProjection("false", "false\n"),
                     NativeProjection("null", "null\n"),
