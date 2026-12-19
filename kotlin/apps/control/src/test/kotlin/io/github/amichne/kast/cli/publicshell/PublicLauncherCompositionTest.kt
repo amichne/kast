@@ -88,8 +88,8 @@ class PublicLauncherCompositionTest {
                         arguments.first() == "describe" ->
                             assertEquals("kast.cli.describe.v1", document.getValue("schema").jsonPrimitive.content)
                         arguments.contains("plan") ->
-                            assertEquals("planned", document.getValue("type").jsonPrimitive.content)
-                        else -> assertEquals("rejected", document.getValue("type").jsonPrimitive.content)
+                            assertEquals("PLANNED", document.getValue("type").jsonPrimitive.content)
+                        else -> assertEquals("REJECTED", document.getValue("type").jsonPrimitive.content)
                     }
                 }
             }
@@ -121,7 +121,7 @@ class PublicLauncherCompositionTest {
             invalid.outputStream.use { it.write("{} {}".toByteArray()) }
             fixture.assertExit(invalid, 2, "invalid")
             assertEquals(
-                "rejected",
+                "REJECTED",
                 oneDocument(Files.readString(temporary.resolve("invalid.stdout")))
                     .getValue("type")
                     .jsonPrimitive
@@ -171,7 +171,7 @@ class PublicLauncherCompositionTest {
                     fixture.assertExit(parent, if (reply == NativePeerReply.HOST_REJECTION) 2 else 6, "reply")
                     peer.assertConsumed()
                     assertEquals(
-                        "rejected_document",
+                        "REJECTED_DOCUMENT",
                         oneDocument(Files.readString(evidence.resolve("reply.stdout")))
                             .getValue("type")
                             .jsonPrimitive
@@ -194,7 +194,7 @@ class PublicLauncherCompositionTest {
         val label = "explicit-json-$index"
         fixture.assertExit(fixture.start(label, arguments + "--json"), exit, label)
         assertEquals(
-            "rejected",
+            "REJECTED",
             oneDocument(Files.readString(temporary.resolve("$label.stdout"))).getValue("type").jsonPrimitive.content,
         )
     }

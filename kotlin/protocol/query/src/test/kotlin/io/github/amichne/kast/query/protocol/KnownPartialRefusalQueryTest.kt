@@ -96,7 +96,7 @@ internal class KnownPartialRefusalQueryTest : AutomaticSymbolQueryCase() {
 
             assertEquals(listOf(RelationAcceptedCompleteness.PARTIAL), case.accepted)
             assertEquals(
-                listOf("caller"),
+                listOf("CALLER"),
                 page.evidence.payload.items.values.map { (it as QueryResultItemDocument.ExactSymbol).name?.value },
             )
             assertEquals(1, page.qualification.knownMinimum.value)
@@ -111,9 +111,9 @@ internal class KnownPartialRefusalQueryTest : AutomaticSymbolQueryCase() {
                 )
             assertEquals(QueryCompletionCauseDocument.IncompleteExecution, interpretation.cause)
             val completeness = publicCompleteness(page)
-            assertEquals("partial", completeness.getValue("state").jsonPrimitive.content)
+            assertEquals("PARTIAL", completeness.getValue("state").jsonPrimitive.content)
             assertEquals(
-                listOf("relation-incomplete", "static-model-unproven"),
+                listOf("RELATION_INCOMPLETE", "STATIC_MODEL_UNPROVEN"),
                 completeness.getValue("gaps").jsonArray.map { it.jsonPrimitive.content },
             )
             assertEquals("NOT_PROVEN", completeness.getValue("absence").jsonPrimitive.content)
@@ -129,7 +129,7 @@ internal class KnownPartialRefusalQueryTest : AutomaticSymbolQueryCase() {
 
         assertEquals(listOf(RelationAcceptedCompleteness.COMPLETE), case.accepted)
         val retained = retainedEvidence(rejection)
-        assertEquals("caller", (retained.preview.values.single() as QueryResultItemDocument.ExactSymbol).name?.value)
+        assertEquals("CALLER", (retained.preview.values.single() as QueryResultItemDocument.ExactSymbol).name?.value)
         assertEquals(ReadRecoveryAction.READ_RETAINED_RESULT, rejection.recoveryAction())
     }
 
@@ -148,7 +148,7 @@ internal class KnownPartialRefusalQueryTest : AutomaticSymbolQueryCase() {
      */
     private inner class KnownPartial(private val refusesFirst: Boolean = true) {
         val accepted = mutableListOf<RelationAcceptedCompleteness>()
-        private val caller = RelationPagingFixture(fixture.authority, "caller").selector
+        private val caller = RelationPagingFixture(fixture.authority, "CALLER").selector
         private val cause = RelationOmissionCause.ConventionSearch(ConventionSearchGap.CompiledDeclaration)
         private val service =
             QueryService(

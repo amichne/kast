@@ -1,14 +1,15 @@
 package io.github.amichne.kast.protocol.contract
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /** Historical completed peer acquisition; later source publication does not revalidate this independent basis. */
 @Serializable
 data class ImpactPeerAcquisitionReceiptDocument(
-    val completedBasis: ImpactSemanticBasisDocument,
+    @SerialName("completed_basis") val completedBasis: ImpactSemanticBasisDocument,
     val budget: ImpactFlowBudgetDocument,
-    val examinedWorkUnits: QueryDiscoveryCountDocument,
-    val elapsedNanos: QueryDiscoveryCountDocument,
+    @SerialName("examined_work_units") val examinedWorkUnits: QueryDiscoveryCountDocument,
+    @SerialName("elapsed_nanos") val elapsedNanos: QueryDiscoveryCountDocument,
 )
 
 @Serializable

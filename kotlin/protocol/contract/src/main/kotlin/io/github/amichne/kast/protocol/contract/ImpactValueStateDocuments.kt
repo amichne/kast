@@ -33,7 +33,9 @@ sealed interface ImpactValuePathSegmentDocument {
 @Serializable
 data class ImpactExecutionReferenceDocument(
     val enclosing: ImpactDeclarationReferenceDocument,
-    @EncodeDefault val executionOwner: ImpactExecutionOwnerDocument = ImpactExecutionOwnerDocument.Declaration,
+    @EncodeDefault
+    @SerialName("execution_owner")
+    val executionOwner: ImpactExecutionOwnerDocument = ImpactExecutionOwnerDocument.Declaration,
 )
 
 @Serializable
@@ -57,7 +59,9 @@ data class ImpactFormalParameterDocument(
     val index: ProtocolOffset,
     val name: ProtocolText,
     val range: ImpactSourceRangeDocument,
-    @EncodeDefault val executionOwner: ImpactExecutionOwnerDocument = ImpactExecutionOwnerDocument.Declaration,
+    @EncodeDefault
+    @SerialName("execution_owner")
+    val executionOwner: ImpactExecutionOwnerDocument = ImpactExecutionOwnerDocument.Declaration,
 )
 
 @Serializable
@@ -115,9 +119,9 @@ sealed interface ImpactSourceOperationDocument {
     @SerialName("CALLBACK_ARGUMENT_ENTRY")
     data class CallbackArgumentEntry(
         val invocation: ImpactCaptureInvocationDocument,
-        val supplierFrame: ImpactCallFrameDocument,
+        @SerialName("supplier_frame") val supplierFrame: ImpactCallFrameDocument,
         val parameter: ImpactFormalParameterDocument,
-        val argumentRange: ImpactSourceRangeDocument,
+        @SerialName("argument_range") val argumentRange: ImpactSourceRangeDocument,
     ) : ImpactSourceOperationDocument
 
     @Serializable

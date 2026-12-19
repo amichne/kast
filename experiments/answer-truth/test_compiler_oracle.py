@@ -88,10 +88,10 @@ class GradeTest(unittest.TestCase):
                                                          self.inside))
 
     def test_a_kast_site_outside_the_workspace_shape_is_malformed(self) -> None:
-        completeness = {"state": "complete", "failures": 0, "omissions": 0, "total": 1, "excluded_callback_calls": 0, "gaps": []}
-        good = {"completeness": completeness, "sites": [{"file": "core/x/src/main/kotlin/A.kt", "line": 3}]}
+        completeness = {"state": "COMPLETE", "failures": 0, "omissions": 0, "total": 1, "excluded_callback_calls": 0, "gaps": []}
+        good = {"completeness": completeness, "uses": [{"file": "core/x/src/main/kotlin/A.kt", "line": 3}]}
         self.assertEqual(frozenset({"core/x/src/main/kotlin/A.kt:3"}), co.kast_answer(0, json.dumps(good), 1.0).sites)
-        bad = {"completeness": completeness, "sites": [{"file": "../A.kt", "line": 3}]}
+        bad = {"completeness": completeness, "uses": [{"file": "../A.kt", "line": 3}]}
         with self.assertRaises(ValueError):
             co.kast_answer(0, json.dumps(bad), 1.0)
 
@@ -206,8 +206,8 @@ class RunRecipeTest(unittest.TestCase):
             root = Path(directory)
             recipe = root / "recipe"
             recipe.write_text('echo "$@"\nexit 3\n', encoding="utf-8")
-            status, stdout, _ = co.run_recipe(recipe, root, ["call-sites"], 10)
-            self.assertEqual((3, "call-sites --json\n"), (status, stdout))
+            status, stdout, _ = co.run_recipe(recipe, root, ["uses"], 10)
+            self.assertEqual((3, "uses --json\n"), (status, stdout))
 
 
 class ProbeLedgerTest(unittest.TestCase):

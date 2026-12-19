@@ -96,7 +96,7 @@ sealed interface DeclaredEffectsCheckRuleBindingDocument {
     @SerialName("COMPILER_PROVEN")
     data class CompilerProven(
         val origin: DeclaredEffectsCheckRuleOriginDocument,
-        val proof: DeclaredEffectsCheckRuleProofDocument,
+        val proof: InPlaceProofKind,
     ) : DeclaredEffectsCheckRuleBindingDocument
 
     /** The compiler refutes the rule, so a query keeps the rule in its evidence and fails closed. */
@@ -125,17 +125,23 @@ enum class DeclaredEffectsCheckRuleOriginDocument {
     LIBRARY,
 }
 
-/** The compiler evidence that already proves a rule's answer. */
+/**
+ * The evidence that proves how a callable runs its parameter in place. Every answer and `declared-effects check` spell
+ * an in-place proof with these values, so a client matches one spelling per proof.
+ */
 @Serializable
-enum class DeclaredEffectsCheckRuleProofDocument {
+enum class InPlaceProofKind {
     /** A scan of the callable's body proves how the parameter runs. */
-    SCAN,
+    COMPILER_SCAN,
 
     /** The callable's compiled `callsInPlace` contract proves how the parameter runs. */
     BINARY_CONTRACT,
 
     /** The parameter is inline, so the compiler runs its argument in place. */
     INLINE_PARAMETER,
+
+    /** A declared effect rule closes what the compiler leaves open. */
+    DECLARED_EFFECT,
 }
 
 /** Why a rule cannot close what the compiler leaves open. */
@@ -153,8 +159,17 @@ enum class DeclaredEffectsCheckRuleNotAppliedReasonDocument {
     /** The compiler leaves a cause that the rule's effect does not close. */
     CAUSE_NOT_CLOSED,
 
-    /** The read reached its work or time limit before it found the answer. */
-    LIMIT_REACHED,
+    /** The read reached its work limit before it found the answer. */
+    WORK_LIMIT_REACHED,
+
+    /** The read reached its time limit before it found the answer. */
+    TIME_LIMIT_REACHED,
+
+    /** The read reached its result limit before it found the answer. */
+    RESULT_LIMIT_REACHED,
+
+    /** The read reached its byte limit before it found the answer. */
+    BYTE_LIMIT_REACHED,
 }
 
 /**

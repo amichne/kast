@@ -61,8 +61,8 @@ class ImpactFindingShapeTest {
         val cases =
             listOf(
                 encoded.replace("\"type\":\"FINDING\"", "\"type\":\"UNKNOWN\""),
-                encoded.replace("\"pathOrdinal\":2,", ""),
-                encoded.replace(",\"pathRowId\":\"${fixture.row(1).value}\"", ""),
+                encoded.replace("\"path_ordinal\":2,", ""),
+                encoded.replace(",\"path_row_id\":\"${fixture.row(1).value}\"", ""),
                 encoded.replace("\"MUTABLE_CONTROL_FLOW\"", "\"UNCLASSIFIED\""),
             )
         for (raw in cases) assertThrows(SerializationException::class.java) {

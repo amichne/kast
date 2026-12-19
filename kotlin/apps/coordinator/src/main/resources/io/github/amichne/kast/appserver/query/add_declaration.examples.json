@@ -1,9 +1,9 @@
 {
   "examples": {
-    "exactTarget": {
+    "exact_target": {
       "summary": "Add a declaration to an exact target returned by Kast.",
       "value": {
-        "exactTarget": "exact:v5:AAAAAAAAAAAAAAAAAAAAAQ",
+        "exact_target": "exact:v5:AAAAAAAAAAAAAAAAAAAAAQ",
         "declaration": "fun added() = Unit"
       }
     }
@@ -12,7 +12,7 @@
     "verboseNull": {
       "summary": "Verbose must be a boolean, not null.",
       "value": {
-        "exactTarget": "exact:v5:AAAAAAAAAAAAAAAAAAAAAQ",
+        "exact_target": "exact:v5:AAAAAAAAAAAAAAAAAAAAAQ",
         "declaration": "fun added() = Unit",
         "verbose": null
       }
@@ -20,7 +20,7 @@
     "verboseString": {
       "summary": "Verbose must be a boolean, not string.",
       "value": {
-        "exactTarget": "exact:v5:AAAAAAAAAAAAAAAAAAAAAQ",
+        "exact_target": "exact:v5:AAAAAAAAAAAAAAAAAAAAAQ",
         "declaration": "fun added() = Unit",
         "verbose": "true"
       }
@@ -28,7 +28,7 @@
     "verboseNumber": {
       "summary": "Verbose must be a boolean, not number.",
       "value": {
-        "exactTarget": "exact:v5:AAAAAAAAAAAAAAAAAAAAAQ",
+        "exact_target": "exact:v5:AAAAAAAAAAAAAAAAAAAAAQ",
         "declaration": "fun added() = Unit",
         "verbose": 1
       }

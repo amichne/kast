@@ -18,6 +18,7 @@ import io.github.amichne.kast.protocol.wire.presentation.CanonicalChangeCliDocum
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalJsonDocument
 import io.github.amichne.kast.protocol.wire.presentation.ProjectedOperationOutcome
 import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -50,8 +51,11 @@ class ControlledEditTest {
                 when (phase) {
                     ControlledEditPhase.PLAN -> complete(TestPlan())
                     ControlledEditPhase.APPLY -> {
-                        assertEquals(setOf("planIdentity"), arguments.keys)
-                        assertEquals("plan:${"a".repeat(64)}", arguments.getValue("planIdentity").jsonPrimitive.content)
+                        assertEquals(setOf("plan_identity"), arguments.keys)
+                        assertEquals(
+                            "plan:${"a".repeat(64)}",
+                            arguments.getValue("plan_identity").jsonPrimitive.content,
+                        )
                         complete(TestApplication())
                     }
                     ControlledEditPhase.RECOVER -> error("verified apply must not recover")
@@ -67,11 +71,11 @@ class ControlledEditTest {
         assertTrue(admission is Refinement.Refined, admission.toString())
         assertInstanceOf(CliExit.Complete::class.java, result)
         val output = Json.parseToJsonElement(result.document.value).jsonObject
-        assertEquals("complete", output.getValue("status").jsonPrimitive.content)
+        assertEquals("COMPLETE", output.getValue("status").jsonPrimitive.content)
         assertTrue(ToolResults.validatesSemantic(PublicToolIdentity.ADD_DECLARATION, output))
         assertEquals(
             "receipt:verified",
-            output.getValue("application").jsonObject.getValue("receiptIdentity").jsonPrimitive.content,
+            output.getValue("application").jsonObject.getValue("receipt_identity").jsonPrimitive.content,
         )
         assertEquals(listOf(ControlledEditPhase.PLAN, ControlledEditPhase.APPLY), phases)
         assertFalse("plan" in output)
@@ -86,7 +90,7 @@ class ControlledEditTest {
     @Test
     fun `replace body uses the same bounded live mutation phases`() {
         val example =
-            PublicToolContract.examples(PublicToolIdentity.REPLACE_BODY).examples.getValue("exactTarget").value
+            PublicToolContract.examples(PublicToolIdentity.REPLACE_BODY).examples.getValue("exact_target").value
         val admitted = PublicToolContract.admit(PublicToolIdentity.REPLACE_BODY, example)
         assertTrue(admitted is Refinement.Refined, admitted.toString())
         val phases = mutableListOf<ControlledEditPhase>()
@@ -95,7 +99,7 @@ class ControlledEditTest {
                 phases += phase
                 if (phase == ControlledEditPhase.PLAN) {
                     val intent = arguments.getValue("intent").jsonObject
-                    assertEquals("replace-body", intent.getValue("kind").jsonPrimitive.content)
+                    assertEquals("REPLACE_BODY", intent.getValue("kind").jsonPrimitive.content)
                     assertEquals("{ return Unit }", intent.getValue("body").jsonPrimitive.content)
                 }
                 when (phase) {
@@ -143,11 +147,11 @@ class ControlledEditTest {
         val result = tool.invoke(admit(TestIntent()))
         assertInstanceOf(CliExit.OperationRejected::class.java, result)
         val output = Json.parseToJsonElement(result.document.value).jsonObject
-        assertEquals("rejected", output.getValue("status").jsonPrimitive.content)
+        assertEquals("REJECTED", output.getValue("status").jsonPrimitive.content)
         assertTrue(ToolResults.validatesSemantic(PublicToolIdentity.ADD_DECLARATION, output))
         val error = output.getValue("error").jsonObject
         assertEquals(
-            "recovery_required",
+            "RECOVERY_REQUIRED",
             error.getValue("application").jsonObject.getValue("state").jsonPrimitive.content,
         )
         assertProjectedRecoveryEvidence(error, recoveryState)
@@ -172,7 +176,7 @@ class ControlledEditTest {
         val output = Json.parseToJsonElement(result.document.value).jsonObject
         val error = output.getValue("error").jsonObject
         assertEquals("APPLY_UNVERIFIED", error.getValue("code").jsonPrimitive.content)
-        assertEquals("rolled-back", error.getValue("recovery").jsonObject.getValue("state").jsonPrimitive.content)
+        assertEquals("ROLLED_BACK", error.getValue("recovery").jsonObject.getValue("state").jsonPrimitive.content)
         assertEquals(ControlledEditPhase.RECOVER, phases.last())
     }
 
@@ -209,7 +213,7 @@ class ControlledEditTest {
         val result = tool.invoke(admit(TestIntent()))
         val error = Json.parseToJsonElement(result.document.value).jsonObject.getValue("error").jsonObject
         assertEquals("RECOVERY_UNAVAILABLE", error.getValue("code").jsonPrimitive.content)
-        assertEquals("recovery-required", error.getValue("recovery").jsonObject.getValue("state").jsonPrimitive.content)
+        assertEquals("RECOVERY_REQUIRED", error.getValue("recovery").jsonObject.getValue("state").jsonPrimitive.content)
     }
 
     @Test
@@ -226,7 +230,7 @@ class ControlledEditTest {
         val result = tool.invoke(admit(TestIntent()))
         val error = Json.parseToJsonElement(result.document.value).jsonObject.getValue("error").jsonObject
         assertEquals("RECOVERY_UNAVAILABLE", error.getValue("code").jsonPrimitive.content)
-        assertEquals("rejected", error.getValue("recovery").jsonObject.getValue("status").jsonPrimitive.content)
+        assertEquals("REJECTED", error.getValue("recovery").jsonObject.getValue("status").jsonPrimitive.content)
     }
 
     @Test
@@ -295,43 +299,46 @@ class ControlledEditTest {
 
 @Serializable
 private data class TestIntent(
-    val exactTarget: String = "exact-ref",
+    @SerialName("exact_target") val exactTarget: String = "exact-ref",
     val declaration: String = "fun added() = Unit",
     val verbose: Boolean = false,
 )
 
 @Serializable
-private data class TestPlan(val status: String = "complete", val planIdentity: String = "plan:${"a".repeat(64)}")
-
-@Serializable
-private data class TestApplication(
-    val status: String = "complete",
-    val state: String = "verified",
-    val receiptIdentity: String = "receipt:verified",
+private data class TestPlan(
+    val status: String = "COMPLETE",
+    @SerialName("plan_identity") val planIdentity: String = "plan:${"a".repeat(64)}",
 )
 
 @Serializable
-private data class TestUnverifiedApplication(val status: String = "partial", val state: String = "recovery_required")
+private data class TestApplication(
+    val status: String = "COMPLETE",
+    val state: String = "VERIFIED",
+    @SerialName("receipt_identity") val receiptIdentity: String = "receipt:verified",
+)
 
 @Serializable
-private data class TestRecoveryRejection(val status: String = "rejected", val reason: String = "journal_unavailable")
+private data class TestUnverifiedApplication(val status: String = "PARTIAL", val state: String = "RECOVERY_REQUIRED")
 
-@Serializable private data class TestPlanningRejection(val status: String = "rejected", val reason: String = "stale")
+@Serializable
+private data class TestRecoveryRejection(val status: String = "REJECTED", val reason: String = "JOURNAL_UNAVAILABLE")
+
+@Serializable private data class TestPlanningRejection(val status: String = "REJECTED", val reason: String = "stale")
 
 private fun assertProjectedRecoveryEvidence(error: JsonObject, state: ChangeRecoveryDocumentState) {
     val expectedCode =
         if (state == ChangeRecoveryDocumentState.RECOVERY_REQUIRED) "RECOVERY_UNAVAILABLE" else "APPLY_UNVERIFIED"
     val expectedState =
         when (state) {
-            ChangeRecoveryDocumentState.PRIOR_STATE -> "prior-state"
-            ChangeRecoveryDocumentState.ROLLED_BACK -> "rolled-back"
-            ChangeRecoveryDocumentState.RECOVERY_REQUIRED -> "recovery-required"
+            ChangeRecoveryDocumentState.PRIOR_STATE -> "PRIOR_STATE"
+            ChangeRecoveryDocumentState.ROLLED_BACK -> "ROLLED_BACK"
+            ChangeRecoveryDocumentState.RECOVERY_REQUIRED -> "RECOVERY_REQUIRED"
         }
     assertEquals(expectedCode, error.getValue("code").jsonPrimitive.content)
     val recovery = error.getValue("recovery").jsonObject
     assertEquals(expectedState, recovery.getValue("state").jsonPrimitive.content)
     if (state == ChangeRecoveryDocumentState.RECOVERY_REQUIRED) {
-        assertEquals("partial", recovery.getValue("status").jsonPrimitive.content)
-        assertEquals("manual-recovery-required", recovery.getValue("qualification").jsonPrimitive.content)
-    } else assertEquals("complete", recovery.getValue("status").jsonPrimitive.content)
+        assertEquals("PARTIAL", recovery.getValue("status").jsonPrimitive.content)
+        assertEquals("MANUAL_RECOVERY_REQUIRED", recovery.getValue("qualification").jsonPrimitive.content)
+    } else assertEquals("COMPLETE", recovery.getValue("status").jsonPrimitive.content)
 }

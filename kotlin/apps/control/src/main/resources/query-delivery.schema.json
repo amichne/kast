@@ -13,10 +13,10 @@
       "properties": {
         "type": {
           "enum": [
-            "complete",
-            "partial",
-            "rejected_document",
-            "rejected"
+            "COMPLETE",
+            "PARTIAL",
+            "REJECTED_DOCUMENT",
+            "REJECTED"
           ]
         }
       },
@@ -39,10 +39,10 @@
       "properties": {
         "original_outcome": {
           "enum": [
-            "complete",
-            "partial",
-            "rejected_document",
-            "rejected"
+            "COMPLETE",
+            "PARTIAL",
+            "REJECTED_DOCUMENT",
+            "REJECTED"
           ]
         },
         "completion": {
@@ -111,7 +111,7 @@
                 "root",
                 "host",
                 "epoch",
-                "contentView",
+                "content_view",
                 "version"
               ],
               "properties": {
@@ -131,7 +131,7 @@
                   "minimum": 0,
                   "maximum": 9007199254740991
                 },
-                "contentView": {
+                "content_view": {
                   "type": "string",
                   "maxLength": 128
                 },
@@ -162,7 +162,7 @@
                 "workspace_digest",
                 "host",
                 "epoch",
-                "contentView",
+                "content_view",
                 "version"
               ],
               "properties": {
@@ -183,7 +183,7 @@
                   "minimum": 1,
                   "maximum": 9007199254740991
                 },
-                "contentView": {
+                "content_view": {
                   "enum": [
                     "SAVED_PSI_COMMITTED"
                   ]
@@ -523,9 +523,9 @@
         },
         "status": {
           "enum": [
-            "complete",
-            "partial",
-            "rejected"
+            "COMPLETE",
+            "PARTIAL",
+            "REJECTED"
           ]
         },
         "delivery_stop": {
@@ -564,7 +564,7 @@
                 "root",
                 "host",
                 "epoch",
-                "contentView",
+                "content_view",
                 "version"
               ],
               "properties": {
@@ -584,7 +584,7 @@
                   "minimum": 0,
                   "maximum": 9007199254740991
                 },
-                "contentView": {
+                "content_view": {
                   "type": "string",
                   "maxLength": 128
                 },
@@ -615,7 +615,7 @@
                 "workspace_digest",
                 "host",
                 "epoch",
-                "contentView",
+                "content_view",
                 "version"
               ],
               "properties": {
@@ -636,7 +636,7 @@
                   "minimum": 1,
                   "maximum": 9007199254740991
                 },
-                "contentView": {
+                "content_view": {
                   "enum": [
                     "SAVED_PSI_COMMITTED"
                   ]
@@ -666,7 +666,7 @@
       ],
       "properties": {
         "type": {
-          "const": "query_delivery"
+          "const": "QUERY_DELIVERY"
         },
         "initial": {
           "$ref": "#/$defs/CanonicalReply"
@@ -693,7 +693,7 @@
               "enum": [
                 "DELIVERED",
                 "CANCELLED",
-                "TIME_LIMIT",
+                "TIME_LIMIT_REACHED",
                 "PAGE_LIMIT",
                 "BYTE_LIMIT",
                 "DELIVERY_UNAVAILABLE",
@@ -743,7 +743,7 @@
       ],
       "properties": {
         "type": {
-          "const": "query_delivery"
+          "const": "QUERY_DELIVERY"
         },
         "initial": {
           "type": "null"
@@ -793,10 +793,10 @@
             },
             "original_outcome": {
               "enum": [
-                "complete",
-                "partial",
-                "rejected_document",
-                "rejected"
+                "COMPLETE",
+                "PARTIAL",
+                "REJECTED_DOCUMENT",
+                "REJECTED"
               ]
             }
           }

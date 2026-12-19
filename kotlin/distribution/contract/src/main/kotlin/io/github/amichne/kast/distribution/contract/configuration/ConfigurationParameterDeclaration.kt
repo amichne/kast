@@ -10,15 +10,15 @@ internal fun readLimitDescription(parameter: ReadLimitParameter): String =
 private val readLimitDescriptions =
     mapOf(
         ReadLimitParameter.SEMANTIC_MILLIS to
-            "Default elapsed allowance when executionBudget.maxElapsedMs is absent. This is a ceiling, not a wait.",
+            "Default elapsed allowance when execution_budget.max_elapsed_ms is absent. This is a ceiling, not a wait.",
         ReadLimitParameter.SEMANTIC_WORK to
-            ("Default semantic work allowance when executionBudget.maxWorkUnits is absent. " +
+            ("Default semantic work allowance when execution_budget.max_work_units is absent. " +
                 "It does not increase response size."),
         ReadLimitParameter.SEMANTIC_RESULTS to
-            ("Default semantic result allowance when executionBudget.maxResults is absent. " +
+            ("Default semantic result allowance when execution_budget.max_results is absent. " +
                 "It does not establish completeness."),
         ReadLimitParameter.SEMANTIC_RETURNED_BYTES to
-            ("Default encoded response allowance when executionBudget.maxReturnedBytes is absent. " +
+            ("Default encoded response allowance when execution_budget.max_returned_bytes is absent. " +
                 "It does not increase execution capacity."),
         ReadLimitParameter.EXECUTION_MAX_MILLIS to
             ("Operator ceiling for default and requested elapsed allowances. " +

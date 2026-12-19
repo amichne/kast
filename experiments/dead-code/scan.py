@@ -49,7 +49,7 @@ def rows(status: int, output: str) -> list | Failure:
             return Failure.RUNTIME_FAILED
         if (
             isinstance(cause, dict)
-            and cause.get("type") == "preparation"
+            and cause.get("type") == "PREPARATION"
             and cause.get("failure") == "DEADLINE_EXCEEDED"
         ):
             return Failure.PREPARATION_DEADLINE
@@ -74,7 +74,7 @@ def rows(status: int, output: str) -> list | Failure:
     if not isinstance(items, list) or any(type(n) is not int for n in counts):
         return Failure.INVALID_REPLY
     if (
-        state != "complete"
+        state != "COMPLETE"
         or gaps != []
         or counts != [0, 0, 0, len(items)]
         or model != "COMPILER_RESOLVED_STATIC_V1"

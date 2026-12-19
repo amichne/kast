@@ -14,7 +14,7 @@ internal enum class PublicCompositeCommand(val id: PublicCliCommandId, val purpo
             "occurrence on its source line, and a completeness summary settled on all of its evidence. Imports, " +
             "labels and callable references only count; a comment line counts as a documentation link.",
         "Select the declaration with an issued exact --ref. The relation scope flags restrict the sites.\n" +
-            "Example: kast query sites --ref REF --relation-production-only --json\n" +
+            "Example: kast query sites --ref REF --relation-sources=production --json\n" +
             "--accounted adds each resolved position; --list-callable-references lists ::f as a site.\n" +
             "--omit-line-text lists each site without its line text.\n" +
             "A query reply that is not complete is printed unchanged with its exit status.\n" +
@@ -64,7 +64,7 @@ internal enum class PublicCompositeCommand(val id: PublicCliCommandId, val purpo
             "lists every source use in the same scope, so no recovery query is needed.",
         "Select the declaration with an issued exact --ref. The relation scope flags restrict the callers and the " +
             "source uses.\n" +
-            "Example: kast query callers --ref REF --relation-production-only --json\n" +
+            "Example: kast query callers --ref REF --relation-sources=production --json\n" +
             "--declared-effects applies the declared effect sets to the callers query; the source uses read no " +
             "declared effect.\n" +
             "An incomplete report names its gap in completeness and exits 10. A source use names where the call " +

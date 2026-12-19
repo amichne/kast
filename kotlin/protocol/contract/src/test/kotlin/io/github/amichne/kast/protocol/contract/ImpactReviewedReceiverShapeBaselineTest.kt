@@ -26,9 +26,9 @@ class ImpactReviewedReceiverShapeBaselineTest {
         val function = ImpactReviewedScopeFixture().binding.selected
         val encoded = Json.encodeToJsonElement(ImpactReviewedFunctionDocument.serializer(), function).jsonObject
         val receiver = encoded.getValue("receiver").jsonObject
-        assertEquals(setOf("type", "compilerType"), receiver.keys)
+        assertEquals(setOf("type", "compiler_type"), receiver.keys)
         assertEquals("PRESENT", receiver.getValue("type").jsonPrimitive.content)
-        assertEquals("T", receiver.getValue("compilerType").jsonPrimitive.content)
+        assertEquals("T", receiver.getValue("compiler_type").jsonPrimitive.content)
     }
 
     @Test
@@ -40,7 +40,7 @@ class ImpactReviewedReceiverShapeBaselineTest {
                 Json.decodeFromString(
                     ImpactReviewedFunctionDocument.serializer(),
                     encoded.replace(
-                        "\"receiver\":{\"type\":\"PRESENT\",\"compilerType\":\"T\"}",
+                        "\"receiver\":{\"type\":\"PRESENT\",\"compiler_type\":\"T\"}",
                         "\"receiver\":$replacement",
                     ),
                 )

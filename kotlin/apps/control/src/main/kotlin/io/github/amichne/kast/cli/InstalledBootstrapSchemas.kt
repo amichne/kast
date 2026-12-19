@@ -6,17 +6,22 @@ private const val GRADLE_CONTRACT = "io.github.amichne.kast.distribution.contrac
 private const val BOOTSTRAP_PHASES = 7
 private const val MAXIMUM_JAVA_FEATURE = 99
 
+/**
+ * The installed server schema retains two historical runtime diagnostics. CliBoundaryDocuments.runtimeRejected emitted
+ * details for IdeDescriptorRejected and bootstrap for IntellijBootstrap. Neither producer remains. Public query replies
+ * use the active boundary serializer in semanticReplySchema.
+ */
 internal fun processDiagnosticSchema(): JsonObject =
     unionSchema(
         objectSchema(
-            ServerSchemaProperty("status", constantSchema("rejected", "Boundary outcome.")),
+            ServerSchemaProperty("status", constantSchema("REJECTED", "Boundary outcome.")),
             ServerSchemaProperty("boundary", textSchema("Rejected process boundary.")),
-            ServerSchemaProperty("reason", textSchema("Closed boundary rejection reason.")),
+            ServerSchemaProperty("failure", textSchema("Closed boundary failure code.")),
         ),
         objectSchema(
-            ServerSchemaProperty("status", constantSchema("rejected", "Boundary outcome.")),
+            ServerSchemaProperty("status", constantSchema("REJECTED", "Boundary outcome.")),
             ServerSchemaProperty("boundary", textSchema("Rejected process boundary.")),
-            ServerSchemaProperty("reason", textSchema("Closed boundary rejection reason.")),
+            ServerSchemaProperty("failure", textSchema("Closed boundary failure code.")),
             ServerSchemaProperty("diagnostic", textSchema("Usage diagnostic.")),
         ),
         objectSchema(

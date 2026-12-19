@@ -30,7 +30,7 @@ internal class AutomaticSymbolQueryLimitsTest : AutomaticSymbolQueryCase() {
         val rejection = completionRejection(protocol.execute(request, fixture.authority, limited, policy()))
         assertEquals(1, script.calls)
         assertEquals(1, retainedEvidence(rejection).preview.values.size)
-        assertEquals(QueryInvocationStop.WORK_LIMIT, rejection.stop)
+        assertEquals(QueryInvocationStop.WORK_LIMIT_REACHED, rejection.stop)
         val progress = originalCoverage(rejection).progress as QueryQualifiedProgressDocument.Resumable
         val rejectedResume =
             protocol.execute(QueryRunRequest.Resume(progress.continuationToken!!), fixture.authority, budget, policy())
@@ -83,7 +83,7 @@ internal class AutomaticSymbolQueryLimitsTest : AutomaticSymbolQueryCase() {
         val rejection =
             completionRejection(protocol.execute(request, fixture.authority, budget, policy(nanoTime = { now })))
         assertEquals(1, script.calls)
-        assertEquals(QueryInvocationStop.TIME_LIMIT, rejection.stop)
+        assertEquals(QueryInvocationStop.TIME_LIMIT_REACHED, rejection.stop)
         val progress = originalCoverage(rejection).progress as QueryQualifiedProgressDocument.Resumable
         assertNotNull(progress.continuationToken)
         val rejectedResume =

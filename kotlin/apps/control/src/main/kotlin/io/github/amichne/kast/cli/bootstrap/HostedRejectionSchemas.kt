@@ -9,9 +9,13 @@ import kotlinx.serialization.json.jsonObject
 
 /** Packaged rejection schemas and their definition authority; legacy hosted successes are not canonical reads. */
 internal object HostedRejectionSchemas {
-    private val endpointDocument: JsonObject by lazy { packaged("hosted-endpoint") }
+    private val endpointDocument: JsonObject by lazy {
+        packaged("hosted-endpoint", io.github.amichne.kast.cli.rpc.HostedSchemaDocument.ENDPOINT)
+    }
 
-    private val readDocument: JsonObject by lazy { packaged("hosted-query") }
+    private val readDocument: JsonObject by lazy {
+        packaged("hosted-query", io.github.amichne.kast.cli.rpc.HostedSchemaDocument.READ)
+    }
 
     val endpoint: JsonObject by lazy {
         endpointDocument.getValue("\$defs").jsonObject.getValue("rejected").jsonObject
@@ -35,7 +39,7 @@ internal object HostedRejectionSchemas {
             .jsonArray
             .single { variant ->
                 variant.jsonObject.getValue("properties").jsonObject.getValue("outcome").jsonObject["const"] ==
-                    JsonPrimitive("rejected")
+                    JsonPrimitive("REJECTED")
             }
             .jsonObject
     }
@@ -44,10 +48,16 @@ internal object HostedRejectionSchemas {
 
     val readDefinitions: JsonObject by lazy { readDocument.getValue("\$defs").jsonObject }
 
-    private fun packaged(name: String): JsonObject =
+    /** The packaged Host schema in the public spelling that stdout carries; the Host wire keeps its own. */
+    private fun packaged(name: String, document: io.github.amichne.kast.cli.rpc.HostedSchemaDocument): JsonObject =
         requireNotNull(CanonicalOperation::class.java.getResourceAsStream("/ide-hosted/$name.schema.json")) {
                 "Missing packaged hosted schema: $name"
             }
             .bufferedReader()
-            .use { Json.parseToJsonElement(it.readText()).jsonObject }
+            .use {
+                Json.parseToJsonElement(
+                        io.github.amichne.kast.cli.rpc.publicHostedSchemaSpelling(it.readText(), document)
+                    )
+                    .jsonObject
+            }
 }

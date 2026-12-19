@@ -104,7 +104,7 @@ class PublicAcceptedCompletenessTest {
         tool.assertConsumed()
         val passed = assertInstanceOf(SitesStop.Passed::class.java, outcome)
         val document = Json.parseToJsonElement(passed.output.text).jsonObject.getValue("document").jsonObject
-        assertEquals("rerun_accepting_partial", document.getValue("next_action").jsonPrimitive.content)
+        assertEquals("RERUN_ACCEPTING_PARTIAL", document.getValue("next_action").jsonPrimitive.content)
         assertEquals(PublicShellExit.SEMANTIC, passed.output.exit)
     }
 

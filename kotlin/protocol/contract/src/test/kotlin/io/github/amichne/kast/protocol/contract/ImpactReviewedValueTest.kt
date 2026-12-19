@@ -29,14 +29,14 @@ class ImpactReviewedValueTest {
         val target = transfer.getValue("target").jsonObject
         assertEquals(
             listOf("ELEMENT", "FIELD"),
-            target.getValue("valuePath").jsonArray.map { it.jsonObject.getValue("type").jsonPrimitive.content },
+            target.getValue("value_path").jsonArray.map { it.jsonObject.getValue("type").jsonPrimitive.content },
         )
         assertEquals(
             "REVIEWED_CALLBACK",
             transfer
                 .getValue("source")
                 .jsonObject
-                .getValue("executionOwner")
+                .getValue("execution_owner")
                 .jsonObject
                 .getValue("type")
                 .jsonPrimitive
@@ -55,19 +55,19 @@ class ImpactReviewedValueTest {
                 "basis",
                 "enclosing",
                 "body",
-                "supplierRange",
+                "supplier_range",
                 "selected",
                 "artifacts",
-                "actualExecution",
-                "invocationCount",
-                "invocationEvidence",
+                "actual_execution",
+                "invocation_count",
+                "invocation_evidence",
                 "parent",
             ),
             authority.keys,
         )
         assertEquals("CALLBACK", authority.getValue("type").jsonPrimitive.content)
-        assertEquals("NOT_ESTABLISHED", authority.getValue("actualExecution").jsonPrimitive.content)
-        assertEquals("NOT_ESTABLISHED", authority.getValue("invocationCount").jsonPrimitive.content)
+        assertEquals("NOT_ESTABLISHED", authority.getValue("actual_execution").jsonPrimitive.content)
+        assertEquals("NOT_ESTABLISHED", authority.getValue("invocation_count").jsonPrimitive.content)
         assertEquals("KOTLIN_2_4_21_ITERABLE_MAP_V1", authority.getValue("rule").jsonPrimitive.content)
         val relation = binding.getValue("relation").jsonObject
         assertEquals(setOf("type", "semantics"), relation.keys)
@@ -77,8 +77,8 @@ class ImpactReviewedValueTest {
             relation.getValue("semantics").jsonPrimitive.content,
         )
         val selected = authority.getValue("selected").jsonObject
-        assertEquals("kotlin.collections.map", selected.getValue("qualifiedIdentity").jsonPrimitive.content)
-        assertEquals("0", selected.getValue("formalIndex").jsonPrimitive.content)
+        assertEquals("kotlin.collections.map", selected.getValue("qualified_identity").jsonPrimitive.content)
+        assertEquals("0", selected.getValue("formal_index").jsonPrimitive.content)
     }
 
     @Test
@@ -171,9 +171,9 @@ class ImpactReviewedValueTest {
             listOf(
                 encoded.replace("NOT_ESTABLISHED", "EXACTLY_ONCE"),
                 encoded.replace("KOTLIN_2_4_21_ITERABLE_MAP_V1", "NAME_ONLY_MAP"),
-                encoded.replace(",\"formalIndex\":0", ""),
+                encoded.replace(",\"formal_index\":0", ""),
                 encoded.replace(
-                    ",\"sourceArtifactSha256\":\"1e29c0668b0aa555e7b154e5da2e8094e1b755cfee25737839195bbbdad8a4a2\"",
+                    ",\"source_artifact_sha256\":\"1e29c0668b0aa555e7b154e5da2e8094e1b755cfee25737839195bbbdad8a4a2\"",
                     "",
                 ),
             )

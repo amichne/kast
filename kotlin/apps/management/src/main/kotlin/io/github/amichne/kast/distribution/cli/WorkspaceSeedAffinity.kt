@@ -9,7 +9,6 @@ import java.nio.file.Path
 import java.nio.file.SimpleFileVisitor
 import java.nio.file.attribute.BasicFileAttributes
 import java.security.MessageDigest
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
@@ -19,19 +18,19 @@ import kotlinx.serialization.Serializable
 @Serializable
 internal enum class WorkspaceSeedAffinity {
     /** The donor is an earlier generation of the same workspace, so its Gradle model is reused too. */
-    @SerialName("SAME_WORKSPACE") SAME_WORKSPACE,
+    SAME_WORKSPACE,
 
     /** The Gradle build files are the same, so the donor indexed the same library JARs. */
-    @SerialName("SAME_BUILD_INPUTS") SAME_BUILD_INPUTS,
+    SAME_BUILD_INPUTS,
 
     /** The donor is another checkout of the same Git repository, so most library JARs are likely the same. */
-    @SerialName("SAME_REPOSITORY") SAME_REPOSITORY,
+    SAME_REPOSITORY,
 
     /** Only the gates hold: the JDK indexes and the libraries that the two builds happen to share. */
-    @SerialName("COMPATIBLE") COMPATIBLE,
+    COMPATIBLE,
 
     /** The receipt was written before Kast ranked donors. */
-    @SerialName("UNRECORDED") UNRECORDED,
+    UNRECORDED,
 }
 
 /** The Git common directory of a checkout: one value for a main checkout and all of its linked worktrees. */

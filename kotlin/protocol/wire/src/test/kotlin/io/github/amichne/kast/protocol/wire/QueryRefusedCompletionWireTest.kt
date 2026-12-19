@@ -80,19 +80,22 @@ class QueryRefusedCompletionWireTest {
                 as ProjectedOperationOutcome.Rejected
         for (detail in ToolOutputDetail.entries) {
             val document = Json.parseToJsonElement(projected.document.present(detail).value).jsonObject
-            assertEquals("rerun_accepting_partial", document.getValue("next_action").jsonPrimitive.content)
+            assertEquals("RERUN_ACCEPTING_PARTIAL", document.getValue("next_action").jsonPrimitive.content)
             val completion = document.getValue("rejection").jsonObject.getValue("detail").jsonObject
             val header = completion.getValue("header").jsonObject
-            assertEquals("NOT_READ", header.getValue("confirmedRows").jsonObject.getValue("type").jsonPrimitive.content)
+            assertEquals(
+                "NOT_READ",
+                header.getValue("confirmed_rows").jsonObject.getValue("type").jsonPrimitive.content,
+            )
             assertEquals("NOT_PROVEN", header.getValue("absence").jsonPrimitive.content)
             val evidence = completion.getValue("evidence").jsonObject
             assertEquals("REFUSED", evidence.getValue("type").jsonPrimitive.content)
             assertEquals(
                 "PARTIAL",
-                evidence.getValue("rerunWith").jsonObject.getValue("acceptedCompleteness").jsonPrimitive.content,
+                evidence.getValue("rerun_with").jsonObject.getValue("accepted_completeness").jsonPrimitive.content,
             )
             val cause = (evidence.getValue("omissions") as JsonArray).single().causeOf()
-            assertEquals("convention_search", cause.getValue("type").jsonPrimitive.content)
+            assertEquals("CONVENTION_SEARCH", cause.getValue("type").jsonPrimitive.content)
         }
     }
 

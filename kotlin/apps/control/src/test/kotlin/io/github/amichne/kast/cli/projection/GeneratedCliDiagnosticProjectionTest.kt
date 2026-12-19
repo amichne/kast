@@ -48,12 +48,12 @@ class GeneratedCliDiagnosticProjectionTest {
             )
         val projected = diagnosticCheckCliProjector.project(outcome) as ProjectedOperationOutcome.Complete
         val document = Json.parseToJsonElement(projected.document.value).jsonObject
-        assertEquals("IDE_FILE_DIAGNOSTICS", document.getValue("analysisKind").jsonPrimitive.content)
+        assertEquals("IDE_FILE_DIAGNOSTICS", document.getValue("analysis_kind").jsonPrimitive.content)
         val coverage = document.getValue("coverage").jsonObject
-        assertEquals("src/A.kt", coverage.getValue("requestedPath").jsonPrimitive.content)
-        assertEquals(1, coverage.getValue("filesDiscovered").jsonPrimitive.int)
-        assertEquals(1, coverage.getValue("filesAnalyzed").jsonPrimitive.int)
-        assertEquals(0, coverage.getValue("filesSkipped").jsonPrimitive.int)
+        assertEquals("src/A.kt", coverage.getValue("requested_path").jsonPrimitive.content)
+        assertEquals(1, coverage.getValue("files_discovered").jsonPrimitive.int)
+        assertEquals(1, coverage.getValue("files_analyzed").jsonPrimitive.int)
+        assertEquals(0, coverage.getValue("files_skipped").jsonPrimitive.int)
         assertTrue(coverage.getValue("exhaustive").jsonPrimitive.boolean)
     }
 
@@ -86,9 +86,9 @@ class GeneratedCliDiagnosticProjectionTest {
             )
         val projected = diagnosticCheckCliProjector.project(outcome) as ProjectedOperationOutcome.Qualified
         val coverage = Json.parseToJsonElement(projected.document.value).jsonObject.getValue("coverage").jsonObject
-        assertEquals(2, coverage.getValue("filesDiscovered").jsonPrimitive.int)
-        assertEquals(1, coverage.getValue("filesAnalyzed").jsonPrimitive.int)
-        assertEquals(JsonNull, coverage.getValue("filesSkipped"))
+        assertEquals(2, coverage.getValue("files_discovered").jsonPrimitive.int)
+        assertEquals(1, coverage.getValue("files_analyzed").jsonPrimitive.int)
+        assertEquals(JsonNull, coverage.getValue("files_skipped"))
         assertEquals(false, coverage.getValue("exhaustive").jsonPrimitive.boolean)
     }
 

@@ -26,7 +26,7 @@ class ImpactCallbackReturnTest {
                 .jsonObject
                 .getValue("body")
                 .jsonObject
-                .getValue("compilerIdentity")
+                .getValue("compiler_identity")
                 .jsonPrimitive
                 .content,
         )

@@ -15,8 +15,8 @@ def query(trial, name, target, scope, *args):
     body = doc.get("document", {})
     summary = body.get("original_evidence_summary", {})
     if (
-        doc.get("type") != "complete"
-        or body.get("status") != "complete"
+        doc.get("type") != "COMPLETE"
+        or body.get("status") != "COMPLETE"
         or summary.get("failure_count") != 0
         or summary.get("omission_count") != 0
     ):
@@ -34,10 +34,10 @@ def verify(trial, ledger, prefix):
         "name,signature,location",
     )
     if (
-        declaration["signature"]["qualifiedIdentity"] != FUNCTION
-        or declaration["signature"]["valueParameters"] != ["kotlin/Long"]
+        declaration["signature"]["qualified_identity"] != FUNCTION
+        or declaration["signature"]["value_parameters"] != ["kotlin/Long"]
         or declaration["location"]["file"] != ledger
-        or declaration["location"]["nameOffset"]
+        or declaration["location"]["name_offset"]
         != (trial.root / ledger).read_text().index("record(")
     ):
         raise ValueError("navigation")
@@ -46,11 +46,11 @@ def verify(trial, ledger, prefix):
     )
     (edge,) = callee["connections"]
     if (
-        edge["meaning"] != "callees"
-        or edge["source"]["qualifiedIdentity"]
+        edge["meaning"] != "CALLEES"
+        or edge["source"]["qualified_identity"]
         != "fixture.preparedcheckout.callers.keptDeposit"
-        or edge["target"]["qualifiedIdentity"] != FUNCTION
-        or not edge["target"]["compilerEvidence"]["identity"]
+        or edge["target"]["qualified_identity"] != FUNCTION
+        or not edge["target"]["compiler_evidence"]["identity"]
     ):
         raise ValueError("callee")
 
@@ -89,12 +89,12 @@ def verify(trial, ledger, prefix):
         for item in items:
             use = item["occurrence"]
             occurrence = use["occurrence"]
-            start = occurrence["range"]["startInclusive"]
+            start = occurrence["range"]["start_inclusive"]
             if (
-                use["target"]["qualifiedIdentity"] != identity
-                or not use["target"]["compilerEvidence"]["identity"]
-                or use["provenance"] != "k2-authored-source"
-                or occurrence["range"]["endExclusive"] != start + len(symbol)
+                use["target"]["qualified_identity"] != identity
+                or not use["target"]["compiler_evidence"]["identity"]
+                or use["provenance"] != "K2_AUTHORED_SOURCE"
+                or occurrence["range"]["end_exclusive"] != start + len(symbol)
             ):
                 raise ValueError(symbol, "reference identity")
             actual.append((occurrence["file"], start))

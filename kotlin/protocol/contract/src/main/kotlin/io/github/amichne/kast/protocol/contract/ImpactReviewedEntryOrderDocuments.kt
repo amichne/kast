@@ -14,7 +14,7 @@ sealed interface ImpactReviewedEntryReadOrderDocument {
     @Serializable
     @SerialName("DESTRUCTURED")
     data class Destructured(
-        val declarationRange: ImpactSourceRangeDocument,
+        @SerialName("declaration_range") val declarationRange: ImpactSourceRangeDocument,
         val prefix: ImpactReviewedEntryReadPrefixDocument,
     ) : ImpactReviewedEntryReadOrderDocument
 }

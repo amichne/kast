@@ -31,7 +31,7 @@ internal data class PublicToolEmit(
 @Serializable
 @SerialName("TRACE")
 internal data class PublicToolTrace(
-    val expansionScope: PublicToolExpansionScope? = null,
+    @SerialName("expansion_scope") val expansionScope: PublicToolExpansionScope? = null,
     val output: PublicToolTraceOutput? = null,
 ) : PublicToolTerminalStep
 

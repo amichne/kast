@@ -12,6 +12,8 @@ import unittest
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
+from types import SimpleNamespace
+from typing import cast
 from unittest.mock import patch
 
 import composed_host_probe as host_probe
@@ -28,14 +30,14 @@ class Location:
 
 @dataclass(frozen=True)
 class Target:
-    qualifiedIdentity: str = "fixture.staticcallbacks.invocation.invokeCallback"
+    qualified_identity: str = "fixture.staticcallbacks.invocation.invokeCallback"
 
 
 @dataclass(frozen=True)
 class Edge:
     target: Target = Target()
-    coverage: str = "exact-compiler-confirmed"
-    provenance: str = "k2-authored-source"
+    coverage: str = "EXACT_COMPILER_CONFIRMED"
+    provenance: str = "K2_AUTHORED_SOURCE"
 
 
 @dataclass(frozen=True)
@@ -47,8 +49,8 @@ class Row:
 
 @dataclass(frozen=True)
 class Range:
-    startInclusive: int
-    endExclusive: int
+    start_inclusive: int
+    end_exclusive: int
 
 
 @dataclass(frozen=True)
@@ -62,8 +64,8 @@ class Occurrence:
     occurrence: Span
     context: str
     target: Target = Target("fixture.reference.target.ReferenceOuter.Nested")
-    coverage: str = "exact-compiler-confirmed"
-    provenance: str = "k2-authored-source"
+    coverage: str = "EXACT_COMPILER_CONFIRMED"
+    provenance: str = "K2_AUTHORED_SOURCE"
 
 
 @dataclass(frozen=True)
@@ -91,7 +93,7 @@ class Live:
 @dataclass(frozen=True)
 class Semantic:
     items: tuple[Row | ReferenceRow, ...]
-    status: str = "complete"
+    status: str = "COMPLETE"
     coverage: Coverage = Coverage()
     original_evidence_summary: Summary = Summary()
     live: Live = Live()
@@ -100,7 +102,7 @@ class Semantic:
 @dataclass(frozen=True)
 class Reply:
     document: Semantic
-    type: str = "complete"
+    type: str = "COMPLETE"
 
 
 @dataclass(frozen=True)
@@ -116,13 +118,13 @@ class Catalog:
 @dataclass(frozen=True)
 class CatalogReply:
     catalog: Catalog
-    type: str = "catalog"
+    type: str = "CATALOG"
 
 
 @dataclass(frozen=True)
 class RejectedReply:
     failure: str = "CATALOG_UNAVAILABLE"
-    type: str = "rejected"
+    type: str = "REJECTED"
 
 
 @dataclass(frozen=True)
@@ -133,19 +135,33 @@ class Rejection:
 @dataclass(frozen=True)
 class RejectedDocument:
     document: Rejection = Rejection()
-    type: str = "rejected_document"
+    type: str = "REJECTED_DOCUMENT"
 
 
 @dataclass(frozen=True)
 class ReadRecovery:
-    kind: str = "restart_read"
+    kind: str = "RESTART_READ"
 
 
 @dataclass(frozen=True)
 class MovedRead:
+    """A moved hosted read as contract 24 Control prints it."""
+
     detail: str = "MOVED"
     stage: str = "CONTENT_REVALIDATION"
     recovery: ReadRecovery = ReadRecovery()
+    schema_version: int = 1
+    outcome: str = "REJECTED"
+    failure: str = "FRESHNESS_REJECTED"
+
+
+@dataclass(frozen=True)
+class HostMovedRead:
+    """A moved hosted read as Control printed it before contract 24, in the host transport spelling."""
+
+    detail: str = "MOVED"
+    stage: str = "CONTENT_REVALIDATION"
+    recovery: ReadRecovery = ReadRecovery("restart_read")
     schemaVersion: int = 1
     outcome: str = "rejected"
     failure: str = "FRESHNESS_REJECTED"
@@ -153,8 +169,8 @@ class MovedRead:
 
 @dataclass(frozen=True)
 class MovedReply:
-    document: MovedRead = MovedRead()
-    type: str = "rejected_document"
+    document: MovedRead | HostMovedRead = MovedRead()
+    type: str = "REJECTED_DOCUMENT"
 
 
 @dataclass(frozen=True)
@@ -266,10 +282,17 @@ class AcceptanceTest(unittest.TestCase):
                         )
                         with patch.object(probe, "run_captured", side_effect=replies) as invoke:
                             if status == 0:
-                                self.assertEqual(raw, runner.read_after_restart(read, root))
+                                self.assertEqual(
+                                    raw,
+                                    runner.read_after_restart(
+                                        read, root, probe.AnswerContract.CONTRACT_24
+                                    ),
+                                )
                             else:
                                 with self.assertRaisesRegex(ValueError, "fresh-read"):
-                                    _ = runner.read_after_restart(read, root)
+                                    _ = runner.read_after_restart(
+                                        read, root, probe.AnswerContract.CONTRACT_24
+                                    )
                         self.assertEqual(2, invoke.call_count)
                         # The same command, environment and input; only the start time differs.
                         first, fresh = (call.args for call in invoke.call_args_list)
@@ -292,13 +315,33 @@ class AcceptanceTest(unittest.TestCase):
             (10, replace(moved, detail="UNAVAILABLE")),
             (10, replace(moved, stage="SEMANTIC_READ")),
             (10, replace(moved, recovery=ReadRecovery("save_source"))),
-            (10, replace(moved, schemaVersion=2)),
+            (10, replace(moved, recovery=ReadRecovery("SAVE_SOURCE"))),
+            (10, replace(moved, schema_version=2)),
         ):
             response = json.dumps(asdict(MovedReply(document))).encode()
-            self.assertFalse(probe.NativeCaseResult(status, response).requests_fresh_read())
+            self.assertFalse(
+                probe.NativeCaseResult(status, response).requests_fresh_read(
+                    probe.AnswerContract.CONTRACT_24
+                )
+            )
         for stage in ("EPOCH_OBSERVATION", "MODEL_CAPTURE"):
             capture = json.dumps(asdict(MovedReply(replace(moved, stage=stage)))).encode()
-            self.assertTrue(probe.NativeCaseResult(10, capture).requests_fresh_read())
+            self.assertTrue(
+                probe.NativeCaseResult(10, capture).requests_fresh_read(
+                    probe.AnswerContract.CONTRACT_24
+                )
+            )
+
+    def test_restart_read_takes_each_spelling_only_under_its_own_contract(self) -> None:
+        public = json.dumps(asdict(MovedReply(MovedRead()))).encode()
+        host = json.dumps(asdict(MovedReply(HostMovedRead()))).encode()
+        for contract, accepted, refused in (
+            (probe.AnswerContract.CONTRACT_24, public, host),
+            (probe.AnswerContract.BEFORE_24, host, public),
+        ):
+            with self.subTest(contract=contract):
+                self.assertTrue(probe.NativeCaseResult(10, accepted).requests_fresh_read(contract))
+                self.assertFalse(probe.NativeCaseResult(10, refused).requests_fresh_read(contract))
 
     def test_go_and_jvm_callers_must_identify_the_same_serving_process(self) -> None:
         generation = "19785c96-1977-4cb6-8388-592dc0c36bf5"
@@ -789,8 +832,14 @@ class AcceptanceTest(unittest.TestCase):
             workspace = root / "workspace"
 
             def observed(
-                case: str, selected: Path, *, trace: bool, disposable_caller: bool = False
+                case: str,
+                selected: Path,
+                *,
+                contract: probe.AnswerContract,
+                trace: bool,
+                disposable_caller: bool = False,
             ) -> str:
+                self.assertEqual(probe.AnswerContract.CONTRACT_24, contract)
                 self.assertTrue(trace)
                 self.assertEqual(disposable_caller, case != "repeated")
                 self.assertEqual(workspace, selected)
@@ -813,13 +862,16 @@ class AcceptanceTest(unittest.TestCase):
         document = replace(
             absolute, items=(Row("invokeCallback", Location(str(probe.INVOCATION_FILE))),)
         )
-        # The baseline prints the same file as an absolute path.
+        # The baseline prints the same file as an absolute path, in its pre-24 spelling.
         self.assertEqual(
             "compiler-workspace-one",
             probe.complete(
-                json.dumps(asdict(Reply(absolute))).encode(),
+                json.dumps(
+                    asdict(Reply(replace(absolute, status="complete"), type="complete"))
+                ).encode(),
                 "invokeCallback",
                 workspace / probe.INVOCATION_FILE,
+                probe.AnswerContract.BEFORE_24,
             ),
         )
         raw = json.dumps(asdict(Reply(document))).encode()
@@ -832,7 +884,10 @@ class AcceptanceTest(unittest.TestCase):
             {},
         )
         with patch.object(probe.Probe, "run", return_value=raw) as run:
-            self.assertEqual("compiler-workspace-one", runner.query("public", workspace))
+            self.assertEqual(
+                "compiler-workspace-one",
+                runner.query("public", workspace, contract=probe.AnswerContract.CONTRACT_24),
+            )
             run.assert_called_once_with(
                 "public",
                 workspace,
@@ -846,11 +901,12 @@ class AcceptanceTest(unittest.TestCase):
                 product.document(json.dumps(asdict(document)).encode()),
                 "invokeCallback",
                 workspace / probe.INVOCATION_FILE,
+                probe.AnswerContract.CONTRACT_24,
             ),
         )
         for changed in (
             replace(document, coverage=Coverage(False)),
-            replace(document, status="partial"),
+            replace(document, status="PARTIAL"),
             replace(document, original_evidence_summary=Summary(1, 0)),
             replace(document, items=()),
             replace(document, items=(Row("invokeCallback", Location("/foreign/Invocation.kt")),)),
@@ -862,7 +918,99 @@ class AcceptanceTest(unittest.TestCase):
                     json.dumps(asdict(Reply(changed))).encode(),
                     "invokeCallback",
                     workspace / probe.INVOCATION_FILE,
+                    probe.AnswerContract.CONTRACT_24,
                 )
+
+    def test_each_answer_is_read_in_the_spelling_of_its_contract(self) -> None:
+        """The pinned baseline prints pre-24 values; the candidate prints contract 24 values only."""
+        workspace = Path("/owned/first")
+        current = Semantic(
+            (Row("invokeCallback", Location(str(probe.INVOCATION_FILE))),),
+            live=Live(root=str(workspace)),
+        )
+        before = json.dumps(
+            asdict(Reply(replace(current, status="complete"), type="complete"))
+        ).encode()
+        contract_24 = json.dumps(asdict(Reply(current))).encode()
+        expected = workspace / probe.INVOCATION_FILE
+        self.assertEqual("COMPLETE", probe.AnswerContract.CONTRACT_24.complete_reply())
+        self.assertEqual(
+            "compiler-workspace-one",
+            probe.complete(before, "invokeCallback", expected, probe.AnswerContract.BEFORE_24),
+        )
+        self.assertEqual(
+            "compiler-workspace-one",
+            probe.complete(
+                contract_24, "invokeCallback", expected, probe.AnswerContract.CONTRACT_24
+            ),
+        )
+        for raw, contract in (
+            (before, probe.AnswerContract.CONTRACT_24),
+            (contract_24, probe.AnswerContract.BEFORE_24),
+        ):
+            with self.subTest(contract=contract), self.assertRaises(ValueError):
+                _ = probe.complete(raw, "invokeCallback", expected, contract)
+
+    def test_the_upgrade_reads_the_baseline_before_24_and_the_candidate_in_contract_24(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory(prefix="upgrade contract ") as temporary:
+            root = Path(temporary)
+            runner = probe.Probe(root / "kast", root / "home", root, root, root, {})
+            contracts: list[tuple[str, probe.AnswerContract]] = []
+
+            def query(
+                case: str,
+                workspace: Path,
+                name: str = "invokeCallback",
+                *,
+                contract: probe.AnswerContract,
+            ) -> str:
+                contracts.append((case, contract))
+                return case + "-workspace"
+
+            def observe(
+                case: str, workspace: Path, lifetime: str, runtime_digest: str
+            ) -> probe.HostIdentity:
+                return probe.HostIdentity(
+                    1, 2, case, str(workspace), lifetime, "runtime", "profile", "idea", ()
+                )
+
+            prior = cast(
+                product.ProductTarget, SimpleNamespace(runtime=SimpleNamespace(sha256="b" * 64))
+            )
+            facts = cast(
+                product.ProductTarget, SimpleNamespace(runtime=SimpleNamespace(sha256="c" * 64))
+            )
+            subject = probe.Subject(
+                root / "candidate",
+                cast(product.ProductRecord, None),
+                facts,
+                root / "baseline",
+                cast(product.ProductRecord, None),
+                prior,
+                root / "kast",
+                root / "home",
+                root,
+                (root / "first", root / "second"),
+                (),
+            )
+            with (
+                patch.object(probe.Probe, "install"),
+                patch.object(probe.Subject, "install"),
+                patch.object(probe.Probe, "query", side_effect=query),
+                patch.object(probe.Probe, "observe_host", side_effect=observe),
+                # The build-record check follows both reads; the record is absent here.
+                self.assertRaises(FileNotFoundError),
+            ):
+                probe.upgrade_part(runner, subject)
+            self.assertEqual(
+                [
+                    ("baseline", probe.AnswerContract.BEFORE_24),
+                    ("upgrade", probe.AnswerContract.CONTRACT_24),
+                ],
+                contracts,
+            )
 
     def test_independent_required_case_inventory_and_bindings(self) -> None:
         self.assertEqual(

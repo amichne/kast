@@ -62,7 +62,7 @@ class CompactSourceDocumentTest {
             )
         }
         assertEquals(
-            "compact",
+            "COMPACT",
             json
                 .encodeToJsonElement(SourceReadFormatDocument.serializer(), SourceReadFormatDocument.COMPACT)
                 .toString()

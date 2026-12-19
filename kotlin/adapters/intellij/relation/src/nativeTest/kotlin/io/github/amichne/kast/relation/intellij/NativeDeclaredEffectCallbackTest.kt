@@ -12,6 +12,7 @@ import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.testFramework.IndexingTestUtil
 import io.github.amichne.kast.relation.contract.CallbackBindingEvidence
+import io.github.amichne.kast.relation.contract.CallbackDependencyContractProvenance
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowRead
 import io.github.amichne.kast.relation.contract.CallbackInvocationScan
@@ -96,7 +97,7 @@ class NativeDeclaredEffectCallbackTest : NativeReferenceFixtureTest() {
                 val binding = (flow.binding as CallbackBindingEvidence.DependencyContract).binding
                 assertEquals(effect, binding.invocationKind.name)
                 assertEquals(1, binding.position.value)
-                assertEquals("KOTLIN_BINARY_CONTRACT", binding.binary.provenance.name)
+                assertEquals(CallbackDependencyContractProvenance.KOTLIN_BINARY_CONTRACT, binding.binary.provenance)
                 assertEquals(archive.classDigest, binding.binary.classDigest.value)
                 assertEquals(fixture.request.subject.lease.identity, binding.basis)
                 val dependency = binding.target.signature as CanonicalCompilerSignature.Function

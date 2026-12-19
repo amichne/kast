@@ -1,18 +1,17 @@
 package io.github.amichne.kast.protocol.contract
 
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /** A finite direction; it authorizes no retry, setting change, refresh or epoch migration. */
 @Serializable
 enum class DiagnosticRecoveryAction {
-    @SerialName("increase_execution_budget") INCREASE_EXECUTION_BUDGET,
-    @SerialName("restart_read") RESTART_READ,
-    @SerialName("correct_request") CORRECT_REQUEST,
-    @SerialName("wait_for_workspace") WAIT_FOR_WORKSPACE,
-    @SerialName("wait_for_checkpoint") WAIT_FOR_CHECKPOINT,
-    @SerialName("adjust_retention_policy") ADJUST_RETENTION_POLICY,
-    @SerialName("report_failure") REPORT_FAILURE,
+    INCREASE_EXECUTION_BUDGET,
+    RESTART_READ,
+    CORRECT_REQUEST,
+    WAIT_FOR_WORKSPACE,
+    WAIT_FOR_CHECKPOINT,
+    ADJUST_RETENTION_POLICY,
+    REPORT_FAILURE,
 }
 
 fun DiagnosticCheckFailure.diagnosticRecoveryAction(): DiagnosticRecoveryAction =

@@ -46,7 +46,7 @@ class RetainedRelationGraphSchemaTest {
         val malformed =
             listOf(
                 valid.replace("DECLARATION_TO_TARGET", "REVERSED"),
-                valid.replace("\"type\":\"declaration-owned\"", "\"type\":\"name-owned\""),
+                valid.replace("\"type\":\"DECLARATION_OWNED\"", "\"type\":\"name-owned\""),
                 valid.replace("node:v1:", "node:v2:"),
                 valid.replace("witness:v1:", "witness:v2:"),
                 valid.replace(row, row.dropLast(1)),

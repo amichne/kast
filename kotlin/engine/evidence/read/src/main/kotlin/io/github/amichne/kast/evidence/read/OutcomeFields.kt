@@ -8,7 +8,7 @@ import kotlinx.serialization.Serializable
 /** Keep the result and live-document serializers with the protocol that interprets those fields. */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
-@SerialName("complete")
+@SerialName("COMPLETE")
 class CompleteFields<R, L : Any>(
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @Serializable(with = GenerationField.Codec::class)
@@ -21,7 +21,7 @@ class CompleteFields<R, L : Any>(
 
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
-@SerialName("partial")
+@SerialName("PARTIAL")
 class QualifiedFields<R, Q, L : Any>(
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @Serializable(with = GenerationField.Codec::class)

@@ -3,7 +3,7 @@
 Copy an issued exact reference instead of the non-issued example token. Return individual compiler-confirmed references.
 
 ```json
-{"request":{"type":"RUN","source":{"type":"SYMBOL_REFS","symbolRefs":["exact:v5:NON_ISSUED_EXAMPLE_ONLY"]},"steps":[{"type":"EXPAND_RELATION","relation":"REFERENCES"}],"terminalStep":{"type":"EMIT","output":{"type":"OCCURRENCES"}},"executionBudget":{"maxResults":50}}}
+{"request":{"type":"RUN","source":{"type":"SYMBOL_REFS","symbol_refs":["exact:v5:NON_ISSUED_EXAMPLE_ONLY"]},"steps":[{"type":"EXPAND_RELATION","relation":"REFERENCES"}],"terminal_step":{"type":"EMIT","output":{"type":"OCCURRENCES"}},"execution_budget":{"max_results":50}}}
 ```
 
 Accepted references: Issued exact symbols in SYMBOL_REFS.

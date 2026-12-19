@@ -63,7 +63,7 @@ class ReadRecoveryActionTest {
         with(LiveReadOutputSchemaTest()) {
             for (case in cases) {
                 val document = case.projected.document()
-                assertEquals("reacquire_authority", document["next_action"]?.jsonPrimitive?.content)
+                assertEquals("REACQUIRE_AUTHORITY", document["next_action"]?.jsonPrimitive?.content)
                 assertAdmits(case.operation, document)
                 assertRejects(case.operation, document.with("next_action", JsonPrimitive("silently_refresh")))
             }
@@ -112,13 +112,13 @@ class ReadRecoveryActionTest {
         with(LiveReadOutputSchemaTest()) {
             val document = outcome.document()
             val rejection = document.getValue("rejection").jsonObject
-            assertEquals("rejected", document.getValue("status").jsonPrimitive.content)
+            assertEquals("REJECTED", document.getValue("status").jsonPrimitive.content)
             assertEquals(
                 setOf("type", "reason", "unimported_source_roots", "recovery_command"),
                 rejection.keys,
             )
-            assertEquals("execution-rejected", rejection.getValue("type").jsonPrimitive.content)
-            assertEquals("discovery-source-root-not-imported", rejection.getValue("reason").jsonPrimitive.content)
+            assertEquals("EXECUTION_REJECTED", rejection.getValue("type").jsonPrimitive.content)
+            assertEquals("DISCOVERY_SOURCE_ROOT_NOT_IMPORTED", rejection.getValue("reason").jsonPrimitive.content)
             assertEquals(
                 listOf(
                     "kotlin/apps/management/build/generated/sources/management-version/kotlin",
@@ -130,7 +130,7 @@ class ReadRecoveryActionTest {
                 "kast stop --workspace '/home/user/my project'",
                 rejection.getValue("recovery_command").jsonPrimitive.content,
             )
-            assertEquals("reimport_workspace", document.getValue("next_action").jsonPrimitive.content)
+            assertEquals("REIMPORT_WORKSPACE", document.getValue("next_action").jsonPrimitive.content)
             assertAdmits(CanonicalOperation.QUERY_RUN, document)
         }
     }
@@ -185,10 +185,10 @@ class ReadRecoveryActionTest {
         with(LiveReadOutputSchemaTest()) {
             val document = outcome.document()
             val rejection = document.getValue("rejection").jsonObject
-            assertEquals("rejected", document.getValue("status").jsonPrimitive.content)
-            assertEquals("execution-rejected", rejection.getValue("type").jsonPrimitive.content)
-            assertEquals("discovery-name-compiler-generated", rejection.getValue("reason").jsonPrimitive.content)
-            assertEquals("correct_request", document.getValue("next_action").jsonPrimitive.content)
+            assertEquals("REJECTED", document.getValue("status").jsonPrimitive.content)
+            assertEquals("EXECUTION_REJECTED", rejection.getValue("type").jsonPrimitive.content)
+            assertEquals("DISCOVERY_NAME_COMPILER_GENERATED", rejection.getValue("reason").jsonPrimitive.content)
+            assertEquals("CORRECT_REQUEST", document.getValue("next_action").jsonPrimitive.content)
             assertAdmits(CanonicalOperation.QUERY_RUN, document)
         }
     }

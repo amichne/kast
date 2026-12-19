@@ -16,7 +16,7 @@ data class HostedCapabilityCandidate(
 )
 
 enum class HostedCapabilityIntent(val identity: String) {
-    ADD_DECLARATION("add-declaration")
+    ADD_DECLARATION("ADD_DECLARATION")
 }
 
 data class HostedCapability

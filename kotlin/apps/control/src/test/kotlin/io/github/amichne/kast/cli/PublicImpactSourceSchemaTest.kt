@@ -49,7 +49,7 @@ class PublicImpactSourceSchemaTest {
         )
         assertSchemaEquals(
             independentImpactSchema(ImpactRequestedValueSiteDocument.serializer()),
-            actual.getValue("requestedSites").jsonObject.getValue("items"),
+            actual.getValue("requested_sites").jsonObject.getValue("items"),
             definitions,
             "requestedSites.items",
         )

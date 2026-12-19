@@ -266,10 +266,10 @@ class HostedQueryResponseTest {
         assertEquals(original, (response as HostedResponse.Canonical<*, *, *>).semantic)
         val document = Json.parseToJsonElement(response.document).jsonObject
         val header = document.getValue("semantic").jsonObject
-        assertEquals("complete", header.getValue("original_outcome").jsonPrimitive.content)
+        assertEquals("COMPLETE", header.getValue("original_outcome").jsonPrimitive.content)
         assertEquals("0", header.getValue("presentation").jsonObject.getValue("rows").jsonPrimitive.content)
         assertEquals("UNAVAILABLE", header.getValue("recovery").jsonObject.getValue("type").jsonPrimitive.content)
-        assertEquals(JsonNull, document.getValue("nextQuery"))
+        assertEquals(JsonNull, document.getValue("next_query"))
         assertTrue(response.document.toByteArray(Charsets.UTF_8).size <= 65_536)
         val impossible = encodeHostedQueryResponse(original, maximumBytes = ReturnedByteLimit.parse(1).refined())
         assertTrue(impossible is HostedResponse.Oversized)

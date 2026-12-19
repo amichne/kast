@@ -21,20 +21,20 @@ internal data class RelationReferenceOccurrenceWireDocument(
 @Serializable
 internal sealed interface RelationReferenceOwnershipWireDocument {
     @Serializable
-    @SerialName("declaration-owned")
+    @SerialName("DECLARATION_OWNED")
     data class DeclarationOwned(val declaration: SymbolWireDocument) : RelationReferenceOwnershipWireDocument
 
     @Serializable
-    @SerialName("local-declaration-owned")
+    @SerialName("LOCAL_DECLARATION_OWNED")
     data class LocalDeclarationOwned(val local: SymbolWireDocument, val enclosing: SymbolWireDocument) :
         RelationReferenceOwnershipWireDocument
 
     @Serializable
-    @SerialName("file-scoped")
+    @SerialName("FILE_SCOPED")
     data class FileScoped(val context: RelationReferenceContextDocument) : RelationReferenceOwnershipWireDocument
 
     @Serializable
-    @SerialName("unavailable")
+    @SerialName("UNAVAILABLE")
     data class Unavailable(val cause: RelationOwnershipUnavailableCauseDocument) :
         RelationReferenceOwnershipWireDocument
 }

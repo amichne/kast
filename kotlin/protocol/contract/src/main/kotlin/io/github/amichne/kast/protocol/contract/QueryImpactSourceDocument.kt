@@ -13,6 +13,7 @@ data class QueryImpactProducerDocument(
     val callable: ProtocolText,
     val anchor: ImpactSourceRangeDocument,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    @SerialName("candidate_ref")
     val candidateRef: ProtocolText? = null,
 )
 
@@ -40,6 +41,7 @@ data class QueryImpactSourceDocument(
     val flow: QueryImpactFlowDocument,
     @ProtocolCollectionConstraint(maximumItems = 32) val models: BoundedProtocolList<ImpactModelDocument>,
     @ProtocolCollectionConstraint(maximumItems = 128)
+    @SerialName("requested_sites")
     val requestedSites: BoundedProtocolList<ImpactValueSiteReferenceDocument> = EmptyImpactRequestedSites,
 )
 

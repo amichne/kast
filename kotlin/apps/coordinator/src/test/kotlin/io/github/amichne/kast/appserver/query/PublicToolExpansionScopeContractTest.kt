@@ -98,7 +98,7 @@ class PublicToolExpansionScopeContractTest {
                     .jsonObject
                     .getValue("properties")
                     .jsonObject
-                    .getValue("expansionScope")
+                    .getValue("expansion_scope")
                     .jsonObject
             assertEquals(
                 "#/\$defs/ExpansionScope",
@@ -150,7 +150,7 @@ class PublicToolExpansionScopeContractTest {
 private data class ExpansionRunFixture(
     val source: PublicToolSource,
     val steps: List<ExpansionStepFixture>,
-    val terminalStep: PublicToolTerminalStep = PublicToolEmit(PublicToolOccurrencesOutput),
+    @SerialName("terminal_step") val terminalStep: PublicToolTerminalStep = PublicToolEmit(PublicToolOccurrencesOutput),
     val type: ExpansionRunTag = ExpansionRunTag.RUN,
 )
 
@@ -164,15 +164,15 @@ private sealed interface ExpansionStepFixture {
     @Serializable
     @SerialName("EXPAND_RELATION")
     data class Related(
-        val expansionScope: PublicToolExpansionScope?,
+        @SerialName("expansion_scope") val expansionScope: PublicToolExpansionScope?,
         val relation: PublicToolRelation = PublicToolRelation.REFERENCES,
     ) : ExpansionStepFixture
 
     @Serializable
     @SerialName("WALK")
     data class Walk(
-        val expansionScope: PublicToolExpansionScope?,
+        @SerialName("expansion_scope") val expansionScope: PublicToolExpansionScope?,
         val relation: PublicToolRelation = PublicToolRelation.REFERENCES,
-        val maximumDepth: Int? = null,
+        @SerialName("maximum_depth") val maximumDepth: Int? = null,
     ) : ExpansionStepFixture
 }

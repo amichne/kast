@@ -86,9 +86,9 @@ class PublicAgentCommandSchemaTest {
 
     @Test
     fun `a report with a complete boolean or a reply type does not meet the schema`() {
-        val complete = OldCompleteness("complete", emptyList())
+        val complete = OldCompleteness("COMPLETE", emptyList())
         val find =
-            OldFind("a", locals = "exclude", declarations = emptyList(), textOnlyTotal = 0, textOnly = emptyMap())
+            OldFind("a", locals = "EXCLUDE", declarations = emptyList(), textOnlyTotal = 0, textOnly = emptyMap())
         val rejected =
             listOf(
                 PublicAgentCommand.CALLERS to
@@ -98,11 +98,11 @@ class PublicAgentCommandSchemaTest {
                     oldJson.encodeToString(OldFind.serializer(), find.copy(completeness = complete, complete = true)),
                 // A partial answer names at least one gap, and a complete one names none.
                 PublicAgentCommand.CHECK to
-                    oldJson.encodeToString(OldCheck.serializer(), OldCheck(OldCompleteness("partial", emptyList()))),
+                    oldJson.encodeToString(OldCheck.serializer(), OldCheck(OldCompleteness("PARTIAL", emptyList()))),
                 PublicAgentCommand.CHECK to
                     oldJson.encodeToString(
                         OldCheck.serializer(),
-                        OldCheck(OldCompleteness("complete", listOf("NOT_EXHAUSTIVE"))),
+                        OldCheck(OldCompleteness("COMPLETE", listOf("NOT_EXHAUSTIVE"))),
                     ),
             )
         for ((command, document) in rejected) {

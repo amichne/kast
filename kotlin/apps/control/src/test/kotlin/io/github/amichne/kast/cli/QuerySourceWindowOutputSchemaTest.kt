@@ -82,8 +82,8 @@ class QuerySourceWindowOutputSchemaTest {
         assertTrue(errors.isEmpty(), "query output rejected its source window: $errors")
         val window = document.getValue("items").jsonArray.single().jsonObject.getValue("source").jsonObject
         assertEquals("fun payment() = 1\n", window.getValue("text").jsonPrimitive.content)
-        assertEquals(1L, window.getValue("startLine").jsonPrimitive.long)
-        assertEquals(1L, window.getValue("endLine").jsonPrimitive.long)
+        assertEquals(1L, window.getValue("start_line").jsonPrimitive.long)
+        assertEquals(1L, window.getValue("end_line").jsonPrimitive.long)
     }
 
     private fun <T, F> Refinement<T, F>.refined(): T = (this as Refinement.Refined).value

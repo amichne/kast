@@ -8,6 +8,7 @@ import io.github.amichne.kast.protocol.contract.ProtocolStringConstraint
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryTextMatchDocument
 import io.github.amichne.kast.protocol.contract.SourceLineNumberDocument
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -34,7 +35,7 @@ internal data class QueryTextMatchWireDocument(
         pattern = "^[^\\x00-\\x08\\x0A-\\x1F\\x7F-\\x9F]*$",
     )
     val context: String,
-    val contextRange: SourceRangeWireDocument,
+    @SerialName("context_range") val contextRange: SourceRangeWireDocument,
     @ProtocolIntegerConstraint(minimum = 1, maximum = 2147483648) val line: Long,
 )
 

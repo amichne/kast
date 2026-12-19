@@ -85,13 +85,13 @@ internal object ExecutionBytesSerializer : RefiningLongSerializer<ReturnedByteLi
 
 @Serializable
 enum class ExecutionBudgetSelectionDocument {
-    @SerialName("configured_default") CONFIGURED_DEFAULT,
-    @SerialName("caller") CALLER,
+    CONFIGURED_DEFAULT,
+    CALLER,
 }
 
 @Serializable
 enum class ExecutionBudgetClampDocument {
-    @SerialName("operator_ceiling") OPERATOR_CEILING,
-    @SerialName("transport_capacity") TRANSPORT_CAPACITY,
-    @SerialName("deadline_remaining") DEADLINE_REMAINING,
+    OPERATOR_CEILING,
+    TRANSPORT_CAPACITY,
+    DEADLINE_REMAINING,
 }

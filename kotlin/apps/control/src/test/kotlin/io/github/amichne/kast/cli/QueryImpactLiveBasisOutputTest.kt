@@ -86,7 +86,7 @@ class QueryImpactLiveBasisOutputTest {
     fun `the wire encoding of a live basis keeps every field`() {
         val encoded = Json.encodeToJsonElement(ImpactSemanticBasisDocument.serializer(), stated).jsonObject
 
-        assertEquals(setOf("type", "root", "host", "epoch", "contentView", "referenceVersion"), encoded.keys)
+        assertEquals(setOf("type", "root", "host", "epoch", "content_view", "reference_version"), encoded.keys)
         assertEquals(stated, Json.decodeFromJsonElement(ImpactSemanticBasisDocument.serializer(), encoded))
     }
 

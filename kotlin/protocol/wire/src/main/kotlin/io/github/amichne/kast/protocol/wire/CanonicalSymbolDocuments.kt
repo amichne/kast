@@ -27,7 +27,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 internal data class RelationOccurrenceWireDocument(
-    val candidateSelector: String,
+    @SerialName("candidate_selector") val candidateSelector: String,
     @Serializable(with = WorkspaceFileSerializer::class) val file: String,
     val range: SourceRangeWireDocument,
 )
@@ -43,10 +43,10 @@ internal data class SymbolWireDocument(
     val selector: String,
     val kind: SymbolKindWireDocument,
     val name: String,
-    val qualifiedIdentity: String?,
+    @SerialName("qualified_identity") val qualifiedIdentity: String?,
     @Serializable(with = WorkspaceFileSerializer::class) val file: String,
     val range: SourceRangeWireDocument,
-    val compilerEvidence: CompilerSymbolEvidenceWireDocument,
+    @SerialName("compiler_evidence") val compilerEvidence: CompilerSymbolEvidenceWireDocument,
 )
 
 @Serializable
@@ -58,22 +58,22 @@ internal data class CompilerSymbolEvidenceWireDocument(
 @Serializable
 internal sealed interface CompilerSignatureWireDocument {
     @Serializable
-    @SerialName("function")
+    @SerialName("FUNCTION")
     data class Function(
-        val qualifiedIdentity: String,
+        @SerialName("qualified_identity") val qualifiedIdentity: String,
         val receiver: CompilerReceiverWireDocument,
-        val contextReceivers: List<String>,
-        val valueParameters: List<String>,
-        val typeParameterCount: Int,
+        @SerialName("context_receivers") val contextReceivers: List<String>,
+        @SerialName("value_parameters") val valueParameters: List<String>,
+        @SerialName("type_parameter_count") val typeParameterCount: Int,
     ) : CompilerSignatureWireDocument
 
     @Serializable
-    @SerialName("property")
+    @SerialName("PROPERTY")
     data class Property(
-        val qualifiedIdentity: String,
+        @SerialName("qualified_identity") val qualifiedIdentity: String,
         val receiver: CompilerReceiverWireDocument,
-        val contextReceivers: List<String>,
-        val returnType: String,
+        @SerialName("context_receivers") val contextReceivers: List<String>,
+        @SerialName("return_type") val returnType: String,
     ) : CompilerSignatureWireDocument
 
     @Serializable
@@ -82,12 +82,16 @@ internal sealed interface CompilerSignatureWireDocument {
         val address: LocalDeclarationAddressWireDocument,
         val receiver: CompilerReceiverWireDocument,
         @io.github.amichne.kast.protocol.contract.ProtocolCollectionConstraint(maximumItems = 1000)
+        @SerialName("context_receivers")
         val contextReceivers: List<String>,
         @io.github.amichne.kast.protocol.contract.ProtocolCollectionConstraint(maximumItems = 1000)
+        @SerialName("value_parameters")
         val valueParameters: List<String>,
         @io.github.amichne.kast.protocol.contract.ProtocolIntegerConstraint(minimum = 0, maximum = 2147483647)
+        @SerialName("type_parameter_count")
         val typeParameterCount: Int,
         @io.github.amichne.kast.protocol.contract.ProtocolStringConstraint(minimumLength = 1, maximumLength = 1048576)
+        @SerialName("return_type")
         val returnType: String,
     ) : CompilerSignatureWireDocument
 
@@ -96,6 +100,7 @@ internal sealed interface CompilerSignatureWireDocument {
     data class LocalProperty(
         val address: LocalDeclarationAddressWireDocument,
         @io.github.amichne.kast.protocol.contract.ProtocolStringConstraint(minimumLength = 1, maximumLength = 1048576)
+        @SerialName("return_type")
         val returnType: String,
         val mutability: LocalPropertyMutabilityWireDocument,
     ) : CompilerSignatureWireDocument
@@ -109,16 +114,19 @@ internal sealed interface CompilerSignatureWireDocument {
     ) : CompilerSignatureWireDocument
 
     @Serializable
-    @SerialName("type-alias")
-    data class TypeAlias(val qualifiedIdentity: String) : CompilerSignatureWireDocument
+    @SerialName("TYPE_ALIAS")
+    data class TypeAlias(@SerialName("qualified_identity") val qualifiedIdentity: String) :
+        CompilerSignatureWireDocument
 
     @Serializable
-    @SerialName("class-like")
-    data class ClassLike(val qualifiedIdentity: String) : CompilerSignatureWireDocument
+    @SerialName("CLASS_LIKE")
+    data class ClassLike(@SerialName("qualified_identity") val qualifiedIdentity: String) :
+        CompilerSignatureWireDocument
 
     @Serializable
-    @SerialName("enum-entry")
-    data class EnumEntry(val qualifiedIdentity: String) : CompilerSignatureWireDocument
+    @SerialName("ENUM_ENTRY")
+    data class EnumEntry(@SerialName("qualified_identity") val qualifiedIdentity: String) :
+        CompilerSignatureWireDocument
 }
 
 @Serializable
@@ -131,11 +139,13 @@ internal data class LocalDeclarationAddressWireDocument(
         maximumLength = 4096,
         pattern = "^canonical-signature-sha256-v1\\|[0-9a-f]{64}$",
     )
+    @SerialName("owner_identity")
     val ownerIdentity: String,
-    val ownerRange: SourceRangeWireDocument,
+    @SerialName("owner_range") val ownerRange: SourceRangeWireDocument,
     @io.github.amichne.kast.protocol.contract.ProtocolCollectionConstraint(
         maximumItems = io.github.amichne.kast.protocol.contract.MAX_PROTOCOL_ITEMS
     )
+    @SerialName("lexical_owners")
     val lexicalOwners: List<SourceRangeWireDocument>,
 )
 
@@ -164,40 +174,44 @@ internal enum class LocalPropertyMutabilityWireDocument {
 
 @Serializable
 internal sealed interface CompilerReceiverWireDocument {
-    @Serializable @SerialName("absent") data object Absent : CompilerReceiverWireDocument
+    @Serializable @SerialName("ABSENT") data object Absent : CompilerReceiverWireDocument
 
-    @Serializable @SerialName("present") data class Present(val compilerType: String) : CompilerReceiverWireDocument
+    @Serializable
+    @SerialName("PRESENT")
+    data class Present(@SerialName("compiler_type") val compilerType: String) : CompilerReceiverWireDocument
 }
 
 @Serializable
 internal data class SourceRangeWireDocument(
     @io.github.amichne.kast.protocol.contract.ProtocolIntegerConstraint(minimum = 0, maximum = 2147483647)
+    @SerialName("start_inclusive")
     val startInclusive: Int,
     @io.github.amichne.kast.protocol.contract.ProtocolIntegerConstraint(minimum = 1, maximum = 2147483647)
+    @SerialName("end_exclusive")
     val endExclusive: Int,
 )
 
 @Serializable
 internal enum class SymbolCategoryWireDocument {
-    @SerialName("file") FILE,
-    @SerialName("class") CLASS,
-    @SerialName("symbol") SYMBOL,
+    FILE,
+    CLASS,
+    SYMBOL,
 }
 
 @Serializable
 internal enum class SymbolDiscoveryMatchWireDocument {
-    @SerialName("fuzzy") FUZZY,
-    @SerialName("exact-name") EXACT_NAME,
+    FUZZY,
+    EXACT_NAME,
 }
 
 @Serializable
 internal enum class SymbolKindWireDocument {
-    @SerialName("classlike") CLASSLIKE,
-    @SerialName("constructor") CONSTRUCTOR,
-    @SerialName("enum-entry") ENUM_ENTRY,
-    @SerialName("function") FUNCTION,
-    @SerialName("property") PROPERTY,
-    @SerialName("type-alias") TYPE_ALIAS,
+    CLASSLIKE,
+    CONSTRUCTOR,
+    ENUM_ENTRY,
+    FUNCTION,
+    PROPERTY,
+    TYPE_ALIAS,
 }
 
 internal fun RelationOccurrenceWireDocument.toContract(): WireDocumentConversion<RelationOccurrenceDocument> =

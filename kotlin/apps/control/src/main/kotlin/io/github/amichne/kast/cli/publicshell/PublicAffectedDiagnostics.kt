@@ -6,7 +6,6 @@ import io.github.amichne.kast.cli.rpc.ToolRpcReply
 import io.github.amichne.kast.cli.rpc.presentToolRpcExit
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.jsonObject
 
@@ -82,8 +81,8 @@ internal data class AffectedDiagnosticsDocument(
 
 @Serializable
 internal enum class AffectedDiagnosticsStatus {
-    @SerialName("complete") COMPLETE,
-    @SerialName("partial") PARTIAL,
+    COMPLETE,
+    PARTIAL,
 }
 
 @Serializable
@@ -94,9 +93,9 @@ internal data class AffectedDiagnosticDocument(
 
 @Serializable
 internal enum class AffectedSeverity {
-    @SerialName("error") ERROR,
-    @SerialName("warning") WARNING,
-    @SerialName("info") INFO,
+    ERROR,
+    WARNING,
+    INFO,
 }
 
 @Serializable internal data class AffectedDiagnosticLocation(val range: AffectedRangeDocument)

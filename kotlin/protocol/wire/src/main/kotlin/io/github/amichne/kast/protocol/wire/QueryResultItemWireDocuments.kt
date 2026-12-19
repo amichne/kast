@@ -44,7 +44,7 @@ internal sealed interface QueryResultItemWireDocument {
     ) : QueryResultItemWireDocument
 
     @Serializable
-    @SerialName("exact-symbol")
+    @SerialName("EXACT_SYMBOL")
     data class ExactSymbol(
         val ref: QueryReferenceWireDocument.ExactSymbol,
         val kind: SymbolKindWireDocument,
@@ -52,7 +52,7 @@ internal sealed interface QueryResultItemWireDocument {
         val location: QueryExactLocationWireDocument?,
         val signature: CompilerSignatureWireDocument?,
         val connections: List<RelationFactWireDocument>,
-        val symbolId: String,
+        @SerialName("symbol_id") val symbolId: String,
         @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
         val source: QuerySourceWindowWireDocument? = null,
         @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
@@ -64,7 +64,7 @@ internal sealed interface QueryResultItemWireDocument {
     ) : QueryResultItemWireDocument
 
     @Serializable
-    @SerialName("occurrence")
+    @SerialName("OCCURRENCE")
     data class Occurrence(
         val ref: QueryReferenceWireDocument.ExactSymbol,
         val relation: RelationFactWireDocument,
@@ -72,14 +72,16 @@ internal sealed interface QueryResultItemWireDocument {
         @SerialName("row_id")
         val rowId: String? = null,
         @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        @SerialName("producer_seed")
         val producerSeed: io.github.amichne.kast.protocol.contract.QueryImpactProducerDocument? = null,
         @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        @SerialName("producer_seed_unavailable")
         val producerSeedUnavailable: io.github.amichne.kast.protocol.contract.QueryProducerSeedUnavailableDocument? =
             null,
     ) : QueryResultItemWireDocument
 
     @Serializable
-    @SerialName("reference-occurrence")
+    @SerialName("REFERENCE_OCCURRENCE")
     data class ReferenceOccurrence(
         val ref: QueryReferenceWireDocument.ExactSymbol,
         val occurrence: RelationReferenceOccurrenceWireDocument,
@@ -89,7 +91,7 @@ internal sealed interface QueryResultItemWireDocument {
     ) : QueryResultItemWireDocument
 
     @Serializable
-    @SerialName("traversal_record")
+    @SerialName("TRAVERSAL_RECORD")
     data class TraversalRecord(
         val ref: QueryReferenceWireDocument.ExactSymbol,
         val record: TraversalRecordWireDocument,
@@ -99,7 +101,7 @@ internal sealed interface QueryResultItemWireDocument {
     ) : QueryResultItemWireDocument
 
     @Serializable
-    @SerialName("binding_row")
+    @SerialName("BINDING_ROW")
     data class BindingRow(
         val left: QueryBindingCellWireDocument,
         val right: QueryBindingCellWireDocument,
@@ -112,14 +114,14 @@ internal sealed interface QueryResultItemWireDocument {
 @Serializable
 internal sealed interface QueryBindingCellWireDocument {
     @Serializable
-    @SerialName("symbol")
+    @SerialName("SYMBOL")
     data class Symbol(
         val name: QueryBindingNameDocument,
         val symbol: QueryResultItemWireDocument.ExactSymbol,
     ) : QueryBindingCellWireDocument
 
     @Serializable
-    @SerialName("occurrence")
+    @SerialName("OCCURRENCE")
     data class Occurrence(
         val name: QueryBindingNameDocument,
         val symbol: QueryResultItemWireDocument.ExactSymbol,
@@ -132,6 +134,7 @@ internal data class QueryExactLocationWireDocument(
     val file: String,
     val range: SourceRangeWireDocument,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    @SerialName("name_offset")
     val nameOffset: ProtocolOffset? = null,
 )
 

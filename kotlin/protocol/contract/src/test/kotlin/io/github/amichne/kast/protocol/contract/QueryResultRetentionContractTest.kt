@@ -15,13 +15,13 @@ class QueryResultRetentionContractTest {
     @Test
     fun `successful retention has only the current requested and retained encodings`() {
         assertEquals(
-            Json.encodeToString(ExpectedRetentionKindDocument("not_requested")),
+            Json.encodeToString(ExpectedRetentionKindDocument("NOT_REQUESTED")),
             Json.encodeToString<QueryResultRetention>(QueryResultRetention.NotRequested),
         )
         val retained =
             QueryResultRetention.Retained((QueryResultReference.parse(reference) as Refinement.Refined).value)
         assertEquals(
-            Json.encodeToString(ExpectedRetainedDocument("retained", reference)),
+            Json.encodeToString(ExpectedRetainedDocument("RETAINED", reference)),
             Json.encodeToString<QueryResultRetention>(retained),
         )
     }
@@ -30,7 +30,7 @@ class QueryResultRetentionContractTest {
     fun `obsolete successful capacity state is rejected`() {
         assertThrows(SerializationException::class.java) {
             Json.decodeFromString<QueryResultRetention>(
-                Json.encodeToString(ExpectedRetentionKindDocument("capacity_exceeded"))
+                Json.encodeToString(ExpectedRetentionKindDocument("CAPACITY_EXCEEDED"))
             )
         }
     }

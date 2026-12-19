@@ -44,6 +44,9 @@ import kotlinx.serialization.Serializable
 '''
 
 
+# Optional typed fields that the wire leaves out when absent, instead of encoding null.
+OMITTED_WHEN_ABSENT = frozenset({'evidence_cursor'})
+
 def tagged_type(node: dict, kind: str) -> bool:
     value = node.get('type')
     return value == kind or isinstance(value, list) and kind in value
@@ -132,7 +135,7 @@ def validate_authority(authority: dict) -> None:
                     raise ValueError(f'{path}: tagged object requires a required type discriminator')
             for name, property_schema in properties.items():
                 control = name.startswith(('max', 'maximum', 'timeout')) or name in {
-                    'steps', 'limit', 'beforeLines', 'afterLines'
+                    'steps', 'limit', 'before_lines', 'after_lines'
                 }
                 if not control:
                     continue
@@ -282,7 +285,7 @@ def common_query_schema(authority: dict, *, strict: bool, minimum_bytes: int) ->
                             if name in policy['outputControls']}
     definitions['ExecutionMode']['enum'] = ['RUNNER_CONTROLLED', None]
     # A syntactically recognized family is necessary, but issued authority stays with the native owner.
-    definitions['ReferenceSource']['properties']['symbolRefs']['items']['pattern'] = r'^exact:v[1-9][0-9]*:'
+    definitions['ReferenceSource']['properties']['symbol_refs']['items']['pattern'] = r'^exact:v[1-9][0-9]*:'
     query = next(tool for tool in authority['tools'] if tool['name'] == 'query_symbols')
     schema = referenced_schema(query['schema'], definitions)
     def compact(node):
@@ -292,7 +295,7 @@ def common_query_schema(authority: dict, *, strict: bool, minimum_bytes: int) ->
             return {key: compact(child) for key, child in node.items() if key not in {'description', 'title', 'default'}}
         return node
     projected = project(compact(schema), strict=strict)
-    projected['$defs']['ExecutionBudget']['properties']['maxReturnedBytes']['description'] = (
+    projected['$defs']['ExecutionBudget']['properties']['max_returned_bytes']['description'] = (
         f'Query minimum: {minimum_bytes} UTF-8 bytes.'
     )
     # Local definition names carry no wire meaning. Keep concise semantic names in eager declarations.
@@ -366,7 +369,7 @@ def render_tools(authority: dict) -> dict[Path, str]:
         nullable_suffix = '?' if nullable(spec) else ''
         if 'enum' in spec:
             # A property whose closed values differ by owner names its own enum.
-            key = spec.get('x-kotlin-enum', prop[0].upper() + prop[1:])
+            key = spec.get('x-kotlin-enum', ''.join(part[0].upper() + part[1:] for part in prop.split('_')))
             values = [item for item in spec['enum'] if item is not None]
             if key in enums and enums[key] != values:
                 raise ValueError(f'Conflicting facade enum {key}')
@@ -437,12 +440,23 @@ def render_tools(authority: dict) -> dict[Path, str]:
                     else:
                         raise ValueError(f'Optional facade field lacks a supported default: {key}.{prop}')
                 parameter = prop
-                if 'x-kotlin-type' in resolved and '_' in prop:
+                serial_name = ''
+                if '_' in prop:
+                    # The wire spells every field in snake_case; Kotlin keeps its camelCase parameter.
                     parameter = prop.split('_')[0] + ''.join(part.title() for part in prop.split('_')[1:])
-                    object_body.append(f'    @SerialName({json.dumps(prop)})\n    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)\n')
+                    if prop in OMITTED_WHEN_ABSENT:
+                        object_body.append(f'    @SerialName({json.dumps(prop)})\n    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)\n')
+                    else:
+                        serial_name = f'@SerialName({json.dumps(prop)}) '
                 modifier = 'override ' if prop == 'verbose' and key in roots else ''
                 comma = '' if key.startswith('Impact') and len(props) == 1 else ','
                 declaration = f'    {modifier}val {parameter}: {field_type}{default}{comma}\n'
+                if serial_name:
+                    inline = f'    {serial_name}{declaration.lstrip()}'
+                    if len(inline.rstrip()) <= 120:
+                        declaration = inline
+                    else:
+                        object_body.append(f'    {serial_name.rstrip()}\n')
                 if len(declaration.rstrip()) > 120 and default == ' = null':
                     object_body.append(f'    {modifier}val {parameter}:\n        {field_type} =\n        null{comma}\n')
                 else:
@@ -451,8 +465,12 @@ def render_tools(authority: dict) -> dict[Path, str]:
             if key.startswith('SourceText') and len(props) == 1:
                 parameter = object_body[-2].strip().removesuffix(',')
                 declaration = f'internal data class PublicTool{key}({parameter}){suffix}'
+                head = f'internal data class PublicTool{key}({parameter}) :'
                 if len(declaration) <= 120:
                     object_body[class_start:] = [annotation + declaration + '\n\n']
+                elif suffix and len(head) <= 120:
+                    # The formatter keeps one parameter on the class line and wraps the supertype.
+                    object_body[class_start:] = [annotation + head + '\n    ' + suffix.removeprefix(' : ') + '\n\n']
     for key, values in enums.items():
         enum_body = source_body if key == 'Region' else discovery_body if key in discovery_enums else lines
         enum_body.append(f'@Serializable\ninternal enum class PublicTool{key} {{\n')
@@ -469,17 +487,17 @@ def render_tools(authority: dict) -> dict[Path, str]:
     defaults = query_tool['defaults']
     def text_value(value): return 'toolDefault(ProtocolText.parse(' + json.dumps(value) + '))'
     lines.append('internal object PublicToolDefaults {\n')
-    lines.append(f'    const val sourceMaxLines = {definitions["SourceTextExcerpt"]["properties"]["maxLines"]["default"]}\n')
-    for field in ('beforeLines', 'afterLines'):
+    lines.append(f'    const val sourceMaxLines = {definitions["SourceTextExcerpt"]["properties"]["max_lines"]["default"]}\n')
+    for field in ('before_lines', 'after_lines'):
         value = definitions['SourceTextWindow']['properties'][field]['default']
-        lines.append(f'    const val source{field[0].upper() + field[1:]} = {value}\n')
-    lines.append('    val nameMatch = PublicToolNameMatch.' + enum_entry(defaults['nameMatch']) + '\n')
-    lines.append('    val localDeclarations = PublicToolLocalDeclarations.' + enum_entry(defaults['localDeclarations']) + '\n')
-    lines.append('    val executionMode = QueryExecutionModeDocument.' + enum_entry(defaults['executionMode']) + '\n')
-    lines.append('    const val includeSubdirectories = ' + str(definitions['DirectoryScope']['properties']['includeSubdirectories']['default']).lower() + '\n')
-    lines.append('    const val includeSubpackages = ' + str(definitions['PackageScope']['properties']['includeSubpackages']['default']).lower() + '\n')
-    lines.append('    const val maximumEdgesPerNode = ' + str(definitions['BoundedFanOutStrategy']['properties']['maximumEdgesPerNode']['default']) + '\n')
-    if defaults['declarationKinds'] != enums['DeclarationKinds']:
+        lines.append(f'    const val source{"".join(part.title() for part in field.split("_"))} = {value}\n')
+    lines.append('    val nameMatch = PublicToolNameMatch.' + enum_entry(defaults['name_match']) + '\n')
+    lines.append('    val localDeclarations = PublicToolLocalDeclarations.' + enum_entry(defaults['local_declarations']) + '\n')
+    lines.append('    val executionMode = QueryExecutionModeDocument.' + enum_entry(defaults['execution_mode']) + '\n')
+    lines.append('    const val includeSubdirectories = ' + str(definitions['DirectoryScope']['properties']['include_subdirectories']['default']).lower() + '\n')
+    lines.append('    const val includeSubpackages = ' + str(definitions['PackageScope']['properties']['include_subpackages']['default']).lower() + '\n')
+    lines.append('    const val maximumEdgesPerNode = ' + str(definitions['BoundedFanOutStrategy']['properties']['maximum_edges_per_node']['default']) + '\n')
+    if defaults['declaration_kinds'] != enums['DeclarationKinds']:
         raise ValueError('Only the complete declaration kind set is a supported default')
     lines.append('    val declarationKinds =\n')
     lines.append('        toolDefault(BoundedProtocolList.create(PublicToolDeclarationKinds.entries.toList()))\n')
@@ -500,14 +518,14 @@ def render_tools(authority: dict) -> dict[Path, str]:
         raise ValueError('Only empty default transformations are supported')
     lines.append('    val steps: BoundedProtocolList<PublicToolStep> = toolDefault(BoundedProtocolList.create(emptyList()))\n')
     diagnostic = next(tool for tool in authority['tools'] if tool['name'] == 'check_diagnostics')
-    lines.append(f'    const val maxDiagnostics = {diagnostic["schema"]["properties"]["maxDiagnostics"]["default"]}\n')
+    lines.append(f'    const val maxDiagnostics = {diagnostic["schema"]["properties"]["max_diagnostics"]["default"]}\n')
     if definitions['ExecutionBudget'].get('default') != {} or \
             definitions['ExecutionBudget'].get('x-default-owner') != 'ExecutionBudgetDocument.requested':
         raise ValueError('Execution budget must use the typed policy default owner')
     lines.append('    val executionBudget = PublicToolExecutionBudget()\n')
     scope = defaults['scope']
     if scope['type'] != 'DIRECTORY': raise ValueError('Only directory default scope is supported')
-    lines.append('    val scope: PublicToolScope = PublicToolDirectoryScope(' + text_value(scope['relativeDirectoryPath']) + ', ' + str(scope['includeSubdirectories']).lower() + ')\n}\n\n')
+    lines.append('    val scope: PublicToolScope = PublicToolDirectoryScope(' + text_value(scope['relative_directory_path']) + ', ' + str(scope['include_subdirectories']).lower() + ')\n}\n\n')
     lines.append('internal fun decodePublicTool(identity: PublicToolIdentity, raw: JsonElement, json: Json): PublicToolDocument = when (identity) {\n')
     for tool, key in zip(authority['tools'], roots):
         lines.append(f'    PublicToolIdentity.{enum_entry(tool["name"])} -> json.decodeFromJsonElement(PublicTool{key}.serializer(), raw)\n')
@@ -602,8 +620,8 @@ def render_tools(authority: dict) -> dict[Path, str]:
     if minimum_match is None:
         raise ValueError('Public output minimum must have one numeric protocol owner')
     minimum_bytes = int(minimum_match.group(1))
-    definitions['ExecutionBudget']['properties']['maxReturnedBytes']['description'] = (
-        definitions['ExecutionBudget']['properties']['maxReturnedBytes']['description']
+    definitions['ExecutionBudget']['properties']['max_returned_bytes']['description'] = (
+        definitions['ExecutionBudget']['properties']['max_returned_bytes']['description']
         .replace('{PUBLIC_QUERY_OUTPUT_MINIMUM_BYTES}', str(minimum_bytes))
     )
     delivery_schema = json.loads(DELIVERY_SCHEMA.read_text())
@@ -756,8 +774,8 @@ def render_onboarding(authority: dict) -> str:
         'CONTRACT_VERSION': str(authority['contractVersion']),
         'INTERFACE_QUERY': json.dumps(next(tool for tool in authority['tools'] if tool['name'] == 'query_symbols')
                                       ['examples']['scopedInterfaceDeclaration']['value'], separators=(',', ':')),
-        'NAME_MATCH': choices('SearchSource', 'nameMatch'),
-        'DECLARATION_KINDS': choices('SearchSource', 'declarationKinds', True),
+        'NAME_MATCH': choices('SearchSource', 'name_match'),
+        'DECLARATION_KINDS': choices('SearchSource', 'declaration_kinds', True),
         'SYMBOL_FIELDS': choices('SymbolsOutput', 'fields', True),
         'RELATIONS': choices('ExpandRelation', 'relation'),
     }

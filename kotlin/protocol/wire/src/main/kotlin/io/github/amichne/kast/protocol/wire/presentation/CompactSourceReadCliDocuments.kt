@@ -36,12 +36,12 @@ fun compactSourceQualified(
 @Serializable
 sealed interface CompactSourceContentDocument {
     @Serializable
-    @SerialName("source")
+    @SerialName("SOURCE")
     data class Source(val text: io.github.amichne.kast.protocol.wire.CompactSourceTextDocument) :
         CompactSourceContentDocument
 
     @Serializable
-    @SerialName("structure")
+    @SerialName("STRUCTURE")
     data class Structure(
         val snapshot: io.github.amichne.kast.protocol.wire.CompactSourceSnapshotDocument,
         val region: io.github.amichne.kast.protocol.wire.CompactSourceRegionDocument,
@@ -53,7 +53,7 @@ sealed interface CompactSourceContentDocument {
 @Serializable
 data class CompactSourceCompleteCliDocument(
     val operation: String = "source.read",
-    val status: String = "complete",
+    val status: String = "COMPLETE",
     val format: io.github.amichne.kast.protocol.contract.SourceReadFormatDocument =
         io.github.amichne.kast.protocol.contract.SourceReadFormatDocument.COMPACT,
     val content: List<CompactSourceContentDocument>,
@@ -70,7 +70,7 @@ data class CompactSourceCompleteCliDocument(
 @Serializable
 data class CompactSourceQualifiedCliDocument(
     val operation: String = "source.read",
-    val status: String = "partial",
+    val status: String = "PARTIAL",
     val format: io.github.amichne.kast.protocol.contract.SourceReadFormatDocument =
         io.github.amichne.kast.protocol.contract.SourceReadFormatDocument.COMPACT,
     val content: List<CompactSourceContentDocument>,

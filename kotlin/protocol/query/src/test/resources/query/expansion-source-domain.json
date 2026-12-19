@@ -1,1 +1,1 @@
-{"type":"SOURCE_DOMAIN","source_sets":["main"],"directory":{"path":"shared","containment":"descendants"},"source_policy":"production-only","generated_sources":"exclude"}
+{"type":"SOURCE_DOMAIN","source_sets":["main"],"directory":{"path":"shared","containment":"DESCENDANTS"},"source_policy":"PRODUCTION_ONLY","generated_sources":"EXCLUDE"}

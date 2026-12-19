@@ -13,7 +13,7 @@ class OperationRegistryArtifactTest {
             OperationRegistryArtifact.from(registry).operationIds,
         )
         assertEquals(
-            listOf("add-declaration"),
+            listOf("ADD_DECLARATION"),
             OperationRegistryArtifact.from(registry)
                 .entries
                 .single { it.operationId == CanonicalOperationDefinitions.changePlan.id }

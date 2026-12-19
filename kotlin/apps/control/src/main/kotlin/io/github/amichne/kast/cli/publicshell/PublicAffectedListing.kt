@@ -140,10 +140,10 @@ internal fun retainedCompletion(rejection: AffectedRejectionDocument): String? {
 
 /** Kast's reason for a directory that meets no imported source root at all. */
 private val outsideEverySourceRoot =
-    AffectedListingRejection.Kast("execution-rejected", "discovery-directory-outside-source-roots")
+    AffectedListingRejection.Kast("EXECUTION_REJECTED", "DISCOVERY_DIRECTORY_OUTSIDE_SOURCE_ROOTS")
 
-private val rejectionType = Regex("[A-Za-z_-]+")
-private val rejectionReason = Regex("[a-z-]+")
+private val rejectionType = Regex("[A-Z_]+")
+private val rejectionReason = Regex("[A-Z_]+")
 
 /** Kast's spelling of a rejection, copied only when it is one of the identifier forms Kast prints. */
 private fun kastRejection(rejection: AffectedRejectionDocument): AffectedListingRejection {

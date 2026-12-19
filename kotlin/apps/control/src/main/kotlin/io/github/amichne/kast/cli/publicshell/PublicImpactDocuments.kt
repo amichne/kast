@@ -22,9 +22,10 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 internal sealed interface ImpactCallerRow {
     /** The wire carries at most one of the two fields; [producer] refines them into one contract case. */
     @Serializable
-    @SerialName("occurrence")
+    @SerialName("OCCURRENCE")
     data class Occurrence(
-        val producerSeed: QueryImpactProducerDocument? = null,
+        @SerialName("producer_seed") val producerSeed: QueryImpactProducerDocument? = null,
+        @SerialName("producer_seed_unavailable")
         val producerSeedUnavailable: QueryProducerSeedUnavailableDocument? = null,
     ) : ImpactCallerRow
 }
@@ -180,6 +181,7 @@ internal data class ImpactSeedRefusal(
     /** First, as the recipe shell reads a refusal from its opening characters. */
     @EncodeDefault(EncodeDefault.Mode.ALWAYS) val type: SitesRefusalType = SitesRefusalType.RECIPE_REJECTED,
     @EncodeDefault(EncodeDefault.Mode.ALWAYS)
+    @kotlinx.serialization.SerialName("failure")
     val reason: ImpactSeedRefusalReason = ImpactSeedRefusalReason.PRODUCER_SEED_UNAVAILABLE,
     val causes: List<ImpactSeedCause>,
     /** The number of proven callers rows that carry a seed. */
@@ -244,7 +246,7 @@ internal enum class ImpactSeedRefusalReason(val exit: PublicShellExit) {
 internal data class ImpactRefusal(
     /** First, as the recipe shell reads a refusal from its opening characters. */
     @EncodeDefault(EncodeDefault.Mode.ALWAYS) val type: SitesRefusalType = SitesRefusalType.RECIPE_REJECTED,
-    val reason: ImpactRefusalReason,
+    @kotlinx.serialization.SerialName("failure") val reason: ImpactRefusalReason,
 )
 
 /** Each reason the impact command states no report, other than a page refusal, with its exit status. */

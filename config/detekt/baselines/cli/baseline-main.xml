@@ -8,7 +8,6 @@
     <ID>CognitiveComplexMethod:ExistingIdeSocketClient.kt:ExistingIdeSocketClient$override fun query: ExistingIdeExchange</ID>
     <ID>CognitiveComplexMethod:InstalledKastCliComposition.kt:InstalledKastCliComposition$override fun create: KastCliCompositionConstruction</ID>
     <ID>CognitiveComplexMethod:InstalledServerProjectionDocuments.kt:private fun JsonObject.withLocalOutputDefinitions: JsonObject</ID>
-    <ID>CognitiveComplexMethod:KastCli.kt:KastCli$private fun executeRequest: CliExit</ID>
     <ID>ComplexCondition:ExistingIdeQuery.kt:ExistingIdeClassName.Companion$raw.toByteArray(Charsets.UTF_8).size in 1..512 &amp;&amp; (raw.first().isLetter() || raw.first() == '_') &amp;&amp; raw.all { it.isLetterOrDigit() || it == '_' }</ID>
     <ID>ComplexCondition:ExistingIdeSocketClient.kt:ExistingIdeDocuments$operation == ExistingIdeOperation.Status &amp;&amp; node.path("type").asString() == "KAST_IDE_HOST" &amp;&amp; node.path("root").asString() == root.path.toString() &amp;&amp; node.path("hostPid").asLong() == descriptor.hostPid &amp;&amp; node.path("host").asString() == descriptor.host.toString()</ID>
     <ID>CyclomaticComplexMethod:CliCommandGraph.kt:CliCommandGraph$fun parse: CliCommandParsing</ID>
@@ -50,7 +49,6 @@
     <ID>MagicNumber:ExistingIdeQuery.kt:ExistingIdeQualifiedClassName.Companion$4096</ID>
     <ID>MagicNumber:InstalledServerProjectionDocuments.kt:4096</ID>
     <ID>MagicNumber:InstalledServerProjectionDocuments.kt:7</ID>
-    <ID>MagicNumber:InstalledServerProjectionDocuments.kt:99</ID>
     <ID>MagicNumber:KastCli.kt:CliBoundaryExitStatus.BOOTSTRAP$9</ID>
     <ID>MagicNumber:KastCli.kt:CliBoundaryExitStatus.PROTOCOL$6</ID>
     <ID>MagicNumber:KastCli.kt:CliBoundaryExitStatus.ROOT$3</ID>
@@ -62,12 +60,10 @@
     <ID>MatchingDeclarationName:SavedConfigurationIngress.kt:SavedConfigurationIngressCompositionFailure : KastCliCompositionFailure</ID>
     <ID>MaxLineLength:AppServerCommands.kt:AppServerRepairLeaf$"Delete this installation's owned broker, runtime, cache, and workspace-registry state before rebuilding it."</ID>
     <ID>MaxLineLength:InstalledConfigurationSchema.kt:InstalledConfigurationSchema$"CoordinatorStatusProtocol.maximumMessageBytes; generated maximum scalar widths and admitted worker count"</ID>
-    <ID>MaxLineLength:InstalledServerProjectionDocuments.kt:"Opaque exact-symbol token. Copy verbatim into query_symbols source.symbol_refs; identical to ref.token."</ID>
     <ID>MaxLineLength:WireIoDeadline.kt:JsonLineWireActivitySink$"{\"component\":\"kast-wire\",\"stage\":\"${activity.stage.name.lowercase()}\",\"outcome\":\"${activity.outcome.name.lowercase()}\"}"</ID>
     <ID>MultilineLambdaItParameter:CanonicalQueryCliDocuments.kt:{ QueryExactLocationCliDocument( it.file.value, SourceRangeCliDocument(it.range.startInclusive.value, it.range.endExclusive.value), ) }</ID>
     <ID>MultilineLambdaItParameter:IdeCommands.kt:IdeClassesCommand${ when (val parsed = ExistingIdeClassName.parse(it)) { is Refinement.Refined -> parsed.value is Refinement.Rejected -> fail("Expected a Kotlin class short name of at most 512 UTF-8 bytes") } }</ID>
     <ID>MultilineLambdaItParameter:IdeCommands.kt:IdeSupertypeCommand${ when (val parsed = ExistingIdeQualifiedClassName.parse(it)) { is Refinement.Refined -> parsed.value is Refinement.Rejected -> fail("Expected a qualified Kotlin class name of at most 4096 UTF-8 bytes") } }</ID>
-    <ID>MultilineLambdaItParameter:InstalledServerProjectionDocuments.kt:{ val operations = it.map { tool -> tool.operation } when (val completeness = HostedOperationProjection.verifyBindings(operations)) { HostedBindingCompleteness.Complete -> Unit is HostedBindingCompleteness.Rejected -> error("Invalid installed server projection: ${completeness.failures}") } }</ID>
     <ID>NamedArguments:CanonicalChangeCliDocuments.kt:CanonicalChangeCliDocuments$ChangeApplyCompleteCliDocument( CanonicalOperation.CHANGE_APPLY.id.value, "complete", result.receiptIdentity.value, result.changes.entries.map(ChangeFilePreview::cliDocument), )</ID>
     <ID>NamedArguments:CanonicalChangeCliDocuments.kt:CanonicalChangeCliDocuments$ChangeApplyQualifiedCliDocument( CanonicalOperation.CHANGE_APPLY.id.value, "partial", result.receiptIdentity.value, result.changes.entries.map(ChangeFilePreview::cliDocument), qualification.cliName(), )</ID>
     <ID>NamedArguments:CanonicalChangeCliDocuments.kt:CanonicalChangeCliDocuments$ChangePlanCompleteCliDocument( CanonicalOperation.CHANGE_PLAN.id.value, "complete", result.planIdentity.value, result.changes.entries.map(ChangeFilePreview::cliDocument), )</ID>
@@ -81,15 +77,12 @@
     <ID>NamedArguments:CanonicalReadCliDocuments.kt:DiagnosticCliDocument( severity.cliName(), code.value, message.value, DiagnosticLocationCliDocument( location.candidateSelector.value, location.file.value, SourceRangeCliDocument( location.range.startInclusive.value, location.range.endExclusive.value, ), ), )</ID>
     <ID>NamedArguments:CanonicalReadCliDocuments.kt:RelationFactCliDocument( meaning.cliName(), source.toCliDocument(), target.toCliDocument(), RelationOccurrenceCliDocument( occurrence.candidateSelector.value, occurrence.file.value, occurrence.range.toReadCliDocument(), ), provenance.cliName(), coverage.cliName(), )</ID>
     <ID>NamedArguments:CanonicalSourceReadCliDocuments.kt:Call( nestingDepth.value, parentSelector.value, selection.toCliDocument(), callee.toCliDocument(), target.toCliDocument(), )</ID>
-    <ID>NamedArguments:CanonicalSourceReadCliDocuments.kt:Declaration( kind.cliName(), name.value, visibility.cliName(), nestingDepth.value, parentSelector.value, selection.toCliDocument(), semanticIdentity.toCliDocument(), )</ID>
     <ID>NamedArguments:CanonicalSourceReadCliDocuments.kt:Reference( name.value, nestingDepth.value, parentSelector.value, selection.toCliDocument(), target.toCliDocument(), )</ID>
     <ID>NamedArguments:CanonicalSourceReadCliDocuments.kt:SourceSnapshotCliDocument.Companion$SourceSnapshotCliDocument( snapshot.canonicalRoot.value, snapshot.file.value, snapshot.textIdentity.value, snapshot.coordinateUnit.cliName(), snapshot.length.value, generation = context.generation.value, sourceState = context.sourceState.value, )</ID>
     <ID>NamedArguments:CanonicalSourceReadCliDocuments.kt:SourceSnapshotCliDocument.Companion$SourceSnapshotCliDocument( snapshot.canonicalRoot.value, snapshot.file.value, snapshot.textIdentity.value, snapshot.coordinateUnit.cliName(), snapshot.length.value, live = LiveReadCliEvidence.from(context.evidence), )</ID>
     <ID>NamedArguments:CanonicalSourceReadCliDocuments.kt:ValueParameter( name.value, nestingDepth.value, parentSelector.value, selection.toCliDocument(), )</ID>
     <ID>NamedArguments:CanonicalSymbolCliDocuments.kt:Function( qualifiedIdentity.value, receiver.toCliDocument(), contextReceivers.values.map { it.value }, valueParameters.values.map { it.value }, typeParameterCount.value, )</ID>
     <ID>NamedArguments:CanonicalSymbolCliDocuments.kt:Property( qualifiedIdentity.value, receiver.toCliDocument(), contextReceivers.values.map { it.value }, returnType.value, )</ID>
-    <ID>NamedArguments:CliBoundaryDocuments.kt:Rejected( attemptId.value, phase.wireName, phase.completedPhases, phase.totalPhases, failure.wireName, cause, correctiveAction().instruction, gradleJvm, )</ID>
-    <ID>NamedArguments:CliBoundaryDocuments.kt:Starting( attemptId.value, phase.wireName, phase.completedPhases, phase.totalPhases, gradleJvm, )</ID>
     <ID>NamedArguments:CliCommandGraph.kt:CliCommandGraph( root, semantic, localFamilies.flatMap { it.commands } + appServer.commands, lifecycle, tools.surface, )</ID>
     <ID>NamedArguments:CliCommandGraph.kt:CliCommandGraphFactory.Companion$CliCommandGraph( KastRootCommand().subcommands(families.map { it.root }), emptyList(), families.flatMap { it.commands }, emptyList(), )</ID>
     <ID>NamedArguments:CliOperationalLimits.kt:CliOperationalLimits$ConfigurationOperationalLimit(key, ":cli", value, unit, scope, "CliOperationalLimits.$member")</ID>
@@ -123,25 +116,11 @@
     <ID>NamedArguments:InstalledKastCliComposition.kt:InstalledKastCliComposition$InstalledWorkerClient( installedKastExecutable, userHome, environment, seedConsent = FrontendWorkerSeedConsent, )</ID>
     <ID>NamedArguments:InstalledKastCliComposition.kt:ManagedInstalledSidecarPayloadResolver$admit( installed.runtimeId, installed.executable, installed.directory.resolve("private-plugins"), manifest.kastPluginDigest.value, )</ID>
     <ID>NamedArguments:InstalledKastCliComposition.kt:SidecarProductIdentity(version, manifest.runtimeId, support, manifest.kastPluginDigest)</ID>
-    <ID>NamedArguments:KastCli.kt:KastCli$exchange( boundary.endpoint, request.document, authority.identity, remaining.value, )</ID>
     <ID>NamedArguments:KastCli.kt:KastCli$executeExistingIdeAction(action, start, rootDiscovery, existingIdeClient)</ID>
-    <ID>NamedArguments:KastCli.kt:KastCli$lifecycleComplete( CliLifecycleCommand.START, boundary.endpoint, RuntimeLifecycleState.RUNNING, boundary.removed, )</ID>
-    <ID>NamedArguments:KastCli.kt:KastCli$lifecycleComplete( command, endpoint, RuntimeLifecycleState.STOPPED, removed, )</ID>
     <ID>NamedArguments:KastCliMain.kt:executeExistingIdeCli( args.toList(), Path.of("").toAbsolutePath(), FilesystemCanonicalRootDiscovery, io.github.amichne.kast.cli.ide.configuredExistingIdeClient( Path.of(System.getProperty("user.home")), environment, ), CliRequestDocumentInput.Deferred(::readCanonicalRequestInput), )</ID>
     <ID>NamedArguments:LiveReadCliEvidence.kt:LiveReadCliEvidence.Companion$LiveReadCliEvidence( value.workspaceRoot, value.host.toString(), value.epoch, value.contentView.name, value.version, )</ID>
     <ID>NestedBlockDepth:CliCommandGraph.kt:CliCommandGraph$fun parse: CliCommandParsing</ID>
     <ID>NestedBlockDepth:ExistingIdeSocketClient.kt:ExistingIdeSocketClient$override fun query: ExistingIdeExchange</ID>
-    <ID>NestedBlockDepth:KastCli.kt:KastCli$private fun executeRequest: CliExit</ID>
-    <ID>SpreadOperator:InstalledServerProjectionDocuments.kt:( *listOf( "malformed-document", "non-canonical-document", "unsupported-schema", "unsupported-host-kind", "unsupported-framing", ) .map(::typeOnlyFailureSchema) .toTypedArray(), typedFailureSchema("invalid-canonical-root", "failure"), typedFailureSchema("invalid-socket-path", "failure"), typedFailureSchema("invalid-process-id", "failure"), typedFailureSchema("invalid-runtime-epoch", "failure"), objectSchema( ServerSchemaProperty( "type", constantSchema("compatibility-rejected", "Descriptor failure variant."), ), ServerSchemaProperty("failure", compatibilityFailureSchema()), ), objectSchema( ServerSchemaProperty( "type", constantSchema("hosted-capabilities-rejected", "Descriptor failure variant."), ), ServerSchemaProperty("failure", hostedCapabilitiesFailureSchema()), ), )</ID>
-    <ID>SpreadOperator:InstalledServerProjectionDocuments.kt:( ServerSchemaProperty("canonicalRoot", textSchema("Canonical workspace root.")), *when (basis) { ServerReadEvidenceShape.PUBLISHED -> arrayOf( ServerSchemaProperty("generation", integerSchema(0, description = "Semantic generation.")), ServerSchemaProperty("sourceState", textSchema("Workspace source-state identity.")), ) ServerReadEvidenceShape.LIVE -> arrayOf(ServerSchemaProperty("live", liveReadEvidenceSchema())) }, ServerSchemaProperty("file", textSchema("Exact workspace source file.")), ServerSchemaProperty("textIdentity", textSchema("Committed document text identity.")), ServerSchemaProperty( "coordinateUnit", constantSchema("utf16-code-unit", "Source coordinate unit."), ), ServerSchemaProperty("length", integerSchema(0, description = "Document UTF-16 length.")), )</ID>
-    <ID>SpreadOperator:InstalledServerProjectionDocuments.kt:( ServerSchemaProperty("type", constantSchema("call", "Source entity kind.")), *sourceEntityCommonProperties(), ServerSchemaProperty("callee", sourceSelectionSchema()), ServerSchemaProperty("target", sourceEntityTargetSchema()), )</ID>
-    <ID>SpreadOperator:InstalledServerProjectionDocuments.kt:( ServerSchemaProperty("type", constantSchema("declaration", "Source entity kind.")), ServerSchemaProperty( "kind", enumSchema( listOf("classlike", "constructor", "function", "property", "type-alias"), "Declaration kind.", ), ), ServerSchemaProperty("name", textSchema("Declaration source name.")), ServerSchemaProperty( "visibility", enumSchema( listOf("public", "protected", "internal", "private", "local"), "Compiler-established visibility.", ), ), *sourceEntityCommonProperties(), ServerSchemaProperty("semanticIdentity", sourceDeclarationSemanticIdentitySchema()), )</ID>
-    <ID>SpreadOperator:InstalledServerProjectionDocuments.kt:( ServerSchemaProperty("type", constantSchema("reference", "Source entity kind.")), ServerSchemaProperty("name", textSchema("Referenced source name.")), *sourceEntityCommonProperties(), ServerSchemaProperty("target", sourceEntityTargetSchema()), )</ID>
-    <ID>SpreadOperator:InstalledServerProjectionDocuments.kt:( ServerSchemaProperty("type", constantSchema("value-parameter", "Source entity kind.")), ServerSchemaProperty("name", textSchema("Value-parameter name.")), *sourceEntityCommonProperties(), )</ID>
-    <ID>SpreadOperator:InstalledServerProjectionDocuments.kt:( operation, "partial", *result, ServerSchemaProperty("qualification", textSchema("Closed qualification reason.")), )</ID>
-    <ID>SpreadOperator:InstalledServerProjectionDocuments.kt:(*identity, *livePayload, ServerSchemaProperty("live", liveReadEvidenceSchema()))</ID>
-    <ID>SpreadOperator:InstalledServerProjectionDocuments.kt:(*identity, *payload)</ID>
-    <ID>SpreadOperator:InstalledServerProjectionDocuments.kt:(operation, "complete", *result)</ID>
     <ID>UnusedPrivateFunction:InstalledServerProjectionDocuments.kt:private fun booleanSchema: JsonObject</ID>
     <ID>UnusedPrivateFunction:InstalledServerProjectionDocuments.kt:private fun countSchema: JsonObject</ID>
     <ID>UnusedPrivateFunction:InstalledServerProjectionDocuments.kt:private fun objectSchemaWithRequired: JsonObject</ID>

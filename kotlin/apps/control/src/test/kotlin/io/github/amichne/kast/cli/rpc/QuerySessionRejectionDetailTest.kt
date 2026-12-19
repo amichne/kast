@@ -55,7 +55,7 @@ class QuerySessionRejectionDetailTest {
             val reply = ToolRpcReply.Rejected.querySession(detail)
             val encoded = Json.encodeToJsonElement<ToolRpcReply>(reply).jsonObject
             assertEquals(setOf("type", "failure", "detail"), encoded.keys)
-            assertEquals("rejected", encoded.getValue("type").jsonPrimitive.content)
+            assertEquals("REJECTED", encoded.getValue("type").jsonPrimitive.content)
             assertEquals("QUERY_SESSION_TRANSITION_REJECTED", encoded.getValue("failure").jsonPrimitive.content)
             val actual = encoded.getValue("detail").jsonObject
             assertEquals(keys, actual.keys)
@@ -149,7 +149,7 @@ private data class ContradictorySessionDetail(
 @Serializable
 private data class InvalidConstraintDetail(
     @Required val type: String = "REQUEST_CONSTRAINT_REJECTED",
-    @Required val parameters: List<String> = listOf("executionMode", "executionBudget.maxWorkUnits"),
+    @Required val parameters: List<String> = listOf("execution_mode", "executionBudget.maxWorkUnits"),
     @Required val rule: String = "RUNNER_CONTROLLED_WORK_LIMIT",
     @Required val remedies: List<String> = listOf("REMOVE_MAX_WORK_UNITS", "SELECT_BOUNDED"),
 )

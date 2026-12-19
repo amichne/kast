@@ -47,15 +47,18 @@ class QueryTextMatchWireTest {
         val wire = item.toWire()
         val encoded = json.encodeToJsonElement(QueryResultItemWireDocument.serializer(), wire).jsonObject
         val evidence = encoded.getValue("matches").jsonArray.single().jsonObject
-        assertEquals(setOf("type", "word", "file", "range", "context", "contextRange", "line"), evidence.keys)
+        assertEquals(setOf("type", "word", "file", "range", "context", "context_range", "line"), evidence.keys)
         assertEquals("INDEXED_WORD", evidence.getValue("type").jsonPrimitive.content)
         assertEquals("launchd", evidence.getValue("word").jsonPrimitive.content)
         assertEquals("/workspace/app-server/Lifecycle.kt", evidence.getValue("file").jsonPrimitive.content)
         assertEquals("launchd restart", evidence.getValue("context").jsonPrimitive.content)
         assertEquals("3", evidence.getValue("line").jsonPrimitive.content)
-        assertEquals("20", evidence.getValue("range").jsonObject.getValue("startInclusive").jsonPrimitive.content)
-        assertEquals("27", evidence.getValue("range").jsonObject.getValue("endExclusive").jsonPrimitive.content)
-        assertEquals("35", evidence.getValue("contextRange").jsonObject.getValue("endExclusive").jsonPrimitive.content)
+        assertEquals("20", evidence.getValue("range").jsonObject.getValue("start_inclusive").jsonPrimitive.content)
+        assertEquals("27", evidence.getValue("range").jsonObject.getValue("end_exclusive").jsonPrimitive.content)
+        assertEquals(
+            "35",
+            evidence.getValue("context_range").jsonObject.getValue("end_exclusive").jsonPrimitive.content,
+        )
         assertEquals(item, (wire.toContract() as WireDocumentConversion.Converted).value)
         assertTrue("relation" !in evidence)
     }
@@ -73,7 +76,7 @@ class QueryTextMatchWireTest {
         val item = symbol(null).copy(location = location)
         val wire = item.toWire() as QueryResultItemWireDocument.ExactSymbol
         val encoded = json.encodeToJsonElement(QueryResultItemWireDocument.serializer(), wire).jsonObject
-        assertTrue("nameOffset" !in encoded.getValue("location").jsonObject)
+        assertTrue("name_offset" !in encoded.getValue("location").jsonObject)
         val named = location.copy(nameOffset = (ProtocolOffset.parse(22) as Refinement.Refined).value)
         val projected = item.copy(location = named).toWire()
         assertEquals(item.copy(location = named), (projected.toContract() as WireDocumentConversion.Converted).value)
@@ -159,7 +162,7 @@ class QueryTextMatchWireTest {
             )
         val encoded = json.encodeToJsonElement(QueryRunRequest.serializer(), request).jsonObject
         val from = encoded.getValue("from").jsonObject
-        assertEquals(setOf("type", "word", "scope", "declarationKinds"), from.keys)
+        assertEquals(setOf("type", "word", "scope", "declaration_kinds"), from.keys)
         assertEquals("TEXT_WORD", from.getValue("type").jsonPrimitive.content)
         assertEquals("launchd", from.getValue("word").jsonPrimitive.content)
         val observation =

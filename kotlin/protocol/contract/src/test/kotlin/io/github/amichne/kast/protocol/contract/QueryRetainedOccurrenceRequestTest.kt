@@ -19,16 +19,16 @@ class QueryRetainedOccurrenceRequestTest {
         val encoded = Json.encodeToString(QueryRunRequest.serializer(), request)
         val fields = Json.parseToJsonElement(encoded).jsonObject
         assertEquals(setOf("action", "result", "cursor", "output"), fields.keys)
-        assertEquals("read-result", fields.getValue("action").jsonPrimitive.content)
+        assertEquals("READ_RESULT", fields.getValue("action").jsonPrimitive.content)
         assertEquals(reference.value, fields.getValue("result").jsonPrimitive.content)
         assertEquals("100", fields.getValue("cursor").jsonPrimitive.content)
         assertEquals(setOf("type"), fields.getValue("output").jsonObject.keys)
-        assertEquals("occurrences", fields.getValue("output").jsonObject.getValue("type").jsonPrimitive.content)
+        assertEquals("OCCURRENCES", fields.getValue("output").jsonObject.getValue("type").jsonPrimitive.content)
         assertEquals(request, Json.decodeFromString(QueryRunRequest.serializer(), encoded))
         val traversal = QueryRunRequest.ReadResult.traversalRecords(reference, cursor)
         val traversalEncoded = Json.encodeToString(QueryRunRequest.serializer(), traversal)
         assertEquals(
-            "traversal_records",
+            "TRAVERSAL_RECORDS",
             Json.parseToJsonElement(traversalEncoded)
                 .jsonObject
                 .getValue("output")
@@ -39,7 +39,7 @@ class QueryRetainedOccurrenceRequestTest {
         )
         assertEquals(traversal, Json.decodeFromString(QueryRunRequest.serializer(), traversalEncoded))
         assertThrows(SerializationException::class.java) {
-            Json.decodeFromString(QueryRunRequest.serializer(), encoded.replace("occurrences", "unknown_output"))
+            Json.decodeFromString(QueryRunRequest.serializer(), encoded.replace("OCCURRENCES", "unknown_output"))
         }
     }
 }

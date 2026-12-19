@@ -520,7 +520,7 @@ def command_ask(arguments: argparse.Namespace) -> None:
         return kast_answer(status, stdout, round(seconds, 3))
 
     def ask(row: Record) -> KastRow:
-        base = ["call-sites", "--name", str(row["name"]), "--file", str(row["file"]), "--line", str(row["line"])]
+        base = ["uses", "--name", str(row["name"]), "--file", str(row["file"]), "--line", str(row["line"])]
         return KastRow(str(row["id"]), answer(base, ["--relation-in", navigation.MODULE]), answer(base, []))
 
     with ThreadPoolExecutor(arguments.jobs) as pool, out.open("a", encoding="utf-8") as ledger:

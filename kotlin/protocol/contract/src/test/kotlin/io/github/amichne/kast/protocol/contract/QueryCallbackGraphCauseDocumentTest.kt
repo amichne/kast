@@ -99,7 +99,7 @@ class QueryCallbackGraphCauseDocumentTest {
                 QueryCallbackGraphBoundaryDocument.from(file, range),
             )
         val encoded = Json.encodeToJsonElement(QueryCallbackGraphPolicyDocument.serializer(), policy).jsonObject
-        val boundary = encoded.getValue("excludedBoundary").jsonObject
+        val boundary = encoded.getValue("excluded_boundary").jsonObject
         assertEquals(setOf("file", "start", "end"), boundary.keys)
         assertEquals("workspace:sample.kt", boundary.getValue("file").jsonPrimitive.content)
         assertEquals("2", boundary.getValue("start").jsonPrimitive.content)

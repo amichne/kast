@@ -61,7 +61,7 @@ class ImpactReviewedTupleProjectionTest {
             val selected =
                 encoded.getValue("binding").jsonObject.getValue("authority").jsonObject.getValue("selected").jsonObject
             assertEquals(
-                setOf("type", "declaration", "qualifiedIdentity", "receiver", "contextReceivers", "returnType"),
+                setOf("type", "declaration", "qualified_identity", "receiver", "context_receivers", "return_type"),
                 selected.keys,
             )
             assertEquals("PROPERTY", selected.getValue("type").jsonPrimitive.content)

@@ -39,7 +39,7 @@ object CanonicalSourceReadCliDocuments {
                     completeFactory.create(
                         SourceReadCompleteCliDocument(
                             operation = CanonicalOperation.SOURCE_READ.id.value,
-                            status = "complete",
+                            status = "COMPLETE",
                             snapshot = result.snapshot.toCliDocument(),
                             region = result.region.toCliDocument(),
                             entities = result.entities.values.map(SourceEntityDocument::toCliDocument),
@@ -57,7 +57,7 @@ object CanonicalSourceReadCliDocuments {
                     qualifiedFactory.create(
                         SourceReadQualifiedCliDocument(
                             operation = CanonicalOperation.SOURCE_READ.id.value,
-                            status = "partial",
+                            status = "PARTIAL",
                             snapshot = result.snapshot.toCliDocument(),
                             region = result.region.toCliDocument(),
                             entities = result.entities.values.map(SourceEntityDocument::toCliDocument),
@@ -134,65 +134,65 @@ private data class SourceSelectionCliDocument(
 
 @Serializable
 private data class SourceSelectionRangeCliDocument(
-    val startInclusive: Int,
-    val endExclusive: Int,
+    @SerialName("start_inclusive") val startInclusive: Int,
+    @SerialName("end_exclusive") val endExclusive: Int,
 )
 
 @Serializable
 private sealed interface SourceDeclarationSemanticIdentityCliDocument {
     @Serializable
-    @SerialName("candidate")
+    @SerialName("CANDIDATE")
     data class Candidate(val selector: String) : SourceDeclarationSemanticIdentityCliDocument
 }
 
 @Serializable
 private sealed interface SourceEntityTargetCliDocument {
-    @Serializable @SerialName("candidate") data class Candidate(val selector: String) : SourceEntityTargetCliDocument
+    @Serializable @SerialName("CANDIDATE") data class Candidate(val selector: String) : SourceEntityTargetCliDocument
 
-    @Serializable @SerialName("local") data class Local(val selector: String) : SourceEntityTargetCliDocument
+    @Serializable @SerialName("LOCAL") data class Local(val selector: String) : SourceEntityTargetCliDocument
 
-    @Serializable @SerialName("unresolved") data class Unresolved(val reason: String) : SourceEntityTargetCliDocument
+    @Serializable @SerialName("UNRESOLVED") data class Unresolved(val reason: String) : SourceEntityTargetCliDocument
 }
 
 @Serializable
 private sealed interface SourceEntityCliDocument {
     @Serializable
-    @SerialName("declaration")
+    @SerialName("DECLARATION")
     data class Declaration(
         val kind: String,
         val name: String,
         val visibility: String,
-        val nestingDepth: Int,
-        val parentSelector: String,
+        @SerialName("nesting_depth") val nestingDepth: Int,
+        @SerialName("parent_selector") val parentSelector: String,
         val selection: SourceSelectionCliDocument,
-        val semanticIdentity: SourceDeclarationSemanticIdentityCliDocument,
+        @SerialName("semantic_identity") val semanticIdentity: SourceDeclarationSemanticIdentityCliDocument,
     ) : SourceEntityCliDocument
 
     @Serializable
-    @SerialName("value-parameter")
+    @SerialName("VALUE_PARAMETER")
     data class ValueParameter(
         val name: String,
-        val nestingDepth: Int,
-        val parentSelector: String,
+        @SerialName("nesting_depth") val nestingDepth: Int,
+        @SerialName("parent_selector") val parentSelector: String,
         val selection: SourceSelectionCliDocument,
     ) : SourceEntityCliDocument
 
     @Serializable
-    @SerialName("call")
+    @SerialName("CALL")
     data class Call(
-        val nestingDepth: Int,
-        val parentSelector: String,
+        @SerialName("nesting_depth") val nestingDepth: Int,
+        @SerialName("parent_selector") val parentSelector: String,
         val selection: SourceSelectionCliDocument,
         val callee: SourceSelectionCliDocument,
         val target: SourceEntityTargetCliDocument,
     ) : SourceEntityCliDocument
 
     @Serializable
-    @SerialName("reference")
+    @SerialName("REFERENCE")
     data class Reference(
         val name: String,
-        val nestingDepth: Int,
-        val parentSelector: String,
+        @SerialName("nesting_depth") val nestingDepth: Int,
+        @SerialName("parent_selector") val parentSelector: String,
         val selection: SourceSelectionCliDocument,
         val target: SourceEntityTargetCliDocument,
     ) : SourceEntityCliDocument
@@ -200,22 +200,22 @@ private sealed interface SourceEntityCliDocument {
 
 @Serializable
 private sealed interface SourceTextProjectionCliDocument {
-    @Serializable @SerialName("not-requested") data object NotRequested : SourceTextProjectionCliDocument
+    @Serializable @SerialName("NOT_REQUESTED") data object NotRequested : SourceTextProjectionCliDocument
 
     @Serializable
-    @SerialName("returned")
+    @SerialName("RETURNED")
     data class Returned(
         val selection: SourceSelectionCliDocument,
         val text: String,
         val lines: SourceLineRangeCliDocument,
     ) : SourceTextProjectionCliDocument
 
-    @Serializable @SerialName("withheld") data class Withheld(val reason: String) : SourceTextProjectionCliDocument
+    @Serializable @SerialName("WITHHELD") data class Withheld(val reason: String) : SourceTextProjectionCliDocument
 }
 
 @Serializable
 data class SourceReadQualificationCliDocument(
-    val knownMinimumEntityCount: Int,
+    @SerialName("known_minimum_entity_count") val knownMinimumEntityCount: Int,
     val limitations: List<String>,
     val continuation: SourceReadContinuationCliDocument,
     val progress: io.github.amichne.kast.protocol.contract.SourceQualifiedProgressDocument,
@@ -223,10 +223,10 @@ data class SourceReadQualificationCliDocument(
 
 @Serializable
 sealed interface SourceReadContinuationCliDocument {
-    @Serializable @SerialName("unavailable") data object Unavailable : SourceReadContinuationCliDocument
+    @Serializable @SerialName("UNAVAILABLE") data object Unavailable : SourceReadContinuationCliDocument
 
     @Serializable
-    @SerialName("available")
+    @SerialName("AVAILABLE")
     data class Available(val continuation: String) : SourceReadContinuationCliDocument
 }
 
@@ -237,7 +237,7 @@ private fun SourceSnapshotDocument.toCliDocument(): SourceSnapshotCliDocument =
                 canonicalRoot.value,
                 file.value,
                 textIdentity.value,
-                coordinateUnit.cliName(),
+                coordinateUnit.name,
                 length.value,
                 generation = GenerationField.published(context.generation),
                 sourceState = context.sourceState.value,
@@ -247,7 +247,7 @@ private fun SourceSnapshotDocument.toCliDocument(): SourceSnapshotCliDocument =
                 canonicalRoot.value,
                 file.value,
                 textIdentity.value,
-                coordinateUnit.cliName(),
+                coordinateUnit.name,
                 length.value,
                 live = LiveReadCliEvidence.from(context.evidence),
             )
@@ -255,7 +255,7 @@ private fun SourceSnapshotDocument.toCliDocument(): SourceSnapshotCliDocument =
 
 private fun SourceRegionDocument.toCliDocument() =
     SourceRegionCliDocument(
-        kind.cliName(),
+        kind.name,
         selection.toCliDocument(),
     )
 
@@ -269,9 +269,9 @@ private fun SourceEntityDocument.toCliDocument(): SourceEntityCliDocument =
     when (this) {
         is SourceEntityDocument.Declaration ->
             SourceEntityCliDocument.Declaration(
-                kind.cliName(),
+                kind.name,
                 name.value,
-                visibility.cliName(),
+                visibility.name,
                 nestingDepth.value,
                 parentSelector.value,
                 selection.toCliDocument(),
@@ -312,7 +312,7 @@ private fun SourceEntityTargetDocument.toCliDocument(): SourceEntityTargetCliDoc
     when (this) {
         is SourceEntityTargetDocument.Candidate -> SourceEntityTargetCliDocument.Candidate(selector.value)
         is SourceEntityTargetDocument.Local -> SourceEntityTargetCliDocument.Local(selector.value)
-        is SourceEntityTargetDocument.Unresolved -> SourceEntityTargetCliDocument.Unresolved(reason.cliName())
+        is SourceEntityTargetDocument.Unresolved -> SourceEntityTargetCliDocument.Unresolved(reason.name)
     }
 
 private fun SourceTextProjectionDocument.toCliDocument(): SourceTextProjectionCliDocument =
@@ -324,13 +324,13 @@ private fun SourceTextProjectionDocument.toCliDocument(): SourceTextProjectionCl
                 text.value,
                 SourceLineRangeCliDocument(lines.startInclusive.value, lines.endInclusive.value),
             )
-        is SourceTextProjectionDocument.Withheld -> SourceTextProjectionCliDocument.Withheld(reason.cliName())
+        is SourceTextProjectionDocument.Withheld -> SourceTextProjectionCliDocument.Withheld(reason.name)
     }
 
 internal fun SourceReadQualification.toCliDocument() =
     SourceReadQualificationCliDocument(
         knownMinimumEntityCount.value,
-        limitations.map { it.cliName() },
+        limitations.map { it.name },
         when (val state = continuation) {
             SourceReadContinuationStateDocument.Unavailable -> SourceReadContinuationCliDocument.Unavailable
             is SourceReadContinuationStateDocument.Available ->
@@ -342,4 +342,8 @@ internal fun SourceReadQualification.toCliDocument() =
 private val completeFactory = CanonicalJsonDocument.generated(SourceReadCompleteCliDocument.serializer())
 private val qualifiedFactory = CanonicalJsonDocument.generated(SourceReadQualifiedCliDocument.serializer())
 
-@Serializable private data class SourceLineRangeCliDocument(val startInclusive: Long, val endInclusive: Long)
+@Serializable
+private data class SourceLineRangeCliDocument(
+    @SerialName("start_inclusive") val startInclusive: Long,
+    @SerialName("end_inclusive") val endInclusive: Long,
+)

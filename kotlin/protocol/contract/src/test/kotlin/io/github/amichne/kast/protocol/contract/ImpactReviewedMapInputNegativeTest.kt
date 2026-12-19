@@ -49,8 +49,8 @@ class ImpactReviewedMapInputNegativeTest {
             "CONDITIONAL_CALLBACK_RESULT_TO_OUTPUT_ELEMENT",
             relationship.getValue("relation").jsonObject.getValue("semantics").jsonPrimitive.content,
         )
-        assertEquals("NOT_ESTABLISHED", binding.getValue("actualExecution").jsonPrimitive.content)
-        assertEquals("NOT_ESTABLISHED", binding.getValue("invocationCount").jsonPrimitive.content)
+        assertEquals("NOT_ESTABLISHED", binding.getValue("actual_execution").jsonPrimitive.content)
+        assertEquals("NOT_ESTABLISHED", binding.getValue("invocation_count").jsonPrimitive.content)
         assertEquals(
             listOf(ImpactValuePathSegmentDocument.Element) + f.source.valuePath.values,
             f.target.valuePath.values,

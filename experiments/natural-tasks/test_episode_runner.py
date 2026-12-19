@@ -358,12 +358,14 @@ class TraceSummaryTest(unittest.TestCase):
     def test_find_and_recipe_commands_are_semantic_calls(self):
         trace = self.trace(self.assistant({"totalTokens": 1}, [
             {"type": "toolCall", "name": "bash", "arguments": {"command": "kast find deleteByPrefix"}},
-            {"type": "toolCall", "name": "bash", "arguments": {"command": "kast recipe call-sites --ref R"}},
+            {"type": "toolCall", "name": "bash", "arguments": {"command": "kast recipe uses --ref R"}},
+            {"type": "toolCall", "name": "bash", "arguments": {"command": "kast uses --ref R --dispatch"}},
             {"type": "toolCall", "name": "bash", "arguments": {"command": "kast walk --ref R --relation callers --depth 2"}},
             {"type": "toolCall", "name": "bash", "arguments": {"command": "kast recipe walk --ref R --relation callees --depth 1"}},
-            {"type": "toolCall", "name": "bash", "arguments": {"command": "kast stop --workspace ."}}]))
+            {"type": "toolCall", "name": "bash", "arguments": {"command": "kast stop --workspace ."}},
+            {"type": "toolCall", "name": "bash", "arguments": {"command": "kast call-sites --ref R"}}]))
         summary = runner.summarize_trace(trace, "kast")
-        self.assertEqual((summary["kast_tool_calls"], summary["kast_semantic_calls"]), (5, 4))
+        self.assertEqual((summary["kast_tool_calls"], summary["kast_semantic_calls"]), (7, 5))
         self.assertTrue(summary["provider_ok"])
         self.assertFalse(summary["source_leak"])
 

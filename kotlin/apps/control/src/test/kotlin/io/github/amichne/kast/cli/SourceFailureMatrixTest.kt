@@ -85,9 +85,9 @@ class SourceFailureMatrixTest {
                 assertEquals(rule, failure.reason)
                 val output = CanonicalSourceReadCliDocuments.project(OperationOutcome.Rejected(failure)).document()
                 LiveReadOutputSchemaTest().assertAdmits(CanonicalOperation.SOURCE_READ, output)
-                assertEquals("correct_request", output.getValue("next_action").jsonPrimitive.content)
+                assertEquals("CORRECT_REQUEST", output.getValue("next_action").jsonPrimitive.content)
                 assertEquals(
-                    "request-rejected",
+                    "REQUEST_REJECTED",
                     output.getValue("reason").jsonObject.getValue("type").jsonPrimitive.content,
                 )
                 assertFalse(output.toString().contains(unknown))
@@ -101,7 +101,7 @@ class SourceFailureMatrixTest {
         val encoded = json.encodeToString(SourceReadRequest.serializer(), request(SourceReadFormatDocument.COMPACT))
         for ((raw, expected) in
             listOf(
-                encoded.replace("\"type\":\"candidate\"", "\"type\":\"symbol\"") to SourceReferenceFailure.WRONG_FAMILY,
+                encoded.replace("\"type\":\"CANDIDATE\"", "\"type\":\"SYMBOL\"") to SourceReferenceFailure.WRONG_FAMILY,
                 encoded.replace(unknown, "secret-source".repeat(100000)) to SourceReferenceFailure.MALFORMED,
             )) {
             val result =
@@ -146,7 +146,7 @@ class SourceFailureMatrixTest {
                 )
             assertTrue(
                 CanonicalOperationWireBindings.sourceRead.decodeOutcome(
-                    wire.replace("internal-contract-failure", "unknown-failure")
+                    wire.replace("INTERNAL_CONTRACT_FAILURE", "unknown-failure")
                 ) is WireDecoding.Rejected || cause !is SourceReadFailureDetail.InternalContractFailure
             )
         }
@@ -205,7 +205,7 @@ class SourceFailureMatrixTest {
                         )
                 )
         val malformed =
-            json.encodeToString(SourceReadRequest.serializer(), typed).replace("\"function\"", "\"unknown-kind\"")
+            json.encodeToString(SourceReadRequest.serializer(), typed).replace("\"FUNCTION\"", "\"UNKNOWN_KIND\"")
         val rejected =
             commandGraphFactory().parse(listOf("source", "read"), CliRequestDocumentInput.Provided(malformed))
                 as CliCommandParsing.SourceRejected
@@ -216,7 +216,7 @@ class SourceFailureMatrixTest {
         assertEquals(SourceRequestRule.DECLARATION_KIND, cause.reason)
         assertEquals(
             SourceRequestExpectation.Alternatives(
-                listOf("classlike", "constructor", "enum-entry", "function", "property", "type-alias")
+                listOf("CLASSLIKE", "CONSTRUCTOR", "ENUM_ENTRY", "FUNCTION", "PROPERTY", "TYPE_ALIAS")
             ),
             cause.expected,
         )
@@ -281,45 +281,45 @@ private fun malformedCases(valid: String): List<Triple<String, SourceRequestPath
     listOf(
         missingAnchorType(valid),
         Triple(
-            valid.replace("\"type\":\"candidate\"", "\"type\":\"unknown\""),
+            valid.replace("\"type\":\"CANDIDATE\"", "\"type\":\"unknown\""),
             SourceRequestPath.ANCHOR_TYPE,
             SourceRequestRule.ANCHOR_TYPE,
         ),
         Triple(
-            valid.replace("\"entityLimit\":10", "\"entityLimit\":\"ten\""),
+            valid.replace("\"entity_limit\":10", "\"entity_limit\":\"ten\""),
             SourceRequestPath.ENTITY_LIMIT,
             SourceRequestRule.INTEGER_REQUIRED,
         ),
         Triple(
-            valid.replace("\"entityLimit\":10", "\"entityLimit\":1001"),
+            valid.replace("\"entity_limit\":10", "\"entity_limit\":1001"),
             SourceRequestPath.ENTITY_LIMIT,
             SourceRequestRule.ENTITY_COUNT,
         ),
         Triple(
-            valid.replace("\"textByteLimit\":4096", "\"textByteLimit\":0"),
+            valid.replace("\"text_byte_limit\":4096", "\"text_byte_limit\":0"),
             SourceRequestPath.TEXT_BYTE_LIMIT,
             SourceRequestRule.BYTE_COUNT,
         ),
         Triple(
             valid.replace(
-                "\"text\":{\"type\":\"complete\"}",
-                "\"text\":{\"type\":\"window\",\"beforeLines\":-1,\"afterLines\":0}",
+                "\"text\":{\"type\":\"COMPLETE\"}",
+                "\"text\":{\"type\":\"WINDOW\",\"before_lines\":-1,\"after_lines\":0}",
             ),
             SourceRequestPath.BEFORE_LINES,
             SourceRequestRule.LINE_COUNT,
         ),
         Triple(
             valid.replace(
-                "\"entities\":{\"type\":\"none\"}",
-                "\"entities\":{\"type\":\"matching\",\"containment\":\"direct\",\"filters\":[]}",
+                "\"entities\":{\"type\":\"NONE\"}",
+                "\"entities\":{\"type\":\"MATCHING\",\"containment\":\"DIRECT\",\"filters\":[]}",
             ),
             SourceRequestPath.FILTERS,
             SourceRequestRule.FILTER_COUNT,
         ),
         Triple(
             valid.replace(
-                "\"region\":{\"type\":\"anchor\"}",
-                "\"region\":{\"type\":\"body\",\"kind\":\"unknown\"}",
+                "\"region\":{\"type\":\"ANCHOR\"}",
+                "\"region\":{\"type\":\"BODY\",\"kind\":\"unknown\"}",
             ),
             SourceRequestPath.REGION_KIND,
             SourceRequestRule.BODY_KIND,
@@ -328,7 +328,7 @@ private fun malformedCases(valid: String): List<Triple<String, SourceRequestPath
 
 private fun missingAnchorType(valid: String): Triple<String, SourceRequestPath, SourceRequestRule> =
     Triple(
-        valid.replace("\"type\":\"candidate\",", ""),
+        valid.replace("\"type\":\"CANDIDATE\",", ""),
         SourceRequestPath.ANCHOR_TYPE,
         SourceRequestRule.REQUIRED,
     )

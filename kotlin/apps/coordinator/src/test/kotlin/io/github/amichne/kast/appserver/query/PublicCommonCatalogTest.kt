@@ -23,6 +23,7 @@ import io.github.amichne.kast.protocol.contract.RelationKindDocument
 import io.github.amichne.kast.protocol.contract.SymbolDiscoveryMatchDocument.EXACT_NAME
 import io.github.amichne.kast.protocol.registry.PublicToolCatalog
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.encodeToJsonElement
@@ -217,6 +218,6 @@ class PublicCommonCatalogTest {
 private data class UnknownQueryRequest(
     val type: String,
     val source: PublicToolSource,
-    val terminalStep: PublicToolTerminalStep,
+    @SerialName("terminal_step") val terminalStep: PublicToolTerminalStep,
     val unknown: Boolean,
 )

@@ -287,15 +287,15 @@ class ImpactWitnessPresentationTest {
         assertEquals(
             setOf(
                 "type",
-                "observationOrdinal",
+                "observation_ordinal",
                 "source",
                 "domain",
-                "examinedWorkUnits",
-                "retainedBytes",
+                "examined_work_units",
+                "retained_bytes",
                 "terminal",
-                "transferCount",
-                "reviewedTransferCount",
-                "obligationCount",
+                "transfer_count",
+                "reviewed_transfer_count",
+                "obligation_count",
                 "receipts",
             ),
             encoded.keys,
@@ -304,13 +304,13 @@ class ImpactWitnessPresentationTest {
         assertEquals(2, receipts.size)
         receipts.forEachIndexed { index, receipt ->
             val item = receipt.jsonObject
-            assertEquals(setOf("domain", "examinedWorkUnits", "returnedResults", "returnedBytes"), item.keys)
-            assertEquals((index + 3).toString(), item.getValue("examinedWorkUnits").jsonPrimitive.content)
-            assertEquals("0", item.getValue("returnedResults").jsonPrimitive.content)
+            assertEquals(setOf("domain", "examined_work_units", "returned_results", "returned_bytes"), item.keys)
+            assertEquals((index + 3).toString(), item.getValue("examined_work_units").jsonPrimitive.content)
+            assertEquals("0", item.getValue("returned_results").jsonPrimitive.content)
             val grant = item.getValue("domain").jsonObject.getValue("budget").jsonObject
-            assertEquals((index + 3).toString(), grant.getValue("maxWorkUnits").jsonPrimitive.content)
-            assertEquals("1", grant.getValue("maxResults").jsonPrimitive.content)
-            assertEquals("100000", grant.getValue("maxReturnedBytes").jsonPrimitive.content)
+            assertEquals((index + 3).toString(), grant.getValue("max_work_units").jsonPrimitive.content)
+            assertEquals("1", grant.getValue("max_results").jsonPrimitive.content)
+            assertEquals("100000", grant.getValue("max_returned_bytes").jsonPrimitive.content)
         }
     }
 

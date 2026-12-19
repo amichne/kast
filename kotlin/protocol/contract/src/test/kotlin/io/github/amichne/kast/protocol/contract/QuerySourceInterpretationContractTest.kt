@@ -1,5 +1,6 @@
 package io.github.amichne.kast.protocol.contract
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.encodeToString
@@ -21,9 +22,9 @@ class QuerySourceInterpretationContractTest {
                         QueryResultInterpretationDocument.SourceRelationships(),
                     )
                     .jsonObject
-            assertEquals(setOf("type", "callbackEffects"), encoded.keys)
+            assertEquals(setOf("type", "callback_effects"), encoded.keys)
             assertEquals("SOURCE_RELATIONSHIPS", encoded.getValue("type").jsonPrimitive.content)
-            assertEquals("EVIDENCE_ONLY", encoded.getValue("callbackEffects").jsonPrimitive.content)
+            assertEquals("EVIDENCE_ONLY", encoded.getValue("callback_effects").jsonPrimitive.content)
         }
     }
 
@@ -45,5 +46,8 @@ class QuerySourceInterpretationContractTest {
     @Serializable private data class MissingCallbackEffects(val type: String = "SOURCE_RELATIONSHIPS")
 
     @Serializable
-    private data class InvalidCallbackEffects(val type: String = "SOURCE_RELATIONSHIPS", val callbackEffects: String?)
+    private data class InvalidCallbackEffects(
+        val type: String = "SOURCE_RELATIONSHIPS",
+        @SerialName("callback_effects") val callbackEffects: String?,
+    )
 }

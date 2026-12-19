@@ -7,19 +7,19 @@
           "basis": { "type": "PUBLISHED", "root": "/workspace", "generation": 7 },
           "file": "/workspace/File.kt",
           "range": { "start": 0, "end": 100 },
-          "compilerIdentity": "canonical-signature-sha256-v1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          "compiler_identity": "canonical-signature-sha256-v1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
         },
-        "executionOwner": { "type": "DECLARATION" }
+        "execution_owner": { "type": "DECLARATION" }
       },
       "range": { "start": 10, "end": 11 },
       "role": { "type": "EXPRESSION_RESULT" },
-      "valuePath": [],
-      "callStack": []
+      "value_path": [],
+      "call_stack": []
     },
-    "useRange": { "start": 10, "end": 30 },
+    "use_range": { "start": 10, "end": 30 },
     "kind": "UNSAFE",
-    "originalType": "kotlin/Any?",
-    "targetType": "kotlin/collections/List<kotlin/String>"
+    "original_type": "kotlin/Any?",
+    "target_type": "kotlin/collections/List<kotlin/String>"
   },
   {
     "type": "CAST_SUCCESS",
@@ -29,18 +29,18 @@
           "basis": { "type": "PUBLISHED", "root": "/workspace", "generation": 7 },
           "file": "/workspace/File.kt",
           "range": { "start": 0, "end": 100 },
-          "compilerIdentity": "canonical-signature-sha256-v1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          "compiler_identity": "canonical-signature-sha256-v1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
         },
-        "executionOwner": { "type": "DECLARATION" }
+        "execution_owner": { "type": "DECLARATION" }
       },
       "range": { "start": 10, "end": 11 },
       "role": { "type": "EXPRESSION_RESULT" },
-      "valuePath": [],
-      "callStack": []
+      "value_path": [],
+      "call_stack": []
     },
-    "useRange": { "start": 10, "end": 30 },
+    "use_range": { "start": 10, "end": 30 },
     "kind": "SAFE",
-    "originalType": "kotlin/Any?",
-    "targetType": "kotlin/collections/List<kotlin/String>"
+    "original_type": "kotlin/Any?",
+    "target_type": "kotlin/collections/List<kotlin/String>"
   }
 ]

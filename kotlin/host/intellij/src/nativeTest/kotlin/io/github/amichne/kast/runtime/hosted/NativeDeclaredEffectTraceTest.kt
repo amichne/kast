@@ -17,10 +17,12 @@ import io.github.amichne.kast.protocol.contract.CallbackInPlaceProofDocument
 import io.github.amichne.kast.protocol.contract.CompilerSignatureDocument
 import io.github.amichne.kast.protocol.contract.ExecutionBudgetDocument
 import io.github.amichne.kast.protocol.contract.ImpactSemanticBasisDocument
+import io.github.amichne.kast.protocol.contract.InPlaceProofKind
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryCallbackBindingDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackBodyDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackDependencyContractAuthorityDocument
+import io.github.amichne.kast.protocol.contract.QueryCallbackDependencyContractProvenanceDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackFlowDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackInvocationScanDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackNamedPolicyDocument
@@ -159,7 +161,8 @@ class NativeDeclaredEffectTraceTest : NativeSmartModeFixtureTest() {
         assertEquals(1, binding.position.value)
         val authority = binding.binaryAuthority()
         assertEquals(classDigest, authority.classDigest.value)
-        assertEquals("KOTLIN_BINARY_CONTRACT", authority.provenance.name)
+        assertEquals(QueryCallbackDependencyContractProvenanceDocument.BINARY_CONTRACT, authority.provenance)
+        assertEquals(InPlaceProofKind.BINARY_CONTRACT, authority.provenance.proof)
         assertEquals(flow.basis, binding.basis)
         assertEquals(QueryCallbackInvocationScanDocument.EXHAUSTIVE, flow.scan)
         assertTrue(flow.obligations.values.isEmpty())

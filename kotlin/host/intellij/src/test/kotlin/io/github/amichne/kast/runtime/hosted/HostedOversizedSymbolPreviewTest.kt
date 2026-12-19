@@ -113,7 +113,7 @@ class HostedOversizedSymbolPreviewTest {
         val entry = document.getValue("deferred_entry").jsonObject
         assertEquals(
             entry.getValue("selector"),
-            document.getValue("nextQuery").jsonObject.getValue("request").jsonObject["detail"],
+            document.getValue("next_query").jsonObject.getValue("request").jsonObject["detail"],
         )
         assertTrue(response.document.toByteArray().size <= allowance.value)
     }

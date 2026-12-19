@@ -53,7 +53,7 @@ class QueryCallbackResultProjectionWireTest {
         assertEquals(setOf("token"), projection.getValue("subject").jsonObject.keys)
         assertEquals(JsonPrimitive("exact:seed"), projection.getValue("subject").jsonObject.getValue("token"))
         assertEquals(JsonPrimitive("1".repeat(64)), projection.getValue("domain"))
-        assertEquals(JsonPrimitive("callees"), projection.getValue("relation"))
+        assertEquals(JsonPrimitive("CALLEES"), projection.getValue("relation"))
         // The admitted site names the same source callable; only the observation target carries its variant.
         val target = encoded.getValue("target").jsonObject
         val site = projection.getValue("site").jsonObject.getValue("target").jsonObject

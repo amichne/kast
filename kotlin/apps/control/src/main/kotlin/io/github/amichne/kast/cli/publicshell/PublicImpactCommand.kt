@@ -38,11 +38,16 @@ internal fun impactCommand(
             is Refinement.Rejected -> return parsed
             is Refinement.Refined -> parsed.value
         }
+    val domain =
+        when (val parsed = relationDomain(arguments)) {
+            is Refinement.Rejected -> return parsed
+            is Refinement.Refined -> parsed.value
+        }
     return Refinement.Refined(
         PublicCliCommand.Impact(
             catalog,
             workspace,
-            ImpactRequest(reference, seed, flow, relationDomain(arguments), sets, accepted),
+            ImpactRequest(reference, seed, flow, domain, sets, accepted),
         )
     )
 }

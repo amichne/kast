@@ -266,10 +266,10 @@ class ImpactPathSchemaTest {
         assertEquals(setOf("acquisition", "selection"), requiredFields(admission))
         val fields = admission.getValue("properties").jsonObject
         assertEquals(
-            setOf("completedBasis", "budget", "examinedWorkUnits", "elapsedNanos"),
+            setOf("completed_basis", "budget", "examined_work_units", "elapsed_nanos"),
             requiredFields(fields.getValue("acquisition").jsonObject),
         )
-        assertEquals(setOf("budget", "examinedWorkUnits"), requiredFields(fields.getValue("selection").jsonObject))
+        assertEquals(setOf("budget", "examined_work_units"), requiredFields(fields.getValue("selection").jsonObject))
         val schema =
             SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12).getSchema(document.toString())
         val raw = Json.encodeToString(ImpactPathTerminalDocument.serializer(), Fixture().peerTerminal)
@@ -277,7 +277,7 @@ class ImpactPathSchemaTest {
         for (malformed in
             listOf(
                 raw.replace(",\"reason\":\"PEER_FLOW_NOT_INVESTIGATED\"", ""),
-                raw.replace(",\"elapsedNanos\":2", ""),
+                raw.replace(",\"elapsed_nanos\":2", ""),
                 raw.replace("PEER_FLOW_NOT_INVESTIGATED", "ASSUMED_PEER_COMPLETE"),
             )) {
             assertTrue(malformed != raw)

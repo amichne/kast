@@ -6,6 +6,7 @@ import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
 import io.github.amichne.kast.kernel.ReturnedByteLimit
 import io.github.amichne.kast.kernel.WorkUnitLimit
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -51,8 +52,8 @@ class RunnerControlledImpactBudgetTest {
 @Serializable
 private data class ExpectedImpactBudget(
     val mode: String = "RUNNER_CONTROLLED",
-    val maxResults: Int = 1,
-    val maxReturnedBytes: Long = 2000,
+    @SerialName("max_results") val maxResults: Int = 1,
+    @SerialName("max_returned_bytes") val maxReturnedBytes: Long = 2000,
 )
 
 private fun <Value> Refinement<Value, *>.impactFixture(): Value =

@@ -3,19 +3,18 @@ package io.github.amichne.kast.protocol.wire
 import io.github.amichne.kast.protocol.contract.RelationFactCoverageDocument
 import io.github.amichne.kast.protocol.contract.RelationKindDocument
 import io.github.amichne.kast.protocol.contract.RelationProvenanceDocument
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
 internal enum class RelationProvenanceWireDocument {
-    @SerialName("k2-authored-source") K2_AUTHORED_SOURCE,
-    @SerialName("k2-generated-source") K2_GENERATED_SOURCE,
-    @SerialName("k2-project-library") K2_PROJECT_LIBRARY,
+    K2_AUTHORED_SOURCE,
+    K2_GENERATED_SOURCE,
+    K2_PROJECT_LIBRARY,
 }
 
 @Serializable
 internal enum class RelationFactCoverageWireDocument {
-    @SerialName("exact-compiler-confirmed") EXACT_COMPILER_CONFIRMED
+    EXACT_COMPILER_CONFIRMED
 }
 
 internal fun RelationKindDocument.toRelationWireDocument(): RelationKindWireDocument =

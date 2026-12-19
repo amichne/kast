@@ -22,10 +22,13 @@ internal fun presentToolRpcExit(identity: PublicToolIdentity, exit: CliExit): To
 
 /** [validates] admits a semantic document against the schema its operation owns. */
 internal fun presentToolRpcExit(exit: CliExit, validates: (JsonObject) -> Boolean): ToolRpcReply {
+    // A Host read rejection takes its public spelling first, so admission, classification and stdout read one spelling.
     val document =
         try {
-            toolRpcJson.parseToJsonElement(exit.document.value) as? JsonObject
-                ?: return ToolRpcReply.Rejected(ToolRpcFailure.INVALID_RESULT)
+            publicHostedReadSpelling(
+                toolRpcJson.parseToJsonElement(exit.document.value) as? JsonObject
+                    ?: return ToolRpcReply.Rejected(ToolRpcFailure.INVALID_RESULT)
+            )
         } catch (_: SerializationException) {
             return ToolRpcReply.Rejected(ToolRpcFailure.INVALID_RESULT)
         }
@@ -59,16 +62,16 @@ internal fun decodeToolRpcInput(bytes: ByteArray): Refinement<String, ToolRpcFai
 
 @Serializable
 internal sealed interface ToolRpcReply {
-    @Serializable @SerialName("catalog") data class Catalog(val catalog: ToolRpcCatalog) : ToolRpcReply
+    @Serializable @SerialName("CATALOG") data class Catalog(val catalog: ToolRpcCatalog) : ToolRpcReply
 
-    @Serializable @SerialName("complete") data class Complete(val document: JsonObject) : ToolRpcReply
+    @Serializable @SerialName("COMPLETE") data class Complete(val document: JsonObject) : ToolRpcReply
 
-    @Serializable @SerialName("partial") data class Qualified(val document: JsonObject) : ToolRpcReply
+    @Serializable @SerialName("PARTIAL") data class Qualified(val document: JsonObject) : ToolRpcReply
 
-    @Serializable @SerialName("rejected_document") data class RejectedDocument(val document: JsonObject) : ToolRpcReply
+    @Serializable @SerialName("REJECTED_DOCUMENT") data class RejectedDocument(val document: JsonObject) : ToolRpcReply
 
     @Serializable
-    @SerialName("rejected")
+    @SerialName("REJECTED")
     data class Rejected
     private constructor(
         val failure: ToolRpcFailure,

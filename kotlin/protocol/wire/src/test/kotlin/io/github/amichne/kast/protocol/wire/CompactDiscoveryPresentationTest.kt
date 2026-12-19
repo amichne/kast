@@ -47,7 +47,7 @@ class CompactDiscoveryPresentationTest {
         println("MVP_BASELINE_OR_CANDIDATE_COMPACT=" + document.present(ToolOutputDetail.COMPACT).value)
         println("MVP_VERBOSE=" + document.present(ToolOutputDetail.VERBOSE).value)
         assertMeasurementValues(observation(full), 100)
-        assertSemanticObservation(observation(compact), "exhausted")
+        assertSemanticObservation(observation(compact), "EXHAUSTED")
         assertEquals(semanticFields, observation(compact).keys, "Compact discovery leaked operational measurements")
         assertTrue(
             document.present(ToolOutputDetail.COMPACT).value.toByteArray().size < document.value.toByteArray().size
@@ -89,7 +89,7 @@ class CompactDiscoveryPresentationTest {
             val rows = document.getValue("items").jsonArray.map { it.jsonObject }
             assertEquals(4, rows.size)
             assertEquals(
-                listOf("exact-symbol", "exact-symbol", "occurrence", "occurrence"),
+                listOf("EXACT_SYMBOL", "EXACT_SYMBOL", "OCCURRENCE", "OCCURRENCE"),
                 rows.map { it.text("type") },
             )
             assertEquals(
@@ -109,7 +109,7 @@ class CompactDiscoveryPresentationTest {
             assertOccurrences(rows)
             assertAuthority(document)
             assertEquals(
-                listOf("name", "location", "signature"),
+                listOf("NAME", "LOCATION", "SIGNATURE"),
                 document
                     .getValue("question")
                     .jsonObject
@@ -126,13 +126,13 @@ class CompactDiscoveryPresentationTest {
     fun `exhausted resumable and blocked evidence-only pages keep semantic progress and required arrays`() {
         val variants =
             listOf(
-                QueryDiscoveryProgressDocument.Exhausted to "exhausted",
-                AgentInterfaceDiscoveryFixture.resumableProgress() to "resumable",
-                QueryDiscoveryProgressDocument.Blocked(QueryDiscoveryBlockDocument.PARTITION_CAPACITY) to "blocked",
+                QueryDiscoveryProgressDocument.Exhausted to "EXHAUSTED",
+                AgentInterfaceDiscoveryFixture.resumableProgress() to "RESUMABLE",
+                QueryDiscoveryProgressDocument.Blocked(QueryDiscoveryBlockDocument.PARTITION_CAPACITY) to "BLOCKED",
             )
         for ((progress, kind) in variants) {
             val document =
-                if (kind == "exhausted")
+                if (kind == "EXHAUSTED")
                     AgentInterfaceDiscoveryFixture.complete(progress = progress, evidenceOnly = true).document
                 else AgentInterfaceDiscoveryFixture.qualified(progress = progress, evidenceOnly = true).document
             for (detail in ToolOutputDetail.entries) {
@@ -197,18 +197,18 @@ class CompactDiscoveryPresentationTest {
             val encoded = json(document.present(detail))
             val failure = encoded.getValue("failures").jsonArray.single().jsonObject
             assertEquals(setOf("type", "ref", "reason"), failure.keys)
-            assertEquals("exact-reference", failure.text("type"))
+            assertEquals("EXACT_REFERENCE", failure.text("type"))
             assertEquals("exact:v5:fixture-alpha", failure.text("ref"))
-            assertEquals("declaration-moved-or-changed", failure.text("reason"))
+            assertEquals("DECLARATION_MOVED_OR_CHANGED", failure.text("reason"))
             val omission = encoded.getValue("omissions").jsonArray.single().jsonObject
             assertEquals("exact:v5:fixture-alpha", omission.text("subject"))
-            assertEquals("callers", omission.text("relation"))
+            assertEquals("CALLERS", omission.text("relation"))
             val evidence = omission.getValue("evidence").jsonObject
             assertEquals("INTELLIJ_REFERENCES_V2", evidence.text("provider"))
             assertEquals("UNRESOLVED_TARGET", evidence.text("reason"))
             assertEquals("CHECK_DIAGNOSTICS", evidence.text("remediation"))
-            assertEquals("unmeasured_on_page", evidence.getValue("measurement").jsonObject.text("type"))
-            assertEquals("complete", evidence.getValue("samples").jsonObject.text("type"))
+            assertEquals("UNMEASURED_ON_PAGE", evidence.getValue("measurement").jsonObject.text("type"))
+            assertEquals("COMPLETE", evidence.getValue("samples").jsonObject.text("type"))
             assertEquals(
                 emptyList<JsonElement>(),
                 evidence.getValue("samples").jsonObject.getValue("locations").jsonArray,
@@ -221,9 +221,9 @@ class CompactDiscoveryPresentationTest {
         val document = AgentInterfaceDiscoveryFixture.rejected().document
         val compact = json(document.present(ToolOutputDetail.COMPACT))
         assertEquals(document.value, document.present(ToolOutputDetail.COMPACT).value)
-        assertEquals("rejected", compact.text("status"))
-        assertEquals("workspace-not-ready", compact.getValue("rejection").jsonObject.text("type"))
-        assertEquals("wait_for_workspace", compact.text("next_action"))
+        assertEquals("REJECTED", compact.text("status"))
+        assertEquals("WORKSPACE_NOT_READY", compact.getValue("rejection").jsonObject.text("type"))
+        assertEquals("WAIT_FOR_WORKSPACE", compact.text("next_action"))
         assertFalse("discovery_observations" in compact)
     }
 }
@@ -234,16 +234,16 @@ private fun assertEvidencePage(encoded: JsonObject, kind: String, detail: ToolOu
     }
     assertEquals(1, encoded.getValue("discovery_observations").jsonArray.size)
     assertSemanticObservation(observation(encoded), kind)
-    if (kind == "resumable") assertResumableProgress(observation(encoded).getValue("progress").jsonObject)
-    if (kind == "blocked")
+    if (kind == "RESUMABLE") assertResumableProgress(observation(encoded).getValue("progress").jsonObject)
+    if (kind == "BLOCKED")
         assertEquals(
-            "partition-capacity",
+            "PARTITION_CAPACITY",
             observation(encoded).getValue("progress").jsonObject.text("cause"),
         )
-    if (kind != "exhausted") assertQualifiedRecovery(encoded)
+    if (kind != "EXHAUSTED") assertQualifiedRecovery(encoded)
     assertAuthority(encoded)
     assertEquals(
-        if (kind == "exhausted") "true" else "false",
+        if (kind == "EXHAUSTED") "true" else "false",
         encoded.getValue("coverage").jsonObject.text("exhaustive"),
     )
     assertEquals("0", encoded.getValue("page_progress").jsonObject.text("rows"))
@@ -261,22 +261,22 @@ private fun assertDeclarations(rows: List<JsonObject>) {
     for ((index, name) in listOf("alpha", "beta").withIndex()) {
         val row = rows[index]
         assertEquals(name, row.text("name"))
-        assertEquals("function", row.text("kind"))
+        assertEquals("FUNCTION", row.text("kind"))
         assertEquals("src/Fixture.kt", row.getValue("location").jsonObject.text("file"))
         assertRange(
             row.getValue("location").jsonObject.getValue("range").jsonObject,
             if (index == 0) 10 else 30,
         )
         val signature = row.getValue("signature").jsonObject
-        assertEquals("function", signature.text("type"))
-        assertEquals("fixture.$name", signature.text("qualifiedIdentity"))
+        assertEquals("FUNCTION", signature.text("type"))
+        assertEquals("fixture.$name", signature.text("qualified_identity"))
         assertEquals(
             listOf("kotlin.String"),
-            signature.getValue("valueParameters").jsonArray.map { it.jsonPrimitive.content },
+            signature.getValue("value_parameters").jsonArray.map { it.jsonPrimitive.content },
         )
-        assertEquals("0", signature.text("typeParameterCount"))
-        assertEquals("absent", signature.getValue("receiver").jsonObject.text("type"))
-        assertEquals(emptyList<JsonElement>(), signature.getValue("contextReceivers").jsonArray)
+        assertEquals("0", signature.text("type_parameter_count"))
+        assertEquals("ABSENT", signature.getValue("receiver").jsonObject.text("type"))
+        assertEquals(emptyList<JsonElement>(), signature.getValue("context_receivers").jsonArray)
         assertEquals(emptyList<JsonElement>(), row.getValue("connections").jsonArray)
         assertFalse("matches" in row)
     }
@@ -285,16 +285,16 @@ private fun assertDeclarations(rows: List<JsonObject>) {
 private fun assertOccurrences(rows: List<JsonObject>) {
     for ((index, start) in listOf(50, 70).withIndex()) {
         val relation = rows[index + 2].getValue("relation").jsonObject
-        assertEquals("callers", relation.text("meaning"))
+        assertEquals("CALLERS", relation.text("meaning"))
         assertEquals("beta", relation.getValue("source").jsonObject.text("name"))
         assertEquals("alpha", relation.getValue("target").jsonObject.text("name"))
-        assertEquals("k2-authored-source", relation.text("provenance"))
-        assertEquals("exact-compiler-confirmed", relation.text("coverage"))
+        assertEquals("K2_AUTHORED_SOURCE", relation.text("provenance"))
+        assertEquals("EXACT_COMPILER_CONFIRMED", relation.text("coverage"))
         val occurrence = relation.getValue("occurrence").jsonObject
-        assertEquals("candidate:fixture:beta", occurrence.text("candidateSelector"))
+        assertEquals("candidate:fixture:beta", occurrence.text("candidate_selector"))
         assertEquals("src/Fixture.kt", occurrence.text("file"))
-        assertEquals(start.toString(), occurrence.getValue("range").jsonObject.text("startInclusive"))
-        assertEquals((start + 5).toString(), occurrence.getValue("range").jsonObject.text("endExclusive"))
+        assertEquals(start.toString(), occurrence.getValue("range").jsonObject.text("start_inclusive"))
+        assertEquals((start + 5).toString(), occurrence.getValue("range").jsonObject.text("end_exclusive"))
     }
 }
 
@@ -325,13 +325,13 @@ private fun assertResumableProgress(actual: JsonObject) {
 
 private fun assertQualifiedRecovery(encoded: JsonObject) {
     val qualification = encoded.getValue("qualification").jsonObject
-    assertEquals("4", qualification.text("knownMinimum"))
+    assertEquals("4", qualification.text("known_minimum"))
     assertEquals(
-        listOf("work-limit-reached"),
+        listOf("WORK_LIMIT_REACHED"),
         qualification.getValue("limitations").jsonArray.map { it.jsonPrimitive.content },
     )
     val recovery = qualification.getValue("progress").jsonObject
-    assertEquals("resume", recovery.text("next_action"))
+    assertEquals("RESUME", recovery.text("next_action"))
     assertEquals(
         AgentInterfaceDiscoveryFixture.CONTINUATION,
         recovery.getValue("checkpoint").jsonObject.text("token"),
@@ -414,48 +414,48 @@ private fun assertSemanticObservation(actual: JsonObject, progress: String) {
         ),
         universe.keys,
     )
-    assertEquals("kotlin-and-java", universe.text("declaration_language"))
-    assertEquals("all", universe.getValue("match").jsonObject.text("type"))
+    assertEquals("KOTLIN_AND_JAVA", universe.text("declaration_language"))
+    assertEquals("ALL", universe.getValue("match").jsonObject.text("type"))
     assertEquals(
-        listOf("function"),
+        listOf("FUNCTION"),
         universe.getValue("declaration_kinds").jsonArray.map { it.jsonPrimitive.content },
     )
-    assertEquals("production-only", universe.text("source_policy"))
-    assertEquals("exclude", universe.text("generated_sources"))
-    assertEquals("exclude", universe.text("libraries"))
-    assertEquals("exact", universe.getValue("source_sets").jsonObject.text("kind"))
+    assertEquals("PRODUCTION_ONLY", universe.text("source_policy"))
+    assertEquals("EXCLUDE", universe.text("generated_sources"))
+    assertEquals("EXCLUDE", universe.text("libraries"))
+    assertEquals("EXACT", universe.getValue("source_sets").jsonObject.text("kind"))
     assertEquals(
         listOf("main"),
         universe.getValue("source_sets").jsonObject.getValue("names").jsonArray.map { it.jsonPrimitive.content },
     )
     assertEquals("src", universe.getValue("directory").jsonObject.text("path"))
-    assertEquals("descendants", universe.getValue("directory").jsonObject.text("containment"))
+    assertEquals("DESCENDANTS", universe.getValue("directory").jsonObject.text("containment"))
     assertEquals("fixture", universe.getValue("package_name").jsonObject.text("name"))
-    assertEquals("direct", universe.getValue("package_name").jsonObject.text("containment"))
-    assertEquals("file-source-v3", actual.text("ordering"))
+    assertEquals("DIRECT", universe.getValue("package_name").jsonObject.text("containment"))
+    assertEquals("FILE_SOURCE_V3", actual.text("ordering"))
     assertEquals(progress, actual.getValue("progress").jsonObject.text("kind"))
     assertEquals(
-        if (progress == "exhausted") emptyList<String>() else listOf("work-limit-reached"),
+        if (progress == "EXHAUSTED") emptyList<String>() else listOf("WORK_LIMIT_REACHED"),
         actual.getValue("observed_stops").jsonArray.map { it.jsonPrimitive.content },
     )
 }
 
 private fun assertAuthority(document: JsonObject) {
     val live = document.getValue("live").jsonObject
-    assertEquals(setOf("root", "host", "epoch", "contentView", "version"), live.keys)
+    assertEquals(setOf("root", "host", "epoch", "content_view", "version"), live.keys)
     assertEquals("/workspace", live.text("root"))
     assertEquals(AgentInterfaceDiscoveryFixture.HOST, live.text("host"))
     assertEquals("7", live.text("epoch"))
-    assertEquals("SAVED_PSI_COMMITTED", live.text("contentView"))
+    assertEquals("SAVED_PSI_COMMITTED", live.text("content_view"))
     assertEquals("1", live.text("version"))
-    assertEquals("retained", document.getValue("retention").jsonObject.text("kind"))
+    assertEquals("RETAINED", document.getValue("retention").jsonObject.text("kind"))
     assertEquals(AgentInterfaceDiscoveryFixture.RESULT, document.getValue("retention").jsonObject.text("reference"))
     assertEquals("4", document.text("next_cursor"))
 }
 
 private fun assertRange(actual: JsonObject, start: Int) {
-    assertEquals(start.toString(), actual.text("startInclusive"))
-    assertEquals((start + 10).toString(), actual.text("endExclusive"))
+    assertEquals(start.toString(), actual.text("start_inclusive"))
+    assertEquals((start + 10).toString(), actual.text("end_exclusive"))
 }
 
 private fun assertMeasurementValues(actual: JsonObject, value: Long) {

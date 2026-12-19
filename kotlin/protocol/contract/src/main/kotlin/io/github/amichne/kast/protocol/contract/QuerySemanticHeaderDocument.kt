@@ -6,10 +6,10 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 enum class QuerySemanticHeaderDocumentOriginalOutcome {
-    @SerialName("complete") COMPLETE,
-    @SerialName("partial") PARTIAL,
-    @SerialName("rejected_document") REJECTED_DOCUMENT,
-    @SerialName("rejected") REJECTED,
+    @SerialName("COMPLETE") COMPLETE,
+    @SerialName("PARTIAL") PARTIAL,
+    @SerialName("REJECTED_DOCUMENT") REJECTED_DOCUMENT,
+    @SerialName("REJECTED") REJECTED,
 }
 
 @Serializable
@@ -44,7 +44,7 @@ data class QuerySemanticHeaderDocumentAuthorityLive(
     @SerialName("root") val root: ProtocolText,
     @SerialName("host") val host: ProtocolText,
     @SerialName("epoch") val epoch: Long,
-    @SerialName("contentView") val contentView: ProtocolText,
+    @SerialName("content_view") val contentView: ProtocolText,
     @SerialName("version") val version: Long,
 ) : QuerySemanticHeaderDocumentAuthority
 
@@ -63,7 +63,7 @@ data class QuerySemanticHeaderDocumentAuthorityLiveDigest(
     @SerialName("workspace_digest") val workspaceDigest: QueryWorkspaceDigest,
     @SerialName("host") val host: ProtocolText,
     @SerialName("epoch") val epoch: Long,
-    @SerialName("contentView") val contentView: QuerySemanticHeaderDocumentAuthorityLiveDigestContentView,
+    @SerialName("content_view") val contentView: QuerySemanticHeaderDocumentAuthorityLiveDigestContentView,
     @SerialName("version") val version: Long,
 ) : QuerySemanticHeaderDocumentAuthority
 

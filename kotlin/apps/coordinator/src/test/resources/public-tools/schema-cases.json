@@ -3,8 +3,8 @@
     "id": "diagnostic-zero-limit-rejected",
     "tool": "check_diagnostics",
     "arguments": {
-      "relativePath": ".",
-      "maxDiagnostics": 0
+      "relative_path": ".",
+      "max_diagnostics": 0
     },
     "schema_valid": false
   },
@@ -12,8 +12,8 @@
     "id": "diagnostic-limit-bound",
     "tool": "check_diagnostics",
     "arguments": {
-      "relativePath": ".",
-      "maxDiagnostics": 1001
+      "relative_path": ".",
+      "max_diagnostics": 1001
     },
     "schema_valid": false
   },
@@ -21,8 +21,8 @@
     "id": "diagnostic-no-query-controls",
     "tool": "check_diagnostics",
     "arguments": {
-      "relativePath": ".",
-      "maxDiagnostics": null,
+      "relative_path": ".",
+      "max_diagnostics": null,
       "scope": null
     },
     "schema_valid": false
@@ -31,9 +31,9 @@
     "id": "diagnostic-no-assumed-severity-filter",
     "tool": "check_diagnostics",
     "arguments": {
-      "relativePath": ".",
-      "maxDiagnostics": null,
-      "severity": "error"
+      "relative_path": ".",
+      "max_diagnostics": null,
+      "severity": "ERROR"
     },
     "schema_valid": false
   },
@@ -45,16 +45,16 @@
         "type": "RUN",
         "source": {
           "type": "ALL_DECLARATIONS",
-          "declarationKinds": null,
+          "declaration_kinds": null,
           "scope": null
         },
         "steps": [
           {
             "type": "check_diagnostics",
-            "relativePath": "."
+            "relative_path": "."
           }
         ],
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": null
         }
@@ -70,7 +70,7 @@
         "type": "RUN",
         "source": {
           "type": "ALL_DECLARATIONS",
-          "declarationKinds": null,
+          "declaration_kinds": null,
           "scope": null
         },
         "steps": [
@@ -78,11 +78,11 @@
             "type": "EXPAND_RELATION",
             "relation": "CALLERS",
             "visibilities": [
-              "public"
+              "PUBLIC"
             ]
           }
         ],
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": null
         }
@@ -98,7 +98,7 @@
         "type": "RUN",
         "source": {
           "type": "ALL_DECLARATIONS",
-          "declarationKinds": null,
+          "declaration_kinds": null,
           "scope": null
         },
         "steps": [
@@ -107,7 +107,7 @@
             "relation": "dependencies"
           }
         ],
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": null
         }
@@ -123,10 +123,10 @@
         "type": "RUN",
         "source": {
           "type": "SYMBOL_REFS",
-          "symbolRefs": []
+          "symbol_refs": []
         },
         "steps": null,
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": null
         }
@@ -142,18 +142,18 @@
         "type": "RUN",
         "source": {
           "type": "SEARCH_DECLARATIONS",
-          "declarationName": "Order",
-          "nameMatch": null,
-          "declarationKinds": null,
+          "declaration_name": "Order",
+          "name_match": null,
+          "declaration_kinds": null,
           "scope": null
         },
         "steps": null,
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": null
         },
         "execution": {
-          "kind": "exhaustive"
+          "kind": "EXHAUSTIVE"
         }
       }
     },
@@ -167,12 +167,12 @@
         "type": "RUN",
         "source": {
           "type": "SEARCH_DECLARATIONS",
-          "declarationName": "Order",
-          "nameMatch": null,
-          "declarationKinds": null,
+          "declaration_name": "Order",
+          "name_match": null,
+          "declaration_kinds": null,
           "scope": null
         },
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT"
         }
       }
@@ -187,18 +187,18 @@
         "type": "RUN",
         "source": {
           "type": "SEARCH_DECLARATIONS",
-          "declarationName": "Order",
-          "nameMatch": null,
-          "declarationKinds": null,
+          "declaration_name": "Order",
+          "name_match": null,
+          "declaration_kinds": null,
           "scope": {
             "type": "DIRECTORY",
-            "relativeDirectoryPath": "/tmp",
-            "includeSubdirectories": true,
-            "sourceSetNames": null
+            "relative_directory_path": "/tmp",
+            "include_subdirectories": true,
+            "source_set_names": null
           }
         },
         "steps": null,
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": null
         }
@@ -215,18 +215,18 @@
         "type": "RUN",
         "source": {
           "type": "SEARCH_DECLARATIONS",
-          "declarationName": "Order",
-          "nameMatch": null,
-          "declarationKinds": null,
+          "declaration_name": "Order",
+          "name_match": null,
+          "declaration_kinds": null,
           "scope": {
             "type": "DIRECTORY",
-            "relativeDirectoryPath": "../src",
-            "includeSubdirectories": true,
-            "sourceSetNames": null
+            "relative_directory_path": "../src",
+            "include_subdirectories": true,
+            "source_set_names": null
           }
         },
         "steps": null,
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": null
         }
@@ -243,18 +243,18 @@
         "type": "RUN",
         "source": {
           "type": "SEARCH_DECLARATIONS",
-          "declarationName": "Order",
-          "nameMatch": null,
-          "declarationKinds": null,
+          "declaration_name": "Order",
+          "name_match": null,
+          "declaration_kinds": null,
           "scope": {
             "type": "DIRECTORY",
-            "relativeDirectoryPath": "a/../b",
-            "includeSubdirectories": true,
-            "sourceSetNames": null
+            "relative_directory_path": "a/../b",
+            "include_subdirectories": true,
+            "source_set_names": null
           }
         },
         "steps": null,
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": null
         }
@@ -271,18 +271,18 @@
         "type": "RUN",
         "source": {
           "type": "SEARCH_DECLARATIONS",
-          "declarationName": "Order",
-          "nameMatch": null,
-          "declarationKinds": null,
+          "declaration_name": "Order",
+          "name_match": null,
+          "declaration_kinds": null,
           "scope": {
             "type": "DIRECTORY",
-            "relativeDirectoryPath": "a//b",
-            "includeSubdirectories": true,
-            "sourceSetNames": null
+            "relative_directory_path": "a//b",
+            "include_subdirectories": true,
+            "source_set_names": null
           }
         },
         "steps": null,
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": null
         }
@@ -299,18 +299,18 @@
         "type": "RUN",
         "source": {
           "type": "SEARCH_DECLARATIONS",
-          "declarationName": "Order",
-          "nameMatch": null,
-          "declarationKinds": null,
+          "declaration_name": "Order",
+          "name_match": null,
+          "declaration_kinds": null,
           "scope": {
             "type": "DIRECTORY",
-            "relativeDirectoryPath": "a/./b",
-            "includeSubdirectories": true,
-            "sourceSetNames": null
+            "relative_directory_path": "a/./b",
+            "include_subdirectories": true,
+            "source_set_names": null
           }
         },
         "steps": null,
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": null
         }
@@ -327,18 +327,18 @@
         "type": "RUN",
         "source": {
           "type": "SEARCH_DECLARATIONS",
-          "declarationName": "Order",
-          "nameMatch": null,
-          "declarationKinds": null,
+          "declaration_name": "Order",
+          "name_match": null,
+          "declaration_kinds": null,
           "scope": {
             "type": "DIRECTORY",
-            "relativeDirectoryPath": "a/",
-            "includeSubdirectories": true,
-            "sourceSetNames": null
+            "relative_directory_path": "a/",
+            "include_subdirectories": true,
+            "source_set_names": null
           }
         },
         "steps": null,
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": null
         }
@@ -355,18 +355,18 @@
         "type": "RUN",
         "source": {
           "type": "SEARCH_DECLARATIONS",
-          "declarationName": "Order",
-          "nameMatch": null,
-          "declarationKinds": null,
+          "declaration_name": "Order",
+          "name_match": null,
+          "declaration_kinds": null,
           "scope": {
             "type": "DIRECTORY",
-            "relativeDirectoryPath": "C:/src",
-            "includeSubdirectories": true,
-            "sourceSetNames": null
+            "relative_directory_path": "C:/src",
+            "include_subdirectories": true,
+            "source_set_names": null
           }
         },
         "steps": null,
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": null
         }
@@ -383,18 +383,18 @@
         "type": "RUN",
         "source": {
           "type": "SEARCH_DECLARATIONS",
-          "declarationName": "Order",
-          "nameMatch": null,
-          "declarationKinds": null,
+          "declaration_name": "Order",
+          "name_match": null,
+          "declaration_kinds": null,
           "scope": {
             "type": "DIRECTORY",
-            "relativeDirectoryPath": "a\\b",
-            "includeSubdirectories": true,
-            "sourceSetNames": null
+            "relative_directory_path": "a\\b",
+            "include_subdirectories": true,
+            "source_set_names": null
           }
         },
         "steps": null,
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": null
         }
@@ -411,18 +411,18 @@
         "type": "RUN",
         "source": {
           "type": "SEARCH_DECLARATIONS",
-          "declarationName": "Order",
-          "nameMatch": null,
-          "declarationKinds": null,
+          "declaration_name": "Order",
+          "name_match": null,
+          "declaration_kinds": null,
           "scope": {
             "type": "DIRECTORY",
-            "relativeDirectoryPath": "/PRIVATE_SECRET_PATH",
-            "includeSubdirectories": true,
-            "sourceSetNames": null
+            "relative_directory_path": "/PRIVATE_SECRET_PATH",
+            "include_subdirectories": true,
+            "source_set_names": null
           }
         },
         "steps": null,
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": null
         }
@@ -439,13 +439,13 @@
         "type": "RUN",
         "source": {
           "type": "SEARCH_DECLARATIONS",
-          "declarationName": "com.example.Order",
-          "nameMatch": null,
-          "declarationKinds": null,
+          "declaration_name": "com.example.Order",
+          "name_match": null,
+          "declaration_kinds": null,
           "scope": null
         },
         "steps": null,
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": null
         }
@@ -462,13 +462,13 @@
         "type": "RUN",
         "source": {
           "type": "SEARCH_DECLARATIONS",
-          "declarationName": "Order*",
-          "nameMatch": null,
-          "declarationKinds": null,
+          "declaration_name": "Order*",
+          "name_match": null,
+          "declaration_kinds": null,
           "scope": null
         },
         "steps": null,
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": null
         }
@@ -485,13 +485,13 @@
         "type": "RUN",
         "source": {
           "type": "SEARCH_DECLARATIONS",
-          "declarationName": "Order()",
-          "nameMatch": null,
-          "declarationKinds": null,
+          "declaration_name": "Order()",
+          "name_match": null,
+          "declaration_kinds": null,
           "scope": null
         },
         "steps": null,
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": null
         }
@@ -508,13 +508,13 @@
         "type": "RUN",
         "source": {
           "type": "SEARCH_DECLARATIONS",
-          "declarationName": "find orders",
-          "nameMatch": null,
-          "declarationKinds": null,
+          "declaration_name": "find orders",
+          "name_match": null,
+          "declaration_kinds": null,
           "scope": null
         },
         "steps": null,
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": null
         }
@@ -531,13 +531,13 @@
         "type": "RUN",
         "source": {
           "type": "SEARCH_DECLARATIONS",
-          "declarationName": "",
-          "nameMatch": null,
-          "declarationKinds": null,
+          "declaration_name": "",
+          "name_match": null,
+          "declaration_kinds": null,
           "scope": null
         },
         "steps": null,
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": null
         }
@@ -553,16 +553,16 @@
         "type": "RUN",
         "source": {
           "type": "SEARCH_DECLARATIONS",
-          "declarationName": "Order",
-          "nameMatch": null,
-          "declarationKinds": [
+          "declaration_name": "Order",
+          "name_match": null,
+          "declaration_kinds": [
             "CLASS",
             "CLASS"
           ],
           "scope": null
         },
         "steps": null,
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": null
         }
@@ -578,21 +578,21 @@
         "type": "RUN",
         "source": {
           "type": "SEARCH_DECLARATIONS",
-          "declarationName": "Order",
-          "nameMatch": null,
-          "declarationKinds": null,
+          "declaration_name": "Order",
+          "name_match": null,
+          "declaration_kinds": null,
           "scope": {
             "type": "DIRECTORY",
-            "relativeDirectoryPath": ".",
-            "includeSubdirectories": true,
-            "sourceSetNames": [
+            "relative_directory_path": ".",
+            "include_subdirectories": true,
+            "source_set_names": [
               "main",
               "main"
             ]
           }
         },
         "steps": null,
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": null
         }
@@ -608,7 +608,7 @@
         "type": "RUN",
         "source": {
           "type": "ALL_DECLARATIONS",
-          "declarationKinds": null,
+          "declaration_kinds": null,
           "scope": null
         },
         "steps": [
@@ -623,7 +623,7 @@
             }
           }
         ],
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": null
         }
@@ -639,11 +639,11 @@
         "type": "RUN",
         "source": {
           "type": "ALL_DECLARATIONS",
-          "declarationKinds": null,
+          "declaration_kinds": null,
           "scope": null
         },
         "steps": null,
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": {
             "type": "SYMBOLS",
@@ -707,7 +707,7 @@
           "result": "symbol:v1:00000000-0000-0000-0000-000000000000"
         },
         "steps": null,
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": null
         }
@@ -725,7 +725,7 @@
           "type": "ALL_DECLARATIONS"
         },
         "steps": null,
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": null
         }
@@ -741,7 +741,7 @@
         "type": "ALL_DECLARATIONS"
       },
       "steps": null,
-      "terminalStep": {
+      "terminal_step": {
         "type": "EMIT",
         "output": null
       }
@@ -778,18 +778,18 @@
         "type": "RUN",
         "source": {
           "type": "ALL_DECLARATIONS",
-          "declarationKinds": null,
+          "declaration_kinds": null,
           "scope": null
         },
         "steps": [
           {
             "type": "filter_visibility",
             "visibilities": [
-              "public"
+              "PUBLIC"
             ]
           }
         ],
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": null
         }
@@ -805,7 +805,7 @@
         "type": "RUN",
         "source": {
           "type": "ALL_DECLARATIONS",
-          "declarationKinds": null,
+          "declaration_kinds": null,
           "scope": null
         },
         "steps": [
@@ -814,7 +814,7 @@
             "expression": "select(.kind == \"class\")"
           }
         ],
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": null
         }
@@ -830,7 +830,7 @@
         "type": "RUN",
         "source": {
           "type": "ALL_DECLARATIONS",
-          "declarationKinds": null,
+          "declaration_kinds": null,
           "scope": null
         },
         "steps": [
@@ -844,7 +844,7 @@
             }
           }
         ],
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": null
         }
@@ -860,7 +860,7 @@
         "type": "RUN",
         "source": {
           "type": "ALL_DECLARATIONS",
-          "declarationKinds": null,
+          "declaration_kinds": null,
           "scope": null
         },
         "steps": [
@@ -874,7 +874,7 @@
             }
           }
         ],
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": null
         }
@@ -890,7 +890,7 @@
         "type": "RUN",
         "source": {
           "type": "ALL_DECLARATIONS",
-          "declarationKinds": null,
+          "declaration_kinds": null,
           "scope": null
         },
         "steps": [
@@ -904,7 +904,7 @@
             }
           }
         ],
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": null
         }
@@ -920,7 +920,7 @@
         "type": "RUN",
         "source": {
           "type": "ALL_DECLARATIONS",
-          "declarationKinds": null,
+          "declaration_kinds": null,
           "scope": null
         },
         "steps": [
@@ -936,7 +936,7 @@
             }
           }
         ],
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": null
         }
@@ -952,7 +952,7 @@
         "type": "RUN",
         "source": {
           "type": "ALL_DECLARATIONS",
-          "declarationKinds": null,
+          "declaration_kinds": null,
           "scope": null
         },
         "steps": [
@@ -966,7 +966,7 @@
             }
           }
         ],
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": null
         }
@@ -982,7 +982,7 @@
         "type": "RUN",
         "source": {
           "type": "ALL_DECLARATIONS",
-          "declarationKinds": null,
+          "declaration_kinds": null,
           "scope": null
         },
         "steps": [
@@ -996,7 +996,7 @@
             }
           }
         ],
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": null
         }
@@ -1012,7 +1012,7 @@
         "type": "RUN",
         "source": {
           "type": "ALL_DECLARATIONS",
-          "declarationKinds": null,
+          "declaration_kinds": null,
           "scope": null
         },
         "steps": [
@@ -1024,7 +1024,7 @@
             }
           }
         ],
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": null
         }
@@ -1040,18 +1040,18 @@
         "type": "RUN",
         "source": {
           "type": "ALL_DECLARATIONS",
-          "declarationKinds": null,
+          "declaration_kinds": null,
           "scope": null
         },
         "steps": [
           {
             "type": "append_symbol_refs",
-            "symbolRefs": [
+            "symbol_refs": [
               "NON_ISSUED_SCHEMA_TEST_ONLY"
             ]
           }
         ],
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": null
         }
@@ -1067,7 +1067,7 @@
         "type": "RUN",
         "source": {
           "type": "ALL_DECLARATIONS",
-          "declarationKinds": null,
+          "declaration_kinds": null,
           "scope": null
         },
         "steps": [
@@ -1075,12 +1075,12 @@
             "type": "CONCAT",
             "input": {
               "type": "ALL_DECLARATIONS",
-              "declarationKinds": null,
+              "declaration_kinds": null,
               "scope": null
             }
           }
         ],
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": null
         }
@@ -1096,7 +1096,7 @@
         "type": "RUN",
         "source": {
           "type": "ALL_DECLARATIONS",
-          "declarationKinds": null,
+          "declaration_kinds": null,
           "scope": null
         },
         "steps": [
@@ -1104,13 +1104,13 @@
             "type": "DIFFERENCE",
             "right": {
               "type": "SYMBOL_REFS",
-              "symbolRefs": [
+              "symbol_refs": [
                 "NON_ISSUED_SCHEMA_TEST_ONLY"
               ]
             }
           }
         ],
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": null
         }
@@ -1126,7 +1126,7 @@
         "type": "RUN",
         "source": {
           "type": "ALL_DECLARATIONS",
-          "declarationKinds": null,
+          "declaration_kinds": null,
           "scope": null
         },
         "steps": [
@@ -1135,13 +1135,13 @@
             "input": {
               "type": "RESULT",
               "result": "result:v1:00000000-0000-0000-0000-000000000000",
-              "rowIds": [
+              "row_ids": [
                 "result-row:v1:NOT_ISSUED"
               ]
             }
           }
         ],
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": null
         }
@@ -1157,7 +1157,7 @@
         "type": "RUN",
         "source": {
           "type": "ALL_DECLARATIONS",
-          "declarationKinds": null,
+          "declaration_kinds": null,
           "scope": null
         },
         "steps": [
@@ -1166,14 +1166,14 @@
             "right": {
               "type": "RESULT",
               "result": "result:v1:00000000-0000-0000-0000-000000000000",
-              "rowIds": [
+              "row_ids": [
                 "result-row:v1:00000000-0000-0000-0000-000000000001",
                 "result-row:v1:00000000-0000-0000-0000-000000000001"
               ]
             }
           }
         ],
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": null
         }
@@ -1189,7 +1189,7 @@
         "type": "RUN",
         "source": {
           "type": "ALL_DECLARATIONS",
-          "declarationKinds": null,
+          "declaration_kinds": null,
           "scope": null
         },
         "steps": [
@@ -1201,7 +1201,7 @@
             }
           }
         ],
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": null
         }
@@ -1219,11 +1219,11 @@
           "type": "ALL_DECLARATIONS"
         },
         "steps": null,
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT"
         },
         "returnFields": [
-          "name"
+          "NAME"
         ]
       }
     },
@@ -1239,7 +1239,7 @@
           "type": "ALL_DECLARATIONS"
         },
         "steps": null,
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": {
             "type": "OCCURRENCES",
@@ -1279,10 +1279,10 @@
           {
             "type": "WALK",
             "relation": "CALLERS",
-            "maximumDepth": 0
+            "maximum_depth": 0
           }
         ],
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": {
             "type": "TRAVERSAL_RECORDS"
@@ -1305,10 +1305,10 @@
           {
             "type": "WALK",
             "relation": "CALLERS",
-            "maximumDepth": 1001
+            "maximum_depth": 1001
           }
         ],
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": {
             "type": "TRAVERSAL_RECORDS"
@@ -1331,13 +1331,13 @@
           {
             "type": "WALK",
             "relation": "CALLERS",
-            "maximumDepth": 2,
+            "maximum_depth": 2,
             "strategy": {
               "type": "depth_first"
             }
           }
         ],
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": {
             "type": "TRAVERSAL_RECORDS"
@@ -1360,14 +1360,14 @@
           {
             "type": "WALK",
             "relation": "CALLERS",
-            "maximumDepth": 2,
+            "maximum_depth": 2,
             "strategy": {
               "type": "BOUNDED_FAN_OUT",
-              "maximumEdgesPerNode": 0
+              "maximum_edges_per_node": 0
             }
           }
         ],
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": {
             "type": "TRAVERSAL_RECORDS"
@@ -1390,13 +1390,13 @@
           {
             "type": "WALK",
             "relation": "CALLERS",
-            "maximumDepth": 2,
+            "maximum_depth": 2,
             "position": {
               "type": "start"
             }
           }
         ],
-        "terminalStep": {
+        "terminal_step": {
           "type": "EMIT",
           "output": {
             "type": "TRAVERSAL_RECORDS"

@@ -44,20 +44,20 @@ fun absent() = resend(4)
             )
 
     def test_semantic_refusal_is_distinct_from_infrastructure_failure(self):
-        refused = {"type": "rejected_document", "document": {"rejection": {"type": "COMPLETION_UNPROVEN"}}}
+        refused = {"type": "REJECTED_DOCUMENT", "document": {"rejection": {"type": "COMPLETION_UNPROVEN"}}}
         self.assertEqual(nav.semantic_answer(10, json.dumps(refused)).rejection, "kast:COMPLETION_UNPROVEN")
         for status, text in [
             (4, "not running"),
             (0, "{}"),
             (2, json.dumps(refused)),
             (10, "not json"),
-            (0, '{"sites":[],"completeness":{}}'),
+            (0, '{"uses":[],"completeness":{}}'),
         ]:
             with self.subTest(status=status, reply=text), self.assertRaises(ValueError):
                 nav.semantic_answer(status, text)
 
     def test_unselectable_declaration_is_not_a_missing_or_malformed_invocation(self):
-        local = json.dumps({"type": "recipe_rejected", "reason": "NO_DECLARATION"})
+        local = json.dumps({"type": "RECIPE_REJECTED", "failure": "NO_DECLARATION"})
         self.assertEqual(nav.semantic_answer(64, local).rejection, "recipe:NO_DECLARATION")
         for status, output in [(64, local.replace("NO_DECLARATION", "FLAG_NOT_A_RELATION_SCOPE")), (10, local)]:
             with self.assertRaises(ValueError):
@@ -113,22 +113,23 @@ class ScoreTest(unittest.TestCase):
 
 class RecipeTest(unittest.TestCase):
     def test_partial_qualified_and_invalid_documents(self):
-        completeness = {"state": "complete", "failures": 0, "omissions": 0, "total": 1, "gaps": []}
+        completeness = {"state": "COMPLETE", "failures": 0, "omissions": 0, "total": 1, "gaps": []}
         site = {"file": "core/core/src/main/kotlin/A.kt", "line": 13}
 
         def decode(update, sites, status=0):
-            return nav.semantic_answer(status, json.dumps({"completeness": completeness | update, "sites": sites}))
+            return nav.semantic_answer(status, json.dumps({"completeness": completeness | update, "uses": sites}))
 
         self.assertEqual({site["file"] + ":13"}, decode({}, [site, site]).sites)
-        self.assertFalse(decode({"state": "partial", "gaps": ["EVIDENCE_INCOMPLETE"]}, []).complete)
-        self.assertFalse(decode({"state": "partial", "gaps": ["PARTIAL_REPLY", "NOT_EXHAUSTIVE"]}, [], 10).complete)
+        self.assertFalse(decode({"state": "PARTIAL", "gaps": ["EVIDENCE_INCOMPLETE"]}, []).complete)
+        self.assertFalse(decode({"state": "PARTIAL", "gaps": ["PARTIAL_REPLY", "NOT_EXHAUSTIVE"]}, [], 10).complete)
         for update, sites, status in [
             ({"state": "ok"}, [], 0),
+            ({"state": "complete"}, [], 0),
             ({"failures": -1}, [], 0),
-            ({"state": "partial"}, [], 0),
+            ({"state": "PARTIAL"}, [], 0),
             ({"gaps": ["EVIDENCE_INCOMPLETE"]}, [], 0),
-            ({"state": "partial", "gaps": ["UNKNOWN"]}, [], 0),
-            ({"state": "partial", "gaps": ["EVIDENCE_INCOMPLETE"]}, [], 10),
+            ({"state": "PARTIAL", "gaps": ["UNKNOWN"]}, [], 0),
+            ({"state": "PARTIAL", "gaps": ["EVIDENCE_INCOMPLETE"]}, [], 10),
             ({}, [site | {"line": True}], 0),
             ({}, [{}], 0),
         ]:
@@ -462,7 +463,7 @@ class DecisionTest(unittest.TestCase):
         for events in [
             (),
             (done, done),
-            (command("kast recipe call-sites"), done),
+            (command("kast recipe uses"), done),
             (command("cat ../answers.json"), done),
             ({"type": "turn.completed", "usage": {}},),
             ({"type": "item.completed", "item": {"type": "web_search"}}, done),

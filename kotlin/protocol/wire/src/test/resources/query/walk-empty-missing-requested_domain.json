@@ -2,30 +2,30 @@
   "subject": {
     "token": "exact:fixture-node"
   },
-  "relation": "references",
+  "relation": "REFERENCES",
   "expanded_frontier": 1,
   "progress": {
-    "checkpointSequence": 1,
-    "totalReads": 1,
-    "totalEdges": 0,
-    "maximumDepthReached": 0
+    "checkpoint_sequence": 1,
+    "total_reads": 1,
+    "total_edges": 0,
+    "maximum_depth_reached": 0
   },
   "strategy": {
-    "type": "breadth_first"
+    "type": "BREADTH_FIRST"
   },
   "partial_expansions": [],
   "coverage": {
-    "kind": "complete"
+    "kind": "COMPLETE"
   },
   "effective_domain": {
     "scope": {
       "type": "WORKSPACE"
     },
-    "source_policy": "production-and-test",
-    "generated_sources": "exclude",
-    "libraries": "exclude",
+    "source_policy": "PRODUCTION_AND_TEST",
+    "generated_sources": "EXCLUDE",
+    "libraries": "EXCLUDE",
     "source_sets": {
-      "kind": "all"
+      "kind": "ALL"
     },
     "directory": null,
     "package_name": null,

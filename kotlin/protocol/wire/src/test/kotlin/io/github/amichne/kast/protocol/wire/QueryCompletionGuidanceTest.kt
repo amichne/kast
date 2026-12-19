@@ -58,7 +58,7 @@ class QueryCompletionGuidanceTest {
                     QueryStaticModelDocument.COMPILER_RESOLVED_STATIC_V1,
                     QueryCompletionCauseDocument.IncompleteExecution,
                     QueryCompletionCoverageDocument.Complete,
-                    QueryInvocationStop.WORK_LIMIT,
+                    QueryInvocationStop.WORK_LIMIT_REACHED,
                     QueryCompletionEvidenceDocument.Retained(
                         reference,
                         BoundedProtocolList.create<QueryResultItemDocument>(emptyList()).value(),
@@ -71,7 +71,7 @@ class QueryCompletionGuidanceTest {
                     as ProjectedOperationOutcome.Rejected
             for (detail in ToolOutputDetail.entries) {
                 val document = Json.parseToJsonElement(projected.document.present(detail).value).jsonObject
-                assertEquals("rejected", document.getValue("status").jsonPrimitive.content)
+                assertEquals("REJECTED", document.getValue("status").jsonPrimitive.content)
                 val completion = document.getValue("rejection").jsonObject.getValue("detail").jsonObject
                 assertEquals(
                     "The query reached its work limit before completion. " +
@@ -81,12 +81,12 @@ class QueryCompletionGuidanceTest {
                 val evidence = completion.getValue("evidence").jsonObject
                 assertEquals(
                     "Retained output is available. " +
-                        "Use nextQuery to read it without another semantic read. " +
+                        "Use next_query to read it without another semantic read. " +
                         "Report these rows as an incomplete answer. " +
                         "Inspect omission_samples in the original evidence summary for where rows can be missing.",
                     evidence.getValue("instruction").jsonPrimitive.content,
                 )
-                val next = evidence.getValue("nextQuery").jsonObject.getValue("request").jsonObject
+                val next = evidence.getValue("next_query").jsonObject.getValue("request").jsonObject
                 assertEquals("READ_RESULT", next.getValue("type").jsonPrimitive.content)
                 assertEquals(reference.value, next.getValue("result").jsonPrimitive.content)
                 assertFalse(evidence.containsKey("continuation"))
@@ -107,7 +107,7 @@ class QueryCompletionGuidanceTest {
                 question(symbols),
             )
         val unavailable = QueryCompletionEvidenceDocument.Unavailable(QueryCompletionRetentionFailure.UNAVAILABLE)
-        val expected = mapOf(retained to "read_retained_result", unavailable to "report_failure")
+        val expected = mapOf(retained to "READ_RETAINED_RESULT", unavailable to "REPORT_FAILURE")
         for ((evidence, action) in expected) {
             val rejection =
                 QueryRunRejection.CompletionUnproven(
@@ -138,20 +138,21 @@ class QueryCompletionGuidanceTest {
                         ProtocolOffset.parse(7).value(),
                         question(QueryOutputDocument.TraversalRecords),
                     ),
-                    "Stopped: WORK_LIMIT. Coverage: PARTIAL. Confirmed rows: 7. Absence is not proven.",
+                    "Stopped: WORK_LIMIT_REACHED. Coverage: PARTIAL. Confirmed rows: 7. Absence is not proven.",
                 ),
                 Triple(
                     QueryCompletionCoverageDocument.Complete,
                     QueryCompletionEvidenceDocument.Unavailable(QueryCompletionRetentionFailure.UNAVAILABLE),
-                    "Stopped: WORK_LIMIT. Coverage: COMPLETE. Confirmed rows: none retained. Absence is not proven.",
+                    "Stopped: WORK_LIMIT_REACHED. Coverage: COMPLETE. Confirmed rows: none retained. " +
+                        "Absence is not proven.",
                 ),
             )
         for ((coverage, evidence, text) in cases) {
             val detail = workLimitRejectionDetail(coverage, evidence)
             assertEquals("header", detail.keys.first())
             val header = detail.getValue("header").jsonObject
-            assertEquals(setOf("stop", "coverage", "confirmedRows", "absence", "text"), header.keys)
-            assertEquals("WORK_LIMIT", header.getValue("stop").jsonPrimitive.content)
+            assertEquals(setOf("stop", "coverage", "confirmed_rows", "absence", "text"), header.keys)
+            assertEquals("WORK_LIMIT_REACHED", header.getValue("stop").jsonPrimitive.content)
             assertEquals("NOT_PROVEN", header.getValue("absence").jsonPrimitive.content)
             assertEquals(text, header.getValue("text").jsonPrimitive.content)
         }
@@ -174,7 +175,7 @@ class QueryCompletionGuidanceTest {
                 QueryStaticModelDocument.COMPILER_RESOLVED_STATIC_V1,
                 QueryCompletionCauseDocument.IncompleteExecution,
                 coverage,
-                QueryInvocationStop.WORK_LIMIT,
+                QueryInvocationStop.WORK_LIMIT_REACHED,
                 evidence,
             )
         val projected =
@@ -214,7 +215,7 @@ class QueryCompletionGuidanceTest {
                 "Do not retry the same request automatically.",
             evidence.getValue("instruction").jsonPrimitive.content,
         )
-        assertFalse(evidence.containsKey("nextQuery"))
+        assertFalse(evidence.containsKey("next_query"))
         assertEquals("CAPACITY_EXCEEDED", evidence.getValue("cause").jsonPrimitive.content)
     }
 
@@ -232,13 +233,13 @@ class QueryCompletionGuidanceTest {
                 .jsonObject
         assertEquals(
             "The value investigation has an unresolved proof obligation. " +
-                "Inspect investigationFailure before you change resource limits. " +
+                "Inspect investigation_failure before you change resource limits. " +
                 "This does not establish that the requested data is absent.",
             detail.getValue("explanation").jsonPrimitive.content,
         )
         val cause = detail.getValue("cause").jsonObject
         assertEquals("INVESTIGATION_UNPROVEN", cause.getValue("type").jsonPrimitive.content)
-        val original = cause.getValue("investigationFailure").jsonObject
+        val original = cause.getValue("investigation_failure").jsonObject
         assertEquals("REQUIRED_OBLIGATIONS_UNRESOLVED", original.getValue("type").jsonPrimitive.content)
         assertEquals(listOf("NATIVE_FLOW"), original.getValue("required").jsonArray.map { it.jsonPrimitive.content })
         assertEquals(

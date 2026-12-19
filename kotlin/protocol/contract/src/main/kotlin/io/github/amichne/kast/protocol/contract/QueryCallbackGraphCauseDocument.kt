@@ -65,7 +65,7 @@ sealed interface QueryCallbackGraphPolicyDocument {
     @SerialName("EXCLUDED")
     data class Excluded(
         val reason: QueryCallbackGraphUnprovenExclusionReasonDocument,
-        val excludedBoundary: QueryCallbackGraphBoundaryDocument,
+        @SerialName("excluded_boundary") val excludedBoundary: QueryCallbackGraphBoundaryDocument,
     ) : QueryCallbackGraphPolicyDocument
 }
 

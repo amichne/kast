@@ -109,7 +109,7 @@ class QueryCallbackLexicalRootWireTest {
                         .compilerTarget,
                     0,
                     "a".repeat(64),
-                    QueryCallbackDependencyContractProvenanceDocument.KOTLIN_BINARY_CONTRACT,
+                    QueryCallbackDependencyContractProvenanceDocument.BINARY_CONTRACT,
                     QueryCallbackDependencyInvocationKindDocument.EXACTLY_ONCE,
                 )
         }

@@ -53,11 +53,11 @@ class QueryWalkCliProjectionTest {
         assertEquals("exact:v2:fixture-node", walk.getValue("subject").jsonPrimitive.content)
         assertEquals("2", walk.getValue("extent").jsonObject.getValue("maximum_depth").jsonPrimitive.content)
         assertEquals("1", walk.getValue("expanded_frontier").jsonPrimitive.content)
-        assertEquals("terminal_incomplete", walk.getValue("coverage").jsonObject.getValue("kind").jsonPrimitive.content)
+        assertEquals("TERMINAL_INCOMPLETE", walk.getValue("coverage").jsonObject.getValue("kind").jsonPrimitive.content)
         val expansion = walk.getValue("partial_expansions").jsonArray.single().jsonObject
         assertEquals("exact:v2:fixture-node", expansion.getValue("subject").jsonPrimitive.content)
-        assertEquals("not_explored", expansion.getValue("remainder").jsonPrimitive.content)
-        assertEquals("page", expansion.getValue("scope").jsonPrimitive.content)
+        assertEquals("NOT_EXPLORED", expansion.getValue("remainder").jsonPrimitive.content)
+        assertEquals("PAGE", expansion.getValue("scope").jsonPrimitive.content)
     }
 
     private fun qualifiedWalk(): OperationOutcome.Qualified<QueryRunResult, QueryRunQualification> {

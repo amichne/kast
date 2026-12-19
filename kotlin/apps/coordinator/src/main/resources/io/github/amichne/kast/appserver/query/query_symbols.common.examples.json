@@ -7,20 +7,20 @@
           "type": "RUN",
           "source": {
             "type": "SEARCH_DECLARATIONS",
-            "declarationName": "OrderRepository",
-            "declarationKinds": [
+            "declaration_name": "OrderRepository",
+            "declaration_kinds": [
               "CLASS"
             ],
             "scope": {
               "type": "PACKAGE",
-              "packageName": "com.example.orders",
-              "includeSubpackages": false,
-              "sourceSetNames": [
+              "package_name": "com.example.orders",
+              "include_subpackages": false,
+              "source_set_names": [
                 "main"
               ]
             }
           },
-          "terminalStep": {
+          "terminal_step": {
             "type": "EMIT",
             "output": {
               "type": "SYMBOLS",
@@ -31,8 +31,8 @@
               ]
             }
           },
-          "executionBudget": {
-            "maxResults": 20
+          "execution_budget": {
+            "max_results": 20
           }
         }
       }
@@ -47,7 +47,7 @@
             "file": "services/orders/src/main/kotlin/com/example/orders/OrderService.kt",
             "offset": 100
           },
-          "terminalStep": {
+          "terminal_step": {
             "type": "EMIT",
             "output": {
               "type": "SYMBOLS",
@@ -69,7 +69,7 @@
           "type": "RUN",
           "source": {
             "type": "SYMBOL_REFS",
-            "symbolRefs": [
+            "symbol_refs": [
               "exact:v5:NON_ISSUED_EXAMPLE_ONLY"
             ]
           },
@@ -79,14 +79,14 @@
               "relation": "REFERENCES"
             }
           ],
-          "terminalStep": {
+          "terminal_step": {
             "type": "EMIT",
             "output": {
               "type": "OCCURRENCES"
             }
           },
-          "executionBudget": {
-            "maxResults": 50
+          "execution_budget": {
+            "max_results": 50
           }
         }
       }
@@ -98,14 +98,14 @@
           "type": "RUN",
           "source": {
             "type": "SYMBOL_REFS",
-            "symbolRefs": [
+            "symbol_refs": [
               "exact:v5:NON_ISSUED_EXAMPLE_ONLY"
             ]
           },
           "steps": [],
-          "terminalStep": {
+          "terminal_step": {
             "type": "TRACE",
-            "expansionScope": {
+            "expansion_scope": {
               "type": "WORKSPACE"
             },
             "output": {
@@ -118,8 +118,8 @@
             }
           },
           "retention": "RETAIN",
-          "executionBudget": {
-            "maxResults": 20
+          "execution_budget": {
+            "max_results": 20
           }
         }
       }
@@ -138,8 +138,8 @@
               "SIGNATURE"
             ]
           },
-          "executionBudget": {
-            "maxResults": 20
+          "execution_budget": {
+            "max_results": 20
           }
         }
       }
@@ -149,7 +149,7 @@
       "value": {
         "request": {
           "type": "READ_SOURCE",
-          "candidateRef": "exact:v5:AAAAAAAAAAAAAAAAAAAAAA",
+          "candidate_ref": "exact:v5:AAAAAAAAAAAAAAAAAAAAAA",
           "region": "CALLABLE_BODY"
         }
       }

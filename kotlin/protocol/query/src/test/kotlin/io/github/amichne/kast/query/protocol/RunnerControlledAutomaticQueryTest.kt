@@ -62,7 +62,7 @@ internal class RunnerControlledAutomaticQueryTest : AutomaticSymbolQueryCase() {
                 .jsonObject
                 .getValue("evidence")
                 .jsonObject
-                .getValue("nextQuery")
+                .getValue("next_query")
                 .jsonObject
                 .getValue("request")
                 .jsonObject

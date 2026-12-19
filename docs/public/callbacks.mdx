@@ -125,7 +125,7 @@ With the set, look for `run` as a caller and `steps.step` as the rule.
   kast query --name target --relation callers --declared-effects=acme-steps --json
   ```
 
-  Look for `run` with `connections[].attribution.kind` equal to `callback-invoker` and rule `steps.step`. For an overloaded target, use `--ref "$ref"` in place of `--name target`. `kast recipe collect` passes `--declared-effects` to its query and reports which sets it used.
+  Look for `run` with `connections[].attribution.kind` equal to `CALLBACK_INVOKER` and rule `steps.step`. For an overloaded target, use `--ref "$ref"` in place of `--name target`. `kast recipe collect` passes `--declared-effects` to its query and reports which sets it used.
 
   Read both file schemas offline with `kast describe declared-effects.check --section examples --json`.
   The [manifest schema](https://github.com/amichne/kast/blob/main/docs/public/schemas/declared-effect-manifest.schema.json) and [effect set schema](https://github.com/amichne/kast/blob/main/docs/public/schemas/declared-effect-set.schema.json) define both files.
@@ -139,7 +139,7 @@ Run `kast declared-effects check` after changing a dependency or an effect set. 
 
 | Result | What to do |
 | --- | --- |
-| `COMPILER_PROVEN` | Remove the redundant rule or keep it as a record. Check `proof` for `SCAN`, `BINARY_CONTRACT` or `INLINE_PARAMETER`. |
+| `COMPILER_PROVEN` | Remove the redundant rule or keep it as a record. Check `proof` for `COMPILER_SCAN`, `BINARY_CONTRACT` or `INLINE_PARAMETER`, the same proof kinds that a caller row names. |
 | `CONTRADICTED` | Read the implementation again, then correct or remove the rule. Compiler evidence refutes it. |
 | `INVALID` | Make `callable` match exactly one function, with `receiver` for an extension function. Keep one rule for each parameter. |
 | `NOT_APPLIED` | Check the reason below. The rule cannot resolve this case. |
@@ -154,7 +154,7 @@ Run `kast declared-effects check` after changing a dependency or an effect set. 
 | `TARGET_UNGROUNDED` | Check `callable.owner`, `name`, `parameters`, and `receiver`, and the member of an `INVOKED_BY` effect, against the declaration. The compiler could not find them. |
 | `REVIEWED_MODEL` | Remove the rule. Kast reads this library function with its own reviewed model, and that model takes precedence. |
 | `CAUSE_NOT_CLOSED` | Read the implementation again. The compiler leaves a cause that the rule's effect does not close. If no effect describes the function, leave the question open. |
-| `LIMIT_REACHED` | The read reached its work or time limit before it found the answer. Kast leaves the rule out of this result. |
+| `WORK_LIMIT_REACHED`, `TIME_LIMIT_REACHED`, `RESULT_LIMIT_REACHED`, `BYTE_LIMIT_REACHED` | The read reached that limit before it found the answer. Kast leaves the rule out of this result. |
 
 </Accordion>
 

@@ -33,7 +33,7 @@ sealed interface QueryCompletionCauseDocument {
 
     @Serializable
     @SerialName("CALLBACK_GRAPH_UNPROVEN")
-    data class CallbackGraphUnproven(val graphFailure: QueryCallbackGraphFailureDocument) :
+    data class CallbackGraphUnproven(@SerialName("graph_failure") val graphFailure: QueryCallbackGraphFailureDocument) :
         QueryCompletionCauseDocument {
         override val reason
             get() = QueryCompletionUnprovenReason.CALLBACK_GRAPH_UNPROVEN
@@ -41,8 +41,9 @@ sealed interface QueryCompletionCauseDocument {
 
     @Serializable
     @SerialName("INVESTIGATION_UNPROVEN")
-    data class InvestigationUnproven(val investigationFailure: QueryInvestigationCompletionFailureDocument) :
-        QueryCompletionCauseDocument {
+    data class InvestigationUnproven(
+        @SerialName("investigation_failure") val investigationFailure: QueryInvestigationCompletionFailureDocument
+    ) : QueryCompletionCauseDocument {
         override val reason
             get() = QueryCompletionUnprovenReason.INVESTIGATION_UNPROVEN
     }

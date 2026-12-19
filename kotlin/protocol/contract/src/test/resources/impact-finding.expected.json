@@ -5,8 +5,8 @@
     "type": "FINDING",
     "finding": {
       "path": {
-        "pathOrdinal": 2,
-        "pathRowId": "result-row:v1:00000000-0000-0000-0000-000000000001"
+        "path_ordinal": 2,
+        "path_row_id": "result-row:v1:00000000-0000-0000-0000-000000000001"
       },
       "producer": {
         "enclosing": {
@@ -20,7 +20,7 @@
             "start": 0,
             "end": 100
           },
-          "compilerIdentity": "canonical-signature-sha256-v1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          "compiler_identity": "canonical-signature-sha256-v1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
         },
         "range": {
           "start": 10,
@@ -29,11 +29,11 @@
         "role": {
           "type": "EXPRESSION_RESULT"
         },
-        "executionOwner": {
+        "execution_owner": {
           "type": "DECLARATION"
         },
-        "valuePath": [],
-        "callStack": [],
+        "value_path": [],
+        "call_stack": [],
         "conditions": []
       },
       "destination": {
@@ -48,7 +48,7 @@
             "start": 0,
             "end": 100
           },
-          "compilerIdentity": "canonical-signature-sha256-v1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          "compiler_identity": "canonical-signature-sha256-v1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
         },
         "range": {
           "start": 20,
@@ -57,11 +57,11 @@
         "role": {
           "type": "PROPERTY_ASSIGNMENT"
         },
-        "executionOwner": {
+        "execution_owner": {
           "type": "DECLARATION"
         },
-        "valuePath": [],
-        "callStack": [],
+        "value_path": [],
+        "call_stack": [],
         "conditions": []
       },
       "representation": {
@@ -165,7 +165,7 @@
           "type": "NONE"
         }
       },
-      "boundaryObligations": [
+      "boundary_obligations": [
         {
           "position": {
             "site": {
@@ -180,7 +180,7 @@
                   "start": 0,
                   "end": 100
                 },
-                "compilerIdentity": "canonical-signature-sha256-v1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                "compiler_identity": "canonical-signature-sha256-v1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
               },
               "range": {
                 "start": 20,
@@ -189,11 +189,11 @@
               "role": {
                 "type": "PROPERTY_ASSIGNMENT"
               },
-              "executionOwner": {
+              "execution_owner": {
                 "type": "DECLARATION"
               },
-              "valuePath": [],
-              "callStack": [],
+              "value_path": [],
+              "call_stack": [],
               "conditions": []
             },
             "kind": "PERSISTENCE",
@@ -210,13 +210,13 @@
           ]
         }
       ],
-      "reviewedRelations": [],
+      "reviewed_relations": [],
       "classification": {
         "type": "NOT_ESTABLISHED",
         "step": 0,
         "cause": "BOUNDARY_MODEL_ONLY"
       },
-      "lastEdge": {
+      "last_edge": {
         "type": "COMPILER",
         "kind": "LOCAL_READ",
         "from": {

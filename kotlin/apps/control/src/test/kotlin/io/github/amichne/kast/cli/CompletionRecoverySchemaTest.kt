@@ -106,7 +106,7 @@ class CompletionRecoverySchemaTest {
             assertEquals(failure.name, cause.getValue("failure").jsonPrimitive.content)
             assertEquals(
                 "COMPLETE",
-                detail.getValue("originalCoverage").jsonObject.getValue("type").jsonPrimitive.content,
+                detail.getValue("original_coverage").jsonObject.getValue("type").jsonPrimitive.content,
             )
             assertEquals("RETENTION_FAILED", detail.getValue("stop").jsonPrimitive.content)
         }
@@ -127,7 +127,7 @@ class CompletionRecoverySchemaTest {
                 QueryCompletionLimitationsDocument.from(listOf(QueryLimitationDocument.TIME_LIMIT_REACHED)).refined(),
                 QueryQualifiedProgressDocument.TerminalIncomplete(QueryTerminalReasonDocument.UPSTREAM_INCOMPLETE),
             ),
-            QueryInvocationStop.TIME_LIMIT,
+            QueryInvocationStop.TIME_LIMIT_REACHED,
             evidence,
         )
 

@@ -18,8 +18,8 @@ import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleBindingD
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleNotAppliedReasonDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleOriginDocument
-import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleProofDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckSetDocument
+import io.github.amichne.kast.protocol.contract.InPlaceProofKind
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryCallbackEffectRuleReferenceDocument
 import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetFailureDocument
@@ -86,17 +86,17 @@ class DeclaredEffectsCheckCliDocumentTest {
                         "steps-run" to
                             DeclaredEffectsCheckRuleBindingDocument.CompilerProven(
                                 DeclaredEffectsCheckRuleOriginDocument.WORKSPACE,
-                                DeclaredEffectsCheckRuleProofDocument.SCAN,
+                                InPlaceProofKind.COMPILER_SCAN,
                             ),
                         "steps-inline" to
                             DeclaredEffectsCheckRuleBindingDocument.CompilerProven(
                                 DeclaredEffectsCheckRuleOriginDocument.WORKSPACE,
-                                DeclaredEffectsCheckRuleProofDocument.INLINE_PARAMETER,
+                                InPlaceProofKind.INLINE_PARAMETER,
                             ),
                         "steps-binary" to
                             DeclaredEffectsCheckRuleBindingDocument.CompilerProven(
                                 DeclaredEffectsCheckRuleOriginDocument.LIBRARY,
-                                DeclaredEffectsCheckRuleProofDocument.BINARY_CONTRACT,
+                                InPlaceProofKind.BINARY_CONTRACT,
                             ),
                     )
                 )
@@ -127,7 +127,7 @@ class DeclaredEffectsCheckCliDocumentTest {
                         "steps-limit" to
                             DeclaredEffectsCheckRuleBindingDocument.NotApplied(
                                 DeclaredEffectsCheckRuleOriginDocument.WORKSPACE,
-                                DeclaredEffectsCheckRuleNotAppliedReasonDocument.LIMIT_REACHED,
+                                DeclaredEffectsCheckRuleNotAppliedReasonDocument.WORK_LIMIT_REACHED,
                             ),
                     )
                 )

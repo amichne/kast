@@ -10,10 +10,10 @@ import kotlinx.serialization.json.JsonObject
 
 @Serializable
 internal data class CliDiagnosticInput(
-    val relativePath: String,
-    val maxDiagnostics: Long?,
+    @SerialName("relative_path") val relativePath: String,
+    @SerialName("max_diagnostics") val maxDiagnostics: Long?,
     val continuation: String?,
-    val executionBudget: CliBudget?,
+    @SerialName("execution_budget") val executionBudget: CliBudget?,
     val verbose: Boolean,
 )
 
@@ -24,10 +24,12 @@ internal sealed interface CliAction {
     data class Run(
         val source: CliSource,
         val steps: List<CliStep>?,
-        val terminalStep: CliTerminal,
+        @SerialName("terminal_step") val terminalStep: CliTerminal,
         val retention: CliRetention?,
-        val executionBudget: CliBudget?,
+        @SerialName("execution_budget") val executionBudget: CliBudget?,
+        @SerialName("declared_effects")
         val declaredEffects: io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetsDocument? = null,
+        @SerialName("accepted_completeness")
         val acceptedCompleteness: CliAcceptedCompleteness = CliAcceptedCompleteness.COMPLETE,
     ) : CliAction
 
@@ -38,22 +40,23 @@ internal sealed interface CliAction {
         val cursor: Long?,
         @SerialName("evidence_cursor") val evidenceCursor: Long?,
         val output: CliOutput?,
-        val executionBudget: CliBudget?,
+        @SerialName("execution_budget") val executionBudget: CliBudget?,
         /** An issued detail selector, copied unchanged; public tool admission owns its schema and authority. */
         val detail: JsonObject? = null,
     ) : CliAction
 
     @Serializable
     @SerialName("RESUME")
-    data class Resume(val continuation: String, val executionBudget: CliBudget?) : CliAction
+    data class Resume(val continuation: String, @SerialName("execution_budget") val executionBudget: CliBudget?) :
+        CliAction
 
     @Serializable
     @SerialName("READ_SOURCE")
     data class ReadSource(
-        val candidateRef: String,
+        @SerialName("candidate_ref") val candidateRef: String,
         val region: CliRegion?,
         val text: CliText?,
-        val executionBudget: CliBudget?,
+        @SerialName("execution_budget") val executionBudget: CliBudget?,
     ) : CliAction
 }
 
@@ -62,10 +65,10 @@ internal sealed interface CliSource {
     @Serializable
     @SerialName("SEARCH_DECLARATIONS")
     data class Search(
-        val declarationName: String,
-        val nameMatch: CliNameMatch?,
-        val localDeclarations: CliLocalDeclarations?,
-        val declarationKinds: List<CliKind>?,
+        @SerialName("declaration_name") val declarationName: String,
+        @SerialName("name_match") val nameMatch: CliNameMatch?,
+        @SerialName("local_declarations") val localDeclarations: CliLocalDeclarations?,
+        @SerialName("declaration_kinds") val declarationKinds: List<CliKind>?,
         val scope: CliDirectory?,
     ) : CliSource
 
@@ -85,13 +88,19 @@ internal sealed interface CliSource {
     /** Compiled dependency declarations. Source scopes have no meaning, so this variant carries none. */
     @Serializable
     @SerialName("SEARCH_LIBRARY")
-    data class Library(val declarationName: String, val packageName: String) : CliSource
+    data class Library(
+        @SerialName("declaration_name") val declarationName: String,
+        @SerialName("package_name") val packageName: String,
+    ) : CliSource
 
-    @Serializable @SerialName("SYMBOL_REFS") data class References(val symbolRefs: List<String>) : CliSource
+    @Serializable
+    @SerialName("SYMBOL_REFS")
+    data class References(@SerialName("symbol_refs") val symbolRefs: List<String>) : CliSource
 
     @Serializable
     @SerialName("ALL_DECLARATIONS")
-    data class All(val declarationKinds: List<CliAllKind>?, val scope: CliDirectory?) : CliSource
+    data class All(@SerialName("declaration_kinds") val declarationKinds: List<CliAllKind>?, val scope: CliDirectory?) :
+        CliSource
 
     /** An issued retained-result reference, copied unchanged; restoration checks its basis and coverage. */
     @Serializable @SerialName("RESULT") data class Result(val result: String) : CliSource
@@ -103,16 +112,16 @@ internal sealed interface CliSource {
 
 @Serializable
 internal data class CliDirectory(
-    val relativeDirectoryPath: String,
-    val sourceSetNames: List<String>?,
+    @SerialName("relative_directory_path") val relativeDirectoryPath: String,
+    @SerialName("source_set_names") val sourceSetNames: List<String>?,
     @Required val type: String = "DIRECTORY",
 )
 
 @Serializable
 internal data class CliBudget(
-    val maxElapsedMs: Long? = null,
-    val maxResults: Long? = null,
-    val maxReturnedBytes: Long? = null,
+    @SerialName("max_elapsed_ms") val maxElapsedMs: Long? = null,
+    @SerialName("max_results") val maxResults: Long? = null,
+    @SerialName("max_returned_bytes") val maxReturnedBytes: Long? = null,
 )
 
 /** Ordered pipeline stages. Set and join stages name one retained right operand; admission owns coverage proof. */
@@ -120,22 +129,44 @@ internal data class CliBudget(
 
 @Serializable
 @SerialName("EXPAND_RELATION")
-internal data class CliExpandRelation(val relation: CliRelation, val expansionScope: CliSourceDomain? = null) : CliStep
+internal data class CliExpandRelation(
+    val relation: CliRelation,
+    @SerialName("expansion_scope") val expansionScope: CliSourceDomain? = null,
+) : CliStep
 
 /** A relation destination domain. Omission keeps WORKSPACE; admission owns path and source-set validity. */
 @Serializable
 internal data class CliSourceDomain(
-    val sourceSets: List<String>?,
+    @SerialName("source_sets") val sourceSets: List<String>?,
     val directory: String?,
-    val sourcePolicy: CliSourcePolicy,
-    val generatedSources: CliGeneratedSources,
+    @SerialName("source_policy") val sourcePolicy: CliSourcePolicy,
+    @SerialName("generated_sources") val generatedSources: CliGeneratedSources,
     @Required val type: String = "SOURCE_DOMAIN",
 )
 
 @Serializable
 internal enum class CliSourcePolicy {
     PRODUCTION_ONLY,
+    TEST_ONLY,
     PRODUCTION_AND_TEST,
+}
+
+/** The spellings of `--relation-sources`: the axis the flag selects, with one value per source policy. */
+internal enum class CliRelationSources(val spelling: String, val policy: CliSourcePolicy) {
+    PRODUCTION("production", CliSourcePolicy.PRODUCTION_ONLY),
+    TEST("test", CliSourcePolicy.TEST_ONLY),
+    ALL("all", CliSourcePolicy.PRODUCTION_AND_TEST),
+}
+
+/** The spellings of `--relation-generated`. */
+internal enum class CliRelationGenerated(val spelling: String, val sources: CliGeneratedSources) {
+    EXCLUDE("exclude", CliGeneratedSources.EXCLUDE),
+    INCLUDE("include", CliGeneratedSources.INCLUDE),
+}
+
+/** The spellings of `--then`: the only stage after the query that a flag selects. Without it, the query emits. */
+internal enum class CliThen(val spelling: String) {
+    TRACE("trace")
 }
 
 @Serializable
@@ -186,7 +217,10 @@ internal sealed interface CliTerminal {
 
     @Serializable
     @SerialName("TRACE")
-    data class Trace(val output: CliOutput?, val expansionScope: CliSourceDomain? = null) : CliTerminal
+    data class Trace(
+        val output: CliOutput?,
+        @SerialName("expansion_scope") val expansionScope: CliSourceDomain? = null,
+    ) : CliTerminal
 }
 
 @Serializable

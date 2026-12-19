@@ -32,10 +32,15 @@ internal fun sitesCommand(
             is Refinement.Rejected -> return parsed
             is Refinement.Refined -> parsed.value
         }
+    val domain =
+        when (val parsed = relationDomain(arguments)) {
+            is Refinement.Rejected -> return parsed
+            is Refinement.Refined -> parsed.value
+        }
     val request =
         SitesRequest(
             reference = reference,
-            domain = relationDomain(arguments),
+            domain = domain,
             callableReferences =
                 if (arguments.has(PublicCliFlag.LIST_CALLABLE_REFERENCES)) SitesCallableReferences.LISTED
                 else SitesCallableReferences.COUNTED,

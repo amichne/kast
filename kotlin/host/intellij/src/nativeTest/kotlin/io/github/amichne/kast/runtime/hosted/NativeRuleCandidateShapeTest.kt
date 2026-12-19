@@ -2,7 +2,7 @@ package io.github.amichne.kast.runtime.hosted
 
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleBindingDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleOriginDocument
-import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleProofDocument
+import io.github.amichne.kast.protocol.contract.InPlaceProofKind
 import kotlinx.coroutines.runBlocking
 
 /**
@@ -17,7 +17,7 @@ internal class NativeRuleCandidateShapeTest : NativeDeclaredEffectSetFixtureTest
                 "step.block" to
                     DeclaredEffectsCheckRuleBindingDocument.CompilerProven(
                         DeclaredEffectsCheckRuleOriginDocument.WORKSPACE,
-                        DeclaredEffectsCheckRuleProofDocument.INLINE_PARAMETER,
+                        InPlaceProofKind.INLINE_PARAMETER,
                     )
             ),
             checkedRules(fixture),

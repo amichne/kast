@@ -29,7 +29,7 @@ class SourceProgressWireTest {
                 SourceCheckpointDocument.Upstream(text(nativeToken)),
                 ReadResumeActionDocument.INCREASE_EXECUTION_BUDGET,
             ),
-            ExpectedProgress.Resumable(ExpectedCheckpoint.Upstream(nativeToken), "increase_execution_budget"),
+            ExpectedProgress.Resumable(ExpectedCheckpoint.Upstream(nativeToken), "INCREASE_EXECUTION_BUDGET"),
         )
         for ((coverage, expected) in coverageStates()) {
             verify(
@@ -37,7 +37,7 @@ class SourceProgressWireTest {
                     SourceCheckpointDocument.RetainedOutput(text(outputToken), coverage),
                     ReadResumeActionDocument.RESUME,
                 ),
-                ExpectedProgress.Resumable(ExpectedCheckpoint.Retained(outputToken, expected), "resume"),
+                ExpectedProgress.Resumable(ExpectedCheckpoint.Retained(outputToken, expected), "RESUME"),
             )
         }
     }
@@ -69,7 +69,7 @@ class SourceProgressWireTest {
                     ExpectedSourceQualification.serializer(),
                     ExpectedSourceQualification(
                         5,
-                        listOf("text-byte-limit-reached", "work-limit-reached", "retention-limit-reached"),
+                        listOf("TEXT_BYTE_LIMIT_REACHED", "WORK_LIMIT_REACHED", "RETENTION_LIMIT_REACHED"),
                         ExpectedProgress.RetentionUnavailable(expected),
                     ),
                 )
@@ -98,7 +98,7 @@ class SourceProgressWireTest {
                 ExpectedCheckpoint.Retained("source-output:v1:invalid", ExpectedCoverage.Complete),
             )) assertInstanceOf(
             WireDecoding.Rejected::class.java,
-            decode(ExpectedProgress.Resumable(checkpoint, "resume")),
+            decode(ExpectedProgress.Resumable(checkpoint, "RESUME")),
         )
     }
 
@@ -106,8 +106,8 @@ class SourceProgressWireTest {
     fun `terminal text explanation requires matching qualification evidence`() {
         val boundary =
             ExpectedSourceQualification(
-                limitations = listOf("work-limit-reached"),
-                progress = ExpectedProgress.Terminal("text-projection-withheld"),
+                limitations = listOf("WORK_LIMIT_REACHED"),
+                progress = ExpectedProgress.Terminal("TEXT_PROJECTION_WITHHELD"),
             )
         assertInstanceOf(
             WireDecoding.Rejected::class.java,
@@ -168,8 +168,8 @@ class SourceProgressWireTest {
 
     private val terminalReasons =
         mapOf(
-            SourceTerminalReasonDocument.UPSTREAM_INCOMPLETE to "upstream-incomplete",
-            SourceTerminalReasonDocument.TEXT_PROJECTION_WITHHELD to "text-projection-withheld",
+            SourceTerminalReasonDocument.UPSTREAM_INCOMPLETE to "UPSTREAM_INCOMPLETE",
+            SourceTerminalReasonDocument.TEXT_PROJECTION_WITHHELD to "TEXT_PROJECTION_WITHHELD",
         )
 
     private fun text(value: String) = ProtocolText.parse(value).proven()
@@ -179,39 +179,39 @@ class SourceProgressWireTest {
 
 @Serializable
 private data class ExpectedSourceQualification(
-    val knownMinimumEntityCount: Int = 0,
-    val limitations: List<String> = listOf("text-byte-limit-reached", "work-limit-reached"),
+    @SerialName("known_minimum_entity_count") val knownMinimumEntityCount: Int = 0,
+    val limitations: List<String> = listOf("TEXT_BYTE_LIMIT_REACHED", "WORK_LIMIT_REACHED"),
     val progress: ExpectedProgress,
 )
 
 @Serializable
 private sealed interface ExpectedProgress {
     @Serializable
-    @SerialName("resumable")
+    @SerialName("RESUMABLE")
     data class Resumable(val checkpoint: ExpectedCheckpoint, @SerialName("next_action") val nextAction: String) :
         ExpectedProgress
 
-    @Serializable @SerialName("terminal_incomplete") data class Terminal(val reason: String) : ExpectedProgress
+    @Serializable @SerialName("TERMINAL_INCOMPLETE") data class Terminal(val reason: String) : ExpectedProgress
 
     @Serializable
-    @SerialName("retention_unavailable")
+    @SerialName("RETENTION_UNAVAILABLE")
     data class RetentionUnavailable(val upstream: ExpectedCoverage) : ExpectedProgress
 }
 
 @Serializable
 private sealed interface ExpectedCheckpoint {
-    @Serializable @SerialName("upstream") data class Upstream(val token: String) : ExpectedCheckpoint
+    @Serializable @SerialName("UPSTREAM") data class Upstream(val token: String) : ExpectedCheckpoint
 
     @Serializable
-    @SerialName("retained_output")
+    @SerialName("RETAINED_OUTPUT")
     data class Retained(val token: String, val upstream: ExpectedCoverage) : ExpectedCheckpoint
 }
 
 @Serializable
 private sealed interface ExpectedCoverage {
-    @Serializable @SerialName("complete") data object Complete : ExpectedCoverage
+    @Serializable @SerialName("COMPLETE") data object Complete : ExpectedCoverage
 
-    @Serializable @SerialName("resumable") data object Resumable : ExpectedCoverage
+    @Serializable @SerialName("RESUMABLE") data object Resumable : ExpectedCoverage
 
-    @Serializable @SerialName("terminal_incomplete") data class Terminal(val reason: String) : ExpectedCoverage
+    @Serializable @SerialName("TERMINAL_INCOMPLETE") data class Terminal(val reason: String) : ExpectedCoverage
 }

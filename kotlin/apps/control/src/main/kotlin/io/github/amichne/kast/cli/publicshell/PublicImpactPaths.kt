@@ -155,7 +155,8 @@ internal sealed interface ImpactStopEvidenceView {
 
     @Serializable
     @SerialName("STRING_CONVERSION")
-    data class StringConversion(val entryRange: ImpactSourceRangeDocument) : ImpactStopEvidenceView
+    data class StringConversion(@SerialName("entry_range") val entryRange: ImpactSourceRangeDocument) :
+        ImpactStopEvidenceView
 
     @Serializable @SerialName("CALLBACK_INPUT") data object CallbackInput : ImpactStopEvidenceView
 

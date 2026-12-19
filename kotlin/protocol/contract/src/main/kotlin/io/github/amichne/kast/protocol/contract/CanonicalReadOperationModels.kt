@@ -146,14 +146,14 @@ class BoundedProtocolListSerializer<Value>(elementSerializer: KSerializer<Value>
 
 @Serializable
 enum class RelationKindDocument {
-    @SerialName("references") REFERENCES,
-    @SerialName("callers") CALLERS,
-    @SerialName("callees") CALLEES,
-    @SerialName("implementations") IMPLEMENTATIONS,
-    @SerialName("inheritors") INHERITORS,
-    @SerialName("overrides") OVERRIDES,
-    @SerialName("supers") SUPERS,
-    @SerialName("type_uses") TYPE_USES,
+    REFERENCES,
+    CALLERS,
+    CALLEES,
+    IMPLEMENTATIONS,
+    INHERITORS,
+    OVERRIDES,
+    SUPERS,
+    TYPE_USES,
 }
 
 enum class RelationProvenanceDocument {
@@ -206,10 +206,10 @@ enum class RelationLimitationDocument {
 /** Wire-bound cumulative committed traversal work, independent of page size. */
 @Serializable
 data class TraversalProgressDocument(
-    val checkpointSequence: Long = 0L,
-    val totalReads: Long = 0L,
-    val totalEdges: Long = 0L,
-    val maximumDepthReached: Int = 0,
+    @SerialName("checkpoint_sequence") val checkpointSequence: Long = 0L,
+    @SerialName("total_reads") val totalReads: Long = 0L,
+    @SerialName("total_edges") val totalEdges: Long = 0L,
+    @SerialName("maximum_depth_reached") val maximumDepthReached: Int = 0,
 ) {
     init {
         require(
@@ -246,7 +246,7 @@ data class DiagnosticCheckRequest(
     val path: ProtocolText,
     val limit: ProtocolCount,
     val continuation: ProtocolText? = null,
-    val executionBudget: ExecutionBudgetDocument? = null,
+    @SerialName("execution_budget") val executionBudget: ExecutionBudgetDocument? = null,
 ) : OperationRequest
 
 data class DiagnosticCheckResult(

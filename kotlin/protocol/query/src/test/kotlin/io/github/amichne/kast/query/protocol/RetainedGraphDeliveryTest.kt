@@ -223,12 +223,12 @@ class RetainedGraphDeliveryTest {
             val occurrence = witness.getValue("occurrence").jsonObject
             val range = occurrence.getValue("range").jsonObject
             GraphEdge(
-                target = target.getValue("qualifiedIdentity").jsonPrimitive.content,
-                source = owner.getValue("qualifiedIdentity").jsonPrimitive.content,
+                target = target.getValue("qualified_identity").jsonPrimitive.content,
+                source = owner.getValue("qualified_identity").jsonPrimitive.content,
                 kind = witness.getValue("meaning").jsonPrimitive.content,
                 direction = witness.getValue("direction").jsonPrimitive.content,
-                start = range.getValue("startInclusive").jsonPrimitive.content.toInt(),
-                end = range.getValue("endExclusive").jsonPrimitive.content.toInt(),
+                start = range.getValue("start_inclusive").jsonPrimitive.content.toInt(),
+                end = range.getValue("end_exclusive").jsonPrimitive.content.toInt(),
                 context = witness.getValue("context").jsonPrimitive.content,
                 provenance = witness.getValue("provenance").jsonPrimitive.content,
                 coverage = witness.getValue("coverage").jsonPrimitive.content,
@@ -242,13 +242,13 @@ class RetainedGraphDeliveryTest {
                 GraphEdge(
                     target = "sample.subject",
                     source = "fixture.owner${index % 2}",
-                    kind = "references",
+                    kind = "REFERENCES",
                     direction = "DECLARATION_TO_TARGET",
                     start = 100 + index * 16,
                     end = 108 + index * 16,
                     context = "CODE",
-                    provenance = "k2-authored-source",
-                    coverage = "exact-compiler-confirmed",
+                    provenance = "K2_AUTHORED_SOURCE",
+                    coverage = "EXACT_COMPILER_CONFIRMED",
                 )
             }
         assertEquals(expected, actual)

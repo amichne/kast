@@ -2,7 +2,7 @@ package io.github.amichne.kast.runtime.hosted
 
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleBindingDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleOriginDocument
-import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleProofDocument
+import io.github.amichne.kast.protocol.contract.InPlaceProofKind
 import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetFailureDocument
 import kotlinx.coroutines.runBlocking
 
@@ -37,7 +37,7 @@ internal class NativeExtensionReceiverRuleTest : NativeDeclaredEffectSetFixtureT
                 "stdlib.associateWith" to
                     DeclaredEffectsCheckRuleBindingDocument.CompilerProven(
                         DeclaredEffectsCheckRuleOriginDocument.LIBRARY,
-                        DeclaredEffectsCheckRuleProofDocument.INLINE_PARAMETER,
+                        InPlaceProofKind.INLINE_PARAMETER,
                     )
             ),
             checkedRules(fixture),

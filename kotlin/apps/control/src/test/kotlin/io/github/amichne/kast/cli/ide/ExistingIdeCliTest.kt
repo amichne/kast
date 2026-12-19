@@ -75,7 +75,7 @@ class ExistingIdeCliTest {
                 },
             )
         assertEquals(1, calls)
-        assertTrue(result.document.value.contains("ide-host-unavailable"))
+        assertTrue(result.document.value.contains("IDE_HOST_UNAVAILABLE"))
     }
 
     @Test
@@ -213,7 +213,7 @@ class ExistingIdeCliTest {
             )
         assertEquals(1, calls)
         assertNotEquals(0, result.code)
-        assertTrue(result.document.value.contains("ide-host-unavailable"))
+        assertTrue(result.document.value.contains("IDE_HOST_UNAVAILABLE"))
     }
 
     @Test

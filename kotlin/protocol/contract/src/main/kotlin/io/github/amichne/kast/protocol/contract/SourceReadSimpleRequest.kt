@@ -60,35 +60,35 @@ internal object ExactSymbolSelectorSerializer : KSerializer<ExactSymbolSelector>
 
 @Serializable
 enum class SimpleSourceRegion {
-    @SerialName("declaration") DECLARATION,
-    @SerialName("body") BODY,
-    @SerialName("class-body") CLASS_BODY,
-    @SerialName("file") FILE,
+    DECLARATION,
+    BODY,
+    CLASS_BODY,
+    FILE,
 }
 
 @Serializable
 @JsonClassDiscriminator("mode")
 sealed interface SimpleSourceText {
-    @Serializable @SerialName("complete") data object Complete : SimpleSourceText
+    @Serializable @SerialName("COMPLETE") data object Complete : SimpleSourceText
 
-    @Serializable @SerialName("none") data object None : SimpleSourceText
+    @Serializable @SerialName("NONE") data object None : SimpleSourceText
 
     @Serializable
-    @SerialName("window")
+    @SerialName("WINDOW")
     data class Window(
-        val beforeLines: SourceLineCountDocument = sourceLineCount(DEFAULT_WINDOW_LINES),
-        val afterLines: SourceLineCountDocument = sourceLineCount(DEFAULT_WINDOW_LINES),
-        val maximumBytes: SourceTextByteLimitDocument,
+        @SerialName("before_lines") val beforeLines: SourceLineCountDocument = sourceLineCount(DEFAULT_WINDOW_LINES),
+        @SerialName("after_lines") val afterLines: SourceLineCountDocument = sourceLineCount(DEFAULT_WINDOW_LINES),
+        @SerialName("maximum_bytes") val maximumBytes: SourceTextByteLimitDocument,
     ) : SimpleSourceText
 }
 
 @Serializable
 @JsonClassDiscriminator("mode")
 sealed interface SimpleSourceEntities {
-    @Serializable @SerialName("none") data object None : SimpleSourceEntities
+    @Serializable @SerialName("NONE") data object None : SimpleSourceEntities
 
     @Serializable
-    @SerialName("declarations")
+    @SerialName("DECLARATIONS")
     data class Declarations(val limit: SourceEntityLimitDocument) : SimpleSourceEntities
 }
 

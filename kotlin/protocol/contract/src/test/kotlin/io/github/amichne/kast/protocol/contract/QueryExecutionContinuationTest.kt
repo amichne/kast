@@ -50,7 +50,7 @@ class QueryExecutionContinuationTest {
         val encoded = Json.encodeToString(QueryRunRequest.serializer(), QueryRunRequest.Resume(pipeline))
         val fields = Json.parseToJsonElement(encoded).jsonObject
         assertEquals(setOf("action", "continuation"), fields.keys)
-        assertEquals("resume", fields.getValue("action").jsonPrimitive.content)
+        assertEquals("RESUME", fields.getValue("action").jsonPrimitive.content)
         assertEquals(PIPELINE, fields.getValue("continuation").jsonPrimitive.content)
 
         val output = QueryExecutionContinuation.Output.parse(OUTPUT).refined()
@@ -71,18 +71,18 @@ class QueryExecutionContinuationTest {
         val upstreamEncoded = Json.encodeToString(QueryCheckpointDocument.serializer(), upstream)
         val upstreamFields = Json.parseToJsonElement(upstreamEncoded).jsonObject
         assertEquals(setOf("type", "token"), upstreamFields.keys)
-        assertEquals("upstream", upstreamFields.getValue("type").jsonPrimitive.content)
+        assertEquals("UPSTREAM", upstreamFields.getValue("type").jsonPrimitive.content)
         assertEquals(PIPELINE, upstreamFields.getValue("token").jsonPrimitive.content)
 
         val retained = QueryCheckpointDocument.RetainedOutput(output, QueryPreparedCoverageDocument.Complete)
         val retainedEncoded = Json.encodeToString(QueryCheckpointDocument.serializer(), retained)
         val retainedFields = Json.parseToJsonElement(retainedEncoded).jsonObject
         assertEquals(setOf("type", "token", "upstream"), retainedFields.keys)
-        assertEquals("retained_output", retainedFields.getValue("type").jsonPrimitive.content)
+        assertEquals("RETAINED_OUTPUT", retainedFields.getValue("type").jsonPrimitive.content)
         assertEquals(OUTPUT, retainedFields.getValue("token").jsonPrimitive.content)
         val coverageFields = retainedFields.getValue("upstream").jsonObject
         assertEquals(setOf("type"), coverageFields.keys)
-        assertEquals("complete", coverageFields.getValue("type").jsonPrimitive.content)
+        assertEquals("COMPLETE", coverageFields.getValue("type").jsonPrimitive.content)
 
         assertThrows(SerializationException::class.java) {
             Json.decodeFromString(QueryCheckpointDocument.serializer(), upstreamEncoded.replace(PIPELINE, OUTPUT))

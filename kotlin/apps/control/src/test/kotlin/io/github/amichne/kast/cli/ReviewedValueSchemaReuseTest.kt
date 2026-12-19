@@ -51,15 +51,15 @@ class ReviewedValueSchemaReuseTest {
         }
         for ((before, after) in
             listOf(
-                "\"binaryArtifactSha256\":\"bd8250210584cb659847dce9cda660f8e9906e5def7fbebcea93dc6dcb6a88a3\"" to
-                    "\"binaryArtifactSha256\":\"bad\"",
-                "\"sourceEntry\":" to "\"unprovenSourceEntry\":",
+                "\"binary_artifact_sha256\":\"bd8250210584cb659847dce9cda660f8e9906e5def7fbebcea93dc6dcb6a88a3\"" to
+                    "\"binary_artifact_sha256\":\"bad\"",
+                "\"source_entry\":" to "\"unprovenSourceEntry\":",
                 "\"selected\":" to "\"unprovenSelected\":",
-                "\"formalIndex\":0" to "\"formalIndex\":-1",
-                "\"mapLines\":" to "\"unprovenMapLines\":",
+                "\"formal_index\":0" to "\"formal_index\":-1",
+                "\"map_lines\":" to "\"unprovenMapLines\":",
                 "\"CONDITIONAL_CALLBACK_RESULT_TO_OUTPUT_ELEMENT\"" to "\"ACTUAL_EXECUTION\"",
-                "\"actualExecution\":\"NOT_ESTABLISHED\"" to "\"actualExecution\":\"EXECUTED\"",
-                "\"invocationCount\":\"NOT_ESTABLISHED\"" to "\"invocationCount\":1",
+                "\"actual_execution\":\"NOT_ESTABLISHED\"" to "\"actual_execution\":\"EXECUTED\"",
+                "\"invocation_count\":\"NOT_ESTABLISHED\"" to "\"invocation_count\":1",
                 "\"REVIEWED_CALLBACK\"" to "\"ASSUMED_CALLBACK\"",
                 "\"ELEMENT\"" to "\"ASSUMED_ELEMENT\"",
             )) {

@@ -109,7 +109,7 @@ class PublicAffectedTest {
         // Without a listing, the census of the file's removed lines is not proven either.
         assertEquals(
             listOf(
-                "DECLARATIONS_REJECTED:execution-rejected/discovery-source-set-not-in-model:$file",
+                "DECLARATIONS_REJECTED:EXECUTION_REJECTED/DISCOVERY_SOURCE_SET_NOT_IN_MODEL:$file",
                 "REMOVED_CENSUS_UNVERIFIED:$file",
             ),
             report.completeness.reasons,
@@ -137,7 +137,7 @@ class PublicAffectedTest {
         )
         assertEquals(
             listOf(
-                "DECLARATIONS_REJECTED:execution-rejected/discovery-directory-outside-source-roots:$file",
+                "DECLARATIONS_REJECTED:EXECUTION_REJECTED/DISCOVERY_DIRECTORY_OUTSIDE_SOURCE_ROOTS:$file",
                 "REMOVED_CENSUS_UNVERIFIED:$file",
             ),
             source.completeness.reasons,
@@ -210,7 +210,7 @@ class PublicAffectedTest {
 
         val entry = report.changed.single()
         assertNull(entry.summary)
-        assertEquals("partial", entry.rejection?.jsonObject?.get("type")?.toString()?.trim('"'))
+        assertEquals("PARTIAL", entry.rejection?.jsonObject?.get("type")?.toString()?.trim('"'))
         assertFalse(entry.completeness.proven() || report.completeness.proven())
         // The gap names the partial reply, so no reason restates it; the report's reason only locates the list.
         assertEquals(

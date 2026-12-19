@@ -1,5 +1,5 @@
 {
   "scope": {"type": "WORKSPACE"},
-  "source_policy": "production-and-test", "generated_sources": "exclude", "libraries": "exclude",
-  "source_sets": {"kind": "all"}, "directory": null, "package_name": null, "declaration_kinds": []
+  "source_policy": "PRODUCTION_AND_TEST", "generated_sources": "EXCLUDE", "libraries": "EXCLUDE",
+  "source_sets": {"kind": "ALL"}, "directory": null, "package_name": null, "declaration_kinds": []
 }

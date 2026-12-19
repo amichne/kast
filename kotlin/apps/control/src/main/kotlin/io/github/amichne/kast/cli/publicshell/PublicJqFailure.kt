@@ -90,7 +90,7 @@ internal data class PublicJqRejection(
     @SerialName("engine_version") val engineVersion: String? = null,
     val recovery: QueryCompletionPublicReadQuery? = null,
     @Required val guidance: String = failure.guidance,
-    @Required val type: String = "jq_rejected",
+    @Required val type: String = "JQ_REJECTED",
     @Required @SerialName("stderr_max_bytes") val stderrMaxBytes: Int = PublicJqLimits.STDERR_BYTES,
 ) {
     fun prepared(): PublicPreparedOutput = PublicPreparedOutput(Json.encodeToString(this), failure.exit)

@@ -1,1 +1,1 @@
-{"type":"apply","request":{"planIdentity":"plan:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"assertion":"obsolete"}
+{"type":"apply","request":{"plan_identity":"plan:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"assertion":"obsolete"}

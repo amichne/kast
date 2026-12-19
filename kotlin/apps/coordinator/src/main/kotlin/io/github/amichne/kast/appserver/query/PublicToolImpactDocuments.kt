@@ -15,13 +15,13 @@ internal data object PublicToolImpactRetainedDomain : PublicToolExpansionScope
 @Serializable
 @SerialName("SOURCE_DOMAIN")
 internal data class PublicToolImpactSourceDomain(
-    val sourceSets: BoundedProtocolList<ProtocolText>? = null,
+    @SerialName("source_sets") val sourceSets: BoundedProtocolList<ProtocolText>? = null,
     val directory: ProtocolText? = null,
-    val includeSubdirectories: Boolean? = null,
-    val packageName: ProtocolText? = null,
-    val includeSubpackages: Boolean? = null,
-    val sourcePolicy: PublicToolSourcePolicy,
-    val generatedSources: PublicToolGeneratedSources,
+    @SerialName("include_subdirectories") val includeSubdirectories: Boolean? = null,
+    @SerialName("package_name") val packageName: ProtocolText? = null,
+    @SerialName("include_subpackages") val includeSubpackages: Boolean? = null,
+    @SerialName("source_policy") val sourcePolicy: PublicToolSourcePolicy,
+    @SerialName("generated_sources") val generatedSources: PublicToolGeneratedSources,
 ) : PublicToolExpansionScope
 
 @Serializable
@@ -32,6 +32,7 @@ internal data class PublicToolImpactSource(
     val models: BoundedProtocolList<io.github.amichne.kast.protocol.contract.ImpactRequestedModelDocument>,
     val domain: PublicToolExpansionScope,
     val flow: io.github.amichne.kast.protocol.contract.QueryImpactFlowDocument,
+    @SerialName("requested_sites")
     val requestedSites:
         BoundedProtocolList<io.github.amichne.kast.protocol.contract.ImpactRequestedValueSiteDocument>? =
         null,

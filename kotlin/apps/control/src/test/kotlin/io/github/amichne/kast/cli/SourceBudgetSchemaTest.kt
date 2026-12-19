@@ -97,7 +97,7 @@ class SourceBudgetSchemaTest {
             with(fixture) {
                 val document = CanonicalSourceReadCliDocuments.project(OperationOutcome.Complete(evidence)).document()
                 val content = document.getValue("content") as kotlinx.serialization.json.JsonArray
-                assertEquals(JsonPrimitive("source"), content.first().jsonObject["type"])
+                assertEquals(JsonPrimitive("SOURCE"), content.first().jsonObject["type"])
                 assertRejects(
                     CanonicalOperation.SOURCE_READ,
                     document.with(
@@ -147,7 +147,7 @@ class SourceBudgetSchemaTest {
             val budget = document.getValue("execution_budget").jsonObject
             val results = budget.getValue("max_results").jsonObject
             assertEquals(JsonPrimitive(128), results["effective"])
-            assertEquals(JsonPrimitive("caller"), results["selection"])
+            assertEquals(JsonPrimitive("CALLER"), results["selection"])
             assertRejects(
                 binding.operation,
                 document.with(

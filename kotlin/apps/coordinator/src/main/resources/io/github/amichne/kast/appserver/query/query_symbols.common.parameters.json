@@ -22,12 +22,12 @@
             "SEARCH_DECLARATIONS"
           ]
         },
-        "declarationName": {
+        "declaration_name": {
           "type": "string",
           "minLength": 1,
           "maxLength": 256
         },
-        "nameMatch": {
+        "name_match": {
           "type": [
             "string",
             "null"
@@ -38,7 +38,7 @@
             null
           ]
         },
-        "localDeclarations": {
+        "local_declarations": {
           "type": [
             "string",
             "null"
@@ -49,7 +49,7 @@
             null
           ]
         },
-        "declarationKinds": {
+        "declaration_kinds": {
           "type": [
             "array",
             "null"
@@ -81,7 +81,7 @@
       },
       "required": [
         "type",
-        "declarationName"
+        "declaration_name"
       ],
       "additionalProperties": false
     },
@@ -179,7 +179,7 @@
             "TYPE_USES"
           ]
         },
-        "expansionScope": {
+        "expansion_scope": {
           "anyOf": [
             {
               "$ref": "#/$defs/Expansion"
@@ -202,7 +202,7 @@
         "null"
       ],
       "properties": {
-        "maxResults": {
+        "max_results": {
           "type": [
             "integer",
             "null"
@@ -210,7 +210,7 @@
           "minimum": 1,
           "maximum": 2147483647
         },
-        "maxReturnedBytes": {
+        "max_returned_bytes": {
           "type": [
             "integer",
             "null"
@@ -252,7 +252,7 @@
           "minItems": 0,
           "maxItems": 1000
         },
-        "terminalStep": {
+        "terminal_step": {
           "$ref": "#/$defs/Terminal"
         },
         "retention": {
@@ -266,7 +266,7 @@
             null
           ]
         },
-        "executionBudget": {
+        "execution_budget": {
           "anyOf": [
             {
               "$ref": "#/$defs/ExecutionBudget"
@@ -276,7 +276,7 @@
             }
           ]
         },
-        "executionMode": {
+        "execution_mode": {
           "anyOf": [
             {
               "type": [
@@ -293,7 +293,7 @@
             }
           ]
         },
-        "declaredEffects": {
+        "declared_effects": {
           "anyOf": [
             {
               "anyOf": [
@@ -350,7 +350,7 @@
             }
           ]
         },
-        "acceptedCompleteness": {
+        "accepted_completeness": {
           "type": [
             "string",
             "null"
@@ -365,7 +365,7 @@
       "required": [
         "type",
         "source",
-        "terminalStep"
+        "terminal_step"
       ],
       "additionalProperties": false
     },
@@ -384,7 +384,7 @@
           "minLength": 52,
           "maxLength": 52
         },
-        "executionBudget": {
+        "execution_budget": {
           "anyOf": [
             {
               "$ref": "#/$defs/ExecutionBudget"
@@ -438,7 +438,7 @@
             }
           ]
         },
-        "executionBudget": {
+        "execution_budget": {
           "anyOf": [
             {
               "$ref": "#/$defs/ExecutionBudget"
@@ -491,18 +491,18 @@
                 "DIRECTORY"
               ]
             },
-            "relativeDirectoryPath": {
+            "relative_directory_path": {
               "type": "string",
               "minLength": 1,
               "maxLength": 1048576
             },
-            "includeSubdirectories": {
+            "include_subdirectories": {
               "type": [
                 "boolean",
                 "null"
               ]
             },
-            "sourceSetNames": {
+            "source_set_names": {
               "type": [
                 "array",
                 "null"
@@ -519,7 +519,7 @@
           },
           "required": [
             "type",
-            "relativeDirectoryPath"
+            "relative_directory_path"
           ],
           "additionalProperties": false
         },
@@ -532,18 +532,18 @@
                 "PACKAGE"
               ]
             },
-            "packageName": {
+            "package_name": {
               "type": "string",
               "minLength": 1,
               "maxLength": 1048576
             },
-            "includeSubpackages": {
+            "include_subpackages": {
               "type": [
                 "boolean",
                 "null"
               ]
             },
-            "sourceSetNames": {
+            "source_set_names": {
               "type": [
                 "array",
                 "null"
@@ -560,7 +560,7 @@
           },
           "required": [
             "type",
-            "packageName"
+            "package_name"
           ],
           "additionalProperties": false
         },
@@ -609,7 +609,7 @@
                 "SYMBOL_REFS"
               ]
             },
-            "symbolRefs": {
+            "symbol_refs": {
               "type": "array",
               "items": {
                 "type": "string",
@@ -623,7 +623,7 @@
           },
           "required": [
             "type",
-            "symbolRefs"
+            "symbol_refs"
           ],
           "additionalProperties": false
         }
@@ -693,7 +693,7 @@
                 "SOURCE_DOMAIN"
               ]
             },
-            "sourceSets": {
+            "source_sets": {
               "type": [
                 "array",
                 "null"
@@ -715,13 +715,13 @@
               "minLength": 1,
               "maxLength": 4096
             },
-            "includeSubdirectories": {
+            "include_subdirectories": {
               "type": [
                 "boolean",
                 "null"
               ]
             },
-            "packageName": {
+            "package_name": {
               "type": [
                 "string",
                 "null"
@@ -729,13 +729,13 @@
               "minLength": 1,
               "maxLength": 4096
             },
-            "includeSubpackages": {
+            "include_subpackages": {
               "type": [
                 "boolean",
                 "null"
               ]
             },
-            "sourcePolicy": {
+            "source_policy": {
               "type": "string",
               "enum": [
                 "PRODUCTION_ONLY",
@@ -743,7 +743,7 @@
                 "PRODUCTION_AND_TEST"
               ]
             },
-            "generatedSources": {
+            "generated_sources": {
               "type": "string",
               "enum": [
                 "EXCLUDE",
@@ -753,8 +753,8 @@
           },
           "required": [
             "type",
-            "sourcePolicy",
-            "generatedSources"
+            "source_policy",
+            "generated_sources"
           ],
           "additionalProperties": false
         }
@@ -769,7 +769,7 @@
             "READ_SOURCE"
           ]
         },
-        "candidateRef": {
+        "candidate_ref": {
           "type": "string",
           "minLength": 1,
           "pattern": "^(?:(?:candidate|exact):(?:v4:[0-9a-f]{64}|v5:[A-Za-z0-9_-]{21}[AQgw]|v[23]:[A-Za-z0-9_-]+:[0-9a-f]{64})|source-selector-v[12]:[A-Za-z0-9_-]+:[0-9a-f]{64})$"
@@ -800,7 +800,7 @@
             }
           ]
         },
-        "executionBudget": {
+        "execution_budget": {
           "anyOf": [
             {
               "$ref": "#/$defs/ExecutionBudget"
@@ -813,7 +813,7 @@
       },
       "required": [
         "type",
-        "candidateRef"
+        "candidate_ref"
       ],
       "additionalProperties": false
     },
@@ -868,7 +868,7 @@
             "TRACE"
           ]
         },
-        "expansionScope": {
+        "expansion_scope": {
           "anyOf": [
             {
               "$ref": "#/$defs/Expansion"
@@ -935,7 +935,7 @@
                 "WINDOW"
               ]
             },
-            "beforeLines": {
+            "before_lines": {
               "type": [
                 "integer",
                 "null"
@@ -943,7 +943,7 @@
               "minimum": 0,
               "maximum": 1000
             },
-            "afterLines": {
+            "after_lines": {
               "type": [
                 "integer",
                 "null"
@@ -966,7 +966,7 @@
                 "EXCERPT"
               ]
             },
-            "maxLines": {
+            "max_lines": {
               "type": [
                 "integer",
                 "null"

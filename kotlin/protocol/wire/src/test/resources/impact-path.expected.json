@@ -13,7 +13,7 @@
           "start": 0,
           "end": 100
         },
-        "compilerIdentity": "canonical-signature-sha256-v1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        "compiler_identity": "canonical-signature-sha256-v1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
       },
       "range": {
         "start": 10,
@@ -22,11 +22,11 @@
       "role": {
         "type": "EXPRESSION_RESULT"
       },
-      "executionOwner": {
+      "execution_owner": {
         "type": "DECLARATION"
       },
-      "valuePath": [],
-      "callStack": [],
+      "value_path": [],
+      "call_stack": [],
       "conditions": []
     },
     "steps": [],
@@ -47,7 +47,7 @@
             "start": 0,
             "end": 100
           },
-          "compilerIdentity": "canonical-signature-sha256-v1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          "compiler_identity": "canonical-signature-sha256-v1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
         },
         "range": {
           "start": 10,
@@ -56,11 +56,11 @@
         "role": {
           "type": "EXPRESSION_RESULT"
         },
-        "executionOwner": {
+        "execution_owner": {
           "type": "DECLARATION"
         },
-        "valuePath": [],
-        "callStack": [],
+        "value_path": [],
+        "call_stack": [],
         "conditions": []
       },
       "cause": "EXTERNAL_CALL",

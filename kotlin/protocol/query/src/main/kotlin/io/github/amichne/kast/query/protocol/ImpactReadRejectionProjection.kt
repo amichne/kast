@@ -51,8 +51,8 @@ internal fun ValueFlowRejection.impactDocument(): ImpactNativeReadRejectionDocum
 internal fun ValueFlowStepFailure.impactDocument(): ImpactReadContractRejectionDocument =
     when (this) {
         ValueFlowStepFailure.INVALID_PROGRESS -> ImpactReadContractRejectionDocument.INVALID_PROGRESS
-        ValueFlowStepFailure.WORK_LIMIT_EXCEEDED -> ImpactReadContractRejectionDocument.WORK_LIMIT_EXCEEDED
-        ValueFlowStepFailure.RESULT_LIMIT_EXCEEDED -> ImpactReadContractRejectionDocument.RESULT_LIMIT_EXCEEDED
+        ValueFlowStepFailure.WORK_LIMIT_EXCEEDED -> ImpactReadContractRejectionDocument.WORK_LIMIT_REACHED
+        ValueFlowStepFailure.RESULT_LIMIT_EXCEEDED -> ImpactReadContractRejectionDocument.RESULT_LIMIT_REACHED
         ValueFlowStepFailure.DETACHED_CAPACITY_EXCEEDED ->
             ImpactReadContractRejectionDocument.DETACHED_CAPACITY_EXCEEDED
         ValueFlowStepFailure.DOMAIN_MISMATCH -> ImpactReadContractRejectionDocument.DOMAIN_MISMATCH

@@ -92,8 +92,8 @@ internal class AutomaticDenseRetentionTest : AutomaticDenseRetentionCase() {
         assertEquals(QueryInvocationRetentionStage.FACTS_ACCEPTED, factStages.last())
         val final = factsLedger.last()
         val owners = inventoryLedgers.last()
-        assertEquals(19_921_968L, final.total.value)
-        assertEquals(31_609_640L, ledger.last().total.value)
+        assertEquals(19_930_221L, final.total.value)
+        assertEquals(31_617_893L, ledger.last().total.value)
         assertEquals(20L, owners.charges.single().references.value)
         assertEquals(597_102L, owners.total.value)
         println(
@@ -200,8 +200,8 @@ internal class AutomaticDenseRetentionTest : AutomaticDenseRetentionCase() {
         pages: List<SymbolInvocationPage>,
     ) {
         val estimate = facts.retentionEstimate
-        assertEquals(1_339_764L, estimate.total.value)
-        assertEquals(2_049_422L, standalone)
+        assertEquals(1_340_100L, estimate.total.value)
+        assertEquals(2_049_758L, standalone)
         assertEquals(
             facts.retainedBytes,
             estimate.semantic.value + estimate.preview.value + estimate.rowReferenceCells.value,
@@ -286,7 +286,7 @@ internal class AutomaticDenseRetentionTest : AutomaticDenseRetentionCase() {
         val last = checkpointAdmissions.last()
         assertEquals(393, rowCount)
         assertEquals(789_650L, last.estimate.required.value)
-        assertEquals(685_851L, last.allowance.bounded().limit.value)
+        assertEquals(681_809L, last.allowance.bounded().limit.value)
         assertEquals(last.estimate.required, last.estimate.tasks)
         assertEquals(
             0L,

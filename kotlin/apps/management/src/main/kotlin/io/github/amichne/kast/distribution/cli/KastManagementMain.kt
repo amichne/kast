@@ -99,7 +99,7 @@ private enum class AgentVerb(val verb: String, val summary: String) {
     ),
     USES("uses", "List each source use of --ref REF. --dispatch adds calls through overrides and supers."),
     CALLEES("callees", "List each declaration that --ref REF calls."),
-    IMPLEMENTATIONS("implementations", "List each implementation of --ref REF. --up lists what it overrides."),
+    IMPLEMENTATIONS("implementations", "List each implementation of --ref REF. --supers lists what it overrides."),
     WALK("walk", "List each declaration that --relation reaches from --ref REF within --depth N hops, by depth."),
     AFFECTED("affected", "List each use that the diff from --base REVISION leaves unedited."),
     IMPACT("impact", "Follow the value of one call to --ref REF."),
@@ -118,7 +118,7 @@ private class AgentVerbCommand(private val agentVerb: AgentVerb) : ManagementNod
  */
 private enum class ControlCommand(val command: String, val summary: String) {
     AGENT("agent", "Install, remove or refresh the Kast plugin in coding agents. See kast agent --help."),
-    RECIPE("recipe", "Run any agent command above, or the advanced recipes collect, call-sites and dispatch-sites."),
+    RECIPE("recipe", "Run any agent command above, or the advanced recipe collect."),
     RESET("reset", "Return a damaged installation to nothing installed, without a record, a runtime or a JVM."),
 }
 

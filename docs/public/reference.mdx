@@ -22,7 +22,7 @@ Run `kast --help` to list every command, `kast COMMAND --help` for its options, 
 | [`kast callers --ref REF`](/callers) | List the callers and their calls. Separate [uses with no proven caller](/lambda-callers). |
 | [`kast uses --ref REF`](/callers#follow-outgoing-calls-or-inspect-uses) | List use sites. Add [`--dispatch`](/implementations#include-calls-through-the-interface) for calls through supers and overrides. |
 | [`kast callees --ref REF`](/callers#follow-outgoing-calls-or-inspect-uses) | List the declarations a function calls. |
-| [`kast implementations --ref REF`](/implementations) | List implementations. Add `--up` to find what a declaration overrides. |
+| [`kast implementations --ref REF`](/implementations) | List implementations. Add `--supers` to find what a declaration overrides. |
 | [`kast walk --ref REF --relation RELATION --depth N`](/queries#follow-several-relationships) | List the declarations that one relationship reaches within N hops, by depth. |
 | [`kast affected --base REVISION`](/review-changes) | List uses that a diff leaves unedited. |
 | [`kast impact --ref REF`](/value-flow) | Follow the value produced by one call. |
@@ -36,7 +36,6 @@ For `REF`, use an [exact reference](/find-uses#select-an-overload) from `kast fi
   | Command | Purpose |
   | --- | --- |
   | [`kast recipe collect`](/queries#combine-results) | Read every page and print one completeness summary. Try [shared callers](/shared-callers), [direct test calls](/test-calls) or a [module boundary](/module-boundaries). |
-  | `kast recipe call-sites`, `dispatch-sites` | Inspect [source uses](/callers) or [dispatch sites](/implementations). |
   | [`kast query`](/queries) | Select declarations and fields, follow relations or pass a request document. |
   | [`kast result read`, `kast result resume`](/queries#read-a-retained-result) | Read a retained result or resume output. |
   | [`kast source read`](/find-uses#select-an-overload) | Read source from a reference that Kast issued. |

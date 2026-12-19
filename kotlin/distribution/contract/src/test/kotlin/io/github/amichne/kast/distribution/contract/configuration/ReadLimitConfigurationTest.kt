@@ -18,11 +18,18 @@ class ReadLimitConfigurationTest {
     @Test
     fun `execution settings distinguish defaults from ceilings in configuration help`() {
         val declarations = KastConfigurationCatalogue.declarations.associateBy { it.key }
-        for ((key, expected) in mapOf("KAST_READ_SEMANTIC_MILLIS" to "15000", "KAST_READ_SEMANTIC_WORK" to "2000000")) {
+        val defaults =
+            listOf(
+                Triple("KAST_READ_SEMANTIC_MILLIS", "15000", "max_elapsed_ms"),
+                Triple("KAST_READ_SEMANTIC_WORK", "2000000", "max_work_units"),
+                Triple("KAST_READ_SEMANTIC_RESULTS", "128", "max_results"),
+                Triple("KAST_READ_SEMANTIC_RETURNED_BYTES", "49152", "max_returned_bytes"),
+            )
+        for ((key, expected, field) in defaults) {
             val declaration = declarations.getValue(key)
             assertEquals(expected, declaration.defaultValue)
             assertTrue(declaration.description.contains("default", ignoreCase = true), key)
-            assertTrue(declaration.description.contains("executionBudget"), key)
+            assertTrue(declaration.description.contains("execution_budget.$field"), key)
         }
         for (key in listOf("KAST_READ_EXECUTION_MAX_MILLIS", "KAST_READ_EXECUTION_MAX_WORK")) {
             assertTrue(declarations.getValue(key).description.contains("ceiling", ignoreCase = true), key)

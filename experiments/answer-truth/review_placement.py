@@ -512,7 +512,7 @@ FINDINGS_SCHEMA = {
 def proven(document: Mapping[str, object]) -> bool:
     """Whether the completeness of an affected report or of one of its lists is complete."""
     completeness = document.get("completeness")
-    return isinstance(completeness, dict) and cast(dict[str, object], completeness).get("state") == "complete"
+    return isinstance(completeness, dict) and cast(dict[str, object], completeness).get("state") == "COMPLETE"
 
 
 def presented_report(report: Mapping[str, object]) -> str:

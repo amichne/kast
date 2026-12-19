@@ -27,10 +27,10 @@ kast find save --fields ref
 kast implementations --ref "$ref"
 ```
 
-Read the implementing declarations and [check completeness](/answers). To go in the other direction, set `ref` to the reference for `DiskStore.save` and add `--up`.
+Read the implementing declarations and [check completeness](/answers). To go in the other direction, set `ref` to the reference for `DiskStore.save` and add `--supers`.
 
 ```shell
-kast implementations --ref "$ref" --up
+kast implementations --ref "$ref" --supers
 ```
 
 ## Include calls through the interface
@@ -43,6 +43,6 @@ kast uses --dispatch --ref "$ref"
 
 For each site, check the file and line, the caller and the member it binds to. The compiler can tell you which declaration a call selects. The runtime can still choose another implementation.
 
-To restrict the implementations to production code, add `--impl-production-only`. That filter limits the overrides under consideration. To limit the sites by package, use `--site-package PACKAGE`.
+To restrict the implementations to production code, add `--impl-sources=production`. The value `test` selects test code, and `all`, the default, selects both. That filter limits the overrides under consideration. To limit the sites by package, use `--site-package PACKAGE`.
 
 Before changing the signature, [check callable references too](/callers#follow-outgoing-calls-or-inspect-uses).
