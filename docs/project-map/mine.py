@@ -34,31 +34,35 @@ if not kast:
 
 def proven(document: dict) -> bool:
     """Whether a kast find answer, or one of its declarations, states that its completeness is complete."""
-    return (document.get("completeness") or {}).get("state") == "complete"
+    return (document.get("completeness") or {}).get("state") == "COMPLETE"
 
 def mine(wanted: dict[str, set[str]], path: Path) -> None:
     mined = json.loads(path.read_text()) if path.exists() else {}
     # Drop names no file cites any more, and names whose mined files were renamed, so they are mined again.
     mined = {n: doc for n, doc in mined.items()
-             if n in wanted and all(d["file"] in wanted[n] for d in doc.get("declarations", []))}
+             if n in wanted and "error" not in doc and all(d["file"] in wanted[n] for d in doc.get("declarations", []))}
     todo = [n for n in sorted(wanted) if n not in mined]
     print(f"{path.name}: {len(wanted)} names, {len(todo)} to mine", file=sys.stderr)
     for i in range(0, len(todo), BATCH):
         names = todo[i : i + BATCH]
-        r = subprocess.run([kast, "find", *names, "--json", "--max-sites", "all", "--max-declarations", "30"],
+        r = subprocess.run([kast, "find", *names, "--json", "--max-uses", "all", "--max-declarations", "30"],
                            cwd=ROOT, capture_output=True, text=True)
+        if r.returncode not in (0, 10):
+            sys.exit(f"kast find failed (exit {r.returncode}): {(r.stderr or r.stdout)[-400:]}")
         for line in r.stdout.splitlines():
             if not line.strip().startswith("{"):
                 continue
             doc = json.loads(line)
             name = doc.get("name")
-            if name not in wanted:
+            if name not in names:
                 continue
-            keep = [{"file": d["at"].rsplit(":", 1)[0], "complete": proven(d), "sites": d.get("sites", {})}
+            # The map stores its own sites index. Only the find response calls it uses.
+            keep = [{"file": d["at"].rsplit(":", 1)[0], "complete": proven(d), "sites": d.get("uses", {})}
                     for d in doc.get("declarations", []) if d.get("at", "").rsplit(":", 1)[0] in wanted[name]]
-            mined[name] = {"complete": proven(doc), "declarations": keep, "rejection": doc.get("rejection")}
-        for n in names:
-            mined.setdefault(n, {"complete": False, "declarations": [], "error": (r.stderr or "")[-400:]})
+            mined[name] = {"complete": proven(doc), "declarations": keep, "rejection": doc.get("rejected")}
+        missing = sorted(set(names) - mined.keys())
+        if missing:
+            sys.exit(f"kast find returned no result for {', '.join(missing)}")
         path.write_text(json.dumps(mined, indent=1) + "\n")
         print(f"  batch {i // BATCH + 1}: exit {r.returncode}", file=sys.stderr)
 
