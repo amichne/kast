@@ -150,7 +150,7 @@ Add `--omit-line-text` to list each site without its line text. The report then 
 The command accepts only the relation scope flags and `--accepted-completeness`.
 A partial or rejected page passes through unchanged with its exit status.
 With `--accepted-completeness=partial`, the command reads the confirmed rows of a partial or unproven answer.
-Its `completeness.state` is then `partial`, and `gaps` names each reason, such as `COMPLETION_UNPROVEN`.
+Its `completeness.state` is then `partial`, and `gaps` names each reason, such as `PARTIAL_REPLY`.
 A complete report exits 0. A partial report exits 10, as a partial `callers` report does.
 A refusal is `{"type":"recipe_rejected","reason":TOKEN}`. It exits 5 when a source line is unreadable and 6 otherwise.
 
@@ -165,9 +165,11 @@ kast query callers --ref "$ref" --relation-production-only --json
 The command retains one `callers` query of `--ref` and reads each page of its occurrences.
 It groups the calls by the calling declaration. Each call has its file, line and attribution, such as `lexical` or
 `callback-invoker` with its declared effect set and rule.
-A proven answer is `{"type":"complete","callers":[...],"result":RESULT,"proof_model":...}` and exits 0.
-When Kast cannot prove the answer complete, the report is `{"type":"incomplete","gap":...}` and exits 10.
-The `gap` is `PARTIAL`, `EVIDENCE_INCOMPLETE` or `UNPROVEN` with its cause, such as `CALLBACK_GRAPH_UNPROVEN`.
+A proven answer is `{"completeness":{"state":"complete","gaps":[]},"callers":[...],"result":RESULT,"proof_model":...}`
+and exits 0.
+When Kast cannot prove the answer complete, `completeness.state` is `partial` and the report exits 10.
+Its one gap is `PARTIAL_REPLY` for a partial page or a rejected completion, or `EVIDENCE_INCOMPLETE`. A rejected
+completion also names its `cause`, such as `CALLBACK_GRAPH_UNPROVEN`.
 For an unproven rejection, the command reads the retained callers that Kast proved.
 Then it reads the [reference sites](#list-reference-sites) of the same declaration in the same scope.
 Both reports list `callable_reference_sites`: each callable reference such as `::f` that no caller row credits, with
@@ -209,11 +211,14 @@ Text only chooses which files to check. Build-generated sources and library decl
 `--relation-exclude-generated` need the compiler's model of the workspace, which this check does not have. With one of
 them, each removed declaration gives `REMOVED_DOMAIN_UNAPPLIED:NAME`. Its uses then come from each file in the
 directory.
-The report is `{"type":"affected", ...}`. It is `complete` only when each listing, use list and removal is complete.
+The report is `{"completeness":{"state":...,"gaps":[...]},"base":BASE,"changed":[...],"removed":[...], ...}`.
+`completeness.state` is `complete` only when each listing, use list and removal is complete.
 A complete report exits 0. A report that is not complete still lists every use it found, and exits 10.
-The `incomplete` list names each file listing, supers list, removal or untracked source that keeps the report
-incomplete. It names each use list that is not complete as `USES_INCOMPLETE:NAME:FILE:CAUSE`, such as
-`COMPLETION_UNPROVEN/INCOMPLETE_EXECUTION/PROVIDER_INCOMPLETE`. The row gives the same cause in `unproven`.
+`completeness.reasons` names each file listing, supers list, removal or untracked source that keeps the report
+partial. It names each use list that is not complete as `USES_INCOMPLETE:NAME:FILE`. When the gaps do not say why,
+`:DETAIL` follows, such as Kast's rejection `COMPLETION_UNPROVEN/INCOMPLETE_EXECUTION/PROVIDER_INCOMPLETE`. Each row has
+its own `completeness`, whose `reasons` give the same detail. Its `summary` gives the counts and proof model of its
+use list.
 A row of a partial file gives `DECLARATIONS_PARTIAL`, which its file's own entry already names.
 `unmapped_ranges` gives at most 64 `FILE:FIRST-LAST` ranges of the lines that `unmapped_lines` counts.
 The command accepts `--base`, the relation scope flags and `--accepted-completeness`.
@@ -237,14 +242,16 @@ seed. It defaults to 1. The command copies that seed unchanged into one retained
 A seed is a call expression, so its value flow does not depend on a complete `callers` answer.
 A qualified `callers` page, and a `COMPLETION_UNPROVEN` rejection that retains its proven rows, still supply seeds.
 `--seed N` then numbers only the seeds of the proven rows.
-Each report names the listing in `seed_listing`: `{"type":"COMPLETE"}`, or `INCOMPLETE` with the `gap` of the
-`callers` command, such as `{"type":"UNPROVEN","cause":"CALLBACK_GRAPH_UNPROVEN"}`, and an `instruction`.
+Each report names the listing in `seed_listing`: its `completeness`, as the `callers` command states it, such as
+`{"state":"partial","gaps":["PARTIAL_REPLY"],"cause":"CALLBACK_GRAPH_UNPROVEN"}`, and for a partial listing an
+`instruction`.
 An incomplete listing does not change the exit status of the run.
 `--flow` takes `kotlin-forward-v1`, the default, or `kotlin-java-forward-v2`.
 The relation scope flags and `--declared-effects` apply only to the `callers` query. They restrict the seeds, not the
 flow. The run reads no declared effect.
 `--accepted-completeness` applies to the `callers` query and to the run.
-A proven run is `{"type":"complete","status":"complete","paths":N,"result":RESULT,"seed_listing":...}` and exits 0.
+A proven run is `{"completeness":{"state":"complete","gaps":[]},"paths":N,"result":RESULT,"seed_listing":...}` and
+exits 0.
 `paths` counts the value paths of every page.
 `value_paths` prints at most 32 paths of the first page, and `value_paths_left` counts the paths it does not print.
 Each path is `{"from":SITE,"steps":[{"edge":EDGE,"to":SITE}],"stop":{"frontier":FRONTIER,"at":SITE,"expression":SITE}}`.
@@ -267,8 +274,8 @@ read the file. Each Host read is charged to the query's work grant. The command 
 `EDGE` is the transfer kind of a compiler step, such as `RETURN` or `LOCAL_READ`, or the kind of another step, such
 as `REVIEWED_LIBRARY`. A `MODELED_BOUNDARY` step and a stop without a site omit the site.
 A run that is not proven complete is
-`{"type":"partial","completeness":{"state":"partial","gaps":[...]},"result":RESULT,"frontiers":[...],"seed_listing":...}`.
-Each gap is `NOT_EXHAUSTIVE` or `COMPLETION_UNPROVEN`. The report never proves that a path is absent.
+`{"completeness":{"state":"partial","gaps":[...]},"result":RESULT,"frontiers":[...],"seed_listing":...}`.
+Each gap is `NOT_EXHAUSTIVE` or `PARTIAL_REPLY`. The report never proves that a path is absent.
 It prints the proven paths of the first retained page in `value_paths` in the same form.
 The command reads the findings of the retained result. Each frontier names one terminal of a finding, and its closed
 reason when the terminal has one, such as `UNRESOLVED_FLOW:EXTERNAL_CALL`, with the number of paths that stop there.

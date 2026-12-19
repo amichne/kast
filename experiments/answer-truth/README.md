@@ -33,6 +33,9 @@ python3 review_placement.py run --cases cases/review-http4k-core.json --checkout
 python3 review_placement.py report --ledger LEDGER.jsonl --cases cases/review-http4k-core.json
 ```
 
+The stored review cases predate the completeness object of `kast affected`, and their digests are preregistered.
+`run` refuses them with `CASES_OLD_SHAPE`: run them at the revision that built them, or build the cases again.
+
 [The compiler oracle](compiler-oracle.md) grades the same call-site answers by the Kotlin compiler's own warnings:
 
 ```sh
@@ -111,9 +114,9 @@ release-qualified.
 | B timing | at most 10 s for 20 declarations | 6.0 s and 5.6 s, with 30 of 30 exact each time | `b5`, `b6` |
 | D | report arm +30 points, exact McNemar p < 0.05 | 44 of 44 against 24 of 44, +45.5 points, p = 1.9e-6: pass | `d4`, repeated in `d5` |
 
-[The compiler oracle](compiler-oracle.md#results-14-december-2026) graded Kast 0.0.5419 on all 676 navigation
-declarations against kotlinc's own resolved uses: 0 wrong of 659 complete answers in `core/core`, and 0 wrong of
-651 complete unscoped answers in the 14 compiled modules (upper bounds 0.454% and 0.459%). Whole-word text search was exact
+[The compiler oracle](compiler-oracle.md#results-18-december-2026) graded Kast 0.0.5639 on all 676 navigation
+declarations against kotlinc's own resolved uses: 0 wrong of 671 complete answers in `core/core`, and 0 wrong of
+659 complete unscoped answers in the 14 compiled modules (upper bounds 0.445% and 0.454%). Whole-word text search was exact
 on 227 of 673.
 
 Gate A's 7 rejections are all `COMPLETION_UNPROVEN`: `iterator` operators (2), a qualified declaration listing

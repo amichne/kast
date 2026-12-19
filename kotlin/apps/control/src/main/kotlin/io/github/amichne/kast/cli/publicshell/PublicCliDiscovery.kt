@@ -225,6 +225,7 @@ private fun outputSchema(command: PublicCliCommandId): JsonObject =
                             generatedRequestSchema(
                                 DescribeDocument.serializer(ListSerializer(PublicToolExample.serializer()))
                             ),
+                            generatedRequestSchema(AgentDescribeDocument.serializer()),
                         )
                     )
                 )

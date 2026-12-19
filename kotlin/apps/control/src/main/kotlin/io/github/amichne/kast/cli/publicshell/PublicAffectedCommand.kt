@@ -53,7 +53,7 @@ internal fun presentAffected(outcome: Refinement<AffectedReport, AffectedRefusal
             PublicPreparedOutput(
                 sitesReportJson.encodeToString(AffectedReport.serializer(), outcome.value),
                 // An unproven report keeps every use it found, and its status still says it is not complete.
-                if (outcome.value.complete) PublicShellExit.COMPLETE else PublicShellExit.SEMANTIC,
+                if (outcome.value.completeness.proven()) PublicShellExit.COMPLETE else PublicShellExit.SEMANTIC,
             )
         is Refinement.Rejected ->
             PublicPreparedOutput(

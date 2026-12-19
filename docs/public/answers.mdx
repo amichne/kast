@@ -12,7 +12,7 @@ keywords:
 icon: "circle-check"
 ---
 
-Kast can rule out a match only when the answer is complete for the question you asked. Check completeness before saying “all” or “none,” even when `kast find --json` exits with status `0`.
+Kast can rule out a match only when the answer is complete for the question you asked. Check completeness before saying “all” or “none.”
 
 <img src="/images/value/three-answers.svg" alt="Complete with rows means exactly these. Complete and empty means none in scope. An incomplete answer establishes only the rows shown." />
 
@@ -25,7 +25,32 @@ Kast can rule out a match only when the answer is complete for the question you 
 | Not complete | Report the proven matches and what Kast could not establish. Zero proven matches leaves the question open. |
 | Rejected | Read the cause and [change the input or prerequisite](/fix-errors#a-query-does-not-finish) before trying again. |
 
-For `kast find --json`, check `complete` on each answer. For `kast recipe collect`, read the `Completeness:` line and any omissions or failures. A preview or a single [page of results](/queries#read-a-retained-result) cannot establish completeness.
+## Read completeness in JSON
+
+With `--json`, each agent command prints one `completeness` object in its answer: `kast find`, `callers`, `callees`, `uses`, `implementations`, `walk`, `affected`, `impact` and `check`.
+
+```json
+{"completeness": {"state": "partial", "gaps": ["NOT_EXHAUSTIVE"]}}
+```
+
+- `state` is `complete` or `partial`.
+- `gaps` is empty for a complete answer. A partial answer names at least one gap:
+
+| Gap | What Kast could not establish |
+| --- | --- |
+| `NOT_EXHAUSTIVE` | The search did not cover the whole scope. |
+| `FAILURES` | Some items failed, or Kast did not count the failures. |
+| `OMISSIONS` | Kast left out some items, or did not count the omissions. |
+| `EVIDENCE_INCOMPLETE` | Kast did not deliver all of the evidence for the rows. |
+| `PARTIAL_REPLY` | A reply was partial, or Kast kept the proven rows but could not prove the rest. It proves only the rows it lists. `cause` names why, where Kast names a reason. |
+
+A list inside an answer, such as one declaration of `kast find` or one changed declaration of `kast affected`, has its own `completeness` object of the same shape.
+
+A complete answer exits with status `0`. A partial answer exits with status `10`, and `kast find` follows the same rule. A refusal has a `type` and a `reason` instead. It exits with status `2` for an invalid request, and with status `64` for a valid request that the command cannot answer.
+
+For the JSON schema of a command, run `kast describe COMMAND --section output`, for example `kast describe find --section output`.
+
+In text, the first line says `complete` or `not complete`, followed by the gaps. A preview or a single [page of results](/queries#read-a-retained-result) cannot establish completeness.
 
 ## Check what you asked for
 

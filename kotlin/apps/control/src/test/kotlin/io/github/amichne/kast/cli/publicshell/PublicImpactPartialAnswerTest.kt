@@ -37,9 +37,7 @@ class PublicImpactPartialAnswerTest {
 
         val report = (outcome as ImpactOutcome.Qualified).report
         assertEquals(
-            ImpactPartialCompleteness(
-                gaps = listOf(CompletenessGap.NOT_EXHAUSTIVE, CompletenessGap.COMPLETION_UNPROVEN)
-            ),
+            ReportCompleteness.of(listOf(CompletenessGap.NOT_EXHAUSTIVE, CompletenessGap.PARTIAL_REPLY)),
             report.completeness,
         )
         assertEquals(1, report.valuePaths.size)

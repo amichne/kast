@@ -1,9 +1,5 @@
 {
-  "type": "incomplete",
-  "gap": {
-    "type": "UNPROVEN",
-    "cause": "CALLBACK_GRAPH_UNPROVEN"
-  },
+  "completeness": {"state": "partial", "gaps": ["PARTIAL_REPLY"], "cause": "CALLBACK_GRAPH_UNPROVEN"},
   "callers": [
     {
       "caller": "demo.Steps.run",

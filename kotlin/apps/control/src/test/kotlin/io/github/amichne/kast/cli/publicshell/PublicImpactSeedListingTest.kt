@@ -84,7 +84,7 @@ class PublicImpactSeedListingTest {
                     causes = emptyList(),
                     seeds = 1,
                     seedListing =
-                        ImpactSeedListing.Incomplete(
+                        ImpactSeedListing.of(
                             CallersGap.Unproven(QueryCompletionUnprovenReason.CALLBACK_GRAPH_UNPROVEN)
                         ),
                 )

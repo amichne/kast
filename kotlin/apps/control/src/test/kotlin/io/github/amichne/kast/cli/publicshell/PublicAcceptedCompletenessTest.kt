@@ -123,7 +123,7 @@ class PublicAcceptedCompletenessTest {
         tool.assertConsumed()
         val report = assertInstanceOf(SitesOutcome.Reported::class.java, outcome).report
         assertEquals(CompletenessState.PARTIAL, report.completeness.state)
-        assertEquals(CompletenessGap.COMPLETION_UNPROVEN, report.completeness.gaps.last())
+        assertEquals(CompletenessGap.PARTIAL_REPLY, report.completeness.gaps.last())
         assertEquals(listOf("A.kt" to 1), report.sites.map { it.file to it.line })
         assertEquals(PublicShellExit.SEMANTIC, presentSites(outcome).exit)
     }
@@ -142,7 +142,7 @@ class PublicAcceptedCompletenessTest {
         tool.assertConsumed()
         val report = assertInstanceOf(SitesOutcome.Reported::class.java, outcome).report
         assertEquals(CompletenessState.PARTIAL, report.completeness.state)
-        assertEquals(CompletenessGap.COMPLETION_UNPROVEN, report.completeness.gaps.last())
+        assertEquals(CompletenessGap.PARTIAL_REPLY, report.completeness.gaps.last())
         assertEquals(listOf("A.kt" to 1), report.sites.map { it.file to it.line })
         assertEquals(PublicShellExit.SEMANTIC, presentSites(outcome).exit)
     }
