@@ -66,7 +66,7 @@ class ManagedPreparationRejectionTest {
         for (reason in listOf(IdeLifecycleFailure.IMPORT_FAILED, IdeLifecycleFailure.GRADLE_JVM_UNAVAILABLE)) {
             val encoded = rejection(WorkspaceDemandCause.Lifecycle(reason))
             val failure = LegacyFailure("workspace", "request", LegacyCause("lifecycle", reason.name))
-            val expected = LegacyRejection("rejected", "managed_preparation", failure)
+            val expected = LegacyRejection("REJECTED", "MANAGED_PREPARATION", failure)
             assertEquals(expected, Json.decodeFromString<LegacyRejection>(encoded))
         }
     }
@@ -78,8 +78,8 @@ class ManagedPreparationRejectionTest {
                 GradleJvmRejection(reason, source),
             )
         val document = Json.decodeFromString<Rejection>(rejection(cause))
-        assertEquals("rejected", document.status)
-        assertEquals("managed_preparation", document.boundary)
+        assertEquals("REJECTED", document.status)
+        assertEquals("MANAGED_PREPARATION", document.boundary)
         val expected = Cause("lifecycle", "GRADLE_JVM_UNAVAILABLE", ExpectedJvm(reason.name, source.name))
         assertEquals(Failure("workspace", "request", expected), document.failure)
         return document.recovery

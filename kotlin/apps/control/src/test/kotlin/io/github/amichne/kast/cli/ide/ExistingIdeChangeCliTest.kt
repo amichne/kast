@@ -62,7 +62,7 @@ class ExistingIdeChangeCliTest {
                     },
             )
         assertEquals(1, calls)
-        assertTrue(result.document.value.contains("daemon-operation-host-host-unavailable"))
+        assertTrue(result.document.value.contains("DAEMON_OPERATION_HOST_HOST_UNAVAILABLE"))
     }
 
     @Test

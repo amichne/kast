@@ -36,14 +36,16 @@ ROWS=1000
 # find's refusal for too many declarations lists this many candidates; its total counts them all.
 CANDIDATES_SHOWN=20
 
-# Keep a rejection and its recovery, including the proof model of a retained question. A preview is not proof.
-REJECTED='{type, document: (.document | del(.rejection.detail.evidence.preview)
+# Keep a rejection and its recovery, including the proof model of a retained question. A preview is not proof. A
+# REJECTED reply has no document; it prints whole, with its failure and detail.
+REJECTED='if .type == "REJECTED" then . else {type, document: (.document | del(.rejection.detail.evidence.preview)
   | if (.rejection.detail.evidence.question | type) == "object" and .rejection.detail.evidence.question.proof_model
     then .rejection.detail.evidence.question |= {proof_model}
-    else del(.rejection.detail.evidence.question) end)}'
+    else del(.rejection.detail.evidence.question) end)} end'
 
 # Every Kast call. A --jq program is guarded so that a rejected answer prints as $REJECTED, never as a projection
-# that would read it as rows.
+# that would read it as rows. The reply type alone decides: every rejection, semantic, boundary or Host, replies
+# REJECTED_DOCUMENT or REJECTED, and no other reply does.
 kast_json() {
     _kj_left=$# _kj_jq=false
     while [ "$_kj_left" -gt 0 ]; do
@@ -51,7 +53,7 @@ kast_json() {
         shift
         _kj_left=$((_kj_left - 1))
         if "$_kj_jq"; then
-            _kj_value="if .document.status == \"REJECTED\" then $REJECTED else ($_kj_value) end"
+            _kj_value="if .type == \"REJECTED_DOCUMENT\" or .type == \"REJECTED\" then $REJECTED else ($_kj_value) end"
         fi
         if [ "$_kj_value" = --jq ]; then _kj_jq=true; else _kj_jq=false; fi
         set -- "$@" "$_kj_value"

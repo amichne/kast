@@ -146,7 +146,7 @@ class ExistingIdeSemanticReadTest {
                 )
             assertEquals(0, calls, command)
             assertEquals(1, daemonCalls, command)
-            assertTrue(result.document.value.contains("daemon-operation-host-host-unavailable"), command)
+            assertTrue(result.document.value.contains("DAEMON_OPERATION_HOST_HOST_UNAVAILABLE"), command)
         }
     }
 

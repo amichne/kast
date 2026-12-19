@@ -1,7 +1,10 @@
 package io.github.amichne.kast.cli.rpc
 
+import io.github.amichne.kast.appserver.DaemonOperationFailure
 import io.github.amichne.kast.cli.CliExit
 import io.github.amichne.kast.cli.LiveReadOutputSchemaTest
+import io.github.amichne.kast.cli.direct.managedWorkspaceRejected
+import io.github.amichne.kast.distribution.contract.ContainerFailure
 import io.github.amichne.kast.kernel.EvidenceEnvelope
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
@@ -92,6 +95,8 @@ internal object RecipePageFixtures {
             put("invoker", complete(retained(question, listOf(invokerRow))))
             put("proofs", complete(retained(proofs, proofRows)))
             put("rejected", project(OperationOutcome.Rejected(rejection(recipeResult))))
+            put("boundaryRejected", boundaryRejection())
+            put("inputRejected", ToolRpcReply.Rejected(ToolRpcFailure.INVALID_ARGUMENTS))
             put("emptyEffectSet", complete(retained(emptyEffectSet, emptyList())))
             put("static", complete(retained(question.copy(proofModel = QueryProofModelDocument()), emptyList())))
         }
@@ -229,6 +234,14 @@ internal object RecipePageFixtures {
         page.admittedPresentationWindow().fixtureValue()
         return EvidenceEnvelope(CanonicalOperation.QUERY_RUN.id, AgentInterfaceDiscoveryFixture.basis(), page)
     }
+
+    /** A workspace that cannot be prepared rejects before any query, at the managed workspace boundary. */
+    private fun boundaryRejection(): ToolRpcReply =
+        presentToolRpcExit(
+            managedWorkspaceRejected(DaemonOperationFailure.ManagedWorkspace(ContainerFailure.INVALID_GRADLE_HOME))
+        ) {
+            error("A boundary rejection has no semantic schema")
+        }
 
     private fun project(
         outcome: OperationOutcome<QueryRunResult, QueryRunQualification, QueryRunFailure>

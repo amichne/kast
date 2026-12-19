@@ -183,16 +183,16 @@ private data class ManagedWorkspaceRejection(
     val failure: ContainerFailure,
     val recovery: String?,
     val conflict: WorkspaceConfigurationConflict?,
-    @Required val status: String = "rejected",
-    @Required val boundary: String = "managed_workspace",
+    @Required val status: String = "REJECTED",
+    @Required val boundary: String = "MANAGED_WORKSPACE",
 )
 
 @Serializable
 private data class ManagedPreparationRejection(
     val failure: DaemonOperationFailure,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER) val recovery: String? = null,
-    @Required val status: String = "rejected",
-    @Required val boundary: String = "managed_preparation",
+    @Required val status: String = "REJECTED",
+    @Required val boundary: String = "MANAGED_PREPARATION",
 )
 
 private val managedWorkspaceRejection = CanonicalJsonDocument.generated(ManagedWorkspaceRejection.serializer())

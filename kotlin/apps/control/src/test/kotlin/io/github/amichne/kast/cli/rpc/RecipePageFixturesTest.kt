@@ -80,6 +80,9 @@ class RecipePageFixturesTest {
                     "qualifiedOccurrence",
                     "qualifiedEvidence",
                     "rejected" -> PublicShellExit.SEMANTIC
+                    // The managed workspace boundary is not a process boundary category, so it classifies fail-closed.
+                    "boundaryRejected" -> PublicShellExit.PROTOCOL
+                    "inputRejected" -> PublicShellExit.INPUT
                     else -> PublicShellExit.COMPLETE
                 }
             assertEquals(expected, classifyPublicReply(reply, PublicElapsedGrant.EXPLICIT), name)

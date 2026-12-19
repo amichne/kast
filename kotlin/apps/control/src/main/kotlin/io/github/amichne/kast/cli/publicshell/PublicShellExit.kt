@@ -252,12 +252,12 @@ private enum class PublicOutcomeType {
 
 @Serializable
 private enum class PublicFailureCategory {
-    @SerialName("usage") USAGE,
-    @SerialName("root") ROOT,
-    @SerialName("runtime") RUNTIME,
-    @SerialName("transport") TRANSPORT,
-    @SerialName("protocol") PROTOCOL,
-    @SerialName("bootstrap") BOOTSTRAP,
+    USAGE,
+    ROOT,
+    RUNTIME,
+    TRANSPORT,
+    PROTOCOL,
+    BOOTSTRAP,
 }
 
 private enum class PublicHeaderInterpretation {

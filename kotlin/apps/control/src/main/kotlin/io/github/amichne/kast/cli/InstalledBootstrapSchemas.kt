@@ -9,12 +9,12 @@ private const val MAXIMUM_JAVA_FEATURE = 99
 internal fun processDiagnosticSchema(): JsonObject =
     unionSchema(
         objectSchema(
-            ServerSchemaProperty("status", constantSchema("rejected", "Boundary outcome.")),
+            ServerSchemaProperty("status", constantSchema("REJECTED", "Boundary outcome.")),
             ServerSchemaProperty("boundary", textSchema("Rejected process boundary.")),
             ServerSchemaProperty("reason", textSchema("Closed boundary rejection reason.")),
         ),
         objectSchema(
-            ServerSchemaProperty("status", constantSchema("rejected", "Boundary outcome.")),
+            ServerSchemaProperty("status", constantSchema("REJECTED", "Boundary outcome.")),
             ServerSchemaProperty("boundary", textSchema("Rejected process boundary.")),
             ServerSchemaProperty("reason", textSchema("Closed boundary rejection reason.")),
             ServerSchemaProperty("diagnostic", textSchema("Usage diagnostic.")),

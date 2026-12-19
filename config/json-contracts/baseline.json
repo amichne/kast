@@ -756,7 +756,7 @@
         "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/CliBoundaryDocumentsTest.kt",
         "scope": "type:CliBoundaryDocumentsTest/fun:generated boundary documents preserve distinct rejection schemas()",
         "kind": "JSON_LITERAL",
-        "sha256": "c683d809d0e3d80076063bff6823e8611dadc547375c3c307397a5f809d5de86"
+        "sha256": "e0db89bcc04a93fa4578af37464cdf73e057fe6031291793b0dd05f63cfe0288"
       },
       "count": 1,
       "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."
@@ -766,7 +766,7 @@
         "path": "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/CliBoundaryDocumentsTest.kt",
         "scope": "type:CliBoundaryDocumentsTest/fun:generated boundary documents preserve distinct rejection schemas()",
         "kind": "JSON_LITERAL",
-        "sha256": "f34346d1bf811454af5dd63a87ace132e671517b5ae069aed093f44ffec8fb59"
+        "sha256": "dcbc4893f14fc3f3054254ffa1c705721cc4324fee4d9773dfe5a9a2593855da"
       },
       "count": 1,
       "justification": "Existing test or fixture syntax; migrate fixed valid shapes when this expression changes."

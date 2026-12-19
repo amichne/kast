@@ -56,19 +56,19 @@ class PublicRuntimeFailureTest {
                 "`kast reset` to preview what a reset would stop and delete if the conflict persists."
         val causes =
             listOf(
-                Triple(SemanticCoordinatorStartupFailure.SocketUnrecorded, "socket-unrecorded", preview),
+                Triple(SemanticCoordinatorStartupFailure.SocketUnrecorded, "SOCKET_UNRECORDED", preview),
                 Triple(
                     SemanticCoordinatorStartupFailure.SubmissionRejected(
                         PersistentBrokerServiceFailure.STALE_SOCKET_MISMATCH
                     ),
-                    "submission-stale-socket-mismatch",
+                    "SUBMISSION_STALE_SOCKET_MISMATCH",
                     preview,
                 ),
                 Triple(
                     SemanticCoordinatorStartupFailure.SubmissionRejected(
                         PersistentBrokerServiceFailure.STALE_SOCKET_BUSY
                     ),
-                    "submission-stale-socket-busy",
+                    "SUBMISSION_STALE_SOCKET_BUSY",
                     "The coordinator socket is in use. Wait for the owner to finish, then check `kast status`.",
                 ),
             )
@@ -78,9 +78,9 @@ class PublicRuntimeFailureTest {
             assertEquals(5, classifyPublicRuntimeFailure(failure).code)
             assertEquals(
                 mapOf(
-                    "status" to "rejected",
-                    "boundary" to "runtime",
-                    "reason" to "daemon-operation-startup-$suffix",
+                    "status" to "REJECTED",
+                    "boundary" to "RUNTIME",
+                    "reason" to "DAEMON_OPERATION_STARTUP_$suffix",
                     "next" to action,
                 ),
                 Json.parseToJsonElement(document.value).jsonObject.mapValues { it.value.jsonPrimitive.content },

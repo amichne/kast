@@ -377,7 +377,9 @@ class CollectTest(KastRecipeCase):
         self.assertEqual(RESULT, rejection["detail"]["evidence"]["next_query"]["request"]["result"])
         argv = calls[0]["argv"]
         program = argv[argv.index("--jq") + 1]
-        self.assertTrue(program.startswith('if .document.status == "REJECTED" then {type, document:'), program)
+        self.assertTrue(
+            program.startswith('if .type == "REJECTED_DOCUMENT" or .type == "REJECTED" then if .type == "REJECTED" then .'
+                               ' else {type, document:'), program)
         jq = shutil.which("jq")
         if jq is not None:
             # The guard itself, under a reference jq: the rejection loses only its rows and question.
@@ -610,6 +612,28 @@ class CallerCollectTest(KastRecipeCase):
         self.assertEqual(RESULT, evidence["result"])
         self.assertEqual({"proof_model"}, set(evidence["question"]))
         self.assertEqual(detail["evidence"]["question"]["proof_model"], evidence["question"]["proof_model"])
+
+    def test_a_boundary_rejection_keeps_its_reason_and_recovery(self) -> None:
+        # A workspace that cannot be prepared rejects at the managed workspace boundary, before any query. The guard
+        # keeps the whole document, so its reason and recovery reach the agent instead of an empty partial answer.
+        boundary = json.loads((FIXTURES / "answers.json").read_text())["boundaryRejected"]
+        self.assertEqual(("REJECTED_DOCUMENT", "REJECTED", "MANAGED_WORKSPACE", "INVALID_GRADLE_HOME"),
+                         (boundary["type"], boundary["document"]["status"], boundary["document"]["boundary"],
+                          boundary["document"]["failure"]))
+        plan = [fixture("boundaryRejected", "query", *self.FLAGS, status=6)]
+        result, _ = self.run_recipe(plan, "collect", *self.FLAGS)
+        self.assertEqual(6, result.returncode, result.stderr)
+        self.assertEqual(boundary, json.loads(result.stdout))
+        self.assertIn("GRADLE_USER_HOME", json.loads(result.stdout)["document"]["recovery"])
+
+    def test_a_reply_rejection_without_a_document_keeps_its_failure(self) -> None:
+        # The reply type, not a document field, marks a rejection; a REJECTED reply has no document to project.
+        rejection = json.loads((FIXTURES / "answers.json").read_text())["inputRejected"]
+        self.assertEqual(("REJECTED", "INVALID_ARGUMENTS"), (rejection["type"], rejection["failure"]))
+        plan = [fixture("inputRejected", "query", *self.FLAGS, status=2)]
+        result, _ = self.run_recipe(plan, "collect", *self.FLAGS)
+        self.assertEqual(2, result.returncode, result.stderr)
+        self.assertEqual(rejection, json.loads(result.stdout))
 
     def test_empty_applied_rules_are_distinct_from_the_static_model(self) -> None:
         for name, flags in (("emptyEffectSet", self.FLAGS), ("static", self.FLAGS[:-1])):
@@ -1741,6 +1765,18 @@ class FindTest(KastRecipeCase):
         result, _ = self.run_recipe([self.declarations()], "find", "value", text=True)
         self.assertIn("Kast does not import the included build build-logic. Read its matches in source, and state that"
                       " Kast did not resolve them.", result.stdout.splitlines())
+
+    def test_a_boundary_rejection_prints_whole_with_its_recovery_and_status(self) -> None:
+        # Before #1778's fix the guard missed the lowercase boundary status, and find read the rejection as an
+        # empty declaration list. The document names no query rejection, so it prints whole with its status.
+        (self.directory / "a.kt").write_text("fun value() = 1\n")
+        boundary = json.loads((FIXTURES / "answers.json").read_text())["boundaryRejected"]
+        plan = [fixture("boundaryRejected", "query", "--name", "value", *FIND_FIELDS, status=6)]
+        result, _ = self.run_recipe(plan, "find", "value")
+        self.assertEqual(6, result.returncode, result.stderr)
+        self.assertEqual(boundary, json.loads(result.stdout))
+        self.assertEqual("INVALID_GRADLE_HOME", json.loads(result.stdout)["document"]["failure"])
+        self.assertIn("GRADLE_USER_HOME", json.loads(result.stdout)["document"]["recovery"])
 
     def test_a_rejected_or_incomplete_search_names_its_reason_and_lists_the_text(self) -> None:
         (self.directory / "a.kt").write_text("fun value() = 1\n")
