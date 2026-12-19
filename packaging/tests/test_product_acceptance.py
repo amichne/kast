@@ -9,7 +9,7 @@ import os
 import sys
 import tempfile
 import unittest
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from unittest.mock import patch
@@ -980,7 +980,7 @@ class AcceptanceTest(unittest.TestCase):
         ]
         published = {**asdict(current), "schemaVersion": 3, "completedCases": published_cases}
 
-        def raw(document: dict[str, object]) -> bytes:
+        def raw(document: Mapping[str, object]) -> bytes:
             return (json.dumps(document, separators=(",", ":")) + "\n").encode()
 
         decoded = acceptance.decode(raw(published), selected, "c" * 64, "linux-x86_64")
