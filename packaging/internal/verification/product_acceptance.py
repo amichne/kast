@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import asdict, dataclass, replace
-from enum import StrEnum
+from enum import IntEnum, StrEnum
 from pathlib import Path
 from typing import Literal
 
@@ -32,7 +32,78 @@ class Case(StrEnum):
     REANALYSIS = "CALLER_REANALYSIS_AFTER_EDIT"
 
 
-# Published acceptance v1 proved only the original lifecycle inventory.
+class RetiredCase(StrEnum):
+    """A case that a published receipt proved for a surface that the product no longer ships."""
+
+    MCP = "MCP_SEMANTICS"
+
+
+class ReceiptVersion(IntEnum):
+    """A complete receipt's schema version. Each version proved one fixed, ordered inventory."""
+
+    WITH_MCP = 3
+    CLI_ONLY = 4
+
+
+CURRENT_RECEIPT = ReceiptVersion.CLI_ONLY
+
+
+def required_cases(version: ReceiptVersion) -> tuple[Case | RetiredCase, ...]:
+    """The cases, in order, that a receipt of `version` proved. A published list never changes."""
+    match version:
+        case ReceiptVersion.WITH_MCP:
+            return (
+                Case.FRESH,
+                Case.PASSIVE,
+                Case.CLI,
+                RetiredCase.MCP,
+                Case.RESTART,
+                Case.PARALLEL,
+                Case.ROOTS,
+                Case.EDIT,
+                Case.UPGRADE,
+                Case.UNINSTALL,
+                Case.SENTINELS,
+                Case.CALLERS,
+                Case.JAVA,
+                Case.UNKNOWN,
+                Case.HOST,
+                Case.CLEANUP,
+                Case.REANALYSIS,
+            )
+        case ReceiptVersion.CLI_ONLY:
+            return (
+                Case.FRESH,
+                Case.PASSIVE,
+                Case.CLI,
+                Case.RESTART,
+                Case.PARALLEL,
+                Case.ROOTS,
+                Case.EDIT,
+                Case.UPGRADE,
+                Case.UNINSTALL,
+                Case.SENTINELS,
+                Case.CALLERS,
+                Case.JAVA,
+                Case.UNKNOWN,
+                Case.HOST,
+                Case.CLEANUP,
+                Case.REANALYSIS,
+            )
+
+
+def receipt_version(raw: bytes) -> ReceiptVersion:
+    """Parse the schema version of complete receipt bytes into a known version."""
+    if len(raw) > MAXIMUM_RECEIPT_BYTES:
+        raise ValueError("installed acceptance identity")
+    value = product.document(raw)
+    if not product.mapping(value):
+        raise ValueError("installed acceptance identity")
+    version = value.get("schemaVersion")
+    known = {item.value: item for item in ReceiptVersion}
+    if type(version) is not int or version not in known:
+        raise ValueError("installed acceptance identity")
+    return known[version]
 
 
 @dataclass(frozen=True)
@@ -47,8 +118,8 @@ class Receipt:
     baselineBundleSha256: str
     baselineRuntimeSha256: str
     baselineControlSha256: str
-    completedCases: tuple[Case, ...]
-    schemaVersion: int = 3
+    completedCases: tuple[Case | RetiredCase, ...]
+    schemaVersion: int = CURRENT_RECEIPT.value
     qualificationStage: str = "INSTALLED_PRODUCT_NATIVE"
     qualification: str = "COMPLETE"
 
@@ -72,6 +143,10 @@ PART_CASES: dict[Part, tuple[Case, ...]] = {
 }
 
 
+# A part never outlives its run: `join` admits only parts that the same code wrote.
+PART_RECEIPT_VERSION = 1
+
+
 @dataclass(frozen=True)
 class PartReceipt:
     """Evidence of one part. No release reader admits it; only `join` makes a receipt."""
@@ -88,7 +163,7 @@ class PartReceipt:
     baselineRuntimeSha256: str
     baselineControlSha256: str
     completedCases: tuple[Case, ...]
-    schemaVersion: int = 1
+    schemaVersion: int = PART_RECEIPT_VERSION
     qualificationStage: str = "INSTALLED_PRODUCT_NATIVE_PART"
     qualification: str = "PARTIAL"
 
@@ -144,8 +219,10 @@ class _Bindings:
 
 
 def decode(raw: bytes, record: product.ProductRecord, digest: str, target: str) -> Receipt:
-    required = tuple(Case)
-    bindings = _admit(raw, record, digest, target, Receipt, required)
+    """Admit a complete receipt against the case inventory of its own published version."""
+    version = receipt_version(raw)
+    required = required_cases(version)
+    bindings = _admit(raw, record, digest, target, Receipt, version.value, required)
     return Receipt(
         digest,
         record.sourceRevision,
@@ -158,6 +235,7 @@ def decode(raw: bytes, record: product.ProductRecord, digest: str, target: str) 
         bindings.baselineRuntimeSha256,
         bindings.baselineControlSha256,
         required,
+        version.value,
     )
 
 
@@ -165,7 +243,7 @@ def decode_part(
     raw: bytes, record: product.ProductRecord, digest: str, target: str, part: Part
 ) -> PartReceipt:
     required = PART_CASES[part]
-    bindings = _admit(raw, record, digest, target, PartReceipt, required)
+    bindings = _admit(raw, record, digest, target, PartReceipt, PART_RECEIPT_VERSION, required)
     value = product.document(raw)
     if not product.mapping(value) or value.get("part") != part.value:
         raise ValueError("installed acceptance part")
@@ -191,7 +269,8 @@ def join(parts: tuple[PartReceipt, ...]) -> Receipt:
         raise ValueError("installed acceptance parts")
     if len({replace(item, part=Part.FRESH, completedCases=()) for item in parts}) != 1:
         raise ValueError("installed acceptance parts used different products or baselines")
-    if sorted(case for item in parts for case in item.completedCases) != sorted(Case):
+    required = required_cases(CURRENT_RECEIPT)
+    if sorted(case for item in parts for case in item.completedCases) != sorted(required):
         raise ValueError("installed acceptance parts do not prove each case once")
     shared = parts[0]
     return Receipt(
@@ -205,7 +284,7 @@ def join(parts: tuple[PartReceipt, ...]) -> Receipt:
         shared.baselineBundleSha256,
         shared.baselineRuntimeSha256,
         shared.baselineControlSha256,
-        tuple(Case),
+        required,
     )
 
 
@@ -215,7 +294,8 @@ def _admit(
     digest: str,
     target: str,
     form: type[Receipt] | type[PartReceipt],
-    required: tuple[Case, ...],
+    version: int,
+    required: tuple[Case | RetiredCase, ...],
 ) -> _Bindings:
     fields = form.__dataclass_fields__
     value = product.document(raw)
@@ -224,7 +304,7 @@ def _admit(
         or not product.mapping(value)
         or set(value) != set(fields)
         or type(value.get("schemaVersion")) is not int
-        or value.get("schemaVersion") != fields["schemaVersion"].default
+        or value.get("schemaVersion") != version
         or value.get("qualificationStage") != fields["qualificationStage"].default
         or value.get("qualification") != fields["qualification"].default
         or value.get("buildRecordSha256") != digest
