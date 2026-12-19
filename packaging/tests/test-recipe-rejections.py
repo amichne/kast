@@ -30,7 +30,7 @@ CANDIDATE_FILES = '{"src/A.kt":["3","9"],"src/B.kt":4}'
 # Each reason that rejects the arguments rather than a valid request. It exits 2, as every Kast usage error does.
 USAGE_REASONS = {
     "ACCEPTED_COMPLETENESS_INVALID", "DECLARED_EFFECT_SET_IDS_INVALID", "FIELD_UNKNOWN", "FLAG_NOT_A_RELATION_SCOPE",
-    "FLAG_OWNED_BY_RECIPE", "FLOW_INVALID", "IMPACT_VIEW_CONFLICT", "MAX_DECLARATIONS_INVALID", "MAX_SITES_INVALID",
+    "FLAG_OWNED_BY_RECIPE", "FLOW_INVALID", "IMPACT_VIEW_CONFLICT", "MAX_DECLARATIONS_INVALID", "MAX_USES_INVALID",
     "NAME_INVALID", "PACKAGE_NAME_INVALID", "PATH_INDEX_INVALID", "REQUEST_TAKES_ONE_FILE", "SEED_INDEX_INVALID",
     "VALUE_NOT_REPRESENTABLE", "WALK_DEPTH_INVALID", "WALK_DISPATCH_REQUIRES_CALLERS", "WALK_RELATION_INVALID",
 }
@@ -139,13 +139,13 @@ class RejectionContractTest(unittest.TestCase):
         code = "\n".join(line for line in RECIPE.read_text(encoding="utf-8").splitlines()
                          if not line.lstrip().startswith("#"))
         named = set(re.findall(r"\brefuse ([A-Z][A-Z_]*)\b", code))
-        named |= set(re.findall(r'type: "recipe_rejected", reason: "([A-Z_]+)"', code))
+        named |= set(re.findall(r'type: "RECIPE_REJECTED", reason: "([A-Z_]+)"', code))
         self.assertNotRegex(code, r'\brefuse "?\$', "a reason chosen at run time escapes this check")
         self.assertEqual(set(schema()["$defs"]), named)
 
     def test_the_recipe_writes_no_rejection_by_hand(self) -> None:
         recipe = RECIPE.read_text(encoding="utf-8")
-        printed = [line for line in recipe.splitlines() if re.search(r"""printf[^|]*'\{"type":"recipe_rejected\"""", line)]
+        printed = [line for line in recipe.splitlines() if re.search(r"""printf[^|]*'\{"type":"RECIPE_REJECTED\"""", line)]
         self.assertEqual([], printed)
 
     def test_a_property_outside_the_jq_projection_shape_is_reason_only(self) -> None:
@@ -164,7 +164,7 @@ class GeneratorRefusalTest(unittest.TestCase):
         self.generator = load_generator()
 
     def variant(self, reason: str, **extra: dict) -> dict:
-        properties = {"type": {"const": "recipe_rejected"}, "reason": {"const": reason}, **extra}
+        properties = {"type": {"const": "RECIPE_REJECTED"}, "reason": {"const": reason}, **extra}
         return {"type": "object", "x-recipe-exit": "refusal", "additionalProperties": False, "required": list(properties),
                 "properties": properties}
 
@@ -185,7 +185,7 @@ class GeneratorRefusalTest(unittest.TestCase):
             refusal.REASON_INVALID: json.dumps(self.schema_of(lower=self.variant("lower"))),
             refusal.REASON_INVALID + "/mismatch": json.dumps(self.schema_of(A=self.variant("B"))),
             refusal.ENVELOPE_INVALID: json.dumps(self.schema_of(A={**self.variant("A"), "properties": {
-                "reason": {"const": "A"}, "type": {"const": "recipe_rejected"}}, "required": ["reason", "type"]})),
+                "reason": {"const": "A"}, "type": {"const": "RECIPE_REJECTED"}}, "required": ["reason", "type"]})),
             refusal.PROPERTY_UNSUPPORTED: json.dumps(self.schema_of(A=self.variant("A", n={"type": "number"}))),
             refusal.EXIT_INVALID: json.dumps(self.schema_of(A={**self.variant("A"), "x-recipe-exit": "warning"})),
             refusal.EXIT_INVALID + "/absent": json.dumps(self.schema_of(

@@ -47,7 +47,7 @@ internal class ImpactReviewedScopeFixture {
                 ),
                 base.offset(0),
                 base.text("f7d71cc1a37a29843d8e3a0b660afa358bdf0f8ac3ffb566a0e79c004f7ffd05"),
-                QueryCallbackDependencyContractProvenanceDocument.KOTLIN_BINARY_CONTRACT,
+                QueryCallbackDependencyContractProvenanceDocument.BINARY_CONTRACT,
                 QueryCallbackDependencyInvocationKindDocument.EXACTLY_ONCE,
             ),
             ImpactDeclaredCallbackResultEffectDocument.UNSPECIFIED,

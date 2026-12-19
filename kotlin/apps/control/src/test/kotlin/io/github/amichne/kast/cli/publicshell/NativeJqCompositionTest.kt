@@ -128,7 +128,7 @@ class NativeJqCompositionTest {
                 val output = Files.readString(temporary.resolve("$label.stdout"))
                 val diagnostic = Files.readString(temporary.resolve("$label.stderr"))
                 val document = Json.parseToJsonElement(output).jsonObject
-                assertEquals("jq_rejected", document.getValue("type").jsonPrimitive.content)
+                assertEquals("JQ_REJECTED", document.getValue("type").jsonPrimitive.content)
                 assertEquals(failure, document.getValue("failure").jsonPrimitive.content)
                 assertFalse((output + diagnostic).contains("private native payload"))
             }

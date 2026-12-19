@@ -5,18 +5,18 @@
   },
   "kind": "FUNCTION",
   "range": {
-    "startInclusive": 2,
-    "endExclusive": 5
+    "start_inclusive": 2,
+    "end_exclusive": 5
   },
-  "ownerIdentity": "canonical-signature-sha256-v1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-  "ownerRange": {
-    "startInclusive": 0,
-    "endExclusive": 10
+  "owner_identity": "canonical-signature-sha256-v1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "owner_range": {
+    "start_inclusive": 0,
+    "end_exclusive": 10
   },
-  "lexicalOwners": [
+  "lexical_owners": [
     {
-      "startInclusive": 1,
-      "endExclusive": 9
+      "start_inclusive": 1,
+      "end_exclusive": 9
     }
   ],
   "extra": "unproven"

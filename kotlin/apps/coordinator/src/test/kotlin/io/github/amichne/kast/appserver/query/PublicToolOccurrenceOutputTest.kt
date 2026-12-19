@@ -62,7 +62,7 @@ class PublicToolOccurrenceOutputTest {
         assertEquals(
             "OCCURRENCES",
             request
-                .getValue("terminalStep")
+                .getValue("terminal_step")
                 .jsonObject
                 .getValue("output")
                 .jsonObject

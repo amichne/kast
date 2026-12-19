@@ -26,20 +26,20 @@ class ImpactImplementationShapeTest {
         assertEquals(
             setOf(
                 "question",
-                "subjectFingerprint",
+                "subject_fingerprint",
                 "provider",
                 "facts",
-                "encodedBytes",
-                "examinedWorkUnits",
-                "resultCount",
+                "encoded_bytes",
+                "examined_work_units",
+                "result_count",
                 "omissions",
-                "scopeExclusions",
+                "scope_exclusions",
                 "coverage",
             ),
             target.getValue("dispatch").jsonObject.keys,
         )
         assertEquals(
-            setOf("module", "buildRoot", "projectPath", "sourceSet", "sourceRoot", "sourceKind", "provenance"),
+            setOf("module", "build_root", "project_path", "source_set", "source_root", "source_kind", "provenance"),
             target.getValue("ownership").jsonObject.getValue("root").jsonObject.keys,
         )
         val direct =

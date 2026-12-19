@@ -42,18 +42,18 @@ internal sealed interface QueryReferenceWireDocument {
     val token: String
 
     @Serializable
-    @SerialName("exact-symbol")
+    @SerialName("EXACT_SYMBOL")
     data class ExactSymbol(override val token: String) : QueryReferenceWireDocument
 }
 
 @Serializable
 internal enum class QueryDeclarationKindWireDocument {
-    @SerialName("class") CLASS,
-    @SerialName("constructor") CONSTRUCTOR,
-    @SerialName("enum-entry") ENUM_ENTRY,
-    @SerialName("function") FUNCTION,
-    @SerialName("property") PROPERTY,
-    @SerialName("type-alias") TYPE_ALIAS,
+    CLASS,
+    CONSTRUCTOR,
+    ENUM_ENTRY,
+    FUNCTION,
+    PROPERTY,
+    TYPE_ALIAS,
 }
 
 @Serializable
@@ -136,10 +136,10 @@ internal sealed interface QueryRunRejectionWireDocument {
         val cause: io.github.amichne.kast.protocol.contract.ImpactPresentationFailureDocument
     ) : QueryRunRejectionWireDocument
 
-    @Serializable @SerialName("workspace-not-ready") data object WorkspaceNotReady : QueryRunRejectionWireDocument
+    @Serializable @SerialName("WORKSPACE_NOT_READY") data object WorkspaceNotReady : QueryRunRejectionWireDocument
 
     @Serializable
-    @SerialName("reference-rejected")
+    @SerialName("REFERENCE_REJECTED")
     data class ReferenceRejected(
         val position: Int,
         val reason: QueryReferenceRejectionReasonWireDocument,
@@ -149,10 +149,10 @@ internal sealed interface QueryRunRejectionWireDocument {
     ) : QueryRunRejectionWireDocument
 
     @Serializable
-    @SerialName("step-reference-rejected")
+    @SerialName("STEP_REFERENCE_REJECTED")
     data class StepReferenceRejected(
-        val stepPosition: Int,
-        val referencePosition: Int,
+        @SerialName("step_position") val stepPosition: Int,
+        @SerialName("reference_position") val referencePosition: Int,
         val reason: QueryReferenceRejectionReasonWireDocument,
         @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
         @SerialName("authority_mismatch")
@@ -160,14 +160,14 @@ internal sealed interface QueryRunRejectionWireDocument {
     ) : QueryRunRejectionWireDocument
 
     @Serializable
-    @SerialName("source-rejected")
+    @SerialName("SOURCE_REJECTED")
     data class SourceRejected(
         val kind: QueryDeclarationKindWireDocument,
         val reason: QuerySourceRejectionReasonWireDocument,
     ) : QueryRunRejectionWireDocument
 
     @Serializable
-    @SerialName("execution-rejected")
+    @SerialName("EXECUTION_REJECTED")
     data class ExecutionRejected(
         val reason: QueryExecutionRejectionWireDocument,
         @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
@@ -178,7 +178,7 @@ internal sealed interface QueryRunRejectionWireDocument {
 
 @Serializable
 internal enum class QuerySourceRejectionReasonWireDocument {
-    @SerialName("unsupported-declaration-kind") UNSUPPORTED_DECLARATION_KIND
+    UNSUPPORTED_DECLARATION_KIND
 }
 
 internal object CanonicalQuerySerializers {

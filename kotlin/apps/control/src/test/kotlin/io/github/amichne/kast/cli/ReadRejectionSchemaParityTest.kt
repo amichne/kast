@@ -42,13 +42,13 @@ class ReadRejectionSchemaParityTest {
             verify(
                 CanonicalOperationWireBindings.sourceRead,
                 reason,
-                reason.name.lowercase().replace('_', '-'),
+                reason.name,
                 CanonicalSourceReadCliDocuments::project,
             )
             verify(
                 CanonicalOperationWireBindings.sourceRead,
                 AdmittedSourceReadRejection(reason, report),
-                reason.name.lowercase().replace('_', '-'),
+                reason.name,
                 CanonicalSourceReadCliDocuments::project,
                 admitted = true,
             )
@@ -88,7 +88,7 @@ class ReadRejectionSchemaParityTest {
             assertRejects(binding.operation, document.with("reason", JsonPrimitive("unclassified-test-reason")))
         }
         assertEquals(binding.operation.id.value, document.getValue("operation").jsonPrimitive.content)
-        assertEquals("rejected", document.getValue("status").jsonPrimitive.content)
+        assertEquals("REJECTED", document.getValue("status").jsonPrimitive.content)
         assertEquals(expectedReason, document.getValue("reason").jsonPrimitive.content)
         assertTrue(validate(binding.operation, document).isEmpty(), "$reason must retain its installed schema proof")
 

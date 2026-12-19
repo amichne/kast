@@ -52,11 +52,11 @@ class PublicQueryGenerationTest(unittest.TestCase):
                           for value in definitions['Source']['anyOf']])
         self.assertEqual(['EXPAND_RELATION'], [definitions[value['$ref'].split('/')[-1]]['properties']['type']['enum'][0]
                          for value in definitions['Step']['anyOf']])
-        self.assertEqual({'maxResults', 'maxReturnedBytes'}, set(definitions['ExecutionBudget']['properties']))
+        self.assertEqual({'max_results', 'max_returned_bytes'}, set(definitions['ExecutionBudget']['properties']))
         self.assertEqual('Query minimum: 4096 UTF-8 bytes.',
-                         definitions['ExecutionBudget']['properties']['maxReturnedBytes']['description'])
+                         definitions['ExecutionBudget']['properties']['max_returned_bytes']['description'])
         self.assertEqual(['RUNNER_CONTROLLED', None],
-                         definitions['Run']['properties']['executionMode']['anyOf'][0]['enum'])
+                         definitions['Run']['properties']['execution_mode']['anyOf'][0]['enum'])
         self.assertNotIn('ImpactDeclarationReference', definitions)
         self.assertNotIn('AllSource', definitions)
         self.assertLessEqual(len(json.dumps(schema, separators=(',', ':')).encode()), 10_000)
@@ -124,8 +124,8 @@ class PublicQueryGenerationTest(unittest.TestCase):
         self.assertIn('advanced/', index)
 
     def test_focused_topics_follow_canonical_enums_and_defaults(self):
-        self.authority['$defs']['SearchSource']['properties']['nameMatch']['enum'] = ['EXACT', 'NEW_MATCH', None]
-        self.authority['$defs']['SearchSource']['properties']['nameMatch']['default'] = 'NEW_MATCH'
+        self.authority['$defs']['SearchSource']['properties']['name_match']['enum'] = ['EXACT', 'NEW_MATCH', None]
+        self.authority['$defs']['SearchSource']['properties']['name_match']['default'] = 'NEW_MATCH'
         topic = generator.render_tools(self.authority)[ROOT / 'agent-tools/references/query-topics/declarations.md']
         self.assertIn('NEW_MATCH', topic)
         self.assertIn('default: `"NEW_MATCH"`', topic)
@@ -141,16 +141,16 @@ class PublicQueryGenerationTest(unittest.TestCase):
         examples = json.loads(generated[root / "query-examples.json"])
         interface = next(example for example in examples if example["name"] == "scopedInterfaceDeclaration")
         source = interface["arguments"]["request"]["source"]
-        self.assertEqual(["CLASS"], source["declarationKinds"])
-        self.assertEqual("OrderRepository", source["declarationName"])
+        self.assertEqual(["CLASS"], source["declaration_kinds"])
+        self.assertEqual("OrderRepository", source["declaration_name"])
         self.assertEqual("PACKAGE", source["scope"]["type"])
-        self.assertIn("INTERFACE", self.authority["tools"][0]["invalidExamples"]["interfaceIsNotAKind"]["value"]["request"]["source"]["declarationKinds"])
+        self.assertIn("INTERFACE", self.authority["tools"][0]["invalidExamples"]["interfaceIsNotAKind"]["value"]["request"]["source"]["declaration_kinds"])
 
     def test_advanced_reference_enum_values_follow_the_authority(self):
-        self.authority["$defs"]["SearchSource"]["properties"]["nameMatch"]["enum"] = ["EXACT", "NEW_MATCH", None]
+        self.authority["$defs"]["SearchSource"]["properties"]["name_match"]["enum"] = ["EXACT", "NEW_MATCH", None]
         generated = generator.render_tools(self.authority)
         schema = json.loads(generated[ROOT / "agent-tools/references/query-schema.json"])
-        self.assertEqual(["EXACT", "NEW_MATCH", None], schema["$defs"]["SearchSource"]["properties"]["nameMatch"]["enum"])
+        self.assertEqual(["EXACT", "NEW_MATCH", None], schema["$defs"]["SearchSource"]["properties"]["name_match"]["enum"])
         brief = generated[ROOT / "agent-tools/references/onboarding.md"]
         self.assertIn("Use `find`", brief)
         self.assertNotIn("EXACT|FUZZY", brief)
@@ -185,7 +185,7 @@ class PublicQueryGenerationTest(unittest.TestCase):
         parameters = json.loads(generated[generator.RESOURCES / "query_symbols.parameters.json"])
         definitions = parameters["$defs"]
         self.assertIn('Query minimum: 4096 UTF-8 bytes.',
-                      definitions['ExecutionBudget']['properties']['maxReturnedBytes']['description'])
+                      definitions['ExecutionBudget']['properties']['max_returned_bytes']['description'])
         self.assertEqual(
             {"$ref": "#/$defs/ImpactDeclarationReference"},
             definitions["ImpactDeclaration"]["properties"]["declaration"],
@@ -219,16 +219,16 @@ class PublicQueryGenerationTest(unittest.TestCase):
             definitions = schema["$defs"]
             # Omitted or null source-set filters include every imported set in scope.
             domain = definitions["ImpactSourceDomain"]
-            sets = domain["properties"]["sourceSets"]
+            sets = domain["properties"]["source_sets"]
             self.assertEqual(["array", "null"], sets["type"])
             self.assertEqual(1, sets["minItems"])
-            self.assertEqual("openai" in name, "sourceSets" in domain["required"])
+            self.assertEqual("openai" in name, "source_sets" in domain["required"])
             sets["type"] = "array"
             sets.pop("description")
             if "openai" not in name:
-                domain["required"].insert(1, "sourceSets")
+                domain["required"].insert(1, "source_sets")
             for owner in ("DirectoryScope", "PackageScope"):
-                sets = definitions[owner]["properties"]["sourceSetNames"]
+                sets = definitions[owner]["properties"]["source_set_names"]
                 self.assertEqual(["array", "null"], sets["type"])
                 self.assertEqual(1, sets["minItems"])
                 self.assertIn("all imported Gradle source sets", sets["description"])
@@ -248,11 +248,11 @@ class PublicQueryGenerationTest(unittest.TestCase):
             # Issued producer candidates add a strict, epoch-bound invocation range to IMPACT input.
             candidate = {"$ref": "#/$defs/ImpactReferenceText"}
             expected_candidate = {"anyOf": [candidate, {"type": "null"}]}
-            self.assertEqual(expected_candidate, definitions["ImpactProducer"]["properties"].pop("candidateRef"))
-            if "candidateRef" in definitions["ImpactProducer"]["required"]:
-                definitions["ImpactProducer"]["required"].remove("candidateRef")
+            self.assertEqual(expected_candidate, definitions["ImpactProducer"]["properties"].pop("candidate_ref"))
+            if "candidate_ref" in definitions["ImpactProducer"]["required"]:
+                definitions["ImpactProducer"]["required"].remove("candidate_ref")
             # An enumeration also lists constructors, which have no name for a search to match.
-            all_kinds = definitions["AllSource"]["properties"]["declarationKinds"]
+            all_kinds = definitions["AllSource"]["properties"]["declaration_kinds"]
             self.assertEqual("CONSTRUCTOR", all_kinds["items"]["enum"].pop(1))
             self.assertEqual(6, all_kinds["maxItems"])
             all_kinds["maxItems"] = 5
@@ -274,19 +274,19 @@ class PublicQueryGenerationTest(unittest.TestCase):
             if 'openai' in name:
                 definitions['ReadResultAction']['required'].remove('detail')
             # Declared effect set selection adds one optional RUN field and its closed definition.
-            definitions['RunAction']['properties'].pop('declaredEffects')
+            definitions['RunAction']['properties'].pop('declared_effects')
             if 'openai' in name:
-                definitions['RunAction']['required'].remove('declaredEffects')
+                definitions['RunAction']['required'].remove('declared_effects')
             del definitions['DeclaredEffectSets']
             # Accepted completeness adds one optional RUN field.
-            definitions['RunAction']['properties'].pop('acceptedCompleteness')
+            definitions['RunAction']['properties'].pop('accepted_completeness')
             if 'openai' in name:
-                definitions['RunAction']['required'].remove('acceptedCompleteness')
+                definitions['RunAction']['required'].remove('accepted_completeness')
             # The opt-in WALK dispatch adds one optional field.
             definitions['Walk']['properties'].pop('dispatch')
             if 'openai' in name:
                 definitions['Walk']['required'].remove('dispatch')
-            definitions['ReferenceSource']['properties']['symbolRefs']['items']['description'] = (
+            definitions['ReferenceSource']['properties']['symbol_refs']['items']['description'] = (
                 'Opaque exact-symbol reference returned by Kast. Copy the token verbatim; '
                 'do not construct, edit, or substitute a candidate reference.'
             )
@@ -294,7 +294,7 @@ class PublicQueryGenerationTest(unittest.TestCase):
                 "Optional offset in the retained result's evidence. It is independent of the row presentation cursor "
                 "and performs no semantic execution. Omission or null preserves the existing evidence presentation."
             )
-            definitions['ExecutionBudget']['properties']['maxReturnedBytes']['description'] = (
+            definitions['ExecutionBudget']['properties']['max_returned_bytes']['description'] = (
                 'Encoded response allowance in bytes. Omission uses KAST_READ_SEMANTIC_RETURNED_BYTES.'
             )
 
@@ -307,7 +307,29 @@ class PublicQueryGenerationTest(unittest.TestCase):
                     return expand(definitions[node["$ref"][len("#/$defs/"):]])
                 return {key: expand(value) for key, value in node.items() if key != "$defs"}
 
-            encoded = json.dumps(expand(schema), sort_keys=True, separators=(",", ":"))
+            # Contract 24 spells every request field in snake_case. Restore the prior camelCase names.
+            prior_names = {"accepted_completeness": "acceptedCompleteness", "after_lines": "afterLines", "before_lines": "beforeLines", "candidate_ref": "candidateRef", "compiler_identity": "compilerIdentity", "content_view": "contentView", "declaration_kinds": "declarationKinds", "declaration_name": "declarationName", "declared_effects": "declaredEffects", "exact_target": "exactTarget", "execution_budget": "executionBudget", "execution_mode": "executionMode", "expansion_scope": "expansionScope", "generated_sources": "generatedSources", "include_subdirectories": "includeSubdirectories", "include_subpackages": "includeSubpackages", "left_name": "leftName", "local_declarations": "localDeclarations", "max_diagnostics": "maxDiagnostics", "max_elapsed_ms": "maxElapsedMs", "max_lines": "maxLines", "max_results": "maxResults", "max_returned_bytes": "maxReturnedBytes", "max_work_units": "maxWorkUnits", "maximum_depth": "maximumDepth", "maximum_edges_per_node": "maximumEdgesPerNode", "name_match": "nameMatch", "package_name": "packageName", "reference_version": "referenceVersion", "relative_directory_path": "relativeDirectoryPath", "relative_path": "relativePath", "requested_sites": "requestedSites", "right_name": "rightName", "row_ids": "rowIds", "schema_version": "schemaVersion", "source_policy": "sourcePolicy", "source_set_names": "sourceSetNames", "source_sets": "sourceSets", "symbol_refs": "symbolRefs", "terminal_step": "terminalStep"}
+
+            def prior(node):
+                if isinstance(node, list):
+                    return [prior(value) for value in node]
+                if not isinstance(node, dict):
+                    return node
+                renamed = {}
+                for key, value in node.items():
+                    if key == "properties" and isinstance(value, dict):
+                        renamed[key] = {prior_names.get(name, name): prior(child) for name, child in value.items()}
+                    elif key == "required" and isinstance(value, list):
+                        renamed[key] = [prior_names.get(name, name) for name in value]
+                    elif key == "description" and isinstance(value, str):
+                        renamed[key] = re.sub(
+                            r"\b(" + "|".join(prior_names) + r")\b", lambda match: prior_names[match.group(1)], value
+                        )
+                    else:
+                        renamed[key] = prior(value)
+                return renamed
+
+            encoded = json.dumps(prior(expand(schema)), sort_keys=True, separators=(",", ":"))
             self.assertEqual(digest, hashlib.sha256(encoded.encode()).hexdigest(), name)
 
     def test_unknown_loading_policy_rejects(self):
@@ -322,15 +344,15 @@ class PublicQueryGenerationTest(unittest.TestCase):
         for name in ("query_symbols.parameters.json", "query_symbols.openai-parameters.json"):
             definitions = json.loads(generated[generator.RESOURCES / name])["$defs"]
             run = definitions["RunAction"]
-            self.assertIn("terminalStep", run["required"])
-            self.assertEqual({"$ref": "#/$defs/TerminalStep"}, run["properties"]["terminalStep"])
+            self.assertIn("terminal_step", run["required"])
+            self.assertEqual({"$ref": "#/$defs/TerminalStep"}, run["properties"]["terminal_step"])
             self.assertNotIn("output", run["properties"])
             self.assertEqual(
                 [{"$ref": "#/$defs/Emit"}, {"$ref": "#/$defs/Trace"}],
                 definitions["TerminalStep"]["anyOf"],
             )
             self.assertNotIn({"$ref": "#/$defs/Trace"}, definitions["Step"]["anyOf"])
-            for variant, keys in (("Emit", {"type", "output"}), ("Trace", {"type", "output", "expansionScope"})):
+            for variant, keys in (("Emit", {"type", "output"}), ("Trace", {"type", "output", "expansion_scope"})):
                 node = definitions[variant]
                 self.assertEqual(keys, set(node["properties"]))
                 self.assertIs(False, node["additionalProperties"])
@@ -360,9 +382,9 @@ class PublicQueryGenerationTest(unittest.TestCase):
     def test_library_discovery_admits_only_an_exact_name_and_package(self):
         source = self.authority["$defs"]["LibrarySource"]
         self.assertEqual(["SEARCH_LIBRARY"], source["properties"]["type"]["enum"])
-        self.assertEqual(["type", "declarationName", "packageName"], source["required"])
+        self.assertEqual(["type", "declaration_name", "package_name"], source["required"])
         self.assertFalse(source["additionalProperties"])
-        self.assertEqual({"type", "declarationName", "packageName"}, set(source["properties"]))
+        self.assertEqual({"type", "declaration_name", "package_name"}, set(source["properties"]))
         references = [branch.get("$ref") for branch in self.authority["$defs"]["Source"]["anyOf"]]
         self.assertIn("#/$defs/LibrarySource", references)
 
@@ -402,7 +424,7 @@ class PublicQueryGenerationTest(unittest.TestCase):
         self.assertLessEqual(len(trace.splitlines()), 400)
 
     def test_source_documents_and_line_defaults_retain_their_schema_owner(self):
-        self.authority['$defs']['SourceTextWindow']['properties']['beforeLines']['default'] = 7
+        self.authority['$defs']['SourceTextWindow']['properties']['before_lines']['default'] = 7
         generated = generator.render_tools(self.authority)
         source = generated[ROOT / 'kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolSourceDocuments.kt']
         ingress = generated[ROOT / 'kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDocuments.kt']
@@ -444,12 +466,12 @@ class PublicQueryGenerationTest(unittest.TestCase):
                     generator.validate_authority(authority)
 
     def test_conflicting_requiredness_rejects(self):
-        self.authority["$defs"]["Walk"]["required"].append("maximumDepth")
+        self.authority["$defs"]["Walk"]["required"].append("maximum_depth")
         with self.assertRaisesRegex(ValueError, "permit omission"):
             generator.validate_authority(self.authority)
 
     def test_unresolved_reference_rejects(self):
-        self.authority["$defs"]["Walk"]["properties"]["maximumDepth"]["$ref"] = "#/$defs/NoSuchDepth"
+        self.authority["$defs"]["Walk"]["properties"]["maximum_depth"]["$ref"] = "#/$defs/NoSuchDepth"
         with self.assertRaisesRegex(ValueError, "unresolved"):
             generator.validate_authority(self.authority)
 

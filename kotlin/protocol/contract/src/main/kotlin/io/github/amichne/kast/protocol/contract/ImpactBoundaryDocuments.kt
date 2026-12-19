@@ -13,7 +13,9 @@ import kotlinx.serialization.json.JsonClassDiscriminator
 data class ImpactInvocationReferenceDocument(
     val range: ImpactSourceRangeDocument,
     val callable: ImpactDeclarationReferenceDocument,
-    @EncodeDefault val executionOwner: ImpactExecutionOwnerDocument = ImpactExecutionOwnerDocument.Declaration,
+    @EncodeDefault
+    @SerialName("execution_owner")
+    val executionOwner: ImpactExecutionOwnerDocument = ImpactExecutionOwnerDocument.Declaration,
 )
 
 @Serializable
@@ -44,7 +46,7 @@ sealed interface ImpactExecutionOwnerDocument {
 data class ImpactCapturedBodyDocument(
     @Serializable(with = WorkspaceFileTextSerializer::class) val file: ProtocolText,
     val range: ImpactSourceRangeDocument,
-    val compilerIdentity: ProtocolText,
+    @SerialName("compiler_identity") val compilerIdentity: ProtocolText,
 )
 
 @Serializable
@@ -52,12 +54,13 @@ data class ImpactCaptureInvocationDocument(
     val body: ImpactCapturedBodyDocument,
     val enclosing: ImpactDeclarationReferenceDocument,
     val supply: ImpactInvocationReferenceDocument,
-    val supplyOwner: ImpactCapturedBodyDocument,
+    @SerialName("supply_owner") val supplyOwner: ImpactCapturedBodyDocument,
     val parameter: ImpactSourceRangeDocument,
     val position: ProtocolOffset,
     val invocation: ImpactSourceRangeDocument,
-    val invocationOwner: ImpactCapturedBodyDocument,
+    @SerialName("invocation_owner") val invocationOwner: ImpactCapturedBodyDocument,
     @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("supply_target")
     val supplyTarget: ImpactCallTargetDocument = ImpactCallTargetDocument.Direct,
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @ProtocolCollectionConstraint(maximumItems = 32)
@@ -67,14 +70,15 @@ data class ImpactCaptureInvocationDocument(
 /** An ordered formal-to-formal edge retains the exact selected source-call frame. */
 @Serializable
 data class ImpactCallbackForwardingDocument(
-    val sourceParameter: ImpactSourceRangeDocument,
-    val sourcePosition: ProtocolOffset,
+    @SerialName("source_parameter") val sourceParameter: ImpactSourceRangeDocument,
+    @SerialName("source_position") val sourcePosition: ProtocolOffset,
     val argument: ImpactSourceRangeDocument,
-    val targetFrame: ImpactCallFrameDocument,
+    @SerialName("target_frame") val targetFrame: ImpactCallFrameDocument,
     val parameter: ImpactSourceRangeDocument,
     val position: ProtocolOffset,
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @ProtocolCollectionConstraint(maximumItems = 1024)
+    @SerialName("callable_transfers")
     val callableTransfers: BoundedProtocolList<ImpactCompilerTransferDocument> = EmptyImpactCallbackTransfers,
 )
 
@@ -125,15 +129,20 @@ data class ImpactValueSiteReferenceDocument(
     val enclosing: ImpactDeclarationReferenceDocument,
     val range: ImpactSourceRangeDocument,
     val role: ImpactValueRoleDocument,
-    @EncodeDefault val executionOwner: ImpactExecutionOwnerDocument = ImpactExecutionOwnerDocument.Declaration,
+    @EncodeDefault
+    @SerialName("execution_owner")
+    val executionOwner: ImpactExecutionOwnerDocument = ImpactExecutionOwnerDocument.Declaration,
     @EncodeDefault
     @ProtocolCollectionConstraint(maximumItems = 8)
+    @SerialName("value_path")
     val valuePath: BoundedProtocolList<ImpactValuePathSegmentDocument> = EmptyImpactValuePath,
     @EncodeDefault
     @ProtocolCollectionConstraint(maximumItems = 32)
+    @SerialName("call_stack")
     val callStack: BoundedProtocolList<ImpactCallFrameDocument> = EmptyImpactCallStack,
     @Required val conditions: BoundedProtocolList<ImpactValueConditionDocument> = EmptyImpactConditions,
     @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("local_version")
     val localVersion: ImpactLocalVersionDocument = ImpactLocalVersionDocument.Unversioned,
 )
 

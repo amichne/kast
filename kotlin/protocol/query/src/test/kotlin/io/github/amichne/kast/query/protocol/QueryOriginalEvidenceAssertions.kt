@@ -60,7 +60,7 @@ internal fun assertUnavailableOriginalEvidence(rejection: QueryRunRejection.Comp
             .content,
     )
     assertFalse(serialized.containsKey("result"))
-    assertFalse(serialized.containsKey("nextQuery"))
+    assertFalse(serialized.containsKey("next_query"))
 }
 
 internal fun assertObservationOriginalEvidence(state: QueryEvidenceSummaryState) {

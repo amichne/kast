@@ -59,16 +59,16 @@ internal fun decodeToolRpcInput(bytes: ByteArray): Refinement<String, ToolRpcFai
 
 @Serializable
 internal sealed interface ToolRpcReply {
-    @Serializable @SerialName("catalog") data class Catalog(val catalog: ToolRpcCatalog) : ToolRpcReply
+    @Serializable @SerialName("CATALOG") data class Catalog(val catalog: ToolRpcCatalog) : ToolRpcReply
 
-    @Serializable @SerialName("complete") data class Complete(val document: JsonObject) : ToolRpcReply
+    @Serializable @SerialName("COMPLETE") data class Complete(val document: JsonObject) : ToolRpcReply
 
-    @Serializable @SerialName("partial") data class Qualified(val document: JsonObject) : ToolRpcReply
+    @Serializable @SerialName("PARTIAL") data class Qualified(val document: JsonObject) : ToolRpcReply
 
-    @Serializable @SerialName("rejected_document") data class RejectedDocument(val document: JsonObject) : ToolRpcReply
+    @Serializable @SerialName("REJECTED_DOCUMENT") data class RejectedDocument(val document: JsonObject) : ToolRpcReply
 
     @Serializable
-    @SerialName("rejected")
+    @SerialName("REJECTED")
     data class Rejected
     private constructor(
         val failure: ToolRpcFailure,

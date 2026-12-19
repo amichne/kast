@@ -65,43 +65,43 @@ internal object QueryDiscoveryBytesSerializer :
 
 @Serializable
 enum class QueryDiscoveryOrderDocument {
-    @SerialName("file-source-v3") FILE_SOURCE_V3,
-    @SerialName("named-candidate-v1") NAMED_CANDIDATE_V1,
+    FILE_SOURCE_V3,
+    NAMED_CANDIDATE_V1,
 }
 
 @Serializable
 enum class QueryDiscoveryBlockDocument {
-    @SerialName("partition-unavailable") PARTITION_UNAVAILABLE,
-    @SerialName("partition-capacity") PARTITION_CAPACITY,
-    @SerialName("retention-limit") RETENTION_LIMIT,
-    @SerialName("provider-unavailable") PROVIDER_UNAVAILABLE,
-    @SerialName("partial-provider") PARTIAL_PROVIDER,
-    @SerialName("insufficient-execution-grant") INSUFFICIENT_EXECUTION_GRANT,
-    @SerialName("item-byte-limit") ITEM_BYTE_LIMIT,
-    @SerialName("input-revision-exhausted") INPUT_REVISION_EXHAUSTED,
+    PARTITION_UNAVAILABLE,
+    PARTITION_CAPACITY,
+    RETENTION_LIMIT,
+    PROVIDER_UNAVAILABLE,
+    PARTIAL_PROVIDER,
+    INSUFFICIENT_EXECUTION_GRANT,
+    ITEM_BYTE_LIMIT,
+    INPUT_REVISION_EXHAUSTED,
 }
 
 @Serializable
 enum class QueryDiscoveryStopDocument {
-    @SerialName("result-limit-reached") RESULT_LIMIT_REACHED,
-    @SerialName("byte-limit-reached") BYTE_LIMIT_REACHED,
-    @SerialName("work-limit-reached") WORK_LIMIT_REACHED,
-    @SerialName("time-limit-reached") TIME_LIMIT_REACHED,
-    @SerialName("dumb-mode-transition") DUMB_MODE_TRANSITION,
-    @SerialName("provider-failure") PROVIDER_FAILURE,
-    @SerialName("unscoped-provider") UNSCOPED_PROVIDER,
-    @SerialName("unsupported-item") UNSUPPORTED_ITEM,
-    @SerialName("exact-definition-unavailable") EXACT_DEFINITION_UNAVAILABLE,
-    @SerialName("java-declarations-unread") JAVA_DECLARATIONS_UNREAD,
+    RESULT_LIMIT_REACHED,
+    BYTE_LIMIT_REACHED,
+    WORK_LIMIT_REACHED,
+    TIME_LIMIT_REACHED,
+    DUMB_MODE_TRANSITION,
+    PROVIDER_FAILURE,
+    UNSCOPED_PROVIDER,
+    UNSUPPORTED_ITEM,
+    EXACT_DEFINITION_UNAVAILABLE,
+    JAVA_DECLARATIONS_UNREAD,
 }
 
 @Serializable
 @JsonClassDiscriminator("kind")
 sealed interface QueryDiscoveryProgressDocument {
-    @Serializable @SerialName("exhausted") data object Exhausted : QueryDiscoveryProgressDocument
+    @Serializable @SerialName("EXHAUSTED") data object Exhausted : QueryDiscoveryProgressDocument
 
     @Serializable
-    @SerialName("resumable")
+    @SerialName("RESUMABLE")
     data class Resumable(
         @SerialName("completed_files") val completedFiles: QueryDiscoveryCountDocument,
         @SerialName("next_offset") val nextOffset: ProtocolOffset,
@@ -111,17 +111,17 @@ sealed interface QueryDiscoveryProgressDocument {
     ) : QueryDiscoveryProgressDocument
 
     @Serializable
-    @SerialName("blocked")
+    @SerialName("BLOCKED")
     data class Blocked(val cause: QueryDiscoveryBlockDocument) : QueryDiscoveryProgressDocument
 }
 
 @Serializable
 @JsonClassDiscriminator("kind")
 sealed interface QueryDiscoverySourceSetsDocument {
-    @Serializable @SerialName("all") data object All : QueryDiscoverySourceSetsDocument
+    @Serializable @SerialName("ALL") data object All : QueryDiscoverySourceSetsDocument
 
     @Serializable
-    @SerialName("exact")
+    @SerialName("EXACT")
     data class Exact(
         @ProtocolCollectionConstraint(minimumItems = 1, uniqueItems = true) val names: BoundedProtocolList<ProtocolText>
     ) : QueryDiscoverySourceSetsDocument
@@ -129,21 +129,21 @@ sealed interface QueryDiscoverySourceSetsDocument {
 
 @Serializable
 enum class QueryDiscoverySourcePolicyDocument {
-    @SerialName("production-only") PRODUCTION_ONLY,
-    @SerialName("test-only") TEST_ONLY,
-    @SerialName("production-and-test") PRODUCTION_AND_TEST,
+    PRODUCTION_ONLY,
+    TEST_ONLY,
+    PRODUCTION_AND_TEST,
 }
 
 @Serializable
 enum class QueryDiscoveryInclusionPolicyDocument {
-    @SerialName("exclude") EXCLUDE,
-    @SerialName("include") INCLUDE,
+    EXCLUDE,
+    INCLUDE,
 }
 
 @Serializable
 enum class QueryDiscoveryDeclarationLanguageDocument {
-    @SerialName("kotlin") KOTLIN,
-    @SerialName("kotlin-and-java") KOTLIN_AND_JAVA,
+    KOTLIN,
+    KOTLIN_AND_JAVA,
 }
 
 /** The observed universe remains separate from page measurements and exhaustion. */

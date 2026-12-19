@@ -203,8 +203,10 @@ enum class QueryCallbackFlowFailureDocument {
 
 @Serializable
 enum class QueryCallbackDependencyContractProvenanceDocument {
-    KOTLIN_BINARY_CONTRACT,
-    KOTLIN_INLINE_PARAMETER,
+    /** The same spelling as [InPlaceProofKind.BINARY_CONTRACT]. */
+    BINARY_CONTRACT,
+    /** The same spelling as [InPlaceProofKind.INLINE_PARAMETER]. */
+    INLINE_PARAMETER,
     REVIEWED_KOTLIN_2_4_10_INT_ARRAY_FOR_EACH,
     REVIEWED_KOTLIN_2_4_10_ITERABLE_FOR_EACH,
 }

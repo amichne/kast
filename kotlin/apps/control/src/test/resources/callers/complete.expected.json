@@ -1,22 +1,22 @@
 {
-  "completeness": {"state": "complete", "gaps": []},
+  "completeness": {"state": "COMPLETE", "gaps": []},
   "callers": [
     {
       "caller": "demo.Steps.run",
       "ref": "exact:v5:run",
-      "sites": [
+      "uses": [
         {
           "file": "Steps.kt",
           "line": 1,
           "attribution": {
-            "kind": "lexical"
+            "kind": "LEXICAL"
           }
         },
         {
           "file": "Steps.kt",
           "line": 2,
           "attribution": {
-            "kind": "callback-invoker",
+            "kind": "CALLBACK_INVOKER",
             "rule": {
               "set": "acme-steps",
               "version": 1,

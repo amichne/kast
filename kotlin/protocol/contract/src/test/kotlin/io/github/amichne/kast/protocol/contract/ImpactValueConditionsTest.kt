@@ -22,11 +22,11 @@ class StableLocalImpactValueConditionsTest {
         val fact = localCondition(f)
         val encoded = Json.encodeToString<ImpactValueConditionDocument>(fact)
         val document = Json.parseToJsonElement(encoded).jsonObject
-        assertEquals(setOf("type", "origin", "useRange", "version", "originalType", "refinedType"), document.keys)
+        assertEquals(setOf("type", "origin", "use_range", "version", "original_type", "refined_type"), document.keys)
         assertEquals("STABLE_LOCAL", document.getValue("type").jsonPrimitive.content)
-        assertEquals("kotlin/Any?", document.getValue("originalType").jsonPrimitive.content)
-        assertEquals("fixture/Request", document.getValue("refinedType").jsonPrimitive.content)
-        assertRange(document.getValue("useRange"), 35, 36)
+        assertEquals("kotlin/Any?", document.getValue("original_type").jsonPrimitive.content)
+        assertEquals("fixture/Request", document.getValue("refined_type").jsonPrimitive.content)
+        assertRange(document.getValue("use_range"), 35, 36)
         val version = document.getValue("version").jsonObject
         assertEquals(setOf("declaration", "block", "definition", "rhs", "end"), version.keys)
         assertRange(version.getValue("declaration"), 10, 30)
@@ -46,24 +46,24 @@ class StableLocalImpactValueConditionsTest {
         val fact = localCondition(ImpactFindingFixture())
         val document = Json.parseToJsonElement(Json.encodeToString<ImpactValueConditionDocument>(fact)).jsonObject
         val origin = document.getValue("origin").jsonObject
-        assertEquals(setOf("execution", "range", "role", "valuePath", "callStack"), origin.keys)
+        assertEquals(setOf("execution", "range", "role", "value_path", "call_stack"), origin.keys)
         assertRange(origin.getValue("range"), 10, 30)
-        assertTrue(origin.getValue("valuePath").jsonArray.isEmpty())
-        assertTrue(origin.getValue("callStack").jsonArray.isEmpty())
+        assertTrue(origin.getValue("value_path").jsonArray.isEmpty())
+        assertTrue(origin.getValue("call_stack").jsonArray.isEmpty())
         val role = origin.getValue("role").jsonObject
         assertEquals(setOf("type"), role.keys)
         assertEquals("LOCAL_BINDING", role.getValue("type").jsonPrimitive.content)
         val execution = origin.getValue("execution").jsonObject
-        assertEquals(setOf("enclosing", "executionOwner"), execution.keys)
-        val owner = execution.getValue("executionOwner").jsonObject
+        assertEquals(setOf("enclosing", "execution_owner"), execution.keys)
+        val owner = execution.getValue("execution_owner").jsonObject
         assertEquals(setOf("type"), owner.keys)
         assertEquals("DECLARATION", owner.getValue("type").jsonPrimitive.content)
         val enclosing = execution.getValue("enclosing").jsonObject
-        assertEquals(setOf("basis", "file", "range", "compilerIdentity"), enclosing.keys)
+        assertEquals(setOf("basis", "file", "range", "compiler_identity"), enclosing.keys)
         assertEquals("/workspace/File.kt", enclosing.getValue("file").jsonPrimitive.content)
         assertEquals(
             "canonical-signature-sha256-v1|" + "a".repeat(64),
-            enclosing.getValue("compilerIdentity").jsonPrimitive.content,
+            enclosing.getValue("compiler_identity").jsonPrimitive.content,
         )
         assertRange(enclosing.getValue("range"), 0, 100)
         val basis = enclosing.getValue("basis").jsonObject

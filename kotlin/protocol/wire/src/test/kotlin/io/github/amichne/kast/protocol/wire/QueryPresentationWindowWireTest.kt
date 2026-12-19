@@ -126,7 +126,7 @@ class QueryPresentationWindowWireTest {
         for (detail in ToolOutputDetail.entries) {
             assertPageFields(original, detail, null)
             assertPageFields(original.copy(presentationOutput = named), detail, null)
-            assertPageFields(original.copy(presentationOutput = fields), detail, listOf("name", "location"))
+            assertPageFields(original.copy(presentationOutput = fields), detail, listOf("NAME", "LOCATION"))
             assertPageFields(original.copy(presentationOutput = base.question.output), detail, emptyList())
         }
     }
@@ -134,13 +134,13 @@ class QueryPresentationWindowWireTest {
     private fun assertPageFields(page: QueryRunResult, detail: ToolOutputDetail, expected: List<String>?) {
         for (doc in listOf(publicDocument(page, detail), qualifiedDocument(page, detail))) {
             val question = doc.getValue("question").jsonObject.getValue("output").jsonObject
-            assertEquals("symbols", question.getValue("type").jsonPrimitive.content)
-            assertEquals("name", question.getValue("fields").jsonArray.single().jsonPrimitive.content)
+            assertEquals("SYMBOLS", question.getValue("type").jsonPrimitive.content)
+            assertEquals("NAME", question.getValue("fields").jsonArray.single().jsonPrimitive.content)
             if (expected == null) {
                 assertFalse("presentation_output" in doc)
             } else {
                 val actual = doc.getValue("presentation_output").jsonObject
-                assertEquals("symbols", actual.getValue("type").jsonPrimitive.content)
+                assertEquals("SYMBOLS", actual.getValue("type").jsonPrimitive.content)
                 assertEquals(expected, actual.getValue("fields").jsonArray.map { it.jsonPrimitive.content })
             }
         }

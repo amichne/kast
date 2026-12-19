@@ -205,7 +205,7 @@ class PublicCliProcessTest {
         val result = children.child(listOf("query", "--name", "OrderService", "--fields", "name,name", "--json"))
         assertEquals(2, result.first)
         assertEquals(
-            "rejected",
+            "REJECTED",
             Json.parseToJsonElement(result.second).jsonObject.getValue("type").jsonPrimitive.content,
         )
         assertEquals(1, result.second.count { it == '\n' })

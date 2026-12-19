@@ -1,1 +1,1 @@
-{ "type": "recipe_rejected", "reason": "BASE_UNRESOLVED" }
+{ "type": "RECIPE_REJECTED", "reason": "BASE_UNRESOLVED" }

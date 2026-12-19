@@ -37,7 +37,7 @@ class ImpactCapturedExecutionTest {
         assertEquals("CALLBACK", encoded.getValue("type").jsonPrimitive.content)
         assertEquals(
             "anonymous-inner",
-            encoded.getValue("body").jsonObject.getValue("compilerIdentity").jsonPrimitive.content,
+            encoded.getValue("body").jsonObject.getValue("compiler_identity").jsonPrimitive.content,
         )
         val frame = encoded.getValue("invocations").jsonArray.single().jsonObject
         assertEquals(
@@ -45,11 +45,11 @@ class ImpactCapturedExecutionTest {
                 "body",
                 "enclosing",
                 "supply",
-                "supplyOwner",
+                "supply_owner",
                 "parameter",
                 "position",
                 "invocation",
-                "invocationOwner",
+                "invocation_owner",
             ),
             frame.keys,
         )
@@ -63,5 +63,12 @@ class ImpactCapturedExecutionTest {
         ImpactSourceRangeDocument(fixture.offset(start), fixture.offset(end))
 
     private fun supplyExecutionKind(frame: kotlinx.serialization.json.JsonObject): String =
-        frame.getValue("supply").jsonObject.getValue("executionOwner").jsonObject.getValue("type").jsonPrimitive.content
+        frame
+            .getValue("supply")
+            .jsonObject
+            .getValue("execution_owner")
+            .jsonObject
+            .getValue("type")
+            .jsonPrimitive
+            .content
 }

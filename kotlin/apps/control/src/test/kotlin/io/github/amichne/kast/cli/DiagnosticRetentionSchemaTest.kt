@@ -39,8 +39,8 @@ class DiagnosticRetentionSchemaTest {
                 for (continuation in listOf(null, output)) {
                     val document = projection(detail, continuation = continuation)
                     assertEquals(
-                        JsonPrimitive("capacity_exceeded"),
-                        document.getValue("qualification").jsonObject["retentionFailure"],
+                        JsonPrimitive("CAPACITY_EXCEEDED"),
+                        document.getValue("qualification").jsonObject["retention_failure"],
                     )
                     assertAdmits(CanonicalOperation.DIAGNOSTIC_CHECK, document)
                     assertTrue(ToolResults.validatesSemantic(PublicToolIdentity.CHECK_DIAGNOSTICS, document))
@@ -54,7 +54,7 @@ class DiagnosticRetentionSchemaTest {
             val document = projection(ToolOutputDetail.VERBOSE)
             val qualification = document.getValue("qualification").jsonObject
             for (invalid in listOf(JsonNull, JsonPrimitive("UNKNOWN"))) {
-                val malformed = document.with("qualification", qualification.with("retentionFailure", invalid))
+                val malformed = document.with("qualification", qualification.with("retention_failure", invalid))
                 assertRejects(CanonicalOperation.DIAGNOSTIC_CHECK, malformed)
                 assertFalse(ToolResults.validatesSemantic(PublicToolIdentity.CHECK_DIAGNOSTICS, malformed))
             }
@@ -65,7 +65,7 @@ class DiagnosticRetentionSchemaTest {
         with(schema) {
             for (detail in ToolOutputDetail.entries) {
                 val document = projection(detail, retentionFailure = null)
-                assertFalse(document.getValue("qualification").jsonObject.containsKey("retentionFailure"))
+                assertFalse(document.getValue("qualification").jsonObject.containsKey("retention_failure"))
                 assertAdmits(CanonicalOperation.DIAGNOSTIC_CHECK, document)
                 assertTrue(ToolResults.validatesSemantic(PublicToolIdentity.CHECK_DIAGNOSTICS, document))
             }

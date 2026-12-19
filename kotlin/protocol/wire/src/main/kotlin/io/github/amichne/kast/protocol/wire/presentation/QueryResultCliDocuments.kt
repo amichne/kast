@@ -18,6 +18,7 @@ internal data class QueryCompleteCliDocument(
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val headline: QueryTraceHeadline? = null,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    @SerialName("next_query")
     val nextQuery: QueryCompletionPublicReadQuery? = null,
     @SerialName("original_evidence_summary")
     val originalEvidenceSummary: io.github.amichne.kast.protocol.contract.QueryOriginalEvidenceSummaryDocument?,
@@ -26,8 +27,11 @@ internal data class QueryCompleteCliDocument(
     val deferredEvidence: List<io.github.amichne.kast.protocol.contract.QueryDeferredDetailDocument> = emptyList(),
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val detail: io.github.amichne.kast.protocol.contract.QueryEntryDetailDocument? = null,
-    @kotlinx.serialization.Transient val originalItems: List<QueryResultItemDocument> = emptyList(),
     @kotlinx.serialization.Transient
+    @SerialName("original_items")
+    val originalItems: List<QueryResultItemDocument> = emptyList(),
+    @kotlinx.serialization.Transient
+    @SerialName("presentation_output")
     val presentationOutput: io.github.amichne.kast.protocol.contract.QueryOutputDocument? = null,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     @SerialName("presentation_output")
@@ -80,6 +84,7 @@ internal data class QueryCompleteCliDocument(
 @Serializable
 internal data class QueryQualifiedCliDocument(
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    @SerialName("next_query")
     val nextQuery: QueryCompletionPublicReadQuery? = null,
     @SerialName("original_evidence_summary")
     val originalEvidenceSummary: io.github.amichne.kast.protocol.contract.QueryOriginalEvidenceSummaryDocument?,
@@ -88,8 +93,11 @@ internal data class QueryQualifiedCliDocument(
     val deferredEvidence: List<io.github.amichne.kast.protocol.contract.QueryDeferredDetailDocument> = emptyList(),
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val detail: io.github.amichne.kast.protocol.contract.QueryEntryDetailDocument? = null,
-    @kotlinx.serialization.Transient val originalItems: List<QueryResultItemDocument> = emptyList(),
     @kotlinx.serialization.Transient
+    @SerialName("original_items")
+    val originalItems: List<QueryResultItemDocument> = emptyList(),
+    @kotlinx.serialization.Transient
+    @SerialName("presentation_output")
     val presentationOutput: io.github.amichne.kast.protocol.contract.QueryOutputDocument? = null,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     @SerialName("presentation_output")
@@ -156,7 +164,7 @@ internal data class QueryQualifiedCliDocument(
 
 @Serializable
 internal data class QueryQualificationCliDocument(
-    val knownMinimum: Int,
+    @SerialName("known_minimum") val knownMinimum: Int,
     val limitations:
         List<
             @Serializable(with = QueryLimitationCliSerializer::class)

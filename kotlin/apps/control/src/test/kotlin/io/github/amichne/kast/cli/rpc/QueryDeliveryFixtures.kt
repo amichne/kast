@@ -333,7 +333,7 @@ internal object QueryDeliveryFixtures {
                         QueryStaticModelDocument.COMPILER_RESOLVED_STATIC_V1,
                         cause,
                         coverage,
-                        QueryInvocationStop.TIME_LIMIT,
+                        QueryInvocationStop.TIME_LIMIT_REACHED,
                         QueryCompletionEvidenceDocument.Retained(
                             reference,
                             bounded(rows.take(1)),

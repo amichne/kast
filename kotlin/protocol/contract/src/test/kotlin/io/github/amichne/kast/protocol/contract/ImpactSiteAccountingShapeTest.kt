@@ -63,9 +63,9 @@ class ImpactSiteAccountingShapeTest {
         for (malformed in
             listOf(
                 raw.replace("\"REACHED\"", "\"ABSENT\""),
-                raw.replace("\"requestedSiteOrdinal\":0,", ""),
-                raw.replace("\"examinedWorkUnits\":1", "\"unproven\":1"),
-                raw.replace("\"pathRowId\"", "\"notAnIdentity\""),
+                raw.replace("\"requested_site_ordinal\":0,", ""),
+                raw.replace("\"examined_work_units\":1", "\"unproven\":1"),
+                raw.replace("\"path_row_id\"", "\"notAnIdentity\""),
             )) {
             assertThrows(SerializationException::class.java) {
                 json.decodeFromString(ImpactSiteAccountingDocument.serializer(), malformed)

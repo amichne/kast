@@ -85,7 +85,7 @@ def materialize(destination: Path) -> dict:
 
 def observed(document: dict) -> list[Caller] | None:
     body = document.get("document", {})
-    if document.get("type") != "complete" or body.get("status") != "complete":
+    if document.get("type") != "COMPLETE" or body.get("status") != "COMPLETE":
         return None
     summary = body.get("original_evidence_summary", {})
     if summary.get("failure_count") != 0 or summary.get("omission_count") != 0:
@@ -94,7 +94,7 @@ def observed(document: dict) -> list[Caller] | None:
     for item in body.get("items", []):
         for connection in item.get("connections", []):
             source = connection["source"]
-            callers.add(Caller(source["file"], source["qualifiedIdentity"]))
+            callers.add(Caller(source["file"], source["qualified_identity"]))
     return sorted(callers)
 
 

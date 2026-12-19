@@ -56,9 +56,9 @@ internal object ToolResults {
 
     private fun variant(content: JsonObject): ToolResultVariant =
         when ((content["status"] as? JsonPrimitive)?.content) {
-            "complete" -> ToolResultVariant.COMPLETE
-            "partial" -> ToolResultVariant.PARTIAL
-            "rejected" -> ToolResultVariant.REJECTED
+            "COMPLETE" -> ToolResultVariant.COMPLETE
+            "PARTIAL" -> ToolResultVariant.PARTIAL
+            "REJECTED" -> ToolResultVariant.REJECTED
             else ->
                 if (content["type"] == JsonPrimitive("HOST_REJECTED")) ToolResultVariant.HOST_REJECTED
                 else ToolResultVariant.UNKNOWN

@@ -52,10 +52,10 @@ class CanonicalRequestDtoSerializationTest {
         val resume = strictJson.encodeToString(QueryRunRequest.serializer(), QueryRunRequest.Resume(token))
         val resumeShape = strictJson.parseToJsonElement(resume).jsonObject
         assertEquals(setOf("action", "continuation"), resumeShape.keys)
-        assertEquals("resume", resumeShape.getValue("action").jsonPrimitive.content)
+        assertEquals("RESUME", resumeShape.getValue("action").jsonPrimitive.content)
         assertEquals(token.value, resumeShape.getValue("continuation").jsonPrimitive.content)
         assertThrows(SerializationException::class.java) {
-            strictJson.decodeFromString(QueryRunRequest.serializer(), resume.replace("\"resume\"", "\"obsolete\""))
+            strictJson.decodeFromString(QueryRunRequest.serializer(), resume.replace("\"RESUME\"", "\"OBSOLETE\""))
         }
         assertThrows(SerializationException::class.java) {
             strictJson.decodeFromString(QueryRunRequest.serializer(), resume.dropLast(1) + ",\"from\":{}}")
@@ -74,11 +74,11 @@ class CanonicalRequestDtoSerializationTest {
             )
         val readShape = strictJson.parseToJsonElement(read).jsonObject
         assertEquals(setOf("action", "result", "cursor", "output"), readShape.keys)
-        assertEquals("read-result", readShape.getValue("action").jsonPrimitive.content)
+        assertEquals("READ_RESULT", readShape.getValue("action").jsonPrimitive.content)
         assertEquals(result.value, readShape.getValue("result").jsonPrimitive.content)
         assertEquals("0", readShape.getValue("cursor").jsonPrimitive.content)
         assertEquals(setOf("type", "fields"), readShape.getValue("output").jsonObject.keys)
-        assertEquals("symbols", readShape.getValue("output").jsonObject.getValue("type").jsonPrimitive.content)
+        assertEquals("SYMBOLS", readShape.getValue("output").jsonObject.getValue("type").jsonPrimitive.content)
         assertTrue(readShape.getValue("output").jsonObject.getValue("fields").jsonArray.isEmpty())
         assertThrows(SerializationException::class.java) {
             strictJson.decodeFromString(QueryRunRequest.serializer(), read.replace("\"cursor\":0", "\"cursor\":-1"))
@@ -86,7 +86,7 @@ class CanonicalRequestDtoSerializationTest {
         assertThrows(SerializationException::class.java) {
             strictJson.decodeFromString(
                 QueryRunRequest.serializer(),
-                read.replace("\"type\":\"symbols\"", "\"type\":\"unknown\""),
+                read.replace("\"type\":\"SYMBOLS\"", "\"type\":\"unknown\""),
             )
         }
     }
@@ -97,9 +97,9 @@ class CanonicalRequestDtoSerializationTest {
             (QueryResultReference.parse("result:v1:00000000-0000-0000-0000-000000000001") as Refinement.Refined).value
         for ((request, type) in
             listOf(
-                QueryRunRequest.ReadResult.occurrences(result) to "occurrences",
-                QueryRunRequest.ReadResult.traversalRecords(result) to "traversal_records",
-                QueryRunRequest.ReadResult.bindingRows(result) to "binding_rows",
+                QueryRunRequest.ReadResult.occurrences(result) to "OCCURRENCES",
+                QueryRunRequest.ReadResult.traversalRecords(result) to "TRAVERSAL_RECORDS",
+                QueryRunRequest.ReadResult.bindingRows(result) to "BINDING_ROWS",
             )) {
             val variant = strictJson.encodeToString(QueryRunRequest.serializer(), request)
             val decoded =
@@ -138,22 +138,22 @@ class CanonicalRequestDtoSerializationTest {
         val encoded = strictJson.encodeToString(QueryRunRequest.serializer(), request)
         val steps = strictJson.parseToJsonElement(encoded).jsonObject.getValue("steps").jsonArray
         assertEquals(
-            listOf("concat", "concat", "intersect", "union", "difference"),
+            listOf("CONCAT", "CONCAT", "INTERSECT", "UNION", "DIFFERENCE"),
             steps.map { it.jsonObject.getValue("type").jsonPrimitive.content },
         )
         assertEquals(
-            "references",
+            "REFERENCES",
             steps[0].jsonObject.getValue("input").jsonObject.getValue("type").jsonPrimitive.content,
         )
         val selectedInput = steps[1].jsonObject.getValue("input").jsonObject
-        assertEquals("result", selectedInput.getValue("type").jsonPrimitive.content)
+        assertEquals("RESULT", selectedInput.getValue("type").jsonPrimitive.content)
         assertEquals(result.value, selectedInput.getValue("reference").jsonPrimitive.content)
         assertEquals(row.value, selectedInput.getValue("row_ids").jsonArray.single().jsonPrimitive.content)
         assertEquals(request, strictJson.decodeFromString(QueryRunRequest.serializer(), encoded))
         assertThrows(SerializationException::class.java) {
             strictJson.decodeFromString(
                 QueryRunRequest.serializer(),
-                encoded.replaceFirst("\"type\":\"concat\"", "\"type\":\"append-references\""),
+                encoded.replaceFirst("\"type\":\"CONCAT\"", "\"type\":\"append-references\""),
             )
         }
     }
@@ -179,11 +179,11 @@ class CanonicalRequestDtoSerializationTest {
         val expectedStep =
             strictJson.parseToJsonElement(checkNotNull(javaClass.getResource("/query/walk-step.json")).readText())
         assertEquals(expectedStep, shape.getValue("steps").jsonArray.single())
-        assertEquals("traversal_records", shape.getValue("output").jsonObject.getValue("type").jsonPrimitive.content)
+        assertEquals("TRAVERSAL_RECORDS", shape.getValue("output").jsonObject.getValue("type").jsonPrimitive.content)
         assertEquals(request, strictJson.decodeFromString(QueryRunRequest.serializer(), encoded))
         for (obsolete in
             listOf(
-                encoded.replace("\"type\":\"walk\"", "\"type\":\"traverse\""),
+                encoded.replace("\"type\":\"WALK\"", "\"type\":\"traverse\""),
                 encoded.replace("\"maximum_depth\":3", "\"maximum_depth\":3,\"maximum_results\":25"),
             )) {
             assertThrows(SerializationException::class.java) {
@@ -200,7 +200,7 @@ class CanonicalRequestDtoSerializationTest {
         val encoded = strictJson.encodeToString(QueryRunRequest.serializer(), request)
         val shape = strictJson.parseToJsonElement(encoded).jsonObject
         assertEquals(
-            "supers",
+            "SUPERS",
             shape.getValue("steps").jsonArray.single().jsonObject.getValue("relation").jsonPrimitive.content,
         )
         assertEquals(request, strictJson.decodeFromString(QueryRunRequest.serializer(), encoded))
@@ -229,13 +229,13 @@ class CanonicalRequestDtoSerializationTest {
                 SourceReadRequest.serializer(),
                 """
                     {
-                      "anchor":{"type":"candidate","selector":"${selector("candidate")}"},
-                      "region":{"type":"anchor"},
-                      "entities":{"type":"matching","containment":"direct","filters":[]},
-                      "text":{"type":"none"},
-                      "entityLimit":1,
-                      "textByteLimit":1,
-                      "page":{"type":"first"}
+                      "anchor":{"type":"CANDIDATE","selector":"${selector("CANDIDATE")}"},
+                      "region":{"type":"ANCHOR"},
+                      "entities":{"type":"MATCHING","containment":"DIRECT","filters":[]},
+                      "text":{"type":"NONE"},
+                      "entity_limit":1,
+                      "text_byte_limit":1,
+                      "page":{"type":"FIRST"}
                     }
                 """
                     .trimIndent(),
@@ -246,7 +246,7 @@ class CanonicalRequestDtoSerializationTest {
                 QueryRunRequest.serializer(),
                 strictJson
                     .encodeToString(QueryRunRequest.serializer(), canonicalQueryRequest())
-                    .replace("\"sourceSets\":[\"main\"]", "\"sourceSets\":[\"main\",\"main\"]"),
+                    .replace("\"source_sets\":[\"main\"]", "\"source_sets\":[\"main\",\"main\"]"),
             )
         }
     }

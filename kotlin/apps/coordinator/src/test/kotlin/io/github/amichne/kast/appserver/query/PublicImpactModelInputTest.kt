@@ -113,15 +113,15 @@ class PublicImpactModelInputTest {
             val site = json.encodeToString(ImpactRequestedValueSiteDocument.serializer(), position.site)
             val malformedSites =
                 listOf(
-                    site.dropLast(1) + ",\"executionOwner\":{\"type\":\"DECLARATION\"}}",
-                    site.dropLast(1) + ",\"valuePath\":[]}",
-                    site.dropLast(1) + ",\"callStack\":[]}",
+                    site.dropLast(1) + ",\"execution_owner\":{\"type\":\"DECLARATION\"}}",
+                    site.dropLast(1) + ",\"value_path\":[]}",
+                    site.dropLast(1) + ",\"call_stack\":[]}",
                     site.dropLast(1) + ",\"extra\":true}",
                     site.replace("\"type\":\"ARGUMENT\"", "\"type\":\"RECEIVER\""),
                     site.replace("\"type\":\"ARGUMENT\"", "\"type\":\"FORMAL\""),
                     site.replaceFirst(
                         encodedInvocation,
-                        encodedInvocation.dropLast(1) + ",\"executionOwner\":{\"type\":\"DECLARATION\"}}",
+                        encodedInvocation.dropLast(1) + ",\"execution_owner\":{\"type\":\"DECLARATION\"}}",
                     ),
                 )
             for (malformedSite in malformedSites) {

@@ -31,75 +31,76 @@ internal data class DiagnosticWireDocument(
 
 @Serializable
 internal data class DiagnosticLocationWireDocument(
-    val candidateSelector: String,
+    @SerialName("candidate_selector") val candidateSelector: String,
     val file: String,
     val range: DiagnosticRangeWireDocument,
 )
 
 @Serializable
 internal data class DiagnosticRangeWireDocument(
-    val startInclusive: Int,
-    val endExclusive: Int,
+    @SerialName("start_inclusive") val startInclusive: Int,
+    @SerialName("end_exclusive") val endExclusive: Int,
 )
 
 @Serializable
 internal enum class DiagnosticSeverityWireDocument {
-    @SerialName("error") ERROR,
-    @SerialName("warning") WARNING,
-    @SerialName("info") INFO,
+    ERROR,
+    WARNING,
+    INFO,
 }
 
 @Serializable
 internal enum class RelationKindWireDocument {
-    @SerialName("references") REFERENCES,
-    @SerialName("callers") CALLERS,
-    @SerialName("callees") CALLEES,
-    @SerialName("implementations") IMPLEMENTATIONS,
-    @SerialName("inheritors") INHERITORS,
-    @SerialName("overrides") OVERRIDES,
-    @SerialName("supers") SUPERS,
-    @SerialName("type_uses") TYPE_USES,
+    REFERENCES,
+    CALLERS,
+    CALLEES,
+    IMPLEMENTATIONS,
+    INHERITORS,
+    OVERRIDES,
+    SUPERS,
+    TYPE_USES,
 }
 
 @Serializable
 internal enum class RelationLimitationWireDocument {
-    @SerialName("result_limit_reached") RESULT_LIMIT_REACHED,
-    @SerialName("byte_limit_reached") BYTE_LIMIT_REACHED,
-    @SerialName("work_limit_reached") WORK_LIMIT_REACHED,
-    @SerialName("time_limit_reached") TIME_LIMIT_REACHED,
-    @SerialName("candidate_limit_reached") CANDIDATE_LIMIT_REACHED,
-    @SerialName("retention_limit_reached") RETENTION_LIMIT_REACHED,
-    @SerialName("partition_inventory_unavailable") PARTITION_INVENTORY_UNAVAILABLE,
-    @SerialName("dumb_mode_transition") DUMB_MODE_TRANSITION,
-    @SerialName("unresolved_target") UNRESOLVED_TARGET,
-    @SerialName("unsupported_item") UNSUPPORTED_ITEM,
-    @SerialName("provider_failure") PROVIDER_FAILURE,
-    @SerialName("provider_incomplete") PROVIDER_INCOMPLETE,
-    @SerialName("provider_stalled") PROVIDER_STALLED,
+    RESULT_LIMIT_REACHED,
+    BYTE_LIMIT_REACHED,
+    WORK_LIMIT_REACHED,
+    TIME_LIMIT_REACHED,
+    CANDIDATE_LIMIT_REACHED,
+    RETENTION_LIMIT_REACHED,
+    PARTITION_INVENTORY_UNAVAILABLE,
+    DUMB_MODE_TRANSITION,
+    UNRESOLVED_TARGET,
+    UNSUPPORTED_ITEM,
+    PROVIDER_FAILURE,
+    PROVIDER_INCOMPLETE,
+    PROVIDER_STALLED,
 }
 
 @Serializable
 internal enum class TraversalLimitationWireDocument {
-    @SerialName("record_limit_reached") RECORD_LIMIT_REACHED,
-    @SerialName("byte_limit_reached") BYTE_LIMIT_REACHED,
-    @SerialName("work_limit_reached") WORK_LIMIT_REACHED,
-    @SerialName("time_limit_reached") TIME_LIMIT_REACHED,
-    @SerialName("depth_limit_reached") DEPTH_LIMIT_REACHED,
-    @SerialName("depth_representation_exhausted") DEPTH_REPRESENTATION_EXHAUSTED,
-    @SerialName("frontier_limit_reached") FRONTIER_LIMIT_REACHED,
-    @SerialName("one_hop_incomplete") ONE_HOP_INCOMPLETE,
-    @SerialName("no_progress") NO_PROGRESS,
+    RECORD_LIMIT_REACHED,
+    BYTE_LIMIT_REACHED,
+    WORK_LIMIT_REACHED,
+    TIME_LIMIT_REACHED,
+    DEPTH_LIMIT_REACHED,
+    DEPTH_REPRESENTATION_EXHAUSTED,
+    FRONTIER_LIMIT_REACHED,
+    ONE_HOP_INCOMPLETE,
+    NO_PROGRESS,
 }
 
 @Serializable
 internal data class DiagnosticCheckQualificationWireDocument(
-    val knownDiagnosticCount: Int,
-    val resultLimitReached: Boolean,
-    val analyzedFiles: List<String>,
+    @SerialName("known_diagnostic_count") val knownDiagnosticCount: Int,
+    @SerialName("result_limit_reached") val resultLimitReached: Boolean,
+    @SerialName("analyzed_files") val analyzedFiles: List<String>,
     val limitations: List<DiagnosticLimitationWireDocument>,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val continuation: io.github.amichne.kast.protocol.contract.ProtocolText? = null,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    @SerialName("retention_failure")
     val retentionFailure: io.github.amichne.kast.protocol.contract.DiagnosticRetentionFailureDocument? = null,
 )
 
@@ -111,49 +112,49 @@ internal data class DiagnosticLimitationWireDocument(
 
 @Serializable
 internal enum class DiagnosticLimitationReasonWireDocument {
-    @SerialName("file_unavailable") FILE_UNAVAILABLE,
-    @SerialName("outside_source_content") OUTSIDE_SOURCE_CONTENT,
-    @SerialName("indexing") INDEXING,
-    @SerialName("psi_unavailable") PSI_UNAVAILABLE,
-    @SerialName("unsupported_file_kind") UNSUPPORTED_FILE_KIND,
-    @SerialName("unsupported_diagnostic") UNSUPPORTED_DIAGNOSTIC,
-    @SerialName("analysis_unavailable") ANALYSIS_UNAVAILABLE,
-    @SerialName("module_jdk_undeclared") MODULE_JDK_UNDECLARED,
-    @SerialName("module_jdk_unregistered") MODULE_JDK_UNREGISTERED,
-    @SerialName("module_jdk_not_java") MODULE_JDK_NOT_JAVA,
-    @SerialName("module_jdk_without_classes") MODULE_JDK_WITHOUT_CLASSES,
+    FILE_UNAVAILABLE,
+    OUTSIDE_SOURCE_CONTENT,
+    INDEXING,
+    PSI_UNAVAILABLE,
+    UNSUPPORTED_FILE_KIND,
+    UNSUPPORTED_DIAGNOSTIC,
+    ANALYSIS_UNAVAILABLE,
+    MODULE_JDK_UNDECLARED,
+    MODULE_JDK_UNREGISTERED,
+    MODULE_JDK_NOT_JAVA,
+    MODULE_JDK_WITHOUT_CLASSES,
 }
 
 @Serializable
 internal enum class DiagnosticCheckRejectionWireDocument {
-    @SerialName("publication_owner_retired") PUBLICATION_OWNER_RETIRED,
-    @SerialName("publication_claim_unavailable") PUBLICATION_CLAIM_UNAVAILABLE,
-    @SerialName("publication_expired") PUBLICATION_EXPIRED,
-    @SerialName("publication_dependency_unavailable") PUBLICATION_DEPENDENCY_UNAVAILABLE,
-    @SerialName("publication_page_mismatch") PUBLICATION_PAGE_MISMATCH,
-    @SerialName("publication_non_advancing") PUBLICATION_NON_ADVANCING,
-    @SerialName("publication_invalid_fitted_page") PUBLICATION_INVALID_FITTED_PAGE,
-    @SerialName("continuation_in_use") CONTINUATION_IN_USE,
-    @SerialName("enumeration_index_mode_unsupported") ENUMERATION_INDEX_MODE_UNSUPPORTED,
-    @SerialName("execution_time_grant_too_small") EXECUTION_TIME_GRANT_TOO_SMALL,
-    @SerialName("continuation_unavailable") CONTINUATION_UNAVAILABLE,
-    @SerialName("continuation_request_mismatch") CONTINUATION_REQUEST_MISMATCH,
-    @SerialName("stale_continuation") STALE_CONTINUATION,
-    @SerialName("continuation_capacity_exceeded") CONTINUATION_CAPACITY_EXCEEDED,
-    @SerialName("enumeration_work_grant_too_small") ENUMERATION_WORK_GRANT_TOO_SMALL,
-    @SerialName("enumeration_time_grant_too_small") ENUMERATION_TIME_GRANT_TOO_SMALL,
-    @SerialName("enumeration_retention_exceeded") ENUMERATION_RETENTION_EXCEEDED,
-    @SerialName("compiler_unit_grant_too_small") COMPILER_UNIT_GRANT_TOO_SMALL,
-    @SerialName("compiler_contract_violation") COMPILER_CONTRACT_VIOLATION,
-    @SerialName("workspace_index_unavailable") WORKSPACE_INDEX_UNAVAILABLE,
-    @SerialName("workspace_root_mismatch") WORKSPACE_ROOT_MISMATCH,
-    @SerialName("stale_generation") STALE_GENERATION,
-    @SerialName("output_grant_too_small") OUTPUT_GRANT_TOO_SMALL,
-    @SerialName("workspace_not_ready") WORKSPACE_NOT_READY,
-    @SerialName("scope_rejected") SCOPE_REJECTED,
-    @SerialName("scope_empty") SCOPE_EMPTY,
-    @SerialName("scope_limit_exceeded") SCOPE_LIMIT_EXCEEDED,
-    @SerialName("scope_unavailable") SCOPE_UNAVAILABLE,
+    PUBLICATION_OWNER_RETIRED,
+    PUBLICATION_CLAIM_UNAVAILABLE,
+    PUBLICATION_EXPIRED,
+    PUBLICATION_DEPENDENCY_UNAVAILABLE,
+    PUBLICATION_PAGE_MISMATCH,
+    PUBLICATION_NON_ADVANCING,
+    PUBLICATION_INVALID_FITTED_PAGE,
+    CONTINUATION_IN_USE,
+    ENUMERATION_INDEX_MODE_UNSUPPORTED,
+    EXECUTION_TIME_GRANT_TOO_SMALL,
+    CONTINUATION_UNAVAILABLE,
+    CONTINUATION_REQUEST_MISMATCH,
+    STALE_CONTINUATION,
+    CONTINUATION_CAPACITY_EXCEEDED,
+    ENUMERATION_WORK_GRANT_TOO_SMALL,
+    ENUMERATION_TIME_GRANT_TOO_SMALL,
+    ENUMERATION_RETENTION_EXCEEDED,
+    COMPILER_UNIT_GRANT_TOO_SMALL,
+    COMPILER_CONTRACT_VIOLATION,
+    WORKSPACE_INDEX_UNAVAILABLE,
+    WORKSPACE_ROOT_MISMATCH,
+    STALE_GENERATION,
+    OUTPUT_GRANT_TOO_SMALL,
+    WORKSPACE_NOT_READY,
+    SCOPE_REJECTED,
+    SCOPE_EMPTY,
+    SCOPE_LIMIT_EXCEEDED,
+    SCOPE_UNAVAILABLE,
 }
 
 internal fun DiagnosticCheckResult.toReadDocument(): DiagnosticCheckResultDocument =

@@ -20,10 +20,10 @@ data class SymbolCliDocument(
     val selector: String,
     val kind: String,
     val name: String,
-    val qualifiedIdentity: String?,
+    @SerialName("qualified_identity") val qualifiedIdentity: String?,
     @Serializable(with = io.github.amichne.kast.protocol.contract.WorkspaceFileSerializer::class) val file: String,
     val range: SourceRangeCliDocument,
-    val compilerEvidence: CompilerSymbolEvidenceCliDocument,
+    @SerialName("compiler_evidence") val compilerEvidence: CompilerSymbolEvidenceCliDocument,
 )
 
 @Serializable
@@ -35,22 +35,22 @@ data class CompilerSymbolEvidenceCliDocument(
 @Serializable
 sealed interface CompilerSignatureCliDocument {
     @Serializable
-    @SerialName("function")
+    @SerialName("FUNCTION")
     data class Function(
-        val qualifiedIdentity: String,
+        @SerialName("qualified_identity") val qualifiedIdentity: String,
         val receiver: CompilerReceiverCliDocument,
-        val contextReceivers: List<String>,
-        val valueParameters: List<String>,
-        val typeParameterCount: Int,
+        @SerialName("context_receivers") val contextReceivers: List<String>,
+        @SerialName("value_parameters") val valueParameters: List<String>,
+        @SerialName("type_parameter_count") val typeParameterCount: Int,
     ) : CompilerSignatureCliDocument
 
     @Serializable
-    @SerialName("property")
+    @SerialName("PROPERTY")
     data class Property(
-        val qualifiedIdentity: String,
+        @SerialName("qualified_identity") val qualifiedIdentity: String,
         val receiver: CompilerReceiverCliDocument,
-        val contextReceivers: List<String>,
-        val returnType: String,
+        @SerialName("context_receivers") val contextReceivers: List<String>,
+        @SerialName("return_type") val returnType: String,
     ) : CompilerSignatureCliDocument
 
     @Serializable
@@ -59,12 +59,16 @@ sealed interface CompilerSignatureCliDocument {
         val address: LocalDeclarationAddressCliDocument,
         val receiver: CompilerReceiverCliDocument,
         @io.github.amichne.kast.protocol.contract.ProtocolCollectionConstraint(maximumItems = 1000)
+        @SerialName("context_receivers")
         val contextReceivers: List<String>,
         @io.github.amichne.kast.protocol.contract.ProtocolCollectionConstraint(maximumItems = 1000)
+        @SerialName("value_parameters")
         val valueParameters: List<String>,
         @io.github.amichne.kast.protocol.contract.ProtocolIntegerConstraint(minimum = 0, maximum = 2147483647)
+        @SerialName("type_parameter_count")
         val typeParameterCount: Int,
         @io.github.amichne.kast.protocol.contract.ProtocolStringConstraint(minimumLength = 1, maximumLength = 1048576)
+        @SerialName("return_type")
         val returnType: String,
     ) : CompilerSignatureCliDocument
 
@@ -73,6 +77,7 @@ sealed interface CompilerSignatureCliDocument {
     data class LocalProperty(
         val address: LocalDeclarationAddressCliDocument,
         @io.github.amichne.kast.protocol.contract.ProtocolStringConstraint(minimumLength = 1, maximumLength = 1048576)
+        @SerialName("return_type")
         val returnType: String,
         val mutability: LocalPropertyMutabilityCliDocument,
     ) : CompilerSignatureCliDocument
@@ -86,16 +91,16 @@ sealed interface CompilerSignatureCliDocument {
     ) : CompilerSignatureCliDocument
 
     @Serializable
-    @SerialName("type-alias")
-    data class TypeAlias(val qualifiedIdentity: String) : CompilerSignatureCliDocument
+    @SerialName("TYPE_ALIAS")
+    data class TypeAlias(@SerialName("qualified_identity") val qualifiedIdentity: String) : CompilerSignatureCliDocument
 
     @Serializable
-    @SerialName("class-like")
-    data class ClassLike(val qualifiedIdentity: String) : CompilerSignatureCliDocument
+    @SerialName("CLASS_LIKE")
+    data class ClassLike(@SerialName("qualified_identity") val qualifiedIdentity: String) : CompilerSignatureCliDocument
 
     @Serializable
-    @SerialName("enum-entry")
-    data class EnumEntry(val qualifiedIdentity: String) : CompilerSignatureCliDocument
+    @SerialName("ENUM_ENTRY")
+    data class EnumEntry(@SerialName("qualified_identity") val qualifiedIdentity: String) : CompilerSignatureCliDocument
 }
 
 @Serializable
@@ -108,11 +113,13 @@ data class LocalDeclarationAddressCliDocument(
         maximumLength = 4096,
         pattern = "^canonical-signature-sha256-v1\\|[0-9a-f]{64}$",
     )
+    @SerialName("owner_identity")
     val ownerIdentity: String,
-    val ownerRange: SourceRangeCliDocument,
+    @SerialName("owner_range") val ownerRange: SourceRangeCliDocument,
     @io.github.amichne.kast.protocol.contract.ProtocolCollectionConstraint(
         maximumItems = io.github.amichne.kast.protocol.contract.MAX_PROTOCOL_ITEMS
     )
+    @SerialName("lexical_owners")
     val lexicalOwners: List<SourceRangeCliDocument>,
 )
 
@@ -142,21 +149,23 @@ enum class LocalPropertyMutabilityCliDocument {
 
 @Serializable
 sealed interface CompilerReceiverCliDocument {
-    @Serializable @SerialName("absent") data object Absent : CompilerReceiverCliDocument
+    @Serializable @SerialName("ABSENT") data object Absent : CompilerReceiverCliDocument
 
-    @Serializable @SerialName("present") data class Present(val compilerType: String) : CompilerReceiverCliDocument
+    @Serializable
+    @SerialName("PRESENT")
+    data class Present(@SerialName("compiler_type") val compilerType: String) : CompilerReceiverCliDocument
 }
 
 @Serializable
 data class SourceRangeCliDocument(
-    val startInclusive: Int,
-    val endExclusive: Int,
+    @SerialName("start_inclusive") val startInclusive: Int,
+    @SerialName("end_exclusive") val endExclusive: Int,
 )
 
 fun SymbolDocument.toCliDocument(): SymbolCliDocument =
     SymbolCliDocument(
         selector = selector.value,
-        kind = kind.cliName(),
+        kind = kind.name,
         name = name.value,
         qualifiedIdentity =
             when (val identity = qualifiedIdentity) {

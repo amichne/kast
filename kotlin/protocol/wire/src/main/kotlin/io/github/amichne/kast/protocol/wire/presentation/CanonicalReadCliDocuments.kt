@@ -36,42 +36,42 @@ data class RelationFactCliDocument(
 @Serializable
 @JsonClassDiscriminator("kind")
 sealed interface RelationCallerAttributionCliDocument {
-    @Serializable @SerialName("lexical") data object Lexical : RelationCallerAttributionCliDocument
+    @Serializable @SerialName("LEXICAL") data object Lexical : RelationCallerAttributionCliDocument
 
     @Serializable
-    @SerialName("callback-invoker")
+    @SerialName("CALLBACK_INVOKER")
     data class CallbackInvoker(val rule: QueryCallbackEffectRuleReferenceDocument) :
         RelationCallerAttributionCliDocument
 
     @Serializable
-    @SerialName("callback-in-place")
+    @SerialName("CALLBACK_IN_PLACE")
     data class CallbackInPlace(val proof: CallbackInPlaceProofCliDocument) : RelationCallerAttributionCliDocument
 
-    @Serializable @SerialName("callback-deferred") data object CallbackDeferred : RelationCallerAttributionCliDocument
+    @Serializable @SerialName("CALLBACK_DEFERRED") data object CallbackDeferred : RelationCallerAttributionCliDocument
 }
 
 @Serializable
 @JsonClassDiscriminator("kind")
 sealed interface CallbackInPlaceProofCliDocument {
-    @Serializable @SerialName("compiler-scan") data object CompilerScan : CallbackInPlaceProofCliDocument
+    @Serializable @SerialName("COMPILER_SCAN") data object CompilerScan : CallbackInPlaceProofCliDocument
 
-    @Serializable @SerialName("binary-contract") data object BinaryContract : CallbackInPlaceProofCliDocument
+    @Serializable @SerialName("BINARY_CONTRACT") data object BinaryContract : CallbackInPlaceProofCliDocument
 
     @Serializable
-    @SerialName("declared-effect")
+    @SerialName("DECLARED_EFFECT")
     data class DeclaredEffect(val rule: QueryCallbackEffectRuleReferenceDocument) : CallbackInPlaceProofCliDocument
 }
 
 @Serializable
 data class RelationOccurrenceCliDocument(
-    val candidateSelector: String,
+    @SerialName("candidate_selector") val candidateSelector: String,
     @Serializable(with = io.github.amichne.kast.protocol.contract.WorkspaceFileSerializer::class) val file: String,
     val range: SourceRangeCliDocument,
 )
 
 fun RelationFactDocument.toCliDocument(): RelationFactCliDocument =
     RelationFactCliDocument(
-        meaning.cliName(),
+        meaning.name,
         source.toCliDocument(),
         target.toCliDocument(),
         RelationOccurrenceCliDocument(
@@ -79,8 +79,8 @@ fun RelationFactDocument.toCliDocument(): RelationFactCliDocument =
             occurrence.file.value,
             occurrence.range.toReadCliDocument(),
         ),
-        provenance.cliName(),
-        coverage.cliName(),
+        provenance.name,
+        coverage.name,
         attribution.toCliDocument(),
     )
 

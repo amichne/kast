@@ -16,7 +16,7 @@ sealed interface ImpactReadRejectionDocument {
         val source: ImpactValueSiteReferenceDocument,
         val domain: ImpactRequestedBoundaryDocument,
         val cause: ImpactNativeReadRejectionDocument,
-        val examinedWorkUnits: QueryDiscoveryCountDocument,
+        @SerialName("examined_work_units") val examinedWorkUnits: QueryDiscoveryCountDocument,
     ) : ImpactReadRejectionDocument
 
     @Serializable
@@ -25,7 +25,7 @@ sealed interface ImpactReadRejectionDocument {
         val source: ImpactValueSiteReferenceDocument,
         val domain: ImpactRequestedBoundaryDocument,
         val cause: ImpactReadContractRejectionDocument,
-        val examinedWorkUnits: QueryDiscoveryCountDocument,
+        @SerialName("examined_work_units") val examinedWorkUnits: QueryDiscoveryCountDocument,
     ) : ImpactReadRejectionDocument
 }
 

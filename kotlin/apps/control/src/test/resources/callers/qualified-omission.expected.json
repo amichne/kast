@@ -1,22 +1,22 @@
 {
-  "completeness": {"state": "partial", "gaps": ["PARTIAL_REPLY"]},
+  "completeness": {"state": "PARTIAL", "gaps": ["PARTIAL_REPLY"]},
   "callers": [
     {
       "caller": "demo.Steps.run",
       "ref": "exact:v5:run",
-      "sites": [
+      "uses": [
         {
           "file": "Steps.kt",
           "line": 1,
           "attribution": {
-            "kind": "lexical"
+            "kind": "LEXICAL"
           }
         },
         {
           "file": "Steps.kt",
           "line": 2,
           "attribution": {
-            "kind": "callback-invoker",
+            "kind": "CALLBACK_INVOKER",
             "rule": {
               "set": "acme-steps",
               "version": 1,
@@ -53,7 +53,7 @@
   "unlisted_callable_references": 0,
   "source_uses": {
     "type": "LISTED",
-    "sites": [],
+    "uses": [],
     "accounted": 1
   },
   "omission_samples": {

@@ -26,6 +26,7 @@ import io.github.amichne.kast.query.contract.QueryRows
 import io.github.amichne.kast.query.contract.QuerySymbol
 import io.github.amichne.kast.symbol.contract.SymbolDescription
 import io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceOffset
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -52,8 +53,8 @@ class QuerySymbolFieldProjectionTest {
         for (detail in ToolOutputDetail.entries) {
             val json = Json.parseToJsonElement(complete.document.present(detail).value).jsonObject
             val location = json.getValue("items").jsonArray.single().jsonObject.getValue("location").jsonObject
-            assertEquals("4", location.getValue("nameOffset").jsonPrimitive.content)
-            assertEquals("0", location.getValue("range").jsonObject.getValue("startInclusive").jsonPrimitive.content)
+            assertEquals("4", location.getValue("name_offset").jsonPrimitive.content)
+            assertEquals("0", location.getValue("range").jsonObject.getValue("start_inclusive").jsonPrimitive.content)
         }
     }
 
@@ -85,12 +86,12 @@ class QuerySymbolFieldProjectionTest {
                 val qualifiedJson = Json.parseToJsonElement(qualified.document.present(detail).value).jsonObject
                 assertRowAndCompletion(completeJson, case.expected)
                 assertRowAndCompletion(qualifiedJson, case.expected)
-                assertEquals("complete", completeJson.getValue("status").jsonPrimitive.content)
+                assertEquals("COMPLETE", completeJson.getValue("status").jsonPrimitive.content)
                 assertEquals(
                     true,
                     completeJson.getValue("coverage").jsonObject.getValue("exhaustive").jsonPrimitive.boolean,
                 )
-                assertEquals("partial", qualifiedJson.getValue("status").jsonPrimitive.content)
+                assertEquals("PARTIAL", qualifiedJson.getValue("status").jsonPrimitive.content)
                 assertEquals(
                     false,
                     qualifiedJson.getValue("coverage").jsonObject.getValue("exhaustive").jsonPrimitive.boolean,
@@ -137,16 +138,16 @@ class QuerySymbolFieldProjectionTest {
 
     private fun assertQualification(document: JsonObject) {
         val qualification = document.getValue("qualification").jsonObject
-        assertEquals(setOf("knownMinimum", "limitations", "progress"), qualification.keys)
-        assertEquals("1", qualification.getValue("knownMinimum").jsonPrimitive.content)
+        assertEquals(setOf("known_minimum", "limitations", "progress"), qualification.keys)
+        assertEquals("1", qualification.getValue("known_minimum").jsonPrimitive.content)
         assertEquals(
-            listOf("row-selection-incomplete"),
+            listOf("ROW_SELECTION_INCOMPLETE"),
             qualification.getValue("limitations").jsonArray.map { it.jsonPrimitive.content },
         )
         val progress = qualification.getValue("progress").jsonObject
         assertEquals(setOf("type", "reason"), progress.keys)
-        assertEquals("terminal_incomplete", progress.getValue("type").jsonPrimitive.content)
-        assertEquals("upstream-incomplete", progress.getValue("reason").jsonPrimitive.content)
+        assertEquals("TERMINAL_INCOMPLETE", progress.getValue("type").jsonPrimitive.content)
+        assertEquals("UPSTREAM_INCOMPLETE", progress.getValue("reason").jsonPrimitive.content)
     }
 
     private fun assertRowAndCompletion(document: JsonObject, expected: ExpectedFieldRow) {
@@ -175,8 +176,8 @@ class QuerySymbolFieldProjectionTest {
 @Serializable
 private data class ExpectedFieldRow(
     val ref: String,
-    val type: String = "exact-symbol",
-    val kind: String = "function",
+    val type: String = "EXACT_SYMBOL",
+    val kind: String = "FUNCTION",
     val name: String? = null,
     val location: ExpectedFieldLocation? = null,
     val signature: ExpectedFieldSignature? = null,
@@ -189,16 +190,20 @@ private data class ExpectedFieldLocation(
     val range: ExpectedFieldRange = ExpectedFieldRange(),
 )
 
-@Serializable private data class ExpectedFieldRange(val startInclusive: Int = 0, val endExclusive: Int = 6)
+@Serializable
+private data class ExpectedFieldRange(
+    @SerialName("start_inclusive") val startInclusive: Int = 0,
+    @SerialName("end_exclusive") val endExclusive: Int = 6,
+)
 
 @Serializable
 private data class ExpectedFieldSignature(
-    val type: String = "function",
-    val qualifiedIdentity: String = "sample.subject",
+    val type: String = "FUNCTION",
+    @SerialName("qualified_identity") val qualifiedIdentity: String = "sample.subject",
     val receiver: ExpectedFieldReceiver = ExpectedFieldReceiver(),
-    val contextReceivers: List<String> = emptyList(),
-    val valueParameters: List<String> = emptyList(),
-    val typeParameterCount: Int = 0,
+    @SerialName("context_receivers") val contextReceivers: List<String> = emptyList(),
+    @SerialName("value_parameters") val valueParameters: List<String> = emptyList(),
+    @SerialName("type_parameter_count") val typeParameterCount: Int = 0,
 )
 
-@Serializable private data class ExpectedFieldReceiver(val type: String = "absent")
+@Serializable private data class ExpectedFieldReceiver(val type: String = "ABSENT")

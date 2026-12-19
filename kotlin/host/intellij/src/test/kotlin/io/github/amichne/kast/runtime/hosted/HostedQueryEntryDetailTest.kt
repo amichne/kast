@@ -253,7 +253,7 @@ class HostedQueryEntryDetailTest {
 
     @Serializable
     private data class ExpectedRow(
-        val type: String = "exact-symbol",
+        val type: String = "EXACT_SYMBOL",
         val ref: ExpectedReference = ExpectedReference(),
         val kind: String = "function",
         val name: String,

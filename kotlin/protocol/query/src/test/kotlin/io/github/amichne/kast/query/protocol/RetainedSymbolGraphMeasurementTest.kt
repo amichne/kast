@@ -120,7 +120,7 @@ private data class SymbolGraphCount(
             } +
                 page.verbose.getValue("reference_observations").jsonArray.sumOf {
                     val owner = it.jsonObject.getValue("ownership").jsonObject
-                    1 + if (owner.getValue("type").jsonPrimitive.content == "declaration-owned") 1 else 0
+                    1 + if (owner.getValue("type").jsonPrimitive.content == "DECLARATION_OWNED") 1 else 0
                 }
         compactEndpointDescriptions +=
             page.compact.getValue("relation_graph").jsonObject.getValue("nodes").jsonArray.size

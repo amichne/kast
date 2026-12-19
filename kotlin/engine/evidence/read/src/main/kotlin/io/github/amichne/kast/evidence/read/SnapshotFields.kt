@@ -10,14 +10,14 @@ import kotlinx.serialization.Serializable
 @Serializable
 @SerialName("io.github.amichne.kast.protocol.wire.SourceSnapshotWireDocument")
 data class SnapshotFields<F, C, L : Any>(
-    val canonicalRoot: String,
+    @SerialName("canonical_root") val canonicalRoot: String,
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @Serializable(with = GenerationField.Codec::class)
     val generation: GenerationField? = null,
-    @EncodeDefault(EncodeDefault.Mode.NEVER) val sourceState: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("source_state") val sourceState: String? = null,
     val file: F,
-    val textIdentity: String,
-    val coordinateUnit: C,
+    @SerialName("text_identity") val textIdentity: String,
+    @SerialName("coordinate_unit") val coordinateUnit: C,
     val length: Int,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val live: L? = null,
 ) {
@@ -30,14 +30,14 @@ data class SnapshotFields<F, C, L : Any>(
 /** The CLI has its own published order, with the file immediately after the root. */
 @Serializable
 data class SnapshotOutputFields<F, L : Any>(
-    val canonicalRoot: String,
+    @SerialName("canonical_root") val canonicalRoot: String,
     val file: F,
-    val textIdentity: String,
-    val coordinateUnit: String,
+    @SerialName("text_identity") val textIdentity: String,
+    @SerialName("coordinate_unit") val coordinateUnit: String,
     val length: Int,
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @Serializable(with = GenerationField.Codec::class)
     val generation: GenerationField? = null,
-    @EncodeDefault(EncodeDefault.Mode.NEVER) val sourceState: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("source_state") val sourceState: String? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val live: L? = null,
 )

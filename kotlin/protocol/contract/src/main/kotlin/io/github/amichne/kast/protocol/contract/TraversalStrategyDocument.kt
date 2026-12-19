@@ -6,9 +6,10 @@ import kotlinx.serialization.Serializable
 /** Surviving query walk exploration strategy. */
 @Serializable
 sealed interface TraversalStrategyDocument {
-    @Serializable @SerialName("breadth_first") data object BreadthFirst : TraversalStrategyDocument
+    @Serializable @SerialName("BREADTH_FIRST") data object BreadthFirst : TraversalStrategyDocument
 
     @Serializable
-    @SerialName("bounded_fan_out")
-    data class BoundedFanOut(val maximumEdgesPerNode: ProtocolCount) : TraversalStrategyDocument
+    @SerialName("BOUNDED_FAN_OUT")
+    data class BoundedFanOut(@SerialName("maximum_edges_per_node") val maximumEdgesPerNode: ProtocolCount) :
+        TraversalStrategyDocument
 }

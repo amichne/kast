@@ -114,12 +114,12 @@ class ImplementationDispatchSchemaReuseTest {
         validators.forEach { assertTrue(it.validate(admitted, InputFormat.JSON).isEmpty(), admitted) }
         for ((before, after) in
             listOf(
-                "\"subjectFingerprint\":\"${"b".repeat(64)}\"" to "\"subjectFingerprint\":\"bad\"",
+                "\"subject_fingerprint\":\"${"b".repeat(64)}\"" to "\"subject_fingerprint\":\"bad\"",
                 "\"INTELLIJ_DEFINITIONS_V2\"" to "\"UNPROVEN_PROVIDER\"",
                 "\"authority\":" to "\"unprovenAuthority\":",
                 "\"K2_AUTHORED_SOURCE\"" to "\"INFERRED_SOURCE\"",
                 "\"EXACT_COMPILER_CONFIRMED\"" to "\"INFERRED_MATCH\"",
-                "\"exactCount\":1" to "\"exactCount\":-1",
+                "\"exact_count\":1" to "\"exact_count\":-1",
                 "\"facts\":" to "\"unprovenFacts\":",
             )) {
             val rejected = admitted.replace(before, after)

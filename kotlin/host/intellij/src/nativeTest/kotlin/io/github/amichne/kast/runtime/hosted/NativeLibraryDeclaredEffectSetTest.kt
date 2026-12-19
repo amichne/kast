@@ -5,7 +5,7 @@ import io.github.amichne.kast.protocol.contract.CallbackInPlaceProofDocument
 import io.github.amichne.kast.protocol.contract.CompilerSignatureDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleBindingDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleOriginDocument
-import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleProofDocument
+import io.github.amichne.kast.protocol.contract.InPlaceProofKind
 import io.github.amichne.kast.protocol.contract.QueryAppliedCallbackEffectOriginDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackBindingDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackDependencyContractAuthorityDocument
@@ -36,7 +36,7 @@ internal class NativeLibraryDeclaredEffectSetTest : NativeDeclaredEffectSetFixtu
                 fixture,
                 DeclaredEffectsCheckRuleBindingDocument.CompilerProven(
                     DeclaredEffectsCheckRuleOriginDocument.LIBRARY,
-                    DeclaredEffectsCheckRuleProofDocument.BINARY_CONTRACT,
+                    InPlaceProofKind.BINARY_CONTRACT,
                 ),
             )
             val result = complete(fixture)

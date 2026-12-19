@@ -169,7 +169,7 @@ class ToolResultsTest {
                     .jsonPrimitive
                     .content
             }
-        assertEquals(listOf("complete", "rejected"), statuses)
+        assertEquals(listOf("COMPLETE", "REJECTED"), statuses)
         val rejected =
             Json.encodeToJsonElement(
                     ChangeRunDocument.serializer(),

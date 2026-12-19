@@ -67,43 +67,45 @@ sealed interface ImpactWitnessDocument {
     @Serializable
     @SerialName("NATIVE_READ")
     data class NativeRead(
-        val observationOrdinal: QueryDiscoveryCountDocument,
+        @SerialName("observation_ordinal") val observationOrdinal: QueryDiscoveryCountDocument,
         val source: ImpactValueSiteReferenceDocument,
         val domain: ImpactFlowDomainDocument,
-        val examinedWorkUnits: QueryDiscoveryCountDocument,
-        val retainedBytes: QueryDiscoveryCountDocument,
+        @SerialName("examined_work_units") val examinedWorkUnits: QueryDiscoveryCountDocument,
+        @SerialName("retained_bytes") val retainedBytes: QueryDiscoveryCountDocument,
         val terminal: ImpactNativeObservationTerminalDocument,
-        val transferCount: QueryDiscoveryCountDocument,
-        val obligationCount: QueryDiscoveryCountDocument,
+        @SerialName("transfer_count") val transferCount: QueryDiscoveryCountDocument,
+        @SerialName("obligation_count") val obligationCount: QueryDiscoveryCountDocument,
         val receipts: BoundedProtocolList<ImpactNativeReadReceiptDocument> =
             (BoundedProtocolList.create(emptyList<ImpactNativeReadReceiptDocument>()) as Refinement.Refined).value,
         @EncodeDefault
+        @SerialName("reviewed_transfer_count")
         val reviewedTransferCount: QueryDiscoveryCountDocument =
             (QueryDiscoveryCountDocument.parse(0) as Refinement.Refined).value,
+        @SerialName("string_constructions")
         val stringConstructions: BoundedProtocolList<ImpactStringConstructionDocument> = EmptyImpactStringConstructions,
     ) : ImpactWitnessDocument
 
     @Serializable
     @SerialName("COMPILER_TRANSFER")
     data class CompilerTransfer(
-        val observationOrdinal: QueryDiscoveryCountDocument,
-        val transferOrdinal: QueryDiscoveryCountDocument,
+        @SerialName("observation_ordinal") val observationOrdinal: QueryDiscoveryCountDocument,
+        @SerialName("transfer_ordinal") val transferOrdinal: QueryDiscoveryCountDocument,
         val transfer: ImpactCompilerTransferDocument,
     ) : ImpactWitnessDocument
 
     @Serializable
     @SerialName("REVIEWED_TRANSFER")
     data class ReviewedTransfer(
-        val observationOrdinal: QueryDiscoveryCountDocument,
-        val transferOrdinal: QueryDiscoveryCountDocument,
+        @SerialName("observation_ordinal") val observationOrdinal: QueryDiscoveryCountDocument,
+        @SerialName("transfer_ordinal") val transferOrdinal: QueryDiscoveryCountDocument,
         val transfer: ImpactReviewedValueTransferDocument,
     ) : ImpactWitnessDocument
 
     @Serializable
     @SerialName("FLOW_OBLIGATION")
     data class FlowObligation(
-        val observationOrdinal: QueryDiscoveryCountDocument,
-        val obligationOrdinal: QueryDiscoveryCountDocument,
+        @SerialName("observation_ordinal") val observationOrdinal: QueryDiscoveryCountDocument,
+        @SerialName("obligation_ordinal") val obligationOrdinal: QueryDiscoveryCountDocument,
         val site: ImpactValueSiteReferenceDocument,
         val cause: ImpactFlowUnsupportedDocument,
         @EncodeDefault val evidence: ImpactFlowObligationEvidenceDocument = ImpactFlowObligationEvidenceDocument.None,
@@ -130,13 +132,14 @@ data class ImpactFindingDocument(
     val destination: ImpactValueSiteReferenceDocument,
     val representation: ImpactFindingRepresentationDocument,
     val terminal: ImpactFindingTerminalDocument,
-    val boundaryObligations: BoundedProtocolList<ImpactBoundaryObligationDocument>,
+    @SerialName("boundary_obligations") val boundaryObligations: BoundedProtocolList<ImpactBoundaryObligationDocument>,
     val classification: ImpactPathClassificationDocument,
-    val lastEdge: ImpactFindingLastEdgeDocument,
+    @SerialName("last_edge") val lastEdge: ImpactFindingLastEdgeDocument,
     @ProtocolCollectionConstraint(uniqueItems = true)
     val missing: BoundedProtocolList<ImpactRequiredObligationDocument>,
     val positions: BoundedProtocolList<ImpactSitePositionDocument>,
     @EncodeDefault
+    @SerialName("reviewed_relations")
     val reviewedRelations: BoundedProtocolList<ImpactReviewedValueRelationshipDocument> =
         (BoundedProtocolList.create(emptyList<ImpactReviewedValueRelationshipDocument>()) as Refinement.Refined).value,
 ) {
@@ -187,8 +190,8 @@ sealed interface ImpactFindingLastEdgeDocument {
 
 @Serializable
 data class ImpactFindingEvidenceReferenceDocument(
-    val pathOrdinal: QueryDiscoveryCountDocument,
-    val pathRowId: QueryResultRowReference,
+    @SerialName("path_ordinal") val pathOrdinal: QueryDiscoveryCountDocument,
+    @SerialName("path_row_id") val pathRowId: QueryResultRowReference,
 )
 
 @Serializable
@@ -251,7 +254,7 @@ sealed interface ImpactFindingTerminalDocument {
     @SerialName("CONSUMER")
     data class Consumer(
         val reference: ImpactRuleReferenceDocument,
-        val expectedState: ImpactRepresentationStateDocument,
+        @SerialName("expected_state") val expectedState: ImpactRepresentationStateDocument,
         val outcome: ImpactConsumerOutcomeDocument,
     ) : ImpactFindingTerminalDocument
 
@@ -304,13 +307,14 @@ sealed interface ImpactFindingTerminalDocument {
 sealed interface ImpactFindingExecutionStopDocument {
     @Serializable
     @SerialName("CYCLE")
-    data class Cycle(val repeatedAt: QueryDiscoveryCountDocument) : ImpactFindingExecutionStopDocument
+    data class Cycle(@SerialName("repeated_at") val repeatedAt: QueryDiscoveryCountDocument) :
+        ImpactFindingExecutionStopDocument
 
     @Serializable
     @SerialName("CHECKPOINT_CAPACITY")
     data class CheckpointCapacity(
-        val requiredBytes: QueryDiscoveryCountDocument,
-        val availableBytes: QueryDiscoveryCountDocument,
+        @SerialName("required_bytes") val requiredBytes: QueryDiscoveryCountDocument,
+        @SerialName("available_bytes") val availableBytes: QueryDiscoveryCountDocument,
     ) : ImpactFindingExecutionStopDocument
 }
 
@@ -330,9 +334,9 @@ sealed interface ImpactAccountingViewDocument {
     @SerialName("WITNESS")
     data class Witness(
         val section: ImpactWitnessSectionDocument,
-        val firstOrdinal: QueryDiscoveryCountDocument,
-        val nextOrdinal: QueryDiscoveryCountDocument,
-        val sectionCount: QueryDiscoveryCountDocument,
+        @SerialName("first_ordinal") val firstOrdinal: QueryDiscoveryCountDocument,
+        @SerialName("next_ordinal") val nextOrdinal: QueryDiscoveryCountDocument,
+        @SerialName("section_count") val sectionCount: QueryDiscoveryCountDocument,
     ) : ImpactAccountingViewDocument
 }
 
@@ -340,7 +344,7 @@ sealed interface ImpactAccountingViewDocument {
 @Serializable
 data class ImpactNativeReadReceiptDocument(
     val domain: ImpactFlowDomainDocument,
-    val examinedWorkUnits: QueryDiscoveryCountDocument,
-    val returnedResults: QueryDiscoveryCountDocument,
-    val returnedBytes: QueryDiscoveryCountDocument,
+    @SerialName("examined_work_units") val examinedWorkUnits: QueryDiscoveryCountDocument,
+    @SerialName("returned_results") val returnedResults: QueryDiscoveryCountDocument,
+    @SerialName("returned_bytes") val returnedBytes: QueryDiscoveryCountDocument,
 )

@@ -734,7 +734,7 @@ func TestRecipeVerbsReplaceTheProcessWithTheShippedRecipeCommand(t *testing.T) {
 		forwarded []string
 	}{
 		{[]string{"find", "deleteByPrefix", "--fields", "ref"}, []string{"find", "deleteByPrefix", "--fields", "ref"}},
-		{[]string{"recipe", "call-sites", "--ref", "exact:v5:A"}, []string{"call-sites", "--ref", "exact:v5:A"}},
+		{[]string{"recipe", "collect", "--ref", "exact:v5:A"}, []string{"collect", "--ref", "exact:v5:A"}},
 		{[]string{"callers", "--ref", "exact:v5:A"}, []string{"callers", "--ref", "exact:v5:A"}},
 		{[]string{"uses", "--dispatch", "--ref", "exact:v5:A"}, []string{"uses", "--dispatch", "--ref", "exact:v5:A"}},
 		{[]string{"check", "src/main/kotlin"}, []string{"check", "src/main/kotlin"}},

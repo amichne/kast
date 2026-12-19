@@ -114,7 +114,7 @@ class CanonicalQueryWireBindingTest {
             outcome,
             (CanonicalOperationWireBindings.queryRun.decodeOutcome(encoded.document) as WireDecoding.Decoded).value,
         )
-        val ambiguous = encoded.document.replace("\"type\":\"complete\"", "\"type\":\"complete\",\"generation\":1")
+        val ambiguous = encoded.document.replace("\"type\":\"COMPLETE\"", "\"type\":\"COMPLETE\",\"generation\":1")
         assertTrue(CanonicalOperationWireBindings.queryRun.decodeOutcome(ambiguous) is WireDecoding.Rejected)
     }
 
@@ -153,7 +153,7 @@ class CanonicalQueryWireBindingTest {
             outcome,
             (CanonicalOperationWireBindings.queryRun.decodeOutcome(encoded.document) as WireDecoding.Decoded).value,
         )
-        val malformed = encoded.document.replace("\"startInclusive\":1", "\"startInclusive\":0")
+        val malformed = encoded.document.replace("\"start_inclusive\":1", "\"start_inclusive\":0")
         assertTrue(CanonicalOperationWireBindings.queryRun.decodeOutcome(malformed) is WireDecoding.Rejected)
         val wrongFamily =
             encoded.document.replace(

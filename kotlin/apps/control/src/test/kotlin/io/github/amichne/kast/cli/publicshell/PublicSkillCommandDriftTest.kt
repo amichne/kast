@@ -149,11 +149,13 @@ class PublicSkillCommandDriftTest {
             line.startsWith("$RECIPE callees ") -> relationQuery(shellWords(line).drop(3), "callees")
             line.startsWith("$RECIPE implementations ") -> {
                 val forwarded = shellWords(line).drop(3)
-                relationQuery(forwarded - "--up", if ("--up" in forwarded) "supers" else "implementations")
+                relationQuery(forwarded - "--supers", if ("--supers" in forwarded) "supers" else "implementations")
             }
             line.startsWith("$RECIPE check ") ->
                 shellWords(line).drop(3).let { listOf("diagnostic", "check", "--path") + it }
-            line.startsWith("$RECIPE uses ") || line.startsWith("$RECIPE call-sites ") -> {
+            // With --dispatch, the recipe shell reads the supers, the overrides and their uses in several queries.
+            line.startsWith("$RECIPE uses ") && "--dispatch" in shellWords(line) -> null
+            line.startsWith("$RECIPE uses ") -> {
                 val forwarded = shellWords(line).drop(3)
                 listOf("query") +
                     forwarded.take(2) +

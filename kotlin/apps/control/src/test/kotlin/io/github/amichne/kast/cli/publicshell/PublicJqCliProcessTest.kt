@@ -23,8 +23,8 @@ class PublicJqCliProcessTest {
     fun `plan filters run before presentation in an uninstalled directory`() {
         val args =
             listOf("query", "plan", "--name", "Order", "--fields", "name,location") + jq(".request.output.fields")
-        assertEquals(0 to Json.encodeToString(listOf("name", "location")) + "\n", children.child(args + "--json"))
-        assertEquals(0 to Json.encodeToString(listOf("name", "location")) + "\n", children.child(args))
+        assertEquals(0 to Json.encodeToString(listOf("NAME", "LOCATION")) + "\n", children.child(args + "--json"))
+        assertEquals(0 to Json.encodeToString(listOf("NAME", "LOCATION")) + "\n", children.child(args))
         assertEquals(0 to "null\n", children.child(args.dropLast(2) + jq("null") + "--json"))
     }
 
@@ -32,7 +32,7 @@ class PublicJqCliProcessTest {
     fun `projections and their structured errors are JSON`() {
         val base = listOf("query", "plan", "--name", "Order")
         assertEquals(
-            0 to Json.encodeToString(listOf("name")) + "\n",
+            0 to Json.encodeToString(listOf("NAME")) + "\n",
             children.child(base + listOf("--fields", "name") + jq(".request.output.fields"), environment = emptyMap()),
         )
         for ((program, failure) in

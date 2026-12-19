@@ -243,9 +243,9 @@ private fun outputSchema(command: PublicCliCommandId): JsonObject =
 
 internal fun semanticReplySchema(semantic: JsonObject): JsonObject {
     val variants =
-        listOf("complete", "partial", "rejected_document").map { outcome ->
+        listOf("COMPLETE", "PARTIAL", "REJECTED_DOCUMENT").map { outcome ->
             val payload =
-                if (outcome == "rejected_document")
+                if (outcome == "REJECTED_DOCUMENT")
                     discoveryJson
                         .encodeToJsonElement(
                             SchemaUnion(
@@ -259,7 +259,7 @@ internal fun semanticReplySchema(semantic: JsonObject): JsonObject {
                 .jsonObject
         } +
             discoveryJson
-                .encodeToJsonElement(ReplyTypeSchema(ReplyTypeProperty(SchemaTag(listOf("rejected")))))
+                .encodeToJsonElement(ReplyTypeSchema(ReplyTypeProperty(SchemaTag(listOf("REJECTED")))))
                 .jsonObject
     return discoveryJson
         .encodeToJsonElement(

@@ -68,8 +68,8 @@ object CanonicalDeclaredEffectsCheckCliDocuments {
 
 @Serializable
 private enum class DeclaredEffectsCheckStatus {
-    @SerialName("complete") COMPLETE,
-    @SerialName("partial") PARTIAL,
+    COMPLETE,
+    PARTIAL,
 }
 
 /** [operation] and the rejected status carry no default, so the generated schema requires them. */
@@ -97,7 +97,7 @@ private enum class DeclaredEffectsCheckOperation {
 
 @Serializable
 private enum class DeclaredEffectsCheckRejectedStatus {
-    @SerialName("rejected") REJECTED
+    REJECTED
 }
 
 private val listedFactory = CanonicalJsonDocument.generated(DeclaredEffectsCheckListedCliDocument.serializer())

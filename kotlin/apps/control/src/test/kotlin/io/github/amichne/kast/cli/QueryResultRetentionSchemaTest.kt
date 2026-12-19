@@ -16,10 +16,10 @@ class QueryResultRetentionSchemaTest {
             val document = Json.parseToJsonElement(completeQueryDocument().value).jsonObject
             assertAdmits(CanonicalOperation.QUERY_RUN, document)
             assertEquals(
-                "not_requested",
+                "NOT_REQUESTED",
                 document.getValue("retention").jsonObject.getValue("kind").jsonPrimitive.content,
             )
-            val obsolete = Json.encodeToJsonElement(ObsoleteRetentionDocument("capacity_exceeded"))
+            val obsolete = Json.encodeToJsonElement(ObsoleteRetentionDocument("CAPACITY_EXCEEDED"))
             assertRejects(CanonicalOperation.QUERY_RUN, document.with("retention", obsolete))
         }
     }

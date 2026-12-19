@@ -37,7 +37,7 @@ class HostedRejectedBudgetTest {
             rejectedHostedEpoch(io.github.amichne.kast.workspace.contract.LiveSemanticReadFailure.EPOCH_MOVED)
                 .withReadBudget(io.github.amichne.kast.protocol.contract.ExecutionBudgetPresence.Present(report()))
         val document = Json.parseToJsonElement(response.document).jsonObject
-        assertEquals("rejected", document.getValue("outcome").jsonPrimitive.content)
+        assertEquals("REJECTED", document.getValue("outcome").jsonPrimitive.content)
         assertEquals("LIVE_AUTHORITY_REJECTED", document.getValue("failure").jsonPrimitive.content)
         assertEquals("EPOCH_MOVED", document.getValue("detail").jsonPrimitive.content)
         assertEquals(
@@ -59,8 +59,8 @@ class HostedRejectedBudgetTest {
         val reported = outcome.withSourceBudget(report())
         val encoded = CanonicalOperationWireBindings.sourceRead.encodeOutcome(reported) as WireEncoding.Encoded
         val body = Json.parseToJsonElement(encoded.document).jsonObject.getValue("body").jsonObject
-        assertEquals("rejected", body.getValue("type").jsonPrimitive.content)
-        assertEquals("compiler-analysis-unavailable", body.getValue("rejection").jsonPrimitive.content)
+        assertEquals("REJECTED", body.getValue("type").jsonPrimitive.content)
+        assertEquals("COMPILER_ANALYSIS_UNAVAILABLE", body.getValue("rejection").jsonPrimitive.content)
         assertNotNull(body["execution_budget"], "Admitted source rejection must retain its effective grant")
     }
 

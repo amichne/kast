@@ -115,14 +115,14 @@ class ImpactImplementationTargetProjectionTest {
         val dispatch = target.getValue("dispatch").jsonObject
         assertEquals(2, dispatch.getValue("facts").jsonArray.size)
         assertEquals(
-            "implementations",
+            "IMPLEMENTATIONS",
             dispatch.getValue("question").jsonObject.getValue("meaning").jsonPrimitive.content,
         )
         assertEquals("EXHAUSTED", dispatch.getValue("coverage").jsonObject.getValue("type").jsonPrimitive.content)
-        assertEquals("2", dispatch.getValue("coverage").jsonObject.getValue("exactCount").jsonPrimitive.content)
+        assertEquals("2", dispatch.getValue("coverage").jsonObject.getValue("exact_count").jsonPrimitive.content)
         val owner = target.getValue("ownership").jsonObject.getValue("root").jsonObject
-        assertEquals("main", owner.getValue("sourceSet").jsonPrimitive.content)
-        assertEquals("PRODUCTION", owner.getValue("sourceKind").jsonPrimitive.content)
+        assertEquals("main", owner.getValue("source_set").jsonPrimitive.content)
+        assertEquals("PRODUCTION", owner.getValue("source_kind").jsonPrimitive.content)
         assertEquals("AUTHORED", owner.getValue("provenance").jsonPrimitive.content)
     }
 
@@ -140,9 +140,9 @@ class ImpactImplementationTargetProjectionTest {
                 .jsonObject
         val coverage =
             encoded.getValue("target").jsonObject.getValue("dispatch").jsonObject.getValue("coverage").jsonObject
-        assertEquals(setOf("type", "knownMinimum", "limitations"), coverage.keys)
+        assertEquals(setOf("type", "known_minimum", "limitations"), coverage.keys)
         assertEquals("TERMINAL_INCOMPLETE", coverage.getValue("type").jsonPrimitive.content)
-        assertEquals("2", coverage.getValue("knownMinimum").jsonPrimitive.content)
+        assertEquals("2", coverage.getValue("known_minimum").jsonPrimitive.content)
         assertEquals(
             listOf("UNRESOLVED_TARGET"),
             coverage.getValue("limitations").jsonArray.map { it.jsonPrimitive.content },
@@ -164,7 +164,7 @@ class ImpactImplementationTargetProjectionTest {
                 )
                 .jsonObject
         val dispatch = encoded.getValue("target").jsonObject.getValue("dispatch").jsonObject
-        assertEquals("7", dispatch.getValue("examinedWorkUnits").jsonPrimitive.content)
+        assertEquals("7", dispatch.getValue("examined_work_units").jsonPrimitive.content)
     }
 
     @Test

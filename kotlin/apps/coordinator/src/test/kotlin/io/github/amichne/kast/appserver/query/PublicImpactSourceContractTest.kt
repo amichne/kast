@@ -264,7 +264,7 @@ class PublicImpactSourceContractTest {
     private fun assertEncodedQuestion(run: QueryRunRequest.Run) {
         val encoded = json.encodeToJsonElement(QueryRunRequest.serializer(), run).jsonObject
         val retained = encoded.getValue("from").jsonObject.getValue("investigation").jsonObject
-        assertEquals(setOf("seeds", "declarations", "domain", "flow", "models", "requestedSites"), retained.keys)
+        assertEquals(setOf("seeds", "declarations", "domain", "flow", "models", "requested_sites"), retained.keys)
         assertEquals("KOTLIN_FORWARD_V1", retained.getValue("flow").jsonPrimitive.content)
         assertEquals(
             "custom-encryption",

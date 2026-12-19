@@ -60,10 +60,10 @@ class ImpactReviewedComponentProjectionTest {
         val encoded = Json.parseToJsonElement(Json.encodeToString(document)).jsonObject
         val authority = encoded.getValue("binding").jsonObject.getValue("authority").jsonObject
         assertEquals(
-            setOf("type", "rule", "basis", "enclosing", "invocation", "selected", "artifacts", "entryReadOrder"),
+            setOf("type", "rule", "basis", "enclosing", "invocation", "selected", "artifacts", "entry_read_order"),
             authority.keys,
         )
-        val readOrder = authority.getValue("entryReadOrder").jsonObject
+        val readOrder = authority.getValue("entry_read_order").jsonObject
         assertEquals(setOf("type"), readOrder.keys)
         assertEquals("DIRECT", readOrder.getValue("type").jsonPrimitive.content)
         assertEquals("CALL", authority.getValue("type").jsonPrimitive.content)
@@ -117,12 +117,12 @@ class ImpactReviewedComponentProjectionTest {
         assertNotEquals(keyRelation, valueRelation)
         val entry = Json.parseToJsonElement(Json.encodeToString(keyRelation.entry)).jsonObject
         assertEquals(
-            setOf("binding", "tupleOrigin", "returnRange", "returnExecution", "callStack", "keyEvidence"),
+            setOf("binding", "tuple_origin", "return_range", "return_execution", "call_stack", "key_evidence"),
             entry.keys,
         )
         assertEquals(
             "NOT_ESTABLISHED",
-            entry.getValue("binding").jsonObject.getValue("actualExecution").jsonPrimitive.content,
+            entry.getValue("binding").jsonObject.getValue("actual_execution").jsonPrimitive.content,
         )
     }
 

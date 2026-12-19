@@ -7,7 +7,6 @@ import io.github.amichne.kast.protocol.contract.QueryQualifiedProgressDocument
 import io.github.amichne.kast.protocol.contract.QueryResultInterpretationDocument
 import io.github.amichne.kast.protocol.contract.SourceQualifiedProgressDocument
 import io.github.amichne.kast.protocol.contract.SourceReadLimitationDocument
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -33,9 +32,9 @@ internal constructor(
 
 @Serializable
 enum class ReadOutcomeStatus {
-    @SerialName("complete") COMPLETE,
-    @SerialName("partial") PARTIAL,
-    @SerialName("rejected") REJECTED,
+    COMPLETE,
+    PARTIAL,
+    REJECTED,
 }
 
 internal fun queryClassificationFacts(document: JsonObject): QueryClassificationFacts {
@@ -53,7 +52,7 @@ internal fun sourceClassificationFacts(document: JsonObject): SourceClassificati
     val facts = classificationJson.decodeFromJsonElement<SourceClassificationDocument>(document)
     val limitations =
         facts.qualification?.limitations.orEmpty().map { raw ->
-            SourceReadLimitationDocument.entries.singleOrNull { it.cliName() == raw }
+            SourceReadLimitationDocument.entries.singleOrNull { it.name == raw }
                 ?: throw SerializationException("Unknown source read limitation")
         }
     return SourceClassificationFacts(facts.status, limitations, facts.qualification?.progress)
@@ -75,7 +74,7 @@ private fun QueryRejectionCliDocument.invocationStop(): QueryInvocationStop? =
 
 private fun QueryExecutionRejectionDocument.invocationStop(): QueryInvocationStop? =
     when (this) {
-        QueryExecutionRejectionDocument.INVOCATION_TIME_LIMIT -> QueryInvocationStop.TIME_LIMIT
+        QueryExecutionRejectionDocument.INVOCATION_TIME_LIMIT -> QueryInvocationStop.TIME_LIMIT_REACHED
         QueryExecutionRejectionDocument.INVOCATION_WORK_LIMIT,
         QueryExecutionRejectionDocument.INVOCATION_RETAINED_BYTES_LIMIT,
         QueryExecutionRejectionDocument.INVOCATION_CANCELLED,

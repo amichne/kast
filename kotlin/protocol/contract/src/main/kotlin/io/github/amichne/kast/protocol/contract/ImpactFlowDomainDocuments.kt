@@ -16,7 +16,7 @@ import kotlinx.serialization.json.JsonClassDiscriminator
 data class ImpactFlowDomainDocument(
     val subject: ImpactDeclarationReferenceDocument,
     val meaning: RelationKindDocument,
-    val requestedDomain: QueryRelationRequestedDomainDocument,
+    @SerialName("requested_domain") val requestedDomain: QueryRelationRequestedDomainDocument,
     val domain: QueryRelationDomainDocument,
     val fingerprint: QueryRelationDomainFingerprint,
     val budget: ImpactFlowBudgetDocument,
@@ -33,17 +33,29 @@ sealed interface ImpactFlowBudgetDocument {
     @Serializable
     @SerialName("BOUNDED")
     data class Bounded(
-        @Serializable(with = ExecutionElapsedSerializer::class) val maxElapsedMillis: ElapsedTimeLimitMillis,
-        @Serializable(with = ExecutionWorkSerializer::class) val maxWorkUnits: WorkUnitLimit,
-        @Serializable(with = ExecutionResultsSerializer::class) override val maxResults: ResultLimit,
-        @Serializable(with = ExecutionBytesSerializer::class) override val maxReturnedBytes: ReturnedByteLimit,
+        @Serializable(with = ExecutionElapsedSerializer::class)
+        @SerialName("max_elapsed_millis")
+        val maxElapsedMillis: ElapsedTimeLimitMillis,
+        @Serializable(with = ExecutionWorkSerializer::class)
+        @SerialName("max_work_units")
+        val maxWorkUnits: WorkUnitLimit,
+        @Serializable(with = ExecutionResultsSerializer::class)
+        @SerialName("max_results")
+        override val maxResults: ResultLimit,
+        @Serializable(with = ExecutionBytesSerializer::class)
+        @SerialName("max_returned_bytes")
+        override val maxReturnedBytes: ReturnedByteLimit,
     ) : ImpactFlowBudgetDocument
 
     @Serializable
     @SerialName("RUNNER_CONTROLLED")
     data class RunnerControlled(
-        @Serializable(with = ExecutionResultsSerializer::class) override val maxResults: ResultLimit,
-        @Serializable(with = ExecutionBytesSerializer::class) override val maxReturnedBytes: ReturnedByteLimit,
+        @Serializable(with = ExecutionResultsSerializer::class)
+        @SerialName("max_results")
+        override val maxResults: ResultLimit,
+        @Serializable(with = ExecutionBytesSerializer::class)
+        @SerialName("max_returned_bytes")
+        override val maxReturnedBytes: ReturnedByteLimit,
     ) : ImpactFlowBudgetDocument
 
     fun permitsWork(work: Long): Boolean =
@@ -95,7 +107,7 @@ sealed interface ImpactFlowReadPositionDocument {
         val fingerprint: QueryRelationDomainFingerprint,
         val provider: RelationProviderDocument,
         val position: QueryDiscoveryCountDocument,
-        val consumedPrefix: QueryRelationDomainFingerprint,
+        @SerialName("consumed_prefix") val consumedPrefix: QueryRelationDomainFingerprint,
         val limitations: BoundedProtocolList<RelationLimitationDocument>,
     ) : ImpactFlowReadPositionDocument
 }
@@ -104,9 +116,10 @@ sealed interface ImpactFlowReadPositionDocument {
 data class ImpactFlowEndObservationDocument(
     val source: ImpactValueSiteReferenceDocument,
     val domain: ImpactFlowDomainDocument,
-    val examinedWorkUnits: QueryDiscoveryCountDocument,
-    val retainedBytes: QueryDiscoveryCountDocument,
+    @SerialName("examined_work_units") val examinedWorkUnits: QueryDiscoveryCountDocument,
+    @SerialName("retained_bytes") val retainedBytes: QueryDiscoveryCountDocument,
     val terminal: ImpactFlowTerminalDocument,
+    @SerialName("string_constructions")
     val stringConstructions: BoundedProtocolList<ImpactStringConstructionDocument> = EmptyImpactStringConstructions,
 )
 
@@ -118,9 +131,9 @@ enum class ImpactFlowTerminalDocument {
 @Serializable
 data class ImpactStringConstructionDocument(
     val source: ImpactValueSiteReferenceDocument,
-    val templateRange: ImpactSourceRangeDocument,
-    val entryRange: ImpactSourceRangeDocument,
-    val inputRange: ImpactSourceRangeDocument,
+    @SerialName("template_range") val templateRange: ImpactSourceRangeDocument,
+    @SerialName("entry_range") val entryRange: ImpactSourceRangeDocument,
+    @SerialName("input_range") val inputRange: ImpactSourceRangeDocument,
     val kind: ImpactStringConstructionKindDocument,
 )
 

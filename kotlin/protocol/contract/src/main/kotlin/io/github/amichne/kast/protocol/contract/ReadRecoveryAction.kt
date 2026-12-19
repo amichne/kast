@@ -1,28 +1,27 @@
 package io.github.amichne.kast.protocol.contract
 
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /** A direction derived from a finite rejection; it grants no retry, refresh, or mutation capability. */
 @Serializable
 enum class ReadRecoveryAction {
-    @SerialName("reacquire_authority") REACQUIRE_AUTHORITY,
-    @SerialName("restart_read") RESTART_READ,
-    @SerialName("correct_request") CORRECT_REQUEST,
-    @SerialName("adjust_budget_or_scope") ADJUST_BUDGET_OR_SCOPE,
-    @SerialName("wait_for_workspace") WAIT_FOR_WORKSPACE,
+    REACQUIRE_AUTHORITY,
+    RESTART_READ,
+    CORRECT_REQUEST,
+    ADJUST_BUDGET_OR_SCOPE,
+    WAIT_FOR_WORKSPACE,
     /** Source on disk lies outside the imported model; import (sync) the workspace's build model again. */
-    @SerialName("reimport_workspace") REIMPORT_WORKSPACE,
-    @SerialName("wait_for_checkpoint") WAIT_FOR_CHECKPOINT,
-    @SerialName("save_source") SAVE_SOURCE,
+    REIMPORT_WORKSPACE,
+    WAIT_FOR_CHECKPOINT,
+    SAVE_SOURCE,
     /** Retained rows of an unproven answer are available. Read them with the issued `nextQuery` as a partial answer. */
-    @SerialName("read_retained_result") READ_RETAINED_RESULT,
+    READ_RETAINED_RESULT,
     /**
      * The run accepts only a complete answer and stopped before a read that it knew could not be complete. Send the
      * same request again with `acceptedCompleteness` set to `PARTIAL` to read its confirmed rows as a partial answer.
      */
-    @SerialName("rerun_accepting_partial") RERUN_ACCEPTING_PARTIAL,
-    @SerialName("report_failure") REPORT_FAILURE,
+    RERUN_ACCEPTING_PARTIAL,
+    REPORT_FAILURE,
 }
 
 fun SourceReadFailure.recoveryAction(): ReadRecoveryAction =

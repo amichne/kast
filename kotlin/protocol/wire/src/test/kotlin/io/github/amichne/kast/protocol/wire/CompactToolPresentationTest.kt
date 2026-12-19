@@ -35,6 +35,7 @@ import io.github.amichne.kast.protocol.wire.presentation.ChangeRunCliDocuments
 import io.github.amichne.kast.protocol.wire.presentation.ProjectedOperationOutcome
 import java.nio.file.FileSystems
 import java.util.UUID
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -77,11 +78,11 @@ class CompactToolPresentationTest {
             compact.getValue("page_progress"),
         )
         val progress = compact.getValue("qualification").jsonObject.getValue("progress").jsonObject
-        assertEquals("resume", progress.getValue("next_action").jsonPrimitive.content)
+        assertEquals("RESUME", progress.getValue("next_action").jsonPrimitive.content)
         assertEquals(token.value, progress.getValue("checkpoint").jsonObject.getValue("token").jsonPrimitive.content)
         assertEquals("false", compact.getValue("coverage").jsonObject.getValue("exhaustive").jsonPrimitive.content)
         assertEquals(
-            "complete",
+            "COMPLETE",
             compact.getValue("walk_observations").let {
                 (it as kotlinx.serialization.json.JsonArray)
                     .single()
@@ -148,7 +149,7 @@ class CompactToolPresentationTest {
             compact.getValue("page_progress"),
         )
         assertEquals(verbose.getValue("page_progress"), compact.getValue("page_progress"))
-        assertEquals("54", compact.getValue("qualification").jsonObject.getValue("knownMinimum").jsonPrimitive.content)
+        assertEquals("54", compact.getValue("qualification").jsonObject.getValue("known_minimum").jsonPrimitive.content)
         assertEquals(token.value, checkpointToken(compact))
         assertFalse("continuation" in compact)
         assertEquals(token.value, verbose.getValue("continuation").jsonPrimitive.content)
@@ -184,8 +185,8 @@ class CompactToolPresentationTest {
         val result = ChangeRunCliDocuments.project(ChangeRunDocument.Complete("plan:fixture", phase, phase))
         val compact = json(result.present(ToolOutputDetail.COMPACT))
         val verbose = json(result.present(ToolOutputDetail.VERBOSE))
-        assertEquals(setOf("status", "planIdentity", "application"), compact.keys)
-        assertEquals("complete", compact.getValue("status").jsonPrimitive.content)
+        assertEquals(setOf("status", "plan_identity", "application"), compact.keys)
+        assertEquals("COMPLETE", compact.getValue("status").jsonPrimitive.content)
         assertEquals(phase, compact.getValue("application"))
         assertEquals(phase, verbose.getValue("plan"))
         val rejected =
@@ -227,8 +228,8 @@ class CompactToolPresentationTest {
         assertEquals(verbose.getValue("coverage"), compact.getValue("coverage"))
         val coverage = compact.getValue("coverage").jsonObject
         assertEquals("true", coverage.getValue("exhaustive").jsonPrimitive.content)
-        assertEquals("Fixture.kt", coverage.getValue("requestedPath").jsonPrimitive.content)
-        assertEquals("1", coverage.getValue("filesAnalyzed").jsonPrimitive.content)
+        assertEquals("Fixture.kt", coverage.getValue("requested_path").jsonPrimitive.content)
+        assertEquals("1", coverage.getValue("files_analyzed").jsonPrimitive.content)
     }
 
     private fun qualification(token: QueryExecutionContinuation.Pipeline): QueryRunQualification =
@@ -280,9 +281,9 @@ private data class ExpectedQueryPageProgress(
 private data class VerifiedFixture(
     val status: String = "complete",
     val state: String = "verified",
-    val receiptIdentity: String = "receipt:fixture",
-    val freshReference: String = "exact:v3:unchanged-opaque-bytes",
-    val changes: List<DiffFixture> = listOf(DiffFixture("Fixture.kt", "replace-body", "- old\n+ new")),
+    @SerialName("receipt_identity") val receiptIdentity: String = "receipt:fixture",
+    @SerialName("fresh_reference") val freshReference: String = "exact:v3:unchanged-opaque-bytes",
+    val changes: List<DiffFixture> = listOf(DiffFixture("Fixture.kt", "REPLACE_BODY", "- old\n+ new")),
 )
 
 @Serializable private data class DiffFixture(val path: String, val kind: String, val diff: String)

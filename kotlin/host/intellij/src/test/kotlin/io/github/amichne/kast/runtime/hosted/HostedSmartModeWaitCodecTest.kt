@@ -27,9 +27,9 @@ class HostedSmartModeWaitCodecTest {
         for ((outcome, expected) in cases) {
             val encoded = json.encodeToString(HostedSmartModeWaitObservation(outcome, 0, 0, 15_000))
             val fields = Json.parseToJsonElement(encoded).jsonObject
-            assertEquals(setOf("outcome", "elapsedNanos", "statusPolls", "limitMillis"), fields.keys)
+            assertEquals(setOf("outcome", "elapsed_nanos", "statusPolls", "limitMillis"), fields.keys)
             assertEquals(expected, fields.getValue("outcome").jsonPrimitive.content)
-            assertEquals("0", fields.getValue("elapsedNanos").jsonPrimitive.content)
+            assertEquals("0", fields.getValue("elapsed_nanos").jsonPrimitive.content)
             assertEquals("0", fields.getValue("statusPolls").jsonPrimitive.content)
             assertEquals("15000", fields.getValue("limitMillis").jsonPrimitive.content)
         }

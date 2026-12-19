@@ -65,9 +65,9 @@ class ImpactReviewedGroupProjectionTest {
         assertEquals("TRANSFORMED_ELEMENTS", callbacks.getValue("type").jsonPrimitive.content)
         for ((owner, index) in listOf("selector" to "0", "transform" to "1")) {
             val binding = callbacks.getValue(owner).jsonObject
-            assertEquals(index, binding.getValue("selected").jsonObject.getValue("formalIndex").jsonPrimitive.content)
-            assertEquals("NOT_ESTABLISHED", binding.getValue("actualExecution").jsonPrimitive.content)
-            assertEquals("NOT_ESTABLISHED", binding.getValue("invocationCount").jsonPrimitive.content)
+            assertEquals(index, binding.getValue("selected").jsonObject.getValue("formal_index").jsonPrimitive.content)
+            assertEquals("NOT_ESTABLISHED", binding.getValue("actual_execution").jsonPrimitive.content)
+            assertEquals("NOT_ESTABLISHED", binding.getValue("invocation_count").jsonPrimitive.content)
         }
     }
 

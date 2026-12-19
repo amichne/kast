@@ -61,7 +61,7 @@ class HostedChangeProjectionTest {
         assertTrue(
             schema
                 .validate(
-                    """{"intent":{"kind":"add-declaration","exactTarget":"exact:opaque",""" +
+                    """{"intent":{"kind":"ADD_DECLARATION","exact_target":"exact:opaque",""" +
                         """"declaration":"fun added() = Unit"}}""",
                     InputFormat.JSON,
                 )
@@ -69,10 +69,10 @@ class HostedChangeProjectionTest {
         )
         for (request in
             listOf(
-                """{"intent":{"kind":"add-file","relativePath":"src/Other.kt","content":"class Other"}}""",
-                """{"intent":{"kind":"rename-symbol","exactTarget":"exact:opaque","newName":"Other"}}""",
-                """{"intent":{"kind":"add-declaration","declaration":"fun added() = Unit"}}""",
-                """{"intent":{"kind":"add-declaration","exactTarget":"exact:opaque","declaration":"x","extra":1}}""",
+                """{"intent":{"kind":"ADD_FILE","relative_path":"src/Other.kt","content":"class Other"}}""",
+                """{"intent":{"kind":"RENAME_SYMBOL","exact_target":"exact:opaque","new_name":"Other"}}""",
+                """{"intent":{"kind":"ADD_DECLARATION","declaration":"fun added() = Unit"}}""",
+                """{"intent":{"kind":"ADD_DECLARATION","exact_target":"exact:opaque","declaration":"x","extra":1}}""",
             )) assertTrue(schema.validate(request, InputFormat.JSON).isNotEmpty())
     }
 
@@ -95,10 +95,10 @@ class HostedChangeProjectionTest {
             }
             assertTrue(schema.validate(output.toString(), InputFormat.JSON).isEmpty(), output.toString())
             if (result !is ChangeApplyResult.Verified) {
-                assertFalse(document.containsKey("receiptIdentity"))
+                assertFalse(document.containsKey("receipt_identity"))
                 val counterfeit =
                     JsonObject(
-                        output + ("document" to JsonObject(document + ("receiptIdentity" to JsonPrimitive("fake"))))
+                        output + ("document" to JsonObject(document + ("receipt_identity" to JsonPrimitive("fake"))))
                     )
                 assertTrue(schema.validate(counterfeit.toString(), InputFormat.JSON).isNotEmpty())
             }

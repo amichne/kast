@@ -20,17 +20,17 @@
             "declarations": [],
             "models": []
         },
-        "terminalStep": {
+        "terminal_step": {
             "type": "EMIT",
             "output": {
                 "type": "VALUE_PATHS"
             }
         },
         "retention": "RETAIN",
-        "executionBudget": {
-            "maxReturnedBytes": 4096
+        "execution_budget": {
+            "max_returned_bytes": 4096
         },
-        "declaredEffects": {
+        "declared_effects": {
             "type": "NAMED",
             "ids": [
                 "acme-mocking",

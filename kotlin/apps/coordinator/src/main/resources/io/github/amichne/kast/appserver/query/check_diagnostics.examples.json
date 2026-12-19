@@ -3,7 +3,7 @@
     "workspace": {
       "summary": "Check compiler diagnostics in the workspace.",
       "value": {
-        "relativePath": "."
+        "relative_path": "."
       }
     }
   },
@@ -11,21 +11,21 @@
     "verboseNull": {
       "summary": "Verbose must be a boolean, not null.",
       "value": {
-        "relativePath": ".",
+        "relative_path": ".",
         "verbose": null
       }
     },
     "verboseString": {
       "summary": "Verbose must be a boolean, not string.",
       "value": {
-        "relativePath": ".",
+        "relative_path": ".",
         "verbose": "true"
       }
     },
     "verboseNumber": {
       "summary": "Verbose must be a boolean, not number.",
       "value": {
-        "relativePath": ".",
+        "relative_path": ".",
         "verbose": 1
       }
     }

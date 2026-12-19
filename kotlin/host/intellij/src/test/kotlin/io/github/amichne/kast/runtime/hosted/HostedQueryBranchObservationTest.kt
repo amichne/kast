@@ -58,8 +58,8 @@ class HostedQueryBranchObservationTest {
             assertEquals(13L, json.getValue("elapsedMillis").jsonPrimitive.long)
             assertEquals(2L, json.getValue("emittedFacts").jsonPrimitive.long)
             assertEquals(1L, json.getValue("reads").jsonPrimitive.long)
-            if (work == QueryWorkUsage.Unobserved) assertEquals(JsonNull, json.getValue("examinedWorkUnits"))
-            else assertEquals(0L, json.getValue("examinedWorkUnits").jsonPrimitive.long)
+            if (work == QueryWorkUsage.Unobserved) assertEquals(JsonNull, json.getValue("examined_work_units"))
+            else assertEquals(0L, json.getValue("examined_work_units").jsonPrimitive.long)
             assertFalse(json.toString().contains(source.file.stableValue))
             assertEquals(source.fingerprint.value, json.getValue("source").jsonPrimitive.content)
         }
@@ -74,10 +74,10 @@ class HostedQueryBranchObservationTest {
             "effectiveExpansionDomain",
             "scope",
             "sourceKinds",
-            "generatedSources",
+            "generated_sources",
             "reads",
             "chargedWorkUnits",
-            "examinedWorkUnits",
+            "examined_work_units",
             "elapsedMillis",
             "emittedFacts",
             "outcome",

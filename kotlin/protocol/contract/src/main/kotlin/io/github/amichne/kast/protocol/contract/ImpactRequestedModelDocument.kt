@@ -22,7 +22,7 @@ sealed interface ImpactRequestedModelDocument {
     @Serializable
     @SerialName("REPRESENTATION")
     data class Representation(
-        override val schemaVersion: ImpactModelFormatDocument,
+        @SerialName("schema_version") override val schemaVersion: ImpactModelFormatDocument,
         override val model: ImpactModelIdentityDocument,
         @ProtocolCollectionConstraint(minimumItems = 1, maximumItems = 32, uniqueItems = true)
         val states: BoundedProtocolList<ImpactModelIdentifierDocument>,
@@ -33,7 +33,7 @@ sealed interface ImpactRequestedModelDocument {
     @Serializable
     @SerialName("BOUNDARY")
     data class Boundary(
-        override val schemaVersion: ImpactModelFormatDocument,
+        @SerialName("schema_version") override val schemaVersion: ImpactModelFormatDocument,
         override val model: ImpactModelIdentityDocument,
         @ProtocolCollectionConstraint(minimumItems = 1, uniqueItems = true)
         val rules: BoundedProtocolList<ImpactRequestedBoundaryRuleDocument>,

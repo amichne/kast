@@ -115,7 +115,7 @@ class HostedQueryRetainedPresentationTest {
                 .jsonObject
                 .getValue("result")
                 .jsonObject
-        assertFalse("presentationWindow" in result)
+        assertFalse("presentation_window" in result)
         val window = result.getValue("presentation_window").jsonObject
         assertEquals(setOf("reference", "start", "end", "result_end"), window.keys)
         assertEquals(reference.value, window.getValue("reference").jsonPrimitive.content)

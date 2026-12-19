@@ -84,7 +84,7 @@ class WorkspaceFilePresentationTest {
         assertTrue(files.size >= 8, "found only ${files.size} file fields")
         // A location source repeats its input, which admission already requires to be relative.
         val absolute = files.filterNot { (_, field) -> field in presented }.map { (owner, _) -> owner }
-        assertEquals(setOf("location"), absolute.toSet())
+        assertEquals(setOf("LOCATION"), absolute.toSet())
     }
 
     /** Each owner of a string field named `file`, with the serial name of that field. */

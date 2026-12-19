@@ -10,15 +10,15 @@ internal enum class QueryCliOperation {
 
 @Serializable
 internal enum class QueryCompleteCliStatus {
-    @SerialName("complete") COMPLETE
+    COMPLETE
 }
 
 @Serializable
 internal enum class QueryQualifiedCliStatus {
-    @SerialName("partial") PARTIAL
+    PARTIAL
 }
 
 @Serializable
 internal enum class QueryRejectedCliStatus {
-    @SerialName("rejected") REJECTED
+    REJECTED
 }

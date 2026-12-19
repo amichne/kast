@@ -56,7 +56,7 @@ class CoordinatorPublicInvocationsTest {
             val outcome = refuse(listOf(namespace, "session-start", "--json"))
             assertEquals(PublicShellExit.INPUT.code, outcome.exitCode)
             assertEquals(
-                "rejected",
+                "REJECTED",
                 Json.parseToJsonElement(outcome.output).jsonObject.getValue("type").jsonPrimitive.content,
             )
             assertTrue(outcome.diagnostics.single().contains("not served by the coordinator"))

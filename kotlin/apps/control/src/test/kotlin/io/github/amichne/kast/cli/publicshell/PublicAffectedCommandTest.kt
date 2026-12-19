@@ -53,7 +53,15 @@ class PublicAffectedCommandTest {
     fun `affected flags select the base and keep the relation scope`() {
         val parsed =
             parsePublicCliArguments(
-                listOf("query", "affected", "--base", "origin/main", "--relation-production-only", "--workspace", "w")
+                listOf(
+                    "query",
+                    "affected",
+                    "--base",
+                    "origin/main",
+                    "--relation-sources=production",
+                    "--workspace",
+                    "w",
+                )
             )
 
         assertEquals(

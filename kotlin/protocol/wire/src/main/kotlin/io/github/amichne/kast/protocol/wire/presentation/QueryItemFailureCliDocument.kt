@@ -15,7 +15,7 @@ internal data class QueryRefinementLocationCliDocument(
 @Serializable
 internal sealed interface QueryItemFailureCliDocument {
     @Serializable
-    @SerialName("refinement")
+    @SerialName("REFINEMENT")
     data class Refinement(
         val location: QueryRefinementLocationCliDocument,
         @Serializable(with = QueryExactFailureCliSerializer::class)
@@ -23,7 +23,7 @@ internal sealed interface QueryItemFailureCliDocument {
     ) : QueryItemFailureCliDocument
 
     @Serializable
-    @SerialName("exact-reference")
+    @SerialName("EXACT_REFERENCE")
     data class ExactReference(
         @io.github.amichne.kast.protocol.contract.ProtocolStringConstraint(pattern = "^exact:v[2345]:") val ref: String,
         @Serializable(with = QueryExactFailureCliSerializer::class)
@@ -31,7 +31,7 @@ internal sealed interface QueryItemFailureCliDocument {
     ) : QueryItemFailureCliDocument
 
     @Serializable
-    @SerialName("predicate")
+    @SerialName("PREDICATE")
     data class Predicate(
         @io.github.amichne.kast.protocol.contract.ProtocolStringConstraint(pattern = "^exact:v[2345]:") val ref: String,
         @Serializable(with = QueryPredicateFailureCliSerializer::class)
@@ -39,7 +39,7 @@ internal sealed interface QueryItemFailureCliDocument {
     ) : QueryItemFailureCliDocument
 
     @Serializable
-    @SerialName("source")
+    @SerialName("SOURCE")
     data class Source(
         @io.github.amichne.kast.protocol.contract.ProtocolStringConstraint(pattern = "^exact:v[2345]:") val ref: String,
         @Serializable(with = QuerySourceFailureCliSerializer::class)
@@ -54,7 +54,7 @@ internal sealed interface QueryItemFailureCliDocument {
     ) : QueryItemFailureCliDocument
 
     @Serializable
-    @SerialName("relation")
+    @SerialName("RELATION")
     data class Relation(
         @io.github.amichne.kast.protocol.contract.ProtocolStringConstraint(pattern = "^exact:v[2345]:") val ref: String,
         @Serializable(with = RelationKindCliSerializer::class)
@@ -64,7 +64,7 @@ internal sealed interface QueryItemFailureCliDocument {
     ) : QueryItemFailureCliDocument
 
     @Serializable
-    @SerialName("walk")
+    @SerialName("WALK")
     data class Walk(
         @io.github.amichne.kast.protocol.contract.ProtocolStringConstraint(pattern = "^exact:v[2345]:") val ref: String,
         @Serializable(with = RelationKindCliSerializer::class)

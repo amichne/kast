@@ -33,20 +33,20 @@ class ImpactLoopContractTest {
             ImpactTransferEvidenceDocument.LoopAdvance(iteration, ImpactReceiverKindDocument.DISPATCH)
         val encoded = Json.encodeToString(proof)
         val root = Json.parseToJsonElement(encoded).jsonObject
-        assertEquals(setOf("type", "iteration", "receiverKind"), root.keys)
+        assertEquals(setOf("type", "iteration", "receiver_kind"), root.keys)
         assertEquals("LOOP_ADVANCE", root.getValue("type").jsonPrimitive.content)
-        assertEquals("DISPATCH", root.getValue("receiverKind").jsonPrimitive.content)
+        assertEquals("DISPATCH", root.getValue("receiver_kind").jsonPrimitive.content)
         val guard = root.getValue("iteration").jsonObject
         assertEquals(setOf("protocol", "condition"), guard.keys)
         assertEquals("NORMAL_TRUE", guard.getValue("condition").jsonPrimitive.content)
         val calls = guard.getValue("protocol").jsonObject
-        assertEquals(setOf("enclosing", "iterator", "hasNext", "next"), calls.keys)
-        for ((name, identity) in listOf("iterator" to 'b', "hasNext" to 'c', "next" to 'd')) {
+        assertEquals(setOf("enclosing", "iterator", "has_next", "next"), calls.keys)
+        for ((name, identity) in listOf("iterator" to 'b', "has_next" to 'c', "next" to 'd')) {
             val call = calls.getValue(name).jsonObject
-            assertEquals(setOf("range", "callable", "executionOwner"), call.keys)
+            assertEquals(setOf("range", "callable", "execution_owner"), call.keys)
             assertEquals(
                 "canonical-signature-sha256-v1|" + identity.toString().repeat(64),
-                call.getValue("callable").jsonObject.getValue("compilerIdentity").jsonPrimitive.content,
+                call.getValue("callable").jsonObject.getValue("compiler_identity").jsonPrimitive.content,
             )
         }
         assertThrows(SerializationException::class.java) {

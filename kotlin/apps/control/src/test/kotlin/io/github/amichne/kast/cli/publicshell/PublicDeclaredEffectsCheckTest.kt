@@ -170,11 +170,11 @@ class PublicDeclaredEffectsCheckTest {
             )
         return listOf(
             CanonicalDeclaredEffectsCheckCliDocuments.project(OperationOutcome.Complete(envelope(emptyList()))) to
-                Expected(PublicShellExit.COMPLETE, "complete"),
-            CanonicalDeclaredEffectsCheckCliDocuments.project(partial) to Expected(PublicShellExit.SEMANTIC, "partial"),
-            CanonicalDeclaredEffectsCheckCliDocuments.project(proven) to Expected(PublicShellExit.SEMANTIC, "partial"),
+                Expected(PublicShellExit.COMPLETE, "COMPLETE"),
+            CanonicalDeclaredEffectsCheckCliDocuments.project(partial) to Expected(PublicShellExit.SEMANTIC, "PARTIAL"),
+            CanonicalDeclaredEffectsCheckCliDocuments.project(proven) to Expected(PublicShellExit.SEMANTIC, "PARTIAL"),
             CanonicalDeclaredEffectsCheckCliDocuments.project(missing) to
-                Expected(PublicShellExit.SEMANTIC, "rejected", "rejected_document"),
+                Expected(PublicShellExit.SEMANTIC, "REJECTED", "REJECTED_DOCUMENT"),
         )
     }
 

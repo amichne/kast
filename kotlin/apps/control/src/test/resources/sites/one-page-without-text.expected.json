@@ -1,6 +1,6 @@
 {
   "completeness": {
-    "state": "complete",
+    "state": "COMPLETE",
     "failures": 0,
     "omissions": 0,
     "total": 6,
@@ -8,7 +8,7 @@
     "proof_model": { "id": "COMPILER_RESOLVED_STATIC_V1" },
     "gaps": []
   },
-  "sites": [
+  "uses": [
     { "file": "A.kt", "line": 3, "context": "CODE", "column": 8 },
     { "file": "B.kt", "line": 1, "context": "TYPE", "column": 10 }
   ],

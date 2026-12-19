@@ -136,19 +136,19 @@ internal data class WireEnvelopeDocument(
 @OptIn(ExperimentalSerializationApi::class)
 internal sealed interface WireBodyDocument {
     @Serializable
-    @SerialName("request")
+    @SerialName("REQUEST")
     data class Request(@Serializable(with = WireRequestJsonSerializer::class) val value: JsonElement) : WireBodyDocument
 
     @Serializable(with = CompleteWireSerializer::class)
-    @SerialName("complete")
+    @SerialName("COMPLETE")
     data class Complete(val fields: CompleteFields<JsonElement, LiveEvidenceDocument>) : WireBodyDocument
 
     @Serializable(with = QualifiedWireSerializer::class)
-    @SerialName("partial")
+    @SerialName("PARTIAL")
     data class Qualified(val fields: QualifiedFields<JsonElement, JsonElement, LiveEvidenceDocument>) : WireBodyDocument
 
     @Serializable
-    @SerialName("rejected")
+    @SerialName("REJECTED")
     data class Rejected(
         @Serializable(with = WireRejectionJsonSerializer::class) val rejection: JsonElement,
         @EncodeDefault(EncodeDefault.Mode.NEVER)
@@ -179,6 +179,6 @@ internal data class LiveEvidenceDocument(
     val root: String,
     val host: String,
     val epoch: Long,
-    val contentView: String,
+    @SerialName("content_view") val contentView: String,
     val version: Int,
 )

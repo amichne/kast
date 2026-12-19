@@ -35,9 +35,9 @@ sys.exit(int(os.environ["FAKE_KAST_EXIT"]))
 
 
 def document(callers: list[dict], omissions: int = 0) -> str:
-    items = [{"connections": [{"source": {"file": caller["file"], "qualifiedIdentity": caller["qualifiedIdentity"]}}]}
+    items = [{"connections": [{"source": {"file": caller["file"], "qualified_identity": caller["qualifiedIdentity"]}}]}
              for caller in callers]
-    return json.dumps({"type": "complete", "document": {"status": "complete", "items": items,
+    return json.dumps({"type": "COMPLETE", "document": {"status": "COMPLETE", "items": items,
         "original_evidence_summary": {"failure_count": 0, "omission_count": omissions}}})
 
 
@@ -106,10 +106,10 @@ class PreparedCheckoutTest(unittest.TestCase):
         self.assertEqual((1, "QUERY_INCOMPLETE"), (status, result["type"]))
 
     def test_check_reports_a_rejected_query(self) -> None:
-        rejected = json.dumps({"type": "rejected_document", "document": {"status": "rejected"}})
+        rejected = json.dumps({"type": "REJECTED_DOCUMENT", "document": {"status": "REJECTED"}})
         status, result = self.check("main", rejected, exit_code=4)
         self.assertEqual((1, "QUERY_REJECTED"), (status, result["type"]))
-        self.assertIn("rejected_document", result["stdout"])
+        self.assertIn("REJECTED_DOCUMENT", result["stdout"])
 
 
 if __name__ == "__main__":

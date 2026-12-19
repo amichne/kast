@@ -65,9 +65,9 @@ class QuerySourceInterpretationWireTest {
 
     private fun assertInterpretation(document: JsonObject) {
         val interpretation = document.getValue("interpretation").jsonObject
-        assertEquals(setOf("type", "callbackEffects"), interpretation.keys)
+        assertEquals(setOf("type", "callback_effects"), interpretation.keys)
         assertEquals("SOURCE_RELATIONSHIPS", interpretation.getValue("type").jsonPrimitive.content)
-        assertEquals("EVIDENCE_ONLY", interpretation.getValue("callbackEffects").jsonPrimitive.content)
+        assertEquals("EVIDENCE_ONLY", interpretation.getValue("callback_effects").jsonPrimitive.content)
     }
 
     private fun <V> bounded(values: List<V>) = BoundedProtocolList.create(values).refined()

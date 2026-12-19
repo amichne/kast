@@ -9,6 +9,7 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.registry.PublicToolCatalog
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.encodeToJsonElement
@@ -65,9 +66,9 @@ class DirectSessionAdmissionTest {
         assertEquals("usage", document.getValue("boundary").jsonPrimitive.content)
         assertEquals("invalid-public-tool-arguments", document.getValue("reason").jsonPrimitive.content)
         val detail = document.getValue("detail").jsonObject
-        assertEquals(setOf("type", "minimumBytes"), detail.keys)
+        assertEquals(setOf("type", "minimum_bytes"), detail.keys)
         assertEquals("OUTPUT_ALLOWANCE_REJECTED", detail.getValue("type").jsonPrimitive.content)
-        assertEquals(4096L, detail.getValue("minimumBytes").jsonPrimitive.long)
+        assertEquals(4096L, detail.getValue("minimum_bytes").jsonPrimitive.long)
         assertTrue(exit.document.value.toByteArray(Charsets.UTF_8).size <= 4096)
     }
 }
@@ -78,8 +79,8 @@ class DirectSessionAdmissionTest {
 private data class MinimumRun(
     val type: String = "RUN",
     val source: MinimumSource = MinimumSource(),
-    val terminalStep: MinimumTerminal = MinimumTerminal(),
-    val executionBudget: MinimumBudget = MinimumBudget(),
+    @SerialName("terminal_step") val terminalStep: MinimumTerminal = MinimumTerminal(),
+    @SerialName("execution_budget") val executionBudget: MinimumBudget = MinimumBudget(),
 )
 
 @Serializable
@@ -87,4 +88,4 @@ private data class MinimumSource(val type: String = "AT_LOCATION", val file: Str
 
 @Serializable private data class MinimumTerminal(val type: String = "EMIT")
 
-@Serializable private data class MinimumBudget(val maxReturnedBytes: Long = 4095)
+@Serializable private data class MinimumBudget(@SerialName("max_returned_bytes") val maxReturnedBytes: Long = 4095)

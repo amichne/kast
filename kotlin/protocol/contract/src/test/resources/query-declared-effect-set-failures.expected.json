@@ -11,7 +11,7 @@
   {
     "type": "TOO_MANY_RULES",
     "path": "kast/effects/a.json",
-    "collection": "rules",
+    "collection": "RULES",
     "maximum": 1000,
     "hint": "Split the rules across effect set files with distinct set IDs."
   },

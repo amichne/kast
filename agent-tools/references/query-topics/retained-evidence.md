@@ -3,7 +3,7 @@
 Present retained symbol rows without new semantic evaluation. Replace the non-issued all-zero result handle.
 
 ```json
-{"request":{"type":"READ_RESULT","result":"result:v1:00000000-0000-0000-0000-000000000000","output":{"type":"SYMBOLS","fields":["NAME","LOCATION","SIGNATURE"]},"executionBudget":{"maxResults":20}}}
+{"request":{"type":"READ_RESULT","result":"result:v1:00000000-0000-0000-0000-000000000000","output":{"type":"SYMBOLS","fields":["NAME","LOCATION","SIGNATURE"]},"execution_budget":{"max_results":20}}}
 ```
 
 Accepted references: Issued result reference and its cursors.

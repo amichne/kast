@@ -11,7 +11,7 @@
     "root": "/fixture",
     "host": "00000000-0000-0000-0000-000000000001",
     "result": {
-      "type": "complete",
+      "type": "COMPLETE",
       "requestId": "fixture-request",
       "stage": "EFFECT"
     }
@@ -38,7 +38,7 @@
     "root": "/fixture",
     "host": "00000000-0000-0000-0000-000000000001",
     "result": {
-      "type": "complete"
+      "type": "COMPLETE"
     }
   }
 ]

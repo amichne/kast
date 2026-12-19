@@ -113,7 +113,7 @@ internal class AutomaticSymbolQueryEvidenceTest : AutomaticSymbolQueryCase() {
             assertWindow(lastDocument, "evidence_window", "FINAL", 1000, 1100, 1100)
             assertFalse(firstDocument.containsKey("next_cursor"))
             assertFalse(lastDocument.containsKey("next_cursor"))
-            assertEquals("partial", firstDocument.getValue("status").jsonPrimitive.content)
+            assertEquals("PARTIAL", firstDocument.getValue("status").jsonPrimitive.content)
             assertEquals(firstDocument["qualification"], lastDocument["qualification"])
         }
         script.assertDrained()
@@ -150,7 +150,7 @@ internal class AutomaticSymbolQueryEvidenceTest : AutomaticSymbolQueryCase() {
             assertWindow(suffixDocument, "row_window", "FINAL", 1, 11, 11)
             assertWindow(suffixDocument, "evidence_window", "MORE", 1, 1001, 1100)
             assertFalse(suffixDocument.containsKey("next_cursor"))
-            assertEquals("complete", suffixDocument.getValue("status").jsonPrimitive.content)
+            assertEquals("COMPLETE", suffixDocument.getValue("status").jsonPrimitive.content)
         }
         val final =
             readEvidence(protocol, reference, 11, suffix.evidence.payload.evidenceWindow!!.nextCursor)

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate the shell function that prints each kast-recipe rejection from its JSON Schema.
 
-`recipe-rejections.schema.json` is the one definition of every `recipe_rejected` document. This
+`recipe-rejections.schema.json` is the one definition of every `RECIPE_REJECTED` document. This
 generator writes `agent-tools/skills/kast/scripts/recipe-rejections.sh`, which `kast-recipe`
 sources. Its `refuse REASON [VALUE...]` prints one rejection and exits with the status that the
 definition's `x-recipe-exit` names: `usage` exits 2 for invalid arguments, and `refusal` exits 64 for
@@ -28,7 +28,7 @@ from typing import assert_never, cast
 ROOT = Path(__file__).resolve().parents[3]
 SCHEMA = Path("packaging/internal/recipe/recipe-rejections.schema.json")
 OUTPUT = Path("agent-tools/skills/kast/scripts/recipe-rejections.sh")
-DOCUMENT_TYPE = "recipe_rejected"
+DOCUMENT_TYPE = "RECIPE_REJECTED"
 # The recipe's exit status for a call that breaks this contract.
 MISUSED = 70
 

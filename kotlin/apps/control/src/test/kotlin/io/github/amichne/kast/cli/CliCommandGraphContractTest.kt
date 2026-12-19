@@ -112,7 +112,7 @@ class CliCommandGraphContractTest {
             factory.parse(
                 listOf("symbol", "discover", "unexpected"),
                 CliRequestDocumentInput.Provided(
-                    """{"target":{"type":"name","query":"Example","kind":"symbol","match":"fuzzy"},"limit":10}"""
+                    """{"target":{"type":"NAME","query":"Example","kind":"SYMBOL","match":"FUZZY"},"limit":10}"""
                 ),
             )
         assertTrue(duplicate is CliCommandParsing.Rejected)
@@ -126,7 +126,7 @@ class CliCommandGraphContractTest {
                 listOf("symbol", "discover"),
                 Path.of("/missing"),
                 CliRequestDocumentInput.Provided(
-                    """{"target":{"type":"name","query":" ","kind":"symbol","match":"fuzzy"},"limit":10}"""
+                    """{"target":{"type":"NAME","query":" ","kind":"SYMBOL","match":"FUZZY"},"limit":10}"""
                 ),
             )
         assertTrue(exit is CliExit.BoundaryRejected)
@@ -149,7 +149,7 @@ class CliCommandGraphContractTest {
                     val admitted =
                         CliLocalMetadata.admit(
                             productVersion = "1.2.3",
-                            schema = "{\"schemaVersion\":1}",
+                            schema = "{\"schema_version\":1}",
                         )
                 ) {
                     is CliLocalMetadataAdmission.Admitted -> admitted.metadata

@@ -17,6 +17,7 @@ import io.github.amichne.kast.protocol.wire.presentation.ProjectedOperationOutco
 import java.nio.file.FileSystems
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.*
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -61,14 +62,14 @@ class LiveReadOutputSchemaTest {
                     .document(detail)
             assertAdmits(CanonicalOperation.QUERY_RUN, document)
             val interpretation = document.getValue("interpretation").jsonObject
-            assertEquals(JsonPrimitive("EVIDENCE_ONLY"), interpretation["callbackEffects"])
+            assertEquals(JsonPrimitive("EVIDENCE_ONLY"), interpretation["callback_effects"])
             assertRejects(
                 CanonicalOperation.QUERY_RUN,
-                document.with("interpretation", interpretation.with("callbackEffects", JsonPrimitive("COMPLETE"))),
+                document.with("interpretation", interpretation.with("callback_effects", JsonPrimitive("COMPLETE"))),
             )
             assertRejects(
                 CanonicalOperation.QUERY_RUN,
-                document.with("interpretation", interpretation.with("callbackEffects", JsonNull)),
+                document.with("interpretation", interpretation.with("callback_effects", JsonNull)),
             )
         }
     }
@@ -82,9 +83,9 @@ class LiveReadOutputSchemaTest {
                     )
                     .document()
             assertAdmits(CanonicalOperation.QUERY_RUN, document)
-            assertEquals(JsonPrimitive("rejected"), document["status"])
+            assertEquals(JsonPrimitive("REJECTED"), document["status"])
             val rejection = document.getValue("rejection").jsonObject
-            assertEquals(JsonPrimitive("reference-rejected"), rejection["type"])
+            assertEquals(JsonPrimitive("REFERENCE_REJECTED"), rejection["type"])
             assertEquals(JsonPrimitive("from.values[0]"), rejection["path"])
             assertRejects(
                 CanonicalOperation.QUERY_RUN,
@@ -139,7 +140,7 @@ class LiveReadOutputSchemaTest {
         for (detail in ToolOutputDetail.entries) for (basis in listOf(published, live)) for ((operation, document) in
             qualifiedDocuments(basis, detail)) {
             assertAdmits(operation, document)
-            assertEquals(JsonPrimitive("partial"), document["status"])
+            assertEquals(JsonPrimitive("PARTIAL"), document["status"])
         }
     }
 
@@ -147,14 +148,14 @@ class LiveReadOutputSchemaTest {
     fun `live metadata is closed versioned and never a synthetic generation`() {
         for ((operation, document) in completeDocuments(live)) {
             assertRejects(operation, document.with("generation", JsonPrimitive(7)))
-            assertRejects(operation, document.with("sourceState", JsonPrimitive("fake")))
+            assertRejects(operation, document.with("source_state", JsonPrimitive("fake")))
             val evidence = document.getValue("live").jsonObject
             for ((field, value) in
                 listOf(
                     "root" to JsonPrimitive("relative"),
                     "host" to JsonPrimitive("unknown"),
                     "epoch" to JsonPrimitive(0),
-                    "contentView" to JsonPrimitive("PUBLISHED"),
+                    "content_view" to JsonPrimitive("PUBLISHED"),
                     "version" to JsonPrimitive(2),
                     "generation" to JsonPrimitive(7),
                 )) assertRejects(operation, document.with("live", evidence.with(field, value)))
@@ -173,7 +174,7 @@ class LiveReadOutputSchemaTest {
             assertRejects(operation, document.withSnapshot(snapshot.with("generation", JsonPrimitive(7))))
             assertRejects(
                 operation,
-                document.withSnapshot(snapshot.with("sourceState", JsonPrimitive("fake"))),
+                document.withSnapshot(snapshot.with("source_state", JsonPrimitive("fake"))),
             )
             val malformedJson = Json { ignoreUnknownKeys = true }
             val snapshotWithoutLive = malformedJson.decodeFromJsonElement<SourceSnapshotWithoutLive>(snapshot)
@@ -363,10 +364,10 @@ class LiveReadOutputSchemaTest {
     /** Negative fixtures deliberately omit one required live evidence field. */
     @Serializable
     private data class SourceSnapshotWithoutLive(
-        val canonicalRoot: String,
+        @SerialName("canonical_root") val canonicalRoot: String,
         val file: String,
-        val textIdentity: String,
-        val coordinateUnit: String,
+        @SerialName("text_identity") val textIdentity: String,
+        @SerialName("coordinate_unit") val coordinateUnit: String,
         val length: Int,
     )
 

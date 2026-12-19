@@ -31,7 +31,8 @@ internal enum class PublicCliFlag(
     LOCALS("--locals", false),
     LIBRARY("--library"),
     RELATION("--relation", repeated = true),
-    TERMINAL("--terminal"),
+    /** `--then=trace` ends the query with a trace; without it, the query emits its rows. */
+    THEN("--then"),
     OUTPUT("--output"),
     FIELDS("--fields"),
     RETAIN("--retain", false),
@@ -51,8 +52,10 @@ internal enum class PublicCliFlag(
     WITHOUT("--without", repeated = true),
     RELATION_IN("--relation-in"),
     RELATION_SOURCE_SET("--relation-source-set", repeated = true),
-    RELATION_PRODUCTION_ONLY("--relation-production-only", false),
-    RELATION_EXCLUDE_GENERATED("--relation-exclude-generated", false),
+    /** `production`, `test` or `all`: the source roots that a relation destination may sit in. */
+    RELATION_SOURCES("--relation-sources"),
+    /** `exclude` or `include`: whether a relation destination may sit in generated sources. */
+    RELATION_GENERATED("--relation-generated"),
     /** `query sites` also reports each resolved position, so a text search can leave it out. */
     ACCOUNTED("--accounted", false),
     /** `query sites` lists a callable reference such as `::f` as a site instead of only counting it. */
@@ -95,7 +98,7 @@ private val queryFlags =
         PublicCliFlag.LOCALS,
         PublicCliFlag.LIBRARY,
         PublicCliFlag.RELATION,
-        PublicCliFlag.TERMINAL,
+        PublicCliFlag.THEN,
         PublicCliFlag.ALL,
         PublicCliFlag.FROM,
         PublicCliFlag.IMPACT_SEED,
@@ -108,8 +111,8 @@ private val queryFlags =
         PublicCliFlag.WITHOUT,
         PublicCliFlag.RELATION_IN,
         PublicCliFlag.RELATION_SOURCE_SET,
-        PublicCliFlag.RELATION_PRODUCTION_ONLY,
-        PublicCliFlag.RELATION_EXCLUDE_GENERATED,
+        PublicCliFlag.RELATION_SOURCES,
+        PublicCliFlag.RELATION_GENERATED,
         PublicCliFlag.OUTPUT,
         PublicCliFlag.FIELDS,
         PublicCliFlag.RETAIN,
@@ -153,8 +156,8 @@ private val sitesFlags =
         PublicCliFlag.ACCEPTED_COMPLETENESS,
         PublicCliFlag.RELATION_IN,
         PublicCliFlag.RELATION_SOURCE_SET,
-        PublicCliFlag.RELATION_PRODUCTION_ONLY,
-        PublicCliFlag.RELATION_EXCLUDE_GENERATED,
+        PublicCliFlag.RELATION_SOURCES,
+        PublicCliFlag.RELATION_GENERATED,
         PublicCliFlag.ACCOUNTED,
         PublicCliFlag.LIST_CALLABLE_REFERENCES,
         PublicCliFlag.OMIT_LINE_TEXT,
@@ -167,8 +170,8 @@ private val affectedFlags =
         PublicCliFlag.ACCEPTED_COMPLETENESS,
         PublicCliFlag.RELATION_IN,
         PublicCliFlag.RELATION_SOURCE_SET,
-        PublicCliFlag.RELATION_PRODUCTION_ONLY,
-        PublicCliFlag.RELATION_EXCLUDE_GENERATED,
+        PublicCliFlag.RELATION_SOURCES,
+        PublicCliFlag.RELATION_GENERATED,
     )
 
 /**
@@ -183,8 +186,8 @@ private val impactFlags =
         PublicCliFlag.FLOW,
         PublicCliFlag.RELATION_IN,
         PublicCliFlag.RELATION_SOURCE_SET,
-        PublicCliFlag.RELATION_PRODUCTION_ONLY,
-        PublicCliFlag.RELATION_EXCLUDE_GENERATED,
+        PublicCliFlag.RELATION_SOURCES,
+        PublicCliFlag.RELATION_GENERATED,
         PublicCliFlag.DECLARED_EFFECTS,
     )
 
@@ -198,8 +201,8 @@ private val callersFlags =
         PublicCliFlag.ACCEPTED_COMPLETENESS,
         PublicCliFlag.RELATION_IN,
         PublicCliFlag.RELATION_SOURCE_SET,
-        PublicCliFlag.RELATION_PRODUCTION_ONLY,
-        PublicCliFlag.RELATION_EXCLUDE_GENERATED,
+        PublicCliFlag.RELATION_SOURCES,
+        PublicCliFlag.RELATION_GENERATED,
         PublicCliFlag.DECLARED_EFFECTS,
     )
 

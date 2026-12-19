@@ -1,5 +1,5 @@
 {
-  "status": "partial",
+  "status": "PARTIAL",
   "sets": [
     {
       "type": "ADMITTED",
@@ -8,7 +8,7 @@
       "version": 2,
       "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       "rules": [
-        { "id": "steps-run", "binding": { "type": "COMPILER_PROVEN", "origin": "WORKSPACE", "proof": "SCAN" } },
+        { "id": "steps-run", "binding": { "type": "COMPILER_PROVEN", "origin": "WORKSPACE", "proof": "COMPILER_SCAN" } },
         { "id": "steps-inline", "binding": { "type": "COMPILER_PROVEN", "origin": "WORKSPACE", "proof": "INLINE_PARAMETER" } },
         { "id": "steps-binary", "binding": { "type": "COMPILER_PROVEN", "origin": "LIBRARY", "proof": "BINARY_CONTRACT" } }
       ]

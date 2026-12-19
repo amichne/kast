@@ -90,8 +90,8 @@ private data class DimensionReport(
 private data class DimensionLimit(
     val selection: ExecutionBudgetSelectionDocument = ExecutionBudgetSelectionDocument.CALLER,
     val requested: Long? = 10,
-    val configuredDefault: Long = 100,
-    val operatorCeiling: Long = 100,
+    @SerialName("configured_default") val configuredDefault: Long = 100,
+    @SerialName("operator_ceiling") val operatorCeiling: Long = 100,
     val effective: Long = 10,
     val clamping: List<ExecutionBudgetClampDocument> = emptyList(),
 )

@@ -53,17 +53,17 @@ sealed interface QueryInvocationOutcome {
     }
 
     @Serializable
-    @SerialName("TIME_LIMIT")
+    @SerialName("TIME_LIMIT_REACHED")
     data object TimeLimit : QueryInvocationOutcome {
         override val kind
-            get() = QueryInvocationStop.TIME_LIMIT
+            get() = QueryInvocationStop.TIME_LIMIT_REACHED
     }
 
     @Serializable
-    @SerialName("WORK_LIMIT")
+    @SerialName("WORK_LIMIT_REACHED")
     data object WorkLimit : QueryInvocationOutcome {
         override val kind
-            get() = QueryInvocationStop.WORK_LIMIT
+            get() = QueryInvocationStop.WORK_LIMIT_REACHED
     }
 
     @Serializable
@@ -98,8 +98,8 @@ sealed interface QueryInvocationOutcome {
                             )
                     )
                 QueryInvocationStop.CANCELLED -> Cancelled
-                QueryInvocationStop.TIME_LIMIT -> TimeLimit
-                QueryInvocationStop.WORK_LIMIT -> WorkLimit
+                QueryInvocationStop.TIME_LIMIT_REACHED -> TimeLimit
+                QueryInvocationStop.WORK_LIMIT_REACHED -> WorkLimit
                 QueryInvocationStop.RETAINED_BYTES_LIMIT -> RetainedBytesLimit
                 QueryInvocationStop.RETENTION_FAILED -> RetentionFailed(failure)
             }

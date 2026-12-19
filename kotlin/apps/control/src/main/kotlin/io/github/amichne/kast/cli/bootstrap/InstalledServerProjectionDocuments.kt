@@ -6,7 +6,6 @@ import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.contract.SourceReadLimitationDocument
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalDeclaredEffectsCheckCliDocuments
-import io.github.amichne.kast.protocol.wire.presentation.cliName
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -280,7 +279,7 @@ private val reusableServerOutputSchemas: Map<String, JsonObject> by lazy {
                     io.github.amichne.kast.protocol.wire.presentation.LocalDeclarationAddressCliDocument.serializer()
                 ),
             "queryItemFailure" to queryItemFailureSchema(),
-            "ExactSymbolRef" to queryTypedPropertySchema("exact-symbol", "ref"),
+            "ExactSymbolRef" to queryTypedPropertySchema("EXACT_SYMBOL", "ref"),
             "CandidateRef" to queryOutputReferenceSchema("declaration-candidate"),
             "ContinuationRef" to queryContinuationSchema(),
             "queryRejection" to queryRejectionSchema(),
@@ -361,7 +360,7 @@ private fun operationDocumentSchema(operation: CanonicalOperation): JsonObject =
                 diagnosticQualificationSchema(),
                 ServerSchemaProperty("diagnostics", arraySchema(diagnosticSchema())),
                 ServerSchemaProperty(
-                    "analysisKind",
+                    "analysis_kind",
                     generatedOutputSchema(
                         io.github.amichne.kast.protocol.wire.presentation.DiagnosticAnalysisKindCliDocument.serializer()
                     ),
@@ -389,7 +388,7 @@ private fun operationDocumentSchema(operation: CanonicalOperation): JsonObject =
         CanonicalOperation.CHANGE_PLAN ->
             outcomeSchema(
                 operation,
-                ServerSchemaProperty("planIdentity", textSchema("Durable change plan identity.")),
+                ServerSchemaProperty("plan_identity", textSchema("Durable change plan identity.")),
                 ServerSchemaProperty("changes", changeFilePreviewsSchema()),
             )
         CanonicalOperation.CHANGE_APPLY -> changeApplicationDocumentSchema(operation)
@@ -406,7 +405,7 @@ internal fun changeFilePreviewsSchema(): JsonObject =
             ServerSchemaProperty("path", workspaceFileSchema()),
             ServerSchemaProperty(
                 "kind",
-                enumSchema(listOf("add", "delete", "update"), "Closed file-change kind."),
+                enumSchema(listOf("ADD", "DELETE", "UPDATE"), "Closed file-change kind."),
             ),
             ServerSchemaProperty("diff", textSchema("Bounded semantic change preview.")),
         )
@@ -509,16 +508,16 @@ internal fun proofQualifiedOutcomeSchema(
     vararg payload: ServerSchemaProperty,
 ): JsonObject =
     unionSchema(
-        operationOutcomeVariant(operation, "complete", *payload),
+        operationOutcomeVariant(operation, "COMPLETE", *payload),
         operationOutcomeVariant(
             operation,
-            "partial",
+            "PARTIAL",
             *payload,
             ServerSchemaProperty("qualification", qualificationSchema),
         ),
         operationOutcomeVariant(
             operation,
-            "rejected",
+            "REJECTED",
             ServerSchemaProperty("reason", canonicalReadRejectionSchema(operation)),
             *readRecoveryActionProperties(operation),
         ),
@@ -532,7 +531,7 @@ private fun admittedReadRejectionVariants(operation: CanonicalOperation): Array<
             arrayOf(
                 operationOutcomeVariant(
                     operation,
-                    "rejected",
+                    "REJECTED",
                     ServerSchemaProperty("reason", canonicalReadRejectionSchema(operation)),
                     *readRecoveryActionProperties(operation),
                     ServerSchemaProperty(
@@ -555,14 +554,14 @@ internal fun sourceReadQualificationSchema(): JsonObject =
             ),
         ),
         ServerSchemaProperty(
-            "knownMinimumEntityCount",
+            "known_minimum_entity_count",
             integerSchema(0, description = "Known minimum matching entity count."),
         ),
         ServerSchemaProperty(
             "limitations",
             nonEmptyArraySchema(
                 enumSchema(
-                    SourceReadLimitationDocument.entries.map { it.cliName() },
+                    SourceReadLimitationDocument.entries.map { it.name },
                     "Every source-read coverage limitation.",
                 )
             ),
@@ -573,13 +572,13 @@ internal fun sourceReadQualificationSchema(): JsonObject =
                 objectSchema(
                     ServerSchemaProperty(
                         "type",
-                        constantSchema("unavailable", "Continuation state."),
+                        constantSchema("UNAVAILABLE", "Continuation state."),
                     )
                 ),
                 objectSchema(
                     ServerSchemaProperty(
                         "type",
-                        constantSchema("available", "Continuation state."),
+                        constantSchema("AVAILABLE", "Continuation state."),
                     ),
                     ServerSchemaProperty(
                         "continuation",
@@ -625,7 +624,7 @@ private fun liveReadEvidenceSchema(): JsonObject =
             required = false,
         ),
         ServerSchemaProperty(
-            "contentView",
+            "content_view",
             constantSchema("SAVED_PSI_COMMITTED", "Saved and PSI-committed live content."),
         ),
         ServerSchemaProperty("version", integerSchema(1, 1, "Live evidence representation version."), required = false),
@@ -633,20 +632,20 @@ private fun liveReadEvidenceSchema(): JsonObject =
 
 internal fun sourceSnapshotSchema(basis: ServerReadEvidenceShape = ServerReadEvidenceShape.PUBLISHED): JsonObject =
     objectSchema(
-        ServerSchemaProperty("canonicalRoot", textSchema("Canonical workspace root.")),
+        ServerSchemaProperty("canonical_root", textSchema("Canonical workspace root.")),
         *when (basis) {
             ServerReadEvidenceShape.PUBLISHED ->
                 arrayOf(
                     ServerSchemaProperty("generation", integerSchema(0, description = "Semantic generation.")),
-                    ServerSchemaProperty("sourceState", textSchema("Workspace source-state identity.")),
+                    ServerSchemaProperty("source_state", textSchema("Workspace source-state identity.")),
                 )
             ServerReadEvidenceShape.LIVE -> arrayOf(ServerSchemaProperty("live", liveReadEvidenceSchema()))
         },
         ServerSchemaProperty("file", textSchema("Exact workspace source file.")),
-        ServerSchemaProperty("textIdentity", textSchema("Committed document text identity.")),
+        ServerSchemaProperty("text_identity", textSchema("Committed document text identity.")),
         ServerSchemaProperty(
-            "coordinateUnit",
-            constantSchema("utf16-code-unit", "Source coordinate unit."),
+            "coordinate_unit",
+            constantSchema("UTF16_CODE_UNIT", "Source coordinate unit."),
         ),
         ServerSchemaProperty("length", integerSchema(0, description = "Document UTF-16 length.")),
     )
@@ -662,7 +661,7 @@ internal fun sourceRegionSchema(): JsonObject =
         ServerSchemaProperty(
             "kind",
             enumSchema(
-                listOf("anchor", "declaration", "callable-body", "class-body", "file", "window"),
+                listOf("ANCHOR", "DECLARATION", "CALLABLE_BODY", "CLASS_BODY", "FILE", "WINDOW"),
                 "Established structural region kind.",
             ),
         ),
@@ -672,11 +671,11 @@ internal fun sourceRegionSchema(): JsonObject =
 internal fun sourceEntitySchema(): JsonObject =
     unionSchema(
         objectSchema(
-            ServerSchemaProperty("type", constantSchema("declaration", "Source entity kind.")),
+            ServerSchemaProperty("type", constantSchema("DECLARATION", "Source entity kind.")),
             ServerSchemaProperty(
                 "kind",
                 enumSchema(
-                    listOf("classlike", "constructor", "enum-entry", "function", "property", "type-alias"),
+                    listOf("CLASSLIKE", "CONSTRUCTOR", "ENUM_ENTRY", "FUNCTION", "PROPERTY", "TYPE_ALIAS"),
                     "Declaration kind.",
                 ),
             ),
@@ -684,26 +683,26 @@ internal fun sourceEntitySchema(): JsonObject =
             ServerSchemaProperty(
                 "visibility",
                 enumSchema(
-                    listOf("public", "protected", "internal", "private", "local"),
+                    listOf("PUBLIC", "PROTECTED", "INTERNAL", "PRIVATE", "LOCAL"),
                     "Compiler-established visibility.",
                 ),
             ),
             *sourceEntityCommonProperties(),
-            ServerSchemaProperty("semanticIdentity", sourceDeclarationSemanticIdentitySchema()),
+            ServerSchemaProperty("semantic_identity", sourceDeclarationSemanticIdentitySchema()),
         ),
         objectSchema(
-            ServerSchemaProperty("type", constantSchema("value-parameter", "Source entity kind.")),
+            ServerSchemaProperty("type", constantSchema("VALUE_PARAMETER", "Source entity kind.")),
             ServerSchemaProperty("name", textSchema("Value-parameter name.")),
             *sourceEntityCommonProperties(),
         ),
         objectSchema(
-            ServerSchemaProperty("type", constantSchema("call", "Source entity kind.")),
+            ServerSchemaProperty("type", constantSchema("CALL", "Source entity kind.")),
             *sourceEntityCommonProperties(),
             ServerSchemaProperty("callee", sourceSelectionSchema()),
             ServerSchemaProperty("target", sourceEntityTargetSchema()),
         ),
         objectSchema(
-            ServerSchemaProperty("type", constantSchema("reference", "Source entity kind.")),
+            ServerSchemaProperty("type", constantSchema("REFERENCE", "Source entity kind.")),
             ServerSchemaProperty("name", textSchema("Referenced source name.")),
             *sourceEntityCommonProperties(),
             ServerSchemaProperty("target", sourceEntityTargetSchema()),
@@ -712,33 +711,33 @@ internal fun sourceEntitySchema(): JsonObject =
 
 private fun sourceEntityCommonProperties(): Array<ServerSchemaProperty> =
     arrayOf(
-        ServerSchemaProperty("nestingDepth", integerSchema(0, description = "Structural nesting depth.")),
-        ServerSchemaProperty("parentSelector", textSchema("Exact structural parent selector.")),
+        ServerSchemaProperty("nesting_depth", integerSchema(0, description = "Structural nesting depth.")),
+        ServerSchemaProperty("parent_selector", textSchema("Exact structural parent selector.")),
         ServerSchemaProperty("selection", sourceSelectionSchema()),
     )
 
 private fun sourceDeclarationSemanticIdentitySchema(): JsonObject =
     objectSchema(
-        ServerSchemaProperty("type", constantSchema("candidate", "Semantic identity state.")),
+        ServerSchemaProperty("type", constantSchema("CANDIDATE", "Semantic identity state.")),
         ServerSchemaProperty("selector", textSchema("Resolvable declaration candidate selector.")),
     )
 
 private fun sourceEntityTargetSchema(): JsonObject =
     unionSchema(
         objectSchema(
-            ServerSchemaProperty("type", constantSchema("candidate", "Semantic target state.")),
+            ServerSchemaProperty("type", constantSchema("CANDIDATE", "Semantic target state.")),
             ServerSchemaProperty("selector", textSchema("Resolvable target candidate selector.")),
         ),
         objectSchema(
-            ServerSchemaProperty("type", constantSchema("local", "Semantic target state.")),
+            ServerSchemaProperty("type", constantSchema("LOCAL", "Semantic target state.")),
             ServerSchemaProperty("selector", textSchema("Exact local source selector.")),
         ),
         objectSchema(
-            ServerSchemaProperty("type", constantSchema("unresolved", "Semantic target state.")),
+            ServerSchemaProperty("type", constantSchema("UNRESOLVED", "Semantic target state.")),
             ServerSchemaProperty(
                 "reason",
                 enumSchema(
-                    listOf("name-not-found", "ambiguous", "error-type", "unsupported-target"),
+                    listOf("NAME_NOT_FOUND", "AMBIGUOUS", "ERROR_TYPE", "UNSUPPORTED_TARGET"),
                     "Compiler-established unresolved reason.",
                 ),
             ),
@@ -747,25 +746,25 @@ private fun sourceEntityTargetSchema(): JsonObject =
 
 internal fun sourceTextProjectionSchema(): JsonObject =
     unionSchema(
-        objectSchema(ServerSchemaProperty("type", constantSchema("not-requested", "Text projection state."))),
+        objectSchema(ServerSchemaProperty("type", constantSchema("NOT_REQUESTED", "Text projection state."))),
         objectSchema(
-            ServerSchemaProperty("type", constantSchema("returned", "Text projection state.")),
+            ServerSchemaProperty("type", constantSchema("RETURNED", "Text projection state.")),
             ServerSchemaProperty("selection", sourceSelectionSchema()),
             ServerSchemaProperty("text", sourceTextSchema()),
             ServerSchemaProperty(
                 "lines",
                 objectSchema(
-                    ServerSchemaProperty("startInclusive", integerSchema(1, description = "First one-based line.")),
-                    ServerSchemaProperty("endInclusive", integerSchema(1, description = "Last one-based line.")),
+                    ServerSchemaProperty("start_inclusive", integerSchema(1, description = "First one-based line.")),
+                    ServerSchemaProperty("end_inclusive", integerSchema(1, description = "Last one-based line.")),
                 ),
             ),
         ),
         objectSchema(
-            ServerSchemaProperty("type", constantSchema("withheld", "Text projection state.")),
+            ServerSchemaProperty("type", constantSchema("WITHHELD", "Text projection state.")),
             ServerSchemaProperty(
                 "reason",
                 enumSchema(
-                    listOf("byte-limit-reached", "provider-unavailable"),
+                    listOf("BYTE_LIMIT_REACHED", "PROVIDER_UNAVAILABLE"),
                     "Explicit reason source text was withheld.",
                 ),
             ),
@@ -776,25 +775,25 @@ private fun diagnosticQualificationSchema(): JsonObject =
     objectSchema(
         ServerSchemaProperty("continuation", textSchema("Retained same-basis diagnostic progress."), required = false),
         ServerSchemaProperty(
-            "retentionFailure",
+            "retention_failure",
             generatedOutputSchema(
                 io.github.amichne.kast.protocol.contract.DiagnosticRetentionFailureDocument.serializer()
             ),
             required = false,
         ),
         ServerSchemaProperty(
-            "knownDiagnosticCount",
+            "known_diagnostic_count",
             integerSchema(0, description = "Known diagnostic count before result truncation."),
         ),
         ServerSchemaProperty(
-            "resultLimitReached",
+            "result_limit_reached",
             buildJsonObject {
                 put("type", "boolean")
                 put("description", "Whether returned diagnostics were truncated by the request limit.")
             },
         ),
         ServerSchemaProperty(
-            "analyzedFiles",
+            "analyzed_files",
             arraySchema(textSchema("Exact analyzed diagnostic source file.")),
         ),
         ServerSchemaProperty(
@@ -806,13 +805,13 @@ private fun diagnosticQualificationSchema(): JsonObject =
                         "reason",
                         enumSchema(
                             listOf(
-                                "file-unavailable",
-                                "outside-source-content",
-                                "indexing",
-                                "psi-unavailable",
-                                "unsupported-file-kind",
-                                "unsupported-diagnostic",
-                                "analysis-unavailable",
+                                "FILE_UNAVAILABLE",
+                                "OUTSIDE_SOURCE_CONTENT",
+                                "INDEXING",
+                                "PSI_UNAVAILABLE",
+                                "UNSUPPORTED_FILE_KIND",
+                                "UNSUPPORTED_DIAGNOSTIC",
+                                "ANALYSIS_UNAVAILABLE",
                             ),
                             "Exact per-file diagnostic limitation.",
                         ),
@@ -839,7 +838,7 @@ internal fun operationOutcomeVariant(
             ServerSchemaProperty("status", constantSchema(status, "Canonical operation outcome.")),
         )
     val published = objectSchema(identity + payload)
-    if (!operation.supportsLiveEvidence() || status !in setOf("complete", "partial")) return published
+    if (!operation.supportsLiveEvidence() || status !in setOf("COMPLETE", "PARTIAL")) return published
     val livePayload = payload.map { property ->
         when {
             operation == CanonicalOperation.SOURCE_READ && property.name == "content" ->
@@ -860,12 +859,12 @@ internal fun operationOutcomeVariant(
 
 private fun symbolSchema(): JsonObject =
     unionSchema(
-        symbolVariantSchema("classlike", classLikeCompilerSignatureSchema()),
-        symbolVariantSchema("constructor", functionCompilerSignatureSchema()),
-        symbolVariantSchema("enum-entry", enumEntryCompilerSignatureSchema()),
-        symbolVariantSchema("function", functionCompilerSignatureSchema()),
-        symbolVariantSchema("property", propertyCompilerSignatureSchema()),
-        symbolVariantSchema("type-alias", typeAliasCompilerSignatureSchema()),
+        symbolVariantSchema("CLASSLIKE", classLikeCompilerSignatureSchema()),
+        symbolVariantSchema("CONSTRUCTOR", functionCompilerSignatureSchema()),
+        symbolVariantSchema("ENUM_ENTRY", enumEntryCompilerSignatureSchema()),
+        symbolVariantSchema("FUNCTION", functionCompilerSignatureSchema()),
+        symbolVariantSchema("PROPERTY", propertyCompilerSignatureSchema()),
+        symbolVariantSchema("TYPE_ALIAS", typeAliasCompilerSignatureSchema()),
     )
 
 private fun symbolVariantSchema(kind: String, signature: JsonObject): JsonObject =
@@ -873,10 +872,10 @@ private fun symbolVariantSchema(kind: String, signature: JsonObject): JsonObject
         ServerSchemaProperty("selector", textSchema("Exact generation-bound selector.")),
         ServerSchemaProperty("kind", constantSchema(kind, "Compiler symbol kind.")),
         ServerSchemaProperty("name", textSchema("Source declaration name.")),
-        ServerSchemaProperty("qualifiedIdentity", textSchema("Compiler qualified identity.")),
+        ServerSchemaProperty("qualified_identity", textSchema("Compiler qualified identity.")),
         ServerSchemaProperty("file", textSchema("Exact source file.")),
         ServerSchemaProperty("range", sourceRangeSchema()),
-        ServerSchemaProperty("compilerEvidence", compilerEvidenceSchema(signature)),
+        ServerSchemaProperty("compiler_evidence", compilerEvidenceSchema(signature)),
     )
 
 private fun compilerEvidenceSchema(signature: JsonObject): JsonObject =
@@ -887,42 +886,42 @@ private fun compilerEvidenceSchema(signature: JsonObject): JsonObject =
 
 private fun functionCompilerSignatureSchema(): JsonObject =
     objectSchema(
-        ServerSchemaProperty("type", constantSchema("function", "Signature variant.")),
-        ServerSchemaProperty("qualifiedIdentity", textSchema("Compiler qualified identity.")),
+        ServerSchemaProperty("type", constantSchema("FUNCTION", "Signature variant.")),
+        ServerSchemaProperty("qualified_identity", textSchema("Compiler qualified identity.")),
         ServerSchemaProperty("receiver", compilerReceiverSchema()),
-        ServerSchemaProperty("contextReceivers", arraySchema(textSchema("Compiler type."))),
-        ServerSchemaProperty("valueParameters", arraySchema(textSchema("Compiler type."))),
+        ServerSchemaProperty("context_receivers", arraySchema(textSchema("Compiler type."))),
+        ServerSchemaProperty("value_parameters", arraySchema(textSchema("Compiler type."))),
         ServerSchemaProperty(
-            "typeParameterCount",
+            "type_parameter_count",
             integerSchema(0, description = "Exact type parameter count."),
         ),
     )
 
 private fun propertyCompilerSignatureSchema(): JsonObject =
     objectSchema(
-        ServerSchemaProperty("type", constantSchema("property", "Signature variant.")),
-        ServerSchemaProperty("qualifiedIdentity", textSchema("Compiler qualified identity.")),
+        ServerSchemaProperty("type", constantSchema("PROPERTY", "Signature variant.")),
+        ServerSchemaProperty("qualified_identity", textSchema("Compiler qualified identity.")),
         ServerSchemaProperty("receiver", compilerReceiverSchema()),
-        ServerSchemaProperty("contextReceivers", arraySchema(textSchema("Compiler type."))),
-        ServerSchemaProperty("returnType", textSchema("Canonical compiler return type.")),
+        ServerSchemaProperty("context_receivers", arraySchema(textSchema("Compiler type."))),
+        ServerSchemaProperty("return_type", textSchema("Canonical compiler return type.")),
     )
 
 private fun typeAliasCompilerSignatureSchema(): JsonObject =
     objectSchema(
-        ServerSchemaProperty("type", constantSchema("type-alias", "Signature variant.")),
-        ServerSchemaProperty("qualifiedIdentity", textSchema("Compiler qualified identity.")),
+        ServerSchemaProperty("type", constantSchema("TYPE_ALIAS", "Signature variant.")),
+        ServerSchemaProperty("qualified_identity", textSchema("Compiler qualified identity.")),
     )
 
 private fun enumEntryCompilerSignatureSchema(): JsonObject =
     objectSchema(
-        ServerSchemaProperty("type", constantSchema("enum-entry", "Signature variant.")),
-        ServerSchemaProperty("qualifiedIdentity", textSchema("Compiler qualified identity.")),
+        ServerSchemaProperty("type", constantSchema("ENUM_ENTRY", "Signature variant.")),
+        ServerSchemaProperty("qualified_identity", textSchema("Compiler qualified identity.")),
     )
 
 private fun classLikeCompilerSignatureSchema(): JsonObject =
     objectSchema(
-        ServerSchemaProperty("type", constantSchema("class-like", "Signature variant.")),
-        ServerSchemaProperty("qualifiedIdentity", textSchema("Compiler qualified identity.")),
+        ServerSchemaProperty("type", constantSchema("CLASS_LIKE", "Signature variant.")),
+        ServerSchemaProperty("qualified_identity", textSchema("Compiler qualified identity.")),
     )
 
 private fun compilerIdentitySchema(): JsonObject = buildJsonObject {
@@ -933,10 +932,10 @@ private fun compilerIdentitySchema(): JsonObject = buildJsonObject {
 
 private fun compilerReceiverSchema(): JsonObject =
     unionSchema(
-        objectSchema(ServerSchemaProperty("type", constantSchema("absent", "Receiver state."))),
+        objectSchema(ServerSchemaProperty("type", constantSchema("ABSENT", "Receiver state."))),
         objectSchema(
-            ServerSchemaProperty("type", constantSchema("present", "Receiver state.")),
-            ServerSchemaProperty("compilerType", textSchema("Canonical compiler receiver type.")),
+            ServerSchemaProperty("type", constantSchema("PRESENT", "Receiver state.")),
+            ServerSchemaProperty("compiler_type", textSchema("Canonical compiler receiver type.")),
         ),
     )
 
@@ -948,7 +947,7 @@ private fun relationFactSchema(): JsonObject =
         ServerSchemaProperty(
             "occurrence",
             objectSchema(
-                ServerSchemaProperty("candidateSelector", textSchema("Occurrence candidate selector.")),
+                ServerSchemaProperty("candidate_selector", textSchema("Occurrence candidate selector.")),
                 ServerSchemaProperty("file", textSchema("Exact occurrence file.")),
                 ServerSchemaProperty("range", sourceRangeSchema()),
             ),
@@ -956,13 +955,13 @@ private fun relationFactSchema(): JsonObject =
         ServerSchemaProperty(
             "provenance",
             enumSchema(
-                listOf("k2-authored-source", "k2-generated-source", "k2-project-library"),
+                listOf("K2_AUTHORED_SOURCE", "K2_GENERATED_SOURCE", "K2_PROJECT_LIBRARY"),
                 "Compiler and source-root provenance.",
             ),
         ),
         ServerSchemaProperty(
             "coverage",
-            constantSchema("exact-compiler-confirmed", "Per-edge compiler coverage proof."),
+            constantSchema("EXACT_COMPILER_CONFIRMED", "Per-edge compiler coverage proof."),
         ),
     )
 
@@ -970,14 +969,14 @@ private fun diagnosticSchema(): JsonObject =
     objectSchema(
         ServerSchemaProperty(
             "severity",
-            enumSchema(listOf("error", "warning", "info"), "Compiler diagnostic severity."),
+            enumSchema(listOf("ERROR", "WARNING", "INFO"), "Compiler diagnostic severity."),
         ),
         ServerSchemaProperty("code", textSchema("Compiler diagnostic code.")),
         ServerSchemaProperty("message", textSchema("Compiler diagnostic message.")),
         ServerSchemaProperty(
             "location",
             objectSchema(
-                ServerSchemaProperty("candidateSelector", textSchema("Diagnostic candidate selector.")),
+                ServerSchemaProperty("candidate_selector", textSchema("Diagnostic candidate selector.")),
                 ServerSchemaProperty("file", textSchema("Diagnostic source file.")),
                 ServerSchemaProperty("range", diagnosticRangeSchema()),
             ),
@@ -987,25 +986,25 @@ private fun diagnosticSchema(): JsonObject =
 private fun symbolDiscoverySchema(): JsonObject =
     unionSchema(
         objectSchema(
-            ServerSchemaProperty("type", constantSchema("file", "Discovery evidence variant.")),
-            ServerSchemaProperty("candidateSelector", textSchema("Candidate selector.")),
+            ServerSchemaProperty("type", constantSchema("FILE", "Discovery evidence variant.")),
+            ServerSchemaProperty("candidate_selector", textSchema("Candidate selector.")),
             ServerSchemaProperty("name", textSchema("File name.")),
             ServerSchemaProperty("file", textSchema("Discovered file.")),
         ),
         objectSchema(
             ServerSchemaProperty(
                 "type",
-                constantSchema("declaration", "Discovery evidence variant."),
+                constantSchema("DECLARATION", "Discovery evidence variant."),
             ),
-            ServerSchemaProperty("candidateSelector", textSchema("Candidate selector.")),
-            ServerSchemaProperty("kind", enumSchema(listOf("file", "class", "symbol"), "Kind.")),
+            ServerSchemaProperty("candidate_selector", textSchema("Candidate selector.")),
+            ServerSchemaProperty("kind", enumSchema(listOf("FILE", "CLASS", "SYMBOL"), "Kind.")),
             ServerSchemaProperty("name", textSchema("Declaration name.")),
             ServerSchemaProperty("file", textSchema("Declaration file.")),
             ServerSchemaProperty("offset", integerSchema(0, description = "Declaration offset.")),
         ),
         objectSchema(
-            ServerSchemaProperty("type", constantSchema("text-match", "Discovery evidence variant.")),
-            ServerSchemaProperty("candidateSelector", textSchema("Candidate selector.")),
+            ServerSchemaProperty("type", constantSchema("TEXT_MATCH", "Discovery evidence variant.")),
+            ServerSchemaProperty("candidate_selector", textSchema("Candidate selector.")),
             ServerSchemaProperty("query", textSchema("Matched query.")),
             ServerSchemaProperty("file", textSchema("Matched file.")),
             ServerSchemaProperty("range", sourceRangeSchema()),
@@ -1014,14 +1013,14 @@ private fun symbolDiscoverySchema(): JsonObject =
 
 private fun sourceRangeSchema(): JsonObject =
     objectSchema(
-        ServerSchemaProperty("startInclusive", integerSchema(0, description = "Start offset.")),
-        ServerSchemaProperty("endExclusive", integerSchema(1, description = "Exclusive end offset.")),
+        ServerSchemaProperty("start_inclusive", integerSchema(0, description = "Start offset.")),
+        ServerSchemaProperty("end_exclusive", integerSchema(1, description = "Exclusive end offset.")),
     )
 
 private fun diagnosticRangeSchema(): JsonObject =
     objectSchema(
-        ServerSchemaProperty("startInclusive", integerSchema(0, description = "Start offset.")),
-        ServerSchemaProperty("endExclusive", integerSchema(0, description = "Exclusive end offset.")),
+        ServerSchemaProperty("start_inclusive", integerSchema(0, description = "Start offset.")),
+        ServerSchemaProperty("end_exclusive", integerSchema(0, description = "Exclusive end offset.")),
     )
 
 internal fun typeOnlyFailureSchema(type: String): JsonObject =
@@ -1183,13 +1182,13 @@ private fun relationSchema(): JsonObject =
     enumSchema(
         values =
             listOf(
-                "references",
-                "callers",
-                "callees",
-                "implementations",
-                "inheritors",
-                "overrides",
-                "type-uses",
+                "REFERENCES",
+                "CALLERS",
+                "CALLEES",
+                "IMPLEMENTATIONS",
+                "INHERITORS",
+                "OVERRIDES",
+                "TYPE_USES",
             ),
         description = "One canonical Kast semantic relation.",
     )

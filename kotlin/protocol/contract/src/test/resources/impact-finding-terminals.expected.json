@@ -9,7 +9,7 @@
       },
       "rule": "rule"
     },
-    "expectedState": {
+    "expected_state": {
       "model": {
         "id": "crypto",
         "version": 1,
@@ -33,7 +33,7 @@
       },
       "rule": "rule"
     },
-    "expectedState": {
+    "expected_state": {
       "model": {
         "id": "crypto",
         "version": 1,
@@ -57,7 +57,7 @@
       },
       "rule": "rule"
     },
-    "expectedState": {
+    "expected_state": {
       "model": {
         "id": "crypto",
         "version": 1,
@@ -94,7 +94,7 @@
             "start": 0,
             "end": 100
           },
-          "compilerIdentity": "canonical-signature-sha256-v1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          "compiler_identity": "canonical-signature-sha256-v1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
         },
         "range": {
           "start": 20,
@@ -103,11 +103,11 @@
         "role": {
           "type": "PROPERTY_ASSIGNMENT"
         },
-        "executionOwner": {
+        "execution_owner": {
           "type": "DECLARATION"
         },
-        "valuePath": [],
-        "callStack": [],
+        "value_path": [],
+        "call_stack": [],
         "conditions": []
       },
       "kind": "PERSISTENCE",
@@ -133,7 +133,7 @@
                 "start": 0,
                 "end": 100
               },
-              "compilerIdentity": "canonical-signature-sha256-v1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              "compiler_identity": "canonical-signature-sha256-v1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
             },
             "range": {
               "start": 20,
@@ -142,11 +142,11 @@
             "role": {
               "type": "PROPERTY_ASSIGNMENT"
             },
-            "executionOwner": {
+            "execution_owner": {
               "type": "DECLARATION"
             },
-            "valuePath": [],
-            "callStack": [],
+            "value_path": [],
+            "call_stack": [],
             "conditions": []
           },
           "kind": "PERSISTENCE",
@@ -187,7 +187,7 @@
             "start": 0,
             "end": 100
           },
-          "compilerIdentity": "canonical-signature-sha256-v1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          "compiler_identity": "canonical-signature-sha256-v1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
         },
         "range": {
           "start": 20,
@@ -196,18 +196,18 @@
         "role": {
           "type": "PROPERTY_ASSIGNMENT"
         },
-        "executionOwner": {
+        "execution_owner": {
           "type": "DECLARATION"
         },
-        "valuePath": [],
-        "callStack": [],
+        "value_path": [],
+        "call_stack": [],
         "conditions": []
       },
       "domain": {
         "type": "WORKSPACE"
       },
       "cause": {"type": "AUTHORITY_MOVED"},
-      "examinedWorkUnits": 3
+      "examined_work_units": 3
     }
   },
   {
@@ -226,7 +226,7 @@
             "start": 0,
             "end": 100
           },
-          "compilerIdentity": "canonical-signature-sha256-v1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          "compiler_identity": "canonical-signature-sha256-v1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
         },
         "range": {
           "start": 20,
@@ -235,18 +235,18 @@
         "role": {
           "type": "PROPERTY_ASSIGNMENT"
         },
-        "executionOwner": {
+        "execution_owner": {
           "type": "DECLARATION"
         },
-        "valuePath": [],
-        "callStack": [],
+        "value_path": [],
+        "call_stack": [],
         "conditions": []
       },
       "domain": {
         "type": "WORKSPACE"
       },
       "cause": "DOMAIN_MISMATCH",
-      "examinedWorkUnits": 4
+      "examined_work_units": 4
     }
   },
   {
@@ -264,7 +264,7 @@
             "start": 0,
             "end": 100
           },
-          "compilerIdentity": "canonical-signature-sha256-v1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          "compiler_identity": "canonical-signature-sha256-v1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
         },
         "range": {
           "start": 20,
@@ -273,11 +273,11 @@
         "role": {
           "type": "PROPERTY_ASSIGNMENT"
         },
-        "executionOwner": {
+        "execution_owner": {
           "type": "DECLARATION"
         },
-        "valuePath": [],
-        "callStack": [],
+        "value_path": [],
+        "call_stack": [],
         "conditions": []
       },
       "kind": "PERSISTENCE",
@@ -302,7 +302,7 @@
               "start": 0,
               "end": 100
             },
-            "compilerIdentity": "canonical-signature-sha256-v1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            "compiler_identity": "canonical-signature-sha256-v1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           },
           "range": {
             "start": 20,
@@ -311,11 +311,11 @@
           "role": {
             "type": "PROPERTY_ASSIGNMENT"
           },
-          "executionOwner": {
+          "execution_owner": {
             "type": "DECLARATION"
           },
-          "valuePath": [],
-          "callStack": [],
+          "value_path": [],
+          "call_stack": [],
           "conditions": []
         },
         "kind": "PERSISTENCE",
@@ -336,15 +336,15 @@
     "type": "EXECUTION_STOP",
     "stop": {
       "type": "CYCLE",
-      "repeatedAt": 2
+      "repeated_at": 2
     }
   },
   {
     "type": "EXECUTION_STOP",
     "stop": {
       "type": "CHECKPOINT_CAPACITY",
-      "requiredBytes": 20,
-      "availableBytes": 10
+      "required_bytes": 20,
+      "available_bytes": 10
     }
   },
   {
@@ -362,7 +362,7 @@
             "start": 0,
             "end": 100
           },
-          "compilerIdentity": "canonical-signature-sha256-v1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          "compiler_identity": "canonical-signature-sha256-v1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
         },
         "range": {
           "start": 20,
@@ -371,11 +371,11 @@
         "role": {
           "type": "PROPERTY_ASSIGNMENT"
         },
-        "executionOwner": {
+        "execution_owner": {
           "type": "DECLARATION"
         },
-        "valuePath": [],
-        "callStack": [],
+        "value_path": [],
+        "call_stack": [],
         "conditions": []
       },
       "domain": {
@@ -390,19 +390,19 @@
             "start": 0,
             "end": 100
           },
-          "compilerIdentity": "canonical-signature-sha256-v1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          "compiler_identity": "canonical-signature-sha256-v1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
         },
-        "meaning": "references",
-        "requestedDomain": "WORKSPACE",
+        "meaning": "REFERENCES",
+        "requested_domain": "WORKSPACE",
         "domain": {
           "scope": {
             "type": "WORKSPACE"
           },
-          "source_policy": "production-only",
-          "generated_sources": "exclude",
-          "libraries": "exclude",
+          "source_policy": "PRODUCTION_ONLY",
+          "generated_sources": "EXCLUDE",
+          "libraries": "EXCLUDE",
           "source_sets": {
-            "kind": "all"
+            "kind": "ALL"
           },
           "directory": null,
           "package_name": null,
@@ -411,19 +411,19 @@
         "fingerprint": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
         "budget": {
           "mode": "BOUNDED",
-          "maxElapsedMillis": 100,
-          "maxWorkUnits": 10,
-          "maxResults": 2,
-          "maxReturnedBytes": 10000
+          "max_elapsed_millis": 100,
+          "max_work_units": 10,
+          "max_results": 2,
+          "max_returned_bytes": 10000
         },
         "position": {
           "type": "START"
         }
       },
-      "examinedWorkUnits": 1,
-      "retainedBytes": 200,
+      "examined_work_units": 1,
+      "retained_bytes": 200,
       "terminal": "SUPPORTED_DOMAIN_EXHAUSTED",
-      "stringConstructions": []
+      "string_constructions": []
     }
   },
   {
@@ -432,11 +432,11 @@
       "scope": {
         "type": "WORKSPACE"
       },
-      "source_policy": "production-only",
-      "generated_sources": "exclude",
-      "libraries": "exclude",
+      "source_policy": "PRODUCTION_ONLY",
+      "generated_sources": "EXCLUDE",
+      "libraries": "EXCLUDE",
       "source_sets": {
-        "kind": "all"
+        "kind": "ALL"
       },
       "directory": null,
       "package_name": null,

@@ -70,17 +70,17 @@ internal fun TraversalReferenceObservationWireDocument.toContract():
 @Serializable
 @JsonClassDiscriminator("kind")
 internal sealed interface QueryWalkCoverageWireDocument {
-    @Serializable @SerialName("complete") data object Complete : QueryWalkCoverageWireDocument
+    @Serializable @SerialName("COMPLETE") data object Complete : QueryWalkCoverageWireDocument
 
     @Serializable
-    @SerialName("resumable")
+    @SerialName("RESUMABLE")
     data class Resumable(
         val limitations: List<TraversalLimitationWireDocument>,
         @SerialName("relation_limitations") val relationLimitations: List<RelationLimitationWireDocument>,
     ) : QueryWalkCoverageWireDocument
 
     @Serializable
-    @SerialName("terminal_incomplete")
+    @SerialName("TERMINAL_INCOMPLETE")
     data class TerminalIncomplete(
         val limitations: List<TraversalLimitationWireDocument>,
         @SerialName("relation_limitations") val relationLimitations: List<RelationLimitationWireDocument>,
@@ -91,23 +91,23 @@ internal sealed interface QueryWalkCoverageWireDocument {
 @JsonClassDiscriminator("kind")
 internal sealed interface QueryWalkFailureWireDocument {
     @Serializable
-    @SerialName("one_hop")
+    @SerialName("ONE_HOP")
     data class OneHop(val reason: QueryRelationFailureWireDocument) : QueryWalkFailureWireDocument
 
     @Serializable
-    @SerialName("required_evidence_unavailable")
+    @SerialName("REQUIRED_EVIDENCE_UNAVAILABLE")
     data object RequiredEvidenceUnavailable : QueryWalkFailureWireDocument
 
     @Serializable
-    @SerialName("required_evidence_stale")
+    @SerialName("REQUIRED_EVIDENCE_STALE")
     data object RequiredEvidenceStale : QueryWalkFailureWireDocument
 
     @Serializable
-    @SerialName("reader_contract_violation")
+    @SerialName("READER_CONTRACT_VIOLATION")
     data object ReaderContractViolation : QueryWalkFailureWireDocument
 
     @Serializable
-    @SerialName("traversal_contract_violation")
+    @SerialName("TRAVERSAL_CONTRACT_VIOLATION")
     data object TraversalContractViolation : QueryWalkFailureWireDocument
 }
 

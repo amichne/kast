@@ -178,7 +178,7 @@ private fun classifyHeader(header: QueryPresentationHeaderDocument, grant: Publi
             "POLICY_REJECTED_EVIDENCE" -> PublicHeaderInterpretation.POLICY_REJECTED_EVIDENCE
             else -> return PublicShellExit.PROTOCOL
         }
-    if (grant == PublicElapsedGrant.EXPLICIT && header.semantic.blockers.stop?.value == "TIME_LIMIT")
+    if (grant == PublicElapsedGrant.EXPLICIT && header.semantic.blockers.stop?.value == "TIME_LIMIT_REACHED")
         return PublicShellExit.ELAPSED
     if (
         interpretation == PublicHeaderInterpretation.POLICY_REJECTED_EVIDENCE ||

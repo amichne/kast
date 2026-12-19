@@ -155,7 +155,7 @@ class PublicCliDiscoveryTest {
                 summary.getValue("flags").jsonArray.associateBy { it.jsonObject.getValue("name").jsonPrimitive.content }
             val seed = flags.getValue("--impact-seed").jsonObject.getValue("schema").jsonObject
             assertEquals(
-                setOf("enclosing", "callable", "anchor", "candidateRef"),
+                setOf("enclosing", "callable", "anchor", "candidate_ref"),
                 seed.getValue("properties").jsonObject.keys,
             )
             assertEquals(listOf("kotlin-forward-v1", "kotlin-java-forward-v2"), flags.spellings("--flow"))

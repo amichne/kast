@@ -182,7 +182,7 @@
     }
   ],
   "finding": {
-    "lastEdge": {
+    "last_edge": {
       "type": "COMPILER",
       "kind": "LOCAL_BINDING",
       "from": {

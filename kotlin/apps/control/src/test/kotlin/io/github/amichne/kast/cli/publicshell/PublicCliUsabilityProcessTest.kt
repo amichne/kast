@@ -37,7 +37,7 @@ class PublicCliUsabilityProcessTest {
         for (invalid in
             listOf(
                 Json.encodeToString(MixedRun("RUN", example.jsonObject.getValue("request").jsonObject)),
-                action.replace("executionBudget", "unknownBudget"),
+                action.replace("execution_budget", "unknownBudget"),
                 examples.getValue("resumeQuery").value.jsonObject.getValue("request").toString(),
             )) {
             assertEquals(2, children.child(stdin, invalid.encodeToByteArray()).first)
@@ -66,7 +66,7 @@ class PublicCliUsabilityProcessTest {
         assertEquals("", stderr)
         assertTrue(first.second.toByteArray(Charsets.UTF_8).size <= 1024)
         val content = Json.parseToJsonElement(first.second).jsonObject.getValue("content").jsonObject
-        assertEquals("page", content.getValue("type").jsonPrimitive.content)
+        assertEquals("PAGE", content.getValue("type").jsonPrimitive.content)
         assertEquals("false", content.getValue("complete").jsonPrimitive.content)
         assertEquals(
             0,

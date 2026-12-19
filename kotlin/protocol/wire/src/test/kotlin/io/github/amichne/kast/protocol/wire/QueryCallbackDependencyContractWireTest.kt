@@ -84,7 +84,7 @@ class QueryCallbackDependencyContractWireTest {
         val wire = observation()
         val flow = fixture.flow(wire)
         val binding = flow.binding as QueryCallbackBindingWireDocument.DependencyContract
-        val inline = QueryCallbackDependencyContractProvenanceDocument.KOTLIN_INLINE_PARAMETER
+        val inline = QueryCallbackDependencyContractProvenanceDocument.INLINE_PARAMETER
         fun withBinding(kind: QueryCallbackDependencyInvocationKindDocument) =
             wire.copy(flow = flow.copy(binding = binding.copy(provenance = inline, invocationKind = kind)))
         fixture.assertAdmitted(withBinding(QueryCallbackDependencyInvocationKindDocument.UNKNOWN))
@@ -99,7 +99,7 @@ class QueryCallbackDependencyContractWireTest {
                 )
                 .jsonObject
         assertEquals(
-            "KOTLIN_INLINE_PARAMETER",
+            "INLINE_PARAMETER",
             raw.getValue("flow").jsonObject.getValue("binding").jsonObject.getValue("provenance").jsonPrimitive.content,
         )
     }
@@ -125,7 +125,7 @@ class QueryCallbackDependencyContractWireTest {
             binding.keys,
         )
         assertEquals("DEPENDENCY_CONTRACT", binding.getValue("type").jsonPrimitive.content)
-        assertEquals("KOTLIN_BINARY_CONTRACT", binding.getValue("provenance").jsonPrimitive.content)
+        assertEquals("BINARY_CONTRACT", binding.getValue("provenance").jsonPrimitive.content)
         assertEquals("EXACTLY_ONCE", binding.getValue("invocation_kind").jsonPrimitive.content)
         assertEquals("a".repeat(64), binding.getValue("class_digest").jsonPrimitive.content)
         assertEquals(0, binding.getValue("position").jsonPrimitive.content.toInt())
@@ -276,7 +276,7 @@ class QueryCallbackDependencyContractWireTest {
                             callable.compilerTarget,
                             0,
                             "a".repeat(64),
-                            QueryCallbackDependencyContractProvenanceDocument.KOTLIN_BINARY_CONTRACT,
+                            QueryCallbackDependencyContractProvenanceDocument.BINARY_CONTRACT,
                             QueryCallbackDependencyInvocationKindDocument.EXACTLY_ONCE,
                         ),
                     invocations = emptyList(),

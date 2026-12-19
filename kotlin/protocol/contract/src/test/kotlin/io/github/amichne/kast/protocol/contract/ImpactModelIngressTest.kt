@@ -26,7 +26,7 @@ class ImpactModelIngressTest {
             listOf(
                 encoded.replaceFirst("\"type\":\"REPRESENTATION\"", "\"type\":\"UNKNOWN\""),
                 encoded.dropLast(1) + ",\"extra\":true}",
-                encoded.replaceFirst("\"schemaVersion\":1", "\"schemaVersion\":2"),
+                encoded.replaceFirst("\"schema_version\":1", "\"schema_version\":2"),
                 encoded.replaceFirst("\"generation\":7", "\"generation\":\"7\""),
             )
         for (raw in cases) assertEquals(

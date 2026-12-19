@@ -28,23 +28,23 @@ data class RelationOmissionCliDocument(
 /** The construct that by itself makes the reason hold; `unattributed` names none beyond the reason. */
 @Serializable
 sealed interface RelationOmissionCauseCliDocument {
-    @Serializable @SerialName("unattributed") data object Unattributed : RelationOmissionCauseCliDocument
+    @Serializable @SerialName("UNATTRIBUTED") data object Unattributed : RelationOmissionCauseCliDocument
 
     @Serializable
-    @SerialName("convention_search")
+    @SerialName("CONVENTION_SEARCH")
     data class ConventionSearch(val gap: ConventionSearchGapCliDocument) : RelationOmissionCauseCliDocument
 }
 
 @Serializable
 sealed interface ConventionSearchGapCliDocument {
     @Serializable
-    @SerialName("no_provider")
+    @SerialName("NO_PROVIDER")
     data class NoProvider(val role: UnsearchableConventionRoleDocument) : ConventionSearchGapCliDocument
 
-    @Serializable @SerialName("compiled_declaration") data object CompiledDeclaration : ConventionSearchGapCliDocument
+    @Serializable @SerialName("COMPILED_DECLARATION") data object CompiledDeclaration : ConventionSearchGapCliDocument
 
     @Serializable
-    @SerialName("type_link")
+    @SerialName("TYPE_LINK")
     data class TypeLink(val role: ConventionTypeLinkRoleDocument, val location: ConventionLinkLocationCliDocument) :
         ConventionSearchGapCliDocument
 }
@@ -52,23 +52,23 @@ sealed interface ConventionSearchGapCliDocument {
 @Serializable
 sealed interface ConventionLinkLocationCliDocument {
     @Serializable
-    @SerialName("located")
+    @SerialName("LOCATED")
     data class Located(
         @Serializable(with = io.github.amichne.kast.protocol.contract.WorkspaceFileSerializer::class) val file: String,
         val range: SourceRangeCliDocument,
     ) : ConventionLinkLocationCliDocument
 
-    @Serializable @SerialName("unavailable") data object Unavailable : ConventionLinkLocationCliDocument
+    @Serializable @SerialName("UNAVAILABLE") data object Unavailable : ConventionLinkLocationCliDocument
 }
 
 @Serializable
 sealed interface RelationOmissionMeasurementCliDocument {
     @Serializable
-    @SerialName("observed_on_page")
+    @SerialName("OBSERVED_ON_PAGE")
     data class ObservedOnPage(val items: Long) : RelationOmissionMeasurementCliDocument
 
     @Serializable
-    @SerialName("unmeasured_on_page")
+    @SerialName("UNMEASURED_ON_PAGE")
     data object UnmeasuredOnPage : RelationOmissionMeasurementCliDocument
 }
 
@@ -77,12 +77,12 @@ sealed interface RelationOmissionSamplesCliDocument {
     val locations: List<RelationOmissionLocationCliDocument>
 
     @Serializable
-    @SerialName("complete")
+    @SerialName("COMPLETE")
     data class Complete(override val locations: List<RelationOmissionLocationCliDocument>) :
         RelationOmissionSamplesCliDocument
 
     @Serializable
-    @SerialName("truncated")
+    @SerialName("TRUNCATED")
     data class Truncated(override val locations: List<RelationOmissionLocationCliDocument>) :
         RelationOmissionSamplesCliDocument
 }

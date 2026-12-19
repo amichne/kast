@@ -22,9 +22,10 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 internal sealed interface ImpactCallerRow {
     /** The wire carries at most one of the two fields; [producer] refines them into one contract case. */
     @Serializable
-    @SerialName("occurrence")
+    @SerialName("OCCURRENCE")
     data class Occurrence(
-        val producerSeed: QueryImpactProducerDocument? = null,
+        @SerialName("producer_seed") val producerSeed: QueryImpactProducerDocument? = null,
+        @SerialName("producer_seed_unavailable")
         val producerSeedUnavailable: QueryProducerSeedUnavailableDocument? = null,
     ) : ImpactCallerRow
 }

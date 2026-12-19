@@ -1,6 +1,7 @@
 package io.github.amichne.kast.protocol.contract
 
 import io.github.amichne.kast.kernel.Refinement
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -17,9 +18,9 @@ class SourceExcerptRequestTest {
         val request = request(7)
         val encoded = Json.encodeToJsonElement(SourceReadRequest.serializer(), request)
         val text = encoded.jsonObject.getValue("text").jsonObject
-        assertEquals(setOf("type", "maxLines"), text.keys)
-        assertEquals("excerpt", text.getValue("type").jsonPrimitive.content)
-        assertEquals("7", text.getValue("maxLines").jsonPrimitive.content)
+        assertEquals(setOf("type", "max_lines"), text.keys)
+        assertEquals("EXCERPT", text.getValue("type").jsonPrimitive.content)
+        assertEquals("7", text.getValue("max_lines").jsonPrimitive.content)
         assertEquals(Refinement.Refined(request), SourceRequestIngress.decode(encoded, Json))
     }
 
@@ -74,4 +75,5 @@ private data class UncheckedSourceExcerpt(
     val text: UncheckedExcerptText,
 )
 
-@Serializable private data class UncheckedExcerptText(val maxLines: Int?, val type: String = "excerpt")
+@Serializable
+private data class UncheckedExcerptText(@SerialName("max_lines") val maxLines: Int?, val type: String = "excerpt")

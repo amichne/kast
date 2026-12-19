@@ -44,15 +44,15 @@ object QueryBindingNameDocumentSerializer : KSerializer<QueryBindingNameDocument
 @Serializable
 sealed interface QueryJoinModeDocument {
     @Serializable
-    @SerialName("inner")
+    @SerialName("INNER")
     data class Inner(
         @SerialName("left_name") val leftName: QueryBindingNameDocument,
         @SerialName("right_name") val rightName: QueryBindingNameDocument,
     ) : QueryJoinModeDocument
 
-    @Serializable @SerialName("semi") data object Semi : QueryJoinModeDocument
+    @Serializable @SerialName("SEMI") data object Semi : QueryJoinModeDocument
 
-    @Serializable @SerialName("anti") data object Anti : QueryJoinModeDocument
+    @Serializable @SerialName("ANTI") data object Anti : QueryJoinModeDocument
 }
 
 /** Each cell carries its exact symbol identity and established compiler evidence. */

@@ -57,7 +57,7 @@ class ImpactReviewedGroupTest {
         val encoded = Json.encodeToString(ImpactReviewedValueTransferDocument.serializer(), f.transfer)
         val bucket = Json.encodeToJsonElement(ImpactReviewedGroupBucketDocument.serializer(), f.entry).jsonObject
         assertEquals(
-            setOf("callbacks", "placement", "selection", "sourceRange", "sourceExecution", "callStack"),
+            setOf("callbacks", "placement", "selection", "source_range", "source_execution", "call_stack"),
             bucket.keys,
         )
         assertEquals(
@@ -67,7 +67,7 @@ class ImpactReviewedGroupTest {
         assertThrows(SerializationException::class.java) {
             Json.decodeFromString(
                 ImpactReviewedValueTransferDocument.serializer(),
-                encoded.replace("\"actualExecution\":\"NOT_ESTABLISHED\"", "\"actualExecution\":\"EXECUTED\""),
+                encoded.replace("\"actual_execution\":\"NOT_ESTABLISHED\"", "\"actual_execution\":\"EXECUTED\""),
             )
         }
     }

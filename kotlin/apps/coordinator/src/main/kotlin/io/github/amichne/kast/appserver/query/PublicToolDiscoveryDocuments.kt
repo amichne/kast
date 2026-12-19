@@ -9,33 +9,33 @@ import kotlinx.serialization.Serializable
 @Serializable
 @SerialName("DIRECTORY")
 internal data class PublicToolDirectoryScope(
-    val relativeDirectoryPath: ProtocolText,
-    val includeSubdirectories: Boolean? = null,
-    val sourceSetNames: BoundedProtocolList<ProtocolText>? = null,
+    @SerialName("relative_directory_path") val relativeDirectoryPath: ProtocolText,
+    @SerialName("include_subdirectories") val includeSubdirectories: Boolean? = null,
+    @SerialName("source_set_names") val sourceSetNames: BoundedProtocolList<ProtocolText>? = null,
 ) : PublicToolScope
 
 @Serializable
 @SerialName("PACKAGE")
 internal data class PublicToolPackageScope(
-    val packageName: ProtocolText,
-    val includeSubpackages: Boolean? = null,
-    val sourceSetNames: BoundedProtocolList<ProtocolText>? = null,
+    @SerialName("package_name") val packageName: ProtocolText,
+    @SerialName("include_subpackages") val includeSubpackages: Boolean? = null,
+    @SerialName("source_set_names") val sourceSetNames: BoundedProtocolList<ProtocolText>? = null,
 ) : PublicToolScope
 
 @Serializable
 @SerialName("SEARCH_DECLARATIONS")
 internal data class PublicToolSearchSource(
-    val declarationName: ProtocolText,
-    val nameMatch: PublicToolNameMatch? = null,
-    val localDeclarations: PublicToolLocalDeclarations? = null,
-    val declarationKinds: BoundedProtocolList<PublicToolDeclarationKinds>? = null,
+    @SerialName("declaration_name") val declarationName: ProtocolText,
+    @SerialName("name_match") val nameMatch: PublicToolNameMatch? = null,
+    @SerialName("local_declarations") val localDeclarations: PublicToolLocalDeclarations? = null,
+    @SerialName("declaration_kinds") val declarationKinds: BoundedProtocolList<PublicToolDeclarationKinds>? = null,
     val scope: PublicToolScope? = null,
 ) : PublicToolSource
 
 @Serializable
 @SerialName("ALL_DECLARATIONS")
 internal data class PublicToolAllSource(
-    val declarationKinds: BoundedProtocolList<PublicToolAllDeclarationKinds>? = null,
+    @SerialName("declaration_kinds") val declarationKinds: BoundedProtocolList<PublicToolAllDeclarationKinds>? = null,
     val scope: PublicToolScope? = null,
 ) : PublicToolSource
 
@@ -49,15 +49,15 @@ internal data class PublicToolLocationSource(
 @Serializable
 @SerialName("SEARCH_LIBRARY")
 internal data class PublicToolLibrarySource(
-    val declarationName: ProtocolText,
-    val packageName: ProtocolText,
+    @SerialName("declaration_name") val declarationName: ProtocolText,
+    @SerialName("package_name") val packageName: ProtocolText,
 ) : PublicToolSource
 
 @Serializable
 @SerialName("SEARCH_TEXT")
 internal data class PublicToolTextSource(
     val word: ProtocolText,
-    val declarationKinds: BoundedProtocolList<PublicToolDeclarationKinds>? = null,
+    @SerialName("declaration_kinds") val declarationKinds: BoundedProtocolList<PublicToolDeclarationKinds>? = null,
     val scope: PublicToolScope? = null,
 ) : PublicToolSource
 

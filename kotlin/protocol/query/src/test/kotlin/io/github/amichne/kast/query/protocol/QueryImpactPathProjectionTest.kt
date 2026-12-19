@@ -113,7 +113,7 @@ class QueryImpactPathProjectionTest {
                 .jsonObject
                 .getValue("declaration")
                 .jsonObject
-                .getValue("compilerIdentity")
+                .getValue("compiler_identity")
                 .jsonPrimitive
                 .content,
         )
@@ -207,7 +207,7 @@ class QueryImpactPathProjectionTest {
         assertEquals(13, projected.domain.budget.bounded().maxWorkUnits.value)
         assertEquals(ImpactFlowReadPositionDocument.Start, projected.domain.position)
         val encoded = Json.encodeToJsonElement(ImpactFlowEndObservationDocument.serializer(), projected).jsonObject
-        assertEquals(setOf("source", "domain", "examinedWorkUnits", "retainedBytes", "terminal"), encoded.keys)
+        assertEquals(setOf("source", "domain", "examined_work_units", "retained_bytes", "terminal"), encoded.keys)
         assertEquals("SUPPORTED_DOMAIN_EXHAUSTED", encoded.getValue("terminal").jsonPrimitive.content)
     }
 

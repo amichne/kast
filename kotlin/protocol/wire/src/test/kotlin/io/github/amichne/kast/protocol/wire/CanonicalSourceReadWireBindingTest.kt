@@ -63,9 +63,9 @@ class CanonicalSourceReadWireBindingTest {
             )
         val binding = CanonicalOperationWireBindings.sourceRead
         val encoded = binding.encodeRequest(request).encodedDocument()
-        assertEquals(true, encoded.contains("\"entityLimit\":250"))
-        assertEquals(true, encoded.contains("\"textByteLimit\":65536"))
-        assertEquals(true, encoded.contains("\"page\":{\"type\":\"first\"}"))
+        assertEquals(true, encoded.contains("\"entity_limit\":250"))
+        assertEquals(true, encoded.contains("\"text_byte_limit\":65536"))
+        assertEquals(true, encoded.contains("\"page\":{\"type\":\"FIRST\"}"))
         assertEquals(
             WireDecoding.Decoded(request),
             binding.decodeRequest(WireRequestEnvelope.admit(encoded).admittedRequest()),
@@ -98,12 +98,12 @@ class CanonicalSourceReadWireBindingTest {
         for (invalid in
             listOf(
                 document.replace(
-                    "\"lines\":{\"startInclusive\":2,\"endInclusive\":2}",
-                    "\"lines\":{\"startInclusive\":0,\"endInclusive\":2}",
+                    "\"lines\":{\"start_inclusive\":2,\"end_inclusive\":2}",
+                    "\"lines\":{\"start_inclusive\":0,\"end_inclusive\":2}",
                 ),
                 document.replace(
-                    "\"lines\":{\"startInclusive\":2,\"endInclusive\":2}",
-                    "\"lines\":{\"startInclusive\":2,\"endInclusive\":3}",
+                    "\"lines\":{\"start_inclusive\":2,\"end_inclusive\":2}",
+                    "\"lines\":{\"start_inclusive\":2,\"end_inclusive\":3}",
                 ),
             )) {
             assertEquals(
@@ -178,12 +178,12 @@ class CanonicalSourceReadWireBindingTest {
         val selector = exactSelectorToken()
         val invalidDocuments =
             listOf(
-                encoded.replace("\"type\":\"symbol\"", "\"type\":\"unknown\""),
+                encoded.replace("\"type\":\"SYMBOL\"", "\"type\":\"unknown\""),
                 encoded.replace(
                     "\"selector\":\"$selector\"",
                     "\"selector\":\"$selector\",\"unknown\":true",
                 ),
-                bounded.replace("\"entityLimit\":10", "\"entityLimit\":0"),
+                bounded.replace("\"entity_limit\":10", "\"entity_limit\":0"),
             )
 
         invalidDocuments.forEach { invalid ->
@@ -219,7 +219,7 @@ class CanonicalSourceReadWireBindingTest {
         val document = CanonicalOperationWireBindings.sourceRead.encodeOutcome(outcome).encodedDocument()
         assertEquals(WireDecoding.Decoded(outcome), CanonicalOperationWireBindings.sourceRead.decodeOutcome(document))
         val conflicting =
-            document.replace("\"canonicalRoot\":\"/workspace\"", "\"canonicalRoot\":\"/workspace\",\"generation\":4")
+            document.replace("\"canonical_root\":\"/workspace\"", "\"canonical_root\":\"/workspace\",\"generation\":4")
         assertEquals(
             WireDecoding.Rejected(WireFailure.InvalidPayload(WireValueRole.RESULT)),
             CanonicalOperationWireBindings.sourceRead.decodeOutcome(conflicting),

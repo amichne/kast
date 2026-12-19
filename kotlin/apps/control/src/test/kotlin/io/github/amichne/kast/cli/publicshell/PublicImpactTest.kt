@@ -304,7 +304,7 @@ class PublicImpactTest {
                 "kotlin-java-forward-v2",
                 "--relation-in",
                 "src/main",
-                "--relation-production-only",
+                "--relation-sources=production",
                 "--declared-effects",
             ),
         )

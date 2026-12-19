@@ -45,22 +45,22 @@ class CliBoundaryContractTest {
             listOf(
                 SemanticCase(
                     listOf("source", "read"),
-                    """{"anchor":{"type":"symbol","selector":"$selector"},"region":{"type":"anchor"},"entities":{"type":"none"},"text":{"type":"complete"},"entityLimit":250,"textByteLimit":65536,"page":{"type":"first"}}""",
+                    """{"anchor":{"type":"SYMBOL","selector":"$selector"},"region":{"type":"ANCHOR"},"entities":{"type":"NONE"},"text":{"type":"COMPLETE"},"entity_limit":250,"text_byte_limit":65536,"page":{"type":"FIRST"}}""",
                     CanonicalOperation.SOURCE_READ,
                 ),
                 SemanticCase(
                     listOf("change", "plan"),
-                    """{"intent":{"kind":"add-file","relativePath":"A.kt","content":"class A"}}""",
+                    """{"intent":{"kind":"ADD_FILE","relative_path":"A.kt","content":"class A"}}""",
                     CanonicalOperation.CHANGE_PLAN,
                 ),
                 SemanticCase(
                     listOf("change", "apply"),
-                    """{"planIdentity":"plan"}""",
+                    """{"plan_identity":"plan"}""",
                     CanonicalOperation.CHANGE_APPLY,
                 ),
                 SemanticCase(
                     listOf("change", "recover"),
-                    """{"planIdentity":"plan"}""",
+                    """{"plan_identity":"plan"}""",
                     CanonicalOperation.CHANGE_RECOVER,
                 ),
             )

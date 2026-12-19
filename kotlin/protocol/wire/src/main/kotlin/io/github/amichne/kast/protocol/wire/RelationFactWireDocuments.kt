@@ -25,29 +25,29 @@ internal data class RelationFactWireDocument(
 @Serializable
 @JsonClassDiscriminator("kind")
 internal sealed interface RelationCallerAttributionWireDocument {
-    @Serializable @SerialName("lexical") data object Lexical : RelationCallerAttributionWireDocument
+    @Serializable @SerialName("LEXICAL") data object Lexical : RelationCallerAttributionWireDocument
 
     @Serializable
-    @SerialName("callback-invoker")
+    @SerialName("CALLBACK_INVOKER")
     data class CallbackInvoker(val rule: QueryCallbackEffectRuleReferenceDocument) :
         RelationCallerAttributionWireDocument
 
     @Serializable
-    @SerialName("callback-in-place")
+    @SerialName("CALLBACK_IN_PLACE")
     data class CallbackInPlace(val proof: CallbackInPlaceProofWireDocument) : RelationCallerAttributionWireDocument
 
-    @Serializable @SerialName("callback-deferred") data object CallbackDeferred : RelationCallerAttributionWireDocument
+    @Serializable @SerialName("CALLBACK_DEFERRED") data object CallbackDeferred : RelationCallerAttributionWireDocument
 }
 
 @Serializable
 @JsonClassDiscriminator("kind")
 internal sealed interface CallbackInPlaceProofWireDocument {
-    @Serializable @SerialName("compiler-scan") data object CompilerScan : CallbackInPlaceProofWireDocument
+    @Serializable @SerialName("COMPILER_SCAN") data object CompilerScan : CallbackInPlaceProofWireDocument
 
-    @Serializable @SerialName("binary-contract") data object BinaryContract : CallbackInPlaceProofWireDocument
+    @Serializable @SerialName("BINARY_CONTRACT") data object BinaryContract : CallbackInPlaceProofWireDocument
 
     @Serializable
-    @SerialName("declared-effect")
+    @SerialName("DECLARED_EFFECT")
     data class DeclaredEffect(val rule: QueryCallbackEffectRuleReferenceDocument) : CallbackInPlaceProofWireDocument
 }
 

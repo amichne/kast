@@ -30,10 +30,10 @@ Kast can rule out a match only when the answer is complete for the question you 
 With `--json`, each agent command prints one `completeness` object in its answer: `kast find`, `callers`, `callees`, `uses`, `implementations`, `walk`, `affected`, `impact` and `check`.
 
 ```json
-{"completeness": {"state": "partial", "gaps": ["NOT_EXHAUSTIVE"]}}
+{"completeness": {"state": "PARTIAL", "gaps": ["NOT_EXHAUSTIVE"]}}
 ```
 
-- `state` is `complete` or `partial`.
+- `state` is `COMPLETE` or `PARTIAL`.
 - `gaps` is empty for a complete answer. A partial answer names at least one gap:
 
 | Gap | What Kast could not establish |
@@ -68,7 +68,7 @@ To read the rows that Kast can prove, add `--accepted-completeness=partial`. The
 | `kast affected` | The confirmed uses of each use list that Kast cannot prove complete. |
 | `kast impact` | The confirmed value paths of a run that Kast cannot prove complete. The flag also applies to the callers query that supplies the seeds. |
 
-A partial read exits with status `10`. Its `completeness.state` is `partial`, and `gaps` names each reason.
+A partial read exits with status `10`. Its `completeness.state` is `PARTIAL`, and `gaps` names each reason.
 
 A partial answer can only add rows. Each row it lists is proven, but a row that it does not list can still exist. Do not use a partial answer to subtract rows or to prove absence. A set difference (`kast query --minus`), an anti join (`kast query --without`) and a list of declarations that a change does not affect need a complete answer.
 

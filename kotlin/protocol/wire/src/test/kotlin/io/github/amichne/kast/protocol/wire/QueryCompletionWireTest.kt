@@ -31,7 +31,7 @@ class QueryCompletionWireTest {
                 QueryStaticModelDocument.COMPILER_RESOLVED_STATIC_V1,
                 io.github.amichne.kast.protocol.contract.QueryCompletionCauseDocument.IncompleteExecution,
                 QueryCompletionCoverageDocument.Complete,
-                QueryInvocationStop.TIME_LIMIT,
+                QueryInvocationStop.TIME_LIMIT_REACHED,
                 QueryCompletionEvidenceDocument.Unavailable(QueryCompletionRetentionFailure.CAPACITY_EXCEEDED),
                 diagnosticReadId = identity,
             )
@@ -39,7 +39,7 @@ class QueryCompletionWireTest {
             CanonicalQuerySerializers.rejection.encode(rejection, WireValueRole.REJECTION) as WireValueEncoding.Encoded
         assertEquals(
             "33333333-3333-4333-8333-333333333333",
-            encoded.value.jsonObject.getValue("detail").jsonObject.getValue("diagnosticReadId").jsonPrimitive.content,
+            encoded.value.jsonObject.getValue("detail").jsonObject.getValue("diagnostic_read_id").jsonPrimitive.content,
         )
         assertEquals(
             rejection,
@@ -51,7 +51,7 @@ class QueryCompletionWireTest {
                 rejection.copy(diagnosticReadId = null),
                 WireValueRole.REJECTION,
             ) as WireValueEncoding.Encoded
-        assertTrue("diagnosticReadId" !in unobserved.value.jsonObject.getValue("detail").jsonObject)
+        assertTrue("diagnostic_read_id" !in unobserved.value.jsonObject.getValue("detail").jsonObject)
         val malformed = Json.parseToJsonElement(encoded.value.toString().replace(identity.value, "read"))
         assertTrue(
             CanonicalQuerySerializers.rejection.decode(malformed, WireValueRole.REJECTION) is WireDecoding.Rejected
@@ -66,10 +66,10 @@ class QueryCompletionWireTest {
                 )
                 .jsonObject
         assertTrue("live" !in document)
-        assertEquals("rejected", document.getValue("status").jsonPrimitive.content)
+        assertEquals("REJECTED", document.getValue("status").jsonPrimitive.content)
         val detail = document.getValue("rejection").jsonObject.getValue("detail").jsonObject
-        assertEquals("33333333-3333-4333-8333-333333333333", detail.getValue("diagnosticReadId").jsonPrimitive.content)
-        assertEquals("COMPLETE", detail.getValue("originalCoverage").jsonObject.getValue("type").jsonPrimitive.content)
+        assertEquals(identity.value, detail.getValue("diagnostic_read_id").jsonPrimitive.content)
+        assertEquals("COMPLETE", detail.getValue("original_coverage").jsonObject.getValue("type").jsonPrimitive.content)
     }
 
     @Test
@@ -93,7 +93,7 @@ class QueryCompletionWireTest {
             assertEquals(failure.name, cause.getValue("failure").jsonPrimitive.content)
             assertEquals(
                 "COMPLETE",
-                detail.getValue("originalCoverage").jsonObject.getValue("type").jsonPrimitive.content,
+                detail.getValue("original_coverage").jsonObject.getValue("type").jsonPrimitive.content,
             )
             assertEquals("RETENTION_FAILED", detail.getValue("stop").jsonPrimitive.content)
             assertEquals(failure.name, detail.getValue("evidence").jsonObject.getValue("cause").jsonPrimitive.content)
@@ -119,7 +119,7 @@ class QueryCompletionWireTest {
                         .value,
                     QueryQualifiedProgressDocument.TerminalIncomplete(QueryTerminalReasonDocument.UPSTREAM_INCOMPLETE),
                 ),
-                QueryInvocationStop.TIME_LIMIT,
+                QueryInvocationStop.TIME_LIMIT_REACHED,
                 QueryCompletionEvidenceDocument.Unavailable(QueryCompletionRetentionFailure.CAPACITY_EXCEEDED),
             )
         val encoded =
@@ -127,14 +127,14 @@ class QueryCompletionWireTest {
         val shape = encoded.value.jsonObject
         assertEquals("COMPLETION_UNPROVEN", shape.getValue("type").jsonPrimitive.content)
         val detail = shape.getValue("detail").jsonObject
-        assertEquals("TIME_LIMIT", detail.getValue("stop").jsonPrimitive.content)
+        assertEquals("TIME_LIMIT_REACHED", detail.getValue("stop").jsonPrimitive.content)
         assertEquals(
             "CAPACITY_EXCEEDED",
             detail.getValue("evidence").jsonObject.getValue("cause").jsonPrimitive.content,
         )
         assertEquals(
             "EVIDENCE_ONLY",
-            detail.getValue("policyProgress").jsonObject.getValue("type").jsonPrimitive.content,
+            detail.getValue("policy_progress").jsonObject.getValue("type").jsonPrimitive.content,
         )
         assertEquals(
             rejection,

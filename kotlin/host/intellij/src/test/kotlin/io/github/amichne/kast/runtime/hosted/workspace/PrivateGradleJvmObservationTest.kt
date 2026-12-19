@@ -36,7 +36,7 @@ class PrivateGradleJvmObservationTest {
                     )
                     .jsonObject
             assertEquals(setOf("type", "reason"), encoded.keys)
-            assertEquals("rejected", encoded.getValue("type").jsonPrimitive.content)
+            assertEquals("REJECTED", encoded.getValue("type").jsonPrimitive.content)
             assertEquals(reason.name, encoded.getValue("reason").jsonPrimitive.content)
         }
     }

@@ -1,8 +1,8 @@
 {
-  "type": "walk",
-  "relation": "callers",
+  "type": "WALK",
+  "relation": "CALLERS",
   "strategy": {
-    "type": "breadth_first"
+    "type": "BREADTH_FIRST"
   },
   "extent": {
     "type": "THROUGH_DEPTH",

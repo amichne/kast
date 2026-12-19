@@ -97,8 +97,11 @@ class ImpactAccountingWireTest {
             val malformed =
                 when (cause) {
                     ImpactAccountingFailure.MISSING_VALUE_ACCOUNTING ->
-                        encoded.replace("\"type\":\"EVIDENCE_ONLY\",\"pagePathCount\":1", "\"type\":\"NOT_APPLICABLE\"")
-                    else -> encoded.replace("\"pagePathCount\":1", "\"pagePathCount\":2")
+                        encoded.replace(
+                            "\"type\":\"EVIDENCE_ONLY\",\"page_path_count\":1",
+                            "\"type\":\"NOT_APPLICABLE\"",
+                        )
+                    else -> encoded.replace("\"page_path_count\":1", "\"page_path_count\":2")
                 }
             assertEquals(
                 WireDecoding.Rejected(WireFailure.InvalidImpactAccounting(cause)),
@@ -121,7 +124,7 @@ class ImpactAccountingWireTest {
                 .toString()
         for (malformed in
             listOf(
-                encoded.replace("\"impact_accounting\":{\"type\":\"EVIDENCE_ONLY\",\"pagePathCount\":1},", ""),
+                encoded.replace("\"impact_accounting\":{\"type\":\"EVIDENCE_ONLY\",\"page_path_count\":1},", ""),
                 encoded.replace("EVIDENCE_ONLY", "ASSUMED_COMPLETE"),
             )) {
             assertEquals(

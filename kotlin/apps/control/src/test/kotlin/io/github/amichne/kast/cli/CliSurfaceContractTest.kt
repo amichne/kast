@@ -61,7 +61,7 @@ class CliSurfaceContractTest {
                         val admitted =
                             CliLocalMetadata.admit(
                                 productVersion = "1.2.3",
-                                schema = "{\"schemaVersion\":1}",
+                                schema = "{\"schema_version\":1}",
                             )
                     ) {
                         is CliLocalMetadataAdmission.Admitted -> admitted.metadata
@@ -101,7 +101,7 @@ class CliSurfaceContractTest {
             "kast 1.2.3 (IntelliJ plugin)",
             version.document.value,
         )
-        assertEquals("{\"schemaVersion\":1}", schema.document.value)
+        assertEquals("{\"schema_version\":1}", schema.document.value)
     }
 
     @Test

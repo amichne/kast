@@ -32,7 +32,7 @@ internal class CompleteOnlyCheckpointRecoveryTest : AutomaticSymbolQueryCase() {
         val protocol = CanonicalQueryProtocol(script.operations, fixture.references)
         val result = protocol.execute(strict, fixture.authority, budget, policy()) as OperationOutcome.Rejected
         val rejection = result.reason as QueryRunRejection.CompletionUnproven
-        assertEquals(QueryInvocationStop.WORK_LIMIT, rejection.stop)
+        assertEquals(QueryInvocationStop.WORK_LIMIT_REACHED, rejection.stop)
         assertEquals(0, (rejection.originalCoverage as QueryCompletionCoverageDocument.Qualified).knownMinimum.value)
         val retained = rejection.evidence as QueryCompletionEvidenceDocument.Retained
         assertEquals(1, retained.preview.values.size, "Proven terminal group must be recoverable")

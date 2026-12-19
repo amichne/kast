@@ -40,10 +40,10 @@ class CanonicalReadGeneratedSerializationTest {
         assertQualification(
             CanonicalReadSerializers.diagnosticCheckQualification,
             diagnostic,
-            """{"knownDiagnosticCount":3,"resultLimitReached":true,"analyzedFiles":["src/A.kt"],"limitations":[{"file":"src/B.kt","reason":"indexing"}]}""",
+            """{"known_diagnostic_count":3,"result_limit_reached":true,"analyzed_files":["src/A.kt"],"limitations":[{"file":"src/B.kt","reason":"INDEXING"}]}""",
             listOf(
-                """{"knownDiagnosticCount":0,"resultLimitReached":false,"analyzedFiles":[],"limitations":[]}""",
-                """{"knownDiagnosticCount":3,"resultLimitReached":true,"analyzedFiles":["src/A.kt"],"limitations":[{"file":"src/A.kt","reason":"indexing"}]}""",
+                """{"known_diagnostic_count":0,"result_limit_reached":false,"analyzed_files":[],"limitations":[]}""",
+                """{"known_diagnostic_count":3,"result_limit_reached":true,"analyzed_files":["src/A.kt"],"limitations":[{"file":"src/A.kt","reason":"INDEXING"}]}""",
             ),
         )
     }
@@ -71,13 +71,13 @@ class CanonicalReadGeneratedSerializationTest {
             )
         val document =
             json(
-                """{"diagnostics":[{"severity":"warning","code":"UNUSED","message":"unused","location":{"candidateSelector":"candidate:v2:diagnostic","file":"src/A.kt","range":{"startInclusive":7,"endExclusive":7}}}]}"""
+                """{"diagnostics":[{"severity":"WARNING","code":"UNUSED","message":"unused","location":{"candidate_selector":"candidate:v2:diagnostic","file":"src/A.kt","range":{"start_inclusive":7,"end_exclusive":7}}}]}"""
             )
         assertEquals(WireValueEncoding.Encoded(document), resultCodec.encode(result, WireValueRole.RESULT))
         assertEquals(WireDecoding.Decoded(result), resultCodec.decode(document, WireValueRole.RESULT))
         listOf(
                 """{}""",
-                """{"diagnostics":[{"severity":"unknown","code":"UNUSED","message":"unused","location":{"file":"src/A.kt","range":{"startInclusive":7,"endExclusive":7}}}]}""",
+                """{"diagnostics":[{"severity":"unknown","code":"UNUSED","message":"unused","location":{"file":"src/A.kt","range":{"start_inclusive":7,"end_exclusive":7}}}]}""",
                 """{"diagnostics":[],"extra":true}""",
             )
             .forEach { malformed ->
@@ -92,10 +92,10 @@ class CanonicalReadGeneratedSerializationTest {
     fun `missing module jdk causes keep distinct wire reasons`() {
         val expected =
             mapOf(
-                DiagnosticLimitationReasonDocument.MODULE_JDK_UNDECLARED to "module_jdk_undeclared",
-                DiagnosticLimitationReasonDocument.MODULE_JDK_UNREGISTERED to "module_jdk_unregistered",
-                DiagnosticLimitationReasonDocument.MODULE_JDK_NOT_JAVA to "module_jdk_not_java",
-                DiagnosticLimitationReasonDocument.MODULE_JDK_WITHOUT_CLASSES to "module_jdk_without_classes",
+                DiagnosticLimitationReasonDocument.MODULE_JDK_UNDECLARED to "MODULE_JDK_UNDECLARED",
+                DiagnosticLimitationReasonDocument.MODULE_JDK_UNREGISTERED to "MODULE_JDK_UNREGISTERED",
+                DiagnosticLimitationReasonDocument.MODULE_JDK_NOT_JAVA to "MODULE_JDK_NOT_JAVA",
+                DiagnosticLimitationReasonDocument.MODULE_JDK_WITHOUT_CLASSES to "MODULE_JDK_WITHOUT_CLASSES",
             )
         val codec = CanonicalReadSerializers.diagnosticCheckQualification
         expected.forEach { (reason, wire) ->

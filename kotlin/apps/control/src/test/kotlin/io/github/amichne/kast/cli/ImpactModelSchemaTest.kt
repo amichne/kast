@@ -73,12 +73,12 @@ class ImpactModelSchemaTest {
             assertTrue(schema.validate(encoded, InputFormat.JSON).isEmpty(), encoded)
             listOf(
                     encoded.dropLast(1) + ",\"extra\":true}",
-                    encoded.replaceFirst("\"schemaVersion\":1", "\"schemaVersion\":0"),
+                    encoded.replaceFirst("\"schema_version\":1", "\"schema_version\":0"),
                     encoded.replaceFirst("\"version\":1", "\"version\":0"),
                     encoded.replaceFirst("\"generation\":7", "\"generation\":\"7\""),
                     encoded.replaceFirst(
-                        "\"compilerIdentity\":\"canonical-signature",
-                        "\"compilerIdentity\":\"bad-signature",
+                        "\"compiler_identity\":\"canonical-signature",
+                        "\"compiler_identity\":\"bad-signature",
                     ),
                 )
                 .forEach { raw -> assertTrue(schema.validate(raw, InputFormat.JSON).isNotEmpty(), raw) }

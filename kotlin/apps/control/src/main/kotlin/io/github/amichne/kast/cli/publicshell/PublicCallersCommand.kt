@@ -22,10 +22,15 @@ internal fun callersCommand(
             is Refinement.Rejected -> return parsed
             is Refinement.Refined -> parsed.value
         }
+    val domain =
+        when (val parsed = relationDomain(arguments)) {
+            is Refinement.Rejected -> return parsed
+            is Refinement.Refined -> parsed.value
+        }
     val request =
         CallersRequest(
             reference = reference,
-            domain = relationDomain(arguments),
+            domain = domain,
             declaredEffects = sets,
             acceptedCompleteness = accepted,
         )

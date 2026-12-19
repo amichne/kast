@@ -35,8 +35,8 @@ class ImpactReviewedEntryGroupProjectionTest {
         val expected = componentRange(120, 145).impactDocument().componentValue()
         assertEquals(expected, order.declarationRange)
         val encoded = Json.encodeToJsonElement(ImpactReviewedEntryReadOrderDocument.serializer(), order).jsonObject
-        assertEquals(setOf("type", "declarationRange", "prefix"), encoded.keys)
-        val group = encoded.getValue("declarationRange").jsonObject
+        assertEquals(setOf("type", "declaration_range", "prefix"), encoded.keys)
+        val group = encoded.getValue("declaration_range").jsonObject
         assertEquals("120", group.getValue("start").jsonPrimitive.content)
         assertEquals("145", group.getValue("end").jsonPrimitive.content)
     }

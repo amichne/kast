@@ -59,7 +59,7 @@
       "$ref": "#/$defs/MAX_DECLARATIONS_INVALID"
     },
     {
-      "$ref": "#/$defs/MAX_SITES_INVALID"
+      "$ref": "#/$defs/MAX_USES_INVALID"
     },
     {
       "$ref": "#/$defs/NAME_INVALID"
@@ -167,7 +167,7 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "ACCEPTED_COMPLETENESS_INVALID"
@@ -186,7 +186,7 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "AMBIGUOUS_DECLARATION"
@@ -231,7 +231,7 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "CANDIDATE_MISSING"
@@ -249,7 +249,7 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "COLLECT_REQUIRES_START"
@@ -269,7 +269,7 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "COMPILER_GENERATED"
@@ -278,7 +278,7 @@
           "const": "The name is a member the Kotlin compiler generates for a class declared in the selected file: componentN, copy, equals, hashCode or toString of a data class, or values, valueOf or entries of an enum class. The member exists, but it has no source declaration to select."
         },
         "recovery": {
-          "const": "Select the owning class instead: collect --name CLASS --file FILE --kind class, then call-sites --ref REF for the code that builds or receives it. For componentN, select the constructor property it returns with --name PROPERTY --kind property. Destructuring sites call componentN, so neither answer is proven to list them."
+          "const": "Select the owning class instead: collect --name CLASS --file FILE --kind class, then uses --ref REF for the code that builds or receives it. For componentN, select the constructor property it returns with --name PROPERTY --kind property. Destructuring sites call componentN, so neither answer is proven to list them."
         }
       }
     },
@@ -293,7 +293,7 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "CONSTRUCTOR_SELECTION_INCOMPLETE"
@@ -311,7 +311,7 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "CONTEXT_UNRECOGNIZED"
@@ -329,7 +329,7 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "DECLARED_EFFECT_SET_IDS_INVALID"
@@ -347,7 +347,7 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "EVIDENCE_CURSOR_STALLED"
@@ -365,7 +365,7 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "EXACT_REF_UNAVAILABLE"
@@ -383,7 +383,7 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "FIELD_UNKNOWN"
@@ -401,7 +401,7 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "FLAG_NOT_A_RELATION_SCOPE"
@@ -419,7 +419,7 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "FLAG_OWNED_BY_RECIPE"
@@ -437,7 +437,7 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "FLOW_INVALID"
@@ -456,7 +456,7 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "IMPACT_VIEW_CONFLICT"
@@ -477,7 +477,7 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "LINE_UNAVAILABLE"
@@ -495,7 +495,7 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "LOCATION_UNAVAILABLE"
@@ -513,15 +513,15 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "MAX_DECLARATIONS_INVALID"
         }
       }
     },
-    "MAX_SITES_INVALID": {
-      "description": "The --max-sites value is not a positive integer or all.",
+    "MAX_USES_INVALID": {
+      "description": "The --max-uses value is not a positive integer or all.",
       "x-recipe-exit": "usage",
       "type": "object",
       "additionalProperties": false,
@@ -531,10 +531,10 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
-          "const": "MAX_SITES_INVALID"
+          "const": "MAX_USES_INVALID"
         }
       }
     },
@@ -549,7 +549,7 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "NAME_INVALID"
@@ -567,7 +567,7 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "NAME_NOT_REPRESENTABLE"
@@ -586,13 +586,13 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "NO_DECLARATION"
         },
         "recovery": {
-          "const": "Check the declaration name or offset, the file, and the imported source sets. On older Kast builds that limit the default scope to main and test, use collect --name NAME --in FILE --source-set SET --fields name,signature,location. Use the matching ref with call-sites --ref REF and repeat --relation-source-set SET for each requested destination set."
+          "const": "Check the declaration name or offset, the file, and the imported source sets. On older Kast builds that limit the default scope to main and test, use collect --name NAME --in FILE --source-set SET --fields name,signature,location. Use the matching ref with uses --ref REF and repeat --relation-source-set SET for each requested destination set."
         }
       }
     },
@@ -608,7 +608,7 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "NO_DECLARATION_AT_LINE"
@@ -653,7 +653,7 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "OWNER_UNRECOGNIZED"
@@ -671,7 +671,7 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "PACKAGE_NAME_INVALID"
@@ -689,7 +689,7 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "PAGES_NOT_RETAINED"
@@ -707,7 +707,7 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "PAGE_OUTPUT_UNSUPPORTED"
@@ -725,7 +725,7 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "PAGE_UNREADABLE"
@@ -744,7 +744,7 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "PATH_INDEX_INVALID"
@@ -765,7 +765,7 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "PATH_NOT_REPRESENTABLE"
@@ -786,7 +786,7 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "PATH_NOT_SHOWN"
@@ -817,7 +817,7 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "REQUEST_TAKES_ONE_FILE"
@@ -835,7 +835,7 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "SEED_INDEX_INVALID"
@@ -853,7 +853,7 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "SELECTION_INCOMPLETE"
@@ -871,7 +871,7 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "SELECTOR_FILE_UNAVAILABLE"
@@ -889,7 +889,7 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "SIGNATURE_UNAVAILABLE"
@@ -907,7 +907,7 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "SIGNATURE_UNRECOGNIZED"
@@ -925,7 +925,7 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "SOURCE_LINE_UNREADABLE"
@@ -943,7 +943,7 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "SUBJECT_INCOMPLETE"
@@ -961,7 +961,7 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "SUBJECT_KIND_UNRECOGNIZED"
@@ -981,7 +981,7 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "SUBJECT_NOT_OVERRIDABLE"
@@ -989,10 +989,10 @@
         "kind": {
           "type": "string",
           "enum": [
-            "classlike",
-            "constructor",
-            "enum-entry",
-            "type-alias"
+            "CLASSLIKE",
+            "CONSTRUCTOR",
+            "ENUM_ENTRY",
+            "TYPE_ALIAS"
           ],
           "description": "The kind of the subject declaration."
         },
@@ -1012,7 +1012,7 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "TARGET_UNRECOGNIZED"
@@ -1030,7 +1030,7 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "TEMPORARY_FILE_UNAVAILABLE"
@@ -1048,7 +1048,7 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "TEXT_SEARCH_FAILED"
@@ -1070,7 +1070,7 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "TOO_MANY_DECLARATIONS"
@@ -1119,7 +1119,7 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "VALUE_NOT_REPRESENTABLE"
@@ -1137,7 +1137,7 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "WALK_BOUND_UNCONFIRMED"
@@ -1156,7 +1156,7 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "WALK_DEPTH_INVALID"
@@ -1177,7 +1177,7 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "WALK_DISPATCH_REQUIRES_CALLERS"
@@ -1196,7 +1196,7 @@
       ],
       "properties": {
         "type": {
-          "const": "recipe_rejected"
+          "const": "RECIPE_REJECTED"
         },
         "reason": {
           "const": "WALK_RELATION_INVALID"

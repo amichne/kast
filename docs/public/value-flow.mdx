@@ -37,6 +37,6 @@ A complete run reports a path count and a `Result:` reference. For an incomplete
 
 ## Narrow the investigation
 
-- Add `--relation-production-only` to select the starting call from production callers. The number in `--seed N` counts only the remaining calls.
+- Add `--relation-sources=production` to select the starting call from production callers. The number in `--seed N` counts only the remaining calls.
 - Add `--flow KOTLIN_JAVA_FORWARD_V2` to follow supported Java static methods.
 - [Declared effects](/callbacks#what-a-declared-effect-changes) can change which callers supply a starting point. The value analysis itself uses compiler evidence only.

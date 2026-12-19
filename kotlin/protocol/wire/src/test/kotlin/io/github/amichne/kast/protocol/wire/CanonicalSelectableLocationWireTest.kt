@@ -42,7 +42,7 @@ class CanonicalSelectableLocationWireTest {
             WireDecoding.Rejected(WireFailure.InvalidPayload(WireValueRole.RESULT)),
             codec.decode(
                 json(
-                    """{"diagnostics":[{"severity":"warning","code":"INSERTION_POINT","message":"insert here","location":{"file":"src/A.kt","range":{"startInclusive":7,"endExclusive":7}}}]}"""
+                    """{"diagnostics":[{"severity":"WARNING","code":"INSERTION_POINT","message":"insert here","location":{"file":"src/A.kt","range":{"start_inclusive":7,"end_exclusive":7}}}]}"""
                 ),
                 WireValueRole.RESULT,
             ),

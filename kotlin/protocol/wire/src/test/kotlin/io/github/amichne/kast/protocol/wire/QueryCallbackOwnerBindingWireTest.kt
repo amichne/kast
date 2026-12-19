@@ -58,7 +58,7 @@ class QueryCallbackOwnerBindingWireTest {
                 .jsonObject
                 .getValue("range")
                 .jsonObject
-                .getValue("startInclusive")
+                .getValue("start_inclusive")
                 .jsonPrimitive
                 .content,
         )

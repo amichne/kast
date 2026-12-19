@@ -43,7 +43,7 @@ class HostedQueryPresentationHeaderTest {
         val document = encodeHeader(semantic)
         val header = document.getValue("semantic").jsonObject
         assertEquals("QUERY_PRESENTATION_HEADER", document.getValue("type").jsonPrimitive.content)
-        assertEquals("complete", header.getValue("original_outcome").jsonPrimitive.content)
+        assertEquals("COMPLETE", header.getValue("original_outcome").jsonPrimitive.content)
         assertEquals("COMPLETE", header.getValue("coverage").jsonObject.getValue("type").jsonPrimitive.content)
         assertEquals("READ_RESULT", header.getValue("recovery").jsonObject.getValue("type").jsonPrimitive.content)
         assertZeroPresented(header)
@@ -54,7 +54,7 @@ class HostedQueryPresentationHeaderTest {
             entry?.get("selector")?.jsonObject?.get("result"),
         )
         assertTrue(entry?.get("meaning")?.jsonPrimitive?.content.orEmpty().isNotBlank())
-        val next = document.getValue("nextQuery").jsonObject.getValue("request").jsonObject
+        val next = document.getValue("next_query").jsonObject.getValue("request").jsonObject
         assertEquals(entry?.get("selector"), next["detail"])
         assertEquals(header.getValue("recovery").jsonObject.getValue("result"), next["result"])
         assertTrue(!document.containsKey("question"))
@@ -94,7 +94,7 @@ class HostedQueryPresentationHeaderTest {
                     )
             )
         val header = encodeHeader(captured).getValue("semantic").jsonObject
-        assertEquals("partial", header.getValue("original_outcome").jsonPrimitive.content)
+        assertEquals("PARTIAL", header.getValue("original_outcome").jsonPrimitive.content)
         assertEquals("1", header.getValue("blockers").jsonObject.getValue("failure_count").jsonPrimitive.content)
         assertZeroPresented(header)
         val unknown = encodeHeader(qualified).getValue("semantic").jsonObject.getValue("blockers").jsonObject
@@ -118,10 +118,10 @@ class HostedQueryPresentationHeaderTest {
                     )
             )
         val document = encodeHeader(unretained)
-        assertEquals(JsonNull, document.getValue("nextQuery"))
+        assertEquals(JsonNull, document.getValue("next_query"))
         assertTrue("deferred_entry" !in document)
         val header = document.getValue("semantic").jsonObject
-        assertEquals("complete", header.getValue("original_outcome").jsonPrimitive.content)
+        assertEquals("COMPLETE", header.getValue("original_outcome").jsonPrimitive.content)
         assertEquals("UNAVAILABLE", header.getValue("recovery").jsonObject.getValue("type").jsonPrimitive.content)
         assertZeroPresented(header)
     }

@@ -209,6 +209,15 @@ Source evidence:
 - [`PublicToolExpansionScopeMapping`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolExpansionScopeMapping.kt), checked 2026-10-13.
 - `kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolExpansionScopeMapping.kt`: `PublicToolExpansionScopeMapping`.
 
+Rejected forms:
+
+- `relation-production-only`: Replacement. The flag name contradicted its value, or two flags selected one choice. Public contract 24 names each flag by the axis it selects, with no alias for the old name.
+- `relation-exclude-generated`: Replacement. The flag name contradicted its value, or two flags selected one choice. Public contract 24 names each flag by the axis it selects, with no alias for the old name.
+- `impl-production-only`: Replacement. The flag name contradicted its value, or two flags selected one choice. Public contract 24 names each flag by the axis it selects, with no alias for the old name.
+- `impl-tests-only`: Replacement. The flag name contradicted its value, or two flags selected one choice. Public contract 24 names each flag by the axis it selects, with no alias for the old name.
+- `site-production-only`: Replacement. The flag name contradicted its value, or two flags selected one choice. Public contract 24 names each flag by the axis it selects, with no alias for the old name.
+- `site-tests-only`: Replacement. The flag name contradicted its value, or two flags selected one choice. Public contract 24 names each flag by the axis it selects, with no alias for the old name.
+
 ### complete coverage
 
 A finished scan of the declared supported scope and requested traversal extent. This fact alone does not prove semantic completion.
@@ -236,6 +245,10 @@ Source evidence:
 Rejected forms:
 
 - `qualified coverage`: Replacement. The next release renames the public outcome qualified to partial in CLI, wire and document values, with no alias for the old name.
+- `time-limit-reached`: Replacement. One concept had several spellings. Public contract 24 spells each limit and readiness value once, in SCREAMING_SNAKE.
+- `work-limit-reached`: Replacement. One concept had several spellings. Public contract 24 spells each limit and readiness value once, in SCREAMING_SNAKE.
+- `workspace-not-ready`: Replacement. One concept had several spellings. Public contract 24 spells each limit and readiness value once, in SCREAMING_SNAKE.
+- `retention-capacity-exceeded`: Replacement. One concept had several spellings. Public contract 24 spells each limit and readiness value once, in SCREAMING_SNAKE.
 
 ### known minimum
 
@@ -319,19 +332,30 @@ Rejected forms:
 
 - `callback effect pack`: Replacement. The next release renames the workspace file and its CLI, wire and file names to declared effect set, with no alias for the old name.
 - `pack rule`: Replacement. One rule of a declared effect set is a declared effect.
+- `LIMIT_REACHED`: Replacement. One value named both the work limit and the time limit. Public contract 24 gives each limit its own value.
 
 ### caller attribution
 
-The typed reason that a `CALLERS` row names its declaration: `lexical`, `callback-in-place`, `callback-invoker`, or `callback-deferred`.
+The typed reason that a `CALLERS` row names its declaration: `LEXICAL`, `CALLBACK_IN_PLACE`, `CALLBACK_INVOKER`, or `CALLBACK_DEFERRED`.
 
-Example: A bound `INVOKED_BY` rule gives a `callback-invoker` row that names the rule.
-Keep distinct: An attribution other than `lexical` needs the callback observation that proves it. A call that has no proof has no row and stays in `excluded_callback_calls`.
+Example: A bound `INVOKED_BY` rule gives a `CALLBACK_INVOKER` row that names the rule.
+Keep distinct: An attribution other than `LEXICAL` needs the callback observation that proves it. A call that has no proof has no row and stays in `excluded_callback_calls`.
 
 Source evidence:
 
 - [`RelationCallerAttribution`](https://github.com/amichne/kast/blob/f5a08205891e88a9d0a0198759744db324b6a927/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/RelationCallerAttribution.kt), checked 2026-12-11.
 - `kotlin/engine/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/RelationCallerAttribution.kt`: `RelationCallerAttribution`.
 - `kotlin/engine/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/CallbackCallerRow.kt`: `callerRow`.
+
+Rejected forms:
+
+- `callback-in-place`: Replacement. Public contract 24 spells every enumerated value in SCREAMING_SNAKE and each in-place proof kind once, with no alias for the old spelling.
+- `callback-invoker`: Replacement. Public contract 24 spells every enumerated value in SCREAMING_SNAKE and each in-place proof kind once, with no alias for the old spelling.
+- `callback-deferred`: Replacement. Public contract 24 spells every enumerated value in SCREAMING_SNAKE and each in-place proof kind once, with no alias for the old spelling.
+- `compiler-scan`: Replacement. Public contract 24 spells every enumerated value in SCREAMING_SNAKE and each in-place proof kind once, with no alias for the old spelling.
+- `binary-contract`: Replacement. Public contract 24 spells every enumerated value in SCREAMING_SNAKE and each in-place proof kind once, with no alias for the old spelling.
+- `KOTLIN_INLINE_PARAMETER`: Replacement. Public contract 24 spells every enumerated value in SCREAMING_SNAKE and each in-place proof kind once, with no alias for the old spelling.
+- `KOTLIN_BINARY_CONTRACT`: Replacement. Public contract 24 spells every enumerated value in SCREAMING_SNAKE and each in-place proof kind once, with no alias for the old spelling.
 
 ### semantic completion
 
@@ -473,6 +497,13 @@ Source evidence:
 
 - [`Trace`](https://github.com/amichne/kast/blob/24f4ea89a50f176a88d38b40e6a91e875607e961/app-server/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json), checked 2026-11-10.
 - `kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json`: `Trace`.
+
+Rejected forms:
+
+- `call-sites`: Replacement. Public contract 24 names a place that uses a symbol a use: kast uses replaces call-sites, kast uses --dispatch replaces dispatch-sites, and JSON uses and uses_total replace sites and sites_total.
+- `dispatch-sites`: Replacement. Public contract 24 names a place that uses a symbol a use: kast uses replaces call-sites, kast uses --dispatch replaces dispatch-sites, and JSON uses and uses_total replace sites and sites_total.
+- `max-sites`: Replacement. Public contract 24 names a place that uses a symbol a use: kast uses replaces call-sites, kast uses --dispatch replaces dispatch-sites, and JSON uses and uses_total replace sites and sites_total.
+- `sites_total`: Replacement. Public contract 24 names a place that uses a symbol a use: kast uses replaces call-sites, kast uses --dispatch replaces dispatch-sites, and JSON uses and uses_total replace sites and sites_total.
 
 ### value impact investigation
 

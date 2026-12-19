@@ -340,9 +340,9 @@ internal fun QueryCallbackBindingDocument.DependencyContract.validDependencyCont
         is QueryCallbackDependencyContractAuthorityDocument.Binary -> {
             val admitsKind =
                 when (authority.provenance) {
-                    QueryCallbackDependencyContractProvenanceDocument.KOTLIN_BINARY_CONTRACT ->
+                    QueryCallbackDependencyContractProvenanceDocument.BINARY_CONTRACT ->
                         invocationKind != QueryCallbackDependencyInvocationKindDocument.ZERO_OR_MORE
-                    QueryCallbackDependencyContractProvenanceDocument.KOTLIN_INLINE_PARAMETER ->
+                    QueryCallbackDependencyContractProvenanceDocument.INLINE_PARAMETER ->
                         invocationKind == QueryCallbackDependencyInvocationKindDocument.UNKNOWN
                     QueryCallbackDependencyContractProvenanceDocument.REVIEWED_KOTLIN_2_4_10_INT_ARRAY_FOR_EACH,
                     QueryCallbackDependencyContractProvenanceDocument.REVIEWED_KOTLIN_2_4_10_ITERABLE_FOR_EACH ->

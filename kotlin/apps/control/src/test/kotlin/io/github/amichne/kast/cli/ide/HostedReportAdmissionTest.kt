@@ -57,7 +57,7 @@ class HostedReportAdmissionTest {
                 )
             assertEquals(raw, admitted.document.value)
             // deadline_remaining is a known enum, but cannot justify a work or output clamp.
-            val impossible = raw.replace("\"clamping\":[]", "\"clamping\":[\"deadline_remaining\"]")
+            val impossible = raw.replace("\"clamping\":[]", "\"clamping\":[\"DEADLINE_REMAINING\"]")
             assertInstanceOf(
                 ExistingIdeExchange.Rejected::class.java,
                 ExistingIdeDocuments.response(impossible.toByteArray(), root, operation, descriptor),

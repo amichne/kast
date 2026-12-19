@@ -33,6 +33,7 @@ import io.github.amichne.kast.protocol.wire.presentation.preparedOperationFixtur
 import java.nio.file.FileSystems
 import java.nio.file.Path
 import java.util.UUID
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.*
 import org.junit.jupiter.api.Assertions.*
@@ -90,7 +91,7 @@ class ExistingIdeSemanticReadTest {
             Triple(
                 "source read",
                 ExistingIdeReadOperation.SOURCE_READ,
-                """{"anchor":{"type":"symbol","selector":"exact:v2:e30:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"},"region":{"type":"anchor"},"entities":{"type":"none"},"text":{"type":"complete"},"entityLimit":10,"textByteLimit":4096,"page":{"type":"first"}}""",
+                """{"anchor":{"type":"SYMBOL","selector":"exact:v2:e30:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"},"region":{"type":"ANCHOR"},"entities":{"type":"NONE"},"text":{"type":"COMPLETE"},"entity_limit":10,"text_byte_limit":4096,"page":{"type":"FIRST"}}""",
             ),
             Triple(
                 "tool check_diagnostics",
@@ -101,8 +102,8 @@ class ExistingIdeSemanticReadTest {
 
     @Serializable
     private data class CheckDiagnosticsFixture(
-        val relativePath: String,
-        val maxDiagnostics: Int,
+        @SerialName("relative_path") val relativePath: String,
+        @SerialName("max_diagnostics") val maxDiagnostics: Int,
     )
 
     @Test

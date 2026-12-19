@@ -2,7 +2,6 @@ package io.github.amichne.kast.cli
 
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.contract.SourceReadRejection
-import io.github.amichne.kast.protocol.wire.presentation.cliName
 import kotlinx.serialization.json.JsonObject
 
 /** These read failures have one closed canonical enum, shared by their wire and CLI projections. */
@@ -10,7 +9,7 @@ internal fun canonicalReadRejectionSchema(operation: CanonicalOperation): JsonOb
     when (operation) {
         CanonicalOperation.SOURCE_READ ->
             unionSchema(
-                enumSchema(SourceReadRejection.entries.map { it.cliName() }, "Source read rejection."),
+                enumSchema(SourceReadRejection.entries.map { it.name }, "Source read rejection."),
                 generatedRequestSchema(io.github.amichne.kast.protocol.contract.SourceReadFailureDetail.serializer()),
             )
         CanonicalOperation.WORKSPACE_LIFECYCLE,

@@ -45,7 +45,7 @@ Start with the declaration in `Store.kt`. The compiler found three uses across t
     | `--in DIR`, `--kind KIND` | Select among declarations with the same name. |
     | `--locals` | Include declarations inside function bodies. |
     | `--relation-in DIR` | Restrict uses and text matches to that directory. |
-    | `--max-sites N` or `--max-sites all` | Show more than 10 files or lines. Totals count every entry. |
+    | `--max-uses N` or `--max-uses all` | Show more than 10 files or lines. Totals count every entry. |
   </Accordion>
   <Accordion title="Read previews while the compiler starts">
     In an interactive terminal, `kast find` can show up to three word matches per name on stderr, then the first confirmed declaration while it resolves uses. With pipes or `--json`, add `--preview` to see them.

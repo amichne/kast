@@ -12,52 +12,55 @@ sealed interface ImpactReviewedCollectionSectionsDocument {
     @Serializable
     @SerialName("GROUP_BY")
     data class GroupBy(
-        val groupByLines: ImpactReviewedSourceLinesDocument,
-        val groupByToLines: ImpactReviewedSourceLinesDocument,
+        @SerialName("group_by_lines") val groupByLines: ImpactReviewedSourceLinesDocument,
+        @SerialName("group_by_to_lines") val groupByToLines: ImpactReviewedSourceLinesDocument,
     ) : ImpactReviewedCollectionSectionsDocument
 
     @Serializable
     @SerialName("GROUP_BY_TRANSFORM")
     data class GroupByTransform(
-        val groupByLines: ImpactReviewedSourceLinesDocument,
-        val groupByToLines: ImpactReviewedSourceLinesDocument,
+        @SerialName("group_by_lines") val groupByLines: ImpactReviewedSourceLinesDocument,
+        @SerialName("group_by_to_lines") val groupByToLines: ImpactReviewedSourceLinesDocument,
     ) : ImpactReviewedCollectionSectionsDocument
 
     @Serializable
     @SerialName("FILTER")
     data class Filter(
-        val filterLines: ImpactReviewedSourceLinesDocument,
-        val filterToLines: ImpactReviewedSourceLinesDocument,
+        @SerialName("filter_lines") val filterLines: ImpactReviewedSourceLinesDocument,
+        @SerialName("filter_to_lines") val filterToLines: ImpactReviewedSourceLinesDocument,
     ) : ImpactReviewedCollectionSectionsDocument
 
     @Serializable
     @SerialName("MAP_NOT_NULL")
     data class MapNotNull(
-        val mapNotNullLines: ImpactReviewedSourceLinesDocument,
-        val mapNotNullToLines: ImpactReviewedSourceLinesDocument,
-        val forEachLines: ImpactReviewedSourceLinesDocument,
+        @SerialName("map_not_null_lines") val mapNotNullLines: ImpactReviewedSourceLinesDocument,
+        @SerialName("map_not_null_to_lines") val mapNotNullToLines: ImpactReviewedSourceLinesDocument,
+        @SerialName("for_each_lines") val forEachLines: ImpactReviewedSourceLinesDocument,
     ) : ImpactReviewedCollectionSectionsDocument
 
     @Serializable
     @SerialName("MAP")
-    data class Map(val mapLines: ImpactReviewedSourceLinesDocument, val mapToLines: ImpactReviewedSourceLinesDocument) :
-        ImpactReviewedCollectionSectionsDocument
+    data class Map(
+        @SerialName("map_lines") val mapLines: ImpactReviewedSourceLinesDocument,
+        @SerialName("map_to_lines") val mapToLines: ImpactReviewedSourceLinesDocument,
+    ) : ImpactReviewedCollectionSectionsDocument
 
     @Serializable
     @SerialName("SORTED_BY")
     data class SortedBy(
-        val sortedByLines: ImpactReviewedSourceLinesDocument,
-        val sortedWithLines: ImpactReviewedSourceLinesDocument,
-        val toListLines: ImpactReviewedSourceLinesDocument,
-        val toMutableListLines: ImpactReviewedSourceLinesDocument,
+        @SerialName("sorted_by_lines") val sortedByLines: ImpactReviewedSourceLinesDocument,
+        @SerialName("sorted_with_lines") val sortedWithLines: ImpactReviewedSourceLinesDocument,
+        @SerialName("to_list_lines") val toListLines: ImpactReviewedSourceLinesDocument,
+        @SerialName("to_mutable_list_lines") val toMutableListLines: ImpactReviewedSourceLinesDocument,
+        @SerialName("collection_to_mutable_list_lines")
         val collectionToMutableListLines: ImpactReviewedSourceLinesDocument,
     ) : ImpactReviewedCollectionSectionsDocument
 
     @Serializable
     @SerialName("ASSOCIATE")
     data class Associate(
-        val associateLines: ImpactReviewedSourceLinesDocument,
-        val associateToLines: ImpactReviewedSourceLinesDocument,
+        @SerialName("associate_lines") val associateLines: ImpactReviewedSourceLinesDocument,
+        @SerialName("associate_to_lines") val associateToLines: ImpactReviewedSourceLinesDocument,
     ) : ImpactReviewedCollectionSectionsDocument
 }
 
@@ -66,12 +69,15 @@ sealed interface ImpactReviewedCollectionSectionsDocument {
 sealed interface ImpactReviewedTupleSectionsDocument {
     @Serializable
     @SerialName("TO")
-    data class To(val toLines: ImpactReviewedSourceLinesDocument, val pairLines: ImpactReviewedSourceLinesDocument) :
-        ImpactReviewedTupleSectionsDocument
+    data class To(
+        @SerialName("to_lines") val toLines: ImpactReviewedSourceLinesDocument,
+        @SerialName("pair_lines") val pairLines: ImpactReviewedSourceLinesDocument,
+    ) : ImpactReviewedTupleSectionsDocument
 
     @Serializable
     @SerialName("PAIR")
-    data class Pair(val pairLines: ImpactReviewedSourceLinesDocument) : ImpactReviewedTupleSectionsDocument
+    data class Pair(@SerialName("pair_lines") val pairLines: ImpactReviewedSourceLinesDocument) :
+        ImpactReviewedTupleSectionsDocument
 }
 
 @Serializable
@@ -96,10 +102,12 @@ data class ImpactReviewedClassEvidenceDocument(
 @Serializable
 data class ImpactReviewedLibraryHelperDocument(
     val kind: ImpactReviewedLibraryHelperKindDocument,
-    val sourceEntry: ProtocolText,
+    @SerialName("source_entry") val sourceEntry: ProtocolText,
     @ProtocolStringConstraint(pattern = "^[0-9a-f]{64}$", minimumLength = 64, maximumLength = 64)
+    @SerialName("source_entry_sha256")
     val sourceEntrySha256: ProtocolText,
     @ProtocolCollectionConstraint(maximumItems = 8)
+    @SerialName("source_sections")
     val sourceSections: BoundedProtocolList<ImpactReviewedSourceLinesDocument>,
     @ProtocolCollectionConstraint(maximumItems = 8)
     val classes: BoundedProtocolList<ImpactReviewedClassEvidenceDocument>,

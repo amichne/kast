@@ -5,6 +5,7 @@ import io.github.amichne.kast.protocol.contract.QueryResultRetention
 import io.github.amichne.kast.protocol.wire.presentation.QueryCompletionPublicReadQuery
 import io.github.amichne.kast.protocol.wire.presentation.QueryCompletionPublicReadRequest
 import io.github.amichne.kast.protocol.wire.presentation.toCompletionPublicOutput
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -35,7 +36,7 @@ private fun recoveryFromFields(fields: JqRecoveryFields): QueryCompletionPublicR
 private data class JqRecoveryFields(
     val retention: QueryResultRetention = QueryResultRetention.NotRequested,
     val question: JqRecoveryQuestion? = null,
-    val nextQuery: QueryCompletionPublicReadQuery? = null,
+    @SerialName("next_query") val nextQuery: QueryCompletionPublicReadQuery? = null,
 )
 
 @Serializable private data class JqRecoveryQuestion(val output: QueryOutputDocument)

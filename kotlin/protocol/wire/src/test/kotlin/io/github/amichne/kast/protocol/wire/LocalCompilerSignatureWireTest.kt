@@ -165,7 +165,7 @@ class LocalCompilerSignatureWireTest {
                 LocalDeclarationAddressWireDocument.serializer().descriptor,
                 LocalDeclarationAddressCliDocument.serializer().descriptor,
             )) {
-            val ownerIndex = descriptor.getElementIndex("ownerIdentity")
+            val ownerIndex = descriptor.getElementIndex("owner_identity")
             val constraint =
                 descriptor.getElementAnnotations(ownerIndex).filterIsInstance<ProtocolStringConstraint>().single()
             assertEquals(expectedPattern, constraint.pattern)

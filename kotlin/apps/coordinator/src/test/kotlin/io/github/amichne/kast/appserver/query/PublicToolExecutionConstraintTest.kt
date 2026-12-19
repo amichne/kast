@@ -132,9 +132,9 @@ class PublicToolExecutionConstraintTest {
         )
         assertEquals(PublicToolRule.RUNNER_CONTROLLED_WORK_LIMIT, constraint.rule)
         assertEquals(
-            "executionMode, executionBudget.maxWorkUnits: " +
-                "RUNNER_CONTROLLED does not accept maxWorkUnits; " +
-                "remove executionBudget.maxWorkUnits or select BOUNDED.",
+            "execution_mode, execution_budget.max_work_units: " +
+                "RUNNER_CONTROLLED does not accept max_work_units; " +
+                "remove execution_budget.max_work_units or select BOUNDED.",
             failure.explanation(),
         )
     }

@@ -4,6 +4,7 @@ package io.github.amichne.kast.protocol.wire.presentation
 
 import io.github.amichne.kast.kernel.EvidenceBasis
 import io.github.amichne.kast.kernel.LiveReadEvidence
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
@@ -27,6 +28,7 @@ private constructor(
     @io.github.amichne.kast.protocol.contract.ProtocolIntegerConstraint(minimum = 1)
     val epoch: Long? = null,
     @io.github.amichne.kast.protocol.contract.ProtocolStringConstraint(pattern = "^SAVED_PSI_COMMITTED$")
+    @SerialName("content_view")
     val contentView: String,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     @io.github.amichne.kast.protocol.contract.ProtocolIntegerConstraint(minimum = 1, maximum = 1)

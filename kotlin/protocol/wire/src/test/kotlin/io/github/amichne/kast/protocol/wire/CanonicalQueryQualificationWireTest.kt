@@ -11,6 +11,7 @@ import io.github.amichne.kast.protocol.contract.QueryRunQualification
 import io.github.amichne.kast.protocol.contract.QueryRunRejection
 import io.github.amichne.kast.protocol.contract.QueryTerminalReasonDocument
 import io.github.amichne.kast.protocol.contract.ReadResumeActionDocument
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
@@ -39,7 +40,7 @@ class CanonicalQueryQualificationWireTest {
                     ExpectedQueryQualification.serializer(),
                     ExpectedQueryQualification(
                         progress =
-                            ExpectedQueryProgress.Resumable(ExpectedUpstream(token.value), "increase_execution_budget")
+                            ExpectedQueryProgress.Resumable(ExpectedUpstream(token.value), "INCREASE_EXECUTION_BUDGET")
                     ),
                 )
             ),
@@ -47,10 +48,10 @@ class CanonicalQueryQualificationWireTest {
         )
         val names =
             mapOf(
-                QueryTerminalReasonDocument.UPSTREAM_INCOMPLETE to "upstream-incomplete",
-                QueryTerminalReasonDocument.OUTPUT_ITEM_TOO_LARGE to "output-item-too-large",
-                QueryTerminalReasonDocument.CHECKPOINT_CAPACITY_EXCEEDED to "checkpoint-capacity-exceeded",
-                QueryTerminalReasonDocument.NO_PROGRESS to "no-progress",
+                QueryTerminalReasonDocument.UPSTREAM_INCOMPLETE to "UPSTREAM_INCOMPLETE",
+                QueryTerminalReasonDocument.OUTPUT_ITEM_TOO_LARGE to "OUTPUT_ITEM_TOO_LARGE",
+                QueryTerminalReasonDocument.CHECKPOINT_CAPACITY_EXCEEDED to "CHECKPOINT_CAPACITY_EXCEEDED",
+                QueryTerminalReasonDocument.NO_PROGRESS to "NO_PROGRESS",
             )
         for ((reason, encoded) in names) {
             assertEquals(
@@ -95,7 +96,7 @@ class CanonicalQueryQualificationWireTest {
             CanonicalQuerySerializers.qualification.encode(qualification, WireValueRole.QUALIFICATION)
                 as WireValueEncoding.Encoded
         assertEquals(
-            "row-selection-incomplete",
+            "ROW_SELECTION_INCOMPLETE",
             encodedQualification.value.jsonObject.getValue("limitations").jsonArray.single().jsonPrimitive.content,
         )
         assertEquals(
@@ -110,7 +111,7 @@ class CanonicalQueryQualificationWireTest {
             val encoded =
                 CanonicalQuerySerializers.rejection.encode(rejection, WireValueRole.REJECTION)
                     as WireValueEncoding.Encoded
-            assertEquals("execution-rejected", encoded.value.jsonObject.getValue("type").jsonPrimitive.content)
+            assertEquals("EXECUTION_REJECTED", encoded.value.jsonObject.getValue("type").jsonPrimitive.content)
             assertEquals(name, encoded.value.jsonObject.getValue("reason").jsonPrimitive.content)
             assertEquals(
                 rejection,
@@ -129,21 +130,21 @@ class CanonicalQueryQualificationWireTest {
 
     private val finiteCompositionRejections =
         mapOf(
-            QueryExecutionRejectionDocument.RESULT_ROW_UNAVAILABLE to "result-row-unavailable",
-            QueryExecutionRejectionDocument.RESULT_FIELD_UNAVAILABLE to "result-field-unavailable",
-            QueryExecutionRejectionDocument.TEXT_MATCH_LIMIT_EXCEEDED to "text-match-limit-exceeded",
-            QueryExecutionRejectionDocument.RIGHT_INPUT_INCOMPLETE to "right-input-incomplete",
-            QueryExecutionRejectionDocument.RELATION_SEED_EMPTY to "relation-seed-empty",
-            QueryExecutionRejectionDocument.UNKNOWN_BINDING_NAME to "unknown-binding-name",
-            QueryExecutionRejectionDocument.OUTPUT_KIND_MISMATCH to "output-kind-mismatch",
-            QueryExecutionRejectionDocument.CONTINUATION_IN_USE to "continuation-in-use",
-            QueryExecutionRejectionDocument.CONTINUATION_OWNER_RETIRED to "continuation-owner-retired",
-            QueryExecutionRejectionDocument.CONTINUATION_CLAIM_UNAVAILABLE to "continuation-claim-unavailable",
-            QueryExecutionRejectionDocument.CONTINUATION_EXPIRED to "continuation-expired",
+            QueryExecutionRejectionDocument.RESULT_ROW_UNAVAILABLE to "RESULT_ROW_UNAVAILABLE",
+            QueryExecutionRejectionDocument.RESULT_FIELD_UNAVAILABLE to "RESULT_FIELD_UNAVAILABLE",
+            QueryExecutionRejectionDocument.TEXT_MATCH_LIMIT_EXCEEDED to "TEXT_MATCH_LIMIT_EXCEEDED",
+            QueryExecutionRejectionDocument.RIGHT_INPUT_INCOMPLETE to "RIGHT_INPUT_INCOMPLETE",
+            QueryExecutionRejectionDocument.RELATION_SEED_EMPTY to "RELATION_SEED_EMPTY",
+            QueryExecutionRejectionDocument.UNKNOWN_BINDING_NAME to "UNKNOWN_BINDING_NAME",
+            QueryExecutionRejectionDocument.OUTPUT_KIND_MISMATCH to "OUTPUT_KIND_MISMATCH",
+            QueryExecutionRejectionDocument.CONTINUATION_IN_USE to "CONTINUATION_IN_USE",
+            QueryExecutionRejectionDocument.CONTINUATION_OWNER_RETIRED to "CONTINUATION_OWNER_RETIRED",
+            QueryExecutionRejectionDocument.CONTINUATION_CLAIM_UNAVAILABLE to "CONTINUATION_CLAIM_UNAVAILABLE",
+            QueryExecutionRejectionDocument.CONTINUATION_EXPIRED to "CONTINUATION_EXPIRED",
             QueryExecutionRejectionDocument.CONTINUATION_DEPENDENCY_UNAVAILABLE to
-                "continuation-dependency-unavailable",
-            QueryExecutionRejectionDocument.PUBLISHED_PAGE_MISMATCH to "published-page-mismatch",
-            QueryExecutionRejectionDocument.NON_ADVANCING_CONTINUATION to "non-advancing-continuation",
+                "CONTINUATION_DEPENDENCY_UNAVAILABLE",
+            QueryExecutionRejectionDocument.PUBLISHED_PAGE_MISMATCH to "PUBLISHED_PAGE_MISMATCH",
+            QueryExecutionRejectionDocument.NON_ADVANCING_CONTINUATION to "NON_ADVANCING_CONTINUATION",
         )
 
     private fun qualification(progress: QueryQualifiedProgressDocument) =
@@ -163,23 +164,23 @@ class CanonicalQueryQualificationWireTest {
 
 @Serializable
 private data class ExpectedQueryQualification(
-    val knownMinimum: Int = 0,
-    val limitations: List<String> = listOf("work-limit-reached"),
+    @SerialName("known_minimum") val knownMinimum: Int = 0,
+    val limitations: List<String> = listOf("WORK_LIMIT_REACHED"),
     val progress: ExpectedQueryProgress,
 )
 
 @Serializable
 private sealed interface ExpectedQueryProgress {
     @Serializable
-    @kotlinx.serialization.SerialName("resumable")
+    @kotlinx.serialization.SerialName("RESUMABLE")
     data class Resumable(
         val checkpoint: ExpectedUpstream,
         @kotlinx.serialization.SerialName("next_action") val nextAction: String,
     ) : ExpectedQueryProgress
 
     @Serializable
-    @kotlinx.serialization.SerialName("terminal_incomplete")
+    @kotlinx.serialization.SerialName("TERMINAL_INCOMPLETE")
     data class Terminal(val reason: String) : ExpectedQueryProgress
 }
 
-@Serializable private data class ExpectedUpstream(val token: String, val type: String = "upstream")
+@Serializable private data class ExpectedUpstream(val token: String, val type: String = "UPSTREAM")

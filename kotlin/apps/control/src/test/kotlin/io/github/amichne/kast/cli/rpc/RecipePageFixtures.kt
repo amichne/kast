@@ -183,7 +183,7 @@ internal object RecipePageFixtures {
             QueryInvocationDocument.create(
                     checkNotNull(page.presentationWindow).resultEnd.value,
                     preview,
-                    QueryInvocationStop.TIME_LIMIT,
+                    QueryInvocationStop.TIME_LIMIT_REACHED,
                 )
                 .fixtureValue()
         return qualified(

@@ -39,7 +39,11 @@ The maintainer decided these items on 2026-12-17. The next release swaps each na
 | `completion` becomes `proof_model` with `id` and `declared_effect_sets`. Its `type` field, which had only the value `COMPLETE_ONLY`, is removed. | Done in public contract 21. The semantic header keeps its `completion` summary, because it reports the policy and the model of one reply. |
 | `completeness.type`, `status`, `exhaustive` and `evidence_complete` become `completeness.state` and `completeness.gaps[]`. The counts stay beside the list. | Done in the recipe shell and the CLI. The gaps are `PARTIAL_REPLY`, `NOT_EXHAUSTIVE`, `FAILURES`, `OMISSIONS` and `EVIDENCE_INCOMPLETE`. The last name matches the existing `INCOMPLETE/` cause of `kast affected`, in place of the proposed `EVIDENCE_DEFERRED`. |
 | The internal types `CallbackEffectRuleVerdict` and `DeclaredCallbackEffectVerdict` become `EffectRuleCheck` and `EffectRuleApplication`. | Done. The rename changes no contract. |
-| Casing, the flag renames and the lower-impact names. | Deferred to a later change. |
+| One case per token kind: snake_case field names in requests and answers, SCREAMING_SNAKE enumerated values, and one owned type and spelling for the proof kind, the time limit, the work limit, workspace readiness and retention capacity. `LIMIT_REACHED` becomes `WORK_LIMIT_REACHED`, `TIME_LIMIT_REACHED`, `RESULT_LIMIT_REACHED` and `BYTE_LIMIT_REACHED`. | Done in public contract 24 (#1778). Operation identities such as `query.run`, installation and management records, and the coordinator and Host transport keep their spellings. |
+| `--relation-production-only` becomes `--relation-sources=production\|test\|all`, `--relation-exclude-generated` becomes `--relation-generated=exclude\|include`, and the dispatch flags become `--impl-sources`, `--site-sources`, `--impl-generated` and `--site-generated`. | Done in public contract 24 (#1778). The old flags are usage errors. |
+| JSON `sites` and `sites_total` and `--max-sites` become `uses`, `uses_total` and `--max-uses`. `kast recipe call-sites` and `dispatch-sites` are removed in favor of `kast uses` and `kast uses --dispatch`. | Done in public contract 24 (#1778). `callable_reference_sites` keeps its name. |
+| `kast implementations --up` becomes `--supers`, and `--terminal=emit\|trace` becomes `--then=trace`. | Done in public contract 24 (#1778). |
+| The other lower-impact names. | Deferred to a later change. |
 | The MCP tool names. | Not needed. Kast removed MCP before 1.0.0 (#1785), so 1.x has no MCP tool name to freeze. |
 
 ## Criteria

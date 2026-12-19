@@ -114,11 +114,11 @@ internal fun assertCompactNodeDescriptions(full: JsonObject, compact: JsonObject
             symbol["compiler_identity"],
             "Compact nodes need an explicit compiler identity and a retrievable full signature",
         )
-        assertNull(symbol["compilerEvidence"])
+        assertNull(symbol["compiler_evidence"])
         assertNull(symbol["signature"])
         val original = completeSymbols.getValue(symbol.getValue("selector").jsonPrimitive.content)
         assertNodeDescription(original, symbol)
-        assertNotNull(original.getValue("compilerEvidence").jsonObject["signature"])
+        assertNotNull(original.getValue("compiler_evidence").jsonObject["signature"])
     }
     assertEquals(
         graph.getValue("basis"),
