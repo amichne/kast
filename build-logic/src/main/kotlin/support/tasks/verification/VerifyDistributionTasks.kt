@@ -13,6 +13,7 @@ import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import java.nio.file.Files
+import java.nio.file.LinkOption
 import java.security.DigestInputStream
 import java.security.MessageDigest
 import kotlinx.serialization.Serializable
@@ -48,6 +49,8 @@ private data class NativeInventoryReport(
 
 private val nativeInventoryJson = Json { encodeDefaults = true; prettyPrint = true }
 
+private const val CODEX_UPGRADE_ENTRY = "${GenerateAgentToolsTask.CODEX_UPGRADE_DIRECTORY}/marketplace.json"
+
 @CacheableTask
 abstract class VerifyControlDistributionTask : DefaultTask() {
     @get:OutputFile
@@ -68,6 +71,10 @@ abstract class VerifyControlDistributionTask : DefaultTask() {
     @get:InputFile
     @get:PathSensitive(PathSensitivity.NONE)
     abstract val qualifiedControlExecutable: RegularFileProperty
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val codexUpgradeCatalog: RegularFileProperty
 
     @get:Input
     abstract val targetPlatform: Property<String>
@@ -176,11 +183,16 @@ abstract class VerifyControlDistributionTask : DefaultTask() {
         check(Files.readString(root.resolve("share/kast/jvm-control-v1")) == "1\n") {
             "control JVM layout marker is unsupported"
         }
+        val upgrade = root.resolve(CODEX_UPGRADE_ENTRY)
+        check(Files.isRegularFile(upgrade, LinkOption.NOFOLLOW_LINKS) &&
+            Files.mismatch(upgrade, codexUpgradeCatalog.get().asFile.toPath()) == -1L) {
+            "Codex upgrade catalog differs from its producer"
+        }
         val defaultPlugin = "share/kast/agent-tools/plugins/kast/"
         check(entries.none { entry ->
             entry.startsWith("share/kast/agent-tools/") &&
                 (entry.substringAfterLast('/') in setOf(".mcp.json", "mcp.json") ||
-                    entry.startsWith("share/kast/agent-tools/compositions/"))
+                    (entry.startsWith("share/kast/agent-tools/compositions/") && !upgrade.startsWith(root.resolve(entry))))
         }) { "agent guidance contains a server registration or a second composition" }
         val allowedHooks = setOf("hooks/hooks.json")
         check(entries.none { entry ->
@@ -214,7 +226,7 @@ private fun guidanceDistributionEntries(): List<String> {
         "plugins/kast/hooks/hooks.json",
         "plugins/kast/references/onboarding.md", "plugins/kast/references/query-examples.json",
     )
-    return shared.map { "share/kast/agent-tools/$it" }
+    return shared.map { "share/kast/agent-tools/$it" } + CODEX_UPGRADE_ENTRY
 }
 
 internal fun nativeQueryHeaderMatches(header: ByteArray, platform: String): Boolean =

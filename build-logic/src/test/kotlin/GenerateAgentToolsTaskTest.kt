@@ -13,7 +13,10 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import support.tasks.AgentInstallationPolicy
+import support.tasks.AgentMarketplace
 import support.tasks.GenerateAgentToolsTask
+import support.tasks.agentToolsJson
 
 @Serializable private data class ExpectedOwner(val name: String)
 
@@ -54,6 +57,34 @@ class GenerateAgentToolsTaskTest {
         assertTrue(Files.isRegularFile(plugin.resolve("hooks/hooks.json")))
         assertTrue(Files.notExists(output.resolve("compositions")))
         for (path in listOf(".github", "plugins/kast/.github")) assertTrue(Files.notExists(output.resolve(path)), path)
+    }
+
+    @Test
+    fun `the Codex upgrade catalog retains the current listing with installation disabled`() {
+        val task = task()
+        task.generate()
+        val output = task.outputDirectory.get().asFile
+        val listing = task.codexUpgradeCatalog.get().asFile
+        assertEquals("marketplace.json", listing.name)
+        assertFalse(listing.startsWith(output))
+        val active = agentToolsJson.decodeFromString<AgentMarketplace>(output.resolve(".agents/plugins/marketplace.json").readText())
+        val retired = agentToolsJson.decodeFromString<AgentMarketplace>(listing.readText())
+        val current = active.plugins.single()
+        assertEquals(AgentInstallationPolicy.AVAILABLE, current.policy.installation)
+        val disabled = current.copy(policy = current.policy.copy(installation = AgentInstallationPolicy.NOT_AVAILABLE))
+        assertEquals(active.copy(plugins = listOf(disabled)), retired)
+    }
+
+    @Test
+    fun `the upgrade policy is invalid for the current marketplace`() {
+        val task = task()
+        val file = task.marketplaceFile.get().asFile
+        val source = agentToolsJson.decodeFromString<AgentMarketplace>(file.readText())
+        val entry = source.plugins.single()
+        val disabled = entry.copy(policy = entry.policy.copy(installation = AgentInstallationPolicy.NOT_AVAILABLE))
+        file.writeText(agentToolsJson.encodeToString(AgentMarketplace.serializer(), source.copy(plugins = listOf(disabled))))
+        assertEquals("the current Kast plugin must be installable",
+            assertThrows(IllegalStateException::class.java, task::generate).message)
     }
 
     @Test
@@ -242,6 +273,7 @@ class GenerateAgentToolsTaskTest {
             canonicalQueryExamplesFile.set(repository.resolve("agent-tools/references/query-examples.json").toFile())
             productVersion.set("1.2.3")
             outputDirectory.set(directory.resolve("output").toFile())
+            codexUpgradeCatalog.set(directory.resolve("codex-upgrade/marketplace.json").toFile())
         }
     }
 

@@ -156,10 +156,28 @@ class VerifyControlDistributionTaskTest {
     }
 
     @Test
-    fun `a server registration, a second composition and private environments reject`(@TempDir directory: Path) {
+    fun `a Control upgrade requires the original Codex discovery file and rejects a replacement`(@TempDir directory: Path) {
+        val task = guidanceFixture(directory)
+        task.maximumInstalledBytes.set(24)
+        val listing = task.controlDirectory.get().asFile.toPath()
+            .resolve("share/kast/agent-tools/compositions/mcp/.agents/plugins/marketplace.json")
+        task.verify()
+        Files.delete(listing)
+        assertEquals("control product is missing required entries",
+            assertThrows(IllegalStateException::class.java, task::verify).message)
+        Files.write(listing, byteArrayOf(1))
+        assertEquals("Codex upgrade catalog differs from its producer",
+            assertThrows(IllegalStateException::class.java, task::verify).message)
+    }
+
+    @Test
+    fun `the upgrade catalog permits no server registration or second composition`(@TempDir directory: Path) {
         val task = guidanceFixture(directory)
         val root = task.controlDirectory.get().asFile.toPath()
-        for (entry in listOf("plugins/kast/.mcp.json", "plugins/kast/mcp.json", "compositions/mcp/plugins/kast/SKILL.md")) {
+        for (entry in listOf(
+            "plugins/kast/.mcp.json", "plugins/kast/mcp.json",
+            "compositions/mcp/.agents/plugins/extra.json", "compositions/mcp/plugins/kast/SKILL.md",
+        )) {
             val path = root.resolve("share/kast/agent-tools/$entry")
             Files.createDirectories(path.parent)
             Files.write(path, byteArrayOf())
@@ -167,9 +185,12 @@ class VerifyControlDistributionTaskTest {
                 assertThrows(IllegalStateException::class.java, task::verify).message, entry)
             Files.delete(path)
         }
-        Files.walk(root.resolve("share/kast/agent-tools/compositions")).use { paths ->
-            paths.sorted(Comparator.reverseOrder()).forEach(Files::delete)
-        }
+    }
+
+    @Test
+    fun `a private environment rejects`(@TempDir directory: Path) {
+        val task = guidanceFixture(directory)
+        val root = task.controlDirectory.get().asFile.toPath()
         val environment = Files.createDirectories(root.resolve("share/kast/.venv"))
         Files.write(environment.resolve("pyvenv.cfg"), byteArrayOf())
         assertEquals("control product contains a private environment or Python cache",
@@ -188,6 +209,7 @@ class VerifyControlDistributionTaskTest {
     private fun guidanceFixture(directory: Path): VerifyControlDistributionTask {
         val task = sizeFixture(directory)
         task.maximumInstalledBytes.set(23)
+        task.codexUpgradeCatalog.set(Files.write(directory.resolve("marketplace.json"), byteArrayOf()).toFile())
         val root = task.controlDirectory.get().asFile.toPath()
         val entries = listOf(
             "bin/kast", "bin/kast-query",
@@ -199,6 +221,7 @@ class VerifyControlDistributionTaskTest {
         ) + run {
             val prefix = "share/kast/agent-tools/"
             listOf(".agents/plugins/marketplace.json", "plugins/kast/.codex-plugin/plugin.json",
+                "compositions/mcp/.agents/plugins/marketplace.json",
                 ".claude-plugin/marketplace.json", "plugins/kast/.claude-plugin/plugin.json",
                 "plugins/kast/skills/kast/SKILL.md", "plugins/kast/skills/kast/public-cli.md",
                 "plugins/kast/hooks/hooks.json",

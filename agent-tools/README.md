@@ -34,6 +34,10 @@ kast agent remove codex
 
 These commands run each agent's own plugin commands. An install or refresh also removes the MCP server entry and the `compositions/mcp` source that an earlier Kast registered.
 
+Codex reads every registered marketplace before it lists installed plugins.
+Control keeps one catalog at the old `compositions/mcp` path so that refresh can find `kast@kast` and move it to the current marketplace.
+That catalog marks installation as `NOT_AVAILABLE`. The old path contains no plugin or MCP server.
+
 Start a fresh agent session. A completed plugin installation does not establish content in an existing agent session.
 Codex runs the session hook only after the user trusts it. Copilot runs it only in a trusted folder.
 The [agent setup guide](../docs/public/agents.mdx) gives the complete procedure.
