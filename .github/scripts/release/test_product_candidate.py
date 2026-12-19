@@ -30,8 +30,10 @@ from test_developer_publication import (
     Release,
     RemoteAsset,
     Script,
+    Step,
     discovery,
     inspection,
+    response,
     tag_target,
 )
 
@@ -944,6 +946,39 @@ class ProductCandidateTest(unittest.TestCase):
             )
             self.assertEqual(catalog.CommitResult.UNCHANGED, result)
             script.consumed()
+
+    def test_resumed_stable_draft_is_published_with_its_reviewed_notes(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary) / "candidate"
+            record = fixture(directory)
+            accepted_fixture(directory, record)
+            prepared = publisher.prepare_stable(
+                directory, "1.2.3", product.file_digest(directory / "build-record.json"), NOTES
+            )
+            assert isinstance(prepared, publisher.PreparedPublication)
+            assets = tuple(
+                RemoteAsset(asset.source.name, f"sha256:{asset.sha256}", asset.bytes)
+                for asset in prepared.assets
+            )
+            # An interrupted earlier promotion left a complete draft without the notes.
+            draft = Release("v1.2.3", "a" * 40, assets, draft=True, prerelease=False, body="")
+            published = replace(draft, draft=False)
+            script = Script(
+                *discovery(draft),
+                *inspection(draft),
+                tag_target(draft.tag_name),
+                Step("PATCH", f"releases/{draft.id}", response(published)),
+                *inspection(published),
+                tag_target(draft.tag_name, published=True),
+            )
+            remote = publisher.RemotePublisher("amichne/kast", prepared.build, script.run)
+            self.assertNotIsInstance(remote.release(prepared), catalog.Failure)
+            script.consumed()
+            name, body = publisher.release_text(prepared)
+            patches = [value for arguments, value in script.requests if arguments[4] == "PATCH"]
+            self.assertEqual(
+                [{"name": name, "body": body, "make_latest": "true", "draft": False}], patches
+            )
 
     def test_catalog_preserves_complete_targets_and_keeps_legacy_identity(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

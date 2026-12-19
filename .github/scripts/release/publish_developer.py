@@ -230,6 +230,10 @@ class ReleaseCreation:
 
 @dataclass(frozen=True, slots=True)
 class ReleasePublication:
+    """Publishes a draft and sets its text, so a resumed draft carries the admitted notes."""
+
+    name: str
+    body: str
     make_latest: LatestPolicy
     draft: bool = False
 
@@ -678,7 +682,8 @@ class RemotePublisher:
                 "PATCH",
                 f"releases/{identity.value}",
                 ReleasePublication(
-                    LatestPolicy.FALSE if prepared.stable is None else LatestPolicy.TRUE
+                    *release_text(prepared),
+                    LatestPolicy.FALSE if prepared.stable is None else LatestPolicy.TRUE,
                 ),
             )
             if not isinstance(published, ApiDocument):
