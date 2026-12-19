@@ -5,7 +5,6 @@ import io.github.amichne.kast.cli.CliExit
 import io.github.amichne.kast.cli.installation.InstallationManifest
 import io.github.amichne.kast.cli.installation.PayloadFile
 import io.github.amichne.kast.cli.installation.installationManifestJson
-import io.github.amichne.kast.cli.installedHostedBootstrap
 import io.github.amichne.kast.cli.rpc.InvocationRecordKind
 import io.github.amichne.kast.cli.rpc.OneShotInvocationRecord
 import io.github.amichne.kast.distribution.contract.INSTALLATION_SHUTDOWN_FENCE
@@ -19,6 +18,7 @@ import java.nio.file.attribute.PosixFilePermissions
 import java.security.MessageDigest
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -150,7 +150,7 @@ class InstalledClientContextTest {
         val identity = PublicToolIdentity.QUERY_SYMBOLS
         val request = PublicToolContract.examples(identity).examples.getValue("runByName").value.jsonObject
         val rejection =
-            assertInstanceOf(CliExit.BoundaryRejected::class.java, session.invoke(identity.toolName, request))
+            assertInstanceOf(CliExit.BoundaryRejected::class.java, session.invokeAdmitted(admit(identity, request)))
         val document = Json.parseToJsonElement(rejection.document.value).jsonObject
         assertEquals("rejected", document.getValue("status").jsonPrimitive.content)
         assertEquals("runtime", document.getValue("boundary").jsonPrimitive.content)
@@ -189,7 +189,7 @@ class InstalledClientContextTest {
             val identity = PublicToolIdentity.QUERY_SYMBOLS
             val request = PublicToolContract.examples(identity).examples.getValue("runByName").value.jsonObject
             val rejection =
-                assertInstanceOf(CliExit.BoundaryRejected::class.java, session.invoke(identity.toolName, request))
+                assertInstanceOf(CliExit.BoundaryRejected::class.java, session.invokeAdmitted(admit(identity, request)))
             val document = Json.parseToJsonElement(rejection.document.value).jsonObject
             val keys = setOf("status", "boundary", "reason")
             if (expected == "daemon-operation-startup-ownership-rejected") {
@@ -203,36 +203,18 @@ class InstalledClientContextTest {
     }
 
     @Test
-    fun `installed catalogs preserve canonical contracts effects and selected grammar`(@TempDir temporary: Path) {
+    fun `installed sessions serve every public tool under the selected catalog`(@TempDir temporary: Path) {
         val payload = installedPayload(temporary.toRealPath(), "share/kast/libexec/kast-management")
         val context = admitted(payload)
         for (catalog in PublicToolCatalog.entries) {
             val session = checkNotNull(KastDirectToolSession.installed(temporary, context.binding, catalog))
-            val actual = session.catalog
-            val expected =
-                installedHostedBootstrap()
-                    .tools
-                    .filter { tool -> PublicToolIdentity.entries.any { it.toolName == tool.name } }
-                    .map { tool ->
-                        val identity = PublicToolIdentity.entries.single { it.toolName == tool.name }
-                        tool
-                            .directToolDocument()
-                            .copy(
-                                inputSchema = PublicToolContract.parameters(identity, catalog),
-                                description = identity.descriptionFor(catalog),
-                            )
-                    } + directSupportTools()
-            assertEquals(expected, actual, catalog.name)
-            assertEquals(
-                setOf("query_symbols", "check_diagnostics", "health_check"),
-                actual.filter { it.readOnly }.map { it.name }.toSet(),
-            )
-            assertEquals(
-                setOf("add_declaration", "replace_body"),
-                actual.filterNot { it.readOnly }.map { it.name }.toSet(),
-            )
+            assertEquals(PublicToolIdentity.entries.toSet(), session.tools, catalog.name)
+            assertEquals(catalog, session.queryCatalog, catalog.name)
         }
     }
+
+    private fun admit(identity: PublicToolIdentity, request: JsonObject) =
+        (PublicToolContract.admit(identity, request, PublicToolCatalog.COMPLETE) as Refinement.Refined).value
 
     private fun admitted(payload: Path, environment: Map<String, String> = emptyMap()): InstalledClientContext =
         when (val result = InstalledClientContext.admit(payload, environment)) {

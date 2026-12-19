@@ -92,7 +92,7 @@ sealed interface SimpleSourceEntities {
     data class Declarations(val limit: SourceEntityLimitDocument) : SimpleSourceEntities
 }
 
-/** Public exact-symbol request; its descriptor generates the short MCP branch. */
+/** Public exact-symbol request; its descriptor generates the short request branch. */
 @Serializable
 data class SourceReadSimpleRequest(
     @ProtocolStringConstraint(pattern = EXACT_SELECTOR_PATTERN) val symbol: ExactSymbolSelector,

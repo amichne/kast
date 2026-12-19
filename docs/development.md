@@ -924,7 +924,7 @@ For an interrupted installation, rerun the installer: it resumes the recorded re
 ### Installer development inputs
 
 `packaging/internal/bootstrap/generate_bootstrap.py` owns the generated root `install.sh` and retained installer support membership.
-Gradle's `generateInstallerSupport` projects that support and produces target-specific MCP dependencies before packaging.
+Gradle's `generateInstallerSupport` projects that support and produces target-specific dependencies before packaging.
 The producer uses uv with locked hashes and binary wheels. Installed setup copies admitted dependency files; it never runs a package manager.
 
 The bootstrap downloads pinned private Python and XML dependency bytes. Self-contained setup is not offline setup.

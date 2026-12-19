@@ -6,6 +6,7 @@ import io.github.amichne.kast.cli.rpc.presentToolRpcExit
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.protocol.contract.QueryExecutionRejectionDocument
 import io.github.amichne.kast.protocol.contract.QueryRunRejection
+import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalJsonDocument
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalQueryCliDocuments
 import io.github.amichne.kast.protocol.wire.presentation.ProjectedOperationOutcome
@@ -79,7 +80,7 @@ class PublicFailureRegressionTest {
     @Test
     fun `caller timeout before operation admission retains elapsed policy`() {
         val document = CanonicalJsonDocument.generated(CallerTimeoutFixture.serializer()).create(CallerTimeoutFixture())
-        val reply = presentToolRpcExit("query_symbols", CliExit.OperationRejected(document))
+        val reply = presentToolRpcExit(PublicToolIdentity.QUERY_SYMBOLS, CliExit.OperationRejected(document))
         assertInstanceOf(ToolRpcReply.RejectedDocument::class.java, reply)
         assertEquals(124, classifyPublicReply(reply, PublicElapsedGrant.EXPLICIT).code)
         assertEquals(10, classifyPublicReply(reply, PublicElapsedGrant.ABSENT).code)
@@ -88,7 +89,7 @@ class PublicFailureRegressionTest {
     @Test
     fun `a deadline that ends in the reader queue retains elapsed policy`() {
         val document = CanonicalJsonDocument.generated(ReaderWaitFixture.serializer()).create(ReaderWaitFixture())
-        val reply = presentToolRpcExit("query_symbols", CliExit.OperationRejected(document))
+        val reply = presentToolRpcExit(PublicToolIdentity.QUERY_SYMBOLS, CliExit.OperationRejected(document))
         assertInstanceOf(ToolRpcReply.RejectedDocument::class.java, reply)
         assertEquals(124, classifyPublicReply(reply, PublicElapsedGrant.EXPLICIT).code)
         assertEquals(10, classifyPublicReply(reply, PublicElapsedGrant.ABSENT).code)
@@ -103,7 +104,7 @@ class PublicFailureRegressionTest {
             )
         for (fixture in cases) {
             val document = CanonicalJsonDocument.generated(CallerTimeoutFixture.serializer()).create(fixture)
-            val reply = presentToolRpcExit("query_symbols", CliExit.OperationRejected(document))
+            val reply = presentToolRpcExit(PublicToolIdentity.QUERY_SYMBOLS, CliExit.OperationRejected(document))
             assertEquals(6, classifyPublicReply(reply, PublicElapsedGrant.EXPLICIT).code)
         }
     }
@@ -129,13 +130,13 @@ class PublicFailureRegressionTest {
 private fun queryFailure(reason: QueryExecutionRejectionDocument): ToolRpcReply {
     val outcome = OperationOutcome.Rejected(QueryRunRejection.ExecutionRejected(reason))
     val projected = CanonicalQueryCliDocuments.project(outcome) as ProjectedOperationOutcome.Rejected
-    return presentToolRpcExit("query_symbols", CliExit.OperationRejected(projected.document))
+    return presentToolRpcExit(PublicToolIdentity.QUERY_SYMBOLS, CliExit.OperationRejected(projected.document))
 }
 
 private fun hostedFailure(failure: HostedFailureFixture): ToolRpcReply {
     val document =
         CanonicalJsonDocument.generated(HostedRejectionFixture.serializer()).create(HostedRejectionFixture(failure))
-    return presentToolRpcExit("query_symbols", CliExit.OperationRejected(document))
+    return presentToolRpcExit(PublicToolIdentity.QUERY_SYMBOLS, CliExit.OperationRejected(document))
 }
 
 @Serializable

@@ -177,10 +177,11 @@ abstract class VerifyControlDistributionTask : DefaultTask() {
             "control JVM layout marker is unsupported"
         }
         val defaultPlugin = "share/kast/agent-tools/plugins/kast/"
-        val defaultEffects = listOf(".mcp.json", "mcp.json")
-        check(entries.none { entry -> defaultEffects.any { effect ->
-            entry == defaultPlugin + effect || entry.startsWith(defaultPlugin + effect + "/")
-        } }) { "default guidance contains automatic MCP transport" }
+        check(entries.none { entry ->
+            entry.startsWith("share/kast/agent-tools/") &&
+                (entry.substringAfterLast('/') in setOf(".mcp.json", "mcp.json") ||
+                    entry.startsWith("share/kast/agent-tools/compositions/"))
+        }) { "agent guidance contains a server registration or a second composition" }
         val allowedHooks = setOf("hooks/hooks.json")
         check(entries.none { entry ->
             entry.startsWith(defaultPlugin + "hooks/") && entry.removePrefix(defaultPlugin) !in allowedHooks
@@ -191,10 +192,10 @@ abstract class VerifyControlDistributionTask : DefaultTask() {
         val publicExecutables = Files.list(root.resolve("bin")).use { paths ->
             paths.filter(Files::isRegularFile).map { path -> path.fileName.toString() }.toList()
         }
-        check(publicExecutables.toSet() == setOf("kast", "kast-mcp", "kast-query")) {
-            "control product must expose the semantic CLI and integration host: $publicExecutables"
+        check(publicExecutables.toSet() == setOf("kast", "kast-query")) {
+            "control product must expose the semantic CLI: $publicExecutables"
         }
-        check(listOf("bin/kast", "bin/kast-mcp", "bin/kast-query", "share/kast/libexec/kast-daemon", "share/kast/libexec/kast-service", "share/kast/libexec/kast-management").all { Files.isExecutable(root.resolve(it)) }) {
+        check(listOf("bin/kast", "bin/kast-query", "share/kast/libexec/kast-daemon", "share/kast/libexec/kast-service", "share/kast/libexec/kast-management").all { Files.isExecutable(root.resolve(it)) }) {
             "control product kast launcher is not executable"
         }
         check(paths.none(Files::isSymbolicLink)) { "control product contains a symbolic link" }
@@ -213,10 +214,7 @@ private fun guidanceDistributionEntries(): List<String> {
         "plugins/kast/hooks/hooks.json",
         "plugins/kast/references/onboarding.md", "plugins/kast/references/query-examples.json",
     )
-    val compositions = listOf("", "compositions/mcp/").flatMap { composition ->
-        shared.map { "share/kast/agent-tools/$composition$it" }
-    }
-    return compositions + "share/kast/agent-tools/compositions/mcp/plugins/kast/.mcp.json"
+    return shared.map { "share/kast/agent-tools/$it" }
 }
 
 internal fun nativeQueryHeaderMatches(header: ByteArray, platform: String): Boolean =

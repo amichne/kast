@@ -1,6 +1,6 @@
 # Query Kotlin with the public CLI
 
-The public `kast` command exposes the existing `query_symbols` contract without MCP setup.
+The public `kast` command exposes the existing `query_symbols` contract without agent setup.
 The Host in IntelliJ IDEA supplies semantic authority for the exact workspace root.
 Version 1 acceptance and its evidence limits appear in the [implementation report](reviews/public-cli-v1-evidence.md).
 
@@ -87,7 +87,7 @@ kast status --json
 Semantic results, descriptors, plans, and startup rejections are JSON.
 Management commands print human output unless `--json` is passed.
 Help, version text, and stderr diagnostics keep their existing formats.
-JSON requests, stored records, Host messages, and MCP keep their existing JSON contracts.
+JSON requests, stored records, and Host messages keep their existing JSON contracts.
 
 Omitted `--fields` preserves the default name and location fields.
 An explicit `--fields ''` requests no optional symbol fields.

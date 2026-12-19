@@ -12,17 +12,19 @@ import (
 	"strings"
 )
 
-// The marketplace, the plugin and the MCP server share one name in every composition that a Control ships.
+// The marketplace and the plugin share one name in the composition that a Control ships.
 const (
 	marketplace = "kast"
 	plugin      = "kast@kast"
 )
 
-// toolsPath and mcpPath locate the two compositions beneath an installation. pluginPath locates the plugin in each.
+// toolsPath locates the composition beneath an installation, and pluginPath the plugin in it. legacyMCPPath is the MCP
+// composition that earlier Controls shipped beneath toolsPath: an agent that loads it still has a Kast that this Control
+// owns, and refresh or install replaces it with toolsPath.
 const (
-	toolsPath  = "share/kast/agent-tools"
-	mcpPath    = "compositions/mcp"
-	pluginPath = "plugins/kast"
+	toolsPath     = "share/kast/agent-tools"
+	legacyMCPPath = "compositions/mcp"
+	pluginPath    = "plugins/kast"
 )
 
 // Failure is the closed set of reasons an invocation does not finish.
@@ -68,11 +70,6 @@ type state struct {
 // present reports whether the agent has any part of Kast.
 func (s state) present() bool { return s.installed || s.source != "" }
 
-// withMCP reports whether the agent loads the composition that holds the MCP server.
-func (s state) withMCP() bool {
-	return strings.Contains(filepath.ToSlash(s.source)+"/", "/"+toolsPath+"/"+mcpPath+"/")
-}
-
 // harness is one agent's vocabulary. Each agent reports its state in its own shape.
 type harness struct {
 	key     string
@@ -83,7 +80,7 @@ type harness struct {
 	// observe reads the agent's state without an effect.
 	observe func(ctx context.Context, call caller) (state, error)
 	// connect replaces whatever Kast the agent has with one composition.
-	connect func(ctx context.Context, call caller, current state, composition string, withMCP bool) error
+	connect func(ctx context.Context, call caller, current state, composition string) error
 	// disconnect removes what observe found.
 	disconnect func(ctx context.Context, call caller, current state) error
 	after      string
@@ -92,7 +89,7 @@ type harness struct {
 // harnesses is the presentation order. A key is the public argument.
 var harnesses = []harness{claude, codex, copilot, pi}
 
-var usage = "Run `kast agent install [" + strings.Join(keys(), "|") + "]... [--without-mcp]`, " +
+var usage = "Run `kast agent install [" + strings.Join(keys(), "|") + "]...`, " +
 	"`kast agent remove [AGENT]...`, or `kast agent refresh`."
 
 // actionHelp is one `kast agent` action with its usage. actions is the order that help presents.
@@ -103,7 +100,7 @@ type actionHelp struct {
 }
 
 var actions = []actionHelp{
-	{"install", "kast agent install [AGENT]... [--without-mcp]",
+	{"install", "kast agent install [AGENT]...",
 		"Install the Kast plugin in each named agent. Without a name, use each agent on the PATH; a terminal asks first."},
 	{"remove", "kast agent remove [AGENT]...",
 		"Remove the Kast plugin from each named agent, or from each agent on the PATH."},
@@ -149,14 +146,14 @@ func Run(ctx context.Context, effects Effects, installation string, arguments []
 		_, err := io.WriteString(out, help(actions[index:index+1]))
 		return err
 	}
-	named, withMCP, err := targets(arguments[0], arguments[1:])
+	named, err := targets(arguments[0], arguments[1:])
 	if err != nil {
 		return err
 	}
 	operation := invocation{effects, installation, out}
 	switch arguments[0] {
 	case "install":
-		return operation.install(ctx, named, withMCP)
+		return operation.install(ctx, named)
 	case "remove":
 		return operation.remove(ctx, named)
 	default:
@@ -165,28 +162,25 @@ func Run(ctx context.Context, effects Effects, installation string, arguments []
 }
 
 // targets admits the agents and options of one action. No name means every agent on this machine.
-func targets(action string, arguments []string) ([]harness, bool, error) {
+func targets(action string, arguments []string) ([]harness, error) {
 	if !slices.Contains([]string{"install", "remove", "refresh"}, action) {
-		return nil, false, reject(UsageRejected, usage, "unknown action %q", action)
+		return nil, reject(UsageRejected, usage, "unknown action %q", action)
 	}
 	var named []harness
-	withMCP := true
 	for _, argument := range arguments {
 		index := slices.IndexFunc(harnesses, func(h harness) bool { return h.key == argument })
 		switch {
-		case action == "install" && argument == "--without-mcp" && withMCP:
-			withMCP = false
 		case action == "refresh" || strings.HasPrefix(argument, "-"):
-			return nil, false, reject(UsageRejected, usage, "unknown option %q", argument)
+			return nil, reject(UsageRejected, usage, "unknown option %q", argument)
 		case index < 0:
-			return nil, false, reject(UsageRejected, usage, "Kast does not support an agent named %q", argument)
+			return nil, reject(UsageRejected, usage, "Kast does not support an agent named %q", argument)
 		case slices.ContainsFunc(named, func(h harness) bool { return h.key == argument }):
-			return nil, false, reject(UsageRejected, usage, "%s is named twice", argument)
+			return nil, reject(UsageRejected, usage, "%s is named twice", argument)
 		default:
 			named = append(named, harnesses[index])
 		}
 	}
-	return named, withMCP, nil
+	return named, nil
 }
 
 type invocation struct {
@@ -195,8 +189,8 @@ type invocation struct {
 	out          io.Writer
 }
 
-func (i invocation) install(ctx context.Context, named []harness, withMCP bool) error {
-	product, err := i.product(withMCP)
+func (i invocation) install(ctx context.Context, named []harness) error {
+	product, err := i.product()
 	if err != nil {
 		return err
 	}
@@ -209,7 +203,7 @@ func (i invocation) install(ctx context.Context, named []harness, withMCP bool) 
 		if err != nil {
 			return err
 		}
-		return i.connect(ctx, h, current, product, withMCP)
+		return i.connect(ctx, h, current, product)
 	})
 }
 
@@ -222,11 +216,11 @@ func (i invocation) refresh(ctx context.Context) error {
 			return err
 		}
 		connected++
-		product, err := i.product(current.withMCP())
+		product, err := i.product()
 		if err != nil {
 			return err
 		}
-		return i.connect(ctx, h, current, product, current.withMCP())
+		return i.connect(ctx, h, current, product)
 	})
 	if err == nil && connected == 0 {
 		_, err = fmt.Fprintln(i.out, "No agent has the Kast plugin. Run `kast agent install` to connect an agent.")
@@ -280,9 +274,9 @@ func (i invocation) each(agents []harness, visit func(harness) error) error {
 }
 
 // connect succeeds only when the agent itself then reports this composition at this version.
-func (i invocation) connect(ctx context.Context, h harness, before state, product composition, withMCP bool) error {
+func (i invocation) connect(ctx context.Context, h harness, before state, product composition) error {
 	call := i.caller(h)
-	if err := h.connect(ctx, call, before, product.directory, withMCP); err != nil {
+	if err := h.connect(ctx, call, before, product.directory); err != nil {
 		return err
 	}
 	after, err := h.observe(ctx, call)
@@ -323,11 +317,8 @@ type composition struct {
 	version   string
 }
 
-func (i invocation) product(withMCP bool) (composition, error) {
+func (i invocation) product() (composition, error) {
 	directory := filepath.Join(i.installation, filepath.FromSlash(toolsPath))
-	if withMCP {
-		directory = filepath.Join(directory, filepath.FromSlash(mcpPath))
-	}
 	var manifest struct {
 		Name    string `json:"name"`
 		Version string `json:"version"`
@@ -407,10 +398,10 @@ func choose(found []harness, answer string) ([]harness, error) {
 	return chosen, nil
 }
 
-// owned admits exactly the layouts that a Control ships, in any installation root. Pi loads the plugin itself.
+// owned admits exactly the layouts that a Control ships or shipped, in any installation root. Pi loads the plugin itself.
 func owned(source string) bool {
 	clean := strings.TrimSuffix(filepath.ToSlash(filepath.Clean(source)), "/"+pluginPath)
-	return strings.HasSuffix(clean, "/"+toolsPath) || strings.HasSuffix(clean, "/"+toolsPath+"/"+mcpPath)
+	return strings.HasSuffix(clean, "/"+toolsPath) || strings.HasSuffix(clean, "/"+toolsPath+"/"+legacyMCPPath)
 }
 
 // caller runs one agent's commands.

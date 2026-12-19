@@ -35,7 +35,7 @@ var (
 	payloadRoots  = []string{"bin", "lib", "share"}
 	workspaceName = regexp.MustCompile(`^[0-9a-f]{64}$`)
 	// These host-interface adapters select the installation's configuration, then run their raw launcher.
-	completeLaunchers = []string{"kast", "kast-query", "kast-mcp"}
+	completeLaunchers = []string{"kast", "kast-query"}
 )
 
 // productReference is ProductReference in managed_product.py: product-selection.json and the management receipt's

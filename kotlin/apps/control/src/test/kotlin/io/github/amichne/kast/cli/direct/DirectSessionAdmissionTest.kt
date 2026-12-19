@@ -6,7 +6,6 @@ import io.github.amichne.kast.appserver.query.PublicToolParameter
 import io.github.amichne.kast.appserver.query.PublicToolRule
 import io.github.amichne.kast.cli.CliExit
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.protocol.registry.OperationEffect
 import io.github.amichne.kast.protocol.registry.PublicToolCatalog
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import java.util.concurrent.atomic.AtomicInteger
@@ -20,39 +19,14 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-class DirectCatalogArgumentsTest {
-    @Test
-    fun `default is common and complete needs one startup selector`() {
-        assertEquals(
-            Refinement.Refined(DirectCatalogArguments(PublicToolCatalog.COMMON, listOf("catalog"))),
-            selectDirectCatalog(listOf("catalog")),
-        )
-        assertEquals(
-            Refinement.Refined(DirectCatalogArguments(PublicToolCatalog.COMPLETE, listOf("query-session"))),
-            selectDirectCatalog(listOf("--catalog=COMPLETE", "query-session")),
-        )
-        for (args in
-            listOf(
-                listOf("--catalog=UNKNOWN"),
-                listOf("--catalog=COMMON", "--catalog=COMPLETE"),
-                listOf("catalog", "--catalog=COMPLETE"),
-            )) assertTrue(selectDirectCatalog(args) is Refinement.Rejected)
-    }
-
+class DirectSessionAdmissionTest {
     @Test
     fun `session rejects a value admitted under another catalog before invocation`() {
         val calls = AtomicInteger()
         val identity = PublicToolIdentity.QUERY_SYMBOLS
-        val tool =
-            DirectToolDocument(
-                identity.toolName,
-                "Query",
-                PublicToolContract.parameters(identity, PublicToolCatalog.COMMON),
-                OperationEffect.INTELLIJ_READ,
-            )
         val session =
             KastDirectToolSession(
-                catalog = listOf(tool),
+                tools = setOf(identity),
                 root = { error("No root effect") },
                 invokePublic = {
                     calls.incrementAndGet()
@@ -69,21 +43,15 @@ class DirectCatalogArgumentsTest {
     }
 
     @Test
-    fun `minimum rejection preserves the supported allowance and performs no native call`() {
+    fun `minimum rejection preserves the supported allowance in its rejection document`() {
         val identity = PublicToolIdentity.QUERY_SYMBOLS
-        val session =
-            KastDirectToolSession(
-                catalog = emptyList(),
-                root = { error("No root effect") },
-                invokePublic = { error("No semantic effect") },
-                queryCatalog = PublicToolCatalog.COMMON,
-            )
         val arguments = Json {
             encodeDefaults = true
         }
             .encodeToJsonElement(MinimumEnvelope.serializer(), MinimumEnvelope())
             .jsonObject
-        val exit = session.invoke(identity.toolName, arguments) as CliExit.PublicInputRejected
+        val rejected = PublicToolContract.admit(identity, arguments, PublicToolCatalog.COMMON)
+        val exit = CliExit.PublicInputRejected((rejected as Refinement.Rejected).failure)
         assertEquals(
             PublicToolInputFailure.Parameter(
                 PublicToolParameter.EXECUTION_BUDGET_MAX_RETURNED_BYTES,

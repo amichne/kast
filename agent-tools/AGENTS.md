@@ -1,7 +1,7 @@
 ---
 type: Engineering Guide
 title: "Kast agent onboarding"
-description: "Defines the bundled skill, shared brief, session hook, and native MCP composition."
+description: "Defines the bundled skill, shared brief, and session hook."
 resource: "repo://agent-tools"
 tags: [kast, agents, plugins]
 timestamp: "2026-12-14T17:40:00Z"
@@ -11,7 +11,6 @@ code_sources:
   - path: agent-tools/hooks.json
   - path: agent-tools/hooks/hooks.json
   - path: agent-tools/hooks/session_start.py
-  - path: agent-tools/mcp.json
   - path: agent-tools/onboarding.template.md
   - path: agent-tools/package.json
   - path: agent-tools/pi/session-start.ts
@@ -72,15 +71,11 @@ Keep workspace decisions and IDE effects outside the harness adapters.
 `package.json` owns the Pi package, and `pi/session-start.ts` runs the same passive command. Pi has no hook configuration.
 The default Codex manifest selects the canonical CLI skill and session hook.
 The generator derives the Claude Code manifest and marketplace from that manifest. Do not author a second identity.
-Claude Code finds `skills/`, `hooks/hooks.json`, and `.mcp.json` at their default paths.
-`mcp.json` owns the optional MCP launcher input. It runs the native MCP server through `kast --internal-entrypoint=mcp`.
-The launcher resolves `kast` from `${HOME}/.local/bin` first, as the session hook does.
-The generator places optional MCP resources under `compositions/mcp`.
-Only that composition receives a root `.mcp.json`.
-No generated composition selects Python context hooks or a Python MCP server.
+Claude Code finds `skills/` and `hooks/hooks.json` at their default paths.
+The generator writes one composition. It contains no MCP server registration and selects no Python context hook.
 Each agent owns its plugin configuration and cached resources.
 
-Run `mise exec -- uv run --locked --project packaging pytest packaging/tests/test-agent-onboarding.py` for hook output, rejection, host-command, and MCP launcher cases.
+Run `mise exec -- uv run --locked --project packaging pytest packaging/tests/test-agent-onboarding.py` for hook output, rejection, and host-command cases.
 Run `mise exec -- uv run --locked --project packaging pytest packaging/tests/test-public-query-generation.py` for schema and brief parity.
 Run `mise exec -- uv run --locked --project packaging pytest packaging/tests/test-recipe-rejections.py` for each rejection's encoded shape and escaping.
 These tests do not prove model behavior or live host delivery.

@@ -1,6 +1,6 @@
 package io.github.amichne.kast.cli
 
-import io.github.amichne.kast.cli.mcp.McpStructuredResults
+import io.github.amichne.kast.cli.rpc.ToolResults
 import io.github.amichne.kast.evidence.read.ReadRootSyntax
 import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.EvidenceBasis
@@ -64,7 +64,7 @@ class DeclaredEffectsCheckReplySchemaTest {
             ToolOutputDetail.entries) {
             val document = outcome.document(detail)
             assertTrue(
-                McpStructuredResults.validatesOperation(CanonicalOperation.DECLARED_EFFECTS_CHECK, document),
+                ToolResults.validatesOperation(CanonicalOperation.DECLARED_EFFECTS_CHECK, document),
                 "$document",
             )
         }
@@ -88,12 +88,12 @@ class DeclaredEffectsCheckReplySchemaTest {
             )
         for (detail in ToolOutputDetail.entries) {
             assertTrue(
-                McpStructuredResults.validatesOperation(
+                ToolResults.validatesOperation(
                     CanonicalOperation.DECLARED_EFFECTS_CHECK,
                     check.document(detail),
                 )
             )
-            assertTrue(McpStructuredResults.validatesOperation(CanonicalOperation.QUERY_RUN, query.document(detail)))
+            assertTrue(ToolResults.validatesOperation(CanonicalOperation.QUERY_RUN, query.document(detail)))
         }
     }
 
@@ -106,10 +106,10 @@ class DeclaredEffectsCheckReplySchemaTest {
                 )
                 .jsonObject
         val valid = replies.getValue("valid").jsonObject
-        assertTrue(McpStructuredResults.validatesOperation(CanonicalOperation.DECLARED_EFFECTS_CHECK, valid))
+        assertTrue(ToolResults.validatesOperation(CanonicalOperation.DECLARED_EFFECTS_CHECK, valid))
         for (case in replies.getValue("invalid").jsonArray.map { it.jsonObject }) {
             assertFalse(
-                McpStructuredResults.validatesOperation(
+                ToolResults.validatesOperation(
                     CanonicalOperation.DECLARED_EFFECTS_CHECK,
                     case.getValue("document").jsonObject,
                 ),

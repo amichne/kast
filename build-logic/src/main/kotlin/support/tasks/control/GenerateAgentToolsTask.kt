@@ -18,7 +18,7 @@ import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 
-/** Projects canonical CLI guidance and its explicit MCP composition into a versioned marketplace. */
+/** Projects canonical CLI guidance into a versioned marketplace. */
 @CacheableTask
 abstract class GenerateAgentToolsTask : DefaultTask() {
     @get:InputDirectory
@@ -45,16 +45,9 @@ abstract class GenerateAgentToolsTask : DefaultTask() {
         val manifest = agentToolsJson.decodeFromString<AgentPluginManifest>(
             source.resolve(".codex-plugin/plugin.json").readText(),
         )
-        val mcp = agentToolsJson.decodeFromString<AgentMcpDocument>(source.resolve("mcp.json").readText())
         val marketplace = agentToolsJson.decodeFromString<AgentMarketplace>(marketplaceFile.get().asFile.readText())
-        check(manifest.name == "kast" && manifest.hooks == "./hooks/hooks.json" && manifest.mcpServers == null && manifest.skills == "./skills/") {
+        check(manifest.name == "kast" && manifest.hooks == "./hooks/hooks.json" && manifest.skills == "./skills/") {
             "The default Kast plugin must select CLI guidance and the shared preparation hook"
-        }
-        check(mcp.mcpServers.kast.command == "/bin/bash" && mcp.mcpServers.kast.args == listOf(
-            "-c", "PATH=\"\${HOME}/.local/bin:\${PATH}\" exec kast --internal-entrypoint=mcp",
-        )) { "Kast plugin must launch the native MCP entry of the installed kast command" }
-        check(mcp.mcpServers.kast.toolTimeoutSeconds == 3780 && mcp.mcpServers.kast.timeoutMillis == 3_780_000) {
-            "MCP host deadlines must cover the admitted semantic request allowance"
         }
         check(marketplace.name == "kast" && marketplace.plugins.size == 1) { "expected one Kast marketplace entry" }
         val entry = marketplace.plugins.single()
@@ -79,7 +72,7 @@ abstract class GenerateAgentToolsTask : DefaultTask() {
         }
         check(paths.filter(Files::isRegularFile).sumOf(Files::size) <= 1_048_576) { "agent plugin source exceeds one MiB" }
         val required = listOf("references/onboarding.md", "references/query-schema.json", "references/query-examples.json",
-            "skills/kast/SKILL.md", "skills/kast/public-cli.md", "hooks/hooks.json", "hooks.json", "mcp.json", "package.json",
+            "skills/kast/SKILL.md", "skills/kast/public-cli.md", "hooks/hooks.json", "hooks.json", "package.json",
             "pi/session-start.ts")
         check(required.all { source.resolve(it).isFile }) { "shared session context and generated references are required" }
         check(source.resolve("references/query-examples.json").readBytes()
@@ -95,8 +88,8 @@ abstract class GenerateAgentToolsTask : DefaultTask() {
 
         val output = outputDirectory.get().asFile
         output.deleteRecursively()
-        for (withMcp in listOf(false, true)) {
-            val composition = if (withMcp) output.resolve("compositions/mcp") else output
+        run {
+            val composition = output
             val plugin = composition.resolve("plugins/kast")
             source.copyRecursively(plugin, overwrite = false)
             // copyRecursively drops modes; a shipped skill command must stay executable in the plugin and its export.
@@ -108,12 +101,8 @@ abstract class GenerateAgentToolsTask : DefaultTask() {
             plugin.resolve(skillPath).writeText(versionedSkill)
             plugin.resolve("hooks/session_start.py").delete()
             plugin.resolve("hooks/session_start.py.lock").delete()
-            plugin.resolve("mcp.json").delete()
-            if (withMcp) source.resolve("mcp.json").copyTo(plugin.resolve(".mcp.json"))
-            if (!withMcp) plugin.resolve(".mcp.json").delete()
             plugin.resolve(".codex-plugin/plugin.json").writeText(
-                agentToolsJson.encodeToString(AgentPluginManifest.serializer(), manifest.copy(version = version,
-                    mcpServers = if (withMcp) "./.mcp.json" else null)) + "\n",
+                agentToolsJson.encodeToString(AgentPluginManifest.serializer(), manifest.copy(version = version)) + "\n",
             )
             plugin.resolve("package.json").writeText(
                 agentToolsJson.encodeToString(PiPackage.serializer(), pi.copy(version = version)) + "\n",
@@ -159,12 +148,11 @@ internal data class AgentPluginManifest(
     val repository: String,
     val license: String,
     val hooks: String? = null,
-    val mcpServers: String? = null,
     val skills: String,
     @SerialName("interface") val display: AgentPluginDisplay,
 )
 
-/** Claude Code finds `skills/`, `hooks/hooks.json` and `.mcp.json` at their default paths, so this names none of them. */
+/** Claude Code finds `skills/` and `hooks/hooks.json` at their default paths, so this names neither of them. */
 @Serializable
 internal data class ClaudePluginManifest(
     val name: String,
@@ -176,7 +164,7 @@ internal data class ClaudePluginManifest(
     val license: String,
 )
 
-/** Pi loads the plugin directory as a local package. It has no manifest for hooks or MCP servers. */
+/** Pi loads the plugin directory as a local package. It has no manifest for hooks. */
 @Serializable
 internal data class PiPackage(
     val name: String,
@@ -217,20 +205,6 @@ internal enum class AgentCapability { @SerialName("Read") READ, @SerialName("Wri
 
 @Serializable
 internal data class AgentAuthor(val name: String)
-
-@Serializable
-internal data class AgentMcpDocument(val mcpServers: AgentMcpServers)
-
-@Serializable
-internal data class AgentMcpServers(val kast: AgentMcpServer)
-
-@Serializable
-internal data class AgentMcpServer(
-    val command: String,
-    val args: List<String>,
-    @SerialName("tool_timeout_sec") val toolTimeoutSeconds: Int,
-    @SerialName("timeout") val timeoutMillis: Int,
-)
 
 @Serializable
 internal data class AgentMarketplace(

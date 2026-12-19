@@ -1,4 +1,4 @@
-package io.github.amichne.kast.cli.mcp
+package io.github.amichne.kast.cli.direct
 
 import kotlinx.coroutines.CancellationException
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -6,15 +6,15 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
-class McpChangeObservationTest {
+class ControlledEditObservationTest {
     @Test
     fun `subprocess phase evidence retains failures without swallowing or replaying effects`() {
         for (failure in listOf(null, CancellationException("cancelled"), IllegalStateException("failed"))) {
-            val events = mutableListOf<McpChangeObservation>()
+            val events = mutableListOf<ControlledEditObservation>()
             var calls = 0
             var now = 0L
             val effect = {
-                observeMcpChange(McpChangePhase.APPLY, { now }, events::add) {
+                observeControlledEdit(ControlledEditPhase.APPLY, { now }, events::add) {
                     calls++
                     now = 10L
                     if (failure != null) throw failure
@@ -24,13 +24,13 @@ class McpChangeObservationTest {
             if (failure == null) assertEquals(42, effect())
             else assertSame(failure, assertThrows<RuntimeException> { effect() })
             assertEquals(1, calls)
-            assertEquals(McpChangeOutcome.STARTED, events.first().outcome)
+            assertEquals(ControlledEditOutcome.STARTED, events.first().outcome)
             assertEquals(10L, events.last().elapsedNanos)
             assertEquals(
                 when (failure) {
-                    null -> McpChangeOutcome.RETURNED
-                    is CancellationException -> McpChangeOutcome.CANCELLED
-                    else -> McpChangeOutcome.FAILED
+                    null -> ControlledEditOutcome.RETURNED
+                    is CancellationException -> ControlledEditOutcome.CANCELLED
+                    else -> ControlledEditOutcome.FAILED
                 },
                 events.last().outcome,
             )
