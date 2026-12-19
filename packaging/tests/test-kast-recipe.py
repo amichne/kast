@@ -1678,6 +1678,16 @@ class FindTest(KastRecipeCase):
         self.assertEqual("value: not complete: not exhaustive (SELECTION_INCOMPLETE). No declaration has this name. "
                          "Locals not searched.\n", text.stdout)
 
+    def test_locals_do_not_prove_an_absent_name_that_occurs_in_text(self) -> None:
+        # --locals lists local functions, properties and objects, not parameters, so a word match can still be one.
+        (self.directory / "a.kt").write_text("fun other(value: Int) = 1 // value\n")
+        with_locals = {**self.declarations(), "prefix": ["query", "--name", "value", "--locals", *FIND_FIELDS]}
+        result, _ = self.run_recipe([with_locals], "find", "value", "--locals")
+        self.assertEqual(10, result.returncode, result.stderr)
+        document = json.loads(result.stdout)
+        self.assertEqual(({"state": "partial", "gaps": ["NOT_EXHAUSTIVE"]}, "include", 1),
+                         (document["completeness"], document["locals"], document["text_only_total"]))
+
     def test_no_declaration_with_text_matches_is_not_complete(self) -> None:
         (self.directory / "A.java").write_text("class A { int value; }\n")
         result, _ = self.run_recipe([self.declarations()], "find", "value")

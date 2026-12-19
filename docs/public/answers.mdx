@@ -48,7 +48,7 @@ A list inside an answer, such as one declaration of `kast find` or one changed d
 
 A complete answer exits with status `0`. A partial answer exits with status `10`, and `kast find` follows the same rule.
 
-For `kast find`, a name without a declaration is complete and empty only when the declaration search is exhaustive and the name occurs nowhere in its scope. If the name occurs in text, such as a comment, a local or a parameter, the answer is partial with the gap `NOT_EXHAUSTIVE`. A refusal has a `type` and a `reason` instead, and exits with status `64`.
+For `kast find`, a name without a declaration is complete and empty only when the declaration search is exhaustive and the name occurs nowhere in its scope. If the name occurs in text, such as a comment, a local or a parameter, the answer is partial with the gap `NOT_EXHAUSTIVE`. This holds with `--locals` too: it searches local functions, properties and objects, but not parameters. A refusal has a `type` and a `reason` instead, and exits with status `64`.
 
 For the JSON schema of a command, run `kast describe COMMAND --section output`, for example `kast describe find --section output`.
 

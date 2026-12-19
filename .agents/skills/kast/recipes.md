@@ -13,8 +13,9 @@ An answer is complete only when the declaration search and every use list are co
 A name without a declaration is complete and empty only when the declaration search is exhaustive and the word occurs
 nowhere in its scope. Then `completeness.state` is `complete` and the command exits 0.
 A name with text matches and no declaration is partial with the gap `NOT_EXHAUSTIVE`, and the command exits 10.
-A match can be a local, a parameter or a library symbol. A `--relation-in` text search narrower than the declaration
-scope is partial for the same reason.
+A match can be a local, a parameter or a library symbol. `--locals` does not change this: it lists local functions,
+properties and objects, not parameters. A `--relation-in` text search narrower than the declaration scope is partial
+for the same reason.
 
 While the first compiler query is pending, `kast find NAME --preview` can show up to three word matches per name on stderr.
 Use the file and line numbers to start reading. A match can be a comment or string. Silence proves nothing about absence.
