@@ -65,15 +65,16 @@ To read the rows that Kast can prove, add `--accepted-completeness=partial`. The
 | `kast find` | The confirmed uses of each declaration. |
 | `kast callers` | The proven callers, and each source use with no proven caller. |
 | `kast uses` | The confirmed uses. |
+| `kast affected` | The confirmed uses of each use list that Kast cannot prove complete. |
+| `kast impact` | The confirmed value paths of a run that Kast cannot prove complete. The flag also applies to the callers query that supplies the seeds. |
 
 A partial read exits with status `10`. Its `completeness.state` is `partial`, and `gaps` names each reason.
 
 A partial answer can only add rows. Each row it lists is proven, but a row that it does not list can still exist. Do not use a partial answer to subtract rows or to prove absence. A set difference (`kast query --minus`), an anti join (`kast query --without`) and a list of declarations that a change does not affect need a complete answer.
 
-`kast affected` and `kast impact` do not take the flag:
+For this reason, the flag does not change the steps of `kast affected` that prove absence. Its declaration listings, its supers lists and its removed declarations stay complete-only, and each names its own reason when it is not proven. Do not report that a declaration has no uses outside the diff unless its list is complete.
 
-- `kast affected` reads each use list as a complete answer only. A list that Kast does not prove complete has a partial `completeness`, and a list that Kast knows to be partial before its read has no uses. Do not report that a declaration has no uses outside the diff unless its list is complete.
-- `kast impact` seeds from the callers that Kast proves, even when the callers listing is partial. `seed_listing.completeness` says whether other calls can exist. The value paths have their own `completeness`.
+`kast impact` seeds from the callers that Kast proves, even without the flag. `seed_listing.completeness` says whether other calls can exist.
 
 ## Check what you asked for
 

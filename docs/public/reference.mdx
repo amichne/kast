@@ -45,7 +45,7 @@ For `REF`, use an [exact reference](/find-uses#select-an-overload) from `kast fi
   | `kast describe` | Show installed commands, schemas and examples. `kast describe find --section output` shows the JSON schema of an agent command. |
 </Accordion>
 
-Use `--json` for structured output. `kast find` prints one JSON line per name. Add `--accepted-completeness=partial` to `kast find`, `kast callers` or `kast uses` to [read a partial answer](/answers#accept-a-partial-answer). A partial answer only adds rows and never proves absence. Each agent command states its completeness once, as `completeness` with `state` and `gaps`. Run `kast describe COMMAND --section output` for the JSON schema of an agent command. Use `--jq FILTER` to select fields from a query. Keep the original exit status when you filter output.
+Use `--json` for structured output. `kast find` prints one JSON line per name. Add `--accepted-completeness=partial` to `kast find`, `kast callers`, `kast uses`, `kast affected` or `kast impact` to [read a partial answer](/answers#accept-a-partial-answer). A partial answer only adds rows and never proves absence. Each agent command states its completeness once, as `completeness` with `state` and `gaps`. Run `kast describe COMMAND --section output` for the JSON schema of an agent command. Use `--jq FILTER` to select fields from a query. Keep the original exit status when you filter output.
 
 ### Exit status
 
