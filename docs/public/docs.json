@@ -92,6 +92,8 @@
         "group": "Reference and help",
         "pages": [
           "reference",
+          "stability",
+          "migration",
           "fix-errors"
         ]
       }
@@ -237,7 +239,7 @@
     },
     {
       "source": "/reference/compatibility",
-      "destination": "/"
+      "destination": "/stability"
     },
     {
       "source": "/reference/composition",
