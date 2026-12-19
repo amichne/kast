@@ -19,8 +19,8 @@
 # Requires only the installed `kast` command and POSIX sh, sed, grep, sort, uniq, paste and awk.
 set -eu
 
-# refuse REASON [VALUE...] prints each recipe refusal and exits 64. The file is generated from the rejection schema
-# and lies next to this command.
+# refuse REASON [VALUE...] prints each recipe refusal and exits 2 or 64, as its schema class names. The file is
+# generated from the rejection schema and lies next to this command.
 case $0 in */*) recipe_directory=${0%/*} ;; *) recipe_directory=. ;; esac
 if [ ! -r "$recipe_directory/recipe-rejections.sh" ]; then
     printf 'kast-recipe: %s/recipe-rejections.sh is missing. Reinstall Kast.\n' "$recipe_directory" >&2
@@ -708,7 +708,7 @@ else . end'
 
 # The reference sites of one declaration from `kast query sites`, which reads every page, settles the evidence, places
 # each site on its line and classifies it. $@ is the query sites argv after the command; the last argument is the jq
-# projection. A refusal from Kast exits 64, as the recipe's own refusals do.
+# projection. A refusal from Kast exits 64, as the recipe's own refusals of a valid request do.
 reference_sites() {
     sites=$(kast_json query sites "$@") || {
         status=$?
@@ -781,7 +781,7 @@ require_relation_flags() {
 
 # The callers of one declaration from `kast query callers`, which reads every page, places each call on its line and,
 # for an answer that Kast cannot prove, keeps the proven callers and lists the source uses in the same scope. An
-# incomplete report keeps its status 10. A refusal from Kast exits 64, as the recipe's own refusals do.
+# incomplete report keeps its status 10. A refusal from Kast exits 64, as the recipe's own refusals of a valid request do.
 cmd_callers() {
     [ "${1:-}" = "--ref" ] && [ -n "${2:-}" ] || usage
     ref=$2
@@ -1629,7 +1629,7 @@ cmd_find() {
 
 # A value impact investigation from `kast query impact`, which reads every callers page, selects the Nth row that
 # carries a producer seed, runs one retained impact investigation from it, and counts where the paths of a run that
-# is not proven complete stop. A refusal from Kast exits 64, as the recipe's own refusals do.
+# is not proven complete stop. A refusal from Kast exits 64, as the recipe's own refusals of a valid request do.
 cmd_impact() {
     [ "${1:-}" = "--ref" ] && [ -n "${2:-}" ] || usage
     ref=$2 seed_index=1 flow=KOTLIN_FORWARD_V1 path_index= findings=false
@@ -1891,7 +1891,7 @@ cmd_walk() {
 AFFECTED_TEXT_REQUEST="Check every use listed above against the diff. Report each use that the diff breaks as its own finding, at that use's file and line."
 
 # The uses outside a diff from `kast query affected`, which reads the diff, maps each changed line to its declarations
-# and their supers, and lists each one's reference sites. A refusal from Kast exits 64, as the recipe's own refusals do.
+# and their supers, and lists each one's reference sites. A refusal from Kast exits 64, as the recipe's own refusals of a valid request do.
 cmd_affected() {
     [ "${1:-}" = "--base" ] && [ -n "${2:-}" ] || usage
     base=$2
