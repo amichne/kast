@@ -604,7 +604,12 @@ class DeveloperPublicationTest(unittest.TestCase):
                 "PATCH",
                 "releases/42",
                 published,
-                request=publisher.ReleasePublication(publisher.LatestPolicy.FALSE),
+                request=publisher.ReleasePublication(
+                    f"Kast developer {VERSION}",
+                    f"Retained build {VERSION} from {REVISION}. "
+                    "Publication does not rebuild or change archive bytes.",
+                    publisher.LatestPolicy.FALSE,
+                ),
             ),
             *self.inspection_calls(published),
             GhCall.api("GET", f"git/ref/tags/{TAG}", GitReference(GitTree(REVISION))),

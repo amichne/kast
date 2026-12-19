@@ -1000,7 +1000,8 @@ class SourceInventoryTest(unittest.TestCase):
         self.assertEqual(
             "python3 .github/scripts/release/publish_developer.py stable "
             '--source-tag "$SOURCE_TAG" --record-sha256 "$RECORD_SHA256" '
-            '--public-version "$PUBLIC_VERSION"',
+            '--public-version "$PUBLIC_VERSION" '
+            '--release-notes "docs/releases/$PUBLIC_VERSION.md"',
             task_run("release:stable"),
         )
 

@@ -46,7 +46,12 @@ object DeclaredEffectSetSchemas {
         print(render(selected))
     }
 
-    /** The checked-in copies on `main`; this URL stays stable across releases. */
+    /**
+     * The checked-in copies on `main`; this URL stays stable across releases, and the document version is `format`. For
+     * 1.x, the schemas on `main` must accept every `format` that a 1.x release accepts. `main` can also run ahead of an
+     * installed 1.x, so a document that is valid on `main` can be refused by an earlier 1.0.x. Refusing a released
+     * format is a breaking change that needs 2.0 and a new base. See `docs/release-checklist.md`.
+     */
     const val PUBLISHED_BASE = "https://raw.githubusercontent.com/amichne/kast/main/docs/public/schemas"
 
     private const val DIALECT = "https://json-schema.org/draft/2020-12/schema"

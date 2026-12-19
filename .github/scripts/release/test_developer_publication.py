@@ -701,7 +701,10 @@ class CandidateFixture(unittest.TestCase):
             tuple(writes[0][0][-4:-1]),
         )
         self.assertIsNone(writes[0][1])
-        self.assertEqual({"draft": False, "make_latest": "false"}, writes[1][1])
+        name, body = publisher.release_text(prepared)
+        self.assertEqual(
+            {"name": name, "body": body, "make_latest": "false", "draft": False}, writes[1][1]
+        )
         self.assertEqual(
             publisher.ReleaseEvent(
                 publisher.ReleaseOperation.UPLOAD,
