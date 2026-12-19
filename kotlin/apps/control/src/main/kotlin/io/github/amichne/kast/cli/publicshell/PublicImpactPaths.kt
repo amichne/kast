@@ -298,14 +298,33 @@ internal const val IMPACT_PATHS_SHOWN = 32
  * The value paths of one page that a report prints, the number of its paths that it does not, and the live basis that
  * the page states once for its sites.
  */
-internal data class ImpactPathsShown(val paths: List<ImpactPathReport>, val left: Int, val live: LiveReadCliEvidence?) {
+internal data class ImpactPathsShown(
+    val paths: List<ImpactPathReport>,
+    val left: Int,
+    val live: LiveReadCliEvidence?,
+    /** What keeps the page from proving every path: its coverage, and an unproven completion that it names. */
+    val gaps: List<CompletenessGap>,
+) {
     companion object {
         /** Null when a printed site refers to a stated basis that the page does not state. */
         fun of(page: SitesPageDocument<ImpactPathRow>): ImpactPathsShown? {
             val shown =
                 page.items.filterIsInstance<ImpactPathRow.ValuePath>().take(IMPACT_PATHS_SHOWN).map { it.path.report() }
             if (page.live == null && shown.any { path -> path.sites().any { it.basis == null } }) return null
-            return ImpactPathsShown(shown, (page.rowWindow?.total?.value ?: page.items.size) - shown.size, page.live)
+            val gaps = buildList {
+                if (!page.coverage.exhaustive) add(CompletenessGap.NOT_EXHAUSTIVE)
+                when (page.interpretation) {
+                    is SitesInterpretationDocument.EvidenceOnly -> add(CompletenessGap.COMPLETION_UNPROVEN)
+                    SitesInterpretationDocument.QueryResult,
+                    SitesInterpretationDocument.SourceRelationships -> Unit
+                }
+            }
+            return ImpactPathsShown(
+                shown,
+                (page.rowWindow?.total?.value ?: page.items.size) - shown.size,
+                page.live,
+                gaps,
+            )
         }
     }
 }
