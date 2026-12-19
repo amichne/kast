@@ -137,7 +137,7 @@ internal class ResetScopedProcess private constructor(val snapshot: LifecyclePro
                 is Refinement.Refined ->
                     when (admitted.value.entry) {
                         NativeControlEntry.QUERY,
-                        NativeControlEntry.MCP,
+                        NativeControlEntry.RETIRED_MCP,
                         NativeControlEntry.JQ,
                         NativeControlEntry.SERVICE,
                         NativeControlEntry.DAEMON -> admitSnapshot(snapshot, root)

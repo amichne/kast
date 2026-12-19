@@ -5177,14 +5177,6 @@
       "hosts": [
         "APP_SERVER"
       ]
-    },
-    {
-      "name": "health_check",
-      "description": "Observe exact workspace binding and saved/indexed readiness. This passive check does not validate semantic answers.",
-      "binding": "McpHealthRequest",
-      "hosts": [
-        "MCP"
-      ]
     }
   ],
   "rowCompatibility": [

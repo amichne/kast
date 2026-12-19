@@ -179,7 +179,7 @@ class PublicJqAnswerTest {
         diagnostics: MutableList<String>,
         vararg extra: String,
     ): PublicPreparedOutput {
-        val session = KastDirectToolSession(emptyList(), { error("No root discovery") }, { error("No invocation") })
+        val session = KastDirectToolSession(emptySet(), { error("No root discovery") }, { error("No invocation") })
         return preparePublicCli(
             listOf("query", "--name", "Order", "--jq", program) + extra,
             ByteArrayInputStream(byteArrayOf()),
@@ -207,7 +207,7 @@ class PublicJqAnswerTest {
         Json.encodeToJsonElement(AnswerDocument(operation, status)).jsonObject
 
     private fun boundary(status: CliBoundaryExitStatus): ToolRpcReply =
-        presentToolRpcExit(PublicToolIdentity.QUERY_SYMBOLS.toolName, boundaryExit(status, "answer-test"))
+        presentToolRpcExit(PublicToolIdentity.QUERY_SYMBOLS, boundaryExit(status, "answer-test"))
 }
 
 /** The two fields of a reply document that answer classification reads. */

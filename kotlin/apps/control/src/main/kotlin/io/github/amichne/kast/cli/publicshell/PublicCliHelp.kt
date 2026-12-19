@@ -83,6 +83,7 @@ private fun otherNotes(commands: List<PublicCliCommandId>): String =
                 "kast query --name target --relation callers --json\n" +
                 "kast query --name target --relation callers --declared-effects=acme-steps --json\n" +
                 "Check .document.question.proofModel and .document.items[].connections[].attribution."
+        commands.all { it.edits } -> editNotes(commands.first())
         commands.singleOrNull() == PublicCliCommandId.DESCRIBE ->
             "Use --section input or output with --pointer '' for the root, or a returned JSON Pointer.\n" +
                 "Schema pages accept --cursor, --max-results 1..128, and --max-returned-bytes 1024..65536.\n" +
@@ -102,3 +103,13 @@ private fun PublicCliFlag.usage(): String =
             "]",
         )
         .joinToString("")
+
+/** A controlled edit reads one request document and answers with its change receipt or its recovery evidence. */
+private fun editNotes(command: PublicCliCommandId): String =
+    "--request FILE reads the edit request from a file; --request - reads it from stdin.\n" +
+        "Select the target with kast find or kast query, and copy its issued exact reference unchanged.\n" +
+        "Example: kast edit replace-body --request - --json < edit.json\n" +
+        "The answer is the change receipt, or a failure with its recovery evidence. A cancelled or missing " +
+        "answer does not prove that no write occurred: inspect the source and the diff, and never replay " +
+        "the request to find out.\n" +
+        "Use kast describe ${command.id} --section examples --json for request documents."

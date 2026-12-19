@@ -181,6 +181,5 @@ An answer that used a rule reports the model `COMPILER_RESOLVED_DECLARED_EFFECTS
 
   - For [value impact](/value-flow), declared effects can affect which caller supplies the starting point. The impact run itself uses only compiler evidence.
     Value impact follows a value into a lambda when the dependency binary declares a `callsInPlace` contract, or when the lambda is an inline parameter that is neither `noinline` nor `crossinline`. Only a `returnsResultOf` contract lets the lambda's result flow out of the call.
-  - The MCP `query_symbols` tool runs a query, as `kast query` does. `kast declared-effects check` has no MCP tool. Run it from the CLI.
   - A declared effect whose invoker is a library member does not close the answer.
 </Accordion>

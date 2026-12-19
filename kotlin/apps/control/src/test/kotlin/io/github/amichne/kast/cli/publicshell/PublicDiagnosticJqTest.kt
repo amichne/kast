@@ -35,7 +35,7 @@ class PublicDiagnosticJqTest {
         }
         val session =
             KastDirectToolSession(
-                emptyList(),
+                emptySet(),
                 { error("No root discovery") },
                 { error("No native invocation") },
             )

@@ -3,6 +3,7 @@ package io.github.amichne.kast.cli.publicshell
 import io.github.amichne.kast.appserver.runtime.isMovedHostedRead
 import io.github.amichne.kast.cli.rpc.ToolRpcFailure
 import io.github.amichne.kast.cli.rpc.ToolRpcReply
+import io.github.amichne.kast.protocol.contract.ChangeRunDocument
 import io.github.amichne.kast.protocol.contract.QuerySemanticHeaderDocumentCoverageType
 import io.github.amichne.kast.protocol.contract.QuerySemanticHeaderDocumentOriginalOutcome
 import io.github.amichne.kast.protocol.contract.ReadResumeActionDocument
@@ -66,6 +67,36 @@ internal fun classifyPublicReply(
             if (isMovedHostedRead(reply.document.toString())) PublicShellExit.SEMANTIC
             else classifyDocument(reply.document, grant)
     }
+
+/**
+ * A controlled edit answers with one change run document. Only a verified receipt completes; a planning, apply or
+ * recovery failure is a semantic failure that keeps its recovery evidence. Other replies, such as a boundary or input
+ * rejection, keep the shared classification.
+ */
+internal fun classifyChangeReply(reply: ToolRpcReply): PublicShellExit {
+    val document =
+        when (reply) {
+            is ToolRpcReply.Complete -> reply.document
+            is ToolRpcReply.RejectedDocument -> reply.document
+            is ToolRpcReply.Qualified -> return PublicShellExit.PROTOCOL
+            is ToolRpcReply.Catalog,
+            is ToolRpcReply.Rejected -> return classifyPublicReply(reply)
+        }
+    val run =
+        try {
+            classificationJson.decodeFromJsonElement(ChangeRunDocument.serializer(), document)
+        } catch (_: SerializationException) {
+            return classifyPublicReply(reply)
+        } catch (_: IllegalArgumentException) {
+            return classifyPublicReply(reply)
+        }
+    return when (run) {
+        is ChangeRunDocument.Complete ->
+            if (reply is ToolRpcReply.Complete) PublicShellExit.COMPLETE else PublicShellExit.PROTOCOL
+        is ChangeRunDocument.Rejected ->
+            if (reply is ToolRpcReply.RejectedDocument) PublicShellExit.SEMANTIC else PublicShellExit.PROTOCOL
+    }
+}
 
 /**
  * Whether a rejected document is an admitted semantic answer: a query, source read, or diagnostic check that reports

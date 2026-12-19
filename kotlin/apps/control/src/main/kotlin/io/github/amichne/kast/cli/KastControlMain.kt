@@ -1,7 +1,6 @@
 package io.github.amichne.kast.cli
 
 import io.github.amichne.kast.appserver.query.PublicToolContract
-import io.github.amichne.kast.cli.mcp.KastMcpMain
 import io.github.amichne.kast.cli.publicshell.KastPublicCliMain
 import io.github.amichne.kast.cli.publicshell.PublicCliCommand
 import io.github.amichne.kast.cli.publicshell.PublicCliInput
@@ -33,10 +32,7 @@ object KastControlMain {
         ControlStageTrace.configure(environment)
         ControlStageTrace.record(ControlStage.PROCESS_START, ControlStageOutcome.CREATED, started)
         when (val admitted = admitNativeControlInvocation(arguments.toList())) {
-            is Refinement.Rejected -> {
-                System.err.println("kast: unsupported internal entrypoint")
-                exitProcess(2)
-            }
+            is Refinement.Rejected -> unsupportedEntry()
             is Refinement.Refined -> {
                 val invocation = admitted.value
                 val args = invocation.arguments.toTypedArray()
@@ -48,7 +44,7 @@ object KastControlMain {
                     }
                     NativeControlEntry.QUERY -> KastPublicCliMain.main(args)
                     NativeControlEntry.JQ -> PublicJqWorker.main(args)
-                    NativeControlEntry.MCP -> KastMcpMain.main(args)
+                    NativeControlEntry.RETIRED_MCP -> unsupportedEntry()
                     NativeControlEntry.SERVICE -> KastServiceMain.main(args)
                     NativeControlEntry.DAEMON -> KastDaemonMain.main(args)
                     NativeControlEntry.INSTALLER -> io.github.amichne.kast.cli.main(args)
@@ -59,7 +55,12 @@ object KastControlMain {
     }
 }
 
-/** Load command parsing, query planning and MCP initialization once during installation. Only help reaches stdout. */
+private fun unsupportedEntry(): Nothing {
+    System.err.println("kast: unsupported internal entrypoint")
+    exitProcess(2)
+}
+
+/** Load command parsing and query planning once during installation. Only help reaches stdout. */
 private fun trainControlArchive() {
     runManagement(arrayOf("--help"))
     val parsed = parsePublicCliArguments(listOf("query", "plan", "--name", "Kast", "--json"))
@@ -71,7 +72,6 @@ private fun trainControlArchive() {
     val admitted = PublicToolContract.admit(PublicToolIdentity.QUERY_SYMBOLS, input.arguments, command.catalog)
     check(admitted is Refinement.Refined)
     check(preparePlan(admitted.value).exit == PublicShellExit.COMPLETE)
-    KastMcpMain.trainArchive()
 }
 
 private fun coordinatedQueryInstallation(

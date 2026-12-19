@@ -16,9 +16,9 @@ and Linux x86-64, the platforms that `install.sh` supports. It also covers
 Gradle repositories with Kotlin or Java sources, within the Java limits that
 the public documentation states, and the documented IntelliJ platform line.
 
-The Kast MCP server can change source. `kast agent install` adds it unless you
-pass `--without-mcp`. Its `add_declaration` and `replace_body` tools write to
-Kotlin files in the workspace, verify the result, and return a receipt.
+Two Kast commands can change source: `kast edit add-declaration` and
+`kast edit replace-body`. Each writes to Kotlin files in the workspace, verifies
+the result, and prints a change receipt. Kast has no MCP server.
 
 The release gate admits exact archive digests before publication. A checksum
 proves that the bytes match the admitted archive. It does not prove semantic

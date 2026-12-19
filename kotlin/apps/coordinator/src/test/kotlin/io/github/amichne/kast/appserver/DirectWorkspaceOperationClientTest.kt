@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
 
-class McpWorkspaceOperationClientTest {
+class DirectWorkspaceOperationClientTest {
     @Test
     fun `health preparation waits for the single native operation and preserves a blocked reason`() = runTest {
         val root = canonicalRootFixture(Path.of("/workspace"))
@@ -39,7 +39,7 @@ class McpWorkspaceOperationClientTest {
                 },
             )
         val session =
-            McpWorkspaceOperationClient(
+            DirectWorkspaceOperationClient(
                 DaemonOperationClient { _, _ -> error("health preparation cannot send a semantic operation") },
                 preparations,
             )
@@ -68,7 +68,7 @@ class McpWorkspaceOperationClientTest {
         val response = CompletableDeferred<IdeLifecycleResult>()
         val preparations = WorkspacePreparations(this, { response.await() })
         val session =
-            McpWorkspaceOperationClient(
+            DirectWorkspaceOperationClient(
                 DaemonOperationClient { _, _ -> error("no semantic operation expected") },
                 preparations,
             )
@@ -125,7 +125,7 @@ class McpWorkspaceOperationClientTest {
                 ): IdeLifecycleResult = error("close was not requested")
             }
         val session =
-            McpWorkspaceOperationClient(
+            DirectWorkspaceOperationClient(
                 DaemonOperationClient { _, _ -> error("semantic read was not requested") },
                 null,
                 lifecycle,
@@ -133,7 +133,7 @@ class McpWorkspaceOperationClientTest {
 
         assertEquals(inspected, session.lifecycle(request))
         assertEquals(request, observedRequest)
-        assertEquals("kast-mcp", observedClient)
+        assertEquals("kast-cli", observedClient)
     }
 
     @Test
@@ -157,7 +157,7 @@ class McpWorkspaceOperationClientTest {
                 observer = WorkspacePreparationObserver { events += it },
             )
         val session =
-            McpWorkspaceOperationClient(DaemonOperationClient { _, _ -> error("no read requested") }, preparations)
+            DirectWorkspaceOperationClient(DaemonOperationClient { _, _ -> error("no read requested") }, preparations)
 
         assertEquals(Refinement.Refined(Unit), session.start(root))
         assertEquals(Refinement.Refined(Unit), session.start(root))

@@ -32,7 +32,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 
 /** The caller owns preparation jobs and closes them when its request or session ends. */
-class PreparedMcpWorkspace
+class PreparedDirectWorkspace
 internal constructor(
     val client: DaemonOperationClient,
     val host: ObservedHost,
@@ -47,7 +47,7 @@ internal constructor(
         }
 }
 
-class McpWorkspaceOperationClient
+class DirectWorkspaceOperationClient
 internal constructor(
     private val delegate: DaemonOperationClient,
     private val preparations: WorkspacePreparations?,
@@ -59,7 +59,7 @@ internal constructor(
     private val managed: InstalledWorkspacePreparation? = null,
 ) : DaemonOperationClient by delegate, AutoCloseable {
     /** The returned client retains this exact ready incarnation and cannot prepare a replacement. */
-    suspend fun prepared(root: CanonicalRoot): Refinement<PreparedMcpWorkspace, DaemonOperationFailure> =
+    suspend fun prepared(root: CanonicalRoot): Refinement<PreparedDirectWorkspace, DaemonOperationFailure> =
         when (val owner = managed) {
             null -> Refinement.Rejected(DaemonOperationFailure.Host(ExistingIdeFailure.CONFIGURATION_REJECTED))
             else ->
@@ -67,8 +67,8 @@ internal constructor(
                     is Refinement.Rejected -> Refinement.Rejected(ready.failure.daemonFailure())
                     is Refinement.Refined ->
                         Refinement.Refined(
-                            PreparedMcpWorkspace(
-                                mcpDemandClient(ready.value.demand),
+                            PreparedDirectWorkspace(
+                                directDemandClient(ready.value.demand),
                                 ready.value.host,
                                 ready.value.preparationId.value.toString(),
                                 ready.value.confirmReady,
@@ -87,7 +87,7 @@ internal constructor(
     }
 
     /** Explicit session lifecycle effect; semantic reads never call this path. */
-    fun lifecycle(request: WorkspaceLifecycleRequest): IdeLifecycleResult = lifecycle.execute(request, "kast-mcp")
+    fun lifecycle(request: WorkspaceLifecycleRequest): IdeLifecycleResult = lifecycle.execute(request, "kast-cli")
 
     fun preparationAllowance(): Refinement<io.github.amichne.kast.kernel.ElapsedTimeAllowance, DaemonOperationFailure> =
         if (preparations == null)
@@ -145,41 +145,41 @@ internal constructor(
     }
 }
 
-/** Session-owned MCP adapter. The existing IDEA lifecycle and compiler host retain semantic authority. */
-fun mcpWorkspaceOperationClient(home: Path, environment: Map<String, String>): McpWorkspaceOperationClient =
-    configuredMcpWorkspaceOperationClient(home, InstalledSavedConfigurationIngress.load(environment))
+/** Session-owned direct tool adapter. The existing IDEA lifecycle and compiler host retain semantic authority. */
+fun directWorkspaceOperationClient(home: Path, environment: Map<String, String>): DirectWorkspaceOperationClient =
+    configuredDirectWorkspaceOperationClient(home, InstalledSavedConfigurationIngress.load(environment))
 
 /** Explicit workspace waiting includes that physical workspace's saved configuration overlay. */
-fun mcpWorkspaceOperationClient(
+fun directWorkspaceOperationClient(
     home: Path,
     environment: Map<String, String>,
     installation: Path,
     workspace: CanonicalRoot,
-): McpWorkspaceOperationClient =
-    configuredMcpWorkspaceOperationClient(
+): DirectWorkspaceOperationClient =
+    configuredDirectWorkspaceOperationClient(
         home,
         InstalledWorkspaceConfigurationIngress.load(installation, workspace.path, environment),
     )
 
 @Suppress("LongMethod")
-private fun configuredMcpWorkspaceOperationClient(
+private fun configuredDirectWorkspaceOperationClient(
     home: Path,
     saved: SavedConfigurationIngress,
-): McpWorkspaceOperationClient {
+): DirectWorkspaceOperationClient {
     val sources =
         when (saved) {
             is SavedConfigurationIngress.Loaded -> saved.sources
-            is SavedConfigurationIngress.Rejected -> return rejectedMcpConfiguration()
+            is SavedConfigurationIngress.Rejected -> return rejectedDirectConfiguration()
         }
     val config =
         when (val resolved = ResolvedKastConfiguration.resolve(sources)) {
             is Refinement.Refined -> resolved.value
-            is Refinement.Rejected -> return rejectedMcpConfiguration()
+            is Refinement.Rejected -> return rejectedDirectConfiguration()
         }
-    val preparation = InstalledWorkspacePreparation(home, config, "kast-mcp")
+    val preparation = InstalledWorkspacePreparation(home, config, "kast-cli")
     val delegate = DaemonOperationClient { root, call ->
         val operation =
-            when (val admitted = mcpOperation(call)) {
+            when (val admitted = directOperation(call)) {
                 is Refinement.Refined -> admitted.value
                 is Refinement.Rejected ->
                     return@DaemonOperationClient DaemonOperationResult.Rejected(
@@ -193,7 +193,7 @@ private fun configuredMcpWorkspaceOperationClient(
             }
         runBlocking { selected.query(root, operation) }.daemonResult()
     }
-    return McpWorkspaceOperationClient(
+    return DirectWorkspaceOperationClient(
         delegate,
         preparation.operations,
         preparation.lifecycle,
@@ -202,8 +202,8 @@ private fun configuredMcpWorkspaceOperationClient(
     )
 }
 
-private fun mcpDemandClient(demand: WorkspaceDemand): DaemonOperationClient = DaemonOperationClient { root, call ->
-    when (val operation = mcpOperation(call)) {
+private fun directDemandClient(demand: WorkspaceDemand): DaemonOperationClient = DaemonOperationClient { root, call ->
+    when (val operation = directOperation(call)) {
         is Refinement.Rejected ->
             DaemonOperationResult.Rejected(
                 DaemonOperationClientRejection.Server(DaemonOperationFailure.Host(operation.failure))
@@ -214,7 +214,7 @@ private fun mcpDemandClient(demand: WorkspaceDemand): DaemonOperationClient = Da
 
 private fun WorkspaceDemandResult.daemonResult(): DaemonOperationResult =
     when (this) {
-        is WorkspaceDemandResult.Native -> mcpResult(exchange)
+        is WorkspaceDemandResult.Native -> directResult(exchange)
         is WorkspaceDemandResult.Rejected ->
             DaemonOperationResult.Rejected(DaemonOperationClientRejection.Server(failure.daemonFailure()))
     }
@@ -225,8 +225,8 @@ private fun WorkspaceDemandFailure.daemonFailure(): DaemonOperationFailure =
         is WorkspaceDemandFailure.Operation -> DaemonOperationFailure.Workspace(id.toString(), cause)
     }
 
-private fun rejectedMcpConfiguration() =
-    McpWorkspaceOperationClient(
+private fun rejectedDirectConfiguration() =
+    DirectWorkspaceOperationClient(
         DaemonOperationClient { _, _ ->
             DaemonOperationResult.Rejected(
                 DaemonOperationClientRejection.Server(
@@ -238,33 +238,33 @@ private fun rejectedMcpConfiguration() =
         WorkspaceLifecycleClient.Unavailable,
     )
 
-private val mcpPreparers = canonicalCliRequestPreparers()
+private val directPreparers = canonicalCliRequestPreparers()
 
 @Suppress("CognitiveComplexMethod", "LongMethod")
-internal fun mcpOperation(call: DaemonOperationCall): Refinement<ExistingIdeOperation, ExistingIdeFailure> {
+internal fun directOperation(call: DaemonOperationCall): Refinement<ExistingIdeOperation, ExistingIdeFailure> {
     val prepared =
         when (call) {
             is DaemonOperationCall.PublicTool ->
                 when (val canonical = call.tool.canonical) {
-                    is PublicToolCanonical.Query -> mcpPreparers.queryRun.prepare(canonical.request)
-                    is PublicToolCanonical.Source -> mcpPreparers.sourceRead.prepare(canonical.request)
-                    is PublicToolCanonical.Diagnostics -> mcpPreparers.diagnosticCheck.prepare(canonical.request)
+                    is PublicToolCanonical.Query -> directPreparers.queryRun.prepare(canonical.request)
+                    is PublicToolCanonical.Source -> directPreparers.sourceRead.prepare(canonical.request)
+                    is PublicToolCanonical.Diagnostics -> directPreparers.diagnosticCheck.prepare(canonical.request)
                     is PublicToolCanonical.Change ->
                         return Refinement.Rejected(ExistingIdeFailure.OPERATION_UNSUPPORTED)
                 }
             is DaemonOperationCall.Canonical ->
                 when (val read = call.read) {
-                    is DaemonCanonicalRead.SourceRead -> mcpPreparers.sourceRead.prepare(read.request)
+                    is DaemonCanonicalRead.SourceRead -> directPreparers.sourceRead.prepare(read.request)
                     DaemonCanonicalRead.DeclaredEffectsCheck ->
-                        mcpPreparers.declaredEffectsCheck.prepare(DeclaredEffectsCheckRequest)
+                        directPreparers.declaredEffectsCheck.prepare(DeclaredEffectsCheckRequest)
                 }
             DaemonOperationCall.WorkspaceStatus -> return Refinement.Refined(ExistingIdeOperation.Status)
             DaemonOperationCall.PrepareWorkspace -> return Refinement.Rejected(ExistingIdeFailure.OPERATION_UNSUPPORTED)
             is DaemonOperationCall.Change ->
                 when (val action = call.action) {
-                    is DaemonChangeAction.Plan -> mcpPreparers.changePlan.prepare(action.request)
-                    is DaemonChangeAction.Apply -> mcpPreparers.changeApply.prepare(action.request)
-                    is DaemonChangeAction.Recover -> mcpPreparers.changeRecover.prepare(action.request)
+                    is DaemonChangeAction.Plan -> directPreparers.changePlan.prepare(action.request)
+                    is DaemonChangeAction.Apply -> directPreparers.changeApply.prepare(action.request)
+                    is DaemonChangeAction.Recover -> directPreparers.changeRecover.prepare(action.request)
                 }
         }
     val request =
@@ -277,13 +277,13 @@ internal fun mcpOperation(call: DaemonOperationCall): Refinement<ExistingIdeOper
             when (val action = call.action) {
                 is DaemonChangeAction.Plan -> ExistingIdeOperation.Plan.admit(request)
                 is DaemonChangeAction.Apply ->
-                    mcpMutation(
+                    directMutation(
                         request,
                         HostedMutationOperation.CHANGE_APPLY,
                         action.request.planIdentity.value,
                     )
                 is DaemonChangeAction.Recover ->
-                    mcpMutation(
+                    directMutation(
                         request,
                         HostedMutationOperation.CHANGE_RECOVER,
                         action.request.planIdentity.value,
@@ -293,7 +293,7 @@ internal fun mcpOperation(call: DaemonOperationCall): Refinement<ExistingIdeOper
     }
 }
 
-private fun mcpMutation(
+private fun directMutation(
     request: io.github.amichne.kast.protocol.wire.presentation.PreparedOperationRequest,
     kind: HostedMutationOperation,
     identity: String,
@@ -306,7 +306,7 @@ private fun mcpMutation(
     return ExistingIdeOperation.Mutation.admit(request, kind, plan)
 }
 
-private fun mcpResult(exchange: ExistingIdeExchange): DaemonOperationResult =
+private fun directResult(exchange: ExistingIdeExchange): DaemonOperationResult =
     when (exchange) {
         is ExistingIdeExchange.Received -> DaemonOperationResult.Complete(exchange.document)
         is ExistingIdeExchange.HostRejected -> DaemonOperationResult.OperationRejected(exchange.document)

@@ -92,7 +92,6 @@ def validate_authority(authority: dict) -> None:
             raise ValueError(f'Invalid public tool loading policy: {tool["name"]}')
     support_bindings = {
         'workspace_lifecycle': ('WorkspaceLifecycleToolInput', ['APP_SERVER']),
-        'health_check': ('McpHealthRequest', ['MCP']),
     }
     if {tool['name'] for tool in support} != set(support_bindings):
         raise ValueError('Support tools must have complete, known bindings')
@@ -575,7 +574,8 @@ def render_tools(authority: dict) -> dict[Path, str]:
     support_lines = [
         '// Generated from tools.schema.json by packaging/internal/query/generate-public-query.py. Do not edit.\n',
         'package io.github.amichne.kast.protocol.registry\n\n',
-        'enum class SupportToolHost {\n    APP_SERVER,\n    MCP,\n}\n\n',
+        # ktfmt drops the trailing comma of an enum with one entry, so the generated text keeps that form.
+        'enum class SupportToolHost {\n    APP_SERVER\n}\n\n',
         'enum class SupportToolIdentity(\n'
         '    val toolName: String,\n'
         '    val description: String,\n'
@@ -583,7 +583,8 @@ def render_tools(authority: dict) -> dict[Path, str]:
         '    val hosts: Set<SupportToolHost>,\n'
         ') {\n',
     ]
-    for tool in authority['supportTools']:
+    support_tools = authority['supportTools']
+    for tool in support_tools:
         description = kotlin_description_literals(tool['description'])
         hosts = ', '.join('SupportToolHost.' + host for host in tool['hosts'])
         support_lines.append(
@@ -592,7 +593,7 @@ def render_tools(authority: dict) -> dict[Path, str]:
             f'        {description},\n'
             f'        {json.dumps(tool["binding"])},\n'
             f'        setOf({hosts}),\n'
-            '    ),\n'
+            + ('    )\n' if len(support_tools) == 1 else '    ),\n')
         )
     support_lines.append('}\n')
     outputs[ROOT / 'kotlin/protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/SupportToolIdentity.kt'] = ''.join(support_lines)

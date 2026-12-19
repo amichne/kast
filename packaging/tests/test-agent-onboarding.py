@@ -178,31 +178,6 @@ class AgentOnboardingTest(unittest.TestCase):
                 self.assertEqual("", result.stdout)
                 self.assertEqual("INVALID_EVENT", json.loads(result.stderr)["outcome"])
 
-    def test_mcp_launcher_runs_native_entry_with_minimal_host_path(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            home = Path(temporary).resolve() / "home"
-            binary = home / ".local/bin/kast"
-            binary.parent.mkdir(parents=True)
-            binary.write_text(
-                f"#!{sys.executable}\n"
-                "import sys\n"
-                "assert sys.argv[1:] == ['--internal-entrypoint=mcp'], sys.argv\n"
-                "print('native-mcp')\n"
-            )
-            binary.chmod(0o755)
-            server = json.loads((PLUGIN / "mcp.json").read_text())["mcpServers"]["kast"]
-            result = subprocess.run(
-                [server["command"], *server["args"]],
-                env={"HOME": str(home), "PATH": "/usr/bin:/bin"},
-                capture_output=True,
-                text=True,
-                check=False,
-                timeout=10,
-            )
-            self.assertEqual(0, result.returncode, result.stderr)
-            self.assertEqual("native-mcp\n", result.stdout)
-            self.assertEqual("", result.stderr)
-
     def test_context_script_uses_python39_syntax_without_runtime_dependencies(self):
         source = (PLUGIN / "hooks/session_start.py").read_text()
         ast.parse(source, feature_version=(3, 9))

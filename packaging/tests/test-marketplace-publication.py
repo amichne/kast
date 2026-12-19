@@ -20,9 +20,9 @@ import publish_marketplace as publisher
 
 VERSION = "0.0.7"
 PUBLIC = "1.2.3"
-RECIPE = "compositions/mcp/plugins/kast/skills/kast/scripts/kast-recipe"
-CODEX = "compositions/mcp/.agents/plugins/marketplace.json"
-CLAUDE = "compositions/mcp/.claude-plugin/marketplace.json"
+RECIPE = "plugins/kast/skills/kast/scripts/kast-recipe"
+CODEX = ".agents/plugins/marketplace.json"
+CLAUDE = ".claude-plugin/marketplace.json"
 
 
 def digest(raw: bytes) -> str:
@@ -44,7 +44,6 @@ def default_entries() -> dict[str, tuple[bytes, int]]:
         CODEX: (b'{"name":"kast"}\n', 0o644),
         CLAUDE: (b'{"name":"kast"}\n', 0o644),
         RECIPE: (b"#!/bin/sh\n", 0o755),
-        "plugins/kast/skills/kast/scripts/kast-recipe": (b"other composition\n", 0o755),
     }
 
 
@@ -161,7 +160,7 @@ class AdmissionTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             return publisher.admit(PUBLIC, source, Path(directory))
 
-    def test_mapped_release_yields_the_mcp_composition_with_its_identity(self) -> None:
+    def test_mapped_release_yields_the_single_composition_with_its_identity(self) -> None:
         archive = marketplace_zip(default_entries())
         source = release(setup_bundle(archive))
         admitted = self.admit(source)
@@ -219,10 +218,18 @@ class AdmissionTest(unittest.TestCase):
         )
 
     def test_an_entry_that_escapes_the_composition_is_rejected(self) -> None:
-        entries = {**default_entries(), "compositions/mcp/../../outside": (b"x", 0o644)}
+        entries = {**default_entries(), "plugins/../../outside": (b"x", 0o644)}
         admitted = self.admit(release(setup_bundle(marketplace_zip(entries))))
         assert isinstance(admitted, publisher.Rejected)
         self.assertIs(admitted.failure, publisher.Failure.ENTRY_INVALID)
+
+    def test_an_archive_with_a_second_composition_is_rejected(self) -> None:
+        entries = {**default_entries(), f"compositions/mcp/{CLAUDE}": (b"{}\n", 0o644)}
+        admitted = self.admit(release(setup_bundle(marketplace_zip(entries))))
+        self.assertEqual(
+            admitted,
+            publisher.Rejected(publisher.Failure.ENTRY_INVALID, f"compositions/mcp/{CLAUDE}"),
+        )
 
     def test_an_unmapped_release_has_no_bundle_request(self) -> None:
         source = ScriptedRelease({})

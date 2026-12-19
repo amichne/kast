@@ -3,11 +3,11 @@ package io.github.amichne.kast.cli.rpc
 import io.github.amichne.kast.appserver.BrokerOperationalLimits
 import io.github.amichne.kast.appserver.query.PublicToolInputFailure
 import io.github.amichne.kast.cli.CliExit
-import io.github.amichne.kast.cli.mcp.McpChangePhase
-import io.github.amichne.kast.cli.mcp.McpStructuredResults
+import io.github.amichne.kast.cli.direct.ControlledEditPhase
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.registry.OperationExecutionBudget
 import io.github.amichne.kast.protocol.registry.PUBLIC_TOOL_CONTRACT_VERSION
+import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import java.nio.charset.CharacterCodingException
 import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
@@ -17,8 +17,8 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 
 /** The public CLI's closed reply document and its finite failures. */
-internal fun presentToolRpcExit(name: String, exit: CliExit): ToolRpcReply =
-    presentToolRpcExit(exit) { McpStructuredResults.validatesSemantic(name, it) }
+internal fun presentToolRpcExit(identity: PublicToolIdentity, exit: CliExit): ToolRpcReply =
+    presentToolRpcExit(exit) { ToolResults.validatesSemantic(identity, it) }
 
 /** [validates] admits a semantic document against the schema its operation owns. */
 internal fun presentToolRpcExit(exit: CliExit, validates: (JsonObject) -> Boolean): ToolRpcReply {
@@ -36,7 +36,7 @@ internal fun presentToolRpcExit(exit: CliExit, validates: (JsonObject) -> Boolea
             is CliExit.PublicInputRejected -> true
             is CliExit.Complete,
             is CliExit.Qualified,
-            is CliExit.OperationRejected -> validates(document) && McpStructuredResults.matchesExit(exit, document)
+            is CliExit.OperationRejected -> validates(document) && ToolResults.matchesExit(exit, document)
             is CliExit.Delegated -> false
         }
     if (!admitted) return ToolRpcReply.Rejected(ToolRpcFailure.INVALID_RESULT)
@@ -108,7 +108,7 @@ internal data class ToolRpcCatalog(
     @Required
     val callTimeoutMillis: Long =
         OperationExecutionBudget.WORKSPACE_READINESS.value +
-            McpChangePhase.entries.size * OperationExecutionBudget.SEMANTIC_READ.operation.value,
+            ControlledEditPhase.entries.size * OperationExecutionBudget.SEMANTIC_READ.operation.value,
     @Required val maxResponseBytes: Int = BrokerOperationalLimits.maximumToolRpcResponseBytes,
     /** Optional transport capability; absence in an older catalog selects one-shot calls. */
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.ALWAYS)

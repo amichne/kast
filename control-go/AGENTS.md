@@ -114,7 +114,7 @@ Read the [tracer evidence](../docs/reviews/go-frontend-tracer.md) for the measur
 - After a signal, wait `installGrace` for the installation, so the view restores the cursor before the process ends.
 - Change agent configuration only through the agent's own commands. Never write its files.
 - Read an agent's lists before an effect on it. An unreadable or absent list is a failure, never an empty one.
-- An installation replaces any marketplace, plugin, or MCP server named `kast`. A removal rejects a marketplace whose path is not a Control layout.
+- An installation replaces any marketplace or plugin named `kast`, and removes an MCP server entry named `kast` that an earlier Control registered. A removal rejects a marketplace whose path is not a Control layout.
 - Report success only when the agent then names this layout at this version.
 - A refresh changes only an agent that already has a Control layout. `kast upgrade` and the installer run it.
 - Without agent names, use every agent on the `PATH`. Ask first when a terminal can answer. An end of input selects nothing.

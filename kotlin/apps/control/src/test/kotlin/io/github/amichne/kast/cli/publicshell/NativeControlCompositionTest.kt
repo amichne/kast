@@ -1,7 +1,6 @@
 package io.github.amichne.kast.cli.publicshell
 
 import io.github.amichne.kast.appserver.query.PublicToolContract
-import io.github.amichne.kast.cli.mcp.McpInitializeResult
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
@@ -52,7 +51,7 @@ class NativeControlCompositionTest {
         }
 
     @Test
-    fun `archive training loads planning and MCP without a workspace`(@TempDir directory: Path) =
+    fun `archive training loads planning without a workspace`(@TempDir directory: Path) =
         NativePublicFixture(directory).use { fixture ->
             val help = run(fixture.payload, fixture.home, "management", "--help")
             assertEquals(0, help.first, help.second)
@@ -60,9 +59,8 @@ class NativeControlCompositionTest {
             val options = listOf("-XX:DumpLoadedClassList=$list")
             assertEquals(help, run(fixture.payload, fixture.home, "archive-training", options = options))
             val loaded = Files.readAllLines(list).map { it.substringBefore(' ') }.toSet()
-            for (type in listOf(PublicToolContract::class.java, McpInitializeResult::class.java)) {
-                assertTrue(type.name.replace('.', '/') in loaded, "Archive training missed ${type.name}")
-            }
+            val type = PublicToolContract::class.java
+            assertTrue(type.name.replace('.', '/') in loaded, "Archive training missed ${type.name}")
             assertEquals(2, run(fixture.payload, fixture.home, "archive-training", "query").first)
         }
 

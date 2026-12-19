@@ -101,6 +101,8 @@ class PublicCliDiscoveryTest {
                 "source.read",
                 "diagnostic.check",
                 "declared-effects.check",
+                "edit.add-declaration",
+                "edit.replace-body",
                 "describe",
             ),
             result.getValue("content").jsonArray.map { it.jsonObject.getValue("command").jsonPrimitive.content },
@@ -291,6 +293,4 @@ private fun document(
         )
         .jsonObject
 
-private fun exampleIdentity(command: PublicCliCommandId): PublicToolIdentity =
-    if (command == PublicCliCommandId.DIAGNOSTIC_CHECK) PublicToolIdentity.CHECK_DIAGNOSTICS
-    else PublicToolIdentity.QUERY_SYMBOLS
+private fun exampleIdentity(command: PublicCliCommandId): PublicToolIdentity = command.toolIdentity()

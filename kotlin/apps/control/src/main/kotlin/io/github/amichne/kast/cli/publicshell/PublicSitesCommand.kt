@@ -88,7 +88,7 @@ internal fun invokeComposite(
 ): PublicPreparedOutput =
     when {
         session.admission() != InstalledToolAdmission.AVAILABLE -> publicFailure(ToolRpcFailure.INSTALLATION_STOPPED)
-        !session.supports(PublicToolIdentity.QUERY_SYMBOLS.toolName) -> publicFailure(ToolRpcFailure.UNKNOWN_TOOL)
+        !session.supports(PublicToolIdentity.QUERY_SYMBOLS) -> publicFailure(ToolRpcFailure.UNKNOWN_TOOL)
         else ->
             when (val root = session.root()) {
                 is CanonicalRootDiscovery.Rejected -> publicFailure(ToolRpcFailure.OUT_OF_SCOPE)
@@ -125,7 +125,7 @@ internal fun sessionSitesTool(session: KastDirectToolSession): SitesTool = Sites
         }
         is Refinement.Refined -> {
             val exit = session.invokeAdmitted(admitted.value)
-            val reply = presentToolRpcExit(admitted.value.identity.toolName, exit)
+            val reply = presentToolRpcExit(admitted.value.identity, exit)
             SitesExchange(reply, preparePublicReply(reply, elapsedGrant(admitted.value)).withRuntimeExit(exit))
         }
     }

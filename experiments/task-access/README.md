@@ -1,7 +1,7 @@
 # Task access experiment
 
 The candidate now lives in the [bundled Kast skill](../../agent-tools/skills/kast/SKILL.md).
-The [agent integration guide](../../agent-tools/README.md) describes its default MCP and native adapter routes.
+The [agent integration guide](../../agent-tools/README.md) describes how agents connect to the installed CLI.
 The original tool RPC implementation and its `packaging/task-access` tests were removed with tool RPC.
 The records in this document describe the original contract-17 candidate before promotion.
 

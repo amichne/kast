@@ -1,6 +1,7 @@
 package io.github.amichne.kast.appserver.runtime
 
 import io.github.amichne.kast.appserver.DaemonOperationCall
+import io.github.amichne.kast.appserver.directOperation
 import io.github.amichne.kast.appserver.ide.ExistingIdeClassName
 import io.github.amichne.kast.appserver.ide.ExistingIdeDescriptor
 import io.github.amichne.kast.appserver.ide.ExistingIdeDocuments
@@ -12,7 +13,6 @@ import io.github.amichne.kast.appserver.ide.HostedEndpointOwnerPid
 import io.github.amichne.kast.appserver.ide.HostedMutationOperation
 import io.github.amichne.kast.appserver.ide.HostedPlanIdentity
 import io.github.amichne.kast.appserver.ide.ObservedHost
-import io.github.amichne.kast.appserver.mcpOperation
 import io.github.amichne.kast.appserver.query.PublicToolContract
 import io.github.amichne.kast.distribution.managed.canonicalRootFixture
 import io.github.amichne.kast.kernel.Refinement
@@ -168,7 +168,7 @@ class PreparedWorkspaceReadinessRetryTest {
             val arguments = PublicToolContract.examples(identity).examples.getValue("runByName").value
             val admitted = (PublicToolContract.admit(identity, arguments) as Refinement.Refined).value
             val operations =
-                List(3) { (mcpOperation(DaemonOperationCall.PublicTool(admitted)) as Refinement.Refined).value }
+                List(3) { (directOperation(DaemonOperationCall.PublicTool(admitted)) as Refinement.Refined).value }
             val attempts = mutableMapOf<ExistingIdeOperation, Int>()
             val firstAttempts = CompletableDeferred<Unit>()
             val rejection = fixture.decode(FreshnessDocument(), operations.first())

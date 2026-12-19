@@ -2,7 +2,6 @@ package io.github.amichne.kast.cli.publicshell
 
 import io.github.amichne.kast.appserver.DaemonCanonicalRead
 import io.github.amichne.kast.cli.CliExit
-import io.github.amichne.kast.cli.direct.DirectToolRegistration
 import io.github.amichne.kast.cli.direct.KastDirectToolSession
 import io.github.amichne.kast.distribution.managed.CanonicalRootDiscovery
 import io.github.amichne.kast.distribution.managed.canonicalRootFixture
@@ -183,7 +182,7 @@ class PublicDeclaredEffectsCheckTest {
 
     private fun session(directory: Path, reads: MutableList<DaemonCanonicalRead>, exit: CliExit) =
         KastDirectToolSession(
-            DirectToolRegistration.fromDocuments(emptyList()),
+            emptySet(),
             { CanonicalRootDiscovery.Discovered(canonicalRootFixture(directory)) },
             { error("sets check runs no public tool") },
             beginInvocation = { AutoCloseable {} },

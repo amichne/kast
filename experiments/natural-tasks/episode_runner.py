@@ -383,8 +383,8 @@ def episode(args: argparse.Namespace) -> dict:
     try:
         if kast is not None:
             mark = time.monotonic()
-            # Without MCP the arms differ only by the kast command: no MCP server and no codemode tool.
-            install = subprocess.run([kast, "agent", "install", "pi", "--without-mcp"], capture_output=True, text=True,
+            # The arms differ only by the kast command: Kast ships no MCP server and no codemode tool.
+            install = subprocess.run([kast, "agent", "install", "pi"], capture_output=True, text=True,
                                      env={"HOME": str(real_home), "PATH": episode_path, "PI_CODING_AGENT_DIR": str(root / "agent")})
             (record / "kast-agent-install.log").write_text(install.stdout + "\n--- stderr ---\n" + install.stderr)
             phases["kast_agent_install_seconds"] = round(time.monotonic() - mark, 1)

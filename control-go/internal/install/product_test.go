@@ -50,7 +50,6 @@ func newProduct(version, mark string) *testBuild {
 		files: map[string]payloadMember{
 			"bin/kast":                           {"#!/bin/sh\n# " + mark + "\n", 0o755},
 			"bin/kast-query":                     {"#!/bin/sh\n", 0o755},
-			"bin/kast-mcp":                       {"#!/bin/sh\n", 0o755},
 			"lib/kast-cli.jar":                   {"cli " + mark, 0o644},
 			"share/kast/libexec/kast-management": {"management " + mark, 0o755},
 			"share/kast/a/x":                     {"a", 0o644},

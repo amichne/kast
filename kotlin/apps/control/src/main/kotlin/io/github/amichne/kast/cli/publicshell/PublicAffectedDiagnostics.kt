@@ -39,9 +39,7 @@ internal fun sessionDiagnostics(session: KastDirectToolSession): AffectedDiagnos
     ) {
         is Refinement.Rejected -> AffectedDiagnosticRead.Rejected
         is Refinement.Refined ->
-            affectedDiagnosticRead(
-                presentToolRpcExit(admitted.value.identity.toolName, session.invokeAdmitted(admitted.value))
-            )
+            affectedDiagnosticRead(presentToolRpcExit(admitted.value.identity, session.invokeAdmitted(admitted.value)))
     }
 }
 

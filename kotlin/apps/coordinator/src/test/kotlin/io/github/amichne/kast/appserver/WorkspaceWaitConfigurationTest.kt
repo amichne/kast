@@ -24,7 +24,7 @@ class WorkspaceWaitConfigurationTest {
         Files.writeString(defaultFile, "KAST_WORKSPACE_PREPARATION_WAIT=invalid\n")
         val selected = Files.writeString(root.resolve("selected-environment"), "KAST_WORKSPACE_PREPARATION_WAIT=41\n")
         val environment = mapOf("KAST_CONFIGURATION_FILE" to selected.toString())
-        val configured = mcpWorkspaceOperationClient(root, environment, installation, workspace)
+        val configured = directWorkspaceOperationClient(root, environment, installation, workspace)
         val bounded = configured.preparationAllowance() as Refinement.Refined
         assertEquals(41L, bounded.value.protocolMillis())
         val identity =
@@ -34,10 +34,10 @@ class WorkspaceWaitConfigurationTest {
         val overlay =
             Files.createDirectories(installation.resolve("config/workspaces/$identity")).resolve("environment")
         Files.writeString(overlay, "KAST_WORKSPACE_PREPARATION_WAIT=indefinite\n")
-        val overlaid = mcpWorkspaceOperationClient(root, environment, installation, workspace)
+        val overlaid = directWorkspaceOperationClient(root, environment, installation, workspace)
         assertEquals(Refinement.Refined(ElapsedTimeAllowance.Unlimited), overlaid.preparationAllowance())
         val overridden =
-            mcpWorkspaceOperationClient(
+            directWorkspaceOperationClient(
                 root,
                 environment + ("KAST_WORKSPACE_PREPARATION_WAIT" to "25"),
                 installation,
@@ -62,10 +62,10 @@ class WorkspaceWaitConfigurationTest {
         val overlay =
             Files.createDirectories(installation.resolve("config/workspaces/$identity")).resolve("environment")
         Files.writeString(overlay, "KAST_WORKSPACE_PREPARATION_WAIT=indefinite\n")
-        val configured = mcpWorkspaceOperationClient(temporary, emptyMap(), installation, workspace)
+        val configured = directWorkspaceOperationClient(temporary, emptyMap(), installation, workspace)
         assertEquals(Refinement.Refined(ElapsedTimeAllowance.Unlimited), configured.preparationAllowance())
         val selected =
-            mcpWorkspaceOperationClient(
+            directWorkspaceOperationClient(
                 temporary,
                 mapOf("KAST_WORKSPACE_PREPARATION_WAIT" to "25"),
                 installation,
@@ -74,7 +74,7 @@ class WorkspaceWaitConfigurationTest {
         val bounded = selected.preparationAllowance() as Refinement.Refined
         assertEquals(25L, bounded.value.protocolMillis())
         Files.writeString(overlay, "KAST_WORKSPACE_PREPARATION_WAIT=invalid\n")
-        val rejected = mcpWorkspaceOperationClient(temporary, emptyMap(), installation, workspace)
+        val rejected = directWorkspaceOperationClient(temporary, emptyMap(), installation, workspace)
         assertEquals(
             Refinement.Rejected(
                 DaemonOperationFailure.Host(

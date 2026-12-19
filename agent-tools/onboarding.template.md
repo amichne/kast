@@ -40,7 +40,6 @@ Before a complete source-use answer, resolve imports, companion qualifiers, and 
 Use an available schema directly; otherwise discover the tool once through the enabled host surface.
 Obey the installed schema. Read only the needed section or named example for unfamiliar shapes.
 
-In Pi, obey the `mcp_servers` section.
 For `codemode` exposure, use `searchTools` and `describeTool` inside `codemode`.
 For deferred exposure, use `tool_search`.
 Disabled host extensions can prevent tool access.
@@ -48,7 +47,7 @@ Disabled host extensions can prevent tool access.
 The first explicit semantic request trusts the exact workspace root and prepares its private Host.
 Use a workspace whose build code the user trusts. Session hooks and discovery grant no trust.
 A session hook prepares a trusted workspace, or a worktree of a trusted checkout, in the background.
-The CLI and MCP use installed runtime bytes without release-server access.
+The CLI uses installed runtime bytes without release-server access.
 Registration and schema admission do not prove semantic readiness.
 Use the first useful operation, not a readiness probe.
 If tools, readiness, or scope block a query, use ordinary reads and state the limitation.
