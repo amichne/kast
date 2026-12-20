@@ -54,3 +54,19 @@ give unknown or nonexistent files no executions. Keep strict errors in the prima
 The full suite would run 10,800 tests across the 20 changes and catch all 578 failures.
 These are projections from complete suite runs. They assume selecting a subset does not
 change behavior. They do not measure time, and the largest changes can dominate the totals.
+
+### Two retrieval comparisons
+
+Also specified before the first submission, after qualifying the cases. After the participant runs,
+score two mechanical ways to pick tests on the same clean checkout. They give context on what
+reasoning about indirect execution can add. Neither is an agent arm or part of the paired tests.
+
+* For text, take every Kotlin file under the module's `src/test` containing the function name at
+  a word boundary immediately followed by `(`. Use the same text rule as the initial case screen.
+* For Kast, run one `kast uses` query at the specified name, file and line within the module.
+  Take the Kotlin files in `src/test` containing the returned uses. Do not expand through callers.
+  Record completeness. Treat an incomplete or unavailable answer as unknown with zero exact credit,
+  even on empty cases. Use the same 180-second command timeout as the agent interface.
+* Keep helper-only files in either result, without consulting the JUnit map to improve a guess.
+  Apply the same file scoring and test projections. Record these comparisons separately from the
+  80 agent sessions. No participant receives these lists.
