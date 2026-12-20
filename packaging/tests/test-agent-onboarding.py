@@ -31,6 +31,14 @@ class AgentOnboardingTest(unittest.TestCase):
         self.assertIn("`kast find NAME...`", lookup)
         self.assertIn("`kast uses --name NAME --file PATH --line LINE`", lookup)
 
+    def test_skill_redirects_library_lookups_to_project_code(self):
+        text = (PLUGIN / "skills/kast/SKILL.md").read_text(encoding="utf-8")
+        lookup = text.split("#topic/declarations\n", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("text matches", lookup)
+        self.assertIn("library type", lookup)
+        self.assertIn("project declaration", lookup)
+        self.assertIn("partial", lookup)
+
     def test_codex_receives_bounded_context_with_absolute_paths(self):
         with tempfile.TemporaryDirectory(prefix="kast context $ literal ") as temporary:
             workspace = Path(temporary).resolve()

@@ -28,6 +28,8 @@ Use the module directory for both flags. `--in` selects declarations. `--relatio
 For a workspace-wide search, including callers in other modules, run `kast find NAME...` from the workspace root.
 Add `--preview` for early matches on stderr. Wait for the final answer before claiming a use or absence.
 Each declaration has a file and line span, such as `src/A.kt lines 12-40`. Kast counts resolved uses and other text matches separately.
+If a library type yields only text matches, keep that result partial. Open a matching file and look up a project declaration that uses the type.
+For example, `kast find EventAdapter` follows uses of the adapter itself.
 Add `--fields lines` to see use lines. Include `tests` to see lines in test files too.
 Kast counts callable references such as `::name` separately from calls. Run `kast uses` to list them.
 The default shows 10 files per list. Totals include omitted entries.
