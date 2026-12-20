@@ -75,7 +75,7 @@ class WorkspaceIndexProjectTest {
                 paths.filter { Files.isRegularFile(it) }.toList().forEach(Files::delete)
             }
             for ((name, bytes) in exported) Files.write(system.resolve(name), bytes)
-            return layout.canSeed(system, selected.project, gradleHome)
+            return layout.prepared(system, selected.project, gradleHome) != null
         }
         val unbuilt = "jar://${'$'}PROJECT_DIR$/build/unbuilt.jar!/"
         assertTrue(seeds(unbuilt))
@@ -87,6 +87,18 @@ class WorkspaceIndexProjectTest {
         assertFalse(seeds("jar://${gradleHome.resolve("caches")}/../escape.jar!/"))
         // A private Gradle home lies under the Host's user home, where this macro would hide its JARs.
         assertFalse(seeds("jar://${'$'}USER_HOME$/.gradle/caches/modules-2/files-2.1/lib.jar!/"))
+        // This dependency lives in a module file, outside the project library table.
+        val module = state.resolve(files.keys.single { it.endsWith("/demo.xml") })
+        Files.writeString(
+            module,
+            """<module><component name="NewModuleRootManager">
+                <orderEntry type="module-library"><library><CLASSES>
+                <root url="jar://${'$'}PROJECT_DIR$/${root.relativize(jar)}!/" />
+                </CLASSES></library></orderEntry></component></module>""",
+        )
+        assertTrue(seeds(unbuilt))
+        Files.delete(jar)
+        assertFalse(seeds(unbuilt))
     }
 
     @Test
@@ -123,7 +135,12 @@ internal fun projectFixture(donor: AdmittedContainer): Map<String, String> =
     projectFixture(donor.state, donor.workspace)
 
 /** A valid project archive whose Gradle binary dependencies are absent on the receiving machine. */
-internal fun cachedLibraryArtifact(store: ContainerStore, donor: AdmittedContainer, zip: Path): List<Path> {
+internal fun cachedLibraryArtifact(
+    store: ContainerStore,
+    donor: AdmittedContainer,
+    zip: Path,
+    expectedVersion: Int = 2,
+): List<Path> {
     Files.writeString(donor.state.resolve("system/index/saved"), "index")
     val project = projectFixture(donor)
     val table = donor.state.resolve(project.keys.single { it.endsWith("/libraries.xml") })
@@ -144,7 +161,7 @@ internal fun cachedLibraryArtifact(store: ContainerStore, donor: AdmittedContain
     val exported =
         exportWorkspaceIndex(store, donor.owned, zip, WorkspaceSeedScope.WORKSPACE) { Refinement.Refined(Unit) }
             as WorkspaceIndexExport.Exported
-    assertEquals(2, exported.manifest.schemaVersion)
+    assertEquals(expectedVersion, exported.manifest.schemaVersion)
     return listOf(first, second)
 }
 

@@ -19,10 +19,10 @@ import kotlinx.serialization.encodeToString
 
 /**
  * Saved indexes per IDE distribution and Gradle home. A local capture saves the indexes of a stopped Host in the slot
- * of its Git repository; a checkout outside Git, and an import, use the shared slot. Import can also provide a project
- * model for the original checkout. A local capture also saves the donor's Gradle model, which a sibling of the same
- * repository receives to move to its own root. A seed takes the slot whose donor saves the recipient the most work.
- * Other workspaces receive only the indexes. [WorkspaceSeedSnapshotSlots] names, ranks, and limits the slots.
+ * of its Git repository. A checkout outside Git and an import use the shared slot. A prepared archive can supply its
+ * Gradle model to the original checkout or another checkout with matching build inputs. Local captures also serve
+ * siblings of the same repository. A seed takes the slot whose donor saves the recipient the most work. Other
+ * workspaces receive only the indexes. [WorkspaceSeedSnapshotSlots] names, ranks, and limits the slots.
  */
 internal class WorkspaceSeedSnapshots(
     store: ContainerStore,

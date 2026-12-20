@@ -194,10 +194,11 @@ on a GitHub Linux runner.
 
 ### Start a Claude cloud session from the cloud seed
 
-A Claude cloud session does not run the development image. It restores the
-[cloud seed](../config/cloud-seed/README.md) in its setup script: the Gradle home and the exported
-index of a recent `main` commit, made at the session's own paths. Its first query then skips the
-Gradle download and library indexing.
+A Claude cloud session restores the [cloud seed](../config/cloud-seed/README.md) in its setup script.
+The seed supplies a Gradle home and the portable index of a recent `main` commit. Its first query
+can skip the Gradle download and library indexing. A session with a trusted
+[private archive](../config/cloud-seed/README.md#reuse-a-private-gradle-model-at-another-checkout-path)
+can also reuse the Gradle model when its checkout path changes.
 
 ## Test one behavior at a time
 

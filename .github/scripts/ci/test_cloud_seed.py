@@ -58,6 +58,16 @@ class Index:
 
 
 @dataclass
+class InstalledBuild:
+    sourceRevision: str
+
+
+@dataclass
+class Installation:
+    product: InstalledBuild
+
+
+@dataclass
 class Container:
     workspace: str
 
@@ -234,7 +244,7 @@ esac
             )
         (self.files / "manifest").write_text(manifest)
         result = subprocess.run(
-            ["bash", SCRIPT, mode, self.checkout],
+            ["bash", SCRIPT, mode, *([self.checkout] if mode == "restore-index" else [])],
             cwd=self.home,
             env={
                 "HOME": str(self.home),
@@ -320,7 +330,77 @@ esac
         self.assertIn("SEED_DIGEST_MISMATCH", self.restore(layer).stderr)
 
     def test_private_models_do_not_enter_a_public_seed(self) -> None:
-        self.assertIn("SEED_INDEX_INVALID", self.restore(self.layer(version=2)).stderr)
+        for version in (2, 3):
+            with self.subTest(version=version):
+                self.assertIn("SEED_INDEX_INVALID", self.restore(self.layer(version=version)).stderr)
+
+    def installed_seed_config(self) -> Descriptor:
+        self.properties.unlink()
+        receipt = self.home / ".local/share/kast/management.json"
+        receipt.parent.mkdir()
+        build = InstalledBuild(self.labels["io.github.amichne.kast.seed.kast-commit"])
+        receipt.write_text(json.dumps(asdict(Installation(build))))
+        return self.blob(json.dumps(asdict(self.image)).encode(), "config.v1+json")
+
+    def test_private_restore_requires_gradle_layers_before_the_index(self) -> None:
+        manifest = Manifest(self.installed_seed_config(), [self.layer()])
+        (self.files / "manifest").write_text(json.dumps(asdict(manifest)))
+        private = self.checkout / "prepared.zip"
+        private.write_bytes(b"private")
+        result = self.restore_private(private)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("SEED_LAYERS_INVALID", result.stderr)
+        self.assertFalse((self.home / "invocation").exists())
+
+    def test_private_restore_skips_the_public_index_and_preserves_the_supplied_file(self) -> None:
+        config = self.installed_seed_config()
+        dependencies: list[Descriptor] = []
+        for part in ("wrapper", "modules", "transforms", "rest"):
+            layer = io.BytesIO()
+            with tarfile.open(fileobj=layer, mode="w:gz") as tar:
+                entry = tarfile.TarInfo(str(self.gradle.relative_to("/")) + "/" + part)
+                tar.addfile(entry)
+            dependencies.append(self.blob(layer.getvalue(), "layer.v1.tar+gzip"))
+        public = self.blob(b"must not download the portable copy", "layer.v1.tar+gzip")
+        manifest = Manifest(config, [*dependencies, public])
+        (self.files / "manifest").write_text(json.dumps(asdict(manifest)))
+        private = self.checkout / "private archive.zip"
+        private.write_bytes(b"opaque input for the installed Kast importer")
+        result = self.restore_private(private)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.home / "imported").read_bytes(), private.read_bytes())
+        self.assertEqual(
+            (self.home / "invocation").read_text().splitlines(),
+            ["index", "import", "--workspace", str(ROOT), "--input", str(private), "--json"],
+        )
+        requests = (self.home / "requests").read_text().splitlines()
+        self.assertNotIn(public.digest, requests)
+        self.assertCountEqual(requests[3:], [layer.digest for layer in dependencies])
+        self.assertTrue(all((self.gradle / name).is_file() for name in ("wrapper", "modules", "transforms", "rest")))
+        self.assertEqual(list(self.scratch.iterdir()), [])
+        self.assertCountEqual(self.checkout.iterdir(), [private, self.settings])
+
+    def test_missing_private_archive_fails_before_install_or_download(self) -> None:
+        result = self.restore_private(self.checkout / "missing.zip")
+        self.assertIn("PRIVATE_INDEX_MISSING", result.stderr)
+        self.assertFalse((self.home / "requests").exists())
+        self.assertFalse((self.home / "invocation").exists())
+        self.assertEqual(self.properties.read_text(), "keep=1\n")
+
+    def restore_private(self, archive: Path) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [SCRIPT, "restore", "--private-index", archive],
+            cwd=self.home,
+            env={
+                "HOME": str(self.home),
+                "PATH": f"{self.bin}:{os.environ['PATH']}",
+                "TMPDIR": str(self.scratch),
+                "CLOUD_SEED_TEMP": str(self.checkout),
+            },
+            text=True,
+            capture_output=True,
+            check=False,
+        )
 
     def test_only_the_named_index_can_leave_the_tar(self) -> None:
         self.assertIn("SEED_INDEX_INVALID", self.restore(self.layer(name="../unexpected")).stderr)
