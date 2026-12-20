@@ -83,3 +83,30 @@ improve on both measures. Report by runner. No screening result can serve
 as a comparison baseline. Keep these observations separate from the two
 earlier projects. Neither this design nor short text on failures can
 establish provider cost or success on other projects.
+
+## Checks added before assignment
+
+The original JVM settings built the first six parents. The seventh requires
+the return value checker and unnamed locals. Rebuild all seven with
+`-Xreturn-value-checker=full` and `-XXLanguage:+UnnamedLocalVariables`.
+The three stress loops are marked `@Ignore` upstream. Enable just those
+three tests when replacing the time limits with fixed sample counts. With
+these settings, the seven parent suites passed 542, 561, 574, 586, 593, 596
+and 602 cases respectively. Each has one skip.
+
+Use additional JVM checks to cover gaps in the upstream changes.
+
+| Issue | Added behavior |
+| --- | --- |
+| ISO weeks | Round trips through Java across year boundaries, equality and malformed dates |
+| Construction | Valid leap days, named arguments, subsecond precision, mixed signs and range limits |
+| Parsing | Non-string inputs, normalized periods and incomplete components |
+| Arithmetic | Intermediate calendar gaps, nanosecond boundaries and whole hours |
+| Transition handlers | Policy selection for gaps, overlaps and ordinary times, including offset validation |
+| Injectable zones | Changing the current ID and using an in-memory transition table for an ID unknown to Java |
+| Context parameters | Passing transition policies and explicit offsets through the overloads |
+
+The first ISO week control rejected the reference for throwing
+`IllegalArgumentException` on weekday 8. The upstream contract allows that
+exception. Accept it on this input and keep the narrower format checks on
+the other examples. Retain both sets of controls.

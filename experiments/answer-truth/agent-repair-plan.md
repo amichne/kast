@@ -214,3 +214,26 @@ combinations too. Also divide all measured tokens in a condition, including
 failed attempts, by its verified count. Leave the value undefined if none
 verified. Both summaries are descriptive additions made during the http4k
 runs. The four primary tests and issue selection rules stay the same.
+
+## Compare JUnit parameters across JVMs
+
+The first KotlinPoet grading run on December 20 stopped at the inventory
+check after all 964 required tests passed. The 40 skips matched. JUnit
+includes a builder's default object string in each of 42 names in
+`com.squareup.kotlinpoet.TaggableTest`. The hexadecimal identity changes
+when a new JVM creates the builder.
+
+Preserve the raw JUnit strings and the original digest in the run receipts.
+For comparisons, remove only the `@` and one to eight lowercase hexadecimal
+digits after a known builder class name in these parameterized names.
+For example, compare `javaClassParamFlow[com.squareup.kotlinpoet.FunSpec$Builder@88ac4][jvm]`
+using `javaClassParamFlow[com.squareup.kotlinpoet.FunSpec$Builder][jvm]`.
+Keep the suite, method, parameter type, target, occurrence count and outcome.
+
+The six methods are `builderShouldMakeDefensiveCopy`, `javaClassInkClassOut`,
+`javaClassParamFlow`, `kclassInJavaClassOut`, `kclassParamFlow` and
+`missingShouldBeNull`. The seven builders belong to `AnnotationSpec`,
+`FileSpec`, `FunSpec`, `ParameterSpec`, `PropertySpec`, `TypeAliasSpec` and
+`TypeSpec`. Use this rule for every KotlinPoet inventory, including controls.
+The first submission matched all 1,004 entries with this interpretation.
+No patch or test was changed.
