@@ -1,0 +1,156 @@
+"""Check the unit of analysis, treatment assignments and proof of a verified repair."""
+
+import unittest
+from dataclasses import asdict, replace
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import agent_repairs as study
+from agent_navigation import Runner, Workspace
+
+
+def attempt(task, number, runner, policy, tokens, passed=True):
+    return study.Attempt(
+        id="r011a", task=task, round=number, model=runner.value[0], effort=runner.value[1],
+        policy=policy, kast_commit="a" * 40, version="0.0.1", patch="e" * 64,
+        public="PASS", grade="PASS" if passed else "TEST_FAILED",
+        passed=10 if passed else 9, failed=int(not passed), skipped=1,
+        test_ids="b" * 64, skip_ids="c" * 64, commands=5, clipped=0, queries="-",
+        launch=2, issue=3, actions=2, shell=tokens - 10, semantic=0, feedback=2, reply=1,
+        total=tokens,
+    )
+
+
+class RepairTest(unittest.TestCase):
+    def test_three_repeats_give_one_vote_and_both_success_is_a_subset(self):
+        rows = []
+        for task, source, requested in [("a", [0, 0, 0], [1, 1, 1]),
+                                        ("b", [1, 0, 1], [0, 0, 1]),
+                                        ("c", [1, 1, 1], [1, 1, 1])]:
+            for i in range(3):
+                rows.append(attempt(task, i + 1, Runner.SOL, "source", 100, source[i]))
+                rows.append(attempt(task, i + 1, Runner.SOL, "directed", 50, requested[i]))
+        rows.append(attempt("b", 1, Runner.SOL, "optional", 500))
+        rows.append(attempt("b", 1, Runner.LUNA, "source", 500))
+        result = study.compare(rows, Runner.SOL, "directed")
+        self.assertEqual((result.baseline_verified, result.treatment_verified, result.pairs), (5, 7, 9))
+        self.assertEqual(result.completion, study.Directions(1, 1, 1))
+        self.assertEqual(result.completion.p, 1)
+        self.assertEqual(result.text, study.Directions(3, 0, 0))
+        self.assertEqual(result.text.p, 0.25)
+        self.assertAlmostEqual(result.ratio, 0.5)
+        self.assertEqual((result.both, result.both_lower), (4, 4))
+        self.assertAlmostEqual(result.both_ratio, 0.5)
+
+    def test_equal_products_are_ties_even_with_different_sums(self):
+        rows = [attempt("task", i + 1, Runner.LUNA, arm, tokens, False)
+                for arm, values in (("source", (20, 60, 200)), ("directed", (80, 30, 100)))
+                for i, tokens in enumerate(values)]
+        result = study.compare(rows, Runner.LUNA, "directed")
+        self.assertEqual(result.text, study.Directions(0, 0, 1))
+        self.assertEqual(result.text.p, 1)
+        self.assertAlmostEqual(result.ratio, 1)
+        self.assertIsNone(result.both_ratio)
+        for incomplete in ([], rows[:-1], rows + [rows[-1]], rows[1:3] + rows[4:]):
+            with self.subTest(size=len(incomplete)), self.assertRaises(ValueError):
+                study.compare(incomplete, Runner.LUNA, "directed")
+
+    def test_adjust_all_four_probabilities_in_one_family(self):
+        self.assertEqual(study.holm([0.5, 0.01, 1, 0.012]), [1, 0.04, 1, 0.04])
+        for values in ([0.5], [0, 0, 0, -0.5], [0, 0, 0, 1.5]):
+            with self.assertRaises(ValueError):
+                study.holm(values)
+
+    def test_assignment_rotates_and_source_cannot_call_kast(self):
+        slots = study.assignments(["sse", "mapped"])
+        self.assertEqual(len(slots), 36)
+        self.assertEqual(slots["r011a"], ("sse", 1, Runner.SOL, "source"))
+        self.assertEqual(slots["r011b"], ("sse", 1, Runner.LUNA, "directed"))
+        self.assertEqual(slots["r012a"], ("sse", 2, Runner.LUNA, "optional"))
+        self.assertEqual(slots["r021a"], ("mapped", 1, Runner.LUNA, "optional"))
+        rows = [replace(attempt(*slot, 100), id=key) for key, slot in slots.items()]
+        study.check_schedule(rows, slots)
+        for change in ({"effort": "high"}, {"policy": "directed"}, {"round": 3},
+                       {"task": "mapped"}, {"kast_commit": "f" * 40}, {"version": "0.0.2"}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                study.check_schedule([replace(rows[0], **change), *rows[1:]], slots)
+        for bad in (rows[1:], rows + rows[:1], rows[:-1] + rows[:1]):
+            with self.assertRaises(ValueError):
+                study.check_schedule(bad, slots)
+
+    def test_public_success_is_insufficient_and_skip_identities_must_match(self):
+        task = study.Task("sse", "http4k", Workspace.HTTP4K.revision, "1" * 40, "TEST_FAILED", 1,
+                          10, 1, "b" * 64, "c" * 64, "d" * 64, "e" * 64, "f" * 64)
+        row = attempt("sse", 1, Runner.SOL, "source", 100)
+        row.check(task)
+        failed = replace(row, grade="TEST_FAILED", passed=9, failed=1)
+        failed.check(task)
+        self.assertFalse(failed.verified)
+        broken = replace(row, grade="COMPILE_FAILED", passed=0, test_ids="-", skip_ids="-", skipped=0)
+        broken.check(task)
+        self.assertFalse(broken.verified)
+        for change in ({"grade": "INFRA"}, {"passed": 9}, {"test_ids": "a" * 64},
+                       {"skip_ids": "a" * 64}, {"skipped": 2}, {"patch": "-"},
+                       {"grade": "TEST_FAILED"}, {"grade": "COMPILE_FAILED"},
+                       {"failed": 1}, {"total": 88}, {"clipped": -1}, {"shell": -1},
+                       {"queries": "find=0"}, {"semantic": 1, "shell": 89}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                replace(row, **change).check(task)
+
+    def test_follow_up_uses_only_source_sol_misses_and_never_reuses_a_source_result(self):
+        slots = study.assignments(study.TASKS)
+        excluded_misses = {("sse", Runner.LUNA, "source"), ("sse", Runner.SOL, "directed")}
+        rows = []
+        for key, (task, r, runner, policy) in slots.items():
+            passed = (task, runner, policy) not in excluded_misses
+            if (task, r, runner, policy) == ("mapped", 2, Runner.SOL, "source"):
+                passed = False
+            rows.append(replace(attempt(task, r, runner, policy, 100, passed), id=key))
+        follow_up = study.follow_up_assignments(rows)
+        self.assertEqual(len(follow_up), 18)
+        self.assertEqual(follow_up["f021a"], ("mapped", 1, Runner.LUNA, "focused"))
+        self.assertTrue(set(follow_up).isdisjoint(slots))
+        fresh = [replace(attempt(*slot, 100), id=key) for key, slot in follow_up.items()]
+        study.check_schedule(fresh, follow_up)
+        self.assertEqual(study.compare(fresh, Runner.SOL, "focused").baseline_verified, 3)
+        self.assertEqual(study.compare(fresh, Runner.LUNA, "focused", "directed").baseline_verified, 3)
+        with self.assertRaises(ValueError):
+            study.check_schedule(fresh + [rows[0]], follow_up)
+        with self.assertRaises(ValueError):
+            study.follow_up_assignments(rows[1:])
+
+    def test_records_round_trip_and_reject_missing_or_extra_cells(self):
+        row = attempt("sse", 1, Runner.SOL, "source", 100)
+        header = "\t".join(asdict(row)) + "\n"
+        values = "\t".join(map(str, asdict(row).values()))
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "results.tsv"
+            path.write_text(header + values + "\n")
+            self.assertEqual(study.records(path, study.Attempt), [row])
+            for bad in (header + values + "\tunused", header + values.rsplit("\t", 1)[0],
+                        header.replace("effort", "model") + values, header + values + "x"):
+                with self.assertRaises(ValueError):
+                    path.write_text(bad)
+                    study.records(path, study.Attempt)
+
+    def test_failures_in_a_real_control_are_required(self):
+        task = study.Task("sse", "http4k", Workspace.HTTP4K.revision, "1" * 40, "TEST_FAILED", 1,
+                          10, 1, "b" * 64, "c" * 64, "d" * 64, "e" * 64, "f" * 64)
+        task.check()
+        replace(task, red="COMPILE_FAILED", red_failures=0).check()
+        for change in ({"project": "KotlinPoet"}, {"base": "4" * 40}, {"red": "PASS"}, {"red_failures": 0},
+                       {"passed": 0}, {"skip_ids": "-"}, {"checks": "-"}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                replace(task, **change).check()
+
+    def test_optional_nonuse_and_failed_query_stay_in_the_assigned_groups(self):
+        row = attempt("sse", 1, Runner.SOL, "optional", 100)
+        self.assertEqual(row.calls, ())
+        with self.assertRaises(ValueError):
+            replace(row, queries="help=unexpected").calls
+        used = replace(row, policy="directed", queries="help=0,find=1,uses=0")
+        self.assertEqual(used.calls, (("find", 1), ("uses", 0)))
+
+
+if __name__ == "__main__":
+    unittest.main()

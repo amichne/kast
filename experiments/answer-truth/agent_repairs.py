@@ -1,0 +1,325 @@
+"""Validate sealed repair records and compare policies by issue, separately for each runner."""
+
+import csv
+import math
+import re
+from collections import defaultdict
+from dataclasses import dataclass, fields
+from pathlib import Path
+from statistics import fmean
+
+from agent_navigation import Runner, Workspace
+from review_placement import exact_mcnemar
+
+DATA = Path(__file__).with_name("agent-navigation")
+POLICIES = ("source", "optional", "directed")
+ROUNDS = (1, 2, 3)
+BASES = {
+    "http4k": Workspace.HTTP4K.revision,
+    "KotlinPoet": "0db3e0860028d4145411dae5dbf7179d0dbfc8ee",
+}
+PROJECTS = {
+    "http4k": ("sse", "mapped", "config", "s3", "dynamo", "ses"),
+    "KotlinPoet": ("comments", "ctxorder", "indent", "newlines", "package", "trim",
+                   "extension", "copies", "throws", "ctxname", "aliases", "enum"),
+}
+TASKS = tuple(name for group in PROJECTS.values() for name in group)
+
+
+def digest(value: str, length: int = 64) -> bool:
+    return len(value) == length and bool(re.fullmatch("[0-9a-f]+", value))
+
+
+@dataclass(frozen=True)
+class Task:
+    task: str
+    project: str
+    base: str
+    change: str
+    red: str
+    red_failures: int
+    passed: int
+    skipped: int
+    test_ids: str
+    skip_ids: str
+    prompt: str
+    checks: str
+    reference: str
+
+    def check(self) -> None:
+        if not (self.task in PROJECTS.get(self.project, ()) and self.base == BASES[self.project]
+                and digest(self.change, 40) and self.base != self.change
+                and self.passed > 0 and self.skipped >= 0
+                and ((self.red == "COMPILE_FAILED" and self.red_failures == 0)
+                     or (self.red == "TEST_FAILED" and self.red_failures > 0))
+                and all(map(digest, (self.test_ids, self.skip_ids, self.prompt, self.checks, self.reference)))):
+            raise ValueError(f"Missing or invalid control for {self.task}")
+
+
+@dataclass(frozen=True)
+class Attempt:
+    id: str
+    task: str
+    round: int
+    model: str
+    effort: str
+    policy: str
+    kast_commit: str
+    version: str
+    patch: str
+    public: str
+    grade: str
+    passed: int
+    failed: int
+    skipped: int
+    test_ids: str
+    skip_ids: str
+    commands: int
+    clipped: int
+    queries: str
+    launch: int
+    issue: int
+    actions: int
+    shell: int
+    semantic: int
+    feedback: int
+    reply: int
+    total: int
+
+    @property
+    def verified(self) -> bool:
+        return self.grade == "PASS"
+
+    @property
+    def calls(self) -> tuple[tuple[str, int], ...]:
+        """Count submitted queries, including failures. Help output counts as text only."""
+        if self.queries == "-":
+            return ()
+        result = []
+        for item in self.queries.split(","):
+            if not re.fullmatch(r"[a-zA-Z0-9_-]+=-?[0-9]+", item):
+                raise ValueError(f"Invalid command status for {self.id}")
+            name, code = item.split("=")
+            if name != "help":
+                result.append((name, int(code)))
+        return tuple(result)
+
+    def check(self, task: Task) -> None:
+        if self.task != task.task or not digest(self.patch):
+            raise ValueError(f"Invalid submission {self.id}")
+        checks = [] if self.public == "-" else self.public.split(",")
+        if len(checks) > 2 or set(checks) - {"COMPILED", "PASS", "TEST_FAILED", "COMPILE_FAILED"}:
+            raise ValueError(f"Review public checks for {self.id}")
+        if min(self.passed, self.failed, self.skipped) < 0:
+            raise ValueError(f"Invalid counts for {self.id}")
+        if self.verified:
+            observed = self.passed, self.skipped, self.test_ids, self.skip_ids
+            reference = task.passed, task.skipped, task.test_ids, task.skip_ids
+            if observed != reference or self.failed:
+                raise ValueError(f"Reference suite mismatch for {self.id}")
+        elif self.grade == "TEST_FAILED":
+            if not self.failed or not digest(self.test_ids) or not digest(self.skip_ids):
+                raise ValueError(f"Missing failing test for {self.id}")
+        elif self.grade == "COMPILE_FAILED":
+            if self.passed or self.skipped or self.failed or self.test_ids != "-" or self.skip_ids != "-":
+                raise ValueError(f"Unexpected test results for {self.id}")
+        else:
+            raise ValueError(f"Unresolved grade for {self.id}")
+        parts = (self.launch, self.issue, self.actions, self.shell, self.semantic, self.feedback, self.reply)
+        if min(parts) < 0 or min(self.launch, self.issue, self.actions, self.reply) < 1 or sum(parts) != self.total:
+            raise ValueError(f"Inconsistent token measurements for {self.id}")
+        if self.commands < 2 or not 0 <= self.clipped <= self.commands:
+            raise ValueError(f"Invalid operation counts for {self.id}")
+        if self.policy == "source" and (self.queries != "-" or self.semantic):
+            raise ValueError(f"Source-only group used Kast in {self.id}")
+        if (self.queries == "-") != (self.semantic == 0) or len(self.calls) > self.commands:
+            raise ValueError(f"Inconsistent Kast evidence for {self.id}")
+
+
+type Slot = tuple[str, int, Runner, str]
+
+
+def assignments(tasks: tuple[str, ...]) -> dict[str, Slot]:
+    """Each model takes each policy once per round and starts with each policy once per issue."""
+    slots = {}
+    for n, task in enumerate(tasks, 1):
+        for r in ROUNDS:
+            for offset, letter in enumerate("abcdef"):
+                runner = Runner.SOL if (offset + n + r) % 2 == 0 else Runner.LUNA
+                order = POLICIES if runner == Runner.SOL else POLICIES[::-1]
+                policy = order[(offset // 2 + n + r - 2) % len(order)]
+                slots[f"r{n:02d}{r}{letter}"] = (task, r, runner, policy)
+    return slots
+
+
+def follow_up_assignments(rows: list[Attempt]) -> dict[str, Slot]:
+    """Select by source-only Sol results and retain issue numbers for the rotation."""
+    slots = assignments(TASKS)
+    check_schedule(rows, slots)
+    eligible = {a.task for a in rows if not a.verified and a.policy == "source"
+                and (a.model, a.effort) == Runner.SOL.value}
+    return {"f" + key[1:]: (task, r, runner, "focused" if policy == "optional" else policy)
+            for key, (task, r, runner, policy) in slots.items() if task in eligible}
+
+
+def check_schedule(rows: list[Attempt], slots: dict[str, Slot]) -> None:
+    if len(rows) != len(slots) or {a.id for a in rows} != set(slots):
+        raise ValueError("Expected one observation for every assigned session")
+    if not rows or len({(a.kast_commit, a.version) for a in rows}) != 1:
+        raise ValueError("Analyze each Kast build separately")
+    for a in rows:
+        if not digest(a.kast_commit, 40) or not re.fullmatch(r"\d+\.\d+\.\d+", a.version):
+            raise ValueError(f"Missing Kast revision or version for {a.id}")
+        if slots[a.id] != (a.task, a.round, Runner((a.model, a.effort)), a.policy):
+            raise ValueError(f"Wrong assignment for {a.id}")
+
+
+@dataclass(frozen=True)
+class Directions:
+    better: int
+    worse: int
+    tied: int
+
+    @property
+    def p(self) -> float:
+        return exact_mcnemar(self.better, self.worse)
+
+
+@dataclass(frozen=True)
+class Comparison:
+    pairs: int
+    baseline_verified: int
+    treatment_verified: int
+    completion: Directions
+    text: Directions
+    ratio: float
+    both: int
+    both_lower: int
+    both_ratio: float | None
+
+
+def compare(rows: list[Attempt], runner: Runner, policy: str, baseline: str = "source") -> Comparison:
+    if (policy not in ("optional", "directed", "focused")
+            or baseline not in ("source", "directed") or baseline == policy):
+        raise ValueError("Choose a Kast policy")
+    by_task = defaultdict(dict)
+    for a in rows:
+        if (a.model, a.effort) != runner.value or a.policy not in (baseline, policy):
+            continue
+        cell = a.round, a.policy
+        if cell in by_task[a.task]:
+            raise ValueError(f"Repeated assignment for {a.task}")
+        by_task[a.task][cell] = a
+    if not by_task:
+        raise ValueError("No observations for this runner")
+    required = {(r, arm) for r in ROUNDS for arm in (baseline, policy)}
+    pairs = []
+    completion, text = [], []
+    for task, group in by_task.items():
+        if set(group) != required:
+            raise ValueError(f"Incomplete pairs for {task}")
+        matched = [(group[r, baseline], group[r, policy]) for r in ROUNDS]
+        pairs.extend(matched)
+        completion.append(sum(k.verified - s.verified for s, k in matched))
+        # Compare products as integers. A smaller exchange favors the Kast group.
+        text.append(math.prod(s.total for s, _ in matched) - math.prod(k.total for _, k in matched))
+
+    def directions(values):
+        return Directions(sum(x > 0 for x in values), sum(x < 0 for x in values), values.count(0))
+
+    def ratio(matched):
+        return math.exp(fmean(math.log(k.total / s.total) for s, k in matched))
+
+    both = [(s, k) for s, k in pairs if s.verified and k.verified]
+    return Comparison(len(pairs), sum(s.verified for s, _ in pairs), sum(k.verified for _, k in pairs),
+                      directions(completion), directions(text), ratio(pairs), len(both),
+                      sum(k.total < s.total for s, k in both), ratio(both) if both else None)
+
+
+def holm(values: list[float]) -> list[float]:
+    """One family of two runners times two outcomes for requested use."""
+    if len(values) != 4 or not all(0 <= p <= 1 for p in values):
+        raise ValueError("Expected four valid probabilities")
+    adjusted = [0.0] * len(values)
+    floor = 0.0
+    for rank, i in enumerate(sorted(range(len(values)), key=values.__getitem__)):
+        floor = max(floor, min(1.0, (len(values) - rank) * values[i]))
+        adjusted[i] = floor
+    return adjusted
+
+
+def records[T: (Attempt, Task)](path: Path, kind: type[T]) -> list[T]:
+    columns = fields(kind)
+    rows = []
+    with path.open(newline="", encoding="utf-8") as stream:
+        data = csv.reader(stream, delimiter="\t")
+        if next(data, []) != [f.name for f in columns]:
+            raise ValueError(f"Unexpected columns in {path.name}")
+        for line, raw in enumerate(data, 2):
+            try:
+                rows.append(kind(*(f.type(v) for f, v in zip(columns, raw, strict=True))))
+            except ValueError as exc:
+                raise ValueError(f"Invalid row at {path.name} line {line}") from exc
+    return rows
+
+
+def load(directory: Path = DATA) -> list[Attempt]:
+    tasks = records(directory / "repair-tasks.tsv", Task)
+    if tuple(t.task for t in tasks) != TASKS:
+        raise ValueError("Expected all predeclared tasks in order")
+    controls = {t.task: t for t in tasks}
+    for t in tasks:
+        t.check()
+    rows = records(directory / "repair-runs.tsv", Attempt)
+    check_schedule(rows, assignments(TASKS))
+    for a in rows:
+        a.check(controls[a.task])
+    return rows
+
+
+def follow_up(rows: list[Attempt], directory: Path = DATA) -> list[Attempt]:
+    slots = follow_up_assignments(rows)
+    if not slots:
+        return []
+    new = records(directory / "repair-follow-up.tsv", Attempt)
+    check_schedule(new, slots)
+    controls = {t.task: t for t in records(directory / "repair-tasks.tsv", Task)}
+    for a in new:
+        a.check(controls[a.task])
+        if (a.kast_commit, a.version) != (rows[0].kast_commit, rows[0].version):
+            raise ValueError("The follow-up used a different Kast installation")
+    return new
+
+
+def report(rows: list[Attempt]) -> None:
+    print("Kast", rows[0].version, rows[0].kast_commit)
+    for runner in Runner:
+        group = [a for a in rows if (a.model, a.effort) == runner.value]
+        for policy in POLICIES:
+            assigned = [a for a in group if a.policy == policy]
+            print(*runner.value, policy, len(assigned), "runs,", sum(a.verified for a in assigned),
+                  "verified,", sum(bool(a.calls) for a in assigned), "queried Kast,",
+                  sum(a.total for a in assigned), "tokens")
+    for project, tasks in {"all": TASKS, **PROJECTS}.items():
+        selected = [a for a in rows if a.task in tasks]
+        for runner in Runner:
+            for policy in ("directed", "optional"):
+                print(project, runner.name, policy, compare(selected, runner, policy))
+    tests = {}
+    for runner in Runner:
+        result = compare(rows, runner, "directed")
+        tests[runner.name, "completion"] = result.completion.p
+        tests[runner.name, "text"] = result.text.p
+    for (model, metric), adjusted in zip(tests, holm(list(tests.values())), strict=True):
+        print(model, metric, "p", tests[model, metric], "Holm", adjusted)
+
+
+if __name__ == "__main__":
+    main = load()
+    report(main)
+    fresh = follow_up(main)
+    if fresh:
+        print("Follow-up issues", sorted({a.task for a in fresh}))
+        for model in Runner:
+            for before, after in (("source", "directed"), ("source", "focused"), ("directed", "focused")):
+                print(model.name, before, after, compare(fresh, model, after, before))
