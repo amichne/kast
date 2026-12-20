@@ -108,6 +108,23 @@ def prompt(packet: study.Packet, condition: Condition) -> str:
     return instructions
 
 
+def request(views: Path, condition: Condition, command: str) -> study.Inspection:
+    if condition == Condition.SOURCE:
+        if command in ("skill", "recipes"):
+            raise ValueError("Use a source inspection")
+        return study.inspection(command, study.Arm.SOURCE)
+    folder = views / condition
+    if command in ("skill", "recipes"):
+        page = "SKILL.md" if command == "skill" else "recipes.md"
+        return study.Inspection(command, ("cat", str(folder / page)))
+    req = study.inspection(command, study.Arm.KAST)
+    if req.argv in (("kast", "--help"), ("kast", "-h")):
+        return study.Inspection("help", ("cat", str(folder / "help.txt")))
+    if req.argv[:2] == ("kast", "uses"):
+        return study.Inspection(req.kind, ("sh", str(folder / "scripts/kast-recipe"), *req.argv[1:]))
+    return req
+
+
 def qualify(root: Path, tasks: tuple[study.Packet, ...]) -> None:
     sites = edits.locations()
     references = replica.parse_inventory(edits.REFERENCES.read_text())

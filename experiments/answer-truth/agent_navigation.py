@@ -108,7 +108,7 @@ class Exposure:
 SEMANTIC = {"uses", "query", "find", "callers", "implementations", "callees", "walk"}
 INFORMATION = {"status", "help", "--help", "--version"}
 REVIEW_PASSES = ("review", "clear")
-KAST_STAGES = ("select", "replica", "refactor")
+KAST_STAGES = ("select", "replica", "refactor", "discover")
 TOKENIZED = (*REVIEW_PASSES, *KAST_STAGES)
 RELATION_MODULE = "kotlin/engine/relation/contract"
 
@@ -183,7 +183,8 @@ def exposure(text: str, arm: Arm, *, limited: bool = False, tokenized: bool = Fa
             kind, label = kind.split(".")
             if status == "0":
                 queried.add(label)
-        if kind != "source" and (arm == Arm.SOURCE or kind not in SEMANTIC | INFORMATION):
+        document = tokenized and kind in ("skill", "recipes")
+        if kind != "source" and (arm == Arm.SOURCE or (not document and kind not in SEMANTIC | INFORMATION)):
             raise ValueError(f"Unexpected {arm} command: {kind}")
         if not status.isdecimal() or not length.isdecimal():
             raise ValueError("Expected nonnegative status and byte count")

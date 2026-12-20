@@ -74,10 +74,15 @@ def main(session: Path, command: str) -> int:
         return 0
     if answer.exists():
         raise ValueError("Session already submitted")
-    request = inspection(command, Arm(session.name.rsplit("-", 1)[-1]))
+    name, _, condition = session.name.rsplit("-", 2)
+    if name.startswith("discover"):
+        from agent_discovery import Condition, request as discover
+
+        request = discover(session.parent.parent / "views", Condition(condition), command)
+    else:
+        request = inspection(command, Arm(condition))
     env = (dict(HOME=str(session / "home"), PATH="/usr/local/bin:/usr/bin:/bin", LANG="C.UTF-8", LC_ALL="C.UTF-8")
            if request.kind == "source" else os.environ.copy())
-    name = session.name.rsplit("-", 2)[0]
     workspace = Workspace.for_packet(name)
     checkout = session.parent.parent / workspace.directory
     if request.kind != "source":

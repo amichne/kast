@@ -58,3 +58,46 @@ class DiscoveryTest(unittest.TestCase):
         self.assertEqual(set(first), set(refs) - reserved)
         self.assertEqual(len({t.rsplit(":", 1)[1] for t in second}), 13)
         self.assertFalse(reserved.intersection(first + second))
+
+    def test_source_cannot_read_the_skill_and_the_two_recipes_use_distinct_files(self):
+        base = Path("/views")
+        for command in ("skill", "recipes", "kast --help", "kast uses --name target"):
+            with self.subTest(command=command), self.assertRaises(ValueError):
+                trial.request(base, trial.Condition.SOURCE, command)
+        for arm in (trial.Condition.LOCAL, trial.Condition.INSTALLED):
+            path = base / arm
+            self.assertEqual(trial.request(base, arm, "skill").argv[-1], str(path / "SKILL.md"))
+            self.assertEqual(trial.request(base, arm, "kast --help").argv[-1], str(path / "help.txt"))
+            self.assertEqual(trial.request(base, arm, "kast uses --name f").argv,
+                             ("sh", str(path / "scripts/kast-recipe"), "uses", "--name", "f"))
+            self.assertEqual(trial.request(base, arm, "kast find f"), study.inspection("kast find f", study.Arm.KAST))
+            self.assertEqual(trial.request(base, arm, "rg foo"), study.inspection("rg foo", study.Arm.SOURCE))
+
+    def test_skill_read_counts_as_output_without_counting_as_a_query(self):
+        receipt = study.exposure("skill\t0\t89\t25\nrecipes\t0\t123\t44", study.Arm.KAST, tokenized=True)
+        self.assertEqual((receipt.commands, receipt.output_tokens, receipt.attempts), (2, 69, 0))
+        with self.assertRaises(ValueError):
+            study.exposure("skill\t0\t89\t25", study.Arm.SOURCE, tokenized=True)
+
+    def test_graded_record_binds_the_prompt_answer_and_rejected_edit_to_the_assignment(self):
+        import agent_discovery_report as report
+        from agent_refactor_check import Result
+        from agent_replication import REVISION
+        packet = study.plan(trial.PLAN)[0]
+        sol = study.Runner.SOL
+        arm = trial.Condition.LOCAL
+        version = f"{REVISION} 0.0.5696 {REVISION}"
+        text = "A Some.kt:1,2\nB -\n"
+        events = "skill:0:10:3 uses:0:30:5"
+        raw = report.row(packet, sol, arm, version, events, text, "unapplied", Result.UNAPPLIED, 400, 16)
+        item = report.parse(packet, sol, arm, raw)
+        self.assertEqual(item.text, text)
+        self.assertEqual(item.receipt.output_tokens, 8)
+        self.assertTrue(item.opened("skill"))
+        self.assertEqual(item.receipt.successes, 1)
+        for other in (raw.replace("unapplied", "invalid"), raw.replace("0.0.5696", "bad"),
+                      raw.replace("Some.kt", "Other.kt"), raw.replace("local", "installed")):
+            with self.subTest(other=other), self.assertRaises(ValueError):
+                report.parse(packet, sol, arm, other)
+        with self.assertRaises(ValueError):
+            report.parse(packet, sol, trial.Condition.SOURCE, raw)
