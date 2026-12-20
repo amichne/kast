@@ -203,3 +203,11 @@ class SelectionTest(unittest.TestCase):
             (Runner.LUNA, Arm.SOURCE): (15, 11, 4, 888, 555, 17),
             (Runner.LUNA, Arm.KAST): (15, 18, 0, 814, 509, 17),
         })
+
+    def test_saved_fixture_repeat_does_not_pool_or_replace_original_selections(self):
+        self.assert_saved_selections(selection.fixture_packets(study.plan(selection.TARGETS)), "fixtures.tsv", {
+            (Runner.SOL, Arm.SOURCE): (5, 4, 0, 817, 526, 6),
+            (Runner.SOL, Arm.KAST): (5, 4, 0, 817, 526, 6),
+            (Runner.LUNA, Arm.SOURCE): (1, 14, 0, 757, 483, 6),
+            (Runner.LUNA, Arm.KAST): (2, 70, 1, 442, 312, 6),
+        })
