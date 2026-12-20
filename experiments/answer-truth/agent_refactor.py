@@ -125,7 +125,7 @@ def change(checkout: Path, packet: study.Packet, text: str) -> Change | Rejected
             raise ValueError(f"Unexpected target: {target}")
         changes[(path, int(n))] = (name, label, True)
         for token in proposed[label]:
-            if not re.fullmatch(r"[\w.-]+\.kt:[1-9]\d{0,6}", token):
+            if not study.refactor_site(token):
                 return Rejected(f"Expected File.kt:line for {label}.")
             filename, num = token.split(":")
             if filename not in paths:

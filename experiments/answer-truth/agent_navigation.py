@@ -118,6 +118,10 @@ def relation_site(site: str) -> bool:
                 and not {".", ".."}.intersection(site.split("/")))
 
 
+def refactor_site(site: str) -> bool:
+    return bool(re.fullmatch(r"[\w.-]+\.kt:[1-9]\d{0,6}", site))
+
+
 class Workspace(Enum):
     HTTP4K = ("http4k", nav.REVISION, "jdk21")
     KAST = ("kast-target", "eb0d30c4c03b6ad2b5b928fc8c6ad0506fec284d", "jdk25")
@@ -245,8 +249,13 @@ def pairs(packets: tuple[Packet, ...], records: str, runners: tuple[Runner, ...]
                            limited=name.startswith("budget"), tokenized=name.startswith(TOKENIZED))
         if not receipt.queried.issubset(cells[key].labels):
             raise ValueError(f"Query outside packet {name}")
+        validate = nav.valid_site
+        if name.startswith("replica"):
+            validate = relation_site
+        elif name.startswith("refactor"):
+            validate = refactor_site
         answers = parse_answers("\n".join(lines), cells[key].labels, files=name.startswith("select"),
-                                valid_site=relation_site if name.startswith("replica") else nav.valid_site)
+                                valid_site=validate)
         observed[key] = Submission(build, receipt, answers)
     if cells.keys() != observed.keys():
         raise ValueError(f"Missing sessions: {cells.keys() - observed.keys()}")
@@ -399,14 +408,14 @@ def prompt(packet: Packet, arm: Arm) -> str:
     )
 
 
-def record(session: Path) -> str:
+def record(session: Path, *, initial: bool = False) -> str:
     name, runner, condition = session.name.rsplit("-", 2)
     model, effort = Runner[runner.upper()].value
     version = (session / "version").read_text().strip()
     require_build(version, Workspace.for_packet(name))
-    events = (session / "events").read_text()
+    events = (session / ("initial-events" if initial else "events")).read_text()
     exposure(events, Arm(condition), limited=name.startswith("budget"), tokenized=name.startswith(TOKENIZED))
-    answers = (session / "answer").read_text().splitlines()
+    answers = (session / ("candidate" if initial else "answer")).read_text().splitlines()
     return "\t".join((name, model, effort, condition, version, events.strip().replace("\t", ":").replace("\n", " "),
                       *answers))
 

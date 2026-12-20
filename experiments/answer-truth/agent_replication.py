@@ -161,6 +161,7 @@ if __name__ == "__main__":
     mode.add_argument("--diff", choices=GROUPS)
     mode.add_argument("--logs", type=Path)
     mode.add_argument("--references", type=Path, help="Use the same logs to check callable references separately")
+    mode.add_argument("--unused-references", type=Path, help="References for declarations outside the review")
     args = parser.parse_args()
     if args.prompt:
         _, proposals, plan = frozen()
@@ -177,13 +178,15 @@ if __name__ == "__main__":
     inventory = targets(base)
     if args.diff:
         print(instrument(base, inventory, args.diff), end="")
-    elif args.logs or args.references:
-        logs = args.logs or args.references
+    elif args.logs or args.references or args.unused_references:
+        logs = args.logs or args.references or args.unused_references
         outputs = {g: (logs / f"{g}.log").read_text() for g in GROUPS}
         found = collect(base, inventory, outputs)
-        if args.references:
+        if args.references or args.unused_references:
             refs = collect(base, inventory, outputs, kind=UseKind.CALLABLE_REFERENCE)
-            found = {target: refs[target] for target in propose(found) if refs[target]}
+            reviewed = propose(found)
+            order = reviewed if args.references else (t for t in found if t not in reviewed)
+            found = {target: refs[target] for target in order if refs[target]}
         print(render(found), end="")
     else:
         truth = parse_inventory(INVENTORY.read_text())
