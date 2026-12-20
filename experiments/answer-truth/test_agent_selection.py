@@ -146,3 +146,35 @@ class SelectionTest(unittest.TestCase):
                      "A.kt\t1\t1\nA.kt\t2\t1", "A.kt\t4\t2\nB.kt\t-1\t0"]:
             with self.subTest(text=text), self.assertRaises(ValueError):
                 selection.by_file(packets, "file\ttests\tselect01\n" + text, "select01\t3\t2\tA.kt\n")
+
+    def test_fixture_repeat_keeps_each_broad_change_and_only_adds_shared_advice(self):
+        packets = study.plan(selection.TARGETS)
+        repeats = selection.fixture_packets(packets)
+        self.assertEqual([t.name for t in repeats], ["selectF06", "selectF07", "selectF09",
+                                                     "selectF14", "selectF16", "selectF20"])
+        for task in repeats:
+            original = packets[int(task.name[-2:]) - 1]
+            self.assertEqual(task.targets, original.targets)
+            self.assertEqual(selection.original(task), original.name)
+            for arm in Arm:
+                prompt = selection.prompt(task, arm)
+                self.assertIn("fixture constructors", prompt)
+                self.assertEqual(prompt.replace(selection.FIXTURE_ADVICE, ""), selection.prompt(original, arm))
+
+    def test_fixture_repeat_is_separate_and_never_runs_a_significance_test(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        plan = study.plan(selection.TARGETS)
+        tasks = selection.fixture_packets(plan)
+        version = f"{selection.REVISION} 0.0.5696 {selection.REVISION}"
+        records = "".join(f"{task.name}\t{model}\t{effort}\t{arm}\t{version}\tsource:0:100:25\tA -\n"
+                          for task in tasks for model, effort in (r.value for r in Runner) for arm in Arm)
+        with self.assertRaises(ValueError):
+            study.pairs(plan, records, tuple(Runner))
+        with TemporaryDirectory() as directory, redirect_stdout(StringIO()) as out:
+            path = Path(directory) / "repeat.tsv"
+            path.write_text(records)
+            selection.report(plan, path, fixtures=True)
+            self.assertIn("caught 0 of 6", out.getvalue())
+            self.assertNotIn("two-sided", out.getvalue())
+            self.assertNotIn("Holm-adjusted", out.getvalue())

@@ -34,7 +34,10 @@ def instructions(name: str) -> tuple[int, dict[Arm, str]]:
             if packet.name == name:
                 return i, {arm: review.prompt(packet, proposals, arm) for arm in Arm}
     if name.startswith("select"):
-        for i, packet in enumerate(study.plan(selection.TARGETS)):
+        packets = study.plan(selection.TARGETS)
+        if name.startswith("selectF"):
+            packets = selection.fixture_packets(packets)
+        for i, packet in enumerate(packets):
             if packet.name == name:
                 return i, {arm: selection.prompt(packet, arm) for arm in Arm}
     for stage in study.STAGES:

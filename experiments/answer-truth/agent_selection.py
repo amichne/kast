@@ -20,6 +20,11 @@ HEADER = re.compile(r" *(?:(?:internal|public|override|private) +)?fun (?:[\w.]+
 TARGETS = DATA / "selection-targets.tsv"
 OUTCOMES = DATA / "selection-failures.tsv"
 FILE_COUNTS = DATA / "selection-files.tsv"
+FIXTURE_ADVICE = (
+    " Check shared setup as well as test bodies. Trace calls through helpers, property initializers and"
+    " fixture constructors to the tests that instantiate them. Follow those paths until you can account"
+    " for the test files, then check for unrelated matches."
+)
 
 
 def rank(text: str) -> bytes:
@@ -178,6 +183,16 @@ def project(files: FileCounts, answer: study.Answer) -> tuple[int, int]:
     return sum(n for n, _ in selected), sum(n for _, n in selected)
 
 
+def fixture_packets(packets: tuple[Packet, ...]) -> tuple[Packet, ...]:
+    truth = expected(packets, OUTCOMES.read_text())
+    return tuple(Packet(p.name.replace("select", "selectF"), p.targets) for p in packets
+                 if len(truth[p.targets[0]]) >= 5)
+
+
+def original(packet: Packet) -> str:
+    return packet.name.replace("selectF", "select")
+
+
 def prompt(packet: Packet, arm: Arm) -> str:
     path, line, name = packet.targets[0].rsplit(":", 2)
     guidance = ""
@@ -187,6 +202,8 @@ def prompt(packet: Packet, arm: Arm) -> str:
             "kast uses --name NAME --file PATH --line LINE --relation-in kotlin/engine/relation/contract. "
             "Run each Kast command directly without pipes. Source checks can fill gaps."
         )
+    if packet.name.startswith("selectF"):
+        guidance += FIXTURE_ADVICE
     return (
         "Predict which Kotlin test files contain at least one test that will fail if the following exact "
         "function throws AssertionError on entry, before executing its body. The unchanged tests pass. "
@@ -220,17 +237,19 @@ def expected(packets: tuple[Packet, ...], outcomes: str) -> dict[str, frozenset[
     return truth
 
 
-def report(packets: tuple[Packet, ...], records: Path) -> None:
+def report(packets: tuple[Packet, ...], records: Path, *, fixtures: bool = False) -> None:
     truth = expected(packets, OUTCOMES.read_text())
     counts = by_file(packets, FILE_COUNTS.read_text(), OUTCOMES.read_text())
-    pairs = study.pairs(packets, records.read_text(), tuple(Runner))
+    tasks = fixture_packets(packets) if fixtures else packets
+    pairs = study.pairs(tasks, records.read_text(), tuple(Runner))
     probabilities = {}
     for runner in Runner:
         group = [pair for pair in pairs if pair.runner == runner]
         scores = study.summarize(group, truth)
         print(*runner.value, scores)
-        probabilities[runner] = exact_mcnemar(scores.source_only, scores.kast_only)
-        print("  exact two-sided p", probabilities[runner])
+        if not fixtures:
+            probabilities[runner] = exact_mcnemar(scores.source_only, scores.kast_only)
+            print("  exact two-sided p", probabilities[runner])
         for arm in Arm:
             caught = total = tokens = tests = failures = 0
             for pair in group:
@@ -240,15 +259,16 @@ def report(packets: tuple[Packet, ...], records: Path) -> None:
                 caught += bool(wanted - result.missing)
                 total += bool(wanted)
                 tokens += sub.exposure.output_tokens or 0
-                selected, failing = project(counts[pair.packet.name], sub.answers["A"])
+                selected, failing = project(counts[original(pair.packet)], sub.answers["A"])
                 tests += selected
                 failures += failing
                 if not result.raw_exact:
                     print(" ", arm, pair.packet.name, "missing", sorted(result.missing), "extra", sorted(result.extra))
             print(" ", arm, "caught", caught, "of", total, "changes with failures,", tokens, "inspection output tokens")
             print(" ", arm, "projected tests", tests, "including", failures, "failing tests")
-    for runner, value in holm(probabilities).items():
-        print(*runner.value, "Holm-adjusted p", value)
+    if not fixtures:
+        for runner, value in holm(probabilities).items():
+            print(*runner.value, "Holm-adjusted p", value)
 
 
 if __name__ == "__main__":
@@ -259,11 +279,12 @@ if __name__ == "__main__":
     mode.add_argument("--diff", action="store_true", help="Print the changes for a disposable test checkout")
     mode.add_argument("--reports", type=Path, help="Read JUnit XML in one folder per trial")
     mode.add_argument("--file-counts", type=Path, help="Read the same reports and count tests per source file")
-    mode.add_argument("--records", type=Path, default=DATA / "selection.tsv", help="Regrade these submissions")
+    mode.add_argument("--records", type=Path, help="Regrade these submissions")
+    parser.add_argument("--fixtures", action="store_true", help="Report only the exploratory fixture guidance repeat")
     args = parser.parse_args()
     plan = study.plan(TARGETS)
     if args.prompt:
-        tasks = {packet.name: packet for packet in plan}
+        tasks = {packet.name: packet for packet in (*plan, *fixture_packets(plan))}
         name, arm = args.prompt
         if name not in tasks or arm not in Arm:
             parser.error("Specify a selection packet and one of source or kast")
@@ -281,4 +302,5 @@ if __name__ == "__main__":
         elif args.file_counts:
             print(file_counts(args.checkout, args.file_counts, plan), end="")
         else:
-            report(plan, args.records)
+            default = DATA / ("fixtures.tsv" if args.fixtures else "selection.tsv")
+            report(plan, args.records or default, fixtures=args.fixtures)
