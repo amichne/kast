@@ -1,6 +1,7 @@
 # Natural-task evaluation
 
-This is Kast's only agent evaluation.
+This is Kast's preregistration draft for historical repairs.
+The [active navigation experiments](../answer-truth/agent-navigation.md) measure separate development tasks.
 It asks whether a coding agent with Kast installed the ordinary way uses fewer tokens on real repair tasks.
 The tasks run in full Java and Kotlin repositories, and the agent must not finish fewer of them.
 

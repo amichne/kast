@@ -3,6 +3,9 @@
 This suite asks Kast fixed questions and compares each answer with expected values that never came from Kast.
 The retrieval checks run without a model. [The value plan](../../docs/value-plan.md) defines gates A to D.
 
+[Agent navigation](agent-navigation.md) grades the final call sites found by agents that choose their own searches.
+The [scoped migration study](agent-migrations.md) checks their patches with Kotlin compilation and targeted tests.
+
 [Paired navigation](navigation.md) uses Promptfoo to compare source search and Kast on the same declarations.
 It also stages a separate, opt-in comparison of agent answers given each shortlist.
 An optional third arm asks a language server, such as JetBrains' Kotlin LSP, for references on the same declarations.

@@ -1,0 +1,1 @@
+Use Kast to identify the exact declaration’s callers before submitting. Run look 'kast uses --name NAME --file PATH --line LINE --relation-in SCOPE' with the declaration coordinates. Check for gaps and callable references. Inspect the source where needed. You may use look 'kast --help'.
