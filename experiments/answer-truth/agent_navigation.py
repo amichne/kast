@@ -1,4 +1,4 @@
-"""Grade agent-selected searches on the frozen http4k compiler probes.
+"""Grade searches against frozen http4k compiler probes and share paired records with test selection.
 
 Here both participants start from the declaration. Neither gets a retrieval list.
 See agent-navigation.md for the development packets and the limits of the receipts.
@@ -37,7 +37,7 @@ class NonstandardLines:
 type Answer = frozenset[str] | NonstandardLines | Unanswered
 
 
-def parse_answers(text: str, targets: tuple[str, ...]) -> dict[str, Answer]:
+def parse_answers(text: str, targets: tuple[str, ...], *, files: bool = False) -> dict[str, Answer]:
     answers: dict[str, Answer] = {}
     for line in text.splitlines():
         fields = line.split()
@@ -48,6 +48,12 @@ def parse_answers(text: str, targets: tuple[str, ...]) -> dict[str, Answer]:
             answers[key] = Unanswered.UNKNOWN
         elif sites == ["-"]:
             answers[key] = frozenset()
+        elif files:
+            if not all(re.fullmatch(r"[\w-]+\.kt", site) for site in sites):
+                raise ValueError(f"Expected test file names for {key}")
+            names = frozenset(sites)
+            answers[key] = (names if len(names) == len(sites) else
+                            NonstandardLines(names, grouped=False, duplicates=True, signed=False))
         else:
             expanded = []
             signed = grouped = False
@@ -99,6 +105,8 @@ class Exposure:
 SEMANTIC = {"uses", "query", "find", "callers", "implementations", "callees", "walk"}
 INFORMATION = {"status", "help", "--help", "--version"}
 REVIEW_PASSES = ("review", "clear")
+TOKENIZED = (*REVIEW_PASSES, "select")
+SELECTION_REVISION = "eb0d30c4c03b6ad2b5b928fc8c6ad0506fec284d"
 
 
 @dataclass(frozen=True)
@@ -115,7 +123,9 @@ def inspection(command: str, arm: Arm) -> Inspection:
                 or any(arg in {"|", ">", "<", "&&", ";"} for arg in args)):
             raise ValueError("Use a single read-only Kast command")
         return Inspection("help" if "--help" in args or "-h" in args else args[1], args)
-    if re.search(r"(?i)\bkast\b|\.\./|/workspace/|\.codex|\.git/", command):
+    # The second workspace has a literal package directory named kast.
+    checked = command.replace("io/github/amichne/kast/relation/contract/", "")
+    if re.search(r"(?i)\bkast\b|\.\./|/workspace/|\.codex|\.git/", checked):
         raise ValueError("Outside the source comparison")
     return Inspection("source", ("/bin/bash", "--noprofile", "--norc", "-c", command))
 
@@ -188,9 +198,9 @@ class Pair:
     kast: Submission
 
 
-def require_build(build: str) -> None:
+def require_build(build: str, *, selection: bool = False) -> None:
     revision, version, checkout = build.split()
-    if (checkout != nav.REVISION or not re.fullmatch("[0-9a-f]{40}", revision)
+    if (checkout != (SELECTION_REVISION if selection else nav.REVISION) or not re.fullmatch("[0-9a-f]{40}", revision)
             or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version)):
         raise ValueError(f"Invalid build or checkout: {build}")
 
@@ -207,12 +217,14 @@ def pairs(packets: tuple[Packet, ...], records: str, runners: tuple[Runner, ...]
         key = (name, Runner((model, effort)), arm)
         if key not in cells or key in observed:
             raise ValueError(f"Unplanned or repeated session: {key}")
-        require_build(build)
+        selection = name.startswith("select")
+        require_build(build, selection=selection)
         receipt = exposure(events.replace(" ", "\n").replace(":", "\t"), arm,
-                           limited=name.startswith("budget"), tokenized=name.startswith(REVIEW_PASSES))
+                           limited=name.startswith("budget"), tokenized=name.startswith(TOKENIZED))
         if not receipt.queried.issubset(cells[key].labels):
             raise ValueError(f"Query outside packet {name}")
-        observed[key] = Submission(build, receipt, parse_answers("\n".join(lines), cells[key].labels))
+        answers = parse_answers("\n".join(lines), cells[key].labels, files=selection)
+        observed[key] = Submission(build, receipt, answers)
     if cells.keys() != observed.keys():
         raise ValueError(f"Missing sessions: {cells.keys() - observed.keys()}")
     if len({s.build for s in observed.values()}) != 1:
@@ -368,9 +380,9 @@ def record(session: Path) -> str:
     name, runner, condition = session.name.rsplit("-", 2)
     model, effort = Runner[runner.upper()].value
     version = (session / "version").read_text().strip()
-    require_build(version)
+    require_build(version, selection=name.startswith("select"))
     events = (session / "events").read_text()
-    exposure(events, Arm(condition), limited=name.startswith("budget"), tokenized=name.startswith(REVIEW_PASSES))
+    exposure(events, Arm(condition), limited=name.startswith("budget"), tokenized=name.startswith(TOKENIZED))
     answers = (session / "answer").read_text().splitlines()
     return "\t".join((name, model, effort, condition, version, events.strip().replace("\t", ":").replace("\n", " "),
                       *answers))

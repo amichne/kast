@@ -1,0 +1,117 @@
+"""Guard the distinction between semantic callers and observed test failures."""
+
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import agent_navigation as study
+import agent_selection as selection
+from agent_navigation import Arm, Packet, Runner
+
+
+class SelectionTest(unittest.TestCase):
+    def test_text_screen_chooses_distinct_names_and_changes_only_their_entries(self):
+        with TemporaryDirectory() as folder:
+            checkout = Path(folder)
+            for kind, text in {
+                "main": "fun read(): Int {\n    return 1\n}\nfun read(x: Int): Int {\n    return x\n}\n"
+                        "fun ignore(): Int {\n    return 0\n}\n",
+                "test": "fun check() { read() + read() + read(1) + ignore() }\n",
+            }.items():
+                file = checkout / selection.SOURCE / kind / "Calls.kt"
+                file.parent.mkdir(parents=True)
+                file.write_text(text)
+            packets = selection.choose(checkout)
+            self.assertEqual(len(packets), 1)
+            self.assertTrue(packets[0].targets[0].endswith(":read"))
+            diff = selection.instrument(checkout, packets)
+            self.assertEqual(diff.count('throw AssertionError("select01")'), 1)
+            self.assertNotIn("src/test", diff)
+            self.assertNotIn("throw", (checkout / selection.SOURCE / "main/Calls.kt").read_text())
+
+    def test_file_answer_is_a_set_and_a_duplicate_cannot_earn_strict_credit(self):
+        self.assertEqual(study.parse_answers("A FooTest.kt BarTest.kt", ("A",), files=True)["A"],
+                         {"FooTest.kt", "BarTest.kt"})
+        duplicate = study.parse_answers("A FooTest.kt FooTest.kt", ("A",), files=True)["A"]
+        self.assertFalse(study.grade(duplicate, frozenset({"FooTest.kt"})).raw_exact)
+        with self.assertRaises(ValueError):
+            study.parse_answers("A FooTest.kt", ("A",))
+        with self.assertRaises(ValueError):
+            study.parse_answers("A src/FooTest.kt:12", ("A",), files=True)
+
+    def test_source_can_read_a_kast_package_but_cannot_run_kast(self):
+        command = "cat kotlin/engine/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/X.kt"
+        self.assertEqual(study.inspection(command, Arm.SOURCE).kind, "source")
+        with self.assertRaises(ValueError):
+            study.inspection(command + " && kast uses", Arm.SOURCE)
+
+    def test_session_requires_correct_checkout_and_token_counts(self):
+        version = f"{selection.REVISION} 0.0.5696 {selection.REVISION}"
+        rows = "".join(f"select01\tgpt-6.2-sol\tlow\t{arm}\t{version}\tsource:0:100:25\tA -\n" for arm in Arm)
+        packets = (Packet("select01", ("sample",)),)
+        sessions = study.pairs(packets, rows, (Runner.SOL,))
+        self.assertEqual(sessions[0].source.exposure.output_tokens, 25)
+        self.assertEqual(study.summarize(sessions, {"sample": frozenset()}).source.exact, 1)
+        for bad in [rows.replace(":100:25", ":100"), rows.replace(version, version[:-40] + study.nav.REVISION)]:
+            with self.assertRaises(ValueError):
+                study.pairs(packets, bad, (Runner.SOL,))
+
+    def test_unchanged_executions_and_distinct_test_classes_in_a_file(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            file = root / selection.SOURCE / "test/SomeTest.kt"
+            file.parent.mkdir(parents=True)
+            file.write_text("class SomeTest\ninternal class OtherTest\n")
+            xml = root / "reports"
+            xml.mkdir()
+            report = xml / "TEST-OtherTest.xml"
+            report.write_text('<testsuite tests="1" skipped="0" failures="1" errors="0">'
+                              '<testcase classname="org.OtherTest" name="observes">'
+                              '<failure message="select01" /></testcase></testsuite>')
+            result = selection.read_suite(root, xml)
+            self.assertEqual(result.failed_files, {"SomeTest.kt"})
+            self.assertEqual(len(result.executions), 1)
+            report.write_text('<testsuite tests="1" skipped="1" failures="0" errors="0">'
+                              '<testcase classname="org.OtherTest" name="observes"><skipped/></testcase></testsuite>')
+            with self.assertRaises(ValueError):
+                selection.read_suite(root, xml)
+
+    def test_collector_rejects_execution_drift_even_when_failure_files_match(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            file = root / selection.SOURCE / "test/SomeTest.kt"
+            file.parent.mkdir(parents=True)
+            file.write_text("class SomeTest\n")
+            reports = root / "reports"
+            for label in ["baseline", "off", "select01", "select01-repeat"]:
+                (reports / label).mkdir(parents=True)
+                failed = label.startswith("select")
+                result = '<failure message="select01"/>' if failed else ""
+                out = reports / label / "TEST-SomeTest.xml"
+                out.write_text(f'<testsuite tests="1" skipped="0" failures="{int(failed)}" errors="0">'
+                               f'<testcase classname="org.SomeTest" name="observes">{result}</testcase></testsuite>')
+            plan = (Packet("select01", ("sample",)),)
+            rows = selection.collect(root, reports, plan)
+            self.assertEqual(selection.expected(plan, rows), {"sample": {"SomeTest.kt"}})
+            repeat = reports / "select01-repeat/TEST-SomeTest.xml"
+            repeat.write_text(repeat.read_text().replace('name="observes"', 'name="different"'))
+            with self.assertRaises(ValueError):
+                selection.collect(root, reports, plan)
+
+    def test_empty_positive_and_invalid_outcomes_are_distinct(self):
+        plan = (Packet("select01", ("sample",)),)
+        self.assertEqual(selection.expected(plan, "select01\t540\t0\t-"), {"sample": frozenset()})
+        for outcome in ["", "select01\t540\t0\tFooTest.kt", "select01\t540\t1\t-", "select01\t540\t1\t?",
+                        "select01\t1\t2\tFooTest.kt", "select02\t540\t1\tFooTest.kt"]:
+            with self.subTest(outcome=outcome), self.assertRaises(ValueError):
+                selection.expected(plan, outcome)
+
+    def test_only_assignment_guidance_differs(self):
+        plan = study.plan(selection.TARGETS)
+        self.assertEqual(len(plan), 20)
+        self.assertEqual(len({p.targets[0].rsplit(":", 1)[-1] for p in plan}), 20)
+        for packet in plan:
+            source, kast = (selection.prompt(packet, arm) for arm in Arm)
+            self.assertNotIn("kast uses", source)
+            self.assertIn("kast uses", kast)
+            self.assertEqual(source, kast[:kast.index(" Kast is optional.")] + kast[kast.index("\nPass one"):])
