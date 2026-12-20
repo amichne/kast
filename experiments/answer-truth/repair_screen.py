@@ -71,6 +71,7 @@ def load(directory: Path = study.DATA) -> tuple[list[study.Attempt], list[study.
 
 if __name__ == "__main__":
     screen, trials = load()
+    study.check_commands(screen + trials, study.records(study.DATA / "screen-queries.tsv", study.Command))
     print("Kast", screen[0].version, screen[0].kast_commit)
     for name in TASKS:
         print(name, {model.name: sum(a.verified for a in screen if a.task == name

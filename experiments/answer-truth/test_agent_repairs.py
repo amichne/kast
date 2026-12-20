@@ -65,6 +65,25 @@ class RepairTest(unittest.TestCase):
         self.assertLess(comparison.ratio, 1)
         self.assertIsNone(comparison.both_ratio)
 
+    def test_query_receipts_include_help_timeouts_and_partial_exits_in_order(self):
+        a = replace(attempt("sse", 1, Runner.SOL, "directed", 100),
+                    queries="help=0,find=124,find=10,uses=0", commands=8, semantic=26,
+                    actions=20, shell=46, clipped=1)
+        calls = [study.Command(a.id, a.task, i, verb, code, kind, int(i < 6), "-", 4, n, int(i == 6))
+                 for i, verb, code, kind, n in [(2, "help", 0, "help", 8),
+                                               (3, "find", 124, "timeout", 4),
+                                               (4, "find", 10, "text_only", 6),
+                                               (6, "uses", 0, "exit_zero", 8)]]
+        study.check_commands([a], calls)
+        for incorrect in (calls[1:], calls[::-1], [*calls, calls[0]]):
+            with self.assertRaises(ValueError):
+                study.check_commands([a], incorrect)
+        for changed in ({"task": "mapped"}, {"id": "r012b"}, {"request_tokens": 20},
+                        {"response_tokens": 9}, {"operation": 8}, {"clipped": 0, "status": 10},
+                        {"result": "timeout"}, {"before_check": 2}):
+            with self.subTest(changed=changed), self.assertRaises(ValueError):
+                study.check_commands([a], [*calls[:-1], replace(calls[-1], **changed)])
+
     def test_adjust_all_four_probabilities_in_one_family(self):
         self.assertEqual(study.holm([0.5, 0.01, 1, 0.012]), [1, 0.04, 1, 0.04])
         for values in ([0.5], [0, 0, 0, -0.5], [0, 0, 0, 1.5]):

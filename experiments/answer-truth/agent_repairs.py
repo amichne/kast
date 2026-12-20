@@ -149,6 +149,58 @@ class Attempt:
             raise ValueError(f"Inconsistent Kast evidence for {self.id}")
 
 
+@dataclass(frozen=True)
+class Command:
+    id: str
+    task: str
+    operation: int
+    verb: str
+    status: int
+    result: str
+    before_check: int
+    options: str
+    request_tokens: int
+    response_tokens: int
+    clipped: int
+
+    def check(self, a: Attempt) -> None:
+        if self.verb == "help":
+            allowed = {"help"}
+        elif self.status == 0:
+            allowed = {"exit_zero"}
+        elif self.status == 10:
+            allowed = {"partial", "text_only"}
+        elif self.status == 124:
+            allowed = {"timeout"}
+        elif self.status == 64:
+            allowed = {"ambiguous", "other_error"}
+        else:
+            allowed = {"other_error"}
+        if not (self.task == a.task and 1 < self.operation < a.commands
+                and self.result in allowed and self.before_check in (0, 1)
+                and self.clipped in (0, 1) and min(self.request_tokens, self.response_tokens) > 0):
+            raise ValueError(f"Inconsistent Kast command for {a.id}")
+
+
+def check_commands(rows: list[Attempt], commands: list[Command]) -> None:
+    """Reconcile help, retries, unsuccessful lookups and response text with each receipt."""
+    pending = defaultdict(list)
+    for command in commands:
+        pending[command.id].append(command)
+    for a in rows:
+        calls = pending.pop(a.id, [])
+        for c in calls:
+            c.check(a)
+        events = ",".join(f"{c.verb}={c.status}" for c in calls) or "-"
+        if (events != a.queries or sum(c.response_tokens for c in calls) != a.semantic
+                or sum(c.request_tokens for c in calls) > a.actions or sum(c.clipped for c in calls) > a.clipped
+                or any(x.operation >= y.operation or x.before_check < y.before_check
+                       for x, y in zip(calls, calls[1:]))):
+            raise ValueError(f"Inconsistent query history for {a.id}")
+    if pending:
+        raise ValueError("Kast commands without a matching session")
+
+
 type Slot = tuple[str, int, Runner, str]
 
 
@@ -270,7 +322,7 @@ def holm(values: list[float]) -> list[float]:
     return adjusted
 
 
-def records[T: (Attempt, Task)](path: Path, kind: type[T]) -> list[T]:
+def records[T: (Attempt, Task, Command)](path: Path, kind: type[T]) -> list[T]:
     columns = fields(kind)
     rows = []
     with path.open(newline="", encoding="utf-8") as stream:
@@ -341,6 +393,7 @@ if __name__ == "__main__":
     main = load()
     report(main)
     fresh = follow_up(main)
+    check_commands(main + fresh, records(DATA / "repair-queries.tsv", Command))
     if fresh:
         print("Follow-up issues", sorted({a.task for a in fresh}))
         for model in Runner:
