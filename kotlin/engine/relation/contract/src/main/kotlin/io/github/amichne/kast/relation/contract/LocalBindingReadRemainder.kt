@@ -118,6 +118,6 @@ private fun ValueSiteIdentity.isReadOf(source: ValueSite): Boolean =
         valuePath == source.valuePath &&
         callStack == source.callStack &&
         source.conditions.admits(source, this, ValueTransferKind.LOCAL_READ) &&
-        localVersion == ValueLocalVersion.Unversioned &&
+        localVersion == source.localVersion.readVersion &&
         (source.localVersion !is ValueLocalVersion.Defined || source.localVersion.admitsRead(range)) &&
         role == ValueRole.LocalRead

@@ -382,6 +382,7 @@ val semanticFilters =
         "*NativeCrossModuleCallbackProjectionTest",
         "*NativeTraceEffectGapTest",
         "*NativeCompilerCoverageQueryTest",
+        "*NativeCapturedMutationQueryTest",
         "*NativeContainerMapQueryTest",
         "*NativeStringContentQueryTest",
         "*NativePrimitiveValueQueryTest",

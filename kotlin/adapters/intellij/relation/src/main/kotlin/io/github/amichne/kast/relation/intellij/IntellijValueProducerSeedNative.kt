@@ -28,6 +28,7 @@ import io.github.amichne.kast.symbol.contract.SymbolSelector
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
 import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModelCompilation
 import io.github.amichne.kast.workspace.intellij.read.observedAnalyze
+import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.symbols.KaConstructorSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
 import org.jetbrains.kotlin.analysis.api.types.KaErrorType
@@ -177,20 +178,11 @@ internal class IntellijValueProducerSeedNative(private val adapter: IntellijValu
         expected: SymbolSelector,
     ): Refinement<RevalidatedRelationEndpoint, ValueProducerSeedRejection> =
         adapter.observation.observedAnalyze(expression.expression) {
-            val type = expression.expression.expressionType
-            if (type == null || type is KaErrorType)
-                return@observedAnalyze Refinement.Rejected(ValueProducerSeedRejection.UNRESOLVED_INVOCATION)
-            val resolved =
-                expression.call.resolveCall()
-                    ?: return@observedAnalyze Refinement.Rejected(ValueProducerSeedRejection.UNRESOLVED_INVOCATION)
             val declaration =
-                when (val symbol = resolved.signature.symbol) {
-                    is KaNamedFunctionSymbol -> symbol.psi
-                    is KaConstructorSymbol -> symbol.psi
-                    else -> null
+                when (val read = resolveProducerDeclaration(expression.expression, expression.call)) {
+                    is Refinement.Refined -> read.value
+                    is Refinement.Rejected -> return@observedAnalyze read
                 }
-                    as? PsiNamedElement
-                    ?: return@observedAnalyze Refinement.Rejected(ValueProducerSeedRejection.UNSUPPORTED_INVOCATION)
             if (declaration !== callable.owner)
                 return@observedAnalyze Refinement.Rejected(ValueProducerSeedRejection.CALLABLE_MISMATCH)
             revalidateProducerDeclaration(native = enclosing, declaration = declaration, selector = expected)
@@ -264,6 +256,26 @@ internal class IntellijValueProducerSeedNative(private val adapter: IntellijValu
             is Refinement.Rejected -> ValueModelDeclarationRead.Rejected(ValueProducerSeedRejection.STALE_CALLABLE)
         }
     }
+}
+
+/** The same K2 call selection is required when rebuilding a captured definition without a seed selector. */
+internal fun KaSession.resolveProducerDeclaration(
+    expression: KtExpression,
+    call: KtCallElement,
+): Refinement<PsiNamedElement, ValueProducerSeedRejection> {
+    val type = expression.expressionType
+    if (type == null || type is KaErrorType)
+        return Refinement.Rejected(ValueProducerSeedRejection.UNRESOLVED_INVOCATION)
+    val resolved = call.resolveCall()
+    if (resolved == null) return Refinement.Rejected(ValueProducerSeedRejection.UNRESOLVED_INVOCATION)
+    val declaration =
+        when (val symbol = resolved.signature.symbol) {
+            is KaNamedFunctionSymbol -> symbol.psi
+            is KaConstructorSymbol -> symbol.psi
+            else -> null
+        }
+    return if (declaration is PsiNamedElement) Refinement.Refined(declaration)
+    else Refinement.Rejected(ValueProducerSeedRejection.UNSUPPORTED_INVOCATION)
 }
 
 private data class NativeSeedExpression(

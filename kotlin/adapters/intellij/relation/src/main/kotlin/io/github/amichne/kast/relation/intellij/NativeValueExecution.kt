@@ -3,10 +3,25 @@ package io.github.amichne.kast.relation.intellij
 import com.intellij.psi.PsiElement
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.RelationEndpoint
+import io.github.amichne.kast.relation.contract.ValueCapturedAssignment
 import io.github.amichne.kast.relation.contract.ValueExecutionOwner
 import io.github.amichne.kast.relation.contract.ValueFlowRejection
+import io.github.amichne.kast.relation.contract.ValueLocalVersion
+import io.github.amichne.kast.relation.contract.ValueRole
+import io.github.amichne.kast.relation.contract.ValueSite
 
 internal data class NativeValueExecution(val nativeOwner: PsiElement, val owner: ValueExecutionOwner)
+
+/** The assignment anchor stays inside the lambda even when its value is available in the outer declaration. */
+internal val ValueSite.lexicalExecution: ValueExecutionOwner
+    get() {
+        val version = localVersion
+        if (role == ValueRole.LocalBinding && version is ValueLocalVersion.Defined) {
+            val origin = version.origin
+            if (origin is ValueCapturedAssignment) return origin.producer.executionOwner
+        }
+        return executionOwner
+    }
 
 /** Restore only a retained, admitted capture on the identical semantic basis. New lexical seeds stay rejected. */
 internal fun restoreCapturedValueExecution(

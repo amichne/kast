@@ -37,6 +37,7 @@ private fun valueConditionStorageBytes(condition: ValueCondition): Long {
                     VALUE_CALL_PROOF_BYTES.addBytes(
                             condition.version.execution.enclosing.detachedTextUnits().multiplyBytes(2)
                         )
+                        .addBytes(condition.version.capturedStorageBytes())
                         .addBytes(condition.originalType.value.length.toLong().multiplyBytes(2))
                         .addBytes(condition.refinedType.value.length.toLong().multiplyBytes(2))
                 is ValueCondition.ReceiverNonNull -> 0L
@@ -52,6 +53,11 @@ private fun valueConditionStorageBytes(condition: ValueCondition): Long {
                         .addBytes(condition.targetType.value.length.toLong().multiplyBytes(2))
             }
         )
+}
+
+internal fun ValueLocalVersion.Defined.capturedStorageBytes(): Long {
+    val definition = if (origin is ValueCapturedAssignment) origin.storageBytes else 0L
+    return if (end is ValueLocalVersion.End.CapturedWrite) definition.addBytes(end.write.storageBytes) else definition
 }
 
 internal fun valueExecutionStorageBytes(execution: ValueExecutionOwner): Long =

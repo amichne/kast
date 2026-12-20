@@ -3,6 +3,7 @@ package io.github.amichne.kast.relation.contract
 import io.github.amichne.kast.evidence.read.CanonicalWriter
 
 internal fun ValueSite.stateEndpoints(includeFormal: Boolean = true): List<RelationEndpoint> = buildList {
+    localVersion.addCapturedEndpointsTo(this)
     (role as? ValueRole.LoopResult)?.result?.protocol?.invocations()?.forEach {
         add(it.enclosing)
         add(it.callable)
@@ -10,6 +11,7 @@ internal fun ValueSite.stateEndpoints(includeFormal: Boolean = true): List<Relat
     valuePath.segments.forEach { addAll(it.reviewedPathEndpoints()) }
     callStack.frames.forEach { addAll(it.stateEndpoints()) }
     conditions.facts.forEach { condition ->
+        if (condition is ValueCondition.StableLocal) condition.version.addCapturedEndpointsTo(this)
         val origin = condition.origin
         add(origin.execution.enclosing)
         origin.valuePath.segments.forEach { addAll(it.reviewedPathEndpoints()) }
@@ -17,6 +19,12 @@ internal fun ValueSite.stateEndpoints(includeFormal: Boolean = true): List<Relat
     }
     val formal = (role as? ValueRole.Formal)?.position as? ValueFormalPosition.Parameter
     if (includeFormal && formal != null) add(formal.parameter.callable)
+}
+
+private fun ValueLocalVersion.addCapturedEndpointsTo(endpoints: MutableList<RelationEndpoint>) {
+    if (this !is ValueLocalVersion.Defined) return
+    if (origin is ValueCapturedAssignment) endpoints.add(origin.producer.callable)
+    if (end is ValueLocalVersion.End.CapturedWrite) endpoints.add(end.write.producer.callable)
 }
 
 internal fun ValueCallFrame.stateEndpoints(): List<RelationEndpoint> = buildList {

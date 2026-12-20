@@ -412,7 +412,7 @@ abstract class NativeLocalValueVersionFixtureTest : NativePacketValueFixtureTest
     }
 
     protected fun seeded(fixture: NativePacketValueFixture, enclosing: PacketDeclaration, callee: String): ValueSite {
-        val request = fixture.selection(enclosing, callee, owner(callee))
+        val request = fixture.selection(enclosing, callee, PacketDeclaration(enclosing.path, "", callee))
         val read = runBlocking {
             IntellijValueFlowCompilerAdapter()
                 .seed(project = project, current = fixture.lease, request = request, model = fixture.model)

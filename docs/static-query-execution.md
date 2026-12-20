@@ -111,6 +111,34 @@ The graph keeps property suppliers and constructor references without an invocat
 Unknown binary sets and unsupported supplies keep finite rejections.
 See [the reproduction and proof limits](reviews/lazy-callback-proof.md).
 
+## Captured assignments in forward impact
+
+To tell which value reaches a read of a local `var`, follow its `LOCAL_BINDING`
+and `LOCAL_READ` transfers. A `ValueCapturedAssignment` links the exact producer
+call and assignment to the outer declaration. For example, in
+`run { value = replacement() }`, the new definition becomes available when
+`run` completes normally. A later assignment supersedes it. A refinement of the
+old definition cannot qualify a read of the new one.
+
+Kast admits the top-level and receiver overloads of Kotlin `run`, plus `let`,
+`also`, `apply` and `with`, when the compiler resolves the selected callback
+parameter to an `EXACTLY_ONCE` binary contract. The call must be a direct
+statement in the local's block. The lambda must contain a single direct
+assignment with a resolved producer call. Kast checks the complete write
+inventory for that declaration. Assigning a value to the local gives no
+evidence that the receiver or the scope function result carries that value.
+
+If a query requests reads on both sides of the call, a single producer can
+reach only its own reads. Kast keeps `REQUESTED_SITE_RELATIONSHIP` for any
+requested site with neither a witnessed path nor a proven scope exclusion.
+The assignment itself can still be resolved.
+
+A conditional write, early return, stored lambda, deferred call or competing
+unmodeled write leaves the mutation unresolved. See `NativeCapturedMutationTest`
+for exact consumer markers, `NativeCapturedMutationLifecycleTest` for paged
+reads and stale evidence, and `NativeCapturedMutationQueryTest` for retained
+impact paths and checkpoint restoration.
+
 ## Validation boundaries
 
 Run the repository's release-aware routine gate so packaged metadata uses a

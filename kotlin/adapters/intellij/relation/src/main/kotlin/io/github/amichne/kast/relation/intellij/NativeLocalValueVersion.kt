@@ -5,6 +5,7 @@ package io.github.amichne.kast.relation.intellij
 import com.intellij.psi.PsiElement
 import com.intellij.psi.util.PsiTreeUtil
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.relation.contract.ValueCapturedAssignment
 import io.github.amichne.kast.relation.contract.ValueExecutionOwner
 import io.github.amichne.kast.relation.contract.ValueFlowUnsupportedCause
 import io.github.amichne.kast.relation.contract.ValueLocalVersion
@@ -26,6 +27,7 @@ import org.jetbrains.kotlin.psi.KtNamedDeclaration
 import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtParenthesizedExpression
 import org.jetbrains.kotlin.psi.KtProperty
+import org.jetbrains.kotlin.psi.KtReturnExpression
 import org.jetbrains.kotlin.psi.KtUnaryExpression
 
 /** The native inventory remains read-local. Only exact anchors and the admitted execution identity escape. */
@@ -55,11 +57,11 @@ private sealed interface NativeVersionBinding {
 internal fun nativeLocalValueVersion(
     definition: PsiElement,
     execution: ValueExecutionOwner,
-    observation: IntellijReadObservation,
+    context: IntellijCallbackFlowContext,
     permit: () -> Refinement<Unit, ValueFlowUnsupportedCause>,
 ): Refinement<NativeLocalValueVersion, ValueFlowUnsupportedCause> {
     val expression = definition as? KtExpression ?: return mutableVersionRejected()
-    return observation.observedAnalyze(expression) {
+    return context.observation.observedAnalyze(expression) {
         val binding = localVersionBinding(expression) ?: return@observedAnalyze mutableVersionRejected()
         val block = binding.statement.parent as? KtBlockExpression ?: return@observedAnalyze mutableVersionRejected()
         val function =
@@ -71,31 +73,53 @@ internal fun nativeLocalValueVersion(
                 !hasVersionSymbol(binding.declaration)
         )
             return@observedAnalyze mutableVersionRejected()
-        if (!definition.isVersionPosition(binding, block)) return@observedAnalyze mutableVersionRejected()
-        when (
-            val writes =
-                collectLocalVersionWrites(
-                    binding = binding.declaration,
-                    block = block,
-                    function = function,
-                    permit = permit,
-                )
-        ) {
+        val scope =
+            NativeLocalWriteScope(
+                binding = binding.declaration,
+                block = block,
+                function = function,
+                execution = execution,
+                context = context,
+                permit = permit,
+            )
+        val initial = NativeLocalDefinition(binding.declaration, binding.initialValue)
+        when (val writes = collectLocalVersionWrites(scope, initial)) {
             is Refinement.Rejected -> writes
-            is Refinement.Refined ->
-                localVersionProof(
-                    definition = definition,
-                    execution = execution,
-                    binding = binding,
-                    block = block,
-                    writes = writes.value,
-                )
+            is Refinement.Refined -> scope.localVersionProof(definition, writes.value)
         }
     }
 }
 
-private fun PsiElement.isVersionPosition(binding: NativeVersionBinding, block: KtBlockExpression): Boolean =
-    this is KtNameReferenceExpression || this === binding.declaration || parent === block
+internal class NativeLocalWriteScope(
+    val binding: KtNamedDeclaration,
+    val block: KtBlockExpression,
+    val function: KtNamedFunction,
+    val execution: ValueExecutionOwner,
+    val context: IntellijCallbackFlowContext,
+    val permit: () -> Refinement<Unit, ValueFlowUnsupportedCause>,
+)
+
+private class NativeLocalDefinition(
+    val anchor: KtExpression,
+    val rhs: KtExpression,
+    val origin: ValueLocalVersion.Origin = ValueLocalVersion.Origin.StraightLine,
+) {
+    /** Only sibling statements in the admitted block can order outer definitions. */
+    val statement =
+        when (origin) {
+            ValueLocalVersion.Origin.StraightLine -> sourceValueRange(anchor)
+            is ValueCapturedAssignment -> origin.occurrence
+        }
+
+    fun endOfPrevious(): ValueLocalVersion.End =
+        when (origin) {
+            ValueLocalVersion.Origin.StraightLine -> ValueLocalVersion.End.NextWrite(statement, sourceValueRange(rhs))
+            is ValueCapturedAssignment -> ValueLocalVersion.End.CapturedWrite(origin)
+        }
+
+    fun bypassedBy(element: PsiElement): Boolean =
+        origin is ValueCapturedAssignment && element is KtReturnExpression && rhs.textRange.contains(element.textRange)
+}
 
 private fun KaSession.hasVersionSymbol(binding: KtNamedDeclaration): Boolean {
     val symbol = binding.symbol as? KaLocalVariableSymbol ?: return false
@@ -103,25 +127,16 @@ private fun KaSession.hasVersionSymbol(binding: KtNamedDeclaration): Boolean {
 }
 
 private fun KaSession.collectLocalVersionWrites(
-    binding: KtNamedDeclaration,
-    block: KtBlockExpression,
-    function: KtNamedFunction,
-    permit: () -> Refinement<Unit, ValueFlowUnsupportedCause>,
-): Refinement<List<KtBinaryExpression>, ValueFlowUnsupportedCause> {
-    val writes = mutableListOf<KtBinaryExpression>()
+    scope: NativeLocalWriteScope,
+    initial: NativeLocalDefinition,
+): Refinement<List<NativeLocalDefinition>, ValueFlowUnsupportedCause> {
+    val writes = mutableListOf(initial)
     var admission: Refinement<Unit, ValueFlowUnsupportedCause> = Refinement.Refined(Unit)
-    PsiTreeUtil.processElements(block) { element ->
+    PsiTreeUtil.processElements(scope.block) { element ->
         admission =
-            when (val allowed = permit()) {
+            when (val allowed = scope.permit()) {
                 is Refinement.Rejected -> allowed
-                is Refinement.Refined ->
-                    classifyVersionElement(
-                        element = element,
-                        binding = binding,
-                        block = block,
-                        function = function,
-                        writes = writes,
-                    )
+                is Refinement.Refined -> classifyVersionElement(element, scope, writes)
             }
         admission is Refinement.Refined
     }
@@ -131,86 +146,96 @@ private fun KaSession.collectLocalVersionWrites(
     }
 }
 
-private fun localVersionProof(
+private fun NativeLocalWriteScope.localVersionProof(
     definition: PsiElement,
-    execution: ValueExecutionOwner,
-    binding: NativeVersionBinding,
-    block: KtBlockExpression,
-    writes: List<KtBinaryExpression>,
+    writes: List<NativeLocalDefinition>,
 ): Refinement<NativeLocalValueVersion, ValueFlowUnsupportedCause> {
-    val actualDefinition =
+    val selected =
         if (definition is KtNameReferenceExpression)
-            (listOf(binding.declaration) + writes)
-                .filter { it.textRange.endOffset <= definition.textRange.startOffset }
-                .maxByOrNull { it.textRange.endOffset } ?: return mutableVersionRejected()
-        else definition
-    val rhs =
-        when (actualDefinition) {
-            binding.declaration -> binding.initialValue
-            is KtBinaryExpression -> if (actualDefinition in writes) actualDefinition.right else null
-            else -> null
-        } ?: return mutableVersionRejected()
+            writes
+                .filter { it.statement.endExclusive <= definition.textRange.startOffset }
+                .maxByOrNull { it.statement.endExclusive }
+        else writes.singleOrNull { it.anchor === definition }
+    if (selected == null) return mutableVersionRejected()
     val next =
         writes
-            .filter { it.textRange.startOffset >= actualDefinition.textRange.endOffset }
-            .minByOrNull { it.textRange.startOffset }
-    val end =
-        if (next == null) ValueLocalVersion.End.BlockEnd(sourceValueRange(block))
-        else ValueLocalVersion.End.NextWrite(sourceValueRange(next), sourceValueRange(checkNotNull(next.right)))
-    val admitted =
-        when (
-            val proof =
+            .filter { it.statement.startInclusive >= selected.statement.endExclusive }
+            .minByOrNull { it.statement.startInclusive }
+    val end = next?.endOfPrevious() ?: ValueLocalVersion.End.BlockEnd(sourceValueRange(block))
+    val proof =
+        when (val origin = selected.origin) {
+            ValueLocalVersion.Origin.StraightLine ->
                 ValueLocalVersion.Defined.fromCompiler(
                     execution = execution,
-                    declaration = sourceValueRange(binding.declaration),
+                    declaration = sourceValueRange(binding),
                     block = sourceValueRange(block),
-                    definition = sourceValueRange(actualDefinition),
-                    rhs = sourceValueRange(rhs),
+                    definition = sourceValueRange(selected.anchor),
+                    rhs = sourceValueRange(selected.rhs),
                     end = end,
                 )
-        ) {
-            is Refinement.Refined -> proof.value
-            is Refinement.Rejected -> return mutableVersionRejected()
+            is ValueCapturedAssignment ->
+                ValueLocalVersion.Defined.fromCapturedAssignment(
+                    execution = ValueExecutionOwner.declaration(execution.enclosing),
+                    block = sourceValueRange(block),
+                    write = origin,
+                    end = end,
+                )
         }
-    if (definition is KtNameReferenceExpression && !admitted.admitsRead(sourceValueRange(definition)))
+    if (proof !is Refinement.Refined) return mutableVersionRejected()
+    if (definition is KtNameReferenceExpression && !proof.value.admitsRead(sourceValueRange(definition)))
         return mutableVersionRejected()
-    return Refinement.Refined(NativeLocalValueVersion(binding.declaration, admitted))
+    return Refinement.Refined(NativeLocalValueVersion(binding, proof.value))
 }
 
 private fun KaSession.classifyVersionElement(
     element: PsiElement,
-    binding: KtNamedDeclaration,
-    block: KtBlockExpression,
-    function: KtNamedFunction,
-    writes: MutableList<KtBinaryExpression>,
+    scope: NativeLocalWriteScope,
+    writes: MutableList<NativeLocalDefinition>,
 ): Refinement<Unit, ValueFlowUnsupportedCause> {
-    if (element !is KtNameReferenceExpression || element.getReferencedName() != binding.name)
+    if (writes.last().bypassedBy(element)) return mutableVersionRejected()
+    if (element !is KtNameReferenceExpression || element.getReferencedName() != scope.binding.name)
         return Refinement.Refined(Unit)
-    val call = element.resolveCall() as? KaVariableAccessCall ?: return mutableVersionRejected()
-    if (call.signature.symbol.psi !== binding) return Refinement.Refined(Unit)
-    if (valueNativeOwnership(element, function) != NativeValueOwnership.ADMITTED)
-        return Refinement.Rejected(ValueFlowUnsupportedCause.NESTED_EXECUTION)
+    val call = element.resolveCall() as? KaVariableAccessCall
+    if (call == null) return mutableVersionRejected()
+    if (call.signature.symbol.psi !== scope.binding) return Refinement.Refined(Unit)
     if (element.isCompoundVersionWrite()) return mutableVersionRejected()
+    val ownership = valueNativeOwnership(element, scope.function)
     return when (val kind = call.kind) {
-        is KaVariableAccessCall.Kind.Read -> Refinement.Refined(Unit)
+        is KaVariableAccessCall.Kind.Read ->
+            if (ownership == NativeValueOwnership.ADMITTED) Refinement.Refined(Unit)
+            else Refinement.Rejected(ValueFlowUnsupportedCause.NESTED_EXECUTION)
         is KaVariableAccessCall.Kind.Write ->
-            recordDirectWrite(element = element, rhs = kind.value, block = block, writes = writes)
+            when (
+                val write = directLocalWrite(element = element, rhs = kind.value, scope = scope, ownership = ownership)
+            ) {
+                is Refinement.Rejected -> write
+                is Refinement.Refined -> {
+                    writes += write.value
+                    Refinement.Refined(Unit)
+                }
+            }
     }
 }
 
-private fun recordDirectWrite(
+private fun KaSession.directLocalWrite(
     element: KtNameReferenceExpression,
     rhs: KtExpression?,
-    block: KtBlockExpression,
-    writes: MutableList<KtBinaryExpression>,
-): Refinement<Unit, ValueFlowUnsupportedCause> {
-    val assignment = element.parent as? KtBinaryExpression ?: return mutableVersionRejected()
-    if (rhs == null || assignment.operationToken != KtTokens.EQ) return mutableVersionRejected()
-    return if (assignment.left !== element || assignment.parent !== block || assignment.right !== rhs)
-        mutableVersionRejected()
-    else {
-        writes += assignment
-        Refinement.Refined(Unit)
+    scope: NativeLocalWriteScope,
+    ownership: NativeValueOwnership,
+): Refinement<NativeLocalDefinition, ValueFlowUnsupportedCause> {
+    val assignment = element.parent as? KtBinaryExpression
+    if (assignment == null || rhs == null || assignment.operationToken != KtTokens.EQ) return mutableVersionRejected()
+    if (assignment.left !== element || assignment.right !== rhs) return mutableVersionRejected()
+    return when (ownership) {
+        NativeValueOwnership.ADMITTED ->
+            if (assignment.parent === scope.block) Refinement.Refined(NativeLocalDefinition(assignment, rhs))
+            else mutableVersionRejected()
+        NativeValueOwnership.NESTED ->
+            when (val captured = nativeCapturedLocalAssignment(scope, assignment, rhs)) {
+                is Refinement.Refined -> Refinement.Refined(NativeLocalDefinition(assignment, rhs, captured.value))
+                is Refinement.Rejected -> captured
+            }
+        NativeValueOwnership.UNAVAILABLE -> Refinement.Rejected(ValueFlowUnsupportedCause.NESTED_EXECUTION)
     }
 }
 

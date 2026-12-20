@@ -200,54 +200,65 @@ private fun nativeAdmittedPosition(
     work: NativeComponentSiteWork,
 ): Refinement<NativeValuePosition, NativeSiteFailure> {
     val mutable = element.isMutableDefinitionClaim(claim)
+    val mutableRead =
+        claim == ValueSiteRoleClaim.LocalRead && element.isMutableLocalReference(prepared.projection.observation)
+    val context = work.callbackContext(prepared)
     val role =
-        if (mutable && element !is KtDestructuringDeclarationEntry) ValueRole.LocalBinding
-        else
-            when (
-                val result =
-                    nativeValueSiteRole(
-                        element = element,
-                        claim = claim,
-                        prepared = prepared,
-                        execution = execution.execution,
-                        componentPermit = work::permit,
-                        callbackContext =
-                            IntellijCallbackFlowContext(
-                                prepared.scope,
-                                prepared.projection,
-                                work::callbackAdmission,
-                                prepared.projection.observation,
-                                work::callbackExpiry,
-                            ),
-                    )
-            ) {
-                is Refinement.Refined -> result.value
-                is Refinement.Rejected -> return Refinement.Rejected(nativePositionFailure(result.failure))
-            }
+        when {
+            mutableRead -> ValueRole.LocalRead
+            mutable && element !is KtDestructuringDeclarationEntry -> ValueRole.LocalBinding
+            else ->
+                when (
+                    val result =
+                        nativeValueSiteRole(
+                            element = element,
+                            claim = claim,
+                            prepared = prepared,
+                            execution = execution.execution,
+                            componentPermit = work::permit,
+                            callbackContext = context,
+                        )
+                ) {
+                    is Refinement.Refined -> result.value
+                    is Refinement.Rejected -> return Refinement.Rejected(nativePositionFailure(result.failure))
+                }
+        }
     val localVersion =
-        if (mutable)
+        if (mutable || mutableRead)
             when (
-                val version =
-                    nativeLocalValueVersion(
-                        definition = element,
-                        execution = execution.owner,
-                        observation = prepared.projection.observation,
-                        permit = work::permit,
-                    )
+                val restored =
+                    work.resolveVersion(element = element, owner = execution.owner, context = context, role = role)
             ) {
-                is Refinement.Refined -> version.value.proof
-                is Refinement.Rejected -> return Refinement.Rejected(nativePositionFailure(version.failure))
+                is Refinement.Refined -> restored.value
+                is Refinement.Rejected -> return restored
             }
         else ValueLocalVersion.Unversioned
     return Refinement.Refined(
         NativeValuePosition(
             role = role,
-            executionOwner = execution.owner,
+            executionOwner = (localVersion as? ValueLocalVersion.Defined)?.execution ?: execution.owner,
             additionalWork = siteWorkCount(execution.examinedWork.value + work.examined),
             localVersion = localVersion,
         )
     )
 }
+
+private fun NativeComponentSiteWork.resolveVersion(
+    element: PsiElement,
+    owner: ValueExecutionOwner,
+    context: IntellijCallbackFlowContext,
+    role: ValueRole,
+): Refinement<ValueLocalVersion, NativeSiteFailure> =
+    when (
+        val restored =
+            nativeLocalValueVersion(definition = element, execution = owner, context = context, permit = ::permit)
+    ) {
+        is Refinement.Refined -> {
+            val proof = restored.value.proof
+            Refinement.Refined(if (role == ValueRole.LocalRead) proof.readVersion else proof)
+        }
+        is Refinement.Rejected -> Refinement.Rejected(nativePositionFailure(restored.failure))
+    }
 
 private fun PsiElement.isMutableDefinitionClaim(claim: ValueSiteRoleClaim): Boolean =
     claim == ValueSiteRoleClaim.LocalBinding &&
@@ -272,6 +283,15 @@ private class NativeComponentSiteWork(
     private val reservedWork: Long,
     started: Long,
 ) {
+    fun callbackContext(prepared: IntellijValueFlowCompilerAdapter.Prepared.Ready) =
+        IntellijCallbackFlowContext(
+            scope = prepared.scope,
+            projection = prepared.projection,
+            admitWork = ::callbackAdmission,
+            observation = prepared.projection.observation,
+            callbackExpiry = ::callbackExpiry,
+        )
+
     private val allowance = IntellijRelationAllowance(started) { System.nanoTime() }
     val examined: Long
         get() = allowance.examined
