@@ -43,3 +43,20 @@ into 17 packets of two. The participant sees the proposals, never their labels a
   stderr response with the locked `o200k_base` tokenizer before any outer client truncation. Sum by
   packet and by arm. Exclude instructions, model messages, tool call arguments and submissions.
   These counts cannot establish billed token use, cost or latency.
+
+## Labelled repeat
+
+Added after observing the first 17 paired packets, before starting any repeated packet.
+In the original presentation, 17 of Luna's 23 source errors and all five of its Kast errors differed
+from the required set only by including the declaration header. On three plans the declaration's
+line also contained a call to a different declaration and was explicitly in the proposed list.
+Those locations really did require removal.
+
+For a sensitivity check, keep a strict answer or one with exactly the unneeded header added, preserving
+all other errors. This changes Luna's perfect packet counts from 4 → 14 to 12 → 17. It leaves Sol at 17 → 17.
+
+Run the same packets with fresh participants in both arms. Keep the plan, lists, labels, order, tools,
+optional guidance, scoring and analysis fixed. Label the target separately and indent only proposed
+callers. Tell both arms what those labels mean, including how to handle a line that appears in both.
+Use `--clarified` and `clear01` through `clear17`. Report this repeat separately and treat it as exploratory.
+These are the same tasks. A difference across passes can also reflect session variation.

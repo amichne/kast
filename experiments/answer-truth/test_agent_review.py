@@ -54,6 +54,29 @@ class ReviewTest(unittest.TestCase):
                 for site in self.proposals[key]:
                     self.assertIn(site, left)
 
+    def test_clarified_pass_changes_the_header_but_keeps_every_proposed_site_in_order(self):
+        repeated = review.packets(self.proposals, clarified=True)
+        for base, repeat in zip(self.packets, repeated, strict=True):
+            self.assertEqual(base.targets, repeat.targets)
+            self.assertEqual(repeat.name, base.name.replace("review", "clear"))
+            for arm in study.Arm:
+                text = review.prompt(repeat, self.proposals, arm)
+                self.assertIn("Only indented lines", text)
+                self.assertEqual(text.count("Proposed callers"), 2)
+                self.assertEqual([s.strip() for s in text.splitlines() if s.startswith("    ")],
+                                 [s for t in base.targets for s in sorted(self.proposals[t])])
+                if arm == study.Arm.SOURCE:
+                    self.assertNotIn("kast", text.lower())
+
+    def test_header_sensitivity_preserves_the_strict_loss_for_any_other_error(self):
+        site = "core/core/src/main/kotlin/F.kt:7"
+        target = site + ":value"
+        answer = frozenset({site})
+        self.assertTrue(review.header_only(answer, target, frozenset()))
+        self.assertFalse(review.header_only(answer, target, answer))
+        self.assertFalse(review.header_only(answer | {"wrong"}, target, frozenset()))
+        self.assertFalse(review.header_only(study.Unanswered.UNKNOWN, target, frozenset()))
+
     def test_review_grades_the_two_corrections_and_rejects_a_spurious_finding(self):
         truth = review.corrections(self.targets, self.proposals)
         for target, proposal in self.proposals.items():

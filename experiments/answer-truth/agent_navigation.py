@@ -98,6 +98,7 @@ class Exposure:
 
 SEMANTIC = {"uses", "query", "find", "callers", "implementations", "callees", "walk"}
 INFORMATION = {"status", "help", "--help", "--version"}
+REVIEW_PASSES = ("review", "clear")
 
 
 @dataclass(frozen=True)
@@ -208,7 +209,7 @@ def pairs(packets: tuple[Packet, ...], records: str, runners: tuple[Runner, ...]
             raise ValueError(f"Unplanned or repeated session: {key}")
         require_build(build)
         receipt = exposure(events.replace(" ", "\n").replace(":", "\t"), arm,
-                           limited=name.startswith("budget"), tokenized=name.startswith("review"))
+                           limited=name.startswith("budget"), tokenized=name.startswith(REVIEW_PASSES))
         if not receipt.queried.issubset(cells[key].labels):
             raise ValueError(f"Query outside packet {name}")
         observed[key] = Submission(build, receipt, parse_answers("\n".join(lines), cells[key].labels))
@@ -369,7 +370,7 @@ def record(session: Path) -> str:
     version = (session / "version").read_text().strip()
     require_build(version)
     events = (session / "events").read_text()
-    exposure(events, Arm(condition), limited=name.startswith("budget"), tokenized=name.startswith("review"))
+    exposure(events, Arm(condition), limited=name.startswith("budget"), tokenized=name.startswith(REVIEW_PASSES))
     answers = (session / "answer").read_text().splitlines()
     return "\t".join((name, model, effort, condition, version, events.strip().replace("\t", ":").replace("\n", " "),
                       *answers))
