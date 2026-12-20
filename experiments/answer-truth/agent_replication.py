@@ -9,6 +9,7 @@ from pathlib import Path
 import agent_navigation as study
 import agent_review as review
 from agent_selection import REVISION, SOURCE, TARGETS
+from compiler_oracle import UseKind
 
 HEADER = re.compile(r" *(?:(?:private|public|internal|protected|inline|suspend|final|open|tailrec) +)*"
                     r"(?P<header>fun (?:[\w.]+\.)?(?P<name>\w+)\()")
@@ -62,7 +63,8 @@ def instrument(checkout: Path, ids: tuple[str, ...], group: str = "all") -> str:
     return "".join(diff)
 
 
-def observed(checkout: Path, ids: tuple[str, ...], group: str, log: str) -> review.Lines:
+def observed(checkout: Path, ids: tuple[str, ...], group: str, log: str,
+             kind: UseKind = UseKind.USE) -> review.Lines:
     """Read marked diagnostics only. Recreate each marked source line for column classification."""
     if not re.search(r"^BUILD SUCCESSFUL\b", log, re.MULTILINE) or "BUILD FAILED" in log:
         raise ValueError("The compiler run did not complete")
@@ -86,13 +88,14 @@ def observed(checkout: Path, ids: tuple[str, ...], group: str, log: str) -> revi
         text = files[path][n - 1]
         if change := changes.get(path, {}).get(n):
             text = annotate(text, *change)
-        if study.oracle.use_kind(text, col) == study.oracle.UseKind.USE:
+        if study.oracle.use_kind(text, col) == kind:
             rows[active[int(match[1])]].add(f"{path}:{n}")
     return {target: frozenset(sites) for target, sites in rows.items()}
 
 
-def collect(checkout: Path, ids: tuple[str, ...], logs: dict[str, str]) -> review.Lines:
-    full, odd, even = (observed(checkout, ids, group, logs[group]) for group in GROUPS)
+def collect(checkout: Path, ids: tuple[str, ...], logs: dict[str, str], *,
+            kind: UseKind = UseKind.USE) -> review.Lines:
+    full, odd, even = (observed(checkout, ids, group, logs[group], kind) for group in GROUPS)
     split = odd | even
     if not any(full.values()) or full != split:
         changed = [t for t in full if full[t] != split[t]]
@@ -157,6 +160,7 @@ if __name__ == "__main__":
     mode.add_argument("--prompt", nargs=2, metavar=("PACKET", "ARM"))
     mode.add_argument("--diff", choices=GROUPS)
     mode.add_argument("--logs", type=Path)
+    mode.add_argument("--references", type=Path, help="Use the same logs to check callable references separately")
     args = parser.parse_args()
     if args.prompt:
         _, proposals, plan = frozen()
@@ -173,9 +177,14 @@ if __name__ == "__main__":
     inventory = targets(base)
     if args.diff:
         print(instrument(base, inventory, args.diff), end="")
-    elif args.logs:
-        outputs = {g: (args.logs / f"{g}.log").read_text() for g in GROUPS}
-        print(render(collect(base, inventory, outputs)), end="")
+    elif args.logs or args.references:
+        logs = args.logs or args.references
+        outputs = {g: (logs / f"{g}.log").read_text() for g in GROUPS}
+        found = collect(base, inventory, outputs)
+        if args.references:
+            refs = collect(base, inventory, outputs, kind=UseKind.CALLABLE_REFERENCE)
+            found = {target: refs[target] for target in propose(found) if refs[target]}
+        print(render(found), end="")
     else:
         truth = parse_inventory(INVENTORY.read_text())
         if tuple(truth) != inventory:

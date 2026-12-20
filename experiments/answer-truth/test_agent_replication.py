@@ -42,6 +42,8 @@ class ReplicationTest(unittest.TestCase):
             logs = {"all": "".join(rows) + footer, "odd": "".join(rows[:3]) + footer,
                     "even": rows[3] + footer}
             self.assertEqual(replica.collect(root, targets, logs), {t: {f"{path}:3"} for t in targets})
+            refs = replica.collect(root, targets, logs, kind=replica.study.oracle.UseKind.CALLABLE_REFERENCE)
+            self.assertEqual(refs, {targets[0]: {f"{path}:2"}, targets[1]: set()})
             for change in ({"odd": footer}, {"odd": logs["even"]}, {"all": "".join(rows)},
                            {"even": rows[3].replace("0002", "0000") + footer}):
                 with self.subTest(change=change), self.assertRaises(ValueError):
@@ -83,3 +85,25 @@ class ReplicationTest(unittest.TestCase):
         for bad in [text * 2, text.replace(":1 ", ":3 "), text.replace("-", "?"), text.replace("Tests.kt", "../X.kt")]:
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 replica.parse_inventory(bad)
+
+    def test_frozen_targets_proposals_and_prompts_precede_agent_results(self):
+        import hashlib
+        import agent_batch as batch
+        truth, proposals, tasks = replica.frozen()
+        self.assertEqual((len(truth), len(proposals), len(tasks)), (400, 68, 34))
+        self.assertEqual(sum(map(len, truth.values())), 2838)
+        self.assertEqual(sum(map(len, proposals.values())), 319)
+        self.assertEqual(sum(bool(v) for v in replica.review.corrections(truth, proposals).values()), 34)
+        prompts = "".join(replica.review.prompt(p, proposals, arm) for p in tasks for arm in replica.study.Arm)
+        for text, digest in [
+            (replica.render(truth), "a90f3d361de3d2e3b9c2645b2e3c518d48a4a3751e791621ea2acf3b4d10f8c5"),
+            (replica.render(proposals), "0d14e6ae2bb6505cc61bb8569f5fcba673c9a251488e0047b238c2f6ba323c22"),
+            (prompts, "3465f4faaeca58c913e4a43873ebd3dfa3a72f5797ab9379b0185470e18b7ef4"),
+        ]:
+            self.assertEqual(hashlib.sha256(text.encode()).hexdigest(), digest)
+        jobs = batch.assignments("replica01")
+        self.assertEqual([j.name for j in jobs], ["replica01-sol-source", "replica01-sol-kast",
+                                                  "replica01-luna-kast", "replica01-luna-source"])
+        for job in jobs:
+            self.assertEqual(replica.study.Workspace.for_packet(job.name), replica.study.Workspace.KAST)
+            self.assertEqual(job.task, replica.review.prompt(tasks[0], proposals, job.arm))
