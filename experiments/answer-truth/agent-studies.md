@@ -49,6 +49,28 @@ that pair lowered the reduction for renames to 12.2%. Output is counted before t
 can truncate it. These counts exclude hidden reasoning, tool arguments and other conversation.
 They cannot measure total model use, cost or speed.
 
+### Did the tools return less text when both agents succeeded?
+
+Yes for most review and rename pairs. This additional breakdown uses only pairs where
+both agents got the entire task right. Each fraction counts the pairs with strictly
+less output in the Kast group out of those successes. For instance, on the second
+review, Luna solved 24 packets in both groups. Kast returned less text on all 24.
+On the six-change follow-up, the same pattern did not hold.
+
+| Task | Sol | Luna |
+| --- | ---: | ---: |
+| Labelled http4k review | 16 / 17 | 10 / 10 |
+| Kast review | 27 / 34 | 24 / 24 |
+| Verified renames after feedback | 16 / 18 | 12 / 13 |
+| Predict failing test files | 11 / 19 | 12 / 13 |
+| Six changes with fixture guidance | 2 / 5 | 0 / 1 |
+| Original http4k review with ambiguous headings | 16 / 17 | 4 / 4 |
+
+We added this comparison after seeing the results. It checks whether shorter output
+also occurred on successful work. Deciding which pairs to keep by their outcome can
+bias a comparison, so use all the assigned sessions to assess task success. The
+regrading commands print `OutputComparison` for every stage that recorded tokens.
+
 ## How to use the results
 
 * For an exact Kotlin declaration, start with

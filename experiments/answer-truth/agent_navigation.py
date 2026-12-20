@@ -303,12 +303,37 @@ class Totals:
 
 
 @dataclass(frozen=True)
+class OutputComparison:
+    pairs: int
+    fewer_with_kast: int
+    solved_by_both: int
+    fewer_on_shared_solutions: int
+
+
+def compare_output(group: list[Pair], solved_by_both: set[str]) -> OutputComparison:
+    """Count lower inspection output on all pairs and on the subset with two correct solutions."""
+    packets = {p.packet.name for p in group}
+    if len(packets) != len(group) or len({p.runner for p in group}) != 1 or not solved_by_both <= packets:
+        raise ValueError("Expected one runner and unique, known packets")
+    fewer = set()
+    for pair in group:
+        source = pair.source.exposure.output_tokens
+        kast = pair.kast.exposure.output_tokens
+        if source is None or kast is None:
+            raise ValueError("Missing inspection token counts")
+        if kast < source:
+            fewer.add(pair.packet.name)
+    return OutputComparison(len(group), len(fewer), len(solved_by_both), len(solved_by_both & fewer))
+
+
+@dataclass(frozen=True)
 class Summary:
     questions: int
     source: Totals
     kast: Totals
     source_only: int
     kast_only: int
+    output: OutputComparison | None
 
 
 def summarize(group: list[Pair], truth: dict[str, frozenset[str]]) -> Summary:
@@ -338,7 +363,11 @@ def summarize(group: list[Pair], truth: dict[str, frozenset[str]]) -> Summary:
 
     source, left = counts([p.source for p in group])
     kast, right = counts([p.kast for p in group])
-    return Summary(len(targets), source, kast, len(left - right), len(right - left))
+    output = None
+    if any(s.exposure.output_tokens is not None for pair in group for s in (pair.source, pair.kast)):
+        shared = left & right
+        output = compare_output(group, {p.packet.name for p in group if shared.issuperset(p.packet.targets)})
+    return Summary(len(targets), source, kast, len(left - right), len(right - left), output)
 
 
 DATA = Path(__file__).resolve().parent / "agent-navigation"

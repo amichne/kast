@@ -95,6 +95,26 @@ class PairTest(unittest.TestCase):
         negative = study.summarize([pair], {"foo": frozenset()})
         self.assertEqual((negative.source_only, negative.kast.extra), (1, 1))
 
+    def test_same_result_comparison_requires_two_perfect_packets_and_strictly_less_output(self):
+        plan = tuple(study.Packet("clear" + str(i), (str(i), str(i + 10))) for i in range(4))
+        rows = []
+        for packet, tokens, last in zip(plan, (6, 9, 12, 4), ("-", "-", "-", "?"), strict=True):
+            rows.append(f"{packet.name}\tgpt-6.2-sol\tlow\tsource\t{self.version}\tsource:0:35:9\tA -\tB -")
+            rows.append(f"{packet.name}\tgpt-6.2-sol\tlow\tkast\t{self.version}\tsource:0:35:{tokens}\tA -\tB {last}")
+        pairs = study.pairs(plan, "\n".join(rows), (study.Runner.SOL,))
+        truth = {target: frozenset() for packet in plan for target in packet.targets}
+        scores = study.summarize(pairs, truth)
+        self.assertEqual(scores.output, study.OutputComparison(pairs=4, fewer_with_kast=2,
+                                                                solved_by_both=3, fewer_on_shared_solutions=1))
+        with self.assertRaises(ValueError):
+            study.compare_output(pairs, {"missing"})
+
+    def test_untokenized_sessions_do_not_report_zero_tokens(self):
+        group = study.pairs((self.packet,), self.source + "\n" + self.kast, (study.Runner.SOL,))
+        self.assertIsNone(study.summarize(group, {"foo": frozenset()}).output)
+        with self.assertRaises(ValueError):
+            study.compare_output(group, set())
+
     def test_summary_refuses_to_pool_runners_or_count_repeats_as_new_cases(self):
         other = self.source.replace("6.2-sol\tlow", "6-luna\thigh")
         rows = "\n".join([self.source, self.kast, other, other.replace("source\t", "kast\t")])

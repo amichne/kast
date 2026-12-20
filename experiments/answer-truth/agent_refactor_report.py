@@ -195,6 +195,7 @@ def report(checkout: Path, plan: tuple[study.Packet, ...], data: Path) -> None:
                       "output", sum(e.output_tokens for e in signals), "used", sum(bool(e.attempts) for e in signals),
                       "successes", sum(e.successes for e in signals), "attempts", sum(e.attempts for e in signals))
         source, kast = verified
+        print(" final", study.compare_output([p for p in after if p.runner == runner], source & kast))
         wins = len(source - kast), len(kast - source)
         probs[runner] = review.exact_mcnemar(*wins)
         print(" final source only", wins[0], "Kast only", wins[1], "ties", len(plan) - sum(wins), "p", probs[runner])
