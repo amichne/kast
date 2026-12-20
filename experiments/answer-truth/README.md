@@ -6,6 +6,7 @@ The retrieval checks run without a model. [The value plan](../../docs/value-plan
 [Agent navigation](agent-navigation.md) grades the final call sites found by agents that choose their own searches.
 The [blind review](agent-review.md) tests whether agents can correct a wrong caller list and accept a valid one.
 The [scoped migration study](agent-migrations.md) checks their patches with Kotlin compilation and targeted tests.
+The [test selection study](agent-selection.md) compares predictions of failing test files with actual JUnit executions.
 
 [Paired navigation](navigation.md) uses Promptfoo to compare source search and Kast on the same declarations.
 It also stages a separate, opt-in comparison of agent answers given each shortlist.
