@@ -47,9 +47,15 @@ sealed interface ValueTransferEvidence {
         }
     }
 
-    fun admits(source: ValueSite, target: ValueSite, kind: ValueTransferKind): Boolean =
-        when (this) {
+    fun admits(source: ValueSite, target: ValueSite, kind: ValueTransferKind): Boolean {
+        val version = target.localVersion
+        if (version is ValueLocalVersion.Defined && version.origin is ValueCapturedAssignment) {
+            if (target.role == ValueRole.LocalBinding && this != version.origin) return false
+            if (target.role == ValueRole.LocalRead && this != Direct) return false
+        }
+        return when (this) {
             Direct -> admitsDirect(source, target, kind)
+            is ValueCapturedAssignment -> admitsAssignment(source, target, kind)
             is ValueStringContent -> admitsContent(source, target, kind)
             is ValueJavaIntDivision -> admitsDivision(source, target, kind)
             is ValueIntArithmetic -> admitsArithmetic(source, target, kind)
@@ -57,11 +63,13 @@ sealed interface ValueTransferEvidence {
             is ValueLoopTransfer -> admitsLoop(source, target, kind)
             is NormalBranchResult -> admitsNormal(source, target, kind)
         }
+    }
 
     val retainedBytes: Long
         get() =
             when (this) {
                 Direct -> 0L
+                is ValueCapturedAssignment -> storageBytes
                 is ValueStringContent -> 256L
                 is ValueJavaIntDivision -> storageBytes
                 is ValueIntArithmetic -> storageBytes
@@ -76,11 +84,21 @@ private fun admitsDirect(source: ValueSite, target: ValueSite, kind: ValueTransf
         source.admitsDirectLoop(target, kind) &&
         (kind != ValueTransferKind.CAST_RESULT || source.conditions.admits(source, target, kind)) &&
         (kind != ValueTransferKind.LOCAL_READ || source.localVersion.admitsRead(source, target)) &&
-        (target.localVersion !is ValueLocalVersion.Defined ||
-            kind == ValueTransferKind.LOCAL_BINDING && target.localVersion.rhs.containsValueRange(source.range)) &&
+        target.localVersion.admitsDirectTarget(source, kind) &&
         source.valuePath == target.valuePath &&
         source.callStack == target.callStack &&
         admitsDirectOwner(source, target, kind)
+
+private fun ValueLocalVersion.admitsDirectTarget(source: ValueSite, kind: ValueTransferKind): Boolean =
+    when (this) {
+        ValueLocalVersion.Unversioned -> true
+        is ValueLocalVersion.Defined ->
+            when (origin) {
+                ValueLocalVersion.Origin.StraightLine ->
+                    kind == ValueTransferKind.LOCAL_BINDING && rhs.containsValueRange(source.range)
+                is ValueCapturedAssignment -> kind == ValueTransferKind.LOCAL_READ
+            }
+    }
 
 private fun admitsDirectOwner(source: ValueSite, target: ValueSite, kind: ValueTransferKind): Boolean =
     source.executionOwner == target.executionOwner ||

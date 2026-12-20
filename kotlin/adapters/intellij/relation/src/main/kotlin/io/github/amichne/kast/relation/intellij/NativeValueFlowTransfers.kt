@@ -119,7 +119,8 @@ internal class NativeValueFlowTransfers(
                     enclosing = request.source.enclosing,
                     range = range,
                     role = role,
-                    executionOwner = request.source.executionOwner,
+                    executionOwner =
+                        (localVersion as? ValueLocalVersion.Defined)?.execution ?: request.source.executionOwner,
                     valuePath = request.source.valuePath,
                     callStack = request.source.callStack,
                     conditions = conditions,
@@ -182,6 +183,11 @@ internal class NativeValueFlowTransfers(
                 record(ValueFlowObligation(request.source, cause))
             else -> unresolvedAt(cause, at)
         }
+    }
+
+    /** A failed inventory can stop in the shared permit or in callback admission. Both report one grant stop. */
+    fun unresolvedLocalVersion(cause: ValueFlowUnsupportedCause, element: PsiElement) {
+        if (cause.stopLocation == ValueFlowStopLocation.GRANT) unresolved(cause) else unresolvedAt(cause, element)
     }
 
     fun unresolvedAt(cause: ValueFlowUnsupportedCause, element: PsiElement) {

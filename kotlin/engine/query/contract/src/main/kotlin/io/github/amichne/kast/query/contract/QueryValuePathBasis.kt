@@ -19,6 +19,8 @@ import io.github.amichne.kast.relation.contract.ReviewedMappedEntryOrigin
 import io.github.amichne.kast.relation.contract.ReviewedPreservedKeyOrigin
 import io.github.amichne.kast.relation.contract.ReviewedTupleOrigin
 import io.github.amichne.kast.relation.contract.ReviewedValueTransfer
+import io.github.amichne.kast.relation.contract.ValueCapturedAssignment
+import io.github.amichne.kast.relation.contract.ValueCondition
 import io.github.amichne.kast.relation.contract.ValueConditions
 import io.github.amichne.kast.relation.contract.ValueFlowStep
 import io.github.amichne.kast.relation.contract.ValueFormalPosition
@@ -117,12 +119,16 @@ internal fun ValueSite.hasForeignBasis(lease: SemanticReadAuthority): Boolean =
 private fun ValueLocalVersion.hasForeignBasis(lease: SemanticReadAuthority): Boolean =
     when (this) {
         ValueLocalVersion.Unversioned -> false
-        is ValueLocalVersion.Defined -> execution.enclosing.lease != lease
+        is ValueLocalVersion.Defined ->
+            execution.enclosing.lease != lease ||
+                (origin as? ValueCapturedAssignment)?.producer?.hasForeignBasis(lease) == true ||
+                (end as? ValueLocalVersion.End.CapturedWrite)?.write?.producer?.hasForeignBasis(lease) == true
     }
 
 private fun ValueConditions.hasForeignBasis(lease: SemanticReadAuthority): Boolean = facts.any { condition ->
     val origin = condition.origin
-    origin.execution.enclosing.lease != lease ||
+    (condition is ValueCondition.StableLocal && condition.version.hasForeignBasis(lease)) ||
+        origin.execution.enclosing.lease != lease ||
         origin.basis != lease.identity ||
         origin.valuePath.segments.any { it.hasForeignBasis(lease) } ||
         origin.callStack.frames.any { it.hasForeignBasis(lease) }
@@ -255,6 +261,7 @@ private fun ValueTransferEvidence.hasForeignBasis(lease: SemanticReadAuthority):
         is io.github.amichne.kast.relation.contract.ValueJavaIntDivision ->
             proof.execution.enclosing.lease != lease || proof.callStack.frames.any { it.hasForeignBasis(lease) }
         is io.github.amichne.kast.relation.contract.ValueIntArithmetic -> proof.basis != lease.identity
+        is ValueCapturedAssignment -> producer.hasForeignBasis(lease)
         ValueTransferEvidence.Direct,
         is io.github.amichne.kast.relation.contract.ValueStringContent,
         is ValueTransferEvidence.NormalBranchResult -> false

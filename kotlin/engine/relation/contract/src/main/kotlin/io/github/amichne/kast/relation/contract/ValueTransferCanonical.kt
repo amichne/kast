@@ -5,6 +5,7 @@ import io.github.amichne.kast.evidence.read.CanonicalWriter
 internal fun CanonicalWriter.transferEvidence(evidence: ValueTransferEvidence) {
     when (evidence) {
         ValueTransferEvidence.Direct -> field("DIRECT")
+        is ValueCapturedAssignment -> capturedAssignment(evidence)
         is ValueStringContent -> {
             field("STRING_CONTENT")
             range(evidence.templateRange)
@@ -67,7 +68,15 @@ internal fun CanonicalWriter.localVersion(version: ValueLocalVersion) {
             range(version.block)
             range(version.definition)
             range(version.rhs)
+            when (val origin = version.origin) {
+                ValueLocalVersion.Origin.StraightLine -> Unit
+                is ValueCapturedAssignment -> capturedAssignment(origin)
+            }
             when (val end = version.end) {
+                is ValueLocalVersion.End.CapturedWrite -> {
+                    field("CAPTURED_WRITE")
+                    capturedAssignment(end.write)
+                }
                 is ValueLocalVersion.End.BlockEnd -> {
                     field("BLOCK_END")
                     range(end.range)
@@ -80,6 +89,14 @@ internal fun CanonicalWriter.localVersion(version: ValueLocalVersion) {
             }
         }
     }
+}
+
+private fun CanonicalWriter.capturedAssignment(write: ValueCapturedAssignment) {
+    field("CAPTURED_ASSIGNMENT")
+    range(write.declaration)
+    range(write.assignment)
+    valueCall(write.producer)
+    declaredCallbackBinding(write.binding)
 }
 
 internal fun CanonicalWriter.valueRole(role: ValueRole) {

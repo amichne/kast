@@ -90,7 +90,8 @@ private constructor(
         when {
             !valuePath.matchesBasis(basis) || !callStack.matchesBasis(basis) || !conditions.matchesBasis(basis) ->
                 Refinement.Rejected(ValueSiteFailure.STATE_BASIS_MISMATCH)
-            conditions.facts.take(this.conditions.facts.size) != this.conditions.facts ->
+            !localVersion.admitsConditions(conditions) ||
+                conditions.facts.take(this.conditions.facts.size) != this.conditions.facts ->
                 Refinement.Rejected(ValueSiteFailure.CONDITIONS_NOT_PRESERVED)
             else ->
                 Refinement.Refined(
@@ -128,6 +129,8 @@ private constructor(
             conditions: ValueConditions = ValueConditions.Unconditional,
             localVersion: ValueLocalVersion = ValueLocalVersion.Unversioned,
         ): Refinement<ValueSite, ValueSiteFailure> {
+            if (!localVersion.admitsConditions(conditions))
+                return Refinement.Rejected(ValueSiteFailure.CONDITIONS_NOT_PRESERVED)
             if (!localVersion.admitsSite(role, range, executionOwner))
                 return Refinement.Rejected(ValueSiteFailure.STATE_BASIS_MISMATCH)
             if (!enclosing.range.containsValueRange(range))
