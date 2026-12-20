@@ -104,18 +104,85 @@ def render(rows: review.Lines) -> str:
     return "".join(f"{target}\t{' '.join(sorted(sites)) or '-'}\n" for target, sites in rows.items())
 
 
+INVENTORY = study.DATA / "replica-callers.tsv"
+ASSIGNMENTS = study.DATA / "replica-packets.tsv"
+
+
+def parse_inventory(text: str) -> review.Lines:
+    rows = {}
+    for row in text.splitlines():
+        target, sites = row.split("\t")
+        site, name = target.rsplit(":", 1)
+        if (target in rows or not study.relation_site(site) or not site.startswith(f"{SOURCE}/main/")
+                or not re.fullmatch(r"\w+", name)):
+            raise ValueError(f"Invalid or repeated target: {target}")
+        parsed = study.parse_answers("A " + sites, ("A",), valid_site=study.relation_site)["A"]
+        if not isinstance(parsed, frozenset):
+            raise ValueError(f"Missing or repeated compiler locations: {target}")
+        rows[target] = parsed
+    if not rows or render(rows) != text:
+        raise ValueError("Expected canonical compiler rows")
+    return rows
+
+
+def propose(truth: review.Lines) -> review.Lines:
+    names = defaultdict(list)
+    for target in truth:
+        names[target.rsplit(":", 1)[1]].append(target)
+    return review.proposals_for_names(names, truth, require_even=True)
+
+
+def packets(proposals: review.Lines) -> tuple[study.Packet, ...]:
+    ids = tuple(proposals)
+    if not ids or len(ids) % 2:
+        raise ValueError("Expected a balanced set of proposals")
+    return tuple(study.Packet(f"replica{i // 2 + 1:02}", ids[i:i + 2]) for i in range(0, len(ids), 2))
+
+
+def frozen() -> tuple[review.Lines, review.Lines, tuple[study.Packet, ...]]:
+    truth = parse_inventory(INVENTORY.read_text())
+    proposals = propose(truth)
+    plan = packets(proposals)
+    if plan != study.plan(ASSIGNMENTS):
+        raise ValueError("Review assignments differ from the frozen plan")
+    return truth, proposals, plan
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--checkout", required=True, type=Path, help="Clean pinned checkout")
-    mode = parser.add_mutually_exclusive_group(required=True)
+    parser.add_argument("--checkout", type=Path, help="Clean pinned checkout, required to grade or run probes")
+    parser.add_argument("--records", type=Path, default=study.DATA / "replica.tsv")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--plan", action="store_true", help="Show the packet order from the saved compiler table")
+    mode.add_argument("--prompt", nargs=2, metavar=("PACKET", "ARM"))
     mode.add_argument("--diff", choices=GROUPS)
     mode.add_argument("--logs", type=Path)
     args = parser.parse_args()
+    if args.prompt:
+        _, proposals, plan = frozen()
+        name, arm = args.prompt
+        selected = {p.name: p for p in plan}
+        if name not in selected or arm not in study.Arm:
+            parser.error("Specify a review packet and one of source or kast")
+        print(review.prompt(selected[name], proposals, study.Arm(arm)), end="")
+        parser.exit()
+    if not args.checkout:
+        parser.error("A clean pinned checkout is required")
     base = args.checkout.resolve()
     study.oracle._require_revision(base, REVISION)
     inventory = targets(base)
     if args.diff:
         print(instrument(base, inventory, args.diff), end="")
-    else:
+    elif args.logs:
         outputs = {g: (args.logs / f"{g}.log").read_text() for g in GROUPS}
         print(render(collect(base, inventory, outputs)), end="")
+    else:
+        truth = parse_inventory(INVENTORY.read_text())
+        if tuple(truth) != inventory:
+            parser.error("The compiler inventory does not match this checkout")
+        if args.plan:
+            for packet in packets(propose(truth)):
+                print(packet.name, *packet.targets, sep="\t")
+        else:
+            truth, proposed, plan = frozen()
+            review.report(plan, review.corrections(truth, proposed), args.records)

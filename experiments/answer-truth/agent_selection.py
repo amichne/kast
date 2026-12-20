@@ -14,8 +14,8 @@ from agent_navigation import DATA, Arm, Packet, Runner
 from agent_review import holm
 from review_placement import exact_mcnemar
 
-REVISION = study.SELECTION_REVISION
-SOURCE = Path("kotlin/engine/relation/contract/src")
+REVISION = study.Workspace.KAST.revision
+SOURCE = Path(study.RELATION_MODULE) / "src"
 HEADER = re.compile(r" *(?:(?:internal|public|override|private) +)?fun (?:[\w.]+\.)?(\w+)\([^)]*\): [^={]+ \{\s*")
 TARGETS = DATA / "selection-targets.tsv"
 OUTCOMES = DATA / "selection-failures.tsv"

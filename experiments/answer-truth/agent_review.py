@@ -25,6 +25,10 @@ def propose(truth: Lines) -> Lines:
         name = target.rsplit(":", 1)[1]
         if name not in earlier and target.startswith(study.nav.MODULE + "/src/main/"):
             names[name].append(target)
+    return proposals_for_names(names, truth, require_even=False)
+
+
+def proposals_for_names(names: dict[str, list[str]], truth: Lines, *, require_even: bool) -> Lines:
     alternatives: dict[str, frozenset[str]] = {}
     for targets in names.values():
         union = frozenset().union(*(truth[t] for t in targets))
@@ -32,6 +36,8 @@ def propose(truth: Lines) -> Lines:
         if eligible:
             target = min(eligible, key=lambda t: rank("target", t))
             alternatives[target] = union - truth[target]
+    if require_even and len(alternatives) % 2:
+        del alternatives[max(alternatives, key=lambda t: rank("order", t))]
     corrupt = set(sorted(alternatives, key=lambda t: rank("substitute", t))[:len(alternatives) // 2])
     proposals = {}
     for target in sorted(alternatives, key=lambda t: rank("order", t)):
@@ -63,16 +69,19 @@ def header_only(answer: study.Answer, target: str, wanted: frozenset[str]) -> bo
 
 
 def prompt(packet: Packet, proposals: Lines, arm: Arm) -> str:
+    replication = packet.name.startswith("replica")
+    project = "Kast" if replication else "http4k"
+    module = study.RELATION_MODULE if replication else study.nav.MODULE
     guidance = ""
     if arm == Arm.KAST:
         guidance = (
             " Kast is optional. Run each Kast command directly, without pipes. "
             "If you know the declaration's file and line, go straight to "
             "kast uses --name NAME --file PATH --line LINE. Add --relation-in DIR to limit the search for uses. "
-            "Here DIR is core/core. Reuse a complete result, including zero sites, while the source and scope stay "
+            f"Here DIR is {module}. Reuse a complete result, including zero sites, while the source and scope stay "
             "the same. For an exact declaration, leave --dispatch off. Incomplete results need source checks."
         )
-    clarified = packet.name.startswith("clear")
+    clarified = replication or packet.name.startswith("clear")
     if clarified:
         guidance += (
             " Only indented lines are proposed callers. The target identifies which API to review. "
@@ -91,13 +100,13 @@ def prompt(packet: Packet, proposals: Lines, arm: Arm) -> str:
             body.append(f"{label} {location} {name}")
             body.extend(sorted(proposals[target]))
     return (
-        "Review two proposed caller lists for separate Kotlin API migrations in http4k. Each list should contain "
-        "all and only distinct lines statically calling that exact declaration in core/core/src including tests and "
+        f"Review two proposed caller lists for separate Kotlin API migrations in {project}. Each list should contain "
+        f"all and only distinct lines statically calling that exact declaration in {module}/src including tests and "
         "fixtures. A plan may be correct. Flag missing callers and unrelated lines. Include implicit calls, exclude "
         "imports, callable references, declarations and other overloads or overrides. Check the receiver type. "
-        "Use only look to inspect core/core/src read-only from the http4k root. Source tools include rg, sed, "
+        f"Use only look to inspect {module}/src read-only from the {project} root. Source tools include rg, sed, "
         "git grep and python3. No builds, edits, history, network or delegation." + guidance + "\n"
-        "Pass one quoted command string per inspection, e.g. look 'rg -n foo core/core/src'. If a command returns "
+        f"Pass one quoted command string per inspection, e.g. look 'rg -n foo {module}/src'. If a command returns "
         "session_id, wait for it with tools.write_stdin and empty chars. Aim for four minutes. "
         "Submit once via look submit with a shell here-document. Write one line per label listing ONLY locations "
         "that must change membership (both removals and additions, either order), each as a full path:line. "

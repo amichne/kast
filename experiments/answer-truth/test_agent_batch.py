@@ -77,17 +77,17 @@ class AgentBatchTest(unittest.TestCase):
         from agent_navigation_session import host_settings
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
-            self.assertEqual(host_settings(root, selection=True), {})
+            self.assertEqual(host_settings(root, study.Workspace.KAST), {})
             real = root / "real"
             for name in ("jdk25", "gradle-home", "gradle-cache", "jdk21"):
                 destination = real / name
                 destination.mkdir(parents=True)
                 (root / name).symlink_to(destination)
-            self.assertEqual(host_settings(root, selection=True), {
+            self.assertEqual(host_settings(root, study.Workspace.KAST), {
                 "JAVA_HOME": str(real / "jdk25"), "KAST_GRADLE_JAVA_HOME": str(real / "jdk25"),
                 "GRADLE_USER_HOME": str(real / "gradle-home"), "GRADLE_RO_DEP_CACHE": str(real / "gradle-cache"),
             })
-            self.assertEqual(host_settings(root, selection=False), {
+            self.assertEqual(host_settings(root, study.Workspace.HTTP4K), {
                 "JAVA_HOME": str(root / "jdk21"), "KAST_GRADLE_JAVA_HOME": str(root / "jdk21"),
             })
 
@@ -100,8 +100,8 @@ class AgentBatchTest(unittest.TestCase):
             command = CompletedProcess([], 4, '{"type":"REJECTED_DOCUMENT"}', '')
             with patch.object(batch, "run_inspection", return_value=command) as invoke:
                 with self.assertRaises(ValueError):
-                    batch.verify_host(root / "kast-target", selection=True)
+                    batch.verify_host(root / "kast-target", study.Workspace.KAST)
                 self.assertEqual(invoke.call_args.args[2]["KAST_GRADLE_JAVA_HOME"], str(root / "jdk25"))
                 self.assertFalse((root / "runs").exists())
                 invoke.return_value = CompletedProcess([], 0, '{"type":"COMPLETE"}', '')
-                batch.verify_host(root / "kast-target", selection=True)
+                batch.verify_host(root / "kast-target", study.Workspace.KAST)

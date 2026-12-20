@@ -55,7 +55,7 @@ def render(files: frozenset[str] | study.Unanswered) -> str:
 def capture(checkout: Path, evidence: Path, kast: Path, packets: tuple[study.Packet, ...]) -> None:
     version = build(kast) + " " + selection.REVISION
     env = os.environ.copy()
-    env.update(host_settings(checkout.parent, selection=True))
+    env.update(host_settings(checkout.parent, study.Workspace.KAST))
     if not evidence.exists():
         evidence.mkdir()
         (evidence / "version").write_text(version + "\n")
@@ -79,7 +79,7 @@ def capture(checkout: Path, evidence: Path, kast: Path, packets: tuple[study.Pac
 
 def replay(checkout: Path, evidence: Path, packets: tuple[study.Packet, ...]) -> str:
     version = (evidence / "version").read_text().strip()
-    study.require_build(version, selection=True)
+    study.require_build(version, study.Workspace.KAST)
     rows = []
     for packet in packets:
         status = int((evidence / (packet.name + ".status")).read_text())
@@ -99,7 +99,7 @@ def report(records: str, packets: tuple[study.Packet, ...]) -> None:
         exact = missed = extra = detected = tests = failures = unknown = 0
         for packet, line in zip(packets, records.splitlines(), strict=True):
             name, version, status, text, direct_files = line.split("\t")
-            study.require_build(version, selection=True)
+            study.require_build(version, study.Workspace.KAST)
             built.add(version)
             if (name != packet.name or len(built) != 1 or text == "?"
                     or not status.isdecimal() or (int(status) and direct_files != "?")):

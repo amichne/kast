@@ -9,6 +9,7 @@ from pathlib import Path
 
 import agent_migrations as migrations
 import agent_navigation as study
+import agent_replication as replica
 import agent_review as review
 import agent_selection as selection
 from agent_navigation import Arm, Runner
@@ -31,6 +32,11 @@ def instructions(name: str) -> tuple[int, dict[Arm, str]]:
         truth = {p.id: study.expected(p) for p in probes if isinstance(p, study.oracle.Compiled)}
         proposals = review.propose(truth)
         for i, packet in enumerate(review.packets(proposals, clarified=name.startswith("clear"))):
+            if packet.name == name:
+                return i, {arm: review.prompt(packet, proposals, arm) for arm in Arm}
+    if name.startswith("replica"):
+        _, proposals, packets = replica.frozen()
+        for i, packet in enumerate(packets):
             if packet.name == name:
                 return i, {arm: review.prompt(packet, proposals, arm) for arm in Arm}
     if name.startswith("select"):
@@ -77,9 +83,9 @@ def build(kast_checkout: Path) -> str:
     return installed(revision, output("kast", "--version"), json.loads(output("kast", "status", "--json")))
 
 
-def verify_host(checkout: Path, *, selection: bool) -> None:
+def verify_host(checkout: Path, workspace: study.Workspace) -> None:
     env = os.environ.copy()
-    env.update(host_settings(checkout.parent, selection=selection))
+    env.update(host_settings(checkout.parent, workspace))
     command = study.inspection("kast query --name WarmStartProbe --kind class --fields name --json", Arm.KAST)
     result = run_inspection(command, checkout, env)
     if result.returncode or json.loads(result.stdout).get("type") != "COMPLETE":
@@ -90,7 +96,7 @@ def prepare(root: Path, tasks: list[Assignment], version: str) -> None:
     runs = root / "runs"
     look = Path(__file__).resolve().with_name("agent_navigation_session.py")
     for task in tasks:
-        study.require_build(version, selection=task.name.startswith("select"))
+        study.require_build(version, study.Workspace.for_packet(task.name))
         if (runs / task.name).exists() or (runs / task.name).is_symlink():
             raise FileExistsError(f"Session already exists: {runs / task.name}")
     for task in tasks:
@@ -111,13 +117,13 @@ def main() -> None:
     args = parser.parse_args()
     root = args.root.resolve()
     tasks = assignments(args.packet)
-    is_selection = args.packet.startswith("select")
-    checkout = root / ("kast-target" if is_selection else "http4k")
-    revision = selection.REVISION if is_selection else study.nav.REVISION
+    workspace = study.Workspace.for_packet(args.packet)
+    checkout = root / workspace.directory
+    revision = workspace.revision
     study.oracle._require_revision(checkout, revision)
     version = f"{build(args.kast_checkout.resolve())} {revision}"
     if args.verify_host:
-        verify_host(checkout, selection=is_selection)
+        verify_host(checkout, workspace)
     prepare(root, tasks, version)
     for task in tasks:
         session = root / "runs" / task.name

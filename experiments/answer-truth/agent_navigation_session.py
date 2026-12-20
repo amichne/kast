@@ -11,7 +11,7 @@ from pathlib import Path
 
 import navigation_report
 from agent_navigation import (
-    DATA, OUTPUT_LIMIT, REVIEW_PASSES, SESSION_LIMIT, STAGES, TOKENIZED, Arm, Inspection, Packet,
+    DATA, OUTPUT_LIMIT, REVIEW_PASSES, SESSION_LIMIT, STAGES, TOKENIZED, Arm, Inspection, Packet, Workspace,
     inspection, plan, stage_packets,
 )
 
@@ -46,14 +46,14 @@ def run_inspection(request: Inspection, checkout: Path, env: dict[str, str]) -> 
         return subprocess.CompletedProcess(request.argv, code if code >= 0 else 128 - code, output)
 
 
-def host_settings(root: Path, *, selection: bool) -> dict[str, str]:
+def host_settings(root: Path, workspace: Workspace) -> dict[str, str]:
     """Match warm-up paths exactly. The Host compares the literal JDK and Gradle settings."""
     settings = {}
-    jdk = root / ("jdk25" if selection else "jdk21")
+    jdk = root / workspace.jdk
     if jdk.is_dir():
-        home = str(jdk.resolve() if selection else jdk)
+        home = str(jdk.resolve() if workspace == Workspace.KAST else jdk)
         settings.update(JAVA_HOME=home, KAST_GRADLE_JAVA_HOME=home)
-    if selection:
+    if workspace == Workspace.KAST:
         for key, name in (("GRADLE_USER_HOME", "gradle-home"), ("GRADLE_RO_DEP_CACHE", "gradle-cache")):
             path = root / name
             if path.is_dir():
@@ -74,12 +74,12 @@ def main(session: Path, command: str) -> int:
     env = (dict(HOME=str(session / "home"), PATH="/usr/local/bin:/usr/bin:/bin", LANG="C.UTF-8", LC_ALL="C.UTF-8")
            if request.kind == "source" else os.environ.copy())
     name = session.name.rsplit("-", 2)[0]
-    selection = name.startswith("select")
-    checkout = session.parent.parent / ("kast-target" if selection else "http4k")
+    workspace = Workspace.for_packet(name)
+    checkout = session.parent.parent / workspace.directory
     if request.kind != "source":
-        env.update(host_settings(checkout.parent, selection=selection))
+        env.update(host_settings(checkout.parent, workspace))
     label = request.kind
-    if request.kind == "uses" and not selection:
+    if request.kind == "uses" and workspace == Workspace.HTTP4K:
         choices = (plan(DATA / "review-packets.tsv") if name.startswith(REVIEW_PASSES)
                    else (p for stage in STAGES for p in stage_packets(stage)))
         for packet in choices:

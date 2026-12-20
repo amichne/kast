@@ -46,3 +46,40 @@ class ReplicationTest(unittest.TestCase):
                            {"even": rows[3].replace("0002", "0000") + footer}):
                 with self.subTest(change=change), self.assertRaises(ValueError):
                     replica.collect(root, targets, logs | change)
+
+    def test_replication_only_uses_eligible_names_and_never_mixes_workspace_sites(self):
+        study = replica.study
+        prefix = str(SOURCE / "main/kotlin/Api.kt")
+        lines = {f"{prefix}:{n}:{name}": frozenset({f"{prefix}:{n + 10}", f"{prefix}:{n + 20}"})
+                 for n, name in enumerate(["left", "right", "extra"] * 2, 1)}
+        proposals = replica.propose(lines)
+        self.assertEqual(len(proposals), 2)
+        self.assertEqual(len({t.rsplit(":", 1)[1] for t in proposals}), 2)
+        self.assertEqual(sorted(map(len, replica.review.corrections(lines, proposals).values())), [0, 2])
+        pair, = replica.packets(proposals)
+        self.assertEqual(pair.name, "replica01")
+        for arm in study.Arm:
+            task = replica.review.prompt(pair, proposals, arm)
+            self.assertIn("Only indented lines", task)
+            self.assertNotIn("http4k", task)
+            self.assertNotIn("core/core", task)
+            self.assertEqual("kast uses" in task, arm == study.Arm.KAST)
+        version = f"{replica.REVISION} 0.0.5696 {replica.REVISION}"
+        records = "".join(f"{pair.name}\tgpt-6-luna\thigh\t{arm}\t{version}\tsource:0:40:10\tA {prefix}:4\tB -\n"
+                          for arm in study.Arm)
+        self.assertEqual(study.pairs((pair,), records, (study.Runner.LUNA,))[0].kast.answers["A"], {prefix + ":4"})
+        for bad in ["core/core/src/main/kotlin/Api.kt", str(SOURCE / "main/kotlin/../X.kt"), "X.kt"]:
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                study.pairs((pair,), records.replace(prefix, bad), (study.Runner.LUNA,))
+        with self.assertRaises(ValueError):
+            study.pairs((pair,), records.replace(version, version[:-40] + study.nav.REVISION), (study.Runner.LUNA,))
+
+    def test_tsv_round_trip_discards_no_unmarked_locations_and_preserves_zero(self):
+        path = str(SOURCE / "test/kotlin/Tests.kt")
+        targets = tuple(f"{SOURCE}/main/kotlin/Api.kt:{i}:job" for i in [1, 2])
+        rows = {targets[0]: frozenset({path + ":1", path + ":3"}), targets[1]: frozenset()}
+        text = replica.render(rows)
+        self.assertEqual(replica.parse_inventory(text), rows)
+        for bad in [text * 2, text.replace(":1 ", ":3 "), text.replace("-", "?"), text.replace("Tests.kt", "../X.kt")]:
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                replica.parse_inventory(bad)

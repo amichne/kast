@@ -8,6 +8,7 @@ import argparse
 import re
 import shlex
 import string
+from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum, StrEnum
 from pathlib import Path
@@ -37,7 +38,8 @@ class NonstandardLines:
 type Answer = frozenset[str] | NonstandardLines | Unanswered
 
 
-def parse_answers(text: str, targets: tuple[str, ...], *, files: bool = False) -> dict[str, Answer]:
+def parse_answers(text: str, targets: tuple[str, ...], *, files: bool = False,
+                  valid_site: Callable[[str], bool] = nav.valid_site) -> dict[str, Answer]:
     answers: dict[str, Answer] = {}
     for line in text.splitlines():
         fields = line.split()
@@ -64,7 +66,7 @@ def parse_answers(text: str, targets: tuple[str, ...], *, files: bool = False) -
                     path = path[1:]
                 grouped |= "," in numbers
                 expanded.extend(f"{path}:{n}" for n in numbers.split(","))
-            if not all(map(nav.valid_site, expanded)):
+            if not all(map(valid_site, expanded)):
                 raise ValueError(f"Invalid location for {key}")
             locations = frozenset(expanded)
             duplicates = len(expanded) != len(locations)
@@ -105,8 +107,29 @@ class Exposure:
 SEMANTIC = {"uses", "query", "find", "callers", "implementations", "callees", "walk"}
 INFORMATION = {"status", "help", "--help", "--version"}
 REVIEW_PASSES = ("review", "clear")
-TOKENIZED = (*REVIEW_PASSES, "select")
-SELECTION_REVISION = "eb0d30c4c03b6ad2b5b928fc8c6ad0506fec284d"
+KAST_STAGES = ("select", "replica")
+TOKENIZED = (*REVIEW_PASSES, *KAST_STAGES)
+RELATION_MODULE = "kotlin/engine/relation/contract"
+
+
+def relation_site(site: str) -> bool:
+    prefix = rf"{RELATION_MODULE}/src/(?:main|test)/kotlin/"
+    return bool(re.fullmatch(prefix + r"(?:[\w.-]+/)*[\w.-]+\.kt:[1-9]\d*", site)
+                and not {".", ".."}.intersection(site.split("/")))
+
+
+class Workspace(Enum):
+    HTTP4K = ("http4k", nav.REVISION, "jdk21")
+    KAST = ("kast-target", "eb0d30c4c03b6ad2b5b928fc8c6ad0506fec284d", "jdk25")
+
+    def __init__(self, directory: str, revision: str, jdk: str):
+        self.directory = directory
+        self.revision = revision
+        self.jdk = jdk
+
+    @classmethod
+    def for_packet(cls, name: str) -> "Workspace":
+        return cls.KAST if name.startswith(KAST_STAGES) else cls.HTTP4K
 
 
 @dataclass(frozen=True)
@@ -198,9 +221,9 @@ class Pair:
     kast: Submission
 
 
-def require_build(build: str, *, selection: bool = False) -> None:
+def require_build(build: str, workspace: Workspace = Workspace.HTTP4K) -> None:
     revision, version, checkout = build.split()
-    if (checkout != (SELECTION_REVISION if selection else nav.REVISION) or not re.fullmatch("[0-9a-f]{40}", revision)
+    if (checkout != workspace.revision or not re.fullmatch("[0-9a-f]{40}", revision)
             or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version)):
         raise ValueError(f"Invalid build or checkout: {build}")
 
@@ -217,13 +240,13 @@ def pairs(packets: tuple[Packet, ...], records: str, runners: tuple[Runner, ...]
         key = (name, Runner((model, effort)), arm)
         if key not in cells or key in observed:
             raise ValueError(f"Unplanned or repeated session: {key}")
-        selection = name.startswith("select")
-        require_build(build, selection=selection)
+        require_build(build, Workspace.for_packet(name))
         receipt = exposure(events.replace(" ", "\n").replace(":", "\t"), arm,
                            limited=name.startswith("budget"), tokenized=name.startswith(TOKENIZED))
         if not receipt.queried.issubset(cells[key].labels):
             raise ValueError(f"Query outside packet {name}")
-        answers = parse_answers("\n".join(lines), cells[key].labels, files=selection)
+        answers = parse_answers("\n".join(lines), cells[key].labels, files=name.startswith("select"),
+                                valid_site=relation_site if name.startswith("replica") else nav.valid_site)
         observed[key] = Submission(build, receipt, answers)
     if cells.keys() != observed.keys():
         raise ValueError(f"Missing sessions: {cells.keys() - observed.keys()}")
@@ -380,7 +403,7 @@ def record(session: Path) -> str:
     name, runner, condition = session.name.rsplit("-", 2)
     model, effort = Runner[runner.upper()].value
     version = (session / "version").read_text().strip()
-    require_build(version, selection=name.startswith("select"))
+    require_build(version, Workspace.for_packet(name))
     events = (session / "events").read_text()
     exposure(events, Arm(condition), limited=name.startswith("budget"), tokenized=name.startswith(TOKENIZED))
     answers = (session / "answer").read_text().splitlines()
