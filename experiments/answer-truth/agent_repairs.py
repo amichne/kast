@@ -259,6 +259,14 @@ class TextByCompletion:
 
 
 @dataclass(frozen=True)
+class VerifiedWithin:
+    """Verified attempts whose observed token total was at or below the threshold."""
+    tokens: int
+    baseline: int
+    treatment: int
+
+
+@dataclass(frozen=True)
 class Comparison:
     pairs: int
     baseline_verified: int
@@ -272,6 +280,7 @@ class Comparison:
     both_ratio: float | None
     baseline_tokens: int
     treatment_tokens: int
+    within: tuple[VerifiedWithin, ...]
 
     @property
     def tokens_per_verified(self) -> tuple[float | None, float | None]:
@@ -325,10 +334,15 @@ def compare(rows: list[Attempt], runner: Runner, policy: str, baseline: str = "s
         return math.exp(fmean(math.log(k.total / s.total) for s, k in matched))
 
     both = [(s, k) for s, k in pairs if s.verified and k.verified]
+    within = tuple(
+        VerifiedWithin(limit, sum(s.verified and s.total <= limit for s, _ in pairs),
+                       sum(k.verified and k.total <= limit for _, k in pairs))
+        for limit in (8_000, 16_000, 32_000)
+    )
     return Comparison(len(pairs), sum(s.verified for s, _ in pairs), sum(k.verified for _, k in pairs),
                       directions(completion), directions(text), joint, ratio(pairs), len(both),
                       sum(k.total < s.total for s, k in both), ratio(both) if both else None,
-                      sum(s.total for s, _ in pairs), sum(k.total for _, k in pairs))
+                      sum(s.total for s, _ in pairs), sum(k.total for _, k in pairs), within)
 
 
 def leave_one_out(rows: list[Attempt], runner: Runner, policy: str,

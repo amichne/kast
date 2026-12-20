@@ -22,6 +22,26 @@ def attempt(task, number, runner, policy, tokens, passed=True):
 
 
 class RepairTest(unittest.TestCase):
+    def test_verified_counts_at_each_size_keep_short_failures_in_the_denominator(self):
+        rows = [attempt("one", n, Runner.SOL, arm, tokens, passed)
+                for arm, attempts in [
+                    ("source", [(8000, True), (8001, True), (100, False)]),
+                    ("directed", [(400, False), (16000, True), (32000, True)]),
+                    ("focused", [(32001, True), (16100, True), (100, True)]),
+                ]
+                for n, (tokens, passed) in enumerate(attempts, 1)]
+        rows.append(attempt("one", 1, Runner.LUNA, "source", 100))
+        result = study.compare(rows, Runner.SOL, "directed")
+        self.assertEqual(result.pairs, 3)
+        self.assertEqual(result.within, (
+            study.VerifiedWithin(8000, 1, 0),
+            study.VerifiedWithin(16000, 2, 1),
+            study.VerifiedWithin(32000, 2, 2),
+        ))
+        rerun = study.compare(rows, Runner.SOL, "focused", "directed")
+        self.assertEqual(rerun.within[-1], study.VerifiedWithin(32000, 2, 2))
+        self.assertEqual(rerun.treatment_verified, 3)
+
     def test_sensitivity_omits_an_entire_issue_in_both_groups(self):
         rows = [
             attempt(task, r, Runner.SOL, arm, cost, passed)

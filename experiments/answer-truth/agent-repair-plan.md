@@ -268,3 +268,17 @@ questions. Neither changes the score, assignment or selection rule.
   parent case fails. An assertion can change under an existing name.
   A renamed test counts as an added name. Leave comparisons blank if
   compilation fails or a required inventory is unavailable.
+
+## How many patches verified within a given amount of text?
+
+After completing http4k and starting KotlinPoet, add a descriptive count at
+8,000, 16,000 and 32,000 measured tokens per attempt. At each threshold,
+count a patch if it verified and its observed exchange was at or below
+that size. Keep the full group as the denominator, including short failures
+and longer successes. Show the unrestricted result alongside these counts.
+Apply the same thresholds to the fresh comparisons, including the
+[date and time study](agent-date-plan.md).
+
+Agents received no token ceiling. They could work differently if given one.
+The counts describe how much text successful work took in these runs.
+They do not predict completion under an enforced budget.
