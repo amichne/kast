@@ -47,7 +47,12 @@ class Task:
     reference: str
 
     def check(self) -> None:
-        if not (self.task in PROJECTS.get(self.project, ()) and self.base == BASES[self.project]
+        if self.task not in PROJECTS.get(self.project, ()):
+            raise ValueError(f"Unexpected issue {self.task} in {self.project}")
+        self.check_control(self.project, BASES[self.project])
+
+    def check_control(self, project: str, base: str) -> None:
+        if not (self.project == project and self.base == base
                 and digest(self.change, 40) and self.base != self.change
                 and self.passed > 0 and self.skipped >= 0
                 and ((self.red == "COMPILE_FAILED" and self.red_failures == 0)
@@ -207,8 +212,8 @@ class Comparison:
 
 
 def compare(rows: list[Attempt], runner: Runner, policy: str, baseline: str = "source") -> Comparison:
-    if (policy not in ("optional", "directed", "focused")
-            or baseline not in ("source", "directed") or baseline == policy):
+    if (policy not in ("optional", "directed", "focused", "brief")
+            or baseline not in ("source", "directed", "focused") or baseline == policy):
         raise ValueError("Choose a Kast policy")
     by_task = defaultdict(dict)
     for a in rows:
