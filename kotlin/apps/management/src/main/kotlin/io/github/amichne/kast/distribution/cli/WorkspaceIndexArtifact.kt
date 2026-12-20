@@ -14,12 +14,7 @@ import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/*
- * A portable workspace index artifact is one ZIP file: `kast-index.json` first, then the index storage
- * (`system/caches/` and `system/index/`) of one settled Host. Importing it installs the seed snapshot that a new
- * workspace with the same IDE distribution, store, and Gradle home seeds from. It never creates a workspace or grants
- * trust. A prepared artifact also carries the model of the exact workspace that produced it.
- */
+// Import installs one settled Host's index and optional Gradle model as a seed. It never grants workspace trust.
 
 /** What index bytes are valid for: one IDE distribution. Kast's own build does not change that storage. */
 @Serializable
@@ -87,13 +82,22 @@ internal data class WorkspaceIndexManifest(
     val hostLifetime: String,
     @Required val kind: String = KIND,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val project: IndexProject? = null,
-    @Required val schemaVersion: Int = if (project == null) SCHEMA_VERSION else PREPARED_VERSION,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val buildInputs: String? = null,
+    @Required val schemaVersion: Int = version(project, buildInputs),
 ) {
     companion object {
         const val KIND = "KAST_WORKSPACE_INDEX"
         const val SCHEMA_VERSION = 1
         const val PREPARED_VERSION = 2
+        const val RELOCATABLE_VERSION = 3
         const val ENTRY = "kast-index.json"
+
+        fun version(project: IndexProject?, buildInputs: String?): Int =
+            when {
+                project == null -> SCHEMA_VERSION
+                buildInputs == null -> PREPARED_VERSION
+                else -> RELOCATABLE_VERSION
+            }
     }
 }
 
@@ -126,7 +130,12 @@ internal fun admitIndexManifest(
         Refinement.Refined(
             AdmittedIndexManifest(
                 IndexTarget(manifest.storage, storeRoot.value, gradleHome.value),
-                WorkspaceSeedSnapshotRecord(manifest.donor, manifest.hostLifetime, manifest.project),
+                WorkspaceSeedSnapshotRecord(
+                    manifest.donor,
+                    manifest.hostLifetime,
+                    manifest.project,
+                    buildInputs = manifest.buildInputs,
+                ),
                 layout,
             )
         )
@@ -134,10 +143,10 @@ internal fun admitIndexManifest(
 
 private fun WorkspaceIndexManifest.projectLayout(): Refinement<IndexProjectLayout?, IndexArtifactDefect> {
     val invalid = Refinement.Rejected(IndexArtifactDefect.MANIFEST_INVALID)
-    if (project == null)
-        return if (schemaVersion == WorkspaceIndexManifest.SCHEMA_VERSION) Refinement.Refined(null) else invalid
-    if (schemaVersion != WorkspaceIndexManifest.PREPARED_VERSION || !runtimeDigest.matches(project.sha256))
-        return invalid
+    if (schemaVersion != WorkspaceIndexManifest.version(project, buildInputs)) return invalid
+    if (buildInputs != null && (project == null || !runtimeDigest.matches(buildInputs))) return invalid
+    if (project == null) return Refinement.Refined(null)
+    if (!runtimeDigest.matches(project.sha256)) return invalid
     val root = absoluteNormalPath(project.root)
     if (root !is Refinement.Refined || root.value.parent == null || root.value.toString() != project.root)
         return invalid
@@ -301,6 +310,7 @@ private fun exportStorage(
             container.id.text,
             exit.hostLifetime,
             project = project?.project,
+            buildInputs = project?.let { buildInputDigest(container.workspace)?.hex },
         )
     return when (writeIndexArtifact(manifest, container, files, project, output)) {
         IndexArtifactWrite.WRITTEN -> WorkspaceIndexExport.Exported(manifest, output.toString())

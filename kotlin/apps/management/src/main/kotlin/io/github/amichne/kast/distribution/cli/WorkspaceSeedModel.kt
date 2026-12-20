@@ -11,7 +11,7 @@ import java.nio.file.attribute.PosixFilePermissions
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 
-/** How the local Gradle model reached a new workspace. */
+/** How a saved Gradle model reached a new workspace. */
 @Serializable
 internal enum class WorkspaceSeedModel {
     /** The model files and a relocation record wait for the first Host, which decides whether the model is current. */
@@ -65,7 +65,7 @@ internal sealed interface SeedContents {
         override val scope = WorkspaceSeedScope.WORKSPACE
     }
 
-    class LocalModel(val root: Path, val files: IndexProjectFiles) : SeedContents {
+    class ModelFiles(val files: IndexProjectFiles) : SeedContents {
         override val scope = WorkspaceSeedScope.INDEX
     }
 }
@@ -77,7 +77,7 @@ internal fun SavedGradleModel.contents(affinity: WorkspaceSeedAffinity): SeedCon
         WorkspaceSeedAffinity.SAME_REPOSITORY ->
             when (val files = IndexProjectLayout(workspace).relocatable(system, gradleHome)) {
                 null -> SeedContents.Index
-                else -> SeedContents.LocalModel(workspace, files)
+                else -> SeedContents.ModelFiles(files)
             }
         WorkspaceSeedAffinity.COMPATIBLE,
         WorkspaceSeedAffinity.UNRECORDED -> SeedContents.Index
@@ -101,7 +101,7 @@ internal fun SeedContents.completeSeed(
                     WorkspaceSeedAffinity.COMPATIBLE,
                     WorkspaceSeedAffinity.UNRECORDED -> return transfer
                 }
-            is SeedContents.LocalModel -> install(staged)
+            is SeedContents.ModelFiles -> install(staged)
         }
     System.err.println(containerJson.encodeToString(WorkspaceSeedModelProgress(outcome)))
     // A same-root restore has no relocation marker to keep IntelliJ from reading a partial model.
@@ -109,7 +109,8 @@ internal fun SeedContents.completeSeed(
     else transfer
 }
 
-private fun SeedContents.LocalModel.install(staged: StagedContainerCreation): WorkspaceSeedModel {
+private fun SeedContents.ModelFiles.install(staged: StagedContainerCreation): WorkspaceSeedModel {
+    val root = files.root
     val target = ContainerProfileRoot.of(staged.staging).system
     val recipient = staged.creation.workspace
     if (root == recipient) {
@@ -141,27 +142,26 @@ internal fun saveSnapshotGradleModel(donor: SavedGradleModel, model: Path): Bool
     }
 }
 
-/** An archive's project payload stays at its original root. A local capture also supports worktree relocation. */
+/**
+ * Only matching build inputs let an archived model leave its original root. The old checkout need not exist. Verify the
+ * donor layout before selecting files to move. The Host checks the relocated model before reuse.
+ */
 internal fun RankedSnapshotSlot.contents(snapshot: Path, staged: StagedContainerCreation): SeedContents {
-    val workspace = staged.creation.workspace
-    val gradle = staged.creation.gradleHome
     val project = record.project
-    if (project != null) {
-        return if (
-            record.donor == staged.creation.id.text &&
-                project.root == workspace.toString() &&
-                IndexProjectLayout(workspace).canSeed(snapshot.resolve("system"), project, gradle)
-        )
-            SeedContents.PreparedArchive
-        else SeedContents.Index
-    }
-    val original = record.modelRoot
-    if (original == null) return SeedContents.Index
+    val original = project?.root ?: record.modelRoot ?: return SeedContents.Index
     val root = snapshot.fileSystem.getPath(original)
     if (!root.isAbsolute || root.normalize() != root || ContainerId.forWorkspace(root).text != record.donor)
         return SeedContents.Index
-    val model = snapshot.resolve(WorkspaceSeedSnapshots.SNAPSHOT_MODEL)
-    return SavedGradleModel(root, model, gradle).contents(affinity)
+    val gradle = staged.creation.gradleHome
+    if (project == null) {
+        val model = snapshot.resolve(WorkspaceSeedSnapshots.SNAPSHOT_MODEL)
+        return SavedGradleModel(root, model, gradle).contents(affinity)
+    }
+    val sameRoot = root == staged.creation.workspace
+    if (!sameRoot && affinity != WorkspaceSeedAffinity.SAME_BUILD_INPUTS) return SeedContents.Index
+    val files =
+        IndexProjectLayout(root).prepared(snapshot.resolve("system"), project, gradle) ?: return SeedContents.Index
+    return if (sameRoot) SeedContents.PreparedArchive else SeedContents.ModelFiles(files)
 }
 
 /** Writes every selected file at its [placement]; the names written, or null after a failure. */

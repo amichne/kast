@@ -66,28 +66,21 @@ internal class IndexProjectLayout(private val root: Path) {
      * their index entries before Gradle can recreate them. In that case transfer the portable index alone. Only probe
      * JARs under this workspace's admitted Gradle cache. The Host checks the actual imported model.
      */
-    fun canSeed(system: Path, project: IndexProject, gradleHome: Path): Boolean =
-        matches(system, project) && librariesPresent(system, gradleHome)
+    fun prepared(system: Path, project: IndexProject, gradleHome: Path): IndexProjectFiles? =
+        verified(system, project)?.takeIf { librariesPresent(system, it, gradleHome) }
 
-    private fun librariesPresent(system: Path, gradleHome: Path): Boolean {
-        val path = system.resolve(libraries)
-        if (Files.notExists(path, NOFOLLOW_LINKS)) return true
-        val table = projectXml(path, "component") ?: return false
-        return table.cacheJars(gradleHome).all { jar ->
+    private fun librariesPresent(system: Path, files: IndexProjectFiles, gradleHome: Path): Boolean =
+        libraryJars(system, files, gradleHome).all { jar ->
             when (jar) {
                 is CacheJar.Located -> Files.isRegularFile(jar.path, NOFOLLOW_LINKS)
                 CacheJar.Outside -> true
                 CacheJar.Unverifiable -> false
             }
         }
-    }
 
-    /**
-     * A stopped donor's complete model, for a sibling workspace at another root to move, or null. The same library rule
-     * as [canSeed] applies. The donor's live storage may hold other files; only the selected ones leave it.
-     */
+    /** A stopped donor's complete model. Unlike an archive, live storage may hold unselected files. */
     fun relocatable(system: Path, gradleHome: Path): IndexProjectFiles? =
-        select(system)?.takeIf { librariesPresent(system, gradleHome) }
+        select(system)?.takeIf { librariesPresent(system, it, gradleHome) }
 
     /**
      * Where [name], one of this layout's project files, lies in [target]'s layout. The workspace model cache holds
@@ -111,18 +104,25 @@ internal class IndexProjectLayout(private val root: Path) {
         val files = select(system) ?: return null
         val cache = gradleHome.resolve("caches")
         val jars = sortedSetOf<String>()
-        for (name in files.names.filter { it == libraries || it.startsWith(modulePrefix) }) {
-            val document = projectXml(system.resolve(name), if (name == libraries) "component" else "module")
-            for (jar in document?.cacheJars(gradleHome) ?: return null) {
-                when (jar) {
-                    is CacheJar.Located -> jars.add(cache.relativize(jar.path).toString())
-                    CacheJar.Outside -> Unit
-                    CacheJar.Unverifiable -> return null
-                }
+        for (jar in libraryJars(system, files, gradleHome)) {
+            when (jar) {
+                is CacheJar.Located -> jars.add(cache.relativize(jar.path).toString())
+                CacheJar.Outside -> Unit
+                CacheJar.Unverifiable -> return null
             }
         }
         return LibraryRoots(sha256Text(jars.joinToString("\n")))
     }
+
+    /** A module can declare its own libraries instead of using the project library table. */
+    private fun libraryJars(system: Path, files: IndexProjectFiles, gradleHome: Path): Sequence<CacheJar> =
+        files.names
+            .asSequence()
+            .filter { it == libraries || it.startsWith(modulePrefix) }
+            .flatMap { name ->
+                val document = projectXml(system.resolve(name), if (name == libraries) "component" else "module")
+                document?.cacheJars(gradleHome) ?: sequenceOf(CacheJar.Unverifiable)
+            }
 
     /** Where a library JAR root that IntelliJ recorded lies relative to the admitted Gradle cache. */
     private sealed interface CacheJar {
@@ -160,17 +160,18 @@ internal class IndexProjectLayout(private val root: Path) {
             }
     }
 
-    /** Check the entire project payload before publication and again before a same-root transfer. */
-    fun matches(system: Path, project: IndexProject?): Boolean {
-        val files = select(system) ?: return false
-        if (files.project != project || !files.projected()) return false
-        return WORKSPACE_PROJECT_STORAGE.all { storage ->
+    /** Verify the entire archived payload before publication and again under the snapshot lock before transfer. */
+    fun verified(system: Path, project: IndexProject?): IndexProjectFiles? {
+        val files = select(system) ?: return null
+        if (files.project != project || !files.projected()) return null
+        val complete = WORKSPACE_PROJECT_STORAGE.all { storage ->
             Files.walk(system.resolve(storage)).use { paths ->
                 paths.allMatch { path ->
                     Files.isDirectory(path, NOFOLLOW_LINKS) || system.relativize(path).toString() in files.names
                 }
             }
         }
+        return files.takeIf { complete }
     }
 
     /** Never infer a complete model from project.dat alone. IntelliJ can report CURRENT with zero loaded modules. */
@@ -248,7 +249,7 @@ internal class IndexProjectLayout(private val root: Path) {
 }
 
 internal class IndexProjectFiles(
-    root: Path,
+    val root: Path,
     private val system: Path,
     val names: Set<String>,
     private val filtered: Map<String, ByteArray>,

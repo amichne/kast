@@ -61,6 +61,28 @@ class ManagedGradleModelRelocationTest {
     }
 
     @Test
+    fun `a recipient with markup characters moves once in XML attributes and in CDATA`() {
+        val relocation = GradleRootRelocation("/a/kast", "/a/kast/R&D")
+        val original =
+            """<root url="file:///a/kast/src"><![CDATA[{"/a/kast/build.gradle.kts":1}]]>""" +
+                "<path>/a/kast</path></root>"
+        val expected =
+            """<root url="file:///a/kast/R&amp;D/src"><![CDATA[{"/a/kast/R&D/build.gradle.kts":1}]]>""" +
+                "<path>/a/kast/R&amp;D</path></root>"
+        assertEquals(expected, relocation.xmlText(original))
+    }
+
+    @Test
+    fun `a project-relative path reaching the filesystem root stays anchored there`() {
+        val relocation = GradleRootRelocation("/var/tmp/project", "/home/runner/work/user/project")
+        assertEquals(
+            "jar:///root/.gradle/caches/lib.jar!/",
+            relocation.text("jar://\$PROJECT_DIR\$/../../../root/.gradle/caches/lib.jar!/"),
+        )
+        assertEquals("/", relocation.text("\$PROJECT_DIR\$/../../.."))
+    }
+
+    @Test
     fun `a project-relative path that leaves the root keeps its place at another depth`() {
         val relocation = GradleRootRelocation("/home/dev/kast", "/home/dev/trees/wt")
         assertEquals(

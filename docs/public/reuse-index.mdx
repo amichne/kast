@@ -1,7 +1,7 @@
 ---
 title: "How do I reuse an index on another machine?"
 sidebarTitle: "Reuse an index"
-description: "Export a settled Kast index for a new workspace, check compatibility and optionally include the Gradle model for a checkout at the same path in CI."
+description: "Move a settled Kast index between machines and reuse a private Gradle model when CI checks out the build at a different path."
 keywords:
   - "kast index export"
   - "kast index import"
@@ -53,9 +53,11 @@ Import does not create a workspace or grant trust. Existing workspaces keep thei
   If a fact differs, import names each difference and installs nothing. The checkout can move. Kast can still reuse the library and JDK indexes, then import the build and index the checkout's sources.
 </Accordion>
 
-## Reuse the Gradle model at the same path
+<a id="reuse-the-gradle-model-at-the-same-path" />
 
-For a private build cache where the checkout has the same canonical path on both machines, add `--include-project` to the export. Supply the same Gradle distribution, dependencies and JDKs separately.
+## Reuse the Gradle model across checkout paths
+
+Add `--include-project` when you control both machines and have a private cache. The checkout directory can change name or depth. Keep the IDE distribution, workspace store path and Gradle home path the same. Supply the Gradle distribution, dependencies and JDKs separately.
 
 <Accordion title="Export a prepared model and check when Kast can reuse it">
   The original Gradle import tells IntelliJ which modules, source roots, libraries and JDKs belong to the build. If the saved model is current, Kast can start a new Host without starting a Gradle daemon. The Host refreshes the changed source files and uses IntelliJ to resolve Kotlin references. An index alone cannot supply the build model.
@@ -71,15 +73,25 @@ For a private build cache where the checkout has the same canonical path on both
   kast affected --base HEAD --json
   ```
 
-  In the export result, `manifest.project.root` names the checkout whose model was included. Prepared archives use version 2 and require a Kast build that supports `--include-project`. If the Host did not save a complete supported model, export writes a version 1 index-only archive. Existing index-only archives still work.
+  Check `manifest.schemaVersion` in the export result. Use the same Kast build on both machines. If a recipient predates version 3, use the default export for a portable index.
 
-  The first request runs the usual trust and readiness checks. Kast can reuse the saved model across Kotlin source edits. If new file events arrive as the project opens, Kast can check the Gradle inputs once more before deciding whether to import.
+  | Version | What a new workspace can reuse |
+  | --- | --- |
+  | 3 | Index and model. At another path, Kast first matches the Gradle build files against `manifest.buildInputs`. |
+  | 2 | Index everywhere compatible. Model only at `manifest.project.root`. This includes older prepared archives and exports without a build file digest. |
+  | 1 | Index only. This is the default and the fallback when the Host has no complete supported model. |
+
+  Version 3 records the original path in `manifest.project.root`. That directory need not exist on the recipient. The digest covers the relative paths and contents of conventional Gradle build and settings scripts, `gradle.properties`, version catalogs under `gradle/` and wrapper properties. Kotlin source edits can keep the same digest. If the digest is missing or differs at a new path, Kast uses the index alone.
+
+  The first request runs the usual trust and readiness checks. The Host moves a copy of the model to the new path, checks the saved Gradle inputs and validates the loaded modules, source roots and JDKs. The checkout still gets its own source scan.
+
+  The archive contains no generated sources. If your build creates source files during Gradle import, restore the matching files separately before opening the checkout or use the portable index so Gradle runs.
 
   Keep Gradle's cached dependencies at the same paths, and restore them before you import the index. Export records a SHA-256 digest of each cached JAR. Import keeps the library indexes of each JAR whose bytes match, even when its modification time differs. IntelliJ indexes a JAR with other bytes again during the first query, and also each JAR that was absent at import.
 
   If Kast finds a required JAR missing from the Gradle cache during workspace creation, it copies only the index and imports the build. The snapshot keeps the prepared model. Kast also checks for missing JARs before reusing a model in an existing workspace.
 
-  Changes to the checkout path, Gradle import environment, Gradle JVM, build inputs or Gradle user properties can also require another import.
+  A change to the Gradle import environment, Gradle JVM, build inputs or Gradle user properties can require another import. Export again after changing custom build logic or other inputs outside the digest and Gradle’s tracked settings. Use the index alone for a build whose configuration depends on the checkout path.
 
   If a project file declared in the ZIP is missing or fails its integrity check, `kast index import` rejects the archive and keeps the previous seed.
 
