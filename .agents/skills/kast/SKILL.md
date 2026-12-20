@@ -18,6 +18,7 @@ If you know the declaration's file and line, go straight to `kast uses --name NA
 Add `--relation-in DIR` to limit the search for uses. Reuse a complete result, including zero sites, while the source and scope stay the same.
 For an exact declaration, leave `--dispatch` off. A call through an interface may resolve to a different declaration.
 Check implicit calls such as `items[key]` for `get`. A repeated line number can mean two calls to edit on that line.
+When reviewing a migration, check both for missing callers and for planned edits that resolve to a different declaration.
 
 If you have only a name, run `kast find NAME...` from the workspace root for a class, function, or property.
 Add `--preview` to see text matches and then the first confirmed declaration on stderr. Wait for the final answer before claiming a use or absence.
