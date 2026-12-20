@@ -18,7 +18,7 @@ If you know the declaration's file and line, go straight to `kast uses --name NA
 Add `--relation-in DIR` to limit the search for uses. Reuse a complete result, including zero sites, while the source and scope stay the same.
 For an exact declaration, leave `--dispatch` off. A call through an interface may resolve to a different declaration.
 Check implicit calls such as `items[key]` for `get`. A repeated line number can mean two calls to edit on that line.
-When reviewing a migration, check both for missing callers and for planned edits that resolve to a different declaration.
+When reviewing a migration, compare full `path:line` pairs. Add missing callers from `uses` and remove unrelated callers using their paths in the plan.
 When choosing tests, follow calls through helpers, property initializers and fixture constructors to the tests that use them.
 Static uses alone cannot establish which tests execute a call. Run the tests to confirm.
 
