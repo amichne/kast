@@ -1,0 +1,106 @@
+"""Keep test changes and visible reference paths linked to the right attempt and query."""
+
+import unittest
+from dataclasses import replace
+
+import agent_repairs as study
+import repair_diagnostics as diagnostics
+from agent_navigation import Runner
+from test_agent_repairs import attempt
+
+
+class DiagnosticTest(unittest.TestCase):
+    def setUp(self):
+        self.submission = replace(attempt("indent", 1, Runner.LUNA, "directed", 100, False),
+                                  id="r091d", failed=75, passed=889)
+        self.check = dict(id=self.submission.id, task=self.submission.task, grade="TEST_FAILED",
+                          red_failures="4", red_now_passing="4", red_passes_now_failing="75",
+                          new_names="9", new_names_now_passing="9", parent_passes_now_failing="75")
+        self.calls = [
+            study.Command(self.submission.id, self.submission.task, i, verb, 0, "exit_zero", int(i < 6), "-", 4, 10, 0)
+            for i, verb in enumerate(("help", "find", "uses", "find", "find"), 2)
+        ]
+        self.paths = [
+            dict(id=self.submission.id, task=self.submission.task, operation=str(i), status="0", verb=verb,
+                 reference_files="2", literal_paths="a.kt|b.kt", site_paths=sites, submitted_site_paths=changed)
+            for i, verb, sites, changed in [(3, "find", "a.kt|b.kt", "a.kt"), (4, "uses", "b.kt", "-"),
+                                            (5, "find", "-", "-")]
+        ]
+
+    def joined(self):
+        return diagnostics.join([self.submission], self.calls, [self.check], self.paths)[self.submission.id].columns()
+
+    def test_union_of_sites_does_not_count_a_file_twice(self):
+        record = self.joined()
+        self.assertEqual(record["precheck_queries"], 3)
+        self.assertEqual(record["reference_files_shown"], 2)
+        self.assertEqual(record["reference_files_shown_and_changed"], 1)
+        self.assertEqual(record["parent_passes_now_failing"], 75)
+
+    def test_failed_compilation_and_no_lookups_have_different_evidence(self):
+        self.submission = replace(self.submission, grade="COMPILE_FAILED", failed=0, passed=0)
+        self.check.update(grade="COMPILE_FAILED", **dict.fromkeys(diagnostics.CHECKS, ""))
+        self.calls.clear()
+        self.paths.clear()
+        record = self.joined()
+        self.assertEqual(record["precheck_queries"], 0)
+        self.assertEqual(record["parent_passes_now_failing"], "")
+        self.assertEqual(record["reference_files_shown"], 0)
+
+    def test_wrong_operation_or_unmatched_event(self):
+        self.paths[-1]["operation"] = "6"
+        with self.assertRaises(ValueError):
+            self.joined()
+        self.paths[-1] = self.paths[0]
+        with self.assertRaises(ValueError):
+            self.joined()
+        self.paths.pop()
+        with self.assertRaises(ValueError):
+            self.joined()
+
+    def test_unresolved_path_cannot_count_as_a_changed_site(self):
+        for field, invalid in [("reference_files", "1"), ("literal_paths", "a.kt"),
+                               ("site_paths", "b.kt"), ("submitted_site_paths", "c.kt")]:
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                diagnostics.join([self.submission], self.calls, [self.check],
+                                 [dict(self.paths[0], **{field: invalid}), *self.paths[1:]])
+
+    def test_unverified_claims_of_resolved_sites(self):
+        for verb, status in [("find", 10), ("uses", 64), ("query", 0)]:
+            with self.subTest(verb=verb, status=status), self.assertRaises(ValueError):
+                calls = self.calls.copy()
+                calls[1] = replace(calls[1], verb=verb, status=status)
+                paths = [dict(self.paths[0], verb=verb, status=str(status)), *self.paths[1:]]
+                diagnostics.join([self.submission], calls, [self.check], paths)
+
+    def test_unavailable_and_impossible_test_counts(self):
+        for change in [dict(red_passes_now_failing="76"), dict(new_names="8"),
+                       dict(red_now_passing=""), dict(grade="PASS"), dict(new_names_now_passing="-1")]:
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                diagnostics.join([self.submission], self.calls, [dict(self.check, **change)], self.paths)
+        with self.assertRaises(ValueError):
+            diagnostics.join([self.submission], self.calls, [], self.paths)
+
+    def test_only_complete_evidence_can_support_a_regression(self):
+        comparison = diagnostics.TestChange(3, 3, 1)
+        self.assertTrue(comparison.regressed)
+        self.assertFalse(diagnostics.TestChange(0, 0, 1).regressed)
+        self.assertFalse(diagnostics.TestChange(3, 2, 1).regressed)
+        self.assertFalse(diagnostics.TestChange(3, 3, 0).regressed)
+        for bad in [(1, 2, 0), (0, 0, -1), (-1, 0, 1)]:
+            with self.subTest(bad), self.assertRaises(ValueError):
+                diagnostics.TestChange(*bad)
+
+    def test_expected_comparisons_depend_on_both_compilation_results_and_project(self):
+        case = study.Task("indent", "KotlinPoet", "a" * 40, "b" * 40, "TEST_FAILED", 4,
+                          964, 40, *("a" * 64 for _ in range(5)))
+        record = diagnostics.join([self.submission], self.calls, [self.check], self.paths)[self.submission.id]
+        record.check(self.submission, case)
+        for changed in (replace(case, red_failures=2), replace(case, project="http4k"),
+                        replace(case, red="COMPILE_FAILED", red_failures=0)):
+            with self.subTest(control=changed), self.assertRaises(ValueError):
+                record.check(self.submission, changed)
+        no_tests = replace(record, red=None, added=None)
+        no_tests.check(replace(self.submission, grade="COMPILE_FAILED"), case)
+        with self.assertRaises(ValueError):
+            no_tests.check(self.submission, case)
