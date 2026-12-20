@@ -16,6 +16,14 @@ PLUGIN = ROOT / "agent-tools"
 
 
 class AgentOnboardingTest(unittest.TestCase):
+    def test_skill_listing_distinguishes_known_declarations_from_name_searches(self):
+        text = (PLUGIN / "skills/kast/SKILL.md").read_text(encoding="utf-8")
+        front = text.split("---", 2)[1].splitlines()
+        (description,) = (line for line in front if line.startswith("description: "))
+        self.assertIn("kast uses --name NAME --file PATH --line LINE", description)
+        self.assertIn("--relation-in DIR", description)
+        self.assertIn("kast find NAME", description)
+
     def test_codex_receives_bounded_context_with_absolute_paths(self):
         with tempfile.TemporaryDirectory(prefix="kast context $ literal ") as temporary:
             workspace = Path(temporary).resolve()

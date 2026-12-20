@@ -1,6 +1,6 @@
 ---
 name: kast
-description: Find Kotlin and Java callers, overrides, implementations, absence proofs, and every use that an edit or a signature change breaks in a Gradle workspace. Check or author declared effect sets. For symbol lookup alone, use `kast find NAME` without reading this skill. Read it for relations or after a rejected call.
+description: Find Kotlin and Java callers, overrides, implementations and edit impact in Gradle projects. For a known declaration, run `kast uses --name NAME --file PATH --line LINE`. Add `--relation-in DIR` to scope uses. Check calls and callable references. For a name alone, run `kast find NAME`. Read the skill for relations, absence proofs, declared effects or a rejected call.
 ---
 
 # Kast
