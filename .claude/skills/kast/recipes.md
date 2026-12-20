@@ -59,6 +59,15 @@ Text matches that no declaration or use accounts for, 1:
   When no declaration matches, the text is the answer, so the lines are listed.
 - A rejected or incomplete search says `not complete` and names its reason, on the answer or on one declaration.
 
+A comment and a resolved call can put the same file in both lists. A display limit can hide
+the call. To check one consumer, show every matching line there and read the two lists separately.
+
+```sh
+kast find deleteByPrefix --in src/main/kotlin/demo/Store.kt --relation-in src/main/kotlin/demo/Cleanup.kt --fields lines --max-uses all
+```
+
+Only cite a line as a resolved use if it appears under the intended declaration.
+
 ### Details — Choose fields and output limits
 
 - Each list shows its first 10 files or lines and says how many more it leaves out. The totals count every entry.

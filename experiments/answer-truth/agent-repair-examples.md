@@ -86,6 +86,30 @@ That patch also needed compiler feedback before removing the cast. In
 the same round, Sol's `r141f` fixed the error with source tools alone.
 Both verified. The exchanges took 10,768 and 4,812 tokens respectively.
 
+### How a comment can hide a useful lead
+
+The default `find ClassName` reply in both `r142d` and `r143a` reported 529
+resolved uses. It displayed counts for ten files, with 474 uses omitted.
+Only the text list mentioned `CodeWriter.kt`. To see what the agent would
+have learned by following that lead, we ran a separate check on the
+[original tree](https://github.com/square/kotlinpoet/tree/0db3e0860028d4145411dae5dbf7179d0dbfc8ee).
+
+```sh
+D=kotlinpoet/src/jvmMain/kotlin/com/squareup/kotlinpoet
+kast find ClassName --in "$D/ClassName.kt" --relation-in "$D/CodeWriter.kt" --fields lines,tests --max-uses all
+```
+
+The text match was a [comment at line 576](https://github.com/square/kotlinpoet/blob/0db3e0860028d4145411dae5dbf7179d0dbfc8ee/kotlinpoet/src/jvmMain/kotlin/com/squareup/kotlinpoet/CodeWriter.kt#L576).
+The **same file** had 15 resolved uses, including the cast at line 540.
+The scoped reply took 407 tokens. The original took 624. The follow-up
+requires knowing both paths and would add to the cost of the first search.
+No participant received this extra reply.
+
+Across all three rounds Luna verified 2 of 3 requested repairs, 0 of 3
+source repairs and 0 of 3 optional repairs. The requested runs used 32.8%
+more measured text than source by paired geometric mean. The two verified
+repairs both followed compiler feedback. Sol verified all nine attempts.
+
 ## What to check in the records
 
 1. **Assignment and actual use.** Compare all assigned runs. A help request

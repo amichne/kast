@@ -46,6 +46,17 @@ class AgentOnboardingTest(unittest.TestCase):
         self.assertIn("no uses", lookup)
         self.assertIn("complete", lookup)
 
+    def test_find_recipe_checks_both_lists_in_one_consumer(self):
+        recipes = (PLUGIN / "skills/kast/recipes.md").read_text(encoding="utf-8")
+        find = recipes.split("#topic/declarations/find\n", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("same file", find)
+        self.assertIn("both lists", find)
+        self.assertIn(
+            "kast find deleteByPrefix --in src/main/kotlin/demo/Store.kt "
+            "--relation-in src/main/kotlin/demo/Cleanup.kt --fields lines --max-uses all",
+            find,
+        )
+
     def test_find_recipe_follows_the_public_caller_into_its_tests(self):
         recipes = (PLUGIN / "skills/kast/recipes.md").read_text(encoding="utf-8")
         find = recipes.split("#topic/declarations/find\n", 1)[1].split("\n## ", 1)[0]
