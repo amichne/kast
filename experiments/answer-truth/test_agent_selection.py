@@ -178,3 +178,28 @@ class SelectionTest(unittest.TestCase):
             self.assertIn("caught 0 of 6", out.getvalue())
             self.assertNotIn("two-sided", out.getvalue())
             self.assertNotIn("Holm-adjusted", out.getvalue())
+
+    def assert_saved_selections(self, tasks, records, results):
+        plan = study.plan(selection.TARGETS)
+        truth = selection.expected(plan, selection.OUTCOMES.read_text())
+        counts = selection.by_file(plan, selection.FILE_COUNTS.read_text(), selection.OUTCOMES.read_text())
+        pairs = study.pairs(tasks, (selection.DATA / records).read_text(), tuple(Runner))
+        for runner in Runner:
+            group = [pair for pair in pairs if pair.runner == runner]
+            summary = study.summarize(group, truth)
+            for arm in Arm:
+                cells = [selection.project(counts[selection.original(pair.packet)], getattr(pair, arm).answers["A"])
+                         for pair in group]
+                totals = getattr(summary, arm)
+                with self.subTest(runner=runner, arm=arm):
+                    self.assertEqual((totals.exact, totals.missing, totals.extra,
+                                      sum(n for n, _ in cells), sum(f for _, f in cells),
+                                      sum(f > 0 for _, f in cells)), results[runner, arm])
+
+    def test_saved_selections_keep_the_configuration_conflict_and_count_omitted_failures(self):
+        self.assert_saved_selections(study.plan(selection.TARGETS), "selection.tsv", {
+            (Runner.SOL, Arm.SOURCE): (20, 0, 0, 930, 578, 17),
+            (Runner.SOL, Arm.KAST): (19, 4, 0, 909, 572, 17),
+            (Runner.LUNA, Arm.SOURCE): (15, 11, 4, 888, 555, 17),
+            (Runner.LUNA, Arm.KAST): (15, 18, 0, 814, 509, 17),
+        })
