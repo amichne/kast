@@ -1,9 +1,8 @@
 # Natural-task evaluation
 
-This is Kast's preregistration draft for historical repairs.
-The [active navigation experiments](../answer-truth/agent-navigation.md) measure separate development tasks.
-It asks whether a coding agent with Kast installed the ordinary way uses fewer tokens on real repair tasks.
+This study asks whether a coding agent with Kast installed the ordinary way uses fewer tokens on real repair tasks.
 The tasks run in full Java and Kotlin repositories, and the agent must not finish fewer of them.
+The [active navigation experiments](../answer-truth/agent-navigation.md) measure separate development tasks.
 
 Only the verification ladder and the development smoke have run, and their episodes are development evidence, never analysis data.
 On December 2, 2026 the ladder ran 10 episodes on two tasks from an open-source GPS tracking server.

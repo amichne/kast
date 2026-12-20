@@ -10,9 +10,12 @@ searches. Neither arm receives an initial shortlist.
 With optional Kast, Luna gave the exact set on **23 of 24 declarations**, up from **17** using
 source alone. Sol found every set in both arms. On a fresh pass with more explicit instructions,
 the strict scores tied for both runners. The source baseline also rose on this pass.
-On [three scoped migrations](agent-migrations.md), Luna completed one more with Kast. Sol completed all three in both arms.
 Under a 32 KiB inspection limit, Sol missed one call with source and found it with Kast.
 Luna improved from eight to ten exact answers out of twelve under that limit.
+
+Two follow-ups tested what agents do with their findings. The [blind review](agent-review.md)
+asked agents to correct proposed caller lists. On [three scoped migrations](agent-migrations.md),
+Luna completed one more with Kast. Sol completed all three in both arms.
 
 Every row below shows **source → Kast**, with the same http4k revision and
 [Kast 0.0.5696](https://github.com/amichne/kast/commit/eb0d30c4c03b6ad2b5b928fc8c6ad0506fec284d).

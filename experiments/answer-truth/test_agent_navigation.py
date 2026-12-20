@@ -359,7 +359,7 @@ class OutputLimitTest(unittest.TestCase):
     def test_replay_rejects_over_limit_events_only_in_the_constrained_pass(self):
         packet = study.Packet("budget1", ("first",))
         version = "a" * 40 + " 0.0.9 " + study.nav.REVISION
-        header = f"budget1\tgpt-6.2-sol\tlow\t"
+        header = "budget1\tgpt-6.2-sol\tlow\t"
         both = header + f"source\t{version}\t%s\tA -\n" + header + f"kast\t{version}\tuses.A:0:22\tA -"
         for events in ("source:0:4097", " ".join(["source:0:4096"] * 9)):
             with self.subTest(events=events), self.assertRaises(ValueError):
