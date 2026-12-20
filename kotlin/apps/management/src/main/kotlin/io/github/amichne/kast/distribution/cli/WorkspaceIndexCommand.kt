@@ -40,7 +40,7 @@ private class IndexExportCommand : IndexNode("export") {
     private val output by option("--output", help = "Write the index artifact to this file.").path().required()
 
     private val includeProject by
-        option("--include-project", help = "Include the saved Gradle model for the same canonical workspace path.")
+        option("--include-project", help = "Include the private Gradle model for checkouts with matching build inputs.")
             .flag()
 
     override fun help(context: Context) =

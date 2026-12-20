@@ -293,7 +293,7 @@ private fun extractArtifactEntry(
 }
 
 private fun verifyIndexStorage(system: Path, manifest: AdmittedIndexManifest): Refinement<Unit, IndexExtraction> {
-    if (manifest.layout != null && !manifest.layout.matches(system, manifest.source.project))
+    if (manifest.layout != null && manifest.layout.verified(system, manifest.source.project) == null)
         return Refinement.Rejected(IndexExtraction.Defect(IndexArtifactDefect.STORAGE_INCOMPLETE))
     return if (WORKSPACE_SEED_STORAGE.all { Files.isDirectory(system.resolve(it), NOFOLLOW_LINKS) })
         Refinement.Refined(Unit)
