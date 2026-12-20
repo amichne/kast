@@ -5,11 +5,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-import agent_navigation_session as session
-
 import agent_discovery as trial
 import agent_discovery_report as report
 import agent_navigation as study
+import agent_navigation_session as session
 from agent_discovery import Listing
 
 
@@ -26,8 +25,9 @@ class ListingTest(unittest.TestCase):
         for i in range(1, 14):
             jobs = trial.order(i, listing=True)
             expected = tuple(Listing) if i % 2 else tuple(reversed(Listing))
-            self.assertEqual(jobs, [(r, c) for r, roles in [(study.Runner.SOL, expected),
-                                                             (study.Runner.LUNA, expected[::-1])] for c in roles])
+            sol = [(study.Runner.SOL, c) for c in expected]
+            luna = [(study.Runner.LUNA, c) for c in reversed(expected)]
+            self.assertEqual(jobs, sol + luna)
 
     def test_direct_target_does_not_depend_on_flag_order(self):
         for use, label in [
@@ -78,3 +78,26 @@ class ListingTest(unittest.TestCase):
                     patch.object(session.navigation_report, "o200k", return_value=[0]):
                 self.assertEqual(session.main(folder, "kast find add"), 0)
                 self.assertEqual((folder / "events").read_text(), "find\t0\t0\t0\n")
+
+    def test_all_recorded_assignments_bind_the_menu_and_same_patch_to_the_same_grade(self):
+        tasks = study.plan(trial.PLAN)
+        groups = [report.read(tasks, report.RECORDS), report.read(tasks, report.LISTINGS, listing=True)]
+        self.assertEqual([len(g) for g in groups], [78, 52])
+        grades = {}
+        for item in groups[0] + groups[1]:
+            self.assertEqual(grades.setdefault(item.build.digest, item.build.result), item.build.result)
+            self.assertLessEqual(item.receipt.successes, item.receipt.attempts)
+            if isinstance(item.condition, Listing):
+                if report.direct_first(item.events):
+                    self.assertTrue(item.receipt.queried)
+            else:
+                self.assertFalse(item.receipt.queried)
+        self.assertEqual(len({x.version for group in groups for x in group}), 1)
+        self.assertEqual(len({(r.runner, r.packet.name, r.condition) for group in groups for r in group}), 130)
+
+    def test_frozen_listing_assets_match_the_local_menu_except_for_the_revised_skill(self):
+        original = dict(line.split("\t") for line in report.run.ASSETS.read_text().splitlines())
+        menus = dict(line.split("\t") for line in report.run.LISTINGS.read_text().splitlines())
+        for name in [*report.run.FILES, "help.txt"]:
+            self.assertEqual(original["local/" + name], menus["previous/" + name])
+            self.assertEqual(menus["previous/" + name] != menus["revised/" + name], name == "SKILL.md")

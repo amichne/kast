@@ -1,4 +1,4 @@
-"""Bind each discovery answer to its prompt, compiler results, measured output and source revision."""
+"""Verify task checksums for discovery and listing trials and report the paired comparisons."""
 
 import argparse
 import hashlib

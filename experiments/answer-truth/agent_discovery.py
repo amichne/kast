@@ -1,4 +1,4 @@
-"""Choose held-out pairs and offer the same skill listing with two different sets of assets."""
+"""Choose held-out pairs for two trials varying the tools or the skill description."""
 
 import argparse
 import hashlib

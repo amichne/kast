@@ -1,4 +1,4 @@
-"""Prepare the two help menus and six assignments for a qualified discovery task."""
+"""Stage and check the tool menus. Prepare six discovery or four listing sessions per task."""
 
 import argparse
 import hashlib
