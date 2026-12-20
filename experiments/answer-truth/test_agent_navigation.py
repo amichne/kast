@@ -367,3 +367,25 @@ class OutputLimitTest(unittest.TestCase):
         passable = study.pairs((packet,), both % "source:125:4096", (study.Runner.SOL,))
         self.assertEqual(passable[0].source.exposure.clipped, 1)
         self.assertEqual(study.exposure("source\t0\t4097", study.Arm.SOURCE).bytes, 4097)
+
+
+class RecordedNavigationTest(unittest.TestCase):
+    def test_saved_crossings_reproduce_the_strict_results_including_nonstandard_submissions(self):
+        cases = oracle.load_frozen(study.ORACLE).probes
+        truth = {p.id: study.expected(p) for p in cases if isinstance(p, oracle.Compiled)}
+        counts = {
+            "smoke": [(1, 1)],
+            "orient": [(4, 4), (3, 4)],
+            "stress": [(4, 4), (3, 4)],
+            "check": [(24, 24), (17, 23)],
+            "guided": [(24, 24), (22, 22)],
+            "family": [(12, 12), (8, 12)],
+            "budget": [(11, 12), (8, 10)],
+        }
+        for stage, expected in counts.items():
+            with self.subTest(stage=stage):
+                runners = (study.Runner.SOL,) if stage == "smoke" else (study.Runner.SOL, study.Runner.LUNA)
+                records = (study.DATA / f"{stage}.tsv").read_text()
+                pairs = study.pairs(study.stage_packets(stage), records, runners)
+                summaries = [study.summarize([pair for pair in pairs if pair.runner == r], truth) for r in runners]
+                self.assertEqual([(s.source.exact, s.kast.exact) for s in summaries], expected)

@@ -128,3 +128,21 @@ class ReviewTest(unittest.TestCase):
                 stdout.buffer.write.assert_called_once_with(b"hello")
             measure.assert_called_once_with(["hello"])
             self.assertEqual((work / "events").read_text(), "source\t0\t5\t1\n")
+
+    def test_saved_reviews_use_the_same_plans_and_keep_token_counts_with_the_right_arm(self):
+        answers = review.corrections(self.targets, self.proposals)
+        for stage, packets_correct, output in [
+            ("review", (4, 14), (92925, 34333)),
+            ("clear", (11, 16), (82963, 28264)),
+        ]:
+            with self.subTest(stage=stage):
+                plan = review.packets(self.proposals, clarified=stage == "clear")
+                records = (study.DATA / f"{stage}.tsv").read_text()
+                pairs = study.pairs(plan, records, tuple(study.Runner))
+                sol = study.summarize([pair for pair in pairs if pair.runner == study.Runner.SOL], answers)
+                self.assertEqual((sol.source.packets_correct, sol.kast.packets_correct), (17, 17))
+                group = [pair for pair in pairs if pair.runner == study.Runner.LUNA]
+                luna = study.summarize(group, answers)
+                self.assertEqual((luna.source.packets_correct, luna.kast.packets_correct), packets_correct)
+                self.assertEqual((sum(p.source.exposure.output_tokens for p in group),
+                                  sum(p.kast.exposure.output_tokens for p in group)), output)
