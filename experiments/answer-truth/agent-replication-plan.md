@@ -52,3 +52,27 @@ the compiler table, packet order and prompts before the first reply.
 * This is a new sample of the same kind of synthetic migration plan. Both projects are
   Kotlin repositories with shared files within each sample. Neither source nor compiler access
   in this task establishes how many real repairs a runner can complete.
+
+## What would happen if the editor applied each review?
+
+Secondary engineering check added after inspecting the first compiler inventory but **before the
+first participant**. It does not affect selection, corrections or the paired tests. The candidate
+lists cover 68 declarations with 320 compiler calls on 319 distinct target and line pairs. A
+simple edit to a call token on a chosen line works for every proposed and expected location.
+
+* In a disposable copy of the module append `ForMigration` to the 68 declaration names and to
+  their calls on the chosen lines. Edit tokens followed by an opening parenthesis, leaving
+  property names and other function headers alone. Rename both calls if they share a line.
+  The prompt excludes callable references. Supply the same seven `::` edits from the compiler
+  to every patch, independent of the submitted corrections.
+* Run two controls. Use every reference list and use every unreviewed proposal. Require the
+  reference to compile and pass all 540 original JUnit tests. Investigate if it does not.
+* To assess one packet, keep the other 66 lists correct. Toggle membership for the locations
+  in the participant's answer to each of the two proposals. Do not repair or complete it using
+  a compiler answer. An unknown or unapplicable correction has no passing patch. Preserve
+  strict formatting errors in the original grade even if the submitted set can be applied.
+* Apply once per distinct patch. Run `:relation:contract:test` with a fresh test execution.
+  Retain the source diff digest, compile diagnostic or test counts and a mapping from every
+  session to its patch. Identical diffs can share a build. Treat infrastructure errors as
+  missing evidence until resolved. Count compilation and all tests passing separately from
+  exact corrections. This scoped check cannot establish API compatibility in other modules.
