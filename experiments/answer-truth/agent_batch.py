@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
@@ -11,6 +12,7 @@ import agent_navigation as study
 import agent_review as review
 import agent_selection as selection
 from agent_navigation import Arm, Runner
+from agent_navigation_session import host_settings, run_inspection
 
 
 @dataclass(frozen=True)
@@ -72,6 +74,15 @@ def build(kast_checkout: Path) -> str:
     return installed(revision, output("kast", "--version"), json.loads(output("kast", "status", "--json")))
 
 
+def verify_host(checkout: Path, *, selection: bool) -> None:
+    env = os.environ.copy()
+    env.update(host_settings(checkout.parent, selection=selection))
+    command = study.inspection("kast query --name WarmStartProbe --kind class --fields name --json", Arm.KAST)
+    result = run_inspection(command, checkout, env)
+    if result.returncode or json.loads(result.stdout).get("type") != "COMPLETE":
+        raise ValueError(f"Participant Host probe failed (exit {result.returncode}): {result.stdout[:500]}")
+
+
 def prepare(root: Path, tasks: list[Assignment], version: str) -> None:
     runs = root / "runs"
     look = Path(__file__).resolve().with_name("agent_navigation_session.py")
@@ -93,6 +104,7 @@ def main() -> None:
     parser.add_argument("packet", help="For example clear01, select01 or mapping")
     parser.add_argument("--root", type=Path, required=True, help="Outside the repository, contains http4k or kast-target")
     parser.add_argument("--kast-checkout", type=Path, required=True, help="Kast clone with an origin remote")
+    parser.add_argument("--verify-host", action="store_true", help="Probe the trusted warm target before writing tasks")
     args = parser.parse_args()
     root = args.root.resolve()
     tasks = assignments(args.packet)
@@ -101,6 +113,8 @@ def main() -> None:
     revision = selection.REVISION if is_selection else study.nav.REVISION
     study.oracle._require_revision(checkout, revision)
     version = f"{build(args.kast_checkout.resolve())} {revision}"
+    if args.verify_host:
+        verify_host(checkout, selection=is_selection)
     prepare(root, tasks, version)
     for task in tasks:
         session = root / "runs" / task.name

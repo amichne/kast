@@ -210,7 +210,7 @@ and writes separate home directories, tasks, version records and inspection link
 measurements used equivalent setup scripts.
 
 ```sh
-python3 agent_batch.py check1 --root "$ROOT" --kast-checkout "$KAST_CHECKOUT"
+python3 agent_batch.py check1 --verify-host --root "$ROOT" --kast-checkout "$KAST_CHECKOUT"
 ```
 
 Supply the path of a Kast clone with the upstream `origin` remote as `KAST_CHECKOUT`.
@@ -220,6 +220,7 @@ uses the target checkout in `$ROOT/kast-target` and the Java home in `$ROOT/jdk2
 For review and selection, first install the pinned tokenizer with `npm ci --ignore-scripts`
 in this directory.
 
+Use `--verify-host` to run a readiness query with the participant settings on the warmed checkout.
 Each output row gives the requested model, effort, task path and command path. The command
 launches no agents. Use the printed order, which alternates the starting arm across packets and
 reverses it between runners. Only the development smoke uses a single runner.

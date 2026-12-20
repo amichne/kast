@@ -72,3 +72,36 @@ class AgentBatchTest(unittest.TestCase):
                 self.assertEqual((session / "look").resolve().name, "agent_navigation_session.py")
                 self.assertFalse((session / "answer").exists())
                 self.assertTrue((session / "home").is_dir())
+
+    def test_selection_probes_and_queries_share_canonical_gradle_paths(self):
+        from agent_navigation_session import host_settings
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.assertEqual(host_settings(root, selection=True), {})
+            real = root / "real"
+            for name in ("jdk25", "gradle-home", "gradle-cache", "jdk21"):
+                destination = real / name
+                destination.mkdir(parents=True)
+                (root / name).symlink_to(destination)
+            self.assertEqual(host_settings(root, selection=True), {
+                "JAVA_HOME": str(real / "jdk25"), "KAST_GRADLE_JAVA_HOME": str(real / "jdk25"),
+                "GRADLE_USER_HOME": str(real / "gradle-home"), "GRADLE_RO_DEP_CACHE": str(real / "gradle-cache"),
+            })
+            self.assertEqual(host_settings(root, selection=False), {
+                "JAVA_HOME": str(root / "jdk21"), "KAST_GRADLE_JAVA_HOME": str(root / "jdk21"),
+            })
+
+    def test_preflight_rejects_a_host_conflict_before_preparing_anyone(self):
+        from subprocess import CompletedProcess
+        from unittest.mock import patch
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "jdk25").mkdir()
+            command = CompletedProcess([], 4, '{"type":"REJECTED_DOCUMENT"}', '')
+            with patch.object(batch, "run_inspection", return_value=command) as invoke:
+                with self.assertRaises(ValueError):
+                    batch.verify_host(root / "kast-target", selection=True)
+                self.assertEqual(invoke.call_args.args[2]["KAST_GRADLE_JAVA_HOME"], str(root / "jdk25"))
+                self.assertFalse((root / "runs").exists())
+                invoke.return_value = CompletedProcess([], 0, '{"type":"COMPLETE"}', '')
+                batch.verify_host(root / "kast-target", selection=True)

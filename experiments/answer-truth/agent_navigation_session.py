@@ -46,6 +46,21 @@ def run_inspection(request: Inspection, checkout: Path, env: dict[str, str]) -> 
         return subprocess.CompletedProcess(request.argv, code if code >= 0 else 128 - code, output)
 
 
+def host_settings(root: Path, *, selection: bool) -> dict[str, str]:
+    """Match warm-up paths exactly. The Host compares the literal JDK and Gradle settings."""
+    settings = {}
+    jdk = root / ("jdk25" if selection else "jdk21")
+    if jdk.is_dir():
+        home = str(jdk.resolve() if selection else jdk)
+        settings.update(JAVA_HOME=home, KAST_GRADLE_JAVA_HOME=home)
+    if selection:
+        for key, name in (("GRADLE_USER_HOME", "gradle-home"), ("GRADLE_RO_DEP_CACHE", "gradle-cache")):
+            path = root / name
+            if path.is_dir():
+                settings[key] = str(path.resolve())
+    return settings
+
+
 def main(session: Path, command: str) -> int:
     answer = session / "answer"
     if command == "submit":
@@ -61,9 +76,8 @@ def main(session: Path, command: str) -> int:
     name = session.name.rsplit("-", 2)[0]
     selection = name.startswith("select")
     checkout = session.parent.parent / ("kast-target" if selection else "http4k")
-    jdk = checkout.parent / ("jdk25" if selection else "jdk21")
-    if request.kind != "source" and jdk.is_dir():
-        env.update(JAVA_HOME=str(jdk), KAST_GRADLE_JAVA_HOME=str(jdk))
+    if request.kind != "source":
+        env.update(host_settings(checkout.parent, selection=selection))
     label = request.kind
     if request.kind == "uses" and not selection:
         choices = (plan(DATA / "review-packets.tsv") if name.startswith(REVIEW_PASSES)
