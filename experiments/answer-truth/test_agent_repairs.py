@@ -55,6 +55,20 @@ class RepairTest(unittest.TestCase):
             with self.subTest(size=len(incomplete)), self.assertRaises(ValueError):
                 study.compare(incomplete, Runner.LUNA, "directed")
 
+    def test_joint_changes_count_issues_with_more_verified_patches_and_less_text(self):
+        rows = []
+        for task, delta, tokens in [
+            ("win", 1, 70), ("win_two", 2, 80), ("trade", 1, 130), ("loss", -1, 80),
+            ("loss_two", -1, 120), ("level", 0, 100), ("smaller", 0, 60),
+        ]:
+            for n in study.ROUNDS:
+                rows.append(attempt(task, n, Runner.LUNA, "source", 100, n == 1))
+                rows.append(attempt(task, n, Runner.LUNA, "focused", tokens, n <= 1 + delta))
+        joint = study.compare(rows, Runner.LUNA, "focused").text_by_completion
+        self.assertEqual(joint.more_verified, study.Directions(2, 1, 0))
+        self.assertEqual(joint.fewer_verified, study.Directions(1, 1, 0))
+        self.assertEqual(joint.same_verified, study.Directions(1, 0, 1))
+
     def test_tokens_per_verified_repair_charge_unsuccessful_attempts_to_their_group(self):
         rows = [attempt("one", n, Runner.SOL, policy, count, passed)
                 for n in study.ROUNDS
@@ -152,6 +166,14 @@ class RepairTest(unittest.TestCase):
             study.check_schedule(fresh + [rows[0]], follow_up)
         with self.assertRaises(ValueError):
             study.follow_up_assignments(rows[1:])
+
+    def test_no_follow_up_can_be_reported_without_a_missed_source_task(self):
+        rows = [replace(attempt(*slot, 100), id=key) for key, slot in study.assignments(study.TASKS).items()]
+        with TemporaryDirectory() as tmp:
+            self.assertEqual(study.follow_up(rows, Path(tmp)), [])
+            (Path(tmp) / "repair-follow-up.tsv").touch()
+            with self.assertRaises(ValueError):
+                study.follow_up(rows, Path(tmp))
 
     def test_records_round_trip_and_reject_missing_or_extra_cells(self):
         row = attempt("sse", 1, Runner.SOL, "source", 100)

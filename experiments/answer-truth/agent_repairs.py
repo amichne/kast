@@ -251,12 +251,21 @@ class Directions:
 
 
 @dataclass(frozen=True)
+class TextByCompletion:
+    """Count issues with smaller, larger or equal exchanges at each completion outcome."""
+    more_verified: Directions
+    fewer_verified: Directions
+    same_verified: Directions
+
+
+@dataclass(frozen=True)
 class Comparison:
     pairs: int
     baseline_verified: int
     treatment_verified: int
     completion: Directions
     text: Directions
+    text_by_completion: TextByCompletion
     ratio: float
     both: int
     both_lower: int
@@ -300,12 +309,19 @@ def compare(rows: list[Attempt], runner: Runner, policy: str, baseline: str = "s
     def directions(values):
         return Directions(sum(x > 0 for x in values), sum(x < 0 for x in values), values.count(0))
 
+    changes = list(zip(completion, text, strict=True))
+    joint = TextByCompletion(
+        more_verified=directions([x for delta, x in changes if delta > 0]),
+        fewer_verified=directions([x for delta, x in changes if delta < 0]),
+        same_verified=directions([x for delta, x in changes if delta == 0]),
+    )
+
     def ratio(matched):
         return math.exp(fmean(math.log(k.total / s.total) for s, k in matched))
 
     both = [(s, k) for s, k in pairs if s.verified and k.verified]
     return Comparison(len(pairs), sum(s.verified for s, _ in pairs), sum(k.verified for _, k in pairs),
-                      directions(completion), directions(text), ratio(pairs), len(both),
+                      directions(completion), directions(text), joint, ratio(pairs), len(both),
                       sum(k.total < s.total for s, k in both), ratio(both) if both else None,
                       sum(s.total for s, _ in pairs), sum(k.total for _, k in pairs))
 
@@ -353,9 +369,12 @@ def load(directory: Path = DATA) -> list[Attempt]:
 
 def follow_up(rows: list[Attempt], directory: Path = DATA) -> list[Attempt]:
     slots = follow_up_assignments(rows)
+    path = directory / "repair-follow-up.tsv"
     if not slots:
+        if path.exists():
+            raise ValueError("No issues qualified for a follow-up")
         return []
-    new = records(directory / "repair-follow-up.tsv", Attempt)
+    new = records(path, Attempt)
     check_schedule(new, slots)
     controls = {t.task: t for t in records(directory / "repair-tasks.tsv", Task)}
     for a in new:
