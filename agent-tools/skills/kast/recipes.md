@@ -92,8 +92,14 @@ look for calls to that method in `StoreTest`. Both scopes accept a file path.
 kast find deleteByPrefix --in src/main/kotlin/demo/Store.kt --relation-in src/test/kotlin/demo/StoreTest.kt --fields lines,tests --max-uses 3
 ```
 
-Read the assertions around the returned lines and run those tests. The limit shows the first three uses.
-Remove both path filters to look for callers elsewhere.
+Read the assertions around the returned lines. Remove both path filters to look for callers elsewhere.
+Report the scope and how much you inspected. For example, “Kast found 11 uses in `StoreTest.kt`.
+I reviewed 3 of 11 uses.” Even a complete search can display a sample. Follow up on omitted uses
+with `--max-uses all` before claiming coverage of this file.
+
+Check ordinary behavior as well as the reported edge case. Run the existing tests and the new cases
+on the final patch. Report their results separately. If you checked compilation alone, say that tests
+did not run. If you edited the code again, say which checks you repeated.
 
 ## Choose the evidence for a claim
 #topic/evidence

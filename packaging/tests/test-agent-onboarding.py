@@ -56,6 +56,15 @@ class AgentOnboardingTest(unittest.TestCase):
         )
         self.assertIn("assertions", find)
 
+    def test_find_recipe_reports_search_coverage_and_verification_separately(self):
+        recipes = (PLUGIN / "skills/kast/recipes.md").read_text(encoding="utf-8")
+        find = recipes.split("#topic/declarations/find\n", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("3 of 11 uses", find)
+        self.assertIn("existing tests", find)
+        self.assertIn("new cases", find)
+        self.assertIn("compilation alone", find)
+        self.assertIn("final patch", find)
+
     def test_codex_receives_bounded_context_with_absolute_paths(self):
         with tempfile.TemporaryDirectory(prefix="kast context $ literal ") as temporary:
             workspace = Path(temporary).resolve()
