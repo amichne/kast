@@ -4,6 +4,9 @@ import argparse
 import difflib
 import hashlib
 import re
+from collections import Counter
+from collections.abc import Iterable, Iterator
+from enum import StrEnum
 from pathlib import Path
 
 import agent_navigation as study
@@ -12,6 +15,8 @@ from agent_review import Lines
 
 REFERENCES = study.DATA / "replica-references.tsv"
 SUFFIX = "ForMigration"
+SUITE_SIZE = 540
+type Patch = tuple[str, str | None]
 
 
 def rename_calls(text: str, name: str) -> str | None:
@@ -76,11 +81,12 @@ def diff(checkout: Path, choices: Lines, references: Lines) -> str | None:
     return "".join(output)
 
 
-def patches(checkout: Path, records: Path | None):
+def patches(checkout: Path, records: Path | None) -> Iterator[Patch]:
     truth, proposals, packets = replica.frozen()
     references = replica.parse_inventory(REFERENCES.read_text())
     reference = {target: truth[target] for target in proposals}
-    yield "reference", diff(checkout, reference, references)
+    correct = diff(checkout, reference, references)
+    yield "reference", correct
     yield "unreviewed", diff(checkout, proposals, references)
     if records is not None:
         pairs = study.pairs(packets, records.read_text(), tuple(study.Runner))
@@ -88,7 +94,59 @@ def patches(checkout: Path, records: Path | None):
             for arm, sub in zip(study.Arm, (pair.source, pair.kast), strict=True):
                 name = f"{pair.packet.name}-{pair.runner.name.lower()}-{arm}"
                 plan = revised(pair.packet, sub.answers, proposals, truth)
-                yield name, None if plan is None else diff(checkout, plan, references)
+                if plan == reference:
+                    yield name, correct
+                else:
+                    yield name, None if plan is None else diff(checkout, plan, references)
+
+
+class Outcome(StrEnum):
+    PASS = "PASS"
+    TEST_FAILURE = "TEST_FAILURE"
+    COMPILE_ERROR = "COMPILE_ERROR"
+    UNAPPLIED = "UNAPPLIED"
+
+
+def verify(generated: Iterable[Patch], records: str) -> dict[str, Outcome]:
+    """Rebuild the patch identities and validate the recorded outcomes. Does not run Gradle."""
+    builds = {}
+    outcomes = {}
+    for (expected, patch), row in zip(generated, records.splitlines(), strict=True):
+        name, digest, status, *counts = row.split("\t")
+        if name != expected or name in outcomes:
+            raise ValueError(f"Unexpected or repeated session: {name}")
+        identity = "unapplied" if patch is None else hashlib.sha256(patch.encode()).hexdigest()
+        if identity != digest or builds.setdefault(identity, (status, counts)) != (status, counts):
+            raise ValueError(f"Wrong digest or conflicting build for {name}")
+        passed, failed, diagnostics = map(int, counts)
+        outcome = Outcome(status)
+        match outcome:
+            case Outcome.PASS:
+                valid = passed == SUITE_SIZE and failed == diagnostics == 0
+            case Outcome.TEST_FAILURE:
+                valid = passed >= 0 and failed > 0 and passed + failed == SUITE_SIZE and diagnostics == 0
+            case Outcome.COMPILE_ERROR:
+                valid = passed == failed == 0 and diagnostics > 0
+            case Outcome.UNAPPLIED:
+                valid = passed == failed == diagnostics == 0
+        if not valid or (patch is None) != (outcome == Outcome.UNAPPLIED):
+            raise ValueError(f"Invalid test or compiler evidence for {name}")
+        outcomes[name] = outcome
+    if outcomes.get("reference") != Outcome.PASS or outcomes.get("unreviewed") not in (
+        Outcome.COMPILE_ERROR, Outcome.TEST_FAILURE
+    ):
+        raise ValueError("Missing or unexpected control outcome")
+    return outcomes
+
+
+def report(outcomes: dict[str, Outcome]) -> None:
+    for name in ("reference", "unreviewed"):
+        print(name, outcomes[name])
+    for runner in study.Runner:
+        for arm in study.Arm:
+            suffix = f"-{runner.name.lower()}-{arm}"
+            counts = Counter(result for name, result in outcomes.items() if name.endswith(suffix))
+            print(*runner.value, arm, *(f"{result}={counts[result]}" for result in Outcome))
 
 
 def write(checkout: Path, records: Path | None, directory: Path) -> None:
@@ -107,9 +165,15 @@ def write(checkout: Path, records: Path | None, directory: Path) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--checkout", type=Path, required=True)
-    parser.add_argument("--out", type=Path, required=True, help="New folder for one diff per distinct result")
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--out", type=Path, help="New folder for one diff per distinct result")
+    mode.add_argument("--verify", type=Path, help="Recompute patch hashes and check the saved build grades")
     parser.add_argument("--records", type=Path, help="Include these reviews, in addition to the two controls")
     args = parser.parse_args()
     base = args.checkout.resolve()
     study.oracle._require_revision(base, replica.REVISION)
-    write(base, args.records, args.out)
+    if args.verify:
+        submissions = args.records or study.DATA / "replica.tsv"
+        report(verify(patches(base, submissions), args.verify.read_text()))
+    else:
+        write(base, args.records, args.out)

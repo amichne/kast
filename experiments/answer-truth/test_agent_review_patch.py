@@ -45,3 +45,47 @@ class ReviewPatchTest(unittest.TestCase):
                          {"one": {"real"}, "two": {"needed"}, "three": {"correct"}})
         answers["A"] = study.Unanswered.UNKNOWN
         self.assertIsNone(patch.revised(task, answers, original, truth))
+
+
+class ReviewBuildTest(unittest.TestCase):
+    cases = [
+        ("reference", "gold"),
+        ("unreviewed", "original"),
+        ("replica01-sol-source", "gold"),
+        ("replica01-sol-kast", None),
+        ("replica01-luna-source", "edits"),
+        ("replica01-luna-kast", "fixed"),
+    ]
+
+    def setUp(self):
+        from hashlib import sha256
+        self.lines = []
+        evidence = ["PASS\t540\t0\t0", "COMPILE_ERROR\t0\t0\t61", "PASS\t540\t0\t0",
+                    "UNAPPLIED\t0\t0\t0", "TEST_FAILURE\t539\t1\t0", "PASS\t540\t0\t0"]
+        for (session, diff), grade in zip(self.cases, evidence, strict=True):
+            digest = sha256(diff.encode()).hexdigest() if diff else "unapplied"
+            self.lines.append(f"{session}\t{digest}\t{grade}\n")
+
+    def test_verified_outcomes_are_distinct_from_list_grades(self):
+        checked = patch.verify(self.cases, "".join(self.lines))
+        self.assertEqual(checked["replica01-sol-source"], patch.Outcome.PASS)
+        self.assertEqual(checked["replica01-sol-kast"], patch.Outcome.UNAPPLIED)
+        self.assertEqual(checked["replica01-luna-source"], patch.Outcome.TEST_FAILURE)
+        self.assertEqual(checked["unreviewed"], patch.Outcome.COMPILE_ERROR)
+
+    def test_reject_incomplete_builds_and_mismatched_records(self):
+        good = "".join(self.lines)
+        for bad in [
+            good + self.lines[-1], "".join(self.lines[:-1]),
+            good.replace("luna-source", "luna-kast"),
+            good.replace("540", "539", 1),
+            good.replace("61\n", "0\n"),
+            good.replace("539\t1", "540\t1"),
+            good.replace("UNAPPLIED\t0", "PASS\t540"),
+            good.replace("PASS\t540\t0\t0", "TEST_FAILURE\t536\t4\t0", 1),
+            good.replace(self.lines[2], self.lines[2].split("PASS")[0] + "COMPILE_ERROR\t0\t0\t1\n"),
+            good.replace(self.lines[-1].split("\t")[1], "0"*64),
+        ]:
+            with self.subTest(lines=bad.splitlines()[-1]):
+                with self.assertRaises(ValueError):
+                    patch.verify(self.cases, bad)
