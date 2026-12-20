@@ -10,10 +10,12 @@ import agent_repairs as study
 import date_repairs
 import repair_screen
 from agent_navigation import Runner
+from repair_history import Trace, check_traces, origin
 
 CHECKS = ("red_failures", "red_now_passing", "red_passes_now_failing",
           "new_names", "new_names_now_passing", "parent_passes_now_failing")
-REACH = ("precheck_queries", "reference_files_shown", "reference_files_shown_and_changed")
+REACH = ("precheck_queries", "reference_files_shown", "reference_files_shown_and_changed",
+         "reference_files_in_text")
 type Row = dict[str, str]
 
 
@@ -39,6 +41,7 @@ class Evidence:
     queries: int
     shown: frozenset[str]
     changed: frozenset[str]
+    text: frozenset[str] = frozenset()
 
     def check(self, attempt: study.Attempt, task: study.Task) -> None:
         ran = attempt.grade != "COMPILE_FAILED"
@@ -53,7 +56,7 @@ class Evidence:
         values = []
         for tests in (self.red, self.added):
             values.extend(("", "", "") if tests is None else (tests.targets, tests.passed, tests.newly_failing))
-        values.extend((self.queries, len(self.shown), len(self.changed)))
+        values.extend((self.queries, len(self.shown), len(self.changed), len(self.text)))
         return dict(zip(CHECKS + REACH, values, strict=True))
 
 
@@ -94,6 +97,7 @@ def join(attempts: list[study.Attempt], commands: list[study.Command],
     reference_sizes = {}
     seen = {key: set() for key in measured}
     changed = {key: set() for key in measured}
+    text = {key: set() for key in measured}
     for row in paths:
         key = row["id"]
         query = pending.pop((key, int(row["operation"])), None)
@@ -101,18 +105,50 @@ def join(attempts: list[study.Attempt], commands: list[study.Command],
                 or (query.task, query.verb, query.status) != (row["task"], row["verb"], int(row["status"]))):
             raise ValueError(f"Unmatched query for {key}")
         literal = path_set(row["literal_paths"])
+        mentions = path_set(row.get("text_paths", "-"))
         sites = path_set(row["site_paths"])
         edited = path_set(row["submitted_site_paths"])
         count = int(row["reference_files"])
         if (not edited <= sites <= literal or len(literal) > count
+                or not mentions <= literal or mentions and query.verb != "find"
                 or count != reference_sizes.setdefault(query.task, count)
                 or sites and (query.verb not in ("find", "uses") or query.status != 0)):
             raise ValueError(f"Unsubstantiated path for {key}")
         seen[key].update(sites)
         changed[key].update(edited)
+        text[key].update(mentions)
         queries[key] += 1
-    return {key: Evidence(*pair, queries[key], frozenset(seen[key]), frozenset(changed[key]))
+    return {key: Evidence(*pair, queries[key], frozenset(seen[key]), frozenset(changed[key]), frozenset(text[key]))
             for key, pair in tests.items()}
+
+
+def timelines(attempts: list[study.Attempt], paths: list[Row], traces: list[Trace]) -> dict[str, list[Trace]]:
+    """Connect each reference filename to its earliest resolved pre-check result."""
+    measured = {a.id: a for a in attempts}
+    grouped = {a.id: [] for a in attempts}
+    sites = defaultdict(dict)
+    edited = defaultdict(set)
+    for row in paths:
+        key = row["id"]
+        for path in path_set(row["site_paths"]):
+            op = int(row["operation"])
+            sites[key][path] = min(op, sites[key].get(path, op))
+        edited[key].update(path_set(row["submitted_site_paths"]))
+    for t in traces:
+        a = measured.get(t.id)
+        if a is None or a.task != t.task or max(t.name_op, t.path_op, t.site_op) >= a.commands:
+            raise ValueError(f"Unmatched path observation for {t.id}")
+        if (t.name_by in ("kast", "help") or t.path_by in ("kast", "help")) and a.queries == "-":
+            raise ValueError(f"Unexpected Kast output in {t.id}")
+        grouped[t.id].append(t)
+    references = {}
+    for a in attempts:
+        group = grouped[a.id]
+        check_traces(group, sites[a.id], edited[a.id])
+        files = {t.path for t in group}
+        if files != references.setdefault(a.task, files):
+            raise ValueError(f"Different reference paths for {a.task}")
+    return grouped
 
 
 def related(run: str, rows: list[study.Attempt]) -> list[study.Attempt]:
@@ -127,7 +163,8 @@ def related(run: str, rows: list[study.Attempt]) -> list[study.Attempt]:
     return [selected, *(a for a in rows if a.id != run and block(a) == block(selected))]
 
 
-def describe(a: study.Attempt, evidence: Evidence, commands: list[study.Command]) -> str:
+def describe(a: study.Attempt, evidence: Evidence, commands: list[study.Command],
+             history: list[Trace] | None = None) -> str:
     """Make one graded attempt readable without joining the TSVs by hand."""
     def number(n: int, one: str, many: str) -> str:
         return f"{n} {one if n == 1 else many}"
@@ -167,6 +204,16 @@ def describe(a: study.Attempt, evidence: Evidence, commands: list[study.Command]
         items.append("  Reference files in resolved results before checking")
         for path in sorted(evidence.shown):
             items.append(f"    {path} ({'edited' if path in evidence.changed else 'unchanged'})")
+    if evidence.text:
+        items.append("  Reference files with separate text matches")
+        items.extend(f"    {path}" for path in sorted(evidence.text))
+    if history:
+        items.append("  First appearances before the first public check")
+        for t in history:
+            full = f"{t.path_by} {t.path_op}" if t.path_op else t.path_by
+            name = f"{t.name_by} {t.name_op}" if t.name_op else t.name_by
+            resolved = f" · resolved site {t.site_op}" if t.site_op else ""
+            items.append(f"    {t.path} · filename {name} · path {full}{resolved}")
     items.append(f"  {a.total:,} measured tokens · instructions {a.launch + a.issue:,}, "
                  f"commands and reply {a.actions + a.reply:,}, shell {a.shell:,}, "
                  f"Kast {a.semantic:,}, feedback {a.feedback:,}")
@@ -190,16 +237,19 @@ def report(directory: Path = study.DATA, run: str | None = None) -> None:
     commands = [c for stem in samples
                 for c in study.records(directory / f"{stem}-queries.tsv", study.Command)]
     study.check_commands(rows, commands)
-    evidence = join(rows, commands, table("repair-checks.tsv"), table("repair-paths.tsv"))
+    paths = table("repair-paths.tsv")
+    evidence = join(rows, commands, table("repair-checks.tsv"), paths)
+    history = timelines(rows, paths, study.records(directory / "repair-history.tsv", Trace))
     groups = defaultdict(list)
     for a in rows:
         evidence[a.id].check(a, controls[a.task])
         groups[a.id[0], Runner((a.model, a.effort)).name, a.policy].append(a)
     if run:
         for attempt in related(run, rows):
-            print(describe(attempt, evidence[attempt.id], commands))
+            print(describe(attempt, evidence[attempt.id], commands, history[attempt.id]))
         return
-    print("Phase runner group attempts queried reached passed_if_reached regressed_after_fix regressed_after_new")
+    print("Phase runner group attempts queried_before_check reached verified_if_reached first prior unknown"
+          " regressed_after_fix regressed_after_new")
     for group, attempts in sorted(groups.items()):
         records = [evidence[a.id] for a in attempts]
         reached = [a for a in attempts if evidence[a.id].changed]
@@ -208,8 +258,10 @@ def report(directory: Path = study.DATA, run: str | None = None) -> None:
             known = [c for c in cases if c is not None and c.targets]
             failed = sum(c.regressed for c in known)
             ratios.append(f"{failed}/{len(known)}" if known else "-")
+        appearance = Counter(origin(history[a.id]) for a in reached)
         print(*group, len(attempts), sum(row.queries > 0 for row in records),
-              len(reached), sum(a.verified for a in reached), *ratios)
+              len(reached), sum(a.verified for a in reached),
+              appearance["first"], appearance["prior"], appearance["unknown"], *ratios)
 
 
 if __name__ == "__main__":

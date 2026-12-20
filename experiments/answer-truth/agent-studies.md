@@ -14,7 +14,7 @@ Kast also did not improve predictions of which test files would fail. Use a scop
 to find callers and follow the test setup separately before narrowing a suite.
 
 For larger edits, see [how we verify repairs](agent-repair-plan.md) and
-[two worked examples](agent-repair-examples.md). They distinguish availability,
+[three worked examples](agent-repair-examples.md). They distinguish availability,
 actual use, earlier regressions and total text per verified patch.
 
 ## Paired results on 20 December 2026

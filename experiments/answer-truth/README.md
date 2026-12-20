@@ -10,7 +10,7 @@ The [second-project review](agent-replication.md) checks those decisions by appl
 The [scoped migration study](agent-migrations.md) checks their patches with Kotlin compilation and targeted tests.
 The [two-rename study](agent-refactor.md) compares submitted edits before and after compiler feedback.
 The [tool discovery and listing trials](agent-discovery.md) test how agents choose a first query and whether their edits pass.
-The [repair examples](agent-repair-examples.md) show how a correct lookup or a passing new test can accompany a failed patch.
+The [repair examples](agent-repair-examples.md) distinguish text matches, resolved references, compiler feedback and full verification.
 The [test selection study](agent-selection.md) compares predictions of failing test files with actual JUnit executions.
 
 [Paired navigation](navigation.md) uses Promptfoo to compare source search and Kast on the same declarations.

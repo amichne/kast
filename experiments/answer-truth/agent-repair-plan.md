@@ -287,3 +287,32 @@ They do not predict completion under an enforced budget.
 
 The [public check experiment](agent-feedback-plan.md) varies compilation and
 test feedback on one issue selected after grading. It has its own fresh sessions.
+
+## First appearances of files
+
+Added on December 20 after grading eight main issues. This description of
+the recorded exchange is exploratory. Keep the original outcomes and tests.
+A user reading a correct query result might think it identified a new file.
+In the first Sol alias round, the right path was already visible in the
+shell. A successful search can also list a path only under text matches.
+
+For every existing file in the reference patch, record the first literal
+filename and the first complete repository path up to the first public
+check, or submission if no check ran. Search the input before the response
+at each operation. A request can supply the path and a shell error can
+name a file in the wrong directory. Track text matches separately from
+resolved sites. The same file can have both.
+
+Among attempts where the agent edited an existing reference file shown
+in a resolved Kast result, count three mutually exclusive categories.
+
+1. **First visible filename.** At least one such result is the first
+   recorded appearance of both the name and the path for that file.
+2. **Unknown.** No first appearance was established and an omitted reply
+   could contain an earlier mention of at least one relevant filename.
+3. **Already visible.** Every such filename appeared earlier, including in
+   a query input or a previous text match.
+
+An identical filename in a second directory can count as an earlier mention.
+The test cannot see what an agent already knew. It cannot determine when
+the edit was made, whether the result was read or why a repair succeeded.

@@ -1,7 +1,7 @@
 # How to read a repair result
 
 A query can locate the right file and a patch can pass every new test while the
-repair still fails. Here are two examples from the [repair study](agent-repair-plan.md).
+repair still fails. Here are three examples from the [repair study](agent-repair-plan.md).
 The agent had the original KotlinPoet sources and tests. Its public check compiled
 production code. The independent grader ran the JVM suite with extra checks in
 a separate checkout.
@@ -33,7 +33,10 @@ in all three sessions. All three passed the three new tests. None verified.
   Changing only the colliding one changes the generated source.
 * In `r171c`, `kast find generateImportAliases` exited successfully.
   It returned [the declaration](https://github.com/square/kotlinpoet/blob/0db3e0860028d4145411dae5dbf7179d0dbfc8ee/kotlinpoet/src/jvmMain/kotlin/com/squareup/kotlinpoet/CodeWriter.kt#L820-L862)
-  and a count of one use in the same file. The patch edited that file.
+  and a count of one use in the same file. Operation 2 had already named
+  `CodeWriter.kt` in an error about the wrong directory. The shell listed the
+  right path at operation 3. The Kast result came at operation 5. It
+  confirmed the location. The patch edited that file.
   The reply took 94 tokens. Shell output took 14,014. The lookup says
   nothing about which behavior the public tests require.
 
@@ -59,6 +62,29 @@ prevented expression-body conversion. Across all three rounds, Luna verified
 3/3 source patches, 0/3 optional patches and 1/3 requested patches. The
 requested sessions used 24,302 tokens per verified patch, including failures.
 Source sessions used 7,676. The optional group has no verified patch to divide by.
+
+## Typed copies
+
+Luna 6 high had the same compiler warning in both of these second-round
+attempts. Returning a concrete type made a [cast in the caller](https://github.com/square/kotlinpoet/blob/0db3e0860028d4145411dae5dbf7179d0dbfc8ee/kotlinpoet/src/jvmMain/kotlin/com/squareup/kotlinpoet/CodeWriter.kt#L540)
+unnecessary. The build treats warnings as errors.
+
+| Run | Group | Public compilation | Final grade | Measured tokens |
+| --- | --- | --- | --- | ---: |
+| `r142b` | Source | Failed twice | Compilation failed | 10,670 |
+| `r142d` | Requested | Failed, then passed | 961 passed, 40 skipped | 15,625 |
+
+At operation 4 in `r142d`, `kast find ClassName` listed `CodeWriter.kt`
+among the **text matches**. It gave no resolved use at that line. The
+first public check, at operation 12, identified line 540. Only the second
+patch edited that file. This pair gained a verified fix and used 4,955
+additional tokens. The two sessions alone cannot isolate what drove the change.
+
+For comparison, Sol's `r141d` used `kast uses` on the declaration in
+`TypeName.kt` at line 82. It showed the **resolved site** at line 540.
+That patch also needed compiler feedback before removing the cast. In
+the same round, Sol's `r141f` fixed the error with source tools alone.
+Both verified. The exchanges took 10,768 and 4,812 tokens respectively.
 
 ## What to check in the records
 

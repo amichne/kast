@@ -11,6 +11,7 @@ from pathlib import Path
 from statistics import fmean
 
 from agent_navigation import Runner, Workspace
+from repair_history import Trace
 from review_placement import exact_mcnemar
 
 DATA = Path(__file__).with_name("agent-navigation")
@@ -420,7 +421,7 @@ def holm(values: list[float]) -> list[float]:
     return adjusted
 
 
-def records[T: (Attempt, Task, Command)](path: Path, kind: type[T]) -> list[T]:
+def records[T: (Attempt, Task, Command, Trace)](path: Path, kind: type[T]) -> list[T]:
     columns = fields(kind)
     rows = []
     with path.open(newline="", encoding="utf-8") as stream:

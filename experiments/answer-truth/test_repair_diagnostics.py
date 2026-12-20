@@ -139,3 +139,31 @@ class DiagnosticTest(unittest.TestCase):
         no_tests.check(replace(self.submission, grade="COMPILE_FAILED"), case)
         with self.assertRaises(ValueError):
             no_tests.check(self.submission, case)
+
+    def test_paths_use_the_first_resolved_operation_with_one_timeline_per_reference(self):
+        row = replace(self.submission, commands=8, queries="find=0,uses=0,find=0,find=0")
+        trace = diagnostics.Trace(row.id, row.task, "a.kt", 1, "kast", 3, "kast", 3, 3)
+        other = replace(trace, path="b.kt", edited=0)
+        result = diagnostics.timelines([row], self.paths, [trace, other])
+        self.assertEqual(result[row.id], [trace, other])
+        for change in ({"site_op": 4}, {"task": "map"}, {"id": "r092d"}, {"site_op": 9}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                diagnostics.timelines([row], self.paths, [trace, replace(other, **change)])
+        with self.assertRaises(ValueError):
+            diagnostics.timelines([self.submission], self.paths, [trace, other])
+
+    def test_one_file_can_have_both_resolved_sites_and_separate_text_matches(self):
+        self.paths[0].update(literal_paths="a.kt|b.kt", text_paths="a.kt|b.kt", site_paths="a.kt")
+        self.paths[1].update(literal_paths="-", site_paths="-")
+        data = self.joined()
+        self.assertEqual(data["reference_files_in_text"], 2)
+        self.assertEqual(data["reference_files_shown"], 1)
+        self.assertEqual(data["reference_files_shown_and_changed"], 1)
+        for index, invalid in [(0, "c.kt"), (1, "a.kt")]:
+            with self.subTest(index=index), self.assertRaises(ValueError):
+                previous = self.paths[index].copy()
+                self.paths[index].update(text_paths=invalid)
+                try:
+                    self.joined()
+                finally:
+                    self.paths[index] = previous
