@@ -24,6 +24,7 @@ class Arm(StrEnum):
 
 class Unanswered(Enum):
     UNKNOWN = "?"
+    MALFORMED = "invalid edit"
 
 
 @dataclass(frozen=True)
@@ -120,6 +121,21 @@ def relation_site(site: str) -> bool:
 
 def refactor_site(site: str) -> bool:
     return bool(re.fullmatch(r"[\w.-]+\.kt:[1-9]\d{0,6}", site))
+
+
+def refactor_answers(lines: list[str], labels: tuple[str, ...]) -> dict[str, Answer]:
+    """Keep rejected editor input in the sample. Never repair a label or location on its behalf."""
+    result: dict[str, Answer] = {label: Unanswered.MALFORMED for label in labels}
+    if len(lines) != len(labels):
+        return result
+    for label in labels:
+        matching = [line for line in lines if line.split()[:1] == [label]]
+        if len(matching) == 1:
+            try:
+                result[label] = parse_answers(matching[0], (label,), valid_site=refactor_site)[label]
+            except ValueError:
+                continue
+    return result
 
 
 class Workspace(Enum):
@@ -249,13 +265,12 @@ def pairs(packets: tuple[Packet, ...], records: str, runners: tuple[Runner, ...]
                            limited=name.startswith("budget"), tokenized=name.startswith(TOKENIZED))
         if not receipt.queried.issubset(cells[key].labels):
             raise ValueError(f"Query outside packet {name}")
-        validate = nav.valid_site
-        if name.startswith("replica"):
-            validate = relation_site
-        elif name.startswith("refactor"):
-            validate = refactor_site
-        answers = parse_answers("\n".join(lines), cells[key].labels, files=name.startswith("select"),
-                                valid_site=validate)
+        if name.startswith("refactor"):
+            answers = refactor_answers(lines, cells[key].labels)
+        else:
+            validate = relation_site if name.startswith("replica") else nav.valid_site
+            answers = parse_answers("\n".join(lines), cells[key].labels, files=name.startswith("select"),
+                                    valid_site=validate)
         observed[key] = Submission(build, receipt, answers)
     if cells.keys() != observed.keys():
         raise ValueError(f"Missing sessions: {cells.keys() - observed.keys()}")

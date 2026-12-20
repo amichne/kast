@@ -125,3 +125,21 @@ class BuildReplayTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "control"):
                 list(report.rebuild(Path("work"), tasks))
             run.assert_not_called()
+
+
+class RejectedTextTest(unittest.TestCase):
+    def test_rejected_raw_edits_stay_in_the_pair_for_both_attempts(self):
+        task = editor.frozen()[0]
+        rev = study.Workspace.KAST.revision
+        source = f"{task.name}\tgpt-6-luna\thigh\tsource\t{rev} 0.0.5696 {rev}\tsource:0:7:2\t"
+        kast = source.replace("\tsource\t", "\tkast\t")
+        # Both examples fail in the editor. Retain the raw lines for patch replay.
+        raw = source + "A Main.kt:7:9\tB Use.kt:2\n" + kast + "A: Main.kt:7,9\tB: Use.kt:2\n"
+        pair, = study.pairs((task,), raw, (study.Runner.LUNA,))
+        self.assertEqual(pair.source.answers["A"], study.Unanswered.MALFORMED)
+        self.assertEqual(pair.source.answers["B"], frozenset({"Use.kt:2"}))
+        self.assertEqual(set(pair.kast.answers.values()), {study.Unanswered.MALFORMED})
+        self.assertFalse(study.grade(pair.kast.answers["A"], frozenset()).raw_exact)
+        self.assertIn("A: Main.kt:7,9", report.inputs(raw)[task.name + "-luna-kast"][1])
+        with self.assertRaises(ValueError):
+            study.parse_answers("A: Main.kt:7,9\nB: Use.kt:2", ("A", "B"))
