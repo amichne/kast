@@ -1,0 +1,45 @@
+# Choosing tests from a Kotlin change
+
+Locked on 20 December 2026 before any participant saw a task. The navigation and migration work
+in http4k asked about direct callers. This study asks for a prediction about **test execution**
+on a different project. A test can exercise a method through helpers, miss it despite a reference
+or catch its exception.
+
+## Tasks
+
+Use Kast's own `:relation:contract` module on main at
+`eb0d30c4c03b6ad2b5b928fc8c6ad0506fec284d`. For each target, suppose the exact function throws
+an `AssertionError` on entry. Select all and only Kotlin test files in the module containing tests
+that fail as a result. Select the test file, even if the actual call is in a helper. Empty sets count.
+The participant gets the clean source, the location and the question, without a candidate list.
+
+The [20 targets](agent-navigation/selection-targets.tsv) come from a text screen. Take one function
+per distinct name. Require a one-line Kotlin function header in main with an explicit return type and
+an opening brace for the body. Require at least three occurrences of the name immediately followed
+by an opening parenthesis in test sources, including non-calls. Break ties by the lowest SHA-256 of
+`select-20261220/` plus the repository-relative `path:line:name`. Order tasks by the same hash
+of the name. Keep all qualifying names regardless of static lookup quality or test coverage.
+
+## Evidence
+
+Run the entire module test task on the untouched revision. In a separate checkout, insert a guarded
+throw inside each selected declaration. Run with every switch off, then each switch alone. Run each
+target twice and compare individual test case outcomes. No skipped or missing tests. Require clean
+controls and matching outcomes across repeats. Investigate failures without a matching exception
+before scoring. Map the failing test classes from JUnit XML to their declaring Kotlin files. Never
+use a Kast answer as an expected test set.
+
+## Comparison
+
+* Run one fresh session per target, arm and runner. Use Sol 6.2 low and Luna 6 high. Alternate which
+  arm starts first across targets and reverse that order between runners. Aim for four minutes per
+  participant. Do not cap tool output or replace bad answers.
+* Compare source tools alone with those same tools plus optional Kast and a usage example. Both arms
+  get identical advice about indirect calls and runtime execution. No test runs, builds, source edits,
+  history, network or other agents. Keep everyone in the assigned arm.
+* The primary outcome is an exact file set for one change. Compare paired wins with a two-sided exact
+  McNemar test, reporting Holm adjustment across the two runners. Count omitted and unnecessary files,
+  changes with at least one failing file selected, Kast use, inspections and returned text separately.
+  Count inspection output with the same tokenizer and exclusions as [blind review](agent-review-plan.md).
+* Treat this as a separate development experiment. Never pool it with the earlier work. The cases can
+  share files and call paths. One deliberately thrown exception is not a representative defect.
