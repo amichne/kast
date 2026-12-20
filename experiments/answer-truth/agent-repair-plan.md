@@ -247,3 +247,24 @@ Report the range of changes in verified counts and in measured tokens. A
 range spanning zero means a single omission can change the direction. The
 range describes these issues only. Keep all observations for the four main
 tests and the follow-up selection rules.
+
+## Did the query lead to a relevant file? Did the patch preserve earlier behavior?
+
+Two diagnostics added after the first KotlinPoet grades address these
+questions. Neither changes the score, assignment or selection rule.
+
+* For each Kast command before the first public check, except help, record
+  any complete path in the visible reply to an existing Kotlin or Java file
+  changed by the reference. Separately count paths shown as declarations or
+  uses in successful, complete `find` or `uses` output. Exclude text matches,
+  ambiguity lists and source snippets from this second count. If a response
+  was clipped, require another visible result heading before counting sites
+  in the tail. Record which of these paths the agent also changed. A path can
+  be known before a query. The agent might also find a different valid fix.
+* Compare JUnit names and outcomes against the failing control. How often
+  does an agent fix every failure while breaking a previously passing case?
+  On projects with a separate passing parent inventory, also check which
+  names were added to the suite and how often all of those pass while a
+  parent case fails. An assertion can change under an existing name.
+  A renamed test counts as an added name. Leave comparisons blank if
+  compilation fails or a required inventory is unavailable.

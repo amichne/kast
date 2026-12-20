@@ -110,3 +110,10 @@ The first ISO week control rejected the reference for throwing
 `IllegalArgumentException` on weekday 8. The upstream contract allows that
 exception. Accept it on this input and keep the narrower format checks on
 the other examples. Retain both sets of controls.
+
+The context parameter change added a sample marked `@Ignore` with a
+comment about Windows. Its reference build passed with two skips, one
+more than the parent. On this Linux JVM enable the new
+`atStartOfDayWithContextParameter` case, which checks a date without
+midnight. Preserve the existing skip and repeat both controls before
+assignment. Retain the earlier reports as well.
