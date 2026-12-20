@@ -1,8 +1,9 @@
-"""Match every initial and final edit to its build. Regrading never launches Gradle or an agent."""
+"""Check first and final edits. Offline regrading uses recorded builds. Replay uses Gradle."""
 
 import argparse
 import re
 from collections import Counter
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -55,6 +56,37 @@ def records(folder: Path) -> tuple[str, str]:
 
 def identity(edit: edits.Change | edits.Rejected) -> str:
     return edit.digest if isinstance(edit, edits.Change) else "unapplied"
+
+
+def rebuild(root: Path, plan: tuple[study.Packet, ...], data: Path | None = None) -> Iterator[tuple[str, str, Result]]:
+    """Qualify the tasks, then optionally repeat every submitted edit using the same build service."""
+    source = root / "kast-target"
+    study.oracle._require_revision(source.resolve(), edits.replica.REVISION)
+    sites = edits.locations()
+    good = edits.reference(plan[0], sites)
+    missed = good.replace(" " + good.split()[1], "", 1)
+    controls = [("control", plan[0], missed, Result.COMPILE_ERROR)]
+    controls.extend((p.name, p, edits.reference(p, sites), Result.PASS) for p in plan)
+    for name, packet, text, expected in controls:
+        patch = edits.change(source, packet, text)
+        if not isinstance(patch, edits.Change):
+            raise ValueError(f"Invalid control {name}: {patch.problem}")
+        result = checks.check(root, patch)
+        if result.status != expected:
+            raise ValueError(f"Unexpected control {name}: {result.status} instead of {expected}")
+        yield name, patch.digest, result.status
+    if data is None:
+        return
+    outcomes = verify(source, plan, data)
+    for stage, file in [("initial", FIRST), ("final", FINAL)]:
+        attempts = inputs((data / file).read_text())
+        for packet in plan:
+            for job in agent_batch.assignments(packet.name):
+                edit = edits.change(source, packet, attempts[job.name][1])
+                actual = Build(identity(edit), checks.check(root, edit).status)
+                if actual != getattr(outcomes[job.name], stage):
+                    raise ValueError(f"Outcome changed for {job.name} {stage}: {actual}")
+                yield f"{job.name}-{stage}", actual.digest, actual.result
 
 
 def collect(root: Path, plan: tuple[study.Packet, ...], out: Path) -> None:
@@ -175,9 +207,18 @@ if __name__ == "__main__":
     command = parser.add_mutually_exclusive_group(required=True)
     command.add_argument("--checkout", type=Path, help="Clean pinned source tree for offline grading")
     command.add_argument("--collect", type=Path, help="Live root with session receipts and an isolated compiler clone")
+    command.add_argument("--qualify", type=Path, help="Run the negative and positive controls in a grading root")
+    command.add_argument("--rebuild", type=Path, help="Repeat controls and all submitted edits in a grading root")
     parser.add_argument("--data", type=Path, help="Data folder. Must be new when collecting")
     args = parser.parse_args()
     tasks = edits.frozen()
+    if args.qualify or args.rebuild:
+        if args.qualify and args.data:
+            parser.error("--qualify does not use participants' data")
+        records_dir = (args.data or study.DATA) if args.rebuild else None
+        for row in rebuild((args.qualify or args.rebuild).resolve(), tasks, records_dir):
+            print(*row, sep="\t", flush=True)
+        parser.exit()
     if args.collect and not args.data:
         parser.error("--collect requires a new --data folder")
     source = args.checkout or args.collect / "kast-target"

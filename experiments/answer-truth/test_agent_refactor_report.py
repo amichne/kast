@@ -87,3 +87,41 @@ class EvidenceReplayTest(unittest.TestCase):
                 store(report.BUILDS, grades[:1] + [row.replace("COMPILE_ERROR", "TEST_FAILURE") for row in grades[1:]])
                 with self.assertRaises(ValueError):
                     report.verify(data, (task,), data)
+
+
+class BuildReplayTest(unittest.TestCase):
+    def test_qualification_invalidates_a_single_caller_and_requires_distinct_outcomes(self):
+        from unittest.mock import patch
+
+        task = editor.frozen()[0]
+        correct = editor.reference(task, editor.locations())
+        captured = []
+
+        def fake_build(root, change):
+            captured.append(change.diff)
+            return checks.Feedback(checks.Result.PASS if change.diff == correct else checks.Result.COMPILE_ERROR, "")
+
+        with patch.object(study.oracle, "_require_revision"), \
+                patch.object(editor, "change", side_effect=lambda checkout, packet, text: editor.Change(text)), \
+                patch.object(checks, "check", side_effect=fake_build):
+            rows = list(report.rebuild(Path("work"), (task,)))
+            self.assertEqual([r[0] for r in rows], ["control", task.name])
+            self.assertEqual([r[1] for r in rows], [editor.Change(x).digest for x in captured])
+            self.assertEqual(captured[1], correct)
+            dropped = correct.split()
+            del dropped[1]
+            self.assertEqual(captured[0].split(), dropped)
+            with patch.object(checks, "check", return_value=checks.Feedback(checks.Result.PASS, "")):
+                with self.assertRaisesRegex(ValueError, "control"):
+                    list(report.rebuild(Path("work"), (task,)))
+
+    def test_mismatched_or_rejected_reference_aborts_replay(self):
+        from unittest.mock import patch
+
+        tasks = editor.frozen()[:1]
+        with patch.object(study.oracle, "_require_revision"), \
+                patch.object(editor, "change", return_value=editor.Rejected("Missing file")), \
+                patch.object(checks, "check") as run:
+            with self.assertRaisesRegex(ValueError, "control"):
+                list(report.rebuild(Path("work"), tasks))
+            run.assert_not_called()
