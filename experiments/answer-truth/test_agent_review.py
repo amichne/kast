@@ -63,6 +63,18 @@ class ReviewTest(unittest.TestCase):
             self.assertFalse(study.grade(proposal, truth[target]).raw_exact)
             self.assertFalse(study.grade(study.Unanswered.UNKNOWN, truth[target]).raw_exact)
 
+    def test_signed_paths_are_not_strict_answers_even_when_both_locations_are_correct(self):
+        removed = "core/core/src/main/kotlin/F.kt:7"
+        added = "core/core/src/test/kotlin/G.kt:8"
+        response = study.parse_answers(f"A -{removed} +{added}", ("A",))["A"]
+        result = study.grade(response, frozenset((removed, added)))
+        self.assertFalse(result.raw_exact)
+        self.assertTrue(result.exact)
+        self.assertTrue(response.signed)
+        self.assertFalse(response.grouped)
+        with self.assertRaises(ValueError):
+            study.parse_answers(f"A --{removed}", ("A",))
+
     def test_measured_runs_require_one_output_token_count_per_command(self):
         good = "source\t0\t8\t2\nuses.A\t0\t15\t5\n"
         receipt = study.exposure(good, study.Arm.KAST, tokenized=True)
@@ -72,6 +84,15 @@ class ReviewTest(unittest.TestCase):
                 study.exposure(wrong, study.Arm.KAST, tokenized=True)
         with self.assertRaises(ValueError):
             study.exposure(good, study.Arm.KAST)
+
+    def test_two_runner_adjustment_preserves_order_and_requires_both_results(self):
+        sol, luna = study.Runner
+        self.assertEqual(review.holm({sol: 0.5, luna: 0.01}), {sol: 0.5, luna: 0.02})
+        self.assertEqual(review.holm({sol: 0.2, luna: 0.3}), {sol: 0.4, luna: 0.4})
+        self.assertEqual(review.holm({sol: 1.0, luna: 1.0}), {sol: 1.0, luna: 1.0})
+        for values in [{sol: 0.1}, {sol: 0.1, luna: -0.1}, {sol: 0.1, luna: float("nan")}]:
+            with self.subTest(values=values), self.assertRaises(ValueError):
+                review.holm(values)
 
     def test_receipt_uses_the_tokenizer_without_exporting_source_or_commands(self):
         with TemporaryDirectory() as d, patch("navigation_report.o200k", return_value=[1]) as measure:

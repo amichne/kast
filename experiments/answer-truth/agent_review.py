@@ -87,8 +87,18 @@ def prompt(packet: Packet, proposals: Lines, arm: Arm) -> str:
     )
 
 
+def holm(values: dict[Runner, float]) -> dict[Runner, float]:
+    """Adjust the two predeclared packet comparisons together, preserving the order of p-values."""
+    if set(values) != set(Runner) or not all(0 <= p <= 1 for p in values.values()):
+        raise ValueError("Expected a valid p-value per runner")
+    first, second = sorted(values, key=values.__getitem__)
+    adjusted = min(1.0, 2 * values[first])
+    return {first: adjusted, second: max(adjusted, values[second])}
+
+
 def report(plan: tuple[Packet, ...], answers: Lines, records: Path) -> None:
     pairs = study.pairs(plan, records.read_text(), tuple(Runner))
+    probabilities = {}
     for runner in Runner:
         group = [pair for pair in pairs if pair.runner == runner]
         scores = study.summarize(group, answers)
@@ -116,9 +126,13 @@ def report(plan: tuple[Packet, ...], answers: Lines, records: Path) -> None:
                 perfect.append(all(results))
             if perfect[0] != perfect[1]:
                 wins[perfect.index(True)] += 1
-        print("  source then kast. perfect packet wins", wins, "exact two-sided p", exact_mcnemar(*wins))
+        probabilities[runner] = exact_mcnemar(*wins)
+        print("  source then kast. perfect packet wins", wins, "ties", len(group) - sum(wins),
+              "exact two-sided p", probabilities[runner])
         print("  complete corrections", correct, "false alarms", false_alarms)
         print("  inspection output tokens", list(map(sum, volumes)), "median per packet", list(map(median, volumes)))
+    for runner, value in holm(probabilities).items():
+        print(*runner.value, "Holm-adjusted p", value)
 
 
 if __name__ == "__main__":

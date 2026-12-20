@@ -31,6 +31,7 @@ class NonstandardLines:
     sites: frozenset[str]
     grouped: bool
     duplicates: bool
+    signed: bool
 
 
 type Answer = frozenset[str] | NonstandardLines | Unanswered
@@ -49,14 +50,22 @@ def parse_answers(text: str, targets: tuple[str, ...]) -> dict[str, Answer]:
             answers[key] = frozenset()
         else:
             expanded = []
+            signed = grouped = False
             for site in sites:
                 path, numbers = site.rsplit(":", 1)
+                if path.startswith(("+", "-")):
+                    signed = True
+                    path = path[1:]
+                grouped |= "," in numbers
                 expanded.extend(f"{path}:{n}" for n in numbers.split(","))
             if not all(map(nav.valid_site, expanded)):
                 raise ValueError(f"Invalid location for {key}")
             locations = frozenset(expanded)
-            grouped, duplicates = expanded != sites, len(expanded) != len(locations)
-            answers[key] = NonstandardLines(locations, grouped, duplicates) if grouped or duplicates else locations
+            duplicates = len(expanded) != len(locations)
+            if grouped or duplicates or signed:
+                answers[key] = NonstandardLines(locations, grouped=grouped, duplicates=duplicates, signed=signed)
+            else:
+                answers[key] = locations
     if not targets or len(targets) != len(set(targets)) or set(answers) != set(targets):
         raise ValueError(f"Expected exactly one answer per target in {targets}")
     return answers
@@ -395,6 +404,7 @@ def print_report(checkout: Path, details: bool, records_dir: Path, stages: tuple
                                 print(" ", pair.packet.name, key, arm, target, "unanswered", score.unanswered,
                                       "grouped", isinstance(answer, NonstandardLines) and answer.grouped,
                                       "duplicates", isinstance(answer, NonstandardLines) and answer.duplicates,
+                                      "signed", isinstance(answer, NonstandardLines) and answer.signed,
                                       "missing", sorted(score.missing), "extra", sorted(score.extra))
 
 
