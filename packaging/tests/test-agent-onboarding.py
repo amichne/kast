@@ -24,6 +24,13 @@ class AgentOnboardingTest(unittest.TestCase):
         self.assertIn("--relation-in DIR", description)
         self.assertIn("kast find NAME", description)
 
+    def test_skill_offers_distinct_name_lookups_for_one_module_and_the_whole_workspace(self):
+        text = (PLUGIN / "skills/kast/SKILL.md").read_text(encoding="utf-8")
+        lookup = text.split("#topic/declarations\n", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("`kast find NAME --in DIR --relation-in DIR --fields lines,tests --max-uses 6`", lookup)
+        self.assertIn("`kast find NAME...`", lookup)
+        self.assertIn("`kast uses --name NAME --file PATH --line LINE`", lookup)
+
     def test_codex_receives_bounded_context_with_absolute_paths(self):
         with tempfile.TemporaryDirectory(prefix="kast context $ literal ") as temporary:
             workspace = Path(temporary).resolve()

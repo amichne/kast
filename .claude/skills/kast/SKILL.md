@@ -23,14 +23,14 @@ For renames, check the separate callable references even when the site count is 
 When choosing tests, follow calls through helpers, property initializers and fixture constructors to the tests that use them.
 Static uses alone cannot establish which tests execute a call. Run the tests to confirm.
 
-If you have only a name, run `kast find NAME...` from the workspace root for a class, function, or property.
-Add `--preview` to see text matches and then the first confirmed declaration on stderr. Wait for the final answer before claiming a use or absence.
-Its answer names each declaration with its line span, such as `src/A.kt lines 12-40`, so you can read just those lines.
-Below it, each file counts the compiler-resolved uses there. The text matches that Kast did not resolve follow, counted per file.
-Add `--fields lines` for the use lines as `line: text`. Test files stay counts unless you add `tests`.
-The counts leave out callable references such as `::name`; the answer says how many there are, and `kast uses` lists them.
-`--in DIR` selects declarations only. Add `--relation-in DIR` to scope the uses and the text matches too.
-Each list shows 10 files and says how many it leaves out; the totals count every entry.
+If you only need declarations and uses within one module, run `kast find NAME --in DIR --relation-in DIR --fields lines,tests --max-uses 6` from the workspace root.
+Use the module directory for both flags. `--in` selects declarations. `--relation-in` limits uses and text matches.
+For a workspace-wide search, including callers in other modules, run `kast find NAME...` from the workspace root.
+Add `--preview` for early matches on stderr. Wait for the final answer before claiming a use or absence.
+Each declaration has a file and line span, such as `src/A.kt lines 12-40`. Kast counts resolved uses and other text matches separately.
+Add `--fields lines` to see use lines. Include `tests` to see lines in test files too.
+Kast counts callable references such as `::name` separately from calls. Run `kast uses` to list them.
+The default shows 10 files per list. Totals include omitted entries.
 [Find options](recipes.md#find-options) cover `--max-uses`, the other fields, and scope flags.
 
 ## Inspect callers, implementations and edit impact
