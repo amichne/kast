@@ -203,20 +203,26 @@ export JAVA_HOME="$ROOT/jdk21" KAST_GRADLE_JAVA_HOME="$ROOT/jdk21"
 (cd "$ROOT/http4k" && kast query --name WarmStartProbe --kind class --fields name --json)
 ```
 
-Create a separate directory for each session. This example prepares one pair.
-Use a new root for a repeat. Keep the results outside the checked-in records.
+Use [the batch command](agent_batch.py) to prepare one packet on a fresh main installation.
+It fetches main from the supplied Kast clone, checks the live product and clean target revision,
+and writes separate home directories, tasks, version records and inspection links under
+`$ROOT/runs`. It refuses to overwrite any session. Use a new root for a repeat. The historical
+measurements used equivalent setup scripts.
 
 ```sh
-mkdir -p "$ROOT/runs"
-for arm in source kast; do
-    session="$ROOT/runs/check1-sol-$arm"
-    mkdir "$session" && mkdir "$session/home" || exit 1
-    ln -s "$PWD/agent_navigation_session.py" "$session/look"
-    printf '%s %s %s\n' "$(git rev-parse origin/main)" "$(kast --version)" \
-        "$(git -C "$ROOT/http4k" rev-parse HEAD)" > "$session/version"
-    python3 agent_navigation.py --prompt check1 "$arm" > "$session/task"
-done
+python3 agent_batch.py check1 --root "$ROOT" --kast-checkout "$KAST_CHECKOUT"
 ```
+
+Supply the path of a Kast clone with the upstream `origin` remote as `KAST_CHECKOUT`.
+Replace `check1` with a packet name such as `guided1`, `family1`, `budget1`, `clear01` or
+`select01`, or with one of the migration tasks `cookie`, `lens` and `mapping`. Test selection
+uses the target checkout in `$ROOT/kast-target` and the Java home in `$ROOT/jdk25`.
+For review and selection, first install the pinned tokenizer with `npm ci --ignore-scripts`
+in this directory.
+
+Each output row gives the requested model, effort, task path and command path. The command
+launches no agents. Use the printed order, which alternates the starting arm across packets and
+reverses it between runners. Only the development smoke uses a single runner.
 
 Give each fresh runner just its task and the absolute path to its own `look` command. The runner uses
 `look 'COMMAND'` for inspections and `look submit` with the answer on standard input. Use `sol` for
