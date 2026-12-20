@@ -1,7 +1,7 @@
 # How to read a repair result
 
 A query can locate the right file and a patch can pass every new test while the
-repair still fails. Here are three examples from the [repair study](agent-repair-plan.md).
+repair still fails. Here are four examples from the [repair study](agent-repair-plan.md).
 The agent had the original KotlinPoet sources and tests. Its public check compiled
 production code. The independent grader ran the JVM suite with extra checks in
 a separate checkout.
@@ -109,6 +109,33 @@ Across all three rounds Luna verified 2 of 3 requested repairs, 0 of 3
 source repairs and 0 of 3 optional repairs. The requested runs used 32.8%
 more measured text than source by paired geometric mean. The two verified
 repairs both followed compiler feedback. Sol verified all nine attempts.
+
+## Formatting exception documentation
+
+In `r152a`, Luna made two searches that both exited zero. Operation 3,
+`kast find addReturns`, reported no declaration in 16 tokens. Operation 4,
+`kast find FunSpec`, located the class in 428 tokens. The independent grade
+was 961 passes, 40 existing skips and one failure. The exchange took 14,227
+tokens. A source-only attempt (`r151b`) and a requested attempt (`r151d`)
+from the preceding round failed the same assertion.
+
+The [test](https://github.com/square/kotlinpoet/commit/45861d3e4841c70cd056bb9e6abb3ee98e15f495)
+passes `"if %L is empty."` and `"the string"`. The documentation should read
+“if the string is empty.” The generated text contained an array identity
+in place of “the string”. The patch passed the argument array as one value.
+
+A separate search after grading illustrates the risk of relying on a caller
+as an example. With the same `D` as above, this shows 11 resolved uses.
+
+```sh
+kast find of --in "$D/CodeBlock.kt" --relation-in "$D/FunSpec.kt" --fields lines --max-uses all
+sed -n '502,504p' "$D/CodeBlock.kt"
+```
+
+Four [existing calls](https://github.com/square/kotlinpoet/blob/0db3e0860028d4145411dae5dbf7179d0dbfc8ee/kotlinpoet/src/jvmMain/kotlin/com/squareup/kotlinpoet/FunSpec.kt#L419-L448)
+use `CodeBlock.of(kdoc, args)`. The [receiving method](https://github.com/square/kotlinpoet/blob/0db3e0860028d4145411dae5dbf7179d0dbfc8ee/kotlinpoet/src/jvmMain/kotlin/com/squareup/kotlinpoet/CodeBlock.kt#L502-L504)
+takes a vararg. It forwards the elements using `*args`. The search confirms
+which method those calls invoke. The test checks what that method prints.
 
 ## What to check in the records
 

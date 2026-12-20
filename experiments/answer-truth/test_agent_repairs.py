@@ -121,6 +121,34 @@ class RepairTest(unittest.TestCase):
         self.assertLess(comparison.ratio, 1)
         self.assertIsNone(comparison.both_ratio)
 
+    def test_empty_name_search_is_a_successful_exit_without_a_declaration(self):
+        header = "addReturns: complete. No declaration has this name.\n"
+        end = "[exit 0]\n"
+        self.assertEqual(study.reply_kind("find", 0, header + end), "no_declaration")
+        self.assertEqual(study.reply_kind("find", 0, header * 2 + end), "no_declaration")
+        for other in ("FunSpec: complete.\n- demo.FunSpec at Demo.kt lines 1-4\n",
+                      "Text matches, 1:\n", "[clipped]\n"):
+            with self.subTest(other=other):
+                self.assertEqual(study.reply_kind("find", 0, header + other + end), "exit_zero")
+        self.assertEqual(study.reply_kind("uses", 0, header + end), "exit_zero")
+        self.assertEqual(study.reply_kind("find", 10, header + "Text matches, 4:\n"), "text_only")
+
+    def test_partial_search_with_a_declaration_keeps_the_mixed_result(self):
+        missing = "A: not complete: not exhaustive. No declaration has this name.\nText matches, 4:\n"
+        hit = "B: complete. Locals not searched.\n- demo.B at src/B.kt lines 3-7, used 1 time.\n"
+        self.assertEqual(study.reply_kind("find", 10, missing + hit), "partial")
+        self.assertEqual(study.reply_kind("find", 10, hit + missing), "partial")
+        self.assertEqual(study.reply_kind("find", 10, missing + "  - src/A.kt: 1\n[exit 10]\n"), "text_only")
+
+    def test_empty_search_keeps_tokens_and_does_not_excuse_inconsistent_commands(self):
+        a = replace(attempt("sse", 1, Runner.SOL, "directed", 100),
+                    queries="find=0", commands=6, semantic=18, actions=20, shell=54)
+        search = study.Command(a.id, a.task, 2, "find", 0, "no_declaration", 1, "-", 4, 18, 0)
+        study.check_commands([a], [search])
+        for changed in ({"verb": "uses"}, {"status": 10}, {"clipped": 1}):
+            with self.subTest(changed=changed), self.assertRaises(ValueError):
+                replace(search, **changed).check(a)
+
     def test_query_receipts_include_help_timeouts_and_partial_exits_in_order(self):
         a = replace(attempt("sse", 1, Runner.SOL, "directed", 100),
                     queries="help=0,find=124,find=10,uses=0", commands=8, semantic=26,

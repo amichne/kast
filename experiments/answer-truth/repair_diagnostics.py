@@ -111,6 +111,7 @@ def join(attempts: list[study.Attempt], commands: list[study.Command],
         count = int(row["reference_files"])
         if (not edited <= sites <= literal or len(literal) > count
                 or not mentions <= literal or mentions and query.verb != "find"
+                or query.result == "no_declaration" and (sites or mentions)
                 or count != reference_sizes.setdefault(query.task, count)
                 or sites and (query.verb not in ("find", "uses") or query.status != 0)):
             raise ValueError(f"Unsubstantiated path for {key}")
@@ -198,7 +199,8 @@ def describe(a: study.Attempt, evidence: Evidence, commands: list[study.Command]
         items.append(f"  {number(len(calls), 'query', 'queries')}, {number(successful, 'zero exit', 'zero exits')}, "
                      f"{evidence.queries} before the first public check")
     for c in events:
-        items.append(f"    {c.operation} · {c.verb} · {c.result} · exit {c.status} · "
+        result = "no declaration found" if c.result == "no_declaration" else c.result
+        items.append(f"    {c.operation} · {c.verb} · {result} · exit {c.status} · "
                      f"{c.request_tokens} input and {c.response_tokens} output tokens")
     if evidence.shown:
         items.append("  Reference files in resolved results before checking")

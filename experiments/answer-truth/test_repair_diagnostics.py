@@ -65,6 +65,17 @@ class DiagnosticTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             diagnostics.related("missing", other + same)
 
+    def test_empty_reply_cannot_support_a_site_or_text_match(self):
+        self.calls[1] = replace(self.calls[1], result="no_declaration")
+        with self.assertRaises(ValueError):
+            self.joined()
+        self.paths[0].update(site_paths="-", submitted_site_paths="-", text_paths="a.kt")
+        with self.assertRaises(ValueError):
+            self.joined()
+        self.paths[0].update(literal_paths="-", text_paths="-")
+        self.assertEqual(self.joined()["precheck_queries"], 3)
+        self.assertEqual(self.joined()["reference_files_shown"], 1)
+
     def test_union_of_sites_does_not_count_a_file_twice(self):
         record = self.joined()
         self.assertEqual(record["precheck_queries"], 3)

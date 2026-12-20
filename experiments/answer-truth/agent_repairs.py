@@ -152,6 +152,32 @@ class Attempt:
             raise ValueError(f"Inconsistent Kast evidence for {self.id}")
 
 
+def reply_kind(verb: str, status: int, shown: str) -> str:
+    """Describe the visible reply. Preserve mixed, clipped and unrecognized zero exits."""
+    if verb == "help":
+        return "help"
+    if status == 0:
+        lines = shown.removesuffix("[exit 0]\n").splitlines()
+        if verb == "find" and lines and all(
+                re.fullmatch(r"[^:\n]+: complete\. No declaration has this name\.( Locals not searched\.)?", line)
+                for line in lines):
+            return "no_declaration"
+        return "exit_zero"
+    if status == 124:
+        return "timeout"
+    if status == 10:
+        headers = [s for s in shown.removesuffix("[exit 10]\n").splitlines() if s and not s[0].isspace()]
+        missing = "No declaration has this name."
+        if (verb == "find" and any(missing in s for s in headers)
+                and any(s.startswith("Text matches,") for s in headers)
+                and all(missing in s or s.startswith("Text matches,") for s in headers)):
+            return "text_only"
+        return "partial"
+    if status == 64 and "TOO_MANY_DECLARATIONS" in shown:
+        return "ambiguous"
+    return "other_error"
+
+
 @dataclass(frozen=True)
 class Command:
     id: str
@@ -171,6 +197,8 @@ class Command:
             allowed = {"help"}
         elif self.status == 0:
             allowed = {"exit_zero"}
+            if self.verb == "find" and not self.clipped:
+                allowed.add("no_declaration")
         elif self.status == 10:
             allowed = {"partial", "text_only"}
         elif self.status == 124:
