@@ -13,6 +13,10 @@ When agents could revise after a build, the two groups finished the same number 
 Kast also did not improve predictions of which test files would fail. Use a scoped lookup
 to find callers and follow the test setup separately before narrowing a suite.
 
+For larger edits, see [how we verify repairs](agent-repair-plan.md) and
+[two worked examples](agent-repair-examples.md). They distinguish availability,
+actual use, earlier regressions and total text per verified patch.
+
 ## Paired results on 20 December 2026
 
 Each cell shows **source tools → source tools plus Kast**. The agent chose what to inspect.

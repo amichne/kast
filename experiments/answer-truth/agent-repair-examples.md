@@ -1,0 +1,88 @@
+# How to read a repair result
+
+A query can locate the right file and a patch can pass every new test while the
+repair still fails. Here are two examples from the [repair study](agent-repair-plan.md).
+The agent had the original KotlinPoet sources and tests. Its public check compiled
+production code. The independent grader ran the JVM suite with extra checks in
+a separate checkout.
+
+## Import aliases
+
+The [bug](https://github.com/square/kotlinpoet/commit/03fd315eedfbeda38f61bbc604d34228aa57c49d)
+affects **members** whose names become identical during alias generation. The
+generator must keep both imports, add underscores when necessary and terminate.
+Three added tests cover the collisions. The earlier suite also checks **type**
+aliases, including formatting that a Kotlin compiler would accept either way.
+
+Here is round one for Sol 6.2 low. The same patch that compiled went to grading
+in all three sessions. All three passed the three new tests. None verified.
+
+| Run | Kast | Compiled | New tests passed | Earlier tests broken | Verified | Measured tokens |
+| --- | --- | --- | ---: | ---: | --- | ---: |
+| `r171e` | Unavailable | Yes | 3/3 | 1 | No | 13,399 |
+| `r171a` | Offered, unused | Yes | 3/3 | 2 | No | 18,438 |
+| `r171c` | Requested, queried | Yes | 3/3 | 1 | No | 16,580 |
+
+* In **all three source-only rounds** (`r171e`, `r172d`, `r173a`),
+  [the manual import test](https://github.com/square/kotlinpoet/blob/0db3e0860028d4145411dae5dbf7179d0dbfc8ee/kotlinpoet/src/jvmTest/kotlin/com/squareup/kotlinpoet/KotlinPoetTest.kt#L1589-L1617)
+  failed. Generated references used `java.util.Date.Builder` where the caller
+  had explicitly requested `UtilDate.Builder`. All nine new test executions passed.
+* In `r171a` and `r173a`,
+  [a collision with a regular import](https://github.com/square/kotlinpoet/blob/0db3e0860028d4145411dae5dbf7179d0dbfc8ee/kotlinpoet/src/jvmTest/kotlin/com/squareup/kotlinpoet/KotlinPoetTest.kt#L1695-L1730)
+  also failed. Existing behavior retries the whole group of class aliases.
+  Changing only the colliding one changes the generated source.
+* In `r171c`, `kast find generateImportAliases` exited successfully.
+  It returned [the declaration](https://github.com/square/kotlinpoet/blob/0db3e0860028d4145411dae5dbf7179d0dbfc8ee/kotlinpoet/src/jvmMain/kotlin/com/squareup/kotlinpoet/CodeWriter.kt#L820-L862)
+  and a count of one use in the same file. The patch edited that file.
+  The reply took 94 tokens. Shell output took 14,014. The lookup says
+  nothing about which behavior the public tests require.
+
+In round three, **an optional patch passed without any Kast query**.
+Sol's `r173c` kept explicit imports separate. It passed all 958 active tests
+with 40 existing skips and used 19,624 tokens. Credit the optional group for
+that success. The session offers no evidence that a Kast lookup helped.
+
+## Expression formatting
+
+Three Luna 6 high patches from the same round illustrate why the denominator
+matters. `r091d` used 211 fewer tokens than `r091b` and failed 75 earlier tests.
+
+| Run | Kast | Compiled | New tests passed | Earlier tests broken | Verified | Measured tokens |
+| --- | --- | --- | ---: | ---: | --- | ---: |
+| `r091b` | Unavailable | Yes | 9/9 | 0 | Yes | 7,505 |
+| `r091f` | Offered, unused | Yes | 9/9 | 75 | No | 9,379 |
+| `r091d` | Requested, queried | Yes | 9/9 | 75 | No | 7,294 |
+
+[One failing test](https://github.com/square/kotlinpoet/blob/0db3e0860028d4145411dae5dbf7179d0dbfc8ee/kotlinpoet/src/jvmTest/kotlin/com/squareup/kotlinpoet/FunSpecTest.kt#L218-L228)
+uses an ordinary return statement. Leaving outer statement markers in place
+prevented expression-body conversion. Across all three rounds, Luna verified
+3/3 source patches, 0/3 optional patches and 1/3 requested patches. The
+requested sessions used 24,302 tokens per verified patch, including failures.
+Source sessions used 7,676. The optional group has no verified patch to divide by.
+
+## What to check in the records
+
+1. **Assignment and actual use.** Compare all assigned runs. A help request
+   is not a query. A successful exit can return an empty result. For pre-check
+   `find` and `uses` queries we also count resolved sites in existing files the
+   reference changed, and whether the submitted patch changed those same files.
+   Path overlap cannot tell us why the agent edited the file.
+2. **What ran.** Compare each public check with the submitted patch by its
+   digest. A change after the last check can invalidate that feedback. A
+   compiler rejection means no assertions ran. Keep unavailable counts blank.
+3. **What passed.** Compare test identities against the original suite and
+   against the unchanged code with the extra tests applied. An existing test
+   can gain a new assertion without changing its name. A missing API can
+   prevent the extra tests from compiling on unchanged code. These comparisons
+   answer different questions. Only the separate grader decides completion.
+4. **What it cost.** Compare measured tokens on every attempt and divide the
+   group total by verified repairs. A small failed attempt can lower the first
+   figure while raising the second. The interface measures visible text after
+   clipping. Provider billing and private reasoning are unavailable.
+
+The [analysis](repair_diagnostics.py) joins the checks and file paths by run
+and command. In the evidence archive, start at `runs/r171c/`. Compare
+`check-1.patch` with `answer.patch`, read the query in `events/`, then see
+`final/summary.json` and `final/results.json` for the independent grade.
+The examples were chosen after grading to explain differences. The study
+includes the other rounds, runners and issues.

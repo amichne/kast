@@ -282,3 +282,8 @@ Apply the same thresholds to the fresh comparisons, including the
 Agents received no token ceiling. They could work differently if given one.
 The counts describe how much text successful work took in these runs.
 They do not predict completion under an enforced budget.
+
+## Follow-up on public feedback
+
+The [public check experiment](agent-feedback-plan.md) varies compilation and
+test feedback on one issue selected after grading. It has its own fresh sessions.
