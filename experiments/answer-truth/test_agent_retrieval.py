@@ -66,3 +66,17 @@ class RetrievalTest(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     retrieval.capture(checkout, folder, checkout, packets)
                 self.assertEqual(run.call_count, 2)
+
+    def test_saved_comparisons_include_all_complete_queries_and_helper_files(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        plan = study.plan(retrieval.selection.TARGETS)
+        data = retrieval.RECORDS.read_text()
+        self.assertEqual(len(data.splitlines()), len(plan))
+        self.assertTrue(all(row.split("\t")[2] == "0" for row in data.splitlines()))
+        with redirect_stdout(StringIO()) as out:
+            retrieval.report(data, plan)
+        self.assertEqual(out.getvalue().splitlines(), [
+            "text exact 3 detected 12 missed 95 extra 110 tests 913 failures 275 unknown 0",
+            "direct exact 8 detected 10 missed 137 extra 1 tests 162 failures 131 unknown 0",
+        ])
