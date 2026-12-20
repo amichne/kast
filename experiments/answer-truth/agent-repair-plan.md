@@ -101,3 +101,28 @@ with another task. Sign tests assume independent task directions. Repeats cannot
 supply additional independent tasks. Lower text on unsuccessful work is not
 evidence of more efficient completion. Do not claim equivalence from a tie or
 generalize beyond the observed projects and runner settings.
+
+## Fresh runs on the issues Sol missed
+
+Added on December 20 after the two pilots and the first stream submissions.
+The pilots tied on completion. The first requested stream investigations used
+`find NAME`, which lists paths and counts by default. A local trial with
+`--fields lines,tests` returned the two relevant test lines in that module.
+
+After grading each project, select **every issue where at least one of the
+three source-only Sol attempts failed**. Use only that rule for selection.
+Keep the original 18-issue comparison intact. Reusing the first three source
+attempts would give the next treatment an artificial advantage.
+
+On the selected issues run three new rounds with the same two runners, task
+wording, budgets and verifier. Include a fresh source group, a repeat of the
+original requested group and a new requested group with guidance on reading
+examples and limiting results to the module. This last group takes the slots
+previously used for optional access. Keep the original issue numbers for the
+rotation. No participant receives a previous patch, grade or failure diagnosis.
+
+Compare each requested group with the fresh source group and with each other.
+Report completion, paired exchange ratios and actual uptake descriptively,
+with a separate breakdown for pairs where both succeeded. This is an
+exploratory comparison on a deliberately selected sample. It is separate from
+the four primary tests above.
