@@ -93,6 +93,8 @@ class SelectionTest(unittest.TestCase):
             plan = (Packet("select01", ("sample",)),)
             rows = selection.collect(root, reports, plan)
             self.assertEqual(selection.expected(plan, rows), {"sample": {"SomeTest.kt"}})
+            counts = selection.file_counts(root, reports, plan)
+            self.assertEqual(counts, "file\ttests\tselect01\nSomeTest.kt\t1\t1\n")
             repeat = reports / "select01-repeat/TEST-SomeTest.xml"
             repeat.write_text(repeat.read_text().replace('name="observes"', 'name="different"'))
             with self.assertRaises(ValueError):
@@ -123,3 +125,24 @@ class SelectionTest(unittest.TestCase):
         self.assertEqual(sum(bool(files) for files in outcomes.values()), 17)
         self.assertEqual(len(set().union(*outcomes.values())), 87)
         self.assertEqual(outcomes[packets[0].targets[0]], {"ValueSiteContractTest.kt", "PrimitiveValueTransferTest.kt"})
+        counts = selection.by_file(packets, selection.FILE_COUNTS.read_text(), selection.OUTCOMES.read_text())
+        self.assertEqual({len(files) for files in counts.values()}, {111})
+        full = [selection.project(files, frozenset(files)) for files in counts.values()]
+        self.assertEqual(sum(size for size, _ in full), 10_800)
+        self.assertEqual(sum(failed for _, failed in full), 578)
+
+    def test_file_totals_count_selected_methods_and_failures_once(self):
+        packet = Packet("select01", ("f",))
+        counts = selection.by_file((packet,), "file\ttests\tselect01\nA.kt\t4\t2\nB.kt\t3\t1\nC.kt\t2\t0\n",
+                                   "select01\t9\t3\tA.kt B.kt\n")
+        for text, expected in [("A.kt A.kt C.kt", (6, 2)), ("B.kt Fake.kt", (3, 1)),
+                               ("-", (0, 0)), ("?", (0, 0)), ("A.kt B.kt C.kt", (9, 3))]:
+            answer = study.parse_answers("A " + text, ("A",), files=True)["A"]
+            self.assertEqual(selection.project(counts["select01"], answer), expected)
+
+    def test_file_totals_must_match_each_observed_suite(self):
+        packets = (Packet("select01", ("f",)),)
+        for text in ["A.kt\t2\t3", "A.kt\t3\t1", "B.kt\t3\t2", "A.kt\t4\t2",
+                     "A.kt\t1\t1\nA.kt\t2\t1", "A.kt\t4\t2\nB.kt\t-1\t0"]:
+            with self.subTest(text=text), self.assertRaises(ValueError):
+                selection.by_file(packets, "file\ttests\tselect01\n" + text, "select01\t3\t2\tA.kt\n")

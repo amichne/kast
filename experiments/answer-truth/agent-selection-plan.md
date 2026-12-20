@@ -43,3 +43,14 @@ use a Kast answer as an expected test set.
   Count inspection output with the same tokenizer and exclusions as [blind review](agent-review-plan.md).
 * Treat this as a separate development experiment. Never pool it with the earlier work. The cases can
   share files and call paths. One deliberately thrown exception is not a representative defect.
+
+### File sizes and failing tests
+
+Added after qualifying the changes, before the first participant. The 20 first runs had 578
+failing tests in total. Also describe how many of those individual failures fall inside the
+submitted files and how many test executions those files contain. Count one execution for
+each distinct JUnit case in a selected file, per change. Count a repeated filename once and
+give unknown or nonexistent files no executions. Keep strict errors in the primary score.
+The full suite would run 10,800 tests across the 20 changes and catch all 578 failures.
+These are projections from complete suite runs. They assume selecting a subset does not
+change behavior. They do not measure time, and the largest changes can dominate the totals.

@@ -19,6 +19,7 @@ SOURCE = Path("kotlin/engine/relation/contract/src")
 HEADER = re.compile(r" *(?:(?:internal|public|override|private) +)?fun (?:[\w.]+\.)?(\w+)\([^)]*\): [^={]+ \{\s*")
 TARGETS = DATA / "selection-targets.tsv"
 OUTCOMES = DATA / "selection-failures.tsv"
+FILE_COUNTS = DATA / "selection-files.tsv"
 
 
 def rank(text: str) -> bytes:
@@ -69,13 +70,18 @@ class Suite:
     failed_files: frozenset[str]
 
 
-def read_suite(checkout: Path, reports: Path) -> Suite:
+def class_files(checkout: Path) -> dict[str, str]:
     classes = {}
     for path in (checkout / SOURCE / "test").rglob("*.kt"):
         for name in re.findall(r"^(?:internal |public )?class (\w+)\b", path.read_text(), re.MULTILINE):
             if name in classes:
                 raise ValueError(f"Duplicate class: {name}")
             classes[name] = path.name
+    return classes
+
+
+def read_suite(checkout: Path, reports: Path) -> Suite:
+    classes = class_files(checkout)
     executions, failures, files = set(), set(), set()
     for path in reports.glob("TEST-*.xml"):
         root = ElementTree.parse(path).getroot()
@@ -98,19 +104,78 @@ def read_suite(checkout: Path, reports: Path) -> Suite:
     return Suite(frozenset(executions), frozenset(failures), frozenset(files))
 
 
-def collect(checkout: Path, reports: Path, packets: tuple[Packet, ...]) -> str:
+def verified_suites(checkout: Path, reports: Path, packets: tuple[Packet, ...]) -> tuple[Suite, dict[str, Suite]]:
     baseline = read_suite(checkout, reports / "baseline")
     if baseline.failures or baseline != read_suite(checkout, reports / "off"):
         raise ValueError("Control failures or different test sets")
-    rows = []
+    trials = {}
     for packet in packets:
         result = read_suite(checkout, reports / packet.name)
         repeated = read_suite(checkout, reports / (packet.name + "-repeat"))
         if result.executions != baseline.executions or result != repeated:
             raise ValueError(f"Different executions or irreproducible failures for {packet.name}")
-        rows.append(f"{packet.name}\t{len(result.executions)}\t{len(result.failures)}\t"
+        trials[packet.name] = result
+    return baseline, trials
+
+
+def collect(checkout: Path, reports: Path, packets: tuple[Packet, ...]) -> str:
+    _, trials = verified_suites(checkout, reports, packets)
+    rows = []
+    for name, result in trials.items():
+        rows.append(f"{name}\t{len(result.executions)}\t{len(result.failures)}\t"
                     + (" ".join(sorted(result.failed_files)) or "-"))
     return "\n".join(rows) + "\n"
+
+
+def file_counts(checkout: Path, reports: Path, packets: tuple[Packet, ...]) -> str:
+    baseline, trials = verified_suites(checkout, reports, packets)
+    classes = class_files(checkout)
+
+    def counts(cases: frozenset[Execution]) -> Counter[str]:
+        return Counter(classes[name.split("$")[0]] for name, _ in cases)
+
+    sizes = counts(baseline.executions)
+    failures = [counts(suite.failures) for suite in trials.values()]
+    rows = ["\t".join(("file", "tests", *trials))]
+    for path, size in sorted(sizes.items()):
+        rows.append("\t".join((path, str(size), *(str(group[path]) for group in failures))))
+    return "\n".join(rows) + "\n"
+
+
+type FileCounts = dict[str, tuple[int, int]]
+
+
+def by_file(packets: tuple[Packet, ...], text: str, outcomes: str) -> dict[str, FileCounts]:
+    """Check every file and column against the separately frozen JUnit outcomes."""
+    truth = expected(packets, outcomes)
+    summaries: dict[str, FileCounts] = {p.name: {} for p in packets}
+    header, *lines = text.splitlines()
+    if header.split("\t") != ["file", "tests", *summaries]:
+        raise ValueError("Unexpected file count header")
+    for line in lines:
+        file, size, *failed = line.split("\t")
+        count = int(size)
+        for files, failures in zip(summaries.values(), map(int, failed), strict=True):
+            if file in files or count <= 0 or not 0 <= failures <= count:
+                raise ValueError(f"Invalid test counts for {file}")
+            files[file] = count, failures
+    for packet, row in zip(packets, outcomes.splitlines(), strict=True):
+        _, total, failed, _ = row.split("\t")
+        files = summaries[packet.name]
+        if (sum(n for n, _ in files.values()) != int(total)
+                or sum(n for _, n in files.values()) != int(failed)
+                or {file for file, (_, n) in files.items() if n} != truth[packet.targets[0]]):
+            raise ValueError(f"Test counts disagree with outcomes for {packet.name}")
+    return summaries
+
+
+def project(files: FileCounts, answer: study.Answer) -> tuple[int, int]:
+    """Count methods in the selected files and the failures among them."""
+    if isinstance(answer, study.Unanswered):
+        return 0, 0
+    names = answer.sites if isinstance(answer, study.NonstandardLines) else answer
+    selected = [files[name] for name in names if name in files]
+    return sum(n for n, _ in selected), sum(n for _, n in selected)
 
 
 def prompt(packet: Packet, arm: Arm) -> str:
@@ -157,6 +222,7 @@ def expected(packets: tuple[Packet, ...], outcomes: str) -> dict[str, frozenset[
 
 def report(packets: tuple[Packet, ...], records: Path) -> None:
     truth = expected(packets, OUTCOMES.read_text())
+    counts = by_file(packets, FILE_COUNTS.read_text(), OUTCOMES.read_text())
     pairs = study.pairs(packets, records.read_text(), tuple(Runner))
     probabilities = {}
     for runner in Runner:
@@ -166,7 +232,7 @@ def report(packets: tuple[Packet, ...], records: Path) -> None:
         probabilities[runner] = exact_mcnemar(scores.source_only, scores.kast_only)
         print("  exact two-sided p", probabilities[runner])
         for arm in Arm:
-            caught = total = tokens = 0
+            caught = total = tokens = tests = failures = 0
             for pair in group:
                 sub = pair.source if arm == Arm.SOURCE else pair.kast
                 wanted = truth[pair.packet.targets[0]]
@@ -174,9 +240,13 @@ def report(packets: tuple[Packet, ...], records: Path) -> None:
                 caught += bool(wanted - result.missing)
                 total += bool(wanted)
                 tokens += sub.exposure.output_tokens or 0
+                selected, failing = project(counts[pair.packet.name], sub.answers["A"])
+                tests += selected
+                failures += failing
                 if not result.raw_exact:
                     print(" ", arm, pair.packet.name, "missing", sorted(result.missing), "extra", sorted(result.extra))
             print(" ", arm, "caught", caught, "of", total, "changes with failures,", tokens, "inspection output tokens")
+            print(" ", arm, "projected tests", tests, "including", failures, "failing tests")
     for runner, value in holm(probabilities).items():
         print(*runner.value, "Holm-adjusted p", value)
 
@@ -188,6 +258,7 @@ if __name__ == "__main__":
     mode.add_argument("--prompt", nargs=2, metavar=("PACKET", "ARM"))
     mode.add_argument("--diff", action="store_true", help="Print the changes for a disposable test checkout")
     mode.add_argument("--reports", type=Path, help="Read JUnit XML in one folder per trial")
+    mode.add_argument("--file-counts", type=Path, help="Read the same reports and count tests per source file")
     mode.add_argument("--records", type=Path, default=DATA / "selection.tsv", help="Regrade these submissions")
     args = parser.parse_args()
     plan = study.plan(TARGETS)
@@ -207,5 +278,7 @@ if __name__ == "__main__":
             print(instrument(args.checkout, plan), end="")
         elif args.reports:
             print(collect(args.checkout, args.reports, plan), end="")
+        elif args.file_counts:
+            print(file_counts(args.checkout, args.file_counts, plan), end="")
         else:
             report(plan, args.records)
