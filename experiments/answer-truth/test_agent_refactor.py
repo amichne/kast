@@ -85,6 +85,14 @@ class RefactorTest(unittest.TestCase):
         for arm in study.Arm:
             self.assertIn("this@name", edits.prompt(self.plan, arm))
 
+    def test_declaration_edit_preserves_a_receiver_passed_directly_as_an_argument(self):
+        self.make(self.main, "fun X.use() = 1\nfun Y.use() = build {\n"
+                  "    formal(this@use)\n}\nfun Z.use() = build {\n    other(this@use)\n}\n")
+        patch = edits.change(self.tree, self.plan, "A -\nB -\n")
+        self.assertIsInstance(patch, edits.Change)
+        self.assertIn("+    formal(this@useForB)", patch.diff)
+        self.assertNotIn("other(this@useForB)", patch.diff)
+
     def test_no_correct_answers_are_in_the_plan_or_prompt(self):
         for arm in study.Arm:
             task = edits.prompt(self.plan, arm)

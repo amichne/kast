@@ -66,3 +66,15 @@ Count inspection output in `o200k_base` tokens using the previous rules. Include
 read on demand. Show both totals and medians, and count pairs with less output. Report task
 and answer text separately. Do not infer latency, billing or the effect of a single feature
 from a comparison of the combined changes.
+
+### Editor correction during qualification
+
+The negative control correctly failed at `CallbackWorkspaceAdmission.kt:33`. The first six
+reference edits passed. In task 7 the compiler rejected the reference edit at
+`CallbackInvocationFlowCanonical.kt:52`. Its `formal(this@canonicalProjection)` passed
+the implicit receiver as a single argument. The editor handled only a `when` subject.
+Before collecting any submissions we extended the first-body-line rule to a direct
+argument. We retained the original diff with SHA-256
+`f95e283797092cad719039086c9ab90b3ed400cad76070511442363b18630b8f`. No task, prompt,
+agent responsibility or grading criterion changed. Reuse the earlier reference checks
+only after confirming their patch identities.

@@ -151,10 +151,10 @@ def change(checkout: Path, packet: study.Packet, text: str) -> Change | Rejected
             if not header or header["name"] != name:
                 raise ValueError(f"Unexpected declaration at {path}:{line}")
             end = header.end("name")
-            # The pinned inventory has one implicit receiver label, on the first body line.
-            # Match just a when subject so nearby overloads and strings remain untouched.
+            # Both pinned inventories use the label on the first body line, inside either
+            # a when subject or a direct argument. Leave nearby overloads and strings alone.
             if current.rstrip().endswith("{") and line < len(lines):
-                subject = rf"^(\s*when\s*\(\s*(?:val\s+\w+\s*=\s*)?this@{re.escape(name)})(?=\s*\))"
+                subject = rf"^(\s*\w+\s*\(\s*(?:val\s+\w+\s*=\s*)?this@{re.escape(name)})(?=\s*\))"
                 lines[line] = re.sub(subject, rf"\g<1>For{label}", lines[line], count=1)
         else:
             hits = occurrences(current, name)
