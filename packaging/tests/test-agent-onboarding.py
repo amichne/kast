@@ -46,6 +46,16 @@ class AgentOnboardingTest(unittest.TestCase):
         self.assertIn("no uses", lookup)
         self.assertIn("complete", lookup)
 
+    def test_find_recipe_follows_the_public_caller_into_its_tests(self):
+        recipes = (PLUGIN / "skills/kast/recipes.md").read_text(encoding="utf-8")
+        find = recipes.split("#topic/declarations/find\n", 1)[1].split("\n## ", 1)[0]
+        self.assertIn(
+            "kast find deleteByPrefix --in src/main/kotlin/demo/Store.kt "
+            "--relation-in src/test/kotlin/demo/StoreTest.kt --fields lines,tests --max-uses 3",
+            find,
+        )
+        self.assertIn("assertions", find)
+
     def test_codex_receives_bounded_context_with_absolute_paths(self):
         with tempfile.TemporaryDirectory(prefix="kast context $ literal ") as temporary:
             workspace = Path(temporary).resolve()

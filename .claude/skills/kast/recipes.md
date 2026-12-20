@@ -83,6 +83,18 @@ Text matches that no declaration or use accounts for, 1:
 - `--relation-in DIR`, `--relation-source-set NAME`, `--relation-sources=production|test|all`, and
   `--relation-generated=exclude|include` scope the uses. `--relation-in DIR` also scopes the text search.
 
+### Example — Check a helper through its public caller
+
+Tests can exercise a helper without naming it. If the helper's uses lead to `Store.deleteByPrefix`,
+look for calls to that method in `StoreTest`. Both scopes accept a file path.
+
+```sh
+kast find deleteByPrefix --in src/main/kotlin/demo/Store.kt --relation-in src/test/kotlin/demo/StoreTest.kt --fields lines,tests --max-uses 3
+```
+
+Read the assertions around the returned lines and run those tests. The limit shows the first three uses.
+Remove both path filters to look for callers elsewhere.
+
 ## Choose the evidence for a claim
 #topic/evidence
 
