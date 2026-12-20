@@ -2,6 +2,7 @@
 
 Status: proposed on December 7, 2026. The owner has not recorded a decision on it, but work followed the success path.
 Gates A, B and D passed; [the suite results](../experiments/answer-truth/README.md#results) record each run. Gate C has no recorded run.
+The [skill listing study](../experiments/answer-truth/agent-discovery.md) tests optional use on 13 tasks. Gate C requires 20 questions with instructions to use Kast.
 Steps 1 and 5 of [the success path](#if-it-succeeds) shipped: the typed `kast affected` command and the README figures. Steps 2, 3 and 4 are not complete.
 Every threshold and time estimate in this file is a proposal for the owner to change.
 The probes ran against revision `ec05d72704` with Kast `0.0.5209`.
@@ -161,7 +162,7 @@ The next investment is then reach: Maven workspaces, which Kast rejects today wi
 - Any comparison of repair-task cost between a Kast arm and a source arm.
 - Unused-declaration detection, until step 4 of the success path.
 - Reflection, dependency injection and other uses outside static resolution. The report names them as outside its claim.
-- Changes to `experiments/natural-tasks`. Its README calls itself the only agent evaluation, and that sentence changes when this plan is accepted.
+- Changes to the protocol in [natural tasks](../experiments/natural-tasks/README.md). That study measures whole repair tasks separately.
 
 ## Owner decisions
 

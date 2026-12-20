@@ -5,6 +5,10 @@ got five more review packets right on http4k and six more on Kast's own code. Th
 remain uncertain. Sol got every packet right with either tool set. On both projects, the tools
 returned less text with Kast on most packets for each runner.
 
+Putting the command for a known declaration in the skill description changed how agents
+started. With that example, each runner began with a successful direct lookup on 12 of 13
+tasks, up from zero. Neither runner finished more edits in this comparison.
+
 When agents could revise after a build, the two groups finished the same number of renames.
 Kast also did not improve predictions of which test files would fail. Use a scoped lookup
 to find callers and follow the test setup separately before narrowing a suite.
@@ -69,7 +73,38 @@ On the six-change follow-up, the same pattern did not hold.
 We added this comparison after seeing the results. It checks whether shorter output
 also occurred on successful work. Deciding which pairs to keep by their outcome can
 bias a comparison, so use all the assigned sessions to assess task success. The
-regrading commands print `OutputComparison` for every stage that recorded tokens.
+regrading commands for these stages print `OutputComparison`.
+
+## Would agents find the command themselves?
+
+In a [separate discovery trial](agent-discovery.md), agents had one chance to submit
+the edits needed to rename two functions. The skill listing showed a name search. All 32 sessions
+that queried Kast started with `find`. Luna verified 10 of 13 edits with source, 10 with
+installed Kast and 12 with the local help, skill and formatter. Sol verified 13 with each
+tool set. The local group saw more inspection text in total than source for both
+runners. Only one of Sol's 13 local sessions queried Kast.
+
+A [follow-up](agent-listing-plan.md) changed just the skill description presented to
+agents. It included `kast uses --name NAME --file PATH --line LINE`. The same 13 tasks
+went to 52 fresh sessions with identical tools. A direct first query had to look up an
+assigned declaration successfully by name, path and line. Skipping Kast counted as a miss.
+
+Each row shows the previous listing → the revision.
+
+| Runner | Direct first / 13 | Both targets queried directly / 13 | Verified edits / 13 |
+| --- | ---: | ---: | ---: |
+| Sol 6.2 low | 0 → 12 | 0 → 12 | 13 → 13 |
+| Luna 6 high | 0 → 12 | 6 → 13 | 12 → 12 |
+
+Each runner gained 12 direct first queries, lost none and tied once. The Holm-adjusted
+p-value was 0.00098 for each comparison. With the revised listing, tools returned less text
+on 11 of 13 Sol tasks and 12 of 13 Luna tasks. Total output fell 69.2% and 82.9% respectively.
+Sol's median rose. Omitting the pair with the largest source search reduced its total drop
+to 23.8%.
+
+The first-query comparison measures how the agents approached a task. Each edit
+still had to match the reference and pass all 540 tests. The listing appeared in the
+prompt. These experiments cannot show how often a client would load the skill on its own.
 
 ## How to use the results
 
@@ -86,15 +121,16 @@ regrading commands print `OutputComparison` for every stage that recorded tokens
 
 ## Scope and reproduction
 
-The 566 fresh sessions include 254 on http4k and 312 on Kast. This count includes ten
+The 696 fresh sessions include 254 on http4k and 442 on Kast. This count includes ten
 development sessions, repeats of the same questions, and a six-change follow-up on
-test selection. The table shows the main comparisons. The linked studies include the
+test selection. The tables show the main comparisons. The linked studies include the
 other runs and give their prompts, scoring rules, inputs and commands for regrading.
 Do not pool these trials or count a revision as another session.
 
 The official installation was [Kast 0.0.5696 at eb0d30c4c](https://github.com/amichne/kast/commit/eb0d30c4c03b6ad2b5b928fc8c6ad0506fec284d).
 The targets were [http4k](https://github.com/http4k/http4k/commit/3200e87303028fd098792f49eca11711aa678037)
 and that same Kast revision. All agents used the assigned model and effort in fresh
-contexts. The research compares controlled tasks on warm workspaces. It cannot establish
-a general accuracy gain, the effect of the local CLI changes in isolation, or performance
-on historical repair tasks.
+contexts. The discovery and listing trials used the same engine with different help,
+skill text or formatter according to assignment. The research compares controlled tasks
+on warm workspaces. It cannot establish a general accuracy gain, the effect of the local
+CLI changes in isolation, or performance on historical repair tasks.

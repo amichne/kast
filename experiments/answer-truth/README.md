@@ -9,6 +9,7 @@ The [blind review](agent-review.md) tests whether agents can correct a wrong cal
 The [second-project review](agent-replication.md) checks those decisions by applying the renames and running tests.
 The [scoped migration study](agent-migrations.md) checks their patches with Kotlin compilation and targeted tests.
 The [two-rename study](agent-refactor.md) compares submitted edits before and after compiler feedback.
+The [tool discovery and listing trials](agent-discovery.md) test how agents choose a first query and whether their edits pass.
 The [test selection study](agent-selection.md) compares predictions of failing test files with actual JUnit executions.
 
 [Paired navigation](navigation.md) uses Promptfoo to compare source search and Kast on the same declarations.
