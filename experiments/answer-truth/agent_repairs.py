@@ -143,7 +143,7 @@ class Attempt:
             raise ValueError(f"Inconsistent token measurements for {self.id}")
         if self.commands < 2 or not 0 <= self.clipped <= self.commands:
             raise ValueError(f"Invalid operation counts for {self.id}")
-        if self.policy == "source" and (self.queries != "-" or self.semantic):
+        if self.policy in ("source", "checklist") and (self.queries != "-" or self.semantic):
             raise ValueError(f"Source-only group used Kast in {self.id}")
         if (self.queries == "-") != (self.semantic == 0) or len(self.calls) > self.commands:
             raise ValueError(f"Inconsistent Kast evidence for {self.id}")
@@ -281,9 +281,14 @@ class Comparison:
 
 
 def compare(rows: list[Attempt], runner: Runner, policy: str, baseline: str = "source") -> Comparison:
-    if (policy not in ("optional", "directed", "focused", "brief")
-            or baseline not in ("source", "directed", "focused") or baseline == policy):
-        raise ValueError("Choose a Kast policy")
+    contrasts = {
+        "source": {"optional", "directed", "focused", "brief", "checklist", "assisted"},
+        "directed": {"focused"},
+        "focused": {"brief"},
+        "checklist": {"assisted"},
+    }
+    if policy not in contrasts.get(baseline, ()):
+        raise ValueError("Choose a comparison from one study")
     by_task = defaultdict(dict)
     for a in rows:
         if (a.model, a.effort) != runner.value or a.policy not in (baseline, policy):
@@ -303,7 +308,7 @@ def compare(rows: list[Attempt], runner: Runner, policy: str, baseline: str = "s
         matched = [(group[r, baseline], group[r, policy]) for r in ROUNDS]
         pairs.extend(matched)
         completion.append(sum(k.verified - s.verified for s, k in matched))
-        # Compare products as integers. A smaller exchange favors the Kast group.
+        # Compare products as integers. A smaller exchange favors the second group.
         text.append(math.prod(s.total for s, _ in matched) - math.prod(k.total for _, k in matched))
 
     def directions(values):
