@@ -67,8 +67,6 @@ internal fun nativeValueSiteRole(
                     element = element,
                     owner = execution.nativeOwner,
                     observation = prepared.projection.observation,
-                    executionOwner = execution.owner,
-                    permit = componentPermit,
                 )
             ValueSiteRoleClaim.Return ->
                 returnRole(
@@ -209,23 +207,7 @@ private fun localReadRole(
     element: PsiElement,
     owner: PsiElement,
     observation: IntellijReadObservation,
-    executionOwner: ValueExecutionOwner,
-    permit: () -> Refinement<Unit, ValueFlowUnsupportedCause>,
 ): Refinement<ValueRole, ValueFlowUnsupportedCause> {
-    if (element.isMutableLocalReference(observation)) {
-        return when (
-            val version =
-                nativeLocalValueVersion(
-                    definition = element,
-                    execution = executionOwner,
-                    observation = observation,
-                    permit = permit,
-                )
-        ) {
-            is Refinement.Refined -> Refinement.Refined(ValueRole.LocalRead)
-            is Refinement.Rejected -> version
-        }
-    }
     if (element is KtThisExpression) {
         val function = owner as? KtFunction ?: return roleRejected()
         if (valueNativeOwnership(element, function) != NativeValueOwnership.ADMITTED) return roleRejected()
@@ -239,7 +221,7 @@ private fun localReadRole(
     else roleRejected()
 }
 
-private fun PsiElement.isMutableLocalReference(observation: IntellijReadObservation): Boolean {
+internal fun PsiElement.isMutableLocalReference(observation: IntellijReadObservation): Boolean {
     if (this !is org.jetbrains.kotlin.psi.KtNameReferenceExpression) return false
     val reference = references.filterIsInstance<KtReference>().singleOrNull() ?: return false
     return when (val declaration = resolveLocalValueReference(reference, observation)) {

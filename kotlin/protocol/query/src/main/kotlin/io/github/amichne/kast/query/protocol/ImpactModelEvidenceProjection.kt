@@ -33,6 +33,7 @@ import io.github.amichne.kast.relation.contract.RepresentationHistory
 import io.github.amichne.kast.relation.contract.RepresentationModelApplication
 import io.github.amichne.kast.relation.contract.RepresentationRule
 import io.github.amichne.kast.relation.contract.RepresentationUnknownReason
+import io.github.amichne.kast.relation.contract.ValueCapturedAssignment
 import io.github.amichne.kast.relation.contract.ValueLoopTransfer
 import io.github.amichne.kast.relation.contract.ValueSourceTransfer
 import io.github.amichne.kast.relation.contract.ValueTransfer
@@ -107,6 +108,7 @@ internal fun ValueTransferKind.impactDocument(): ImpactTransferKindDocument =
 private fun ValueTransferEvidence.impactDocument(): ImpactProjected<ImpactTransferEvidenceDocument> =
     when (this) {
         ValueTransferEvidence.Direct -> Refinement.Refined(ImpactTransferEvidenceDocument.Direct)
+        is ValueCapturedAssignment -> impactDocument()
         is io.github.amichne.kast.relation.contract.ValueStringContent -> impactStringContent()
         is io.github.amichne.kast.relation.contract.ValueJavaIntDivision -> impactDocument()
         is ValueLoopTransfer -> impactDocument()

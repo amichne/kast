@@ -259,15 +259,16 @@ internal class NativeValueExpressionFlow(
                 nativeLocalValueVersion(
                     definition = definition,
                     execution = request.source.executionOwner,
-                    observation = observation,
+                    context = receiverContext(request, scope, projection, allowance),
                     permit = permit,
                 )
         ) {
             is Refinement.Refined ->
                 retained.emit(
-                    definition,
-                    ValueRole.LocalBinding,
-                    ValueTransferKind.LOCAL_BINDING,
+                    element = definition,
+                    role = ValueRole.LocalBinding,
+                    kind = ValueTransferKind.LOCAL_BINDING,
+                    evidence = admitted.value.proof.bindingEvidence,
                     localVersion = admitted.value.proof,
                 )
             is Refinement.Rejected ->
@@ -280,7 +281,7 @@ internal class NativeValueExpressionFlow(
                             )
                 )
                     emit(definition, ValueRole.LocalBinding, ValueTransferKind.LOCAL_BINDING)
-                else retained.unresolvedAt(admitted.failure, definition)
+                else retained.unresolvedLocalVersion(admitted.failure, definition)
         }
     }
 

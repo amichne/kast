@@ -12,6 +12,7 @@ internal fun valueSiteStorageBytes(site: ValueSite): Long =
                 ValueLocalVersion.Unversioned -> 0L
                 is ValueLocalVersion.Defined ->
                     VALUE_RECORD_OVERHEAD.addBytes(version.execution.enclosing.detachedTextUnits().multiplyBytes(2))
+                        .addBytes(version.capturedStorageBytes())
             }
         )
         .addBytes(

@@ -18,10 +18,12 @@ import io.github.amichne.kast.relation.contract.ValueFlowObligation
 import io.github.amichne.kast.relation.contract.ValueFlowRead
 import io.github.amichne.kast.relation.contract.ValueFlowRejection
 import io.github.amichne.kast.relation.contract.ValueFlowRequest
+import io.github.amichne.kast.relation.contract.ValueFlowStopLocation
 import io.github.amichne.kast.relation.contract.ValueFlowUnsupportedCause
 import io.github.amichne.kast.relation.contract.ValueLocalVersion
 import io.github.amichne.kast.relation.contract.ValueRole
 import io.github.amichne.kast.relation.contract.ValueSite
+import io.github.amichne.kast.relation.contract.stopLocation
 import io.github.amichne.kast.symbol.contract.ExactDeclarationTextRange
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
@@ -85,9 +87,24 @@ internal class IntellijLocalBindingReads(
             )
             .also(observation::recordValueRead)
 
+    private fun callbackContext() =
+        IntellijCallbackFlowContext(
+            scope = scope,
+            projection = projection,
+            admitWork = ::admitCaptureWork,
+            observation = observation,
+            callbackExpiry = ::captureExpiry,
+        )
+
     private fun readVersion(element: PsiElement): ValueFlowRead {
         scannedWork = 2L
-        val restored = nativeLocalValueVersion(element, request.source.executionOwner, observation, ::permitComponents)
+        val restored =
+            nativeLocalValueVersion(
+                definition = element,
+                execution = request.source.executionOwner,
+                context = callbackContext(),
+                permit = ::permitComponents,
+            )
         scannedWork = 1L
         onWork(bindingWork())
         val version =
@@ -118,14 +135,7 @@ internal class IntellijLocalBindingReads(
                 ?: return Refinement.Rejected(ValueFlowUnsupportedCause.UNSUPPORTED_EXPRESSION)
         // Reserve authority and the scan's role-admission unit before proving every sibling.
         scannedWork = 2L
-        val context =
-            IntellijCallbackFlowContext(
-                scope = scope,
-                projection = projection,
-                admitWork = ::admitCaptureWork,
-                observation = observation,
-                callbackExpiry = ::captureExpiry,
-            )
+        val context = callbackContext()
         val admission =
             NativeDestructuringAdmission.readReviewed(
                 declaration = declaration,
@@ -164,12 +174,16 @@ internal class IntellijLocalBindingReads(
             is Refinement.Rejected -> error("Binding admission work is nonnegative")
         }
 
+    private fun staleBindingRead() = ValueFlowRead.Rejected(ValueFlowRejection.STALE_SITE, bindingWork())
+
     private fun unsupportedBindingRead(cause: ValueFlowUnsupportedCause, element: PsiElement): ValueFlowRead =
         nativeUnsupportedBindingRead(
             source = request.source,
             scope = scope,
             observation = observation,
-            obligation = nativeValueObligation(request.source, cause, element),
+            obligation =
+                if (cause.stopLocation == ValueFlowStopLocation.GRANT) ValueFlowObligation(request.source, cause)
+                else nativeValueObligation(request.source, cause, element),
             work = ::bindingWork,
         )
 
@@ -348,6 +362,7 @@ private fun nativeLocalReadTarget(
                 valuePath = source.valuePath,
                 callStack = source.callStack,
                 conditions = conditions,
+                localVersion = source.localVersion.readVersion,
             )
     ) {
         is Refinement.Refined -> LocalReferenceResolution.Transfer(target.value)
@@ -371,12 +386,6 @@ private fun nativeRange(element: PsiElement): Refinement<ExactDeclarationTextRan
     when (val range = ExactDeclarationTextRange.parse(element.textRange.startOffset, element.textRange.endOffset)) {
         is Refinement.Refined -> range
         is Refinement.Rejected -> Refinement.Rejected(ValueFlowUnsupportedCause.UNSUPPORTED_EXPRESSION)
-    }
-
-private fun staleBindingRead(): ValueFlowRead =
-    when (val work = RelationWorkCount.parse(1L)) {
-        is Refinement.Refined -> ValueFlowRead.Rejected(ValueFlowRejection.STALE_SITE, work.value)
-        is Refinement.Rejected -> error("Binding authority admission has one work unit")
     }
 
 private fun nativeLocalReferenceKey(reference: PsiReference): LocalReferenceKey {
