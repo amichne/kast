@@ -1,5 +1,6 @@
 """Describe test regressions and file paths visible before an agent's first build."""
 
+import argparse
 import csv
 from collections import Counter, defaultdict
 from dataclasses import dataclass
@@ -114,7 +115,67 @@ def join(attempts: list[study.Attempt], commands: list[study.Command],
             for key, pair in tests.items()}
 
 
-def report(directory: Path = study.DATA) -> None:
+def related(run: str, rows: list[study.Attempt]) -> list[study.Attempt]:
+    """Keep the requested run first, then show the other assignments in the same block."""
+    selected = next((a for a in rows if a.id == run), None)
+    if not selected:
+        raise ValueError(f"Unknown repair run {run}")
+
+    def block(a: study.Attempt):
+        return a.id[0], a.task, a.model, a.effort, a.round
+
+    return [selected, *(a for a in rows if a.id != run and block(a) == block(selected))]
+
+
+def describe(a: study.Attempt, evidence: Evidence, commands: list[study.Command]) -> str:
+    """Make one graded attempt readable without joining the TSVs by hand."""
+    def number(n: int, one: str, many: str) -> str:
+        return f"{n} {one if n == 1 else many}"
+
+    label = {"directed": "requested", "focused": "scoped", "assisted": "checklist + Kast"}.get(a.policy, a.policy)
+    items = [f"{a.id} · {a.task} · {a.model} {a.effort} · {label}"]
+    public = a.public if a.public != "-" else "none"
+    checked = f"check {a.checked} matched the submission" if a.checked else "no public check matched"
+    items.append(f"  Public checks · {public} · {checked}")
+    final = "no tests ran" if a.grade == "COMPILE_FAILED" else (
+        f"{a.passed} passed, {a.failed} failed, {a.skipped} skipped")
+    items.append(f"  Independent grade · {a.grade} · {final}")
+    if added := evidence.added:
+        new = f"{added.passed}/{added.targets} new test names passed" if added.targets else "no new test names"
+        items.append(f"  {new}, {number(added.newly_failing, 'earlier pass', 'earlier passes')} failed")
+    if red := evidence.red:
+        items.append(f"  {red.passed}/{red.targets} initial failures fixed, "
+                     f"{number(red.newly_failing, 'other initial pass', 'other initial passes')} failed")
+
+    events = [c for c in commands if c.id == a.id]
+    calls = [c for c in events if c.verb != "help"]
+    if a.policy in ("source", "checklist"):
+        availability = "unavailable"
+    else:
+        availability = "optional access" if a.policy == "optional" else "requested"
+        if not calls:
+            availability += ", no query"
+    items.append(f"  Kast · {availability}")
+    if calls:
+        successful = sum(c.status == 0 for c in calls)
+        items.append(f"  {number(len(calls), 'query', 'queries')}, {number(successful, 'zero exit', 'zero exits')}, "
+                     f"{evidence.queries} before the first public check")
+    for c in events:
+        items.append(f"    {c.operation} · {c.verb} · {c.result} · exit {c.status} · "
+                     f"{c.request_tokens} input and {c.response_tokens} output tokens")
+    if evidence.shown:
+        items.append("  Reference files in resolved results before checking")
+        for path in sorted(evidence.shown):
+            items.append(f"    {path} ({'edited' if path in evidence.changed else 'unchanged'})")
+    items.append(f"  {a.total:,} measured tokens · instructions {a.launch + a.issue:,}, "
+                 f"commands and reply {a.actions + a.reply:,}, shell {a.shell:,}, "
+                 f"Kast {a.semantic:,}, feedback {a.feedback:,}")
+    root = "extra-screen/" if a.id[0] in "xy" else "date-study/" if a.id[0] in "qz" else ""
+    items.append(f"  Archive · {root}runs/{a.id}/")
+    return "\n".join(items)
+
+
+def report(directory: Path = study.DATA, run: str | None = None) -> None:
     def table(name: str) -> list[Row]:
         with (directory / name).open(encoding="utf-8", newline="") as file:
             return list(csv.DictReader(file, delimiter="\t"))
@@ -134,6 +195,10 @@ def report(directory: Path = study.DATA) -> None:
     for a in rows:
         evidence[a.id].check(a, controls[a.task])
         groups[a.id[0], Runner((a.model, a.effort)).name, a.policy].append(a)
+    if run:
+        for attempt in related(run, rows):
+            print(describe(attempt, evidence[attempt.id], commands))
+        return
     print("Phase runner group attempts queried reached passed_if_reached regressed_after_fix regressed_after_new")
     for group, attempts in sorted(groups.items()):
         records = [evidence[a.id] for a in attempts]
@@ -148,4 +213,10 @@ def report(directory: Path = study.DATA) -> None:
 
 
 if __name__ == "__main__":
-    report()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--run", help="inspect a run and the other assignments for its runner, round and issue")
+    args = parser.parse_args()
+    try:
+        report(run=args.run)
+    except ValueError as error:
+        parser.error(str(error))

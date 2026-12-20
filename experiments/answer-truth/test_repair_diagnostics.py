@@ -30,6 +30,41 @@ class DiagnosticTest(unittest.TestCase):
     def joined(self):
         return diagnostics.join([self.submission], self.calls, [self.check], self.paths)[self.submission.id].columns()
 
+    def test_readout_distinguishes_nonuse_from_unavailability_and_compilation(self):
+        a = replace(self.submission, policy="optional", public="COMPILED", checked=0)
+        evidence = diagnostics.Evidence(None, diagnostics.TestChange(9, 9, 75), 0, frozenset(), frozenset())
+        message = diagnostics.describe(a, evidence, [])
+        self.assertIn("optional access, no query", message)
+        self.assertIn("9/9 new test names passed", message)
+        self.assertIn("75 earlier passes failed", message)
+        self.assertIn("no public check matched", message)
+        self.assertIn("889 passed, 75 failed", message)
+        source = replace(a, policy="source", grade="COMPILE_FAILED", passed=0, failed=0, skipped=0)
+        text = diagnostics.describe(source, replace(evidence, added=None), [])
+        self.assertIn("unavailable", text)
+        self.assertIn("no tests ran", text)
+        self.assertNotIn("0 failed", text)
+
+    def test_readout_distinguishes_help_and_file_overlap_from_verification(self):
+        facts = diagnostics.join([self.submission], self.calls, [self.check], self.paths)
+        message = diagnostics.describe(self.submission, facts[self.submission.id], self.calls)
+        self.assertIn("4 queries, 4 zero exits", message)
+        self.assertIn("before the first public check", message)
+        self.assertIn("a.kt (edited)", message)
+        self.assertIn("b.kt (unchanged)", message)
+        self.assertIn("help", message)
+        self.assertIn("100 measured tokens", message)
+
+    def test_sibling_runs_never_include_a_different_runner_phase_or_round(self):
+        same = [self.submission, replace(self.submission, id="r091f", policy="optional"),
+                replace(self.submission, id="r091b", policy="source")]
+        other = [replace(self.submission, id="r091a", model=Runner.SOL.value[0], effort=Runner.SOL.value[1]),
+                 replace(self.submission, id="f091d"), replace(self.submission, id="r092a", round=2)]
+        result = diagnostics.related("r091d", other + same)
+        self.assertEqual([a.id for a in result], ["r091d", "r091f", "r091b"])
+        with self.assertRaises(ValueError):
+            diagnostics.related("missing", other + same)
+
     def test_union_of_sites_does_not_count_a_file_twice(self):
         record = self.joined()
         self.assertEqual(record["precheck_queries"], 3)
