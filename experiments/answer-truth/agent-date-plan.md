@@ -117,3 +117,25 @@ more than the parent. On this Linux JVM enable the new
 `atStartOfDayWithContextParameter` case, which checks a date without
 midnight. Preserve the existing skip and repeat both controls before
 assignment. Retain the earlier reports as well.
+
+## Preflight results
+
+All seven candidates qualified before any assignments. The six changes
+that introduce APIs failed to compile the tests on the original code.
+The arithmetic suite compiled and failed five tests. It found a period
+with mixed signs, an incorrect count of whole days and errors when a
+calendar adjustment passed through a gap.
+
+| Change | Active tests passed by the reference | Skipped |
+| --- | ---: | ---: |
+| ISO week dates | 558 | 1 |
+| Non-throwing construction | 576 | 1 |
+| Non-throwing parsing | 588 | 1 |
+| Arithmetic at clock changes | 595 | 1 |
+| Transition handlers | 599 | 1 |
+| Injectable time zones | 598 | 1 |
+| Context parameter overloads | 617 | 1 |
+
+Each skip matches the one on that parent. Record exact test and skip
+identities for each submission. Keep the screens and fresh comparisons
+separate.
