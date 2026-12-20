@@ -13,7 +13,7 @@ def attempt(task, number, runner, policy, tokens, passed=True):
     return study.Attempt(
         id="r011a", task=task, round=number, model=runner.value[0], effort=runner.value[1],
         policy=policy, kast_commit="a" * 40, version="0.0.1", patch="e" * 64,
-        public="PASS", grade="PASS" if passed else "TEST_FAILED",
+        public="PASS", checked=1, grade="PASS" if passed else "TEST_FAILED",
         passed=10 if passed else 9, failed=int(not passed), skipped=1,
         test_ids="b" * 64, skip_ids="c" * 64, commands=5, clipped=0, queries="-",
         launch=2, issue=3, actions=2, shell=tokens - 10, semantic=0, feedback=2, reply=1,
@@ -83,6 +83,10 @@ class RepairTest(unittest.TestCase):
                           10, 1, "b" * 64, "c" * 64, "d" * 64, "e" * 64, "f" * 64)
         row = attempt("sse", 1, Runner.SOL, "source", 100)
         row.check(task)
+        revised = replace(row, public="COMPILE_FAILED,COMPILE_FAILED", checked=0)
+        revised.check(task)
+        self.assertIsNone(revised.submitted_check)
+        self.assertEqual(row.submitted_check, "PASS")
         failed = replace(row, grade="TEST_FAILED", passed=9, failed=1)
         failed.check(task)
         self.assertFalse(failed.verified)
@@ -93,7 +97,8 @@ class RepairTest(unittest.TestCase):
                        {"skip_ids": "a" * 64}, {"skipped": 2}, {"patch": "-"},
                        {"grade": "TEST_FAILED"}, {"grade": "COMPILE_FAILED"},
                        {"failed": 1}, {"total": 88}, {"clipped": -1}, {"shell": -1},
-                       {"queries": "find=0"}, {"semantic": 1, "shell": 89}):
+                       {"queries": "find=0"}, {"semantic": 1, "shell": 89}, {"checked": 2},
+                       {"checked": -1}, {"public": "-"}):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 replace(row, **change).check(task)
 

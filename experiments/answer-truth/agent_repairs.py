@@ -68,6 +68,7 @@ class Attempt:
     version: str
     patch: str
     public: str
+    checked: int
     grade: str
     passed: int
     failed: int
@@ -91,6 +92,11 @@ class Attempt:
         return self.grade == "PASS"
 
     @property
+    def submitted_check(self) -> str | None:
+        """An agent can edit again after either check. Match the actual submitted bytes."""
+        return self.public.split(",")[self.checked - 1] if self.checked else None
+
+    @property
     def calls(self) -> tuple[tuple[str, int], ...]:
         """Count submitted queries, including failures. Help output counts as text only."""
         if self.queries == "-":
@@ -110,6 +116,8 @@ class Attempt:
         checks = [] if self.public == "-" else self.public.split(",")
         if len(checks) > 2 or set(checks) - {"COMPILED", "PASS", "TEST_FAILED", "COMPILE_FAILED"}:
             raise ValueError(f"Review public checks for {self.id}")
+        if not 0 <= self.checked <= len(checks):
+            raise ValueError(f"Unknown public check for {self.id}")
         if min(self.passed, self.failed, self.skipped) < 0:
             raise ValueError(f"Invalid counts for {self.id}")
         if self.verified:
