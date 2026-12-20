@@ -22,6 +22,28 @@ def attempt(task, number, runner, policy, tokens, passed=True):
 
 
 class RepairTest(unittest.TestCase):
+    def test_sensitivity_omits_an_entire_issue_in_both_groups(self):
+        rows = [
+            attempt(task, r, Runner.SOL, arm, cost, passed)
+            for task, treatment_cost in [("one", 50), ("two", 200)]
+            for r in study.ROUNDS
+            for arm, cost, passed in [("source", 100, True), ("directed", treatment_cost, task == "two")]
+        ]
+        rows.append(attempt("other", 1, Runner.LUNA, "source", 100))
+        rows.append(attempt("unused", 1, Runner.SOL, "optional", 200))
+        omitted = study.leave_one_out(rows, Runner.SOL, "directed")
+        self.assertEqual(set(omitted), {"one", "two"})
+        self.assertEqual(omitted["one"].pairs, 3)
+        self.assertEqual(omitted["one"].treatment_verified, 3)
+        self.assertAlmostEqual(omitted["one"].ratio, 2)
+        self.assertEqual(omitted["two"].treatment_verified, 0)
+        self.assertAlmostEqual(omitted["two"].ratio, 0.5)
+        self.assertEqual(study.leave_one_out(rows[:6], Runner.SOL, "directed"), {})
+        self.assertEqual(study.sensitivity(rows[:6], Runner.SOL, "directed"), "Only one issue")
+        self.assertIn("measured token change -50.0% to +100.0%", study.sensitivity(rows, Runner.SOL, "directed"))
+        with self.assertRaises(ValueError):
+            study.leave_one_out(rows[1:], Runner.SOL, "directed")
+
     def test_three_repeats_give_one_vote_and_both_success_is_a_subset(self):
         rows = []
         for task, source, requested in [("a", [0, 0, 0], [1, 1, 1]),

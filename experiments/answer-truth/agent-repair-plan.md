@@ -237,3 +237,13 @@ The six methods are `builderShouldMakeDefensiveCopy`, `javaClassInkClassOut`,
 `TypeSpec`. Use this rule for every KotlinPoet inventory, including controls.
 The first submission matched all 1,004 entries with this interpretation.
 No patch or test was changed.
+
+## Sensitivity to the issue mix
+
+Added after the first six http4k issues and the first formatting
+submissions. As a descriptive check, omit one issue at a time and recompute
+the comparison for that runner. Remove all three rounds from both groups.
+Report the range of changes in verified counts and in measured tokens. A
+range spanning zero means a single omission can change the direction. The
+range describes these issues only. Keep all observations for the four main
+tests and the follow-up selection rules.

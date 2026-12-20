@@ -72,4 +72,5 @@ class Sample:
         if trials:
             for runner in Runner:
                 for baseline, treatment in contrasts:
-                    print(runner.name, baseline, treatment, study.compare(trials, runner, treatment, baseline))
+                    print(runner.name, baseline, treatment, study.compare(trials, runner, treatment, baseline),
+                          study.sensitivity(trials, runner, treatment, baseline))

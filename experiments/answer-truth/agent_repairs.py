@@ -331,6 +331,30 @@ def compare(rows: list[Attempt], runner: Runner, policy: str, baseline: str = "s
                       sum(s.total for s, _ in pairs), sum(k.total for _, k in pairs))
 
 
+def leave_one_out(rows: list[Attempt], runner: Runner, policy: str,
+                  baseline: str = "source") -> dict[str, Comparison]:
+    """Descriptive sensitivity to any one issue. Keep all three rounds together."""
+    matched = [a for a in rows if (a.model, a.effort) == runner.value and a.policy in (baseline, policy)]
+    full = compare(matched, runner, policy, baseline)
+    if full.pairs == len(ROUNDS):
+        return {}
+    return {
+        omitted: compare([a for a in matched if a.task != omitted], runner, policy, baseline)
+        for omitted in sorted({a.task for a in matched})
+    }
+
+
+def sensitivity(rows: list[Attempt], runner: Runner, policy: str, baseline: str = "source") -> str:
+    """Report the observed range as the issue mix changes."""
+    values = leave_one_out(rows, runner, policy, baseline).values()
+    if not values:
+        return "Only one issue"
+    changes = [c.treatment_verified - c.baseline_verified for c in values]
+    ratios = [c.ratio - 1 for c in values]
+    return (f"Omitting one issue at a time, verified count change {min(changes):+d} to {max(changes):+d}, "
+            f"measured token change {min(ratios):+.1%} to {max(ratios):+.1%}")
+
+
 def holm(values: list[float]) -> list[float]:
     """One family of two runners times two outcomes for requested use."""
     if len(values) != 4 or not all(0 <= p <= 1 for p in values):
@@ -407,6 +431,7 @@ def report(rows: list[Attempt]) -> None:
     tests = {}
     for runner in Runner:
         result = compare(rows, runner, "directed")
+        print(runner.name, "directed", sensitivity(rows, runner, "directed"))
         tests[runner.name, "completion"] = result.completion.p
         tests[runner.name, "text"] = result.text.p
     for (model, metric), adjusted in zip(tests, holm(list(tests.values())), strict=True):
@@ -422,4 +447,5 @@ if __name__ == "__main__":
         print("Follow-up issues", sorted({a.task for a in fresh}))
         for model in Runner:
             for before, after in (("source", "directed"), ("source", "focused"), ("directed", "focused")):
-                print(model.name, before, after, compare(fresh, model, after, before))
+                print(model.name, before, after, compare(fresh, model, after, before),
+                      sensitivity(fresh, model, after, before))
