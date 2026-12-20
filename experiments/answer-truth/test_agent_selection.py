@@ -115,3 +115,11 @@ class SelectionTest(unittest.TestCase):
             self.assertNotIn("kast uses", source)
             self.assertIn("kast uses", kast)
             self.assertEqual(source, kast[:kast.index(" Kast is optional.")] + kast[kast.index("\nPass one"):])
+
+    def test_pinned_faults_keep_all_candidates_and_negative_controls(self):
+        packets = study.plan(selection.TARGETS)
+        outcomes = selection.expected(packets, selection.OUTCOMES.read_text())
+        self.assertEqual(len(outcomes), 20)
+        self.assertEqual(sum(bool(files) for files in outcomes.values()), 17)
+        self.assertEqual(len(set().union(*outcomes.values())), 87)
+        self.assertEqual(outcomes[packets[0].targets[0]], {"ValueSiteContractTest.kt", "PrimitiveValueTransferTest.kt"})
