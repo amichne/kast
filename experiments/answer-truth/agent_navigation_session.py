@@ -9,7 +9,8 @@ import sys
 from contextlib import suppress
 from pathlib import Path
 
-from agent_navigation import OUTPUT_LIMIT, SESSION_LIMIT, STAGES, Arm, Inspection, Packet, inspection, stage_packets
+import navigation_report
+from agent_navigation import DATA, OUTPUT_LIMIT, SESSION_LIMIT, STAGES, Arm, Inspection, Packet, inspection, plan, stage_packets
 
 
 def limited_output(code: int, output: bytes, spent: int) -> tuple[int, bytes]:
@@ -59,8 +60,15 @@ def main(session: Path, command: str) -> int:
     if request.kind != "source" and jdk.is_dir():
         env.update(JAVA_HOME=str(jdk), KAST_GRADLE_JAVA_HOME=str(jdk))
     name = session.name.rsplit("-", 2)[0]
-    packets = {p.name: p for stage in STAGES for p in stage_packets(stage)}
-    label = command_label(request, packets[name]) if name in packets else request.kind
+    review = name.startswith("review")
+    label = request.kind
+    if request.kind == "uses":
+        choices = (plan(DATA / "review-packets.tsv") if review
+                   else (p for stage in STAGES for p in stage_packets(stage)))
+        for packet in choices:
+            if packet.name == name:
+                label = command_label(request, packet)
+                break
     limited = name.startswith("budget")
     with (session / "events").open("a+") as log:
         if limited:
@@ -78,7 +86,8 @@ def main(session: Path, command: str) -> int:
             if code == 125:
                 print("Output truncated.", file=sys.stderr)
             print(f"{SESSION_LIMIT - spent - len(output)} bytes remaining.", file=sys.stderr)
-        print(label, code, len(output), file=log, sep="\t")
+        counts = navigation_report.o200k([output.decode("utf-8")]) if review else []
+        print(label, code, len(output), *counts, file=log, sep="\t")
     sys.stdout.buffer.write(output)
     return code
 

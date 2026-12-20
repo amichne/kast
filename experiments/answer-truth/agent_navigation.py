@@ -84,6 +84,7 @@ class Exposure:
     bytes: int
     queried: frozenset[str]
     clipped: int
+    output_tokens: int | None
 
 
 SEMANTIC = {"uses", "query", "find", "callers", "implementations", "callees", "walk"}
@@ -109,12 +110,12 @@ def inspection(command: str, arm: Arm) -> Inspection:
     return Inspection("source", ("/bin/bash", "--noprofile", "--norc", "-c", command))
 
 
-def exposure(text: str, arm: Arm, *, limited: bool = False) -> Exposure:
+def exposure(text: str, arm: Arm, *, limited: bool = False, tokenized: bool = False) -> Exposure:
     """Read one command kind, exit code and output byte count per line."""
-    commands = attempts = successes = size = clipped = 0
+    commands = attempts = successes = size = clipped = tokens = 0
     queried = set()
     for line in text.splitlines():
-        kind, status, length = line.split("\t")
+        kind, status, length, *counts = line.split("\t")
         if re.fullmatch(r"uses\.[A-Z]", kind):
             kind, label = kind.split(".")
             if status == "0":
@@ -123,6 +124,13 @@ def exposure(text: str, arm: Arm, *, limited: bool = False) -> Exposure:
             raise ValueError(f"Unexpected {arm} command: {kind}")
         if not status.isdecimal() or not length.isdecimal():
             raise ValueError("Expected nonnegative status and byte count")
+        if len(counts) != int(tokenized):
+            raise ValueError("Unexpected or missing output token count")
+        if tokenized:
+            count = int(counts[0])
+            if not 0 <= count <= int(length) or (count == 0) != (int(length) == 0):
+                raise ValueError("Inconsistent output token count")
+            tokens += count
         if limited and (int(length) > OUTPUT_LIMIT or size + int(length) > SESSION_LIMIT or size >= SESSION_LIMIT):
             raise ValueError("Inspection or session exceeded the output limit")
         commands += 1
@@ -133,7 +141,7 @@ def exposure(text: str, arm: Arm, *, limited: bool = False) -> Exposure:
             successes += int(status) == 0
     if not commands:
         raise ValueError("Missing command receipt")
-    return Exposure(commands, attempts, successes, size, frozenset(queried), clipped)
+    return Exposure(commands, attempts, successes, size, frozenset(queried), clipped, tokens if tokenized else None)
 
 
 class Runner(Enum):
@@ -190,7 +198,8 @@ def pairs(packets: tuple[Packet, ...], records: str, runners: tuple[Runner, ...]
         if key not in cells or key in observed:
             raise ValueError(f"Unplanned or repeated session: {key}")
         require_build(build)
-        receipt = exposure(events.replace(" ", "\n").replace(":", "\t"), arm, limited=name.startswith("budget"))
+        receipt = exposure(events.replace(" ", "\n").replace(":", "\t"), arm,
+                           limited=name.startswith("budget"), tokenized=name.startswith("review"))
         if not receipt.queried.issubset(cells[key].labels):
             raise ValueError(f"Query outside packet {name}")
         observed[key] = Submission(build, receipt, parse_answers("\n".join(lines), cells[key].labels))
@@ -351,7 +360,7 @@ def record(session: Path) -> str:
     version = (session / "version").read_text().strip()
     require_build(version)
     events = (session / "events").read_text()
-    exposure(events, Arm(condition), limited=name.startswith("budget"))
+    exposure(events, Arm(condition), limited=name.startswith("budget"), tokenized=name.startswith("review"))
     answers = (session / "answer").read_text().splitlines()
     return "\t".join((name, model, effort, condition, version, events.strip().replace("\t", ":").replace("\n", " "),
                       *answers))

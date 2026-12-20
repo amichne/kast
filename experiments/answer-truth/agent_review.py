@@ -1,0 +1,154 @@
+"""Audit a proposed set of Kotlin callers. All targets and substitutions come from compiler probes."""
+
+import argparse
+import hashlib
+from collections import defaultdict
+from pathlib import Path
+from statistics import median
+
+import agent_navigation as study
+from agent_navigation import Arm, Packet, Runner
+from review_placement import exact_mcnemar
+
+type Lines = dict[str, frozenset[str]]
+
+
+def rank(purpose: str, value: str) -> bytes:
+    return hashlib.sha256(f"review-20261220/{purpose}/{value}".encode()).digest()
+
+
+def propose(truth: Lines) -> Lines:
+    """One new target per name, with a real caller of another declaration available as a decoy."""
+    earlier = {t.rsplit(":", 1)[1] for p in (*study.plan(), *study.stage_packets("family")) for t in p.targets}
+    names = defaultdict(list)
+    for target in truth:
+        name = target.rsplit(":", 1)[1]
+        if name not in earlier and target.startswith(study.nav.MODULE + "/src/main/"):
+            names[name].append(target)
+    alternatives: dict[str, frozenset[str]] = {}
+    for targets in names.values():
+        union = frozenset().union(*(truth[t] for t in targets))
+        eligible = [t for t in targets if 2 <= len(truth[t]) <= 24 and union - truth[t]]
+        if eligible:
+            target = min(eligible, key=lambda t: rank("target", t))
+            alternatives[target] = union - truth[target]
+    corrupt = set(sorted(alternatives, key=lambda t: rank("substitute", t))[:len(alternatives) // 2])
+    proposals = {}
+    for target in sorted(alternatives, key=lambda t: rank("order", t)):
+        lines = truth[target]
+        if target in corrupt:
+            omit = min(lines, key=lambda site: rank("omit/" + target, site))
+            add = min(alternatives[target], key=lambda site: rank("add/" + target, site))
+            lines = (lines - {omit}) | {add}
+        proposals[target] = lines
+    return proposals
+
+
+def packets(proposals: Lines) -> tuple[Packet, ...]:
+    targets = tuple(proposals)
+    if len(targets) != 34:
+        raise ValueError("Unexpected number of review targets")
+    return tuple(Packet(f"review{i // 2 + 1:02}", targets[i:i + 2]) for i in range(0, len(targets), 2))
+
+
+def corrections(truth: Lines, proposals: Lines) -> Lines:
+    return {target: truth[target] ^ proposed for target, proposed in proposals.items()}
+
+
+def prompt(packet: Packet, proposals: Lines, arm: Arm) -> str:
+    guidance = ""
+    if arm == Arm.KAST:
+        guidance = (
+            " Kast is optional. Run each Kast command directly, without pipes. "
+            "If you know the declaration's file and line, go straight to "
+            "kast uses --name NAME --file PATH --line LINE. Add --relation-in DIR to limit the search for uses. "
+            "Here DIR is core/core. Reuse a complete result, including zero sites, while the source and scope stay "
+            "the same. For an exact declaration, leave --dispatch off. Incomplete results need source checks."
+        )
+    body = []
+    for label, target in zip(packet.labels, packet.targets, strict=True):
+        location, name = target.rsplit(":", 1)
+        body.append(f"{label} {location} {name}")
+        body.extend(sorted(proposals[target]))
+    return (
+        "Review two proposed caller lists for separate Kotlin API migrations in http4k. Each list should contain "
+        "all and only distinct lines statically calling that exact declaration in core/core/src including tests and "
+        "fixtures. A plan may be correct. Flag missing callers and unrelated lines. Include implicit calls, exclude "
+        "imports, callable references, declarations and other overloads or overrides. Check the receiver type. "
+        "Use only look to inspect core/core/src read-only from the http4k root. Source tools include rg, sed, "
+        "git grep and python3. No builds, edits, history, network or delegation." + guidance + "\n"
+        "Pass one quoted command string per inspection, e.g. look 'rg -n foo core/core/src'. If a command returns "
+        "session_id, wait for it with tools.write_stdin and empty chars. Aim for four minutes. "
+        "Submit once via look submit with a shell here-document. Write one line per label listing ONLY locations "
+        "that must change membership (both removals and additions, either order), each as a full path:line. "
+        "Use A - if correct, A ? if unknown, or A path:line path:line for corrections. Repeat the full "
+        "repository-relative path for every line. No commentary. Check for Received.\nProposals\n"
+        + "\n".join(body) + "\n"
+    )
+
+
+def report(plan: tuple[Packet, ...], answers: Lines, records: Path) -> None:
+    pairs = study.pairs(plan, records.read_text(), tuple(Runner))
+    for runner in Runner:
+        group = [pair for pair in pairs if pair.runner == runner]
+        scores = study.summarize(group, answers)
+        print(*runner.value, scores)
+        wins = [0, 0]
+        volumes = [[], []]
+        correct = [0, 0]
+        false_alarms = [0, 0]
+        for pair in group:
+            perfect = []
+            for i, sub in enumerate((pair.source, pair.kast)):
+                count = sub.exposure.output_tokens
+                if count is None:
+                    raise ValueError("Review requires output token counts")
+                volumes[i].append(count)
+                results = []
+                for label, target in zip(pair.packet.labels, pair.packet.targets, strict=True):
+                    wanted = answers[target]
+                    result = study.grade(sub.answers[label], wanted)
+                    results.append(result.raw_exact)
+                    if wanted:
+                        correct[i] += result.raw_exact
+                    else:
+                        false_alarms[i] += bool(result.extra)
+                perfect.append(all(results))
+            if perfect[0] != perfect[1]:
+                wins[perfect.index(True)] += 1
+        print("  source then kast. perfect packet wins", wins, "exact two-sided p", exact_mcnemar(*wins))
+        print("  complete corrections", correct, "false alarms", false_alarms)
+        print("  inspection output tokens", list(map(sum, volumes)), "median per packet", list(map(median, volumes)))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--checkout", type=Path, help="Regrade on the clean pinned checkout")
+    mode.add_argument("--prompt", nargs=2, metavar=("PACKET", "ARM"), help="Print a review task")
+    mode.add_argument("--plan", action="store_true", help="Print the target assignments for the inspection interface")
+    parser.add_argument("--records", type=Path, default=study.DATA / "review.tsv")
+    args = parser.parse_args()
+    document = study.oracle.load_frozen(study.ORACLE)
+    probes = document.probes
+    if args.checkout:
+        root = args.checkout.resolve()
+        study.oracle._require_revision(root, document.workspace.revision)
+        verified, _ = study.oracle.frozen_probes(document, root)
+        probes = verified.values()
+    truth = {p.id: study.expected(p) for p in probes if isinstance(p, study.oracle.Compiled)}
+    proposals = propose(truth)
+    plan = packets(proposals)
+    if args.plan:
+        for packet in plan:
+            print(packet.name, *packet.targets, sep="\t")
+    elif plan != study.plan(study.DATA / "review-packets.tsv"):
+        parser.error("Review assignments differ from the frozen plan")
+    elif args.prompt:
+        selected = {p.name: p for p in plan}
+        name, arm = args.prompt
+        if name not in selected or arm not in Arm:
+            parser.error("Specify a review packet and one of source or kast")
+        print(prompt(selected[name], proposals, Arm(arm)), end="")
+    else:
+        report(plan, corrections(truth, proposals), args.records)

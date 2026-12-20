@@ -1,0 +1,86 @@
+"""Controls for reviewing a caller change list against a separate compiler answer."""
+
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+import agent_navigation as study
+import agent_navigation_session as session
+import agent_review as review
+
+
+class ReviewTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        probes = study.oracle.load_frozen(study.ORACLE).probes
+        cls.targets = {p.id: study.expected(p) for p in probes if isinstance(p, study.oracle.Compiled)}
+        cls.proposals = review.propose(cls.targets)
+        cls.packets = review.packets(cls.proposals)
+
+    def test_all_names_are_new_and_every_substitution_is_a_real_other_call(self):
+        earlier = {t.rsplit(":", 1)[1] for p in (*study.plan(), *study.stage_packets("family")) for t in p.targets}
+        seen = set()
+        changed = 0
+        for key, proposal in self.proposals.items():
+            name = key.rsplit(":", 1)[1]
+            self.assertNotIn(name, earlier | seen)
+            seen.add(name)
+            correct = self.targets[key]
+            self.assertGreaterEqual(len(correct), 2)
+            self.assertLessEqual(len(correct), 24)
+            self.assertEqual(len(proposal), len(correct))
+            if proposal != correct:
+                changed += 1
+                self.assertEqual(len(proposal ^ correct), 2)
+                other = frozenset().union(*(v for k, v in self.targets.items() if k.endswith(":" + name) and k != key))
+                self.assertTrue((proposal - correct).issubset(other))
+        self.assertEqual((len(seen), changed, len(self.packets)), (34, 17, 17))
+
+    def test_order_is_independent_of_file_and_hash_table_iteration(self):
+        again = review.propose(dict(reversed(list(self.targets.items()))))
+        self.assertEqual(list(again.items()), list(self.proposals.items()))
+        self.assertEqual(self.packets, study.plan(study.DATA / "review-packets.tsv"))
+
+    def test_only_the_kast_arm_gets_the_optional_skill_and_both_see_the_same_proposals(self):
+        for packet in self.packets:
+            left = review.prompt(packet, self.proposals, study.Arm.SOURCE)
+            right = review.prompt(packet, self.proposals, study.Arm.KAST)
+            self.assertNotIn("kast", left.lower())
+            self.assertIn("kast uses --name NAME", right)
+            self.assertIn("optional", right)
+            self.assertEqual(left.split("\nProposals\n")[1], right.split("\nProposals\n")[1])
+            for key in packet.targets:
+                for site in self.proposals[key]:
+                    self.assertIn(site, left)
+
+    def test_review_grades_the_two_corrections_and_rejects_a_spurious_finding(self):
+        truth = review.corrections(self.targets, self.proposals)
+        for target, proposal in self.proposals.items():
+            wanted = self.targets[target] ^ proposal
+            self.assertEqual(truth[target], wanted)
+            self.assertTrue(study.grade(wanted, truth[target]).raw_exact)
+            self.assertFalse(study.grade(proposal, truth[target]).raw_exact)
+            self.assertFalse(study.grade(study.Unanswered.UNKNOWN, truth[target]).raw_exact)
+
+    def test_measured_runs_require_one_output_token_count_per_command(self):
+        good = "source\t0\t8\t2\nuses.A\t0\t15\t5\n"
+        receipt = study.exposure(good, study.Arm.KAST, tokenized=True)
+        self.assertEqual((receipt.bytes, receipt.output_tokens), (23, 7))
+        for wrong in (good + "source\t0\t17", "source\t0\t15\t-1", "source\t0\t4\t20", "source\t0\t8\t0"):
+            with self.subTest(row=wrong), self.assertRaises(ValueError):
+                study.exposure(wrong, study.Arm.KAST, tokenized=True)
+        with self.assertRaises(ValueError):
+            study.exposure(good, study.Arm.KAST)
+
+    def test_receipt_uses_the_tokenizer_without_exporting_source_or_commands(self):
+        with TemporaryDirectory() as d, patch("navigation_report.o200k", return_value=[1]) as measure:
+            root = Path(d)
+            (root / "http4k").mkdir()
+            work = root / "runs" / "review01-sol-source"
+            (work / "home").mkdir(parents=True)
+            with patch("sys.stdout") as stdout:
+                self.assertEqual(session.main(work, "printf hello"), 0)
+                stdout.buffer.write.assert_called_once_with(b"hello")
+            measure.assert_called_once_with(["hello"])
+            self.assertEqual((work / "events").read_text(), "source\t0\t5\t1\n")
