@@ -120,7 +120,7 @@ def report(directory: Path = study.DATA) -> None:
             return list(csv.DictReader(file, delimiter="\t"))
 
     main = study.load(directory)
-    rows = main + study.follow_up(main, directory)
+    rows = main + study.follow_up(main, directory) + study.feedback(main, directory)
     for sample in (repair_screen, date_repairs):
         screening, trials = sample.load(directory)
         rows.extend(screening + trials)

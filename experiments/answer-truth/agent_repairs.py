@@ -4,7 +4,9 @@ import csv
 import math
 import re
 from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass, fields
+from operator import attrgetter
 from pathlib import Path
 from statistics import fmean
 
@@ -227,6 +229,30 @@ def follow_up_assignments(rows: list[Attempt]) -> dict[str, Slot]:
             for key, (task, r, runner, policy) in slots.items() if task in eligible}
 
 
+def feedback_assignments() -> dict[str, Slot]:
+    """Cross the search instructions with the public check on one selected issue."""
+    policies = {"source": "source", "optional": "checklist", "directed": "assisted"}
+    return {prefix + key[1:]: (task, r, runner, policies[policy])
+            for prefix in ("u", "v")
+            for key, (task, r, runner, policy) in assignments(TASKS).items() if task == "aliases"}
+
+
+def check_feedback(a: Attempt) -> None:
+    permitted = {"u": {"COMPILED"}, "v": {"PASS", "TEST_FAILED"}}
+    prefix = a.id[:1]
+    checks = set() if a.public == "-" else set(a.public.split(","))
+    if prefix not in permitted or checks - permitted[prefix] - {"COMPILE_FAILED"}:
+        raise ValueError(f"Wrong public check for {a.id}")
+
+
+def recoveries(rows: list[Attempt], failure: str) -> tuple[int, int]:
+    """Count verified submissions among those receiving this failure on their first check."""
+    if failure not in {"COMPILE_FAILED", "TEST_FAILED"}:
+        raise ValueError("Choose a compilation or test failure")
+    failed = [a for a in rows if a.public.split(",")[0] == failure]
+    return sum(a.verified for a in failed), len(failed)
+
+
 def check_schedule(rows: list[Attempt], slots: dict[str, Slot]) -> None:
     if len(rows) != len(slots) or {a.id for a in rows} != set(slots):
         raise ValueError("Expected one observation for every assigned session")
@@ -298,11 +324,24 @@ def compare(rows: list[Attempt], runner: Runner, policy: str, baseline: str = "s
     }
     if policy not in contrasts.get(baseline, ()):
         raise ValueError("Choose a comparison from one study")
+    return _compare(rows, runner, baseline, policy, attrgetter("policy"))
+
+
+def compare_feedback(rows: list[Attempt], runner: Runner, policy: str) -> Comparison:
+    """Hold search guidance fixed. Compare a public JVM suite with production compilation."""
+    if policy not in ("source", "checklist", "assisted"):
+        raise ValueError("Choose a feedback policy")
+    check_schedule(rows, feedback_assignments())
+    return _compare([a for a in rows if a.policy == policy], runner, "u", "v", lambda a: a.id[0])
+
+
+def _compare(rows: list[Attempt], runner: Runner, baseline: str, policy: str,
+             group_key: Callable[[Attempt], str]) -> Comparison:
     by_task = defaultdict(dict)
     for a in rows:
-        if (a.model, a.effort) != runner.value or a.policy not in (baseline, policy):
+        if (a.model, a.effort) != runner.value or group_key(a) not in (baseline, policy):
             continue
-        cell = a.round, a.policy
+        cell = a.round, group_key(a)
         if cell in by_task[a.task]:
             raise ValueError(f"Repeated assignment for {a.task}")
         by_task[a.task][cell] = a
@@ -427,6 +466,41 @@ def follow_up(rows: list[Attempt], directory: Path = DATA) -> list[Attempt]:
     return new
 
 
+def feedback(rows: list[Attempt], directory: Path = DATA) -> list[Attempt]:
+    """Keep the 36 feedback sessions out of both the main comparison and the repeat."""
+    check_schedule(rows, assignments(TASKS))
+    if not any(a.task == "aliases" and a.policy == "source" and not a.verified
+               and (a.model, a.effort) == Runner.SOL.value for a in rows):
+        raise ValueError("The exploratory alias study requires a source-only Sol miss")
+    observations = records(directory / "repair-feedback.tsv", Attempt)
+    check_schedule(observations, feedback_assignments())
+    controls = {t.task: t for t in records(directory / "repair-tasks.tsv", Task)}
+    for a in observations:
+        a.check(controls[a.task])
+        check_feedback(a)
+        if (a.kast_commit, a.version) != (rows[0].kast_commit, rows[0].version):
+            raise ValueError("The feedback groups used a different Kast installation")
+    return observations
+
+
+def report_feedback(rows: list[Attempt]) -> None:
+    print("Exploratory comparison on import aliases")
+    for runner in Runner:
+        for prefix, label in (("u", "Compile"), ("v", "Test")):
+            stage = [a for a in rows if a.id.startswith(prefix) and (a.model, a.effort) == runner.value]
+            for policy in ("source", "checklist", "assisted"):
+                group = [a for a in stage if a.policy == policy]
+                print(runner.name, label, policy, "verified", sum(a.verified for a in group), "of", len(group),
+                      "recovered / failed first compile", recoveries(group, "COMPILE_FAILED"),
+                      "recovered / failed first tests", recoveries(group, "TEST_FAILED"))
+            for first, second in (("source", "checklist"), ("checklist", "assisted")):
+                result = compare(stage, runner, second, first)
+                print(runner.name, label, first, second, result, "tokens per verified", result.tokens_per_verified)
+        for policy in ("source", "checklist", "assisted"):
+            result = compare_feedback(rows, runner, policy)
+            print(runner.name, policy, "compile vs test", result, "tokens per verified", result.tokens_per_verified)
+
+
 def report(rows: list[Attempt]) -> None:
     print("Kast", rows[0].version, rows[0].kast_commit)
     for runner in Runner:
@@ -456,7 +530,9 @@ if __name__ == "__main__":
     main = load()
     report(main)
     fresh = follow_up(main)
-    check_commands(main + fresh, records(DATA / "repair-queries.tsv", Command))
+    extra = feedback(main)
+    check_commands(main + fresh + extra, records(DATA / "repair-queries.tsv", Command))
+    report_feedback(extra)
     if fresh:
         print("Follow-up issues", sorted({a.task for a in fresh}))
         for model in Runner:
