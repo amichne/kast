@@ -14,7 +14,12 @@ Inspect text-only matches in source before attributing a use.
 ## Find declarations and uses
 #topic/declarations
 
-Run `kast find NAME...` from the workspace root in place of `grep` or `rg` for a class, function, or property name.
+If you know the declaration's file and line, go straight to `kast uses --name NAME --file PATH --line LINE`.
+Add `--relation-in DIR` to limit the search for uses. Reuse a complete result, including zero sites, while the source and scope stay the same.
+For an exact declaration, leave `--dispatch` off. A call through an interface may resolve to a different declaration.
+Check implicit calls such as `items[key]` for `get`. A repeated line number can mean two calls to edit on that line.
+
+If you have only a name, run `kast find NAME...` from the workspace root for a class, function, or property.
 Add `--preview` to see text matches and then the first confirmed declaration on stderr. Wait for the final answer before claiming a use or absence.
 Its answer names each declaration with its line span, such as `src/A.kt lines 12-40`, so you can read just those lines.
 Below it, each file counts the compiler-resolved uses there. The text matches that Kast did not resolve follow, counted per file.
