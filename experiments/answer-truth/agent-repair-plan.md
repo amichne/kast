@@ -1,0 +1,103 @@
+# Can agents finish a Kotlin repair with less text?
+
+The earlier [caller reviews](agent-studies.md) left no room for Sol to improve on
+correctness. Here an agent must edit production Kotlin in a private checkout.
+A second checkout builds the submitted patch and runs tests that the agent cannot see.
+The agent can solve the problem differently from the original author.
+
+This is a development study with fresh Codex sessions. The [Pi study](../natural-tasks/README.md)
+has a different harness, model pair, task sampling frame and billing measure. Keep the
+two studies separate.
+
+## Selection and controls
+
+Use real changes proposed after each pinned checkout. Backport one change at a time to
+a common tree. This keeps the full project and its build available to both tool sets.
+These are reconstructed requests. The earlier tree can differ from the parent of the
+upstream change. The participant never sees the later commit, its tests or its diff.
+
+* [http4k at 3200e8730](https://github.com/http4k/http4k/tree/3200e87303028fd098792f49eca11711aa678037).
+  Screen all later changes touching production in the core module through December 17
+  and selected changes in related modules with local tests. The development tasks are
+  conditional GET and cache expiry. The six main candidates cover SSE shutdown, mapped
+  lens errors, configuration lists, S3 event parsing, fake DynamoDB validation and
+  delivery of raw mail by fake SES.
+* [KotlinPoet at 0db3e0860](https://github.com/square/kotlinpoet/tree/0db3e0860028d4145411dae5dbf7179d0dbfc8ee).
+  Screen subsequent changes in the KotlinPoet source tree through December 16.
+  Keep changes where code and JVM tests apply to this tree. The twelve candidates
+  cover builder comments, annotation order, expression indentation, line breaks in
+  strings, the default package, trailing newlines, companion extensions, typed copies,
+  throws documentation, context names, import aliases and enum bodies.
+
+Require a failure on the starting code and a passing reference build. A missing API can
+make the test compiler fail. Record that separately from a failing assertion. Check the
+cause of a red build. Dependency, harness and unrelated failures do not qualify a task.
+Keep a record of excluded cases. Do not replace cases using participant outcomes.
+
+Limit changes to the relevant module and prerequisites. Before agents see a task, record
+any adaptations and freeze its prompt and checks. For example, the mapped lens tests add
+coverage of all 29 type labels, and the enum case omits companion blocks missing from
+the earlier version. The alias regression needs a timeout because the original code can
+loop. Test local fakes only. Never send mail or call a cloud service.
+
+## Participants and tools
+
+Each main task has three rounds. Each round has six fresh sessions. Run
+`gpt-6.2-sol` at low and `gpt-6-luna` at high separately. Rotate the order of the
+three conditions across rounds. Reverse the initial order across runners and alternate
+which runner starts. No session receives a prior attempt or a grade.
+
+| Condition | Instruction |
+| --- | --- |
+| Source | Use the checked-out project and ordinary shell tools. |
+| Optional | Add a short guide to the available Kast queries. Use is optional. |
+| Requested | Ask for at least one relevant semantic query. The agent chooses how to investigate, which query to make and how to edit. |
+
+The first pilot offered Kast. Neither agent offered it made a query before its first
+check. The second pilot asked for a query. Keep both development tasks out of the main
+comparison. Comparing assignments avoids choosing only agents that found Kast useful.
+Retain non-use, partial results, command errors and unsuccessful patches.
+
+For each round fetch Kast main and check the revision of the installed product, reported
+version and loaded version. Probe the prepared Host. Record the source and tool revisions.
+Keep a different tool build separate if main advances.
+
+The shell has no network access. The original tree is visible and each participant
+has private editable production files. Only the treatment interface exposes Kast.
+Queries run against the clean starting tree. The shell shows the agent its own edits.
+Use up to 68 operations, including searches and edits, and at most two build checks.
+The public check compiles production or runs selected existing tests. It never runs the
+withheld tests. The task states which check is available. The grading checkout accepts
+only the final production diff. Public checks, revisions and control builds are not extra
+participants.
+
+## Outcomes and analysis
+
+1. Verified completion requires a submitted patch, successful compilation and a pass
+   on all required test identities. Require the reference test inventory, preserving
+   only existing skipped identities. Use the selected http4k suites and the full
+   KotlinPoet JVM suite. Missing submissions and broken changes fail. Infrastructure
+   errors require investigation and regrading of the same patch.
+2. Count the measured exchange with `o200k_base`. Count the assignment and task,
+   normalized commands and their input including edit scripts, the response text
+   including diagnostics, and the final acknowledgment. Limit each tool response to
+   a head and tail when it exceeds 12,800 bytes. Record clipping and count the
+   returned text. This differs from the earlier pre-truncation inspection totals.
+   Exclude the hosting system, wrapper syntax, repeated context, private reasoning
+   and polling. No provider token receipts are available. This measures text in the
+   task interface and cannot establish cost or speed.
+
+For each runner, the primary comparison is requested Kast use against source.
+Compare the fraction completed and the geometric mean text ratio. Weight each task
+equally. For each task take the difference of completion counts across the three
+attempts, and for text take the mean paired log ratio across those attempts. For a
+direction check use the exact two-sided sign test across tasks, ignoring ties.
+For text, compare the products of the three integer counts so equality is exact.
+Apply Holm adjustment to the four primary tests, two measures for two runners.
+
+Report optional access, query uptake, individual projects, prior public checks,
+both-success pairs and failure types descriptively. A task can share source files
+with another task. Sign tests assume independent task directions. Repeats cannot
+supply additional independent tasks. Lower text on unsuccessful work is not
+evidence of more efficient completion. Do not claim equivalence from a tie or
+generalize beyond the observed projects and runner settings.
