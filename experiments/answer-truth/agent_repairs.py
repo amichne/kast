@@ -209,6 +209,14 @@ class Comparison:
     both: int
     both_lower: int
     both_ratio: float | None
+    baseline_tokens: int
+    treatment_tokens: int
+
+    @property
+    def tokens_per_verified(self) -> tuple[float | None, float | None]:
+        """Descriptive only. Include failed work and leave a zero denominator undefined."""
+        return (self.baseline_tokens / self.baseline_verified if self.baseline_verified else None,
+                self.treatment_tokens / self.treatment_verified if self.treatment_verified else None)
 
 
 def compare(rows: list[Attempt], runner: Runner, policy: str, baseline: str = "source") -> Comparison:
@@ -246,7 +254,8 @@ def compare(rows: list[Attempt], runner: Runner, policy: str, baseline: str = "s
     both = [(s, k) for s, k in pairs if s.verified and k.verified]
     return Comparison(len(pairs), sum(s.verified for s, _ in pairs), sum(k.verified for _, k in pairs),
                       directions(completion), directions(text), ratio(pairs), len(both),
-                      sum(k.total < s.total for s, k in both), ratio(both) if both else None)
+                      sum(k.total < s.total for s, k in both), ratio(both) if both else None,
+                      sum(s.total for s, _ in pairs), sum(k.total for _, k in pairs))
 
 
 def holm(values: list[float]) -> list[float]:
@@ -317,7 +326,8 @@ def report(rows: list[Attempt]) -> None:
         selected = [a for a in rows if a.task in tasks]
         for runner in Runner:
             for policy in ("directed", "optional"):
-                print(project, runner.name, policy, compare(selected, runner, policy))
+                result = compare(selected, runner, policy)
+                print(project, runner.name, policy, result, "tokens per verified repair", result.tokens_per_verified)
     tests = {}
     for runner in Runner:
         result = compare(rows, runner, "directed")

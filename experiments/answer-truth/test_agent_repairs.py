@@ -55,6 +55,16 @@ class RepairTest(unittest.TestCase):
             with self.subTest(size=len(incomplete)), self.assertRaises(ValueError):
                 study.compare(incomplete, Runner.LUNA, "directed")
 
+    def test_tokens_per_verified_repair_charge_unsuccessful_attempts_to_their_group(self):
+        rows = [attempt("one", n, Runner.SOL, policy, count, passed)
+                for n in study.ROUNDS
+                for policy, count, passed in [("source", 100, n == 2), ("directed", 70, False)]]
+        comparison = study.compare(rows, Runner.SOL, "directed")
+        self.assertEqual((comparison.baseline_tokens, comparison.treatment_tokens), (300, 210))
+        self.assertEqual(comparison.tokens_per_verified, (300, None))
+        self.assertLess(comparison.ratio, 1)
+        self.assertIsNone(comparison.both_ratio)
+
     def test_adjust_all_four_probabilities_in_one_family(self):
         self.assertEqual(study.holm([0.5, 0.01, 1, 0.012]), [1, 0.04, 1, 0.04])
         for values in ([0.5], [0, 0, 0, -0.5], [0, 0, 0, 1.5]):
