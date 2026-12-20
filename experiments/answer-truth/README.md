@@ -3,10 +3,12 @@
 This suite asks Kast fixed questions and compares each answer with expected values that never came from Kast.
 The retrieval checks run without a model. [The value plan](../../docs/value-plan.md) defines gates A to D.
 
+Start with the [paired agent results](agent-studies.md) for Sol 6.2 low and Luna 6 high.
 [Agent navigation](agent-navigation.md) grades the final call sites found by agents that choose their own searches.
 The [blind review](agent-review.md) tests whether agents can correct a wrong caller list and accept a valid one.
 The [second-project review](agent-replication.md) checks those decisions by applying the renames and running tests.
 The [scoped migration study](agent-migrations.md) checks their patches with Kotlin compilation and targeted tests.
+The [two-rename study](agent-refactor.md) compares submitted edits before and after compiler feedback.
 The [test selection study](agent-selection.md) compares predictions of failing test files with actual JUnit executions.
 
 [Paired navigation](navigation.md) uses Promptfoo to compare source search and Kast on the same declarations.

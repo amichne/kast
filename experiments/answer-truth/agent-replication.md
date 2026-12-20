@@ -13,6 +13,8 @@ that did not invoke it. The agents used Kast 0.0.5696 from main at
 [`eb0d30c4c`](https://github.com/amichne/kast/commit/eb0d30c4c03b6ad2b5b928fc8c6ad0506fec284d)
 on 20 December 2026. The workspace was pinned to that same commit.
 
+The [two-rename study](agent-refactor.md) uses different declarations and lets agents revise after a build.
+
 ## Did the corrections work?
 
 The first table shows **source → optional Kast**. A perfect packet requires all missing lines
