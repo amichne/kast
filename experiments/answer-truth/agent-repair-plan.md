@@ -176,3 +176,41 @@ Compare both guides against fresh source attempts and one another. Report
 these data descriptively, separately from the original sample and its
 follow-up. The shorter guide changes several things together. We cannot
 attribute a difference to the output limit alone.
+
+## Additional checks before each issue's first session
+
+The issue text defines the behavior to grade. Add cases where a test copied
+from upstream would leave a specified behavior unchecked. Qualify each set
+before the first assignment on that issue. Keep earlier controls even when
+a reference fails. Reuse the unchanged original build when only the
+reference implementation needs a correction.
+
+| Issue | Examples beyond the upstream checks |
+| --- | --- |
+| S3 event parsing | A nested value or null before a known field, multiple records |
+| Raw mail | Explicit sender or destination takes precedence, Bcc alone |
+| String line endings | Separate carriage returns and line feeds, bare carriage returns inside raw quotes |
+| Trailing newlines | Contents of string and template arguments, preserving normalization of literal code |
+| Throws documentation | Java, Kotlin and ClassName overloads, replacement and builder independence |
+| Import aliases | Three colliding members when the full alias is already taken |
+| Context parameters | Calls through the shared builder, independent built values |
+| Recursive reflection | Follow a self bound and follow two mutual bounds back to the original name |
+| Backing fields | A redundant field type, imports needed only by an initializer |
+| Value classes | Every parameter, different property order |
+| Recursive equality | A different second bound, mapping with a mutually recursive key |
+| Companion blocks | Copying a tagged block without changing the original |
+
+On the earlier KotlinPoet source, the [upstream reflection change](https://github.com/square/kotlinpoet/commit/90a3132fb1f30a63e1f8c29aecc6f31b8804796f)
+stopped the overflow and passed its original test. It failed both added
+checks. On this backport, the compiled call to the public factory replaced
+the initially empty bounds with `Any?`. Populating the original list later
+had no effect. Test a corrected reference that retains the live list using
+a constructor inside the companion. Keep the request, original code and
+three regression tests fixed. The result concerns this backport and build.
+
+Alongside the planned comparisons, describe how often an issue has **both**
+more verified repairs and less text across its three rounds. Show the other
+combinations too. Also divide all measured tokens in a condition, including
+failed attempts, by its verified count. Leave the value undefined if none
+verified. Both summaries are descriptive additions made during the http4k
+runs. The four primary tests and issue selection rules stay the same.
