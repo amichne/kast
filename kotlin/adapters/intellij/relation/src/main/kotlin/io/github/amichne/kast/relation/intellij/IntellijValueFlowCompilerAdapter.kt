@@ -18,6 +18,7 @@ import io.github.amichne.kast.relation.contract.RelationWorkCount
 import io.github.amichne.kast.relation.contract.ValueFlowRead
 import io.github.amichne.kast.relation.contract.ValueFlowRejection
 import io.github.amichne.kast.relation.contract.ValueFlowRequest
+import io.github.amichne.kast.relation.contract.ValueLocalVersion
 import io.github.amichne.kast.relation.contract.ValueModelDeclarationRead
 import io.github.amichne.kast.relation.contract.ValueModelSiteRead
 import io.github.amichne.kast.relation.contract.ValueNativeOperation
@@ -212,13 +213,14 @@ class IntellijValueFlowCompilerAdapter(
         val source =
             prepared.owner.exactRetainedValueElement(request.source.range)
                 ?: return ValueFlowRead.Rejected(ValueFlowRejection.STALE_SITE, flowWorkCount(1))
+        val lexicalOwner = request.source.lexicalExecution
         val execution =
             when (
                 val admitted =
                     restoreCapturedValueExecution(
                         element = source,
                         host = prepared.owner,
-                        expected = request.source.executionOwner,
+                        expected = lexicalOwner,
                         scope = prepared.scope,
                         projection = prepared.projection,
                     )
@@ -226,11 +228,11 @@ class IntellijValueFlowCompilerAdapter(
                 is Refinement.Refined -> admitted.value
                 is Refinement.Rejected -> return ValueFlowRead.Rejected(admitted.failure, flowWorkCount(1))
             }
-        if (execution.owner != request.source.executionOwner)
+        if (execution.owner != lexicalOwner)
             return ValueFlowRead.Rejected(ValueFlowRejection.STALE_SITE, flowWorkCount(1))
         if (
             request.source.role == ValueRole.LocalBinding &&
-                request.source.localVersion == io.github.amichne.kast.relation.contract.ValueLocalVersion.Unversioned
+                request.source.localVersion == ValueLocalVersion.Unversioned
         ) {
             if (
                 prepared.owner !is PsiMethod &&
@@ -240,13 +242,13 @@ class IntellijValueFlowCompilerAdapter(
                 return ValueFlowRead.Rejected(ValueFlowRejection.STALE_SITE, flowWorkCount(1))
         }
         return IntellijValueFlowNative(
-                request,
-                execution.nativeOwner,
-                prepared.scope,
-                prepared.projection,
-                observation,
-                started,
-                onWork,
+                request = request,
+                owner = if (lexicalOwner == request.source.executionOwner) execution.nativeOwner else prepared.owner,
+                scope = prepared.scope,
+                projection = prepared.projection,
+                observation = observation,
+                started = started,
+                onWork = onWork,
             )
             .read(source)
     }

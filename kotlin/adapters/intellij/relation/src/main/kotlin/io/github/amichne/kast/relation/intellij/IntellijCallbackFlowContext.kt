@@ -35,7 +35,7 @@ import org.jetbrains.kotlin.psi.KtSafeQualifiedExpression
 /** Request-local native projection and shared allowance; no live PSI or K2 object escapes the read. */
 internal class IntellijCallbackFlowContext(
     val scope: CompiledRelationScope,
-    private val projection: IntellijK2RelationProjection,
+    val projection: IntellijK2RelationProjection,
     private val admitWork: () -> CallbackWorkAdmission,
     val observation: IntellijReadObservation,
     private val callbackExpiry: () -> CallbackExpiryAdmission,

@@ -14,6 +14,7 @@ import io.github.amichne.kast.relation.contract.ValueFlowSemantics
 import io.github.amichne.kast.relation.contract.ValueFlowStep
 import io.github.amichne.kast.relation.contract.ValueFlowTerminal
 import io.github.amichne.kast.relation.contract.ValueFlowUnsupportedCause
+import io.github.amichne.kast.relation.contract.ValueLocalVersion
 import io.github.amichne.kast.relation.contract.ValueRole
 import io.github.amichne.kast.relation.contract.ValueTransferKind
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
@@ -92,12 +93,14 @@ internal class IntellijValueFlowNative(
     private fun usesKotlinLocalReads(element: PsiElement, compiledFormal: Boolean): Boolean {
         if (owner is PsiMethod || compiledFormal || element.destructuredValueParameter() != null) return false
         return element.isNativeReferenceBinding(request.source.role) ||
-            request.source.localVersion is io.github.amichne.kast.relation.contract.ValueLocalVersion.Defined
+            (request.source.role == ValueRole.LocalBinding && request.source.localVersion is ValueLocalVersion.Defined)
     }
 
     private fun readPermittedRole(element: PsiElement, compiledFormal: Boolean): Refinement<Unit, ValueFlowRejection> {
         if (permitted() is Refinement.Rejected) return Refinement.Refined(Unit)
         if (owner is PsiMethod) return readJavaRole(owner, element)
+        if (request.source.role == ValueRole.LocalRead && request.source.localVersion is ValueLocalVersion.Defined)
+            return readVersionedUse(element)
         if (!compiledFormal) return readRole(element)
         unresolved(ValueFlowUnsupportedCause.EXTERNAL_CALL)
         return Refinement.Refined(Unit)
@@ -124,6 +127,25 @@ internal class IntellijValueFlowNative(
         return when (returned) {
             NativeJavaValueRead.Continued -> Refinement.Refined(Unit)
             NativeJavaValueRead.MatchedReturn -> sourceReturn()
+        }
+    }
+
+    private fun readVersionedUse(element: PsiElement): Refinement<Unit, ValueFlowRejection> {
+        val restored =
+            nativeLocalValueVersion(
+                definition = element,
+                execution = request.source.executionOwner,
+                context = receiverContext(request, scope, projection, allowance),
+                permit = ::permitted,
+            )
+        return when (restored) {
+            is Refinement.Refined ->
+                if (restored.value.proof == request.source.localVersion) readRole(element)
+                else Refinement.Rejected(ValueFlowRejection.STALE_SITE)
+            is Refinement.Rejected -> {
+                retained.unresolvedLocalVersion(restored.failure, element)
+                Refinement.Refined(Unit)
+            }
         }
     }
 

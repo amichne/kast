@@ -370,6 +370,8 @@ val semanticFilters =
         "*NativeBinaryResultValueTest",
         "*NativeConfiguredDestructuringTest",
         "*NativeLocalValueVersionTest",
+        "*NativeCapturedMutationTest",
+        "*NativeCapturedMutationLifecycleTest",
         "*NativeCallbackArgumentBindingTest",
         "*NativeCallbackInputTest",
         "*NativeRepeatedCallbackInputTest",

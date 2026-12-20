@@ -4,6 +4,7 @@ import io.github.amichne.kast.relation.contract.RelationEndpoint
 import io.github.amichne.kast.relation.contract.RelationReadPosition
 import io.github.amichne.kast.relation.contract.RelationRequest
 import io.github.amichne.kast.relation.contract.RelationSearchBoundary
+import io.github.amichne.kast.relation.contract.ValueCapturedAssignment
 import io.github.amichne.kast.relation.contract.ValueDeclarationIdentity
 import io.github.amichne.kast.relation.contract.ValueExecutionIdentity
 import io.github.amichne.kast.relation.contract.ValueExecutionOwner
@@ -230,9 +231,17 @@ internal fun ValueLocalVersion.storageBytes(g: QueryImpactRetainedGraph): Long =
                     .saturatedAdd(g.node(definition) { 0L })
                     .saturatedAdd(g.node(rhs) { 0L })
                     .saturatedAdd(
+                        when (val write = origin) {
+                            ValueLocalVersion.Origin.StraightLine -> 0L
+                            is ValueCapturedAssignment -> g.node(write) { write.capturedBytes(g) }
+                        }
+                    )
+                    .saturatedAdd(
                         g.node(end) {
                             when (val limit = end) {
                                 is ValueLocalVersion.End.BlockEnd -> g.node(limit.range) { 0L }
+                                is ValueLocalVersion.End.CapturedWrite ->
+                                    g.node(limit.write) { limit.write.capturedBytes(g) }
                                 is ValueLocalVersion.End.NextWrite ->
                                     g.node(limit.range) { 0L }.saturatedAdd(g.node(limit.rhs) { 0L })
                             }
@@ -240,6 +249,9 @@ internal fun ValueLocalVersion.storageBytes(g: QueryImpactRetainedGraph): Long =
                     )
             }
     }
+
+private fun ValueCapturedAssignment.capturedBytes(g: QueryImpactRetainedGraph): Long =
+    producer.storageBytes(g).saturatedAdd(g.node(declaration) { 0L }).saturatedAdd(g.node(assignment) { 0L })
 
 internal fun ValueDeclarationIdentity.storageBytes(g: QueryImpactRetainedGraph): Long =
     g.node(this) {
@@ -268,6 +280,7 @@ internal fun ValueTransfer.storageBytes(g: QueryImpactRetainedGraph): Long =
                     when (val proof = evidence) {
                         is ValueLoopTransfer ->
                             proof.iteration.storageBytes(g).saturatedAdd(g.node(proof.receiverKind) { 0L })
+                        is ValueCapturedAssignment -> proof.capturedBytes(g)
                         is ValueSourceTransfer -> proof.operation.storageBytes(g)
                         is io.github.amichne.kast.relation.contract.ValueJavaIntDivision ->
                             g.node(proof.inputRange) { 0L }
