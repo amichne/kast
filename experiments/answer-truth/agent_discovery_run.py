@@ -2,6 +2,7 @@
 
 import argparse
 import hashlib
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -11,18 +12,20 @@ import agent_navigation as study
 from agent_replication import REVISION
 
 ASSETS = study.DATA / "discovery-assets.tsv"
+LISTINGS = study.DATA / "listing-assets.tsv"
 SKILL = Path("agent-tools/skills/kast")
 FILES = ["SKILL.md", "recipes.md", "scripts/kast-recipe", "scripts/recipe-rejections.sh"]
 TOOL_CONDITIONS = (trial.Condition.INSTALLED, trial.Condition.LOCAL)
 
 
-def inventory(views: Path) -> str:
+def inventory(views: Path, *, listing: bool = False) -> str:
     rows = []
-    for condition in TOOL_CONDITIONS:
+    for condition in tuple(trial.Listing) if listing else TOOL_CONDITIONS:
+        description = trial.REVISED if condition == trial.Listing.REVISED else trial.DESCRIPTION
         for name in [*FILES, "help.txt"]:
             file = Path(condition) / name
             data = (views / file).read_bytes()
-            if name == "SKILL.md" and ("description: " + trial.DESCRIPTION) not in data.decode().splitlines():
+            if name == "SKILL.md" and ("description: " + description) not in data.decode().splitlines():
                 raise ValueError("Skill description drift")
             rows.append(f"{file}\t{hashlib.sha256(data).hexdigest()}\n")
     return "".join(rows)
@@ -42,13 +45,26 @@ def stage(views: Path, repo: Path, executable: Path, local: str) -> str:
     return inventory(views)
 
 
-def jobs(number: int, packet: study.Packet):
-    for runner, arm in trial.order(number):
+def listings(views: Path, candidate: Path) -> str:
+    if inventory(views) != ASSETS.read_text():
+        raise ValueError("Discovery assets changed")
+    original = views / trial.Condition.LOCAL
+    expected = (original / "SKILL.md").read_text().replace(trial.DESCRIPTION, trial.REVISED, 1)
+    if expected.encode() != candidate.read_bytes():
+        raise ValueError("Only the local skill description may differ")
+    for arm in trial.Listing:
+        shutil.copytree(original, views / arm)
+    (views / trial.Listing.REVISED / "SKILL.md").write_bytes(candidate.read_bytes())
+    return inventory(views, listing=True)
+
+
+def jobs(number: int, packet: study.Packet, *, listing: bool = False):
+    for runner, arm in trial.order(number, listing=listing):
         yield f"{packet.name}-{runner.name.lower()}-{arm}", runner, arm
 
 
-def prepare(root: Path, repo: Path, name: str) -> None:
-    if inventory(root / "views") != ASSETS.read_text():
+def prepare(root: Path, repo: Path, name: str, *, listing: bool = False) -> None:
+    if inventory(root / "views", listing=listing) != (LISTINGS if listing else ASSETS).read_text():
         raise ValueError("Menu files changed")
     source = root / "kast-target"
     study.oracle._require_revision(source, REVISION)
@@ -72,9 +88,9 @@ def prepare(root: Path, repo: Path, name: str) -> None:
                 or hashlib.sha256((path / "change.diff").read_bytes()).hexdigest() != digest):
             raise ValueError(f"Invalid control for {key}")
     run = root / "runs"
-    if any((run / key).exists() or (run / key).is_symlink() for key, _, _ in jobs(number, task)):
+    if any((run / key).exists() or (run / key).is_symlink() for key, _, _ in jobs(number, task, listing=listing)):
         raise FileExistsError(f"Session already exists for {task.name}")
-    for key, runner, arm in jobs(number, task):
+    for key, runner, arm in jobs(number, task, listing=listing):
         session = run / key
         (session / "home").mkdir(parents=True)
         (session / "look").symlink_to(Path(__file__).resolve().with_name("agent_navigation_session.py"))
@@ -89,10 +105,14 @@ if __name__ == "__main__":
     parser.add_argument("--kast-checkout", type=Path, required=True)
     action = parser.add_mutually_exclusive_group(required=True)
     action.add_argument("--stage", type=Path, metavar="LOCAL_EXECUTABLE", help="Create the views and print the manifest")
+    action.add_argument("--stage-listings", type=Path, metavar="SKILL_MD", help="Pin just the new description")
     action.add_argument("--prepare", metavar="PACKET")
+    parser.add_argument("--listing", action="store_true", help="Prepare the separate listing trial")
     parser.add_argument("--local", default=trial.LOCAL, help="Candidate revision with the same pinned assets")
     args = parser.parse_args()
     if args.stage:
         print(stage(args.root.resolve() / "views", args.kast_checkout.resolve(), args.stage.resolve(), args.local), end="")
+    elif args.stage_listings:
+        print(listings(args.root.resolve() / "views", args.stage_listings), end="")
     else:
-        prepare(args.root.resolve(), args.kast_checkout.resolve(), args.prepare)
+        prepare(args.root.resolve(), args.kast_checkout.resolve(), args.prepare, listing=args.listing)

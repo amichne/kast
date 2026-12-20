@@ -76,9 +76,9 @@ def main(session: Path, command: str) -> int:
         raise ValueError("Session already submitted")
     name, _, condition = session.name.rsplit("-", 2)
     if name.startswith("discover"):
-        from agent_discovery import Condition, request as discover
+        from agent_discovery import session_request
 
-        request = discover(session.parent.parent / "views", Condition(condition), command)
+        request = session_request(session.parent.parent / "views", name, condition, command)
     else:
         request = inspection(command, Arm(condition))
     env = (dict(HOME=str(session / "home"), PATH="/usr/local/bin:/usr/bin:/bin", LANG="C.UTF-8", LC_ALL="C.UTF-8")
@@ -97,9 +97,10 @@ def main(session: Path, command: str) -> int:
                 break
     limited = name.startswith("budget")
     with (session / "events").open("a+") as log:
-        if limited:
-            # Concurrent inspections share one allowance. Never start another after it runs out.
+        if limited or condition in {"previous", "revised"}:
+            # Serialize concurrent inspections for the byte allowance or the first-query measurement.
             fcntl.flock(log, fcntl.LOCK_EX)
+        if limited:
             log.seek(0)
             spent = sum(int(row.split("\t")[2]) for row in log)
             if spent >= SESSION_LIMIT:

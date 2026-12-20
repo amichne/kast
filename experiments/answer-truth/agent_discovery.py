@@ -20,14 +20,31 @@ DESCRIPTION = (
 )
 
 
+REVISED = (
+    "Find Kotlin and Java callers, overrides, implementations and edit impact in Gradle projects. "
+    "For a known declaration, run `kast uses --name NAME --file PATH --line LINE`. Add `--relation-in DIR` to "
+    "scope uses. Check calls and callable references. For a name alone, run `kast find NAME`. Read the skill "
+    "for relations, absence proofs, declared effects or a rejected call."
+)
+
+
+class Listing(StrEnum):
+    PREVIOUS = "previous"
+    REVISED = "revised"
+
+
 class Condition(StrEnum):
     SOURCE = "source"
     INSTALLED = "installed"
     LOCAL = "local"
 
 
-def order(number: int) -> list[tuple[study.Runner, Condition]]:
-    pattern = tuple(permutations(Condition))[(number - 1) % 6]
+type Menu = Condition | Listing
+
+
+def order(number: int, *, listing: bool = False) -> list[tuple[study.Runner, Menu]]:
+    patterns = tuple(permutations(tuple(Listing) if listing else tuple(Condition)))
+    pattern = patterns[(number - 1) % len(patterns)]
     return [(runner, condition) for runner, sequence in [(study.Runner.SOL, pattern), (study.Runner.LUNA, pattern[::-1])]
             for condition in sequence]
 
@@ -78,7 +95,7 @@ def choose(checkout: Path) -> tuple[study.Packet, ...]:
     return tuple(packets)
 
 
-def prompt(packet: study.Packet, condition: Condition) -> str:
+def prompt(packet: study.Packet, condition: Menu) -> str:
     instructions = (
         f"Rename two Kotlin functions and update every use within {edits.SOURCE}, including tests. "
         "The editor renames both declarations and their implicit receiver labels. You supply all calls "
@@ -89,8 +106,9 @@ def prompt(packet: study.Packet, condition: Condition) -> str:
         "No edits, builds, history, network, delegation or external inspections.\n"
     )
     if condition != Condition.SOURCE:
+        description = REVISED if condition == Listing.REVISED else DESCRIPTION
         instructions += (
-            f"Optional tool available via look — kast. Skill listing: {DESCRIPTION}\n"
+            f"Optional tool available via look — kast. Skill listing: {description}\n"
             "Open the skill with look skill or its command reference with look recipes. "
             "Use one Kast command per inspection without pipes.\n"
         )
@@ -108,7 +126,7 @@ def prompt(packet: study.Packet, condition: Condition) -> str:
     return instructions
 
 
-def request(views: Path, condition: Condition, command: str) -> study.Inspection:
+def request(views: Path, condition: Menu, command: str) -> study.Inspection:
     if condition == Condition.SOURCE:
         if command in ("skill", "recipes"):
             raise ValueError("Use a source inspection")
@@ -123,6 +141,36 @@ def request(views: Path, condition: Condition, command: str) -> study.Inspection
     if req.argv[:2] == ("kast", "uses"):
         return study.Inspection(req.kind, ("sh", str(folder / "scripts/kast-recipe"), *req.argv[1:]))
     return req
+
+
+def session_request(views: Path, name: str, condition: str, command: str) -> study.Inspection:
+    menu = Listing(condition) if condition in Listing else Condition(condition)
+    req = request(views, menu, command)
+    if isinstance(menu, Listing) and req.kind == "uses":
+        packet = next(p for p in study.plan(PLAN) if p.name == name)
+        return study.Inspection(command_label(packet, req), req.argv)
+    return req
+
+
+def command_label(packet: study.Packet, request: study.Inspection) -> str:
+    """Keep the matched target, never a participant's raw command."""
+    if request.kind != "uses":
+        return request.kind
+    flags = {}
+    args = iter(request.argv[3:])  # sh, the pinned script, uses
+    for token in args:
+        key, eq, value = token.partition("=")
+        if key == "--dispatch":
+            return "uses"
+        if key in ("--name", "--file", "--line"):
+            if key in flags:
+                return "uses"
+            flags[key] = value if eq else next(args, "")
+    candidate = flags.get("--file", "").removeprefix("./"), flags.get("--line"), flags.get("--name")
+    for label, target in zip(packet.labels, packet.targets, strict=True):
+        if candidate == tuple(target.rsplit(":", 2)):
+            return "uses." + label
+    return "uses"
 
 
 def qualify(root: Path, tasks: tuple[study.Packet, ...]) -> None:
@@ -163,4 +211,4 @@ if __name__ == "__main__":
         qualify(args.qualify.resolve(), plan)
     else:
         key, arm = args.prompt
-        print(prompt(next(t for t in plan if t.name == key), Condition(arm)), end="")
+        print(prompt(next(t for t in plan if t.name == key), Listing(arm) if arm in Listing else Condition(arm)), end="")
