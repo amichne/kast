@@ -25,6 +25,8 @@ Static uses alone cannot establish which tests execute a call. Run the tests to 
 
 If you only need declarations and uses within one module, run `kast find NAME --in DIR --relation-in DIR --fields lines,tests --max-uses 6` from the workspace root.
 Use the module directory for both flags. `--in` selects declarations. `--relation-in` limits uses and text matches.
+To check for an ignored input, run `kast find FIELD --in API --relation-in CONSUMER` with the directories that declare and read the field.
+In a complete result, check each declaration with no uses against the expected behavior. Following a shared helper only shows paths that already call it.
 For a workspace-wide search, including callers in other modules, run `kast find NAME...` from the workspace root.
 Add `--preview` for early matches on stderr. Wait for the final answer before claiming a use or absence.
 Each declaration has a file and line span, such as `src/A.kt lines 12-40`. Kast counts resolved uses and other text matches separately.

@@ -39,6 +39,13 @@ class AgentOnboardingTest(unittest.TestCase):
         self.assertIn("project declaration", lookup)
         self.assertIn("partial", lookup)
 
+    def test_skill_distinguishes_input_fields_from_their_existing_consumers(self):
+        text = (PLUGIN / "skills/kast/SKILL.md").read_text(encoding="utf-8")
+        lookup = text.split("#topic/declarations\n", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("kast find FIELD --in API --relation-in CONSUMER", lookup)
+        self.assertIn("no uses", lookup)
+        self.assertIn("complete", lookup)
+
     def test_codex_receives_bounded_context_with_absolute_paths(self):
         with tempfile.TemporaryDirectory(prefix="kast context $ literal ") as temporary:
             workspace = Path(temporary).resolve()
