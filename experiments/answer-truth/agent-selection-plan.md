@@ -70,3 +70,30 @@ reasoning about indirect execution can add. Neither is an agent arm or part of t
 * Keep helper-only files in either result, without consulting the JUnit map to improve a guess.
   Apply the same file scoring and test projections. Record these comparisons separately from the
   80 agent sessions. No participant receives these lists.
+
+## Following fixture construction
+
+Exploratory repeat defined during the first study, after eight complete groups and before any repeat.
+On `select07` eight files missed by Luna in the Kast arm accounted for 39 failing tests.
+Every one of those traces included a shared fixture constructor. A direct reference can lead to
+a helper, which can run while constructing fixtures for several other tests.
+
+Take **every** change with at least five failing files according to the previously fixed JUnit
+table, in its original order. This selects 06, 07, 09, 14, 16 and 20. No selection uses a Kast
+answer, a model's grade or a particular test name. These are unusually broad changes. There are
+no cases with zero failures in this subset. Do not tell participants about the filter.
+
+Run four fresh participants per change with the original prompts plus this advice for both arms.
+
+> Check shared setup as well as test bodies. Trace calls through helpers, property initializers and
+> fixture constructors to the tests that instantiate them. Follow those paths until you can account
+> for the test files, then check for unrelated matches.
+
+Use separate `selectF` identifiers. Start with source for Sol and Kast for Luna, then alternate
+across the six. Keep the tool example, optional use, checkout, time target and strict scoring.
+Give a timing reminder to wrap up at about 6 minutes 45 seconds if a session is still going.
+Keep the first submission. Compare each runner and arm on this subset with and without the new
+advice, including exact sets, missed and extra files, projected failures covered, tests selected,
+tool use and output tokens. The comparison is descriptive. It uses the same cases twice, different
+agents and a shared warm Host. The guidance was designed after looking at a miss. Do not pool repeats,
+run a new significance test or choose the best pass per change.
