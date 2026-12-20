@@ -251,8 +251,11 @@ Each file lists the lines of its uses, with the context when it is not ordinary 
 The recipe reads one `kast query sites` report. Use that command when you need each site's column and line text.
 The command omits documentation links and imports, and counts them on its `Left out:` line.
 A callable reference such as `::build` or `PartEvent::content` passes the function as a value and does not call it.
-The command lists these apart, under `Callable references`, by file and line. With `--json`, read `callable_reference_sites`.
+The first line counts listed callable references separately, even when there are zero other sites.
+Their files and lines appear under `Callable references`. For an editor that takes one location at a time,
+read the `file` and `line` of each entry in both `uses` and `callable_reference_sites` from `--json`.
 A label such as `this@build` or `return@build` names the function's scope and does not call it. The command omits these and counts them as labels.
+When renaming a function, inspect those labels in source and update any that rely on its old name. Compile the change and run the relevant tests.
 The scope flags are `--relation-in`, `--relation-source-set`, `--relation-sources=production|test|all`, and
 `--relation-generated=exclude|include`.
 

@@ -19,6 +19,7 @@ Add `--relation-in DIR` to limit the search for uses. Reuse a complete result, i
 For an exact declaration, leave `--dispatch` off. A call through an interface may resolve to a different declaration.
 Check implicit calls such as `items[key]` for `get`. A repeated line number can mean two calls to edit on that line.
 When reviewing a migration, compare full `path:line` pairs. Add missing callers from `uses` and remove unrelated callers using their paths in the plan.
+For renames, check the separate callable references even when the site count is zero. With `--json`, read both `uses` and `callable_reference_sites`.
 When choosing tests, follow calls through helpers, property initializers and fixture constructors to the tests that use them.
 Static uses alone cannot establish which tests execute a call. Run the tests to confirm.
 

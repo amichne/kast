@@ -466,6 +466,31 @@
     "uses_total": 2,
     "accounted": "b.kt:1:8\nb.kt:2:8"
   },
+  "7a8b0a7938ee12f204743ce3": {
+    "completeness": {
+      "state": "COMPLETE",
+      "failures": 0,
+      "omissions": 0,
+      "total": 2,
+      "excluded_callback_calls": 4,
+      "gaps": []
+    },
+    "uses": [],
+    "callable_reference_sites": [
+      {
+        "file": "a.kt",
+        "line": 5
+      },
+      {
+        "file": "b.kt",
+        "line": 7
+      }
+    ],
+    "documentation_links": 0,
+    "import_lines": 0,
+    "callable_references": 2,
+    "labels": 0
+  },
   "83dd3e03595087b20db5464b": {
     "completeness": {
       "state": "COMPLETE",
