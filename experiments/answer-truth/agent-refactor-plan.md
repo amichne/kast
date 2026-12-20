@@ -62,3 +62,19 @@ the first submission and in total. Record editor and build feedback separately. 
 who skip optional Kast. This is a controlled two-rename task with a line editor in a single module.
 It cannot estimate billing, general repair success or wall time. Reuse of builds precludes
 latency comparisons.
+
+## Editor correction before the first session
+
+On 20 December, the first 11 reference edits passed, but the twelfth failed. Renaming
+`ValueCallbackInputFailure.canonicalProjection` left the implicit receiver label
+`this@canonicalProjection` unresolved at `ValueCallbackInputFailure.kt:89`. That label
+is part of the declaration's implementation. It is neither a call nor a callable reference.
+The failed control produced SHA-256
+`edf2ba826c1f32d5c1861c9990ebe3fa8c7652091123d55c2de90592e407bb40`.
+
+The common editor now updates a receiver label used as the subject of a `when` on the
+first line of a function body. This covers the one such label in the selected declarations.
+The instructions tell both groups that the editor handles these labels. Agents still supply
+all calls and callable references. Recheck all 18 controls under this rule before inviting
+participants, reusing only byte-identical diffs. Keep the same declarations, order, primary
+outcome and analysis. No agent had seen any task in this stage when the editor changed.

@@ -70,6 +70,21 @@ class RefactorTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             edits.change(self.tree, self.plan, self.correct)
 
+    def test_declaration_edit_preserves_implicit_receiver_in_the_first_when_subject(self):
+        self.make(self.main, "fun X.use() = 1\nfun Y.use() = build {\n"
+                  "    when (val y = this@use) { else -> y }\n}\n"
+                  "fun Z.use() = build {\n    when (this@use) { else -> 1 }\n}\n")
+        patch = edits.change(self.tree, self.plan, "A -\nB -\n")
+        self.assertIsInstance(patch, edits.Change)
+        self.assertIn("+    when (val y = this@useForB)", patch.diff)
+        self.assertEqual(patch.diff.count("this@useForB"), 1)
+        self.assertNotIn("this@useForA", patch.diff)
+        self.make(self.main, 'fun X.use() = 1\nfun Y.use() = build {\n    val msg = "this@use"\n}\n')
+        unchanged = edits.change(self.tree, self.plan, "A -\nB -\n")
+        self.assertNotIn("this@useForB", unchanged.diff)
+        for arm in study.Arm:
+            self.assertIn("this@name", edits.prompt(self.plan, arm))
+
     def test_no_correct_answers_are_in_the_plan_or_prompt(self):
         for arm in study.Arm:
             task = edits.prompt(self.plan, arm)

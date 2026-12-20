@@ -151,6 +151,11 @@ def change(checkout: Path, packet: study.Packet, text: str) -> Change | Rejected
             if not header or header["name"] != name:
                 raise ValueError(f"Unexpected declaration at {path}:{line}")
             end = header.end("name")
+            # The pinned inventory has one implicit receiver label, on the first body line.
+            # Match just a when subject so nearby overloads and strings remain untouched.
+            if current.rstrip().endswith("{") and line < len(lines):
+                subject = rf"^(\s*when\s*\(\s*(?:val\s+\w+\s*=\s*)?this@{re.escape(name)})(?=\s*\))"
+                lines[line] = re.sub(subject, rf"\g<1>For{label}", lines[line], count=1)
         else:
             hits = occurrences(current, name)
             if len(hits) != 1:
@@ -168,7 +173,8 @@ def prompt(packet: study.Packet, arm: study.Arm) -> str:
     scope = SOURCE.parent
     text = (
         f"Rename two Kotlin functions and every use of each within {SOURCE}, including tests. "
-        "A line editor will rename the two declarations for you. Select all call sites and callable references "
+        "A line editor handles both declarations and their implicit this@name receiver labels. "
+        "Select all call sites and callable references "
         "(::name) for each, leaving unrelated same-name functions untouched. Use static binding. "
         "Only inspect the original checkout via look. Source tools include rg, sed, git grep and python3. "
         "No edits, external commands, history, builds, network or delegation outside this interface."
