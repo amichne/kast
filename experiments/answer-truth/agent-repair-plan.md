@@ -126,3 +126,53 @@ Report completion, paired exchange ratios and actual uptake descriptively,
 with a separate breakdown for pairs where both succeeded. This is an
 exploratory comparison on a deliberately selected sample. It is separate from
 the four primary tests above.
+
+## Independent screen for harder changes
+
+Added on December 20 while grading the first six main issues, before enrolling
+any of these additional issues. Sol was still completing every source-only
+attempt on the first two main issues. In the third issue it had passed both
+of its graded source attempts. A common name had caused six rejected lookups
+on issue two. A library type had led to three partial lookups on issue four.
+On issue five, one broad request reached the 180-second limit.
+
+Use two earlier snapshots of KotlinPoet. This lets us evaluate work on larger
+APIs that already exist in the main study's source. Look at first-parent
+changes in the module from [April 2025](https://github.com/square/kotlinpoet/tree/0df47ed8ec4e9e061bde6fdc2628a514ec075a29)
+to [the second snapshot](https://github.com/square/kotlinpoet/tree/8043fff840f2f605fed7a4f23f2d4e30634ad502)
+and from there through [the import fix](https://github.com/square/kotlinpoet/commit/03fd315eedfbeda38f61bbc604d34228aa57c49d).
+Keep independent changes with at least 20 added or deleted lines in common
+and JVM production code combined and at least one JVM behavioral test.
+Exclude changes already in the main study, a follow-on to context parameters
+that needs the first change, and a deprecation whose test changes only suppress
+warnings. The companion block fix uses one line of patch context to apply
+across a change to a nearby deprecation message.
+
+- The first snapshot covers context parameters, reflection on recursive type
+  bounds and the conversion of multiline functions to expression bodies.
+- The second covers annotations on types, backing fields, multi-field value
+  classes, equality of recursively bounded type variables and companion blocks.
+
+Use the Gradle setup from the main study's KotlinPoet revision to build both.
+Check the Git tree ID of `kotlinpoet/src` against each upstream snapshot. The
+older suite also needs Truth 1.4.5 and two test-only [warning suppressions](https://github.com/square/kotlinpoet/commit/9c866ffbda5d3f0ecabfe544c13f2614daec0fde)
+for explicit Java types. The initial JVM suites passed 890 and 929 tests
+respectively, each with 40 skips. Apply the same control and verification
+rules as in the main study. Record any issue that cannot pass the controls.
+
+First run three source-only attempts for **each** runner on every qualified
+issue. Select every issue with at least one failed Sol attempt. Keep the
+selection runs separate from the comparison. For each selected issue, use
+three fresh rounds of both runners with these conditions.
+
+1. Source tools alone.
+2. Requested use with the guide to reading examples from the earlier follow-up.
+3. Requested use with a shorter guide. It names the editable module, asks
+   for an existing project symbol and shows `--fields lines,tests --max-uses 3`.
+
+Rotate the conditions within each runner as above. Use the same public
+compilation check, budgets, hidden JVM suite and text measure for all three.
+Compare both guides against fresh source attempts and one another. Report
+these data descriptively, separately from the original sample and its
+follow-up. The shorter guide changes several things together. We cannot
+attribute a difference to the output limit alone.
