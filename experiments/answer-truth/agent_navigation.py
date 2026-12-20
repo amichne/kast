@@ -107,7 +107,7 @@ class Exposure:
 SEMANTIC = {"uses", "query", "find", "callers", "implementations", "callees", "walk"}
 INFORMATION = {"status", "help", "--help", "--version"}
 REVIEW_PASSES = ("review", "clear")
-KAST_STAGES = ("select", "replica")
+KAST_STAGES = ("select", "replica", "refactor")
 TOKENIZED = (*REVIEW_PASSES, *KAST_STAGES)
 RELATION_MODULE = "kotlin/engine/relation/contract"
 

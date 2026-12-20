@@ -62,6 +62,10 @@ def host_settings(root: Path, workspace: Workspace) -> dict[str, str]:
 
 
 def main(session: Path, command: str) -> int:
+    if session.name.startswith("refactor") and command in {"check", "submit"}:
+        from agent_refactor_check import receive
+
+        return receive(session, command)
     answer = session / "answer"
     if command == "submit":
         with answer.open("x") as dest:

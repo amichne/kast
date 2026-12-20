@@ -9,6 +9,7 @@ from pathlib import Path
 
 import agent_migrations as migrations
 import agent_navigation as study
+import agent_refactor as refactor
 import agent_replication as replica
 import agent_review as review
 import agent_selection as selection
@@ -34,6 +35,10 @@ def instructions(name: str) -> tuple[int, dict[Arm, str]]:
         for i, packet in enumerate(review.packets(proposals, clarified=name.startswith("clear"))):
             if packet.name == name:
                 return i, {arm: review.prompt(packet, proposals, arm) for arm in Arm}
+    if name.startswith("refactor"):
+        for i, packet in enumerate(study.plan(refactor.TASKS)):
+            if packet.name == name:
+                return i, {arm: refactor.prompt(packet, arm) for arm in Arm}
     if name.startswith("replica"):
         _, proposals, packets = replica.frozen()
         for i, packet in enumerate(packets):
