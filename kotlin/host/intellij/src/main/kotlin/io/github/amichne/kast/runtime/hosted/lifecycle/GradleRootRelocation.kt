@@ -12,10 +12,11 @@ internal class GradleRootRelocation(private val from: String, private val to: St
     private val replacement = Regex.escapeReplacement(to)
     private val donorSegments = from.trimEnd('/').split('/')
 
-    private val escaped = xmlEscaped(from)
-    private val xml: GradleRootRelocation? by
+    private val xml: GradleRootRelocation by
         lazy(LazyThreadSafetyMode.NONE) {
-            if (escaped == from) null else GradleRootRelocation(escaped, xmlEscaped(to))
+            val source = xmlEscaped(from)
+            val target = xmlEscaped(to)
+            if (source == from && target == to) this else GradleRootRelocation(source, target)
         }
 
     fun text(value: String): String {
@@ -27,13 +28,29 @@ internal class GradleRootRelocation(private val from: String, private val to: St
      * The same move for an XML document. IntelliJ escapes the markup characters of a path in attributes and text, but
      * not in the CDATA that holds the tracker state, so a root with such characters moves in both forms.
      */
-    fun xmlText(value: String): String = text(xml?.text(value) ?: value)
+    fun xmlText(value: String): String {
+        val encoded = xml
+        if (encoded === this || "<![CDATA[" !in value) return encoded.text(value)
+        return buildString(value.length) {
+            var start = 0
+            for (section in CDATA.findAll(value)) {
+                append(encoded.text(value.substring(start, section.range.first)))
+                append(text(section.value))
+                start = section.range.last + 1
+            }
+            append(encoded.text(value.substring(start)))
+        }
+    }
 
     /** The donor directory that `$PROJECT_DIR$/..` repeated names; the match itself when it climbs past the top. */
     private fun outsideDonor(match: MatchResult): String {
         val climbs = match.groupValues[1].length / PARENT_STEP.length
         val kept = donorSegments.size - climbs
-        return if (kept < 2) match.value else donorSegments.subList(0, kept).joinToString("/")
+        return when {
+            kept < 1 -> match.value
+            kept == 1 -> "/"
+            else -> donorSegments.subList(0, kept).joinToString("/") + match.groupValues[2]
+        }
     }
 
     private companion object {
@@ -42,6 +59,7 @@ internal class GradleRootRelocation(private val from: String, private val to: St
 
         const val PARENT_STEP = "/.."
         const val PROJECT_DIR_ESCAPE = "\$PROJECT_DIR\$/.."
-        val PROJECT_ESCAPE = Regex("""\${'$'}PROJECT_DIR\${'$'}((?:/\.\.)+)(?=[/\\;:"'\s<>&!]|$)""")
+        val PROJECT_ESCAPE = Regex("""\${'$'}PROJECT_DIR\${'$'}((?:/\.\.)+)(/|(?=[\\;:"'\s<>&!]|$))""")
+        val CDATA = Regex("""<!\[CDATA\[.*?]]>""", RegexOption.DOT_MATCHES_ALL)
     }
 }

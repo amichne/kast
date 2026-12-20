@@ -17,11 +17,33 @@ Keep compatible Gradle transforms and their file modification times intact. A sc
 
 If a restore changes the times of cached JARs, import still keeps the library indexes of each JAR whose bytes match the digest that export recorded.
 
-## Private checkouts at a fixed path
+<a id="private-checkouts-at-a-fixed-path"></a>
 
-The shared cloud image continues to use the default index-only export. For a private cache with the same canonical checkout path on both machines, use [the prepared export](../../docs/public/reuse-index.mdx#reuse-the-gradle-model-at-the-same-path). Prepare the workspace after setting the Gradle home, JVM, import environment and user properties, including the trust store. Recreate those inputs before the recipient's first request. Changing `gradle.properties` during setup can require a fresh Gradle import.
+## Reuse a private Gradle model at another checkout path
 
-Use `kast index export --include-project --output prepared.zip --json` and check `manifest.project.root`. Restore with the ordinary `kast index import --input prepared.zip`. A different checkout receives only the portable indexes. Keep this file out of public images.
+The shared image contains a portable index. A trusted producer can also save a [prepared archive](../../docs/public/reuse-index.mdx#reuse-the-gradle-model-across-checkout-paths) in private storage. It includes absolute project paths and Gradle model data. Keep it out of public images.
+
+Pin the same `CLOUD_SEED_IMAGE` on both machines. Its Kast build must support version 3 archives. Set the Gradle home, JVM, import environment and user properties, including the trust store, before preparing the producer. Use matching settings on the recipient.
+
+```bash
+# Producer, after the usual cloud restore
+kast workspace wait
+kast index export --include-project --output "$HOME/prepared.zip" --json
+
+# Fresh session, after copying that private ZIP, before the first request
+config/cloud-seed/kast-cloud-seed restore --private-index "$HOME/prepared.zip"
+kast workspace wait
+```
+
+Check for `manifest.schemaVersion` 3 and `manifest.buildInputs` in the export result. The private option downloads the Gradle layers, skips the public index layer and imports your ZIP without deleting it. If Kast and the dependencies are already installed, use just `kast index import --input "$HOME/prepared.zip"`.
+
+At a different checkout path, matching Gradle build files let Kast move the model to the new root. The Host checks the import identity, tracked inputs, libraries, JDKs and source roots before reusing it. A different build or an older archive gets only the portable index at a new path. A damaged archive fails import. Choose the default index for builds that configure themselves differently based on the checkout path.
+
+Reusing a model skips the Gradle import that would create generated sources. For example, the Kast build generates Kotlin DSL accessors in `build-logic/build/generated-sources`. Restore matching generated sources separately when analysis needs them, or use the default index to run Gradle.
+
+After the first wait at a new path, check the recipient container's `state/log/idea.log`. A successful move logs `kast_gradle_model_relocation outcome=RELOCATED`. Look for `kast_managed_import_reuse outcome=CURRENT` in the same startup to confirm that the Host accepted the model. The `verify` command checks library and JDK index reuse, which can succeed even after a fresh Gradle import.
+
+The [checkout benchmark](../../docs/reviews/relocatable-gradle-index.md) compares all three archive versions on the Kast repository and repeats the comparison with identical generated sources.
 
 ## Publish
 
@@ -72,7 +94,7 @@ cd /home/user/kast && config/cloud-seed/kast-cloud-seed restore
 
 `restore` also writes a trust store to the Gradle home's `gradle.properties`. Kast's Gradle daemon runs on Kast's own runtime, which does not trust the CA of the session's network gateway, so without it Gradle cannot download a dependency that the seed lacks. The trust store comes from `JAVA_TOOL_OPTIONS`. The setup script runs before the session sets that variable, so there `restore` uses `/etc/ssl/certs/java/cacerts`, which already holds the gateway CA. `verify` fails with `TRUST_STORE_MISSING` where that file exists and the Gradle home names no trust store.
 
-The session's first query still imports the Gradle project and indexes the checkout's own files. Those files are new to the index, because a fresh clone gives every file a new modification time.
+With the default public index the session's first query still imports the Gradle project. Every fresh clone needs a scan of its own source files.
 
 ## Measured cost
 

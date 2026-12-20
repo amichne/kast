@@ -64,7 +64,7 @@ class WorkspaceIndexCommandTest {
     }
 
     @Test
-    fun `only version two binds a prepared project to the donor path`() {
+    fun `a version two project binds to its donor without relocation evidence`() {
         val root = Path.of("/workspace/project")
         val storage = IndexStorage(ContainerPlatform.LINUX_X64, "263.1", "a".repeat(64))
         val project = IndexProject(root.toString(), "c".repeat(64))
@@ -81,6 +81,7 @@ class WorkspaceIndexCommandTest {
         assertEquals("2", fields["manifest.schemaVersion"])
         assertEquals("/workspace/project", fields["manifest.project.root"])
         assertEquals("c".repeat(64), fields["manifest.project.sha256"])
+        assertFalse("manifest.buildInputs" in fields)
         for (invalid in
             listOf(
                 manifest.copy(schemaVersion = 1),
@@ -88,6 +89,35 @@ class WorkspaceIndexCommandTest {
                 manifest.copy(project = null),
                 manifest.copy(project = project.copy(root = "/workspace/../project")),
                 manifest.copy(project = project.copy(sha256 = "invalid")),
+            )) assertEquals(Refinement.Rejected(IndexArtifactDefect.MANIFEST_INVALID), admitIndexManifest(invalid))
+    }
+
+    @Test
+    fun `only version three carries a build digest and it requires an identified project`() {
+        val root = Path.of("/workspace/project")
+        val manifest =
+            WorkspaceIndexManifest(
+                IndexStorage(ContainerPlatform.LINUX_X64, "263.1", "a".repeat(64)),
+                "/s",
+                "/g",
+                ContainerId.forWorkspace(root).text,
+                LIFETIME,
+                project = IndexProject(root.toString(), "c".repeat(64)),
+                buildInputs = "d".repeat(64),
+            )
+        val fields = encoded(WorkspaceIndexExport.Exported(manifest, "/out.zip"))
+        assertEquals("3", fields["manifest.schemaVersion"])
+        assertEquals("/workspace/project", fields["manifest.project.root"])
+        assertEquals("d".repeat(64), fields["manifest.buildInputs"])
+        for (invalid in
+            listOf(
+                manifest.copy(schemaVersion = 1, project = null),
+                manifest.copy(schemaVersion = 2),
+                manifest.copy(schemaVersion = 4),
+                manifest.copy(project = null),
+                manifest.copy(donor = "b".repeat(64)),
+                manifest.copy(buildInputs = null),
+                manifest.copy(buildInputs = "invalid"),
             )) assertEquals(Refinement.Rejected(IndexArtifactDefect.MANIFEST_INVALID), admitIndexManifest(invalid))
     }
 

@@ -5,9 +5,9 @@
 #   kast-cloud-seed produce SOURCE OUTPUT   Inside a fresh container whose HOME is the cloud session's
 #                                           HOME, prepare a copy of the checkout SOURCE, export its
 #                                           index, and write the image layers and manifest to OUTPUT.
-#   kast-cloud-seed restore                 In a cloud session, download the seed image, install the
-#                                           Kast build it was made with, restore the Gradle home, and
-#                                           import the index. Run it from the setup script.
+#   kast-cloud-seed restore [--private-index ZIP]
+#                                           Install the seed's Kast build and restore its Gradle home.
+#                                           A trusted private ZIP replaces the public index download.
 #   kast-cloud-seed restore-index [CHECKOUT] Download only the portable index for an existing Kast
 #                                           installation. Leave the Gradle home and trust settings alone.
 #   kast-cloud-seed verify CHECKOUT         After restore, prepare CHECKOUT and require that no
@@ -15,7 +15,7 @@
 #
 # Settings (each optional):
 #   CLOUD_SEED_IMAGE   image reference; default ghcr.io/amichne/kast-cloud-seed:latest
-#   CLOUD_SEED_TEMP    directory for downloaded layers; default a new directory under TMPDIR
+#   CLOUD_SEED_TEMP    parent directory for downloaded layers; defaults to TMPDIR
 #   CLOUD_SEED_FROM    produce starts from this earlier seed; unset, or CLOUD_SEED_COLD=1, starts cold
 set -euo pipefail
 
@@ -341,11 +341,15 @@ seed_open() {
   fi
 }
 
-# Downloads the layers of the opened seed in parallel into TEMP, checks each digest, and unpacks it
-# at /: the Gradle home, and the index at $seed_dir.
+# Format 2 places the portable index last. A supplied private archive needs only the Gradle layers.
 seed_layers() {
-  local temp=$1 digest pid
+  local temp=$1 selection=${2:-all} digests digest pid
   local -a pids=()
+  digests=$(jq -er --arg selection "$selection" '
+    .layers | select(type == "array" and length >= 2) |
+    if $selection == "gradle" then .[:-1] else . end |
+    map(.digest) | select(all(.[]; test("^sha256:[0-9a-f]{64}$"))) | .[]' <<<"$manifest") \
+    || fail "SEED_LAYERS_INVALID: expected Gradle layers followed by the index in $image"
   while read -r digest; do
     (
       registry_get "blobs/$digest" '*/*' > "$temp/${digest#sha256:}.tar.gz"
@@ -356,17 +360,17 @@ seed_layers() {
       rm -f "$temp/${digest#sha256:}.tar.gz"
     ) &
     pids+=($!)
-  done < <(jq -r '.layers[].digest' <<<"$manifest")
+  done <<<"$digests"
   for pid in "${pids[@]}"; do wait "$pid" || fail "SEED_LAYER_FAILED: a layer of $image did not restore"; done
 }
 
-# Imports the restored index for WORKSPACE and removes the artifact.
+# Remove only our own copy from the image. The caller owns an explicitly supplied file.
 seed_import() {
   local document index=${2:-$seed_dir/kast-index.zip}
   document=$("$kast" index import --workspace "$1" --input "$index" --json) \
     || fail "KAST_IMPORT_FAILED: $document"
   echo "$document"
-  rm -f "$index"
+  if (( $# == 1 )); then rm -f "$index"; fi
 }
 
 open_current_seed() {
@@ -441,10 +445,18 @@ restore_index() {
 
 restore() {
   require curl jq python3 sha256sum tar
-  local start=$SECONDS
+  local start=$SECONDS selection=all temp
+  local -a index=()
+  if (( $# )); then
+    [[ $# == 2 && $1 == --private-index ]] || fail "USAGE: kast-cloud-seed restore [--private-index ZIP]" 2
+    [[ -f $2 && -r $2 ]] || fail "PRIVATE_INDEX_MISSING: expected a readable archive at $2" 2
+    selection=gradle
+    index=("$2")
+  fi
   open_current_seed full
-  local temp=${CLOUD_SEED_TEMP:-$(mktemp -d "${TMPDIR:-/tmp}/kast-cloud-seed.XXXXXX")}
-  mkdir -p "$temp"
+  local parent=${CLOUD_SEED_TEMP:-${TMPDIR:-/tmp}}
+  mkdir -p "$parent"
+  temp=$(mktemp -d "$parent/kast-cloud-seed.XXXXXX")
   # The path is fixed now: the trap runs after this function's locals are gone.
   # shellcheck disable=SC2064
   trap "rm -rf -- $(printf '%q' "$temp")" EXIT
@@ -462,7 +474,7 @@ restore() {
   local install_pid=$!
 
   local download=$SECONDS
-  seed_layers "$temp"
+  seed_layers "$temp" "$selection"
   download=$(elapsed "$download")
   wait "$install_pid" || { cat "$temp/install.log" >&2; fail "KAST_INSTALL_FAILED: Kast $seed_build"; }
   installer=$(elapsed "$installer")
@@ -471,7 +483,7 @@ restore() {
 
   trust_store
   local imported=$SECONDS
-  seed_import "$repository"
+  seed_import "$repository" "${index[@]}"
   imported=$(elapsed "$imported")
   echo "kast-cloud-seed restore image=$image build=$seed_build downloadSeconds=$download installSeconds=$installer importSeconds=$imported seconds=$(elapsed "$start")"
 }
@@ -499,8 +511,8 @@ verify() {
 case ${1:-} in
   container-tools) container_tools ;;
   produce) produce "${@:2}" ;;
-  restore) restore ;;
+  restore) restore "${@:2}" ;;
   restore-index) restore_index "${@:2}" ;;
   verify) verify "${@:2}" ;;
-  *) fail "USAGE: kast-cloud-seed container-tools | produce SOURCE OUTPUT | restore | restore-index [CHECKOUT] | verify CHECKOUT" 2 ;;
+  *) fail "USAGE: kast-cloud-seed container-tools | produce SOURCE OUTPUT | restore [--private-index ZIP] | restore-index [CHECKOUT] | verify CHECKOUT" 2 ;;
 esac
