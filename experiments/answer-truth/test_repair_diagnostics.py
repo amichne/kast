@@ -10,6 +10,32 @@ from test_agent_repairs import attempt
 
 
 class DiagnosticTest(unittest.TestCase):
+    def test_setup_keeps_the_same_pairs_and_counts_help_requests_as_actions(self):
+        source = replace(attempt("one", 1, Runner.SOL, "source", 50), id="r011a")
+        asked = replace(attempt("one", 1, Runner.SOL, "directed", 65, False), id="r011b",
+                        launch=7, semantic=10, queries="help=0,help=0", shell=40)
+        calls = [study.Command(asked.id, asked.task, i, "help", 0, "help", 1, "-", 1, 5, 0)
+                 for i in (2, 3)]
+        lines = diagnostics.setup_rows([asked, source], calls)
+        self.assertEqual(lines, [
+            "SOL directed 1 1 0 all 50 65 +15 +30.0% +30.0%",
+            "SOL directed 1 1 0 less_instructions 45 55 +10 +22.2% +22.2%",
+            "SOL directed 1 1 0 less_instructions_and_help_replies 45 45 +0 +0.0% +0.0%",
+        ])
+        with self.assertRaises(ValueError):
+            diagnostics.setup_rows([source, asked], calls[:-1])
+        with self.assertRaises(ValueError):
+            diagnostics.setup_rows([asked], calls)
+
+    def test_setup_distinguishes_total_and_paired_changes(self):
+        rows = [replace(attempt("one", k, Runner.LUNA, policy, tokens), id=f"r01{k}{tag}")
+                for k, costs in [(1, (100, 50)), (2, (1000, 1500))]
+                for tokens, tag, policy in zip(costs, "ab", ("source", "optional"), strict=True)]
+        lines = diagnostics.setup_rows(rows[::-1], [])
+        self.assertEqual(lines[0], "LUNA optional 2 2 2 all 1100 1550 +450 +40.9% -13.4%")
+        with self.assertRaises(ValueError):
+            diagnostics.setup_rows(rows[:-1], [])
+
     def test_pair_report_labels_one_sided_success_and_empty_subsets(self):
         rows = [attempt("one", n, model, policy, 50 if policy == "source" else 100,
                         policy != "directed" or n > 1)

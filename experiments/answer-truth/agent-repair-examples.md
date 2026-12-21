@@ -167,9 +167,30 @@ raw email without an explicit sender or recipient.
   The geometric mean, `sqrt((9034 / 7555) * (8537 / 10031))`, grew by
   0.9%. This comparison leaves out the failed repair and all its text.
 
-For the whole main study, `python3 repair_diagnostics.py --pairs` separates
+For the whole main study, `python3 repair_diagnostics.py --cutoff --pairs` separates
 pairs where both, only one or neither patch verified. Each pair appears
 once per comparison. The token differences add up. The percentages do not.
+
+### How much of this change came from setup?
+
+On this issue the requested group received 696 instruction tokens per run
+and the source group received 573. That accounts for 369 extra tokens over
+three pairs. Two requested agents opened Kast help, which returned 642
+tokens each. Together those two recorded costs explain 1,653 of the
+4,744 extra tokens. The remaining difference includes searches, edits,
+checks and a failed submission.
+
+| Text counted on the same six attempts | Source | Requested | Difference | Change in total | Paired change |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Full exchange | 24,352 | 29,096 | +4,744 | +19.5% | +20.1% |
+| Exclude instructions | 22,633 | 27,008 | +4,375 | +19.3% | +20.1% |
+| Exclude instructions and help replies | 22,633 | 25,724 | +3,091 | +13.7% | +14.6% |
+
+Run `python3 repair_diagnostics.py --cutoff --setup` for both runners across
+the completed issues and the separate extension. Each row keeps the grades
+and the commands that requested help. The subtraction cannot tell us how
+an agent would have worked under different instructions. The interface
+does not expose provider-loaded tool definitions or billing.
 
 ## What to check in the records
 

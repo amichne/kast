@@ -5,6 +5,7 @@ import csv
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
+from statistics import geometric_mean
 
 import agent_repairs as study
 import date_repairs
@@ -169,6 +170,42 @@ def token_parts(a: study.Attempt, commands: list[study.Command]) -> dict[str, in
     return parts
 
 
+def setup_rows(rows: list[study.Attempt], commands: list[study.Command]) -> list[str]:
+    """Subtract only recorded text. Keep actual attempts, including failures and help requests."""
+    study.check_commands(rows, commands)
+    by_id = defaultdict(list)
+    for c in commands:
+        by_id[c.id].append(c)
+    arms = defaultdict(dict)
+    for a in rows:
+        group = arms[Runner((a.model, a.effort)), a.policy]
+        key = a.task, a.round
+        if key in group or a.policy not in study.POLICIES:
+            raise ValueError(f"Unexpected assignment at {a.id}")
+        parts = token_parts(a, by_id[a.id])
+        rest = a.total - parts["instructions"]
+        group[key] = a.verified, (a.total, rest, rest - parts["kast_help"])
+    result = []
+    for runner in Runner:
+        source = arms[runner, "source"]
+        for policy in ("directed", "optional"):
+            treatment = arms[runner, policy]
+            if not treatment:
+                continue
+            if source.keys() != treatment.keys():
+                raise ValueError(f"Unmatched {runner.name} {policy} attempts")
+            passed = [sum(verified for verified, _ in group.values()) for group in (source, treatment)]
+            for i, label in enumerate(("all", "less_instructions", "less_instructions_and_help_replies")):
+                pairs = [(source[k][1][i], treatment[k][1][i]) for k in source]
+                if any(min(pair) <= 0 for pair in pairs):
+                    raise ValueError("Every pair must have measured text after subtraction")
+                left, right = map(sum, zip(*pairs, strict=True))
+                ratio = geometric_mean(b / a for a, b in pairs)
+                result.append(f"{runner.name} {policy} {len(pairs)} {passed[0]} {passed[1]} "
+                              f"{label} {left} {right} {right-left:+d} {right/left-1:+.1%} {ratio-1:+.1%}")
+    return result
+
+
 def related(run: str, rows: list[study.Attempt]) -> list[study.Attempt]:
     """Keep the requested run first, then show the other assignments in the same block."""
     selected = next((a for a in rows if a.id == run), None)
@@ -259,7 +296,7 @@ def pair_rows(main: list[study.Attempt]) -> list[str]:
 
 
 def report(directory: Path = study.DATA, run: str | None = None, tokens: bool = False,
-           pairs: bool = False, cutoff: bool = False) -> None:
+           pairs: bool = False, cutoff: bool = False, setup: bool = False) -> None:
     def table(name: str) -> list[Row]:
         with (directory / name).open(encoding="utf-8", newline="") as file:
             return list(csv.DictReader(file, delimiter="\t"))
@@ -268,7 +305,7 @@ def report(directory: Path = study.DATA, run: str | None = None, tokens: bool = 
     partial = []
     if cutoff:
         main, partial = study.split_cutoff(main)
-        print("Enrollment closed. Pairs use 16 complete issues. Extension has two rounds reported separately.")
+        print("Enrollment closed. The main comparison uses 16 complete issues. The extension has two rounds.")
     if pairs:
         print("Runner treatment verified pairs source_tokens treatment_tokens difference paired_change")
         print(*pair_rows(main), sep="\n")
@@ -287,6 +324,14 @@ def report(directory: Path = study.DATA, run: str | None = None, tokens: bool = 
     commands = [c for stem in samples
                 for c in study.records(directory / f"{stem}-queries.tsv", study.Command)]
     study.check_commands(rows, commands)
+    if setup:
+        print("Phase runner treatment pairs source_pass treatment_pass counted source_tokens treatment_tokens"
+              " difference total_change paired_change")
+        for phase, subset in (("main", main), ("extension", partial)):
+            ids = {a.id for a in subset}
+            for line in setup_rows(subset, [c for c in commands if c.id in ids]):
+                print(phase, line)
+        return
     paths = table("repair-paths.tsv")
     evidence = join(rows, commands, table("repair-checks.tsv"), paths)
     history = timelines(rows, paths, study.records(directory / "repair-history.tsv", Trace))
@@ -332,9 +377,10 @@ if __name__ == "__main__":
     view = parser.add_mutually_exclusive_group()
     view.add_argument("--run", help="inspect a run and the other assignments for its runner, round and issue")
     view.add_argument("--tokens", action="store_true", help="split total measured text by phase, runner and assignment")
+    view.add_argument("--setup", action="store_true", help="subtract visible instructions and explicit help replies")
     view.add_argument("--pairs", action="store_true", help="split main study tokens by which patches verified")
     args = parser.parse_args()
     try:
-        report(run=args.run, tokens=args.tokens, pairs=args.pairs, cutoff=args.cutoff)
+        report(run=args.run, tokens=args.tokens, pairs=args.pairs, cutoff=args.cutoff, setup=args.setup)
     except ValueError as error:
         parser.error(str(error))
