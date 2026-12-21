@@ -23,6 +23,7 @@ import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import java.io.FileDescriptor
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.io.FilterInputStream
 import java.io.InputStream
 import java.nio.channels.Channels
 import java.nio.file.InvalidPathException
@@ -75,18 +76,15 @@ object KastPublicCliMain {
 
     private fun run(prepare: (InputStream, Path) -> PublicPreparedOutput): Int {
         val output = Channels.newOutputStream(FileOutputStream(FileDescriptor.out).channel)
-        return runPublicCliInvocation(
-                {
-                    prepare(
-                        Channels.newInputStream(FileInputStream(FileDescriptor.`in`).channel),
-                        Path.of("").toAbsolutePath(),
-                    )
-                },
-                output,
-            )
-            .code
+        return runPublicCliInvocation({ prepare(PublicStdin(), Path.of("").toAbsolutePath()) }, output).code
     }
 }
+
+/**
+ * On Java 21 the channel stream's readNBytes(Int) seeks even when stdin is a pipe. FilterInputStream inherits
+ * InputStream's bounded read loop and delegates each read to the interruptible channel without reading ahead.
+ */
+private class PublicStdin : FilterInputStream(Channels.newInputStream(FileInputStream(FileDescriptor.`in`).channel))
 
 internal fun nativeControlEnvironment(): Map<String, String> = System.getenv()
 

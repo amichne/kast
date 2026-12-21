@@ -26,17 +26,21 @@ class PublicLauncherCompositionTest {
     fun `native session hooks preserve the host envelope without project effects`() {
         NativePublicFixture(temporary).use { fixture ->
             val directory = Files.createDirectory(temporary.resolve("non project with spaces"))
-            val label = "hook"
-            val child =
-                fixture.start(
-                    label,
-                    listOf("--internal-entrypoint=query", "hook", "session-start", "--workspace", directory.toString()),
-                )
-            fixture.assertExit(child, 0, label)
-            val document = oneDocument(Files.readString(temporary.resolve("$label.stdout")))
+            val hook = listOf("--internal-entrypoint=query", "hook", "session-start")
+            val child = fixture.start("hook", hook + listOf("--workspace", directory.toString()))
+            fixture.assertExit(child, 0, "hook")
+            val output = Files.readString(temporary.resolve("hook.stdout"))
+            val document = oneDocument(output)
             assertEquals(setOf("additionalContext"), document.keys)
             assertTrue(document.getValue("additionalContext").jsonPrimitive.content.contains("skipped"))
-            assertEquals("", Files.readString(temporary.resolve("$label.stderr")))
+            assertEquals("", Files.readString(temporary.resolve("hook.stderr")))
+
+            val event = Json.encodeToString(mapOf("cwd" to directory.toString()))
+            val piped = fixture.start("hook-stdin", hook)
+            piped.outputStream.use { it.write(event.encodeToByteArray()) }
+            fixture.assertExit(piped, 0, "hook-stdin")
+            assertEquals(output, Files.readString(temporary.resolve("hook-stdin.stdout")))
+            assertEquals("", Files.readString(temporary.resolve("hook-stdin.stderr")))
         }
     }
 
