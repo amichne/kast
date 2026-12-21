@@ -316,3 +316,38 @@ in a resolved Kast result, count three mutually exclusive categories.
 An identical filename in a second directory can count as an earlier mention.
 The test cannot see what an agent already knew. It cannot determine when
 the edit was made, whether the result was read or why a repair succeeded.
+
+## Does asking for help change the comparison?
+
+Added on December 21 after the first ten main issues were graded and
+before any of these sessions ran. In the first nine complete issues, the
+requested Luna group received 27,323 Kast output tokens. Of these, 14,586
+came from help. The requested Sol group received 10,611 Kast output
+tokens and none from help. The original request explicitly says
+“Run work kast --help for options.” The scoped guide changes several
+things at once. To isolate this sentence, run a separate comparison.
+
+Choose the first two KotlinPoet issues in the original task order on
+which source-only Sol missed at least once. Use all such issues if
+fewer than two qualify. Choose by task number, independent of the
+frequency of help requests or any Kast results. This sample is drawn
+from the same issues as the [fresh comparison](#fresh-runs-on-the-issues-sol-missed).
+Use only new participants, after the main, repeat and alias feedback sessions.
+
+Each selected issue gets three rounds of both runners with the original
+compilation check, budgets, task and independent grader. Keep the original
+rotation. Prefix run IDs with `g`. Use the following three groups.
+
+* **Source** uses the original source-only instructions.
+* **Requested** uses the original Kast request.
+* **No help request** uses the same request, deleting only the sentence
+  above and its leading space. Help stays available. The instruction to
+  make a relevant query stays in both Kast groups.
+
+Compare the two Kast groups within each runner. Report help uptake,
+non-help query uptake, verified repairs, help output, the paired geometric
+mean change in all measured tokens and total tokens per verified repair.
+Keep the full cost of each assignment, including the prompt and failed
+work. Also compare each group with fresh source attempts. The descriptive
+comparison concerns the effect of the instruction. Subtracting help
+tokens after a run cannot show what agents would do without that cue.

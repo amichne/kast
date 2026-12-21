@@ -30,6 +30,30 @@ class DiagnosticTest(unittest.TestCase):
     def joined(self):
         return diagnostics.join([self.submission], self.calls, [self.check], self.paths)[self.submission.id].columns()
 
+    def test_token_parts_keep_kast_input_out_of_other_commands(self):
+        a = replace(self.submission, commands=8, actions=17, shell=49, semantic=26,
+                    queries="help=0,find=0,find=10,uses=0")
+        calls = [study.Command(a.id, a.task, i, verb, code, kind, 1, "-", 3, size, 0)
+                 for i, (verb, code, kind, size) in enumerate((
+                     ("help", 0, "help", 8), ("find", 0, "no_declaration", 4),
+                     ("find", 10, "text_only", 5), ("uses", 0, "exit_zero", 9)), 2)]
+        parts = diagnostics.token_parts(a, calls)
+        self.assertEqual(parts, dict(instructions=5, other_commands_and_reply=6, shell_output=49,
+                                     kast_input=12, kast_help=8, empty_finds=4, other_zero_exits=9,
+                                     nonzero_exits=5, feedback=2))
+        self.assertEqual(sum(parts.values()), a.total)
+        with self.assertRaises(ValueError):
+            diagnostics.token_parts(a, calls[:-1])
+        with self.assertRaises(ValueError):
+            diagnostics.token_parts(replace(a, total=a.total + 1), calls)
+
+    def test_token_parts_include_feedback_and_failed_work_without_kast(self):
+        parts = diagnostics.token_parts(self.submission, [])
+        self.assertEqual(sum(parts.values()), self.submission.total)
+        self.assertEqual(parts["other_commands_and_reply"], 3)
+        self.assertEqual(parts["kast_input"], 0)
+        self.assertEqual(parts["feedback"], 2)
+
     def test_readout_distinguishes_nonuse_from_unavailability_and_compilation(self):
         a = replace(self.submission, policy="optional", public="COMPILED", checked=0)
         evidence = diagnostics.Evidence(None, diagnostics.TestChange(9, 9, 75), 0, frozenset(), frozenset())

@@ -152,6 +152,23 @@ def timelines(attempts: list[study.Attempt], paths: list[Row], traces: list[Trac
     return grouped
 
 
+def token_parts(a: study.Attempt, commands: list[study.Command]) -> dict[str, int]:
+    """Count each visible token once, including commands and replies from unsuccessful work."""
+    study.check_commands([a], commands)
+    requests = sum(c.request_tokens for c in commands)
+    output = Counter()
+    for c in commands:
+        output[c.result] += c.response_tokens
+    nonzero = sum(c.response_tokens for c in commands if c.verb != "help" and c.status)
+    parts = dict(instructions=a.launch + a.issue, other_commands_and_reply=a.actions - requests + a.reply,
+                 shell_output=a.shell, kast_input=requests, kast_help=output["help"],
+                 empty_finds=output["no_declaration"], other_zero_exits=output["exit_zero"],
+                 nonzero_exits=nonzero, feedback=a.feedback)
+    if min(parts.values()) < 0 or sum(parts.values()) != a.total:
+        raise ValueError(f"Token components do not reconcile for {a.id}")
+    return parts
+
+
 def related(run: str, rows: list[study.Attempt]) -> list[study.Attempt]:
     """Keep the requested run first, then show the other assignments in the same block."""
     selected = next((a for a in rows if a.id == run), None)
@@ -224,7 +241,7 @@ def describe(a: study.Attempt, evidence: Evidence, commands: list[study.Command]
     return "\n".join(items)
 
 
-def report(directory: Path = study.DATA, run: str | None = None) -> None:
+def report(directory: Path = study.DATA, run: str | None = None, tokens: bool = False) -> None:
     def table(name: str) -> list[Row]:
         with (directory / name).open(encoding="utf-8", newline="") as file:
             return list(csv.DictReader(file, delimiter="\t"))
@@ -250,6 +267,17 @@ def report(directory: Path = study.DATA, run: str | None = None) -> None:
         for attempt in related(run, rows):
             print(describe(attempt, evidence[attempt.id], commands, history[attempt.id]))
         return
+    if tokens:
+        by_id = defaultdict(list)
+        for c in commands:
+            by_id[c.id].append(c)
+        print("Phase runner group attempts total", *token_parts(rows[0], by_id[rows[0].id]))
+        for group, attempts in sorted(groups.items()):
+            totals = Counter()
+            for a in attempts:
+                totals.update(token_parts(a, by_id[a.id]))
+            print(*group, len(attempts), totals.total(), *totals.values())
+        return
     print("Phase runner group attempts queried_before_check reached verified_if_reached first prior unknown"
           " regressed_after_fix regressed_after_new")
     for group, attempts in sorted(groups.items()):
@@ -268,9 +296,11 @@ def report(directory: Path = study.DATA, run: str | None = None) -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--run", help="inspect a run and the other assignments for its runner, round and issue")
+    view = parser.add_mutually_exclusive_group()
+    view.add_argument("--run", help="inspect a run and the other assignments for its runner, round and issue")
+    view.add_argument("--tokens", action="store_true", help="split total measured text by phase, runner and assignment")
     args = parser.parse_args()
     try:
-        report(run=args.run)
+        report(run=args.run, tokens=args.tokens)
     except ValueError as error:
         parser.error(str(error))
