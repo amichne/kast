@@ -14,7 +14,7 @@ The table is in order of the evidence that it can give now.
 | --- | --- | --- | --- |
 | [Gate D](README.md#gate-d): find the call that a diff breaks | An affected report makes a review find more defects | Terra alone found 23 and 24 of 44. With the report and the request to check it, 44 of 44. | Keep. Sol has no run on it. |
 | [Compiler oracle](compiler-oracle.md): 676 declarations | Kast answers are correct, and it states when they are complete | 0 wrong answers. Kast declined 2 scoped and 14 unscoped questions. | Keep. It guards correctness without a model. |
-| [Wide change sets](#wide-change-sets): 6 files, 75 functions | An agent finds every caller across a large change | Text search is exact on 18 functions and Kast on 75. No agent has run it. | New. Screen it first. |
+| [Wide change sets](#wide-change-sets): 6 files, 75 functions | An agent finds every caller across a large change | Correctness: little for Haiku. Cost: Haiku with Kast cost 0.43 times source. | Keep to measure cost. Sol has no run on it. |
 | [Gates A and B](README.md#results) | The same as the compiler oracle, on 200 functions and 30 diffs | 7 declined questions | Keep. Gate D uses the same recipe. |
 | [List retrieval](navigation.md) | The first list from Kast needs fewer corrections than a text search | Kast is near its limit | Keep the retrieval. Do not run the agent stage again. |
 
@@ -41,18 +41,16 @@ Do not use these properties as a reason to admit a task:
 - An output limit that only the experiment applies. It makes source search fail for a reason that users do not have.
 - A failure of a weak agent only. Luna improved from 127 to 160 of 204 attempts on the removed tasks. Sol has
   no such gap on the same tasks, so the gain does not transfer to a more capable agent.
-- A decrease in tool output when both arms pass. That result is known and does not include total cost.
+- A decrease in tool output when both arms pass. Measure the total cost of the session instead.
 
 ## Next runs
 
 1. **Screen gate D with Sol.** Build the cases again, because `run` refuses the stored shape. Run only the `plain`
    condition on the 44 cases. If Sol misses at least 6, register a paired run in the form of
    [run d5](gate-d-preregistration-d5.md). If it misses fewer, gate D supports a claim for Terra only.
-2. **Screen the change sets with Sol.** Run each of the 6 cases once with source tools alone. If Sol solves all 6, remove the
-   family. The true miss rate can then still be up to 39% (one-sided 95% limit), but this module has no more cases to
-   show it. If Sol misses some, the 6 cases can show a
-   gain only if it misses all of them.
-3. **Add a second workspace** ([#1707](https://github.com/amichne/kast/issues/1707)) only if a screen finds misses. All
+2. **Run the change sets with Sol, in both arms.** Make cost the primary measure, because Haiku showed a lower cost and
+   little room in correctness. Six cases can show a gain only if Kast is better on all six.
+3. **Add a second workspace** ([#1707](https://github.com/amichne/kast/issues/1707)) if step 2 also shows a lower cost. All
    cases use http4k `core/core`, which was also used to develop Kast.
 
 Use the compiler oracle for each query change. [#1708](https://github.com/amichne/kast/issues/1708) puts it in CI.
@@ -91,6 +89,30 @@ python3 change_sets.py grade --checkout HTTP4K --case core/Uri --answer ANSWER.t
 
 `HTTP4K` is a clean checkout of the [recorded revision](README.md#workspace). There is no agent runner in this
 directory: give the prompt to the agent and grade its answer. An answer solves a case only when every list is exact.
+Hide the repository, the expected answers and, for the source arm, Kast from the agent.
+
+### First comparison, 21 December 2026
+
+**Kast decreased the cost of each case for Haiku 5.5 low. It did not show a significant increase in correctness.** Each
+arm had three fresh sessions for each case. The source arm could not reach Kast. The Kast arm had the command and the
+shipped skill text, and its use was optional. [`change-sets-haiku.tsv`](change-sets-haiku.tsv) records the 36 episodes.
+
+| Measure | Source | Kast | Test over 6 cases |
+| --- | ---: | ---: | --- |
+| Exact functions in all runs (primary, by case) | 214 of 225 | 223 of 225 | Kast better on 4, worse on 2, p = 0.69 |
+| Runs with every list exact | 11 of 18 | 16 of 18 | Not tested |
+| Cost at list price | $0.501 | $0.159 | Kast lower on 6 of 6, p = 0.031 |
+
+- **Cost.** The geometric mean of the six cost ratios is 0.43. The p-value is for a secondary measure, without a
+  correction for more than one test. The ratios go from 0.13 for `lens/lensSpec` to 0.85 for `routing/static`.
+- **Correctness.** Source search missed or added a few sites in most failures. Only `core/http` failed in all three source
+  runs, because calls to a function with the same name on another type were included. Kast solved it three times.
+- **Kast arm failures.** One run did not use Kast and missed a call. One run wrote a line number that does not exist.
+- **Grading.** The grade uses the full paths on the lines of each label. Text around the answer does not fail a run. Two
+  Kast runs wrote a short remark after the answer. The first reply is graded, and the cost includes the remark.
+- **Limits.** The sample is one module, one Kast build (0.0.5729) and one small agent. An earlier screen of seven cases
+  led to the removal of overrides. Its runs and 15 started comparison episodes do not count. The result does not apply to
+  Sol.
 
 ## What was removed
 
