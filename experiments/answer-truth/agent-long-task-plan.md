@@ -5,6 +5,8 @@ deferred the time-zone proposal and closed the interrupted formatting backport.
 The [OkHttp submission](agent-okhttp-result.md) passed every active customer
 case. It left 41 Java files and took 109,845 visible tokens. It fell short
 of both the migration requirement and the threshold for comparison.
+The [next seven candidates](agent-long-task-audit.md#seven-other-changes-december-21-utc)
+went through independent review without any new assignments.
 
 The user asked on December 21 to test a single, real assignment that
 naturally takes hundreds of thousands of visible tokens, including tool

@@ -53,6 +53,14 @@ The recorded clock measured 2,715.64 seconds of active time, including
 | Apply all automatic exclusions including setup | 102,173 |
 | Also apply manual exclusions | **49,196** |
 
+We rendered [both instruction sets](agent-navigation/long-prompts.tsv)
+with the same task ID. Both token counters agree. The assignment cost
+407 tokens and opening the issue took one. With Kast the issue text
+would grow from 640 to 684 tokens. The instructions and command listing
+add **44 tokens**, or 0.022% of a 200,000-token exchange. This calculation
+excludes queries, replies and any hidden provider overhead. Only the
+source version went to a participant.
+
 | Text | Visible | Retained |
 | --- | ---: | ---: |
 | Assignment and issue | 1,048 | 0 |

@@ -4,7 +4,9 @@
 the formatting pilot without a submission. The [third review](#third-review-december-21-utc)
 closed that candidate. An [OkHttp pilot](agent-okhttp-result.md) finished
 with a partial port. The [post-submission review](#okhttp-submission-review-december-21-utc)
-closed the migration with no comparison.
+closed the migration with no comparison. The
+[next screen](#seven-other-changes-december-21-utc) reviewed seven real
+changes without dispatching a participant.
 
 ## First review, December 21 UTC
 
@@ -212,9 +214,84 @@ Removing the remaining 32 tokens of the false diagnostic cannot change
 the decision. Preserve the original ledger, show the sensitivity calculation
 and require a new frozen evaluator before future use.
 
+Rendering the same setup with the extra Kast command cost 1,092 tokens
+against the pilot's 1,048. This template check ran without a participant.
+It corroborates the 44-token difference in the earlier rehearsal.
+
 For any future proposal, measure the work remaining after a feasible
 scripted change. Show how a compact implementation and selective reading
 would affect that estimate. Require consequential new behavior, checks
 that reject a partially working solution, a feasible development loop
 and a fresh independent review. A large historical diff alone provided
 little evidence about the size of the agent's exchange.
+
+## Seven other changes, December 21 UTC
+
+**Hold all seven.** The independent reviewer checked the 14 source trees,
+2,170 changed Kotlin paths, the three Kast parent revisions and eight
+measurement controls. They reproduced all 136 production records for the
+snapshot change. These are counts of historical source text. No participant
+received any of these tasks.
+
+| Change | Added production tokens | After the four-line filter | Reason to hold |
+| --- | ---: | ---: | --- |
+| [Apollo compiler](https://github.com/apollographql/apollo-kotlin/pull/2701) | 33,536 | 15,631 | Examples and tests add 158,135 tokens, including generated output. |
+| [Exposed R2DBC DAO](https://github.com/JetBrains/Exposed/pull/2831) | 27,256 | 17,065 | The existing JDBC implementation offers a starting point. |
+| [Ktor I/O](https://github.com/ktorio/ktor/pull/4032) | 16,791 | 14,601 | Deleting 101,182 tokens does not require reading each line. |
+| [Okio file system](https://github.com/lysine-dev/okio/compare/parent-2.10.0...parent-3.0.0) | 40,224 | 18,353 | The release includes reused code and other features. |
+| [Kast IDE reads](https://github.com/amichne/kast/pull/641) | 73,813 | 57,773 | Over half a million added tokens sit outside production and tests, largely in build logic. |
+| [Kast snapshots](https://github.com/amichne/kast/pull/633) | 119,503 | 84,477 | The historical acceptance test requires an Apple silicon Mac. |
+| [Kast native protocol](https://github.com/amichne/kast/pull/609) | 152,756 | 118,054 | A narrower route through the verified declaration addition changes the estimate substantially. |
+
+The [source pins](agent-navigation/long-sources.tsv) identify both sides of
+each comparison. The [totals](agent-navigation/long-screen.tsv) separate
+the production scope from tests, examples and other files. We counted
+JVM and shared Kotlin sources for Ktor and Okio, including the fake file
+system. The other scopes cover Apollo's compiler, Exposed production
+modules and Kast production modules outside build logic. A first pass
+misclassified `ByteString.kt` as a test. Checking directories instead
+of filenames fixed that error before review.
+
+For each path, compare lines with Python SequenceMatcher and autojunk
+disabled. Exclude blank lines and lines beginning with a comment marker.
+For the filtered columns also omit imports, package lines and lines without
+a word character. Count each added line once unless it belongs to a matching
+window of consecutive code lines in the original production tree or an
+earlier window in the additions. Collapse whitespace for matching. Normalize
+R2DBC to JDBC and remove `suspend` for Exposed. Replace Ktor's
+`ByteReadPacket` and `BytePacketBuilder` with `Source` and `Sink`.
+Encode the original retained text per file with `o200k_base`.
+Three- and eight-line windows give the same screening decision.
+
+### How much would a participant read and write?
+
+The [reading scenarios](agent-navigation/long-routes.tsv) challenge the
+two largest estimates. They do not bound the cost of a real attempt.
+An agent can read selectively. Testing and debugging could add more work.
+
+For [snapshots](https://github.com/amichne/kast/blob/c83c13d8edd93a13f1574480566b02d664627640/kast-clean-slate-plan.md#installed-system-acceptance),
+the installed tool must build a graph, reuse it across a restart, reject
+stale results and observe new callers after rebuilding. Reading the code in
+all 62 changed parent files and 57 additional files defining explicitly
+imported types would cost 68,360 and 48,168 tokens. Writing all the
+filtered additions brings the sum to 201,005. Trimming the selected lines
+alone gives 182,838. This host runs Linux. The historical
+[installer](https://github.com/amichne/kast/blob/c83c13d8edd93a13f1574480566b02d664627640/install.sh#L222-L226)
+requires macOS on Apple silicon and the launcher uses `launchctl`.
+
+For the native protocol, the reviewer found that our first reading of
+the seven-milestone roadmap overstated what landed. The
+[parent](https://github.com/amichne/kast/blob/60ca538fd00d6c75c4c40140ec719bc531c9651e/cli-rs/src/agent/core/dispatch/addition.rs#L40)
+already provided a declaration preview. The change modules and paths
+containing `AddDeclaration` account for 59,681 filtered Kotlin tokens.
+Add 5,215 Rust source tokens and read the old matching Rust files
+(46,464) and Kotlin files (41,190). That gives 152,550, rising to 165,583
+when the Kotlin search includes additional proof and authority names.
+Those totals include 130 tokens in a top-level Rust file that the first
+glob missed. The Rust count excludes comments and punctuation-only lines
+without applying the Kotlin copy filter.
+
+Before proposing another pilot, show how a compact solution would still
+require substantial integration work. Verify the real installed workflow
+on a supported platform and time the edit and test loop. Submit the runnable
+setup for independent review before assigning work.
