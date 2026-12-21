@@ -296,8 +296,7 @@ private class LinuxFicloneCall(
             val input = open.invokeWithArguments(state, arena.allocatePath(source), reading, 0) as Int
             if (input < 0) return@use FileCloneOutcome.FileUnavailable(errno(state))
             try {
-                val output =
-                    open.invokeWithArguments(state, arena.allocatePath(target), creating, mode) as Int
+                val output = open.invokeWithArguments(state, arena.allocatePath(target), creating, mode) as Int
                 if (output < 0) return@use FileCloneOutcome.FileUnavailable(errno(state))
                 val cloned = ioctl.invokeWithArguments(state, output, FICLONE, input) as Int
                 // Read the refusal before close can overwrite errno.

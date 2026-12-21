@@ -184,17 +184,18 @@ internal class IdeLifecycleNative(
 
     // The SDK's OpenProjectTask { ... } inlines Java 25 bytecode. Keep its defaults via the non-inline factory.
     fun projectOpenOptions(task: NativeProjectTask): OpenProjectTask =
-        OpenProjectTask.build().copy(
-            forceOpenInNewFrame = !task.headless,
-            forceReuseFrame = false,
-            projectToClose = null,
-            showWelcomeScreen = false,
-            // Leave runConfigurators at its SDK default. The cache-empty override is independent of this option.
-            runConversionBeforeOpen = false,
-            isNewProject = task.newProject,
-            beforeOpenTasks = listOf(task.beforeOpen),
-            useDefaultProjectAsTemplate = false,
-        )
+        OpenProjectTask.build()
+            .copy(
+                forceOpenInNewFrame = !task.headless,
+                forceReuseFrame = false,
+                projectToClose = null,
+                showWelcomeScreen = false,
+                // Leave runConfigurators at its SDK default. The cache-empty override is independent of this option.
+                runConversionBeforeOpen = false,
+                isNewProject = task.newProject,
+                beforeOpenTasks = listOf(task.beforeOpen),
+                useDefaultProjectAsTemplate = false,
+            )
 
     private suspend fun openNative(
         root: CanonicalWorkspaceRoot,
