@@ -1,9 +1,10 @@
 # Does Kast help on a release-sized change?
 
-**Enrollment on hold.** An independent [first review](agent-long-task-audit.md)
-cleared only the formatting task for building and testing the harness.
-The reviewer has to inspect that kit before any model pilot. A second
-decision is required on the pilot evidence before any comparison.
+**No paired runs at this scale yet.** The [independent reviews](agent-long-task-audit.md)
+deferred the time-zone proposal and closed the interrupted formatting backport.
+The next candidate is the [OkHttp core migration](agent-okhttp-plan.md).
+Review the working checks before assigning a pilot and its actual submission
+and recorded exchange before assigning any matched runs.
 
 The user asked on December 21 to test a single, real assignment that
 naturally takes hundreds of thousands of visible tokens, including tool
@@ -47,11 +48,12 @@ None of the short attempts count toward this study.
 
 ## Work to evaluate
 
-Use the public history of [Kotlin/kotlinx-datetime](https://github.com/Kotlin/kotlinx-datetime).
-Backport one feature as a maintainer would. One runner owns one checkout,
-one acceptance contract and one submitted change through investigation,
-implementation, integration, tests and handoff. The two proposals are
-independent. Never add their token counts to meet the threshold.
+One runner owns one checkout, one acceptance contract and one submitted
+change through investigation, implementation, integration, tests and handoff.
+The first two candidates use the history of
+[Kotlin/kotlinx-datetime](https://github.com/Kotlin/kotlinx-datetime).
+The third uses [OkHttp](https://github.com/square/okhttp).
+Never add their token counts to meet the threshold.
 
 ### A. The 0.9 time-zone rework (deferred)
 
@@ -76,7 +78,7 @@ of this candidate. A future proposal would need an independent scale case,
 a frozen database and JVM provider substrate, and an observable difference
 between a packaged resource and a fallback to system rules.
 
-### B. The 0.6 locale-independent format API
+### B. The 0.6 locale-independent format API (closed)
 
 Start at [d58a4aa](https://github.com/Kotlin/kotlinx-datetime/tree/d58a4aacf7061b3e0d284ce62f8d03c17b50a293)
 before the [formatting feature](https://github.com/Kotlin/kotlinx-datetime/pull/343).
@@ -120,6 +122,15 @@ markers. For the filtered estimate remove blank lines and lines starting
 with a double slash, slash-star or star after leading whitespace. For
 moves compare old and new blobs. Report additions separately from
 existing code, assets supplied to participants and actual exchanges.
+
+### C. Port the OkHttp core library to Kotlin
+
+Preserve the contract of existing Java binaries and sources while giving
+Kotlin users the documented new interface. Use 3.14.2 as the baseline and
+4.0.0 as the compatibility reference for this single JVM library. See
+[the task and checks](agent-okhttp-plan.md) for the exact scope, the
+amount of work in several plausible approaches, and the failure cases.
+This is a new proposal. The interrupted backport remains closed.
 
 ## Execution and verification
 
