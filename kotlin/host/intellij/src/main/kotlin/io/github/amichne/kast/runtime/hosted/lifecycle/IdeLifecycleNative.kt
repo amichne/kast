@@ -185,7 +185,7 @@ internal class IdeLifecycleNative(
         }
 
     // The SDK's OpenProjectTask { ... } inlines Java 25 bytecode. Keep its defaults via the non-inline factory.
-    fun projectOpenOptions(task: NativeProjectTask): OpenProjectTask =
+    fun projectOpenOptions(task: IdeLifecycleProjectOpen): OpenProjectTask =
         OpenProjectTask.build()
             .copy(
                 forceOpenInNewFrame = !task.headless,

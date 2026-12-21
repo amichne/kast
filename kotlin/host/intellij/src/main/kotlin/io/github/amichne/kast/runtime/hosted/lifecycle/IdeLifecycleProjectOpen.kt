@@ -8,7 +8,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /** The SDK task is constructed by IdeLifecycleNative only after the project store has been admitted. */
-internal class NativeProjectTask(
+internal class IdeLifecycleProjectOpen(
     val headless: Boolean,
     val newProject: Boolean,
     val beforeOpen: suspend (Project) -> Boolean,
@@ -17,7 +17,7 @@ internal class NativeProjectTask(
 internal fun nativeLifecycleProjectTask(
     root: CanonicalWorkspaceRoot,
     importScopes: MutableList<InitialImportScope>,
-): Refinement<NativeProjectTask, IdeLifecycleFailure> {
+): Refinement<IdeLifecycleProjectOpen, IdeLifecycleFailure> {
     val application = com.intellij.openapi.application.ApplicationManager.getApplication()
     val directory =
         if (application.isHeadlessEnvironment) {
@@ -29,7 +29,7 @@ internal fun nativeLifecycleProjectTask(
             }
         } else Path.of(root.value).resolve(".idea")
     return Refinement.Refined(
-        NativeProjectTask(application.isHeadlessEnvironment, newProject = !Files.exists(directory)) { opening ->
+        IdeLifecycleProjectOpen(application.isHeadlessEnvironment, newProject = !Files.exists(directory)) { opening ->
             importScopes.add(InitialImportScope(opening, root, managedHeadless = application.isHeadlessEnvironment))
             true
         }

@@ -26,7 +26,7 @@ class OpenProjectTaskDefaultTest {
                     beforeOpen = hook
                     useDefaultProjectAsTemplate = false
                 }
-                val actual = native.projectOpenOptions(NativeProjectTask(headless, newProject, hook))
+                val actual = native.projectOpenOptions(IdeLifecycleProjectOpen(headless, newProject, hook))
                 assertEquals(expected.forceOpenInNewFrame, actual.forceOpenInNewFrame)
                 assertEquals(expected.forceReuseFrame, actual.forceReuseFrame)
                 assertEquals(expected.projectToClose, actual.projectToClose)
