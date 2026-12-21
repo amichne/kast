@@ -10,6 +10,16 @@ from test_agent_repairs import attempt
 
 
 class DiagnosticTest(unittest.TestCase):
+    def test_pair_report_labels_one_sided_success_and_empty_subsets(self):
+        rows = [attempt("one", n, model, policy, 50 if policy == "source" else 100,
+                        policy != "directed" or n > 1)
+                for model in Runner for policy in study.POLICIES for n in study.ROUNDS]
+        report = diagnostics.pair_rows(rows)
+        self.assertEqual(len(report), 16)
+        self.assertIn("SOL directed source_only 1 50 100 +50 +100.0%", report)
+        self.assertIn("LUNA directed treatment_only 0 0 0 +0 -", report)
+        self.assertIn("SOL optional both 3 150 300 +150 +100.0%", report)
+
     def setUp(self):
         self.submission = replace(attempt("indent", 1, Runner.LUNA, "directed", 100, False),
                                   id="r091d", failed=75, passed=889)

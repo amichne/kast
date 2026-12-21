@@ -241,12 +241,33 @@ def describe(a: study.Attempt, evidence: Evidence, commands: list[study.Command]
     return "\n".join(items)
 
 
-def report(directory: Path = study.DATA, run: str | None = None, tokens: bool = False) -> None:
+def pair_rows(main: list[study.Attempt]) -> list[str]:
+    """Show where the measured text went when one, both or neither patch verified."""
+    labels = {(True, True): "both", (True, False): "source_only",
+              (False, True): "treatment_only", (False, False): "neither"}
+    result = []
+    for runner in Runner:
+        for policy in ("directed", "optional"):
+            comparison = study.compare(main, runner, policy)
+            for group in comparison.outcomes:
+                label = labels[group.baseline_verified, group.treatment_verified]
+                ratio = "-" if group.ratio is None else f"{group.ratio - 1:+.1%}"
+                change = group.treatment_tokens - group.baseline_tokens
+                result.append(f"{runner.name} {policy} {label} {group.pairs} {group.baseline_tokens} "
+                              f"{group.treatment_tokens} {change:+d} {ratio}")
+    return result
+
+
+def report(directory: Path = study.DATA, run: str | None = None, tokens: bool = False, pairs: bool = False) -> None:
     def table(name: str) -> list[Row]:
         with (directory / name).open(encoding="utf-8", newline="") as file:
             return list(csv.DictReader(file, delimiter="\t"))
 
     main = study.load(directory)
+    if pairs:
+        print("Runner treatment verified pairs source_tokens treatment_tokens difference paired_change")
+        print(*pair_rows(main), sep="\n")
+        return
     rows = main + study.follow_up(main, directory) + study.feedback(main, directory)
     rows.extend(study.help_experiment(main, directory))
     for sample in (repair_screen, date_repairs):
@@ -300,8 +321,9 @@ if __name__ == "__main__":
     view = parser.add_mutually_exclusive_group()
     view.add_argument("--run", help="inspect a run and the other assignments for its runner, round and issue")
     view.add_argument("--tokens", action="store_true", help="split total measured text by phase, runner and assignment")
+    view.add_argument("--pairs", action="store_true", help="split main study tokens by which patches verified")
     args = parser.parse_args()
     try:
-        report(run=args.run, tokens=args.tokens)
+        report(run=args.run, tokens=args.tokens, pairs=args.pairs)
     except ValueError as error:
         parser.error(str(error))

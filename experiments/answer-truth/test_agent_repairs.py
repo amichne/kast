@@ -22,6 +22,34 @@ def attempt(task, number, runner, policy, tokens, passed=True):
 
 
 class RepairTest(unittest.TestCase):
+    def test_conditional_totals_reconcile_even_if_sum_and_paired_change_disagree(self):
+        rows = [attempt(task, n, Runner.SOL, arm, tokens, verified)
+                for task, rounds in [
+                    ("one", [(True, True, 100, 25), (True, True, 1000, 1500), (True, False, 50, 75)]),
+                    ("two", [(False, True, 80, 40), (False, False, 100, 90), (False, False, 30, 60)])]
+                for n, (left, right, first, second) in enumerate(rounds, 1)
+                for arm, tokens, verified in (("source", first, left), ("directed", second, right))]
+        result = study.compare(rows[::-1], Runner.SOL, "directed")
+        by_grade = {(o.baseline_verified, o.treatment_verified): o for o in result.outcomes}
+        self.assertEqual(len(by_grade), 4)
+        self.assertEqual(by_grade[True, False].pairs, 1)
+        self.assertEqual(by_grade[False, True].treatment_tokens, 40)
+        self.assertEqual(by_grade[False, False].baseline_tokens, 130)
+        self.assertEqual(sum(o.pairs for o in result.outcomes), result.pairs)
+        self.assertEqual(sum(o.baseline_tokens for o in result.outcomes), result.baseline_tokens)
+        self.assertEqual(sum(o.treatment_tokens for o in result.outcomes), result.treatment_tokens)
+        both = by_grade[True, True]
+        self.assertEqual((both.pairs, both.baseline_tokens, both.treatment_tokens), (2, 1100, 1525))
+        self.assertLess(both.ratio, 1)
+        self.assertAlmostEqual(both.ratio, result.both_ratio)
+        self.assertEqual(both.pairs, result.both)
+
+    def test_no_observed_pairs_is_distinct_from_an_equal_exchange(self):
+        rows = [attempt("one", n, Runner.LUNA, arm, 100) for n in study.ROUNDS for arm in ("source", "optional")]
+        result = study.compare(rows, Runner.LUNA, "optional")
+        self.assertEqual([o.ratio for o in result.outcomes], [1, None, None, None])
+        self.assertEqual([o.pairs for o in result.outcomes], [3, 0, 0, 0])
+
     def test_verified_counts_at_each_size_keep_short_failures_in_the_denominator(self):
         rows = [attempt("one", n, Runner.SOL, arm, tokens, passed)
                 for arm, attempts in [

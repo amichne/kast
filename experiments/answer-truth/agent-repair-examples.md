@@ -1,10 +1,11 @@
 # How to read a repair result
 
 A query can locate the right file and a patch can pass every new test while the
-repair still fails. Here are four examples from the [repair study](agent-repair-plan.md).
-The agent had the original KotlinPoet sources and tests. Its public check compiled
-production code. The independent grader ran the JVM suite with extra checks in
-a separate checkout.
+repair still fails. These five examples from the [repair study](agent-repair-plan.md)
+show what to check. The first four use KotlinPoet. The public check compiled
+production code and the independent grader ran the JVM suite with extra checks.
+The last example uses http4k, where agents could also run existing tests.
+Grading always used a separate checkout.
 
 ## Import aliases
 
@@ -136,6 +137,39 @@ Four [existing calls](https://github.com/square/kotlinpoet/blob/0db3e0860028d414
 use `CodeBlock.of(kdoc, args)`. The [receiving method](https://github.com/square/kotlinpoet/blob/0db3e0860028d4145411dae5dbf7179d0dbfc8ee/kotlinpoet/src/jvmMain/kotlin/com/squareup/kotlinpoet/CodeBlock.kt#L502-L504)
 takes a vararg. It forwards the elements using `*args`. The search confirms
 which method those calls invoke. The test checks what that method prints.
+
+## Raw email and two ways to count tokens
+
+The [SES issue](https://github.com/http4k/http4k/commit/73c6ea9222bd529dd37126ed41f4e2b945de4cae)
+asks a fake mail service to use MIME headers for missing sender or recipient
+data. Luna 6 high made three attempts with source access and three with
+requested Kast use. Each requested agent queried Kast.
+
+| Round | Source run | Tokens | Verified | Requested run | Tokens | Verified | Token change |
+| ---: | --- | ---: | --- | --- | ---: | --- | ---: |
+| 1 | `r061a` | 7,555 | Yes | `r061c` | 9,034 | Yes | +19.6% |
+| 2 | `r062f` | 6,766 | Yes | `r062b` | 11,525 | No | +70.3% |
+| 3 | `r063c` | 10,031 | Yes | `r063e` | 8,537 | Yes | −14.9% |
+
+In `r061c` neither edit sent to the public compiler built. The agent edited
+again. The submitted patch passed all nine grading tests. In `r062b` both
+public checks passed all six tests, and the second checked the exact patch
+submitted. The grader passed eight tests and failed the withheld case for
+raw email without an explicit sender or recipient.
+
+* **All three pairs.** Completion went from 3/3 to 2/3. Total measured text
+  went from 24,352 to 29,096 tokens (+19.5%). The geometric mean of the
+  three ratios gives +20.1%. Dividing each total by its verified count
+  gives 8,117 and 14,548 tokens per verified repair.
+* **Only the two pairs where both verified.** The longer source attempt
+  saved 1,494 tokens and the shorter one added 1,479. The sum fell by 15
+  tokens. In relative terms the increase outweighed the decrease.
+  The geometric mean, `sqrt((9034 / 7555) * (8537 / 10031))`, grew by
+  0.9%. This comparison leaves out the failed repair and all its text.
+
+For the whole main study, `python3 repair_diagnostics.py --pairs` separates
+pairs where both, only one or neither patch verified. Each pair appears
+once per comparison. The token differences add up. The percentages do not.
 
 ## What to check in the records
 

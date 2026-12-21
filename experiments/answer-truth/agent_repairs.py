@@ -6,7 +6,7 @@ import math
 import re
 from collections import defaultdict
 from collections.abc import Callable
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, field, fields
 from operator import attrgetter
 from pathlib import Path
 from statistics import fmean
@@ -339,6 +339,17 @@ class VerifiedWithin:
 
 
 @dataclass(frozen=True)
+class PairOutcome:
+    """One of four disjoint subsets selected by the two final grades."""
+    baseline_verified: bool
+    treatment_verified: bool
+    pairs: int
+    baseline_tokens: int
+    treatment_tokens: int
+    ratio: float | None
+
+
+@dataclass(frozen=True)
 class Comparison:
     pairs: int
     baseline_verified: int
@@ -353,6 +364,7 @@ class Comparison:
     baseline_tokens: int
     treatment_tokens: int
     within: tuple[VerifiedWithin, ...]
+    outcomes: tuple[PairOutcome, ...] = field(repr=False)
 
     @property
     def tokens_per_verified(self) -> tuple[float | None, float | None]:
@@ -418,16 +430,22 @@ def _compare(rows: list[Attempt], runner: Runner, baseline: str, policy: str,
     def ratio(matched):
         return math.exp(fmean(math.log(k.total / s.total) for s, k in matched))
 
-    both = [(s, k) for s, k in pairs if s.verified and k.verified]
+    def outcome(left: bool, right: bool) -> PairOutcome:
+        selected = [(s, k) for s, k in pairs if (s.verified, k.verified) == (left, right)]
+        return PairOutcome(left, right, len(selected), sum(s.total for s, _ in selected),
+                           sum(k.total for _, k in selected), ratio(selected) if selected else None)
+
+    outcomes = (outcome(True, True), outcome(True, False), outcome(False, True), outcome(False, False))
+    both = outcomes[0]
     within = tuple(
         VerifiedWithin(limit, sum(s.verified and s.total <= limit for s, _ in pairs),
                        sum(k.verified and k.total <= limit for _, k in pairs))
         for limit in (8_000, 16_000, 32_000)
     )
     return Comparison(len(pairs), sum(s.verified for s, _ in pairs), sum(k.verified for _, k in pairs),
-                      directions(completion), directions(text), joint, ratio(pairs), len(both),
-                      sum(k.total < s.total for s, k in both), ratio(both) if both else None,
-                      sum(s.total for s, _ in pairs), sum(k.total for _, k in pairs), within)
+                      directions(completion), directions(text), joint, ratio(pairs), both.pairs,
+                      sum(s.verified and k.verified and k.total < s.total for s, k in pairs), both.ratio,
+                      sum(s.total for s, _ in pairs), sum(k.total for _, k in pairs), within, outcomes)
 
 
 def leave_one_out(rows: list[Attempt], runner: Runner, policy: str,
