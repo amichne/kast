@@ -1,6 +1,7 @@
 """Validate sealed repair records and compare policies by issue, separately for each runner."""
 
 import csv
+import json
 import math
 import re
 from collections import defaultdict
@@ -258,6 +259,22 @@ def follow_up_assignments(rows: list[Attempt]) -> dict[str, Slot]:
             for key, (task, r, runner, policy) in slots.items() if task in eligible}
 
 
+def help_assignments(rows: list[Attempt]) -> dict[str, Slot]:
+    """Choose the first two eligible KotlinPoet issues in the original task order."""
+    repeats = follow_up_assignments(rows)
+    eligible = {task for task, *_ in repeats.values()}
+    selected = [task for task in PROJECTS["KotlinPoet"] if task in eligible][:2]
+    return {"g" + key[1:]: (task, r, runner, "no_help_prompt" if policy == "focused" else policy)
+            for key, (task, r, runner, policy) in repeats.items() if task in selected}
+
+
+def without_help_request(guide: str) -> str:
+    cue = " Run work kast --help for options."
+    if guide.count(cue) != 1:
+        raise ValueError("Expected a single instruction to read help")
+    return guide.replace(cue, "")
+
+
 def feedback_assignments() -> dict[str, Slot]:
     """Cross the search instructions with the public check on one selected issue."""
     policies = {"source": "source", "optional": "checklist", "directed": "assisted"}
@@ -346,8 +363,8 @@ class Comparison:
 
 def compare(rows: list[Attempt], runner: Runner, policy: str, baseline: str = "source") -> Comparison:
     contrasts = {
-        "source": {"optional", "directed", "focused", "brief", "checklist", "assisted"},
-        "directed": {"focused"},
+        "source": {"optional", "directed", "focused", "brief", "checklist", "assisted", "no_help_prompt"},
+        "directed": {"focused", "no_help_prompt"},
         "focused": {"brief"},
         "checklist": {"assisted"},
     }
@@ -479,20 +496,35 @@ def load(directory: Path = DATA) -> list[Attempt]:
 
 
 def follow_up(rows: list[Attempt], directory: Path = DATA) -> list[Attempt]:
-    slots = follow_up_assignments(rows)
-    path = directory / "repair-follow-up.tsv"
+    return _load_follow_up(rows, follow_up_assignments(rows), directory / "repair-follow-up.tsv")
+
+
+def _load_follow_up(rows: list[Attempt], slots: dict[str, Slot], path: Path) -> list[Attempt]:
     if not slots:
         if path.exists():
-            raise ValueError("No issues qualified for a follow-up")
+            raise ValueError(f"No issues qualified for {path.name}")
         return []
     new = records(path, Attempt)
     check_schedule(new, slots)
-    controls = {t.task: t for t in records(directory / "repair-tasks.tsv", Task)}
+    controls = {t.task: t for t in records(path.parent / "repair-tasks.tsv", Task)}
     for a in new:
         a.check(controls[a.task])
         if (a.kast_commit, a.version) != (rows[0].kast_commit, rows[0].version):
             raise ValueError("The follow-up used a different Kast installation")
     return new
+
+
+def help_experiment(rows: list[Attempt], directory: Path = DATA) -> list[Attempt]:
+    observations = _load_follow_up(rows, help_assignments(rows), directory / "repair-help.tsv")
+    if observations:
+        prompts = json.loads((directory / "repair-prompts.json").read_text(encoding="utf-8"))
+        guides = prompts["guidance"]
+        if guides.get("no_help_prompt") != without_help_request(guides["directed"]):
+            raise ValueError("Only the instruction to read help may change")
+    for a in observations:
+        if a.public != "-" and set(a.public.split(",")) - {"COMPILED", "COMPILE_FAILED"}:
+            raise ValueError(f"Expected a compile check for {a.id}")
+    return observations
 
 
 def feedback(rows: list[Attempt], directory: Path = DATA) -> list[Attempt]:
@@ -501,15 +533,37 @@ def feedback(rows: list[Attempt], directory: Path = DATA) -> list[Attempt]:
     if not any(a.task == "aliases" and a.policy == "source" and not a.verified
                and (a.model, a.effort) == Runner.SOL.value for a in rows):
         raise ValueError("The exploratory alias study requires a source-only Sol miss")
-    observations = records(directory / "repair-feedback.tsv", Attempt)
-    check_schedule(observations, feedback_assignments())
-    controls = {t.task: t for t in records(directory / "repair-tasks.tsv", Task)}
+    observations = _load_follow_up(rows, feedback_assignments(), directory / "repair-feedback.tsv")
     for a in observations:
-        a.check(controls[a.task])
         check_feedback(a)
-        if (a.kast_commit, a.version) != (rows[0].kast_commit, rows[0].version):
-            raise ValueError("The feedback groups used a different Kast installation")
     return observations
+
+
+@dataclass(frozen=True)
+class Uptake:
+    read_help: int
+    made_query: int
+    help_tokens: int
+
+
+def uptake(rows: list[Attempt], commands: list[Command]) -> Uptake:
+    """Count participants once per activity and include every help reply in text."""
+    ids = {a.id for a in rows}
+    help_calls = [c for c in commands if c.id in ids and c.verb == "help"]
+    return Uptake(len({c.id for c in help_calls}), sum(bool(a.calls) for a in rows),
+                  sum(c.response_tokens for c in help_calls))
+
+
+def report_help(rows: list[Attempt], commands: list[Command]) -> None:
+    print("Instruction to read help", sorted({a.task for a in rows}))
+    for runner in Runner:
+        for policy in ("source", "directed", "no_help_prompt"):
+            group = [a for a in rows if (a.model, a.effort) == runner.value and a.policy == policy]
+            print(runner.name, policy, sum(a.verified for a in group), "verified of", len(group),
+                  uptake(group, commands))
+        for first, second in (("directed", "no_help_prompt"), ("source", "directed"), ("source", "no_help_prompt")):
+            result = compare(rows, runner, second, first)
+            print(runner.name, first, second, result, "tokens per verified", result.tokens_per_verified)
 
 
 def report_feedback(rows: list[Attempt]) -> None:
@@ -560,8 +614,12 @@ if __name__ == "__main__":
     report(main)
     fresh = follow_up(main)
     extra = feedback(main)
-    check_commands(main + fresh + extra, records(DATA / "repair-queries.tsv", Command))
+    phrasing = help_experiment(main)
+    commands = records(DATA / "repair-queries.tsv", Command)
+    check_commands(main + fresh + extra + phrasing, commands)
     report_feedback(extra)
+    if phrasing:
+        report_help(phrasing, commands)
     if fresh:
         print("Follow-up issues", sorted({a.task for a in fresh}))
         for model in Runner:

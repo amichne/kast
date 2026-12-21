@@ -248,6 +248,7 @@ def report(directory: Path = study.DATA, run: str | None = None, tokens: bool = 
 
     main = study.load(directory)
     rows = main + study.follow_up(main, directory) + study.feedback(main, directory)
+    rows.extend(study.help_experiment(main, directory))
     for sample in (repair_screen, date_repairs):
         screening, trials = sample.load(directory)
         rows.extend(screening + trials)
