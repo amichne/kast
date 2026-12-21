@@ -22,3 +22,57 @@ A passing reference, failing parent, compiling incorrect examples and
 verified evidence of live Kast updates are required before a pilot. A
 second decision on the completed pilot is required before the comparison.
 The first review supplies neither decision.
+
+## Second review, December 21 UTC
+
+**Cleared one source-only Sol 6.2 low pilot of the formatting backport.**
+The reviewer checked the revised plan and the executable kit. This decision
+does not authorize a comparison. The pilot still has to establish the scale
+of one complete task and leave evidence of both success and failure on
+different new behaviors.
+
+| Frozen material | SHA-256 |
+| --- | --- |
+| [Revised protocol](https://github.com/amichne/kast/blob/5cd6b49a3/experiments/answer-truth/agent-long-task-plan.md) | `fe0965d473f36fa0002ff1d56e9fb0429a4d7564735fe75a5ea23afa1487ebe3` |
+| Input manifest including tools, compiler, starter, tests and prompts | `a7bb51054b8b92db17c03955f080de712867f5838be43a9a5ecd38248d627be3` |
+| Combined reference grade | `e188fd546a286832eecf415f3a891a3ce582b59791e34a366fd34275b9b6bc94` |
+
+The final reference overlay adds 59,847 production tokens in 32 files.
+Removing blank and comment-leading lines leaves 32,387. The supplied
+test changes and contract add 34,380 and 17,846 tokens respectively.
+The participant can consult them on demand. None count as implementation.
+
+The adjusted Kotlin 2.4.0 and JDK 21 build passed 110 parent tests. All
+110 identities appear among the 236 public tests on the release overlay.
+The three replacements change some assertions. The starter failed to
+compile the new callers. The reference rebuilt from the submitted patch
+passed all public checks, all 20 private cases under each of two locales,
+its own regression, the five legacy entry points and five generated Kotlin
+round trips. No tests were skipped. Common metadata compiled without JVM
+dependencies and rejected a direct reference to `java.time`.
+
+| Intentional error on the reference | Public suite | Held-back callers | Old binary |
+| --- | --- | --- | --- |
+| Delete a one-string parse overload | Pass | Pass | Fail |
+| Cast every input to String | Pass | Two failures | Pass |
+| Change the two-digit year window | One failure | One failure | Pass |
+| Interpret noon incorrectly | One failure | One failure | Pass |
+| Round fractional seconds | Two failures | One failure | Pass |
+
+Each variant compiled. The mutation tests used the US English locale.
+No reference or mutation is a participant. A human-readable review of
+the submitted diffs is still needed to establish a substantive shared
+implementation and regression. A generated-code compilation failure
+cannot qualify even if the outer status calls it a test failure.
+
+The Kast probe saw a declaration in common code, a JVM caller and its
+edit and deletion. The first cold import timed out before the Host
+became ready. A retry succeeded. The Host logged an error loading a
+Kotlin scripting extension. The tested source navigation still resolved.
+The pilot receives no Kast interface.
+
+Two counters agreed on a synthetic 606,854-token replay with repeated
+diagnostics. Just 2,645 survived the work filter. This is a counter test.
+The requested-use instruction and listing add 44 tokens to the common
+task text for the pilot identifier. Platform schemas and provider costs
+remain unknown.

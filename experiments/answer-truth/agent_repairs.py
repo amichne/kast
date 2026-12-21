@@ -1,5 +1,6 @@
 """Validate sealed repair records and compare policies by issue, separately for each runner."""
 
+import argparse
 import csv
 import json
 import math
@@ -247,6 +248,18 @@ def assignments(tasks: tuple[str, ...]) -> dict[str, Slot]:
                 policy = order[(offset // 2 + n + r - 2) % len(order)]
                 slots[f"r{n:02d}{r}{letter}"] = (task, r, runner, policy)
     return slots
+
+
+def cutoff_assignments() -> dict[str, Slot]:
+    """Preserve the original issue IDs and rotations when enrollment closed on December 21."""
+    return {key: slot for key, slot in assignments(TASKS).items()
+            if slot[0] != "ctxname" and slot[:2] != ("extension", 3)}
+
+
+def split_cutoff(rows: list[Attempt]) -> tuple[list[Attempt], list[Attempt]]:
+    """All submitted attempts are required. Compare three-round issues only."""
+    check_schedule(rows, cutoff_assignments())
+    return [a for a in rows if a.task != "extension"], [a for a in rows if a.task == "extension"]
 
 
 def follow_up_assignments(rows: list[Attempt]) -> dict[str, Slot]:
@@ -499,15 +512,17 @@ def records[T: (Attempt, Task, Command, Trace)](path: Path, kind: type[T]) -> li
     return rows
 
 
-def load(directory: Path = DATA) -> list[Attempt]:
+def load(directory: Path = DATA, *, cutoff: bool = False) -> list[Attempt]:
+    slots = cutoff_assignments() if cutoff else assignments(TASKS)
+    expected = tuple(dict.fromkeys(slot[0] for slot in slots.values()))
     tasks = records(directory / "repair-tasks.tsv", Task)
-    if tuple(t.task for t in tasks) != TASKS:
+    if tuple(t.task for t in tasks) != expected:
         raise ValueError("Expected all predeclared tasks in order")
     controls = {t.task: t for t in tasks}
     for t in tasks:
         t.check()
     rows = records(directory / "repair-runs.tsv", Attempt)
-    check_schedule(rows, assignments(TASKS))
+    check_schedule(rows, slots)
     for a in rows:
         a.check(controls[a.task])
     return rows
@@ -602,8 +617,7 @@ def report_feedback(rows: list[Attempt]) -> None:
             print(runner.name, policy, "compile vs test", result, "tokens per verified", result.tokens_per_verified)
 
 
-def report(rows: list[Attempt]) -> None:
-    print("Kast", rows[0].version, rows[0].kast_commit)
+def counts(rows: list[Attempt]) -> None:
     for runner in Runner:
         group = [a for a in rows if (a.model, a.effort) == runner.value]
         for policy in POLICIES:
@@ -611,6 +625,11 @@ def report(rows: list[Attempt]) -> None:
             print(*runner.value, policy, len(assigned), "runs,", sum(a.verified for a in assigned),
                   "verified,", sum(bool(a.calls) for a in assigned), "queried Kast,",
                   sum(a.total for a in assigned), "tokens")
+
+
+def report(rows: list[Attempt]) -> None:
+    print("Kast", rows[0].version, rows[0].kast_commit)
+    counts(rows)
     for project, tasks in {"all": TASKS, **PROJECTS}.items():
         selected = [a for a in rows if a.task in tasks]
         for runner in Runner:
@@ -627,8 +646,16 @@ def report(rows: list[Attempt]) -> None:
         print(model, metric, "p", tests[model, metric], "Holm", adjusted)
 
 
-if __name__ == "__main__":
-    main = load()
+def main_report(cutoff: bool) -> None:
+    main = load(cutoff=cutoff)
+    if cutoff:
+        check_commands(main, records(DATA / "repair-queries.tsv", Command))
+        complete, partial = split_cutoff(main)
+        print("Enrollment closed. Exploratory results for 16 three-round issues.")
+        report(complete)
+        print("Extension issue, two rounds only. Excluded from three-round comparisons.")
+        counts(partial)
+        return
     report(main)
     fresh = follow_up(main)
     extra = feedback(main)
@@ -644,3 +671,9 @@ if __name__ == "__main__":
             for before, after in (("source", "directed"), ("source", "focused"), ("directed", "focused")):
                 print(model.name, before, after, compare(fresh, model, after, before),
                       sensitivity(fresh, model, after, before))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--cutoff", action="store_true", help="verify the December 21 enrollment cutoff")
+    main_report(parser.parse_args().cutoff)

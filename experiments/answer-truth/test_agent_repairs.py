@@ -1,6 +1,7 @@
 """Check the unit of analysis, treatment assignments and proof of a verified repair."""
 
 import unittest
+from unittest.mock import patch
 from dataclasses import asdict, replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -201,6 +202,33 @@ class RepairTest(unittest.TestCase):
         for values in ([0.5], [0, 0, 0, -0.5], [0, 0, 0, 1.5]):
             with self.assertRaises(ValueError):
                 study.holm(values)
+
+    def test_cutoff_preserves_original_rotations_and_all_300_assigned_rows(self):
+        planned = study.assignments(study.TASKS)
+        expected = {key: slot for key, slot in planned.items()
+                    if not key.startswith(("r133", "r16"))}
+        self.assertEqual(study.cutoff_assignments(), expected)
+        self.assertEqual(len(expected), 300)
+        controls = [study.Task(task, project, study.BASES[project], "1" * 40, "TEST_FAILED", 1,
+                               10, 1, "b" * 64, "c" * 64, "d" * 64, "e" * 64, "f" * 64)
+                    for project, tasks in study.PROJECTS.items() for task in tasks if task != "ctxname"]
+        rows = [replace(attempt(*slot, 100), id=key) for key, slot in expected.items()]
+        with patch.object(study, "records", side_effect=[controls, rows]):
+            observed = study.load(cutoff=True)
+        complete, partial = study.split_cutoff(observed)
+        self.assertEqual(len(complete), 288)
+        self.assertEqual(len(partial), 12)
+        self.assertEqual({(a.task, a.round) for a in partial}, {("extension", 1), ("extension", 2)})
+        self.assertEqual(study.compare(complete, Runner.SOL, "directed").pairs, 48)
+        with patch.object(study, "records", side_effect=[controls, rows]), self.assertRaises(ValueError):
+            study.load()
+        extra = replace(attempt(*planned["r133a"], 100), id="r133a")
+        for invalid in (rows[:-1], rows + [extra], rows + rows[:1], rows[:-1] + rows[:1]):
+            with patch.object(study, "records", side_effect=[controls, invalid]), self.assertRaises(ValueError):
+                study.load(cutoff=True)
+        with patch.object(study, "records", side_effect=[controls, rows[:-1] + [replace(rows[-1], grade="INFRA")]]):
+            with self.assertRaises(ValueError):
+                study.load(cutoff=True)
 
     def test_assignment_rotates_and_source_cannot_call_kast(self):
         slots = study.assignments(["sse", "mapped"])

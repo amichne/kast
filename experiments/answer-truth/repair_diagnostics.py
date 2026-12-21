@@ -258,22 +258,31 @@ def pair_rows(main: list[study.Attempt]) -> list[str]:
     return result
 
 
-def report(directory: Path = study.DATA, run: str | None = None, tokens: bool = False, pairs: bool = False) -> None:
+def report(directory: Path = study.DATA, run: str | None = None, tokens: bool = False,
+           pairs: bool = False, cutoff: bool = False) -> None:
     def table(name: str) -> list[Row]:
         with (directory / name).open(encoding="utf-8", newline="") as file:
             return list(csv.DictReader(file, delimiter="\t"))
 
-    main = study.load(directory)
+    main = study.load(directory, cutoff=cutoff)
+    partial = []
+    if cutoff:
+        main, partial = study.split_cutoff(main)
+        print("Enrollment closed. Pairs use 16 complete issues. Extension has two rounds reported separately.")
     if pairs:
         print("Runner treatment verified pairs source_tokens treatment_tokens difference paired_change")
         print(*pair_rows(main), sep="\n")
         return
-    rows = main + study.follow_up(main, directory) + study.feedback(main, directory)
-    rows.extend(study.help_experiment(main, directory))
-    for sample in (repair_screen, date_repairs):
-        screening, trials = sample.load(directory)
-        rows.extend(screening + trials)
-    samples = ("repair", "screen", "date")
+    if cutoff:
+        rows = main + partial
+        samples = ("repair",)
+    else:
+        rows = main + study.follow_up(main, directory) + study.feedback(main, directory)
+        rows.extend(study.help_experiment(main, directory))
+        for sample in (repair_screen, date_repairs):
+            screening, trials = sample.load(directory)
+            rows.extend(screening + trials)
+        samples = ("repair", "screen", "date")
     controls = {t.task: t for stem in samples for t in study.records(directory / f"{stem}-tasks.tsv", study.Task)}
     commands = [c for stem in samples
                 for c in study.records(directory / f"{stem}-queries.tsv", study.Command)]
@@ -284,7 +293,8 @@ def report(directory: Path = study.DATA, run: str | None = None, tokens: bool = 
     groups = defaultdict(list)
     for a in rows:
         evidence[a.id].check(a, controls[a.task])
-        groups[a.id[0], Runner((a.model, a.effort)).name, a.policy].append(a)
+        phase = "extension" if a in partial else a.id[0]
+        groups[phase, Runner((a.model, a.effort)).name, a.policy].append(a)
     if run:
         for attempt in related(run, rows):
             print(describe(attempt, evidence[attempt.id], commands, history[attempt.id]))
@@ -318,12 +328,13 @@ def report(directory: Path = study.DATA, run: str | None = None, tokens: bool = 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--cutoff", action="store_true", help="use the December 21 enrollment cutoff")
     view = parser.add_mutually_exclusive_group()
     view.add_argument("--run", help="inspect a run and the other assignments for its runner, round and issue")
     view.add_argument("--tokens", action="store_true", help="split total measured text by phase, runner and assignment")
     view.add_argument("--pairs", action="store_true", help="split main study tokens by which patches verified")
     args = parser.parse_args()
     try:
-        report(run=args.run, tokens=args.tokens, pairs=args.pairs)
+        report(run=args.run, tokens=args.tokens, pairs=args.pairs, cutoff=args.cutoff)
     except ValueError as error:
         parser.error(str(error))
