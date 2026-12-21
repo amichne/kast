@@ -14,7 +14,6 @@ import java.nio.charset.CodingErrorAction
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
-import java.nio.file.attribute.BasicFileAttributes
 
 /**
  * Proof that the Host which wrote the IDE marker ended without a stop, so it left no retirement receipt. IntelliJ
@@ -175,8 +174,9 @@ private enum class IdeSocket {
 private fun probeIdeSocket(socket: Path): IdeSocket {
     if (Files.notExists(socket, NOFOLLOW_LINKS)) return IdeSocket.ABSENT
     return try {
-        if (!Files.readAttributes(socket, BasicFileAttributes::class.java, NOFOLLOW_LINKS).isOther)
-            return IdeSocket.NOT_A_SOCKET
+        // A FIFO or device also refuses a Unix connection, so only the socket file type is admitted.
+        val mode = Files.getAttribute(socket, "unix:mode", NOFOLLOW_LINKS) as? Int ?: return IdeSocket.UNAVAILABLE
+        if (mode and FILE_TYPE_MASK != UNIX_SOCKET) return IdeSocket.NOT_A_SOCKET
         SocketChannel.open(StandardProtocolFamily.UNIX).use { channel ->
             channel.configureBlocking(false)
             // A listener accepts or queues the attempt at once; neither waits for the IDE.
@@ -187,8 +187,13 @@ private fun probeIdeSocket(socket: Path): IdeSocket {
         IdeSocket.REFUSED
     } catch (_: IOException) {
         IdeSocket.UNAVAILABLE
+    } catch (_: UnsupportedOperationException) {
+        // A file system without the unix attribute view cannot show the file type.
+        IdeSocket.UNAVAILABLE
     }
 }
 
 private const val MAXIMUM_PORT_BYTES = 4096
+private const val FILE_TYPE_MASK = 0xF000
+private const val UNIX_SOCKET = 0xC000
 private val decimalPid = Regex("[1-9][0-9]{0,9}")
