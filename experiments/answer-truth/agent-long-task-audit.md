@@ -1,5 +1,9 @@
 # Review decisions for the long-task study
 
+**The formatting pilot was interrupted.** Completion is unknown. The
+[third review](#third-review-december-21-utc) closed this candidate.
+There are no paired results at the requested scale.
+
 ## First review, December 21 UTC
 
 An independent reviewer inspected the [original plan](https://github.com/amichne/kast/blob/ff5a01fda00444b3a0f03957fb621b06c80dcff5/experiments/answer-truth/agent-long-task-plan.md),
@@ -76,3 +80,53 @@ diagnostics. Just 2,645 survived the work filter. This is a counter test.
 The requested-use instruction and listing add 44 tokens to the common
 task text for the pilot identifier. Platform schemas and provider costs
 remain unknown.
+
+## Third review, December 21 UTC
+
+The independent reviewer checked the interrupted session, the worktree
+and the last two checks. **Close this candidate.** No replacement pilot
+or comparison was approved. Leave the [plan](agent-long-task-plan.md)
+and input manifest as reviewed.
+
+One Sol 6.2 low participant worked without Kast on the formatting
+backport. Before dispatch, both installed and loaded Kast reported
+0.0.5696 at [the then-current main revision](https://github.com/amichne/kast/commit/eb0d30c4c03b6ad2b5b928fc8c6ad0506fec284d).
+The session lost its compiler, token service and participant during
+public test check 24. The frozen checkout contains an in-progress edit.
+There is no reply for that check, submission receipt or verified grade.
+Do not count the interruption as a failed repair, estimate the remaining
+length or add the transcript to a second attempt.
+
+| Recorded through action 23 | Visible tokens |
+| --- | ---: |
+| Assignment and task | 1,214 |
+| Commands and edits | 15,236 |
+| Shell output | 40,983 |
+| Check requests | 2 |
+| Compiler and test feedback | 2,516 |
+| **Total, independently counted twice** | **59,951** |
+| After removing known setup | 58,737 |
+| After also removing 2,378 repeated block tokens, 2 repeated tokens and 164 wrapper tokens | 56,193 |
+
+The [ledger](agent-navigation/long-p000.tsv) records each input and
+displayed reply, including the six clipped replies. The final column
+hashes that part's text. The two counts use o200k_base. The work
+column is an upper bound before any additional manual exclusions.
+No decision depends on a borderline count. The last complete event
+has SHA-256 `26f505c35336e2941fce79095566358b1a91abd2dd00e44c65607a93fe0b01fa`.
+
+At check 21 the production code, common metadata, four participant tests,
+five old calls and five regenerated formats passed. Public tests could
+not compile because two callers used the upstream internal name
+`ISO_DATE`. At check 24 the changed sources and public tests compiled.
+The test outcome is unknown. The new production code at that point
+measured 11,724 filtered tokens, well below the 32,387-token reference.
+The reference footprint alone is a weak basis for projecting task size.
+
+The review found an additional test dependency on `isoOffset`,
+`WhenToOutput` and `UtcOffsetFormat.build`. These are implementation
+choices. Before any reuse, make both tests use public APIs, demonstrate
+that a different implementation can satisfy them, repeat the controls
+and seek independent review of the new inputs. The original controls
+show that the suite detects some errors in the reference. They cannot
+establish fairness to other implementations.
