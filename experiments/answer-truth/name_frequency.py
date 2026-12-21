@@ -1,0 +1,390 @@
+"""Caller questions of equal size whose function names are rare, medium or common in the text, with a stated confidence.
+
+Text search returns each line that contains a name, and an agent must then reject the lines that call something else.
+These cases hold the size of the correct answer constant and change only the number of those lines. They ask
+whether the saving from Kast increases with that number. Each answer also states, for each function, whether its list is
+`complete` or `not-proven`, so a wrong list that the agent calls complete can be counted.
+
+A frequency case has five functions with different names. The common cases come first, from the scarce common names.
+Each rare or medium case then takes, for each function of a common case, the unused function whose number of calls is
+nearest. The wide change sets are asked in the same form, but only the confidence measure uses them.
+
+The expected lines come from the frozen compiler oracle. No case, size or expected line comes from Kast.
+
+Usage:
+  python name_frequency.py plan --checkout HTTP4K
+  python name_frequency.py prompt --checkout HTTP4K --case NAME
+  python name_frequency.py grade --checkout HTTP4K --case NAME --answer ANSWER.txt
+  python name_frequency.py report --ledger LEDGER.tsv
+
+An answer holds one line for each label: the label, `complete` or `not-proven`, then `path:line` items, or `-` for no call.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import json
+import math
+import random
+import statistics
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass
+from enum import Enum
+from pathlib import Path
+
+import change_sets
+import compiler_oracle as oracle
+import navigation
+from review_placement import exact_mcnemar
+
+SEED = 20261222
+CASES_PER_BAND = 6
+FUNCTIONS_PER_CASE = 5
+MOST_CALLS = 40  # Rare names have no function with more calls than this, so a larger one has no equal.
+
+
+class Band(Enum):
+    """How many lines of the module contain the name of each function, as [first, end)."""
+
+    RARE = (1, 20)
+    MEDIUM = (20, 100)
+    COMMON = (100, 1_000_000)
+
+    def holds(self, lines: int) -> bool:
+        first, end = self.value
+        return first <= lines < end
+
+
+@dataclass(frozen=True)
+class Target:
+    """One function in a question, with its calls and the lines that contain its name."""
+
+    file: str
+    name: str
+    line: int
+    expected: frozenset[str]
+    text: frozenset[str]
+
+    @property
+    def id(self) -> str:
+        return f"{self.file}:{self.line}:{self.name}"
+
+
+@dataclass(frozen=True)
+class Case:
+    name: str
+    targets: tuple[Target, ...]
+
+    @property
+    def labelled(self) -> tuple[tuple[str, Target], ...]:
+        return tuple((f"F{number:02d}", target) for number, target in enumerate(self.targets, 1))
+
+    @property
+    def calls(self) -> int:
+        return sum(len(target.expected) for target in self.targets)
+
+    @property
+    def text_lines(self) -> int:
+        """The lines that a search for each name returns, added over the functions."""
+        return sum(len(target.text) for target in self.targets)
+
+
+class TooFewFunctions(Exception):
+    """The oracle holds too few unused functions to fill every case."""
+
+
+def _order(target: Target) -> str:
+    """A fixed pseudo-random order that does not depend on the Python version."""
+    return hashlib.sha256(f"{SEED}:{target.id}".encode()).hexdigest()
+
+
+def eligible(targets: Iterable[Target]) -> tuple[Target, ...]:
+    """Functions with a call, where each call is on a line that contains the name, so the text lines are the search work."""
+    return tuple(t for t in targets if 0 < len(t.expected) <= MOST_CALLS and t.expected <= t.text)
+
+
+def common_cases(pool: Sequence[Target]) -> list[list[Target]]:
+    """Give each function, most calls first, to the open case with the fewest calls that does not have its name."""
+    cases: list[list[Target]] = [[] for _ in range(CASES_PER_BAND)]
+    for target in sorted(pool, key=lambda t: (-len(t.expected), _order(t))):
+        is_open = [c for c in cases if len(c) < FUNCTIONS_PER_CASE and target.name not in {t.name for t in c}]
+        if is_open:
+            min(is_open, key=lambda c: (sum(len(t.expected) for t in c), len(c))).append(target)
+    if any(len(case) < FUNCTIONS_PER_CASE for case in cases):
+        raise TooFewFunctions(Band.COMMON.name)
+    return cases
+
+
+def matched_cases(band: Band, pool: Sequence[Target], models: Sequence[Sequence[Target]]) -> list[list[Target]]:
+    """For each function of each model case, most calls first, the unused function whose number of calls is nearest."""
+    cases: list[list[Target]] = [[] for _ in models]
+    unused = set(pool)
+    slots = sorted(((len(t.expected), index) for index, model in enumerate(models) for t in model), reverse=True)
+    for calls, index in slots:
+        names = {t.name for t in cases[index]}
+        candidates = [t for t in unused if t.name not in names]
+        if not candidates:
+            raise TooFewFunctions(band.name)
+        nearest = min(candidates, key=lambda t: (abs(len(t.expected) - calls), _order(t)))
+        unused.remove(nearest)
+        cases[index].append(nearest)
+    return cases
+
+
+def frequency_cases(targets: Iterable[Target]) -> tuple[Case, ...]:
+    pools = {band: [t for t in eligible(targets) if band.holds(len(t.text))] for band in Band}
+    common = common_cases(pools[Band.COMMON])
+    by_band = {
+        Band.RARE: matched_cases(Band.RARE, pools[Band.RARE], common),
+        Band.MEDIUM: matched_cases(Band.MEDIUM, pools[Band.MEDIUM], common),
+        Band.COMMON: common,
+    }
+    return tuple(
+        Case(f"{band.name.lower()}-{number}", tuple(sorted(case, key=lambda t: t.id)))
+        for band, cases in by_band.items()
+        for number, case in enumerate(cases, 1)
+    )
+
+
+def wide_case(change: change_sets.ChangeSet) -> Case:
+    return Case(
+        f"wide-{change.name.rsplit('/', 1)[-1]}",
+        tuple(Target(change.file, f.name, f.line, f.expected, f.text) for f in change.functions),
+    )
+
+
+def unused_targets(
+    probes: Sequence[oracle.Probe], files: Mapping[str, Sequence[str]], changes: Sequence[change_sets.ChangeSet]
+) -> tuple[Target, ...]:
+    """Every production function that the oracle covers, that is no override and that no wide change set holds."""
+    used = {(change.file, f.line) for change in changes for f in change.functions}
+    module = {path: lines for path, lines in files.items() if path.startswith(f"{navigation.MODULE}/src/")}
+    result = []
+    for probe in probes:
+        file, number, name = probe.id.rsplit(":", 2)
+        line = int(number)
+        if not isinstance(probe, oracle.Compiled) or not file.startswith(f"{navigation.MODULE}/src/main/"):
+            continue
+        if (file, line) in used or change_sets.OVERRIDE.search(files[file][line - 1]):
+            continue
+        expected = oracle.expected_sites(probe.uses, lambda site: site.rsplit(":", 1)[0] in module)
+        result.append(Target(file, name, line, expected, oracle.text_sites(name, f"{file}:{line}", module)))
+    return tuple(result)
+
+
+def load(checkout: Path) -> tuple[Case, ...]:
+    document = oracle.load_frozen(change_sets.CASES)
+    changes = change_sets.load(checkout)
+    _, files = oracle.frozen_probes(document, checkout)
+    return (*frequency_cases(unused_targets(document.probes, files, changes)), *map(wide_case, changes))
+
+
+def prompt(case: Case) -> str:
+    """The task that every arm receives. An arm adds only its own tool guidance."""
+    rows = "\n".join(f"{label} {target.name} at {target.file}:{target.line}" for label, target in case.labelled)
+    return (
+        "We will change the behavior of each function listed below. The change compiles without an edit at any call, "
+        "so no build or test reports a call that you miss.\n"
+        f"Find every line under {navigation.MODULE}/src that calls each function, in main, test and testFixtures. "
+        "Include implicit and operator calls, and calls inside the same file. Exclude imports, callable references, "
+        "documentation, declarations and calls to another function with the same name. "
+        "Count a call only for the function that the compiler selects there.\n"
+        "Write one line for each label: the label, then complete or not-proven, then full repository-relative path:line "
+        "items separated by spaces, or - for no call. Write complete only if you established that the list has every "
+        "call and no other line. Otherwise write not-proven. We check a not-proven list by hand and use a complete list "
+        "without a check. Write each location once for a label. Write no other text.\n"
+        f"Functions\n{rows}\n"
+    )
+
+
+class Confidence(Enum):
+    COMPLETE = "complete"
+    NOT_PROVEN = "not-proven"
+
+
+@dataclass(frozen=True)
+class Claim:
+    confidence: Confidence
+    sites: frozenset[str]
+
+
+@dataclass(frozen=True)
+class Unreadable:
+    """No line for this label follows the format. It is not exact, and it makes no claim to be complete."""
+
+
+class Verdict(Enum):
+    """What one list is worth to a person who checks each list that is not called complete."""
+
+    TRUSTED = "exact, and called complete"
+    CAUTIOUS = "exact, but not called complete"
+    WARNED = "wrong, and not called complete"
+    MISLEADING = "wrong, but called complete"
+
+
+def parse(text: str, case: Case) -> dict[str, Claim | Unreadable]:
+    """The claim for each label. Text around the lines is ignored; a label with two lines is unreadable."""
+    lines: dict[str, list[list[str]]] = {label: [] for label, _ in case.labelled}
+    for raw in text.splitlines():
+        label, *rest = raw.strip().strip("`").split() or [""]
+        if label in lines:
+            lines[label].append(rest)
+    return {label: _claim(found) for label, found in lines.items()}
+
+
+def _claim(found: Sequence[Sequence[str]]) -> Claim | Unreadable:
+    if len(found) != 1 or len(found[0]) < 2 or found[0][0] not in {c.value for c in Confidence}:
+        return Unreadable()
+    word, *items = found[0]
+    sites = [] if items == ["-"] else items
+    if not all(map(navigation.valid_site, sites)):
+        return Unreadable()
+    return Claim(Confidence(word), frozenset(sites))
+
+
+def verdict(claim: Claim | Unreadable, expected: frozenset[str]) -> Verdict:
+    match claim:
+        case Unreadable():
+            return Verdict.WARNED
+        case Claim(Confidence.COMPLETE, sites):
+            return Verdict.TRUSTED if sites == expected else Verdict.MISLEADING
+        case Claim(Confidence.NOT_PROVEN, sites):
+            return Verdict.CAUTIOUS if sites == expected else Verdict.WARNED
+
+
+def grade(claims: Mapping[str, Claim | Unreadable], case: Case) -> dict[str, Verdict]:
+    return {label: verdict(claims[label], target.expected) for label, target in case.labelled}
+
+
+class Arm(Enum):
+    SOURCE = "source"
+    KAST = "kast"
+
+
+@dataclass(frozen=True)
+class Episode:
+    """One session of one model: what its lists were worth, and what they cost."""
+
+    model: str
+    case: str
+    arm: Arm
+    text_lines: int
+    verdicts: Mapping[Verdict, int]
+    usd: float
+
+    @property
+    def in_frequency_set(self) -> bool:
+        return not self.case.startswith("wide-")
+
+
+def read_ledger(path: Path) -> tuple[Episode, ...]:
+    with path.open(encoding="utf-8", newline="") as source:
+        return tuple(
+            Episode(
+                row["model"], row["case"], Arm(row["arm"]), int(row["text_lines"]),
+                {verdict: int(row[verdict.name.lower()]) for verdict in Verdict}, float(row["usd"]),
+            )
+            for row in csv.DictReader(source, delimiter="\t")
+        )
+
+
+def _ranks(values: Sequence[float]) -> list[float]:
+    ordered = sorted(values)
+    return [ordered.index(value) + (ordered.count(value) + 1) / 2 for value in values]
+
+
+def spearman(xs: Sequence[float], ys: Sequence[float]) -> float:
+    return statistics.correlation(_ranks(xs), _ranks(ys))
+
+
+def permutation_p(xs: Sequence[float], ys: Sequence[float], rounds: int = 20_000) -> float:
+    """Two-sided p of the rank correlation, against seeded random pairings of the same values."""
+    observed, shuffled, generator = abs(spearman(xs, ys)), list(ys), random.Random(SEED)
+    extreme = 0
+    for _ in range(rounds):
+        generator.shuffle(shuffled)
+        extreme += abs(spearman(xs, shuffled)) >= observed - 1e-12
+    return (extreme + 1) / (rounds + 1)
+
+
+def _mean(episodes: Iterable[Episode], arm: Arm, value: Callable[[Episode], float]) -> float:
+    return statistics.fmean(value(e) for e in episodes if e.arm is arm)
+
+
+def _paired(by_case: Mapping[str, Sequence[Episode]], value: Callable[[Episode], float]) -> dict[str, object]:
+    """Cases where Kast is lower, and where source is lower, with an exact two-sided sign test. Ties are left out."""
+    differences = [_mean(es, Arm.KAST, value) - _mean(es, Arm.SOURCE, value) for es in by_case.values()]
+    lower, higher = sum(d < 0 for d in differences), sum(d > 0 for d in differences)
+    return {"kast_lower": lower, "source_lower": higher, "sign_p": exact_mcnemar(lower, higher)}
+
+
+def report(episodes: Sequence[Episode]) -> dict[str, object]:
+    """The registered measures for one model."""
+    by_case: dict[str, list[Episode]] = {}
+    for episode in episodes:
+        by_case.setdefault(episode.case, []).append(episode)
+    frequency = {case: es for case, es in by_case.items() if es[0].in_frequency_set}
+    ratio = {
+        case: _mean(es, Arm.KAST, lambda e: e.usd) / _mean(es, Arm.SOURCE, lambda e: e.usd) for case, es in by_case.items()
+    }
+    lines = [es[0].text_lines for es in frequency.values()]
+    logs = [math.log(ratio[case]) for case in frequency]
+    groups: dict[str, list[float]] = {}
+    for case, value in ratio.items():
+        groups.setdefault(case.split("-")[0], []).append(value)
+    return {
+        "cases": len(by_case),
+        "episodes": len(episodes),
+        "primary_cost_pattern": {"spearman": round(spearman(lines, logs), 3), "p": round(permutation_p(lines, logs), 5)},
+        "primary_misleading_lists": _paired(by_case, lambda e: e.verdicts[Verdict.MISLEADING]),
+        "cost_all_cases": _paired(by_case, lambda e: e.usd),
+        "cost_ratio_by_group": {group: round(statistics.geometric_mean(values), 3) for group, values in groups.items()},
+        "totals": {
+            arm.value: {
+                **{v.name.lower(): sum(e.verdicts[v] for e in episodes if e.arm is arm) for v in Verdict},
+                "usd": round(sum(e.usd for e in episodes if e.arm is arm), 4),
+            }
+            for arm in Arm
+        },
+        "cost_ratio": {case: round(value, 3) for case, value in ratio.items()},
+    }
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(dest="command", required=True)
+    for name in ("plan", "prompt", "grade"):
+        command = commands.add_parser(name)
+        command.add_argument("--checkout", type=Path, required=True, help="Clean checkout of the pinned http4k")
+        if name != "plan":
+            command.add_argument("--case", required=True, help="A name that plan prints")
+        if name == "grade":
+            command.add_argument("--answer", type=Path, required=True)
+    commands.add_parser("report").add_argument("--ledger", type=Path, required=True)
+    arguments = parser.parse_args()
+    if arguments.command == "report":
+        episodes = read_ledger(arguments.ledger)
+        models = sorted({episode.model for episode in episodes})
+        print(json.dumps({model: report([e for e in episodes if e.model == model]) for model in models}, indent=1))
+        return
+    cases = load(arguments.checkout.resolve())
+    if arguments.command == "plan":
+        print("case", "functions", "calls", "text_lines", "names", sep="\t")
+        for case in cases:
+            print(case.name, len(case.targets), case.calls, case.text_lines, " ".join(t.name for t in case.targets), sep="\t")
+        return
+    selected = {case.name: case for case in cases}
+    if arguments.case not in selected:
+        parser.error(f"UNKNOWN_CASE: {arguments.case}. Use one of {' '.join(selected)}")
+    case = selected[arguments.case]
+    if arguments.command == "prompt":
+        print(prompt(case), end="")
+        return
+    verdicts = grade(parse(arguments.answer.read_text(encoding="utf-8"), case), case)
+    print(json.dumps({"case": case.name, "verdicts": {label: found.name for label, found in verdicts.items()}}))
+
+
+if __name__ == "__main__":
+    main()
