@@ -27,7 +27,7 @@ class SkillExportTest {
     @Test
     fun `absent destination receives the complete skill and an identical retry does not write`() {
         val root = fixture()
-        val parent = temporary.resolve("output with spaces")
+        val parent = temporary.resolve("出力 with spaces")
         val sibling = parent.resolve("foreign")
         Files.createDirectories(sibling)
         Files.writeString(sibling.resolve("keep"), "foreign bytes")
@@ -85,7 +85,7 @@ class SkillExportTest {
     @Test
     fun `a concurrent empty destination cannot be replaced`() {
         val root = fixture()
-        val parent = temporary.resolve("output")
+        val parent = temporary.resolve("同時出力")
         val result =
             exportCliSkill(root, parent) { stage, destination ->
                 Files.createDirectory(destination)

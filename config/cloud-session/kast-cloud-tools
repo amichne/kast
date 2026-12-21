@@ -57,7 +57,7 @@ EOF
     done
   done
   # Gradle reads its daemon JVM from the user Gradle home. The agent shell's JAVA_HOME stays at the
-  # image's Java 21, and build-logic needs JVM 25.
+  # image's Java 21. The IntelliJ tests load platform classes compiled for Java 25.
   mkdir -p "$HOME/.gradle"
   touch "$HOME/.gradle/gradle.properties"
   sed -i '/^org\.gradle\.java\.home=/d' "$HOME/.gradle/gradle.properties"

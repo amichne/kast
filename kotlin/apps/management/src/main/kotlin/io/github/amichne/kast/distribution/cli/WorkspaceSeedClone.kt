@@ -269,8 +269,8 @@ private class ApfsClonefileCall(private val clonefile: MethodHandle) : FileClone
             val result =
                 clonefile.invokeWithArguments(
                     state,
-                    arena.allocateFrom(source.toString()),
-                    arena.allocateFrom(target.toString()),
+                    arena.allocatePath(source),
+                    arena.allocatePath(target),
                     CLONE_NOFOLLOW,
                 ) as Int
             if (result == 0) FileCloneOutcome.Cloned else FileCloneOutcome.Refused(errno(state))
@@ -293,11 +293,10 @@ private class LinuxFicloneCall(
         val creating = O_WRONLY or O_CREAT or O_EXCL or O_CLOEXEC or architecture.noFollow
         return Arena.ofConfined().use { arena ->
             val state = arena.allocate(Linker.Option.captureStateLayout())
-            val input = open.invokeWithArguments(state, arena.allocateFrom(source.toString()), reading, 0) as Int
+            val input = open.invokeWithArguments(state, arena.allocatePath(source), reading, 0) as Int
             if (input < 0) return@use FileCloneOutcome.FileUnavailable(errno(state))
             try {
-                val output =
-                    open.invokeWithArguments(state, arena.allocateFrom(target.toString()), creating, mode) as Int
+                val output = open.invokeWithArguments(state, arena.allocatePath(target), creating, mode) as Int
                 if (output < 0) return@use FileCloneOutcome.FileUnavailable(errno(state))
                 val cloned = ioctl.invokeWithArguments(state, output, FICLONE, input) as Int
                 // Read the refusal before close can overwrite errno.

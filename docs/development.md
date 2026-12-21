@@ -14,7 +14,7 @@ Choose the route that matches your change:
 
 ## Prepare the toolchain
 
-Use Java 25 or newer and the Python version in [`.python-version`](../.python-version).
+For the full build and IntelliJ tests, use JDK 25 and the Python version in [`.python-version`](../.python-version).
 The project [mise configuration](../mise.toml) pins Temurin 25.0.4 and Go 1.27.5 and sets
 `JAVA_HOME` to that JDK. With mise shell activation,
 entering this checkout selects the JVM automatically. For scripts and shells
@@ -28,8 +28,37 @@ mise tasks
 
 The Control executable is a Go binary. `control-go/go.mod` selects its Go release, and
 `:buildControlExecutable` cross-compiles it for the `-PkastControlPlatform` target, so
-any host assembles any target's Control archive. The installed product runs its JVM
-entry on the Host's JetBrains Runtime, not on this build JDK.
+any host assembles any target's Control archive. Installed Control and the IntelliJ
+Host run on the private JetBrains Runtime supplied with Kast. You can keep your
+project's Gradle JDK and toolchains. Installing Kast requires no system JDK upgrade.
+
+### Check Java compatibility
+
+The [Kotlin convention](../build-logic/src/main/kotlin/kast.kotlin-library.gradle.kts)
+limits production bytecode and the JDK APIs available to the compiler.
+
+| Component | Bytecode target | Runtime requirement |
+| --- | --- | --- |
+| Engine, protocol and shared libraries | Java 17 | Java 17 or later |
+| Control, management and broker | Java 21 | Java 21 or later for virtual threads and native calls |
+| IntelliJ adapters and Host | Java 21 | The pinned IntelliJ indexer loads Java 25 classes on its bundled runtime |
+
+To check a lower JDK, put Git, Python 3 and uv on `PATH`. Gradle looks
+up uv even when the selected tests do not run it. Set `JAVA_HOME` to
+the JDK under test and invoke the wrapper directly. The explicit Gradle
+property selects the same JDK for the daemon even when your Gradle home
+sets a different default.
+
+```shell
+# JDK 17
+./gradlew -Dorg.gradle.java.home="$JAVA_HOME" :kernel:test :protocol:wire:test
+
+# JDK 21
+./gradlew -Dorg.gradle.java.home="$JAVA_HOME" :app-server:test :distribution:cli:test :cli:assembleControlLibraries
+```
+
+`mise run launcher` checks class versions in the assembled Control libraries,
+including transitive dependencies as Java 21 would load them.
 
 Read [AGENTS.md](../AGENTS.md) before making changes.
 
