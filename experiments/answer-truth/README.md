@@ -3,16 +3,9 @@
 This suite asks Kast fixed questions and compares each answer with expected values that never came from Kast.
 The retrieval checks run without a model. [The value plan](../../docs/value-plan.md) defines gates A to D.
 
-Start with the [paired agent results](agent-studies.md) for Sol 6.2 low and Luna 6 high.
-[Agent navigation](agent-navigation.md) grades the final call sites found by agents that choose their own searches.
-The [blind review](agent-review.md) tests whether agents can correct a wrong caller list and accept a valid one.
-The [second-project review](agent-replication.md) checks those decisions by applying the renames and running tests.
-The [scoped migration study](agent-migrations.md) checks their patches with Kotlin compilation and targeted tests.
-The [two-rename study](agent-refactor.md) compares submitted edits before and after compiler feedback.
-The [tool discovery and listing trials](agent-discovery.md) test how agents choose a first query and whether their edits pass.
-The [repair results](agent-repairs.md) compare verified patches and visible tokens across 16 issues, with [five examples](agent-repair-examples.md) of what the grader and query logs show.
-The [release study](agent-long-task-plan.md) separates visible tool instructions from work on one long assignment. Its [audit](agent-long-task-audit.md) records why each candidate advanced or stopped.
-The [test selection study](agent-selection.md) compares predictions of failing test files with actual JUnit executions.
+Start with [the evaluation corpus](corpus.md). It states what each instrument can show, how to admit a task, and which
+agent studies were removed because source search was sufficient.
+[Wide change sets](corpus.md#wide-change-sets) ask for every caller of every function in one file. No agent has run them.
 
 [Paired navigation](navigation.md) uses Promptfoo to compare source search and Kast on the same declarations.
 It also stages a separate, opt-in comparison of agent answers given each shortlist.
