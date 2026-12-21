@@ -4,6 +4,9 @@ One case is one production source file. The question is the one that a change to
 lines of the module call each of its functions? The expected lines come from the frozen compiler oracle.
 No case, size or expected line comes from Kast.
 
+An override is not in the question. A call through the overridden declaration can run it, but the oracle counts only
+calls that the compiler binds to the override itself. An agent that lists both kinds would be marked wrong.
+
 A file is a case only when it is larger than every task that the capable runner already solved with source
 tools alone. `SOLVED` holds that size. See corpus.md for the evidence and for the order of work.
 
@@ -19,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -29,6 +33,7 @@ from review_placement import exact_mcnemar
 
 CASES = Path(__file__).resolve().parent / "cases" / "compiler-http4k-core.json"
 ALPHA = 0.05
+OVERRIDE = re.compile(r"\boverride\b.*\bfun\b")
 
 
 @dataclass(frozen=True)
@@ -122,7 +127,9 @@ def change_sets(probes: Sequence[oracle.Probe], files: Mapping[str, Sequence[str
     grouped: dict[str, list[oracle.Compiled]] = {}
     for probe in probes:
         file = probe.id.rsplit(":", 2)[0]
-        if isinstance(probe, oracle.Compiled) and file.startswith(f"{navigation.MODULE}/src/main/"):
+        if not isinstance(probe, oracle.Compiled) or not file.startswith(f"{navigation.MODULE}/src/main/"):
+            continue
+        if not OVERRIDE.search(files[file][int(probe.id.rsplit(":", 2)[1]) - 1]):
             grouped.setdefault(file, []).append(probe)
     module = {path: lines for path, lines in files.items() if path.startswith(f"{navigation.MODULE}/src/")}
     result = []
@@ -146,11 +153,12 @@ def prompt(case: ChangeSet) -> str:
     """The task that every arm receives. An arm adds only its own tool guidance."""
     rows = "\n".join(f"{f.label} {f.name} at line {f.line}" for f in case.functions)
     return (
-        f"We will change the behavior of every function listed below in {case.file}. The change compiles without an "
+        f"We will change the behavior of each function listed below in {case.file}. The change compiles without an "
         "edit at any call, so no build or test reports a call that you miss.\n"
         f"Find every line under {navigation.MODULE}/src that calls each function, in main, test and testFixtures. "
         "Include implicit and operator calls, and calls inside the same file. Exclude imports, callable references, "
-        "documentation, declarations and calls to another function with the same name.\n"
+        "documentation, declarations and calls to another function with the same name. "
+        "Count a call only for the function that the compiler selects there.\n"
         "Write one line for each label: the label, then full repository-relative path:line items separated by "
         "spaces, or - for no call. Write each location once for a label. Write no other text.\n"
         f"Functions\n{rows}\n"

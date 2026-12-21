@@ -55,6 +55,11 @@ class SelectionTest(unittest.TestCase):
             use(f"{CALLER}:61", co.UseKind.CALLABLE_REFERENCE)})
         self.assertEqual(64, only(cs.change_sets(probes, files)).size.sites)
 
+    def test_an_override_is_left_out_because_its_callers_depend_on_the_convention(self) -> None:
+        probes, files = workspace(functions=9, calls=8)
+        files[WIDE][8] = "    override fun f9() = 1"
+        self.assertEqual([f"f{n}" for n in range(1, 9)], [f.name for f in only(cs.change_sets(probes, files)).functions])
+
     def test_labels_follow_the_source_order_and_the_text_floor_excludes_the_declaration(self) -> None:
         probes, files = workspace(functions=12, calls=5)
         case = only(cs.change_sets(list(reversed(probes)), files))

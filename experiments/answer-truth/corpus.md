@@ -14,7 +14,7 @@ The table is in order of the evidence that it can give now.
 | --- | --- | --- | --- |
 | [Gate D](README.md#gate-d): find the call that a diff breaks | An affected report makes a review find more defects | Terra alone found 23 and 24 of 44. With the report and the request to check it, 44 of 44. | Keep. Sol has no run on it. |
 | [Compiler oracle](compiler-oracle.md): 676 declarations | Kast answers are correct, and it states when they are complete | 0 wrong answers. Kast declined 2 scoped and 14 unscoped questions. | Keep. It guards correctness without a model. |
-| [Wide change sets](#wide-change-sets): 7 files, 103 functions | An agent finds every caller across a large change | Text search is exact on 18 functions and Kast on 103. No agent has run it. | New. Screen it first. |
+| [Wide change sets](#wide-change-sets): 6 files, 75 functions | An agent finds every caller across a large change | Text search is exact on 18 functions and Kast on 75. No agent has run it. | New. Screen it first. |
 | [Gates A and B](README.md#results) | The same as the compiler oracle, on 200 functions and 30 diffs | 7 declined questions | Keep. Gate D uses the same recipe. |
 | [List retrieval](navigation.md) | The first list from Kast needs fewer corrections than a text search | Kast is near its limit | Keep the retrieval. Do not run the agent stage again. |
 
@@ -48,9 +48,10 @@ Do not use these properties as a reason to admit a task:
 1. **Screen gate D with Sol.** Build the cases again, because `run` refuses the stored shape. Run only the `plain`
    condition on the 44 cases. If Sol misses at least 6, register a paired run in the form of
    [run d5](gate-d-preregistration-d5.md). If it misses fewer, gate D supports a claim for Terra only.
-2. **Screen the change sets with Sol.** Run each of the 7 cases once with source tools alone. If Sol solves all 7, remove the
-   family. The true miss rate can then still be up to 35% (one-sided 95% limit), but this module has no more cases to
-   show it. If Sol misses some, the 7 cases are too few for a comparison, unless it misses at least 6 of them.
+2. **Screen the change sets with Sol.** Run each of the 6 cases once with source tools alone. If Sol solves all 6, remove the
+   family. The true miss rate can then still be up to 39% (one-sided 95% limit), but this module has no more cases to
+   show it. If Sol misses some, the 6 cases can show a
+   gain only if it misses all of them.
 3. **Add a second workspace** ([#1707](https://github.com/amichne/kast/issues/1707)) only if a screen finds misses. All
    cases use http4k `core/core`, which was also used to develop Kast.
 
@@ -64,19 +65,19 @@ build and no agent decides the answer.
 
 | Case | Functions | Call sites | Lines that contain a name | Functions that a text search answers exactly |
 | --- | ---: | ---: | ---: | ---: |
-| `core/Uri` | 19 | 246 | 1,098 | 7 |
+| `core/Uri` | 18 | 246 | 1,097 | 7 |
 | `core/cookie/CookieExtensions` | 10 | 65 | 784 | 3 |
-| `core/http` | 19 | 188 | 1,612 | 0 |
-| `filter/Gzip` | 13 | 74 | 210 | 5 |
+| `core/http` | 6 | 188 | 699 | 0 |
+| `filter/Gzip` | 10 | 73 | 147 | 5 |
 | `lens/lensSpec` | 26 | 137 | 1,515 | 0 |
-| `routing/http` | 8 | 217 | 1,159 | 0 |
-| `routing/static` | 8 | 82 | 168 | 3 |
-| Total | 103 | 1,009 | 6,546 | 18 |
+| `routing/static` | 5 | 82 | 125 | 3 |
+| Total | 75 | 791 | 4,367 | 18 |
 
-On 21 December 2026, Kast 0.0.5729 answered all 103 functions exactly and stated that each answer was complete. The
-median query took 3.1 seconds with four at a time. `Uri.compareTo` reached a limit of 110 seconds in that run and
-answered in 29 seconds alone. Kast can thus supply the correct answer for every case. If an agent with Kast misses a call,
-first check for a query that reached a time limit.
+A case leaves out every override. A call through the overridden declaration can run the override, but the oracle counts
+only calls that the compiler binds to the override itself. An agent that lists both kinds would be marked wrong.
+
+On 21 December 2026, Kast 0.0.5729 answered all 75 functions exactly and stated that each answer was complete. Kast can
+thus supply the correct answer for every case.
 
 The question is larger than the solved size, but it is the same type of question. The largest solved task had 2,145
 lines that contain a target name. No case here exceeds that number. A script that filters text search may solve these
