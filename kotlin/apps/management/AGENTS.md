@@ -49,6 +49,7 @@ For JVM calls, trace `KastControlMain` into `KastManagementMain.kt`, then follow
 The parser forwards public query namespaces to the [semantic CLI](../control/AGENTS.md). Keep the argument vector intact.
 Use the [Go installation rule](../../../control-go/internal/frontend/AGENTS.md?x-slopsentral-claim=install-routing#scope) when tracing `install skill` or a build selector.
 Keep process exit, signal delivery and semantic settlement separate.
+A Host that ends without a stop leaves its IDE lock and no retirement receipt. `settleWorkspaceHost` then admits the lock as stale only if the IDE socket that `.port` names refuses a connection, both endpoint leases are free, and Host progress names the absent PID of the lock. An absent PID alone is not proof.
 
 Keep receipt facts separate from passive runtime state.
 Keep status passive. Do not start a Host, prepare workspaces or contact release servers.

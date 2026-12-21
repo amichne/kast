@@ -214,13 +214,16 @@ internal class RetiredProfileLockTest : RetiredProfileLockFixture() {
         }
         val start = ContainerProgress(ContainerStage.PROFILE_LOCK_RECOVERY, ContainerStageOutcome.STARTED)
         val complete = start.copy(outcome = ContainerStageOutcome.COMPLETED)
-        val rejected = start.copy(outcome = ContainerStageOutcome.REJECTED)
+        // Without a valid receipt, the exit proof runs and also rejects: this marker has no IDE socket record.
+        val exitStart = ContainerProgress(ContainerStage.PROFILE_LOCK_EXIT_PROOF, ContainerStageOutcome.STARTED)
+        val exitRejected = exitStart.copy(outcome = ContainerStageOutcome.REJECTED)
+        val rejected = listOf(start, exitStart, exitRejected, start.copy(outcome = ContainerStageOutcome.REJECTED))
         assertEquals(listOf(start, complete), evidence())
         val linked = Files.createLink(lock.resolveSibling("duplicate"), lock)
-        assertEquals(listOf(start, rejected), evidence())
+        assertEquals(rejected, evidence())
         Files.delete(linked)
         Files.setPosixFilePermissions(lock, PosixFilePermissions.fromString("rw-rw-r--"))
-        assertEquals(listOf(start, rejected), evidence())
+        assertEquals(rejected, evidence())
         assertTrue(
             workspaceStopFailure(ContainerFailure.PROFILE_LOCK_UNPROVEN, WorkspaceScope.All)
                 .contains("kast stop --workspace PATH")
