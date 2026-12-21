@@ -327,5 +327,30 @@ class ReviewScoreTest(unittest.TestCase):
         self.assertEqual(1.0, rp.exact_mcnemar(3, 3))
 
 
+class OverriddenDeclarationTests(unittest.TestCase):
+    """A report entry for the declaration that a changed function overrides has no line range."""
+
+    REPORT = {
+        "completeness": {"state": "COMPLETE", "gaps": []},
+        "changed": [
+            {
+                "name": "org.example.Body.length", "kind": "PROPERTY", "file": "Body.kt", "overridden_by": "length",
+                "completeness": {"state": "COMPLETE", "gaps": []},
+                "production": ["Gzip.kt:67"], "tests": [], "uses_in_diff": 0,
+            }
+        ],
+    }
+
+    def test_text_names_the_overriding_function(self) -> None:
+        text = rp.presented_uses(self.REPORT)
+        self.assertIn("which `length` overrides: a call bound to it can run the change. Used 0 times", text)
+        self.assertIn("  - Gzip.kt:67 (production)", text)
+
+    def test_json_keeps_the_overriding_function(self) -> None:
+        entry = json.loads(rp.presented_report(self.REPORT))["changed"][0]
+        self.assertEqual("length", entry["overridden_by"])
+        self.assertNotIn("first", entry)
+
+
 if __name__ == "__main__":
     unittest.main()

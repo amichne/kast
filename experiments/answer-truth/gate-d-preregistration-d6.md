@@ -41,3 +41,16 @@ valid in all three conditions.
 - The result also gives the findings and the cost of each condition.
 
 If `plain` misses fewer than 14 of 44 cases, a gain of 30 points is not possible, and the gate cannot pass for this agent.
+
+## Amendment, 21 December 2026, after 15 of 132 episodes
+
+The run stopped because `review_placement.py` could not present one kind of report entry. The new reports also list a
+declaration that a changed function overrides, and that entry has no line range. It occurs in 7 of the 44 cases.
+The text now describes such an entry in the words that `kast-recipe affected` uses.
+
+- The change affects only the report prompts of those 7 cases, which could not be made before. All other prompts are the
+  same, byte for byte.
+- The author had seen the results of the 15 recorded episodes: 4 of 5 `plain`, 4 of 4 `text` and 6 of 6 `text-instructed`
+  found the omitted call. These 15 count.
+- Episodes that had started but had no recorded result run again. Nobody read their results.
+- The cases, the scorer, the analysis and the pass rule do not change.
