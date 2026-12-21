@@ -5,6 +5,7 @@ import io.github.amichne.kast.distribution.managed.FilesystemCanonicalRootDiscov
 import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.attribute.PosixFilePermissions
 import kotlinx.serialization.encodeToString
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -536,7 +537,9 @@ internal fun writeProductReference(installation: Path, reference: InstalledProdu
             )
             .filter { Files.exists(installation.resolve(it)) }
             .map {
-                BundledPayload(it, "sha256:${sha256(installation.resolve(it))}", 420)
+                val file = installation.resolve(it)
+                Files.setPosixFilePermissions(file, PosixFilePermissions.fromString("rw-r--r--"))
+                BundledPayload(it, "sha256:${sha256(file)}", 420)
             }
     Files.writeString(
         installation.resolve("installation.json"),

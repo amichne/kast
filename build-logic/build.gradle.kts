@@ -14,12 +14,6 @@ plugins {
     kotlin("plugin.serialization") version embeddedKotlinVersion
 }
 
-java {
-    toolchain {
-        languageVersion = JavaLanguageVersion.of(25)
-    }
-}
-
 // The root settings explain this order.
 repositories {
     gradlePluginPortal { content { includeModuleByRegex(".*", ".*\\.gradle\\.plugin") } }

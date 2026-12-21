@@ -35,18 +35,20 @@ class BrokerServiceJavaRuntimeTest {
         val idea = Files.createDirectories(temporary.resolve("IDEA With Spaces.app/Contents")).toRealPath()
         val javaHome = Files.createDirectories(idea.resolve("jbr/Contents/Home"))
         executable(Files.createDirectories(javaHome.resolve("bin")).resolve("java"))
-        Files.writeString(javaHome.resolve("release"), "JAVA_VERSION=\"25.0.1\"\n")
         val otherJava = Files.createDirectories(temporary.resolve("other-java"))
         executable(Files.createDirectories(otherJava.resolve("bin")).resolve("java"))
         val environment =
             fixture.environment +
                 mapOf("KAST_INSTALL_IDEA_HOME" to idea.toString(), "JAVA_HOME" to otherJava.toString())
 
-        val selected =
-            BrokerServiceLaunchCommand.resolveCoordinator(fixture.kast, fixture.userHome, environment)
-                as BrokerServiceLaunchCommandResolution.Resolved
-        assertEquals(javaHome.toRealPath(), selected.command.javaHome)
-        assertEquals(javaHome.resolve("bin/java").toRealPath(), selected.command.javaExecutable)
+        for (version in listOf("21", "21.0.1", "24.0.2", "25.0.1")) {
+            Files.writeString(javaHome.resolve("release"), "JAVA_VERSION=\"$version\"\n")
+            val selected =
+                BrokerServiceLaunchCommand.resolveCoordinator(fixture.kast, fixture.userHome, environment)
+                    as BrokerServiceLaunchCommandResolution.Resolved
+            assertEquals(javaHome.toRealPath(), selected.command.javaHome)
+            assertEquals(javaHome.resolve("bin/java").toRealPath(), selected.command.javaExecutable)
+        }
 
         Files.delete(javaHome.resolve("bin/java"))
         assertEquals(
@@ -63,7 +65,8 @@ class BrokerServiceJavaRuntimeTest {
         val environment = fixture.environment + selected + ("JAVA_HOME" to System.getProperty("java.home"))
         for (release in
             listOf(
-                "JAVA_VERSION=\"24.0.2\"\n",
+                "JAVA_VERSION=\"17.0.1\"\n",
+                "JAVA_VERSION=\"20.0.2\"\n",
                 "JAVA_VERSION=\"bad\"\n",
                 "JAVA_VERSION=\"25\"\nJAVA_VERSION=\"24\"\n",
                 "JAVA_VERSION=\"25.0.2\n",
@@ -90,7 +93,7 @@ class BrokerServiceJavaRuntimeTest {
         val selected = selectedBrokerJbr(temporary)
         val runtime = Files.createDirectories(temporary.resolve("recorded-runtime"))
         executable(Files.createDirectories(runtime.resolve("bin")).resolve("java"))
-        Files.writeString(runtime.resolve("release"), "JAVA_VERSION=\"25.0.2\"\n")
+        Files.writeString(runtime.resolve("release"), "JAVA_VERSION=\"21.0.2\"\n")
         val environment = fixture.environment + selected
         val result =
             BrokerServiceLaunchCommand.resolve(
@@ -100,7 +103,7 @@ class BrokerServiceJavaRuntimeTest {
                 javaHomeCandidate = runtime,
             )
         assertEquals(runtime.toRealPath(), (result as BrokerServiceLaunchCommandResolution.Resolved).command.javaHome)
-        Files.writeString(runtime.resolve("release"), "JAVA_VERSION=\"24\"\n")
+        Files.writeString(runtime.resolve("release"), "JAVA_VERSION=\"20\"\n")
         assertEquals(
             BrokerServiceLaunchCommandResolution.Rejected(PersistentBrokerServiceFailure.JAVA_RUNTIME_UNAVAILABLE),
             BrokerServiceLaunchCommand.resolve(
