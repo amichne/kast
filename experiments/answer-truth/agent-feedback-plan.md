@@ -1,5 +1,11 @@
 # Can an agent catch an import regression before submission?
 
+> **Enrollment stopped on December 21.** The [release-sized study](agent-long-task-plan.md)
+> supersedes further short runs. Preserve this plan for the record. The
+> repair study received 300 main submissions, including two rounds of the
+> extension task. The fresh repeats, wording and feedback comparisons and
+> new project screens below did not run.
+
 This is an exploratory experiment on one issue. We chose it **after** the
 [original alias results](agent-repair-examples.md) and set this plan before
 starting these new sessions. Three Sol source patches passed the new checks

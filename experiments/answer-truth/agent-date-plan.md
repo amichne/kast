@@ -1,5 +1,11 @@
 # A separate check on larger Kotlin changes
 
+> **Enrollment stopped on December 21.** The [release-sized study](agent-long-task-plan.md)
+> supersedes further short runs. Preserve this plan for the record. The
+> repair study received 300 main submissions, including two rounds of the
+> extension task. The fresh repeats, wording and feedback comparisons and
+> new project screens below did not run.
+
 On December 20 the first six [repair issues](agent-repair-plan.md) left no
 room for Sol to improve. Its source-only group verified all 18 attempts on
 http4k. None of the 36 agents with optional access asked Kast a question.
