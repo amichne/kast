@@ -2,9 +2,10 @@
 
 > **Enrollment stopped on December 21.** The [release-sized study](agent-long-task-plan.md)
 > supersedes further short runs. Preserve this plan for the record. The
-> repair study received 300 main submissions, including two rounds of the
-> extension task. The fresh repeats, wording and feedback comparisons and
-> new project screens below did not run.
+> [repair results](agent-repairs.md) separate the 288 submissions on 16 complete
+> issues from 12 on the extension and eight earlier pilot submissions.
+> The fresh repeats, wording and feedback comparisons and new project
+> screens below did not run.
 
 The earlier [caller reviews](agent-studies.md) left no room for Sol to improve on
 correctness. Here an agent must edit production Kotlin in a private checkout.

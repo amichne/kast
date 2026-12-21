@@ -1,6 +1,9 @@
 """Keep test changes and visible reference paths linked to the right attempt and query."""
 
+import io
 import unittest
+from collections import Counter
+from contextlib import redirect_stdout
 from dataclasses import replace
 
 import agent_repairs as study
@@ -10,6 +13,25 @@ from test_agent_repairs import attempt
 
 
 class DiagnosticTest(unittest.TestCase):
+    def test_recorded_token_table_separates_the_two_round_extension_from_complete_issues(self):
+        enrolled = study.load(cutoff=True)
+        output = io.StringIO()
+        with redirect_stdout(output):
+            diagnostics.report(tokens=True, cutoff=True)
+        expected = Counter()
+        for attempt_row in enrolled:
+            phase = "extension" if attempt_row.task == "extension" else "main"
+            runner = Runner((attempt_row.model, attempt_row.effort)).name
+            expected[phase, runner, attempt_row.policy] += attempt_row.total
+
+        remaining = dict(expected)
+        for row in output.getvalue().splitlines()[2:]:
+            phase, runner, policy, attempts, total, *parts = row.split()
+            self.assertEqual(int(attempts), {"main": 48, "extension": 2}[phase])
+            self.assertEqual(int(total), remaining.pop((phase, runner, policy)))
+            self.assertEqual(int(total), sum(map(int, parts)))
+        self.assertEqual(remaining, {})
+
     def test_setup_keeps_the_same_pairs_and_counts_help_requests_as_actions(self):
         source = replace(attempt("one", 1, Runner.SOL, "source", 50), id="r011a")
         asked = replace(attempt("one", 1, Runner.SOL, "directed", 65, False), id="r011b",

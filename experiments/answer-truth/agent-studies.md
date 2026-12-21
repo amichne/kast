@@ -1,5 +1,12 @@
 # When did Kast help the agent?
 
+**On [16 short repairs](agent-repairs.md), asking for a Kast query did not
+raise verified completion.** Sol 6.2 low passed 45/48 with either assignment.
+Luna 6 high passed 33/48 with source tools and 31/48 with Kast requested.
+Paired visible tokens rose 3.8% and 5.7% respectively. Only one issue had
+any source-only Sol failures. No task qualified for a paired comparison
+at 200,000 visible tokens in a single assignment.
+
 **Reviewing Kotlin caller lists showed the clearest benefit.** With Kast available, Luna
 got five more review packets right on http4k and six more on Kast's own code. The differences
 remain uncertain. Sol got every packet right with either tool set. On both projects, the tools
@@ -13,16 +20,16 @@ When agents could revise after a build, the two groups finished the same number 
 Kast also did not improve predictions of which test files would fail. Use a scoped lookup
 to find callers and follow the test setup separately before narrowing a suite.
 
-For larger edits, see [how we verify repairs](agent-repair-plan.md) and
-[five worked examples](agent-repair-examples.md). They distinguish availability,
-actual use, earlier regressions and total text per verified patch. The
+The repair study counts instructions, commands, edits and replies after clipping. The earlier
+caller studies below count tool output before clipping. [Five worked examples](agent-repair-examples.md)
+show when a useful lookup or a passing public check still led to a failed repair. The
 [release study](agent-long-task-plan.md) asks whether any benefit persists
 through a complete task that takes at least 200,000 tokens including tool replies.
 The [OkHttp pilot](agent-okhttp-result.md) passed all 538 active consumer
 checks while leaving 41 Java files in the library. Its 109,845 visible
 tokens were insufficient for a paired comparison.
 
-## Paired results on 20 December 2026
+## Caller reviews and edits on 20 December 2026
 
 Each cell shows **source tools → source tools plus Kast**. The agent chose what to inspect.
 The treatment includes the prompt's guidance and tool availability. It includes every

@@ -1,7 +1,7 @@
 # How to read a repair result
 
 A query can locate the right file and a patch can pass every new test while the
-repair still fails. These five examples from the [repair study](agent-repair-plan.md)
+repair still fails. These five examples from the [repair study](agent-repairs.md)
 show what to check. The first four use KotlinPoet. The public check compiled
 production code and the independent grader ran the JVM suite with extra checks.
 The last example uses http4k, where agents could also run existing tests.

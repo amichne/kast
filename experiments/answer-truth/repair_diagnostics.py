@@ -338,7 +338,9 @@ def report(directory: Path = study.DATA, run: str | None = None, tokens: bool = 
     groups = defaultdict(list)
     for a in rows:
         evidence[a.id].check(a, controls[a.task])
-        phase = "extension" if a in partial else a.id[0]
+        phase = "main" if cutoff else a.id[0]
+        if a in partial:
+            phase = "extension"
         groups[phase, Runner((a.model, a.effort)).name, a.policy].append(a)
     if run:
         for attempt in related(run, rows):

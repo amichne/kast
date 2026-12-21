@@ -10,7 +10,7 @@ The [second-project review](agent-replication.md) checks those decisions by appl
 The [scoped migration study](agent-migrations.md) checks their patches with Kotlin compilation and targeted tests.
 The [two-rename study](agent-refactor.md) compares submitted edits before and after compiler feedback.
 The [tool discovery and listing trials](agent-discovery.md) test how agents choose a first query and whether their edits pass.
-The [repair examples](agent-repair-examples.md) distinguish text matches, resolved references, compiler feedback and full verification.
+The [repair results](agent-repairs.md) compare verified patches and visible tokens across 16 issues, with [five examples](agent-repair-examples.md) of what the grader and query logs show.
 The [release study](agent-long-task-plan.md) separates visible tool instructions from work on one long assignment. Its [audit](agent-long-task-audit.md) records why each candidate advanced or stopped.
 The [test selection study](agent-selection.md) compares predictions of failing test files with actual JUnit executions.
 

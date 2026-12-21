@@ -10,7 +10,7 @@ went through independent review without any new assignments.
 
 The user asked on December 21 to test a single, real assignment that
 naturally takes hundreds of thousands of visible tokens, including tool
-results. The first 180 completed [short repairs](agent-repair-plan.md)
+results. The first 180 completed [short repairs](agent-repairs.md)
 averaged 12,504 visible tokens. Their relative setup cost can be large.
 At the change in scope, 300 short assignments had started. Enrollment
 stopped at round two of the extension issue. Keep submitted patches and
