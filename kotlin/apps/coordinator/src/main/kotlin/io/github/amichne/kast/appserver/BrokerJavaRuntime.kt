@@ -34,7 +34,7 @@ internal class BrokerJavaRuntime private constructor(val home: Path, val executa
 
         private val VERSION = Regex("^JAVA_VERSION=\"([0-9]+)(?:[^\"\\r\\n]*)\"$", RegexOption.MULTILINE)
         private val DECLARATION = Regex("^JAVA_VERSION=", RegexOption.MULTILINE)
-        private const val MINIMUM_JAVA_FEATURE = 25
+        private const val MINIMUM_JAVA_FEATURE = 21
         private const val MAXIMUM_RELEASE_BYTES = 16 * 1_024
     }
 }

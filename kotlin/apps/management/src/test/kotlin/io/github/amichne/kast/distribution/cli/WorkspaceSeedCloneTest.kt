@@ -163,8 +163,9 @@ class WorkspaceSeedCloneTest {
 
     @Test
     fun `the native clone shares blocks or names the refusal, and never copies`(@TempDir temporary: Path) {
-        val (source, destination) = seedStorage(temporary)
-        val expected = nativeCloneExpectation(temporary)
+        val storage = Files.createDirectory(temporary.resolve("索引 copy"))
+        val (source, destination) = seedStorage(storage)
+        val expected = nativeCloneExpectation(storage)
         assertEquals(expected, cloneWorkspaceSystem(source, destination, WorkspaceSeedScope.INDEX))
         val clone = destination.resolve("index/data")
         when (expected) {

@@ -159,8 +159,8 @@ type recordDocument struct {
 	Targets        []targetDocument `json:"targets"`
 }
 
-// recordForm is what one record schema holds: its targets in order, whether a local build produced it, and whether
-// each runtime is split from a base. Only a published release uses recordSchema; a local directory admits each form.
+// recordForm fixes the targets and runtime layout of each CI schema. A local build has one target and
+// may use either layout. Only a local directory admits forms other than recordSchema.
 type recordForm struct {
 	targets      []string
 	local, based bool
@@ -182,7 +182,7 @@ type targetDocument struct {
 	Bundle        Asset                 `json:"bundle"`
 	Runtime       Asset                 `json:"runtime"`
 	Qualification qualificationDocument `json:"qualification"`
-	// RuntimeBase is absent from a local build, whose runtime archive holds every file.
+	// RuntimeBase is absent when the runtime archive holds every file.
 	RuntimeBase *Asset `json:"runtimeBase"`
 }
 
@@ -377,7 +377,8 @@ func admit(raw []byte, found reference, platform string) (*release, error) {
 // admit returns the target's files, or the name of the check that failed.
 func (t *targetDocument) admit(version string, form recordForm) ([]part, string) {
 	evidence, composition := t.Qualification, t.Qualification.Composition
-	if (t.RuntimeBase != nil) != form.based || (composition != nil) != form.based {
+	based := t.RuntimeBase != nil
+	if (composition != nil) != based || (!form.local && based != form.based) {
 		return nil, "runtime base"
 	}
 	digests := []string{t.Inputs.JavaRelease, t.Inputs.DependencyLocks, t.Inputs.CompositionRecipe, t.Inputs.Donor,
@@ -390,7 +391,7 @@ func (t *targetDocument) admit(version string, form recordForm) ([]part, string)
 		{"kast-runtime-v" + version + "-" + t.Target + ".zip", t.Runtime},
 		{"qualification-" + t.Target + ".json", evidence.Receipt},
 	}
-	if form.based {
+	if based {
 		digests = append(digests, composition.NativeRuntime, composition.NativeBundle)
 		files = append(files, struct {
 			name  string
@@ -410,11 +411,11 @@ func (t *targetDocument) admit(version string, form recordForm) ([]part, string)
 	}
 	if evidence.Kind != "NATIVE" || evidence.Outcome != "COMPLETE" || evidence.Bundle != t.Bundle.SHA256 ||
 		evidence.Runtime != t.Runtime.SHA256 || !producedBy(evidence.Producer, form.local) ||
-		(form.based && (composition.Base != t.RuntimeBase.SHA256 || composition.Runtime != t.Runtime.SHA256)) {
+		(based && (composition.Base != t.RuntimeBase.SHA256 || composition.Runtime != t.Runtime.SHA256)) {
 		return nil, "qualification"
 	}
 	parts := []part{{t.Bundle, product}, {t.Runtime, analysisRuntime}, {evidence.Receipt, qualificationReceipt}}
-	if form.based {
+	if based {
 		parts = append(parts, part{*t.RuntimeBase, runtimeBase})
 	}
 	return parts, ""

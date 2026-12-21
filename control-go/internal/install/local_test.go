@@ -15,7 +15,10 @@ import (
 func (a *activation) localDirectory(built *testBuild, schema int) string {
 	a.t.Helper()
 	directory := filepath.Join(a.t.TempDir(), "product")
-	built.local, built.unsplit = schema == localRecordSchema, schema == unsplitRecordSchema
+	built.local = schema == localRecordSchema
+	if !built.local {
+		built.unsplit = schema == unsplitRecordSchema
+	}
 	mac, assets := built.assets(a.t)
 	record := map[string]any{"schemaVersion": schema, "repository": repository, "sourceRevision": nextRevision,
 		"sourceTree": nextRevision, "version": built.version, "targets": []any{mac},
@@ -36,8 +39,19 @@ func (a *activation) localDirectory(built *testBuild, schema int) string {
 }
 
 func TestALocalProductInstallsWithoutARequestAndCannotBeRepairedFromTheReleases(t *testing.T) {
+	for _, layout := range []string{"split", "unsplit"} {
+		t.Run(layout, func(t *testing.T) {
+			built := newProduct(nextVersion, "local")
+			built.unsplit = layout == "unsplit"
+			requireLocalInstallation(t, built)
+		})
+	}
+}
+
+func requireLocalInstallation(t *testing.T, built *testBuild) {
+	t.Helper()
 	a := newActivation(t)
-	directory := a.localDirectory(newProduct(nextVersion, "local"), localRecordSchema)
+	directory := a.localDirectory(built, localRecordSchema)
 	a.calls = nil
 	if err := a.first("--local-artifact", directory); err != nil {
 		t.Fatal(err)
@@ -56,6 +70,31 @@ func TestALocalProductInstallsWithoutARequestAndCannotBeRepairedFromTheReleases(
 		t.Errorf("out %q", a.out.String())
 	}
 	a.requireFailure(LocalArtifactRequired, a.upgrade("--repair"))
+}
+
+func TestASplitLocalProductRequiresMatchingBaseEvidence(t *testing.T) {
+	for name, change := range map[string]func(*targetDocument){
+		"missing base":        func(v *targetDocument) { v.RuntimeBase = nil },
+		"missing composition": func(v *targetDocument) { v.Qualification.Composition = nil },
+		"wrong base":          func(v *targetDocument) { v.Qualification.Composition.Base = digest([]byte("different")) },
+		"wrong runtime":       func(v *targetDocument) { v.Qualification.Composition.Runtime = digest([]byte("different")) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			a := newActivation(t)
+			directory := a.localDirectory(newProduct(nextVersion, "local"), localRecordSchema)
+			path := filepath.Join(directory, "build-record.json")
+			var record recordDocument
+			if err := json.Unmarshal([]byte(a.read(path)), &record); err != nil {
+				t.Fatal(err)
+			}
+			change(&record.Targets[0])
+			a.write(path, string(a.encode(record)), 0o644)
+			a.requireFailure(RecordInvalid, a.first("--local-artifact", directory))
+			if present(a.installation) || len(a.children) != 0 {
+				t.Error("invalid local evidence reached activation")
+			}
+		})
+	}
 }
 
 func TestAPublishedRecordInAProductDirectoryInstalls(t *testing.T) {
@@ -91,12 +130,20 @@ func TestAnUnsplitRecordInAProductDirectoryInstalls(t *testing.T) {
 }
 
 func TestALocalPayloadThatDiffersFromItsRecordChangesNothing(t *testing.T) {
-	a := newActivation(t)
-	directory := a.localDirectory(newProduct(nextVersion, "local"), localRecordSchema)
-	a.write(filepath.Join(directory, "payload", "qualification-macos-aarch64.json"), "{}", 0o644)
-	a.requireFailure(DownloadInvalid, a.first("--local-artifact", directory))
-	if present(a.installation) || len(a.resets) != 0 || len(a.children) != 0 {
-		t.Errorf("resets %v, children %v", a.resets, a.children)
+	for _, name := range []string{"qualification-macos-aarch64.json", "kast-runtime-base-*.zip"} {
+		t.Run(name, func(t *testing.T) {
+			a := newActivation(t)
+			directory := a.localDirectory(newProduct(nextVersion, "local"), localRecordSchema)
+			files, err := filepath.Glob(filepath.Join(directory, "payload", name))
+			if err != nil || len(files) != 1 {
+				t.Fatalf("expected one %q, got %v: %v", name, files, err)
+			}
+			a.write(files[0], "{}", 0o644)
+			a.requireFailure(DownloadInvalid, a.first("--local-artifact", directory))
+			if present(a.installation) || len(a.resets) != 0 || len(a.children) != 0 {
+				t.Errorf("resets %v, children %v", a.resets, a.children)
+			}
+		})
 	}
 }
 
