@@ -117,6 +117,7 @@ release-qualified.
 | B correctness | 0 WRONG_COMPLETE, at least 90% exact on 30 diffs | 0 wrong, 30 of 30 | `b4` |
 | B timing | at most 10 s for 20 declarations | 6.0 s and 5.6 s, with 30 of 30 exact each time | `b5`, `b6` |
 | D | report arm +30 points, exact McNemar p < 0.05 | 44 of 44 against 24 of 44, +45.5 points, p = 1.9e-6: pass | `d4`, repeated in `d5` |
+| D, Haiku 5.5 | the same | 44 of 44 against 39 of 44, +11.4 points, p = 0.063: fail | `d6` |
 
 [The compiler oracle](compiler-oracle.md#results-18-december-2026) graded Kast 0.0.5639 on all 676 navigation
 declarations against kotlinc's own resolved uses: 0 wrong of 671 complete answers in `core/core`, and 0 wrong of
@@ -205,4 +206,23 @@ The form does nothing: `json` against `text` has 4 discordant pairs each way (p 
 two forms found the same 44 cases. Tokens did not differ. The pre-registered decision follows: a reply should
 state what its result means for the task, and its format stays. The d4 gain over d3 came from the request, not
 from the text.
+
+Run `d6` repeats the gate with Haiku 5.5 at low effort, [pre-registered](gate-d-preregistration-d6.md) on the same 44
+cases with new reports from Kast 0.0.5729. All 132 episodes were valid. Gate D fails for this agent, because it
+finds most omitted calls with source search alone. [`gate-d-d6-haiku.tsv`](gate-d-d6-haiku.tsv) records each episode.
+
+| Condition | Found | Against `plain` | Cost at list price | Cost for each case, against `plain` |
+| --- | --- | --- | ---: | ---: |
+| `plain` | 39 of 44 | | $0.083 | |
+| `text` | 44 of 44 | +11.4 points, p = 0.063 | $0.102 | 1.20 times |
+| `text-instructed` | 44 of 44 | +11.4 points, p = 0.063 | $0.107 | 1.28 times |
+
+- The report corrected all 5 misses and caused none. In each miss, the review said that the change can break callers, or
+  that the parameter has no use, but it did not name the call.
+- The request added nothing, because the report alone already found all 44.
+- `d5` and `d6` differ in the agent, the harness (Codex or Claude Code) and the Kast build. They do not show which of
+  these makes `plain` better.
+- The run stopped once, after 15 episodes. The pre-registration holds the amendment.
+- The stored case for `urlEncoded` at `KotlinExtensions.kt:52` has an edit that is not valid Kotlin: it changed a second
+  declaration as if it were a call. All conditions of `d6` found its omitted call, so it does not change the comparison.
 
