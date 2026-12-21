@@ -2489,9 +2489,18 @@ function site_owner(site) {
     return str(site, "caller") (present(site, "local_owner") ? " (" str(site, "local_owner") ")" : "")
 }
 
-function uses_report(root,    sites, i, site, file, previous, line) {
+# A declaration may have only callable references. Count both lists before printing either one.
+function use_counts(sites, references,    counts) {
+    counts = plural(C[sites], "site", "sites")
+    if (references && C[references])
+        counts = counts " and " plural(C[references], "callable reference", "callable references")
+    return counts
+}
+
+function uses_report(root,    sites, references, i, site, file, previous, line) {
     sites = get(root, "uses")
-    print "Uses: " completeness_words(get(root, "completeness")) ", " plural(C[sites], "site", "sites") (C[sites] ? ":" : ".")
+    references = get(root, "callable_reference_sites")
+    print "Uses: " completeness_words(get(root, "completeness")) ", " use_counts(sites, references) (C[sites] ? ":" : ".")
     previous = ""
     for (i = 1; i <= C[sites]; i++) {
         site = E[sites, i]
@@ -2501,14 +2510,14 @@ function uses_report(root,    sites, i, site, file, previous, line) {
         line = line str(site, "line") (str(site, "context") == "CODE" ? "" : " (" str(site, "context") ")")
     }
     if (line != "") print line
-    callable_reference_sites(get(root, "callable_reference_sites"))
+    callable_reference_sites(references)
     left_out(root)
 }
 
 # The callable references of a uses report, such as ::build, by file. Each one passes the declaration as a value.
 function callable_reference_sites(references,    i, reference, file, previous, line) {
     if (!references || C[references] == 0) return
-    print "Callable references, " C[references] ", which a signature change breaks as it breaks a call:"
+    print "Callable references to check on a signature change:"
     previous = ""; line = ""
     for (i = 1; i <= C[references]; i++) {
         reference = E[references, i]
@@ -2529,7 +2538,7 @@ function left_out(root) {
         (present(root, "labels") ? ", " plural(str(root, "labels"), "label", "labels") : "") "."
 }
 
-function dispatched(root,    by_list, targets, excluded, sites, i, t, site) {
+function dispatched(root,    by_list, targets, excluded, sites, references, i, t, site) {
     by_list = get(root, "completeness_by_list")
     print "Dispatch sites of " str(root, "subject") ": " completeness_words(get(root, "completeness")) "."
     if (str(get(root, "completeness"), "state") != "COMPLETE")
@@ -2550,13 +2559,14 @@ function dispatched(root,    by_list, targets, excluded, sites, i, t, site) {
         }
     }
     sites = get(root, "uses")
-    print "Uses, " C[sites] (C[sites] ? ":" : ".")
+    references = get(root, "callable_reference_sites")
+    print "Uses, " (references && C[references] ? use_counts(sites, references) : C[sites]) (C[sites] ? ":" : ".")
     for (i = 1; i <= C[sites]; i++) {
         site = E[sites, i]
         print "  - " str(site, "file") ":" str(site, "line") " binds " str(site, "target") " (" str(site, "target_role") ")" \
             " from " site_owner(site) (str(site, "context") == "CODE" ? "" : " (" str(site, "context") ")")
     }
-    callable_reference_sites(get(root, "callable_reference_sites"))
+    callable_reference_sites(references)
     left_out(root)
 }
 

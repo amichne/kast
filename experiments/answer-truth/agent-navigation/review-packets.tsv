@@ -1,0 +1,17 @@
+review01	core/core/src/main/kotlin/org/http4k/filter/FlashAttributesFilter.kt:34:flash	core/core/src/main/kotlin/org/http4k/lens/BiDiMapping.kt:89:kDuration
+review02	core/core/src/main/kotlin/org/http4k/routing/RoutingHandler.kt:26:withBasePath	core/core/src/main/kotlin/org/http4k/lens/webForm.kt:32:webForm
+review03	core/core/src/main/kotlin/org/http4k/lens/lensSpec.kt:346:int	core/core/src/main/kotlin/org/http4k/security/Sha256.kt:10:hash
+review04	core/core/src/main/kotlin/org/http4k/routing/bind.kt:16:bind	core/core/src/main/kotlin/org/http4k/core/cookie/Cookie.kt:25:domain
+review05	core/core/src/main/kotlin/org/http4k/core/ResponseCacheExt.kt:34:staleWhileRevalidate	core/core/src/main/kotlin/org/http4k/lens/BiDiMapping.kt:96:yearMonth
+review06	core/core/src/main/kotlin/org/http4k/lens/BiDiMapping.kt:75:long	core/core/src/main/kotlin/org/http4k/filter/OriginPolicy.kt:29:AnyOf
+review07	core/core/src/main/kotlin/org/http4k/lens/BiDiMapping.kt:78:bigDecimal	core/core/src/main/kotlin/org/http4k/events/HttpEvent.kt:21:Incoming
+review08	core/core/src/main/kotlin/org/http4k/KotlinExtensions.kt:8:asByteBuffer	core/core/src/main/kotlin/org/http4k/core/Uri.kt:55:credentials
+review09	core/core/src/main/kotlin/org/http4k/routing/RoutingHandler.kt:28:withFilter	core/core/src/main/kotlin/org/http4k/lens/BiDiMapping.kt:114:basicCredentials
+review10	core/core/src/main/kotlin/org/http4k/core/cookie/Cookie.kt:32:sameSite	core/core/src/main/kotlin/org/http4k/lens/lensSpec.kt:357:regexGroup
+review11	core/core/src/main/kotlin/org/http4k/KotlinExtensions.kt:10:base64Encode	core/core/src/main/kotlin/org/http4k/lens/webForm.kt:21:plus
+review12	core/core/src/main/kotlin/org/http4k/lens/path.kt:172:mapWithNewMeta	core/core/src/main/kotlin/org/http4k/lens/lensSpec.kt:389:csv
+review13	core/core/src/main/kotlin/org/http4k/lens/BiDiMapping.kt:88:duration	core/core/src/main/kotlin/org/http4k/filter/Gzip.kt:63:apply
+review14	core/core/src/main/kotlin/org/http4k/core/ResponseCacheExt.kt:26:maxAge	core/core/src/main/kotlin/org/http4k/lens/BiDiMapping.kt:92:uuid
+review15	core/core/src/main/kotlin/org/http4k/lens/BiDiMapping.kt:76:double	core/core/src/main/kotlin/org/http4k/lens/BiDiMapping.kt:100:zonedDateTime
+review16	core/core/src/main/kotlin/org/http4k/lens/BiDiMapping.kt:83:regex	core/core/src/main/kotlin/org/http4k/filter/RequestFilters.kt:103:Modify
+review17	core/core/src/main/kotlin/org/http4k/lens/BiDiMapping.kt:97:localTime	core/core/src/main/kotlin/org/http4k/events/HttpEvent.kt:41:Outgoing

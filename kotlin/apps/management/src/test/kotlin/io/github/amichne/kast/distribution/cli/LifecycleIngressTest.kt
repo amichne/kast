@@ -77,6 +77,16 @@ class LifecycleIngressTest {
     }
 
     @Test
+    fun `root help shows how to inspect an overload at a known source line`() {
+        val help = parseManagementCommand(listOf("--help")) as ManagementParsing.Print
+        assertFalse(help.error)
+        val text = help.text.replace(Regex("\\s+"), " ")
+        assertTrue(text.contains("kast uses --name NAME --file PATH --line LINE"), help.text)
+        assertTrue(text.contains("--relation-in DIR"), help.text)
+        assertTrue(text.contains("kast find NAME --fields ref"), help.text)
+    }
+
+    @Test
     fun `root help lists every public command and no private one`() {
         val help = parseManagementCommand(listOf("--help")) as ManagementParsing.Print
         assertFalse(help.error)
