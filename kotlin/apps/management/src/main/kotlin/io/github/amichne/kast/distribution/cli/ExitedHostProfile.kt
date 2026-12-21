@@ -157,7 +157,8 @@ private fun redirectedSocket(port: Path): Refinement<Path, ContainerFailure> {
             return rejected
         }
     if (text.isEmpty() || text.any { it.isISOControl() }) return rejected
-    val socket = Path.of(text)
+    // The socket lives in the file system that holds the record.
+    val socket = port.fileSystem.getPath(text)
     return if (socket.isAbsolute && socket.normalize() == socket) Refinement.Refined(socket) else rejected
 }
 
