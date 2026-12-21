@@ -43,9 +43,11 @@ limits production bytecode and the JDK APIs available to the compiler.
 | Control, management and broker | Java 21 | Java 21 or later for virtual threads and native calls |
 | IntelliJ adapters and Host | Java 21 | The pinned IntelliJ indexer loads Java 25 classes on its bundled runtime |
 
-To check a lower JDK, set `JAVA_HOME` to that JDK and invoke the wrapper
-directly. The explicit Gradle property also selects the daemon when a
-user-level Gradle home sets a different default.
+To check a lower JDK, put Git, Python 3 and uv on `PATH`. Gradle looks
+up uv even when the selected tests do not run it. Set `JAVA_HOME` to
+the JDK under test and invoke the wrapper directly. The explicit Gradle
+property selects the same JDK for the daemon even when your Gradle home
+sets a different default.
 
 ```shell
 # JDK 17

@@ -24,10 +24,12 @@ class ControlBytecodeTest {
     private fun checkJar(path: Path, required: MutableSet<String>) {
         // Inspect the entries Java 21 would load, including overrides in multi-release dependencies.
         JarFile(path.toFile(), false, ZipFile.OPEN_READ, Runtime.Version.parse("21")).use { jar ->
-            jar.versionedStream().filter { it.name.endsWith(".class") }.forEach { entry ->
-                required.remove(entry.name)
-                checkVersion(jar, entry)
-            }
+            jar.versionedStream()
+                .filter { it.name.endsWith(".class") }
+                .forEach { entry ->
+                    required.remove(entry.name)
+                    checkVersion(jar, entry)
+                }
         }
     }
 
