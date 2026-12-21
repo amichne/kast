@@ -59,6 +59,15 @@ Text matches that no declaration or use accounts for, 1:
   When no declaration matches, the text is the answer, so the lines are listed.
 - A rejected or incomplete search says `not complete` and names its reason, on the answer or on one declaration.
 
+A comment and a resolved call can put the same file in both lists. A display limit can hide
+the call. To check one consumer, show every matching line there and read the two lists separately.
+
+```sh
+kast find deleteByPrefix --in src/main/kotlin/demo/Store.kt --relation-in src/main/kotlin/demo/Cleanup.kt --fields lines --max-uses all
+```
+
+Only cite a line as a resolved use if it appears under the intended declaration.
+
 ### Details — Choose fields and output limits
 
 - Each list shows its first 10 files or lines and says how many more it leaves out. The totals count every entry.
@@ -82,6 +91,24 @@ Text matches that no declaration or use accounts for, 1:
   More than 10 is refused with the total and the first 20 candidates by file. Select one, or raise `--max-declarations N`.
 - `--relation-in DIR`, `--relation-source-set NAME`, `--relation-sources=production|test|all`, and
   `--relation-generated=exclude|include` scope the uses. `--relation-in DIR` also scopes the text search.
+
+### Example — Check a helper through its public caller
+
+Tests can exercise a helper without naming it. If the helper's uses lead to `Store.deleteByPrefix`,
+look for calls to that method in `StoreTest`. Both scopes accept a file path.
+
+```sh
+kast find deleteByPrefix --in src/main/kotlin/demo/Store.kt --relation-in src/test/kotlin/demo/StoreTest.kt --fields lines,tests --max-uses 3
+```
+
+Read the assertions around the returned lines. Remove both path filters to look for callers elsewhere.
+Report the scope and how much you inspected. For example, “Kast found 11 uses in `StoreTest.kt`.
+I reviewed 3 of 11 uses.” Even a complete search can display a sample. Follow up on omitted uses
+with `--max-uses all` before claiming coverage of this file.
+
+Check ordinary behavior as well as the reported edge case. Run the existing tests and the new cases
+on the final patch. Report their results separately. If you checked compilation alone, say that tests
+did not run. If you edited the code again, say which checks you repeated.
 
 ## Choose the evidence for a claim
 #topic/evidence
@@ -251,8 +278,11 @@ Each file lists the lines of its uses, with the context when it is not ordinary 
 The recipe reads one `kast query sites` report. Use that command when you need each site's column and line text.
 The command omits documentation links and imports, and counts them on its `Left out:` line.
 A callable reference such as `::build` or `PartEvent::content` passes the function as a value and does not call it.
-The command lists these apart, under `Callable references`, by file and line. With `--json`, read `callable_reference_sites`.
+The first line counts listed callable references separately, even when there are zero other sites.
+Their files and lines appear under `Callable references`. For an editor that takes one location at a time,
+read the `file` and `line` of each entry in both `uses` and `callable_reference_sites` from `--json`.
 A label such as `this@build` or `return@build` names the function's scope and does not call it. The command omits these and counts them as labels.
+When renaming a function, inspect those labels in source and update any that rely on its old name. Compile the change and run the relevant tests.
 The scope flags are `--relation-in`, `--relation-source-set`, `--relation-sources=production|test|all`, and
 `--relation-generated=exclude|include`.
 

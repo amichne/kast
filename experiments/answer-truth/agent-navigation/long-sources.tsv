@@ -1,0 +1,8 @@
+project	repo	ancestor	head	url
+apollo-kotlin	apollographql/apollo-kotlin	3cd142a200cb0911d1da3ee3f829729ee8c72b66	3ec4acf4021fdec335b7ff41b3e9c317d8ace9e3	https://github.com/apollographql/apollo-kotlin/pull/2701
+exposed	JetBrains/Exposed	0e4d81a5896540acd2c8da5ca851ba34aed2b79d	4b8828de8b62ecf50ddf459eac90ef79c7ab1857	https://github.com/JetBrains/Exposed/pull/2831
+ktor	ktorio/ktor	c3d66a84ba7694afefac0bce39c56f51d755ea4b	4e73c231c31c8a7207b1c580b96fc922e5302101	https://github.com/ktorio/ktor/pull/4032
+okio	lysine-dev/okio	1977d3b346a82ae73e982c31ba5eaf001e8726cd	4214975504671560b203c57954041c49c0dc7451	https://github.com/lysine-dev/okio/compare/parent-2.10.0...parent-3.0.0
+topology	amichne/kast	5400847a6d07ecb1060b575b6073a9535b31bc13	c83c13d8edd93a13f1574480566b02d664627640	https://github.com/amichne/kast/pull/633
+native	amichne/kast	60ca538fd00d6c75c4c40140ec719bc531c9651e	cc240288ee6629c070a48046dda59687cd12df04	https://github.com/amichne/kast/pull/609
+passive	amichne/kast	78262728313c90bb847e73425dc1a76d704397db	ffce4729c6a7a4174e53a59991d3c6a6f84f3af6	https://github.com/amichne/kast/pull/641

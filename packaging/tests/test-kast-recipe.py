@@ -678,8 +678,18 @@ class CallSitesTest(KastRecipeCase):
                          (listed["uses"], listed["callable_reference_sites"], listed["callable_references"]))
         result, _ = self.run_recipe([dict(reply)], "uses", "--ref", "exact:v5:A", text=True)
         self.assertEqual(0, result.returncode, result.stderr)
-        self.assertEqual(["Uses: complete; 4 stored-lambda calls left out, 1 site:", "- a.kt: 2",
-                          "Callable references, 1, which a signature change breaks as it breaks a call:", "- a.kt: 5",
+        self.assertEqual(["Uses: complete; 4 stored-lambda calls left out, 1 site and 1 callable reference:", "- a.kt: 2",
+                          "Callable references to check on a signature change:", "- a.kt: 5",
+                          "Left out: 0 documentation links, 0 imports, 0 labels."], result.stdout.splitlines())
+
+    def test_a_references_only_answer_reports_them_in_the_first_line(self) -> None:
+        reply = sites_reply("exact:v5:A", "--omit-line-text", "--list-callable-references", "--jq",
+                            sites=[site("a.kt", 5, "first(::call)", 6, "CALLABLE_REFERENCE"),
+                                   site("b.kt", 7, "second(::call)", 7, "CALLABLE_REFERENCE")])
+        result, _ = self.run_recipe([reply], "uses", "--ref", "exact:v5:A", text=True)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(["Uses: complete; 4 stored-lambda calls left out, 0 sites and 2 callable references.",
+                          "Callable references to check on a signature change:", "- a.kt: 5", "- b.kt: 7",
                           "Left out: 0 documentation links, 0 imports, 0 labels."], result.stdout.splitlines())
 
     def test_a_refusal_from_kast_exits_as_a_recipe_refusal(self) -> None:
@@ -843,6 +853,11 @@ class DispatchSitesTest(KastRecipeCase):
         listed = json.loads(result.stdout)
         self.assertEqual(([{"file": "src/main/Use.kt", "line": 2}], 1, 2),
                          (listed["callable_reference_sites"], listed["callable_references"], len(listed["uses"])))
+        text, _ = self.run_recipe(self.plan(extra_sites=reference), "uses", "--dispatch", "--ref", "exact:v5:S",
+                                  text=True)
+        self.assertEqual(0, text.returncode, text.stderr)
+        self.assertIn("Uses, 2 sites and 1 callable reference:", text.stdout.splitlines())
+        self.assertIn("- src/main/Use.kt: 2", text.stdout.splitlines())
 
     def test_package_flags_scope_each_hop_by_the_destination_package(self) -> None:
         # A package spans source roots, so it scopes a hop where one --site-in directory cannot.
