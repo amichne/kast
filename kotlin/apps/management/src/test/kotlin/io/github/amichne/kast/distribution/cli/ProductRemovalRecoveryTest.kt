@@ -2,6 +2,8 @@ package io.github.amichne.kast.distribution.cli
 
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.StandardCopyOption.COPY_ATTRIBUTES
+import java.nio.file.attribute.PosixFilePermissions
 import kotlinx.serialization.encodeToString
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -60,6 +62,28 @@ class ProductRemovalRecoveryTest {
         assertEquals(before, Files.readString(uninstallJournalPath(root)))
         assertEquals("foreign replacement", Files.readString(interpreter))
         assertTrue(Files.exists(fixture.runtime.root))
+    }
+
+    @Test
+    fun `changed retained permissions reject even when the bytes match`(@TempDir temporary: Path) {
+        val fixture = interrupted(temporary)
+        val root = fixture.installation.parent
+        val installer = productRemovalDirectory(root).resolve("control/share/kast/install-candidate.sh")
+        Files.setPosixFilePermissions(installer, PosixFilePermissions.fromString("rw-------"))
+        val journal = Files.readString(uninstallJournalPath(root))
+
+        val rejected =
+            assertThrows<ManagementRejected> {
+                uninstallInstallation(
+                    root,
+                    temporary.toRealPath(),
+                    executeInstaller = { _, _ -> error("unadmitted execution") },
+                )
+            }
+
+        assertEquals("uninstall-recovery", rejected.stage)
+        assertEquals(journal, Files.readString(uninstallJournalPath(root)))
+        assertEquals("fixture installer", Files.readString(installer))
     }
 
     @Test
@@ -139,7 +163,8 @@ class ProductRemovalRecoveryTest {
         Files.walk(fixture.installation).use { paths ->
             paths.forEach { source ->
                 val destination = control.resolve(fixture.installation.relativize(source))
-                if (Files.isDirectory(source)) Files.createDirectories(destination) else Files.copy(source, destination)
+                if (Files.isDirectory(source)) Files.createDirectories(destination)
+                else Files.copy(source, destination, COPY_ATTRIBUTES)
             }
         }
         val journal =
@@ -165,16 +190,13 @@ class ProductRemovalRecoveryTest {
         val interpreter =
             Files.createDirectories(installation.resolve("share/kast/private-python/bin")).resolve("python3.12")
         Files.writeString(interpreter, "fixture interpreter")
-        Files.setPosixFilePermissions(interpreter, java.nio.file.attribute.PosixFilePermissions.fromString("rwx------"))
+        Files.setPosixFilePermissions(interpreter, PosixFilePermissions.fromString("rwx------"))
         val library = installation.resolve("share/kast/private-python/lib")
         if (payloadFiles > 0) Files.createDirectories(library)
         val payload =
             (0 until payloadFiles).map { number ->
                 val file = Files.writeString(library.resolve("module-$number.py"), "fixture module")
-                Files.setPosixFilePermissions(
-                    file,
-                    java.nio.file.attribute.PosixFilePermissions.fromString("rw-------"),
-                )
+                Files.setPosixFilePermissions(file, PosixFilePermissions.fromString("rw-------"))
                 BundledPayload(installation.relativize(file).toString(), "sha256:${sha256(file)}", 384)
             }
         val original = (readBundledManifest(installation) as BundledManifestRead.Read).manifest
