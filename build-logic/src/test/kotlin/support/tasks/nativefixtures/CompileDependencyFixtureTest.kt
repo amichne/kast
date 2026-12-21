@@ -130,7 +130,7 @@ class CompileDependencyFixtureTest {
                 }
                 dependencies.from(${quote(stdlib)}, 'dependency-marker.jar')
                 compilerArguments.addAll(providers.gradleProperty('extraOption').map { [it] }.orElse([]))
-                javaLauncher.set(javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) })
+                javaLauncher.set(javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.current() })
                 jdkRelease.set(layout.projectDirectory.file('jdk-release'))
                 archiveFile.set(layout.buildDirectory.file('fixture/effects.jar'))
             }

@@ -21,8 +21,7 @@ type testBuild struct {
 	base    map[string]bool
 	// mutate changes the archives' members before they are packed, for rejection cases.
 	mutate func(*archives)
-	// local packs a local build: one runtime archive without a base, and local producers. unsplit packs one runtime
-	// archive without a base and keeps CI producers, as a schema 2 record names them.
+	// Local provenance and the runtime layout are independent. An unsplit archive holds every file.
 	local, unsplit bool
 }
 
@@ -110,7 +109,7 @@ func (p *testBuild) assets(t *testing.T) (map[string]any, map[string][]byte) {
 		baseAsset = map[string]any{"name": "kast-runtime-base-" + p.target + "-" + digest(base) + ".zip",
 			"sha256": digest(base), "bytes": len(base)}
 	}
-	if p.local || p.unsplit {
+	if p.unsplit {
 		// An unsplit runtime archive holds every file and names no base.
 		for name, data := range packed.base {
 			if name != baseManifestName {
@@ -146,13 +145,13 @@ func (p *testBuild) assets(t *testing.T) (map[string]any, map[string][]byte) {
 		},
 		"runtimeBase": baseAsset,
 	}
-	if p.local || p.unsplit {
+	qualification := document["qualification"].(map[string]any)
+	if p.local {
+		qualification["producer"] = map[string]any{"kind": "LOCAL"}
+	}
+	if p.unsplit {
 		delete(document, "runtimeBase")
-		qualification := document["qualification"].(map[string]any)
 		delete(qualification, "composition")
-		if p.local {
-			qualification["producer"] = map[string]any{"kind": "LOCAL"}
-		}
 		return document, map[string][]byte{
 			document["bundle"].(map[string]any)["name"].(string):  bundle,
 			document["runtime"].(map[string]any)["name"].(string): runtime,

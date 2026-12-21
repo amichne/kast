@@ -68,11 +68,11 @@ internal object DetachedModelClassContract {
                 )
             }
             views.forEach { (resource, view) ->
-                if (view.majorVersion != JAVA_25_CLASS_VERSION) {
+                if (view.majorVersion != JAVA_21_CLASS_VERSION) {
                     add(
                         DetachedModelClassContractFailure.ClassVersionMismatch(
                             resource,
-                            JAVA_25_CLASS_VERSION,
+                            JAVA_21_CLASS_VERSION,
                             view.majorVersion,
                         )
                     )
@@ -213,7 +213,7 @@ internal object DetachedModelClassContract {
     private const val APPLICATION = "com/intellij/openapi/application/Application"
     private const val PROJECT = "Lcom/intellij/openapi/project/Project;"
     private const val CLASS_MAGIC = 0xCAFEBABE.toInt()
-    private const val JAVA_25_CLASS_VERSION = 69
+    private const val JAVA_21_CLASS_VERSION = 65
 
     private val RESOURCES = listOf(MAIN_RESOURCE, MAPPINGS_RESOURCE)
 
