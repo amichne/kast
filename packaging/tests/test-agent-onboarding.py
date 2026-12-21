@@ -16,6 +16,66 @@ PLUGIN = ROOT / "agent-tools"
 
 
 class AgentOnboardingTest(unittest.TestCase):
+    def test_skill_listing_distinguishes_known_declarations_from_name_searches(self):
+        text = (PLUGIN / "skills/kast/SKILL.md").read_text(encoding="utf-8")
+        front = text.split("---", 2)[1].splitlines()
+        (description,) = (line for line in front if line.startswith("description: "))
+        self.assertIn("kast uses --name NAME --file PATH --line LINE", description)
+        self.assertIn("--relation-in DIR", description)
+        self.assertIn("kast find NAME", description)
+
+    def test_skill_offers_distinct_name_lookups_for_one_module_and_the_whole_workspace(self):
+        text = (PLUGIN / "skills/kast/SKILL.md").read_text(encoding="utf-8")
+        lookup = text.split("#topic/declarations\n", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("`kast find NAME --in DIR --relation-in DIR --fields lines,tests --max-uses 6`", lookup)
+        self.assertIn("`kast find NAME...`", lookup)
+        self.assertIn("`kast uses --name NAME --file PATH --line LINE`", lookup)
+
+    def test_skill_redirects_library_lookups_to_project_code(self):
+        text = (PLUGIN / "skills/kast/SKILL.md").read_text(encoding="utf-8")
+        lookup = text.split("#topic/declarations\n", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("text matches", lookup)
+        self.assertIn("library type", lookup)
+        self.assertIn("project declaration", lookup)
+        self.assertIn("partial", lookup)
+
+    def test_skill_distinguishes_input_fields_from_their_existing_consumers(self):
+        text = (PLUGIN / "skills/kast/SKILL.md").read_text(encoding="utf-8")
+        lookup = text.split("#topic/declarations\n", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("kast find FIELD --in API --relation-in CONSUMER", lookup)
+        self.assertIn("no uses", lookup)
+        self.assertIn("complete", lookup)
+
+    def test_find_recipe_checks_both_lists_in_one_consumer(self):
+        recipes = (PLUGIN / "skills/kast/recipes.md").read_text(encoding="utf-8")
+        find = recipes.split("#topic/declarations/find\n", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("same file", find)
+        self.assertIn("both lists", find)
+        self.assertIn(
+            "kast find deleteByPrefix --in src/main/kotlin/demo/Store.kt "
+            "--relation-in src/main/kotlin/demo/Cleanup.kt --fields lines --max-uses all",
+            find,
+        )
+
+    def test_find_recipe_follows_the_public_caller_into_its_tests(self):
+        recipes = (PLUGIN / "skills/kast/recipes.md").read_text(encoding="utf-8")
+        find = recipes.split("#topic/declarations/find\n", 1)[1].split("\n## ", 1)[0]
+        self.assertIn(
+            "kast find deleteByPrefix --in src/main/kotlin/demo/Store.kt "
+            "--relation-in src/test/kotlin/demo/StoreTest.kt --fields lines,tests --max-uses 3",
+            find,
+        )
+        self.assertIn("assertions", find)
+
+    def test_find_recipe_reports_search_coverage_and_verification_separately(self):
+        recipes = (PLUGIN / "skills/kast/recipes.md").read_text(encoding="utf-8")
+        find = recipes.split("#topic/declarations/find\n", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("3 of 11 uses", find)
+        self.assertIn("existing tests", find)
+        self.assertIn("new cases", find)
+        self.assertIn("compilation alone", find)
+        self.assertIn("final patch", find)
+
     def test_codex_receives_bounded_context_with_absolute_paths(self):
         with tempfile.TemporaryDirectory(prefix="kast context $ literal ") as temporary:
             workspace = Path(temporary).resolve()

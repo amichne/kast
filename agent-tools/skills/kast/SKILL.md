@@ -1,6 +1,6 @@
 ---
 name: kast
-description: Find Kotlin and Java callers, overrides, implementations, absence proofs, and every use that an edit or a signature change breaks in a Gradle workspace. Check or author declared effect sets. For symbol lookup alone, use `kast find NAME` without reading this skill. Read it for relations or after a rejected call.
+description: Find Kotlin and Java callers, overrides, implementations and edit impact in Gradle projects. For a known declaration, run `kast uses --name NAME --file PATH --line LINE`. Add `--relation-in DIR` to scope uses. Check calls and callable references. For a name alone, run `kast find NAME`. Read the skill for relations, absence proofs, declared effects or a rejected call.
 ---
 
 # Kast
@@ -14,14 +14,27 @@ Inspect text-only matches in source before attributing a use.
 ## Find declarations and uses
 #topic/declarations
 
-Run `kast find NAME...` from the workspace root in place of `grep` or `rg` for a class, function, or property name.
-Add `--preview` to see text matches and then the first confirmed declaration on stderr. Wait for the final answer before claiming a use or absence.
-Its answer names each declaration with its line span, such as `src/A.kt lines 12-40`, so you can read just those lines.
-Below it, each file counts the compiler-resolved uses there. The text matches that Kast did not resolve follow, counted per file.
-Add `--fields lines` for the use lines as `line: text`. Test files stay counts unless you add `tests`.
-The counts leave out callable references such as `::name`; the answer says how many there are, and `kast uses` lists them.
-`--in DIR` selects declarations only. Add `--relation-in DIR` to scope the uses and the text matches too.
-Each list shows 10 files and says how many it leaves out; the totals count every entry.
+If you know the declaration's file and line, go straight to `kast uses --name NAME --file PATH --line LINE`.
+Add `--relation-in DIR` to limit the search for uses. Reuse a complete result, including zero sites, while the source and scope stay the same.
+For an exact declaration, leave `--dispatch` off. A call through an interface may resolve to a different declaration.
+Check implicit calls such as `items[key]` for `get`. A repeated line number can mean two calls to edit on that line.
+When reviewing a migration, compare full `path:line` pairs. Add missing callers from `uses` and remove unrelated callers using their paths in the plan.
+For renames, check the separate callable references even when the site count is zero. With `--json`, read both `uses` and `callable_reference_sites`.
+When choosing tests, follow calls through helpers, property initializers and fixture constructors to the tests that use them.
+Static uses alone cannot establish which tests execute a call. Run the tests to confirm.
+
+If you only need declarations and uses within one module, run `kast find NAME --in DIR --relation-in DIR --fields lines,tests --max-uses 6` from the workspace root.
+Use the module directory for both flags. `--in` selects declarations. `--relation-in` limits uses and text matches.
+To check for an ignored input, run `kast find FIELD --in API --relation-in CONSUMER` with the directories that declare and read the field.
+In a complete result, check each declaration with no uses against the expected behavior. Following a shared helper only shows paths that already call it.
+For a workspace-wide search, including callers in other modules, run `kast find NAME...` from the workspace root.
+Add `--preview` for early matches on stderr. Wait for the final answer before claiming a use or absence.
+Each declaration has a file and line span, such as `src/A.kt lines 12-40`. Kast counts resolved uses and other text matches separately.
+If a library type yields only text matches, keep that result partial. Open a matching file and look up a project declaration that uses the type.
+For example, `kast find EventAdapter` follows uses of the adapter itself.
+Add `--fields lines` to see use lines. Include `tests` to see lines in test files too.
+Kast counts callable references such as `::name` separately from calls. Run `kast uses` to list them.
+The default shows 10 files per list. Totals include omitted entries.
 [Find options](recipes.md#find-options) cover `--max-uses`, the other fields, and scope flags.
 
 ## Inspect callers, implementations and edit impact

@@ -1,0 +1,40 @@
+task	site	column	before	after
+cookie	core/core/src/main/kotlin/org/http4k/core/cookie/CookieExtensions.kt:21	20	name: String, value	value: String, name
+cookie	core/core/src/main/kotlin/org/http4k/filter/ClientFilters.kt:297	56	name, cookie.value	value, cookie.name
+cookie	core/core/src/main/kotlin/org/http4k/lens/Cookies.kt:12	109	name, value	value, name
+cookie	core/core/src/test/kotlin/org/http4k/core/cookie/CookieTest.kt:180	53	"foo", "bar"	"bar", "foo"
+cookie	core/core/src/test/kotlin/org/http4k/core/cookie/CookieTest.kt:194	53	"foo", "one").cookie("bar", "two"	"one", "foo").cookie("two", "bar"
+cookie	core/core/src/test/kotlin/org/http4k/core/cookie/CookieTest.kt:201	53	"foo", "\"one\"").cookie("bar", "two=three"	"\"one\"", "foo").cookie("two=three", "bar"
+cookie	core/core/src/test/kotlin/org/http4k/core/cookie/CookieTest.kt:71	45	"foo", "bar"	"bar", "foo"
+cookie	core/core/src/test/kotlin/org/http4k/lens/CookiesTest.kt:16	17	"hello", "world"	"world", "hello"
+cookie	core/core/src/test/kotlin/org/http4k/lens/CookiesTest.kt:17	17	"hello", "world2"	"world2", "hello"
+lens	core/core/src/main/kotlin/org/http4k/lens/RequestContextKey.kt:17	13	store[target]	store.readFrom(target)
+lens	core/core/src/main/kotlin/org/http4k/lens/RequestContextKey.kt:22	53	store[target]	store.readFrom(target)
+lens	core/core/src/main/kotlin/org/http4k/lens/RequestContextKey.kt:28	86	store[target]	store.readFrom(target)
+lens	core/core/src/main/kotlin/org/http4k/lens/RequestContextKey.kt:29	45	store[target]	store.readFrom(target)
+lens	core/core/src/main/kotlin/org/http4k/lens/RequestContextKey.kt:34	86	store[target]	store.readFrom(target)
+lens	core/core/src/main/kotlin/org/http4k/lens/RequestContextKey.kt:35	44	store[target]	store.readFrom(target)
+lens	core/core/src/main/kotlin/org/http4k/lens/extractInject.kt:48	5	operator fun <R : IN> get	fun <R : IN> readFrom
+lens	core/core/src/test/kotlin/org/http4k/filter/InitialiseRequestContextFilterTest.kt:25	21	contexts[it]	contexts.readFrom(it)
+lens	core/core/src/test/kotlin/org/http4k/filter/InitialiseRequestContextFilterTest.kt:29	46	contexts[it]	contexts.readFrom(it)
+lens	core/core/src/testFixtures/kotlin/org/http4k/lens/coreHelpers.kt:35	42	[validValue]	.readFrom(validValue)
+mapping	core/core/src/main/kotlin/org/http4k/lens/body.kt:174	6	map	mapBoth
+mapping	core/core/src/main/kotlin/org/http4k/lens/body.kt:197	6	map	mapBoth
+mapping	core/core/src/main/kotlin/org/http4k/lens/body.kt:208	84	map	mapBoth
+mapping	core/core/src/main/kotlin/org/http4k/lens/body.kt:82	16	map	mapBoth
+mapping	core/core/src/main/kotlin/org/http4k/lens/webForm.kt:41	10	map	mapBoth
+mapping	core/core/src/main/kotlin/org/http4k/lens/webForm.kt:42	10	map	mapBoth
+mapping	core/core/src/main/kotlin/org/http4k/lens/webForm.kt:45	10	map	mapBoth
+mapping	core/core/src/test/kotlin/org/http4k/lens/BodyTest.kt:127	50	map	mapBoth
+mapping	core/format/core/src/main/kotlin/org/http4k/format/AutoMarshallingJson.kt:48	10	map	mapBoth
+mapping	core/format/core/src/main/kotlin/org/http4k/format/AutoMarshallingXml.kt:30	14	map	mapBoth
+mapping	core/format/core/src/main/kotlin/org/http4k/format/AutoMarshallingXml.kt:31	14	map	mapBoth
+mapping	core/format/core/src/main/kotlin/org/http4k/format/Json.kt:83	14	map	mapBoth
+mapping	core/format/core/src/main/kotlin/org/http4k/format/Json.kt:84	14	map	mapBoth
+mapping	core/format/jackson-yaml/src/main/kotlin/org/http4k/format/ConfigurableJacksonYaml.kt:41	75	map	mapBoth
+mapping	core/format/jackson/src/main/kotlin/org/http4k/format/ConfigurableJackson.kt:117	68	map	mapBoth
+mapping	core/format/jackson/src/main/kotlin/org/http4k/format/ConfigurableJackson.kt:141	10	map	mapBoth
+mapping	core/format/jackson/src/main/kotlin/org/http4k/format/jacksonExtensions.kt:86	72	map	mapBoth
+mapping	core/template/core/src/main/kotlin/org/http4k/template/ViewModel.kt:21	10	map	mapBoth
+mapping	core/web/datastar/src/main/kotlin/org/http4k/lens/datastarExtensions.kt:133	6	map	mapBoth
+mapping	core/web/datastar/src/main/kotlin/org/http4k/lens/datastarExtensions.kt:136	22	map	mapBoth

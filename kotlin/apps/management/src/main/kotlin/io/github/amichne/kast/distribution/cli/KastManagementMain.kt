@@ -97,7 +97,7 @@ private enum class AgentVerb(val verb: String, val summary: String) {
         "callers",
         "List each caller of --ref REF with its calls. Source uses with no proven caller are listed apart.",
     ),
-    USES("uses", "List each source use of --ref REF. --dispatch adds calls through overrides and supers."),
+    USES("uses", "List uses by declaration line or --ref REF. --dispatch adds calls through overrides and supers."),
     CALLEES("callees", "List each declaration that --ref REF calls."),
     IMPLEMENTATIONS("implementations", "List each implementation of --ref REF. --supers lists what it overrides."),
     WALK("walk", "List each declaration that --relation reaches from --ref REF within --depth N hops, by depth."),
@@ -144,8 +144,10 @@ internal class ManagementRoot : ManagementNode("kast") {
 
     // The Go Control serves these commands before this parser starts.
     override fun helpEpilog(context: Context) =
-        "Get REF from kast find NAME --fields ref. Each agent command prints text; add --json for one JSON " +
-            "document. Run kast agent install to connect a coding agent."
+        "For a known declaration, run kast uses --name NAME --file PATH --line LINE. " +
+            "Add --relation-in DIR to limit the uses. Get REF from kast find NAME --fields ref. " +
+            "Each agent command prints text. Add --json for one JSON document. " +
+            "Run kast agent install to connect a coding agent."
 
     override fun selection() = if (currentContext.invokedSubcommand == null) ManagementCommand.Status(false) else null
 }

@@ -1,0 +1,11 @@
+project	selection	paths	source	stripped
+topology	production additions	136	84477	77041
+topology	old affected code	62	68360	61909
+topology	further explicitly imported types	57	48168	43888
+topology	narrow additions	59	48939	44488
+native	change and AddDeclaration additions	54	59681	54785
+native	old Kotlin name	29	41190	37829
+native	old Kotlin expanded	39	54223	49784
+native	old Rust names	25	46464	42413
+native	Rust additions nested	17	5085	4642
+native	Rust additions all	18	5215	4765
