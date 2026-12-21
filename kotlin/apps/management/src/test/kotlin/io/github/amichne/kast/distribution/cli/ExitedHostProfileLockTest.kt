@@ -120,6 +120,15 @@ internal class ExitedHostProfileLockTest : RetiredProfileLockFixture() {
     }
 
     @Test
+    fun `a FIFO in place of the IDE socket keeps the lock although it refuses connections`() {
+        Files.delete(socket)
+        val fifo = ProcessBuilder("mkfifo", socket.toString()).redirectErrorStream(true).start()
+        assertEquals(0, fifo.waitFor(), fifo.inputStream.readAllBytes().decodeToString())
+        assertEquals(rejected(), stop { refused })
+        assertEquals(exited.pid.toString(), Files.readString(lock))
+    }
+
+    @Test
     fun `a present PID or a marker that Host progress does not name keeps the lock`() {
         val current = RetiredHostIdentity(ProcessHandle.current().pid(), UUID.randomUUID().toString())
         replace(current)
