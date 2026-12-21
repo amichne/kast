@@ -1,5 +1,7 @@
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.gradle.api.tasks.testing.logging.TestLogEvent
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 
 plugins {
     kotlin("jvm")
@@ -12,25 +14,43 @@ private val catalog = extensions.getByType<VersionCatalogsExtension>().named("li
 private val unitTestCoroutinesVersion =
     objects.property<String>().convention(catalog.findVersion("coroutines").get().requiredVersion)
 
-java {
-    toolchain {
-        languageVersion = JavaLanguageVersion.of(25)
-    }
+// The build JVM can be newer than the runtime. Limit both class files and JDK API calls.
+private val runtimeRelease = objects.property<Int>().convention(17)
 
-    withSourcesJar()
+listOf("kast.role.cli", "kast.role.app-server").forEach { role ->
+    plugins.withId(role) { runtimeRelease.set(21) }
 }
 
+java { withSourcesJar() }
+
 kotlin {
-    jvmToolchain(25)
     compilerOptions {
+        jvmTarget.set(runtimeRelease.map { JvmTarget.fromTarget(it.toString()) })
         freeCompilerArgs.add("-Xconsistent-data-class-copy-visibility")
     }
+}
+
+tasks.withType<JavaCompile>().configureEach {
+    options.release.set(runtimeRelease)
+}
+
+tasks.named<KotlinJvmCompile>("compileKotlin") {
+    compilerOptions.freeCompilerArgs.add(runtimeRelease.map { "-Xjdk-release=$it" })
 }
 
 // IDE unit tests keep the provided fork and use its compatible test library.
 listOf("kast.role.intellij-read", "kast.role.intellij-write", "kast.role.ide-read-only", "kast.role.ide-host")
     .forEach { role ->
         plugins.withId(role) {
+            runtimeRelease.set(21)
+            // Only tests that load IntelliJ need its Java 25 runtime and class-file APIs.
+            if (JavaVersion.current() < JavaVersion.VERSION_25) {
+                val ideTestLauncher = javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(25)) }
+                tasks.named<KotlinJvmCompile>("compileTestKotlin") {
+                    kotlinJavaToolchain.toolchain.use(ideTestLauncher)
+                }
+                tasks.withType<Test>().configureEach { javaLauncher.set(ideTestLauncher) }
+            }
             unitTestCoroutinesVersion.set(catalog.findVersion("ide-coroutines-test").get().requiredVersion)
             configurations.testImplementation {
                 exclude(group = "org.jetbrains.kotlinx", module = "kotlinx-coroutines-core")

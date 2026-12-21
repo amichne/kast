@@ -82,13 +82,12 @@ class CanonicalJsonByteCountTest {
         for (count in listOf(128, 256, 512)) {
             val values = List(count) { field }
             val expectedBytes = count.toLong() * (field.length + 3) + 1
-            val thread = Thread.currentThread().threadId()
-            val materializedBefore = bean.getThreadAllocatedBytes(thread)
+            val materializedBefore = bean.currentThreadAllocatedBytes
             val materializedSize = factory.create(values).value.toByteArray(Charsets.UTF_8).size
-            val materialized = bean.getThreadAllocatedBytes(thread) - materializedBefore
-            val before = bean.getThreadAllocatedBytes(thread)
+            val materialized = bean.currentThreadAllocatedBytes - materializedBefore
+            val before = bean.currentThreadAllocatedBytes
             val actualBytes = CanonicalJsonDocument.encodedBytes(serializer, values)
-            val allocated = bean.getThreadAllocatedBytes(thread) - before
+            val allocated = bean.currentThreadAllocatedBytes - before
             reporter.publishEntry(
                 "fields-$count",
                 "encodedBytes=$actualBytes allocatedBytes=$allocated materializedBytes=$materialized",

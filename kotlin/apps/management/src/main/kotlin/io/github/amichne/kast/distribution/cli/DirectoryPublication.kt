@@ -36,8 +36,8 @@ internal fun publishDirectoryNoReplace(staged: Path, destination: Path): Directo
     val rename = linker.downcallHandle(function.get(), operation.descriptor, capture)
     return Arena.ofConfined().use { arena ->
         val state = arena.allocate(Linker.Option.captureStateLayout())
-        val source = arena.allocateFrom(staged.toString())
-        val target = arena.allocateFrom(destination.toString())
+        val source = arena.allocatePath(staged)
+        val target = arena.allocatePath(destination)
         val result =
             when (operation) {
                 ExclusiveRename.DARWIN -> rename.invokeWithArguments(state, source, target, RENAME_EXCL)
