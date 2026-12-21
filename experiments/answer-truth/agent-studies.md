@@ -18,6 +18,9 @@ For larger edits, see [how we verify repairs](agent-repair-plan.md) and
 actual use, earlier regressions and total text per verified patch. The
 [release study](agent-long-task-plan.md) asks whether any benefit persists
 through a complete task that takes at least 200,000 tokens including tool replies.
+The [OkHttp pilot](agent-okhttp-result.md) passed all 538 active consumer
+checks while leaving 41 Java files in the library. Its 109,845 visible
+tokens were insufficient for a paired comparison.
 
 ## Paired results on 20 December 2026
 

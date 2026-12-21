@@ -1,5 +1,8 @@
 # Can an agent migrate OkHttp and keep its customers working?
 
+**Closed.** See the [source pilot and decision](agent-okhttp-result.md).
+The estimates below preceded the pilot.
+
 The [release study](agent-long-task-plan.md) needs one task long enough for
 setup to be a small part of the exchange. Our third proposal is the
 [OkHttp 4.0.0 upgrade](https://github.com/square/okhttp/blob/911c5bf5b27e8378f209861a16a9da4cc54cfff7/docs/upgrading_to_okhttp_4.md).

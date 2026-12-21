@@ -1,10 +1,10 @@
 # Does Kast help on a release-sized change?
 
-**No paired runs at this scale yet.** The [independent reviews](agent-long-task-audit.md)
+**No paired runs qualified at this scale.** The [independent reviews](agent-long-task-audit.md)
 deferred the time-zone proposal and closed the interrupted formatting backport.
-The next candidate is the [OkHttp core migration](agent-okhttp-plan.md).
-Review the working checks before assigning a pilot and its actual submission
-and recorded exchange before assigning any matched runs.
+The [OkHttp submission](agent-okhttp-result.md) passed every active customer
+case. It left 41 Java files and took 109,845 visible tokens. It fell short
+of both the migration requirement and the threshold for comparison.
 
 The user asked on December 21 to test a single, real assignment that
 naturally takes hundreds of thousands of visible tokens, including tool
@@ -123,14 +123,15 @@ with a double slash, slash-star or star after leading whitespace. For
 moves compare old and new blobs. Report additions separately from
 existing code, assets supplied to participants and actual exchanges.
 
-### C. Port the OkHttp core library to Kotlin
+### C. Port the OkHttp core library to Kotlin (closed)
 
 Preserve the contract of existing Java binaries and sources while giving
 Kotlin users the documented new interface. Use 3.14.2 as the baseline and
 4.0.0 as the compatibility reference for this single JVM library. See
 [the task and checks](agent-okhttp-plan.md) for the exact scope, the
 amount of work in several plausible approaches, and the failure cases.
-This is a new proposal. The interrupted backport remains closed.
+See [the result](agent-okhttp-result.md) for the clean grade, accounting
+and a development compiler issue. The interrupted backport remains closed.
 
 ## Execution and verification
 

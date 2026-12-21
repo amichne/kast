@@ -2,8 +2,9 @@
 
 **No task has qualified for comparison.** A service interruption ended
 the formatting pilot without a submission. The [third review](#third-review-december-21-utc)
-closed that candidate. The [OkHttp proposal](agent-okhttp-plan.md)
-requires a separate decision.
+closed that candidate. An [OkHttp pilot](agent-okhttp-result.md) finished
+with a partial port. The [post-submission review](#okhttp-submission-review-december-21-utc)
+closed the migration with no comparison.
 
 ## First review, December 21 UTC
 
@@ -189,3 +190,31 @@ complete test inventory and use of the recorded tools. Investigate possible
 network timing failures and count only undisputed work. Recheck live edits,
 the editor and compiler differences, cold startup and capacity before any
 comparison.
+
+## OkHttp submission review, December 21 UTC
+
+**Stop.** The independent reviewer verified the frozen evaluator, the
+assignment, the 64 recorded actions and the reconstructed patch. Both
+tokenizers agreed on all 130 parts. The reviewer reproduced each of the
+[four totals](agent-okhttp-result.md#how-much-text-did-the-runner-exchange)
+and checked the clean grade against individual test records.
+
+Three findings each preclude a comparison.
+
+1. The full exchange fell 90,155 tokens below the threshold even before
+   any exclusions.
+2. The submitted code left 41 Java sources byte-for-byte intact.
+3. All active consumer tests passed. No failing new behavior identifies
+   headroom in this sample.
+
+The reviewer also identified a path error in the development compiler.
+Removing the remaining 32 tokens of the false diagnostic cannot change
+the decision. Preserve the original ledger, show the sensitivity calculation
+and require a new frozen evaluator before future use.
+
+For any future proposal, measure the work remaining after a feasible
+scripted change. Show how a compact implementation and selective reading
+would affect that estimate. Require consequential new behavior, checks
+that reject a partially working solution, a feasible development loop
+and a fresh independent review. A large historical diff alone provided
+little evidence about the size of the agent's exchange.
