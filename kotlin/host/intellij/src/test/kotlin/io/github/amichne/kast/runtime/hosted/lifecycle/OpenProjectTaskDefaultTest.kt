@@ -1,6 +1,7 @@
 package io.github.amichne.kast.runtime.hosted.lifecycle
 
 import com.intellij.ide.impl.OpenProjectTask
+import com.intellij.openapi.project.Project
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -8,6 +9,35 @@ import org.junit.jupiter.api.Test
 
 /** Real SDK DTOs characterize defaults without project effects or application startup. */
 class OpenProjectTaskDefaultTest {
+    @Test
+    fun `the Java 21 Host keeps SDK project opening options and the import hook`() {
+        val hook: suspend (Project) -> Boolean = { true }
+        for (headless in listOf(false, true)) {
+            for (newProject in listOf(false, true)) {
+                val expected = OpenProjectTask {
+                    forceOpenInNewFrame = !headless
+                    forceReuseFrame = false
+                    projectToClose = null
+                    showWelcomeScreen = false
+                    runConversionBeforeOpen = false
+                    isNewProject = newProject
+                    beforeOpen = hook
+                    useDefaultProjectAsTemplate = false
+                }
+                val actual = projectOpenOptions(headless, newProject, hook)
+                assertEquals(expected.forceOpenInNewFrame, actual.forceOpenInNewFrame)
+                assertEquals(expected.forceReuseFrame, actual.forceReuseFrame)
+                assertEquals(expected.projectToClose, actual.projectToClose)
+                assertEquals(expected.showWelcomeScreen, actual.showWelcomeScreen)
+                assertEquals(expected.runConversionBeforeOpen, actual.runConversionBeforeOpen)
+                assertEquals(expected.runConfigurators, actual.runConfigurators)
+                assertEquals(expected.isNewProject, actual.isNewProject)
+                assertEquals(expected.beforeOpenTasks, actual.beforeOpenTasks)
+                assertEquals(expected.useDefaultProjectAsTemplate, actual.useDefaultProjectAsTemplate)
+            }
+        }
+    }
+
     @Test
     fun `direct project tasks keep configurators disabled for new and existing projects`() {
         val getter = OpenProjectTask::class.java.getMethod("getRunConfigurators")

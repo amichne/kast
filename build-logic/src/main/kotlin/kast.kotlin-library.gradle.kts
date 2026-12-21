@@ -43,11 +43,18 @@ listOf("kast.role.intellij-read", "kast.role.intellij-write", "kast.role.ide-rea
     .forEach { role ->
         plugins.withId(role) {
             runtimeRelease.set(21)
-            // Only tests that load IntelliJ need its Java 25 runtime and class-file APIs.
+            // The SDK's inline helpers and class-file test APIs require Java 25.
+            tasks.named<KotlinJvmCompile>("compileTestKotlin") {
+                compilerOptions.jvmTarget.set(JvmTarget.JVM_25)
+            }
+            tasks.named<JavaCompile>("compileTestJava") { options.release.set(25) }
             if (JavaVersion.current() < JavaVersion.VERSION_25) {
                 val ideTestLauncher = javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(25)) }
                 tasks.named<KotlinJvmCompile>("compileTestKotlin") {
                     kotlinJavaToolchain.toolchain.use(ideTestLauncher)
+                }
+                tasks.named<JavaCompile>("compileTestJava") {
+                    javaCompiler.set(javaToolchains.compilerFor { languageVersion.set(JavaLanguageVersion.of(25)) })
                 }
                 tasks.withType<Test>().configureEach { javaLauncher.set(ideTestLauncher) }
             }

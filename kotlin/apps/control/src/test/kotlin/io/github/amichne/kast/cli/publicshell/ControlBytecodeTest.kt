@@ -2,6 +2,7 @@ package io.github.amichne.kast.cli.publicshell
 
 import java.io.DataInputStream
 import java.nio.file.Files
+import java.nio.file.Path
 import java.util.jar.JarEntry
 import java.util.jar.JarFile
 import java.util.zip.ZipFile
@@ -15,17 +16,19 @@ class ControlBytecodeTest {
     fun `the staged Control classpath fits Java 21 and Kast libraries fit Java 17`() {
         val required = mutableSetOf("$KAST/cli/KastControlMain.class", "$KAST/kernel/Refinement.class")
         Files.newDirectoryStream(controlProduct().resolve("lib"), "*.jar").use { jars ->
-            for (path in jars) {
-                // Inspect the entries Java 21 would load, including overrides in multi-release dependencies.
-                JarFile(path.toFile(), false, ZipFile.OPEN_READ, Runtime.Version.parse("21")).use { jar ->
-                    jar.versionedStream().filter { it.name.endsWith(".class") }.forEach { entry ->
-                        required.remove(entry.name)
-                        checkVersion(jar, entry)
-                    }
-                }
-            }
+            for (path in jars) checkJar(path, required)
         }
         assertTrue(required.isEmpty()) { "Missing Control classes: $required" }
+    }
+
+    private fun checkJar(path: Path, required: MutableSet<String>) {
+        // Inspect the entries Java 21 would load, including overrides in multi-release dependencies.
+        JarFile(path.toFile(), false, ZipFile.OPEN_READ, Runtime.Version.parse("21")).use { jar ->
+            jar.versionedStream().filter { it.name.endsWith(".class") }.forEach { entry ->
+                required.remove(entry.name)
+                checkVersion(jar, entry)
+            }
+        }
     }
 
     private fun checkVersion(jar: JarFile, entry: JarEntry) {
