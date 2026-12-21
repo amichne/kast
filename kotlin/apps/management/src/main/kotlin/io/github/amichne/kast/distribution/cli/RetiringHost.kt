@@ -43,8 +43,9 @@ internal sealed interface RetiringHost {
 
 /**
  * Stop and upgrade hold the exclusive workspace lease. A new request consumes the generation's retirement receipt
- * before it can launch a Host. Reuse that proof only for a matching dead marker after an unavailable inspection. Leave
- * the marker to the IDE. This grants neither an index snapshot nor permission to remove an endpoint.
+ * before it can launch a Host. Reuse that proof only for a matching dead marker after an unavailable inspection. A Host
+ * that the OS ended leaves no receipt; then only the exit proof of [confirmExitedProfile] can settle it. Leave the
+ * marker to the IDE. This grants neither an index snapshot nor permission to remove an endpoint.
  */
 internal fun settleWorkspaceHost(
     container: AdmittedContainer,
@@ -53,7 +54,11 @@ internal fun settleWorkspaceHost(
 ): Refinement<Unit, ContainerFailure> {
     if (shutdown !is Refinement.Rejected || shutdown.failure != ContainerFailure.PROFILE_LOCK_UNPROVEN) return shutdown
     report(ContainerStage.PROFILE_LOCK_RECOVERY, ContainerStageOutcome.STARTED)
-    val settled = containerFiles { confirmRetiredProfile(container) }
+    val settled =
+        when (val retired = containerFiles { confirmRetiredProfile(container) }) {
+            is Refinement.Refined -> retired
+            is Refinement.Rejected -> confirmExitedProfile(container, report)
+        }
     val recovered = settled is Refinement.Refined
     report(
         ContainerStage.PROFILE_LOCK_RECOVERY,
@@ -69,20 +74,8 @@ private fun confirmRetiredProfile(container: AdmittedContainer): Refinement<Unit
     val profile = selected.value.parent
     val before = retiredMarker(container, profile)
     if (before !is Refinement.Refined) return rejected
-    val lifecycle =
-        RecoveryEndpoint(
-            container.home,
-            HostedEndpointPaths.Family.LIFECYCLE,
-            container.runtime.home.toString(),
-        )
-    val semantic =
-        RecoveryEndpoint(
-            container.home,
-            HostedEndpointPaths.Family.SEMANTIC,
-            container.workspace.toString(),
-        )
-    return withIdleEndpoint(lifecycle) {
-        withIdleEndpoint(semantic) {
+    return withHeldEndpoint(recoveryEndpoint(container, HostedEndpointPaths.Family.LIFECYCLE), EndpointFiles.ABSENT) {
+        withHeldEndpoint(recoveryEndpoint(container, HostedEndpointPaths.Family.SEMANTIC), EndpointFiles.ABSENT) {
             if (retiredMarker(container, profile) == before) Refinement.Refined(Unit) else rejected
         }
     }
@@ -109,7 +102,7 @@ private fun retiredMarker(
     return Refinement.Refined(RetiredMarker(identity, retirement.value))
 }
 
-private fun currentProfile(container: AdmittedContainer): Boolean {
+internal fun currentProfile(container: AdmittedContainer): Boolean {
     val store = ContainerStore(container.owned.store, container.runtime.manifest.platform)
     val current = store.admitGeneration(container.owned, container.runtime)
     return current is Refinement.Refined && current.value.profile == container.profile
@@ -127,8 +120,27 @@ private fun matchingProgress(state: Path, retired: RetiredHostIdentity): Boolean
     return read.value.hostPid == retired.pid && read.value.hostLifetime == retired.lifetime
 }
 
-private fun withIdleEndpoint(
+/** Which endpoint files a held lease admits besides its own lock. */
+internal enum class EndpointFiles {
+    /** A stopped Host removed its descriptor and socket. */
+    ABSENT,
+    /** An ended Host left them; nothing serves them while this process holds the lease. */
+    RETAINED,
+}
+
+internal fun recoveryEndpoint(container: AdmittedContainer, family: HostedEndpointPaths.Family): RecoveryEndpoint =
+    RecoveryEndpoint(
+        container.home,
+        family,
+        when (family) {
+            HostedEndpointPaths.Family.LIFECYCLE -> container.runtime.home.toString()
+            HostedEndpointPaths.Family.SEMANTIC -> container.workspace.toString()
+        },
+    )
+
+internal fun withHeldEndpoint(
     endpoint: RecoveryEndpoint,
+    files: EndpointFiles,
     operation: () -> Refinement<Unit, ContainerFailure>,
 ): Refinement<Unit, ContainerFailure> {
     val rejected = Refinement.Rejected(ContainerFailure.PROFILE_LOCK_UNPROVEN)
@@ -139,9 +151,9 @@ private fun withIdleEndpoint(
         val acquired = endpointLock(channel)
         if (acquired !is Refinement.Refined) return rejected
         acquired.value.use { lock ->
-            if (!endpoint.idle(identity)) return rejected
+            if (!endpoint.admits(identity, files)) return rejected
             val result = operation()
-            if (lock.isValid && endpoint.idle(identity)) result else rejected
+            if (lock.isValid && endpoint.admits(identity, files)) result else rejected
         }
     }
 }
@@ -156,7 +168,7 @@ private fun endpointLock(channel: FileChannel): Refinement<FileLock, ContainerFa
 }
 
 /** OwnedHostedEndpoint makes all three directories private and lets the umask narrow the lock file's mode. */
-private class RecoveryEndpoint(home: Path, family: HostedEndpointPaths.Family, target: String) {
+internal class RecoveryEndpoint(home: Path, family: HostedEndpointPaths.Family, target: String) {
     private val root = HostedEndpointPaths.root(home)
     private val namespace = HostedEndpointPaths.family(home, family)
     private val directory = HostedEndpointPaths.directory(home, family, target)
@@ -165,17 +177,23 @@ private class RecoveryEndpoint(home: Path, family: HostedEndpointPaths.Family, t
     fun privateHierarchy(): Boolean =
         listOf(root, namespace, directory).all { admitPrivateContainerDirectory(it) is Refinement.Refined }
 
+    fun admits(identity: Any, files: EndpointFiles): Boolean =
+        when (files) {
+            EndpointFiles.ABSENT -> idle(identity)
+            EndpointFiles.RETAINED -> sameOwner(identity)
+        }
+
     private fun sameOwner(identity: Any): Boolean =
         privateHierarchy() && protectedRecord(owner) && retirementFileKey(owner) == identity
 
-    fun idle(identity: Any): Boolean =
+    private fun idle(identity: Any): Boolean =
         sameOwner(identity) &&
             Files.notExists(directory.resolve("endpoint.json"), NOFOLLOW_LINKS) &&
             Files.notExists(directory.resolve("host.sock"), NOFOLLOW_LINKS)
 }
 
 /** Plugin directories follow the umask inside a private HOME. No other user may write any component. */
-private fun protectedProfile(home: Path, profile: Path): Boolean {
+internal fun protectedProfile(home: Path, profile: Path): Boolean {
     if (!profile.startsWith(home) || admitPrivateContainerDirectory(home) !is Refinement.Refined) return false
     val owner = Files.getOwner(home, NOFOLLOW_LINKS)
     var directory = home
@@ -194,7 +212,7 @@ internal fun privateRetirementRecord(path: Path): Boolean =
         protectedRecord(path) &&
         Files.getPosixFilePermissions(path, NOFOLLOW_LINKS) == privateMode
 
-private fun protectedRecord(path: Path): Boolean {
+internal fun protectedRecord(path: Path): Boolean {
     if (
         !Files.isRegularFile(path, NOFOLLOW_LINKS) ||
             Files.getOwner(path, NOFOLLOW_LINKS) != Files.getOwner(path.parent, NOFOLLOW_LINKS) ||
@@ -216,4 +234,4 @@ internal fun retirementFileKey(path: Path): Any? =
 private val privateMode = PosixFilePermissions.fromString("rw-------")
 private val readableMode = PosixFilePermissions.fromString("rw-r--r--")
 private val directoryMode = PosixFilePermissions.fromString("rwxr-xr-x")
-private const val MAXIMUM_PID_BYTES = 10
+internal const val MAXIMUM_PID_BYTES = 10

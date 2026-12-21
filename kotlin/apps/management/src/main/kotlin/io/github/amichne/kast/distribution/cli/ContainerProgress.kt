@@ -18,6 +18,7 @@ internal enum class ContainerStage {
     SHUTDOWN,
     PROFILE_LOCK_RECORD,
     PROFILE_LOCK_RECOVERY,
+    PROFILE_LOCK_EXIT_PROOF,
     RECLAMATION,
 }
 
