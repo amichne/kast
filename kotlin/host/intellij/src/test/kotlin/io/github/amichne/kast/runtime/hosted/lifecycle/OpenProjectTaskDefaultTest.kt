@@ -2,6 +2,7 @@ package io.github.amichne.kast.runtime.hosted.lifecycle
 
 import com.intellij.ide.impl.OpenProjectTask
 import com.intellij.openapi.project.Project
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -11,6 +12,7 @@ import org.junit.jupiter.api.Test
 class OpenProjectTaskDefaultTest {
     @Test
     fun `the Java 21 Host keeps SDK project opening options and the import hook`() {
+        val native = IdeLifecycleNative(IdeLifecycleState(UUID.randomUUID()))
         val hook: suspend (Project) -> Boolean = { true }
         for (headless in listOf(false, true)) {
             for (newProject in listOf(false, true)) {
@@ -24,7 +26,7 @@ class OpenProjectTaskDefaultTest {
                     beforeOpen = hook
                     useDefaultProjectAsTemplate = false
                 }
-                val actual = projectOpenOptions(headless, newProject, hook)
+                val actual = native.projectOpenOptions(NativeProjectTask(headless, newProject, hook))
                 assertEquals(expected.forceOpenInNewFrame, actual.forceOpenInNewFrame)
                 assertEquals(expected.forceReuseFrame, actual.forceReuseFrame)
                 assertEquals(expected.projectToClose, actual.projectToClose)

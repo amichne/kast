@@ -1,5 +1,6 @@
 package io.github.amichne.kast.runtime.hosted.lifecycle
 
+import com.intellij.ide.impl.OpenProjectTask
 import com.intellij.ide.impl.TrustedPaths
 import com.intellij.ide.trustedProjects.TrustedProjects
 import com.intellij.openapi.application.EDT
@@ -181,13 +182,27 @@ internal class IdeLifecycleNative(
             !it.isDisposed && it.basePath?.let(::canonicalLifecycleRoot) == Refinement.Refined(root)
         }
 
+    // The SDK's OpenProjectTask { ... } inlines Java 25 bytecode. Keep its defaults via the non-inline factory.
+    fun projectOpenOptions(task: NativeProjectTask): OpenProjectTask =
+        OpenProjectTask.build().copy(
+            forceOpenInNewFrame = !task.headless,
+            forceReuseFrame = false,
+            projectToClose = null,
+            showWelcomeScreen = false,
+            // Leave runConfigurators at its SDK default. The cache-empty override is independent of this option.
+            runConversionBeforeOpen = false,
+            isNewProject = task.newProject,
+            beforeOpenTasks = listOf(task.beforeOpen),
+            useDefaultProjectAsTemplate = false,
+        )
+
     private suspend fun openNative(
         root: CanonicalWorkspaceRoot,
         importScopes: MutableList<InitialImportScope>,
     ): Refinement<Project, IdeLifecycleFailure> {
         val task =
             when (val admitted = nativeLifecycleProjectTask(root, importScopes)) {
-                is Refinement.Refined -> admitted.value
+                is Refinement.Refined -> projectOpenOptions(admitted.value)
                 is Refinement.Rejected -> return admitted
             }
         val project = ProjectManagerEx.getInstanceEx().openProjectAsync(Path.of(root.value), task)
