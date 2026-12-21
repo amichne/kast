@@ -102,7 +102,7 @@ internal class IdeLifecycleNative(
                 if (com.intellij.openapi.application.ApplicationManager.getApplication().isHeadlessEnvironment)
                     blocked(IdeLifecycleFailure.UNSUPPORTED_HOST_MODE)
                 else
-                    withTarget(command.target) { project ->
+                    withRegisteredTarget(projects, command.target) { project ->
                         withContext(Dispatchers.EDT + ModalityState.nonModal().asContextElement()) {
                             val frame = WindowManager.getInstance().getFrame(project)
                             if (frame == null) blocked(IdeLifecycleFailure.PLATFORM_UNAVAILABLE)
@@ -120,15 +120,17 @@ internal class IdeLifecycleNative(
                     admittedAtNanos,
                     observePreparation,
                 ) { operation ->
-                    withTarget(command.target) { sync(it, command.target, operation, command.effect) }
+                    withRegisteredTarget(projects, command.target) {
+                        sync(it, command.target, operation, command.effect)
+                    }
                 }
             is IdeLifecycleCommand.ConfigureSync ->
-                withTarget(command.target) { project ->
+                withRegisteredTarget(projects, command.target) { project ->
                     withContext(Dispatchers.EDT + ModalityState.nonModal().asContextElement()) {
                         configureLifecycleRefresh(project, command.target, command.rule)
                     }
                 }
-            is IdeLifecycleCommand.Close -> withTarget(command.target) { close(it, command.target) }
+            is IdeLifecycleCommand.Close -> withRegisteredTarget(projects, command.target) { close(it, command.target) }
             else -> blocked(IdeLifecycleFailure.INVALID_REQUEST)
         }
 
@@ -383,29 +385,6 @@ internal class IdeLifecycleNative(
         } finally {
             if (!project.isDisposed) endpoint.lifecycleAdmission.restore()
         }
-    }
-
-    private suspend fun withTarget(
-        target: IdeProjectTarget,
-        action: suspend (Project) -> IdeLifecycleResult,
-    ): IdeLifecycleResult {
-        val id =
-            try {
-                UUID.fromString(target.project)
-            } catch (_: IllegalArgumentException) {
-                return blocked(IdeLifecycleFailure.INVALID_REQUEST)
-            }
-        val project = projects[id] ?: return blocked(IdeLifecycleFailure.STALE_PROJECT)
-        val root =
-            when (
-                val admitted =
-                    canonicalLifecycleRoot(project.basePath ?: return blocked(IdeLifecycleFailure.STALE_PROJECT))
-            ) {
-                is Refinement.Refined -> admitted.value
-                is Refinement.Rejected -> return blocked(IdeLifecycleFailure.STALE_PROJECT)
-            }
-        if (project.isDisposed || root.value != target.root) return blocked(IdeLifecycleFailure.STALE_PROJECT)
-        return action(project)
     }
 
     private fun blocked(reason: IdeLifecycleFailure) = IdeLifecycleResult.Blocked(reason)

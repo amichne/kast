@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test
 /** Real SDK DTOs characterize defaults without project effects or application startup. */
 class OpenProjectTaskDefaultTest {
     @Test
-    fun `the Java 21 Host keeps SDK project opening options and the import hook`() {
+    fun `the non-inline factory keeps SDK project opening options and the import hook`() {
         val native = IdeLifecycleNative(IdeLifecycleState(UUID.randomUUID()))
         val hook: suspend (Project) -> Boolean = { true }
         for (headless in listOf(false, true)) {
