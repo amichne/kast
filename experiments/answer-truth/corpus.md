@@ -166,6 +166,22 @@ change it. Its tasks have the same problem. Only two of the six qualified tasks 
 both arms. In the last local rounds, Terra verified 16 of 20 episodes with source tools and 23 of 30 with a Kast arm.
 Screen the other four tasks with Sol, source tools only, before any confirmation run. If Sol verifies them, retire the set.
 
+Haiku 5.5 low ran those four tasks on 21 December 2026, with source tools only and three fresh sessions for each task. It
+verified 9 of 12:
+
+| Task | Verified | Cost of the three sessions at list price |
+| --- | ---: | --- |
+| `http4k-http-body-roundtrip` | 3 of 3 | $0.025, $0.023, $0.023 |
+| `spring-direct-field-collection-limit` | 3 of 3 | $0.012, $0.014, $0.009 |
+| `kestra-webhook-part-ownership` | 3 of 3 | $0.300, $0.482, $0.026 |
+| `javalin-etag-response-semantics` | 0 of 3 | $0.006, $0.010, $0.018 |
+
+- The first three tasks leave no room for a gain in completion, because a small agent repairs them without Kast.
+- Javalin failed the same two hidden tests each time. Haiku let status 201 and 204 become 304. That is an error about HTTP,
+  not a missing search result. Javalin is also a Maven project, which Kast does not support.
+- There was no Kast arm, so these runs do not compare cost. The machine ran out of memory during one Kestra session, so do
+  not use the Kestra costs for a comparison.
+
 The other directories in `experiments` measure performance, prototypes and past work. They make no claim about agents.
 
 [nav]: https://github.com/amichne/kast/blob/c74e9e3d8f523e4d916e2fbf509b6f3982e3fa59/experiments/answer-truth/agent-navigation.md
