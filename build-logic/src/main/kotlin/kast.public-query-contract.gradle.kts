@@ -10,7 +10,6 @@ val verifyPublicQueryGeneratorRules = tasks.register<Exec>("verifyPublicQueryGen
     val generator = repositoryRoot.file("packaging/internal/query/generate-public-query.py")
     val tests = repositoryRoot.file("packaging/tests/test-public-query-generation.py")
     inputs.files(generator, tests)
-    inputs.file(File(repositoryRoot.asFile, "agent-tools/onboarding.template.md"))
     inputs.file(File(repositoryRoot.asFile, "kotlin/apps/control/src/main/resources/query-delivery.schema.json"))
     inputs.file(File(repositoryRoot.asFile, "packaging/internal/query/query_delivery_contract.py"))
     inputs.file(layout.projectDirectory.file("src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json"))
@@ -24,7 +23,6 @@ val verifyPublicQueryGeneration = tasks.register<Exec>("verifyPublicQueryGenerat
     description = "Rejects drift between the public query schema, Kotlin syntax/defaults, and provider projections."
     val generator = repositoryRoot.file("packaging/internal/query/generate-public-query.py")
     inputs.file(generator)
-    inputs.file(File(repositoryRoot.asFile, "agent-tools/onboarding.template.md"))
     inputs.dir(File(repositoryRoot.asFile, "agent-tools/references"))
     inputs.file(File(repositoryRoot.asFile, "kotlin/apps/control/src/main/resources/query-delivery.schema.json"))
     inputs.file(File(repositoryRoot.asFile, "packaging/internal/query/query_delivery_contract.py"))
