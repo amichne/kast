@@ -25,6 +25,6 @@ SHA-256 covers the complete serialized entry as UTF-8 bytes.
 Canonical choices and defaults:
 - `ReadResultAction.type`: choices: `["READ_RESULT"]`, default: `"READ_RESULT"`.
 
-COMMON outputs: `SYMBOLS`, `OCCURRENCES`. TRACE accepts `SYMBOLS` only.
+TRACE accepts `SYMBOLS` output only.
 
 Read `../query-schema.json` for complete shapes and constraints.

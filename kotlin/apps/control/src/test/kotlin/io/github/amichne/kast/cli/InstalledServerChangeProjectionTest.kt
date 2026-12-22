@@ -98,11 +98,7 @@ class InstalledServerChangeProjectionTest {
         )
 
     private fun projectionTools(): List<JsonObject> =
-        Json.encodeToJsonElement(installedHostedBootstrap())
-            .jsonObject
-            .getValue("tools")
-            .jsonArray
-            .map(JsonElement::jsonObject)
+        Json.encodeToJsonElement(hostedToolSchemas()).jsonArray.map(JsonElement::jsonObject)
 
     private fun JsonObject.outputSchema(): JsonObject = getValue("outputSchema").jsonObject
 

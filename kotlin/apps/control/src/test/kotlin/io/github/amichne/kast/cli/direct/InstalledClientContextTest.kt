@@ -9,7 +9,6 @@ import io.github.amichne.kast.cli.rpc.InvocationRecordKind
 import io.github.amichne.kast.cli.rpc.OneShotInvocationRecord
 import io.github.amichne.kast.distribution.contract.INSTALLATION_SHUTDOWN_FENCE
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.protocol.registry.PublicToolCatalog
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import java.nio.file.Files
 import java.nio.file.Path
@@ -143,10 +142,7 @@ class InstalledClientContextTest {
         val payload = installedPayload(temporary.toRealPath(), "bin/kast-query")
         val workspace = Files.createDirectory(temporary.resolve("workspace"))
         Files.writeString(workspace.resolve("settings.gradle.kts"), "")
-        val session =
-            checkNotNull(
-                KastDirectToolSession.installed(workspace, admitted(payload).binding, PublicToolCatalog.COMPLETE)
-            )
+        val session = checkNotNull(KastDirectToolSession.installed(workspace, admitted(payload).binding))
         val identity = PublicToolIdentity.QUERY_SYMBOLS
         val request = PublicToolContract.examples(identity).examples.getValue("runByName").value.jsonObject
         val rejection =
@@ -185,7 +181,7 @@ class InstalledClientContextTest {
                     is Refinement.Refined -> located.value
                     is Refinement.Rejected -> error("Fixture binding rejected: ${located.failure}")
                 }
-            val session = checkNotNull(KastDirectToolSession.installed(workspace, binding, PublicToolCatalog.COMPLETE))
+            val session = checkNotNull(KastDirectToolSession.installed(workspace, binding))
             val identity = PublicToolIdentity.QUERY_SYMBOLS
             val request = PublicToolContract.examples(identity).examples.getValue("runByName").value.jsonObject
             val rejection =
@@ -203,18 +199,15 @@ class InstalledClientContextTest {
     }
 
     @Test
-    fun `installed sessions serve every public tool under the selected catalog`(@TempDir temporary: Path) {
+    fun `installed sessions serve every public tool`(@TempDir temporary: Path) {
         val payload = installedPayload(temporary.toRealPath(), "share/kast/libexec/kast-management")
         val context = admitted(payload)
-        for (catalog in PublicToolCatalog.entries) {
-            val session = checkNotNull(KastDirectToolSession.installed(temporary, context.binding, catalog))
-            assertEquals(PublicToolIdentity.entries.toSet(), session.tools, catalog.name)
-            assertEquals(catalog, session.queryCatalog, catalog.name)
-        }
+        val session = checkNotNull(KastDirectToolSession.installed(temporary, context.binding))
+        assertEquals(PublicToolIdentity.entries.toSet(), session.tools)
     }
 
     private fun admit(identity: PublicToolIdentity, request: JsonObject) =
-        (PublicToolContract.admit(identity, request, PublicToolCatalog.COMPLETE) as Refinement.Refined).value
+        (PublicToolContract.admit(identity, request) as Refinement.Refined).value
 
     private fun admitted(payload: Path, environment: Map<String, String> = emptyMap()): InstalledClientContext =
         when (val result = InstalledClientContext.admit(payload, environment)) {

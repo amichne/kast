@@ -8,14 +8,12 @@ import io.github.amichne.kast.cli.direct.KastDirectToolSession
 import io.github.amichne.kast.distribution.contract.InstallationLayout
 import io.github.amichne.kast.distribution.managed.CanonicalRoot
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.protocol.registry.PublicToolCatalog
 import java.nio.file.Path
 
 /** The public shell's session for [installation]. A coordinator-hosted shell supplies its own [read] and [witness]. */
 internal fun coordinatedPublicSession(
     installation: Path,
     directory: Path,
-    catalog: PublicToolCatalog,
     environment: Map<String, String>,
     read: (InstalledClientBinding) -> DaemonOperationClient = ::CoordinatedToolClient,
     witness: InvocationWitness = InvocationWitness.ProcessRecord,
@@ -23,7 +21,7 @@ internal fun coordinatedPublicSession(
     when (val selected = publicInstallation(installation, environment)) {
         is Refinement.Rejected -> null
         is Refinement.Refined ->
-            KastDirectToolSession.installed(directory, selected.value, catalog, read(selected.value), witness)
+            KastDirectToolSession.installed(directory, selected.value, read(selected.value), witness)
     }
 
 internal fun coordinatedHookPreparation(

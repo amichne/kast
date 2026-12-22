@@ -40,18 +40,13 @@ internal fun lowerReport(
 ): Refinement<PublicCliCommand, PublicCliArgumentFailure> {
     if (!arguments.options.keys.all(report::accepts))
         return Refinement.Rejected(PublicCliArgumentFailure.IRRELEVANT_OPTION)
-    val catalog =
-        when (val selected = selectedCatalog(arguments)) {
-            is Refinement.Rejected -> return selected
-            is Refinement.Refined -> selected.value
-        }
     if (arguments.values(PublicCliFlag.REF).size > 1)
         return Refinement.Rejected(PublicCliArgumentFailure.DUPLICATE_OPTION)
     val workspace = selectedWorkspace(arguments)
     return when (report) {
-        PrivateReport.SITES -> sitesCommand(arguments, catalog, workspace)
-        PrivateReport.AFFECTED -> affectedCommand(arguments, catalog, workspace)
-        PrivateReport.IMPACT -> impactCommand(arguments, catalog, workspace)
-        PrivateReport.CALLERS -> callersCommand(arguments, catalog, workspace)
+        PrivateReport.SITES -> sitesCommand(arguments, workspace)
+        PrivateReport.AFFECTED -> affectedCommand(arguments, workspace)
+        PrivateReport.IMPACT -> impactCommand(arguments, workspace)
+        PrivateReport.CALLERS -> callersCommand(arguments, workspace)
     }
 }

@@ -12,7 +12,6 @@ import io.github.amichne.kast.distribution.managed.FilesystemCanonicalRootDiscov
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.ChangeApplyRequest
 import io.github.amichne.kast.protocol.contract.ProtocolText
-import io.github.amichne.kast.protocol.registry.PublicToolCatalog
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalJsonDocument
 import io.ktor.client.HttpClient
@@ -89,7 +88,6 @@ class InstalledCoordinatorEndpointTest {
                             assertEquals(root, workspace.path)
                             val tool = (operation as DaemonOperationCall.PublicTool).tool
                             assertEquals(PublicToolIdentity.QUERY_SYMBOLS, tool.identity)
-                            assertEquals(PublicToolCatalog.COMMON, tool.catalog)
                             DaemonOperationResult.Complete(
                                 CanonicalJsonDocument.generated(JsonElement.serializer()).create(document)
                             )
@@ -107,8 +105,7 @@ class InstalledCoordinatorEndpointTest {
                     assertEquals(0, invocations.get())
                     val selection = semanticQuery(target, root).selection as DaemonOperationSelection.PublicTool
                     val tool =
-                        (PublicToolContract.admit(selection.tool.identity, selection.arguments, selection.catalog)
-                                as Refinement.Refined)
+                        (PublicToolContract.admit(selection.tool.identity, selection.arguments) as Refinement.Refined)
                             .value
                     val workspace =
                         (FilesystemCanonicalRootDiscovery.discover(root) as CanonicalRootDiscovery.Discovered).root
@@ -210,11 +207,10 @@ class InstalledCoordinatorEndpointTest {
             root.toString(),
             DaemonOperationSelection.PublicTool(
                 DaemonOperationTool.QUERY_SYMBOLS,
-                PublicToolContract.examples(PublicToolIdentity.QUERY_SYMBOLS, PublicToolCatalog.COMMON)
+                PublicToolContract.examples(PublicToolIdentity.QUERY_SYMBOLS)
                     .examples
                     .getValue("scopedInterfaceDeclaration")
                     .value,
-                PublicToolCatalog.COMMON,
             ),
         )
 

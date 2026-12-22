@@ -16,7 +16,6 @@ import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.contract.ChangeIntentDocument
 import io.github.amichne.kast.protocol.contract.ChangeRecoverResult
 import io.github.amichne.kast.protocol.contract.ChangeRecoveryDocumentState
-import io.github.amichne.kast.protocol.registry.PublicToolCatalog
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalChangeCliDocuments
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalJsonDocument
@@ -164,7 +163,6 @@ class PublicEditCommandTest {
                     encodePublicCliDescriptor(
                         describePublicCli(
                             PublicCliCommand.Describe(
-                                PublicToolCatalog.COMPLETE,
                                 null,
                                 PublicCliDescribeSection.INVENTORY,
                             )
@@ -207,7 +205,7 @@ class PublicEditCommandTest {
             argv,
             ByteArrayInputStream(stdin.toByteArray()),
             root,
-            session = { _, _ -> session },
+            session = { _ -> session },
         )
     }
 

@@ -31,7 +31,6 @@ import io.github.amichne.kast.protocol.contract.QueryRunResult
 import io.github.amichne.kast.protocol.contract.QuerySemanticHeaderDocumentAuthorityLiveDigest
 import io.github.amichne.kast.protocol.contract.QuerySymbolFieldDocument
 import io.github.amichne.kast.protocol.contract.QueryWorkspaceDigest
-import io.github.amichne.kast.protocol.registry.PublicToolCatalog
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import io.github.amichne.kast.protocol.wire.CanonicalOperationWireBindings
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalJsonDocument
@@ -129,16 +128,14 @@ class ExistingIdeQueryPresentationHeaderTest {
         val request = raw.jsonObject.getValue("request").jsonObject
         assertFalse(request.containsKey("cursor"))
         assertFalse(request.containsKey("evidence_cursor"))
-        for (catalog in PublicToolCatalog.entries) {
-            val admitted = PublicToolContract.admit(PublicToolIdentity.QUERY_SYMBOLS, raw, catalog)
-            assertInstanceOf(Refinement.Refined::class.java, admitted)
-            val canonical =
-                ((admitted as Refinement.Refined).value.canonical as PublicToolCanonical.Query).request
-                    as QueryRunRequest.ReadResult
-            assertEquals(retained, canonical.result)
-            assertEquals(selector.copy(offset = ProtocolOffset.parse(3).proven()), canonical.detail)
-            assertEquals(QueryOutputDocument.Symbols(bounded(listOf(QuerySymbolFieldDocument.NAME))), canonical.output)
-        }
+        val admitted = PublicToolContract.admit(PublicToolIdentity.QUERY_SYMBOLS, raw)
+        assertInstanceOf(Refinement.Refined::class.java, admitted)
+        val canonical =
+            ((admitted as Refinement.Refined).value.canonical as PublicToolCanonical.Query).request
+                as QueryRunRequest.ReadResult
+        assertEquals(retained, canonical.result)
+        assertEquals(selector.copy(offset = ProtocolOffset.parse(3).proven()), canonical.detail)
+        assertEquals(QueryOutputDocument.Symbols(bounded(listOf(QuerySymbolFieldDocument.NAME))), canonical.output)
         val finalFragment = fragment.copy(end = ProtocolOffset.parse(9).proven(), text = text("abcdefghi"))
         assertNull(fixture.header(finalFragment).nextQuery)
     }

@@ -81,7 +81,6 @@ internal fun replayAdmission(
                             stdin,
                             directory,
                             command.input,
-                            command.catalog,
                             ReplayInvocation(ReplayOperation.EXECUTE, replayWorkspace(command.workspace, directory)),
                         )
                     is PublicCliCommand.Plan ->
@@ -90,7 +89,6 @@ internal fun replayAdmission(
                             stdin,
                             directory,
                             command.input,
-                            command.catalog,
                             ReplayInvocation(ReplayOperation.PLAN, replayWorkspace(command.workspace, directory)),
                         )
                     is PublicCliCommand.DeclaredEffectsCheck ->
@@ -121,7 +119,6 @@ private fun replayQueryAdmission(
     stdin: String,
     directory: Path,
     input: PublicCliInput,
-    catalog: io.github.amichne.kast.protocol.registry.PublicToolCatalog,
     invocation: ReplayInvocation,
 ): ReplayAdmissionReceipt {
     // The production reader accepts paths. The replay capability restricts those paths to fixture-owned files.
@@ -157,7 +154,7 @@ private fun replayQueryAdmission(
                 replayInputReadFailure(loaded.failure),
                 publicCliInputDiagnostic(loaded.failure),
             )
-        is Refinement.Refined -> replayPublicAdmission(argv, stdin, loaded.value, catalog, invocation)
+        is Refinement.Refined -> replayPublicAdmission(argv, stdin, loaded.value, invocation)
     }
 }
 
@@ -165,10 +162,9 @@ private fun replayPublicAdmission(
     argv: List<String>,
     stdin: String,
     request: JsonObject,
-    catalog: io.github.amichne.kast.protocol.registry.PublicToolCatalog,
     invocation: ReplayInvocation,
 ): ReplayAdmissionReceipt =
-    when (val admitted = PublicToolContract.admit(PublicToolIdentity.QUERY_SYMBOLS, request, catalog)) {
+    when (val admitted = PublicToolContract.admit(PublicToolIdentity.QUERY_SYMBOLS, request)) {
         is Refinement.Refined ->
             ReplayAdmissionReceipt(
                 ReplayAdmissionType.ADMITTED,

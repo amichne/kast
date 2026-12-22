@@ -21,7 +21,7 @@ class PublicDiagnosticTest {
         val input = (command.input as PublicCliInput.Lowered).arguments
         assertEquals("src/main/kotlin", input.getValue("relative_path").jsonPrimitive.content)
         assertEquals("7", input.getValue("max_diagnostics").jsonPrimitive.content)
-        val admitted = PublicToolContract.admit(PublicToolIdentity.CHECK_DIAGNOSTICS, input, command.catalog)
+        val admitted = PublicToolContract.admit(PublicToolIdentity.CHECK_DIAGNOSTICS, input)
         assertTrue(admitted is Refinement.Refined, admitted.toString())
         assertTrue((admitted as Refinement.Refined).value.canonical is PublicToolCanonical.Diagnostics)
     }

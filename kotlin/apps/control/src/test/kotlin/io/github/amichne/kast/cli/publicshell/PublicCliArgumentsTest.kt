@@ -10,7 +10,6 @@ import io.github.amichne.kast.protocol.contract.QueryEntryDetailSelectorDocument
 import io.github.amichne.kast.protocol.contract.QueryEntryDetailTarget
 import io.github.amichne.kast.protocol.contract.QueryResultCursor
 import io.github.amichne.kast.protocol.contract.QueryResultReference
-import io.github.amichne.kast.protocol.registry.PublicToolCatalog
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -29,7 +28,6 @@ class PublicCliArgumentsTest {
     @Test
     fun `flag query equals an independent full argument document`() {
         val command = query("query", "--name", "OrderService")
-        assertEquals(PublicToolCatalog.COMPLETE, command.catalog)
         val expected = oracleJson.encodeToJsonElement(OracleEnvelope(OracleRun()))
         val actual = arguments(command)
         assertEquals(expected, actual)
@@ -167,7 +165,7 @@ class PublicCliArgumentsTest {
                 listOf("query", "--request", "-", "--verbose"),
                 listOf("query", "--request", "x.json", "--name", "A"),
                 listOf("query", "--name", "A", "--max-results", "x"),
-                listOf("query", "--name", "A", "--catalog", "COMPLETE"),
+                listOf("query", "--name", "A", "--catalog", "complete"),
                 listOf("source", "read", "--ref", "R", "--max-elapsed-ms", "1"),
                 listOf("result", "read", "--ref", "R", "--ref", "S"),
                 listOf("result", "read", "--ref", "R", "--detail", "{"),
@@ -213,12 +211,9 @@ class PublicCliArgumentsTest {
     }
 
     @Test
-    fun `catalog limits and list uniqueness remain owned by public admission`() {
-        val common = query("query", "--catalog", "common", "--name", "A", "--max-elapsed-ms", "9")
-        assertEquals(PublicToolCatalog.COMMON, common.catalog)
-        assertTrue(admission(arguments(common), common.catalog) is Refinement.Rejected)
-        val complete = query("query", "--name", "A", "--max-elapsed-ms", "9")
-        assertTrue(admission(arguments(complete), complete.catalog) is Refinement.Refined)
+    fun `argument limits and list uniqueness remain owned by public admission`() {
+        val elapsed = query("query", "--name", "A", "--max-elapsed-ms", "9")
+        assertTrue(admission(arguments(elapsed)) is Refinement.Refined)
         for (flags in
             listOf(
                 listOf("--kind", "class", "--kind", "class"),
@@ -231,11 +226,6 @@ class PublicCliArgumentsTest {
         val request = arguments(query("query", "--name", "A")).getValue("request").jsonObject
         assertFalse(request.containsKey("execution_budget"))
         assertFalse(request.containsKey("execution_mode"))
-    }
-
-    @Test
-    fun `public commands default to the complete catalog`() {
-        assertEquals(PublicToolCatalog.COMPLETE, query("query", "--name", "A").catalog)
     }
 
     @Test
@@ -326,8 +316,7 @@ class PublicCliArgumentsTest {
         }
         val explicitGrant =
             json.encodeToJsonElement(OracleEnvelope(OracleRun(executionBudget = OracleBudget(maxElapsedMs = 9))))
-        assertTrue(PublicToolContract.admit(identity, explicitGrant, PublicToolCatalog.COMPLETE) is Refinement.Refined)
-        assertTrue(PublicToolContract.admit(identity, explicitGrant, PublicToolCatalog.COMMON) is Refinement.Rejected)
+        assertTrue(PublicToolContract.admit(identity, explicitGrant) is Refinement.Refined)
         val tooSmall =
             json.encodeToJsonElement(OracleEnvelope(OracleRun(executionBudget = OracleBudget(maxReturnedBytes = 4095))))
         val minimum =
@@ -358,10 +347,8 @@ internal fun query(vararg argv: String): PublicCliCommand.Query =
 
 internal fun arguments(query: PublicCliCommand.Query) = (query.input as PublicCliInput.Lowered).arguments
 
-internal fun admission(
-    input: kotlinx.serialization.json.JsonElement,
-    catalog: PublicToolCatalog = PublicToolCatalog.COMPLETE,
-) = PublicToolContract.admit(PublicToolIdentity.QUERY_SYMBOLS, input, catalog)
+internal fun admission(input: kotlinx.serialization.json.JsonElement) =
+    PublicToolContract.admit(PublicToolIdentity.QUERY_SYMBOLS, input)
 
 private fun admit(input: kotlinx.serialization.json.JsonElement) =
     PublicToolContract.encode((admission(input) as Refinement.Refined).value)

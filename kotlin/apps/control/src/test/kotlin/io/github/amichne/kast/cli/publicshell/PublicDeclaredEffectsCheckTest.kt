@@ -131,7 +131,7 @@ class PublicDeclaredEffectsCheckTest {
                 listOf("declared-effects", "check", "--json"),
                 ByteArrayInputStream(byteArrayOf()),
                 directory,
-                session = { _, _ -> session(directory, reads, outcome.exit()) },
+                session = { _ -> session(directory, reads, outcome.exit()) },
                 invoke = { _, _ -> error("sets check runs no public tool") },
             )
         assertEquals(listOf<DaemonCanonicalRead>(DaemonCanonicalRead.DeclaredEffectsCheck), reads)

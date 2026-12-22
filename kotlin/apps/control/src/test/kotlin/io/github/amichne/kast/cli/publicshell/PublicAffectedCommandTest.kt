@@ -2,7 +2,6 @@ package io.github.amichne.kast.cli.publicshell
 
 import io.github.amichne.kast.cli.rpc.recipeResult
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.protocol.registry.PublicToolCatalog
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.atomic.AtomicReference
@@ -66,7 +65,6 @@ class PublicAffectedCommandTest {
 
         assertEquals(
             PublicCliCommand.Affected(
-                PublicToolCatalog.COMPLETE,
                 PublicCliWorkspace.Selected("w"),
                 AffectedRequest(
                     "origin/main",

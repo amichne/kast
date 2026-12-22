@@ -1,7 +1,6 @@
 package io.github.amichne.kast.cli.publicshell
 
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.protocol.registry.PublicToolCatalog
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -17,7 +16,6 @@ internal sealed interface PublicCliCommand {
         get() = PublicOutputProjection.Unfiltered
 
     data class Query(
-        val catalog: PublicToolCatalog,
         val workspace: PublicCliWorkspace,
         val input: PublicCliInput,
         val identity: PublicToolIdentity = PublicToolIdentity.QUERY_SYMBOLS,
@@ -25,14 +23,12 @@ internal sealed interface PublicCliCommand {
     ) : PublicCliCommand
 
     data class Plan(
-        val catalog: PublicToolCatalog,
         val workspace: PublicCliWorkspace,
         val input: PublicCliInput,
         override val projection: PublicOutputProjection = PublicOutputProjection.Unfiltered,
     ) : PublicCliCommand
 
     data class Describe(
-        val catalog: PublicToolCatalog,
         val command: PublicCliCommandId?,
         val section: PublicCliDescribeSection,
         val selection: PublicSchemaSelection? = null,
@@ -53,7 +49,6 @@ internal sealed interface PublicCliCommand {
 
     /** Lists the reference sites of one declaration from every page of one retained references query. */
     data class Sites(
-        val catalog: PublicToolCatalog,
         val workspace: PublicCliWorkspace,
         val request: SitesRequest,
         override val projection: PublicOutputProjection = PublicOutputProjection.Unfiltered,
@@ -61,7 +56,6 @@ internal sealed interface PublicCliCommand {
 
     /** Lists the uses of each declaration a diff against a base revision changes, outside the diff. */
     data class Affected(
-        val catalog: PublicToolCatalog,
         val workspace: PublicCliWorkspace,
         val request: AffectedRequest,
         override val projection: PublicOutputProjection = PublicOutputProjection.Unfiltered,
@@ -69,7 +63,6 @@ internal sealed interface PublicCliCommand {
 
     /** Traces the value of one seeded call of a declaration, and names where an unproven run's paths stop. */
     data class Impact(
-        val catalog: PublicToolCatalog,
         val workspace: PublicCliWorkspace,
         val request: ImpactRequest,
         override val projection: PublicOutputProjection = PublicOutputProjection.Unfiltered,
@@ -77,7 +70,6 @@ internal sealed interface PublicCliCommand {
 
     /** Lists the callers of one declaration; an unproven answer keeps its proven callers and lists source uses. */
     data class Callers(
-        val catalog: PublicToolCatalog,
         val workspace: PublicCliWorkspace,
         val request: CallersRequest,
         override val projection: PublicOutputProjection = PublicOutputProjection.Unfiltered,
@@ -181,28 +173,15 @@ private fun lowerPublicCommand(arguments: LexicalArguments): Refinement<PublicCl
     if (arguments.options.keys.any { !it.accepts(command) })
         return Refinement.Rejected(PublicCliArgumentFailure.IRRELEVANT_OPTION)
     if (arguments.has(PublicCliFlag.HELP)) return Refinement.Refined(PublicCliCommand.Help(command))
-    val catalog =
-        when (val selected = selectedCatalog(arguments)) {
-            is Refinement.Rejected -> return selected
-            is Refinement.Refined -> selected.value
-        }
-    if (command == PublicCliCommandId.DESCRIBE) return describeCommand(arguments, catalog)
+    if (command == PublicCliCommandId.DESCRIBE) return describeCommand(arguments)
     if (arguments.words != command.argv) return Refinement.Rejected(PublicCliArgumentFailure.INVALID_COMMAND)
     if (
         command !in setOf(PublicCliCommandId.QUERY, PublicCliCommandId.QUERY_PLAN) &&
             arguments.values(PublicCliFlag.REF).size > 1
     )
         return Refinement.Rejected(PublicCliArgumentFailure.DUPLICATE_OPTION)
-    return executionCommand(command, arguments, catalog)
+    return executionCommand(command, arguments)
 }
-
-internal fun selectedCatalog(arguments: LexicalArguments): Refinement<PublicToolCatalog, PublicCliArgumentFailure> =
-    when (arguments[PublicCliFlag.CATALOG]) {
-        null,
-        "complete" -> Refinement.Refined(PublicToolCatalog.COMPLETE)
-        "common" -> Refinement.Refined(PublicToolCatalog.COMMON)
-        else -> Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
-    }
 
 internal fun selectedWorkspace(arguments: LexicalArguments): PublicCliWorkspace =
     arguments[PublicCliFlag.WORKSPACE]?.let(PublicCliWorkspace::Selected) ?: PublicCliWorkspace.Current
@@ -226,7 +205,6 @@ private fun missingCommand(arguments: LexicalArguments): Refinement<PublicCliCom
 private fun executionCommand(
     command: PublicCliCommandId,
     arguments: LexicalArguments,
-    catalog: PublicToolCatalog,
 ): Refinement<PublicCliCommand, PublicCliArgumentFailure> {
     val workspace = selectedWorkspace(arguments)
     if (command == PublicCliCommandId.DECLARED_EFFECTS_CHECK) {
@@ -238,8 +216,8 @@ private fun executionCommand(
             is Refinement.Refined -> parsed.value
         }
     return Refinement.Refined(
-        if (command == PublicCliCommandId.QUERY_PLAN) PublicCliCommand.Plan(catalog, workspace, input)
-        else PublicCliCommand.Query(catalog, workspace, input, command.toolIdentity())
+        if (command == PublicCliCommandId.QUERY_PLAN) PublicCliCommand.Plan(workspace, input)
+        else PublicCliCommand.Query(workspace, input, command.toolIdentity())
     )
 }
 
@@ -277,10 +255,7 @@ private fun commandInput(
     return Refinement.Refined(if (request == "-") PublicCliInput.Stdin else PublicCliInput.File(request))
 }
 
-private fun describeCommand(
-    arguments: LexicalArguments,
-    catalog: PublicToolCatalog,
-): Refinement<PublicCliCommand, PublicCliArgumentFailure> {
+private fun describeCommand(arguments: LexicalArguments): Refinement<PublicCliCommand, PublicCliArgumentFailure> {
     val selected =
         when (arguments.words.size) {
             1 -> null
@@ -300,7 +275,7 @@ private fun describeCommand(
         }
     if (selected == null && section != PublicCliDescribeSection.INVENTORY)
         return Refinement.Rejected(PublicCliArgumentFailure.INVALID_COMMAND)
-    return describeSelection(arguments, catalog, selected, section)
+    return describeSelection(arguments, selected, section)
 }
 
 /** An agent command has one section, its output schema, which `--section output` may name. */
@@ -321,14 +296,13 @@ private fun describeAgent(
 
 private fun describeSelection(
     arguments: LexicalArguments,
-    catalog: PublicToolCatalog,
     selected: PublicCliCommandId?,
     section: PublicCliDescribeSection,
 ): Refinement<PublicCliCommand, PublicCliArgumentFailure> {
     val browseFlags =
         setOf(PublicCliFlag.POINTER, PublicCliFlag.CURSOR, PublicCliFlag.MAX_RESULTS, PublicCliFlag.MAX_BYTES)
     if (arguments.options.keys.none { it in browseFlags })
-        return Refinement.Refined(PublicCliCommand.Describe(catalog, selected, section))
+        return Refinement.Refined(PublicCliCommand.Describe(selected, section))
     if (
         section !in setOf(PublicCliDescribeSection.INPUT, PublicCliDescribeSection.OUTPUT) ||
             !arguments.has(PublicCliFlag.POINTER)
@@ -344,7 +318,6 @@ private fun describeSelection(
             )
     ) {
         is Refinement.Rejected -> selection
-        is Refinement.Refined ->
-            Refinement.Refined(PublicCliCommand.Describe(catalog, selected, section, selection.value))
+        is Refinement.Refined -> Refinement.Refined(PublicCliCommand.Describe(selected, section, selection.value))
     }
 }

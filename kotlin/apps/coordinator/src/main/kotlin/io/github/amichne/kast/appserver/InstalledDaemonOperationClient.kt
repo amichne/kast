@@ -125,7 +125,7 @@ private fun DaemonOperationCall.selection(): DaemonOperationSelection? =
             DaemonOperationTool.entries
                 .find { it.identity == tool.identity }
                 ?.let {
-                    DaemonOperationSelection.PublicTool(it, PublicToolContract.encode(tool), tool.catalog)
+                    DaemonOperationSelection.PublicTool(it, PublicToolContract.encode(tool))
                 }
         is DaemonOperationCall.Canonical -> DaemonOperationSelection.Canonical(read)
         is DaemonOperationCall.Change -> DaemonOperationSelection.Change(action)

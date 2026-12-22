@@ -35,11 +35,10 @@ internal class CoordinatorPublicInvocations(private val product: Path) : PublicI
                         arguments,
                         FrontendStdin(input),
                         invocation.directory,
-                        session = { root, catalog ->
+                        session = { root ->
                             coordinatedPublicSession(
                                 product,
                                 root,
-                                catalog,
                                 invocation.environment,
                                 read = { binding -> semantic(binding.installation, binding.environment) },
                                 witness = InvocationWitness.CoordinatorLease,

@@ -33,7 +33,7 @@ class LifecycleProjectionTest {
 
     @Test
     fun `canonical schemas admit every actual result and retain finite blockers`() {
-        val tool = installedHostedBootstrap().tools.single { it.name == "workspace_lifecycle" }
+        val tool = hostedToolSchemas().single { it.name == "workspace_lifecycle" }
         assertEquals("exact_project_close", tool.approvalPolicy)
         assertNotEquals("intellij_read", tool.effect)
         val validator =
@@ -125,8 +125,7 @@ class LifecycleProjectionTest {
 
     @Test
     fun `local schema definitions preserve loaded identity and reject null process identity`() {
-        val schema =
-            installedHostedBootstrap().tools.single { it.name == "workspace_lifecycle" }.outputSchema.jsonObject
+        val schema = hostedToolSchemas().single { it.name == "workspace_lifecycle" }.outputSchema.jsonObject
         assertTrue(
             schema
                 .getValue("\$defs")
@@ -211,7 +210,7 @@ class LifecycleProjectionTest {
 
     @Test
     fun `hosted lifecycle request requires exact target and rejects manual sync variants`() {
-        val tool = installedHostedBootstrap().tools.single { it.name == "workspace_lifecycle" }
+        val tool = hostedToolSchemas().single { it.name == "workspace_lifecycle" }
         val validator =
             SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12).getSchema(tool.inputSchema.toString())
         val request = WorkspaceLifecycleRequest.Present(target, "present-1")

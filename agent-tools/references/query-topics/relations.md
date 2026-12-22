@@ -15,6 +15,6 @@ Canonical choices and defaults:
 - `ExpandRelation.relation`: choices: `["REFERENCES","CALLERS","CALLEES","IMPLEMENTATIONS","INHERITORS","OVERRIDES","SUPERS","TYPE_USES"]`.
 - `OccurrencesOutput.type`: choices: `["OCCURRENCES"]`, default: `"OCCURRENCES"`.
 
-COMMON outputs: `SYMBOLS`, `OCCURRENCES`. TRACE accepts `SYMBOLS` only.
+TRACE accepts `SYMBOLS` output only.
 
 Read `../query-schema.json` for complete shapes and constraints.

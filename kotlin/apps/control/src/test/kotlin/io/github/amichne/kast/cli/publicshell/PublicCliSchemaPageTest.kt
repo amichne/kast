@@ -4,7 +4,6 @@ import com.networknt.schema.InputFormat
 import com.networknt.schema.SchemaRegistry
 import com.networknt.schema.SpecificationVersion
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.protocol.registry.PublicToolCatalog
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -27,7 +26,6 @@ class PublicCliSchemaPageTest {
         val authority =
             describePublicCli(
                 PublicCliCommand.Describe(
-                    PublicToolCatalog.COMPLETE,
                     PublicCliCommandId.DESCRIBE,
                     PublicCliDescribeSection.OUTPUT,
                 )
@@ -137,7 +135,6 @@ class PublicCliSchemaPageTest {
 
     private fun command(pointer: String, cursor: String = "0", maxEntries: String = "16", maxBytes: String = "16384") =
         PublicCliCommand.Describe(
-            PublicToolCatalog.COMPLETE,
             PublicCliCommandId.QUERY,
             PublicCliDescribeSection.INPUT,
             (PublicSchemaSelection.parse(pointer, cursor, maxEntries, maxBytes) as Refinement.Refined).value,

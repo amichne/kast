@@ -56,7 +56,7 @@ internal fun replayMetadata(
                 argv,
                 stdin.byteInputStream(),
                 directory,
-                session = { _, _ ->
+                session = { _ ->
                     error("REPLAY_NATIVE_COMPOSITION_FORBIDDEN")
                 },
             )
