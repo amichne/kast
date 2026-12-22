@@ -528,6 +528,26 @@
     },
     []
   ],
+  "95232329c736e4ec7358e2ae": [
+    "null none",
+    {
+      "state": "COMPLETE",
+      "failures": 0,
+      "omissions": 0,
+      "total": 4,
+      "excluded_callback_calls": 0,
+      "proof_model": {
+        "id": "COMPILER_RESOLVED_STATIC_V1"
+      },
+      "gaps": []
+    },
+    [
+      "exact:v5:0|local function value|core/src/a.kt|0|15|4|FUNCTION",
+      "exact:v5:1|local property value|core/src/a.kt|0|15|4|FUNCTION",
+      "exact:v5:2|anonymous object|core/src/a.kt|0|15|4|FUNCTION",
+      "exact:v5:3|local declaration value|core/src/a.kt|0|15|4|FUNCTION"
+    ]
+  ],
   "983d61ff8540ff60318b905c": {
     "completeness": {
       "state": "COMPLETE",
@@ -701,6 +721,25 @@
     "uses_total": 2,
     "accounted": "b.kt:1:16\nb.kt:1:32"
   },
+  "cfc7d024e042766210630c13": {
+    "completeness": {
+      "state": "COMPLETE",
+      "failures": 0,
+      "omissions": 0,
+      "total": 2,
+      "excluded_callback_calls": 4,
+      "gaps": []
+    },
+    "uses": {
+      "core/src/a.kt": 1
+    },
+    "documentation_links": 0,
+    "import_lines": 0,
+    "callable_references": 0,
+    "labels": 0,
+    "uses_total": 1,
+    "accounted": "core/src/a.kt:2:8"
+  },
   "de78b9f1b0779d672434c0f7": {
     "completeness": {
       "state": "COMPLETE",
@@ -809,6 +848,23 @@
         }
       }
     }
+  },
+  "fced461e62214643628ef24b": {
+    "completeness": {
+      "state": "COMPLETE",
+      "failures": 0,
+      "omissions": 0,
+      "total": 2,
+      "excluded_callback_calls": 4,
+      "gaps": []
+    },
+    "uses": {},
+    "documentation_links": 0,
+    "import_lines": 0,
+    "callable_references": 0,
+    "labels": 0,
+    "uses_total": 0,
+    "accounted": "core/src/a.kt:2:8"
   },
   "fd922df62859163df4b25713": [
     "null result:v1:7a1c0e52-3b9d-4f6a-8c2e-5d4b3a2f1e0d THROUGH_DEPTH:3 none none",

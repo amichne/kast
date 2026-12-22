@@ -85,6 +85,11 @@ Only cite a line as a resolved use if it appears under the intended declaration.
 
 ### Details — Scope declarations and uses
 
+- `find` gives the same answer from each directory of the workspace.
+  `--in` and `--relation-in` take a file or directory path relative to the workspace root, not to the current directory.
+  An absent path is refused with `SCOPE_PATH_ABSENT`. An absolute path, or one with `..`, is refused with `SCOPE_PATH_NOT_RELATIVE`.
+  An `--in` path outside each imported source root is refused with `SCOPE_PATH_OUTSIDE_SOURCE_ROOTS`.
+  Each of these is an input error with exit status 2. Correct the path; it does not prove an absence.
 - `--in DIR` and `--kind KIND` select among same-named declarations.
 - Declarations inside function bodies are not searched unless you add `--locals`, which reads source and is slower.
   The answer says `Locals not searched.` when they were left out.
@@ -778,7 +783,8 @@ Check the imported scope, declaration kind and relation before inferring absence
 
 ### Details — Check source roots and included builds
 
-- An `--in` path that does not exist is rejected with `DISCOVERY_DIRECTORY_ABSENT`. A path that exists outside every
+- `kast find` refuses an invalid `--in` or `--relation-in` path [as an input error](#details--scope-declarations-and-uses).
+  In the other commands, an `--in` path that does not exist is rejected with `DISCOVERY_DIRECTORY_ABSENT`. A path that exists outside every
   imported source root is rejected with `DISCOVERY_DIRECTORY_OUTSIDE_SOURCE_ROOTS`. Correct the path; neither
   rejection proves an absence. A `--relation-in` path that does not exist fails the relation with
   `SCOPE_DIRECTORY_ABSENT`.
