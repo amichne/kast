@@ -214,7 +214,7 @@ class VerifyControlDistributionTaskTest {
         val entries = listOf(
             "bin/kast", "bin/kast-query",
             "share/kast/libexec/kast-daemon", "share/kast/libexec/kast-service", "share/kast/libexec/kast-management",
-            "share/kast/operation-registry.json", "share/kast/provider-catalog.json",
+            "share/kast/operation-registry.json",
             "share/kast/configuration-schema.json", "share/kast/wire-schema.json", "share/kast/ide-host.json",
             "share/kast/licenses/LICENSE", "share/kast/frontend.json", "lib/kast-cli.jar",
             "share/kast/licenses/frontend/THIRD_PARTY_NOTICES.txt",

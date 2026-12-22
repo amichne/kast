@@ -46,7 +46,6 @@ object KastControlMain {
                     }
                     NativeControlEntry.QUERY -> runQuery(args, environment)
                     NativeControlEntry.JQ -> PublicJqWorker.main(args)
-                    NativeControlEntry.RETIRED_MCP -> unsupportedEntry()
                     NativeControlEntry.SERVICE -> KastServiceMain.main(args)
                     NativeControlEntry.DAEMON -> KastDaemonMain.main(args)
                     NativeControlEntry.INSTALLER -> io.github.amichne.kast.cli.main(args)

@@ -45,7 +45,7 @@ Change the template or the authored public schema before regeneration.
 `packaging/internal/recipe/generate_recipe_rejections.py` owns `skills/kast/scripts/recipe-rejections.sh` from that schema.
 `kast-recipe` sources that file and calls its `refuse FAILURE [VALUE...]`. Do not print a rejection in the recipe by hand.
 To add or change a rejection, change the schema, then run `mise run generated --write recipe-rejections`.
-Ship `skills/kast/SKILL.md` inside both compositions.
+Ship `skills/kast/SKILL.md` inside the one composition.
 The default skill links only to resources within its own directory.
 Do not publish a separate skill archive.
 
