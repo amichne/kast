@@ -8,7 +8,7 @@ import io.github.amichne.kast.protocol.contract.QueryRunRequest
 import io.github.amichne.kast.protocol.contract.SourceReadRequest
 import io.github.amichne.kast.protocol.wire.CanonicalOperationWireBindings
 
-/** The exact generated request preparations consumed by the canonical command graph. */
+/** The exact generated request preparations consumed by the coordinator. */
 class CanonicalCliRequestPreparers(
     val sourceRead: OperationRequestPreparer<SourceReadRequest>,
     val queryRun: OperationRequestPreparer<QueryRunRequest>,

@@ -4,11 +4,7 @@ import com.networknt.schema.InputFormat
 import com.networknt.schema.SchemaRegistry
 import com.networknt.schema.SpecificationVersion
 import io.github.amichne.kast.appserver.query.PublicToolContract
-import io.github.amichne.kast.cli.command.CliCommandGraphConstruction
-import io.github.amichne.kast.cli.command.CliCommandGraphFactory
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
-import io.github.amichne.kast.protocol.wire.presentation.CanonicalJsonDocument
-import io.github.amichne.kast.protocol.wire.presentation.canonicalCliRequestPreparers
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -16,6 +12,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -25,39 +22,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class InstalledServerProjectionTest {
-    @Test
-    fun `installed schema separates hosted bootstrap from whole document cli invocations`() {
-        val projection = installedProjection()
-        val bootstrap = projection.getValue("hostedBootstrap").jsonObject
-        val tools = bootstrap.getValue("tools").jsonArray.map(JsonElement::jsonObject)
-        val cliInvocations =
-            projection
-                .getValue("cliInvocations")
-                .jsonObject
-                .getValue("operations")
-                .jsonArray
-                .map(JsonElement::jsonObject)
-
-        assertEquals(24, projection.getValue("schemaVersion").jsonPrimitive.content.toInt())
-        assertEquals(
-            4,
-            projection.getValue("cliInvocations").jsonObject.getValue("schemaVersion").jsonPrimitive.content.toInt(),
-        )
-        assertTrue(bootstrap.getValue("policy").jsonPrimitive.content.contains("Use kast.query_symbols"))
-        assertEquals(
-            tools
-                .filterNot {
-                    it.getValue("operationId").jsonPrimitive.content in setOf("workspace.lifecycle", "change.run")
-                }
-                .map { it.getValue("operationId").jsonPrimitive.content },
-            cliInvocations.map { it.getValue("operationId").jsonPrimitive.content },
-        )
-        assertTrue(tools.none { "cliUsage" in it || "invocation" in it })
-        assertTrue(cliInvocations.all { "cliUsage" in it && "invocation" in it })
-        assertTrue(cliInvocations.none { "description" in it || "inputSchema" in it })
-        assertTrue(cliInvocations.all { "bindings" !in it.getValue("invocation").jsonObject })
-    }
-
     @Test
     fun `server projection publishes readiness and canonical semantic budgets`() {
         val tools = projectionTools()
@@ -69,7 +33,6 @@ class InstalledServerProjectionTest {
     @Test
     fun `installed broker publishes executable read operations`() {
         val tools = projectionTools()
-        val invocations = projectionInvocations()
 
         assertEquals(
             listOf(
@@ -81,7 +44,6 @@ class InstalledServerProjectionTest {
             ),
             tools.map { it.getValue("operationId").jsonPrimitive.content },
         )
-        assertEquals(listOf("tool", "check_diagnostics"), invocations.invocation("check_diagnostics").cliCommand())
         tools
             .tool("check_diagnostics")
             .outputSchema()
@@ -121,19 +83,9 @@ class InstalledServerProjectionTest {
     }
 
     @Test
-    fun `installed schema owns broker tool shapes and exact whole document cli invocations`() {
-        val schema =
-            installedSchema(
-                    operationRegistry = "{}",
-                    wireSchema = "{}",
-                    commandSurface = commandGraphFactory().surface,
-                )
-                .constructedDocument()
-        val projection = Json.parseToJsonElement(schema.value).jsonObject.getValue("serverProjection").jsonObject
-        val bootstrap = projection.getValue("hostedBootstrap").jsonObject
-        val tools = bootstrap.getValue("tools").jsonArray.map { it.jsonObject }
-        val invocations =
-            projection.getValue("cliInvocations").jsonObject.getValue("operations").jsonArray.map { it.jsonObject }
+    fun `packaged catalog owns the hosted tool shapes`() {
+        val projection = packagedProjection()
+        val tools = projectionTools()
         val expectedPublicOperations =
             io.github.amichne.kast.protocol.registry.CanonicalAgentToolDefinitions.all.map {
                 it.operation.operation.id.value
@@ -165,16 +117,6 @@ class InstalledServerProjectionTest {
                 .toSet(),
         )
 
-        assertEquals(
-            linkedMapOf(
-                "query_symbols" to listOf("tool", "query_symbols"),
-                "check_diagnostics" to listOf("tool", "check_diagnostics"),
-            ),
-            invocations.associate { invocation ->
-                invocation.getValue("toolName").jsonPrimitive.content to invocation.cliCommand()
-            },
-        )
-        assertTrue(invocations.all { "bindings" !in it.getValue("invocation").jsonObject })
         assertEquals(4, tools.map { it.getValue("outputSchema") }.distinct().size)
 
         assertEquals(
@@ -234,48 +176,16 @@ class InstalledServerProjectionTest {
         )
     }
 
-    private fun commandGraphFactory(): CliCommandGraphFactory =
-        when (val construction = CliCommandGraphFactory.create(canonicalCliRequestPreparers())) {
-            is CliCommandGraphConstruction.Created -> construction.factory
-            is CliCommandGraphConstruction.Rejected -> error(construction.failures)
-        }
-
-    internal fun projectionTools(): List<JsonObject> {
-        return installedProjection()
+    internal fun projectionTools(): List<JsonObject> =
+        packagedProjection()
             .getValue("hostedBootstrap")
             .jsonObject
             .getValue("tools")
             .jsonArray
             .map(JsonElement::jsonObject)
-    }
 
-    private fun installedProjection(): JsonObject {
-        val schema =
-            installedSchema(
-                    operationRegistry = "{}",
-                    wireSchema = "{}",
-                    commandSurface = commandGraphFactory().surface,
-                )
-                .constructedDocument()
-        return Json.parseToJsonElement(schema.value).jsonObject.getValue("serverProjection").jsonObject
-    }
-
-    private fun projectionInvocations(): List<JsonObject> =
-        installedProjection()
-            .getValue("cliInvocations")
-            .jsonObject
-            .getValue("operations")
-            .jsonArray
-            .map(JsonElement::jsonObject)
-
-    private fun InstalledSchemaConstruction.constructedDocument(): CanonicalJsonDocument =
-        when (this) {
-            is InstalledSchemaConstruction.Constructed -> document
-            is InstalledSchemaConstruction.Rejected -> error(failure)
-        }
-
-    private fun JsonObject.cliCommand(): List<String> =
-        getValue("invocation").jsonObject.getValue("command").jsonArray.map { it.jsonPrimitive.content }
+    private fun packagedProjection(): JsonObject =
+        Json.encodeToJsonElement(PackagedProviderCatalog.document()).jsonObject.getValue("serverProjection").jsonObject
 
     private fun JsonObject.outputSchema(): JsonObject = getValue("outputSchema").jsonObject
 
@@ -292,38 +202,8 @@ class InstalledServerProjectionTest {
     private fun JsonObject.validate(document: String): Set<String> =
         schemaRegistry.getSchema(toString()).validate(document, InputFormat.JSON).mapTo(linkedSetOf()) { it.message }
 
-    private fun JsonObject.completedDocumentSchema(): JsonObject =
-        getValue("outputSchema")
-            .jsonObject
-            .getValue("anyOf")
-            .jsonArray
-            .first()
-            .jsonObject
-            .getValue("properties")
-            .jsonObject
-            .getValue("document")
-            .jsonObject
-            .firstOutcomeVariant()
-
-    private fun JsonObject.firstOutcomeVariant(): JsonObject =
-        when {
-            containsKey("anyOf") -> getValue("anyOf").jsonArray.first().jsonObject.firstOutcomeVariant()
-            containsKey("oneOf") -> getValue("oneOf").jsonArray.first().jsonObject.firstOutcomeVariant()
-            else -> this
-        }
-
-    private fun JsonObject.completedDocumentRequiredProperties(): List<String> =
-        completedDocumentSchema().getValue("required").jsonArray.map { it.jsonPrimitive.content }
-
-    private fun JsonObject.completedDocumentProperty(name: String) =
-        completedDocumentSchema().getValue("properties").jsonObject[name]
-
     private fun List<JsonObject>.tool(name: String): JsonObject = single {
         it.getValue("name").jsonPrimitive.content == name
-    }
-
-    private fun List<JsonObject>.invocation(name: String): JsonObject = single {
-        it.getValue("toolName").jsonPrimitive.content == name
     }
 
     companion object {

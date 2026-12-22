@@ -1,13 +1,7 @@
 package io.github.amichne.kast.cli.direct
 
 import io.github.amichne.kast.appserver.DaemonCanonicalRead
-import io.github.amichne.kast.appserver.DaemonOperationCall
 import io.github.amichne.kast.appserver.DaemonOperationClient
-import io.github.amichne.kast.appserver.DaemonOperationResult
-import io.github.amichne.kast.appserver.ide.ExistingIdeClient
-import io.github.amichne.kast.appserver.ide.ExistingIdeExchange
-import io.github.amichne.kast.appserver.ide.ExistingIdeFailure
-import io.github.amichne.kast.appserver.ide.ExistingIdeOperation
 import io.github.amichne.kast.appserver.query.AdmittedPublicTool
 import io.github.amichne.kast.cli.CliBoundaryExitStatus
 import io.github.amichne.kast.cli.CliExit
@@ -80,7 +74,6 @@ internal class KastDirectToolSession(
             val capabilities =
                 ExistingIdeCliCapabilities(
                     FilesystemCanonicalRootDiscovery,
-                    coordinatedStatus(read),
                     read,
                 )
             val changes = ControlledEdit.installed(root = directory, capabilities = capabilities)
@@ -126,17 +119,4 @@ internal sealed interface InvocationWitness {
         override fun begin(binding: InstalledClientBinding, kind: InvocationRecordKind): AutoCloseable? =
             if (binding.observe() == InstalledToolAdmission.AVAILABLE) AutoCloseable {} else null
     }
-}
-
-private fun coordinatedStatus(read: DaemonOperationClient): ExistingIdeClient = ExistingIdeClient { root, operation ->
-    if (operation != ExistingIdeOperation.Status) {
-        ExistingIdeExchange.Rejected(ExistingIdeFailure.OPERATION_UNSUPPORTED)
-    } else
-        when (val status = read.read(root, DaemonOperationCall.WorkspaceStatus)) {
-            is DaemonOperationResult.Complete -> ExistingIdeExchange.Received(status.document)
-            is DaemonOperationResult.Hosted -> ExistingIdeExchange.Received(status.document)
-            is DaemonOperationResult.OperationRejected -> ExistingIdeExchange.HostRejected(status.document)
-            is DaemonOperationResult.Qualified -> ExistingIdeExchange.HostRejected(status.document)
-            is DaemonOperationResult.Rejected -> ExistingIdeExchange.Rejected(ExistingIdeFailure.HOST_UNAVAILABLE)
-        }
 }

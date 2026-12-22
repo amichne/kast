@@ -6,7 +6,6 @@ import io.github.amichne.kast.appserver.DaemonOperationClient
 import io.github.amichne.kast.appserver.DaemonOperationClientRejection
 import io.github.amichne.kast.appserver.DaemonOperationFailure
 import io.github.amichne.kast.appserver.DaemonOperationResult
-import io.github.amichne.kast.appserver.ide.ExistingIdeClient
 import io.github.amichne.kast.appserver.ide.ExistingIdeDescriptor
 import io.github.amichne.kast.appserver.ide.ExistingIdeDocuments
 import io.github.amichne.kast.appserver.ide.ExistingIdeExchange
@@ -17,8 +16,6 @@ import io.github.amichne.kast.appserver.ide.HostedEndpointOwnerPid
 import io.github.amichne.kast.appserver.ide.admitOutcome
 import io.github.amichne.kast.appserver.query.PublicToolContract
 import io.github.amichne.kast.cli.*
-import io.github.amichne.kast.cli.command.CliAction
-import io.github.amichne.kast.cli.command.CliRequestDocumentInput
 import io.github.amichne.kast.distribution.managed.CanonicalRootDiscoverer
 import io.github.amichne.kast.distribution.managed.CanonicalRootDiscovery
 import io.github.amichne.kast.distribution.managed.canonicalRootFixture
@@ -33,8 +30,6 @@ import io.github.amichne.kast.protocol.wire.presentation.preparedOperationFixtur
 import java.nio.file.FileSystems
 import java.nio.file.Path
 import java.util.UUID
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.*
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
@@ -56,7 +51,6 @@ class ExistingIdeSemanticReadTest {
                 root.path,
                 ExistingIdeCliCapabilities(
                     CanonicalRootDiscoverer { CanonicalRootDiscovery.Discovered(root) },
-                    ExistingIdeClient { _, _ -> fail("Unexpected direct IDE call") },
                     DaemonOperationClient { admittedRoot, call ->
                         assertSame(root, admittedRoot)
                         assertSame(admitted, (call as DaemonOperationCall.PublicTool).tool)
@@ -81,140 +75,45 @@ class ExistingIdeSemanticReadTest {
         )
     private val live = liveBasis(descriptor.host, 7)
     private val published = EvidenceBasis.Published(readTestGeneration(7).refined())
-    private val requests =
-        listOf(
-            Triple(
-                "tool query_symbols",
-                ExistingIdeReadOperation.QUERY_RUN,
-                PublicQueryInputFixture.all(fields = emptyList()),
-            ),
-            Triple(
-                "source read",
-                ExistingIdeReadOperation.SOURCE_READ,
-                Json {
-                        encodeDefaults = true
-                        classDiscriminator = "type"
-                    }
-                    .encodeToString(
-                        SourceReadRequest.serializer(),
-                        SourceReadRequest(
-                            SourceReadAnchorDocument.Symbol(
-                                text("exact:v2:e30:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a")
-                            ),
-                            SourceRegionSelectionDocument.Anchor,
-                            SourceEntitySelectionDocument.None,
-                            SourceTextRequestDocument.Complete,
-                            SourceEntityLimitDocument.parse(10).refined(),
-                            SourceTextByteLimitDocument.parse(4096).refined(),
-                        ),
-                    ),
-            ),
-            Triple(
-                "tool check_diagnostics",
-                ExistingIdeReadOperation.DIAGNOSTIC_CHECK,
-                Json.encodeToString(CheckDiagnosticsFixture("src", 10)),
-            ),
-        )
-
-    @Serializable
-    private data class CheckDiagnosticsFixture(
-        @SerialName("relative_path") val relativePath: String,
-        @SerialName("max_diagnostics") val maxDiagnostics: Int,
-    )
 
     @Test
-    fun `all semantic reads use the daemon without direct host fallback`() {
-        for ((command, operation, document) in
-            requests.flatMap { (command, operation, document) ->
-                listOf(Triple(command, operation, document), Triple("-- $command", operation, document))
-            }) {
-            var calls = 0
-            var daemonCalls = 0
-            val result =
-                executeExistingIdeCli(
-                    command.split(' '),
-                    root.path,
+    fun `a canonical read reaches the daemon with its exact request`() {
+        val read: DaemonCanonicalRead =
+            DaemonCanonicalRead.SourceRead(
+                SourceReadRequest(
+                    SourceReadAnchorDocument.Symbol(
+                        text("exact:v2:e30:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a")
+                    ),
+                    SourceRegionSelectionDocument.Anchor,
+                    SourceEntitySelectionDocument.None,
+                    SourceTextRequestDocument.Complete,
+                )
+            )
+        var calls = 0
+        val result =
+            executeCanonicalRead(
+                read,
+                root.path,
+                ExistingIdeCliCapabilities(
                     CanonicalRootDiscoverer { CanonicalRootDiscovery.Discovered(root) },
-                    ExistingIdeClient { admittedRoot, admitted ->
-                        assertSame(root, admittedRoot)
-                        assertEquals(operation, (admitted as ExistingIdeOperation.Read).kind)
-                        calls++
-                        ExistingIdeExchange.Rejected(ExistingIdeFailure.HOST_UNAVAILABLE)
-                    },
-                    CliRequestDocumentInput.Provided(document),
                     DaemonOperationClient { admittedRoot, call ->
                         assertSame(root, admittedRoot)
-                        when (call) {
-                            is DaemonOperationCall.PublicTool ->
-                                assertEquals(publicIdentity(command), call.tool.identity)
-                            is DaemonOperationCall.Canonical -> assertEquals(operation, canonicalKind(call.read))
-                            is DaemonOperationCall.Change -> fail("Read command selected a change")
-                            DaemonOperationCall.WorkspaceStatus,
-                            DaemonOperationCall.PrepareWorkspace -> fail("Read command selected workspace lifecycle")
-                        }
-                        daemonCalls++
+                        assertSame(read, (call as DaemonOperationCall.Canonical).read)
+                        calls++
                         DaemonOperationResult.Rejected(
                             DaemonOperationClientRejection.Server(
                                 DaemonOperationFailure.Host(ExistingIdeFailure.HOST_UNAVAILABLE)
                             )
                         )
                     },
-                )
-            assertEquals(0, calls, command)
-            assertEquals(1, daemonCalls, command)
-            assertTrue(result.document.value.contains("DAEMON_OPERATION_HOST_HOST_UNAVAILABLE"), command)
-        }
+                ),
+            )
+        assertEquals(1, calls)
+        assertTrue(result.document.value.contains("DAEMON_OPERATION_HOST_HOST_UNAVAILABLE"))
     }
 
-    private fun canonicalKind(read: DaemonCanonicalRead): ExistingIdeReadOperation =
-        when (read) {
-            is DaemonCanonicalRead.SourceRead -> ExistingIdeReadOperation.SOURCE_READ
-            DaemonCanonicalRead.DeclaredEffectsCheck -> ExistingIdeReadOperation.DECLARED_EFFECTS_CHECK
-        }
-
-    private fun publicIdentity(command: String): io.github.amichne.kast.protocol.registry.PublicToolIdentity =
-        when {
-            command.contains("check_diagnostics") ->
-                io.github.amichne.kast.protocol.registry.PublicToolIdentity.CHECK_DIAGNOSTICS
-            else -> io.github.amichne.kast.protocol.registry.PublicToolIdentity.QUERY_SYMBOLS
-        }
-
     @Test
-    fun `read help and invalid parsing perform no stdin root or host effects`() {
-        val roots = CanonicalRootDiscoverer { fail("Unexpected root discovery") }
-        val client = ExistingIdeClient { _, _ -> fail("Unexpected host access") }
-        for ((command) in requests) {
-            val help =
-                executeExistingIdeCli(
-                    command.split(' ') + "--help",
-                    root.path,
-                    roots,
-                    client,
-                    CliRequestDocumentInput.Deferred { fail("Help read stdin") },
-                )
-            assertEquals(0, help.code, command)
-            val invalid =
-                executeExistingIdeCli(
-                    command.split(' ') + "unexpected",
-                    root.path,
-                    roots,
-                    client,
-                    CliRequestDocumentInput.Deferred { fail("Invalid arguments read stdin") },
-                )
-            assertNotEquals(0, invalid.code, command)
-            assertNotEquals(
-                0,
-                executeExistingIdeCli(
-                        command.split(' '),
-                        root.path,
-                        roots,
-                        client,
-                        CliRequestDocumentInput.Provided("{}"),
-                    )
-                    .code,
-                command,
-            )
-        }
+    fun `operations outside the hosted read set are unsupported`() {
         for (operation in
             CanonicalOperation.entries.filter { candidate ->
                 ExistingIdeReadOperation.entries.none { it.canonical == candidate }
@@ -292,20 +191,7 @@ class ExistingIdeSemanticReadTest {
                     .refined()
             val answer = ExistingIdeDocuments.response(rejection.toByteArray(), root, operation, descriptor)
             assertTrue(answer is ExistingIdeExchange.HostRejected, kind.name)
-            assertTrue((answer as ExistingIdeExchange.HostRejected).document.value.contains("DIRTY_DOCUMENTS"))
-            val exit =
-                executeExistingIdeAction(
-                    CliAction.Local.ExistingIde(
-                        operation,
-                        io.github.amichne.kast.cli.command.ide.ExistingIdeRootSelection.CurrentDirectory,
-                    ),
-                    root.path,
-                    CanonicalRootDiscoverer { CanonicalRootDiscovery.Discovered(root) },
-                    ExistingIdeClient { _, _ -> answer },
-                )
-            assertTrue(exit is CliExit.OperationRejected, kind.name)
-            assertEquals(0, exit.code)
-            assertEquals(rejection, exit.document.value)
+            assertEquals(rejection, (answer as ExistingIdeExchange.HostRejected).document.value, kind.name)
             assertTrue(
                 ExistingIdeDocuments.response(
                     rejection.replace("DIRTY_DOCUMENTS", "UNKNOWN").toByteArray(),
