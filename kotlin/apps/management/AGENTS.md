@@ -53,8 +53,7 @@ A Host that ends without a stop leaves its IDE lock and no retirement receipt. `
 
 Keep receipt facts separate from passive runtime state.
 Keep status passive. Do not start a Host, prepare workspaces or contact release servers.
-Admit release manifests before effects.
-Preserve foreign files. Use the existing installer and shutdown owner for replacement and removal.
+Preserve foreign files. The Go Control owns replacement and removal; use the existing shutdown owner for retirement.
 
 For public removal, start in [Go reset](../../../control-go/internal/reset/). The following constraints apply to the Kotlin cleanup implementation.
 
@@ -93,8 +92,8 @@ The managed root contains one ordinary `installation` directory. Its stable `bin
 `kast upgrade` obeys the recorded update policy.
 Explicit selectors use `--channel stable|preview`, `--version`, or `--commit`. These selectors are mutually exclusive.
 Exact versions and commits create pins. An unqualified upgrade of a pin rejects with `PINNED_BUILD`.
-`BuildSelection` owns selector admission. `BuildCatalog` preserves distinct main revision, build revision, and source tree facts.
-`ManagementBuilds` resolves one selection and invokes the manifest-owned candidate installer.
+`BuildSelection` owns version admission. `BuildCatalog` admits the catalog and the installed build record.
+`ManagementBuilds` lists the builds that `kast versions` prints. The Go Control selects and installs a build.
 
 `ManagedWorkspaceQuery` owns installed-only admission for the CLI. Semantic requests never contact release servers.
 The first explicit semantic request trusts one exact `CanonicalRoot`. Discovery and hooks do not create trust or workspace state.

@@ -79,26 +79,10 @@ def sealed_inputs(args: argparse.Namespace, repo: Path, work: Path) -> product.L
     return record
 
 
-def fetch_interpreter(work: Path) -> tuple[Path, Path]:
-    from private_interpreter import DEPENDENCY_URL, PINS
-
-    pin = next(item for item in PINS if item.target == TARGET)
-    source = product.HttpReleaseSource()
-    for name, url, limit in (
-        ("private-python.tar.gz", pin.url, 268_435_456),
-        ("defusedxml.whl", DEPENDENCY_URL, 1_048_576),
-    ):
-        if isinstance(source.download(url, work / name, limit), product.TransferFailure):
-            raise ValueError("Pinned interpreter input unavailable")
-    return work / "private-python.tar.gz", work / "defusedxml.whl"
-
-
 def fixture(repo: Path, workspace: Path) -> None:
     fixtures = repo / "fixtures"
     _ = shutil.copytree(fixtures / "static-callback-fixture", workspace)
-    _ = shutil.copytree(
-        fixtures / "composed-host-fixture-overlay", workspace, dirs_exist_ok=True
-    )
+    _ = shutil.copytree(fixtures / "composed-host-fixture-overlay", workspace, dirs_exist_ok=True)
     _ = shutil.copytree(repo / "gradle/wrapper", workspace / "gradle/wrapper")
     _ = shutil.copy2(repo / "gradlew", workspace / "gradlew")
 
@@ -131,7 +115,6 @@ def execute(args: argparse.Namespace) -> None:
     evidence.mkdir(parents=True)
     work = Path(tempfile.mkdtemp(prefix="kast-ci-")).resolve()
     record = sealed_inputs(args, repo, work)
-    python, dependency = fetch_interpreter(work)
     home = work / "home"
     home.mkdir(mode=0o700)
     root = home / ".local/share/kast"
@@ -146,7 +129,7 @@ def execute(args: argparse.Namespace) -> None:
         "TMPDIR": str(work),
         "GRADLE_USER_HOME": str(gradle),
     }
-    probe = Probe(root, home, evidence, python, dependency, environment)
+    probe = Probe(root, home, evidence, environment)
     prior = dict(os.environ)
     os.environ.clear()
     os.environ.update(environment)

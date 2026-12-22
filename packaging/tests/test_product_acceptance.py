@@ -17,7 +17,7 @@ from typing import cast
 from unittest.mock import patch
 
 import composed_host_probe as host_probe
-import local_product_probe as local
+import local_product_inputs as local
 import managed_release as product
 import product_acceptance as acceptance
 import product_lifecycle_probe as probe
@@ -272,7 +272,7 @@ class AcceptanceTest(unittest.TestCase):
         complete = json.dumps(asdict(Reply(Semantic(())))).encode()
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            runner = probe.Probe(root, root, root, root, root, {})
+            runner = probe.Probe(root, root, root, {})
             for read in probe.RestartRead:
                 for status, raw in ((0, complete), (10, moved)):
                     with self.subTest(read=read, status=status):
@@ -429,7 +429,7 @@ class AcceptanceTest(unittest.TestCase):
             )
             for stale in (False, True):
                 _ = forwarding.write_text("// original fixture\n")
-                runner = probe.Probe(root / "kast", root / "home", root, root, root, {})
+                runner = probe.Probe(root / "kast", root / "home", root, {})
                 replies = iter(
                     (
                         Reply(Semantic(original_rows, live=live)),
@@ -494,7 +494,7 @@ class AcceptanceTest(unittest.TestCase):
     def test_expected_rejection_requires_an_unsuccessful_installed_child(self) -> None:
         with tempfile.TemporaryDirectory(prefix="rejected probe ") as temporary:
             root = Path(temporary)
-            runner = probe.Probe(root / "kast", root / "home", root, root, root, {})
+            runner = probe.Probe(root / "kast", root / "home", root, {})
             launcher = runner.home / ".local/bin/kast"
             launcher.parent.mkdir(parents=True)
             for status in (0, 7):
@@ -570,9 +570,7 @@ class AcceptanceTest(unittest.TestCase):
         expected = frozenset({"forwardOnce", "mutualSecond", "aliasWrapper", "mutableAliasWrapper"})
         rows = tuple(Row(name, Location(str(forwarding)), (Edge(),)) for name in sorted(expected))
         document = Semantic(rows)
-        runner = probe.Probe(
-            Path("/owned/kast"), Path("/owned/home"), workspace, workspace, workspace, {}
-        )
+        runner = probe.Probe(Path("/owned/kast"), Path("/owned/home"), workspace, {})
         for changed in (
             document,
             replace(document, live=Live("foreign-host")),
@@ -615,7 +613,7 @@ class AcceptanceTest(unittest.TestCase):
             workspace = root / "workspace"
             gradle = root / "gradle"
             runner = probe.Probe(
-                root / "kast", root / "home", root, root, root, {"GRADLE_USER_HOME": str(gradle)}
+                root / "kast", root / "home", root, {"GRADLE_USER_HOME": str(gradle)}
             )
             directory = (
                 root
@@ -769,8 +767,6 @@ class AcceptanceTest(unittest.TestCase):
                 root / "kast/installation-owner",
                 root / "home",
                 root / "evidence",
-                root / "python.tar.gz",
-                root / "dependency.whl",
                 {},
             )
             runner.evidence.mkdir()
@@ -818,7 +814,7 @@ class AcceptanceTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             (root / "kast-workspaces/containers").mkdir(parents=True)
-            runner = probe.Probe(root / "kast", root, root, root, root, {})
+            runner = probe.Probe(root / "kast", root, root, {})
             with patch.object(probe.Probe, "query") as query:
                 with self.assertRaisesRegex(ValueError, "cold"):
                     _ = runner.parallel_first_queries(root / "workspace")
@@ -828,7 +824,7 @@ class AcceptanceTest(unittest.TestCase):
     def test_parallel_first_query_case_rejects_mismatched_host_or_failed_caller(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            runner = probe.Probe(root / "kast", root, root, root, root, {})
+            runner = probe.Probe(root / "kast", root, root, {})
             workspace = root / "workspace"
 
             def observed(
@@ -879,8 +875,6 @@ class AcceptanceTest(unittest.TestCase):
             Path("/owned/home/.local/share/kast"),
             Path("/owned/home"),
             Path("/owned/evidence"),
-            Path("/python.tar.gz"),
-            Path("/dependency.whl"),
             {},
         )
         with patch.object(probe.Probe, "run", return_value=raw) as run:
@@ -956,7 +950,7 @@ class AcceptanceTest(unittest.TestCase):
     ) -> None:
         with tempfile.TemporaryDirectory(prefix="upgrade contract ") as temporary:
             root = Path(temporary)
-            runner = probe.Probe(root / "kast", root / "home", root, root, root, {})
+            runner = probe.Probe(root / "kast", root / "home", root, {})
             contracts: list[tuple[str, probe.AnswerContract]] = []
 
             def query(
@@ -1379,8 +1373,6 @@ class StderrTimelineTest(unittest.TestCase):
             self.root,
             self.root,
             self.root,
-            self.root,
-            self.root,
             {},
             clock=self.clock(0, 4_000_000, 5_000_000, 6_000_000, 9_000_000),
         )
@@ -1399,9 +1391,7 @@ class StageTimingTest(unittest.TestCase):
         self.root = Path(temporary.name).resolve()
         # Scripted monotonic nanoseconds: each stage reads the clock once at start and end.
         ticks = iter((1_000_000, 251_000_000, 300_000_000, 305_500_000))
-        self.runner = probe.Probe(
-            self.root, self.root, self.root, self.root, self.root, {}, clock=lambda: next(ticks)
-        )
+        self.runner = probe.Probe(self.root, self.root, self.root, {}, clock=lambda: next(ticks))
 
     def test_a_command_records_its_duration_and_exit_code(self) -> None:
         # A real child, so the timing wraps the actual process boundary. A rejected case
@@ -1525,8 +1515,6 @@ class LocalCandidateRunTest(unittest.TestCase):
             _ = probe.execute_local(
                 self.root / "candidate",
                 self.root / "baseline",
-                self.root / "python",
-                self.root / "dependency",
                 self.root / "evidence",
                 "macos-aarch64",
                 acceptance.Part.FRESH,
@@ -1557,8 +1545,6 @@ class LocalCandidateRunTest(unittest.TestCase):
                 record(),
                 self.root / "baseline",
                 record(),
-                self.root / "python",
-                self.root / "dependency",
                 evidence,
                 "linux-x86_64",
                 acceptance.Part.FRESH,
@@ -1599,7 +1585,6 @@ class LocalCandidateRunTest(unittest.TestCase):
             return str(work)
 
         with (
-            patch.object(probe.PrivateInterpreter, "admit"),
             patch.object(probe.tempfile, "mkdtemp", side_effect=mkdtemp),
             patch.object(probe, "retiring_semantic_jobs", return_value=contextlib.nullcontext()),
             patch.object(probe, "exercise_in", side_effect=failing_part),
@@ -1611,8 +1596,6 @@ class LocalCandidateRunTest(unittest.TestCase):
                 record(),
                 self.root / "baseline",
                 record(),
-                self.root / "python",
-                self.root / "dependency",
                 self.root / "evidence",
                 "linux-x86_64",
                 acceptance.Part.UPGRADE,

@@ -21,6 +21,9 @@ internal fun sha256(path: Path): String {
     return digest.digest().joinToString("") { "%02x".format(it) }
 }
 
+internal fun sha256Text(content: String): String =
+    MessageDigest.getInstance("SHA-256").digest(content.toByteArray(Charsets.UTF_8)).toHexString()
+
 internal enum class ManagementRootFailure(val reason: String) {
     HOME_UNAVAILABLE("HOME is unavailable"),
     EMPTY_PATH("installation root is empty"),

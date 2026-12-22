@@ -37,8 +37,7 @@ def expected_obligations():
         ":runtime:hosted:nativeFixtureShard1", ":runtime:hosted:nativeFixtureShard2",
         ":symbol:intellij:nativeFixtureTest",
         ":productGateVersionTest", ":installerFixtureTest",
-        ":installationRecoveryTest",
-        ":installationSystemPythonTest", ":localInstallationTest", ":installerRemovalTest",
+        ":localInstallationTest",
         ":testCheckoutInstaller", ":installerEntrypointTest",
     }
 

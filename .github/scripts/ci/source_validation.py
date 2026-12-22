@@ -72,10 +72,7 @@ SOURCE_REQUIRED = frozenset(
         ":app-server:verifyPublicQueryGeneration",
         ":productGateVersionTest",
         ":installerFixtureTest",
-        ":installationRecoveryTest",
-        ":installationSystemPythonTest",
         ":localInstallationTest",
-        ":installerRemovalTest",
         ":testCheckoutInstaller",
         ":installerEntrypointTest",
     }

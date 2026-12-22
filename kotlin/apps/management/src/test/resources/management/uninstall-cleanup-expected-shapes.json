@@ -1,34 +1,15 @@
 [
   {
     "type": "STARTED",
-    "artifact": "CONTROL_PAYLOAD"
+    "artifact": "USER_STATE"
   },
   {
     "type": "COMPLETED",
-    "artifact": "PUBLIC_EXECUTABLE"
-  },
-  {
-    "type": "REJECTED",
-    "artifact": "MANAGEMENT_RECEIPT",
-    "failure": "OWNERSHIP_UNPROVEN"
+    "artifact": "USER_STATE"
   },
   {
     "type": "USER_STATE_REJECTED",
     "failure": "UNSETTLED_MUTATION",
     "artifact": "USER_STATE"
-  },
-  {
-    "type": "RECOVERY_REJECTED",
-    "failure": "FOREIGN_CONTENT",
-    "artifact": "RECOVERY_BUNDLE"
-  },
-  {
-    "type": "CONTROL_CHILD_REJECTED",
-    "exitCode": 9,
-    "artifact": "CONTROL_PAYLOAD"
-  },
-  {
-    "type": "CONTROL_PAYLOAD_RETAINED",
-    "artifact": "CONTROL_PAYLOAD"
   }
 ]

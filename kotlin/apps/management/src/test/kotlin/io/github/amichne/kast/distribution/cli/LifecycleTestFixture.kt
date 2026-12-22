@@ -1,9 +1,7 @@
 package io.github.amichne.kast.distribution.cli
 
-import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Files
 import java.nio.file.Path
-import java.time.Duration
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 
@@ -13,25 +11,6 @@ internal data class LifecycleFixture(
     val home: Path,
     val platform: ContainerPlatform,
 )
-
-internal fun LifecycleFixture.admitLifecycle(execution: LifecycleExecution): InstallationLifecycle =
-    when (val admitted = InstallationLifecycle.admitProduct(root, home, emptyMap(), platform, execution)) {
-        is Refinement.Refined -> admitted.value
-        is Refinement.Rejected -> error("lifecycle fixture was rejected: ${admitted.failure}")
-    }
-
-internal fun closedHostProcesses() =
-    object : LifecycleProcesses {
-        override fun observe(pid: Long): LifecycleProcessObservation = error("unexpected process inspection")
-
-        override fun retire(
-            process: OwnedLifecycleProcess,
-            operation: LifecycleOperation,
-            allowance: Duration,
-        ): LifecycleEffect = error("unexpected signal")
-
-        override fun selectedHost(executable: Path): LifecycleEffect = LifecycleEffect.Completed
-    }
 
 internal fun createLifecycleFixture(temporary: Path): LifecycleFixture {
     val product = productFixture(temporary)
@@ -109,13 +88,3 @@ internal data class FixtureLifecycleManifest(
     val installationRoot: String,
     val payloadFiles: List<BundledPayload>,
 )
-
-@Serializable
-internal data class FixtureInstallerReport(
-    val operation: String = "installation.install",
-    val status: String = "installed-activation-pending",
-    val activation: FixtureActivation = FixtureActivation(),
-    val semanticVersion: String = "1.2.3",
-)
-
-@Serializable internal data class FixtureActivation(val type: String = "pending", val reason: String = "shutdown fence")

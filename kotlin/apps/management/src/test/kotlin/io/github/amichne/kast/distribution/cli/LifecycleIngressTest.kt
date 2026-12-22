@@ -62,10 +62,6 @@ class LifecycleIngressTest {
             )) {
             assertTrue((parseManagementCommand(arguments) as ManagementParsing.Print).error, arguments.toString())
         }
-        assertEquals(
-            ManagementParsing.Selected(ManagementCommand.Uninstall),
-            parseManagementCommand(listOf("uninstall")),
-        )
     }
 
     @Test

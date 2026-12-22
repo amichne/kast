@@ -24,6 +24,7 @@ import managed_release as release
 BUILD = "a" * 40
 MAIN = "b" * 40
 TREE = "c" * 40
+TRANSFER_URL = f"{release.RELEASE_URL}/v1.2.3/build-record.json"
 
 
 @dataclass(frozen=True)
@@ -69,68 +70,8 @@ class BuildResource:
     sourceTree: str = TREE
 
 
-@dataclass(frozen=True)
-class Catalog:
-    builds: tuple[release.MainEntry, ...]
-    schemaVersion: int = 1
-
-
-@dataclass(frozen=True)
-class CandidateAsset:
-    name: str
-    sha256: str
-    bytes: int
-
-
-@dataclass(frozen=True)
-class Toolchain:
-    javaVersion: str = "25.0.2"
-    vendor: str = "Oracle Corporation"
-    releaseSha256: str = "d" * 64
-
-
-@dataclass(frozen=True)
-class Candidate:
-    version: str
-    assets: tuple[CandidateAsset, ...]
-    schemaVersion: int = 1
-    repository: str = release.REPOSITORY
-    sourceRevision: str = BUILD
-    sourceTree: str = TREE
-    runId: int = 123
-    runNumber: int = 123
-    runAttempt: int = 1
-    event: str = "pull_request"
-    platform: str = release.PLATFORM
-    toolchain: Toolchain = Toolchain()
-
-
-@dataclass(frozen=True)
-class Promotion:
-    version: str
-    candidateSha256: str
-    schemaVersion: int = 1
-    repository: str = release.REPOSITORY
-    buildRevision: str = BUILD
-    mergedRevision: str = MAIN
-    sourceTree: str = TREE
-    buildRunId: int = 123
-    buildRunAttempt: int = 1
-    mainRunId: int = 456
-    mainRunAttempt: int = 1
-
-
 type JsonFixture = (
-    ControlMetadata
-    | BuildResource
-    | release.HostedContract
-    | ControlRecord
-    | HostRecord
-    | release.ReleaseMapping
-    | Catalog
-    | Candidate
-    | Promotion
-    | release.MainSelection
+    ControlMetadata | BuildResource | release.HostedContract | ControlRecord | HostRecord
 )
 
 
@@ -165,7 +106,6 @@ def tar_bytes(files: dict[str, bytes], link: str | None = None) -> bytes:
 def archive_bytes(
     version: str,
     contract: release.HostedContract,
-    marker: bool = True,
     native: bool = True,
     unified: bool = False,
     source_tree: str = TREE,
@@ -178,8 +118,6 @@ def archive_bytes(
         "share/kast/agent-tools/plugins/kast/skills/kast/SKILL.md": b"# Kast\nUse kast describe.\n",
         "share/kast/libexec/kast-management": b"\xcf\xfa\xed\xfe\x0c\x00\x00\x01fixture",
     }
-    if marker:
-        files["share/kast/managed-install-v1"] = b"1\n"
     if native:
         files["bin/kast-query"] = b"\xcf\xfa\xed\xfe\x0c\x00\x00\x01fixture"
     if unified:
@@ -219,19 +157,10 @@ class Source:
     def __init__(self, assets: dict[str, bytes]):
         self.assets = assets
         self.calls: list[str] = []
-        self.catalog_reads = 0
-        self.change_catalog_on_download = False
 
     def read(self, url: str, limit: int) -> bytes | release.TransferFailure:
         self.calls.append(url)
-        if url == release.CATALOG_URL:
-            self.catalog_reads += 1
-        key = (
-            url
-            if url in (release.CATALOG_URL, release.STABLE_URL)
-            else Path(urlsplit(url).path).name
-        )
-        value = self.assets.get(key)
+        value = self.assets.get(Path(urlsplit(url).path).name)
         if value is None:
             return release.TransferFailure.NOT_FOUND
         return value if len(value) <= limit else release.TransferFailure.LIMIT_EXCEEDED
@@ -244,8 +173,6 @@ class Source:
             return raw
         with destination.open("xb") as output:
             _ = output.write(raw)
-        if self.change_catalog_on_download:
-            self.assets[release.CATALOG_URL] = encoded(Catalog(()))
         return release.DownloadedFile(destination, digest(raw), len(raw))
 
 
@@ -279,17 +206,14 @@ class ReleaseAdmissionTest(unittest.TestCase):
     def source(
         self,
         version: str,
-        marker: bool = True,
         native: bool = True,
         source_tree: str = TREE,
         unified: bool = False,
-        with_262: bool = False,
         jvm: dict[str, bytes] | None = None,
     ) -> Source:
         control, host = archive_bytes(
             version,
             self.contract,
-            marker=marker,
             native=native,
             source_tree=source_tree,
             unified=unified,
@@ -310,167 +234,46 @@ class ReleaseAdmissionTest(unittest.TestCase):
                 version, Artifact(host_name, "sha256:" + digest(host), len(host)), self.contract
             )
         )
-        if with_262:
-            assets[f"kast-ide-hosted-v{version}-idea-262.zip"] = host
-        assets[release.STABLE_URL] = encoded(release.ReleaseMapping(1, version, "d" * 64))
         return Source(
             assets
             | {
                 name + ".sha256": f"{digest(raw)}  {name}\n".encode()
                 for name, raw in assets.items()
-                if name != release.STABLE_URL
             }
         )
-
-    def main(
-        self, source: Source, version: str = "0.0.123", extra: tuple[str, ...] = ()
-    ) -> release.MainEntry:
-        for name in (
-            f"kast-plugin-v{version}.zip",
-            f"kast-marketplace-v{version}.zip",
-            f"kast-hosted-catalog-v{version}.json",
-            f"kast-module-knowledge-v{version}.json",
-            f"kast-sbom-v{version}.cdx.json",
-        ):
-            source.assets[name] = name.encode()
-            source.assets[name + ".sha256"] = f"{digest(name.encode())}  {name}\n".encode()
-        for name in extra:
-            source.assets[name] = name.encode()
-        candidate = Candidate(
-            version,
-            tuple(
-                CandidateAsset(name, digest(raw), len(raw))
-                for name, raw in sorted(source.assets.items())
-                if name != release.STABLE_URL
-            ),
-        )
-        source.assets["candidate.json"] = encoded(candidate)
-        source.assets["promotion.json"] = encoded(
-            Promotion(version, digest(source.assets["candidate.json"]))
-        )
-        entry = release.MainEntry(
-            MAIN,
-            BUILD,
-            TREE,
-            f"developer-v{version}",
-            version,
-            (release.PLATFORM,),
-            release.RecordReference("candidate.json", digest(source.assets["candidate.json"])),
-            release.RecordReference("promotion.json", digest(source.assets["promotion.json"])),
-        )
-        source.assets[release.CATALOG_URL] = encoded(Catalog((entry,)))
-        return entry
 
     def test_stable_admission_keeps_files_processes_and_registrations_outside_temporary_storage(
         self,
     ) -> None:
         source = self.source("1.2.3")
-        selected = release.resolve_selection("stable", None, None, source)
-        assert isinstance(selected, release.StableSelection)
+        selected = release.StableSelection("1.2.3", "v1.2.3", release.StablePolicy.PIN)
         admitted = release.stage_component_archives(selected, "263", self.stage, source)
         assert isinstance(admitted, release.AdmittedComposition)
         self.assertEqual(release.BuildIdentity("v1.2.3", "1.2.3", BUILD, TREE), admitted.identity)
-        self.assertEqual(release.TrackStable(), admitted.policy)
         self.assertEqual(b"prior composition", (self.protected / "keep").read_bytes())
         self.assertEqual(("keep",), tuple(path.name for path in self.protected.iterdir()))
 
-    def test_main_selects_the_single_263_host(self) -> None:
-        source = self.source("0.0.123")
-        _ = self.main(source)
-        selected = release.resolve_selection("preview", None, None, source)
-        assert isinstance(selected, release.MainSelection)
-        admitted = release.stage_component_archives(selected, "263", self.stage, source)
-        assert isinstance(admitted, release.AdmittedComposition), admitted
-        self.assertEqual("kast-ide-hosted-v0.0.123-idea-263.zip", admitted.host_archive.name)
-        self.assertEqual("kast-host-release-v0.0.123.json", admitted.host_record.name)
-
-    def test_retired_line_selection_rejects_before_download(self) -> None:
-        source = self.source("0.0.123")
-        _ = self.main(source)
-        selected = release.resolve_selection("preview", None, None, source)
-        assert isinstance(selected, release.MainSelection)
-        result = release.stage_component_archives(selected, "262", self.stage, source)
-        assert isinstance(result, release.Rejected)
-        self.assertEqual(release.Failure.PLATFORM_UNAVAILABLE, result.reason)
-        self.assertFalse((self.stage / "downloads").exists())
-
-    def admit_main(self, extra: tuple[str, ...]) -> object:
-        source = self.source("0.0.123")
-        _ = self.main(source, extra=extra)
-        selected = release.resolve_selection("preview", None, None, source)
-        assert isinstance(selected, release.MainSelection)
-        return release.stage_component_archives(selected, "263", self.stage, source)
-
-    def test_main_release_without_the_retired_desktop_installer_is_admitted(self) -> None:
-        self.assertIsInstance(self.admit_main(()), release.AdmittedComposition)
-
-    def test_release_carrying_the_retired_desktop_installer_rejects(self) -> None:
-        retired = ("host-installation.py", "host-installation.py.sha256")
-        self.assertIsInstance(self.admit_main(retired), release.Rejected)
-
-    def test_retired_installer_checksum_without_its_asset_rejects(self) -> None:
-        self.assertIsInstance(
-            self.admit_main(("host-installation.py.sha256",)), release.Rejected
-        )
-
-    def test_retired_262_archive_in_the_candidate_rejects(self) -> None:
-        source = self.source("0.0.123", with_262=True)
-        _ = self.main(source)
-        selected = release.resolve_selection("preview", None, None, source)
-        assert isinstance(selected, release.MainSelection)
-        self.assertIsInstance(
-            release.stage_component_archives(selected, "263", self.stage, source), release.Rejected
-        )
-
-    def test_changed_catalog_during_download_does_not_change_selection_or_build_provenance(
-        self,
-    ) -> None:
-        source = self.source("0.0.123")
-        _ = self.main(source)
-        selected = release.resolve_selection("preview", None, None, source)
-        assert isinstance(selected, release.MainSelection)
-        source.change_catalog_on_download = True
-        admitted = release.stage_component_archives(selected, "263", self.stage, source)
-        assert isinstance(admitted, release.AdmittedComposition), admitted
-        self.assertEqual(MAIN, admitted.identity.mainRevision)
-        self.assertEqual(BUILD, admitted.identity.buildRevision)
-        self.assertEqual(1, source.catalog_reads)
-        self.assertTrue(
-            all(
-                "developer-v0.0.123" in url
-                for url in source.calls
-                if url not in (release.CATALOG_URL, release.STABLE_URL)
-            )
-        )
-
-    def test_explicit_version_creates_pin_after_source_identity_admission(self) -> None:
-        source = self.source("1.2.3")
-        selected = release.resolve_selection(None, "1.2.3", None, source)
-        assert isinstance(selected, release.StableSelection)
-        admitted = release.stage_component_archives(selected, "263", self.stage, source)
-        assert isinstance(admitted, release.AdmittedComposition)
-        self.assertEqual(release.PinnedBuild(admitted.identity), admitted.policy)
-        self.assertNotIn(release.STABLE_URL, source.calls)
-
     def test_single_native_control_admits_its_query_launcher_without_jvm_libraries(self) -> None:
         source = self.source("1.2.3", unified=True)
-        selected = release.StableSelection("1.2.3", "v1.2.3", release.StablePolicy.TRACK)
+        selected = release.StableSelection("1.2.3", "v1.2.3", release.StablePolicy.PIN)
         admitted = release.stage_component_archives(selected, "263", self.stage, source)
         self.assertIsInstance(admitted, release.AdmittedComposition)
         self.assertEqual(b"prior composition", (self.protected / "keep").read_bytes())
 
     def test_jvm_control_admits_libraries_only_beneath_lib(self) -> None:
         library = b"PK\x03\x04jar"
-        selected = release.StableSelection("1.2.3", "v1.2.3", release.StablePolicy.TRACK)
+        selected = release.StableSelection("1.2.3", "v1.2.3", release.StablePolicy.PIN)
         admitted = release.stage_component_archives(
             selected, "263", self.stage, self.source("1.2.3", jvm={"lib/kast-cli.jar": library})
         )
         self.assertIsInstance(admitted, release.AdmittedComposition)
-        for index, layout in enumerate((
-            {"lib/kast-cli.jar": library, "share/kast/stray.jar": library},
-            {"lib/kast-cli.jar": library, "lib/Stray.class": b"\xca\xfe\xba\xbe"},
-            {"share/kast/kast-cli.jar": library},
-        )):
+        for index, layout in enumerate(
+            (
+                {"lib/kast-cli.jar": library, "share/kast/stray.jar": library},
+                {"lib/kast-cli.jar": library, "lib/Stray.class": b"\xca\xfe\xba\xbe"},
+                {"share/kast/kast-cli.jar": library},
+            )
+        ):
             stage = self.stage.parent / f"jvm-case-{index}"
             stage.mkdir()
             rejected = release.stage_component_archives(
@@ -478,11 +281,15 @@ class ReleaseAdmissionTest(unittest.TestCase):
             )
             self.assertIsInstance(rejected, release.Rejected, layout)
             assert isinstance(rejected, release.Rejected)
-            self.assertEqual((release.Failure.ARTIFACT_INVALID, release.Stage.CONTRACT), (rejected.reason, rejected.stage), layout)
+            self.assertEqual(
+                (release.Failure.ARTIFACT_INVALID, release.Stage.CONTRACT),
+                (rejected.reason, rejected.stage),
+                layout,
+            )
 
     def test_any_second_native_file_rejects_the_control_payload(self) -> None:
         source = self.source("1.2.3", unified=True)
-        selected = release.StableSelection("1.2.3", "v1.2.3", release.StablePolicy.TRACK)
+        selected = release.StableSelection("1.2.3", "v1.2.3", release.StablePolicy.PIN)
         admitted = release.stage_component_archives(selected, "263", self.stage, source)
         assert isinstance(admitted, release.AdmittedComposition)
         record = release.parse_component(
@@ -517,29 +324,26 @@ class ReleaseAdmissionTest(unittest.TestCase):
                 path.unlink()
         self.assertEqual(b"prior composition", (self.protected / "keep").read_bytes())
 
-    def test_missing_capability_or_native_query_rejects_before_installation_changes(self) -> None:
-        for option in ("marker", "native"):
-            with (
-                self.subTest(option=option),
-                tempfile.TemporaryDirectory(dir=self.root) as temporary,
-            ):
-                source = self.source("1.2.3", marker=option != "marker", native=option != "native")
-                selected = release.StableSelection("1.2.3", "v1.2.3", release.StablePolicy.TRACK)
-                result = release.stage_component_archives(selected, "263", Path(temporary), source)
-                assert isinstance(result, release.Rejected)
-                self.assertEqual(
-                    release.Failure.INSTALLER_CONTRACT_UNSUPPORTED
-                    if option == "marker"
-                    else release.Failure.ARTIFACT_INVALID,
-                    result.reason,
-                )
-                self.assertEqual(b"prior composition", (self.protected / "keep").read_bytes())
+    def test_missing_native_query_rejects_before_installation_changes(self) -> None:
+        source = self.source("1.2.3", native=False)
+        selected = release.StableSelection("1.2.3", "v1.2.3", release.StablePolicy.PIN)
+        result = release.stage_component_archives(selected, "263", self.stage, source)
+        assert isinstance(result, release.Rejected)
+        self.assertEqual(release.Failure.ARTIFACT_INVALID, result.reason)
+        self.assertEqual(b"prior composition", (self.protected / "keep").read_bytes())
+
+    def test_retired_line_rejects_before_download(self) -> None:
+        selected = release.StableSelection("1.2.3", "v1.2.3", release.StablePolicy.PIN)
+        result = release.stage_component_archives(selected, "262", self.stage, self.source("1.2.3"))
+        assert isinstance(result, release.Rejected)
+        self.assertEqual(release.Failure.PLATFORM_UNAVAILABLE, result.reason)
+        self.assertFalse((self.stage / "downloads").exists())
 
     def test_missing_old_control_record_rejects_with_installer_contract_reason(self) -> None:
         source = self.source("1.2.3")
         _ = source.assets.pop("kast-control-release-v1.2.3.json")
         result = release.stage_component_archives(
-            release.StableSelection("1.2.3", "v1.2.3", release.StablePolicy.TRACK),
+            release.StableSelection("1.2.3", "v1.2.3", release.StablePolicy.PIN),
             "263",
             self.stage,
             source,
@@ -551,7 +355,7 @@ class ReleaseAdmissionTest(unittest.TestCase):
         source = self.source("1.2.3")
         _ = source.assets.pop("kast-control-v1.2.3-macos-aarch64.tar.gz")
         result = release.stage_component_archives(
-            release.StableSelection("1.2.3", "v1.2.3", release.StablePolicy.TRACK),
+            release.StableSelection("1.2.3", "v1.2.3", release.StablePolicy.PIN),
             "263",
             self.stage,
             source,
@@ -561,54 +365,11 @@ class ReleaseAdmissionTest(unittest.TestCase):
         self.assertFalse((self.stage / "control").exists())
         self.assertEqual(b"prior composition", (self.protected / "keep").read_bytes())
 
-    def test_source_tree_substitution_rejects_even_with_fresh_archive_checksums(self) -> None:
-        source = self.source("0.0.123", source_tree="f" * 40)
-        entry = self.main(source)
-        selected = release.MainSelection(entry.identity(), release.TrackMain(), entry)
-        result = release.stage_component_archives(selected, "263", self.stage, source)
-        assert isinstance(result, release.Rejected)
-        self.assertEqual(release.Failure.ARTIFACT_INVALID, result.reason)
-        self.assertEqual(b"prior composition", (self.protected / "keep").read_bytes())
-
-    def test_malformed_candidate_cannot_pass_through_rebound_record_digests(self) -> None:
-        for field, value in (
-            ("runId", True),
-            ("runNumber", 122),
-            ("runNumber", 2_147_483_648),
-            ("schemaVersion", True),
-            ("unknown", "field"),
-            ("toolchain", "invalid"),
-        ):
-            with self.subTest(field=field), tempfile.TemporaryDirectory(dir=self.root) as temporary:
-                source = self.source("0.0.123")
-                entry = self.main(source)
-                candidate: object = json.loads(source.assets["candidate.json"])
-                assert release.mapping(candidate)
-                candidate[field] = value
-                source.assets["candidate.json"] = json.dumps(candidate).encode()
-                source.assets["promotion.json"] = encoded(
-                    Promotion("0.0.123", digest(source.assets["candidate.json"]))
-                )
-                entry = replace(
-                    entry,
-                    candidate=release.RecordReference(
-                        "candidate.json", digest(source.assets["candidate.json"])
-                    ),
-                    promotion=release.RecordReference(
-                        "promotion.json", digest(source.assets["promotion.json"])
-                    ),
-                )
-                selected = release.MainSelection(entry.identity(), release.TrackMain(), entry)
-                result = release.stage_component_archives(selected, "263", Path(temporary), source)
-                assert isinstance(result, release.Rejected)
-                self.assertEqual(release.Failure.ARTIFACT_INVALID, result.reason)
-                self.assertFalse((Path(temporary) / "control").exists())
-
     def test_checksum_failure_never_downloads_executables(self) -> None:
         source = self.source("1.2.3")
         source.assets["kast-control-release-v1.2.3.json.sha256"] = b"different\n"
         result = release.stage_component_archives(
-            release.StableSelection("1.2.3", "v1.2.3", release.StablePolicy.TRACK),
+            release.StableSelection("1.2.3", "v1.2.3", release.StablePolicy.PIN),
             "263",
             self.stage,
             source,
@@ -623,7 +384,7 @@ class ReleaseAdmissionTest(unittest.TestCase):
         )
         source = self.source("1.2.3")
         result = release.stage_component_archives(
-            release.StableSelection("1.2.3", "v1.2.3", release.StablePolicy.TRACK),
+            release.StableSelection("1.2.3", "v1.2.3", release.StablePolicy.PIN),
             "263",
             self.stage,
             source,
@@ -649,51 +410,6 @@ class ReleaseAdmissionTest(unittest.TestCase):
                 )
         self.assertFalse((self.root / "outside").exists())
 
-    def test_main_prefix_ambiguity_and_newest_platform_failure_never_select_an_older_build(
-        self,
-    ) -> None:
-        source = self.source("0.0.123")
-        first = self.main(source)
-        prefix = "abcdef123456"
-        one, two = (
-            replace(first, mainRevision=prefix + "a" * 28),
-            replace(first, mainRevision=prefix + "b" * 28),
-        )
-        source.assets[release.CATALOG_URL] = encoded(Catalog((one, two)))
-        result = release.resolve_selection(None, None, prefix, source)
-        assert isinstance(result, release.Rejected)
-        self.assertEqual(release.Failure.AMBIGUOUS_COMMIT, result.reason)
-        source.assets[release.CATALOG_URL] = encoded(
-            Catalog((replace(one, platformTargets=("unsupported-target",)), two))
-        )
-        result = release.resolve_selection("preview", None, None, source)
-        assert isinstance(result, release.Rejected)
-        self.assertEqual(release.Failure.PLATFORM_UNAVAILABLE, result.reason)
-        self.assertEqual((one.mainRevision, two.mainRevision), result.selectable)
-
-    def test_main_is_not_a_channel_selector(self) -> None:
-        source = self.source("0.0.123")
-        result = release.resolve_selection("main", None, None, source)
-        assert isinstance(result, release.Rejected)
-        self.assertEqual(release.Failure.SELECTOR_INVALID, result.reason)
-        self.assertEqual([], source.calls)
-
-    def test_conflicting_selectors_and_captured_identity_mismatch_reject_without_downloads(
-        self,
-    ) -> None:
-        source = self.source("0.0.123")
-        result = release.resolve_selection("preview", "0.0.123", None, source)
-        assert isinstance(result, release.Rejected)
-        self.assertEqual(release.Failure.SELECTORS_CONFLICT, result.reason)
-        self.assertEqual([], source.calls)
-        entry = self.main(source)
-        selected = release.MainSelection(entry.identity(), release.TrackMain(), entry)
-        self.assertEqual(selected, release.decode_selection(encoded(selected)))
-        mismatched = replace(selected, identity=replace(selected.identity, sourceTree="f" * 40))
-        result = release.decode_selection(encoded(mismatched))
-        assert isinstance(result, release.Rejected)
-        self.assertEqual(release.Failure.SELECTOR_INVALID, result.reason)
-
 
 class FailingTransport(release.HttpReleaseSource):
     """Inject one urllib observation at the opener boundary; production maps it."""
@@ -712,7 +428,7 @@ class FailingTransport(release.HttpReleaseSource):
 
 
 def http_error(code: int) -> urllib.error.HTTPError:
-    return urllib.error.HTTPError(release.STABLE_URL, code, "status", HTTPMessage(), None)
+    return urllib.error.HTTPError(TRANSFER_URL, code, "status", HTTPMessage(), None)
 
 
 class TransferCauseTest(unittest.TestCase):
@@ -777,13 +493,13 @@ class TransferCauseTest(unittest.TestCase):
         )
         for failure, expected in cases:
             with self.subTest(failure=type(failure).__name__, expected=expected):
-                self.assertEqual(expected, FailingTransport(failure).read(release.STABLE_URL, 10))
+                self.assertEqual(expected, FailingTransport(failure).read(TRANSFER_URL, 10))
 
     def test_local_destination_failure_is_not_reported_as_a_network_cause(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             destination = Path(temporary) / "existing"
             _ = destination.write_bytes(b"prior")
-            result = FailingTransport(None, b"body").download(release.STABLE_URL, destination, 10)
+            result = FailingTransport(None, b"body").download(TRANSFER_URL, destination, 10)
             self.assertEqual(
                 release.TransferRejected(
                     release.TransferFailure.UNAVAILABLE, release.TrustRoots.KEYCHAIN
@@ -792,7 +508,7 @@ class TransferCauseTest(unittest.TestCase):
             )
             self.assertEqual(b"prior", destination.read_bytes())
 
-    def test_tls_rejection_reaches_selection_and_record_rejections(self) -> None:
+    def test_tls_rejection_reaches_the_record_rejection(self) -> None:
         untrusted = FailingTransport(
             urllib.error.URLError(ssl.SSLCertVerificationError(1, "certificate verify failed"))
         )
@@ -801,29 +517,14 @@ class TransferCauseTest(unittest.TestCase):
             "trust": "KEYCHAIN",
             "httpStatus": None,
         }
-        selection = release.resolve_selection("preview", None, None, untrusted)
-        assert isinstance(selection, release.Rejected)
-        self.assertEqual(
-            {
-                "reason": "CATALOG_UNAVAILABLE",
-                "stage": "SELECTION",
-                "requested": "preview",
-                "selectable": [],
-                "transfer": expected_transfer,
-            },
-            json.loads(json.dumps(asdict(selection))),
-        )
-        pinned = release.resolve_selection(None, "0.52.0", None, untrusted)
-        assert isinstance(pinned, release.StableSelection)
-        with tempfile.TemporaryDirectory() as temporary:
-            records = release.download_composition(pinned, "263", Path(temporary), untrusted)
+        pinned = release.StableSelection("0.52.0", "v0.52.0", release.StablePolicy.PIN)
+        records = release.resolve_product_mapping(pinned, untrusted)
         assert isinstance(records, release.Rejected)
         self.assertEqual(
             {
                 "reason": "BINARY_UNAVAILABLE",
                 "stage": "RECORDS",
                 "requested": "0.52.0",
-                "selectable": [],
                 "transfer": expected_transfer,
             },
             json.loads(json.dumps(asdict(records))),

@@ -1,7 +1,11 @@
 [
   {
+    "type": "STARTED",
+    "artifact": "CONTROL_PAYLOAD"
+  },
+  {
     "type": "CONTROL_CHILD_REJECTED",
     "artifact": "CONTROL_PAYLOAD",
-    "exitCode": 0
+    "exitCode": 9
   }
 ]

@@ -3,17 +3,16 @@ package io.github.amichne.kast.distribution.cli
 import java.nio.file.Path
 import kotlinx.serialization.Serializable
 
-/** Full uninstall owns only the closed, user-owned Kast state layout; upgrade never invokes this boundary. */
+/** Workspace reclamation owns only the closed, user-owned Kast state layout of a private profile HOME. */
 internal fun cleanupUninstalledUserState(
     home: Path,
     observe: (UninstallCleanupObservation) -> Unit,
-    retire: () -> Unit = {},
 ) {
     observe(UninstallCleanupObservation.Started(UninstallArtifact.USER_STATE))
     val removal =
         when (val admission = UserStateInventory.admit(home)) {
             is UserStateAdmission.Rejected -> UserStateRemoval.Rejected(admission.failure)
-            is UserStateAdmission.Admitted -> retireAndRemoveUserState(admission.inventory, retire)
+            is UserStateAdmission.Admitted -> removeUserState(admission.inventory)
         }
     when (removal) {
         UserStateRemoval.Completed -> observe(UninstallCleanupObservation.Completed(UninstallArtifact.USER_STATE))
@@ -24,20 +23,9 @@ internal fun cleanupUninstalledUserState(
     }
 }
 
-private fun retireAndRemoveUserState(
-    inventory: UserStateInventory,
-    retire: () -> Unit,
-): UserStateRemoval =
+private fun removeUserState(inventory: UserStateInventory): UserStateRemoval =
     try {
-        inventory.use {
-            when (val validation = it.validateBeforeRetirement()) {
-                UserStateRemoval.Completed -> {
-                    retire()
-                    it.remove()
-                }
-                is UserStateRemoval.Rejected -> validation
-            }
-        }
+        inventory.use { it.remove() }
     } catch (_: java.io.IOException) {
         UserStateRemoval.Rejected(UserStateCleanupFailure.FILESYSTEM_REJECTED)
     }

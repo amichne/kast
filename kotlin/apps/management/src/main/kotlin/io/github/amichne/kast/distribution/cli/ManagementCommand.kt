@@ -31,16 +31,6 @@ internal sealed interface ManagementCommand {
 
     data class Versions(val json: Boolean) : ManagementCommand
 
-    data class Upgrade(
-        val request: BuildRequest = BuildRequest.RecordedPolicy,
-        val dryRun: Boolean = false,
-        val json: Boolean = false,
-    ) : ManagementCommand
-
-    data object Uninstall : ManagementCommand
-
-    data class ForceUninstall(val json: Boolean) : ManagementCommand
-
     data object Help : ManagementCommand
 }
 

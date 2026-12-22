@@ -348,9 +348,8 @@ class ProductCandidateTest(unittest.TestCase):
         owner = Path(product.__file__)
         with tempfile.TemporaryDirectory(prefix="kast isolated release ") as temporary:
             coordinator = Path(temporary)
-            for name in ("managed_release.py", "managed_update_journal.py"):
-                _ = (coordinator / name).write_bytes(owner.with_name(name).read_bytes())
-            # The bootstrap delivers the launch-line declaration flat beside managed_release.
+            _ = (coordinator / owner.name).write_bytes(owner.read_bytes())
+            # managed_release reads the launch line from this declaration.
             platform = repository / "packaging/internal/composition/composition_platform.py"
             _ = (coordinator / platform.name).write_bytes(platform.read_bytes())
             command = (

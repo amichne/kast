@@ -41,11 +41,11 @@ const uuid = `[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}`
 const temporarySuffix = `[a-z0-9_]{8}`
 
 var (
-	// managed_product_installation.py (.kast-install-, .kast-prepare-), immutable_store.py (.kast-runtime-,
-	// .kast-base-), installation-lifecycle.py (.kast-uninstall-stage-), and install/fetch.go (.kast-downloads).
+	// install/upgrade.go (.kast-install-), install/activate.go (.kast-runtime-), install/fetch.go (.kast-downloads),
+	// and releases through 0.53.3 (.kast-prepare-, .kast-base-, .kast-uninstall-stage-).
 	siblingName = regexp.MustCompile(`^\.kast-(install-` + uuid + `|prepare-` + temporarySuffix + `|(runtime|base)-` +
 		temporarySuffix + `|uninstall-stage-[0-9a-f]{32}|downloads)$`)
-	// managed_installation.py replace_file, beside the public command.
+	// install/activate.go, beside the public command.
 	stagedCommandName = regexp.MustCompile(`^\.kast-managed-` + uuid + `-command$`)
 	// ServiceLoginAgent.kt: the published login agent and its temporary file.
 	agentName = regexp.MustCompile(`^(io\.github\.amichne\.kast\.broker\.[0-9a-f]{32}\.login|\.kast-service-[0-9]+)\.plist$`)

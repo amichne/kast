@@ -161,15 +161,6 @@ val buildControlExecutable = tasks.register<Exec>("buildControlExecutable") {
     environment(mapOf("CGO_ENABLED" to "0", "GOOS" to goos, "GOARCH" to goarch))
 }
 
-val installerSupportDirectory = layout.buildDirectory.dir("generated/installer-support")
-val generateInstallerSupport = tasks.register<Exec>("generateInstallerSupport") {
-    group = "distribution"
-    description = "Projects installer support from the bootstrap generator's inventory."
-    inputs.files(fileTree("packaging") { include("composed_bundle.py", "managed_headless.py", "internal/*/*.py", "internal/*/*.sh", "internal/*/*.lock", "*.lock", "*-v1") })
-    outputs.dir(installerSupportDirectory)
-    commandLine("python3", "packaging/internal/bootstrap/generate_bootstrap.py", "--support-directory",
-        installerSupportDirectory.get().asFile.absolutePath)
-}
 val agentToolsDirectory = layout.buildDirectory.dir("generated/agent-tools")
 val generateKastAgentTools = tasks.register<GenerateAgentToolsTask>("generateKastAgentTools") {
     group = "distribution"
@@ -188,7 +179,6 @@ val stageKastControlProduct = tasks.register<Sync>("stageKastControlProduct") {
     group = "distribution"
     description = "Stages the Kast control installation for the existing IDE."
     dependsOn(generateKastControlMetadata, generateKastAgentTools)
-    dependsOn(generateInstallerSupport)
     into(controlProductDirectory)
     from(cliInstallation)
     from(generatedControlMetadata) {
@@ -204,7 +194,6 @@ val stageKastControlProduct = tasks.register<Sync>("stageKastControlProduct") {
     from("control-go/THIRD_PARTY_NOTICES.txt") { into("share/kast/licenses/frontend") }
     copyControlLibraries(files(controlLibraryFiles), ControlLibraryLayout.PRODUCT)
     from(frontendCatalogFiles) { into("share/kast") }
-    from(installerSupportDirectory) { into("share/kast") }
     from("kotlin/apps/management/lifecycle-fence-v1") { into("share/kast") }
     from("kotlin/apps/management/public-reset-v1") { into("share/kast") }
     from("kotlin/apps/management/reset-fence-v1") { into("share/kast") }
@@ -295,16 +284,12 @@ val installedProductTest = tasks.register<Exec>("installedProductTest") {
     description = "Verifies complete qualified products through native installed lifecycle acceptance."
     val candidate = providers.gradleProperty("kastAcceptanceCandidate")
     val baseline = providers.gradleProperty("kastAcceptanceBaseline")
-    val pythonArchive = providers.gradleProperty("kastAcceptancePythonArchive")
-    val dependency = providers.gradleProperty("kastAcceptanceDependency")
     val target = providers.gradleProperty("kastAcceptanceTarget")
     val part = providers.gradleProperty("kastAcceptancePart")
     val evidence = providers.gradleProperty("kastAcceptanceEvidence")
     val receipt = providers.gradleProperty("kastAcceptanceReceipt")
     inputs.dir(candidate)
     inputs.dir(baseline)
-    inputs.file(pythonArchive)
-    inputs.file(dependency)
     inputs.property("target", target)
     inputs.property("part", part)
     inputs.property("evidence", evidence)
@@ -317,7 +302,6 @@ val installedProductTest = tasks.register<Exec>("installedProductTest") {
     argumentProviders.add(CommandLineArgumentProvider {
         listOf(
             "--candidate", candidate.get(), "--baseline", baseline.get(),
-            "--private-python-archive", pythonArchive.get(), "--private-dependency", dependency.get(),
             "--target", target.get(), "--part", part.get(),
             "--evidence", evidence.get(), "--receipt", receipt.get(),
         )
@@ -374,16 +358,15 @@ tasks.named("check") { dependsOn(frontendTest) }
 // The release candidate modules import the CI outcome and scope modules.
 val releaseCandidateModules = listOf(".github/scripts/release/*.py", ".github/scripts/ci/*.py", "gradle/projects.tsv")
 
-// The installer bootstrap embeds these support members, so every suite that generates it reads them.
+// The packaging modules and the public installer's template. Every packaging suite reads them.
 val installerBootstrapMembers = listOf(
-    "packaging/composed_bundle.py", "packaging/managed_headless.py", "packaging/managed-install-v1",
-    "packaging/pyproject.toml", "packaging/uv.lock", "packaging/internal/*/*.py", "packaging/internal/*/*.sh",
-    "packaging/internal/*/*.lock", "packaging/internal/bootstrap/bootstrap.sh.in",
+    "packaging/composed_bundle.py", "packaging/managed_headless.py",
+    "packaging/pyproject.toml", "packaging/uv.lock", "packaging/internal/*/*.py",
+    "packaging/internal/bootstrap/bootstrap.sh.in",
 )
 
 val offlineInstallerChecks = setOf(
-    "testCheckoutInstaller", "installerEntrypointTest", "installerFixtureTest", "installerRemovalTest",
-    "installationSystemPythonTest", "installationRecoveryTest", "localInstallationTest",
+    "testCheckoutInstaller", "installerEntrypointTest", "installerFixtureTest", "localInstallationTest",
 )
 
 val packagingTestModules = listOf(
@@ -416,7 +399,7 @@ tasks.withType<SealedVerificationTask>().configureEach {
 
 val managedInstallationTest = tasks.register<SealedVerificationTask>("managedInstallationTest") {
     group = "verification"
-    description = "Proves immutable selection, managed replacement, and recorded recovery."
+    description = "Proves release admission, product records, and native composition."
     sealedInputs.include(installerBootstrapMembers)
     sealedInputs.include("packaging/tests/*.py", "install.sh")
     // Release and acceptance cases read the producer modules, the pinned acceptance baseline and the build's versions.
@@ -424,9 +407,9 @@ val managedInstallationTest = tasks.register<SealedVerificationTask>("managedIns
     sealedInputs.include("config/ci/acceptance-baseline.json", "gradle/libs.versions.toml", "build.gradle.kts")
     executableFile.set(validationExecutable("uv"))
     arguments.set(listOf("run", "--locked", "--project", "packaging", "pytest",
-        "packaging/tests/test-managed-installation.py", "packaging/tests/test-managed-release.py",
+        "packaging/tests/test-managed-release.py",
         "packaging/tests/test-managed-build-record.py", "packaging/tests/test-managed-bootstrap.py",
-        "packaging/tests/test-managed-headless.py", "packaging/tests/test-managed-invocation-state.py",
+        "packaging/tests/test-managed-headless.py",
         "packaging/tests/test_composition_graph.py", "packaging/tests/test_composition_index.py",
         "packaging/tests/test_composition_descriptors.py", "packaging/tests/test_composition_host.py",
         "packaging/tests/test_composition_bundle.py", "packaging/tests/test_composition_release.py",
@@ -481,31 +464,6 @@ val installerFixtureTest = tasks.register<SealedVerificationTask>("installerFixt
     sealedInputs.include("packaging/tests/installer_fixture.py", "packaging/tests/test-installer-fixture.py")
     executableFile.set(validationExecutable("python3"))
     arguments.set(listOf("packaging/tests/test-installer-fixture.py"))
-}
-
-val installerRemovalTest = tasks.register<SealedVerificationTask>("installerRemovalTest") {
-    group = "verification"
-    sealedInputs.include("install.sh", "packaging/tests/test-installer-removal.py")
-    sealedInputs.include("packaging/pyproject.toml", "packaging/uv.lock")
-    executableFile.set(validationExecutable("uv"))
-    arguments.set(listOf("run", "--locked", "--project", "packaging", "python", "packaging/tests/test-installer-removal.py"))
-}
-
-val installationSystemPythonTest = tasks.register<SealedVerificationTask>("installationSystemPythonTest") {
-    group = "verification"
-    description = "Proves offline recovery works with macOS system Python, independently of the development interpreter."
-    sealedInputs.include("packaging/internal/installation/installation-recovery.py", "packaging/internal/installation/installation-lifecycle.py", "packaging/internal/installation/managed_update_journal.py", "packaging/tests/test-installation-recovery.py")
-    sealedInputs.include("kotlin/distribution/contract/src/test/resources/replacement-receipt/*.json")
-    executableFile.set(layout.file(providers.provider { java.io.File("/usr/bin/python3") }))
-    arguments.set(listOf("packaging/tests/test-installation-recovery.py"))
-}
-
-val installationRecoveryTest = tasks.register<SealedVerificationTask>("installationRecoveryTest") {
-    group = "verification"
-    sealedInputs.include("packaging/internal/installation/installation-recovery.py", "packaging/internal/installation/installation-lifecycle.py", "packaging/internal/installation/managed_update_journal.py", "packaging/tests/test-installation-recovery.py")
-    sealedInputs.include("kotlin/distribution/contract/src/test/resources/replacement-receipt/*.json")
-    executableFile.set(validationExecutable("python3"))
-    arguments.set(listOf("packaging/tests/test-installation-recovery.py"))
 }
 
 val localInstallationTest = tasks.register<SealedVerificationTask>("localInstallationTest") {
@@ -631,10 +589,7 @@ val productBuildGate = tasks.register("productBuildGate") {
         "check",
         productGateVersionTest,
         installerFixtureTest,
-        installationRecoveryTest,
-        installationSystemPythonTest,
         localInstallationTest,
-        installerRemovalTest,
         installedProductTest,
         testCheckoutInstaller,
         installerEntrypointTest,
@@ -657,10 +612,7 @@ val sourceValidationGate = tasks.register("sourceValidationGate") {
         "check",
         productGateVersionTest,
         installerFixtureTest,
-        installationRecoveryTest,
-        installationSystemPythonTest,
         localInstallationTest,
-        installerRemovalTest,
         testCheckoutInstaller,
         installerEntrypointTest,
         "verifyKastArchitecture",

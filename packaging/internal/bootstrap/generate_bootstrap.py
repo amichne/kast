@@ -22,62 +22,17 @@ PACKAGING = INTERNAL.parent
 REPOSITORY = PACKAGING.parent
 
 SOURCE_PATHS = {
-    "bootstrap_entry.py": "bootstrap/bootstrap_entry.py",
     "composed_host.py": "composition/composed_host.py",
     "composition_descriptors.py": "composition/composition_descriptors.py",
     "composition_graph.py": "composition/composition_graph.py",
     "composition_index.py": "composition/composition_index.py",
     "composition_platform.py": "composition/composition_platform.py",
-    "composition_recipe.py": "composition/composition_recipe.py",
     "composition_native.py": "composition/composition_native.py",
+    "composition_recipe.py": "composition/composition_recipe.py",
     "composed_host_probe.py": "verification/composed_host_probe.py",
-    "immutable_store.py": "installation/immutable_store.py",
-    "install-candidate.sh": "bootstrap/install-candidate.sh",
-    "installation-lifecycle.py": "installation/installation-lifecycle.py",
-    "installation-recovery.py": "installation/installation-recovery.py",
-    "managed_installation.py": "installation/managed_installation.py",
-    "managed_installation.py.lock": "installation/managed_installation.py.lock",
-    "managed_product.py": "product/managed_product.py",
-    "managed_product_installation.py": "product/managed_product_installation.py",
-    "managed_product_removal.py": "product/managed_product_removal.py",
-    "managed_release.py": "installation/managed_release.py",
-    "managed_update_contract.py": "installation/managed_update_contract.py",
-    "managed_update_journal.py": "installation/managed_update_journal.py",
-    "private_interpreter.py": "bootstrap/private_interpreter.py",
-    "product_state_removal.py": "product/product_state_removal.py",
-    "product_removal_recovery.py": "product/product_removal_recovery.py",
     "runtime_archive.py": "runtime/runtime_archive.py",
     "runtime_base.py": "runtime/runtime_base.py",
 }
-
-SOURCES = (
-    "bootstrap_entry.py",
-    "private_interpreter.py",
-    "managed_installation.py",
-    "managed_release.py",
-    "managed_product.py",
-    "managed_product_installation.py",
-    "managed_product_removal.py",
-    "immutable_store.py",
-    "product_removal_recovery.py",
-    "product_state_removal.py",
-    "managed_update_contract.py",
-    "managed_update_journal.py",
-    "installation-recovery.py",
-    "installation-lifecycle.py",
-    "composed_bundle.py",
-    "composition_platform.py",
-    "managed_headless.py",
-    "runtime_archive.py",
-    "runtime_base.py",
-)
-# Embedded modules are also retained for offline lifecycle dispatch. These are
-# projections of one membership contract, not independent consumer inventories.
-RETAINED = (
-    "install-candidate.sh",
-    "managed_installation.py.lock",
-)
-FIXED = ("managed-install-v1",)
 
 
 def validate_members(names: Iterable[str]) -> tuple[str, ...]:
@@ -86,26 +41,17 @@ def validate_members(names: Iterable[str]) -> tuple[str, ...]:
         not name or Path(name).name != name or name in {".", ".."} or "\\" in name
         for name in members
     ):
-        raise ValueError("duplicate or unsafe installer support member")
+        raise ValueError("duplicate or unsafe recipe member")
     return members
 
 
-def support_files() -> tuple[tuple[str, Path], ...]:
-    names = validate_members((*SOURCES, *RETAINED, *FIXED))
-    files = tuple((name, source_file(name)) for name in names)
-    if any(path.is_symlink() or not path.is_file() for _, path in files):
-        raise ValueError("missing installer support member")
-    return files
-
-
 def source_file(name: str) -> Path:
-    # These two embedded assembly modules retain repository-relative paths.
-    # Moving them needs a separately authorized bootstrap-byte change.
-    if name in FIXED or name in {"composed_bundle.py", "managed_headless.py", "uv.lock"}:
+    # These recipe inputs stay at the packaging root; the rest live in their family directories.
+    if name in {"composed_bundle.py", "managed_headless.py", "uv.lock"}:
         return PACKAGING / name
     relative = SOURCE_PATHS.get(name)
     if relative is None:
-        raise ValueError("unknown installer source member")
+        raise ValueError("unknown recipe source member")
     return INTERNAL / relative
 
 
@@ -120,39 +66,6 @@ def stage_recipe(destination: Path) -> None:
     destination.mkdir()
     for name, source in files:
         _ = (destination / name).write_bytes(source.read_bytes())
-
-
-def check_support(destination: Path) -> bool:
-    files = support_files()
-    return (
-        destination.is_dir()
-        and not destination.is_symlink()
-        and {path.name for path in destination.iterdir()} == {name for name, _ in files}
-        and all(
-            (destination / name).is_file()
-            and not (destination / name).is_symlink()
-            and (destination / name).read_bytes() == source.read_bytes()
-            for name, source in files
-        )
-    )
-
-
-def stage_support(destination: Path) -> None:
-    files = support_files()
-    permitted = {name for name, _ in files}
-    if destination.is_symlink() or (
-        destination.exists()
-        and any(
-            path.name not in permitted or path.is_symlink() or not path.is_file()
-            for path in destination.iterdir()
-        )
-    ):
-        raise ValueError("foreign installer support member")
-    destination.mkdir(parents=True, exist_ok=True)
-    for name, source in files:
-        _ = (destination / name).write_bytes(source.read_bytes())
-    if not check_support(destination):
-        raise ValueError("installer support projection changed")
 
 
 def render() -> bytes:
@@ -174,13 +87,7 @@ def render() -> bytes:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     _ = parser.add_argument("--check", action="store_true")
-    _ = parser.add_argument("--support-directory", type=Path)
     args = parser.parse_args()
-    if args.support_directory is not None:
-        if args.check:
-            return 0 if check_support(args.support_directory) else 1
-        stage_support(args.support_directory)
-        return 0
     destination = REPOSITORY / "install.sh"
     expected = render()
     if args.check:

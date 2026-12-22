@@ -57,7 +57,7 @@ type productReference struct {
 	SchemaVersion         int     `json:"schemaVersion"`
 }
 
-// installationManifest is InstallationManifest in managed_product_installation.py, which the JVM admits.
+// installationManifest is the payload manifest, installation.json, which the JVM admits as BundledManifest.
 type installationManifest struct {
 	InstallationRoot  string        `json:"installationRoot"`
 	StateRoot         string        `json:"stateRoot"`

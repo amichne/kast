@@ -2,7 +2,7 @@
 
 `baseline` decodes `config/ci/acceptance-baseline.json` and, with `--github-output`, exposes its
 fields to later workflow steps. `admit` checks the downloaded baseline against that pin and the
-producing run's jobs, requires each of its runtimes to record the pinned platform build, then downloads and admits the pinned private interpreter for one target.
+producing run's jobs, and requires each of its runtimes to record the pinned platform build.
 The pin is reviewed in a pull request; changing the baseline is a one-file source change.
 """
 
@@ -27,8 +27,6 @@ class Failure(StrEnum):
     PIN_UNREADABLE = "PIN_UNREADABLE"
     PIN_INVALID = "PIN_INVALID"
     BASELINE_REJECTED = "BASELINE_REJECTED"
-    INTERPRETER_TRANSFER_REJECTED = "INTERPRETER_TRANSFER_REJECTED"
-    UNKNOWN_TARGET = "UNKNOWN_TARGET"
 
 
 class Rejected(Exception):
@@ -116,11 +114,10 @@ def admit_platform_build(pin: BaselinePin, payload: Path, runtimes: tuple[str, .
             )
 
 
-def admit(pin: BaselinePin, target: str, baseline: Path, build: Path) -> None:
-    """Admit the downloaded baseline's provenance, then the pinned private interpreter for one target."""
-    sys.path[:0] = [str(ROOT / ".github/scripts/release"), str(ROOT / "packaging/internal/bootstrap"), str(ROOT / "packaging")]
+def admit(pin: BaselinePin, baseline: Path) -> None:
+    """Admit the downloaded baseline's provenance and recorded platform build."""
+    sys.path[:0] = [str(ROOT / ".github/scripts/release"), str(ROOT / "packaging")]
     import product_candidate  # noqa: PLC0415 - resolved from the release scripts above
-    from private_interpreter import DEPENDENCY_URL, PINS, PrivateInterpreter  # noqa: PLC0415
 
     producer = product_candidate.product.ProductProducer(pin.run_id, pin.run_attempt, WORKFLOW)
     route = f"repos/amichne/kast/actions/runs/{pin.run_id}/attempts/{pin.run_attempt}/jobs?per_page=100"
@@ -133,18 +130,6 @@ def admit(pin: BaselinePin, target: str, baseline: Path, build: Path) -> None:
     if isinstance(admitted, product_candidate.candidate.Failure):
         raise Rejected(Failure.BASELINE_REJECTED, admitted.value)
     admit_platform_build(pin, baseline / "payload", tuple(item.runtime.name for item in admitted.targets))
-    interpreter = next((item for item in PINS if item.target == target), None)
-    if interpreter is None:
-        raise Rejected(Failure.UNKNOWN_TARGET, target)
-    source = product_candidate.product.HttpReleaseSource()
-    for url, name, limit in (
-        (interpreter.url, "private-python.tar.gz", 268435456),
-        (DEPENDENCY_URL, "defusedxml.whl", 1048576),
-    ):
-        result = source.download(url, build / name, limit)
-        if isinstance(result, product_candidate.product.TRANSFER_REJECTIONS):
-            raise Rejected(Failure.INTERPRETER_TRANSFER_REJECTED, product_candidate.product.transfer(result).cause.value)
-    PrivateInterpreter.admit(build / "private-python.tar.gz", build / "defusedxml.whl", interpreter.target)
 
 
 def main(arguments: list[str] | None = None) -> int:
@@ -152,10 +137,8 @@ def main(arguments: list[str] | None = None) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     baseline = commands.add_parser("baseline", help="decode the pin and optionally expose it to GitHub Actions")
     baseline.add_argument("--github-output", type=Path)
-    admission = commands.add_parser("admit", help="admit the downloaded baseline and the private interpreter")
-    admission.add_argument("--target", required=True)
+    admission = commands.add_parser("admit", help="admit the downloaded baseline")
     admission.add_argument("--baseline", type=Path, default=ROOT / "build/product-baseline")
-    admission.add_argument("--build", type=Path, default=ROOT / "build")
     parsed = parser.parse_args(arguments)
     try:
         pin = read_pin()
@@ -164,7 +147,7 @@ def main(arguments: list[str] | None = None) -> int:
             if parsed.github_output is not None:
                 write_outputs(pin, parsed.github_output)
         else:
-            admit(pin, parsed.target, parsed.baseline, parsed.build)
+            admit(pin, parsed.baseline)
     except Rejected as rejection:
         print(f"acceptance-inputs: {rejection}", file=sys.stderr)
         return 1

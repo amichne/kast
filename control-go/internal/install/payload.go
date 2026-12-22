@@ -16,7 +16,7 @@ const (
 )
 
 // admitPayload proves that the installed files are exactly the recorded ones, before this process runs any of them.
-// activate in managed_product_installation.py records every file beneath these directories.
+// An activation records every file beneath these directories.
 func admitPayload(installation string) error {
 	damaged := func(detail string) error { return reject(InstallationDamaged, "%s", detail) }
 	if resolved, err := filepath.EvalSymlinks(installation); err != nil || resolved != installation {

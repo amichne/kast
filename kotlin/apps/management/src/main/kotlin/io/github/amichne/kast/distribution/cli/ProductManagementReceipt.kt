@@ -48,35 +48,13 @@ internal data class ProductManagementReceipt(
 
 internal fun validManagementProduct(root: Path, receipt: ManagementReceipt): Boolean {
     val installation = ManagementRoot.of(root).management.installation
-    if (java.nio.file.Files.notExists(installation, java.nio.file.LinkOption.NOFOLLOW_LINKS))
-        return validRetiredProduct(root, receipt)
     val platform =
         when (val current = ContainerPlatform.current()) {
             is Refinement.Rejected -> return false
             is Refinement.Refined -> current.value
         }
     return when (val selected = InstalledProductSelection.read(installation, platform)) {
-        is Refinement.Rejected -> validRetiredProduct(root, receipt)
+        is Refinement.Rejected -> false
         is Refinement.Refined -> selected.value.reference == receipt.product
     }
 }
-
-/** The existing uninstall journal remains authoritative after its exact Control payload has gone. */
-private fun validRetiredProduct(root: Path, receipt: ManagementReceipt): Boolean =
-    try {
-        val journal = readUninstallRetirement(root)
-        requireUninstallRetirement(root, receipt)
-        val payload = ManagementRoot.of(root).management.installation
-        val retired =
-            java.nio.file.Files.notExists(payload, java.nio.file.LinkOption.NOFOLLOW_LINKS) ||
-                (journal.productRemoval?.phase == ProductRemovalPhase.PREPARED &&
-                    payload.toRealPath() == payload &&
-                    uninstallFilesystemIdentity(payload) == journal.controlIdentity)
-        journal.type != UninstallRetirementType.REMOVAL_REQUESTED && journal.product == receipt.product && retired
-    } catch (_: ManagementRejected) {
-        false
-    } catch (_: java.io.IOException) {
-        false
-    } catch (_: SecurityException) {
-        false
-    }
