@@ -157,8 +157,9 @@ Usage: kast VERB, for the agent commands below. Every command prints its answer 
       --path N prints the Nth printed path in full, one step per line. --findings prints where the paths stop,
       without the paths. Both select the text reply only: --json prints Kast's report unchanged.
   kast check PATH [--max-diagnostics N]
-      Read the compiler diagnostics of a file, or of every file below a directory, with `kast diagnostic check`.
-      Use . for the workspace root. An empty answer that is not complete does not show that the path is clean.
+      Read the compiler diagnostics of a Kotlin file, or of every Kotlin file below a directory, with
+      `kast diagnostic check`. Java files are not checked. Each finding names its file and line. Use . for the
+      workspace root. An empty answer that is not complete does not show that the path is clean.
 
 Advanced: `kast recipe COMMAND` runs these and every command above. Prefer the verbs above.
   kast recipe collect QUERY_FLAGS...
@@ -851,35 +852,39 @@ cmd_callers() {
 LOCATED_SYMBOL=$(printf '%s\n' "$SYMBOL" |
     sed 's/file: \.location\.file,$/file: .location.file, start: .location.range.start_inclusive,/')
 
+# awk: line_of(PATH, START) is the 1-based line of the file that holds UTF-16 offset START, or empty for a file that
+# this checkout cannot read, such as a library, or a START past its end.
+LINE_OF='function load(path,   text, plain, continuation, supplementary, position, n) {
+    if (path in lines) return
+    position = 0; n = 0
+    while ((getline text < path) > 0) {
+        if (n == 0) sub(/^\357\273\277/, "", text)
+        sub(/\r$/, "", text)
+        n++; offset[path, n] = position
+        plain = text; continuation = gsub(/[\200-\277]/, "", plain)
+        plain = text; supplementary = gsub(/[\360-\367]/, "", plain)
+        position += length(text) - continuation + supplementary + 1
+    }
+    close(path)
+    lines[path] = n; size[path] = position
+}
+function line_of(path, start,    low, high, middle) {
+    load(path)
+    if (lines[path] == 0 || start + 0 > size[path]) return ""
+    low = 1; high = lines[path]
+    while (low < high) {
+        middle = int((low + high + 1) / 2)
+        if (offset[path, middle] <= start + 0) low = middle; else high = middle - 1
+    }
+    return low
+}
+'
+
 # A collected document with "line" after each row's "file" and "start": the 1-based line that holds the start.
 # A row whose file this checkout cannot read, such as a library, or whose start is past its end keeps no line.
 # Paths that hold a quote or backslash never reach this text; Kast's encoder writes "start" as a bare integer.
 add_row_lines() {
-    LC_ALL=C awk '
-        function load(path,   text, plain, continuation, supplementary, position, n) {
-            if (path in lines) return
-            position = 0; n = 0
-            while ((getline text < path) > 0) {
-                if (n == 0) sub(/^\357\273\277/, "", text)
-                sub(/\r$/, "", text)
-                n++; offset[path, n] = position
-                plain = text; continuation = gsub(/[\200-\277]/, "", plain)
-                plain = text; supplementary = gsub(/[\360-\367]/, "", plain)
-                position += length(text) - continuation + supplementary + 1
-            }
-            close(path)
-            lines[path] = n; size[path] = position
-        }
-        function line_of(path, start,    low, high, middle) {
-            load(path)
-            if (lines[path] == 0 || start + 0 > size[path]) return ""
-            low = 1; high = lines[path]
-            while (low < high) {
-                middle = int((low + high + 1) / 2)
-                if (offset[path, middle] <= start + 0) low = middle; else high = middle - 1
-            }
-            return low
-        }
+    LC_ALL=C awk "$LINE_OF"'
         {
             out = ""; rest = $0
             while (match(rest, /"file":"[^"\\]*","start":[0-9]+/)) {
@@ -940,6 +945,30 @@ CHECK='([] + (if .type != "COMPLETE" or .document.status != "COMPLETE" then ["PA
   + (if .document.qualification then {qualification: .document.qualification} else {} end)
   + (if .document.live then {live: .document.live} else {} end)'
 
+# A check document with "line" after each finding's "file": the 1-based line that holds the start of its range. Kast
+# names a workspace file relative to the root in "live", so the line does not depend on the current directory.
+add_finding_lines() {
+    LC_ALL=C awk "$LINE_OF"'
+        {
+            out = ""; rest = $0; root = ""
+            if (match(rest, /"live":[{]"root":"[^"\\]*"/)) {
+                root = substr(rest, RSTART, RLENGTH - 1); sub(/^"live":[{]"root":"/, "", root); sub(/\/$/, "", root)
+                root = root "/"
+            }
+            while (match(rest, /"file":"[^"\\]*","range":[{]"start_inclusive":[0-9]+/)) {
+                found = substr(rest, RSTART, RLENGTH)
+                before = substr(rest, 1, RSTART - 1)
+                rest = substr(rest, RSTART + RLENGTH)
+                cut = index(found, ",\"range\":")
+                path = substr(found, 9, cut - 10)
+                start = found; sub(/^.*:/, "", start)
+                line = line_of((path ~ /^\// ? "" : root) path, start)
+                out = out before substr(found, 1, cut - 1) (line == "" ? "" : ",\"line\":" line) substr(found, cut)
+            }
+            print out rest
+        }'
+}
+
 cmd_check() {
     [ -n "${1:-}" ] || usage
     case "$1" in --*) usage ;; esac
@@ -951,7 +980,8 @@ cmd_check() {
         *) usage ;;
     esac
     status=0
-    kast_json diagnostic check --path "$path" "$@" --jq "$CHECK" || status=$?
+    report=$(kast_json diagnostic check --path "$path" "$@" --jq "$CHECK") || status=$?
+    if [ -n "$report" ]; then printf '%s\n' "$report" | add_finding_lines; fi
     return "$status"
 }
 
@@ -2197,6 +2227,8 @@ function plural(count, one, many) { return count " " (count + 0 == 1 ? one : man
 function render(root,    type) {
     type = str(root, "type")
     if (type == "RECIPE_REJECTED") refused(root)
+    else if (type == "REJECTED_DOCUMENT" && str(get(root, "document"), "operation") == "diagnostic.check" \
+        && str(get(root, "document"), "reason") == "SCOPE_EMPTY") no_kotlin()
     else if (get(root, "completeness") && get(root, "changed") && get(root, "removed")) affected(root)
     else if (get(root, "completeness") && get(root, "callers")) callers_report(root)
     else if (get(root, "completeness") && get(root, "diagnostics")) checked(root)
@@ -2887,6 +2919,12 @@ function affected_removed(e,    head, tail, unchecked, list, j) {
     for (j = 1; j <= C[list]; j++) print "  - " V[E[list, j]] " (test)"
 }
 
+# A diagnostic check of a path that exists but holds no Kotlin file, such as a Java file.
+function no_kotlin() {
+    print "Diagnostics: refused (SCOPE_EMPTY). The path has no Kotlin source file."
+    print "kast check does not support Java. To check Java files, run the Gradle build."
+}
+
 # A diagnostic check: its completeness and its findings, then the files it read.
 function checked(root,    v, list, i, d, location, coverage) {
     v = get(root, "completeness")
@@ -2895,12 +2933,13 @@ function checked(root,    v, list, i, d, location, coverage) {
     for (i = 1; i <= C[list]; i++) {
         d = E[list, i]
         location = get(d, "location")
-        print "- " str(d, "severity") " " str(d, "code") " at " str(location, "file") ", UTF-16 offset " \
-            str(get(location, "range"), "start_inclusive") ": " str(d, "message")
+        print "- " str(d, "severity") " " str(d, "code") " at " str(location, "file") \
+            (present(location, "line") ? ":" str(location, "line") \
+                : ", UTF-16 offset " str(get(location, "range"), "start_inclusive")) ": " str(d, "message")
     }
     coverage = get(root, "coverage")
     if (coverage && T[coverage] == "o")
-        print "Files analyzed: " str(coverage, "files_analyzed") (present(coverage, "files_discovered") ? " of " str(coverage, "files_discovered") : "") "."
+        print "Kotlin files analyzed: " str(coverage, "files_analyzed") (present(coverage, "files_discovered") ? " of " str(coverage, "files_discovered") : "") ". Java files are not checked."
     if (str(v, "state") != "COMPLETE") print "An answer that is not complete does not show that the path is clean."
 }
 
