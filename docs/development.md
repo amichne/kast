@@ -652,6 +652,8 @@ KAST_SEMANTIC_FIXTURES=true mise run gradle verifyKotlinSemanticInventory verify
 
 The first task audits the bundled Kotlin plugin against the coverage pin in `config/kotlin-semantic-coverage/pin.toml`.
 A new plugin fails with `DISTRIBUTION_CHANGED` until that pin names it.
+Refresh the pin with `mise run semantic-pin-refresh`. The [refresh procedure](../config/kotlin-semantic-coverage/README.md#refresh-the-pin) names its inputs.
+Do not copy the vendored files by hand.
 The [coverage inventory guide](../config/kotlin-semantic-coverage/README.md) describes the pin and its evidence.
 The second task requires every declared semantic case to pass.
 A run with skipped fixtures supplies no compiler behavior evidence.

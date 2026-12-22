@@ -19,7 +19,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /**
- * Compile-only contract for the exact public IDEA 262 signal APIs characterized by epoch-signal policy.
+ * Compile-only contract for the exact public IDEA signal APIs characterized by epoch-signal policy.
  *
  * The bytecode characterization task does not invoke this adapter. It reads the class resource and verifies the exact
  * constant-pool owners and members without manufacturing a live IDE project.

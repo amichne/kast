@@ -2,12 +2,12 @@
   "SPDXID" : "SPDXRef-DOCUMENT",
   "spdxVersion" : "SPDX-2.3",
   "creationInfo" : {
-    "created" : "2026-07-17T14:41:45Z",
+    "created" : "2026-11-11T20:56:45Z",
     "creators" : [ "Tool: spdx-gradle-plugin", "Organization: JetBrains s.r.o." ]
   },
   "name" : "kotlin-compiler-fir-for-ide",
   "dataLicense" : "CC0-1.0",
-  "documentNamespace" : "https://www.jetbrains.com/spdxdocs/a5d3377c-da10-4f09-810b-aa60116a0308",
+  "documentNamespace" : "https://www.jetbrains.com/spdxdocs/90d49604-f94f-4114-8748-74046583d73a",
   "packages" : [ {
     "SPDXID" : "SPDXRef-gnrtd0",
     "copyrightText" : "NOASSERTION",
@@ -18,9 +18,9 @@
     "licenseDeclared" : "NOASSERTION",
     "licenseInfoFromFiles" : [ ],
     "name" : "kotlin-compiler-fir-for-ide",
-    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.4.20-ij262-34#kotlin-compiler-fir-for-ide[:prepare:ide-plugin-dependencies:kotlin-compiler-fir-for-ide]",
+    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.5.0-ij263-59#kotlin-compiler-fir-for-ide[:prepare:ide-plugin-dependencies:kotlin-compiler-fir-for-ide]",
     "supplier" : "Organization: JetBrains s.r.o.",
-    "versionInfo" : "2.4.20-ij262-34"
+    "versionInfo" : "2.5.0-ij263-59"
   }, {
     "SPDXID" : "SPDXRef-gnrtd1",
     "copyrightText" : "NOASSERTION",
@@ -31,9 +31,9 @@
     "licenseDeclared" : "NOASSERTION",
     "licenseInfoFromFiles" : [ ],
     "name" : "cones",
-    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.4.20-ij262-34#cones[:compiler:fir:cones]",
+    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.5.0-ij263-59#cones[:compiler:fir:cones]",
     "supplier" : "Organization: JetBrains s.r.o.",
-    "versionInfo" : "2.4.20-ij262-34"
+    "versionInfo" : "2.5.0-ij263-59"
   }, {
     "SPDXID" : "SPDXRef-gnrtd2",
     "copyrightText" : "NOASSERTION",
@@ -44,9 +44,9 @@
     "licenseDeclared" : "NOASSERTION",
     "licenseInfoFromFiles" : [ ],
     "name" : "providers",
-    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.4.20-ij262-34#providers[:compiler:fir:providers]",
+    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.5.0-ij263-59#providers[:compiler:fir:providers]",
     "supplier" : "Organization: JetBrains s.r.o.",
-    "versionInfo" : "2.4.20-ij262-34"
+    "versionInfo" : "2.5.0-ij263-59"
   }, {
     "SPDXID" : "SPDXRef-gnrtd3",
     "copyrightText" : "NOASSERTION",
@@ -57,9 +57,9 @@
     "licenseDeclared" : "NOASSERTION",
     "licenseInfoFromFiles" : [ ],
     "name" : "semantics",
-    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.4.20-ij262-34#semantics[:compiler:fir:semantics]",
+    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.5.0-ij263-59#semantics[:compiler:fir:semantics]",
     "supplier" : "Organization: JetBrains s.r.o.",
-    "versionInfo" : "2.4.20-ij262-34"
+    "versionInfo" : "2.5.0-ij263-59"
   }, {
     "SPDXID" : "SPDXRef-gnrtd4",
     "copyrightText" : "NOASSERTION",
@@ -70,9 +70,9 @@
     "licenseDeclared" : "NOASSERTION",
     "licenseInfoFromFiles" : [ ],
     "name" : "resolve",
-    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.4.20-ij262-34#resolve[:compiler:fir:resolve]",
+    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.5.0-ij263-59#resolve[:compiler:fir:resolve]",
     "supplier" : "Organization: JetBrains s.r.o.",
-    "versionInfo" : "2.4.20-ij262-34"
+    "versionInfo" : "2.5.0-ij263-59"
   }, {
     "SPDXID" : "SPDXRef-gnrtd5",
     "copyrightText" : "NOASSERTION",
@@ -83,9 +83,9 @@
     "licenseDeclared" : "NOASSERTION",
     "licenseInfoFromFiles" : [ ],
     "name" : "fir-serialization",
-    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.4.20-ij262-34#fir-serialization[:compiler:fir:fir-serialization]",
+    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.5.0-ij263-59#fir-serialization[:compiler:fir:fir-serialization]",
     "supplier" : "Organization: JetBrains s.r.o.",
-    "versionInfo" : "2.4.20-ij262-34"
+    "versionInfo" : "2.5.0-ij263-59"
   }, {
     "SPDXID" : "SPDXRef-gnrtd6",
     "copyrightText" : "NOASSERTION",
@@ -96,9 +96,9 @@
     "licenseDeclared" : "NOASSERTION",
     "licenseInfoFromFiles" : [ ],
     "name" : "fir-deserialization",
-    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.4.20-ij262-34#fir-deserialization[:compiler:fir:fir-deserialization]",
+    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.5.0-ij263-59#fir-deserialization[:compiler:fir:fir-deserialization]",
     "supplier" : "Organization: JetBrains s.r.o.",
-    "versionInfo" : "2.4.20-ij262-34"
+    "versionInfo" : "2.5.0-ij263-59"
   }, {
     "SPDXID" : "SPDXRef-gnrtd7",
     "copyrightText" : "NOASSERTION",
@@ -109,9 +109,9 @@
     "licenseDeclared" : "NOASSERTION",
     "licenseInfoFromFiles" : [ ],
     "name" : "plugin-utils",
-    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.4.20-ij262-34#plugin-utils[:compiler:fir:plugin-utils]",
+    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.5.0-ij263-59#plugin-utils[:compiler:fir:plugin-utils]",
     "supplier" : "Organization: JetBrains s.r.o.",
-    "versionInfo" : "2.4.20-ij262-34"
+    "versionInfo" : "2.5.0-ij263-59"
   }, {
     "SPDXID" : "SPDXRef-gnrtd8",
     "copyrightText" : "NOASSERTION",
@@ -122,9 +122,9 @@
     "licenseDeclared" : "NOASSERTION",
     "licenseInfoFromFiles" : [ ],
     "name" : "tree",
-    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.4.20-ij262-34#tree[:compiler:fir:tree]",
+    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.5.0-ij263-59#tree[:compiler:fir:tree]",
     "supplier" : "Organization: JetBrains s.r.o.",
-    "versionInfo" : "2.4.20-ij262-34"
+    "versionInfo" : "2.5.0-ij263-59"
   }, {
     "SPDXID" : "SPDXRef-gnrtd9",
     "copyrightText" : "NOASSERTION",
@@ -135,9 +135,9 @@
     "licenseDeclared" : "NOASSERTION",
     "licenseInfoFromFiles" : [ ],
     "name" : "fir-jvm",
-    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.4.20-ij262-34#fir-jvm[:compiler:fir:fir-jvm]",
+    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.5.0-ij263-59#fir-jvm[:compiler:fir:fir-jvm]",
     "supplier" : "Organization: JetBrains s.r.o.",
-    "versionInfo" : "2.4.20-ij262-34"
+    "versionInfo" : "2.5.0-ij263-59"
   }, {
     "SPDXID" : "SPDXRef-gnrtd10",
     "copyrightText" : "NOASSERTION",
@@ -148,9 +148,9 @@
     "licenseDeclared" : "NOASSERTION",
     "licenseInfoFromFiles" : [ ],
     "name" : "fir-js",
-    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.4.20-ij262-34#fir-js[:compiler:fir:fir-js]",
+    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.5.0-ij263-59#fir-js[:compiler:fir:fir-js]",
     "supplier" : "Organization: JetBrains s.r.o.",
-    "versionInfo" : "2.4.20-ij262-34"
+    "versionInfo" : "2.5.0-ij263-59"
   }, {
     "SPDXID" : "SPDXRef-gnrtd11",
     "copyrightText" : "NOASSERTION",
@@ -161,9 +161,9 @@
     "licenseDeclared" : "NOASSERTION",
     "licenseInfoFromFiles" : [ ],
     "name" : "fir-native",
-    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.4.20-ij262-34#fir-native[:compiler:fir:fir-native]",
+    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.5.0-ij263-59#fir-native[:compiler:fir:fir-native]",
     "supplier" : "Organization: JetBrains s.r.o.",
-    "versionInfo" : "2.4.20-ij262-34"
+    "versionInfo" : "2.5.0-ij263-59"
   }, {
     "SPDXID" : "SPDXRef-gnrtd12",
     "copyrightText" : "NOASSERTION",
@@ -174,9 +174,9 @@
     "licenseDeclared" : "NOASSERTION",
     "licenseInfoFromFiles" : [ ],
     "name" : "raw-fir.common",
-    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.4.20-ij262-34#raw-fir.common[:compiler:fir:raw-fir:raw-fir.common]",
+    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.5.0-ij263-59#raw-fir.common[:compiler:fir:raw-fir:raw-fir.common]",
     "supplier" : "Organization: JetBrains s.r.o.",
-    "versionInfo" : "2.4.20-ij262-34"
+    "versionInfo" : "2.5.0-ij263-59"
   }, {
     "SPDXID" : "SPDXRef-gnrtd13",
     "copyrightText" : "NOASSERTION",
@@ -187,9 +187,9 @@
     "licenseDeclared" : "NOASSERTION",
     "licenseInfoFromFiles" : [ ],
     "name" : "psi2fir",
-    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.4.20-ij262-34#psi2fir[:compiler:fir:raw-fir:psi2fir]",
+    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.5.0-ij263-59#psi2fir[:compiler:fir:raw-fir:psi2fir]",
     "supplier" : "Organization: JetBrains s.r.o.",
-    "versionInfo" : "2.4.20-ij262-34"
+    "versionInfo" : "2.5.0-ij263-59"
   }, {
     "SPDXID" : "SPDXRef-gnrtd14",
     "copyrightText" : "NOASSERTION",
@@ -200,9 +200,9 @@
     "licenseDeclared" : "NOASSERTION",
     "licenseInfoFromFiles" : [ ],
     "name" : "checkers",
-    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.4.20-ij262-34#checkers[:compiler:fir:checkers]",
+    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.5.0-ij263-59#checkers[:compiler:fir:checkers]",
     "supplier" : "Organization: JetBrains s.r.o.",
-    "versionInfo" : "2.4.20-ij262-34"
+    "versionInfo" : "2.5.0-ij263-59"
   }, {
     "SPDXID" : "SPDXRef-gnrtd15",
     "copyrightText" : "NOASSERTION",
@@ -213,9 +213,9 @@
     "licenseDeclared" : "NOASSERTION",
     "licenseInfoFromFiles" : [ ],
     "name" : "checkers.jvm",
-    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.4.20-ij262-34#checkers.jvm[:compiler:fir:checkers:checkers.jvm]",
+    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.5.0-ij263-59#checkers.jvm[:compiler:fir:checkers:checkers.jvm]",
     "supplier" : "Organization: JetBrains s.r.o.",
-    "versionInfo" : "2.4.20-ij262-34"
+    "versionInfo" : "2.5.0-ij263-59"
   }, {
     "SPDXID" : "SPDXRef-gnrtd16",
     "copyrightText" : "NOASSERTION",
@@ -226,9 +226,9 @@
     "licenseDeclared" : "NOASSERTION",
     "licenseInfoFromFiles" : [ ],
     "name" : "checkers.js",
-    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.4.20-ij262-34#checkers.js[:compiler:fir:checkers:checkers.js]",
+    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.5.0-ij263-59#checkers.js[:compiler:fir:checkers:checkers.js]",
     "supplier" : "Organization: JetBrains s.r.o.",
-    "versionInfo" : "2.4.20-ij262-34"
+    "versionInfo" : "2.5.0-ij263-59"
   }, {
     "SPDXID" : "SPDXRef-gnrtd17",
     "copyrightText" : "NOASSERTION",
@@ -239,9 +239,9 @@
     "licenseDeclared" : "NOASSERTION",
     "licenseInfoFromFiles" : [ ],
     "name" : "checkers.native",
-    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.4.20-ij262-34#checkers.native[:compiler:fir:checkers:checkers.native]",
+    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.5.0-ij263-59#checkers.native[:compiler:fir:checkers:checkers.native]",
     "supplier" : "Organization: JetBrains s.r.o.",
-    "versionInfo" : "2.4.20-ij262-34"
+    "versionInfo" : "2.5.0-ij263-59"
   }, {
     "SPDXID" : "SPDXRef-gnrtd18",
     "copyrightText" : "NOASSERTION",
@@ -252,9 +252,9 @@
     "licenseDeclared" : "NOASSERTION",
     "licenseInfoFromFiles" : [ ],
     "name" : "checkers.wasm",
-    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.4.20-ij262-34#checkers.wasm[:compiler:fir:checkers:checkers.wasm]",
+    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.5.0-ij263-59#checkers.wasm[:compiler:fir:checkers:checkers.wasm]",
     "supplier" : "Organization: JetBrains s.r.o.",
-    "versionInfo" : "2.4.20-ij262-34"
+    "versionInfo" : "2.5.0-ij263-59"
   }, {
     "SPDXID" : "SPDXRef-gnrtd19",
     "copyrightText" : "NOASSERTION",
@@ -265,9 +265,9 @@
     "licenseDeclared" : "NOASSERTION",
     "licenseInfoFromFiles" : [ ],
     "name" : "checkers.web.common",
-    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.4.20-ij262-34#checkers.web.common[:compiler:fir:checkers:checkers.web.common]",
+    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.5.0-ij263-59#checkers.web.common[:compiler:fir:checkers:checkers.web.common]",
     "supplier" : "Organization: JetBrains s.r.o.",
-    "versionInfo" : "2.4.20-ij262-34"
+    "versionInfo" : "2.5.0-ij263-59"
   }, {
     "SPDXID" : "SPDXRef-gnrtd20",
     "copyrightText" : "NOASSERTION",
@@ -278,9 +278,9 @@
     "licenseDeclared" : "NOASSERTION",
     "licenseInfoFromFiles" : [ ],
     "name" : "diagnostic-renderers",
-    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.4.20-ij262-34#diagnostic-renderers[:compiler:fir:diagnostic-renderers]",
+    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.5.0-ij263-59#diagnostic-renderers[:compiler:fir:diagnostic-renderers]",
     "supplier" : "Organization: JetBrains s.r.o.",
-    "versionInfo" : "2.4.20-ij262-34"
+    "versionInfo" : "2.5.0-ij263-59"
   }, {
     "SPDXID" : "SPDXRef-gnrtd21",
     "copyrightText" : "NOASSERTION",
@@ -291,9 +291,9 @@
     "licenseDeclared" : "NOASSERTION",
     "licenseInfoFromFiles" : [ ],
     "name" : "entrypoint",
-    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.4.20-ij262-34#entrypoint[:compiler:fir:entrypoint]",
+    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.5.0-ij263-59#entrypoint[:compiler:fir:entrypoint]",
     "supplier" : "Organization: JetBrains s.r.o.",
-    "versionInfo" : "2.4.20-ij262-34"
+    "versionInfo" : "2.5.0-ij263-59"
   }, {
     "SPDXID" : "SPDXRef-gnrtd22",
     "copyrightText" : "NOASSERTION",
@@ -304,9 +304,9 @@
     "licenseDeclared" : "NOASSERTION",
     "licenseInfoFromFiles" : [ ],
     "name" : "jvm-backend",
-    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.4.20-ij262-34#jvm-backend[:compiler:fir:fir2ir:jvm-backend]",
+    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.5.0-ij263-59#jvm-backend[:compiler:fir:fir2ir:jvm-backend]",
     "supplier" : "Organization: JetBrains s.r.o.",
-    "versionInfo" : "2.4.20-ij262-34"
+    "versionInfo" : "2.5.0-ij263-59"
   }, {
     "SPDXID" : "SPDXRef-gnrtd23",
     "copyrightText" : "NOASSERTION",
@@ -317,9 +317,139 @@
     "licenseDeclared" : "NOASSERTION",
     "licenseInfoFromFiles" : [ ],
     "name" : "fir2ir",
-    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.4.20-ij262-34#fir2ir[:compiler:fir:fir2ir]",
+    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.5.0-ij263-59#fir2ir[:compiler:fir:fir2ir]",
     "supplier" : "Organization: JetBrains s.r.o.",
-    "versionInfo" : "2.4.20-ij262-34"
+    "versionInfo" : "2.5.0-ij263-59"
+  }, {
+    "SPDXID" : "SPDXRef-gnrtd24",
+    "copyrightText" : "NOASSERTION",
+    "description" : "Kotlin Java Direct Compiler Plugin",
+    "downloadLocation" : "NOASSERTION",
+    "filesAnalyzed" : false,
+    "licenseConcluded" : "NOASSERTION",
+    "licenseDeclared" : "NOASSERTION",
+    "licenseInfoFromFiles" : [ ],
+    "name" : "java-direct",
+    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.5.0-ij263-59#java-direct[:compiler:java-direct]",
+    "supplier" : "Organization: JetBrains s.r.o.",
+    "versionInfo" : "2.5.0-ij263-59"
+  }, {
+    "SPDXID" : "SPDXRef-gnrtd25",
+    "copyrightText" : "NOASSERTION",
+    "description" : "",
+    "downloadLocation" : "NOASSERTION",
+    "filesAnalyzed" : false,
+    "licenseConcluded" : "NOASSERTION",
+    "licenseDeclared" : "NOASSERTION",
+    "licenseInfoFromFiles" : [ ],
+    "name" : "backend.common.jvm",
+    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.5.0-ij263-59#backend.common.jvm[:compiler:backend.common.jvm]",
+    "supplier" : "Organization: JetBrains s.r.o.",
+    "versionInfo" : "2.5.0-ij263-59"
+  }, {
+    "SPDXID" : "SPDXRef-gnrtd26",
+    "copyrightText" : "NOASSERTION",
+    "description" : "",
+    "downloadLocation" : "NOASSERTION",
+    "filesAnalyzed" : false,
+    "licenseConcluded" : "NOASSERTION",
+    "licenseDeclared" : "NOASSERTION",
+    "licenseInfoFromFiles" : [ ],
+    "name" : "backend",
+    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.5.0-ij263-59#backend[:compiler:backend]",
+    "supplier" : "Organization: JetBrains s.r.o.",
+    "versionInfo" : "2.5.0-ij263-59"
+  }, {
+    "SPDXID" : "SPDXRef-gnrtd27",
+    "copyrightText" : "NOASSERTION",
+    "description" : "",
+    "downloadLocation" : "NOASSERTION",
+    "filesAnalyzed" : false,
+    "licenseConcluded" : "NOASSERTION",
+    "licenseDeclared" : "NOASSERTION",
+    "licenseInfoFromFiles" : [ ],
+    "name" : "backend.jvm",
+    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.5.0-ij263-59#backend.jvm[:compiler:backend.jvm]",
+    "supplier" : "Organization: JetBrains s.r.o.",
+    "versionInfo" : "2.5.0-ij263-59"
+  }, {
+    "SPDXID" : "SPDXRef-gnrtd28",
+    "copyrightText" : "NOASSERTION",
+    "description" : "",
+    "downloadLocation" : "NOASSERTION",
+    "filesAnalyzed" : false,
+    "licenseConcluded" : "NOASSERTION",
+    "licenseDeclared" : "NOASSERTION",
+    "licenseInfoFromFiles" : [ ],
+    "name" : "backend.jvm.lower",
+    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.5.0-ij263-59#backend.jvm.lower[:compiler:backend.jvm.lower]",
+    "supplier" : "Organization: JetBrains s.r.o.",
+    "versionInfo" : "2.5.0-ij263-59"
+  }, {
+    "SPDXID" : "SPDXRef-gnrtd29",
+    "copyrightText" : "NOASSERTION",
+    "description" : "",
+    "downloadLocation" : "NOASSERTION",
+    "filesAnalyzed" : false,
+    "licenseConcluded" : "NOASSERTION",
+    "licenseDeclared" : "NOASSERTION",
+    "licenseInfoFromFiles" : [ ],
+    "name" : "backend.jvm.codegen",
+    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.5.0-ij263-59#backend.jvm.codegen[:compiler:backend.jvm.codegen]",
+    "supplier" : "Organization: JetBrains s.r.o.",
+    "versionInfo" : "2.5.0-ij263-59"
+  }, {
+    "SPDXID" : "SPDXRef-gnrtd30",
+    "copyrightText" : "NOASSERTION",
+    "description" : "",
+    "downloadLocation" : "NOASSERTION",
+    "filesAnalyzed" : false,
+    "licenseConcluded" : "NOASSERTION",
+    "licenseDeclared" : "NOASSERTION",
+    "licenseInfoFromFiles" : [ ],
+    "name" : "backend.jvm.entrypoint",
+    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.5.0-ij263-59#backend.jvm.entrypoint[:compiler:backend.jvm.entrypoint]",
+    "supplier" : "Organization: JetBrains s.r.o.",
+    "versionInfo" : "2.5.0-ij263-59"
+  }, {
+    "SPDXID" : "SPDXRef-gnrtd31",
+    "copyrightText" : "NOASSERTION",
+    "description" : "",
+    "downloadLocation" : "NOASSERTION",
+    "filesAnalyzed" : false,
+    "licenseConcluded" : "NOASSERTION",
+    "licenseDeclared" : "NOASSERTION",
+    "licenseInfoFromFiles" : [ ],
+    "name" : "ir.serialization.jvm",
+    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.5.0-ij263-59#ir.serialization.jvm[:compiler:ir.serialization.jvm]",
+    "supplier" : "Organization: JetBrains s.r.o.",
+    "versionInfo" : "2.5.0-ij263-59"
+  }, {
+    "SPDXID" : "SPDXRef-gnrtd32",
+    "copyrightText" : "NOASSERTION",
+    "description" : "",
+    "downloadLocation" : "NOASSERTION",
+    "filesAnalyzed" : false,
+    "licenseConcluded" : "NOASSERTION",
+    "licenseDeclared" : "NOASSERTION",
+    "licenseInfoFromFiles" : [ ],
+    "name" : "deserialization",
+    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.5.0-ij263-59#deserialization[:core:deserialization]",
+    "supplier" : "Organization: JetBrains s.r.o.",
+    "versionInfo" : "2.5.0-ij263-59"
+  }, {
+    "SPDXID" : "SPDXRef-gnrtd33",
+    "copyrightText" : "NOASSERTION",
+    "description" : "",
+    "downloadLocation" : "NOASSERTION",
+    "filesAnalyzed" : false,
+    "licenseConcluded" : "NOASSERTION",
+    "licenseDeclared" : "NOASSERTION",
+    "licenseInfoFromFiles" : [ ],
+    "name" : "descriptors.jvm",
+    "sourceInfo" : "git+https://github.com/JetBrains/kotlin.git@v2.5.0-ij263-59#descriptors.jvm[:core:descriptors.jvm]",
+    "supplier" : "Organization: JetBrains s.r.o.",
+    "versionInfo" : "2.5.0-ij263-59"
   } ],
   "relationships" : [ {
     "spdxElementId" : "SPDXRef-DOCUMENT",
@@ -336,11 +466,11 @@
   }, {
     "spdxElementId" : "SPDXRef-gnrtd0",
     "relationshipType" : "DEPENDS_ON",
-    "relatedSpdxElement" : "SPDXRef-gnrtd2"
+    "relatedSpdxElement" : "SPDXRef-gnrtd13"
   }, {
     "spdxElementId" : "SPDXRef-gnrtd0",
     "relationshipType" : "DEPENDS_ON",
-    "relatedSpdxElement" : "SPDXRef-gnrtd13"
+    "relatedSpdxElement" : "SPDXRef-gnrtd2"
   }, {
     "spdxElementId" : "SPDXRef-gnrtd0",
     "relationshipType" : "DEPENDS_ON",
@@ -360,7 +490,7 @@
   }, {
     "spdxElementId" : "SPDXRef-gnrtd0",
     "relationshipType" : "DEPENDS_ON",
-    "relatedSpdxElement" : "SPDXRef-gnrtd21"
+    "relatedSpdxElement" : "SPDXRef-gnrtd32"
   }, {
     "spdxElementId" : "SPDXRef-gnrtd0",
     "relationshipType" : "DEPENDS_ON",
@@ -368,7 +498,7 @@
   }, {
     "spdxElementId" : "SPDXRef-gnrtd0",
     "relationshipType" : "DEPENDS_ON",
-    "relatedSpdxElement" : "SPDXRef-gnrtd20"
+    "relatedSpdxElement" : "SPDXRef-gnrtd31"
   }, {
     "spdxElementId" : "SPDXRef-gnrtd0",
     "relationshipType" : "DEPENDS_ON",
@@ -376,15 +506,11 @@
   }, {
     "spdxElementId" : "SPDXRef-gnrtd0",
     "relationshipType" : "DEPENDS_ON",
-    "relatedSpdxElement" : "SPDXRef-gnrtd23"
-  }, {
-    "spdxElementId" : "SPDXRef-gnrtd0",
-    "relationshipType" : "DEPENDS_ON",
     "relatedSpdxElement" : "SPDXRef-gnrtd11"
   }, {
     "spdxElementId" : "SPDXRef-gnrtd0",
     "relationshipType" : "DEPENDS_ON",
-    "relatedSpdxElement" : "SPDXRef-gnrtd22"
+    "relatedSpdxElement" : "SPDXRef-gnrtd33"
   }, {
     "spdxElementId" : "SPDXRef-gnrtd0",
     "relationshipType" : "DEPENDS_ON",
@@ -400,7 +526,11 @@
   }, {
     "spdxElementId" : "SPDXRef-gnrtd0",
     "relationshipType" : "DEPENDS_ON",
-    "relatedSpdxElement" : "SPDXRef-gnrtd17"
+    "relatedSpdxElement" : "SPDXRef-gnrtd28"
+  }, {
+    "spdxElementId" : "SPDXRef-gnrtd0",
+    "relationshipType" : "DEPENDS_ON",
+    "relatedSpdxElement" : "SPDXRef-gnrtd27"
   }, {
     "spdxElementId" : "SPDXRef-gnrtd0",
     "relationshipType" : "DEPENDS_ON",
@@ -408,11 +538,51 @@
   }, {
     "spdxElementId" : "SPDXRef-gnrtd0",
     "relationshipType" : "DEPENDS_ON",
-    "relatedSpdxElement" : "SPDXRef-gnrtd19"
+    "relatedSpdxElement" : "SPDXRef-gnrtd30"
   }, {
     "spdxElementId" : "SPDXRef-gnrtd0",
     "relationshipType" : "DEPENDS_ON",
     "relatedSpdxElement" : "SPDXRef-gnrtd7"
+  }, {
+    "spdxElementId" : "SPDXRef-gnrtd0",
+    "relationshipType" : "DEPENDS_ON",
+    "relatedSpdxElement" : "SPDXRef-gnrtd29"
+  }, {
+    "spdxElementId" : "SPDXRef-gnrtd0",
+    "relationshipType" : "DEPENDS_ON",
+    "relatedSpdxElement" : "SPDXRef-gnrtd25"
+  }, {
+    "spdxElementId" : "SPDXRef-gnrtd0",
+    "relationshipType" : "DEPENDS_ON",
+    "relatedSpdxElement" : "SPDXRef-gnrtd24"
+  }, {
+    "spdxElementId" : "SPDXRef-gnrtd0",
+    "relationshipType" : "DEPENDS_ON",
+    "relatedSpdxElement" : "SPDXRef-gnrtd26"
+  }, {
+    "spdxElementId" : "SPDXRef-gnrtd0",
+    "relationshipType" : "DEPENDS_ON",
+    "relatedSpdxElement" : "SPDXRef-gnrtd21"
+  }, {
+    "spdxElementId" : "SPDXRef-gnrtd0",
+    "relationshipType" : "DEPENDS_ON",
+    "relatedSpdxElement" : "SPDXRef-gnrtd20"
+  }, {
+    "spdxElementId" : "SPDXRef-gnrtd0",
+    "relationshipType" : "DEPENDS_ON",
+    "relatedSpdxElement" : "SPDXRef-gnrtd23"
+  }, {
+    "spdxElementId" : "SPDXRef-gnrtd0",
+    "relationshipType" : "DEPENDS_ON",
+    "relatedSpdxElement" : "SPDXRef-gnrtd22"
+  }, {
+    "spdxElementId" : "SPDXRef-gnrtd0",
+    "relationshipType" : "DEPENDS_ON",
+    "relatedSpdxElement" : "SPDXRef-gnrtd17"
+  }, {
+    "spdxElementId" : "SPDXRef-gnrtd0",
+    "relationshipType" : "DEPENDS_ON",
+    "relatedSpdxElement" : "SPDXRef-gnrtd19"
   }, {
     "spdxElementId" : "SPDXRef-gnrtd0",
     "relationshipType" : "DEPENDS_ON",
