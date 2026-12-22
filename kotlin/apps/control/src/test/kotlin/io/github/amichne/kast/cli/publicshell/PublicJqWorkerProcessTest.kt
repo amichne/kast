@@ -55,9 +55,38 @@ class PublicJqWorkerProcessTest {
         }
     }
 
+    @Test
+    fun `a deadline that ends before the worker is ready names the start and not the filter`() {
+        val silent =
+            PublicJqWorkers(
+                start = { builder ->
+                    builder.command(
+                        builder.command().take(1) +
+                            listOf("-cp", System.getProperty("java.class.path"), SilentWorker::class.java.name)
+                    )
+                    builder.start().also { started += it }
+                }
+            )
+        silent.use {
+            val result = it.execute(request(".", timeout = "200")) as Refinement.Rejected
+            assertEquals(PublicJqFailure.WORKER_START_LIMIT, result.failure.failure)
+            assertEquals(PublicShellExit.ELAPSED, result.failure.failure.exit)
+            assertFalse(started.single().isAlive)
+        }
+    }
+
+    /** Never reports that it is ready, so no filter can have run. */
+    private object SilentWorker {
+        @JvmStatic
+        fun main(args: Array<String>) {
+            while (System.`in`.read() >= 0) Unit
+        }
+    }
+
     private object NoisyWorker {
         @JvmStatic
         fun main(args: Array<String>) {
+            JqFrames.writeReady(java.io.DataOutputStream(System.out))
             JqFrames.readRequest(java.io.DataInputStream(System.`in`))
             System.err.write(ByteArray(PublicJqLimits.STDERR_BYTES + 1))
             System.err.flush()
@@ -105,11 +134,13 @@ class PublicJqWorkerProcessTest {
     fun `a runaway evaluation is killed at its deadline and the next request gets a new worker`() {
         // Neither program allocates or yields, so only killing the process stops them.
         for (program in listOf("range(2147483647) | empty", "reduce range(0;1000000000) as \$i (0; . + \$i)")) {
+            // A ready worker spends the whole deadline on the filter.
+            assertEquals(PublicJqCapture(0, "1"), (workers.execute(request(".", "1")) as Refinement.Refined).value)
             val before = started.size
             val result = workers.execute(request(program, timeout = "500"))
             assertEquals(PublicJqFailure.TIME_LIMIT, (result as Refinement.Rejected).failure.failure, program)
             assertFalse(started.last().isAlive, program)
-            assertEquals(before + 1, started.size)
+            assertEquals(before, started.size)
         }
         assertEquals(PublicJqCapture(0, "2"), (workers.execute(request(". + 1", "1")) as Refinement.Refined).value)
         assertTrue(started.last().isAlive)

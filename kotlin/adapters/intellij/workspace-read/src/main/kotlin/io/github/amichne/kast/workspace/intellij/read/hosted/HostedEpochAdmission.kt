@@ -69,7 +69,7 @@ private fun attemptHostedEpochAdmission(
     }
 }
 
-private const val READ_PREEMPTION_PAUSE_MILLIS = 25L
+internal const val READ_PREEMPTION_PAUSE_MILLIS = 25L
 
 private fun VfsPassiveReadAdmissionFailure.canRetry(): Boolean =
     this == VfsPassiveReadAdmissionFailure.Moved ||

@@ -327,6 +327,7 @@ Set `KAST_DEBUG=1` to send preparation stages to stderr.
 `--jq` projects complete, partial, and rejected answers. The exit status keeps the completeness, so a nonzero status with projected output is still a partial or rejected answer.
 On a rejected answer, project the cause and its recovery, for example `--jq '.document | {rejection, next_action}'`; a retained rejection names `next_query` under `.document.rejection.detail.evidence`.
 If the filter fails on a partial or rejected answer, Kast prints the original document instead. Command, runtime, I/O, and protocol failures always print their whole document.
+If the filter runs out of time on a complete answer, the `JQ_REJECTED` document holds that answer under `.answer`. Read it there, and do not run the query again. `WORKER_WAIT_LIMIT` and `WORKER_START_LIMIT` mean that the filter did not run. `TIME_LIMIT` means that the filter ran too long.
 
 ## Interpret CLI exit codes
 #topic/recovery/exit-codes

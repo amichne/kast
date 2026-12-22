@@ -1,5 +1,6 @@
 package io.github.amichne.kast.workspace.intellij.read.hosted
 
+import io.github.amichne.kast.workspace.contract.ProjectReadEpochObservationFailure
 import io.github.amichne.kast.workspace.intellij.read.ExistingProjectAdmissionFailure
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -55,12 +56,18 @@ class HostedReadRecoveryTest {
     }
 
     @Test
-    fun `epoch movement reports restart read for both freshness and retained ownership rejection`() {
+    fun `movement and preemption report restart read for each rejection that observes them`() {
         val failures =
             listOf(
                 HostedQueryFailure.Freshness(
                     io.github.amichne.kast.workspace.contract.VfsPassiveReadAdmissionFailure.Moved
                 ),
+                HostedQueryFailure.Freshness(
+                    io.github.amichne.kast.workspace.contract.VfsPassiveReadAdmissionFailure.Unavailable(
+                        io.github.amichne.kast.workspace.contract.VfsPassiveReadUnavailableCause.ReadPreempted
+                    )
+                ),
+                HostedQueryFailure.ReadEpoch(ProjectReadEpochObservationFailure.ReadPreempted),
                 HostedQueryFailure.LiveAuthority(
                     io.github.amichne.kast.workspace.contract.LiveSemanticReadFailure.EPOCH_MOVED
                 ),
