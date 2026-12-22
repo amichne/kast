@@ -27,12 +27,12 @@ class WorkspaceRefreshStartBoundaryTest {
                 object : WorkspaceRefreshPort {
                     override fun readiness() = facts.ready()
 
-                    override fun startIncremental(complete: (WorkspaceRefreshEffectResult) -> Unit) =
+                    override fun startIncremental(complete: (WorkspaceRefreshSettlement) -> Unit) =
                         start(WorkspaceRefreshEffect.FILE_REFRESH, complete)
 
                     override fun start(
                         effect: WorkspaceRefreshEffect,
-                        complete: (WorkspaceRefreshEffectResult) -> Unit,
+                        complete: (WorkspaceRefreshSettlement) -> Unit,
                     ) {
                         val boundary = WorkspaceRefreshStartBoundary()
                         boundary.run({ failure }, complete, { error("Preflight cannot be unsettled") }) {
@@ -61,10 +61,10 @@ class WorkspaceRefreshStartBoundaryTest {
             object : WorkspaceRefreshPort {
                 override fun readiness() = facts.ready()
 
-                override fun startIncremental(complete: (WorkspaceRefreshEffectResult) -> Unit) =
+                override fun startIncremental(complete: (WorkspaceRefreshSettlement) -> Unit) =
                     start(WorkspaceRefreshEffect.FILE_REFRESH, complete)
 
-                override fun start(effect: WorkspaceRefreshEffect, complete: (WorkspaceRefreshEffectResult) -> Unit) {
+                override fun start(effect: WorkspaceRefreshEffect, complete: (WorkspaceRefreshSettlement) -> Unit) {
                     val boundary = WorkspaceRefreshStartBoundary()
                     boundary.run({ WorkspaceRefreshEffectResult.FAILED }, complete, { unsettled++ }) {
                         boundary.mayHaveStarted()

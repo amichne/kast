@@ -73,8 +73,9 @@ internal fun WorkspaceRefreshAttempt.inspection(
             },
     )
 
-internal fun WorkspaceRefreshEffectResult.settledStatus(effect: WorkspaceRefreshEffectKind): WorkspaceRefreshStatus =
+internal fun WorkspaceRefreshSettlement.settledStatus(effect: WorkspaceRefreshEffectKind): WorkspaceRefreshStatus =
     when (this) {
+        is WorkspaceImportRejected -> WorkspaceRefreshStatus.ImportFailed(rejection)
         WorkspaceRefreshEffectResult.BUSY -> WorkspaceRefreshStatus.Failed(WorkspaceRefreshFailure.BUSY)
         WorkspaceRefreshEffectResult.UNSAVED_DOCUMENTS ->
             WorkspaceRefreshStatus.Failed(WorkspaceRefreshFailure.UNSAVED_DOCUMENTS)

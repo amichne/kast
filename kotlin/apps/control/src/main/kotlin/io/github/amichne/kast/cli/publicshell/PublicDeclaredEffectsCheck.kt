@@ -6,6 +6,7 @@ import io.github.amichne.kast.cli.direct.KastDirectToolSession
 import io.github.amichne.kast.cli.rpc.InvocationRecordKind
 import io.github.amichne.kast.cli.rpc.ToolResults
 import io.github.amichne.kast.cli.rpc.ToolRpcFailure
+import io.github.amichne.kast.cli.rpc.ToolRpcReply
 import io.github.amichne.kast.cli.rpc.presentToolRpcExit
 import io.github.amichne.kast.distribution.managed.CanonicalRootDiscovery
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
@@ -38,8 +39,8 @@ internal fun invokeDeclaredEffectsCheck(session: KastDirectToolSession): PublicP
     when {
         session.admission() != InstalledToolAdmission.AVAILABLE -> publicFailure(ToolRpcFailure.INSTALLATION_STOPPED)
         else ->
-            when (session.root()) {
-                is CanonicalRootDiscovery.Rejected -> publicFailure(ToolRpcFailure.OUT_OF_SCOPE)
+            when (val root = session.root()) {
+                is CanonicalRootDiscovery.Rejected -> preparePublicReply(ToolRpcReply.Rejected.outOfScope(root.failure))
                 is CanonicalRootDiscovery.Discovered -> {
                     val exit = session.invokeCanonical(DaemonCanonicalRead.DeclaredEffectsCheck)
                     preparePublicReply(

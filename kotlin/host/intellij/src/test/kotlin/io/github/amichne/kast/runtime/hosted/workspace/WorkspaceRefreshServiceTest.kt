@@ -1,6 +1,8 @@
 package io.github.amichne.kast.runtime.hosted.workspace
 
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.GradleImportFailureCause
+import io.github.amichne.kast.protocol.contract.GradleImportRejection
 import io.github.amichne.kast.protocol.contract.WorkspaceRefreshEffect
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -195,6 +197,16 @@ class WorkspaceRefreshServiceTest {
             service.submit(id(2), WorkspaceRefreshEffect.FILE_REFRESH, stamp(2)),
         )
         assertEquals(2, port.effects.size)
+    }
+
+    @Test
+    fun `a rejected import keeps its reason in the refresh status`() {
+        val rejection = GradleImportRejection(GradleImportFailureCause.BUILD_FAILED, "/state/log/idea.log")
+        val port = WorkspaceRefreshTestPort()
+        val service = WorkspaceRefreshService(port, { 0L })
+        service.submit(id(1), WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD, stamp(1))
+        port.finish(WorkspaceImportRejected(rejection))
+        assertEquals(WorkspaceRefreshStatus.ImportFailed(rejection), service.status(id(1)))
     }
 
     @Test

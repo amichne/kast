@@ -135,12 +135,12 @@ class WorkspaceReadinessRecoverySequenceTest {
         private val callbacks = ArrayDeque<(WorkspaceRefreshEffectResult) -> Unit>()
         var ready = true
 
-        override fun start(effect: WorkspaceRefreshEffect, complete: (WorkspaceRefreshEffectResult) -> Unit) {
+        override fun start(effect: WorkspaceRefreshEffect, complete: (WorkspaceRefreshSettlement) -> Unit) {
             effects += effect
             callbacks += complete
         }
 
-        override fun startIncremental(complete: (WorkspaceRefreshEffectResult) -> Unit) =
+        override fun startIncremental(complete: (WorkspaceRefreshSettlement) -> Unit) =
             start(WorkspaceRefreshEffect.FILE_REFRESH, complete)
 
         override fun readiness(): WorkspaceCapabilityReadiness =

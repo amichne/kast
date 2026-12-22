@@ -6,6 +6,9 @@ import com.intellij.openapi.externalSystem.model.LocationAwareExternalSystemExce
 import com.intellij.openapi.externalSystem.model.ProjectKeys
 import com.intellij.openapi.externalSystem.model.project.ProjectData
 import com.intellij.openapi.externalSystem.service.internal.ExternalSystemPartialResolutionException
+import io.github.amichne.kast.protocol.contract.GradleImportFailureCause
+import io.github.amichne.kast.protocol.contract.GradleImportFailureLocation
+import io.github.amichne.kast.protocol.contract.GradleImportRejection
 import java.io.IOException
 import java.net.ConnectException
 import java.net.NoRouteToHostException
@@ -29,8 +32,8 @@ class WorkspaceImportFailureTest {
             LocationAwareExternalSystemException("Plugin was not found", "$root/benchmarks/build.gradle.kts", 6)
         assertEquals(
             WorkspaceImportFailureObservation(
-                WorkspaceImportFailureCause.BUILD_FAILED,
-                WorkspaceImportFailureLocation("benchmarks/build.gradle.kts", 6),
+                GradleImportFailureCause.BUILD_FAILED,
+                GradleImportFailureLocation("benchmarks/build.gradle.kts", 6),
                 syncErrors = 0,
                 rootFailure =
                     "com.intellij.openapi.externalSystem.model.LocationAwareExternalSystemException: " +
@@ -49,7 +52,7 @@ class WorkspaceImportFailureTest {
                 LocationAwareExternalSystemException("no line", "$root/build.gradle.kts"),
             )) {
             val observation = importFailureObservation(failure, root, WorkspaceImportSyncErrors())
-            assertEquals(WorkspaceImportFailureCause.BUILD_FAILED, observation.cause)
+            assertEquals(GradleImportFailureCause.BUILD_FAILED, observation.cause)
             assertEquals(null, observation.location, failure.message)
         }
     }
@@ -70,7 +73,7 @@ class WorkspaceImportFailureTest {
         val observation = importFailureObservation(partial, root, errors)
         assertEquals(
             WorkspaceImportFailureObservation(
-                WorkspaceImportFailureCause.PARTIAL_MODEL,
+                GradleImportFailureCause.PARTIAL_MODEL,
                 syncErrors = 2,
                 firstSyncError = "No matching toolchains found for requested specification: {languageVersion=11}.",
                 // Its message is empty, so the class alone names it.
@@ -88,11 +91,11 @@ class WorkspaceImportFailureTest {
     @Test
     fun `a model without its root build and another exception stay distinct`() {
         assertEquals(
-            WorkspaceImportFailureCause.ROOT_MODULE_MISSING,
+            GradleImportFailureCause.ROOT_MODULE_MISSING,
             importFailureObservation(null, root, WorkspaceImportSyncErrors()).cause,
         )
         assertEquals(
-            WorkspaceImportFailureCause.IMPORT_EXCEPTION,
+            GradleImportFailureCause.IMPORT_EXCEPTION,
             importFailureObservation(ExternalSystemException("daemon"), root, WorkspaceImportSyncErrors()).cause,
         )
     }
@@ -104,7 +107,7 @@ class WorkspaceImportFailureTest {
         val failure = ExternalSystemException("Connection refused (connect failed)", refused)
         assertEquals(
             WorkspaceImportFailureObservation(
-                WorkspaceImportFailureCause.NETWORK_UNREACHABLE,
+                GradleImportFailureCause.NETWORK_UNREACHABLE,
                 syncErrors = 0,
                 rootFailure = "java.net.ConnectException: Connection refused (connect failed)",
             ),
@@ -117,7 +120,7 @@ class WorkspaceImportFailureTest {
                 SocketTimeoutException("Connect timed out"),
             )) {
             assertEquals(
-                WorkspaceImportFailureCause.NETWORK_UNREACHABLE,
+                GradleImportFailureCause.NETWORK_UNREACHABLE,
                 importFailureObservation(
                         ExternalSystemException("sync", unreachable),
                         root,
@@ -135,11 +138,11 @@ class WorkspaceImportFailureTest {
         val download = IOException("Could not download", SSLHandshakeException("PKIX path building failed"))
         val observation =
             importFailureObservation(ExternalSystemException("sync", download), root, WorkspaceImportSyncErrors())
-        assertEquals(WorkspaceImportFailureCause.TLS_REJECTED, observation.cause)
+        assertEquals(GradleImportFailureCause.TLS_REJECTED, observation.cause)
         assertEquals("javax.net.ssl.SSLHandshakeException: PKIX path building failed", observation.rootFailure)
         // A live chain reports the class hierarchy, so an SSLException subclass needs no name of its own.
         assertEquals(
-            WorkspaceImportFailureCause.TLS_REJECTED,
+            GradleImportFailureCause.TLS_REJECTED,
             importFailureObservation(IOException("sync", NarrowTlsFailure()), root, WorkspaceImportSyncErrors()).cause,
         )
     }
@@ -149,9 +152,45 @@ class WorkspaceImportFailureTest {
         val failure = LocationAwareExternalSystemException("Plugin was not found", "$root/build.gradle.kts", 2)
         failure.initCause(UnknownHostException("plugins.gradle.org"))
         val observation = importFailureObservation(failure, root, WorkspaceImportSyncErrors())
-        assertEquals(WorkspaceImportFailureCause.BUILD_FAILED, observation.cause)
-        assertEquals(WorkspaceImportFailureLocation("build.gradle.kts", 2), observation.location)
+        assertEquals(GradleImportFailureCause.BUILD_FAILED, observation.cause)
+        assertEquals(GradleImportFailureLocation("build.gradle.kts", 2), observation.location)
         assertEquals("java.net.UnknownHostException: plugins.gradle.org", observation.rootFailure)
+    }
+
+    @Test
+    fun `a Gradle exception without a build file is a failed build`() {
+        val reason = "Configuring project ':noise0' without an existing directory is not allowed."
+        val failure =
+            ExternalSystemException(reason, IllegalStateException("import failed", GradleBuildFailure(reason)))
+        assertEquals(
+            GradleImportRejection(
+                GradleImportFailureCause.BUILD_FAILED,
+                "/state/log/idea.log",
+                message = "org.gradle.api.GradleException: $reason",
+            ),
+            importFailureObservation(failure, root, WorkspaceImportSyncErrors())
+                .rejection(Path.of("/state/log/idea.log")),
+        )
+    }
+
+    @Test
+    fun `a rejection names the exception for a failed build and the sync error for a partial model`() {
+        val log = Path.of("/state/log/idea.log")
+        fun rejection(cause: GradleImportFailureCause) =
+            WorkspaceImportFailureObservation(cause, syncErrors = 1, firstSyncError = "sync", rootFailure = "root")
+                .rejection(log)
+        val fromSync = setOf(GradleImportFailureCause.PARTIAL_MODEL, GradleImportFailureCause.ROOT_MODULE_MISSING)
+        for (cause in GradleImportFailureCause.entries) assertEquals(
+            GradleImportRejection(
+                cause,
+                "/state/log/idea.log",
+                message = if (cause in fromSync) "sync" else "root",
+            ),
+            rejection(cause),
+        )
+        val unexplained =
+            WorkspaceImportFailureObservation(GradleImportFailureCause.ROOT_MODULE_MISSING, syncErrors = 0)
+        assertEquals(null, unexplained.rejection(log).message)
     }
 
     @Test
@@ -178,6 +217,11 @@ class WorkspaceImportFailureTest {
             boundedSyncMessage("  \nCould not GET https://user:token@repo.example/maven/a.pom\nsecond line"),
         )
         assertEquals(WorkspaceImportSyncErrors.LIMIT, boundedSyncMessage("x".repeat(1_000)).length)
+    }
+
+    /** Prints as Gradle's exception does. IntelliJ keeps only that text. */
+    private class GradleBuildFailure(private val reason: String) : RuntimeException(reason) {
+        override fun toString() = "org.gradle.api.GradleException: $reason"
     }
 
     private class NarrowTlsFailure : SSLHandshakeException("narrow")

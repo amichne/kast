@@ -117,6 +117,7 @@ internal fun executeIndexImport(root: Path, command: ManagementCommand.IndexImpo
         when (outcome) {
             is WorkspaceIndexImport.Installed -> println(indexImportReport(outcome))
             is WorkspaceIndexImport.Mismatched,
+            is WorkspaceIndexImport.NotFound,
             WorkspaceIndexImport.Busy,
             is WorkspaceIndexImport.Defective,
             is WorkspaceIndexImport.StoreRejected ->
@@ -125,6 +126,7 @@ internal fun executeIndexImport(root: Path, command: ManagementCommand.IndexImpo
     when (outcome) {
         is WorkspaceIndexImport.Installed -> Unit
         is WorkspaceIndexImport.Mismatched,
+        is WorkspaceIndexImport.NotFound,
         WorkspaceIndexImport.Busy,
         is WorkspaceIndexImport.Defective -> exitProcess(1)
         is WorkspaceIndexImport.StoreRejected -> exitProcess(outcome.failure.exit)
@@ -265,6 +267,8 @@ internal fun indexImportFailure(outcome: WorkspaceIndexImport): String =
                     }
                 }
             }
+        is WorkspaceIndexImport.NotFound ->
+            "NOT_FOUND; no file exists at ${outcome.input}; pass the path that kast index export wrote"
         WorkspaceIndexImport.Busy -> "BUSY; another workspace is seeding from the snapshot; retry"
         is WorkspaceIndexImport.Defective -> "DEFECTIVE (${outcome.defect}); nothing was installed"
         is WorkspaceIndexImport.StoreRejected -> "${outcome.failure.name}; nothing was installed"

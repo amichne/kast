@@ -1,6 +1,7 @@
 package io.github.amichne.kast.runtime.hosted.workspace
 
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.GradleImportRejection
 import io.github.amichne.kast.protocol.contract.WorkspaceRefreshEffect
 import io.github.amichne.kast.workspace.contract.WorkspaceCapabilityReadiness
 
@@ -52,8 +53,17 @@ internal enum class WorkspaceRefreshStage {
     ADMISSION,
 }
 
+/** How one native effect ended: a finite result, or a failed Gradle import that carries its reason. */
+internal sealed interface WorkspaceRefreshSettlement {
+    val result: WorkspaceRefreshEffectResult
+}
+
+internal data class WorkspaceImportRejected(val rejection: GradleImportRejection) : WorkspaceRefreshSettlement {
+    override val result = WorkspaceRefreshEffectResult.FAILED
+}
+
 @kotlinx.serialization.Serializable
-internal enum class WorkspaceRefreshEffectResult {
+internal enum class WorkspaceRefreshEffectResult : WorkspaceRefreshSettlement {
     BUSY,
     UNSAVED_DOCUMENTS,
     UNLINKED_BUILD,
@@ -62,7 +72,10 @@ internal enum class WorkspaceRefreshEffectResult {
     FAILED,
     CANCELLED,
     DISPOSED,
-    RETIRED,
+    RETIRED;
+
+    override val result
+        get() = this
 }
 
 internal sealed interface WorkspaceRefreshStatus {
@@ -72,14 +85,16 @@ internal sealed interface WorkspaceRefreshStatus {
 
     data class Failed(val reason: WorkspaceRefreshFailure) : WorkspaceRefreshStatus
 
+    data class ImportFailed(val rejection: GradleImportRejection) : WorkspaceRefreshStatus
+
     data class Rejected(val reason: WorkspaceRefreshRejection) : WorkspaceRefreshStatus
 }
 
 /** Terminal results prove native settlement; RETIRED only retires model authority. Neither grants admission. */
 internal interface WorkspaceRefreshPort {
-    fun start(effect: WorkspaceRefreshEffect, complete: (WorkspaceRefreshEffectResult) -> Unit)
+    fun start(effect: WorkspaceRefreshEffect, complete: (WorkspaceRefreshSettlement) -> Unit)
 
-    fun startIncremental(complete: (WorkspaceRefreshEffectResult) -> Unit)
+    fun startIncremental(complete: (WorkspaceRefreshSettlement) -> Unit)
 
     fun readiness(): WorkspaceCapabilityReadiness
 }

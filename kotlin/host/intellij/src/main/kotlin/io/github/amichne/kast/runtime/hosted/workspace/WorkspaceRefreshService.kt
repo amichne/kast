@@ -313,7 +313,7 @@ internal class WorkspaceRefreshService(
     }
 
     @Synchronized
-    private fun finish(attempt: WorkspaceRefreshAttempt, result: WorkspaceRefreshEffectResult) {
+    private fun finish(attempt: WorkspaceRefreshAttempt, result: WorkspaceRefreshSettlement) {
         if (active !== attempt) return
         if (result == WorkspaceRefreshEffectResult.RETIRED) {
             dispose()

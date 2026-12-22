@@ -26,6 +26,7 @@ import io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshModelBoun
 import io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshPlan
 import io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshPlanCache
 import io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshPlanning
+import io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshSettlement
 import io.github.amichne.kast.runtime.hosted.workspace.importedRefreshSessions
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.intellij.read.hosted.HostedQueryService
@@ -74,7 +75,7 @@ class NativeProjectRefreshTest : NativeSmartModeFixtureTest() {
                     query = query,
                     modelInputs = WorkspaceRefreshModelBoundary(HostedGradleRevision()),
                 )
-            val completed = CompletableDeferred<WorkspaceRefreshEffectResult>()
+            val completed = CompletableDeferred<WorkspaceRefreshSettlement>()
             port.startIncremental { outcome ->
                 completed.completeAfterReadCheck(outcome) {
                     val file = checkNotNull(LocalFileSystem.getInstance().findFileByNioFile(path))
@@ -110,7 +111,7 @@ class NativeProjectRefreshTest : NativeSmartModeFixtureTest() {
                     query = query,
                     modelInputs = WorkspaceRefreshModelBoundary(HostedGradleRevision()),
                 )
-            val completed = CompletableDeferred<WorkspaceRefreshEffectResult>()
+            val completed = CompletableDeferred<WorkspaceRefreshSettlement>()
             port.startIncremental { outcome ->
                 completed.completeAfterReadCheck(outcome) {
                     val file = checkNotNull(LocalFileSystem.getInstance().findFileByNioFile(fixture.edited))
@@ -154,7 +155,7 @@ class NativeProjectRefreshTest : NativeSmartModeFixtureTest() {
                     modelInputs = WorkspaceRefreshModelBoundary(HostedGradleRevision()),
                 )
             suspend fun refresh() {
-                val completed = CompletableDeferred<WorkspaceRefreshEffectResult>()
+                val completed = CompletableDeferred<WorkspaceRefreshSettlement>()
                 port.startIncremental { completed.complete(it) }
                 assertEquals(WorkspaceRefreshEffectResult.SUCCEEDED, withTimeout(15.seconds) { completed.await() })
             }
@@ -197,7 +198,7 @@ class NativeProjectRefreshTest : NativeSmartModeFixtureTest() {
                     modelInputs = WorkspaceRefreshModelBoundary(HostedGradleRevision()),
                 )
             suspend fun refresh() {
-                val completed = CompletableDeferred<WorkspaceRefreshEffectResult>()
+                val completed = CompletableDeferred<WorkspaceRefreshSettlement>()
                 port.startIncremental { completed.complete(it) }
                 assertEquals(WorkspaceRefreshEffectResult.SUCCEEDED, withTimeout(15.seconds) { completed.await() })
             }
@@ -244,8 +245,8 @@ class NativeProjectRefreshTest : NativeSmartModeFixtureTest() {
      * The refresh callback runs on the EDT, where a thrown assertion is only logged. Forward it to the awaiting test so
      * a failed check fails the case instead of surfacing as a completion timeout.
      */
-    private fun CompletableDeferred<WorkspaceRefreshEffectResult>.completeAfterReadCheck(
-        outcome: WorkspaceRefreshEffectResult,
+    private fun CompletableDeferred<WorkspaceRefreshSettlement>.completeAfterReadCheck(
+        outcome: WorkspaceRefreshSettlement,
         check: () -> Unit,
     ) {
         runCatching { ReadAction.run<RuntimeException> { check() } }

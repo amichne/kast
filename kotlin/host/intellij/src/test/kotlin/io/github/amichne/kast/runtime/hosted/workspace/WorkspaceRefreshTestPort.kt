@@ -10,11 +10,11 @@ import io.github.amichne.kast.workspace.contract.WorkspaceReadinessReason
 
 internal class WorkspaceRefreshTestPort : WorkspaceRefreshPort {
     val effects = mutableListOf<WorkspaceRefreshEffect>()
-    val callbacks = ArrayDeque<(WorkspaceRefreshEffectResult) -> Unit>()
+    val callbacks = ArrayDeque<(WorkspaceRefreshSettlement) -> Unit>()
     var incrementalEffects = 0
     var ready = false
 
-    override fun start(effect: WorkspaceRefreshEffect, complete: (WorkspaceRefreshEffectResult) -> Unit) {
+    override fun start(effect: WorkspaceRefreshEffect, complete: (WorkspaceRefreshSettlement) -> Unit) {
         effects += effect
         callbacks += complete
     }
@@ -24,7 +24,7 @@ internal class WorkspaceRefreshTestPort : WorkspaceRefreshPort {
             (CanonicalWorkspaceRoot.fromCanonicalPath(java.nio.file.Path.of("/workspace")) as Refinement.Refined).value
         )
 
-    override fun startIncremental(complete: (WorkspaceRefreshEffectResult) -> Unit) {
+    override fun startIncremental(complete: (WorkspaceRefreshSettlement) -> Unit) {
         incrementalEffects++
         start(WorkspaceRefreshEffect.FILE_REFRESH, complete)
     }
@@ -40,5 +40,5 @@ internal class WorkspaceRefreshTestPort : WorkspaceRefreshPort {
 
     fun advanceModel() = facts.advance()
 
-    fun finish(result: WorkspaceRefreshEffectResult) = callbacks.removeFirst()(result)
+    fun finish(result: WorkspaceRefreshSettlement) = callbacks.removeFirst()(result)
 }

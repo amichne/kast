@@ -96,7 +96,7 @@ internal fun invokeComposite(
         !session.supports(PublicToolIdentity.QUERY_SYMBOLS) -> publicFailure(ToolRpcFailure.UNKNOWN_TOOL)
         else ->
             when (val root = session.root()) {
-                is CanonicalRootDiscovery.Rejected -> publicFailure(ToolRpcFailure.OUT_OF_SCOPE)
+                is CanonicalRootDiscovery.Rejected -> preparePublicReply(ToolRpcReply.Rejected.outOfScope(root.failure))
                 is CanonicalRootDiscovery.Discovered -> run(session, root.root.path)
             }
     }
