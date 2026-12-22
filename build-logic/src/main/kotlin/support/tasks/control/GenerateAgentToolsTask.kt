@@ -109,8 +109,6 @@ abstract class GenerateAgentToolsTask : DefaultTask() {
                 }
             }
             plugin.resolve(skillPath).writeText(versionedSkill)
-            plugin.resolve("hooks/session_start.py").delete()
-            plugin.resolve("hooks/session_start.py.lock").delete()
             plugin.resolve(".codex-plugin/plugin.json").writeText(
                 agentToolsJson.encodeToString(AgentPluginManifest.serializer(), manifest.copy(version = version)) + "\n",
             )

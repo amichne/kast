@@ -10,7 +10,6 @@ code_sources:
   - path: agent-tools/README.md
   - path: agent-tools/hooks.json
   - path: agent-tools/hooks/hooks.json
-  - path: agent-tools/hooks/session_start.py
   - path: agent-tools/onboarding.template.md
   - path: agent-tools/package.json
   - path: agent-tools/pi/session-start.ts
@@ -56,10 +55,6 @@ Edit that guide directly. Keep query references under their existing generator o
 The `checkout-skill` generated artifact copies `skills/kast` byte for byte to `.agents/skills/kast` and `.claude/skills/kast` for agents in this checkout.
 These copies have no product version in its front matter. After a skill change, run `mise run generated --write checkout-skill` and commit both trees.
 
-`hooks/session_start.py` owns context assembly and the Codex envelope.
-Keep its runtime passive, bounded, offline, and free of semantic calls or workspace writes.
-Keep its PEP 723 metadata and lock together.
-The legacy context helper uses Python 3.9 or later with the standard library. Generated plugins exclude this helper.
 `hooks/hooks.json` calls `kast --internal-entrypoint=query hook session-start` for session context.
 The native query executable owns event admission, project selection, and the trust check. Hooks do not grant trust.
 For a root that an earlier query trusted, directly or through its worktree's checkout, the hook starts preparation in a detached process and returns.
@@ -71,10 +66,10 @@ Keep workspace decisions and IDE effects outside the harness adapters.
 The default Codex manifest selects the canonical CLI skill and session hook.
 The generator derives the Claude Code manifest and marketplace from that manifest. Do not author a second identity.
 Claude Code finds `skills/` and `hooks/hooks.json` at their default paths.
-The generator writes one composition. It contains no MCP server registration and selects no Python context hook.
+The generator writes one composition. It contains no MCP server registration.
 Each agent owns its plugin configuration and cached resources.
 
-Run `mise exec -- uv run --locked --project packaging pytest packaging/tests/test-agent-onboarding.py` for hook output, rejection, and host-command cases.
+Run `mise exec -- uv run --locked --project packaging pytest packaging/tests/test-agent-onboarding.py` for skill wording, brief wording, and hook command cases.
 Run `mise exec -- uv run --locked --project packaging pytest packaging/tests/test-public-query-generation.py` for schema and brief parity.
 Run `mise exec -- uv run --locked --project packaging pytest packaging/tests/test-recipe-rejections.py` for each rejection's encoded shape and escaping.
 These tests do not prove model behavior or live host delivery.
