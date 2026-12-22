@@ -2,6 +2,7 @@
 
 package io.github.amichne.kast.protocol.wire
 
+import io.github.amichne.kast.protocol.contract.ChangeCompilerErrorDocument
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonClassDiscriminator
@@ -42,6 +43,22 @@ internal enum class ChangePlanRejectionDocument {
     DIAGNOSTIC_CHECK_REQUIRED,
     RECOVERY_REQUIRED,
     INTENT_REJECTED,
+    FUNCTION_TARGET_REQUIRED,
+    BLOCK_BODY_REQUIRED,
+    FUNCTION_BODY_ABSENT,
+    INLINE_FUNCTION_UNSUPPORTED,
+    CONTRACT_FUNCTION_UNSUPPORTED,
+    BODY_SYNTAX_REJECTED,
+    DECLARATION_SYNTAX_REJECTED,
+    TOP_LEVEL_TARGET_REQUIRED,
+    CLASS_BODY_REQUIRED,
+    KOTLIN_TARGET_REQUIRED,
+    GENERATED_TARGET,
+    TARGET_UNAVAILABLE,
+    TARGET_READ_ONLY,
+    WORKSPACE_CHANGED,
+    SOURCE_CHANGED,
+    COMPILER_UNAVAILABLE,
 }
 
 @Serializable
@@ -71,6 +88,15 @@ internal sealed interface ChangeApplyResultDocument {
     ) : ChangeApplyResultDocument
 
     @Serializable
+    @SerialName("COMPILER_REJECTED")
+    data class CompilerRejected(
+        @SerialName("plan_identity") val planIdentity: String,
+        val changes: List<ChangeFilePreviewDocument>,
+        @SerialName("compiler_errors") val compilerErrors: List<ChangeCompilerErrorDocument>,
+        @SerialName("compiler_error_count") val compilerErrorCount: Int,
+    ) : ChangeApplyResultDocument
+
+    @Serializable
     @SerialName("RECOVERY_REQUIRED")
     data class RecoveryRequired(
         @SerialName("plan_identity") val planIdentity: String,
@@ -82,7 +108,16 @@ internal sealed interface ChangeApplyResultDocument {
 @Serializable
 internal enum class ChangeApplyUnverifiedReasonDocument {
     VERIFICATION_UNAVAILABLE,
-    VERIFICATION_FAILED,
+    ORIGINAL_OWNER_MISMATCH,
+    MODEL_MOVED,
+    CURRENT_STATE_UNAVAILABLE,
+    SOURCE_POSTIMAGE_MISMATCH,
+    COMPILER_OBSERVATION_REJECTED,
+    RELATION_EVIDENCE_REJECTED,
+    TRAVERSAL_EVIDENCE_REJECTED,
+    DIAGNOSTIC_EVIDENCE_REJECTED,
+    SEMANTIC_DELTA_REJECTED,
+    RECEIPT_REJECTED,
     RECEIPT_PERSISTENCE_FAILED,
 }
 

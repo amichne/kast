@@ -3,6 +3,7 @@ package io.github.amichne.kast.cli.publicshell
 import io.github.amichne.kast.appserver.query.PublicToolContract
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.CallbackEffectDocument
+import io.github.amichne.kast.protocol.contract.ChangeNextAction
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetDocument
 import io.github.amichne.kast.protocol.contract.DeclaredEffectSetManifestDocument
 import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
@@ -126,6 +127,7 @@ class PublicSkillCommandDriftTest {
         val owned =
             IdeLifecycleFailure.entries.map { it.name } +
                 QueryCompletionUnprovenReason.entries.map { it.name } +
+                ChangeNextAction.entries.map { it.name } +
                 serializer<ReadRecoveryAction>().descriptor.let { descriptor ->
                     (0 until descriptor.elementsCount).map(descriptor::getElementName)
                 }

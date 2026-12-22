@@ -21,6 +21,15 @@ internal fun changeApplicationDocumentSchema(operation: CanonicalOperation): Jso
         operationOutcomeVariant(
             operation,
             "PARTIAL",
+            compilerRejectedApplicationProperties() +
+                ServerSchemaProperty(
+                    "qualification",
+                    constantSchema("APPLIED_UNVERIFIED", "Observed unverified write."),
+                ),
+        ),
+        operationOutcomeVariant(
+            operation,
+            "PARTIAL",
             recoveryApplicationProperties() +
                 ServerSchemaProperty("qualification", constantSchema("RECOVERY_REQUIRED", "Write requires recovery.")),
         ),
@@ -50,6 +59,18 @@ private fun unverifiedApplicationProperties(): List<ServerSchemaProperty> =
                 ChangeApplyUnverifiedReason.entries.map { it.name },
                 "Closed verification failure.",
             ),
+        ),
+    )
+
+private fun compilerRejectedApplicationProperties(): List<ServerSchemaProperty> =
+    listOf(
+        ServerSchemaProperty("state", constantSchema("COMPILER_REJECTED", "The edited file has compiler errors.")),
+        ServerSchemaProperty("plan_identity", textSchema("Exact change plan identity.")),
+        ServerSchemaProperty("changes", changeFilePreviewsSchema()),
+        ServerSchemaProperty("compiler_errors", compilerErrorsSchema()),
+        ServerSchemaProperty(
+            "compiler_error_count",
+            integerSchema(minimum = 1, description = "Count of all compiler errors in the file."),
         ),
     )
 

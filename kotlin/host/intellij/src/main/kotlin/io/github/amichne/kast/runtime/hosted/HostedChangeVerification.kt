@@ -10,6 +10,7 @@ import io.github.amichne.kast.change.intellij.bindAddDeclarationVerifier
 import io.github.amichne.kast.change.intellij.bindReplaceBodyVerifier
 import io.github.amichne.kast.change.protocol.liveChangeEvidence
 import io.github.amichne.kast.change.protocol.protocolPreview
+import io.github.amichne.kast.change.verify.CompleteLiveReplaceBodyVerification
 import io.github.amichne.kast.change.verify.LiveAddDeclarationReplay
 import io.github.amichne.kast.change.verify.LiveAddDeclarationVerificationPorts
 import io.github.amichne.kast.change.verify.LiveAddDeclarationVerificationReplay
@@ -27,8 +28,11 @@ import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.contract.ChangeApplyRecoveryReason
 import io.github.amichne.kast.protocol.contract.ChangeApplyResult
 import io.github.amichne.kast.protocol.contract.ChangeApplyUnverifiedReason
+import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.query.protocol.CanonicalSelectorCodec
 import io.github.amichne.kast.query.protocol.CanonicalSelectorEncoding
+import io.github.amichne.kast.query.protocol.ExactSelectorIssuance
+import io.github.amichne.kast.query.protocol.QueryReferenceTransport
 import io.github.amichne.kast.workspace.intellij.read.hosted.HostedQueryService
 import io.github.amichne.kast.workspace.intellij.read.hosted.HostedSemanticReadContext
 import io.github.amichne.kast.workspace.intellij.read.hosted.HostedSemanticReadResult
@@ -89,12 +93,24 @@ private suspend fun completeHostedAddDeclarationApplication(
                     retryPresemanticIndexing(
                         read = {
                             query.read(query.endpoint, plan.basis.observation.reference.workspaceRoot) { context ->
-                                bindAddDeclarationVerifier(project, context)
-                                    .verify(
-                                        plan,
-                                        write.content,
-                                        verificationReplay(project, context),
-                                    )
+                                val services = HostedSemanticServices(project, context, QueryReferenceTransport.Inline)
+                                when (
+                                    val verified =
+                                        bindAddDeclarationVerifier(project, context)
+                                            .verify(plan, write.content, verificationReplay(context, services))
+                                ) {
+                                    is Refinement.Refined -> verified
+                                    is Refinement.Rejected ->
+                                        Refinement.Rejected(
+                                            explainVerificationFailure(
+                                                project,
+                                                context,
+                                                plan,
+                                                verified.failure,
+                                                services.diagnostics,
+                                            )
+                                        )
+                                }
                             }
                         },
                         wait = {
@@ -108,7 +124,7 @@ private suspend fun completeHostedAddDeclarationApplication(
             is HostedSemanticReadResult.Completed ->
                 when (val verified = read.value) {
                     is Refinement.Refined -> verified.value
-                    is Refinement.Rejected -> return unverified(plan, ChangeApplyUnverifiedReason.VERIFICATION_FAILED)
+                    is Refinement.Rejected -> return withoutReceipt(plan, verified.failure)
                 }
             is HostedSemanticReadResult.Rejected ->
                 return unverified(plan, ChangeApplyUnverifiedReason.VERIFICATION_UNAVAILABLE)
@@ -116,7 +132,7 @@ private suspend fun completeHostedAddDeclarationApplication(
     val receipt =
         when (val admitted = VerifiedLiveAddDeclarationReceipt.admit(write, applied, verification)) {
             is Refinement.Refined -> admitted.value
-            is Refinement.Rejected -> return unverified(plan, ChangeApplyUnverifiedReason.VERIFICATION_FAILED)
+            is Refinement.Rejected -> return unverified(plan, ChangeApplyUnverifiedReason.RECEIPT_REJECTED)
         }
     return when (
         val issued =
@@ -158,17 +174,7 @@ private suspend fun completeHostedReplaceBodyApplication(
                     retryPresemanticIndexing(
                         read = {
                             query.read(query.endpoint, plan.basis.observation.reference.workspaceRoot) { context ->
-                                bindReplaceBodyVerifier(project, context)
-                                    .verify(
-                                        plan,
-                                        write.content,
-                                        HostedSemanticServices(
-                                                project,
-                                                context,
-                                                io.github.amichne.kast.query.protocol.QueryReferenceTransport.Inline,
-                                            )
-                                            .diagnostics,
-                                    )
+                                verifyReplacedBody(project, context, plan, write)
                             }
                         },
                         wait = {
@@ -187,7 +193,7 @@ private suspend fun completeHostedReplaceBodyApplication(
                             "kast_replace_body_completion stage=VERIFICATION outcome=REJECTED " +
                                 "reason=${verified.failure}"
                         )
-                        return unverified(plan, ChangeApplyUnverifiedReason.VERIFICATION_FAILED)
+                        return withoutReceipt(plan, verified.failure)
                     }
                 }
             is HostedSemanticReadResult.Rejected -> {
@@ -198,7 +204,7 @@ private suspend fun completeHostedReplaceBodyApplication(
     val projection =
         when (
             val projected =
-                ProjectedBodyVerification.project(verification) { selector ->
+                ProjectedBodyVerification.project(verification.proof) { selector ->
                     when (val encoded = CanonicalSelectorCodec.encodeExact(selector)) {
                         is CanonicalSelectorEncoding.Encoded -> Refinement.Refined(encoded.token.value)
                         is CanonicalSelectorEncoding.Rejected ->
@@ -209,7 +215,7 @@ private suspend fun completeHostedReplaceBodyApplication(
             is Refinement.Refined -> projected.value
             is Refinement.Rejected -> {
                 logger.info("kast_replace_body_completion stage=FRESH_REFERENCE outcome=REJECTED")
-                return unverified(plan, ChangeApplyUnverifiedReason.VERIFICATION_FAILED)
+                return unverified(plan, ChangeApplyUnverifiedReason.RECEIPT_REJECTED)
             }
         }
     logger.info("kast_replace_body_completion stage=FRESH_REFERENCE outcome=COMPLETED")
@@ -220,7 +226,7 @@ private suspend fun completeHostedReplaceBodyApplication(
                 logger.info(
                     "kast_replace_body_completion stage=RECEIPT_ADMISSION outcome=REJECTED reason=${admitted.failure}"
                 )
-                return unverified(plan, ChangeApplyUnverifiedReason.VERIFICATION_FAILED)
+                return unverified(plan, ChangeApplyUnverifiedReason.RECEIPT_REJECTED)
             }
         }
     logger.info("kast_replace_body_completion stage=RECEIPT_ADMISSION outcome=COMPLETED")
@@ -238,7 +244,7 @@ private suspend fun completeHostedReplaceBodyApplication(
                     issued.receipt.after.reference,
                     ChangeApplyResult.VerifiedBody(
                         hostedProtocolText(LiveReceiptEncoding.identity(issued.receipt)),
-                        hostedProtocolText(LiveReceiptEncoding.reference(receipt.historical)),
+                        verification.reference,
                         plan.protocolPreview(),
                     ),
                 )
@@ -251,13 +257,48 @@ private suspend fun completeHostedReplaceBodyApplication(
     }
 }
 
-private fun verificationReplay(
+/** The durable receipt keeps the canonical token. The caller gets the short reference that all other answers use. */
+private data class VerifiedBodyReplacement(
+    val proof: CompleteLiveReplaceBodyVerification,
+    val reference: ProtocolText,
+)
+
+private suspend fun verifyReplacedBody(
     project: Project,
     context: HostedSemanticReadContext,
-): LiveAddDeclarationReplay {
+    plan: LiveReplaceBodyChangePlan,
+    write: LiveAppliedSourceWrite,
+): Refinement<VerifiedBodyReplacement, HostedVerificationRejection> {
+    val unavailable =
+        Refinement.Rejected(
+            HostedVerificationRejection.Unconfirmed(ChangeApplyUnverifiedReason.CURRENT_STATE_UNAVAILABLE)
+        )
     val services =
-        HostedSemanticServices(project, context, io.github.amichne.kast.query.protocol.QueryReferenceTransport.Inline)
-    return LiveAddDeclarationVerificationReplay.bind(
+        when (val admitted = admitHostedSemanticServices(project, context)) {
+            is Refinement.Refined -> admitted.value
+            is Refinement.Rejected -> return unavailable
+        }
+    val proof =
+        when (
+            val verified = bindReplaceBodyVerifier(project, context).verify(plan, write.content, services.diagnostics)
+        ) {
+            is Refinement.Refined -> verified.value
+            is Refinement.Rejected ->
+                return Refinement.Rejected(
+                    explainVerificationFailure(project, context, plan, verified.failure, services.diagnostics)
+                )
+        }
+    return when (val issued = services.references.issueExact(proof.freshReference)) {
+        is ExactSelectorIssuance.Issued -> Refinement.Refined(VerifiedBodyReplacement(proof, issued.selector))
+        is ExactSelectorIssuance.Rejected -> unavailable
+    }
+}
+
+private fun verificationReplay(
+    context: HostedSemanticReadContext,
+    services: HostedSemanticServices,
+): LiveAddDeclarationReplay =
+    LiveAddDeclarationVerificationReplay.bind(
         context.authority,
         LiveAddDeclarationVerificationPorts(
             services.relations,
@@ -265,4 +306,3 @@ private fun verificationReplay(
             services.diagnostics,
         ),
     )
-}
