@@ -53,10 +53,14 @@ internal fun unrecordedGradleHome(root: CanonicalRoot, requested: String) =
         )
     )
 
+private const val IDLE_SHUTDOWN = "KAST_HOST_IDLE_SHUTDOWN"
+
 /** Scripted installed effects. Host labels are the workspace name and a global incarnation number. */
 internal class ScriptedWorkspaces : ManagedWorkspaceAcquisition {
     val preparations = ConcurrentLinkedQueue<CanonicalRoot>()
     val reads = ConcurrentLinkedQueue<String>()
+    /** The idle shutdown that each preparation would launch its Host with. */
+    val launchedIdleShutdowns = ConcurrentLinkedQueue<String>()
     val leasedGradleHomes = ConcurrentLinkedQueue<Map<String, String>>()
     val closedHosts = ConcurrentLinkedQueue<String>()
     val reopened: MutableSet<String> = ConcurrentHashMap.newKeySet()
@@ -112,6 +116,7 @@ internal class ScriptedWorkspaces : ManagedWorkspaceAcquisition {
         val gradleHome = environment.values["GRADLE_USER_HOME"].orEmpty()
         if (gradleHome in unrecordedGradleHomes)
             return@leased Refinement.Rejected(unrecordedGradleHome(root, gradleHome))
+        launchedIdleShutdowns += environment.values[IDLE_SHUTDOWN].orEmpty()
         val host = "${root.path.fileName}#${incarnations.incrementAndGet()}"
         Refinement.Refined(
             PreparedWorkspaceBinding(identity(root, environment), { _, _ -> read(host) }, { readiness(host) }) {
@@ -184,11 +189,11 @@ internal class ScriptedWorkspaces : ManagedWorkspaceAcquisition {
         return DaemonOperationResult.Complete(hostDocument.create(HostDocument(host)))
     }
 
-    /** The fake Host identity is derived only from the explicit heap setting that reaches the lease. */
+    /** Production selects the identity from the two Host launch settings that reach the lease. */
     private fun identity(root: CanonicalRoot, environment: WorkspaceQueryEnvironment) =
-        WorkspaceHostIdentity(
+        WorkspaceHostIdentity.of(
             root.path.resolve(".home"),
-            environment.values.filterKeys { it == "KAST_HOST_MAX_HEAP_MIB" },
+            environment.values.filterKeys { it == "KAST_HOST_MAX_HEAP_MIB" || it == IDLE_SHUTDOWN },
         )
 
     private inline fun <T> leased(action: () -> T): T {
