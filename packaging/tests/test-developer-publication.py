@@ -22,6 +22,9 @@ import developer_catalog as catalog
 import publish_developer as publisher
 from test_product_candidate import accepted_fixture, fixture
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from scripted_gh import GhInvocation, GhScript, ScriptedCall
+
 ROOT = Path(__file__).resolve().parents[2]
 PUBLISHER = ROOT / ".github/scripts/release/publish_developer.py"
 REPOSITORY = "amichne/kast"
@@ -102,15 +105,8 @@ class ArtifactListing:
 
 
 @dataclass
-class GhCall:
-    arguments: list[str]
-    stdout: str = ""
-    exit_code: int = 0
-    upload: bool = False
-    retained_validation: str | None = None
-    payload: str | None = None
-    retained_files: tuple[str, ...] | None = None
-    retained_payload: tuple[str, ...] = ()
+class GhCall(ScriptedCall):
+    """A scripted call with constructors for this suite's GitHub documents."""
 
     @classmethod
     def observation(
@@ -190,73 +186,6 @@ class Comparison:
     status: str
 
 
-@dataclass
-class GhScript:
-    calls: list[GhCall]
-    consumed: int = 0
-
-
-@dataclass
-class GhInvocation:
-    arguments: list[str]
-
-
-def scripted_gh(state: Path, calls: Path, violation: Path, arguments: list[str]) -> int:
-    """Respond only to the case's finite external calls; never delegate to GitHub."""
-    try:
-        raw = json.loads(state.read_text())
-        script = GhScript([GhCall(**call) for call in raw["calls"]], raw["consumed"])
-        if script.consumed >= len(script.calls):
-            raise AssertionError("unexpected extra GitHub call")
-        expected = script.calls[script.consumed]
-        if expected.upload:
-            if arguments[:-1] != expected.arguments[:-1]:
-                raise AssertionError("unexpected release upload command")
-            source, observed = Path(expected.arguments[-1]), Path(arguments[-1])
-            if source.name != observed.name or source.read_bytes() != observed.read_bytes():
-                raise AssertionError("unexpected release upload bytes")
-        elif expected.retained_validation is not None or expected.retained_files is not None:
-            if arguments[:-1] != expected.arguments:
-                raise AssertionError("unexpected validation download command")
-            destination = Path(arguments[-1])
-            if (
-                destination.is_symlink()
-                or not destination.is_dir()
-                or destination.resolve().parent != Path(os.environ["TMPDIR"]).resolve()
-            ):
-                raise AssertionError("validation download must use an owned temporary directory")
-            if expected.retained_validation is not None:
-                (destination / "validation.json").write_bytes(
-                    Path(expected.retained_validation).read_bytes()
-                )
-            for name in expected.retained_files or ():
-                source = Path(name)
-                (destination / source.name).write_bytes(source.read_bytes())
-            if expected.retained_payload:
-                payload = destination / "payload"
-                payload.mkdir()
-                for name in expected.retained_payload:
-                    source = Path(name)
-                    (payload / source.name).write_bytes(source.read_bytes())
-        elif arguments != expected.arguments:
-            raise AssertionError(
-                f"unexpected GitHub command: {arguments!r}; expected {expected.arguments!r}"
-            )
-        if expected.payload is not None and json.loads(sys.stdin.read()) != json.loads(
-            expected.payload
-        ):
-            raise AssertionError("unexpected GitHub request body")
-        with calls.open("a") as log:
-            log.write(json.dumps(asdict(GhInvocation(arguments))) + "\n")
-        script.consumed += 1
-        state.write_text(json.dumps(asdict(script)))
-        sys.stdout.write(expected.stdout)
-        return expected.exit_code
-    except Exception as error:
-        violation.write_text(f"{type(error).__name__}: {error}\n")
-        return 97
-
-
 def checksum(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -289,8 +218,7 @@ class DeveloperPublicationTest(unittest.TestCase):
         gh = self.bin / "gh"
         command = [
             sys.executable,
-            str(Path(__file__).resolve()),
-            "--scripted-gh",
+            str(Path(__file__).resolve().parent / "scripted_gh.py"),
             str(self.script),
             str(self.calls),
             str(self.violation),
@@ -700,8 +628,4 @@ class DeveloperPublicationTest(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:2] == ["--scripted-gh"]:
-        raise SystemExit(
-            scripted_gh(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]), sys.argv[5:])
-        )
     unittest.main()
