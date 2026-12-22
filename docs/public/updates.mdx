@@ -55,7 +55,7 @@ Run `kast stop` to stop the current workspace’s Host or `kast stop --all` to s
 
 To disconnect your agents, run `kast agent remove` before uninstalling.
 
-`kast uninstall` stops every Host, backs up client configuration and change records to `~/.local/share/kast-reset-backup-*`, and removes the installation and workspace state.
+`kast uninstall` stops every Host, backs up client configuration and change records to `~/.local/share/kast-reset-backup-*`, and removes the installation and workspace state. It starts at once, without a confirmation, because it refuses to run while a Host has work or an unsettled change. `kast reset` ends that work, so it shows a preview first.
 It leaves your repositories, your own Gradle home, and agent configuration.
 
 ## Preview a reset

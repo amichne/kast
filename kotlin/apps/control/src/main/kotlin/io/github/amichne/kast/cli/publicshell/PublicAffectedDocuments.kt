@@ -1,5 +1,6 @@
 package io.github.amichne.kast.cli.publicshell
 
+import io.github.amichne.kast.protocol.contract.CompletenessGap
 import io.github.amichne.kast.protocol.contract.QueryProofModelDocument
 import io.github.amichne.kast.protocol.wire.presentation.CompilerSignatureCliDocument
 import kotlinx.serialization.EncodeDefault

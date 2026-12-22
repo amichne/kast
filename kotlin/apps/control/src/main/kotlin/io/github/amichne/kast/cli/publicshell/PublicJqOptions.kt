@@ -22,17 +22,17 @@ private constructor(
             val program = arguments[PublicCliFlag.JQ]
             if (program == null) {
                 return if (arguments.options.keys.any { it in jqFlags })
-                    Refinement.Rejected(PublicCliArgumentFailure.INVALID_JQ_OPTIONS)
+                    Refinement.Rejected(PublicCliInvocationFailure.INVALID_JQ_OPTIONS)
                 else Refinement.Refined(PublicOutputProjection.Unfiltered)
             }
             val bytes =
                 try {
                     program.encodeToByteArray(throwOnInvalidSequence = true)
                 } catch (_: CharacterCodingException) {
-                    return Refinement.Rejected(PublicCliArgumentFailure.INVALID_JQ_OPTIONS)
+                    return Refinement.Rejected(PublicCliInvocationFailure.INVALID_JQ_OPTIONS)
                 }
             if (program.isBlank() || '\u0000' in program || bytes.size > MAX_PROGRAM_BYTES)
-                return Refinement.Rejected(PublicCliArgumentFailure.INVALID_JQ_OPTIONS)
+                return Refinement.Rejected(PublicCliInvocationFailure.INVALID_JQ_OPTIONS)
             val limits =
                 when (val parsed = PublicJqLimits.parse(arguments)) {
                     is Refinement.Refined -> parsed.value
@@ -63,9 +63,9 @@ internal class PublicJqLimits private constructor(val timeoutMillis: Long, val b
                 arguments[PublicCliFlag.JQ_BYTES]?.toIntOrNull()
                     ?: if (arguments.has(PublicCliFlag.JQ_BYTES)) null else DEFAULT_BYTES
             if (timeout == null || timeout !in 1..MAXIMUM_TIMEOUT_MILLIS)
-                return Refinement.Rejected(PublicCliArgumentFailure.INVALID_JQ_OPTIONS)
+                return Refinement.Rejected(PublicCliInvocationFailure.INVALID_JQ_OPTIONS)
             if (bytes == null || bytes !in 1..MAXIMUM_BYTES)
-                return Refinement.Rejected(PublicCliArgumentFailure.INVALID_JQ_OPTIONS)
+                return Refinement.Rejected(PublicCliInvocationFailure.INVALID_JQ_OPTIONS)
             return Refinement.Refined(PublicJqLimits(timeout, bytes))
         }
     }

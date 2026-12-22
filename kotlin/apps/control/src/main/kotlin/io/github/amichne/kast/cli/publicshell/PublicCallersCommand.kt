@@ -9,7 +9,7 @@ internal fun callersCommand(
     arguments: LexicalArguments,
     workspace: PublicCliWorkspace,
 ): Refinement<PublicCliCommand, PublicCliArgumentFailure> {
-    val reference = arguments[PublicCliFlag.REF] ?: return Refinement.Rejected(PublicCliArgumentFailure.MISSING_VALUE)
+    val reference = arguments[PublicCliFlag.REF] ?: return PublicCliFlag.REF.missingValue()
     val sets =
         when (val parsed = parseDeclaredEffects(arguments)) {
             is Refinement.Rejected -> return parsed

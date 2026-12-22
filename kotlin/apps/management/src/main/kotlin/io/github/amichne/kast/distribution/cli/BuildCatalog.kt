@@ -12,20 +12,6 @@ import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
-@Serializable internal data class BuildRecordReference(val name: String, val sha256: String)
-
-@Serializable
-internal data class MainBuildEntry(
-    val mainRevision: String,
-    val buildRevision: String,
-    val sourceTree: String,
-    val releaseTag: String,
-    val version: String,
-    val platformTargets: List<String>,
-    val candidate: BuildRecordReference,
-    val promotion: BuildRecordReference,
-)
-
 @Serializable internal data class ProductAsset(val name: String, val sha256: String, val bytes: Long)
 
 @Serializable(with = ProductProvenanceSerializer::class) internal sealed interface ProductProvenance

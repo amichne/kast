@@ -11,7 +11,7 @@ internal fun publicCliHelp(command: PublicCliCommandId?): String =
 internal fun publicCliHelp(commands: List<PublicCliCommandId>): String =
     commands.joinToString("\n\n") { selected ->
         "kast ${selected.argv.joinToString(" ")} " +
-            flagsFor(selected).joinToString(" ") { it.usage() } +
+            flagsFor(selected).joinToString(" ") { it.optionalUsage() } +
             "\n" +
             when (selected) {
                 PublicCliCommandId.DECLARED_EFFECTS_CHECK -> publicCliDescription(selected)
@@ -76,7 +76,7 @@ private fun commandNotes(commands: List<PublicCliCommandId>): String =
                 "kast query --name target --relation callers --json\n" +
                 "kast query --name target --relation callers --declared-effects=acme-steps --json\n" +
                 "Check .document.question.proof_model and .document.items[].connections[].attribution."
-        commands.all { it.edits } -> editNotes(commands.first())
+        commands.all { it.edits } -> commands.joinToString("\n") { editNotes(it) }
         commands.singleOrNull() == PublicCliCommandId.DESCRIBE ->
             "Use --section input or output with --pointer '' for the root, or a returned JSON Pointer.\n" +
                 "Schema pages accept --cursor, --max-results 1..128, and --max-returned-bytes 1024..65536.\n" +
@@ -84,24 +84,11 @@ private fun commandNotes(commands: List<PublicCliCommandId>): String =
         else -> "Use an issued source reference. Bound source text with --max-returned-bytes."
     }
 
-private fun PublicCliFlag.usage(): String =
-    listOf(
-            "[",
-            spelling,
-            when {
-                takesValue -> " VALUE"
-                inlineValue != null -> listOf("[", "=VALUE", "]").joinToString("")
-                else -> ""
-            },
-            "]",
-        )
-        .joinToString("")
-
 /** A controlled edit reads one request document and answers with its change receipt or its recovery evidence. */
 private fun editNotes(command: PublicCliCommandId): String =
     "--request FILE reads the edit request from a file; --request - reads it from stdin.\n" +
         "Select the target with kast find or kast query, and copy its issued exact reference unchanged.\n" +
-        "Example: kast edit replace-body --request - --json < edit.json\n" +
+        "Example: kast ${command.argv.joinToString(" ")} --request - --json < edit.json\n" +
         "The answer is the change receipt, or a failure with its recovery evidence. A cancelled or missing " +
         "answer does not prove that no write occurred: inspect the source and the diff, and never replay " +
         "the request to find out.\n" +

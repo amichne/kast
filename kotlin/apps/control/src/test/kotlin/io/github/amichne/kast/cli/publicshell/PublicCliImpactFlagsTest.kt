@@ -85,7 +85,7 @@ class PublicCliImpactFlagsTest {
         for (malformed in invalid.map { if (it is JsonPrimitive) it.content else it.toString() }) {
             val argv = listOf("query", "--impact-seed", malformed, "--output", "value-paths")
             assertEquals(
-                Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE),
+                PublicCliFlag.IMPACT_SEED.invalidValue(),
                 parsePublicCliArguments(argv),
                 malformed,
             )

@@ -1,5 +1,6 @@
 package io.github.amichne.kast.cli.publicshell
 
+import io.github.amichne.kast.protocol.contract.CompletenessGap
 import io.github.amichne.kast.protocol.contract.QueryCompletionUnprovenReason
 import io.github.amichne.kast.protocol.contract.QueryEvidenceWindowDocument
 import io.github.amichne.kast.protocol.contract.QueryOriginalEvidenceSummaryDocument
@@ -8,6 +9,8 @@ import io.github.amichne.kast.protocol.contract.QueryResultCursor
 import io.github.amichne.kast.protocol.contract.QueryResultRetention
 import io.github.amichne.kast.protocol.contract.QueryRowWindowDocument
 import io.github.amichne.kast.protocol.contract.RelationReferenceContextDocument
+import io.github.amichne.kast.protocol.contract.canonicalGaps
+import io.github.amichne.kast.protocol.contract.pageGaps
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
@@ -144,17 +147,10 @@ private constructor(
             excludedCallbackCalls: Int,
             proofModel: QueryProofModelDocument,
             evidenceComplete: Boolean,
-            /** The gap of a listing that accepted a partial answer, absent when the listing is complete. */
-            listing: CompletenessGap? = null,
+            /** The gaps of a listing that accepted a partial answer, empty when the listing is complete. */
+            listing: List<CompletenessGap> = emptyList(),
         ): SitesCompleteness {
-            val gaps = buildList {
-                if (!exhaustive) add(CompletenessGap.NOT_EXHAUSTIVE)
-                if (failures != 0) add(CompletenessGap.FAILURES)
-                if (omissions != 0) add(CompletenessGap.OMISSIONS)
-                if (!evidenceComplete) add(CompletenessGap.EVIDENCE_INCOMPLETE)
-                listing?.let(::add)
-            }
-                .distinct()
+            val gaps = (pageGaps(exhaustive, failures, omissions, evidenceComplete) + listing).canonicalGaps()
             val state = if (gaps.isEmpty()) CompletenessState.COMPLETE else CompletenessState.PARTIAL
             return SitesCompleteness(state, failures, omissions, total, excludedCallbackCalls, proofModel, gaps)
         }
@@ -185,28 +181,31 @@ private constructor(
 
         /** A partial report names at least one gap; a reason never stands without one. */
         fun of(gaps: Collection<CompletenessGap>, reasons: List<String> = emptyList()): ReportCompleteness {
-            val distinct = gaps.distinct()
-            require(distinct.isNotEmpty() || reasons.isEmpty()) { "A completeness reason needs a gap" }
-            val state = if (distinct.isEmpty()) CompletenessState.COMPLETE else CompletenessState.PARTIAL
-            return ReportCompleteness(state, distinct, reasons = reasons.distinct())
+            val canonical = gaps.canonicalGaps()
+            require(canonical.isNotEmpty() || reasons.isEmpty()) { "A completeness reason needs a gap" }
+            val state = if (canonical.isEmpty()) CompletenessState.COMPLETE else CompletenessState.PARTIAL
+            return ReportCompleteness(state, canonical, reasons = reasons.distinct())
         }
 
-        /** The completeness of a callers listing that Kast did not prove complete. */
-        fun of(gap: CallersGap): ReportCompleteness =
+        /**
+         * The completeness of a callers listing that Kast did not prove complete: the [gap] that stopped the listing,
+         * with each gap that the coverage and evidence of its page leave.
+         */
+        fun of(gap: CallersGap, page: List<CompletenessGap>): ReportCompleteness =
             ReportCompleteness(
                 CompletenessState.PARTIAL,
-                listOf(gap.completenessGap()),
+                (page + gap.completenessGaps()).canonicalGaps(),
                 (gap as? CallersGap.Unproven)?.cause,
             )
     }
 }
 
-/** The gap that [this] names, as every completeness summary names it. */
-internal fun CallersGap.completenessGap(): CompletenessGap =
+/** The gaps that [this] names, as every completeness summary names them. A partial listing never covers its scope. */
+internal fun CallersGap.completenessGaps(): List<CompletenessGap> =
     when (this) {
         CallersGap.Qualified,
-        is CallersGap.Unproven -> CompletenessGap.PARTIAL_REPLY
-        CallersGap.EvidenceIncomplete -> CompletenessGap.EVIDENCE_INCOMPLETE
+        is CallersGap.Unproven -> listOf(CompletenessGap.NOT_EXHAUSTIVE, CompletenessGap.PARTIAL_REPLY)
+        CallersGap.EvidenceIncomplete -> listOf(CompletenessGap.EVIDENCE_INCOMPLETE)
     }
 
 /** Whether a collected answer proves every row in its scope, or only a known minimum. */
@@ -214,20 +213,6 @@ internal fun CallersGap.completenessGap(): CompletenessGap =
 internal enum class CompletenessState {
     COMPLETE,
     PARTIAL,
-}
-
-/** What keeps a collected answer from proving every row. An unknown count is a gap, as a nonzero count is. */
-@Serializable
-internal enum class CompletenessGap {
-    NOT_EXHAUSTIVE,
-    FAILURES,
-    OMISSIONS,
-    EVIDENCE_INCOMPLETE,
-    /**
-     * A reply was partial, or Kast rejected its completion and kept the rows it proved, so it proves only the rows it
-     * lists. A cause, where Kast names one, says why.
-     */
-    PARTIAL_REPLY,
 }
 
 /** One listed site: where it is, how Kast classified it and its line without leading space. */

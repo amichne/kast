@@ -109,6 +109,21 @@ class PublicCliDiscoveryTest {
     }
 
     @Test
+    fun `inventory says what each command is for and where its flags and schemas are`() {
+        for (entry in document(null, PublicCliDescribeSection.INVENTORY).getValue("content").jsonArray) {
+            val fields = entry.jsonObject
+            assertEquals(
+                setOf("command", "argv", "effect", "input_modes", "description", "details"),
+                fields.keys,
+            )
+            assertEquals(
+                listOf("kast", "describe", fields.getValue("command").jsonPrimitive.content),
+                fields.getValue("details").jsonArray.map { it.jsonPrimitive.content },
+            )
+        }
+    }
+
+    @Test
     fun `summary flags share parser inventory`() {
         for (command in PublicCliCommandId.entries) {
             val result = document(command, PublicCliDescribeSection.SUMMARY)
