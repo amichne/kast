@@ -57,7 +57,7 @@ class PublicAcceptedCompletenessTest {
 
     @Test
     fun `affected and impact carry the accepted answer, and each defaults to a complete one`() {
-        val affected = listOf("query", "affected", "--base", "origin/main")
+        val affected = listOf("report", "affected", "--base", "origin/main")
         assertEquals(
             CliAcceptedCompleteness.PARTIAL,
             (parsed(affected + partial) as PublicCliCommand.Affected).request.acceptedCompleteness,
@@ -66,7 +66,7 @@ class PublicAcceptedCompletenessTest {
             CliAcceptedCompleteness.COMPLETE,
             (parsed(affected) as PublicCliCommand.Affected).request.acceptedCompleteness,
         )
-        val impact = listOf("query", "impact", "--ref", "exact:v5:A")
+        val impact = listOf("report", "impact", "--ref", "exact:v5:A")
         val accepting = (parsed(impact + partial) as PublicCliCommand.Impact).request
         assertEquals(CliAcceptedCompleteness.PARTIAL, accepting.acceptedCompleteness)
         assertEquals(CliAcceptedCompleteness.PARTIAL, (callersAction(accepting) as CliAction.Run).acceptedCompleteness)
@@ -78,18 +78,18 @@ class PublicAcceptedCompletenessTest {
 
     @Test
     fun `sites and callers carry the accepted answer, and the source uses of callers stay complete-only`() {
-        val sites = parsed(listOf("query", "sites", "--ref", "exact:v5:T", partial)) as PublicCliCommand.Sites
+        val sites = parsed(listOf("report", "sites", "--ref", "exact:v5:T", partial)) as PublicCliCommand.Sites
         assertEquals(CliAcceptedCompleteness.PARTIAL, sites.request.acceptedCompleteness)
         assertEquals(
             CliAcceptedCompleteness.PARTIAL,
             (firstAction(sites.request) as CliAction.Run).acceptedCompleteness,
         )
-        val callers = parsed(listOf("query", "callers", "--ref", "exact:v5:T", partial)) as PublicCliCommand.Callers
+        val callers = parsed(listOf("report", "callers", "--ref", "exact:v5:T", partial)) as PublicCliCommand.Callers
         assertEquals(
             CliAcceptedCompleteness.PARTIAL,
             (callersRunAction(callers.request) as CliAction.Run).acceptedCompleteness,
         )
-        val plain = parsed(listOf("query", "sites", "--ref", "exact:v5:T")) as PublicCliCommand.Sites
+        val plain = parsed(listOf("report", "sites", "--ref", "exact:v5:T")) as PublicCliCommand.Sites
         assertEquals(CliAcceptedCompleteness.COMPLETE, plain.request.acceptedCompleteness)
     }
 

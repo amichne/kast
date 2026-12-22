@@ -111,7 +111,7 @@ private class Show : WorkspaceConfigNode("show") {
 }
 
 private class Explain : WorkspaceConfigNode("explain") {
-    private val key by argument("key", help = "Any setting from `kast config show` or the configuration reference.")
+    private val key by argument("key", help = "Any setting key, including one that `kast config show` omits.")
 
     override fun action() =
         WorkspaceConfigAction.Explain(KastConfigurationCatalogue.parameter(key) ?: throw CliktError("UNKNOWN_KEY"))

@@ -179,15 +179,7 @@ private fun inputSchema(command: PublicCliCommandId, catalog: PublicToolCatalog)
     when (command) {
         PublicCliCommandId.DESCRIBE -> generatedRequestSchema(DescribeInput.serializer())
         PublicCliCommandId.QUERY -> PublicToolContract.parameters(PublicToolIdentity.QUERY_SYMBOLS, catalog)
-        PublicCliCommandId.QUERY_PLAN,
-        // The flags lower to one references RUN; later reads follow its retained result.
-        PublicCliCommandId.QUERY_SITES,
-        // Each listing, supers read and use list lowers to one RUN; later reads follow its retained result.
-        PublicCliCommandId.QUERY_AFFECTED,
-        // The callers query and the impact run each lower to one RUN; the findings follow the run's retained result.
-        PublicCliCommandId.QUERY_IMPACT,
-        // The callers query, its retained read and the source uses each lower to one RUN or READ_RESULT.
-        PublicCliCommandId.QUERY_CALLERS -> actionInputSchema("RUN", catalog)
+        PublicCliCommandId.QUERY_PLAN -> actionInputSchema("RUN", catalog)
         PublicCliCommandId.RESULT_READ -> actionInputSchema("READ_RESULT", catalog)
         PublicCliCommandId.RESULT_RESUME -> actionInputSchema("RESUME", catalog)
         PublicCliCommandId.SOURCE_READ -> actionInputSchema("READ_SOURCE", catalog)
@@ -237,9 +229,7 @@ private fun outputSchema(command: PublicCliCommandId): JsonObject =
                     io.github.amichne.kast.protocol.contract.CanonicalOperation.DECLARED_EFFECTS_CHECK
                 )
             )
-        else ->
-            PublicCompositeCommand.of(command)?.outputSchema()
-                ?: semanticReplySchema(ToolResults.semanticSchemaFor(command.toolIdentity()))
+        else -> semanticReplySchema(ToolResults.semanticSchemaFor(command.toolIdentity()))
     }
 
 internal fun semanticReplySchema(semantic: JsonObject): JsonObject {
@@ -288,11 +278,7 @@ private fun examples(command: PublicCliCommandId, catalog: PublicToolCatalog): L
             PublicCliCommandId.EDIT_ADD_DECLARATION,
             PublicCliCommandId.EDIT_REPLACE_BODY ->
                 return PublicToolContract.examples(command.toolIdentity(), catalog).examples.values.toList()
-            PublicCliCommandId.DESCRIBE,
-            PublicCliCommandId.QUERY_SITES,
-            PublicCliCommandId.QUERY_AFFECTED,
-            PublicCliCommandId.QUERY_IMPACT,
-            PublicCliCommandId.QUERY_CALLERS -> return emptyList()
+            PublicCliCommandId.DESCRIBE -> return emptyList()
             PublicCliCommandId.DECLARED_EFFECTS_CHECK ->
                 // This command has no request body. Its inputs are workspace files.
                 return DeclaredEffectSetSchemas.Published.entries.map { file ->

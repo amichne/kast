@@ -56,15 +56,15 @@ internal enum class PublicCliFlag(
     RELATION_SOURCES("--relation-sources"),
     /** `exclude` or `include`: whether a relation destination may sit in generated sources. */
     RELATION_GENERATED("--relation-generated"),
-    /** `query sites` also reports each resolved position, so a text search can leave it out. */
+    /** `report sites` also reports each resolved position, so a text search can leave it out. */
     ACCOUNTED("--accounted", false),
-    /** `query sites` lists a callable reference such as `::f` as a site instead of only counting it. */
+    /** `report sites` lists a callable reference such as `::f` as a site instead of only counting it. */
     LIST_CALLABLE_REFERENCES("--list-callable-references", false),
-    /** `query sites` lists each site without its line text. */
+    /** `report sites` lists each site without its line text. */
     OMIT_LINE_TEXT("--omit-line-text", false),
-    /** `query affected` compares the working tree with this git revision. */
+    /** `report affected` compares the working tree with this git revision. */
     BASE("--base"),
-    /** `query impact` traces the seed of this seeded callers row, counted from 1. */
+    /** `report impact` traces the seed of this seeded callers row, counted from 1. */
     SEED("--seed"),
     MAX_RESULTS("--max-results"),
     MAX_BYTES("--max-returned-bytes"),
@@ -149,8 +149,8 @@ private val resultReadFlags =
         PublicCliFlag.VERBOSE,
     )
 
-/** `query sites` takes one reference, the relation scope, the accepted answer and the report selections. */
-private val sitesFlags =
+/** `report sites` takes one reference, the relation scope, the accepted answer and the report selections. */
+internal val sitesFlags =
     setOf(
         PublicCliFlag.REF,
         PublicCliFlag.ACCEPTED_COMPLETENESS,
@@ -163,8 +163,8 @@ private val sitesFlags =
         PublicCliFlag.OMIT_LINE_TEXT,
     )
 
-/** `query affected` takes the base revision, and the relation scope and accepted answer of every use list. */
-private val affectedFlags =
+/** `report affected` takes the base revision, and the relation scope and accepted answer of every use list. */
+internal val affectedFlags =
     setOf(
         PublicCliFlag.BASE,
         PublicCliFlag.ACCEPTED_COMPLETENESS,
@@ -175,10 +175,10 @@ private val affectedFlags =
     )
 
 /**
- * `query impact` takes one reference, the seed and flow of its run, the relation scope and declared effect sets of its
+ * `report impact` takes one reference, the seed and flow of its run, the relation scope and declared effect sets of its
  * callers, and the answer that its callers query and its run accept.
  */
-private val impactFlags =
+internal val impactFlags =
     setOf(
         PublicCliFlag.REF,
         PublicCliFlag.ACCEPTED_COMPLETENESS,
@@ -192,10 +192,10 @@ private val impactFlags =
     )
 
 /**
- * `query callers` takes one reference, and the relation scope, declared effect sets and accepted answer of its callers
+ * `report callers` takes one reference, and the relation scope, declared effect sets and accepted answer of its callers
  * query.
  */
-private val callersFlags =
+internal val callersFlags =
     setOf(
         PublicCliFlag.REF,
         PublicCliFlag.ACCEPTED_COMPLETENESS,
@@ -230,10 +230,6 @@ internal fun flagsFor(command: PublicCliCommandId): Set<PublicCliFlag> =
                 )
         PublicCliCommandId.DIAGNOSTIC_CHECK -> processFlags + diagnosticFlags
         PublicCliCommandId.DECLARED_EFFECTS_CHECK -> processFlags
-        PublicCliCommandId.QUERY_SITES -> processFlags + sitesFlags
-        PublicCliCommandId.QUERY_AFFECTED -> processFlags + affectedFlags
-        PublicCliCommandId.QUERY_IMPACT -> processFlags + impactFlags
-        PublicCliCommandId.QUERY_CALLERS -> processFlags + callersFlags
         PublicCliCommandId.EDIT_ADD_DECLARATION,
         PublicCliCommandId.EDIT_REPLACE_BODY -> processFlags + PublicCliFlag.REQUEST
         PublicCliCommandId.DESCRIBE ->

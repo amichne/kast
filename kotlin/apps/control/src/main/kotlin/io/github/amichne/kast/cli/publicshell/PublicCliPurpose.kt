@@ -27,10 +27,6 @@ internal fun publicCliDescription(command: PublicCliCommandId, catalog: PublicTo
             "List each declared effect set the workspace manifest declares, with each rule's binding on the " +
                 "current read. Runs no query and applies no rule; a set or rule that a --declared-effects run " +
                 "would reject makes the answer partial. The examples section contains the two workspace file schemas."
-        PublicCliCommandId.QUERY_SITES -> PublicCompositeCommand.SITES.purpose
-        PublicCliCommandId.QUERY_AFFECTED -> PublicCompositeCommand.AFFECTED.purpose
-        PublicCliCommandId.QUERY_IMPACT -> PublicCompositeCommand.IMPACT.purpose
-        PublicCliCommandId.QUERY_CALLERS -> PublicCompositeCommand.CALLERS.purpose
         PublicCliCommandId.EDIT_ADD_DECLARATION -> PublicToolIdentity.ADD_DECLARATION.descriptionFor(catalog)
         PublicCliCommandId.EDIT_REPLACE_BODY -> PublicToolIdentity.REPLACE_BODY.descriptionFor(catalog)
         PublicCliCommandId.DESCRIBE ->

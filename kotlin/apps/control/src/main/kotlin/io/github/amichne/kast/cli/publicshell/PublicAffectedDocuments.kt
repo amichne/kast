@@ -82,7 +82,7 @@ internal enum class AffectedEvidenceType {
     UNAVAILABLE,
 }
 
-/** The report of `kast query affected`, in the field order the recipe shell printed. */
+/** The report of `report affected`, in the field order the recipe shell printed. */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
 internal data class AffectedReport(

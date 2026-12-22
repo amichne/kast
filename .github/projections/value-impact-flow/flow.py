@@ -95,8 +95,8 @@ STAGES = (
           "Takes the Nth producer seed from a callers query, then starts a forward value-flow query from it.", Form.SHELL),
     Stage("recipe-collect", Flow.AFFECTED, "kast recipe collect --terminal trace", RECIPE, "cmd_collect", "kast query argv",
           "Runs a retained trace query, reads every page and settles one completeness line.", Form.SHELL),
-    Stage("recipe-affected", Flow.AFFECTED, "kast recipe affected", RECIPE, "cmd_affected", "kast query affected argv",
-          "Passes `query affected --base REV` through unchanged.", Form.SHELL),
+    Stage("recipe-affected", Flow.AFFECTED, "kast recipe affected", RECIPE, "cmd_affected", "private report affected argv",
+          "Passes the private `report affected --base REV` answer through unchanged.", Form.SHELL),
     # Shared transport and admission.
     Stage("control-dispatch", Flow.SHARED, "Go Control dispatch", "control-go/internal/frontend/run.go", "Run", "invocationRequest",
           "Sends public commands to the coordinator socket, or executes the JVM when the coordinator is unreachable.", Form.GO),
@@ -194,7 +194,7 @@ EDGES = (
     Edge("query-service", "completion-proof", Flow.AFFECTED, "QueryExecutionResult"),
     Edge("public-reply", "recipe-collect", Flow.AFFECTED, "pages, then result read settles the completeness"),
     # Affected uses of a diff.
-    Edge("recipe-affected", "control-dispatch", Flow.AFFECTED, "query affected --base REV"),
+    Edge("recipe-affected", "control-dispatch", Flow.AFFECTED, "report affected --base REV"),
     Edge("cli-lowering", "affected-report", Flow.AFFECTED, "PublicCliCommand.Affected"),
     Edge("affected-report", "diff-read", Flow.AFFECTED, "base revision"),
     Edge("diff-read", "declaration-mapping", Flow.AFFECTED, "AffectedRange"),

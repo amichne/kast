@@ -165,20 +165,15 @@ internal const val SESSION_ROUTING =
 
 private val hookHelpCommands =
     listOf(
-        listOf("hook", "--help"),
         listOf("workspace", "--help"),
-        listOf("hook", "session-start", "--help"),
         listOf("workspace", "wait", "--help"),
     )
 private const val HOOK_HELP =
-    "kast hook session-start [--workspace ABSOLUTE_PATH] [--wait none|indefinite|TIMEOUT_MS] [--host agent|plain]\n" +
-        "kast workspace wait [--workspace ABSOLUTE_PATH] [--wait indefinite|TIMEOUT_MS]\n" +
+    "kast workspace wait [--workspace ABSOLUTE_PATH] [--wait indefinite|TIMEOUT_MS]\n" +
         "A positive timeout is in milliseconds. Indefinite waiting has no preparation deadline.\n" +
         "Omitted --wait uses KAST_WORKSPACE_PREPARATION_WAIT and saved configuration (default 1020000 ms).\n" +
-        "Session hooks grant no trust. They start background preparation only where an earlier query trusted the\n" +
-        "workspace or its worktree's checkout; legacy hook --wait selections have no effect.\n" +
         "Waiting stops on cancellation, native failure, editor closure, or a changed host.\n" +
-        "Without --workspace, session-start reads cwd from stdin; workspace wait uses the current directory."
+        "Without --workspace, the command uses the current directory."
 
 private fun hookRootRejected(
     failure: CanonicalRootFailure,
