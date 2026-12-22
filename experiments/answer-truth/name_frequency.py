@@ -11,10 +11,15 @@ nearest. The wide change sets are asked in the same form, but only the confidenc
 
 The expected lines come from the frozen compiler oracle. No case, size or expected line comes from Kast.
 
+Two modules have cases. The cases of http4k follow from its frozen oracle, so nothing else records them. The oracle of
+Konsist covers every function in the module and is too large to keep. `freeze` selects its cases once, and then keeps the
+functions of each case and only their probes.
+
 Usage:
-  python name_frequency.py plan --checkout HTTP4K
-  python name_frequency.py prompt --checkout HTTP4K --case NAME
-  python name_frequency.py grade --checkout HTTP4K --case NAME --answer ANSWER.txt
+  python name_frequency.py plan --workspace http4k --checkout DIR
+  python name_frequency.py prompt --workspace http4k --checkout DIR --case NAME
+  python name_frequency.py grade --workspace http4k --checkout DIR --case NAME --answer ANSWER.txt
+  python name_frequency.py freeze --workspace konsist --checkout DIR --batch BATCH.json
   python name_frequency.py report --ledger LEDGER.tsv
 
 An answer holds one line for each label: the label, `complete` or `not-proven`, then `path:line` items, or `-` for no call.
@@ -28,12 +33,14 @@ import hashlib
 import json
 import math
 import random
+import re
 import statistics
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 
+import batch_oracle
 import change_sets
 import compiler_oracle as oracle
 import navigation
@@ -42,7 +49,8 @@ from review_placement import exact_mcnemar
 SEED = 20261222
 CASES_PER_BAND = 6
 FUNCTIONS_PER_CASE = 5
-MOST_CALLS = 40  # Rare names have no function with more calls than this, so a larger one has no equal.
+WIDE_CASES = 6
+ROOT = Path(__file__).resolve().parent / "cases"
 
 
 class Band(Enum):
@@ -100,9 +108,9 @@ def _order(target: Target) -> str:
     return hashlib.sha256(f"{SEED}:{target.id}".encode()).hexdigest()
 
 
-def eligible(targets: Iterable[Target]) -> tuple[Target, ...]:
+def eligible(targets: Iterable[Target], most_calls: int) -> tuple[Target, ...]:
     """Functions with a call, where each call is on a line that contains the name, so the text lines are the search work."""
-    return tuple(t for t in targets if 0 < len(t.expected) <= MOST_CALLS and t.expected <= t.text)
+    return tuple(t for t in targets if 0 < len(t.expected) <= most_calls and t.expected <= t.text)
 
 
 def common_cases(pool: Sequence[Target]) -> list[list[Target]]:
@@ -133,8 +141,8 @@ def matched_cases(band: Band, pool: Sequence[Target], models: Sequence[Sequence[
     return cases
 
 
-def frequency_cases(targets: Iterable[Target]) -> tuple[Case, ...]:
-    pools = {band: [t for t in eligible(targets) if band.holds(len(t.text))] for band in Band}
+def frequency_cases(targets: Iterable[Target], most_calls: int) -> tuple[Case, ...]:
+    pools = {band: [t for t in eligible(targets, most_calls) if band.holds(len(t.text))] for band in Band}
     common = common_cases(pools[Band.COMMON])
     by_band = {
         Band.RARE: matched_cases(Band.RARE, pools[Band.RARE], common),
@@ -155,39 +163,145 @@ def wide_case(change: change_sets.ChangeSet) -> Case:
     )
 
 
-def unused_targets(
-    probes: Sequence[oracle.Probe], files: Mapping[str, Sequence[str]], changes: Sequence[change_sets.ChangeSet]
+def module_targets(
+    probes: Sequence[oracle.Probe], files: Mapping[str, Sequence[str]], module_path: str
 ) -> tuple[Target, ...]:
-    """Every production function that the oracle covers, that is no override and that no wide change set holds."""
-    used = {(change.file, f.line) for change in changes for f in change.functions}
-    module = {path: lines for path, lines in files.items() if path.startswith(f"{navigation.MODULE}/src/")}
+    """Every production function that the oracle covers and that is no override."""
+    module = {path: lines for path, lines in files.items() if path.startswith(f"{module_path}/src/")}
+    words = _lines_by_word(module)
     result = []
     for probe in probes:
         file, number, name = probe.id.rsplit(":", 2)
         line = int(number)
-        if not isinstance(probe, oracle.Compiled) or not file.startswith(f"{navigation.MODULE}/src/main/"):
+        if not isinstance(probe, oracle.Compiled) or not file.startswith(f"{module_path}/src/main/"):
             continue
-        if (file, line) in used or change_sets.OVERRIDE.search(files[file][line - 1]):
+        if change_sets.OVERRIDE.search(files[file][line - 1]):
             continue
         expected = oracle.expected_sites(probe.uses, lambda site: site.rsplit(":", 1)[0] in module)
-        result.append(Target(file, name, line, expected, oracle.text_sites(name, f"{file}:{line}", module)))
+        result.append(Target(file, name, line, expected, words.get(name, frozenset()) - {f"{file}:{line}"}))
     return tuple(result)
 
 
-def load(checkout: Path) -> tuple[Case, ...]:
-    document = oracle.load_frozen(change_sets.CASES)
-    changes = change_sets.load(checkout)
-    _, files = oracle.frozen_probes(document, checkout)
-    return (*frequency_cases(unused_targets(document.probes, files, changes)), *map(wide_case, changes))
+def _lines_by_word(files: Mapping[str, Sequence[str]]) -> dict[str, frozenset[str]]:
+    """The lines that hold each whole word, less imports, as `compiler_oracle.text_sites` finds them for one name."""
+    found: dict[str, set[str]] = {}
+    for path, lines in files.items():
+        for number, text in enumerate(lines, 1):
+            if not oracle._IMPORT.match(text):
+                for word in set(re.findall(r"\w+", text)):
+                    found.setdefault(word, set()).add(f"{path}:{number}")
+    return {word: frozenset(sites) for word, sites in found.items()}
 
 
-def prompt(case: Case) -> str:
+def unused_targets(
+    probes: Sequence[oracle.Probe], files: Mapping[str, Sequence[str]], changes: Sequence[change_sets.ChangeSet]
+) -> tuple[Target, ...]:
+    """The http4k functions that no wide change set holds."""
+    used = {(change.file, f.line) for change in changes for f in change.functions}
+    return tuple(t for t in module_targets(probes, files, navigation.MODULE) if (t.file, t.line) not in used)
+
+
+def wide_cases(targets: Iterable[Target]) -> tuple[Case, ...]:
+    """Whole files in the range of sizes of the http4k wide change sets, the first six in a fixed pseudo-random order."""
+    by_file: dict[str, list[Target]] = {}
+    for target in targets:
+        by_file.setdefault(target.file, []).append(target)
+    cases = [
+        Case(f"wide-{Path(file).stem}", tuple(sorted(group, key=lambda t: t.line))) for file, group in by_file.items()
+    ]
+    fitting = [case for case in cases if 5 <= len(case.targets) <= 26 and 57 <= case.calls <= 246]
+    if len(fitting) < WIDE_CASES:
+        raise TooFewFunctions("WIDE")
+    return tuple(sorted(fitting, key=lambda case: _order(case.targets[0]))[:WIDE_CASES])
+
+
+@dataclass(frozen=True)
+class Http4k:
+    """The cases follow from the frozen oracle that marked one function in each compile."""
+
+    path: str = navigation.MODULE
+    source_sets: tuple[str, ...] = ("main", "test", "testFixtures")
+    # Rare names have no function with more calls than this, so a larger one has no equal.
+    most_calls: int = 40
+
+    def load(self, checkout: Path) -> tuple[Case, ...]:
+        document = oracle.load_frozen(change_sets.CASES)
+        changes = change_sets.load(checkout)
+        _, files = oracle.frozen_probes(document, checkout)
+        targets = unused_targets(document.probes, files, changes)
+        return (*frequency_cases(targets, self.most_calls), *map(wide_case, changes))
+
+
+@dataclass(frozen=True)
+class Konsist:
+    """The cases are frozen, because the oracle of the whole module is too large to keep."""
+
+    path: str = "lib"
+    source_sets: tuple[str, ...] = ("main", "test", "apiTest", "integrationTest", "konsistTest", "testsnippet")
+    # A rare name is on at most 19 lines, so no rare function can match one with more calls.
+    most_calls: int = 19
+    repository: str = "https://github.com/LemonAppDev/konsist"
+    revision: str = "d292a43d7bc25b6558a692bd4bf8a8b2e4042cda"
+    tasks: tuple[str, ...] = (
+        ":lib:compileKotlin", ":lib:compileTestKotlin", ":lib:compileApiTestKotlin",
+        ":lib:compileIntegrationTestKotlin", ":lib:compileKonsistTestKotlin", ":lib:compileTestsnippetKotlin",
+    )
+    oracle_file: Path = ROOT / "compiler-konsist-lib.json"
+    cases_file: Path = ROOT / "name-frequency-konsist-lib.tsv"
+
+    @property
+    def scope(self) -> tuple[str, ...]:
+        return tuple(sorted(f"{self.path}/src/{name}/kotlin" for name in self.source_sets))
+
+    def select(self, probes: Sequence[oracle.Probe], files: Mapping[str, Sequence[str]]) -> tuple[Case, ...]:
+        targets = module_targets(probes, files, self.path)
+        wide = wide_cases(targets)
+        used = {target.id for case in wide for target in case.targets}
+        return (*frequency_cases([t for t in targets if t.id not in used], self.most_calls), *wide)
+
+    def freeze(self, checkout: Path, probes: Sequence[oracle.Probe]) -> tuple[Case, ...]:
+        oracle._require_revision(checkout, self.revision)
+        files = oracle.scope_files(checkout, self.scope)
+        cases = self.select(probes, files)
+        kept = {target.id for case in cases for target in case.targets}
+        workspace = oracle.Workspace(self.repository, self.revision, self.path, "lib", self.source_sets)
+        document = oracle.FrozenOracle(
+            workspace, self.tasks, self.scope, oracle.sources_digest(files), tuple(p for p in probes if p.id in kept)
+        )
+        self.oracle_file.write_text(json.dumps(document.encode()) + "\n", encoding="utf-8")
+        rows = [f"{case.name}\t{target.id}\n" for case in cases for target in case.targets]
+        self.cases_file.write_text("case\tfunction\n" + "".join(rows), encoding="utf-8")
+        return cases
+
+    def load(self, checkout: Path) -> tuple[Case, ...]:
+        document = oracle.load_frozen(self.oracle_file)
+        oracle._require_revision(checkout, document.workspace.revision)
+        _, files = oracle.frozen_probes(document, checkout)
+        targets = {target.id: target for target in module_targets(document.probes, files, self.path)}
+        members: dict[str, list[Target]] = {}
+        with self.cases_file.open(encoding="utf-8", newline="") as source:
+            for row in csv.DictReader(source, delimiter="\t"):
+                members.setdefault(row["case"], []).append(targets[row["function"]])
+        return tuple(Case(name, tuple(group)) for name, group in members.items())
+
+
+HTTP4K = Http4k()
+KONSIST = Konsist()
+Workspace = Http4k | Konsist
+WORKSPACES: Mapping[str, Workspace] = {"http4k": HTTP4K, "konsist": KONSIST}
+
+
+def _listed(names: Sequence[str]) -> str:
+    return f"{', '.join(names[:-1])} and {names[-1]}"
+
+
+def prompt(case: Case, workspace: Workspace) -> str:
     """The task that every arm receives. An arm adds only its own tool guidance."""
     rows = "\n".join(f"{label} {target.name} at {target.file}:{target.line}" for label, target in case.labelled)
     return (
         "We will change the behavior of each function listed below. The change compiles without an edit at any call, "
         "so no build or test reports a call that you miss.\n"
-        f"Find every line under {navigation.MODULE}/src that calls each function, in main, test and testFixtures. "
+        f"Find every line under {workspace.path}/src that calls each function, in {_listed(workspace.source_sets)}. "
         "Include implicit and operator calls, and calls inside the same file. Exclude imports, callable references, "
         "documentation, declarations and calls to another function with the same name. "
         "Count a call only for the function that the compiler selects there.\n"
@@ -224,22 +338,38 @@ class Verdict(Enum):
     MISLEADING = "wrong, but called complete"
 
 
-def parse(text: str, case: Case) -> dict[str, Claim | Unreadable]:
-    """The claim for each label. Text around the lines is ignored; a label with two lines is unreadable."""
-    lines: dict[str, list[list[str]]] = {label: [] for label, _ in case.labelled}
+_CONFIDENCES = frozenset(confidence.value for confidence in Confidence)
+
+
+def parse(text: str, case: Case, workspace: Workspace) -> dict[str, Claim | Unreadable]:
+    """The claim for each label. A claim is a line with the label, the function name or not, and then the confidence.
+
+    Other text is ignored. A label with no claim, or with two, is unreadable.
+    """
+    names = {label: target.name for label, target in case.labelled}
+    lines: dict[str, list[list[str]]] = {label: [] for label in names}
     for raw in text.splitlines():
         label, *rest = raw.strip().strip("`").split() or [""]
-        if label in lines:
-            lines[label].append(rest)
-    return {label: _claim(found) for label, found in lines.items()}
+        if label not in lines:
+            continue
+        claim = rest[1:] if rest[:1] == [names[label]] else rest
+        if claim and claim[0] in _CONFIDENCES:
+            lines[label].append(claim)
+    return {label: _claim(found, workspace) for label, found in lines.items()}
 
 
-def _claim(found: Sequence[Sequence[str]]) -> Claim | Unreadable:
-    if len(found) != 1 or len(found[0]) < 2 or found[0][0] not in {c.value for c in Confidence}:
+def _is_site(text: str, workspace: Workspace) -> bool:
+    sets = "|".join(workspace.source_sets)
+    pattern = rf"{re.escape(workspace.path)}/src/(?:{sets})/(?:kotlin|java)/[^:\n]+\.(?:kt|java):[1-9][0-9]*"
+    return re.fullmatch(pattern, text) is not None and not {"", ".", ".."} & set(text.split("/"))
+
+
+def _claim(found: Sequence[Sequence[str]], workspace: Workspace) -> Claim | Unreadable:
+    if len(found) != 1 or len(found[0]) < 2:
         return Unreadable()
     word, *items = found[0]
     sites = [] if items == ["-"] else items
-    if not all(map(navigation.valid_site, sites)):
+    if not all(_is_site(site, workspace) for site in sites):
         return Unreadable()
     return Claim(Confidence(word), frozenset(sites))
 
@@ -321,7 +451,7 @@ def _paired(by_case: Mapping[str, Sequence[Episode]], value: Callable[[Episode],
 
 
 def report(episodes: Sequence[Episode]) -> dict[str, object]:
-    """The registered measures for one model."""
+    """The registered measures for one model. name-frequency.md states which of them are primary for each workspace."""
     by_case: dict[str, list[Episode]] = {}
     for episode in episodes:
         by_case.setdefault(episode.case, []).append(episode)
@@ -337,8 +467,9 @@ def report(episodes: Sequence[Episode]) -> dict[str, object]:
     return {
         "cases": len(by_case),
         "episodes": len(episodes),
-        "primary_cost_pattern": {"spearman": round(spearman(lines, logs), 3), "p": round(permutation_p(lines, logs), 5)},
-        "primary_misleading_lists": _paired(by_case, lambda e: e.verdicts[Verdict.MISLEADING]),
+        "cost_pattern": {"spearman": round(spearman(lines, logs), 3), "p": round(permutation_p(lines, logs), 5)},
+        "misleading_lists": _paired(by_case, lambda e: e.verdicts[Verdict.MISLEADING]),
+        "lists_not_trusted": _paired(by_case, lambda e: sum(e.verdicts.values()) - e.verdicts[Verdict.TRUSTED]),
         "cost_all_cases": _paired(by_case, lambda e: e.usd),
         "cost_ratio_by_group": {group: round(statistics.geometric_mean(values), 3) for group, values in groups.items()},
         "totals": {
@@ -357,11 +488,16 @@ def main() -> None:
     commands = parser.add_subparsers(dest="command", required=True)
     for name in ("plan", "prompt", "grade"):
         command = commands.add_parser(name)
-        command.add_argument("--checkout", type=Path, required=True, help="Clean checkout of the pinned http4k")
+        command.add_argument("--workspace", choices=sorted(WORKSPACES), required=True)
+        command.add_argument("--checkout", type=Path, required=True, help="Clean checkout of the pinned revision")
         if name != "plan":
             command.add_argument("--case", required=True, help="A name that plan prints")
         if name == "grade":
             command.add_argument("--answer", type=Path, required=True)
+    freeze = commands.add_parser("freeze")
+    freeze.add_argument("--workspace", choices=["konsist"], required=True)
+    freeze.add_argument("--checkout", type=Path, required=True)
+    freeze.add_argument("--batch", type=Path, required=True)
     commands.add_parser("report").add_argument("--ledger", type=Path, required=True)
     arguments = parser.parse_args()
     if arguments.command == "report":
@@ -369,7 +505,13 @@ def main() -> None:
         models = sorted({episode.model for episode in episodes})
         print(json.dumps({model: report([e for e in episodes if e.model == model]) for model in models}, indent=1))
         return
-    cases = load(arguments.checkout.resolve())
+    checkout = arguments.checkout.resolve()
+    if arguments.command == "freeze":
+        frozen = KONSIST.freeze(checkout, batch_oracle.read_batch(arguments.batch))
+        print(json.dumps({"cases": len(frozen), "functions": sum(len(case.targets) for case in frozen)}))
+        return
+    workspace = WORKSPACES[arguments.workspace]
+    cases = workspace.load(checkout)
     if arguments.command == "plan":
         print("case", "functions", "calls", "text_lines", "names", sep="\t")
         for case in cases:
@@ -380,9 +522,9 @@ def main() -> None:
         parser.error(f"UNKNOWN_CASE: {arguments.case}. Use one of {' '.join(selected)}")
     case = selected[arguments.case]
     if arguments.command == "prompt":
-        print(prompt(case), end="")
+        print(prompt(case, workspace), end="")
         return
-    verdicts = grade(parse(arguments.answer.read_text(encoding="utf-8"), case), case)
+    verdicts = grade(parse(arguments.answer.read_text(encoding="utf-8"), case, workspace), case)
     print(json.dumps({"case": case.name, "verdicts": {label: found.name for label, found in verdicts.items()}}))
 
 
