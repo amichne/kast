@@ -63,6 +63,48 @@ class HostedQueryBackpressureTest {
     }
 
     @Test
+    fun `a long read reports the reader it holds until it ends`() = runTest {
+        val limits = (ReadLimits.resolve(mapOf("KAST_READ_HOST_READERS" to "1")) as Refinement.Refined).value
+        val clock = { testScheduler.currentTime * 1_000_000 }
+        val holds = mutableListOf<HostedReaderHold>()
+        val executor =
+            HostedQueryExecutor(
+                backgroundScope,
+                clock,
+                { HostedReadDiagnostics(clock, it, publishHold = holds::add, publish = {}) },
+            )
+        val release = CompletableDeferred<Unit>()
+        var holder = ""
+        val active = async {
+            executor.execute(executor.endpoint, limits, observeReadIdentity = { holder = it.value.toString() }) {
+                release.await()
+                1
+            }
+        }
+        runCurrent()
+        val waiting = async { executor.execute(executor.endpoint, limits) { 2 } }
+        advanceTimeBy(9_999)
+        runCurrent()
+        assertEquals(emptyList<HostedReaderHold>(), holds)
+        advanceTimeBy(20_000)
+        runCurrent()
+        assertEquals(
+            listOf(10_000L, 20_000L).map { held ->
+                HostedReaderHold(holder, HostedQueryStage.REQUEST_ADMISSION, held, waitingReads = 1)
+            },
+            holds,
+        )
+        release.complete(Unit)
+        assertEquals(HostedExecution.Completed(1), active.await())
+        assertEquals(HostedExecution.Completed(2), waiting.await())
+        advanceTimeBy(60_000)
+        runCurrent()
+        assertEquals(2, holds.size)
+        executor.retire()
+        executor.drain()
+    }
+
+    @Test
     fun `retirement rejects queued work without invoking it`() = runTest {
         val limits = (ReadLimits.resolve(mapOf("KAST_READ_HOST_READERS" to "1")) as Refinement.Refined).value
         val executor = HostedQueryExecutor(backgroundScope)

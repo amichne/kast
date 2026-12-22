@@ -22,6 +22,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 internal sealed interface HostedExecution<out Value> {
@@ -89,6 +90,9 @@ internal class HostedQueryExecutor(
             }
         val progress = HostedQueryProgress(limits, clock, executionBudget, publication, completion, deadline)
         progress.observe(diagnostic)
+        val hold = scope.launch {
+            reportReaderHold { held -> diagnostic.readerHeld(progress.stage, held, lifetime.waitingReads()) }
+        }
         val operation = scope.async {
             ensureActive()
             deadline.run { computation(progress) }
@@ -134,7 +138,10 @@ internal class HostedQueryExecutor(
                 progress.observation.phase(
                     io.github.amichne.kast.workspace.intellij.read.IntellijReadPhase.CANCELLATION_DRAINAGE
                 )
-                withContext(NonCancellable) { operation.cancelAndJoin() }
+                withContext(NonCancellable) {
+                    operation.cancelAndJoin()
+                    hold.cancelAndJoin()
+                }
             }
         return finishExecution(result, permit, progress, outcome, diagnostic)
     }

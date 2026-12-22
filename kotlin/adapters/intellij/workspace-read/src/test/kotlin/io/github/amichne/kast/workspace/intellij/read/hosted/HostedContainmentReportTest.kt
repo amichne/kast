@@ -34,16 +34,12 @@ class HostedContainmentReportTest {
                     .size
             }
         val witness =
-            maxOf(
-                bytes(HostedQueryFailure.Freshness(VfsPassiveReadAdmissionFailure.Moved)),
-                bytes(
-                    HostedQueryFailure.Freshness(
-                        VfsPassiveReadAdmissionFailure.Unavailable(
-                            VfsPassiveReadUnavailableCause.GradleModelUnavailable
-                        )
-                    )
-                ),
-            )
+            listOf(
+                    VfsPassiveReadAdmissionFailure.Moved,
+                    VfsPassiveReadAdmissionFailure.Unavailable(VfsPassiveReadUnavailableCause.GradleModelUnavailable),
+                    VfsPassiveReadAdmissionFailure.Unavailable(VfsPassiveReadUnavailableCause.ReadPreempted),
+                )
+                .maxOf { bytes(HostedQueryFailure.Freshness(it)) }
         val unavailable =
             VfsPassiveReadUnavailableCause::class.sealedSubclasses.flatMap { type ->
                 type.objectInstance?.let { listOf(it) }
