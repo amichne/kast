@@ -5,6 +5,8 @@ import io.github.amichne.kast.protocol.contract.ChangeApplyRecoveryReason
 import io.github.amichne.kast.protocol.contract.ChangeApplyRejection
 import io.github.amichne.kast.protocol.contract.ChangeApplyResult
 import io.github.amichne.kast.protocol.contract.ChangeApplyUnverifiedReason
+import io.github.amichne.kast.protocol.contract.ChangeCompilerErrorDocument
+import io.github.amichne.kast.protocol.contract.ChangeCompilerErrors
 import io.github.amichne.kast.protocol.contract.ChangeFilePreview
 import io.github.amichne.kast.protocol.contract.ChangeFilePreviewKind
 import io.github.amichne.kast.protocol.contract.ChangeFilePreviewSet
@@ -38,6 +40,13 @@ internal fun ChangeApplyResult.toSerializableDocument(): ChangeApplyResultDocume
                 changes.entries.map(ChangeFilePreview::toSerializableDocument),
                 reason.toSerializableDocument(),
             )
+        is ChangeApplyResult.CompilerRejected ->
+            ChangeApplyResultDocument.CompilerRejected(
+                planIdentity.value,
+                changes.entries.map(ChangeFilePreview::toSerializableDocument),
+                errors.entries.map(ChangeCompilerErrorDocument::from),
+                errors.total,
+            )
         is ChangeApplyResult.RecoveryRequired ->
             ChangeApplyResultDocument.RecoveryRequired(
                 planIdentity.value,
@@ -66,11 +75,21 @@ internal fun ChangeApplyResultDocument.toContract(): WireDocumentConversion<Chan
             combineConverted(planIdentity.refineChangeProtocolText(), changes.toContract()) { plan, changes ->
                 ChangeApplyResult.AppliedUnverified(plan, changes, reason.toContract())
             }
+        is ChangeApplyResultDocument.CompilerRejected ->
+            combineConverted(
+                planIdentity.refineChangeProtocolText(),
+                changes.toContract(),
+                compilerErrors.toContract(compilerErrorCount),
+                ChangeApplyResult::CompilerRejected,
+            )
         is ChangeApplyResultDocument.RecoveryRequired ->
             combineConverted(planIdentity.refineChangeProtocolText(), changes.toContract()) { plan, changes ->
                 ChangeApplyResult.RecoveryRequired(plan, changes, reason.toContract())
             }
     }
+
+private fun List<ChangeCompilerErrorDocument>.toContract(total: Int): WireDocumentConversion<ChangeCompilerErrors> =
+    ChangeCompilerErrors.admitDocuments(this, total).toWireDocumentConversion()
 
 internal fun ChangeApplyQualification.toSerializableDocument(): ChangeApplyQualificationDocument =
     when (this) {
@@ -250,6 +269,22 @@ internal fun ChangePlanRejection.toSerializableDocument(): ChangePlanRejectionDo
         ChangePlanRejection.DIAGNOSTIC_CHECK_REQUIRED -> ChangePlanRejectionDocument.DIAGNOSTIC_CHECK_REQUIRED
         ChangePlanRejection.RECOVERY_REQUIRED -> ChangePlanRejectionDocument.RECOVERY_REQUIRED
         ChangePlanRejection.INTENT_REJECTED -> ChangePlanRejectionDocument.INTENT_REJECTED
+        ChangePlanRejection.FUNCTION_TARGET_REQUIRED -> ChangePlanRejectionDocument.FUNCTION_TARGET_REQUIRED
+        ChangePlanRejection.BLOCK_BODY_REQUIRED -> ChangePlanRejectionDocument.BLOCK_BODY_REQUIRED
+        ChangePlanRejection.FUNCTION_BODY_ABSENT -> ChangePlanRejectionDocument.FUNCTION_BODY_ABSENT
+        ChangePlanRejection.INLINE_FUNCTION_UNSUPPORTED -> ChangePlanRejectionDocument.INLINE_FUNCTION_UNSUPPORTED
+        ChangePlanRejection.CONTRACT_FUNCTION_UNSUPPORTED -> ChangePlanRejectionDocument.CONTRACT_FUNCTION_UNSUPPORTED
+        ChangePlanRejection.BODY_SYNTAX_REJECTED -> ChangePlanRejectionDocument.BODY_SYNTAX_REJECTED
+        ChangePlanRejection.DECLARATION_SYNTAX_REJECTED -> ChangePlanRejectionDocument.DECLARATION_SYNTAX_REJECTED
+        ChangePlanRejection.TOP_LEVEL_TARGET_REQUIRED -> ChangePlanRejectionDocument.TOP_LEVEL_TARGET_REQUIRED
+        ChangePlanRejection.CLASS_BODY_REQUIRED -> ChangePlanRejectionDocument.CLASS_BODY_REQUIRED
+        ChangePlanRejection.KOTLIN_TARGET_REQUIRED -> ChangePlanRejectionDocument.KOTLIN_TARGET_REQUIRED
+        ChangePlanRejection.GENERATED_TARGET -> ChangePlanRejectionDocument.GENERATED_TARGET
+        ChangePlanRejection.TARGET_UNAVAILABLE -> ChangePlanRejectionDocument.TARGET_UNAVAILABLE
+        ChangePlanRejection.TARGET_READ_ONLY -> ChangePlanRejectionDocument.TARGET_READ_ONLY
+        ChangePlanRejection.WORKSPACE_CHANGED -> ChangePlanRejectionDocument.WORKSPACE_CHANGED
+        ChangePlanRejection.SOURCE_CHANGED -> ChangePlanRejectionDocument.SOURCE_CHANGED
+        ChangePlanRejection.COMPILER_UNAVAILABLE -> ChangePlanRejectionDocument.COMPILER_UNAVAILABLE
     }
 
 internal fun ChangePlanRejectionDocument.toContract(): WireDocumentConversion<ChangePlanRejection> =
@@ -265,6 +300,23 @@ internal fun ChangePlanRejectionDocument.toContract(): WireDocumentConversion<Ch
             ChangePlanRejectionDocument.DIAGNOSTIC_CHECK_REQUIRED -> ChangePlanRejection.DIAGNOSTIC_CHECK_REQUIRED
             ChangePlanRejectionDocument.RECOVERY_REQUIRED -> ChangePlanRejection.RECOVERY_REQUIRED
             ChangePlanRejectionDocument.INTENT_REJECTED -> ChangePlanRejection.INTENT_REJECTED
+            ChangePlanRejectionDocument.FUNCTION_TARGET_REQUIRED -> ChangePlanRejection.FUNCTION_TARGET_REQUIRED
+            ChangePlanRejectionDocument.BLOCK_BODY_REQUIRED -> ChangePlanRejection.BLOCK_BODY_REQUIRED
+            ChangePlanRejectionDocument.FUNCTION_BODY_ABSENT -> ChangePlanRejection.FUNCTION_BODY_ABSENT
+            ChangePlanRejectionDocument.INLINE_FUNCTION_UNSUPPORTED -> ChangePlanRejection.INLINE_FUNCTION_UNSUPPORTED
+            ChangePlanRejectionDocument.CONTRACT_FUNCTION_UNSUPPORTED ->
+                ChangePlanRejection.CONTRACT_FUNCTION_UNSUPPORTED
+            ChangePlanRejectionDocument.BODY_SYNTAX_REJECTED -> ChangePlanRejection.BODY_SYNTAX_REJECTED
+            ChangePlanRejectionDocument.DECLARATION_SYNTAX_REJECTED -> ChangePlanRejection.DECLARATION_SYNTAX_REJECTED
+            ChangePlanRejectionDocument.TOP_LEVEL_TARGET_REQUIRED -> ChangePlanRejection.TOP_LEVEL_TARGET_REQUIRED
+            ChangePlanRejectionDocument.CLASS_BODY_REQUIRED -> ChangePlanRejection.CLASS_BODY_REQUIRED
+            ChangePlanRejectionDocument.KOTLIN_TARGET_REQUIRED -> ChangePlanRejection.KOTLIN_TARGET_REQUIRED
+            ChangePlanRejectionDocument.GENERATED_TARGET -> ChangePlanRejection.GENERATED_TARGET
+            ChangePlanRejectionDocument.TARGET_UNAVAILABLE -> ChangePlanRejection.TARGET_UNAVAILABLE
+            ChangePlanRejectionDocument.TARGET_READ_ONLY -> ChangePlanRejection.TARGET_READ_ONLY
+            ChangePlanRejectionDocument.WORKSPACE_CHANGED -> ChangePlanRejection.WORKSPACE_CHANGED
+            ChangePlanRejectionDocument.SOURCE_CHANGED -> ChangePlanRejection.SOURCE_CHANGED
+            ChangePlanRejectionDocument.COMPILER_UNAVAILABLE -> ChangePlanRejection.COMPILER_UNAVAILABLE
         }
     )
 
@@ -281,7 +333,24 @@ internal fun ChangeApplyUnverifiedReason.toSerializableDocument(): ChangeApplyUn
     when (this) {
         ChangeApplyUnverifiedReason.VERIFICATION_UNAVAILABLE ->
             ChangeApplyUnverifiedReasonDocument.VERIFICATION_UNAVAILABLE
-        ChangeApplyUnverifiedReason.VERIFICATION_FAILED -> ChangeApplyUnverifiedReasonDocument.VERIFICATION_FAILED
+        ChangeApplyUnverifiedReason.ORIGINAL_OWNER_MISMATCH ->
+            ChangeApplyUnverifiedReasonDocument.ORIGINAL_OWNER_MISMATCH
+        ChangeApplyUnverifiedReason.MODEL_MOVED -> ChangeApplyUnverifiedReasonDocument.MODEL_MOVED
+        ChangeApplyUnverifiedReason.CURRENT_STATE_UNAVAILABLE ->
+            ChangeApplyUnverifiedReasonDocument.CURRENT_STATE_UNAVAILABLE
+        ChangeApplyUnverifiedReason.SOURCE_POSTIMAGE_MISMATCH ->
+            ChangeApplyUnverifiedReasonDocument.SOURCE_POSTIMAGE_MISMATCH
+        ChangeApplyUnverifiedReason.COMPILER_OBSERVATION_REJECTED ->
+            ChangeApplyUnverifiedReasonDocument.COMPILER_OBSERVATION_REJECTED
+        ChangeApplyUnverifiedReason.RELATION_EVIDENCE_REJECTED ->
+            ChangeApplyUnverifiedReasonDocument.RELATION_EVIDENCE_REJECTED
+        ChangeApplyUnverifiedReason.TRAVERSAL_EVIDENCE_REJECTED ->
+            ChangeApplyUnverifiedReasonDocument.TRAVERSAL_EVIDENCE_REJECTED
+        ChangeApplyUnverifiedReason.DIAGNOSTIC_EVIDENCE_REJECTED ->
+            ChangeApplyUnverifiedReasonDocument.DIAGNOSTIC_EVIDENCE_REJECTED
+        ChangeApplyUnverifiedReason.SEMANTIC_DELTA_REJECTED ->
+            ChangeApplyUnverifiedReasonDocument.SEMANTIC_DELTA_REJECTED
+        ChangeApplyUnverifiedReason.RECEIPT_REJECTED -> ChangeApplyUnverifiedReasonDocument.RECEIPT_REJECTED
         ChangeApplyUnverifiedReason.RECEIPT_PERSISTENCE_FAILED ->
             ChangeApplyUnverifiedReasonDocument.RECEIPT_PERSISTENCE_FAILED
     }
@@ -290,7 +359,24 @@ internal fun ChangeApplyUnverifiedReasonDocument.toContract(): ChangeApplyUnveri
     when (this) {
         ChangeApplyUnverifiedReasonDocument.VERIFICATION_UNAVAILABLE ->
             ChangeApplyUnverifiedReason.VERIFICATION_UNAVAILABLE
-        ChangeApplyUnverifiedReasonDocument.VERIFICATION_FAILED -> ChangeApplyUnverifiedReason.VERIFICATION_FAILED
+        ChangeApplyUnverifiedReasonDocument.ORIGINAL_OWNER_MISMATCH ->
+            ChangeApplyUnverifiedReason.ORIGINAL_OWNER_MISMATCH
+        ChangeApplyUnverifiedReasonDocument.MODEL_MOVED -> ChangeApplyUnverifiedReason.MODEL_MOVED
+        ChangeApplyUnverifiedReasonDocument.CURRENT_STATE_UNAVAILABLE ->
+            ChangeApplyUnverifiedReason.CURRENT_STATE_UNAVAILABLE
+        ChangeApplyUnverifiedReasonDocument.SOURCE_POSTIMAGE_MISMATCH ->
+            ChangeApplyUnverifiedReason.SOURCE_POSTIMAGE_MISMATCH
+        ChangeApplyUnverifiedReasonDocument.COMPILER_OBSERVATION_REJECTED ->
+            ChangeApplyUnverifiedReason.COMPILER_OBSERVATION_REJECTED
+        ChangeApplyUnverifiedReasonDocument.RELATION_EVIDENCE_REJECTED ->
+            ChangeApplyUnverifiedReason.RELATION_EVIDENCE_REJECTED
+        ChangeApplyUnverifiedReasonDocument.TRAVERSAL_EVIDENCE_REJECTED ->
+            ChangeApplyUnverifiedReason.TRAVERSAL_EVIDENCE_REJECTED
+        ChangeApplyUnverifiedReasonDocument.DIAGNOSTIC_EVIDENCE_REJECTED ->
+            ChangeApplyUnverifiedReason.DIAGNOSTIC_EVIDENCE_REJECTED
+        ChangeApplyUnverifiedReasonDocument.SEMANTIC_DELTA_REJECTED ->
+            ChangeApplyUnverifiedReason.SEMANTIC_DELTA_REJECTED
+        ChangeApplyUnverifiedReasonDocument.RECEIPT_REJECTED -> ChangeApplyUnverifiedReason.RECEIPT_REJECTED
         ChangeApplyUnverifiedReasonDocument.RECEIPT_PERSISTENCE_FAILED ->
             ChangeApplyUnverifiedReason.RECEIPT_PERSISTENCE_FAILED
     }

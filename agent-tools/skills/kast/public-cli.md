@@ -374,8 +374,23 @@ block body of one named, non-inline function. Each command reads one JSON reques
 Read the request documents with `kast describe edit.add-declaration --section examples --json`.
 Select the exact target with `kast find NAME --fields ref` before a source change, and copy the ref unchanged.
 Source changes need the user's request and an issued exact target.
-Status `0` means a verified change receipt. Any other status means that Kast did not verify the edit: read the failure
-code and its recovery evidence.
+Status `0` means a verified change receipt. Its `fresh_reference` names the replaced function for the next call.
+Any other status means that Kast did not verify the edit. Read `error.explanation`: `message` gives the cause,
+`next_action` gives the next step, and `source` tells what the file holds now. `compiler_errors` lists the errors that the
+edit causes or that the file already had, at positions in the edited text.
+
+| Next action | What to do |
+| --- | --- |
+| `CORRECT_EDIT` | Correct the declaration or the body, then send the edit again. |
+| `FIND_TARGET_AGAIN` | Run `kast find` again and use the new ref. |
+| `CHOOSE_ANOTHER_TARGET` | Select a target of the kind that `message` names. |
+| `USE_ANOTHER_EDIT_TOOL` | Kast cannot make this edit. Use your own edit tool, then run `kast check`. |
+| `MAKE_SOURCE_WRITABLE` | Tell the user that the file is read-only. |
+| `CHECK_WORKSPACE_STATUS` | Run `kast status`. Send the edit again when the workspace is ready. |
+| `INSPECT_SOURCE` | Look at the file and the diff. Do not send the edit again before that. |
+| `READ_PHASE_DOCUMENT` | Read `error.plan` or `error.application` for the failure. |
+| `REPORT_FAILURE` | Report the cause. Do not repeat the same request. |
+
 A cancelled command or a missing answer does not prove that no write occurred. Inspect the source and the diff, and
 never run the request again to find out.
 

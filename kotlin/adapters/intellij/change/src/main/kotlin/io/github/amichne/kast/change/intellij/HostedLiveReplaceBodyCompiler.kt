@@ -121,7 +121,7 @@ internal object HostedLiveReplaceBodyCompiler {
         proposed: ReplaceBodySourceText,
     ): TargetCompilation {
         if (selector.kind != CompilerSymbolKind.FUNCTION)
-            return TargetCompilation.Rejected(LiveReplaceBodyCompilationFailure.UNSUPPORTED_TARGET)
+            return TargetCompilation.Rejected(LiveReplaceBodyCompilationFailure.TARGET_NOT_FUNCTION)
         val source =
             selector.file as? SymbolDiscoveryFileIdentity.Workspace
                 ?: return TargetCompilation.Rejected(LiveReplaceBodyCompilationFailure.TARGET_UNAVAILABLE)
@@ -145,23 +145,27 @@ internal object HostedLiveReplaceBodyCompiler {
                 ?: return TargetCompilation.Rejected(LiveReplaceBodyCompilationFailure.COMPILER_UNAVAILABLE)
         if (RevalidatedSymbolSelector.validate(selector, currentEvidence) is Refinement.Rejected)
             return TargetCompilation.Rejected(LiveReplaceBodyCompilationFailure.TARGET_UNAVAILABLE)
-        if (function.hasModifier(KtTokens.INLINE_KEYWORD) || !function.hasBlockBody())
-            return TargetCompilation.Rejected(LiveReplaceBodyCompilationFailure.UNSUPPORTED_TARGET)
-        val body =
-            function.bodyBlockExpression
-                ?: return TargetCompilation.Rejected(LiveReplaceBodyCompilationFailure.UNSUPPORTED_TARGET)
-        if (body.hasContractCall())
-            return TargetCompilation.Rejected(LiveReplaceBodyCompilationFailure.UNSUPPORTED_TARGET)
+        if (function.hasModifier(KtTokens.INLINE_KEYWORD))
+            return TargetCompilation.Rejected(LiveReplaceBodyCompilationFailure.TARGET_INLINE)
+        if (!function.hasBody())
+            return TargetCompilation.Rejected(LiveReplaceBodyCompilationFailure.TARGET_WITHOUT_BODY)
+        val body = function.bodyBlockExpression
+        if (body == null) return TargetCompilation.Rejected(LiveReplaceBodyCompilationFailure.TARGET_EXPRESSION_BODY)
+        if (body.hasContractCall()) return TargetCompilation.Rejected(LiveReplaceBodyCompilationFailure.TARGET_CONTRACT)
         if (!parsesAsOneCompleteBlock(project, proposed))
             return TargetCompilation.Rejected(LiveReplaceBodyCompilationFailure.BODY_REJECTED)
-        val range = ExactDeclarationTextRange.parse(body.textRange.startOffset, body.textRange.endOffset)
         val bodyRange =
-            (range as? Refinement.Refined)?.value
-                ?: return TargetCompilation.Rejected(LiveReplaceBodyCompilationFailure.COMPILER_UNAVAILABLE)
-        val oldBody = ExistingBodySourceText.fromCompiler(body.text)
+            when (val range = ExactDeclarationTextRange.parse(body.textRange.startOffset, body.textRange.endOffset)) {
+                is Refinement.Refined -> range.value
+                is Refinement.Rejected ->
+                    return TargetCompilation.Rejected(LiveReplaceBodyCompilationFailure.COMPILER_UNAVAILABLE)
+            }
         val original =
-            (oldBody as? Refinement.Refined)?.value
-                ?: return TargetCompilation.Rejected(LiveReplaceBodyCompilationFailure.UNSUPPORTED_TARGET)
+            when (val captured = ExistingBodySourceText.fromCompiler(body.text)) {
+                is Refinement.Refined -> captured.value
+                is Refinement.Rejected ->
+                    return TargetCompilation.Rejected(LiveReplaceBodyCompilationFailure.COMPILER_UNAVAILABLE)
+            }
         return TargetCompilation.Compiled(file.text, bodyRange, original)
     }
 

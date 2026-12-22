@@ -7,6 +7,7 @@ import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.contract.ChangeApplyQualification
 import io.github.amichne.kast.protocol.contract.ChangeApplyRejection
 import io.github.amichne.kast.protocol.contract.ChangeApplyResult
+import io.github.amichne.kast.protocol.contract.ChangeCompilerErrorDocument
 import io.github.amichne.kast.protocol.contract.ChangeFilePreview
 import io.github.amichne.kast.protocol.contract.ChangePlanQualification
 import io.github.amichne.kast.protocol.contract.ChangePlanRejection
@@ -176,6 +177,7 @@ private fun applicationDocument(
                         live,
                     )
                 )
+        is ChangeApplyResult.CompilerRejected -> compilerRejectedDocument(result, status, changes, qualification, live)
         is ChangeApplyResult.RecoveryRequired ->
             CanonicalJsonDocument.generated(RecoveryApplicationDocument.serializer())
                 .create(
@@ -230,6 +232,41 @@ private data class UnverifiedApplicationDocument(
     val live: LiveReadCliEvidence? = null,
     val operation: String = "change.apply",
     val state: String = "APPLIED_UNVERIFIED",
+)
+
+private fun compilerRejectedDocument(
+    result: ChangeApplyResult.CompilerRejected,
+    status: ApplicationStatus,
+    changes: List<ChangeFilePreviewCliDocument>,
+    qualification: String?,
+    live: LiveReadCliEvidence?,
+): CanonicalJsonDocument =
+    CanonicalJsonDocument.generated(CompilerRejectedApplicationDocument.serializer())
+        .create(
+            CompilerRejectedApplicationDocument(
+                status,
+                result.planIdentity.value,
+                result.errors.entries.map(ChangeCompilerErrorDocument::from),
+                result.errors.total,
+                changes,
+                qualification,
+                live,
+            )
+        )
+
+@Serializable
+private data class CompilerRejectedApplicationDocument(
+    val status: ApplicationStatus,
+    @SerialName("plan_identity") val planIdentity: String,
+    @SerialName("compiler_errors") val compilerErrors: List<ChangeCompilerErrorDocument>,
+    @SerialName("compiler_error_count") val compilerErrorCount: Int,
+    val changes: List<ChangeFilePreviewCliDocument>,
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val qualification: String? = null,
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val live: LiveReadCliEvidence? = null,
+    val operation: String = "change.apply",
+    val state: String = "COMPILER_REJECTED",
 )
 
 @Serializable

@@ -10,6 +10,8 @@ import io.github.amichne.kast.protocol.contract.ChangeApplyRejection
 import io.github.amichne.kast.protocol.contract.ChangeApplyRequest
 import io.github.amichne.kast.protocol.contract.ChangeApplyResult
 import io.github.amichne.kast.protocol.contract.ChangeApplyUnverifiedReason
+import io.github.amichne.kast.protocol.contract.ChangeCompilerErrorDocument
+import io.github.amichne.kast.protocol.contract.ChangeCompilerErrors
 import io.github.amichne.kast.protocol.contract.ChangeFilePreview
 import io.github.amichne.kast.protocol.contract.ChangeFilePreviewKind
 import io.github.amichne.kast.protocol.contract.ChangeFilePreviewSet
@@ -187,18 +189,20 @@ class CanonicalChangeGeneratedSerializationTest {
     @Test
     fun `unverified and recovery effects round trip without manufacturing a receipt`() {
         val binding = CanonicalOperationWireBindings.changeApply
-        assertEquals("kast.change.apply.v4", binding.schema.value)
+        assertEquals("kast.change.apply.v5", binding.schema.value)
         val cases =
             ChangeApplyUnverifiedReason.entries.map {
                 ChangeApplyResult.AppliedUnverified(text("plan:1"), preview(), it)
             } +
                 ChangeApplyRecoveryReason.entries.map {
                     ChangeApplyResult.RecoveryRequired(text("plan:1"), preview(), it)
-                }
+                } +
+                ChangeApplyResult.CompilerRejected(text("plan:1"), preview(), compilerErrors())
         for (result in cases) {
             val qualifier =
                 when (result) {
-                    is ChangeApplyResult.AppliedUnverified -> ChangeApplyQualification.APPLIED_UNVERIFIED
+                    is ChangeApplyResult.AppliedUnverified,
+                    is ChangeApplyResult.CompilerRejected -> ChangeApplyQualification.APPLIED_UNVERIFIED
                     is ChangeApplyResult.RecoveryRequired -> ChangeApplyQualification.RECOVERY_REQUIRED
                     is ChangeApplyResult.Verified -> error("unexpected verified fixture")
                     is ChangeApplyResult.VerifiedBody -> error("unexpected verified body fixture")
@@ -224,7 +228,7 @@ class CanonicalChangeGeneratedSerializationTest {
                 )
             assertTrue(binding.decodeOutcome(counterfeit) is WireDecoding.Rejected)
             assertTrue(
-                binding.decodeOutcome(document.replace("kast.change.apply.v4", "kast.change.apply.v3"))
+                binding.decodeOutcome(document.replace("kast.change.apply.v5", "kast.change.apply.v4"))
                     is WireDecoding.Rejected
             )
         }
@@ -309,6 +313,21 @@ class CanonicalChangeGeneratedSerializationTest {
         }
 
     private fun text(raw: String): ProtocolText = ProtocolText.parse(raw).refinedValue()
+
+    private fun compilerErrors(): ChangeCompilerErrors =
+        ChangeCompilerErrors.admitDocuments(
+                listOf(
+                    ChangeCompilerErrorDocument(
+                        "src/Target.kt",
+                        4,
+                        12,
+                        "UNRESOLVED_REFERENCE",
+                        "Unresolved reference 'missing'.",
+                    )
+                ),
+                2,
+            )
+            .refinedValue()
 
     private fun preview(): ChangeFilePreviewSet =
         ChangeFilePreviewSet.admit(

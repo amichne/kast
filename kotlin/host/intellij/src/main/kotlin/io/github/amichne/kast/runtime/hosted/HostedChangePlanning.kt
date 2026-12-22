@@ -7,7 +7,6 @@ import io.github.amichne.kast.change.contract.LiveAddDeclarationChangePlan
 import io.github.amichne.kast.change.contract.LiveAddDeclarationCompilation
 import io.github.amichne.kast.change.contract.LiveAddDeclarationPlanRequest
 import io.github.amichne.kast.change.contract.LiveAddDeclarationPlanResult
-import io.github.amichne.kast.change.contract.LiveAddDeclarationPlanningFailure
 import io.github.amichne.kast.change.contract.LiveChangePlan
 import io.github.amichne.kast.change.contract.LiveReplaceBodyCompilation
 import io.github.amichne.kast.change.contract.LiveReplaceBodyPlanRequest
@@ -68,7 +67,7 @@ internal suspend fun prepareHostedAddDeclaration(
                     .compile(selector, AddDeclarationSourceText.parse(intent.declaration.value))
         ) {
             is LiveAddDeclarationCompilation.Compiled -> result
-            is LiveAddDeclarationCompilation.Rejected -> return canonicalRejected(ChangePlanRejection.INTENT_REJECTED)
+            is LiveAddDeclarationCompilation.Rejected -> return canonicalRejected(result.failure.planRejection())
         }
     val evidence =
         when (
@@ -115,7 +114,7 @@ internal suspend fun prepareHostedReplaceBody(
                     .compile(selector, ReplaceBodySourceText.parse(intent.body.value))
         ) {
             is LiveReplaceBodyCompilation.Compiled -> result
-            is LiveReplaceBodyCompilation.Rejected -> return canonicalRejected(ChangePlanRejection.INTENT_REJECTED)
+            is LiveReplaceBodyCompilation.Rejected -> return canonicalRejected(result.failure.planRejection())
         }
     return when (
         val planned =
@@ -131,7 +130,7 @@ internal suspend fun prepareHostedReplaceBody(
                 )
     ) {
         is LiveReplaceBodyPlanResult.Planned -> Refinement.Refined(planned.plan)
-        is LiveReplaceBodyPlanResult.Rejected -> canonicalRejected(ChangePlanRejection.INTENT_REJECTED)
+        is LiveReplaceBodyPlanResult.Rejected -> canonicalRejected(planned.failure.planRejection())
     }
 }
 
@@ -163,14 +162,7 @@ private fun issueHostedPlan(
 ): Refinement<LiveAddDeclarationChangePlan, HostedChangePlanningFailure> =
     when (val result = PureAddDeclarationPlanningService().plan(request)) {
         is LiveAddDeclarationPlanResult.Planned -> Refinement.Refined(result.plan)
-        is LiveAddDeclarationPlanResult.Rejected ->
-            canonicalRejected(
-                when (result.failure) {
-                    is LiveAddDeclarationPlanningFailure.Target -> ChangePlanRejection.EDITABLE_TARGET_REQUIRED
-                    is LiveAddDeclarationPlanningFailure.Basis -> ChangePlanRejection.EXACT_SYMBOL_REQUIRED
-                    is LiveAddDeclarationPlanningFailure.Evidence -> ChangePlanRejection.INTENT_REJECTED
-                }
-            )
+        is LiveAddDeclarationPlanResult.Rejected -> canonicalRejected(result.failure.planRejection())
     }
 
 private suspend fun restoreHostedChangeTarget(

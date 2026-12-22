@@ -10,11 +10,14 @@ import io.github.amichne.kast.change.contract.LiveAddDeclarationCompiler
 import io.github.amichne.kast.change.contract.LiveReplaceBodyCompiler
 import io.github.amichne.kast.change.recovery.AddDeclarationRollbackResult
 import io.github.amichne.kast.change.recovery.RecoverySourceObservation
+import io.github.amichne.kast.change.verify.EditedSourceErrorObservation
 import io.github.amichne.kast.change.verify.LiveAddDeclarationVerifier
 import io.github.amichne.kast.change.verify.LiveReplaceBodyVerifier
+import io.github.amichne.kast.diagnostic.contract.DiagnosticOperations
 import io.github.amichne.kast.evidence.contract.RecoverySourcePath
 import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.workspace.intellij.read.hosted.HostedPreWriteObservation
 import io.github.amichne.kast.workspace.intellij.read.hosted.HostedSemanticReadContext
 
@@ -55,6 +58,14 @@ fun bindReplaceBodyVerifier(project: Project, context: HostedSemanticReadContext
             diagnostics = diagnostics,
         )
     }
+
+/** Compiler errors of the edited file in the supplied read. This is an explanation, never verification evidence. */
+suspend fun observeEditedSourceErrors(
+    project: Project,
+    context: HostedSemanticReadContext,
+    file: SymbolDiscoveryFileIdentity.Workspace,
+    diagnostics: DiagnosticOperations,
+): EditedSourceErrorObservation = HostedEditedSourceErrors.observe(project, context, file, diagnostics)
 
 fun bindChangeSourceObserver(project: Project, limits: ReadLimits): AddDeclarationSourceObserver {
     val source = IntellijChangeSourceAdapter(project)

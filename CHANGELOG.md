@@ -7,7 +7,7 @@ The first stable 1.x release will freeze [public contract 24](docs/public/stabil
 ### Agent commands
 
 - Run `kast find`, `callers`, `callees`, `uses`, `implementations`, `walk`, `affected`, `impact` and `check` directly. Each answer reports `completeness.state` and `completeness.gaps`. A partial answer exits `10`. An exhaustive search can establish that a name is absent.
-- Make controlled changes with `kast edit add-declaration` and `kast edit replace-body`. Keep the receipt and inspect interrupted changes before retrying.
+- Make controlled changes with `kast edit add-declaration` and `kast edit replace-body`. Keep the receipt and inspect interrupted changes before retrying. A rejected edit reports its cause, the compiler errors and the next action in `error.explanation`.
 - Declare how a library invokes callbacks in a workspace file and verify the rules with `kast declared-effects check`.
 
 ### Changes for scripts

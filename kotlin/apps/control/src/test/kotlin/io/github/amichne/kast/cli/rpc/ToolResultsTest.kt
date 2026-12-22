@@ -4,9 +4,11 @@ import com.networknt.schema.SchemaRegistry
 import com.networknt.schema.SpecificationVersion
 import io.github.amichne.kast.cli.generatedRequestSchema
 import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
+import io.github.amichne.kast.protocol.contract.ChangePlanRejection
 import io.github.amichne.kast.protocol.contract.ChangeRejection
 import io.github.amichne.kast.protocol.contract.ChangeRunDocument
 import io.github.amichne.kast.protocol.contract.ChangeRunError
+import io.github.amichne.kast.protocol.contract.ChangeRunExplanation
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -173,7 +175,12 @@ class ToolResultsTest {
         val rejected =
             Json.encodeToJsonElement(
                     ChangeRunDocument.serializer(),
-                    ChangeRunDocument.Rejected(ChangeRunError(ChangeRejection.PLANNING_REJECTED)),
+                    ChangeRunDocument.Rejected(
+                        ChangeRunError(
+                            ChangeRejection.PLANNING_REJECTED,
+                            ChangeRunExplanation.Planning(ChangePlanRejection.BLOCK_BODY_REQUIRED),
+                        )
+                    ),
                 )
                 .jsonObject
         assertTrue(ToolResults.validatesSemantic(PublicToolIdentity.REPLACE_BODY, rejected))
