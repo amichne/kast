@@ -46,6 +46,7 @@ internal fun prepareAffected(
                 sessionSitesTool(installed),
                 workspaceFiles(root),
                 sessionDiagnostics(installed),
+                AffectedReaders.HOST_CAPACITY,
             )
         presentAffected(collector.collect(command.request))
     }

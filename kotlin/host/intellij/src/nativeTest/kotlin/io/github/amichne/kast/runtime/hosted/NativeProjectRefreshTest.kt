@@ -1,5 +1,7 @@
 package io.github.amichne.kast.runtime.hosted
 
+import com.intellij.openapi.application.ApplicationListener
+import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.roots.ModuleRootModificationUtil
@@ -11,6 +13,7 @@ import com.intellij.openapi.vfs.VfsUtilCore
 import com.intellij.openapi.vfs.VirtualFileManager
 import com.intellij.openapi.vfs.VirtualFileVisitor
 import com.intellij.openapi.vfs.newvfs.BulkFileListener
+import com.intellij.openapi.vfs.newvfs.RefreshQueue
 import com.intellij.openapi.vfs.newvfs.events.VFileEvent
 import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiManager
@@ -37,6 +40,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+
+private val REFRESH_QUEUE = RefreshQueue::class.java.name
 
 class NativeProjectRefreshTest : NativeSmartModeFixtureTest() {
     fun testExternalWriteReachesDocumentAndPsiBeforeRefreshCompletes() = runBlocking {
@@ -129,6 +134,49 @@ class NativeProjectRefreshTest : NativeSmartModeFixtureTest() {
                 VfsUtil.markDirtyAndRefresh(false, true, true, base)
             }
             assertTrue(delivered.toString(), "VFileContentChangeEvent ${fixture.scratch}" in delivered)
+        } finally {
+            Disposer.dispose(query)
+            owner.cancelAndJoin()
+        }
+    }
+
+    /** A write action restarts every read in flight, so a read's own refresh may take one only to deliver a change. */
+    fun testRefreshOfAnUnchangedWorkspaceTakesNoWriteAction() = runBlocking {
+        val fixture = importedScopeFixture()
+        val owner = SupervisorJob(coroutineContext[Job])
+        val query = HostedQueryService(project, CoroutineScope(coroutineContext + owner))
+        try {
+            val port =
+                IntellijWorkspaceRefreshPort(
+                    project = project,
+                    root = fixture.root,
+                    query = query,
+                    modelInputs = WorkspaceRefreshModelBoundary(HostedGradleRevision()),
+                )
+            suspend fun refresh() {
+                val completed = CompletableDeferred<WorkspaceRefreshEffectResult>()
+                port.startIncremental { completed.complete(it) }
+                assertEquals(WorkspaceRefreshEffectResult.SUCCEEDED, withTimeout(15.seconds) { completed.await() })
+            }
+            refresh()
+            // Indexing can take its own write action at any time; only the refresh queue's writes answer this question.
+            val writes = ConcurrentLinkedQueue<String>()
+            ApplicationManager.getApplication()
+                .addApplicationListener(
+                    object : ApplicationListener {
+                        override fun beforeWriteActionStart(action: Any) {
+                            if (REFRESH_QUEUE in action.toString()) writes += action.toString()
+                        }
+                    },
+                    testRootDisposable,
+                )
+            refresh()
+            assertEquals(emptyList<String>(), writes.toList())
+
+            // Control: the same filter observes the write action that delivers a real edit.
+            Files.writeString(fixture.edited, "class AfterUnchangedRefresh\n")
+            refresh()
+            assertTrue(writes.isNotEmpty())
         } finally {
             Disposer.dispose(query)
             owner.cancelAndJoin()

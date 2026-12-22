@@ -36,16 +36,22 @@ internal sealed interface AffectedSupers {
  * function or property is read. Kast's supers relation decides. A member is listed once, and not at all when the diff
  * changes it itself.
  */
-internal class AffectedSupersWalk(private val pager: RetainedPager, private val files: SitesFiles) {
+internal class AffectedSupersWalk(
+    private val pager: RetainedPager,
+    private val files: SitesFiles,
+    private val readers: AffectedReaders,
+) {
     private val sources = mutableMapOf<String, SitesSourceLines?>()
 
     fun walk(changed: List<AffectedTarget>): AffectedSupers {
         val listed = changed.mapTo(mutableSetOf()) { it.ref }
         val members = mutableListOf<AffectedTarget>()
         val unproven = mutableListOf<String>()
-        for (declaration in changed.filter(::mayOverride)) {
+        val overriding = changed.filter(::mayOverride)
+        val reads = readers.each(overriding) { pager.read(supersAction(it.ref), supersOutput, rowSerializer, COMPLETE) }
+        for ((declaration, read) in overriding.zip(reads)) {
             val supers =
-                when (val read = pager.read(supersAction(declaration.ref), supersOutput, rowSerializer, COMPLETE)) {
+                when (read) {
                     is Refinement.Rejected -> null
                     is Refinement.Refined -> read.value
                 }
