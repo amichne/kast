@@ -103,7 +103,7 @@ class GenerateAgentToolsTaskTest {
         val entry = marketplace.getValue("plugins").jsonArray.single().jsonObject
         assertEquals("kast", marketplace.getValue("name").jsonPrimitive.content)
         assertEquals("./plugins/kast", entry.getValue("source").jsonObject.getValue("path").jsonPrimitive.content)
-        for (name in listOf("references/query-examples.json", "references/onboarding.md", "skills/kast/public-cli.md")) {
+        for (name in listOf("references/query-examples.json", "skills/kast/public-cli.md")) {
             assertArrayEquals(Files.readAllBytes(task.sourceDirectory.get().asFile.toPath().resolve(name)),
                 Files.readAllBytes(plugin.resolve(name)))
         }

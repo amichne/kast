@@ -1,4 +1,4 @@
-"""Examine the shipped skill and brief text, and run the configured session hook command."""
+"""Examine the shipped skill text, and run the configured session hook command."""
 
 from __future__ import annotations
 
@@ -73,23 +73,6 @@ class AgentOnboardingTest(unittest.TestCase):
         self.assertIn("new cases", find)
         self.assertIn("compilation alone", find)
         self.assertIn("final patch", find)
-
-    def test_brief_keeps_the_rules_for_reads_scope_and_absence(self):
-        text = (PLUGIN / "references/onboarding.md").read_text(encoding="utf-8")
-        for clause in (
-            "Use `kind` `class` for interfaces",
-            "A missing `directory` returns a complete, empty result",
-            "Apply the task's source-set and path exclusions before each read batch",
-            "Remove duplicate paths and reuse unchanged source reads",
-            "Keep intermediate results inside it",
-            "Keep requested matches and failures",
-            "Read only the needed section or named example for unfamiliar shapes",
-            "Incomplete results and scope qualifications do not prove absence. Preserve them",
-            "Use `find` with a simple `name`",
-            "Use `source` with its default `ANCHOR`",
-            "Read the bundled Kast skill",
-        ):
-            self.assertIn(clause, text)
 
     def test_manifest_commands_work_with_minimal_host_path(self):
         with tempfile.TemporaryDirectory() as temporary:
