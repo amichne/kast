@@ -60,12 +60,13 @@ This directory owns the public Mintlify site, contributor guides and glossary ru
 - [development.md](development.md) - commands to change code and select a focused test.
 - [release-checklist.md](release-checklist.md) - gates before a stable promotion, and why the installer and schema URLs name `main`.
 - [topology-impact.md](topology-impact.md) - rules for dependency impact, report fields, and the off switch.
-- [hosted-read-configuration.md](hosted-read-configuration.md) - read grants, retention, and limits.
+- [public-cli.md](public-cli.md) - contributor contract for `kast query`, its private reports and exit statuses.
+- [static-query-execution.md](static-query-execution.md) - rules for query execution, callback proof and fact reuse.
+- [hosted-read-configuration.md](hosted-read-configuration.md) - read limits, their defaults and the Host log records.
 
 ## Subdirectories
 
 - [public/](public/) - site source.
-- [reviews/](reviews/) - reports with the scope of each result.
 - [project-map/](project-map/README.md) - the sources and scripts of the interactive project map.
 - [internal/](internal/AGENTS.md) - documentation policy, the glossary tool, and repository navigation.
 
@@ -83,6 +84,6 @@ This directory owns the public Mintlify site, contributor guides and glossary ru
 ## Navigation Hints
 
 - For a public claim, trace the page into its current command, skill, or protocol owner.
-- The glossary governs current docs and agent instructions within its stated scope. Historical reports keep their recorded terms.
-- Review reports describe the code at their recorded revisions. Their evidence keeps its stated limits.
+- The glossary governs current docs and agent instructions within its stated scope.
+- Keep only current documents. Delete a plan, review or evidence record when its work ends. Git history is the record.
 - Read the [root guide](../AGENTS.md) for engineering rules.

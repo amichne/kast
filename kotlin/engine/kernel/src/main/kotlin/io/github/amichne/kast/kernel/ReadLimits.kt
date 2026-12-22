@@ -230,7 +230,7 @@ private const val DEFAULT_DISCOVERY_FILES = 100_000
 
 private const val DEFAULT_HOST_ACCEPT_BACKLOG = 64
 private const val DEFAULT_HOST_CONNECTIONS = 16
-// Selected by the native 1/2/4/8-reader qualification; see docs/reviews/concurrent-semantic-reads.md.
+// Selected by the native 1/2/4/8-reader qualification.
 private const val DEFAULT_HOST_READERS = 2
 
 private const val DEFAULT_EXECUTION_CEILING = Int.MAX_VALUE - 1

@@ -81,7 +81,6 @@ Gradle reuses unchanged reports and reruns consumers after an input change or a 
 
 The shared prose assessor remains a separate consumer.
 Slopsentral revision `110e904fd8cf70c27d1f6547e21320dc569a91ea` supplies its current schema-v1 procedure with `--glossary`.
-Keep historical reports under `docs/reviews` unchanged at their recorded revision.
 
 ## Provenance
 

@@ -12,13 +12,6 @@ The protocol records both runs under `observed_verification`.
 The two ladder tasks keep their [hidden probes](hidden-probes/traccar) in this directory.
 The primary claim covers Gradle workspaces only, because Kast supports only Gradle workspaces.
 
-## What replaced what
-
-On December 2, 2026, the owner retired every earlier suite under `experiments/host-observation`.
-That retirement covers the Promptfoo corpus, developer, change, adoption, separation and broad suites, and the agent-efficiency tooling.
-Their last revision is `9fb3cc0a48024c77defe9422f5a87d99ef6a8b01`; read them there.
-Only the bytecode call-site oracle moved here, because this design needs it.
-
 ## Design
 
 [`protocol.json`](protocol.json) is the preregistration draft. In short:

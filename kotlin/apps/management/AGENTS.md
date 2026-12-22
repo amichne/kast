@@ -129,7 +129,7 @@ A loaded Host does not establish workspace readiness or compatibility through ve
 `BROKER_NOT_OBSERVED` describes absent broker evidence. It does not describe a compiler epoch or workspace readiness.
 
 Source checks do not establish native acceptance, stable publication, or public bootstrap activation.
-Read the [candidate evidence guide](../../../docs/reviews/managed-installation-cli.md) for the release limits and source owners.
+Read the [release checklist](../../../docs/release-checklist.md) for the release gates.
 
 Run focused `:distribution:cli:test` selectors first, then affected contract, architecture, JSON, and knowledge guards. Native compilation and acceptance are separate evidence boundaries.
 

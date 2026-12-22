@@ -234,20 +234,18 @@ class ValidationScopeTest(unittest.TestCase):
             "kotlin/apps/coordinator/docs/public-query-contract.md", "docs/development.md",
             "docs/internal/documentation-structure.md", "docs/hosted-read-configuration.md",
             "docs/static-query-execution.md",
-            "docs/reviews/readability-audit/README.md",
-            "docs/reviews/readability-audit/after/prose.json",
-            "docs/reviews/readability-audit/after/prose.stderr.txt",
-            "experiments/representation-impact/README.md",
         )
         for path in paths:
             with self.subTest(path=path):
                 self.assertEqual(DOCS, classify_paths((path,)))
         self.assertEqual(DOCS, classify_paths(paths + (PAGE,)))
+        for unexpected in (SOURCE, "install.sh", "settings.gradle.kts", ".github/workflows/ci.yml"):
+            with self.subTest(unexpected=unexpected):
+                self.assertNotEqual(DOCS, classify_paths(paths + (PAGE, unexpected)))
 
     def test_documentation_neighbors_cannot_inherit_reviewed_ownership(self):
         for path in (
             ".github/scripts/ci/new.py", "docs/internal/tooling/new.py",
-            "docs/reviews/readability-audit/build.gradle.kts",
             "experiments/natural-tasks/cluster_plan.py", "experiments/natural-tasks/README.md",
         ):
             with self.subTest(path=path):
@@ -1066,21 +1064,6 @@ class SourceInventoryTest(unittest.TestCase):
         self.assertNotIn("vars.KAST_NATIVE_COMPILATION", stable)
         self.assertIn("mise run release:stable", stable)
         self.assertIn('--record-sha256 "$RECORD_SHA256"', task_run("release:stable"))
-
-    def test_frozen_pr1130_diff_keeps_full_checks_after_canonical_dependencies_expand(self):
-        # Exact changed-path inventory for a96e7a07...d02373e8 (PR #1130).
-        inventory = Path(__file__).parent / "fixtures/pr1130-paths.txt"
-        paths = tuple(inventory.read_text().splitlines())
-        self.assertEqual(113, len(paths))
-        self.assertEqual(113, len(set(paths)))
-        self.assertFalse(any(path.endswith((".kt", ".kts")) for path in paths))
-        self.assertEqual(ALL_CHECKS, classify_paths(paths))
-        raw = b"".join(
-            f":100644 100644 {'a' * 40} {'b' * 40} M\0{path}\0".encode() for path in paths
-        )
-        self.assertEqual(ALL_CHECKS, classify_diff(raw))
-        for unexpected in (SOURCE, "install.sh", "settings.gradle.kts", ".github/workflows/ci.yml"):
-            self.assertEqual(ALL_CHECKS, classify_paths(paths + (unexpected,)))
 
 
 if __name__ == "__main__":

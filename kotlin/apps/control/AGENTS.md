@@ -119,7 +119,7 @@ Owns the public semantic CLI, private process modes, direct tool sessions, insta
 - Enumeration diagnostics record finite outcomes and bounded counts on stderr. They contain no process payloads.
 - Normal stop acknowledgment does not prove process exit. Shutdown separately awaits the exit of the admitted process.
 - These JVM adapters do not change the native public-query path.
-- Read the [candidate evidence guide](../../../docs/reviews/managed-installation-cli.md) before release qualification.
+- Read the [release checklist](../../../docs/release-checklist.md) before release qualification.
 
 - Public shell commands default to `COMPLETE`. Keep explicit `COMMON` restrictions without promotion.
 - Schema discovery uses literal JSON Pointers and bounded direct-child pages. Keep full exports explicit, preserve exact scalar facts, and never imply that a page is a complete validation schema.

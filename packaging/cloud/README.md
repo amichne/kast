@@ -21,8 +21,8 @@ Every archive digest is still checked. Concurrent setup in one runtime is reject
 For an installed composed Host, prepare the reusable image and each task separately:
 
 1. Install the pinned bundle and expose `bin/kast` and its bundled skill to the actual
-   agent user. Grant trust only for an explicitly selected repository with
-   `--trust-workspace`; installation alone does not grant project trust.
+   agent user. The first semantic request for a repository runs its Gradle build with
+   that user's permissions. Select only a repository that you trust.
 2. Load the pinned tools from `mise.toml` during setup and task startup. This
    includes Java 25 and Node 24.21.0. Set `JAVA_HOME` and put its `bin` directory on
    `PATH`; some checks invoke `java` directly. The managed launcher preserves
@@ -89,13 +89,10 @@ The wrapper owns the Gradle distribution checksum. The generated activation file
 configures only the owned Gradle directory through the current approved proxy.
 Set `DEV_CLOUD_JAVA_TRUSTSTORE` if the platform provides a different Java certificate store.
 
-The Linux source path admits the standalone vendor layout, bundled JBR and exact
-per-user plugin profile. Control archives carry a Linux platform name. Fresh
-paired installation requires explicit `--idea-home`, verified local assets, an
-absent canonical installation root, and the default XDG data directory. Replacement,
-reset, uninstall and the legacy broker service remain unqualified on Linux.
-A virtual display is required for graphical lifecycle launch; a process start never
-establishes Host readiness.
+The public installer installs Kast on Linux x86-64 and supplies its own IDE runtime.
+The managed Host runs headless and needs no virtual display. This profile's
+`probe-idea.py` can start a graphical IDE under a virtual display. A process start
+never establishes Host readiness.
 
 ## Capability boundaries
 
@@ -105,9 +102,9 @@ establishes Host readiness.
 | IntelliJ and Kotlin | Verify exact product, plugin and JBR identities from the pinned archives. A free distribution alone grants no Kast readiness. |
 | Gradle and Control | Use the checked wrapper and the pinned JDK. The Control executable also needs the optional pinned Go; it needs no C toolchain. |
 | Slopsentral | The source revision is pinned. Its source checks prove only that source boundary. |
-| Kast Host/Control installation | Linux supports a fresh local pair at the canonical per-user installation. Actual product installation and imported-model readiness require separate qualification. |
-| True headless semantics | Native indexed fixture tests use headless platform APIs. The product Host lifecycle skips headless startup. These are separate execution modes. |
-| Virtual display | `Xvfb` supplies an X11 display for a graphical IDE. The Linux launcher preserves the real IDE and waits for the correlated Host handshake. Startup alone grants no semantic authority. |
+| Kast Host/Control installation | The public installer supports Linux x86-64. Actual product installation and imported-model readiness require separate qualification. |
+| True headless semantics | Native indexed fixture tests use headless platform APIs. The managed Host also runs headless. A passing fixture does not qualify the managed Host. |
+| Virtual display | `Xvfb` supplies an X11 display for the graphical mode of `probe-idea.py`. Startup alone grants no semantic authority. |
 
 ## Source checks and clean fixtures
 
