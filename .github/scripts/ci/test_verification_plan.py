@@ -109,7 +109,7 @@ class VerificationPlanTest(unittest.TestCase):
                 self.assertIn(reader + ":scopedCheck", changed.tasks)
                 self.assertNotIn(reader, neighbor.consumers)
 
-    def test_root_tasks_follow_their_direct_catalog_and_release_inputs(self):
+    def test_root_tasks_follow_their_direct_catalog_inputs(self):
         shell = "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell"
         broker = "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver"
         fixtures = {
@@ -117,7 +117,6 @@ class VerificationPlanTest(unittest.TestCase):
             f"{shell}/PublicShellExit.kt": ":frontendTest",
             f"{broker}/PublicInvocationProtocol.kt": ":frontendTest",
             f"{broker}/BrokerOperationalLimits.kt": ":frontendTest",
-            "kotlin/protocol/contract/src/main/resources/ide-hosted/hosted-endpoint.schema.json": ":componentReleaseTest",
         }
         for path, task in fixtures.items():
             with self.subTest(path=path):

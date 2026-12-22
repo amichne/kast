@@ -1,7 +1,7 @@
 ---
 type: Module Guide
 title: "Kast distribution"
-description: "Defines installation contracts, the management command graph, managed filesystem effects, and independent component releases."
+description: "Defines installation contracts, the management command graph, managed filesystem effects, and release assembly."
 resource: "repo://distribution"
 tags: [kast, navigation]
 timestamp: "2026-12-12T17:41:18Z"
@@ -18,7 +18,6 @@ code_sources:
   - path: kotlin/platform/filesystem/io/src/main/kotlin/io/github/amichne/kast/platform/filesystem/HostLaunchFiles.kt
   - path: kotlin/platform/process/src/main/kotlin/io/github/amichne/kast/platform/process/HostProcessPlatform.kt
   - path: kotlin/distribution/managed/src/main/kotlin/io/github/amichne/kast/distribution/managed/ManagedInstallationOwnedTree.kt
-  - path: distribution/release/component_release.py
   - path: distribution/release/plugin-release.gradle.kts
 x-slopsentral-claims: |
   claim schema-defaults "`ConfigurationSchemaDocument` defaults to operation `config-schema`, status `complete` and an empty list of operational limits."
@@ -30,13 +29,13 @@ x-slopsentral-claims: |
 
 ## Scope
 
-Trace configuration through `contract` before changing installation effects. For component identity see [release admission](../../distribution/release/AGENTS.md).
+Trace configuration through `contract` before changing installation effects. For archive assembly see [release assembly](../../distribution/release/AGENTS.md).
 
 `ConfigurationSchemaDocument` defaults to operation `config-schema`, status `complete` and an empty list of operational limits.
 
 ## Purpose
 
-Defines installation contracts, the management command graph, managed filesystem effects, and independent component releases.
+Defines installation contracts, the management command graph, managed filesystem effects, and release assembly.
 
 ## Key Files
 
@@ -44,8 +43,7 @@ Defines installation contracts, the management command graph, managed filesystem
 - [ManagedInstallationOwnedTree.kt](managed/src/main/kotlin/io/github/amichne/kast/distribution/managed/ManagedInstallationOwnedTree.kt) - the admitted installation tree.
 - Follow [Control dispatch](../../control-go/internal/frontend/AGENTS.md) before changing JVM command handling.
 - [KastManagementMain.kt](../apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/KastManagementMain.kt) - the management process entry.
-- [`plugin-release.gradle.kts`](../../distribution/release/plugin-release.gradle.kts) - Control and Host release tasks.
-- [component_release.py](../../distribution/release/component_release.py) - component asset records and checksum admission.
+- [`plugin-release.gradle.kts`](../../distribution/release/plugin-release.gradle.kts) - the release assembly task.
 
 ## Subdirectories
 
@@ -58,7 +56,7 @@ Defines installation contracts, the management command graph, managed filesystem
 ## Entry Points
 
 - Gradle projects: `:distribution:contract`, `:distribution:cli`, `:distribution:managed`, and `:distribution:output`.
-- `assembleControlRelease` and `assembleHostRelease` package separate components. `assembleRelease` makes a fresh pair.
+- `assembleRelease` packages one matching Control and Host pair.
 
 ## Navigation Hints
 

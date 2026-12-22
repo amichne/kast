@@ -57,8 +57,6 @@ ROOT_TASKS_BY_INPUT = {
     f"{_CONTROL_SHELL}/PublicShellExit.kt": ":frontendTest",
     f"{_COORDINATOR}/PublicInvocationProtocol.kt": ":frontendTest",
     f"{_COORDINATOR}/BrokerOperationalLimits.kt": ":frontendTest",
-    # The component release schema resolves this external reference in its example validator.
-    "kotlin/protocol/contract/src/main/resources/ide-hosted/hosted-endpoint.schema.json": ":componentReleaseTest",
 }
 
 # Files that can change module dependencies or source roots: a superset of the authored inputs

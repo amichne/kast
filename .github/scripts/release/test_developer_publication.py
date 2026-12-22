@@ -3,27 +3,17 @@
 from __future__ import annotations
 
 import base64
-import hashlib
 import json
-import os
-import shutil
 import subprocess
-import sys
 import tempfile
 import unittest
-import zipfile
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from unittest.mock import patch
 
-from validation_outcome import Outcome, ProductValidated, SourceValidated, ValidationRecord
-from validation_scope import Scope
-
-import build_candidate as candidate
 import developer_catalog as catalog
 import publish_developer as publisher
-import qualified_runtime_assets as runtime_assets
 from test_developer_catalog import entry
 
 REPOSITORY = "amichne/kast"
@@ -31,101 +21,6 @@ BUILD = "a" * 40
 MAIN = "b" * 40
 TREE = "c" * 40
 VERSION = "0.0.123"
-RUNTIME_TARGETS = ("linux-x86_64", "macos-aarch64")
-
-
-@dataclass(frozen=True)
-class RuntimeAssemblyReceipt:
-    sourceRevision: str
-    bundleSha256: str
-    runtimeSha256: str
-    controlSha256: str
-    composition: catalog.product.NativeCompositionEvidence | None = None
-    schemaVersion: int = 2
-    qualificationStage: str = "COMPONENT_ASSEMBLY"
-    qualification: str = "COMPLETE"
-
-
-def runtime_fixture(
-    root: Path, target: str, fault: str = "", *, version: str, revision: str
-) -> None:
-    artifact = root / f"kast-release-runtime-v{version}-{target}-{revision}"
-    release = artifact / "composed-release"
-    evidence = artifact / "composed-evidence"
-    release.mkdir(parents=True)
-    evidence.mkdir()
-    name = f"kast-runtime-v{version}-{target}.zip"
-    archive = release / name
-    with zipfile.ZipFile(archive, "w") as bundle:
-        bundle.writestr(
-            "manifest.json",
-            json.dumps(
-                {
-                    "kind": "KAST_RUNTIME_V1",
-                    "schemaVersion": 1,
-                    "version": "0.51.2" if fault == "version" else version,
-                    "platform": "linux-aarch64" if fault == "platform" else target,
-                }
-            ),
-        )
-    digest = hashlib.sha256(archive.read_bytes()).hexdigest()
-    _ = (release / f"{name}.sha256").write_text(
-        f"{'0' * 64 if fault == 'checksum' else digest}  {name}\n"
-    )
-    _ = (evidence / "qualification.json").write_text(
-        json.dumps(
-            {
-                "sourceRevision": "0" * 40 if fault == "source" else revision,
-                "qualification": "NOT_RUN" if fault == "incomplete" else "COMPLETE",
-                "containers": (
-                    None
-                    if fault == "containers"
-                    else {
-                        "runtimeSha256": "0" * 64 if fault == "digest" else digest,
-                    }
-                ),
-            }
-        )
-    )
-    if fault == "bytes":
-        with archive.open("ab") as stream:
-            _ = stream.write(b"changed after qualification")
-
-
-@dataclass(frozen=True)
-class Repository:
-    full_name: str = REPOSITORY
-
-
-@dataclass(frozen=True)
-class Run:
-    id: int = 123
-    run_number: int = 123
-    run_attempt: int = 1
-    path: str = candidate.WORKFLOW
-    event: str = "pull_request"
-    head_sha: str = BUILD
-    head_branch: str = "feature"
-    status: str = "completed"
-    conclusion: str = "success"
-    repository: Repository = Repository()
-
-
-@dataclass(frozen=True)
-class Property:
-    name: str
-    value: str
-
-
-@dataclass(frozen=True)
-class Metadata:
-    properties: tuple[Property, ...]
-
-
-@dataclass(frozen=True)
-class Sbom:
-    bomFormat: str
-    metadata: Metadata
 
 
 @dataclass(frozen=True)
@@ -328,158 +223,25 @@ def upload(asset: publisher.PublicationAsset, *, interrupted: bool = False) -> S
 
 
 class CandidateFixture(unittest.TestCase):
-    def test_runtime_asset_admission_preserves_legacy_and_versioned_receipts(self) -> None:
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            target = "linux-x86_64"
-            runtime_fixture(root, target, version=VERSION, revision=BUILD)
-            artifact = root / f"kast-release-runtime-v{VERSION}-{target}-{BUILD}"
-            name = f"kast-runtime-v{VERSION}-{target}.zip"
-            archive, checksum = runtime_assets.admit_runtime(artifact, name, VERSION, target, BUILD)
-            self.assertEqual(name, archive.name)
-            self.assertEqual(name + ".sha256", checksum.name)
-            digest = hashlib.sha256(archive.read_bytes()).hexdigest()
-            receipt = RuntimeAssemblyReceipt(BUILD, "a" * 64, digest, "b" * 64)
-            path = artifact / "composed-evidence/qualification.json"
-            _ = path.write_text(json.dumps(asdict(receipt)))
-            self.assertEqual(
-                (archive, checksum),
-                runtime_assets.admit_runtime(artifact, name, VERSION, target, BUILD),
-            )
-            split = replace(
-                receipt,
-                runtimeSha256="e" * 64,
-                composition=catalog.product.NativeCompositionEvidence(
-                    "f" * 64, "e" * 64, "a" * 64, digest
-                ),
-            )
-            _ = path.write_text(json.dumps(asdict(split)))
-            self.assertEqual(
-                (archive, checksum),
-                runtime_assets.admit_runtime(artifact, name, VERSION, target, BUILD),
-            )
-            for invalid in (
-                replace(receipt, schemaVersion=3),
-                replace(receipt, qualificationStage="COMPONENT_NATIVE"),
-                replace(receipt, runtimeSha256="c" * 64),
-                replace(split, runtimeSha256="c" * 64),
-            ):
-                _ = path.write_text(json.dumps(asdict(invalid)))
-                with self.subTest(receipt=invalid), self.assertRaises(ValueError):
-                    _ = runtime_assets.admit_runtime(artifact, name, VERSION, target, BUILD)
-
     def setUp(self) -> None:
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
-        self.bundle = Path(self.temporary.name) / "candidate"
-        self.payload = self.bundle / "payload"
-        self.payload.mkdir(parents=True)
-        archives = (
-            f"kast-control-v{VERSION}-macos-aarch64.tar.gz",
-            f"kast-ide-hosted-v{VERSION}-idea-263.zip",
-            f"kast-plugin-v{VERSION}.zip",
-            f"kast-marketplace-v{VERSION}.zip",
-        )
-        names = archives + (
-            f"kast-control-release-v{VERSION}.json",
-            f"kast-host-release-v{VERSION}.json",
-            f"kast-module-knowledge-v{VERSION}.json",
-        )
-        for name in names:
-            (self.payload / name).write_bytes(name.encode())
-        sbom = Sbom(
-            "CycloneDX",
-            Metadata(
-                (
-                    Property("kast:source-revision", BUILD),
-                    *(
-                        Property(
-                            f"kast:archive:{name}",
-                            "sha256:" + publisher.digest(self.payload / name),
-                        )
-                        for name in archives
-                    ),
-                )
-            ),
-        )
-        (self.payload / f"kast-sbom-v{VERSION}.cdx.json").write_text(json.dumps(asdict(sbom)))
-        for path in tuple(self.payload.iterdir()):
-            path.with_name(path.name + ".sha256").write_text(
-                f"{publisher.digest(path)}  {path.name}\n"
-            )
-        self.value = candidate.Candidate(
-            1,
-            REPOSITORY,
-            BUILD,
-            TREE,
-            VERSION,
-            123,
-            123,
-            1,
-            "pull_request",
-            "macos-aarch64",
-            candidate.Toolchain("25.0.2", "Oracle Corporation", "d" * 64),
-            tuple(
-                candidate.Asset(path.name, publisher.digest(path), path.stat().st_size)
-                for path in sorted(self.payload.iterdir())
-            ),
-        )
-        self.record = self.bundle / "candidate.json"
-        self.record.write_text(json.dumps(asdict(self.value)))
-        self.promotion = Path(self.temporary.name) / "promotion.json"
-        self.promotion.write_text(
-            json.dumps(
-                asdict(
-                    candidate.Promotion(
-                        1,
-                        REPOSITORY,
-                        BUILD,
-                        MAIN,
-                        TREE,
-                        VERSION,
-                        123,
-                        1,
-                        456,
-                        1,
-                        publisher.digest(self.record),
-                    )
-                )
-            )
-        )
-        self.main_run = replace(Run(), id=456, event="push", head_sha=MAIN, head_branch="main")
-        self.validation = ValidationRecord(
-            1,
-            Outcome.PRODUCT_VALIDATED,
-            Scope.FULL,
-            REPOSITORY,
-            MAIN,
-            TREE,
-            BUILD,
-            456,
-            123,
-            1,
-            "push",
+        self.payload = Path(self.temporary.name) / "payload"
+        self.payload.mkdir()
+        self.build = replace(
+            entry(123), mainRevision=BUILD, record=replace(entry(123).record, sourceRevision=BUILD)
         )
 
     def prepare(self) -> publisher.PreparedPublication:
-        with (
-            patch.object(candidate, "observe", side_effect=[asdict(self.main_run), asdict(Run())]),
-            patch.object(
-                candidate, "admit_validation", return_value=ProductValidated(self.validation)
-            ),
-            patch.object(candidate, "tree", return_value=TREE),
-        ):
-            prepared = publisher.prepare(REPOSITORY, BUILD, VERSION, self.payload, self.promotion)
-        assert isinstance(prepared, publisher.PreparedPublication)
-        return prepared
+        """Publication effects need admitted names and digests, not product archives."""
 
-    def test_tree_equivalent_candidate_keeps_original_build_identity(self) -> None:
-        prepared = self.prepare()
-        assert isinstance(prepared.build, catalog.Build)
-        self.assertEqual(BUILD, prepared.build.buildRevision)
-        self.assertEqual(MAIN, prepared.build.mainRevision)
-        self.assertEqual(publisher.digest(self.record), prepared.build.candidate.sha256)
-        self.assertEqual(publisher.digest(self.promotion), prepared.build.promotion.sha256)
+        def asset(name: str) -> publisher.PublicationAsset:
+            path = self.payload / name
+            _ = path.write_bytes(name.encode())
+            return publisher.PublicationAsset(path, publisher.digest(path), path.stat().st_size)
+
+        names = (*(item.name for item in self.build.record.assets()), "build-record.json")
+        return publisher.PreparedPublication(self.build, tuple(asset(name) for name in names))
 
     def test_created_draft_survives_published_tag_404(self) -> None:
         prepared = self.prepare()
@@ -614,23 +376,6 @@ class CandidateFixture(unittest.TestCase):
                 ),
             )
         self.assertEqual(5, len(requests))
-
-    def test_source_only_receipt_cannot_strengthen_after_setting_change(self) -> None:
-        source = SourceValidated(
-            replace(self.validation, scope=Scope.SOURCE_FULL, outcome=Outcome.SOURCE_VALIDATED)
-        )
-        with (
-            patch.dict("os.environ", {"KAST_NATIVE_COMPILATION": "true"}),
-            patch.object(candidate, "observe", return_value=asdict(self.main_run)) as observe,
-            patch.object(candidate, "admit_validation", return_value=source),
-            patch.object(candidate, "tree", return_value=TREE),
-        ):
-            rejected = publisher.prepare(REPOSITORY, BUILD, VERSION, self.payload, self.promotion)
-        self.assertEqual(
-            publisher.Rejected(publisher.Stage.QUALIFICATION, candidate.Failure.INVALID_RECORD),
-            rejected,
-        )
-        self.assertEqual(1, observe.call_count)
 
     def test_changed_local_asset_cannot_publish_under_the_admitted_digest(self) -> None:
         prepared = self.prepare()
@@ -1148,7 +893,7 @@ class CandidateFixture(unittest.TestCase):
             for asset in prepared.assets
         )
         published = Release(prepared.build.releaseTag, BUILD, assets)
-        document = catalog.Catalog(1, (prepared.build,))
+        document = catalog.Catalog(2, (prepared.build,))
         pointer = catalog.latest_pointer(document)
         script = Script(
             *discovery(published),
@@ -1181,10 +926,10 @@ class CandidateFixture(unittest.TestCase):
                     )
                 ),
             ),
-            Step("GET", "git/ref/heads/main", response(Ref(Sha(MAIN)))),
+            Step("GET", "git/ref/heads/main", response(Ref(Sha(BUILD)))),
             Step(
                 "GET",
-                f"compare/{MAIN}...{MAIN}?per_page=1&page=2",
+                f"compare/{BUILD}...{BUILD}?per_page=1&page=2",
                 response(Comparison("identical")),
             ),
         )
@@ -1196,136 +941,6 @@ class CandidateFixture(unittest.TestCase):
         )
         self.assertTrue(all(args[4] == "GET" for args, _ in script.requests))
         script.consumed()
-
-    def run_stable_publisher(
-        self, runtime_fault: str = ""
-    ) -> tuple[subprocess.CompletedProcess[str], Path]:
-        owned = Path(self.temporary.name) / (runtime_fault or "qualified")
-        repository = owned / "repository"
-        scripts = repository / ".github/scripts/release"
-        scripts.mkdir(parents=True)
-        for name in ("publish-release.sh", "admit-source.sh", "qualified_runtime_assets.py"):
-            shutil.copy2(Path(__file__).with_name(name), scripts / name)
-        home, commands = owned / "home", owned / "bin"
-        home.mkdir()
-        commands.mkdir()
-        uploaded = owned / "uploaded.txt"
-        gh = commands / "gh"
-        gh.write_text(
-            '#!/bin/sh\ncase "$1 $2" in\n'
-            '"release view") test -f "$KAST_TEST_UPLOAD_LOG" ;;\n'
-            '"release create") printf "%s\\n" "$@" > "$KAST_TEST_UPLOAD_LOG" ;;\n'
-            "*) exit 90 ;;\nesac\n"
-        )
-        gh.chmod(0o700)
-        mise = commands / "mise"
-        _ = mise.write_text(
-            f"#!{sys.executable}\n"
-            "import os, sys\n"
-            "assert sys.argv[1:8] == ['exec', '--', 'uv', 'run', '--locked', '--script', "
-            "'.github/scripts/release/qualified_runtime_assets.py']\n"
-            "os.execv(sys.executable, [sys.executable, *sys.argv[7:]])\n"
-        )
-        mise.chmod(0o700)
-        environment = {
-            "PATH": str(commands) + os.pathsep + os.defpath,
-            "HOME": str(home),
-            "LC_ALL": "C",
-            "GH_TOKEN": "owned-fixture-token",
-            "KAST_TEST_UPLOAD_LOG": str(uploaded),
-        }
-
-        def git(*arguments: str) -> str:
-            return subprocess.check_output(
-                ("git", *arguments),
-                cwd=repository,
-                env=environment,
-                text=True,
-                stderr=subprocess.PIPE,
-            ).strip()
-
-        _ = git("init", "--initial-branch=main")
-        _ = git("add", ".")
-        _ = git(
-            "-c",
-            "user.name=Fixture",
-            "-c",
-            "user.email=fixture@example.invalid",
-            "commit",
-            "-m",
-            "owned publication source",
-        )
-        revision = git("rev-parse", "HEAD")
-        remote = owned / "remote.git"
-        _ = git("clone", "--bare", str(repository), str(remote))
-        _ = git("remote", "add", "origin", str(remote))
-        runtimes = owned / "qualified runtimes"
-        for target in RUNTIME_TARGETS:
-            if target == "macos-aarch64" and runtime_fault == "missing":
-                continue
-            runtime_fixture(
-                runtimes,
-                target,
-                runtime_fault if target == "macos-aarch64" else "",
-                version=VERSION,
-                revision=revision,
-            )
-        runtime_fixture(runtimes, "linux-aarch64", version=VERSION, revision=revision)
-        result = subprocess.run(
-            (
-                "bash",
-                str(scripts / "publish-release.sh"),
-                "--release",
-                f"v{VERSION}",
-                "--commit",
-                revision,
-                "--assets-directory",
-                str(self.payload),
-                "--runtimes-directory",
-                str(runtimes),
-            ),
-            cwd=repository,
-            env=environment,
-            text=True,
-            capture_output=True,
-            timeout=30,
-        )
-        return result, uploaded
-
-    def test_legacy_asset_inventory_cannot_publish_a_complete_product(self) -> None:
-        result, uploaded = self.run_stable_publisher()
-        self.assertNotEqual(0, result.returncode)
-        self.assertIn("complete immutable build record required", result.stderr)
-        self.assertFalse(uploaded.exists())
-
-    def test_unqualified_runtime_rejects_before_release_creation(self) -> None:
-        for fault, reason in (
-            ("missing", "missing regular file"),
-            ("source", "qualification receipt lacks COMPLETE for the release source"),
-            ("incomplete", "qualification receipt lacks COMPLETE for the release source"),
-            ("containers", "qualification receipt lacks container evidence"),
-            ("digest", "published checksum differs from qualification digest"),
-            ("checksum", "published checksum differs from qualification digest"),
-            ("bytes", "runtime ZIP differs from qualification digest"),
-            ("version", "runtime manifest differs from release version or target"),
-            ("platform", "runtime manifest differs from release version or target"),
-        ):
-            with self.subTest(fault=fault):
-                result, uploaded = self.run_stable_publisher(fault)
-                self.assertNotEqual(0, result.returncode)
-                self.assertIn(f"macos-aarch64: {reason}", result.stderr)
-                self.assertFalse(uploaded.exists())
-
-    def test_missing_control_record_rejects_before_release_creation(self) -> None:
-        name = f"kast-control-release-v{VERSION}.json"
-        alias = Path(self.temporary.name) / "payload-alias"
-        alias.symlink_to(self.payload, target_is_directory=True)
-        self.payload = alias
-        (self.payload / name).unlink()
-        result, uploaded = self.run_stable_publisher()
-        self.assertNotEqual(0, result.returncode)
-        self.assertIn(f"missing release asset: {self.payload.resolve() / name}", result.stderr)
-        self.assertFalse(uploaded.exists())
 
 
 class RemoteCatalogTest(unittest.TestCase):
@@ -1346,10 +961,10 @@ class RemoteCatalogTest(unittest.TestCase):
                 )
         script.consumed()
 
-    def test_catalog_and_legacy_pointer_share_one_commit_and_nonforced_ref_update(self) -> None:
+    def test_catalog_and_text_pointer_share_one_commit_and_nonforced_ref_update(self) -> None:
         value = entry(3)
-        document = catalog.Catalog(1, (value,))
-        snapshot = catalog.Snapshot("a" * 40, "b" * 40, catalog.Catalog(1, ()), False)
+        document = catalog.Catalog(2, (value,))
+        snapshot = catalog.Snapshot("a" * 40, "b" * 40, catalog.Catalog(2, ()), False)
         script = Script(
             Step("POST", "git/trees", response(Sha("c" * 40), 201)),
             Step("POST", "git/commits", response(Sha("d" * 40), 201)),
@@ -1372,7 +987,7 @@ class RemoteCatalogTest(unittest.TestCase):
                     },
                     {
                         "path": "latest.txt",
-                        "content": "developer-v0.0.3 0.0.3 " + "a" * 40 + "\n",
+                        "content": f"developer-v0.0.3 0.0.3 {3:040x}\n",
                         "mode": "100644",
                         "type": "blob",
                     },
@@ -1384,7 +999,7 @@ class RemoteCatalogTest(unittest.TestCase):
         script.consumed()
 
     def test_snapshot_reads_catalog_at_the_captured_ref(self) -> None:
-        document = catalog.Catalog(1, (entry(2),))
+        document = catalog.Catalog(2, (entry(2),))
         pointer = catalog.latest_pointer(document)
         script = Script(
             Step("GET", "git/ref/heads/developer-latest", response(Ref(Sha("a" * 40)))),

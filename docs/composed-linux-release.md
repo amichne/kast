@@ -25,7 +25,6 @@ The setup archive supplies authenticated inputs to the complete product installe
 
 1. Select a reviewed source revision in the workflow's **Run workflow** form.
    Enter an exact numeric version, such as `0.0.0` for a qualification build.
-   Leave `action_revision` empty; the historical archive action contract is retired.
 2. Wait for **Build and qualify** on your target.
    Each job builds matching Control, Host, and bootstrap components from the checked-out source.
    It checks the pinned donor archive digest before extraction.
@@ -72,12 +71,13 @@ An external action migration and new Devin qualification need separate work; do 
 
 ## Qualification and publication limits
 
-The stable **Release** workflow calls the candidate workflow with the resolved version and release commit.
-The Apple silicon job uses the same Control and Host archives as the stable release.
-It assembles only the bootstrap in Gradle before runtime assembly.
-The Linux x86-64 job assembles its own native Control in parallel with stable candidate preparation.
-The stable release publishes the qualified runtime archive and its SHA-256 file for each target.
-If a target lacks a matching qualification receipt or digest, the workflow stops before it publishes the release.
+Main CI calls the candidate workflow once for each target, with the CI version and the exact commit.
+The Apple silicon job admits the Control and Host archives that the same CI run assembled.
+The Linux x86-64 job assembles its own native Control, Host, and bootstrap.
+Each called job seals its qualified archives and receipt; CI joins both targets into one product candidate.
+If a target lacks a matching qualification receipt or digest, CI produces no candidate.
+The stable **Release** workflow builds nothing. It gives a public version to a published preview and keeps its exact bytes.
+A manual run of the candidate workflow publishes nothing.
 
 Examine the retained evidence for each target and candidate digest.
 Publication of a standalone setup archive and use of a Devin blueprint need separate authorization.

@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""Retain one tested payload and prove its source before byte-preserving promotion."""
+"""Admit the product that one successful main CI run sealed, before publication."""
 from __future__ import annotations
 
 import argparse
 from dataclasses import asdict, dataclass
 from enum import Enum
-import importlib.util
 import json
 from pathlib import Path
 import re
@@ -14,11 +13,7 @@ import sys
 import tempfile
 import time
 
-SPEC = importlib.util.spec_from_file_location("ci_candidate", Path(__file__).with_name("ci-candidate.py"))
-legacy = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(legacy)
 SHA = re.compile(r"[0-9a-f]{40}\Z")
-DIGEST = re.compile(r"[0-9a-f]{64}\Z")
 REPOSITORY = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\Z")
 WORKFLOW = ".github/workflows/ci.yml"
 ROOT = Path(__file__).resolve().parents[3]
@@ -31,17 +26,11 @@ class PublicationState(str, Enum):
     DOCS_VALIDATED = "DOCS_VALIDATED"
 
 
-class MainState(str, Enum):
-    CURRENT = "CURRENT"
-    SUPERSEDED = "SUPERSEDED"
-
-
 class ObservationStage(str, Enum):
     SOURCE_TREE = "SOURCE_TREE"
     RUN_ARTIFACTS = "RUN_ARTIFACTS"
     RETAINED_DOWNLOAD = "RETAINED_DOWNLOAD"
     WORKFLOW_RUN = "WORKFLOW_RUN"
-    MAIN_HEAD = "MAIN_HEAD"
 
 
 class ObservationOutcome(str, Enum):
@@ -84,56 +73,6 @@ class Rejected(Exception):
         super().__init__(failure.value)
 
 
-@dataclass(frozen=True)
-class Asset:
-    name: str
-    sha256: str
-    bytes: int
-
-
-@dataclass(frozen=True)
-class Toolchain:
-    javaVersion: str
-    vendor: str
-    releaseSha256: str
-
-
-@dataclass(frozen=True)
-class Candidate:
-    schemaVersion: int
-    repository: str
-    sourceRevision: str
-    sourceTree: str
-    version: str
-    runId: int
-    runNumber: int
-    runAttempt: int
-    event: str
-    platform: str
-    toolchain: Toolchain
-    assets: tuple[Asset, ...]
-
-
-@dataclass(frozen=True)
-class Promotion:
-    schemaVersion: int
-    repository: str
-    buildRevision: str
-    mergedRevision: str
-    sourceTree: str
-    version: str
-    buildRunId: int
-    buildRunAttempt: int
-    mainRunId: int
-    mainRunAttempt: int
-    candidateSha256: str
-
-
-@dataclass(frozen=True)
-class Admitted:
-    candidate: Candidate
-
-
 def identity(repository: str, revision: str) -> None:
     if not REPOSITORY.fullmatch(repository) or not SHA.fullmatch(revision) or revision == "0" * 40:
         raise Rejected(Failure.INVALID_IDENTITY)
@@ -141,63 +80,6 @@ def identity(repository: str, revision: str) -> None:
 
 def positive(value) -> bool:
     return type(value) is int and value > 0
-
-
-def unique_object(pairs):
-    document = dict(pairs)
-    if len(document) != len(pairs):
-        raise Rejected(Failure.INVALID_RECORD)
-    return document
-
-
-def decode(document: object) -> Candidate:
-    try:
-        if not isinstance(document, dict) or set(document) != set(Candidate.__dataclass_fields__):
-            raise ValueError()
-        toolchain = Toolchain(**document["toolchain"])
-        assets = tuple(Asset(**asset) for asset in document["assets"])
-        candidate = Candidate(**(document | {"toolchain": toolchain, "assets": assets}))
-        identity(candidate.repository, candidate.sourceRevision)
-        if (type(candidate.schemaVersion) is not int or candidate.schemaVersion != 1
-                or not SHA.fullmatch(candidate.sourceTree) or candidate.sourceTree == "0" * 40
-                or not re.fullmatch(r"0\.0\.[1-9][0-9]*", candidate.version)
-                or not positive(candidate.runId) or not positive(candidate.runAttempt)
-                or not positive(candidate.runNumber) or candidate.runNumber > 2147483647
-                or candidate.version != f"0.0.{candidate.runNumber}"
-                or candidate.event not in {"pull_request", "merge_group", "push", "workflow_dispatch"}
-                or candidate.platform != "macos-aarch64"
-                or not DIGEST.fullmatch(toolchain.releaseSha256)
-                or not all(isinstance(value, str) and 0 < len(value) <= 160
-                           for value in (toolchain.javaVersion, toolchain.vendor))
-                or not assets or len(assets) > 32 or len({asset.name for asset in assets}) != len(assets)):
-            raise ValueError()
-        for asset in assets:
-            if (not re.fullmatch(r"[A-Za-z0-9_.-]{1,160}", asset.name)
-                    or asset.name in {".", ".."} or not DIGEST.fullmatch(asset.sha256)
-                    or not positive(asset.bytes) or asset.bytes > 256 * 1024 * 1024):
-                raise ValueError()
-        return candidate
-    except (TypeError, ValueError, KeyError, Rejected):
-        raise Rejected(Failure.INVALID_RECORD) from None
-
-
-def refine(candidate: Candidate, run: dict, repository: str, tree: str) -> Admitted | Failure:
-    """Pure admission: a successful producer and equal source tree retain build identity."""
-    if (not isinstance(run, dict) or not isinstance(run.get("repository"), dict)
-            or run["repository"].get("full_name") != repository
-            or run.get("path") != WORKFLOW or not positive(run.get("id"))
-            or not positive(run.get("run_number")) or not positive(run.get("run_attempt"))
-            or run.get("id") != candidate.runId
-            or run.get("run_number") != candidate.runNumber
-            or run.get("run_attempt") != candidate.runAttempt
-            or run.get("event") != candidate.event or run.get("head_sha") != candidate.sourceRevision
-            or candidate.repository != repository):
-        return Failure.WRONG_PRODUCER
-    if run.get("status") != "completed" or run.get("conclusion") != "success":
-        return Failure.PRODUCER_NOT_SUCCESSFUL
-    if candidate.sourceTree != tree:
-        return Failure.SOURCE_TREE_MISMATCH
-    return Admitted(candidate)
 
 
 def execute(command: list[str], failure: Failure, **kwargs) -> subprocess.CompletedProcess:
@@ -287,43 +169,9 @@ def tree(repository: str, revision: str) -> str:
     return value
 
 
-def read(bundle: Path) -> Candidate:
-    record = bundle / "candidate.json"
-    if (bundle.is_symlink() or not bundle.is_dir() or {path.name for path in bundle.iterdir()} != {"candidate.json", "payload"}
-            or record.is_symlink() or not record.is_file() or record.stat().st_size > 65536):
-        raise Rejected(Failure.INVALID_RECORD)
-    try:
-        candidate = decode(json.loads(record.read_text(), object_pairs_hook=unique_object))
-    except (OSError, ValueError):
-        raise Rejected(Failure.INVALID_RECORD) from None
-    payload = bundle / "payload"
-    try:
-        legacy.validate(payload, candidate.version, candidate.sourceRevision)
-        observed = tuple(Asset(path.name, legacy.digest(path), path.stat().st_size)
-                         for path in sorted(payload.iterdir()))
-    except (legacy.CandidateError, OSError):
-        raise Rejected(Failure.PAYLOAD_MISMATCH) from None
-    if observed != candidate.assets:
-        raise Rejected(Failure.PAYLOAD_MISMATCH)
-    return candidate
-
-
 def empty(bundle: Path) -> None:
     if bundle.is_symlink() or (bundle.exists() and (not bundle.is_dir() or any(bundle.iterdir()))):
         raise Rejected(Failure.DESTINATION_NOT_EMPTY)
-
-
-def download(repository: str, run: dict, revision: str, bundle: Path) -> Candidate:
-    empty(bundle)
-    name = f"ci-build-candidate-{revision}-{run['run_attempt']}"
-    artifacts = listing(observe(f"repos/{repository}/actions/runs/{run['id']}/artifacts?per_page=100", ObservationStage.RUN_ARTIFACTS), "artifacts")
-    matches = tuple(artifact for artifact in artifacts if artifact.get("name") == name and artifact.get("expired") is False)
-    if len(matches) != 1:
-        raise Rejected(Failure.INVALID_RECORD)
-    bundle.mkdir(parents=True, exist_ok=True)
-    execute(["gh", "run", "download", str(run["id"]), "--repo", repository, "--name", name,
-             "--dir", str(bundle)], Failure.DOWNLOAD_FAILED)
-    return read(bundle)
 
 
 def reusable_run(run: dict, repository: str, revision: str) -> bool:
@@ -351,90 +199,11 @@ def admit_validation(repository: str, revision: str, run: dict[object, object], 
     if isinstance(admitted, validation.Failure):
         raise Rejected(Failure(admitted.value))
     if isinstance(admitted, validation.DocumentationValidated) and any(
-        artifact.get("expired") is False and str(artifact.get("name", "")).startswith("ci-build-candidate-")
+        artifact.get("expired") is False and str(artifact.get("name", "")).startswith("ci-product-candidate-")
         for artifact in artifacts
     ):
         raise Rejected(Failure.INVALID_RECORD)
     return admitted
-
-
-def promote(repository: str, revision: str, main_run_id: int, bundle: Path, record: Path) -> Candidate | validation.DocumentationValidated:
-    identity(repository, revision)
-    if not positive(main_run_id):
-        raise Rejected(Failure.INVALID_IDENTITY)
-    run = observe(f"repos/{repository}/actions/runs/{main_run_id}", ObservationStage.WORKFLOW_RUN)
-    if not reusable_run(run, repository, revision) or run.get("event") not in validation.MAIN_PUBLICATION_EVENTS or run.get("head_branch") != "main":
-        raise Rejected(Failure.PRODUCER_NOT_SUCCESSFUL)
-    expected_tree = tree(repository, revision)
-    outcome = admit_validation(repository, revision, run, expected_tree)
-    if isinstance(outcome, validation.DocumentationValidated):
-        empty(bundle)
-        if record.exists() or record.is_symlink():
-            raise Rejected(Failure.DESTINATION_NOT_EMPTY)
-        return outcome
-    if isinstance(outcome, validation.SourceValidated):
-        raise Rejected(Failure.SOURCE_NOT_QUALIFIED)
-    if not isinstance(outcome, validation.ProductValidated):
-        raise Rejected(Failure.INVALID_RECORD)
-    candidate = download(repository, run, revision, bundle)
-    producer = observe(f"repos/{repository}/actions/runs/{candidate.runId}", ObservationStage.WORKFLOW_RUN)
-    admitted = refine(candidate, producer, repository, expected_tree)
-    if isinstance(admitted, Failure):
-        raise Rejected(admitted)
-    if tree(repository, candidate.sourceRevision) != candidate.sourceTree:
-        raise Rejected(Failure.SOURCE_TREE_MISMATCH)
-    promotion = Promotion(1, repository, candidate.sourceRevision, revision, candidate.sourceTree, candidate.version,
-                          candidate.runId, candidate.runAttempt, main_run_id, run["run_attempt"],
-                          legacy.digest(bundle / "candidate.json"))
-    record.parent.mkdir(parents=True, exist_ok=True)
-    record.write_text(json.dumps(asdict(promotion), indent=2) + "\n")
-    return candidate
-
-
-def verify_publication(repository: str, revision: str, version: str, bundle: Path, record: Path) -> Promotion:
-    candidate = read(bundle)
-    if record.is_symlink() or not record.is_file() or record.stat().st_size > 4096:
-        raise Rejected(Failure.INVALID_RECORD)
-    try:
-        document = json.loads(record.read_text(), object_pairs_hook=unique_object)
-        promotion = Promotion(**document)
-    except (TypeError, ValueError):
-        raise Rejected(Failure.INVALID_RECORD) from None
-    if (type(promotion.schemaVersion) is not int or promotion.schemaVersion != 1
-            or promotion.repository != repository or candidate.repository != repository
-            or promotion.buildRevision != revision or candidate.sourceRevision != revision
-            or promotion.version != version or candidate.version != version
-            or promotion.sourceTree != candidate.sourceTree
-            or not positive(promotion.buildRunId) or not positive(promotion.buildRunAttempt)
-            or promotion.buildRunId != candidate.runId or promotion.buildRunAttempt != candidate.runAttempt
-            or promotion.candidateSha256 != legacy.digest(bundle / "candidate.json")
-            or not positive(promotion.mainRunId) or not positive(promotion.mainRunAttempt)):
-        raise Rejected(Failure.INVALID_RECORD)
-    identity(repository, promotion.mergedRevision)
-    main_run = observe(f"repos/{repository}/actions/runs/{promotion.mainRunId}", ObservationStage.WORKFLOW_RUN)
-    if (not reusable_run(main_run, repository, promotion.mergedRevision)
-            or main_run.get("event") not in validation.MAIN_PUBLICATION_EVENTS or main_run.get("head_branch") != "main"
-            or main_run.get("run_attempt") != promotion.mainRunAttempt):
-        raise Rejected(Failure.PRODUCER_NOT_SUCCESSFUL)
-    expected_tree = tree(repository, promotion.mergedRevision)
-    if not isinstance(admit_validation(repository, promotion.mergedRevision, main_run, expected_tree), validation.ProductValidated):
-        raise Rejected(Failure.INVALID_RECORD)
-    producer = observe(f"repos/{repository}/actions/runs/{candidate.runId}", ObservationStage.WORKFLOW_RUN)
-    admitted = refine(candidate, producer, repository, expected_tree)
-    if isinstance(admitted, Failure):
-        raise Rejected(admitted)
-    if tree(repository, candidate.sourceRevision) != candidate.sourceTree:
-        raise Rejected(Failure.SOURCE_TREE_MISMATCH)
-    return promotion
-
-
-def current_main(repository: str, revision: str) -> MainState:
-    identity(repository, revision)
-    document = observe(f"repos/{repository}/git/ref/heads/main", ObservationStage.MAIN_HEAD)
-    observed = document.get("object", {}).get("sha") if isinstance(document, dict) else None
-    if not isinstance(observed, str) or not SHA.fullmatch(observed):
-        raise Rejected(Failure.INCOMPLETE_OBSERVATION)
-    return MainState.CURRENT if observed == revision else MainState.SUPERSEDED
 
 
 def output(path: str | None, **values: str) -> None:
@@ -485,44 +254,19 @@ def promote_product(repository: str, revision: str, run_id: int, run_attempt: in
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("promote", "promote-product", "verify-publication", "current-main"))
+    parser.add_argument("action", choices=("promote-product",))
     parser.add_argument("--repository", required=True)
     parser.add_argument("--revision", required=True)
-    parser.add_argument("--bundle", type=Path)
-    parser.add_argument("--run-id", type=int)
-    parser.add_argument("--run-attempt", type=int)
-    parser.add_argument("--version")
-    parser.add_argument("--promotion-record", type=Path)
+    parser.add_argument("--bundle", type=Path, required=True)
+    parser.add_argument("--run-id", type=int, required=True)
+    parser.add_argument("--run-attempt", type=int, required=True)
     parser.add_argument("--github-output")
     args = parser.parse_args()
     try:
-        if args.action == "current-main":
-            print(current_main(args.repository, args.revision).value)
-            return
-        if args.bundle is None:
-            raise Rejected(Failure.INVALID_IDENTITY)
-        if args.action == "promote-product":
-            promote_product(args.repository, args.revision, args.run_id, args.run_attempt, args.bundle, args.github_output)
-            return
-        if args.action == "verify-publication":
-            if args.promotion_record is None:
-                raise Rejected(Failure.INVALID_IDENTITY)
-            promotion = verify_publication(args.repository, args.revision, args.version, args.bundle, args.promotion_record)
-            print(promotion.mergedRevision)
-            return
-        if args.promotion_record is None:
-            raise Rejected(Failure.INVALID_IDENTITY)
-        candidate = promote(args.repository, args.revision, args.run_id, args.bundle, args.promotion_record)
-        if isinstance(candidate, validation.DocumentationValidated):
-            output(args.github_output, publication=PublicationState.DOCS_VALIDATED.value)
-            print("build-candidate: DOCS_VALIDATED; no product publication")
-        else:
-            output(args.github_output, publication=PublicationState.PUBLISH.value,
-                   version=candidate.version, source_revision=candidate.sourceRevision)
-            print("build-candidate: ADMITTED")
+        promote_product(args.repository, args.revision, args.run_id, args.run_attempt, args.bundle, args.github_output)
     except Rejected as rejection:
         raise SystemExit(f"build-candidate: {rejection.failure.value}") from None
-    except (OSError, KeyError, TypeError, ValueError, AttributeError, legacy.CandidateError):
+    except (OSError, KeyError, TypeError, ValueError, AttributeError):
         raise SystemExit(f"build-candidate: {Failure.INVALID_RECORD.value}") from None
 
 

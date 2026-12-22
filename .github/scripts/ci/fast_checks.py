@@ -228,9 +228,7 @@ def run(
             Stage.RELEASE_PREFLIGHT,
             (
                 *pytest,
-                "distribution/release/test_resolve_version.py",
                 "distribution/release/test_run_product_gate.py",
-                "distribution/release/test_ci_candidate.py",
                 "distribution/release/test_verify_environment.py",
             ),
         ),

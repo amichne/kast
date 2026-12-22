@@ -57,12 +57,10 @@ class FastChecksTest(unittest.TestCase):
             self.assertEqual(".github/scripts/release/test_build_candidate.py", observed[1][0][-1])
             self.assertEqual(
                 (
-                    "distribution/release/test_resolve_version.py",
                     "distribution/release/test_run_product_gate.py",
-                    "distribution/release/test_ci_candidate.py",
                     "distribution/release/test_verify_environment.py",
                 ),
-                observed[2][0][-4:],
+                observed[2][0][-2:],
             )
             for _, environment in observed[: min(4, expected_count)]:
                 self.assertTrue(set(caller).isdisjoint(environment))
@@ -164,9 +162,7 @@ class FastChecksProcessTest(unittest.TestCase):
         tests = {
             ".github/scripts/ci/test_example.py": ci_test,
             ".github/scripts/release/test_build_candidate.py": "def test_candidate(): assert 2 + 3 == 5\n",
-            "distribution/release/test_resolve_version.py": "def test_version(): assert 2 + 3 == 5\n",
             "distribution/release/test_run_product_gate.py": "def test_gate(): assert 2 + 3 == 5\n",
-            "distribution/release/test_ci_candidate.py": "def test_candidate(): assert 2 + 3 == 5\n",
             "distribution/release/test_verify_environment.py": "def test_environment(): assert 2 + 3 == 5\n",
         }
         for relative, source in tests.items():

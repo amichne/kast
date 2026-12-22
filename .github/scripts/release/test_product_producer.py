@@ -778,7 +778,6 @@ class ProductProducerTest(unittest.TestCase):
         # Qualification and sealing run beside source validation; the join keeps the source proof.
         self.assertIn("needs: [scope, assembly]", mac)
         self.assertNotIn("needs.source-work", mac)
-        self.assertIn("complete_product: true", mac)
         self.assertIn("release_target: macos-aarch64", mac)
         join = jobs["sealed-product"]
         self.assertIn("needs: [scope, composed-macos, composed-linux]", join)
