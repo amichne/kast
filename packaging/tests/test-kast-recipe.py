@@ -349,7 +349,7 @@ class CollectTest(KastRecipeCase):
         for flag in ("--jq", "--retain"):
             result, _ = self.run_recipe([], "collect", "--ref", "exact:v5:A", flag)
             self.assertEqual(2, result.returncode)
-            self.assertEqual({"type": "RECIPE_REJECTED", "failure": "FLAG_OWNED_BY_RECIPE"}, json.loads(result.stdout))
+            self.assertEqual("FLAG_OWNED_BY_RECIPE", json.loads(result.stdout)["failure"])
 
     def test_a_kast_rejection_passes_through_with_its_status(self) -> None:
         rejection = '{"type":"REJECTED","failure":"INVALID_COMMAND"}'
@@ -662,6 +662,7 @@ class CallerCollectTest(KastRecipeCase):
 
 class CallSitesTest(KastRecipeCase):
     def test_the_relation_scope_reaches_kast_and_each_site_keeps_its_file_line_and_context(self) -> None:
+        (self.directory / "src").mkdir(parents=True)
         reply = sites_reply("exact:v5:A", "--omit-line-text", "--list-callable-references", "--relation-in", "src", "--jq",
                             sites=[site("a.kt", 2, "call()", 0), site("b.kt", 1, "class B : A", 10, "TYPE")],
                             counts=(1, 2, 3, 4))
@@ -717,7 +718,7 @@ class CallSitesTest(KastRecipeCase):
             with self.subTest(flag=flag):
                 result, _ = self.run_recipe([], "uses", "--ref", "exact:v5:A", flag, "src")
                 self.assertEqual(2, result.returncode)
-                self.assertEqual("FLAG_NOT_A_RELATION_SCOPE", json.loads(result.stdout)["failure"])
+                self.assertEqual("FLAG_UNKNOWN", json.loads(result.stdout)["failure"])
 
     def test_a_refusal_before_the_read_passes_unchanged_and_names_the_request_that_accepts_a_partial_answer(
         self,
@@ -753,7 +754,7 @@ class CallSitesTest(KastRecipeCase):
                          result.stdout.splitlines()[0])
 
     def test_an_accepted_completeness_outside_complete_and_partial_runs_no_query(self) -> None:
-        for flag in ("--accepted-completeness=qualified", "--accepted-completeness=PARTIAL", "--accepted-completeness"):
+        for flag in ("--accepted-completeness=qualified", "--accepted-completeness=PARTIAL"):
             with self.subTest(flag=flag):
                 result, _ = self.run_recipe([], "uses", "--ref", "exact:v5:A", flag)
                 self.assertEqual((2, "ACCEPTED_COMPLETENESS_INVALID"),
@@ -1040,31 +1041,31 @@ class DispatchSitesTest(KastRecipeCase):
             self.assertEqual(64, result.returncode, owner)
             self.assertEqual(reason, json.loads(result.stdout)["failure"], owner)
 
-    def test_unrepresentable_values_and_conflicting_policies_are_refused_before_kast(self) -> None:
+    def test_unrepresentable_values_and_repeated_policies_are_refused_before_kast(self) -> None:
         result, _ = self.run_recipe([], "uses", "--dispatch", "--ref", "exact:v5:S", "--impl-exclude", 'a"b')
         self.assertEqual(2, result.returncode)
         self.assertEqual("VALUE_NOT_REPRESENTABLE", json.loads(result.stdout)["failure"])
         result, _ = self.run_recipe([], "uses", "--dispatch", "--ref", "exact:v5:S", "--site-sources=production",
                                     "--site-sources=test")
-        self.assertEqual((2, ""), (result.returncode, result.stdout))
-        self.assertIn("  kast uses (--ref REF", result.stderr)
-        # A value outside its closed set names its axis; a missing value is a usage error with the command's help.
+        self.assertEqual((2, "FLAG_REPEATED"), (result.returncode, json.loads(result.stdout)["failure"]))
         for value, reason in (("--impl-sources=production-only", "SOURCES_INVALID"),
                               ("--site-generated=excluded", "GENERATED_INVALID")):
             with self.subTest(value=value):
                 result, _ = self.run_recipe([], "uses", "--dispatch", "--ref", "exact:v5:S", value)
-                self.assertEqual((2, {"type": "RECIPE_REJECTED", "failure": reason}),
-                                 (result.returncode, json.loads(result.stdout)))
+                refusal = json.loads(result.stdout)
+                self.assertEqual((2, reason, value), (result.returncode, refusal["failure"],
+                                                      f"{refusal['flag']}={refusal['value']}"))
         result, _ = self.run_recipe([], "uses", "--dispatch", "--ref", "exact:v5:S", "--impl-sources=")
-        self.assertEqual((2, ""), (result.returncode, result.stdout))
+        self.assertEqual((2, "FLAG_VALUE_MISSING"), (result.returncode, json.loads(result.stdout)["failure"]))
 
     def test_the_retired_scope_flags_of_dispatch_are_usage_errors(self) -> None:
         for flag in ("--impl-production-only", "--impl-tests-only", "--impl-exclude-generated",
                      "--site-production-only", "--site-tests-only", "--site-exclude-generated"):
             with self.subTest(flag=flag):
                 result, calls = self.run_recipe([], "uses", "--dispatch", "--ref", "exact:v5:S", flag)
-                self.assertEqual((2, "", []), (result.returncode, result.stdout, calls))
-                self.assertIn("  kast uses (--ref REF", result.stderr)
+                refusal = json.loads(result.stdout)
+                self.assertEqual((2, "FLAG_UNKNOWN", "uses --dispatch", flag, []), (
+                    result.returncode, refusal["failure"], refusal["command"], refusal["flag"], calls))
 
 
 class DeclarationSelectorTest(KastRecipeCase):
@@ -1081,6 +1082,7 @@ class DeclarationSelectorTest(KastRecipeCase):
         ]
 
     def test_line_selects_second_ref_and_preserves_relation_scope(self) -> None:
+        (self.directory / "src").mkdir(parents=True)
         sites = sites_reply("exact:v5:B", "--omit-line-text", "--list-callable-references", "--relation-in", "src", "--jq")
         result, _ = self.run_recipe([self.discovery, *self.lines, sites], "uses", "--relation-in", "src",
                                     "--file", "A File.kt", "--line", "44", "--name", "submit")
@@ -2013,6 +2015,7 @@ class AffectedTest(KastRecipeCase):
     maxDiff = None
 
     def test_the_report_of_kast_query_affected_passes_unchanged(self) -> None:
+        (self.directory / "src").mkdir(parents=True)
         report = affected_report()
         plan = [{"prefix": ["--internal-entrypoint=query", "report", "affected", "--base", "main", "--relation-in", "src", "--json"],
                  "stdout": json.dumps(report)}]
@@ -2031,14 +2034,15 @@ class AffectedTest(KastRecipeCase):
 
     def test_a_missing_base_and_flags_outside_the_relation_scope_are_refused(self) -> None:
         result, _ = self.run_recipe([], "affected")
-        self.assertEqual((2, ""), (result.returncode, result.stdout))
-        self.assertIn("  kast affected --base REVISION", result.stderr)
+        refusal = json.loads(result.stdout)
+        self.assertEqual((2, "ARGUMENT_MISSING", "--base REVISION"),
+                         (result.returncode, refusal["failure"], refusal["argument"]))
         for flag in ("--in", "--accounted", "--list-callable-references"):
             with self.subTest(flag=flag):
                 result, _ = self.run_recipe([], "affected", "--base", "main", flag, "src")
-                self.assertEqual((2, "FLAG_NOT_A_RELATION_SCOPE"),
+                self.assertEqual((2, "FLAG_UNKNOWN"),
                                  (result.returncode, json.loads(result.stdout)["failure"]))
-        for flag in ("--accepted-completeness=qualified", "--accepted-completeness"):
+        for flag in ("--accepted-completeness=qualified", "--accepted-completeness=PARTIAL"):
             with self.subTest(flag=flag):
                 result, _ = self.run_recipe([], "affected", "--base", "main", flag)
                 self.assertEqual((2, "ACCEPTED_COMPLETENESS_INVALID"),
@@ -2179,7 +2183,7 @@ class ImpactTest(KastRecipeCase):
         self.assertEqual("Impact not complete: not exhaustive, partial reply; the paths stop at:", result.stdout.splitlines()[0])
 
     def test_an_accepted_completeness_outside_complete_and_partial_runs_no_impact_query(self) -> None:
-        for flag in ("--accepted-completeness=qualified", "--accepted-completeness=PARTIAL", "--accepted-completeness"):
+        for flag in ("--accepted-completeness=qualified", "--accepted-completeness=PARTIAL"):
             with self.subTest(flag=flag):
                 result, _ = self.run_recipe([], "impact", "--ref", "exact:v5:A", flag)
                 self.assertEqual((2, "ACCEPTED_COMPLETENESS_INVALID"),
@@ -2205,7 +2209,7 @@ class ImpactTest(KastRecipeCase):
 
     def test_invalid_inputs_are_refused_without_a_query(self) -> None:
         for arguments, reason in ((("--seed", "0"), "SEED_INDEX_INVALID"), (("--seed", "01"), "SEED_INDEX_INVALID"),
-                                  (("--flow", "JAVA"), "FLOW_INVALID"), (("--path", "0"), "PATH_INDEX_INVALID"),
+                                  (("--flow", "KOTLIN_FORWARD_V1"), "FLOW_INVALID"), (("--path", "0"), "PATH_INDEX_INVALID"),
                                   (("--path", "x"), "PATH_INDEX_INVALID"),
                                   (("--path", "1", "--findings"), "IMPACT_VIEW_CONFLICT")):
             with self.subTest(arguments=arguments):
@@ -2316,7 +2320,9 @@ class TextReplyTest(KastRecipeCase):
 
     def test_refusals_and_kast_rejections_keep_their_reason_and_status(self) -> None:
         result, _ = self.run_recipe([], "collect", "--ref", "exact:v5:A", "--retain", text=True)
-        self.assertEqual((2, "Refused: FLAG_OWNED_BY_RECIPE.\n"), (result.returncode, result.stdout))
+        self.assertEqual((2, "Refused: FLAG_OWNED_BY_RECIPE, kast recipe collect --retain.\n"
+                              "To select fields, add --json and filter the document that the command prints.\n"),
+                         (result.returncode, result.stdout))
         rejection = '{"type":"REJECTED","document":{"rejection":{"type":"REFERENCE_REJECTED"},"next_action":"REACQUIRE"}}'
         result, _ = self.run_recipe([{"prefix": ["query"], "stdout": rejection, "status": 2}], "collect", "--name", "x",
                                     text=True)
@@ -2581,6 +2587,7 @@ class ImpactScopeTest(KastRecipeCase):
         return [{"prefix": ["--internal-entrypoint=query", "report", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("traced")}]
 
     def test_the_relation_scope_and_named_declared_effect_sets_reach_kast_unchanged(self) -> None:
+        (self.directory / "src/main").mkdir(parents=True)
         result, calls = self.run_recipe(
             self.plan(), "impact", "--ref", "exact:v5:A", "--relation-sources=production", "--seed", "1",
             "--relation-in", "src/main", "--declared-effects=acme-steps,acme-mocking")
@@ -2597,19 +2604,18 @@ class ImpactScopeTest(KastRecipeCase):
             self.assertEqual(selection, [word for word in calls[0]["argv"] if word.startswith("--declared-effects")])
 
     def test_the_flow_reaches_kast_in_the_cli_spelling(self) -> None:
-        _, calls = self.run_recipe(self.plan(), "impact", "--ref", "exact:v5:A", "--flow", "KOTLIN_JAVA_FORWARD_V2")
+        _, calls = self.run_recipe(self.plan(), "impact", "--ref", "exact:v5:A", "--flow", "kotlin-java-forward-v2")
         run = calls[0]["argv"]
         self.assertEqual("kotlin-java-forward-v2", run[run.index("--flow") + 1])
 
     def test_a_malformed_selection_or_flag_runs_no_query(self) -> None:
-        for arguments in (["--declared-effects=a,,b"], ["--declared-effects=a\"b"], ["--declared-effects="]):
-            result, _ = self.run_recipe([], "impact", "--ref", "exact:v5:A", *arguments)
-            self.assertEqual((2, "DECLARED_EFFECT_SET_IDS_INVALID"),
-                             (result.returncode, json.loads(result.stdout)["failure"]), arguments)
-        for arguments in (["--relation-in"], ["--tests-only"]):
-            result, _ = self.run_recipe([], "impact", "--ref", "exact:v5:A", *arguments)
-            self.assertEqual((2, ""), (result.returncode, result.stdout), arguments)
-            self.assertIn("  kast impact --ref REF", result.stderr, arguments)
+        for argument, reason in (("--declared-effects=a,,b", "DECLARED_EFFECT_SET_IDS_INVALID"),
+                                 ("--declared-effects=a b", "DECLARED_EFFECT_SET_IDS_INVALID"),
+                                 ("--declared-effects=", "FLAG_VALUE_MISSING"),
+                                 ("--relation-in", "FLAG_VALUE_MISSING"), ("--tests-only", "FLAG_UNKNOWN")):
+            with self.subTest(argument=argument):
+                result, _ = self.run_recipe([], "impact", "--ref", "exact:v5:A", argument)
+                self.assertEqual((2, reason), (result.returncode, json.loads(result.stdout)["failure"]))
 
 
 CALLERS = ROOT / "kotlin/apps/control/src/test/resources/callers"
@@ -2649,8 +2655,8 @@ class CallersTest(KastRecipeCase):
         self.assertEqual((10, json.loads(report)), (result.returncode, json.loads(result.stdout)), result.stderr)
 
     def test_flags_outside_the_relation_scope_or_malformed_set_ids_run_no_query(self) -> None:
-        for arguments, reason in ((["--in", "src"], "FLAG_NOT_A_RELATION_SCOPE"),
-                                  (["--relation", "callees"], "FLAG_NOT_A_RELATION_SCOPE"),
+        for arguments, reason in ((["--in", "src"], "FLAG_UNKNOWN"),
+                                  (["--relation", "callees"], "FLAG_UNKNOWN"),
                                   (["--declared-effects=a,,b"], "DECLARED_EFFECT_SET_IDS_INVALID"),
                                   (["--accepted-completeness=qualified"], "ACCEPTED_COMPLETENESS_INVALID")):
             with self.subTest(arguments=arguments):
@@ -2723,6 +2729,7 @@ class RelationVerbTest(KastRecipeCase):
                  "stdout": f'["null {RESULT}",{COMPLETENESS},[{{"name":"first"}}]]'}]
 
     def test_callees_and_implementations_query_their_relation_with_the_scope(self) -> None:
+        (self.directory / "src").mkdir(parents=True)
         for verb, extra, relation in (("callees", [], "callees"), ("implementations", [], "implementations"),
                                       ("implementations", ["--supers"], "supers")):
             with self.subTest(verb=verb, extra=extra):
@@ -2736,7 +2743,7 @@ class RelationVerbTest(KastRecipeCase):
         for verb in ("callees", "implementations"):
             with self.subTest(verb=verb):
                 result, _ = self.run_recipe([], verb, "--ref", "exact:v5:A", "--accepted-completeness=partial")
-                self.assertEqual((2, "FLAG_NOT_A_RELATION_SCOPE"),
+                self.assertEqual((2, "FLAG_UNKNOWN"),
                                  (result.returncode, json.loads(result.stdout)["failure"]))
 
     def test_relation_rows_name_each_declaration_at_its_line(self) -> None:
@@ -2770,13 +2777,14 @@ class RelationVerbTest(KastRecipeCase):
 
     def test_relation_verbs_refuse_declared_effects_and_flags_outside_the_relation_scope(self) -> None:
         for verb in ("callees", "implementations"):
-            for flag in ("--declared-effects", "--name", "--relation"):
+            for flag in ("--declared-effects", "--in", "--relation"):
                 with self.subTest(verb=verb, flag=flag):
                     result, _ = self.run_recipe([], verb, "--ref", "exact:v5:A", flag)
-                    self.assertEqual((2, "FLAG_NOT_A_RELATION_SCOPE"),
+                    self.assertEqual((2, "FLAG_UNKNOWN"),
                                      (result.returncode, json.loads(result.stdout)["failure"]))
 
     def test_uses_names_call_sites_and_dispatch_sites(self) -> None:
+        (self.directory / "src").mkdir(parents=True)
         # The same report as the call-sites case, so its recorded projection serves both.
         reply = sites_reply("exact:v5:A", "--omit-line-text", "--list-callable-references", "--relation-in", "src", "--jq",
                             sites=[site("a.kt", 2, "call()", 0), site("b.kt", 1, "class B : A", 10, "TYPE")],
@@ -3127,6 +3135,7 @@ class WalkTest(KastRecipeCase):
         self.assertEqual(1, len(calls))
 
     def test_each_relation_scope_and_dispatch_reaches_the_walk_step(self) -> None:
+        (self.directory / "src/main").mkdir(parents=True)
         page = walk_page(records=[], rows=(0, 0, 0), next_cursor=None,
                          extent={"type": "THROUGH_DEPTH", "maximum_depth": 3})
         evidence = walk_page(records=[], rows=(0, 0, 0), next_cursor=None,
@@ -3169,7 +3178,7 @@ class WalkTest(KastRecipeCase):
             (["--relation", "callers", "--depth", "1001"], "WALK_DEPTH_INVALID"),
             (["--relation", "callers", "--depth", "two"], "WALK_DEPTH_INVALID"),
             (["--relation", "callees", "--depth", "2", "--through-supers"], "WALK_DISPATCH_REQUIRES_CALLERS"),
-            (["--relation", "callers", "--depth", "2", "--declared-effects"], "FLAG_NOT_A_RELATION_SCOPE"),
+            (["--relation", "callers", "--depth", "2", "--declared-effects"], "FLAG_UNKNOWN"),
             (["--relation", "callers", "--depth", "2", "--relation-in", 'a"b'], "VALUE_NOT_REPRESENTABLE"),
         ]
         for arguments, reason in cases:
@@ -3191,13 +3200,13 @@ class UsageTest(KastRecipeCase):
 
     COMMANDS = {
         "find": "  kast find NAME",
-        "callers": "  kast callers (--ref REF",
-        "uses": "  kast uses (--ref REF",
-        "callees": "  kast callees (--ref REF",
-        "implementations": "  kast implementations (--ref REF",
-        "walk": "  kast walk (--ref REF",
+        "callers": "  kast callers DECLARATION",
+        "uses": "  kast uses DECLARATION",
+        "callees": "  kast callees DECLARATION",
+        "implementations": "  kast implementations DECLARATION",
+        "walk": "  kast walk DECLARATION",
         "affected": "  kast affected --base REVISION",
-        "impact": "  kast impact --ref REF",
+        "impact": "  kast impact DECLARATION",
         "check": "  kast check PATH",
         "collect": "  kast recipe collect QUERY_FLAGS",
     }
@@ -3224,14 +3233,17 @@ class UsageTest(KastRecipeCase):
         for header in self.COMMANDS.values():
             self.assertIn(header, result.stdout)
 
-    def test_a_usage_error_prints_the_command_usage_on_stderr_and_no_document(self) -> None:
-        for command in ("callers", "callees", "implementations", "walk", "affected", "impact", "check", "uses"):
-            for text in (True, False):
-                with self.subTest(command=command, text=text):
-                    result, _ = self.run_recipe([], command, text=text)
-                    self.assertEqual((2, ""), (result.returncode, result.stdout))
-                    self.assertIn(self.COMMANDS[command], result.stderr)
-                    self.assertNotIn("  kast find NAME", result.stderr)
+    def test_a_command_without_its_arguments_names_what_it_needs(self) -> None:
+        cases = {"find": ("ARGUMENT_MISSING", "NAME"), "affected": ("ARGUMENT_MISSING", "--base REVISION"),
+                 "check": ("ARGUMENT_MISSING", "PATH"), "collect": ("ARGUMENT_MISSING", "QUERY_FLAGS"),
+                 **{command: ("SELECTOR_INVALID", None)
+                    for command in ("callers", "callees", "implementations", "walk", "impact", "uses")}}
+        for command, (failure, argument) in cases.items():
+            with self.subTest(command=command):
+                result, _ = self.run_recipe([], command)
+                refusal = json.loads(result.stdout)
+                self.assertEqual((2, "", failure, command, argument), (
+                    result.returncode, result.stderr, refusal["failure"], refusal["command"], refusal.get("argument")))
 
     def test_an_unknown_command_prints_every_command_on_stderr_with_status_2(self) -> None:
         # call-sites and dispatch-sites are retired: kast uses and kast uses --dispatch answer them.
@@ -3244,23 +3256,176 @@ class UsageTest(KastRecipeCase):
                 self.assertIn("  kast check PATH", result.stderr)
 
 
+class FlagRulesTest(KastRecipeCase):
+    """Each agent command reads the same flag in the same way, from one table."""
+
+    SELECTING = {"callers": [], "callees": [], "implementations": [], "uses": [], "impact": [],
+                 "walk": ["--relation", "callers", "--depth", "1"]}
+    ACCEPTING = {"find": ["value"], "callers": ["--ref", "exact:v5:A"], "uses": ["--ref", "exact:v5:A"],
+                 "affected": ["--base", "main"], "impact": ["--ref", "exact:v5:A"]}
+
+    def first_call(self, *arguments: str, directory: Path | None = None) -> list[str]:
+        """The first Kast call of a command, which the scripted Kast then ends with its own status."""
+        result, calls = self.run_recipe([{"prefix": [], "stdout": '{"type":"other"}', "status": 7}], *arguments,
+                                        directory=directory)
+        self.assertEqual(7, result.returncode, result.stderr)
+        return calls[0]["argv"]
+
+    def test_each_value_flag_takes_a_space_and_an_equals_sign(self) -> None:
+        (self.directory / "src").mkdir()
+        for command, needed in self.ACCEPTING.items():
+            if command == "find":
+                continue  # Its completeness flag reaches only the use lists, which a later case covers.
+            for flag, value in (("--accepted-completeness", "partial"), ("--relation-sources", "test"),
+                                ("--relation-generated", "exclude"), ("--relation-in", "src"),
+                                ("--relation-source-set", "main")):
+                with self.subTest(command=command, flag=flag):
+                    spaced = self.first_call(command, *needed, flag, value)
+                    self.assertEqual(spaced, self.first_call(command, *needed, f"{flag}={value}"))
+                    self.assertIn(f"{flag} {value}", " ".join(spaced).replace("=", " "))
+
+    def test_find_passes_a_spaced_accepted_completeness_to_each_use_list(self) -> None:
+        (self.directory / "a.kt").write_text("fun value() = 1\n")
+        for spelling in (["--accepted-completeness", "partial"], ["--accepted-completeness=partial"]):
+            with self.subTest(spelling=spelling):
+                plan = [{"prefix": ["query", "--name", "value"],
+                         "stdout": f'["null {RESULT}",{COMPLETENESS},["exact:v5:A|demo.value|a.kt|0|15|4|FUNCTION"]]'},
+                        {"prefix": ["--internal-entrypoint=query", "report", "sites"], "stdout": '{"type":"other"}',
+                         "status": 7}]
+                _, calls = self.run_recipe(plan, "find", "value", *spelling)
+                self.assertIn("--accepted-completeness=partial", calls[1]["argv"])
+
+    def test_each_command_refuses_an_unknown_flag_by_name_and_lists_the_accepted_flags(self) -> None:
+        for command, needed in {**{name: ["--ref", "exact:v5:A"] for name in self.SELECTING}, "find": ["value"],
+                                "affected": ["--base", "main"], "check": ["."]}.items():
+            for spelling in ("--bogus", "--bogus=1", "-x"):
+                with self.subTest(command=command, spelling=spelling):
+                    result, _ = self.run_recipe([], command, *needed, spelling)
+                    refusal = json.loads(result.stdout)
+                    self.assertEqual((2, "FLAG_UNKNOWN", command, spelling.split("=")[0]), (
+                        result.returncode, refusal["failure"], refusal["command"], refusal["flag"]))
+                    help_text, _ = self.run_recipe([], command, "--help", text=True)
+                    for flag in refusal["accepted"]:
+                        self.assertIn(flag, help_text.stdout)
+
+    def test_a_flag_without_its_value_a_switch_with_one_and_a_repeated_flag_are_refused_by_name(self) -> None:
+        cases = ((["uses", "--ref"], "FLAG_VALUE_MISSING", "--ref"),
+                 (["uses", "--name", "--file", "a.kt"], "FLAG_VALUE_MISSING", "--name"),
+                 (["uses", "--ref", "exact:v5:A", "--relation-in="], "FLAG_VALUE_MISSING", "--relation-in"),
+                 (["implementations", "--ref", "exact:v5:A", "--supers=yes"], "FLAG_VALUE_UNEXPECTED", "--supers"),
+                 (["callers", "--ref", "exact:v5:A", "--ref=exact:v5:B"], "FLAG_REPEATED", "--ref"),
+                 (["find", "value", "--kind", "class", "--kind", "function"], "FLAG_REPEATED", "--kind"),
+                 (["callers", "--ref", "exact:v5:A", "--jq", "."], "FLAG_OWNED_BY_RECIPE", "--jq"))
+        for arguments, failure, flag in cases:
+            with self.subTest(arguments=arguments):
+                result, _ = self.run_recipe([], *arguments)
+                refusal = json.loads(result.stdout)
+                self.assertEqual((2, failure, arguments[0], flag), (
+                    result.returncode, refusal["failure"], refusal["command"], refusal["flag"]))
+
+    def test_an_unexpected_positional_argument_is_refused(self) -> None:
+        for arguments in (["callers", "submit"], ["check", "a", "b"], ["affected", "main"]):
+            with self.subTest(arguments=arguments):
+                result, _ = self.run_recipe([], *arguments)
+                refusal = json.loads(result.stdout)
+                self.assertEqual((2, "ARGUMENT_UNEXPECTED", arguments[-1]),
+                                 (result.returncode, refusal["failure"], refusal["argument"]))
+
+    def test_names_and_flags_come_in_any_order(self) -> None:
+        self.assertEqual(self.first_call("find", "value", "--kind", "class"),
+                         self.first_call("find", "--kind=class", "value"))
+        self.assertEqual(self.first_call("callers", "--ref", "exact:v5:A", "--relation-sources=test"),
+                         self.first_call("callers", "--relation-sources=test", "--ref", "exact:v5:A"))
+        self.assertEqual(self.first_call("check", "src", "--max-diagnostics", "3"),
+                         self.first_call("check", "--max-diagnostics=3", "src"))
+
+    def test_every_declaration_command_takes_each_selection_and_refuses_any_other(self) -> None:
+        (self.directory / "a.kt").write_text("fun value() = 1\n")
+        for command, needed in self.SELECTING.items():
+            for selection, query in ((["--name", "value", "--file", "a.kt"], ["--name", "value", "--in", "a.kt"]),
+                                     (["--file=a.kt", "--name=value", "--line=1"], ["--name", "value", "--in", "a.kt"]),
+                                     (["--offset", "4", "--file", "a.kt"], ["--file", "a.kt", "--offset", "4"])):
+                with self.subTest(command=command, selection=selection):
+                    self.assertEqual(["query", *query], self.first_call(command, *needed, *selection)[:5])
+            for selection in ([], ["--name", "value"], ["--file", "a.kt"], ["--ref", "exact:v5:A", "--name", "value"],
+                              ["--file", "a.kt", "--line", "1"],
+                              ["--file", "a.kt", "--name", "value", "--offset", "4"]):
+                with self.subTest(command=command, selection=selection):
+                    result, _ = self.run_recipe([], command, *needed, *selection)
+                    self.assertEqual((2, "SELECTOR_INVALID"),
+                                     (result.returncode, json.loads(result.stdout)["failure"]))
+            for position in (["--name", "value", "--line", "0"], ["--name", "value", "--line", "x"], ["--offset=-1"]):
+                with self.subTest(command=command, position=position):
+                    result, _ = self.run_recipe([], command, *needed, "--file", "a.kt", *position)
+                    self.assertEqual((2, "POSITION_INVALID"),
+                                     (result.returncode, json.loads(result.stdout)["failure"]))
+
+    def test_impact_traces_a_declaration_selected_by_name_and_file(self) -> None:
+        (self.directory / "a.kt").write_text("fun value() = 1\n")
+        plan = [{"prefix": ["query", "--name", "value", "--in", "a.kt"],
+                 "stdout": f'["null {RESULT}",{COMPLETENESS},["exact:v5:A"]]'},
+                {"prefix": ["--internal-entrypoint=query", "report", "impact", "--ref", "exact:v5:A", "--seed", "2"],
+                 "stdout": impact_report("traced")}]
+        result, _ = self.run_recipe(plan, "impact", "--seed", "2", "--name", "value", "--file", "a.kt")
+        self.assertEqual(0, result.returncode, result.stderr)
+
+    def test_a_path_starts_at_the_workspace_root_in_every_command(self) -> None:
+        (self.directory / "settings.gradle.kts").write_text("")
+        below = self.directory / "core/src"
+        below.mkdir(parents=True)
+        (below / "a.kt").write_text("fun value() = 1\n")
+        request = self.directory / "core/query.json"
+        request.write_text("{}")
+        cases = [[command, *needed, "--name", "value", "--file", "./core/src/a.kt"]
+                 for command, needed in self.SELECTING.items()]
+        cases += [["callers", "--ref", "exact:v5:A", "--relation-in", "core/src/"],
+                  ["affected", "--base", "main", "--relation-in", "core"], ["check", "core/src"]]
+        for arguments in cases:
+            with self.subTest(arguments=arguments):
+                self.assertEqual(self.first_call(*arguments), self.first_call(*arguments, directory=below))
+                self.assertNotIn("./core/src/a.kt", self.first_call(*arguments))
+        # A request file is no workspace path: a shell completes it from the current directory.
+        self.assertIn(str(request), self.first_call("collect", "--request", "query.json", directory=request.parent))
+
+    def test_a_path_that_names_nothing_in_the_workspace_is_refused_in_every_command(self) -> None:
+        (self.directory / "settings.gradle.kts").write_text("")
+        for command, needed in self.SELECTING.items():
+            for path, failure in (("absent.kt", "SCOPE_PATH_ABSENT"), ("/etc/hosts", "SCOPE_PATH_NOT_RELATIVE"),
+                                  ("../a.kt", "SCOPE_PATH_NOT_RELATIVE")):
+                with self.subTest(command=command, path=path):
+                    result, _ = self.run_recipe([], command, *needed, "--name", "value", "--file", path)
+                    refusal = json.loads(result.stdout)
+                    self.assertEqual((2, failure, "--file", path), (
+                        result.returncode, refusal["failure"], refusal["flag"], refusal["path"]))
+
+    def test_the_text_of_a_flag_refusal_names_the_flag_and_what_the_command_accepts(self) -> None:
+        result, _ = self.run_recipe([], "callees", "--ref", "exact:v5:A", "--bogus", text=True)
+        self.assertEqual((2, "Refused: FLAG_UNKNOWN, kast callees --bogus.\n"
+                             "kast callees accepts --ref, --name, --file, --line, --offset, --relation-in, "
+                             "--relation-source-set, --relation-sources, --relation-generated.\n"
+                             "Pass only accepted flags. Run the command with --help to read what each one does.\n"),
+                         (result.returncode, result.stdout))
+        result, _ = self.run_recipe([], "find", "value", "--in", "absent", text=True)
+        self.assertEqual("Refused: SCOPE_PATH_ABSENT, --in absent.", result.stdout.splitlines()[0])
+
+
 class RetiredSpellingTest(KastRecipeCase):
     """Each spelling that #1778 retired is a usage error before any Kast call; no alias keeps it."""
 
     def test_each_retired_flag_is_refused_before_kast_runs(self) -> None:
         cases = (
-            (("find", "value", "--max-sites", "1"), "FLAG_NOT_A_RELATION_SCOPE"),
-            (("find", "value", "--relation-production-only"), "FLAG_NOT_A_RELATION_SCOPE"),
-            (("uses", "--ref", "exact:v5:A", "--relation-production-only"), "FLAG_NOT_A_RELATION_SCOPE"),
-            (("uses", "--ref", "exact:v5:A", "--relation-exclude-generated"), "FLAG_NOT_A_RELATION_SCOPE"),
-            (("callers", "--ref", "exact:v5:A", "--relation-production-only"), "FLAG_NOT_A_RELATION_SCOPE"),
-            (("callees", "--ref", "exact:v5:A", "--relation-exclude-generated"), "FLAG_NOT_A_RELATION_SCOPE"),
-            (("implementations", "--ref", "exact:v5:A", "--up"), "FLAG_NOT_A_RELATION_SCOPE"),
-            (("affected", "--base", "main", "--relation-production-only"), "FLAG_NOT_A_RELATION_SCOPE"),
+            (("find", "value", "--max-sites", "1"), "FLAG_UNKNOWN"),
+            (("find", "value", "--relation-production-only"), "FLAG_UNKNOWN"),
+            (("uses", "--ref", "exact:v5:A", "--relation-production-only"), "FLAG_UNKNOWN"),
+            (("uses", "--ref", "exact:v5:A", "--relation-exclude-generated"), "FLAG_UNKNOWN"),
+            (("callers", "--ref", "exact:v5:A", "--relation-production-only"), "FLAG_UNKNOWN"),
+            (("callees", "--ref", "exact:v5:A", "--relation-exclude-generated"), "FLAG_UNKNOWN"),
+            (("implementations", "--ref", "exact:v5:A", "--up"), "FLAG_UNKNOWN"),
+            (("affected", "--base", "main", "--relation-production-only"), "FLAG_UNKNOWN"),
             (("walk", "--ref", "exact:v5:T", "--relation", "callers", "--depth", "1", "--relation-production-only"),
-             "FLAG_NOT_A_RELATION_SCOPE"),
+             "FLAG_UNKNOWN"),
             (("walk", "--ref", "exact:v5:T", "--relation", "callers", "--depth", "1", "--relation-exclude-generated"),
-             "FLAG_NOT_A_RELATION_SCOPE"),
+             "FLAG_UNKNOWN"),
         )
         for arguments, reason in cases:
             with self.subTest(arguments=arguments):
@@ -3271,8 +3436,8 @@ class RetiredSpellingTest(KastRecipeCase):
         for flag in ("--relation-production-only", "--relation-exclude-generated"):
             with self.subTest(flag=flag):
                 result, calls = self.run_recipe([], "impact", "--ref", "exact:v5:A", flag)
-                self.assertEqual((2, "", []), (result.returncode, result.stdout, calls))
-                self.assertIn("  kast impact --ref REF", result.stderr)
+                self.assertEqual((2, "FLAG_UNKNOWN", []),
+                                 (result.returncode, json.loads(result.stdout)["failure"], calls))
 
     def test_a_walk_scope_value_outside_its_axis_is_a_usage_error(self) -> None:
         for flag, reason in (("--relation-sources=production-only", "SOURCES_INVALID"),
@@ -3280,8 +3445,8 @@ class RetiredSpellingTest(KastRecipeCase):
             with self.subTest(flag=flag):
                 result, calls = self.run_recipe([], "walk", "--ref", "exact:v5:T", "--relation", "callers",
                                                 "--depth", "1", flag)
-                self.assertEqual((2, {"type": "RECIPE_REJECTED", "failure": reason}, []),
-                                 (result.returncode, json.loads(result.stdout), calls))
+                self.assertEqual((2, reason, []),
+                                 (result.returncode, json.loads(result.stdout)["failure"], calls))
 
 
 class AgentSchemaTest(unittest.TestCase):

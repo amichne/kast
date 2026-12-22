@@ -1,7 +1,7 @@
 # Kast recipes
 #surface/recipes #kast
 
-Run commands from the workspace root. Report a claim only when every result in the recipe is complete.
+Run commands from any directory of the workspace. Every path starts at the workspace root. Report a claim only when every result in the recipe is complete.
 For `$ref`, `$A` or `$B`, use `kast find NAME --fields ref` and select by file and signature.
 
 ## Find options
@@ -86,7 +86,7 @@ Only cite a line as a resolved use if it appears under the intended declaration.
 ### Details — Scope declarations and uses
 
 - `find` gives the same answer from each directory of the workspace.
-  `--in` and `--relation-in` take a file or directory path relative to the workspace root, not to the current directory.
+  Each path of an agent command, such as `--in`, `--file` or `--relation-in`, starts at the workspace root, not at the current directory.
   An absent path is refused with `SCOPE_PATH_ABSENT`. An absolute path, or one with `..`, is refused with `SCOPE_PATH_NOT_RELATIVE`.
   An `--in` path outside each imported source root is refused with `SCOPE_PATH_OUTSIDE_SOURCE_ROOTS`.
   Each of these is an input error with exit status 2. Correct the path; it does not prove an absence.
@@ -222,8 +222,9 @@ kast recipe collect --name OrderService --in services/orders --source-set main -
 ### Details — Select by file or position
 
 For `kast query`, narrow a name search with `--name NAME --in PATH`. Use the file or directory path.
-The combination `--name NAME --file PATH` belongs to `kast uses` and the `collect` recipe.
-There, add `--line LINE` to select the declaration containing that 1-based line.
+`kast callers`, `callees`, `implementations`, `uses`, `walk` and `impact` select one declaration in the same way:
+with `--ref REF`, `--name NAME --file PATH`, or `--file PATH --offset N`. The `collect` recipe also takes a name with a file.
+With a name, add `--line LINE` to select the declaration containing that 1-based line.
 If several declarations match, the recipe lists each location, signature and ref so you can select the intended row.
 
 For a position in a file, use `--file PATH --offset N`. The offset counts UTF-16 code units.
@@ -629,7 +630,7 @@ kast uses --ref "$ref"
 
 `kast walk` runs one `WALK` and reads every record and evidence page. Name the relation and the depth:
 `--relation` is `callers`, `callees`, `references`, `overrides` or `supers`, and `--depth N` takes N from 1 to 1000.
-Select the declaration with `--ref "$ref"` or with `--name NAME --file PATH [--line LINE]`. The relation scope flags
+Select the declaration as `kast callers` does. The relation scope flags
 restrict the declarations that each hop reaches. Without them, each hop searches the workspace, as `kast callers` does.
 
 Each record line names its depth, its `file:line`, the declaration, and the edge that reached it, such as
@@ -674,7 +675,7 @@ Only a `callers` walk accepts `--through-supers`.
 Let Kast issue the seed. Never compute an offset or a range.
 
 With `kast impact`, `--seed 1` takes the producer seed of the first Kotlin call to `$ref` from Kast's `callers` rows, unchanged, and runs `IMPACT`.
-Choose another call with `--seed N`. Add `--flow KOTLIN_JAVA_FORWARD_V2` to follow supported Java static methods.
+Choose another call with `--seed N`. Add `--flow kotlin-java-forward-v2` to follow supported Java static methods.
 Relation scope flags, such as `--relation-sources=production`, select the `callers` rows that supply a seed, so `N` counts only those.
 `--declared-effects` or `--declared-effects=ID,ID` applies declared effect sets to the `callers` query that supplies the seed.
 `IMPACT` reads no declared effect, so Kast does not send the selection to it.

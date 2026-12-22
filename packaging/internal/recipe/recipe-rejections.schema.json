@@ -11,6 +11,12 @@
       "$ref": "#/$defs/AMBIGUOUS_DECLARATION"
     },
     {
+      "$ref": "#/$defs/ARGUMENT_MISSING"
+    },
+    {
+      "$ref": "#/$defs/ARGUMENT_UNEXPECTED"
+    },
+    {
       "$ref": "#/$defs/CANDIDATE_MISSING"
     },
     {
@@ -38,10 +44,19 @@
       "$ref": "#/$defs/FIELD_UNKNOWN"
     },
     {
-      "$ref": "#/$defs/FLAG_NOT_A_RELATION_SCOPE"
+      "$ref": "#/$defs/FLAG_OWNED_BY_RECIPE"
     },
     {
-      "$ref": "#/$defs/FLAG_OWNED_BY_RECIPE"
+      "$ref": "#/$defs/FLAG_REPEATED"
+    },
+    {
+      "$ref": "#/$defs/FLAG_UNKNOWN"
+    },
+    {
+      "$ref": "#/$defs/FLAG_VALUE_MISSING"
+    },
+    {
+      "$ref": "#/$defs/FLAG_VALUE_UNEXPECTED"
     },
     {
       "$ref": "#/$defs/FLOW_INVALID"
@@ -60,6 +75,9 @@
     },
     {
       "$ref": "#/$defs/MAX_DECLARATIONS_INVALID"
+    },
+    {
+      "$ref": "#/$defs/MAX_DIAGNOSTICS_INVALID"
     },
     {
       "$ref": "#/$defs/MAX_USES_INVALID"
@@ -101,6 +119,9 @@
       "$ref": "#/$defs/PATH_NOT_SHOWN"
     },
     {
+      "$ref": "#/$defs/POSITION_INVALID"
+    },
+    {
       "$ref": "#/$defs/REQUEST_TAKES_ONE_FILE"
     },
     {
@@ -120,6 +141,9 @@
     },
     {
       "$ref": "#/$defs/SELECTOR_FILE_UNAVAILABLE"
+    },
+    {
+      "$ref": "#/$defs/SELECTOR_INVALID"
     },
     {
       "$ref": "#/$defs/SIGNATURE_UNAVAILABLE"
@@ -172,13 +196,16 @@
   ],
   "$defs": {
     "ACCEPTED_COMPLETENESS_INVALID": {
-      "description": "An --accepted-completeness flag does not have the value complete or partial.",
+      "description": "The --accepted-completeness value is not complete or partial.",
       "x-recipe-exit": "usage",
       "type": "object",
       "additionalProperties": false,
       "required": [
         "type",
-        "failure"
+        "failure",
+        "flag",
+        "value",
+        "recovery"
       ],
       "properties": {
         "type": {
@@ -186,6 +213,16 @@
         },
         "failure": {
           "const": "ACCEPTED_COMPLETENESS_INVALID"
+        },
+        "flag": {
+          "const": "--accepted-completeness"
+        },
+        "value": {
+          "type": "string",
+          "minLength": 1
+        },
+        "recovery": {
+          "const": "Pass complete or partial."
         }
       }
     },
@@ -232,6 +269,98 @@
             }
           },
           "description": "Each candidate declaration, as Kast encodes its location, signature and ref."
+        }
+      }
+    },
+    "ARGUMENT_MISSING": {
+      "description": "The command needs an argument that was not given.",
+      "x-recipe-exit": "usage",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "failure",
+        "command",
+        "argument",
+        "recovery"
+      ],
+      "properties": {
+        "type": {
+          "const": "RECIPE_REJECTED"
+        },
+        "failure": {
+          "const": "ARGUMENT_MISSING"
+        },
+        "command": {
+          "type": "string",
+          "enum": [
+            "find",
+            "callers",
+            "callees",
+            "implementations",
+            "uses",
+            "uses --dispatch",
+            "walk",
+            "affected",
+            "impact",
+            "check",
+            "collect"
+          ],
+          "description": "The agent command."
+        },
+        "argument": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The missing argument."
+        },
+        "recovery": {
+          "const": "Run the command with --help for its usage."
+        }
+      }
+    },
+    "ARGUMENT_UNEXPECTED": {
+      "description": "The command does not take the positional argument.",
+      "x-recipe-exit": "usage",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "failure",
+        "command",
+        "argument",
+        "recovery"
+      ],
+      "properties": {
+        "type": {
+          "const": "RECIPE_REJECTED"
+        },
+        "failure": {
+          "const": "ARGUMENT_UNEXPECTED"
+        },
+        "command": {
+          "type": "string",
+          "enum": [
+            "find",
+            "callers",
+            "callees",
+            "implementations",
+            "uses",
+            "uses --dispatch",
+            "walk",
+            "affected",
+            "impact",
+            "check",
+            "collect"
+          ],
+          "description": "The agent command."
+        },
+        "argument": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The argument as it was given."
+        },
+        "recovery": {
+          "const": "Pass each value after its flag. Run the command with --help for its usage."
         }
       }
     },
@@ -405,24 +534,6 @@
         }
       }
     },
-    "FLAG_NOT_A_RELATION_SCOPE": {
-      "description": "A flag in the relation scope position is not a relation scope flag.",
-      "x-recipe-exit": "usage",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "type",
-        "failure"
-      ],
-      "properties": {
-        "type": {
-          "const": "RECIPE_REJECTED"
-        },
-        "failure": {
-          "const": "FLAG_NOT_A_RELATION_SCOPE"
-        }
-      }
-    },
     "FLAG_OWNED_BY_RECIPE": {
       "description": "The command sets --jq and --retain itself, so it does not accept them.",
       "x-recipe-exit": "usage",
@@ -430,7 +541,10 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "failure"
+        "failure",
+        "command",
+        "flag",
+        "recovery"
       ],
       "properties": {
         "type": {
@@ -438,6 +552,226 @@
         },
         "failure": {
           "const": "FLAG_OWNED_BY_RECIPE"
+        },
+        "command": {
+          "type": "string",
+          "enum": [
+            "find",
+            "callers",
+            "callees",
+            "implementations",
+            "uses",
+            "uses --dispatch",
+            "walk",
+            "affected",
+            "impact",
+            "check",
+            "collect"
+          ],
+          "description": "The agent command."
+        },
+        "flag": {
+          "type": "string",
+          "enum": [
+            "--jq",
+            "--retain"
+          ]
+        },
+        "recovery": {
+          "const": "To select fields, add --json and filter the document that the command prints."
+        }
+      }
+    },
+    "FLAG_REPEATED": {
+      "description": "The flag may appear only once.",
+      "x-recipe-exit": "usage",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "failure",
+        "command",
+        "flag",
+        "recovery"
+      ],
+      "properties": {
+        "type": {
+          "const": "RECIPE_REJECTED"
+        },
+        "failure": {
+          "const": "FLAG_REPEATED"
+        },
+        "command": {
+          "type": "string",
+          "enum": [
+            "find",
+            "callers",
+            "callees",
+            "implementations",
+            "uses",
+            "uses --dispatch",
+            "walk",
+            "affected",
+            "impact",
+            "check",
+            "collect"
+          ],
+          "description": "The agent command."
+        },
+        "flag": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The flag as it was given."
+        },
+        "recovery": {
+          "const": "Pass the flag once."
+        }
+      }
+    },
+    "FLAG_UNKNOWN": {
+      "description": "The command does not accept the flag.",
+      "x-recipe-exit": "usage",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "failure",
+        "command",
+        "flag",
+        "accepted",
+        "recovery"
+      ],
+      "properties": {
+        "type": {
+          "const": "RECIPE_REJECTED"
+        },
+        "failure": {
+          "const": "FLAG_UNKNOWN"
+        },
+        "command": {
+          "type": "string",
+          "enum": [
+            "find",
+            "callers",
+            "callees",
+            "implementations",
+            "uses",
+            "uses --dispatch",
+            "walk",
+            "affected",
+            "impact",
+            "check",
+            "collect"
+          ],
+          "description": "The agent command."
+        },
+        "flag": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The flag as it was given."
+        },
+        "accepted": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "description": "Every flag that the command accepts, beside --json and --help."
+        },
+        "recovery": {
+          "const": "Pass only accepted flags. Run the command with --help to read what each one does."
+        }
+      }
+    },
+    "FLAG_VALUE_MISSING": {
+      "description": "The flag takes a value, and none was given.",
+      "x-recipe-exit": "usage",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "failure",
+        "command",
+        "flag",
+        "recovery"
+      ],
+      "properties": {
+        "type": {
+          "const": "RECIPE_REJECTED"
+        },
+        "failure": {
+          "const": "FLAG_VALUE_MISSING"
+        },
+        "command": {
+          "type": "string",
+          "enum": [
+            "find",
+            "callers",
+            "callees",
+            "implementations",
+            "uses",
+            "uses --dispatch",
+            "walk",
+            "affected",
+            "impact",
+            "check",
+            "collect"
+          ],
+          "description": "The agent command."
+        },
+        "flag": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The flag as it was given."
+        },
+        "recovery": {
+          "const": "Pass the value as --flag VALUE or --flag=VALUE."
+        }
+      }
+    },
+    "FLAG_VALUE_UNEXPECTED": {
+      "description": "The flag takes no value, and one was given.",
+      "x-recipe-exit": "usage",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "failure",
+        "command",
+        "flag",
+        "recovery"
+      ],
+      "properties": {
+        "type": {
+          "const": "RECIPE_REJECTED"
+        },
+        "failure": {
+          "const": "FLAG_VALUE_UNEXPECTED"
+        },
+        "command": {
+          "type": "string",
+          "enum": [
+            "find",
+            "callers",
+            "callees",
+            "implementations",
+            "uses",
+            "uses --dispatch",
+            "walk",
+            "affected",
+            "impact",
+            "check",
+            "collect"
+          ],
+          "description": "The agent command."
+        },
+        "flag": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The flag as it was given."
+        },
+        "recovery": {
+          "const": "Pass the flag without a value."
         }
       }
     },
@@ -448,7 +782,10 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "failure"
+        "failure",
+        "flag",
+        "value",
+        "recovery"
       ],
       "properties": {
         "type": {
@@ -456,17 +793,30 @@
         },
         "failure": {
           "const": "FLOW_INVALID"
+        },
+        "flag": {
+          "const": "--flow"
+        },
+        "value": {
+          "type": "string",
+          "minLength": 1
+        },
+        "recovery": {
+          "const": "Pass kotlin-forward-v1 or kotlin-java-forward-v2."
         }
       }
     },
     "GENERATED_INVALID": {
-      "description": "A --relation-generated, --impl-generated or --site-generated value is not exclude or include.",
+      "description": "The value of a generated source flag is not exclude or include.",
       "x-recipe-exit": "usage",
       "type": "object",
       "additionalProperties": false,
       "required": [
         "type",
-        "failure"
+        "failure",
+        "flag",
+        "value",
+        "recovery"
       ],
       "properties": {
         "type": {
@@ -474,6 +824,21 @@
         },
         "failure": {
           "const": "GENERATED_INVALID"
+        },
+        "flag": {
+          "type": "string",
+          "enum": [
+            "--relation-generated",
+            "--impl-generated",
+            "--site-generated"
+          ]
+        },
+        "value": {
+          "type": "string",
+          "minLength": 1
+        },
+        "recovery": {
+          "const": "Pass exclude or include."
         }
       }
     },
@@ -550,6 +915,28 @@
         },
         "failure": {
           "const": "MAX_DECLARATIONS_INVALID"
+        }
+      }
+    },
+    "MAX_DIAGNOSTICS_INVALID": {
+      "description": "The --max-diagnostics value is not a positive integer.",
+      "x-recipe-exit": "usage",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "failure",
+        "recovery"
+      ],
+      "properties": {
+        "type": {
+          "const": "RECIPE_REJECTED"
+        },
+        "failure": {
+          "const": "MAX_DIAGNOSTICS_INVALID"
+        },
+        "recovery": {
+          "const": "Pass a positive integer."
         }
       }
     },
@@ -839,6 +1226,41 @@
         }
       }
     },
+    "POSITION_INVALID": {
+      "description": "The --line value is not a positive integer, or the --offset value is not a whole number.",
+      "x-recipe-exit": "usage",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "failure",
+        "flag",
+        "value",
+        "recovery"
+      ],
+      "properties": {
+        "type": {
+          "const": "RECIPE_REJECTED"
+        },
+        "failure": {
+          "const": "POSITION_INVALID"
+        },
+        "flag": {
+          "type": "string",
+          "enum": [
+            "--line",
+            "--offset"
+          ]
+        },
+        "value": {
+          "type": "string",
+          "minLength": 1
+        },
+        "recovery": {
+          "const": "Count lines from 1, and UTF-16 offsets from 0."
+        }
+      }
+    },
     "REQUEST_TAKES_ONE_FILE": {
       "description": "--request takes one request file and no other arguments.",
       "x-recipe-exit": "usage",
@@ -858,7 +1280,7 @@
       }
     },
     "SCOPE_PATH_ABSENT": {
-      "description": "The path of a scope flag does not exist in the workspace.",
+      "description": "The path of a flag does not exist in the workspace.",
       "x-recipe-exit": "usage",
       "type": "object",
       "additionalProperties": false,
@@ -880,7 +1302,10 @@
           "type": "string",
           "enum": [
             "--in",
-            "--relation-in"
+            "--file",
+            "--relation-in",
+            "--impl-in",
+            "--site-in"
           ]
         },
         "path": {
@@ -893,7 +1318,7 @@
       }
     },
     "SCOPE_PATH_NOT_RELATIVE": {
-      "description": "The path of a scope flag is absolute, or has an empty, . or .. segment.",
+      "description": "The path of a flag is absolute, or has an empty, . or .. segment.",
       "x-recipe-exit": "usage",
       "type": "object",
       "additionalProperties": false,
@@ -915,7 +1340,10 @@
           "type": "string",
           "enum": [
             "--in",
-            "--relation-in"
+            "--file",
+            "--relation-in",
+            "--impl-in",
+            "--site-in"
           ]
         },
         "path": {
@@ -1001,7 +1429,10 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "failure"
+        "failure",
+        "flag",
+        "path",
+        "recovery"
       ],
       "properties": {
         "type": {
@@ -1009,6 +1440,56 @@
         },
         "failure": {
           "const": "SELECTOR_FILE_UNAVAILABLE"
+        },
+        "flag": {
+          "const": "--file"
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "recovery": {
+          "const": "Pass the path of a source file, relative to the workspace root."
+        }
+      }
+    },
+    "SELECTOR_INVALID": {
+      "description": "The arguments do not select one declaration in one way.",
+      "x-recipe-exit": "usage",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "failure",
+        "command",
+        "recovery"
+      ],
+      "properties": {
+        "type": {
+          "const": "RECIPE_REJECTED"
+        },
+        "failure": {
+          "const": "SELECTOR_INVALID"
+        },
+        "command": {
+          "type": "string",
+          "enum": [
+            "find",
+            "callers",
+            "callees",
+            "implementations",
+            "uses",
+            "uses --dispatch",
+            "walk",
+            "affected",
+            "impact",
+            "check",
+            "collect"
+          ],
+          "description": "The agent command."
+        },
+        "recovery": {
+          "const": "Pass --ref REF, or --name NAME --file PATH with an optional --line LINE, or --file PATH --offset N. kast find NAME lists the file of each declaration, and its --fields ref prints each ref."
         }
       }
     },
@@ -1049,13 +1530,16 @@
       }
     },
     "SOURCES_INVALID": {
-      "description": "A --relation-sources, --impl-sources or --site-sources value is not production, test or all.",
+      "description": "The value of a source selection flag is not production, test or all.",
       "x-recipe-exit": "usage",
       "type": "object",
       "additionalProperties": false,
       "required": [
         "type",
-        "failure"
+        "failure",
+        "flag",
+        "value",
+        "recovery"
       ],
       "properties": {
         "type": {
@@ -1063,6 +1547,21 @@
         },
         "failure": {
           "const": "SOURCES_INVALID"
+        },
+        "flag": {
+          "type": "string",
+          "enum": [
+            "--relation-sources",
+            "--impl-sources",
+            "--site-sources"
+          ]
+        },
+        "value": {
+          "type": "string",
+          "minLength": 1
+        },
+        "recovery": {
+          "const": "Pass production, test or all."
         }
       }
     },
@@ -1267,7 +1766,9 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "failure"
+        "failure",
+        "flag",
+        "recovery"
       ],
       "properties": {
         "type": {
@@ -1275,6 +1776,13 @@
         },
         "failure": {
           "const": "VALUE_NOT_REPRESENTABLE"
+        },
+        "flag": {
+          "type": "string",
+          "minLength": 1
+        },
+        "recovery": {
+          "const": "Pass a value without a double quote, backslash or semicolon."
         }
       }
     },

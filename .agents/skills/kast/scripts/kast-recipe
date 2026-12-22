@@ -10,8 +10,8 @@
 # "failure":TOKEN} and the fields that recipe-rejections.schema.json defines for
 # TOKEN. It is printed as "Refused: TOKEN." Its schema entry names its status: 2 for
 # invalid arguments, 64 for a valid request that the recipe cannot answer.
-# --help or -h prints the usage of the selected command on stdout and exits 0. A command line that does not parse
-# prints that usage on stderr, prints no document, and exits 2.
+# --help or -h prints the usage of the selected command on stdout and exits 0. A command line without a known
+# command prints the whole usage on stderr, prints no document, and exits 2.
 #
 # Every Kast call passes --json: the parsers below read JSON whatever form a
 # command's reply takes by default.
@@ -71,7 +71,8 @@ kast_report() {
 usage_text() {
     cat <<'EOF'
 Usage: kast VERB, for the agent commands below. Every command prints its answer as text. --json, anywhere in
-  the arguments, prints one compact JSON document per answer instead.
+  the arguments, prints one compact JSON document per answer instead. A flag has the same meaning in each command
+  that accepts it, and takes its value as "--flag VALUE" or "--flag=VALUE". Each path starts at the workspace root.
   kast find NAME [NAME...] [--preview] [--in DIR] [--kind KIND] [--locals] [--max-declarations N] [--max-uses N|all]
                    [--fields lines,tests,ref,completeness,counts] [--accepted-completeness=partial]
                    [RELATION_SCOPE_FLAGS...]
@@ -91,10 +92,9 @@ Usage: kast VERB, for the agent commands below. Every command prints its answer 
       than --max-declarations (default 10) declarations match. Declarations inside function bodies are not
       searched, and the answer says so; --locals searches them too, which reads source and is slower.
       --accepted-completeness=partial counts the confirmed uses of a declaration whose uses Kast knows to be partial.
-      The answer is the same from each directory of the workspace. --in and --relation-in take a path relative to
-      the workspace root. Refuses a path that is absent or not relative, and an --in path outside the source roots.
-  kast callers (--ref REF | --name NAME --file PATH [--line LINE]) [--declared-effects[=ID,...]]
-                   [--accepted-completeness=partial] [RELATION_SCOPE_FLAGS...]
+      The answer is the same from each directory of the workspace. Refuses a path that is absent or not relative, and
+      an --in path outside the source roots.
+  kast callers DECLARATION [--declared-effects[=ID,...]] [--accepted-completeness=partial] [RELATION_SCOPE_FLAGS...]
       List each caller with its calls as file:line and why Kast names it the caller.
       An answer that Kast cannot prove, such as CALLBACK_GRAPH_UNPROVEN, keeps the proven callers, names why the
       rest is open, and lists every source use in the same scope. It exits 10. A source use names where the call
@@ -103,14 +103,14 @@ Usage: kast VERB, for the agent commands below. Every command prints its answer 
       no caller row credits it. --declared-effects applies the declared effect sets to the callers query only.
       A callers query that Kast knows to be partial before its read refuses at once and names each gap.
       --accepted-completeness=partial runs the read and keeps the proven callers as an incomplete answer.
-  kast uses (--ref REF | --name NAME --file PATH [--line LINE]) [--accepted-completeness=partial] [RELATION_SCOPE_FLAGS...]
-      List source uses of REF as file and line, then its callable references such as ::f apart, since a signature
-      change breaks both. Documentation links, imports and labels are counted, not listed. A references query that
+  kast uses DECLARATION [--accepted-completeness=partial] [RELATION_SCOPE_FLAGS...]
+      List source uses of the declaration as file and line, then its callable references such as ::f apart, since
+      a signature change breaks both. Documentation links, imports and labels are counted, not listed. A references query that
       Kast knows to be partial before its read refuses at once and names each gap. --accepted-completeness=partial
       runs the read and lists the confirmed uses with completeness state PARTIAL and its gaps. A partial list never
-      proves that a use is absent. --file PATH --offset N also selects a declaration.
+      proves that a use is absent.
       Example: kast uses --name submit --file src/main/kotlin/Orders.kt --line 42
-  kast uses (--ref REF | --name NAME --file PATH [--line LINE]) --dispatch [IMPLEMENTATION_FLAGS...] [SITE_FLAGS...]
+  kast uses DECLARATION --dispatch [IMPLEMENTATION_FLAGS...] [SITE_FLAGS...]
       List the source uses of a declaration, of every declaration it overrides or implements, and of every
       declaration below it that overrides it. Each use names the target it binds to and that target's role.
       IMPLEMENTATION_FLAGS select the overriding declarations: --impl-in DIR, --impl-package PACKAGE,
@@ -120,12 +120,12 @@ Usage: kast VERB, for the agent commands below. Every command prints its answer 
       --site-sources=production|test|all, and --site-generated=exclude|include.
       --site-package selects uses in files that declare PACKAGE or a subpackage, across every source root.
       --site-in selects one directory, so it cannot stand for a package that spans source roots.
-  kast callees (--ref REF | --name NAME --file PATH [--line LINE]) [RELATION_SCOPE_FLAGS...]
-      List the declarations that REF calls, including constructors, with one completeness summary.
-  kast implementations (--ref REF | --name NAME --file PATH [--line LINE]) [--supers] [RELATION_SCOPE_FLAGS...]
+  kast callees DECLARATION [RELATION_SCOPE_FLAGS...]
+      List the declarations that it calls, including constructors, with one completeness summary.
+  kast implementations DECLARATION [--supers] [RELATION_SCOPE_FLAGS...]
       List the implementations of an interface, an abstract declaration or an open declaration, with one completeness summary.
       --supers lists the declarations it overrides or implements, and its base classes and interfaces, instead.
-  kast walk (--ref REF | --name NAME --file PATH [--line LINE]) --relation callers|callees|references|overrides|supers
+  kast walk DECLARATION --relation callers|callees|references|overrides|supers
           --depth N [--through-supers] [RELATION_SCOPE_FLAGS...]
       Run one WALK of the relation through N hops (1 to 1000) and read every page. Each record names its depth,
       its file:line, the declaration and the edge that reached it, in depth order. --depth bounds the answer.
@@ -140,13 +140,13 @@ Usage: kast VERB, for the agent commands below. Every command prints its answer 
       uses of each member it overrides, as a call bound to that member can run the change.
       It is complete only when every declaration listing, every supers list and every use
       list is complete and no untracked source exists, and it counts changed lines inside no declaration. It ends
-      by asking the reader to check each listed use against the diff. Run it from the workspace root.
+      by asking the reader to check each listed use against the diff.
       --accepted-completeness=partial applies to the use lists only: a use list that Kast cannot prove complete
       lists its confirmed uses as partial, and the answer exits 10. The declaration listings, the supers lists and
       the removed declarations stay complete-only. A partial use list never proves that a use is absent.
-  kast impact --ref REF [--seed N] [--flow KOTLIN_FORWARD_V1|KOTLIN_JAVA_FORWARD_V2] [--declared-effects[=ID,...]]
+  kast impact DECLARATION [--seed N] [--flow kotlin-forward-v1|kotlin-java-forward-v2] [--declared-effects[=ID,...]]
           [--accepted-completeness=partial] [--path N | --findings] [RELATION_SCOPE_FLAGS...]
-      Follow the value produced by the Nth Kotlin call to REF. RELATION_SCOPE_FLAGS select
+      Follow the value produced by the Nth Kotlin call to the declaration. RELATION_SCOPE_FLAGS select
       the callers that supply a seed, and N counts only those. --declared-effects applies the declared effect sets to the
       callers query that supplies the seed. The impact run does not read declared effect sets, so Kast does not send them to it.
       Each value path prints as one line: each site at the file, line and column that the Host gives, and each edge.
@@ -164,6 +164,8 @@ Usage: kast VERB, for the agent commands below. Every command prints its answer 
 Advanced: `kast recipe COMMAND` runs these and every command above. Prefer the verbs above.
   kast recipe collect QUERY_FLAGS...
       Run `kast query QUERY_FLAGS`, read every page, and print all rows with one completeness summary.
+DECLARATION is --ref REF, or --name NAME --file PATH [--line LINE], or --file PATH --offset N.
+kast find NAME --fields ref prints each ref. N is a UTF-16 offset, counted from 0.
 QUERY_FLAGS are ordinary `kast query` flags, without --jq or --retain.
 RELATION_SCOPE_FLAGS are --relation-in DIR, --relation-source-set NAME,
 --relation-sources=production|test|all and --relation-generated=exclude|include.
@@ -183,17 +185,14 @@ help_for() {
         /^  kast / { split($0, w, " "); inside = (w[2] == "recipe" ? w[3] : w[2]) == topic }
         /^[^ ]/ {
             inside = 0
-            if ($0 ~ /^QUERY_FLAGS /) group = "QUERY_FLAGS"
-            else if ($0 ~ /^RELATION_SCOPE_FLAGS /) group = "RELATION_SCOPE_FLAGS"
-            else if ($0 !~ /^--/) group = ""
+            if ($0 ~ /^[A-Z_]+ (is|are) /) { group = $1; groups[++count] = group }
             if (group != "") footer[group] = footer[group] $0 "\n"
             next
         }
         inside { body = body $0 "\n" }
         END {
             printf "Usage: add --json anywhere for one compact JSON document per answer.\n%s", body
-            if (index(body, "QUERY_FLAGS")) printf "%s", footer["QUERY_FLAGS"]
-            if (index(body, "RELATION_SCOPE_FLAGS")) printf "%s", footer["RELATION_SCOPE_FLAGS"]
+            for (i = 1; i <= count; i++) if (index(body, groups[i])) printf "%s", footer[groups[i]]
         }'
 }
 
@@ -489,12 +488,12 @@ remaining_items() {
 }
 
 cmd_collect() {
-    [ "$#" -gt 0 ] || usage
+    [ "$#" -gt 0 ] || refuse ARGUMENT_MISSING collect QUERY_FLAGS
     kind=symbols previous="" rows="--max-results $ROWS" query_status=0
     unset fields
     for argument in "$@"; do
         case "$argument" in
-            --jq|--jq=*|--retain) refuse FLAG_OWNED_BY_RECIPE ;;
+            --jq|--jq=*|--retain) refuse FLAG_OWNED_BY_RECIPE collect "${argument%%=*}" ;;
             --fields=*) fields=${argument#--fields=} ;;
             --output=*) kind=${argument#--output=} ;;
             --max-results|--max-results=*) rows="" ;;
@@ -566,16 +565,16 @@ cmd_collect() {
 # the shell list boundary. Kast's JSON encoder owns file names and signatures.
 select_declaration() {
     selector_file=$1 selector_name=$2 selector_line=$3 selector_offset=$4
-    [ -f "$selector_file" ] || refuse SELECTOR_FILE_UNAVAILABLE
+    [ -f "$selector_file" ] || refuse SELECTOR_FILE_UNAVAILABLE "$selector_file"
     if [ -n "$selector_name" ] && [ -z "$selector_offset" ]; then
         set -- --name "$selector_name" --in "$selector_file"
     elif [ -n "$selector_offset" ] && [ -z "$selector_name$selector_line" ]; then
-        case "$selector_offset" in *[!0-9]*) usage ;; esac
         set -- --file "$selector_file" --offset "$selector_offset"
     else
-        usage
+        refuse SELECTOR_INVALID "$flag_command"
     fi
-    case "$selector_line" in 0*|*[!0-9]*) usage ;; esac
+    case "$selector_line" in 0*|*[!0-9]*) refuse POSITION_INVALID --line "$selector_line" ;; esac
+    case "$selector_offset" in *[!0-9]*) refuse POSITION_INVALID --offset "$selector_offset" ;; esac
     discovery=$(SYMBOL='.ref' cmd_collect "$@" --fields name,signature,location) || {
         status=$?
         case "$discovery" in
@@ -624,23 +623,23 @@ select_declaration() {
     refuse AMBIGUOUS_DECLARATION "[$rows]"
 }
 
-# Rotate the original arguments once, keeping relation flags and values in order.
+# Take the selection out of the arguments, resolve it to one ref, and run the command with that ref first. The other
+# arguments keep their order. Only collect can reach this with a selection that admit_arguments did not admit.
 run_selector() {
-    action=$1
-    shift
-    file="" name="" line="" offset="" remaining=$#
+    ref="" file="" name="" line="" offset="" remaining=$#
     while [ "$remaining" -gt 0 ]; do
         flag=$1
         shift
         remaining=$((remaining - 1))
         case "$flag" in
-            --name|--file|--line|--offset)
-                [ "$remaining" -gt 0 ] && [ -n "$1" ] || usage
+            --ref|--name|--file|--line|--offset)
+                [ "$remaining" -gt 0 ] && [ -n "$1" ] || refuse FLAG_VALUE_MISSING "$flag_command" "$flag"
                 case "$flag" in
-                    --name) [ -z "$name" ] || usage; name=$1 ;;
-                    --file) [ -z "$file" ] || usage; file=$1 ;;
-                    --line) [ -z "$line" ] || usage; line=$1 ;;
-                    --offset) [ -z "$offset" ] || usage; offset=$1 ;;
+                    --ref) ref=$1 ;;
+                    --name) name=$1 ;;
+                    --file) file=$1 ;;
+                    --line) line=$1 ;;
+                    --offset) offset=$1 ;;
                 esac
                 shift
                 remaining=$((remaining - 1))
@@ -648,28 +647,28 @@ run_selector() {
             *) set -- "$@" "$flag" ;;
         esac
     done
-    [ -n "$file" ] || usage
-    resolved=$(select_declaration "$file" "$name" "$line" "$offset") || {
-        status=$?
-        [ -z "$resolved" ] || printf '%s\n' "$resolved"
-        exit "$status"
-    }
-    if [ "$action" = uses ] && "$uses_dispatch"; then
-        cmd_uses_dispatch --ref "$resolved" "$@"
-    elif [ "$action" = uses ]; then
-        cmd_uses --ref "$resolved" "$@"
-    elif [ "$action" = callers ]; then
-        cmd_callers --ref "$resolved" "$@"
-    elif [ "$action" = callees ]; then
-        cmd_callees --ref "$resolved" "$@"
-    elif [ "$action" = implementations ]; then
-        cmd_implementations --ref "$resolved" "$@"
-    elif [ "$action" = walk ]; then
-        cmd_walk --ref "$resolved" "$@"
+    if [ -n "$ref" ]; then
+        resolved=$ref
     else
-        if [ "$#" -eq 0 ]; then set -- --fields name,signature,location; fi
-        cmd_collect --ref "$resolved" "$@"
+        resolved=$(select_declaration "$file" "$name" "$line" "$offset") || {
+            status=$?
+            [ -z "$resolved" ] || printf '%s\n' "$resolved"
+            exit "$status"
+        }
     fi
+    case "$flag_command" in
+        uses) cmd_uses --ref "$resolved" "$@" ;;
+        "uses --dispatch") cmd_uses_dispatch --ref "$resolved" "$@" ;;
+        callers) cmd_callers --ref "$resolved" "$@" ;;
+        callees) cmd_callees --ref "$resolved" "$@" ;;
+        implementations) cmd_implementations --ref "$resolved" "$@" ;;
+        walk) cmd_walk --ref "$resolved" "$@" ;;
+        impact) cmd_impact --ref "$resolved" "$@" ;;
+        collect)
+            if [ "$#" -eq 0 ]; then set -- --fields name,signature,location; fi
+            cmd_collect --ref "$resolved" "$@"
+            ;;
+    esac
 }
 
 # Rows "file|candidate|context" of every page after the first, ';'-joined. $1 result, $2 cursor.
@@ -742,104 +741,133 @@ reference_sites() {
     printf '%s\n' "$sites"
 }
 
-# A --*-sources or --*-generated value outside its closed set is a usage error that names its flag family, so an agent
-# reads the same refusal shape for every query command instead of the usage text.
-require_scope_value() {
+# One rule set for the flags of every agent command except collect, whose flags are those of `kast query`.
+# A flag means the same in each command that accepts it: flag_kind reads its value in one way, and command_flags alone
+# says which commands accept it. Each value flag takes "--flag VALUE" and "--flag=VALUE". Each path is relative to the
+# workspace root. admit_arguments refuses a command line that breaks a rule before Kast runs.
+RELATION_SCOPE_FLAGS="--relation-in --relation-source-set --relation-sources --relation-generated"
+SELECTOR_FLAGS="--ref --name --file --line --offset"
+
+# The flags that command $1 accepts, in the order its usage names them. "uses --dispatch" has its own scopes.
+command_flags() {
     case "$1" in
-        --relation-sources|--impl-sources|--site-sources) source_policy "$2" > /dev/null || refuse SOURCES_INVALID ;;
-        --relation-generated|--impl-generated|--site-generated)
-            generated_policy "$2" > /dev/null || refuse GENERATED_INVALID ;;
+        find) printf '%s' "--preview --in --kind --locals --max-declarations --max-uses --fields --accepted-completeness $RELATION_SCOPE_FLAGS" ;;
+        callers) printf '%s' "$SELECTOR_FLAGS --declared-effects --accepted-completeness $RELATION_SCOPE_FLAGS" ;;
+        uses) printf '%s' "$SELECTOR_FLAGS --dispatch --accepted-completeness $RELATION_SCOPE_FLAGS" ;;
+        "uses --dispatch")
+            printf '%s' "$SELECTOR_FLAGS --dispatch --impl-in --impl-package --impl-source-set --impl-sources --impl-generated --impl-include --impl-exclude --site-in --site-package --site-source-set --site-sources --site-generated" ;;
+        callees) printf '%s' "$SELECTOR_FLAGS $RELATION_SCOPE_FLAGS" ;;
+        implementations) printf '%s' "$SELECTOR_FLAGS --supers $RELATION_SCOPE_FLAGS" ;;
+        walk) printf '%s' "$SELECTOR_FLAGS --relation --depth --through-supers $RELATION_SCOPE_FLAGS" ;;
+        affected) printf '%s' "--base --accepted-completeness $RELATION_SCOPE_FLAGS" ;;
+        impact) printf '%s' "$SELECTOR_FLAGS --seed --flow --declared-effects --accepted-completeness --path --findings $RELATION_SCOPE_FLAGS" ;;
+        check) printf '%s' "--max-diagnostics" ;;
     esac
 }
 
-# Every relation scope value in "$@", in the separate and the --flag=value form.
-require_scope_values() {
-    _sv_flag=""
+# How flag $1 reads its value, in $kind: switch takes none, effects takes one only as --flag=VALUE, and each other kind
+# takes one. A repeated flag adds a value; any other flag may appear once.
+flag_kind() {
+    repeats=false
+    case "$1" in
+        --preview|--locals|--dispatch|--supers|--through-supers|--findings) kind=switch ;;
+        --declared-effects) kind=effects ;;
+        --accepted-completeness) kind=completeness ;;
+        --relation-sources|--impl-sources|--site-sources) kind=sources ;;
+        --relation-generated|--impl-generated|--site-generated) kind=generated ;;
+        --in|--file|--relation-in|--impl-in|--site-in) kind=path ;;
+        --line|--offset) kind=position ;;
+        --relation-source-set|--impl-source-set|--site-source-set|--impl-include|--impl-exclude) kind=text repeats=true ;;
+        *) kind=text ;;
+    esac
+}
+
+# Refuse value $2 of flag $1 unless its kind admits it.
+admit_flag_value() {
+    [ -n "$2" ] || refuse FLAG_VALUE_MISSING "$flag_command" "$1"
+    case "$2" in *'"'*|*'\'*|*';'*) refuse VALUE_NOT_REPRESENTABLE "$1" ;; esac
+    case "$kind" in
+        completeness) case "$2" in complete|partial) ;; *) refuse ACCEPTED_COMPLETENESS_INVALID "$2" ;; esac ;;
+        sources) source_policy "$2" > /dev/null || refuse SOURCES_INVALID "$1" "$2" ;;
+        generated) generated_policy "$2" > /dev/null || refuse GENERATED_INVALID "$1" "$2" ;;
+        effects) case ",$2," in *,,*|*[!A-Za-z0-9._,-]*) refuse DECLARED_EFFECT_SET_IDS_INVALID ;; esac ;;
+        path) admit_scope_path "$1" "$2" ;;
+        position) case "$1:$2" in *:*[!0-9]*|--line:0*) refuse POSITION_INVALID "$1" "$2" ;; esac ;;
+    esac
+}
+
+# Refuse the arguments "$@" of command $flag_command unless each one follows the rules above. $words_admitted is the
+# number of positional arguments that the command takes: none, one or any.
+admit_arguments() {
+    _aa_accepted=$(command_flags "$flag_command") _aa_seen=" " _aa_flag="" _aa_words=0
     for argument in "$@"; do
-        if [ -n "$_sv_flag" ]; then
-            require_scope_value "$_sv_flag" "$argument"
-            _sv_flag=""
+        if [ -n "$_aa_flag" ]; then
+            case "$argument" in --*) refuse FLAG_VALUE_MISSING "$flag_command" "$_aa_flag" ;; esac
+            admit_flag_value "$_aa_flag" "$argument"
+            _aa_flag=""
             continue
         fi
         case "$argument" in
-            --relation-sources|--relation-generated) _sv_flag=$argument ;;
-            --relation-sources=*|--relation-generated=*) require_scope_value "${argument%%=*}" "${argument#*=}" ;;
+            -?*) ;;
+            *)
+                _aa_words=$((_aa_words + 1))
+                case "$words_admitted:$_aa_words" in any:*|one:1) ;; *) refuse ARGUMENT_UNEXPECTED "$flag_command" "${argument:-''}" ;; esac
+                continue
+                ;;
+        esac
+        flag=${argument%%=*}
+        case "$flag" in --jq|--retain) refuse FLAG_OWNED_BY_RECIPE "$flag_command" "$flag" ;; esac
+        case " $_aa_accepted " in
+            *" $flag "*) ;;
+            *) refuse FLAG_UNKNOWN "$flag_command" "$flag" "[\"$(printf '%s' "$_aa_accepted" | sed 's/ /","/g')\"]" ;;
+        esac
+        flag_kind "$flag"
+        case "$repeats:$_aa_seen" in false:*" $flag "*) refuse FLAG_REPEATED "$flag_command" "$flag" ;; esac
+        _aa_seen="$_aa_seen$flag "
+        case "$kind:$argument" in
+            switch:*=*) refuse FLAG_VALUE_UNEXPECTED "$flag_command" "$flag" ;;
+            switch:*|effects:"$flag") ;;
+            *:*=*) admit_flag_value "$flag" "${argument#*=}" ;;
+            *) _aa_flag=$flag ;;
         esac
     done
-    [ -z "$_sv_flag" ] || usage
-}
-
-# The use lists of uses, find and affected accept these flags of `report sites`.
-require_relation_scope() {
-    for argument in "$@"; do
-        case "$argument" in
-            --relation-in|--relation-source-set|--relation-sources|--relation-sources=*|--relation-generated|--relation-generated=*) ;;
-            --*) refuse FLAG_NOT_A_RELATION_SCOPE ;;
-        esac
-    done
-    require_scope_values "$@"
-}
-
-# The answer that one query accepts: complete, the default, or partial. A query that accepts only a complete answer
-# refuses at once when Kast knows before the read that the answer is partial. A partial answer never proves absence.
-require_accepted_completeness() {
-    case "$1" in
-        --accepted-completeness=complete|--accepted-completeness=partial) ;;
-        *) refuse ACCEPTED_COMPLETENESS_INVALID ;;
+    [ -z "$_aa_flag" ] || refuse FLAG_VALUE_MISSING "$flag_command" "$_aa_flag"
+    case "$words_admitted:$_aa_words" in
+        any:0) refuse ARGUMENT_MISSING "$flag_command" NAME ;;
+        one:0) refuse ARGUMENT_MISSING "$flag_command" PATH ;;
+    esac
+    case "$flag_command:$_aa_seen" in
+        affected:*" --base "*) return 0 ;;
+        affected:*) refuse ARGUMENT_MISSING "$flag_command" "--base REVISION" ;;
+    esac
+    case " $_aa_accepted" in
+        *" --ref "*)
+            # One selection: a ref, a name in a file with an optional line, or an offset in a file.
+            _aa_selection=""
+            for flag in $SELECTOR_FLAGS; do
+                case "$_aa_seen" in *" $flag "*) _aa_selection="$_aa_selection$flag" ;; esac
+            done
+            case "$_aa_selection" in
+                --ref|--name--file|--name--file--line|--file--offset) ;;
+                *) refuse SELECTOR_INVALID "$flag_command" ;;
+            esac
+            ;;
     esac
 }
 
-# The use lists of uses, find and affected accept the relation scope and the accepted answer of `report sites`.
-require_sites_flags() {
-    for argument in "$@"; do
-        case "$argument" in
-            --accepted-completeness|--accepted-completeness=*) require_accepted_completeness "$argument" ;;
-            *) require_relation_scope "$argument" ;;
-        esac
-    done
-}
-
 cmd_uses() {
-    [ "${1:-}" = "--ref" ] && [ -n "${2:-}" ] || usage
     ref=$2
     shift 2
-    require_sites_flags "$@"
     # The projection keeps no line text, so the report leaves it out and grows only with the number of sites.
     reference_sites --ref "$ref" --omit-line-text --list-callable-references "$@" --jq "$SITES"
-}
-
-# The flags of a callers, callees or implementations command after its selection: the relation scope, and for callers
-# the declared effect set selection and the accepted answer that Kast applies to the callers query.
-require_relation_flags() {
-    _rf_effects=$1
-    shift
-    for argument in "$@"; do
-        case "$argument" in
-            --relation-in|--relation-source-set|--relation-sources|--relation-sources=*|--relation-generated|--relation-generated=*) ;;
-            --accepted-completeness|--accepted-completeness=*)
-                "$_rf_effects" || refuse FLAG_NOT_A_RELATION_SCOPE
-                require_accepted_completeness "$argument"
-                ;;
-            --declared-effects) "$_rf_effects" || refuse FLAG_NOT_A_RELATION_SCOPE ;;
-            --declared-effects=*)
-                "$_rf_effects" || refuse FLAG_NOT_A_RELATION_SCOPE
-                ids=${argument#--declared-effects=}
-                case ",$ids," in *,,*|*[!A-Za-z0-9._,-]*) refuse DECLARED_EFFECT_SET_IDS_INVALID ;; esac
-                ;;
-            --*) refuse FLAG_NOT_A_RELATION_SCOPE ;;
-        esac
-    done
-    require_scope_values "$@"
 }
 
 # The callers of one declaration from `report callers`, which reads every page, places each call on its line and,
 # for an answer that Kast cannot prove, keeps the proven callers and lists the source uses in the same scope. An
 # incomplete report keeps its status 10. A refusal from Kast exits 64, as the recipe's own refusals of a valid request do.
 cmd_callers() {
-    [ "${1:-}" = "--ref" ] && [ -n "${2:-}" ] || usage
     ref=$2
     shift 2
-    require_relation_flags true "$@"
     report=$(kast_report callers --ref "$ref" "$@") || {
         status=$?
         case "$report" in '{"type":"RECIPE_REJECTED",'*) status=64 ;; esac
@@ -914,16 +942,13 @@ located_relation() {
 }
 
 cmd_callees() {
-    [ "${1:-}" = "--ref" ] && [ -n "${2:-}" ] || usage
     ref=$2
     shift 2
-    require_relation_flags false "$@"
     located_relation "$ref" callees "$@"
 }
 
 # Implementations go down from the declaration; --supers climbs to what it overrides or implements.
 cmd_implementations() {
-    [ "${1:-}" = "--ref" ] && [ -n "${2:-}" ] || usage
     ref=$2 relation=implementations
     shift 2
     remaining=$#
@@ -932,7 +957,6 @@ cmd_implementations() {
         if [ "$1" = --supers ]; then relation=supers; else set -- "$@" "$1"; fi
         shift
     done
-    require_relation_flags false "$@"
     located_relation "$ref" "$relation" "$@"
 }
 
@@ -970,15 +994,9 @@ add_finding_lines() {
 }
 
 cmd_check() {
-    [ -n "${1:-}" ] || usage
-    case "$1" in --*) usage ;; esac
     path=$1
     shift
-    case "$#:${1:-}" in
-        0:) ;;
-        2:--max-diagnostics) case "$2" in ''|0*|*[!0-9]*) usage ;; esac ;;
-        *) usage ;;
-    esac
+    case "${2:-1}" in 0*|*[!0-9]*) refuse MAX_DIAGNOSTICS_INVALID ;; esac
     status=0
     report=$(kast_json diagnostic check --path "$path" "$@" --jq "$CHECK") || status=$?
     if [ -n "$report" ]; then printf '%s\n' "$report" | add_finding_lines; fi
@@ -1200,45 +1218,31 @@ require_package_name() {
 }
 
 cmd_uses_dispatch() {
-    [ "${1:-}" = "--ref" ] && [ -n "${2:-}" ] || usage
     subject=$2
     shift 2
     impl_in="" impl_sets="" impl_policy="" impl_generated="" impl_package="" includes="" excludes=""
     site_in="" site_sets="" site_policy="" site_generated="" site_package=""
     while [ "$#" -gt 0 ]; do
         case "$1" in
-            # Each scope flag names its axis; its value selects along it, as --relation-sources and
-            # --relation-generated do.
             --impl-sources=*|--site-sources=*|--impl-generated=*|--site-generated=*)
                 _ds_flag=${1%%=*} _ds_value=${1#*=}
                 shift
                 set -- "$_ds_flag" "$_ds_value" "$@"
                 ;;
         esac
-        [ "$#" -ge 2 ] && [ -n "$2" ] || usage
-        case "$2" in *'"'*|*'\'*|*';'*) refuse VALUE_NOT_REPRESENTABLE ;; esac
         case "$1" in
-            --impl-in) [ -z "$impl_in" ] || usage; impl_in=$2 ;;
-            --impl-package) [ -z "$impl_package" ] || usage; require_package_name "$2"; impl_package=$2 ;;
-            --site-package) [ -z "$site_package" ] || usage; require_package_name "$2"; site_package=$2 ;;
+            --impl-in) impl_in=$2 ;;
+            --impl-package) require_package_name "$2"; impl_package=$2 ;;
+            --site-package) require_package_name "$2"; site_package=$2 ;;
             --impl-source-set) impl_sets=${impl_sets:+$impl_sets;}$2 ;;
             --impl-include) includes=${includes:+$includes;}$2 ;;
             --impl-exclude) excludes=${excludes:+$excludes;}$2 ;;
-            --site-in) [ -z "$site_in" ] || usage; site_in=$2 ;;
+            --site-in) site_in=$2 ;;
             --site-source-set) site_sets=${site_sets:+$site_sets;}$2 ;;
-            --impl-sources) [ -z "$impl_policy" ] || usage; require_scope_value "$1" "$2"; impl_policy=$(source_policy "$2") ;;
-            --site-sources) [ -z "$site_policy" ] || usage; require_scope_value "$1" "$2"; site_policy=$(source_policy "$2") ;;
-            --impl-generated)
-                [ -z "$impl_generated" ] || usage
-                require_scope_value "$1" "$2"
-                impl_generated=$(generated_policy "$2")
-                ;;
-            --site-generated)
-                [ -z "$site_generated" ] || usage
-                require_scope_value "$1" "$2"
-                site_generated=$(generated_policy "$2")
-                ;;
-            *) usage ;;
+            --impl-sources) impl_policy=$(source_policy "$2") ;;
+            --site-sources) site_policy=$(source_policy "$2") ;;
+            --impl-generated) impl_generated=$(generated_policy "$2") ;;
+            --site-generated) site_generated=$(generated_policy "$2") ;;
         esac
         shift 2
     done
@@ -1514,19 +1518,12 @@ find_one() {
             --locals) locals=INCLUDE ;;
             --preview) preview=true ;;
             --in|--kind|--max-declarations|--relation-in|--fields|--max-uses)
-                [ "$remaining" -gt 0 ] && [ -n "$1" ] || usage
-                case "$1" in *'"'*|*'\'*|*';'*) refuse VALUE_NOT_REPRESENTABLE ;; esac
                 case "$flag" in
-                    --in) [ -z "$declaration_in" ] || usage; admit_scope_path "$flag" "$1"; declaration_in=$scope_path ;;
-                    --kind) [ -z "$kind" ] || usage; kind=$1 ;;
+                    --in) declaration_in=$1 ;;
+                    --kind) kind=$1 ;;
                     --max-declarations) max=$1 ;;
-                    --relation-in)
-                        [ -z "$text_in" ] || usage
-                        admit_scope_path "$flag" "$1"
-                        text_in=$scope_path
-                        set -- "$@" "$flag" "$scope_path"
-                        ;;
-                    --fields) [ -z "$fields" ] || usage; fields=$1 ;;
+                    --relation-in) text_in=$1; set -- "$@" "$flag" "$1" ;;
+                    --fields) fields=$1 ;;
                     --max-uses) max_uses=$1 ;;
                 esac
                 shift
@@ -1537,8 +1534,6 @@ find_one() {
     done
     case "$max" in ''|0*|*[!0-9]*) refuse MAX_DECLARATIONS_INVALID ;; esac
     case "$max_uses" in all) max_uses=999999999 ;; ''|0*|*[!0-9]*) refuse MAX_USES_INVALID ;; esac
-    # The use lists take only the relation scope and the accepted answer; refuse any other flag before Kast runs.
-    require_sites_flags "$@"
     # The default answer is short: declaration spans and per-file counts, capped. --fields adds the rest. Cost is
     # mostly the text an agent reads once, so a lookup that wants only the declaration pays for nothing else.
     with_ref=false with_completeness=false with_counts=false tests="" lines="" with_lines=false with_tests=false
@@ -1644,7 +1639,7 @@ find_one() {
         # Only a listed line shows its text; without lines the report leaves it out.
         text_flag=--omit-line-text
         if "$with_lines"; then text_flag=""; fi
-        uses=$(require_sites_flags "$@" && reference_sites --ref "$ref" --accounted ${text_flag:+"$text_flag"} "$@" \
+        uses=$(reference_sites --ref "$ref" --accounted ${text_flag:+"$text_flag"} "$@" \
             --jq "def site_limit: $max_uses; def site_lines: $with_lines; def site_tests: $with_tests; $FIND_SITES") ||
             status=$?
         case "$uses" in '{"type":"RECIPE_REJECTED",'*) [ "$status" -ne 0 ] || status=64 ;; esac
@@ -1804,12 +1799,10 @@ rejection_reason() {
 cmd_find() {
     names=""
     while [ "$#" -gt 0 ]; do
-        case "$1" in --*) break ;; esac
+        case "$1" in -*) break ;; esac
         names="${names:+$names }$1"
         shift
     done
-    [ -n "$names" ] || usage
-    enter_workspace
     # The usual single lookup needs no ordered spool or extra shell invocation.
     set -f
     if [ "${names#* }" = "$names" ]; then
@@ -1848,8 +1841,7 @@ cmd_find() {
 # carries a producer seed, runs one retained impact investigation from it, and counts where the paths of a run that
 # is not proven complete stop. A refusal from Kast exits 64, as the recipe's own refusals of a valid request do.
 cmd_impact() {
-    [ "${1:-}" = "--ref" ] && [ -n "${2:-}" ] || usage
-    ref=$2 seed_index=1 flow=KOTLIN_FORWARD_V1 path_index= findings=false
+    ref=$2 seed_index=1 flow=kotlin-forward-v1 path_index= findings=false
     shift 2
     # Kept flags rotate to the end of "$@": the relation scope and the declared effect set selection, which Kast applies only to the
     # callers query, and the accepted answer, which Kast applies to the callers query and to the run.
@@ -1857,46 +1849,28 @@ cmd_impact() {
     while [ "$remaining" -gt 0 ]; do
         remaining=$((remaining - 1))
         case "$1" in
-            --seed|--flow|--path|--relation-in|--relation-source-set|--relation-sources|--relation-generated)
-                [ "$remaining" -ge 1 ] || usage
+            --seed|--flow|--path)
                 case "$1" in
                     --seed) seed_index=$2 ;;
                     --flow) flow=$2 ;;
                     --path) path_index=$2 ;;
-                    *) require_scope_value "$1" "$2"; set -- "$@" "$1" "$2" ;;
                 esac
                 shift
                 remaining=$((remaining - 1))
                 ;;
             --findings) findings=true ;;
-            --relation-sources=*|--relation-generated=*)
-                require_scope_value "${1%%=*}" "${1#*=}"
-                set -- "$@" "$1"
-                ;;
-            --declared-effects) set -- "$@" "$1" ;;
-            --declared-effects=*)
-                ids=${1#--declared-effects=}
-                case ",$ids," in *,,*|*[!A-Za-z0-9._,-]*) refuse DECLARED_EFFECT_SET_IDS_INVALID ;; esac
-                set -- "$@" "$1"
-                ;;
-            --accepted-completeness|--accepted-completeness=*)
-                require_accepted_completeness "$1"
-                set -- "$@" "$1"
-                ;;
-            *) usage ;;
+            *) set -- "$@" "$1" ;;
         esac
         shift
     done
     case "$seed_index" in ''|*[!0-9]*|0*) refuse SEED_INDEX_INVALID ;; esac
-    case "$flow" in KOTLIN_FORWARD_V1|KOTLIN_JAVA_FORWARD_V2) ;; *) refuse FLOW_INVALID ;; esac
+    case "$flow" in kotlin-forward-v1|kotlin-java-forward-v2) ;; *) refuse FLOW_INVALID "$flow" ;; esac
     if [ -n "$path_index" ]; then
         case "$path_index" in *[!0-9]*|0*) refuse PATH_INDEX_INVALID ;; esac
         ! "$findings" || refuse IMPACT_VIEW_CONFLICT
     fi
-    # The recipe spells a flow as its contract name; Kast reads the CLI spelling.
     status=0
-    report=$(kast_report impact --ref "$ref" --seed "$seed_index" \
-        --flow "$(printf '%s' "$flow" | tr 'A-Z_' 'a-z-')" "$@") || status=$?
+    report=$(kast_report impact --ref "$ref" --seed "$seed_index" --flow "$flow" "$@") || status=$?
     case "$status:$report" in [!0]*:'{"type":"RECIPE_REJECTED",'*) pass_through "$report" 64 ;; esac
     # A report names its paths as Kast prints them: each one's producer site opens with "from":{"file":.
     if [ -n "$path_index" ]; then
@@ -1979,11 +1953,9 @@ walk_page() {
 # that Kast rejects with retained rows, as the complete-only policy does for a walk that ends on a relation limitation,
 # is read as an incomplete answer that keeps its cause and each omission. Any other rejection passes through.
 cmd_walk() {
-    [ "${1:-}" = "--ref" ] && [ -n "${2:-}" ] || usage
     subject=$2
     shift 2
     case "$subject" in exact:v[0-9]*:*) ;; *) refuse EXACT_REF_UNAVAILABLE ;; esac
-    case "$subject" in *'"'*|*'\'*) refuse VALUE_NOT_REPRESENTABLE ;; esac
     relation="" depth="" dispatch="" scope_in="" scope_sets="" scope_policy="" scope_generated=""
     while [ "$#" -gt 0 ]; do
         case "$1" in
@@ -1993,31 +1965,14 @@ cmd_walk() {
                 shift
                 set -- "$_wk_flag" "$_wk_value" "$@"
                 ;;
-            --relation|--depth|--relation-in|--relation-source-set|--relation-sources|--relation-generated) ;;
-            *) refuse FLAG_NOT_A_RELATION_SCOPE ;;
         esac
-        if [ "$#" -lt 2 ]; then set -- "$1" ""; fi
         case "$1" in
-            --relation) [ -z "$relation" ] || usage; relation=$2 ;;
-            --depth) [ -z "$depth" ] || usage; depth=$2 ;;
-            *)
-                [ -n "$2" ] || usage
-                case "$2" in *'"'*|*'\'*|*';'*) refuse VALUE_NOT_REPRESENTABLE ;; esac
-                case "$1" in
-                    --relation-in) [ -z "$scope_in" ] || usage; scope_in=$2 ;;
-                    --relation-sources)
-                        [ -z "$scope_policy" ] || usage
-                        require_scope_value "$1" "$2"
-                        scope_policy=$(source_policy "$2")
-                        ;;
-                    --relation-generated)
-                        [ -z "$scope_generated" ] || usage
-                        require_scope_value "$1" "$2"
-                        scope_generated=$(generated_policy "$2")
-                        ;;
-                    *) scope_sets=${scope_sets:+$scope_sets;}$2 ;;
-                esac
-                ;;
+            --relation) relation=$2 ;;
+            --depth) depth=$2 ;;
+            --relation-in) scope_in=$2 ;;
+            --relation-source-set) scope_sets=${scope_sets:+$scope_sets;}$2 ;;
+            --relation-sources) scope_policy=$(source_policy "$2") ;;
+            --relation-generated) scope_generated=$(generated_policy "$2") ;;
         esac
         shift 2
     done
@@ -2130,11 +2085,7 @@ AFFECTED_TEXT_REQUEST="Check every use listed above against the diff. Report eac
 # The uses outside a diff from `report affected`, which reads the diff, maps each changed line to its declarations
 # and their supers, and lists each one's reference sites. A refusal from Kast exits 64, as the recipe's own refusals of a valid request do.
 cmd_affected() {
-    [ "${1:-}" = "--base" ] && [ -n "${2:-}" ] || usage
-    base=$2
-    shift 2
-    require_sites_flags "$@"
-    report=$(kast_report affected --base "$base" "$@") || {
+    report=$(kast_report affected "$@") || {
         status=$?
         case "$report" in '{"type":"RECIPE_REJECTED",'*) status=64 ;; esac
         pass_through "$report" "$status"
@@ -2341,8 +2292,10 @@ function refused(root,    line, candidates, i, c, signature) {
     line = "Refused" (present(root, "name") ? " " str(root, "name") : "") ": " str(root, "failure")
     if (present(root, "total")) line = line ", " plural(str(root, "total"), "declaration", "declarations")
     if (present(root, "kind")) line = line ", kind " str(root, "kind")
-    if (present(root, "flag")) line = line ", " str(root, "flag") " " str(root, "path")
+    line = line refused_argument(root)
     print line "."
+    if (present(root, "accepted"))
+        print (str(root, "command") == "" ? "The command" : "kast " str(root, "command")) " accepts " joined(get(root, "accepted")) "."
     candidates = get(root, "candidates")
     if (candidates && T[candidates] == "o") { print "Candidates:"; by_file(candidates, "  ") }
     else if (candidates && T[candidates] == "a") {
@@ -2357,6 +2310,14 @@ function refused(root,    line, candidates, i, c, signature) {
         }
     }
     if (present(root, "recovery")) print str(root, "recovery")
+}
+
+# The command, flag, value, path or argument that a refusal is about, as it was typed.
+function refused_argument(root,    words, names, count, i) {
+    words = present(root, "command") ? " kast " (str(root, "command") == "collect" ? "recipe " : "") str(root, "command") : ""
+    count = split("flag value path argument", names, " ")
+    for (i = 1; i <= count; i++) if (present(root, names[i]) && T[get(root, names[i])] == "s") words = words " " str(root, names[i])
+    return words == "" ? "" : "," words
 }
 
 function proof_model(basis,    sets, i, set, rules, j, applied) {
@@ -3053,6 +3014,7 @@ if [ "${1:-}" = impact ]; then
     for argument in "$@"; do
         case "$previous:$argument" in
             --path:*) impact_view=path impact_path=$argument ;;
+            *:--path=*) impact_view=path impact_path=${argument#*=} ;;
             *:--findings) impact_view=findings ;;
         esac
         previous=$argument
@@ -3063,54 +3025,97 @@ render_text() {
         "$TEXT_FORM"
 }
 
-if [ "$1" = find ]; then
-    shift
-    interactive_preview=false
-    if [ "$form" = text ] && [ -t 1 ] && [ -t 2 ]; then interactive_preview=true; fi
-    cmd_find "$@"
-    exit
-fi
-if [ "$form" = text ]; then
+command=$1
+if [ "$form" = text ] && [ "$command" != find ]; then
     status=0
     output=$(sh "$0" "$@" --json) || status=$?
     if [ -n "$output" ]; then printf '%s\n' "$output" | render_text; fi
     exit "$status"
 fi
-command=$1
+[ -n "$recipe_command" ] || usage
 shift
-# uses lists the uses of one declaration; --dispatch adds every declaration it overrides and every override below it.
-uses_dispatch=false
-if [ "$command" = uses ]; then
-    remaining=$#
+flag_command=$command
+if [ "$command" = collect ]; then
+    # collect takes the flags of `kast query`, which reads a request file and a workspace from the current directory.
+    # Every other path of a query already starts at the workspace root.
+    remaining=$# previous=
     while [ "$remaining" -gt 0 ]; do
-        remaining=$((remaining - 1))
-        if [ "$1" = --dispatch ]; then uses_dispatch=true; else set -- "$@" "$1"; fi
+        argument=$1
         shift
+        remaining=$((remaining - 1))
+        case "$previous:$argument" in
+            --request:-|--request:/*|--workspace:/*) ;;
+            --request:?*|--workspace:?*) argument=$PWD/$argument ;;
+            *:--request=-|*:--request=/*|*:--workspace=/*) ;;
+            *:--request=?*|*:--workspace=?*) argument=${argument%%=*}=$PWD/${argument#*=} ;;
+        esac
+        set -- "$@" "$argument"
+        previous=$argument
     done
+    enter_workspace
+    has_file=false has_name=false has_line=false has_offset=false
+    for flag in "$@"; do
+        case "$flag" in --file) has_file=true ;; --name) has_name=true ;; --line) has_line=true ;; --offset) has_offset=true ;; esac
+    done
+    # A position with additional query flags keeps its native query semantics. A plain position selects exactly one
+    # declaration, as a name in a file does.
+    if "$has_file" && { "$has_name" || "$has_line" || { "$has_offset" && [ "$#" = 4 ]; }; }; then run_selector "$@"
+    else cmd_collect "$@"; fi
+    exit
 fi
+
+for argument in "$@"; do
+    case "$command:$argument" in uses:--dispatch) flag_command="uses --dispatch" ;; esac
+done
+case "$command" in find) words_admitted=any ;; check) words_admitted=one ;; *) words_admitted=none ;; esac
+enter_workspace
+status=0
+output=$(admit_arguments "$@") || status=$?
+if [ "$status" -ne 0 ]; then
+    if [ "$form" = text ]; then printf '%s\n' "$output" | render_text; else printf '%s\n' "$output"; fi
+    exit "$status"
+fi
+# Every command reads one spelling of its admitted arguments: the positional arguments first, then the flags in their
+# order. --flag=VALUE holds a value from a closed set, and "--flag VALUE" any other value. Each path is as Kast spells it.
+arguments=$# previous=
+for argument in "$@"; do
+    if [ -n "$previous" ]; then previous=; continue; fi
+    case "$argument" in
+        -?*)
+            flag_kind "${argument%%=*}"
+            case "$kind:$argument" in switch:*|effects:*|*=*) ;; *) previous=$argument ;; esac
+            ;;
+        *) set -- "$@" "$argument" ;;
+    esac
+done
+while [ "$arguments" -gt 0 ]; do
+    argument=$1
+    shift
+    arguments=$((arguments - 1))
+    case "$argument" in -?*) ;; *) continue ;; esac
+    flag=${argument%%=*}
+    flag_kind "$flag"
+    case "$kind" in
+        switch) [ "$flag" = --dispatch ] || set -- "$@" "$flag"; continue ;;
+        effects) set -- "$@" "$argument"; continue ;;
+    esac
+    case "$argument" in
+        *=*) value=${argument#*=} ;;
+        *) value=$1; shift; arguments=$((arguments - 1)) ;;
+    esac
+    case "$kind" in
+        completeness|sources|generated) set -- "$@" "$flag=$value" ;;
+        path) admit_scope_path "$flag" "$value"; set -- "$@" "$flag" "$scope_path" ;;
+        *) set -- "$@" "$flag" "$value" ;;
+    esac
+done
 case "$command" in
-    collect|uses|callers|callees|implementations|walk)
-        has_file=false has_name=false has_line=false has_offset=false
-        for flag in "$@"; do
-            case "$flag" in --file) has_file=true ;; --name) has_name=true ;; --line) has_line=true ;; --offset) has_offset=true ;; esac
-        done
-        # A positional collect with additional query flags keeps its native
-        # query semantics. A plain position selects exactly one declaration.
-        if "$has_file" && { [ "$command" != collect ] && ! { [ "$command" = uses ] && "$uses_dispatch"; } || "$has_name" || "$has_line" || { "$has_offset" && [ "$#" = 4 ]; }; }; then
-            run_selector "$command" "$@"
-            exit
-        fi
+    find)
+        interactive_preview=false
+        if [ "$form" = text ] && [ -t 1 ] && [ -t 2 ]; then interactive_preview=true; fi
+        cmd_find "$@"
         ;;
-esac
-case "$command" in
-    collect) cmd_collect "$@" ;;
-    uses) if "$uses_dispatch"; then cmd_uses_dispatch "$@"; else cmd_uses "$@"; fi ;;
-    impact) cmd_impact "$@" ;;
     affected) cmd_affected "$@" ;;
-    callers) cmd_callers "$@" ;;
-    callees) cmd_callees "$@" ;;
-    implementations) cmd_implementations "$@" ;;
     check) cmd_check "$@" ;;
-    walk) cmd_walk "$@" ;;
-    *) usage ;;
+    *) run_selector "$@" ;;
 esac

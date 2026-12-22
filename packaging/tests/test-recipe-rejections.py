@@ -29,8 +29,9 @@ CANDIDATE_ROWS = '[{"location":"src/A.kt:3","signature":"fun a(): Unit","ref":"e
 CANDIDATE_FILES = '{"src/A.kt":["3","9"],"src/B.kt":4}'
 # Each failure that rejects the arguments rather than a valid request. It exits 2, as every Kast usage error does.
 USAGE_FAILURES = {
-    "ACCEPTED_COMPLETENESS_INVALID", "DECLARED_EFFECT_SET_IDS_INVALID", "FIELD_UNKNOWN", "FLAG_NOT_A_RELATION_SCOPE",
-    "FLAG_OWNED_BY_RECIPE", "FLOW_INVALID", "GENERATED_INVALID", "IMPACT_VIEW_CONFLICT", "MAX_DECLARATIONS_INVALID",
+    "ACCEPTED_COMPLETENESS_INVALID", "DECLARED_EFFECT_SET_IDS_INVALID", "FIELD_UNKNOWN", "ARGUMENT_MISSING",
+    "ARGUMENT_UNEXPECTED", "FLAG_REPEATED", "FLAG_UNKNOWN", "FLAG_VALUE_MISSING", "FLAG_VALUE_UNEXPECTED",
+    "MAX_DIAGNOSTICS_INVALID", "POSITION_INVALID", "SELECTOR_INVALID", "FLAG_OWNED_BY_RECIPE", "FLOW_INVALID", "GENERATED_INVALID", "IMPACT_VIEW_CONFLICT", "MAX_DECLARATIONS_INVALID",
     "MAX_USES_INVALID", "NAME_INVALID", "PACKAGE_NAME_INVALID", "PATH_INDEX_INVALID", "REQUEST_TAKES_ONE_FILE",
     "SCOPE_PATH_ABSENT", "SCOPE_PATH_NOT_RELATIVE", "SCOPE_PATH_OUTSIDE_SOURCE_ROOTS", "SEED_INDEX_INVALID", "SOURCES_INVALID", "VALUE_NOT_REPRESENTABLE", "WALK_DEPTH_INVALID",
     "WALK_DISPATCH_REQUIRES_CALLERS", "WALK_RELATION_INVALID",
@@ -53,6 +54,8 @@ def schema() -> dict:
 def sample(shape: dict) -> str:
     """One admitted value for a property that is not a constant, as the shell receives it."""
     match shape["type"]:
+        case "array" if shape["items"] == {"type": "string"}:
+            return '["--ref","--name"]'
         case "string" if "enum" in shape:
             return shape["enum"][-1]
         case "string":
@@ -203,7 +206,7 @@ class GeneratorRefusalTest(unittest.TestCase):
 
 
 class ScopeValueRefusalTest(unittest.TestCase):
-    """A bad scope value refuses with one {type, failure} document and status 2, before any Kast call, for each command."""
+    """A bad scope value refuses with one document and status 2, before any Kast call, for each command."""
 
     def refusal(self, *arguments: str) -> tuple[int, str]:
         # A Kast that fails loudly: the refusal must come before any call.
@@ -230,7 +233,9 @@ class ScopeValueRefusalTest(unittest.TestCase):
         for arguments, failure in cases.items():
             with self.subTest(arguments=arguments):
                 status, stdout = self.refusal(*arguments)
-                self.assertEqual((2, {"type": "RECIPE_REJECTED", "failure": failure}), (status, json.loads(stdout)))
+                refusal = json.loads(stdout)
+                self.assertEqual((2, "RECIPE_REJECTED", failure), (status, refusal["type"], refusal["failure"]))
+                self.assertTrue(" ".join(arguments).replace("=", " ").endswith(f"{refusal['flag']} {refusal['value']}"))
 
 
 if __name__ == "__main__":
