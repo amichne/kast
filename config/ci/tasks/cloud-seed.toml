@@ -111,11 +111,11 @@ run = '''
 #!/usr/bin/env bash
 set -euo pipefail
 source config/cloud-seed/settings.sh
-docker push "$CLOUD_SEED_REPOSITORY:$(git rev-parse HEAD)"
+cloud_seed_push "$CLOUD_SEED_REPOSITORY:$(git rev-parse HEAD)"
 branch_tag=$(cloud_seed_branch_tag)
 if [[ -n $branch_tag ]]; then
   docker tag "$CLOUD_SEED_REPOSITORY:$(git rev-parse HEAD)" "$branch_tag"
-  docker push "$branch_tag"
+  cloud_seed_push "$branch_tag"
 fi
 '''
 

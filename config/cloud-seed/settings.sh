@@ -29,6 +29,20 @@ cloud_seed_branch_tag() {
   printf '%s:branch-%s\n' "$CLOUD_SEED_REPOSITORY" "$(printf '%s' "$branch" | tr -c 'A-Za-z0-9_.-' '-' | cut -c1-120)"
 }
 
+# The registry can fail an upload part way, for example with "unknown blob". Another push sends only
+# the layers that the registry lacks, so a failed push is tried again: 3 attempts, 30 seconds apart.
+cloud_seed_push() {
+  local image=$1 attempt
+  for attempt in 1 2 3; do
+    docker push "$image" && return 0
+    ((attempt < 3)) || break
+    echo "PUSH_RETRY: pushing $image failed on attempt $attempt of 3; trying again in 30 seconds" >&2
+    sleep 30
+  done
+  echo "PUSH_FAILED: the registry did not accept $image in 3 attempts" >&2
+  return 1
+}
+
 # Prints the seed of the nearest first-parent ancestor of HEAD (HEAD itself excluded) among the last
 # 200 commits, or nothing. The registry's tag list is read once, anonymously, as a session reads it.
 cloud_seed_ancestor() {
