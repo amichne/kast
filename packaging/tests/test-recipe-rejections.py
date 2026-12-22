@@ -31,7 +31,7 @@ CANDIDATE_FILES = '{"src/A.kt":["3","9"],"src/B.kt":4}'
 USAGE_FAILURES = {
     "ACCEPTED_COMPLETENESS_INVALID", "DECLARED_EFFECT_SET_IDS_INVALID", "FIELD_UNKNOWN", "ARGUMENT_MISSING",
     "ARGUMENT_UNEXPECTED", "FLAG_REPEATED", "FLAG_UNKNOWN", "FLAG_VALUE_MISSING", "FLAG_VALUE_UNEXPECTED",
-    "MAX_DIAGNOSTICS_INVALID", "POSITION_INVALID", "SELECTOR_INVALID", "FLAG_OWNED_BY_RECIPE", "FLOW_INVALID", "GENERATED_INVALID", "IMPACT_VIEW_CONFLICT", "MAX_DECLARATIONS_INVALID",
+    "MAX_DIAGNOSTICS_INVALID", "POSITION_INVALID", "SELECTOR_INVALID", "FLAG_OWNED_BY_RECIPE", "FLOW_INVALID", "GENERATED_INVALID", "IMPACT_VIEW_CONFLICT", "KIND_INVALID", "MAX_DECLARATIONS_INVALID",
     "MAX_USES_INVALID", "NAME_INVALID", "PACKAGE_NAME_INVALID", "PATH_INDEX_INVALID", "REQUEST_TAKES_ONE_FILE",
     "SCOPE_PATH_ABSENT", "SCOPE_PATH_NOT_RELATIVE", "SCOPE_PATH_OUTSIDE_SOURCE_ROOTS", "SEED_INDEX_INVALID", "SOURCES_INVALID", "VALUE_NOT_REPRESENTABLE", "WALK_DEPTH_INVALID",
     "WALK_DISPATCH_REQUIRES_CALLERS", "WALK_RELATION_INVALID",
@@ -104,6 +104,14 @@ class RejectionContractTest(unittest.TestCase):
             with self.subTest(failure=failure):
                 self.assertEqual("usage" if failure in USAGE_FAILURES else "refusal", variant["x-recipe-exit"])
         self.assertLessEqual(USAGE_FAILURES, set(schema()["$defs"]))
+
+    def test_each_usage_error_names_the_problem_and_what_to_pass(self) -> None:
+        for failure in USAGE_FAILURES:
+            with self.subTest(failure=failure):
+                properties = schema()["$defs"][failure]["properties"]
+                self.assertIn("recovery", properties)
+                self.assertTrue({"flag", "command", "name", "field"} & set(properties)
+                                or "--" in properties["recovery"]["const"])
 
     def test_text_is_escaped_as_the_json_encoder_escapes_it(self) -> None:
         for text in (HOSTILE, "plain", "\\", '"', "".join(chr(c) for c in range(1, 32)), "émoji 🙂 中文"):

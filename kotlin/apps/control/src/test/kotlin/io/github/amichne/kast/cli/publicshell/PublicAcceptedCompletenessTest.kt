@@ -50,7 +50,7 @@ class PublicAcceptedCompletenessTest {
             admitted(base + "--accepted-completeness=complete").acceptedCompleteness,
         )
         for (invalid in listOf("--accepted-completeness=PARTIAL", "--accepted-completeness=qualified")) assertEquals(
-            Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE),
+            PublicCliFlag.ACCEPTED_COMPLETENESS.invalidValue(),
             parsePublicCliArguments(base + invalid),
             invalid,
         )

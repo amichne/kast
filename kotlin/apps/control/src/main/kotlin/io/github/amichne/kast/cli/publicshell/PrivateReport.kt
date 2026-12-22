@@ -38,10 +38,9 @@ internal fun lowerReport(
     report: PrivateReport,
     arguments: LexicalArguments,
 ): Refinement<PublicCliCommand, PublicCliArgumentFailure> {
-    if (!arguments.options.keys.all(report::accepts))
-        return Refinement.Rejected(PublicCliArgumentFailure.IRRELEVANT_OPTION)
+    arguments.options.keys.firstOrNull { !report.accepts(it) }?.let { flag -> return flag.irrelevant() }
     if (arguments.values(PublicCliFlag.REF).size > 1)
-        return Refinement.Rejected(PublicCliArgumentFailure.DUPLICATE_OPTION)
+        return PublicCliFlag.REF.rejected(PublicCliFlagProblem.DUPLICATE_OPTION)
     val workspace = selectedWorkspace(arguments)
     return when (report) {
         PrivateReport.SITES -> sitesCommand(arguments, workspace)

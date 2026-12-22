@@ -16,7 +16,7 @@ internal fun affectedCommand(
     arguments: LexicalArguments,
     workspace: PublicCliWorkspace,
 ): Refinement<PublicCliCommand, PublicCliArgumentFailure> {
-    val base = arguments[PublicCliFlag.BASE] ?: return Refinement.Rejected(PublicCliArgumentFailure.MISSING_VALUE)
+    val base = arguments[PublicCliFlag.BASE] ?: return PublicCliFlag.BASE.missingValue()
     val accepted =
         when (val parsed = parseAcceptedCompleteness(arguments)) {
             is Refinement.Rejected -> return parsed

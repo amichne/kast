@@ -11,6 +11,7 @@ import (
 
 const uninstallUsage = "Usage: kast uninstall\n\n" +
 	"Stops what Kast runs and removes this user's installation and workspace state.\n" +
+	"It starts at once, and refuses while a workspace Host has work or an unsettled change.\n" +
 	"Keeps ~/.kast, and copies client configuration and workspace change evidence to a backup directory.\n" +
 	"To remove a damaged installation, use `kast reset`."
 

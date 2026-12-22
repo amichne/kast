@@ -68,6 +68,9 @@
       "$ref": "#/$defs/IMPACT_VIEW_CONFLICT"
     },
     {
+      "$ref": "#/$defs/KIND_INVALID"
+    },
+    {
       "$ref": "#/$defs/LINE_UNAVAILABLE"
     },
     {
@@ -469,7 +472,8 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "failure"
+        "failure",
+        "recovery"
       ],
       "properties": {
         "type": {
@@ -477,6 +481,9 @@
         },
         "failure": {
           "const": "DECLARED_EFFECT_SET_IDS_INVALID"
+        },
+        "recovery": {
+          "const": "Pass --declared-effects for every declared set, or --declared-effects=ID,ID for selected sets, without spaces."
         }
       }
     },
@@ -523,7 +530,9 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "failure"
+        "failure",
+        "field",
+        "recovery"
       ],
       "properties": {
         "type": {
@@ -531,6 +540,13 @@
         },
         "failure": {
           "const": "FIELD_UNKNOWN"
+        },
+        "field": {
+          "type": "string",
+          "minLength": 1
+        },
+        "recovery": {
+          "const": "Pass --fields with one or more of lines, tests, ref, completeness and counts, separated by commas."
         }
       }
     },
@@ -864,6 +880,37 @@
         }
       }
     },
+    "KIND_INVALID": {
+      "description": "The --kind value is not a kind of declaration that has a name.",
+      "x-recipe-exit": "usage",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "failure",
+        "flag",
+        "value",
+        "recovery"
+      ],
+      "properties": {
+        "type": {
+          "const": "RECIPE_REJECTED"
+        },
+        "failure": {
+          "const": "KIND_INVALID"
+        },
+        "flag": {
+          "const": "--kind"
+        },
+        "value": {
+          "type": "string",
+          "minLength": 1
+        },
+        "recovery": {
+          "const": "Pass class, enum-entry, function, property or type-alias."
+        }
+      }
+    },
     "LINE_UNAVAILABLE": {
       "description": "Neither the file nor Kast places a row on a line.",
       "x-recipe-exit": "refusal",
@@ -907,7 +954,8 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "failure"
+        "failure",
+        "recovery"
       ],
       "properties": {
         "type": {
@@ -915,6 +963,9 @@
         },
         "failure": {
           "const": "MAX_DECLARATIONS_INVALID"
+        },
+        "recovery": {
+          "const": "Pass --max-declarations N, where N is a positive integer."
         }
       }
     },
@@ -936,7 +987,7 @@
           "const": "MAX_DIAGNOSTICS_INVALID"
         },
         "recovery": {
-          "const": "Pass a positive integer."
+          "const": "Pass --max-diagnostics N, where N is a positive integer."
         }
       }
     },
@@ -947,7 +998,8 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "failure"
+        "failure",
+        "recovery"
       ],
       "properties": {
         "type": {
@@ -955,6 +1007,9 @@
         },
         "failure": {
           "const": "MAX_USES_INVALID"
+        },
+        "recovery": {
+          "const": "Pass --max-uses N, where N is a positive integer, or --max-uses all."
         }
       }
     },
@@ -965,7 +1020,9 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "failure"
+        "failure",
+        "name",
+        "recovery"
       ],
       "properties": {
         "type": {
@@ -973,6 +1030,13 @@
         },
         "failure": {
           "const": "NAME_INVALID"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "recovery": {
+          "const": "Pass each NAME as one simple identifier: letters, digits and underscores, without a package or an owner."
         }
       }
     },
@@ -1087,7 +1151,8 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "failure"
+        "failure",
+        "recovery"
       ],
       "properties": {
         "type": {
@@ -1095,6 +1160,9 @@
         },
         "failure": {
           "const": "PACKAGE_NAME_INVALID"
+        },
+        "recovery": {
+          "const": "Pass --impl-package or --site-package as a dotted package name, such as com.acme.billing."
         }
       }
     },
@@ -1268,7 +1336,8 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "failure"
+        "failure",
+        "recovery"
       ],
       "properties": {
         "type": {
@@ -1276,6 +1345,9 @@
         },
         "failure": {
           "const": "REQUEST_TAKES_ONE_FILE"
+        },
+        "recovery": {
+          "const": "Pass --request once, as --request FILE or --request - for stdin, without other query flags."
         }
       }
     },
@@ -1393,7 +1465,8 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "failure"
+        "failure",
+        "recovery"
       ],
       "properties": {
         "type": {
@@ -1401,6 +1474,9 @@
         },
         "failure": {
           "const": "SEED_INDEX_INVALID"
+        },
+        "recovery": {
+          "const": "Pass --seed N, where N counts the seeded Kotlin calls from 1."
         }
       }
     },
@@ -1833,7 +1909,8 @@
       "additionalProperties": false,
       "required": [
         "type",
-        "failure"
+        "failure",
+        "recovery"
       ],
       "properties": {
         "type": {
@@ -1841,6 +1918,9 @@
         },
         "failure": {
           "const": "WALK_DISPATCH_REQUIRES_CALLERS"
+        },
+        "recovery": {
+          "const": "Pass --through-supers only with --relation callers."
         }
       }
     },

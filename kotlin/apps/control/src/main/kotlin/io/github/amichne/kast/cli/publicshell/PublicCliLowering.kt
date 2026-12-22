@@ -27,7 +27,7 @@ internal fun lowerFlags(
         )) {
         val raw = arguments[flag]
         if (raw != null && raw.toLongOrNull() == null)
-            return Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
+            return flag.invalidValue()
     }
     val budget =
         CliBudget(
@@ -38,7 +38,7 @@ internal fun lowerFlags(
             .takeUnless { it == CliBudget() }
     if (command == PublicCliCommandId.DIAGNOSTIC_CHECK) return lowerDiagnosticFlags(arguments, budget)
     // An edit has no flag form: its declaration or body text arrives only in the request document.
-    if (command.edits) return Refinement.Rejected(PublicCliArgumentFailure.MISSING_VALUE)
+    if (command.edits) return PublicCliFlag.REQUEST.missingValue()
     val output =
         when (val parsed = parseOutput(arguments)) {
             is Refinement.Rejected -> return parsed
@@ -59,7 +59,7 @@ private fun lowerDiagnosticFlags(
     budget: CliBudget?,
 ): Refinement<JsonObject, PublicCliArgumentFailure> =
     when (val path = arguments[PublicCliFlag.PATH]) {
-        null -> Refinement.Rejected(PublicCliArgumentFailure.MISSING_VALUE)
+        null -> PublicCliFlag.PATH.missingValue()
         else ->
             Refinement.Refined(
                 flagJson
@@ -88,7 +88,7 @@ private fun lowerAction(
         PublicCliCommandId.RESULT_READ -> lowerReadResult(arguments, output, budget)
         PublicCliCommandId.RESULT_RESUME -> {
             val continuation = arguments[PublicCliFlag.CONTINUATION]
-            if (continuation == null) Refinement.Rejected(PublicCliArgumentFailure.MISSING_VALUE)
+            if (continuation == null) PublicCliFlag.CONTINUATION.missingValue()
             else Refinement.Refined(CliAction.Resume(continuation, budget))
         }
         PublicCliCommandId.SOURCE_READ -> lowerReadSource(arguments, budget)
@@ -96,7 +96,7 @@ private fun lowerAction(
         PublicCliCommandId.DIAGNOSTIC_CHECK,
         PublicCliCommandId.DECLARED_EFFECTS_CHECK,
         PublicCliCommandId.EDIT_ADD_DECLARATION,
-        PublicCliCommandId.EDIT_REPLACE_BODY -> Refinement.Rejected(PublicCliArgumentFailure.INVALID_COMMAND)
+        PublicCliCommandId.EDIT_REPLACE_BODY -> Refinement.Rejected(PublicCliInvocationFailure.INVALID_COMMAND)
     }
 
 private fun lowerRun(
@@ -124,8 +124,10 @@ private fun lowerRun(
             is Refinement.Rejected -> return parsed
             is Refinement.Refined -> parsed.value
         }
-    if (domain != null && steps.none { it is CliExpandRelation } && terminal !is CliTerminal.Trace)
-        return Refinement.Rejected(PublicCliArgumentFailure.IRRELEVANT_OPTION)
+    if (steps.none { it is CliExpandRelation } && terminal !is CliTerminal.Trace)
+        relationScopeFlags.firstOrNull(arguments::has)?.let { scope ->
+            return scope.conflicts(PublicCliCombination.RELATION_SCOPE_WITH_RELATION)
+        }
     val sets =
         when (val parsed = parseDeclaredEffects(arguments)) {
             is Refinement.Rejected -> return parsed
@@ -156,7 +158,7 @@ internal fun parseAcceptedCompleteness(
     val raw =
         arguments[PublicCliFlag.ACCEPTED_COMPLETENESS] ?: return Refinement.Refined(CliAcceptedCompleteness.COMPLETE)
     return CliAcceptedCompleteness.entries.singleOrNull { it.spelling == raw }?.let { Refinement.Refined(it) }
-        ?: Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
+        ?: PublicCliFlag.ACCEPTED_COMPLETENESS.invalidValue()
 }
 
 /**
@@ -170,13 +172,22 @@ internal fun parseDeclaredEffects(
     val ids = mutableListOf<DeclaredEffectSetIdDocument>()
     for (name in raw.split(',')) when (val id = DeclaredEffectSetIdDocument.parse(name)) {
         is Refinement.Refined -> ids += id.value
-        is Refinement.Rejected -> return Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
+        is Refinement.Rejected -> return PublicCliFlag.DECLARED_EFFECTS.invalidValue()
     }
     return when (val named = DeclaredEffectSetIdsDocument.parse(ids)) {
         is Refinement.Refined -> Refinement.Refined(QueryDeclaredEffectSetsDocument.Named(named.value))
-        is Refinement.Rejected -> Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
+        is Refinement.Rejected -> PublicCliFlag.DECLARED_EFFECTS.invalidValue()
     }
 }
+
+/** The flags of a relation's destination scope; [relationDomain] reads them. */
+private val relationScopeFlags =
+    listOf(
+        PublicCliFlag.RELATION_IN,
+        PublicCliFlag.RELATION_SOURCE_SET,
+        PublicCliFlag.RELATION_SOURCES,
+        PublicCliFlag.RELATION_GENERATED,
+    )
 
 internal fun relationDomain(arguments: LexicalArguments): Refinement<CliSourceDomain?, PublicCliArgumentFailure> {
     val sets = arguments.values(PublicCliFlag.RELATION_SOURCE_SET)
@@ -186,14 +197,14 @@ internal fun relationDomain(arguments: LexicalArguments): Refinement<CliSourceDo
             null -> null
             else ->
                 CliRelationSources.entries.singleOrNull { it.spelling == raw }
-                    ?: return Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
+                    ?: return PublicCliFlag.RELATION_SOURCES.invalidValue()
         }
     val generated =
         when (val raw = arguments[PublicCliFlag.RELATION_GENERATED]) {
             null -> null
             else ->
                 CliRelationGenerated.entries.singleOrNull { it.spelling == raw }
-                    ?: return Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
+                    ?: return PublicCliFlag.RELATION_GENERATED.invalidValue()
         }
     val filtered = sources != null || generated != null
     if (directory == null && sets.isEmpty() && !filtered) return Refinement.Refined(null)
@@ -224,7 +235,7 @@ private fun parseSteps(
                 PublicCliFlag.WITH -> CliJoin(CliJoinMode.Semi, CliRetainedInput(raw))
                 PublicCliFlag.WITHOUT -> CliJoin(CliJoinMode.Anti, CliRetainedInput(raw))
                 else -> continue
-            } ?: return Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
+            } ?: return flag.invalidValue()
         steps.add(step)
     }
     return Refinement.Refined(steps)
@@ -244,7 +255,7 @@ private fun parseTerminal(
 ): Refinement<CliTerminal, PublicCliArgumentFailure> =
     when (arguments[PublicCliFlag.THEN]?.let { raw -> CliThen.entries.singleOrNull { it.spelling == raw } }) {
         null ->
-            if (arguments.has(PublicCliFlag.THEN)) Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
+            if (arguments.has(PublicCliFlag.THEN)) PublicCliFlag.THEN.invalidValue()
             else Refinement.Refined(CliTerminal.Emit(output))
         CliThen.TRACE ->
             when (output) {
@@ -252,7 +263,7 @@ private fun parseTerminal(
                 null -> Refinement.Refined(CliTerminal.Trace(output, domain))
                 is CliOutput.Witness,
                 CliOutput.Occurrences,
-                CliOutput.ValuePaths -> Refinement.Rejected(PublicCliArgumentFailure.IRRELEVANT_OPTION)
+                CliOutput.ValuePaths -> PublicCliFlag.OUTPUT.conflicts(PublicCliCombination.TRACE_WITH_SYMBOLS)
             }
     }
 
@@ -261,11 +272,11 @@ private fun lowerReadResult(
     output: CliOutput?,
     budget: CliBudget?,
 ): Refinement<CliAction, PublicCliArgumentFailure> {
-    val reference = arguments[PublicCliFlag.REF] ?: return Refinement.Rejected(PublicCliArgumentFailure.MISSING_VALUE)
+    val reference = arguments[PublicCliFlag.REF] ?: return PublicCliFlag.REF.missingValue()
     val detail =
         when (val raw = arguments[PublicCliFlag.DETAIL]) {
             null -> null
-            else -> parseDetailSelector(raw) ?: return Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
+            else -> parseDetailSelector(raw) ?: return PublicCliFlag.DETAIL.invalidValue()
         }
     return Refinement.Refined(
         CliAction.ReadResult(
@@ -291,16 +302,16 @@ private fun lowerReadSource(
     arguments: LexicalArguments,
     budget: CliBudget?,
 ): Refinement<CliAction, PublicCliArgumentFailure> {
-    val reference = arguments[PublicCliFlag.REF] ?: return Refinement.Rejected(PublicCliArgumentFailure.MISSING_VALUE)
+    val reference = arguments[PublicCliFlag.REF] ?: return PublicCliFlag.REF.missingValue()
     val rawRegion = arguments[PublicCliFlag.REGION]
     val region = CliRegion.entries.singleOrNull { it.spelling == rawRegion }
-    if (rawRegion != null && region == null) return Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
+    if (rawRegion != null && region == null) return PublicCliFlag.REGION.invalidValue()
     val text =
         when (arguments[PublicCliFlag.TEXT]) {
             null -> null
             "complete" -> CliText.Complete
             "none" -> CliText.None
-            else -> return Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
+            else -> return PublicCliFlag.TEXT.invalidValue()
         }
     return Refinement.Refined(CliAction.ReadSource(reference, region, text, budget))
 }
@@ -313,10 +324,10 @@ private fun parseOutput(arguments: LexicalArguments): Refinement<CliOutput?, Pub
             (fields.distinct().size != fields.size ||
                 fields.any { name -> CliField.entries.none { it.spelling == name } })
     )
-        return Refinement.Rejected(PublicCliArgumentFailure.INVALID_FIELDS)
+        return PublicCliFlag.FIELDS.invalidValue()
     return when (arguments[PublicCliFlag.OUTPUT]) {
-        "occurrences" -> withoutFields(fields, CliOutput.Occurrences, PublicCliArgumentFailure.FIELDS_WITH_OCCURRENCES)
-        "value-paths" -> withoutFields(fields, CliOutput.ValuePaths, PublicCliArgumentFailure.IRRELEVANT_OPTION)
+        "occurrences" -> withoutFields(fields, CliOutput.Occurrences)
+        "value-paths" -> withoutFields(fields, CliOutput.ValuePaths)
         null ->
             Refinement.Refined(
                 fields?.let { CliOutput.Symbols(it.map { name -> CliField.entries.single { it.spelling == name } }) }
@@ -328,7 +339,7 @@ private fun parseOutput(arguments: LexicalArguments): Refinement<CliOutput?, Pub
                         ?: PublicToolContract.defaultQuerySymbolFields().map { field -> CliField.valueOf(field.name) }
                 )
             )
-        else -> Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
+        else -> PublicCliFlag.OUTPUT.invalidValue()
     }
 }
 
@@ -336,9 +347,9 @@ private fun parseOutput(arguments: LexicalArguments): Refinement<CliOutput?, Pub
 private fun withoutFields(
     fields: List<String>?,
     output: CliOutput,
-    failure: PublicCliArgumentFailure,
 ): Refinement<CliOutput?, PublicCliArgumentFailure> =
-    if (fields == null) Refinement.Refined(output) else Refinement.Rejected(failure)
+    if (fields == null) Refinement.Refined(output)
+    else PublicCliFlag.FIELDS.conflicts(PublicCliCombination.FIELDS_WITH_SYMBOLS)
 
 /** Encodes lowered request documents; the sites command composes its queries with the same encoding. */
 internal val flagJson = Json {

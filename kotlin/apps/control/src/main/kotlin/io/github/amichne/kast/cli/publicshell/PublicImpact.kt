@@ -22,7 +22,7 @@ internal value class ImpactSeedIndex private constructor(val position: Int) {
         fun parse(raw: String): Refinement<ImpactSeedIndex, PublicCliArgumentFailure> {
             val digits = raw.isNotEmpty() && raw.first() != '0' && raw.all { it in '0'..'9' }
             val position = raw.takeIf { digits }?.toIntOrNull()
-            return if (position == null) Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
+            return if (position == null) PublicCliFlag.SEED.invalidValue()
             else Refinement.Refined(ImpactSeedIndex(position))
         }
     }

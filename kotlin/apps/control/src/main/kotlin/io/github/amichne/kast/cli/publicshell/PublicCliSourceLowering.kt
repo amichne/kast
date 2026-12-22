@@ -9,14 +9,16 @@ import kotlinx.serialization.json.Json
 // Source selection for flag ingress: exactly one source, and each source rejects the scopes it cannot use.
 internal fun parseSource(arguments: LexicalArguments): Refinement<CliSource, PublicCliArgumentFailure> {
     val name = arguments[PublicCliFlag.NAME]
-    if (selectedSources(arguments) != 1) return Refinement.Rejected(PublicCliArgumentFailure.INVALID_SOURCE)
+    if (selectedSources(arguments) != 1) return Refinement.Rejected(PublicCliInvocationFailure.INVALID_SOURCE)
     if (arguments.has(PublicCliFlag.FLOW) && !arguments.has(PublicCliFlag.IMPACT_SEED))
-        return Refinement.Rejected(PublicCliArgumentFailure.IRRELEVANT_OPTION)
+        return PublicCliFlag.FLOW.conflicts(PublicCliCombination.FLOW_WITH_SEED)
     val library = arguments[PublicCliFlag.LIBRARY]
     if (library != null) return parseLibrarySource(arguments, name, library)
     if (name != null) return parseSearchSource(arguments, name)
     if (arguments.has(PublicCliFlag.ALL)) return parseAllSource(arguments)
-    if (sourceScopeFlags.any(arguments::has)) return Refinement.Rejected(PublicCliArgumentFailure.IRRELEVANT_OPTION)
+    sourceScopeFlags.firstOrNull(arguments::has)?.let { scope ->
+        return scope.conflicts(PublicCliCombination.SCOPE_WITH_SEARCH)
+    }
     return parseIdentitySource(arguments)
 }
 
@@ -54,7 +56,7 @@ private fun parseIdentitySource(arguments: LexicalArguments): Refinement<CliSour
         retained != null -> Refinement.Refined(CliSource.Result(retained))
         refs.isNotEmpty() -> Refinement.Refined(CliSource.References(refs))
         file != null && offset != null -> Refinement.Refined(CliSource.Location(file, offset.toLong()))
-        else -> Refinement.Rejected(PublicCliArgumentFailure.INVALID_SOURCE)
+        else -> Refinement.Rejected(PublicCliInvocationFailure.INVALID_SOURCE)
     }
 }
 
@@ -68,9 +70,9 @@ private fun parseImpactSource(seed: String, flow: String?): Refinement<CliSource
         try {
             Json.decodeFromString(QueryImpactProducerDocument.serializer(), seed)
         } catch (_: SerializationException) {
-            return Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
+            return PublicCliFlag.IMPACT_SEED.invalidValue()
         } catch (_: IllegalArgumentException) {
-            return Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
+            return PublicCliFlag.IMPACT_SEED.invalidValue()
         }
     if (flow == null) return Refinement.Refined(CliSource.Impact(listOf(producer)))
     return when (val selected = parseImpactFlow(flow)) {
@@ -79,11 +81,10 @@ private fun parseImpactSource(seed: String, flow: String?): Refinement<CliSource
     }
 }
 
-/** A flow in its CLI spelling: the contract name in lower case, with `-` for `_`. */
 internal fun parseImpactFlow(raw: String): Refinement<QueryImpactFlowDocument, PublicCliArgumentFailure> =
     QueryImpactFlowDocument.entries
-        .singleOrNull { it.name.lowercase().replace('_', '-') == raw }
-        ?.let { Refinement.Refined(it) } ?: Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
+        .singleOrNull { it.spelling == raw }
+        ?.let { Refinement.Refined(it) } ?: PublicCliFlag.FLOW.invalidValue()
 
 /** A library search needs an exact name, and it rejects source scopes instead of ignoring them. */
 private fun parseLibrarySource(
@@ -91,8 +92,10 @@ private fun parseLibrarySource(
     name: String?,
     library: String,
 ): Refinement<CliSource, PublicCliArgumentFailure> {
-    if (name == null || sourceScopeFlags.any(arguments::has))
-        return Refinement.Rejected(PublicCliArgumentFailure.IRRELEVANT_OPTION)
+    if (name == null) return PublicCliFlag.LIBRARY.conflicts(PublicCliCombination.LIBRARY_WITH_NAME)
+    sourceScopeFlags.firstOrNull(arguments::has)?.let { scope ->
+        return scope.conflicts(PublicCliCombination.SCOPE_WITH_SEARCH)
+    }
     return Refinement.Refined(CliSource.Library(name, library))
 }
 
@@ -105,11 +108,11 @@ private fun parseSearchSource(
             null -> null
             "exact" -> CliNameMatch.EXACT
             "fuzzy" -> CliNameMatch.FUZZY
-            else -> return Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
+            else -> return PublicCliFlag.NAME_MATCH.invalidValue()
         }
     val kinds =
         parseKinds(arguments, CliKind.entries, CliKind::spelling)
-            ?: return Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
+            ?: return PublicCliFlag.KIND.invalidValue()
     return Refinement.Refined(
         CliSource.Search(
             name,
@@ -122,11 +125,12 @@ private fun parseSearchSource(
 }
 
 private fun parseAllSource(arguments: LexicalArguments): Refinement<CliSource, PublicCliArgumentFailure> {
-    if (arguments.has(PublicCliFlag.NAME_MATCH) || arguments.has(PublicCliFlag.LOCALS))
-        return Refinement.Rejected(PublicCliArgumentFailure.IRRELEVANT_OPTION)
+    listOf(PublicCliFlag.NAME_MATCH, PublicCliFlag.LOCALS).firstOrNull(arguments::has)?.let { search ->
+        return search.conflicts(PublicCliCombination.SEARCH_WITH_NAME)
+    }
     val kinds =
         parseKinds(arguments, CliAllKind.entries, CliAllKind::spelling)
-            ?: return Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
+            ?: return PublicCliFlag.KIND.invalidValue()
     return Refinement.Refined(CliSource.All(kinds.takeIf { it.isNotEmpty() }, directoryScope(arguments)))
 }
 

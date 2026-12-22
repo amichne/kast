@@ -76,14 +76,15 @@ class PublicSitesCommandTest {
     fun `sites rejects a missing reference and every flag outside its scope`() {
         val cases =
             mapOf(
-                listOf("report", "sites") to PublicCliArgumentFailure.MISSING_VALUE,
+                listOf("report", "sites") to PublicCliArgumentFailure.Flag(PublicCliFlag.REF, PublicCliFlagProblem.MISSING_VALUE),
                 listOf("report", "sites", "--ref", "exact:v5:T", "--output", "symbols") to
-                    PublicCliArgumentFailure.IRRELEVANT_OPTION,
+                    PublicCliArgumentFailure.Flag(PublicCliFlag.OUTPUT, PublicCliFlagProblem.IRRELEVANT_OPTION),
                 listOf("report", "sites", "--ref", "exact:v5:T", "--relation", "callers") to
-                    PublicCliArgumentFailure.IRRELEVANT_OPTION,
+                    PublicCliArgumentFailure.Flag(PublicCliFlag.RELATION, PublicCliFlagProblem.IRRELEVANT_OPTION),
                 listOf("report", "sites", "--ref", "exact:v5:A", "--ref", "exact:v5:B") to
-                    PublicCliArgumentFailure.DUPLICATE_OPTION,
-                listOf("query", "--ref", "exact:v5:T", "--accounted") to PublicCliArgumentFailure.IRRELEVANT_OPTION,
+                    PublicCliArgumentFailure.Flag(PublicCliFlag.REF, PublicCliFlagProblem.DUPLICATE_OPTION),
+                listOf("query", "--ref", "exact:v5:T", "--accounted") to
+                    PublicCliArgumentFailure.Flag(PublicCliFlag.ACCOUNTED, PublicCliFlagProblem.IRRELEVANT_OPTION),
             )
         for ((argv, failure) in cases) assertEquals(
             Refinement.Rejected(failure),

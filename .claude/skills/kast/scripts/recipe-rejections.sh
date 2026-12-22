@@ -17,7 +17,7 @@
 #   refuse DECLARED_EFFECT_SET_IDS_INVALID  (exit 2)
 #   refuse EVIDENCE_CURSOR_STALLED  (exit 64)
 #   refuse EXACT_REF_UNAVAILABLE  (exit 64)
-#   refuse FIELD_UNKNOWN  (exit 2)
+#   refuse FIELD_UNKNOWN FIELD  (exit 2)
 #   refuse FLAG_OWNED_BY_RECIPE COMMAND FLAG  (exit 2)
 #   refuse FLAG_REPEATED COMMAND FLAG  (exit 2)
 #   refuse FLAG_UNKNOWN COMMAND FLAG ACCEPTED  (exit 2)
@@ -26,12 +26,13 @@
 #   refuse FLOW_INVALID VALUE  (exit 2)
 #   refuse GENERATED_INVALID FLAG VALUE  (exit 2)
 #   refuse IMPACT_VIEW_CONFLICT  (exit 2)
+#   refuse KIND_INVALID VALUE  (exit 2)
 #   refuse LINE_UNAVAILABLE  (exit 64)
 #   refuse LOCATION_UNAVAILABLE  (exit 64)
 #   refuse MAX_DECLARATIONS_INVALID  (exit 2)
 #   refuse MAX_DIAGNOSTICS_INVALID  (exit 2)
 #   refuse MAX_USES_INVALID  (exit 2)
-#   refuse NAME_INVALID  (exit 2)
+#   refuse NAME_INVALID NAME  (exit 2)
 #   refuse NAME_NOT_REPRESENTABLE  (exit 64)
 #   refuse NO_DECLARATION  (exit 64)
 #   refuse NO_DECLARATION_AT_LINE CANDIDATES  (exit 64)
@@ -139,7 +140,7 @@ refuse() {
             exit 64 ;;
         DECLARED_EFFECT_SET_IDS_INVALID)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"RECIPE_REJECTED","failure":"DECLARED_EFFECT_SET_IDS_INVALID"}'
+            printf '%s\n' '{"type":"RECIPE_REJECTED","failure":"DECLARED_EFFECT_SET_IDS_INVALID","recovery":"Pass --declared-effects for every declared set, or --declared-effects=ID,ID for selected sets, without spaces."}'
             exit 2 ;;
         EVIDENCE_CURSOR_STALLED)
             [ "$#" -eq 1 ] || rejection_misuse
@@ -150,8 +151,9 @@ refuse() {
             printf '%s\n' '{"type":"RECIPE_REJECTED","failure":"EXACT_REF_UNAVAILABLE"}'
             exit 64 ;;
         FIELD_UNKNOWN)
-            [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"RECIPE_REJECTED","failure":"FIELD_UNKNOWN"}'
+            [ "$#" -eq 2 ] || rejection_misuse
+            [ -n "$2" ] || rejection_misuse
+            printf '%s%s%s\n' '{"type":"RECIPE_REJECTED","failure":"FIELD_UNKNOWN","field":' "$(rejection_text "$2")" ',"recovery":"Pass --fields with one or more of lines, tests, ref, completeness and counts, separated by commas."}'
             exit 2 ;;
         FLAG_OWNED_BY_RECIPE)
             [ "$#" -eq 3 ] || rejection_misuse
@@ -199,6 +201,11 @@ refuse() {
             [ "$#" -eq 1 ] || rejection_misuse
             printf '%s\n' '{"type":"RECIPE_REJECTED","failure":"IMPACT_VIEW_CONFLICT","recovery":"Pass --path N to print one path, or --findings to print where the paths stop, not both."}'
             exit 2 ;;
+        KIND_INVALID)
+            [ "$#" -eq 2 ] || rejection_misuse
+            [ -n "$2" ] || rejection_misuse
+            printf '%s%s%s\n' '{"type":"RECIPE_REJECTED","failure":"KIND_INVALID","flag":"--kind","value":' "$(rejection_text "$2")" ',"recovery":"Pass class, enum-entry, function, property or type-alias."}'
+            exit 2 ;;
         LINE_UNAVAILABLE)
             [ "$#" -eq 1 ] || rejection_misuse
             printf '%s\n' '{"type":"RECIPE_REJECTED","failure":"LINE_UNAVAILABLE"}'
@@ -209,19 +216,20 @@ refuse() {
             exit 64 ;;
         MAX_DECLARATIONS_INVALID)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"RECIPE_REJECTED","failure":"MAX_DECLARATIONS_INVALID"}'
+            printf '%s\n' '{"type":"RECIPE_REJECTED","failure":"MAX_DECLARATIONS_INVALID","recovery":"Pass --max-declarations N, where N is a positive integer."}'
             exit 2 ;;
         MAX_DIAGNOSTICS_INVALID)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"RECIPE_REJECTED","failure":"MAX_DIAGNOSTICS_INVALID","recovery":"Pass a positive integer."}'
+            printf '%s\n' '{"type":"RECIPE_REJECTED","failure":"MAX_DIAGNOSTICS_INVALID","recovery":"Pass --max-diagnostics N, where N is a positive integer."}'
             exit 2 ;;
         MAX_USES_INVALID)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"RECIPE_REJECTED","failure":"MAX_USES_INVALID"}'
+            printf '%s\n' '{"type":"RECIPE_REJECTED","failure":"MAX_USES_INVALID","recovery":"Pass --max-uses N, where N is a positive integer, or --max-uses all."}'
             exit 2 ;;
         NAME_INVALID)
-            [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"RECIPE_REJECTED","failure":"NAME_INVALID"}'
+            [ "$#" -eq 2 ] || rejection_misuse
+            [ -n "$2" ] || rejection_misuse
+            printf '%s%s%s\n' '{"type":"RECIPE_REJECTED","failure":"NAME_INVALID","name":' "$(rejection_text "$2")" ',"recovery":"Pass each NAME as one simple identifier: letters, digits and underscores, without a package or an owner."}'
             exit 2 ;;
         NAME_NOT_REPRESENTABLE)
             [ "$#" -eq 1 ] || rejection_misuse
@@ -242,7 +250,7 @@ refuse() {
             exit 64 ;;
         PACKAGE_NAME_INVALID)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"RECIPE_REJECTED","failure":"PACKAGE_NAME_INVALID"}'
+            printf '%s\n' '{"type":"RECIPE_REJECTED","failure":"PACKAGE_NAME_INVALID","recovery":"Pass --impl-package or --site-package as a dotted package name, such as com.acme.billing."}'
             exit 2 ;;
         PAGES_NOT_RETAINED)
             [ "$#" -eq 1 ] || rejection_misuse
@@ -278,7 +286,7 @@ refuse() {
             exit 2 ;;
         REQUEST_TAKES_ONE_FILE)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"RECIPE_REJECTED","failure":"REQUEST_TAKES_ONE_FILE"}'
+            printf '%s\n' '{"type":"RECIPE_REJECTED","failure":"REQUEST_TAKES_ONE_FILE","recovery":"Pass --request once, as --request FILE or --request - for stdin, without other query flags."}'
             exit 2 ;;
         SCOPE_PATH_ABSENT)
             [ "$#" -eq 3 ] || rejection_misuse
@@ -299,7 +307,7 @@ refuse() {
             exit 2 ;;
         SEED_INDEX_INVALID)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"RECIPE_REJECTED","failure":"SEED_INDEX_INVALID"}'
+            printf '%s\n' '{"type":"RECIPE_REJECTED","failure":"SEED_INDEX_INVALID","recovery":"Pass --seed N, where N counts the seeded Kotlin calls from 1."}'
             exit 2 ;;
         SELECTION_INCOMPLETE)
             [ "$#" -eq 1 ] || rejection_misuse
@@ -380,7 +388,7 @@ refuse() {
             exit 2 ;;
         WALK_DISPATCH_REQUIRES_CALLERS)
             [ "$#" -eq 1 ] || rejection_misuse
-            printf '%s\n' '{"type":"RECIPE_REJECTED","failure":"WALK_DISPATCH_REQUIRES_CALLERS"}'
+            printf '%s\n' '{"type":"RECIPE_REJECTED","failure":"WALK_DISPATCH_REQUIRES_CALLERS","recovery":"Pass --through-supers only with --relation callers."}'
             exit 2 ;;
         WALK_RELATION_INVALID)
             [ "$#" -eq 1 ] || rejection_misuse

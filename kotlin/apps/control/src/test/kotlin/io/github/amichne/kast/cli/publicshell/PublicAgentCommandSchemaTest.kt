@@ -56,12 +56,12 @@ class PublicAgentCommandSchemaTest {
     fun `an agent command has no input or examples section and no schema browsing`() {
         for (argv in listOf(listOf("find", "--section", "input"), listOf("find", "--section", "examples"))) {
             assertEquals(
-                Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE),
+                PublicCliFlag.SECTION.invalidValue(),
                 parsePublicCliArguments(listOf("describe") + argv),
             )
         }
         assertEquals(
-            Refinement.Rejected(PublicCliArgumentFailure.INVALID_SCHEMA_SELECTION),
+            Refinement.Rejected(PublicCliInvocationFailure.INVALID_SCHEMA_SELECTION),
             parsePublicCliArguments(listOf("describe", "callers", "--section", "output", "--pointer", "")),
         )
     }

@@ -69,7 +69,7 @@ internal fun replayAdmission(
                     argv,
                     stdin,
                     ReplayAdmissionType.ARGUMENT_REJECTED,
-                    parsed.failure.name,
+                    parsed.failure.token,
                     publicUsageRejection(argv),
                     publicCliArgumentDiagnostic(parsed.failure),
                 )

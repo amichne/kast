@@ -1647,7 +1647,7 @@ class FindTest(KastRecipeCase):
         result, _ = self.run_recipe(plan, "find", "value", "a.b", "other")
         self.assertEqual(2, result.returncode, result.stderr)
         lines = [json.loads(line) for line in result.stdout.splitlines()]
-        self.assertEqual(["value", None, "other"], [line.get("name") for line in lines])
+        self.assertEqual(["value", "a.b", "other"], [line["name"] for line in lines])
         self.assertEqual("NAME_INVALID", lines[1]["failure"])
         self.assertEqual(({"state": "COMPLETE", "gaps": []}, []), (lines[2]["completeness"], lines[2]["declarations"]))
 
@@ -1902,6 +1902,7 @@ class FindTest(KastRecipeCase):
         for arguments, reason in ((("a.b",), "NAME_INVALID"),
                                   (("value", "--max-declarations", "0"), "MAX_DECLARATIONS_INVALID"),
                                   (("value", "--max-uses", "none"), "MAX_USES_INVALID"),
+                                  (("value", "--kind", "interface"), "KIND_INVALID"),
                                   (("value", "--fields", "ref,text"), "FIELD_UNKNOWN")):
             result, _ = self.run_recipe([], "find", *arguments)
             self.assertEqual((2, reason), (result.returncode, json.loads(result.stdout)["failure"]))
@@ -2284,7 +2285,8 @@ class TextReplyTest(KastRecipeCase):
         result, _ = self.run_recipe([empty], "find", "a.b", "other", text=True)
         self.assertEqual(2, result.returncode, result.stderr)
         self.assertEqual(
-            "Refused: NAME_INVALID.\n"
+            "Refused a.b: NAME_INVALID.\n"
+            "Pass each NAME as one simple identifier: letters, digits and underscores, without a package or an owner.\n"
             "other: not complete: not exhaustive. No declaration has this name. Locals not searched.\n"
             "Text matches, 1:\n"
             "  - b.kt:\n"
@@ -3260,15 +3262,21 @@ class UsageTest(KastRecipeCase):
                 self.assertEqual((2, "", failure, command, argument), (
                     result.returncode, result.stderr, refusal["failure"], refusal["command"], refusal.get("argument")))
 
-    def test_an_unknown_command_prints_every_command_on_stderr_with_status_2(self) -> None:
-        # call-sites and dispatch-sites are retired: kast uses and kast uses --dispatch answer them.
-        for arguments in (["unknown"], [], ["unknown", "--help"], ["unknown", "-h"], ["call-sites", "--ref", "exact:v5:A"],
-                          ["dispatch-sites", "--ref", "exact:v5:A"], ["call-sites", "--help"]):
-            with self.subTest(arguments=arguments):
-                result, _ = self.run_recipe([], *arguments, text=True)
-                self.assertEqual((2, ""), (result.returncode, result.stdout))
-                self.assertIn("  kast find NAME", result.stderr)
-                self.assertIn("  kast check PATH", result.stderr)
+    def test_a_command_line_without_a_command_prints_every_command_on_stderr_with_status_2(self) -> None:
+        result, _ = self.run_recipe([], text=True)
+        self.assertEqual((2, ""), (result.returncode, result.stdout))
+        for header in self.COMMANDS.values():
+            self.assertIn(header, result.stderr)
+
+    def test_an_unknown_command_names_itself_and_the_commands_with_status_2(self) -> None:
+        for text in (True, False):
+            for arguments in (["unknown"], ["unknown", "--help"], ["unknown", "-h"]):
+                with self.subTest(arguments=arguments, text=text):
+                    result, _ = self.run_recipe([], *arguments, text=text)
+                    self.assertEqual((2, ""), (result.returncode, result.stdout))
+                    self.assertEqual('kast: "unknown" is not an agent command. Use one of: find callers uses callees '
+                                     "implementations walk affected impact check collect. Run kast recipe --help for "
+                                     "the usage of each command.\n", result.stderr)
 
 
 class FlagRulesTest(KastRecipeCase):

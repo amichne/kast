@@ -10,8 +10,9 @@
 # "failure":TOKEN} and the fields that recipe-rejections.schema.json defines for
 # TOKEN. It is printed as "Refused: TOKEN." Its schema entry names its status: 2 for
 # invalid arguments, 64 for a valid request that the recipe cannot answer.
-# --help or -h prints the usage of the selected command on stdout and exits 0. A command line without a known
-# command prints the whole usage on stderr, prints no document, and exits 2.
+# --help or -h prints the usage of the selected command on stdout and exits 0. A command line without a command
+# prints the whole usage on stderr. An unknown command names itself and each command on stderr. Both print no
+# document and exit 2.
 #
 # Every Kast call passes --json: the parsers below read JSON whatever form a
 # command's reply takes by default.
@@ -88,7 +89,8 @@ Usage: kast VERB, for the agent commands below. Every command prints its answer 
       --fields adds the lines of uses and text matches as "line: text" (a file under src/test*/ or src/*Test/
       keeps its count unless tests is also named), each declaration's ref, its full completeness summary, or its
       counts of documentation links, imports and callable references. --in and --kind select the declarations;
-      RELATION_SCOPE_FLAGS scope the uses and the text search. Refuses with the first 20 candidates when more
+      RELATION_SCOPE_FLAGS scope the uses and the text search. KIND is class, enum-entry, function, property or
+      type-alias. Refuses with the first 20 candidates when more
       than --max-declarations (default 10) declarations match. Declarations inside function bodies are not
       searched, and the answer says so; --locals searches them too, which reads source and is slower.
       --accepted-completeness=partial counts the confirmed uses of a declaration whose uses Kast knows to be partial.
@@ -200,6 +202,15 @@ help_for() {
 # every Kast usage error. It never prints a document.
 usage() {
     help_for "$recipe_command" >&2
+    exit 2
+}
+
+# known_command NAME rejects a command that does not exist. It names the word and each command on stderr,
+# prints no document, and exits 2.
+known_command() {
+    case "$recipe_commands" in *" $1 "*) return ;; esac
+    problem="\"$1\" is not an agent command. Use one of:$recipe_commands"
+    printf 'kast: %s. Run kast recipe --help for the usage of each command.\n' "${problem% }" >&2
     exit 2
 }
 
@@ -785,6 +796,7 @@ flag_kind() {
         --relation-generated|--impl-generated|--site-generated) kind=generated ;;
         --in|--file|--relation-in|--impl-in|--site-in) kind=path ;;
         --line|--offset) kind=position ;;
+        --kind) kind=declaration ;;
         --relation-source-set|--impl-source-set|--site-source-set|--impl-include|--impl-exclude) kind=text repeats=true ;;
         *) kind=text ;;
     esac
@@ -800,6 +812,7 @@ admit_flag_value() {
         generated) generated_policy "$2" > /dev/null || refuse GENERATED_INVALID "$1" "$2" ;;
         effects) case ",$2," in *,,*|*[!A-Za-z0-9._,-]*) refuse DECLARED_EFFECT_SET_IDS_INVALID ;; esac ;;
         path) admit_scope_path "$1" "$2" ;;
+        declaration) case "$2" in class|enum-entry|function|property|type-alias) ;; *) refuse KIND_INVALID "$2" ;; esac ;;
         position) case "$1:$2" in *:*[!0-9]*|--line:0*) refuse POSITION_INVALID "$1" "$2" ;; esac ;;
     esac
 }
@@ -1513,7 +1526,7 @@ find_one() {
     name=$1
     shift
     # An identifier, so the text search receives a literal word and no pattern syntax.
-    case "$name" in ''|[0-9]*|*[!A-Za-z0-9_]*) refuse NAME_INVALID ;; esac
+    case "$name" in ''|[0-9]*|*[!A-Za-z0-9_]*) refuse NAME_INVALID "${name:-''}" ;; esac
     preview=$interactive_preview
     declaration_in="" kind="" max=10 text_in="" fields="" max_uses=10 locals=EXCLUDE remaining=$#
     while [ "$remaining" -gt 0 ]; do
@@ -1552,7 +1565,7 @@ find_one() {
             lines) lines=list with_lines=true ;;
             # Test lines are lines too.
             tests) tests=list lines=list with_tests=true with_lines=true ;;
-            *) refuse FIELD_UNKNOWN ;;
+            *) refuse FIELD_UNKNOWN "${field:-''}" ;;
         esac
     done
     work=$(mktemp -d "${TMPDIR:-/tmp}/kast-find.XXXXXX") || refuse TEMPORARY_FILE_UNAVAILABLE
@@ -3008,9 +3021,9 @@ while [ "$remaining" -gt 0 ]; do
     if [ "$argument" = --json ]; then form=json; else set -- "$@" "$argument"; fi
 done
 [ "$#" -gt 0 ] || usage
+case "$1" in -*) ;; *) known_command "$1" ;; esac
 case "$recipe_commands" in *" $1 "*) recipe_command=$1 ;; esac
-# --help or -h anywhere answers with the usage of the selected command. Alone it answers with the whole usage. After
-# an unknown command it is a usage error.
+# --help or -h anywhere answers with the usage of the selected command. Alone it answers with the whole usage.
 for argument in "$@"; do
     case "$argument" in --help|-h) [ -n "$recipe_command" ] || [ "$1" = "$argument" ] || usage; help ;; esac
 done

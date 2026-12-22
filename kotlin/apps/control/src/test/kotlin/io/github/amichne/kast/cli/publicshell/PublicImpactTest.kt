@@ -310,21 +310,21 @@ class PublicImpactTest {
 
     @Test
     fun `the command rejects any other seed, flow or set spelling and a missing reference`() {
-        for (flags in
+        for ((flags, flag) in
             listOf(
-                listOf("--seed", "0"),
-                listOf("--seed", "01"),
-                listOf("--seed", "-1"),
-                listOf("--seed", ""),
-                listOf("--flow", "KOTLIN_FORWARD_V1"),
-                listOf("--declared-effects=a,,b"),
+                listOf("--seed", "0") to PublicCliFlag.SEED,
+                listOf("--seed", "01") to PublicCliFlag.SEED,
+                listOf("--seed", "-1") to PublicCliFlag.SEED,
+                listOf("--seed", "") to PublicCliFlag.SEED,
+                listOf("--flow", "KOTLIN_FORWARD_V1") to PublicCliFlag.FLOW,
+                listOf("--declared-effects=a,,b") to PublicCliFlag.DECLARED_EFFECTS,
             )) assertEquals(
-            Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE),
+            flag.invalidValue(),
             parse(*flags.toTypedArray()),
             "$flags",
         )
         assertEquals(
-            Refinement.Rejected(PublicCliArgumentFailure.MISSING_VALUE),
+            PublicCliFlag.REF.missingValue(),
             parsePublicCliArguments(listOf("report", "impact")),
         )
     }
