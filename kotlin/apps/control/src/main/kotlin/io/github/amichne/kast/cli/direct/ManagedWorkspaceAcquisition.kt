@@ -39,11 +39,12 @@ private constructor(
 ) {
     /**
      * The settings that two callers must share before one joins the other's preparation. The Gradle home is absent:
-     * only workspace admission knows the recorded home, so it alone compares the two.
+     * only workspace admission knows the recorded home, so it alone compares the two. The idle shutdown is absent
+     * because a Host with another value gives the same answers.
      */
     val host =
         WorkspaceSettingsIdentity(
-            stated - GradleImportEnvironment.GRADLE_HOME_VARIABLE,
+            stated - GradleImportEnvironment.GRADLE_HOME_VARIABLE - HOST_LIFETIME_KEY,
             delegated.withoutGradleHome().identity,
         )
     val preparationWait: String?
@@ -88,12 +89,31 @@ internal data class WorkspaceSettingsIdentity(
     val delegated: GradleImportEnvironmentIdentity,
 )
 
-/** The Host selection that one admitted lease resolves to. Request-local output and wait settings are excluded. */
-internal data class WorkspaceHostIdentity(
+/**
+ * The Host selection that one admitted lease resolves to. Request-local output and wait settings are excluded. The idle
+ * shutdown is excluded too: a running Host keeps its value until it stops, and the next launch reads the new one.
+ */
+@ConsistentCopyVisibility
+internal data class WorkspaceHostIdentity
+private constructor(
     val home: Path,
     val environment: Map<String, String>,
-    val delegated: GradleImportEnvironmentIdentity = GradleImportEnvironment.Empty.identity,
-)
+    val delegated: GradleImportEnvironmentIdentity,
+) {
+    companion object {
+        /** [requested] is the complete Host environment of one request; only its Host-selecting part is retained. */
+        fun of(
+            home: Path,
+            requested: Map<String, String>,
+            delegated: GradleImportEnvironmentIdentity = GradleImportEnvironment.Empty.identity,
+        ): WorkspaceHostIdentity =
+            WorkspaceHostIdentity(
+                home,
+                requested.filterKeys { it !in REQUEST_LOCAL_KEYS && it != HOST_LIFETIME_KEY },
+                delegated,
+            )
+    }
+}
 
 /**
  * One prepared Host binding. It retains Host authority and owns no workspace lease. [readiness] inspects the exact
@@ -258,11 +278,7 @@ internal class InstalledWorkspaceAcquisition(private val context: InstalledClien
 }
 
 private fun ManagedWorkspaceQuery.hostIdentity(): WorkspaceHostIdentity =
-    WorkspaceHostIdentity(
-        home,
-        requestedHost.environment.filterKeys { it !in REQUEST_LOCAL_KEYS },
-        requestedHost.delegated,
-    )
+    WorkspaceHostIdentity.of(home, requestedHost.environment, requestedHost.delegated)
 
 private fun WorkspaceAdmissionFailure.daemonFailure(): DaemonOperationFailure.ManagedWorkspace =
     when (this) {
@@ -332,3 +348,6 @@ private val PUBLIC_CONFIGURATION_KEYS =
 
 private val REQUEST_LOCAL_KEYS =
     setOf(ConfigurationParameter.WORKSPACE_PREPARATION_WAIT.key, ConfigurationParameter.DEBUG.key)
+
+/** Decides only when a Host stops itself. It reaches each Host launch and never selects or rejects a running Host. */
+private val HOST_LIFETIME_KEY = ConfigurationParameter.HOST_IDLE_SHUTDOWN.key
