@@ -38,14 +38,7 @@ internal suspend fun resolveDiagnosticScope(
                 )
         ) {
             is Refinement.Refined -> result.value
-            is Refinement.Rejected ->
-                return@readAction Refinement.Rejected(
-                    when (result.failure) {
-                        ProjectSourceFileFailure.INVALID_SCOPE -> DiagnosticScopeResolutionFailure.INVALID_SCOPE
-                        ProjectSourceFileFailure.UNAVAILABLE -> DiagnosticScopeResolutionFailure.UNAVAILABLE
-                        ProjectSourceFileFailure.LIMIT_EXCEEDED -> DiagnosticScopeResolutionFailure.LIMIT_EXCEEDED
-                    }
-                )
+            is Refinement.Rejected -> return@readAction Refinement.Rejected(result.failure.diagnosticFailure())
         }
     if (paths.isEmpty()) return@readAction Refinement.Rejected(DiagnosticScopeResolutionFailure.EMPTY)
     when (val admitted = DiagnosticScope.fromCanonicalPaths(query.lease, paths)) {
@@ -53,6 +46,14 @@ internal suspend fun resolveDiagnosticScope(
         is Refinement.Rejected -> Refinement.Rejected(DiagnosticScopeResolutionFailure.INVALID_SCOPE)
     }
 }
+
+internal fun ProjectSourceFileFailure.diagnosticFailure(): DiagnosticScopeResolutionFailure =
+    when (this) {
+        ProjectSourceFileFailure.INVALID_SCOPE -> DiagnosticScopeResolutionFailure.INVALID_SCOPE
+        ProjectSourceFileFailure.ABSENT -> DiagnosticScopeResolutionFailure.ABSENT
+        ProjectSourceFileFailure.UNAVAILABLE -> DiagnosticScopeResolutionFailure.UNAVAILABLE
+        ProjectSourceFileFailure.LIMIT_EXCEEDED -> DiagnosticScopeResolutionFailure.LIMIT_EXCEEDED
+    }
 
 internal fun diagnosticScopeBudget(limits: ReadLimits) =
     ResourceBudget(

@@ -344,13 +344,13 @@ A complete `SOURCE_RELATIONSHIPS` interpretation can include callback evidence w
 | --- | --- |
 | 0 | Complete operation and requested presentation, or successful metadata |
 | 1 | Unexpected local defect |
-| 2 | Invalid command or request |
+| 2 | Invalid command or request, including a malformed or stale reference, an absent path, and an unknown result |
 | 3 | Exact workspace discovery failure |
-| 4 | Unavailable or rejected installation or runtime |
+| 4 | Unavailable or rejected installation or runtime, including each managed workspace and preparation rejection |
 | 5 | Transport or output I/O failure, including a broken pipe |
 | 6 | Protocol, schema, or encoding mismatch |
 | 9 | Bootstrap failure |
-| 10 | Partial or rejected semantic proof. Every partial answer exits 10 |
+| 10 | A valid request without a complete semantic proof. Every partial answer exits 10 |
 | 11 | Requested content was not delivered |
 | 124 | Typed expiry of an explicit caller grant |
 | 130 | Handled SIGINT |

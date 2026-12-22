@@ -622,9 +622,9 @@ class CallerCollectTest(KastRecipeCase):
         self.assertEqual(("REJECTED_DOCUMENT", "REJECTED", "MANAGED_WORKSPACE", "INVALID_GRADLE_HOME"),
                          (boundary["type"], boundary["document"]["status"], boundary["document"]["boundary"],
                           boundary["document"]["failure"]))
-        plan = [fixture("boundaryRejected", "query", *self.FLAGS, status=6)]
+        plan = [fixture("boundaryRejected", "query", *self.FLAGS, status=4)]
         result, _ = self.run_recipe(plan, "collect", *self.FLAGS)
-        self.assertEqual(6, result.returncode, result.stderr)
+        self.assertEqual(4, result.returncode, result.stderr)
         self.assertEqual(boundary, json.loads(result.stdout))
         self.assertIn("GRADLE_USER_HOME", json.loads(result.stdout)["document"]["recovery"])
 
@@ -1151,7 +1151,7 @@ class DeclarationSelectorTest(KastRecipeCase):
         self.discovery["stdout"] = ('{"type":"REJECTED_DOCUMENT","document":{"status":"REJECTED","rejection":'
                                     '{"type":"EXECUTION_REJECTED","reason":"DISCOVERY_NAME_COMPILER_GENERATED"},'
                                     '"next_action":"CORRECT_REQUEST"}}')
-        self.discovery["status"] = 10
+        self.discovery["status"] = 2
         result, calls = self.run_recipe([self.discovery], "uses", "--name", "submit", "--file", "A File.kt")
         self.assertEqual(64, result.returncode, result.stdout)
         rejection = json.loads(result.stdout)
@@ -1457,10 +1457,10 @@ class FindTest(KastRecipeCase):
             (10, f'["null {RESULT}",{PARTIAL_COMPLETENESS},[]]', "CONSTRUCTOR_SELECTION_INCOMPLETE"),
             (124, f'["null {RESULT}",{PARTIAL_COMPLETENESS},[]]', "CONSTRUCTOR_SELECTION_INCOMPLETE"),
             (10, '{"document":{"rejection":{"type":"COMPLETION_UNPROVEN"}}}', "COMPLETION_UNPROVEN"),
-            (10, '{"type":"REJECTED_DOCUMENT","document":{"status":"REJECTED","rejection":{"type":"EXECUTION_REJECTED",'
+            (2, '{"type":"REJECTED_DOCUMENT","document":{"status":"REJECTED","rejection":{"type":"EXECUTION_REJECTED",'
              '"reason":"DISCOVERY_DIRECTORY_OUTSIDE_SOURCE_ROOTS"}}}',
              "EXECUTION_REJECTED/DISCOVERY_DIRECTORY_OUTSIDE_SOURCE_ROOTS"),
-            (10, '{"type":"REJECTED_DOCUMENT","document":{"status":"REJECTED","rejection":{"type":"SOURCE_REJECTED",'
+            (2, '{"type":"REJECTED_DOCUMENT","document":{"status":"REJECTED","rejection":{"type":"SOURCE_REJECTED",'
              '"kind":"CONSTRUCTOR","reason":"UNSUPPORTED_DECLARATION_KIND"}}}',
              "SOURCE_REJECTED/UNSUPPORTED_DECLARATION_KIND"),
         ):
@@ -1795,9 +1795,9 @@ class FindTest(KastRecipeCase):
         # empty declaration list. The document names no query rejection, so it prints whole with its status.
         (self.directory / "a.kt").write_text("fun value() = 1\n")
         boundary = json.loads((FIXTURES / "answers.json").read_text())["boundaryRejected"]
-        plan = [fixture("boundaryRejected", "query", "--name", "value", *FIND_FIELDS, status=6)]
+        plan = [fixture("boundaryRejected", "query", "--name", "value", *FIND_FIELDS, status=4)]
         result, _ = self.run_recipe(plan, "find", "value")
-        self.assertEqual(6, result.returncode, result.stderr)
+        self.assertEqual(4, result.returncode, result.stderr)
         self.assertEqual(boundary, json.loads(result.stdout))
         self.assertEqual("INVALID_GRADLE_HOME", json.loads(result.stdout)["document"]["failure"])
         self.assertIn("GRADLE_USER_HOME", json.loads(result.stdout)["document"]["recovery"])

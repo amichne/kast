@@ -8,10 +8,15 @@ import io.github.amichne.kast.cli.rpc.ToolRpcReply
 import io.github.amichne.kast.cli.rpc.presentToolRpcExit
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.DiagnosticCheckRejection
 import io.github.amichne.kast.protocol.contract.QueryRunRejection
+import io.github.amichne.kast.protocol.contract.SourceReadRejection
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
+import io.github.amichne.kast.protocol.wire.presentation.CanonicalJsonDocument
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalQueryCliDocuments
 import io.github.amichne.kast.protocol.wire.presentation.ProjectedOperationOutcome
+import io.github.amichne.kast.protocol.wire.presentation.canonicalDiagnosticRejectedDocument
+import io.github.amichne.kast.protocol.wire.presentation.canonicalReadRejectedDocument
 import java.io.ByteArrayInputStream
 import java.nio.file.Path
 import kotlinx.serialization.Serializable
@@ -52,10 +57,19 @@ class PublicJqAnswerTest {
 
     @Test
     fun `source and diagnostic rejections are answers and other operations are not`() {
-        for (operation in listOf("source.read", "diagnostic.check", "query.run")) {
-            val prepared = preparePublicReply(ToolRpcReply.RejectedDocument(document(operation, "REJECTED")))
-            assertEquals(PublicSemanticAnswer.REJECTED, prepared.answer, operation)
+        val rejections =
+            listOf(
+                rejected(canonicalReadRejectedDocument(SourceReadRejection.WORKSPACE_NOT_READY)),
+                rejected(canonicalDiagnosticRejectedDocument(DiagnosticCheckRejection.SCOPE_EMPTY)),
+                rejectedQuery(),
+            )
+        for (rejection in rejections) {
+            val prepared = preparePublicReply(ToolRpcReply.RejectedDocument(rejection))
+            assertEquals(PublicSemanticAnswer.REJECTED, prepared.answer, rejection.toString())
         }
+        val causeless = preparePublicReply(ToolRpcReply.RejectedDocument(document("query.run", "REJECTED")))
+        assertEquals(PublicShellExit.PROTOCOL, causeless.exit)
+        assertEquals(PublicSemanticAnswer.ABSENT, causeless.answer)
         val change = preparePublicReply(ToolRpcReply.RejectedDocument(document("change.plan", "REJECTED")))
         assertEquals(PublicSemanticAnswer.ABSENT, change.answer)
     }
@@ -224,13 +238,13 @@ class PublicJqAnswerTest {
     }
 
     private fun rejectedQuery() =
-        Json.parseToJsonElement(
-                (CanonicalQueryCliDocuments.project(OperationOutcome.Rejected(QueryRunRejection.WorkspaceNotReady))
-                        as ProjectedOperationOutcome.Rejected)
-                    .document
-                    .value
-            )
-            .jsonObject
+        rejected(
+            (CanonicalQueryCliDocuments.project(OperationOutcome.Rejected(QueryRunRejection.WorkspaceNotReady))
+                    as ProjectedOperationOutcome.Rejected)
+                .document
+        )
+
+    private fun rejected(document: CanonicalJsonDocument) = Json.parseToJsonElement(document.value).jsonObject
 
     private fun document(operation: String, status: String) =
         Json.encodeToJsonElement(AnswerDocument(operation, status)).jsonObject

@@ -4,9 +4,12 @@ import io.github.amichne.kast.cli.rpc.ToolRpcFailure
 import io.github.amichne.kast.cli.rpc.ToolRpcReply
 import io.github.amichne.kast.cli.rpc.isMovedPublicRead
 import io.github.amichne.kast.protocol.contract.ChangeRunDocument
+import io.github.amichne.kast.protocol.contract.DiagnosticCheckRejection
 import io.github.amichne.kast.protocol.contract.QuerySemanticHeaderDocumentCoverageType
 import io.github.amichne.kast.protocol.contract.QuerySemanticHeaderDocumentOriginalOutcome
+import io.github.amichne.kast.protocol.contract.ReadRejectionOrigin
 import io.github.amichne.kast.protocol.contract.ReadResumeActionDocument
+import io.github.amichne.kast.protocol.contract.rejectionOrigin
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalQueryCliDocuments
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalSourceReadCliDocuments
 import io.github.amichne.kast.protocol.wire.presentation.QueryPresentationHeaderDocument
@@ -128,7 +131,9 @@ private fun classifyBoundary(category: PublicFailureCategory): PublicShellExit =
     when (category) {
         PublicFailureCategory.USAGE -> PublicShellExit.INPUT
         PublicFailureCategory.ROOT -> PublicShellExit.WORKSPACE
-        PublicFailureCategory.RUNTIME -> PublicShellExit.RUNTIME
+        PublicFailureCategory.RUNTIME,
+        PublicFailureCategory.MANAGED_WORKSPACE,
+        PublicFailureCategory.MANAGED_PREPARATION -> PublicShellExit.RUNTIME
         PublicFailureCategory.TRANSPORT -> PublicShellExit.IO
         PublicFailureCategory.PROTOCOL -> PublicShellExit.PROTOCOL
         PublicFailureCategory.BOOTSTRAP -> PublicShellExit.BOOTSTRAP
@@ -140,14 +145,31 @@ private fun classifyOperation(document: JsonObject, grant: PublicElapsedGrant): 
             classifySemantic(CanonicalQueryCliDocuments.classificationFacts(document), grant)
         PublicSemanticOperation.SOURCE ->
             classifySource(CanonicalSourceReadCliDocuments.classificationFacts(document), grant)
-        PublicSemanticOperation.DIAGNOSTIC,
+        PublicSemanticOperation.DIAGNOSTIC -> {
+            val facts = classificationJson.decodeFromJsonElement<PublicDiagnosticFacts>(document)
+            when (facts.status) {
+                io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus.COMPLETE -> PublicShellExit.COMPLETE
+                io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus.PARTIAL -> PublicShellExit.SEMANTIC
+                io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus.REJECTED ->
+                    classifyRejection(facts.reason?.rejectionOrigin())
+            }
+        }
+        // The check answers whether every rule applies. A set or manifest that it rejects is that answer.
         PublicSemanticOperation.DECLARED_EFFECTS ->
-            when (classificationJson.decodeFromJsonElement<PublicDiagnosticFacts>(document).status) {
+            when (classificationJson.decodeFromJsonElement<PublicDeclaredEffectsFacts>(document).status) {
                 io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus.COMPLETE -> PublicShellExit.COMPLETE
                 io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus.PARTIAL,
                 io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus.REJECTED -> PublicShellExit.SEMANTIC
             }
         null -> classifyReadRejection(document, grant)
+    }
+
+/** Status 10 is only for an answer that Kast did not prove. A rejection without a cause breaks the contract. */
+internal fun classifyRejection(origin: ReadRejectionOrigin?): PublicShellExit =
+    when (origin) {
+        ReadRejectionOrigin.REQUEST -> PublicShellExit.INPUT
+        ReadRejectionOrigin.PROOF -> PublicShellExit.SEMANTIC
+        null -> PublicShellExit.PROTOCOL
     }
 
 private fun classifyReadRejection(document: JsonObject, grant: PublicElapsedGrant): PublicShellExit =
@@ -210,6 +232,12 @@ private data class PublicAnswerFacts(
 
 @Serializable
 private data class PublicDiagnosticFacts(
+    val status: io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus,
+    val reason: DiagnosticCheckRejection? = null,
+)
+
+@Serializable
+private data class PublicDeclaredEffectsFacts(
     val status: io.github.amichne.kast.protocol.wire.presentation.ReadOutcomeStatus
 )
 
@@ -257,6 +285,8 @@ private enum class PublicFailureCategory {
     TRANSPORT,
     PROTOCOL,
     BOOTSTRAP,
+    MANAGED_WORKSPACE,
+    MANAGED_PREPARATION,
 }
 
 private enum class PublicHeaderInterpretation {
