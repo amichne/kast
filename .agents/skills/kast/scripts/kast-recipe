@@ -85,6 +85,8 @@ Usage: kast VERB, for the agent commands below. Every command prints its answer 
       than --max-declarations (default 10) declarations match. Declarations inside function bodies are not
       searched, and the answer says so; --locals searches them too, which reads source and is slower.
       --accepted-completeness=partial counts the confirmed uses of a declaration whose uses Kast knows to be partial.
+      The answer is the same from each directory of the workspace. --in and --relation-in take a path relative to
+      the workspace root. Refuses a path that is absent or not relative, and an --in path outside the source roots.
   kast callers (--ref REF | --name NAME --file PATH [--line LINE]) [--declared-effects[=ID,...]]
                    [--accepted-completeness=partial] [RELATION_SCOPE_FLAGS...]
       List each caller with its calls as file:line and why Kast names it the caller, with `kast query callers`.
@@ -1423,6 +1425,39 @@ preview_declaration() {
     esac
 }
 
+# Move to the workspace root, so a text match and a compiler location name each file by the same path. Kast finds the
+# root in the same way: the nearest directory, from this one up, that holds a Gradle settings file. A nested checkout
+# never takes the settings of a parent repository. Without a root the directory stays, and Kast rejects the query.
+enter_workspace() {
+    root=$(pwd -P)
+    root=${root%/}
+    while :; do
+        for marker in settings.gradle.kts settings.gradle; do
+            if [ -e "$root/$marker" ] || [ -L "$root/$marker" ]; then
+                case "$KAST" in /*) ;; */*) KAST=$PWD/$KAST ;; esac
+                cd "$root/"
+                return 0
+            fi
+        done
+        if [ -e "$root/.git" ] || [ -L "$root/.git" ]; then return 0; fi
+        [ -n "$root" ] || return 0
+        root=${root%/*}
+    done
+}
+
+# Set scope_path to the path $2 of scope flag $1 as Kast spells it: relative to the workspace root, without a leading
+# "./" or a trailing "/". A path that names nothing there is refused, because a search below it proves nothing.
+admit_scope_path() {
+    scope_path=${2#./}
+    case "$scope_path" in /*) ;; *) scope_path=${scope_path%/} ;; esac
+    scope_path=${scope_path:-.}
+    case "/$scope_path/" in
+        /./) ;;
+        *//*|*/./*|*/../*) refuse SCOPE_PATH_NOT_RELATIVE "$1" "$2" ;;
+    esac
+    [ -e "$scope_path" ] || refuse SCOPE_PATH_ABSENT "$1" "$2"
+}
+
 # Compiler answer first, text second. Kast selects every declaration named NAME and lists each one's resolved uses.
 # ripgrep then lists the word matches that no declaration or resolved use accounts for. The text search never narrows
 # the compiler search: an implicit use, such as a Java getter of a Kotlin property, need not contain the name.
@@ -1445,10 +1480,15 @@ find_one() {
                 [ "$remaining" -gt 0 ] && [ -n "$1" ] || usage
                 case "$1" in *'"'*|*'\'*|*';'*) refuse VALUE_NOT_REPRESENTABLE ;; esac
                 case "$flag" in
-                    --in) [ -z "$declaration_in" ] || usage; declaration_in=$1 ;;
+                    --in) [ -z "$declaration_in" ] || usage; admit_scope_path "$flag" "$1"; declaration_in=$scope_path ;;
                     --kind) [ -z "$kind" ] || usage; kind=$1 ;;
                     --max-declarations) max=$1 ;;
-                    --relation-in) [ -z "$text_in" ] || usage; text_in=$1; set -- "$@" "$flag" "$1" ;;
+                    --relation-in)
+                        [ -z "$text_in" ] || usage
+                        admit_scope_path "$flag" "$1"
+                        text_in=$scope_path
+                        set -- "$@" "$flag" "$scope_path"
+                        ;;
                     --fields) [ -z "$fields" ] || usage; fields=$1 ;;
                     --max-uses) max_uses=$1 ;;
                 esac
@@ -1484,7 +1524,12 @@ find_one() {
     text_search "$name" "${text_in:-.}" "$work/hits" &
     searching=$!
 
-    row='(.ref + "|" + (.signature.qualified_identity // "") + "|" + .location.file + "|"
+    # A local declaration has no qualified name, so its kind and simple name identify it, as in the other lists.
+    row='(.ref + "|" + (.signature.qualified_identity
+        // (if .signature.type == "ANONYMOUS_OBJECT" then "anonymous object"
+          elif .signature.type == "LOCAL_FUNCTION" then "local function " + .name
+          elif .signature.type == "LOCAL_PROPERTY" then "local property " + .name
+          else "local declaration " + .name end)) + "|" + .location.file + "|"
       + ((.location.range.start_inclusive // "") | tostring) + "|" + ((.location.range.end_exclusive // "") | tostring) + "|"
       + ((.location.name_offset // "") | tostring) + "|" + .kind)'
     # A rejected or incomplete declaration search names its reason and still lists the text matches, never complete.
@@ -1500,6 +1545,11 @@ find_one() {
         if is_complete "$listing"; then rows=$(items_of "$found")
         else rejected=SELECTION_INCOMPLETE find_gaps=$(summary_gaps "$listing"); fi
     else
+        # Kast alone knows the imported source roots. A scope outside them is an input error, not a partial answer.
+        case "$declaration_in:$(listing_rejection "$found")" in
+            ?*:EXECUTION_REJECTED/DISCOVERY_DIRECTORY_OUTSIDE_SOURCE_ROOTS)
+                refuse SCOPE_PATH_OUTSIDE_SOURCE_ROOTS "$declaration_in" ;;
+        esac
         rejected=$(rejection_reason "$found") || pass_through "$found" "$status"
         find_gaps=PARTIAL_REPLY
     fi
@@ -1530,7 +1580,7 @@ find_one() {
             span=$(site_line "$file" "$start" "$ref") || pass_through "$span" $?
             case "$span" in ''|*[!0-9]*) refuse LINE_UNAVAILABLE ;; esac
             if [ "$count" -gt "$max" ]; then
-                add_entry "$file" "$span: ${qualified:-local}" false
+                add_entry "$file" "$span: $qualified" false
                 continue
             fi
         else
@@ -1677,15 +1727,13 @@ EOF
 }
 
 # True when the text search below $1 (empty for the workspace) covers the declaration search below $2 (empty for the
-# workspace): $1 is the workspace, or $2 is $1 or a directory inside it.
+# workspace): $1 is the workspace, or $2 is $1 or a directory inside it. Both are paths of admit_scope_path.
 text_covers() {
-    _tc_text=$(printf '%s' "${1:-.}" | sed -e 's|^\./||' -e 's|/*$||')
-    _tc_declarations=$(printf '%s' "${2:-.}" | sed -e 's|^\./||' -e 's|/*$||')
-    case "$_tc_text" in
+    case "$1" in
         .|'') return 0 ;;
     esac
-    case "$_tc_declarations/" in
-        "$_tc_text"/*) return 0 ;;
+    case "$2/" in
+        "$1"/*) return 0 ;;
     esac
     return 1
 }
@@ -1724,6 +1772,7 @@ cmd_find() {
         shift
     done
     [ -n "$names" ] || usage
+    enter_workspace
     # The usual single lookup needs no ordered spool or extra shell invocation.
     set -f
     if [ "${names#* }" = "$names" ]; then
@@ -2253,6 +2302,7 @@ function refused(root,    line, candidates, i, c, signature) {
     line = "Refused" (present(root, "name") ? " " str(root, "name") : "") ": " str(root, "failure")
     if (present(root, "total")) line = line ", " plural(str(root, "total"), "declaration", "declarations")
     if (present(root, "kind")) line = line ", kind " str(root, "kind")
+    if (present(root, "flag")) line = line ", " str(root, "flag") " " str(root, "path")
     print line "."
     candidates = get(root, "candidates")
     if (candidates && T[candidates] == "o") { print "Candidates:"; by_file(candidates, "  ") }

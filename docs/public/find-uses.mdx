@@ -11,7 +11,7 @@ keywords:
 icon: "search"
 ---
 
-Run `kast find` from your project root with a function, class or property name. Kast groups compiler-resolved uses under each declaration and lists the remaining text matches separately.
+Run `kast find` from any directory of your project with a function, class or property name. Kast groups compiler-resolved uses under each declaration and lists the remaining text matches separately.
 
 ```shell
 kast find deleteByPrefix
@@ -42,9 +42,9 @@ Start with the declaration in `Store.kt`. The compiler found three uses across t
     | `kast find save load` | Search in parallel and print answers in name order. |
     | `--fields lines` | Show each use as `line: text`. Add `tests` to the fields to include test lines. |
     | `--fields ref` | Print the exact reference for each declaration. |
-    | `--in DIR`, `--kind KIND` | Select among declarations with the same name. |
+    | `--in DIR`, `--kind KIND` | Select among declarations with the same name. `DIR` starts at the project root. |
     | `--locals` | Include declarations inside function bodies. |
-    | `--relation-in DIR` | Restrict uses and text matches to that directory. |
+    | `--relation-in DIR` | Restrict uses and text matches to that directory. `DIR` starts at the project root. |
     | `--max-uses N` or `--max-uses all` | Show more than 10 files or lines. Totals count every entry. |
   </Accordion>
   <Accordion title="Read previews while the compiler starts">
