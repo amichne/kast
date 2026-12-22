@@ -12,6 +12,8 @@ import io.github.amichne.kast.protocol.contract.ChangeApplyQualification
 import io.github.amichne.kast.protocol.contract.ChangeApplyRecoveryReason
 import io.github.amichne.kast.protocol.contract.ChangeApplyResult
 import io.github.amichne.kast.protocol.contract.ChangeApplyUnverifiedReason
+import io.github.amichne.kast.protocol.contract.ChangeCompilerErrorDocument
+import io.github.amichne.kast.protocol.contract.ChangeCompilerErrors
 import io.github.amichne.kast.protocol.contract.ChangeFilePreview
 import io.github.amichne.kast.protocol.contract.ChangeFilePreviewKind
 import io.github.amichne.kast.protocol.contract.ChangeFilePreviewSet
@@ -86,7 +88,8 @@ class HostedChangeProjectionTest {
                 } +
                 ChangeApplyRecoveryReason.entries.map {
                     ChangeApplyResult.RecoveryRequired(text("plan:1"), changes, it)
-                }
+                } +
+                ChangeApplyResult.CompilerRejected(text("plan:1"), changes, compilerErrors())
         for (result in results) {
             val document = project(result)
             val output = buildJsonObject {
@@ -105,6 +108,26 @@ class HostedChangeProjectionTest {
         }
     }
 
+    private fun compilerErrors(): ChangeCompilerErrors =
+        when (
+            val admitted =
+                ChangeCompilerErrors.admitDocuments(
+                    listOf(
+                        ChangeCompilerErrorDocument(
+                            "src/Target.kt",
+                            4,
+                            12,
+                            "UNRESOLVED_REFERENCE",
+                            "Unresolved reference 'missing'.",
+                        )
+                    ),
+                    2,
+                )
+        ) {
+            is Refinement.Refined -> admitted.value
+            is Refinement.Rejected -> error("Expected compiler errors, got ${admitted.failure}")
+        }
+
     private fun project(result: ChangeApplyResult): JsonObject {
         val envelope =
             EvidenceEnvelope(
@@ -117,7 +140,8 @@ class HostedChangeProjectionTest {
                 when (result) {
                     is ChangeApplyResult.Verified -> OperationOutcome.Complete(envelope)
                     is ChangeApplyResult.VerifiedBody -> OperationOutcome.Complete(envelope)
-                    is ChangeApplyResult.AppliedUnverified ->
+                    is ChangeApplyResult.AppliedUnverified,
+                    is ChangeApplyResult.CompilerRejected ->
                         OperationOutcome.Qualified(envelope, ChangeApplyQualification.APPLIED_UNVERIFIED)
                     is ChangeApplyResult.RecoveryRequired ->
                         OperationOutcome.Qualified(envelope, ChangeApplyQualification.RECOVERY_REQUIRED)

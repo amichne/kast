@@ -26,6 +26,7 @@ sealed interface ChangeRunDocument {
 @Serializable
 data class ChangeRunError(
     val code: ChangeRejection,
+    val explanation: ChangeRunExplanation,
     @SerialName("plan_identity") val planIdentity: String? = null,
     val plan: JsonObject? = null,
     val application: JsonObject? = null,

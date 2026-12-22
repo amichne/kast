@@ -191,6 +191,22 @@ enum class ChangePlanRejection : OperationRejection {
     DIAGNOSTIC_CHECK_REQUIRED,
     RECOVERY_REQUIRED,
     INTENT_REJECTED,
+    FUNCTION_TARGET_REQUIRED,
+    BLOCK_BODY_REQUIRED,
+    FUNCTION_BODY_ABSENT,
+    INLINE_FUNCTION_UNSUPPORTED,
+    CONTRACT_FUNCTION_UNSUPPORTED,
+    BODY_SYNTAX_REJECTED,
+    DECLARATION_SYNTAX_REJECTED,
+    TOP_LEVEL_TARGET_REQUIRED,
+    CLASS_BODY_REQUIRED,
+    KOTLIN_TARGET_REQUIRED,
+    GENERATED_TARGET,
+    TARGET_UNAVAILABLE,
+    TARGET_READ_ONLY,
+    WORKSPACE_CHANGED,
+    SOURCE_CHANGED,
+    COMPILER_UNAVAILABLE,
 }
 
 @Serializable
@@ -215,6 +231,13 @@ sealed interface ChangeApplyResult : OperationResult {
         val reason: ChangeApplyUnverifiedReason,
     ) : ChangeApplyResult
 
+    /** The compiler reports errors in the target file with this edit, so no receipt exists. */
+    data class CompilerRejected(
+        val planIdentity: ProtocolText,
+        override val changes: ChangeFilePreviewSet,
+        val errors: ChangeCompilerErrors,
+    ) : ChangeApplyResult
+
     data class RecoveryRequired(
         val planIdentity: ProtocolText,
         override val changes: ChangeFilePreviewSet,
@@ -230,7 +253,16 @@ sealed interface ChangeApplyResult : OperationResult {
 
 enum class ChangeApplyUnverifiedReason {
     VERIFICATION_UNAVAILABLE,
-    VERIFICATION_FAILED,
+    ORIGINAL_OWNER_MISMATCH,
+    MODEL_MOVED,
+    CURRENT_STATE_UNAVAILABLE,
+    SOURCE_POSTIMAGE_MISMATCH,
+    COMPILER_OBSERVATION_REJECTED,
+    RELATION_EVIDENCE_REJECTED,
+    TRAVERSAL_EVIDENCE_REJECTED,
+    DIAGNOSTIC_EVIDENCE_REJECTED,
+    SEMANTIC_DELTA_REJECTED,
+    RECEIPT_REJECTED,
     RECEIPT_PERSISTENCE_FAILED,
 }
 

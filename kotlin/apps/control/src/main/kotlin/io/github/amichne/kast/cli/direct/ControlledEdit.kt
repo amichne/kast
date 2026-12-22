@@ -9,11 +9,14 @@ import io.github.amichne.kast.cli.CliExit
 import io.github.amichne.kast.cli.ide.ExistingIdeCliCapabilities
 import io.github.amichne.kast.cli.ide.executeChange
 import io.github.amichne.kast.protocol.contract.ChangeApplyRequest
+import io.github.amichne.kast.protocol.contract.ChangePhaseFailure
 import io.github.amichne.kast.protocol.contract.ChangePlanRequest
 import io.github.amichne.kast.protocol.contract.ChangeRecoverRequest
 import io.github.amichne.kast.protocol.contract.ChangeRejection
 import io.github.amichne.kast.protocol.contract.ChangeRunDocument
 import io.github.amichne.kast.protocol.contract.ChangeRunError
+import io.github.amichne.kast.protocol.contract.ChangeRunExplanation
+import io.github.amichne.kast.protocol.contract.ChangeSourceState
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.registry.OperationExecutionBudget
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
@@ -36,17 +39,27 @@ internal class ControlledEdit(private val operation: (DaemonChangeAction) -> Cli
         require(admitted.identity in setOf(PublicToolIdentity.ADD_DECLARATION, PublicToolIdentity.REPLACE_BODY))
         val request = (admitted.canonical as PublicToolCanonical.Change).request
         val planned = operation(DaemonChangeAction.Plan(ChangePlanRequest(request.intent)))
-        val planDocument = document(planned) ?: return rejected(ChangeRejection.PLANNING_REJECTED)
+        val planDocument = document(planned)
+        if (planDocument == null)
+            return rejected(
+                ChangeRejection.PLANNING_REJECTED,
+                planningPhaseFailure(ChangePhaseFailure.REPLY_MISSING),
+            )
         if (planned !is CliExit.Complete && planned !is CliExit.Qualified)
-            return rejected(ChangeRejection.PLANNING_REJECTED, plan = planDocument)
+            return rejected(
+                ChangeRejection.PLANNING_REJECTED,
+                explainPlanRejection(planDocument),
+                plan = planDocument,
+            )
+        val unrecognized = planningPhaseFailure(ChangePhaseFailure.REPLY_UNRECOGNIZED)
         val plan =
             try {
                 changeJson.decodeFromJsonElement<EditStoredPlan>(planDocument)
             } catch (_: SerializationException) {
-                return rejected(ChangeRejection.PLANNING_REJECTED, plan = planDocument)
+                return rejected(ChangeRejection.PLANNING_REJECTED, unrecognized, plan = planDocument)
             }
         if (plan.status != EditPlanStatus.COMPLETE || !PLAN_ID.matches(plan.planIdentity.value))
-            return rejected(ChangeRejection.PLANNING_REJECTED, plan = planDocument)
+            return rejected(ChangeRejection.PLANNING_REJECTED, unrecognized, plan = planDocument)
 
         return apply(plan.planIdentity, planDocument)
     }
@@ -58,32 +71,52 @@ internal class ControlledEdit(private val operation: (DaemonChangeAction) -> Cli
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: RuntimeException) {
-                return recover(identity, planDocument, null)
+                return recover(identity, planDocument, null, applicationPhaseFailure(ChangePhaseFailure.REPLY_MISSING))
             }
-        val application = document(applied) ?: return recover(identity, planDocument, null)
+        val application = document(applied)
+        if (application == null)
+            return recover(identity, planDocument, null, applicationPhaseFailure(ChangePhaseFailure.REPLY_MISSING))
         if (applied is CliExit.OperationRejected)
-            return rejected(ChangeRejection.APPLY_REJECTED, identity.value, planDocument, application)
+            return rejected(
+                ChangeRejection.APPLY_REJECTED,
+                explainApplyRejection(application),
+                identity.value,
+                planDocument,
+                application,
+            )
+        val unrecognized = applicationPhaseFailure(ChangePhaseFailure.REPLY_UNRECOGNIZED)
         val state =
             try {
                 changeJson.decodeFromJsonElement<EditApplicationState>(application)
             } catch (_: SerializationException) {
-                return recover(identity, planDocument, application)
+                return recover(identity, planDocument, application, unrecognized)
             }
-        if (
-            applied is CliExit.Complete &&
-                state.status == EditApplicationStatus.COMPLETE &&
-                state.state == EditApplicationOutcome.VERIFIED
-        )
-            return CliExit.Complete(
-                ChangeRunCliDocuments.project(ChangeRunDocument.Complete(identity.value, planDocument, application))
-            )
-        return recover(identity, planDocument, application)
+        return when (state) {
+            is EditApplicationState.Verified ->
+                if (applied is CliExit.Complete && state.status == EditApplicationStatus.COMPLETE)
+                    CliExit.Complete(
+                        ChangeRunCliDocuments.project(
+                            ChangeRunDocument.Complete(identity.value, planDocument, application)
+                        )
+                    )
+                else recover(identity, planDocument, application, unrecognized)
+            is EditApplicationState.AppliedUnverified ->
+                recover(identity, planDocument, application) { source ->
+                    ChangeRunExplanation.Verification(state.reason, source)
+                }
+            is EditApplicationState.CompilerRejected -> recover(identity, planDocument, application, state.explain())
+            is EditApplicationState.RecoveryRequired ->
+                recover(identity, planDocument, application) { source ->
+                    ChangeRunExplanation.Write(state.reason, source)
+                }
+        }
     }
 
     private fun recover(
         identity: ProtocolText,
         plan: JsonObject,
         application: JsonObject?,
+        explain: (ChangeSourceState) -> ChangeRunExplanation,
     ): CliExit {
         val recovered = recoverObservation { operation(DaemonChangeAction.Recover(ChangeRecoverRequest(identity))) }
         val recovery = recovered?.let(::document)
@@ -102,6 +135,7 @@ internal class ControlledEdit(private val operation: (DaemonChangeAction) -> Cli
                 ChangeRunDocument.Rejected(
                     ChangeRunError(
                         if (resolved) ChangeRejection.APPLY_UNVERIFIED else ChangeRejection.RECOVERY_UNAVAILABLE,
+                        explain(if (resolved) ChangeSourceState.RESTORED else ChangeSourceState.UNCONFIRMED),
                         identity.value,
                         plan,
                         application,
@@ -128,13 +162,14 @@ internal class ControlledEdit(private val operation: (DaemonChangeAction) -> Cli
 
     private fun rejected(
         failure: ChangeRejection,
+        explanation: ChangeRunExplanation,
         identity: String? = null,
         plan: JsonObject? = null,
         application: JsonObject? = null,
     ): CliExit.OperationRejected =
         CliExit.OperationRejected(
             ChangeRunCliDocuments.project(
-                ChangeRunDocument.Rejected(ChangeRunError(failure, identity, plan, application))
+                ChangeRunDocument.Rejected(ChangeRunError(failure, explanation, identity, plan, application))
             )
         )
 
@@ -175,22 +210,6 @@ private enum class EditPlanStatus {
     PARTIAL,
 }
 
-@Serializable
-private data class EditApplicationState(val status: EditApplicationStatus, val state: EditApplicationOutcome)
-
-@Serializable
-private enum class EditApplicationStatus {
-    COMPLETE,
-    PARTIAL,
-}
-
-@Serializable
-private enum class EditApplicationOutcome {
-    VERIFIED,
-    APPLIED_UNVERIFIED,
-    RECOVERY_REQUIRED,
-}
-
 @Serializable private data class EditRecoveryState(val status: EditRecoveryStatus, val state: ChangeRecoveryCliState)
 
 @Serializable
@@ -200,7 +219,7 @@ private enum class EditRecoveryStatus {
     REJECTED,
 }
 
-private val changeJson = Json {
+internal val changeJson = Json {
     encodeDefaults = true
     ignoreUnknownKeys = true
 }
