@@ -18,8 +18,8 @@ import java.nio.file.Path
 import kotlinx.serialization.json.jsonObject
 
 /**
- * `report sites --ref REF [relation scope] [--accepted-completeness=partial] [--accounted]
- * [--list-callable-references] [--omit-line-text]`.
+ * `report sites --ref REF [relation scope] [--accepted-completeness=partial] [--accounted] [--list-callable-references]
+ * [--omit-line-text]`.
  */
 internal fun sitesCommand(
     arguments: LexicalArguments,
