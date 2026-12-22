@@ -142,7 +142,7 @@ internal object InstallationPathDerivationOwners {
 
     /**
      * Workspace container profiles reuse the `config` and `state` names beneath their own profile directory, not
-     * beneath the installation (`docs/reviews/go-installation-lifecycle-design.md`, section 1.2).
+     * beneath the installation.
      */
     val containerProfile: Set<JvmClassName> = setOf(
         JvmClassName("$CLI/AdmittedContainer"),

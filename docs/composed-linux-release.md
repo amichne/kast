@@ -84,4 +84,3 @@ Publication of a standalone setup archive and use of a Devin blueprint need sepa
 
 Qualify each product in a disposable installation on its target platform.
 From a fresh workspace, run a compiler query and examine its result. A version response proves command dispatch alone.
-The [Linux composition report](reviews/linux-composed-install.md) records the earlier native corpus and its limits.

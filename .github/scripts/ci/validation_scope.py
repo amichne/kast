@@ -55,17 +55,13 @@ DOCUMENTATION_CONSUMER_PATHS = frozenset({
     ".github/scripts/ci/README.md", "README.md", "kotlin/apps/coordinator/README.md",
     "kotlin/apps/coordinator/docs/public-query-contract.md", "docs/development.md",
     "docs/internal/documentation-structure.md", "docs/hosted-read-configuration.md",
-    "docs/static-query-execution.md", "experiments/representation-impact/README.md",
+    "docs/static-query-execution.md",
 })
 
 
 def documentation_input(path: str) -> bool:
     """Reviewed file owners, not a repository-wide Markdown or non-Kotlin exemption."""
-    return (
-        path in DOCUMENTATION_PATHS
-        or path in DOCUMENTATION_CONSUMER_PATHS
-        or (path.startswith("docs/reviews/readability-audit/") and Path(path).suffix in {".md", ".json", ".txt"})
-    )
+    return path in DOCUMENTATION_PATHS or path in DOCUMENTATION_CONSUMER_PATHS
 
 # Use physical paths for classification and logical IDs for tasks and dependencies.
 PROJECTS = parse_projects((ROOT / "gradle/projects.tsv").read_text())

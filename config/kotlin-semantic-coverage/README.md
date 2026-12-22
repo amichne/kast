@@ -47,10 +47,7 @@ The adapter enum declares `ZERO`, `AT_MOST_ONCE`, `EXACTLY_ONCE`, `AT_LEAST_ONCE
 - `upstream/resolver-source-index.tsv` records 1378 upstream resolver source identities and their Git blob identities.
 - `selected-fixtures.tsv` pins six source fixtures and 18 upstream expected artifacts.
 - `inventory-evidence-cases.tsv` records two independently assigned R0 case IDs. The recorded baseline supplies their actual result identities.
-- `compiler-facts.tsv` is a research ledger, not a gate input. A row that cites a JUnit report or a `build/test-results/` directory describes one local run, so it is historical.
 
-The `inputs` gate derives the historical rows from those citations and reports their count.
-It rejects `cases.tsv`, `classifications.tsv`, or `inventory-evidence-cases.tsv` when one of them names a historical fact.
 Current native evidence comes from the `nativeFixtureTest` and `semanticCoverageFixtureTest` reports of the run under review.
 CI retains them in the `ci-source-reports-*` artifact.
 

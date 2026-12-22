@@ -57,7 +57,6 @@ It connects Claude Code, Codex, GitHub Copilot, and Pi to the installed plugin f
 The script runs each query through this same executable.
 For JVM commands, check [the child process conditions](internal/frontend/AGENTS.md?x-slopsentral-claim=child-routing#scope) before assuming process replacement.
 The coordinator and the JVM entry own lowering, defaults, workspace decisions, semantic admission, and presentation.
-Read the [tracer evidence](../docs/reviews/go-frontend-tracer.md) for the measured baseline.
 
 ## Rules
 

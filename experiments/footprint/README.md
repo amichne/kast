@@ -24,7 +24,7 @@ python3 -m unittest discover -s "$bench"
 
 `--candidate` substitutes the two local Control libraries, repeats the installer's class-data sharing training and updates the disposable file inventory. `--host-classes` overlays the classes of HostProgressRecords.kt in the trial's private plugin. Omit either flag to measure the other change alone. The runner records the digests. These trials cannot qualify a release. Neither flag edits the checkout, distribution cache or a user's installation.
 
-When comparing this branch with the released base, use `--commit 8e736a8a82ba4c3b51f92dc10cb67cd85b7ac5ab` on both non-upgrade invocations. The default release lookup uses HEAD and a review branch need not have an installable release. The local classes and libraries must still be built from the branch. For an upgrade, `--commit` names the older release and HEAD must name a published destination. The [preliminary comparisons](../../docs/reviews/development-footprint.md) identify the versions, workloads and trial names.
+When comparing a branch with its released base, use `--commit BASE_SHA` on both non-upgrade invocations. The default release lookup uses HEAD and a review branch need not have an installable release. The local classes and libraries must still be built from the branch. For an upgrade, `--commit` names the older release and HEAD must name a published destination.
 
 ## Workloads
 
