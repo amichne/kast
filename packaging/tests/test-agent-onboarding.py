@@ -1,10 +1,8 @@
-"""Exercise the actual passive hook and its host envelopes outside the plugin root."""
+"""Examine the shipped skill and brief text, and run the configured session hook command."""
 
 from __future__ import annotations
 
-import ast
 import json
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -76,111 +74,22 @@ class AgentOnboardingTest(unittest.TestCase):
         self.assertIn("compilation alone", find)
         self.assertIn("final patch", find)
 
-    def test_codex_receives_bounded_context_with_absolute_paths(self):
-        with tempfile.TemporaryDirectory(prefix="kast context $ literal ") as temporary:
-            workspace = Path(temporary).resolve()
-            result = subprocess.run(
-                [sys.executable, str(PLUGIN / "hooks/session_start.py"), "codex"],
-                input=json.dumps({"cwd": str(workspace)}),
-                cwd=workspace,
-                capture_output=True,
-                text=True,
-                timeout=10,
-                check=False,
-            )
-            self.assertEqual(0, result.returncode, result.stderr)
-            self.assertEqual("", result.stderr)
-            output = json.loads(result.stdout)
-            self.assertEqual(["hookSpecificOutput"], list(output))
-            context = output["hookSpecificOutput"]
-            self.assertEqual("SessionStart", context["hookEventName"])
-            text = context["additionalContext"]
-            self.assertLessEqual(len(text.encode()), 8192)
-            self.assertIn("Use `kind` `class` for interfaces", text)
-            self.assertIn("A missing `directory` returns a complete, empty result", text)
-            for clause in (
-                "Apply the task's source-set and path exclusions before each read batch",
-                "Remove duplicate paths and reuse unchanged source reads",
-                "Keep intermediate results inside it",
-                "Keep requested matches and failures",
-                "Read only the needed section or named example for unfamiliar shapes",
-                "Incomplete results and scope qualifications do not prove absence. Preserve them",
-                "Use `find` with a simple `name`",
-                "Use `source` with its default `ANCHOR`",
-                "Read the bundled Kast skill",
-            ):
-                self.assertIn(clause, text)
-            brief = (PLUGIN / "references/onboarding.md").read_text().rstrip()
-            self.assertTrue(text.startswith(brief + "\nWorkspace: "))
-            self.assertIn(json.dumps(str(PLUGIN / "references/query-examples.json")), text)
-            self.assertIn(json.dumps(str(workspace)), text)
-            self.assertEqual([], list(workspace.iterdir()))
-
-    def test_missing_resource_rejects_without_partial_context(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            plugin = Path(temporary) / "plugin"
-            shutil.copytree(PLUGIN, plugin)
-            (plugin / "references/query-schema.json").unlink()
-            result = subprocess.run(
-                [sys.executable, str(plugin / "hooks/session_start.py"), "codex"],
-                input=json.dumps({"cwd": temporary}),
-                cwd=temporary,
-                capture_output=True,
-                text=True,
-                check=False,
-                timeout=10,
-            )
-            self.assertEqual(1, result.returncode)
-            self.assertEqual("", result.stdout)
-            self.assertEqual(
-                {"stage": "KAST_SESSION_CONTEXT", "outcome": "RESOURCE_REJECTED"},
-                json.loads(result.stderr),
-            )
-
-    def test_malformed_or_relative_workspace_rejects_without_context(self):
-        for event in (
-            "not json",
-            "[]",
-            "{}",
-            '{"cwd":"relative"}',
-            '{"cwd":true}',
-            " " * 65537,
+    def test_brief_keeps_the_rules_for_reads_scope_and_absence(self):
+        text = (PLUGIN / "references/onboarding.md").read_text(encoding="utf-8")
+        for clause in (
+            "Use `kind` `class` for interfaces",
+            "A missing `directory` returns a complete, empty result",
+            "Apply the task's source-set and path exclusions before each read batch",
+            "Remove duplicate paths and reuse unchanged source reads",
+            "Keep intermediate results inside it",
+            "Keep requested matches and failures",
+            "Read only the needed section or named example for unfamiliar shapes",
+            "Incomplete results and scope qualifications do not prove absence. Preserve them",
+            "Use `find` with a simple `name`",
+            "Use `source` with its default `ANCHOR`",
+            "Read the bundled Kast skill",
         ):
-            with self.subTest(event=event[:40]):
-                result = subprocess.run(
-                    [sys.executable, str(PLUGIN / "hooks/session_start.py"), "codex"],
-                    input=event,
-                    capture_output=True,
-                    text=True,
-                    check=False,
-                    timeout=10,
-                )
-                self.assertEqual(1, result.returncode)
-                self.assertEqual("", result.stdout)
-                self.assertEqual("INVALID_EVENT", json.loads(result.stderr)["outcome"])
-
-    def test_oversized_or_linked_resources_reject_without_context(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            plugin = Path(temporary) / "plugin"
-            shutil.copytree(PLUGIN, plugin)
-            brief = plugin / "references/onboarding.md"
-            brief.write_text("a" * 8192)
-            command = [sys.executable, str(plugin / "hooks/session_start.py"), "codex"]
-            event = json.dumps({"cwd": temporary})
-            oversized = subprocess.run(
-                command, input=event, capture_output=True, text=True, check=False, timeout=10
-            )
-            self.assertEqual(1, oversized.returncode)
-            self.assertEqual("", oversized.stdout)
-            self.assertEqual("CONTEXT_TOO_LARGE", json.loads(oversized.stderr)["outcome"])
-            brief.unlink()
-            brief.symlink_to(PLUGIN / "references/onboarding.md")
-            linked = subprocess.run(
-                command, input=event, capture_output=True, text=True, check=False, timeout=10
-            )
-            self.assertEqual(1, linked.returncode)
-            self.assertEqual("", linked.stdout)
-            self.assertEqual("RESOURCE_REJECTED", json.loads(linked.stderr)["outcome"])
+            self.assertIn(clause, text)
 
     def test_manifest_commands_work_with_minimal_host_path(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -222,26 +131,6 @@ class AgentOnboardingTest(unittest.TestCase):
             self.assertEqual(0, result.returncode, result.stderr)
             self.assertEqual({}, json.loads(result.stdout))
             self.assertEqual("", result.stderr)
-
-    def test_retired_hosts_reject_without_context(self):
-        for arguments in (["copilot"], ["pi"], ["pi", str(PLUGIN)], ["codex", str(PLUGIN)]):
-            with self.subTest(arguments=arguments):
-                result = subprocess.run(
-                    [sys.executable, str(PLUGIN / "hooks/session_start.py"), *arguments],
-                    input=json.dumps({"cwd": str(PLUGIN)}),
-                    capture_output=True,
-                    text=True,
-                    check=False,
-                    timeout=10,
-                )
-                self.assertEqual(1, result.returncode)
-                self.assertEqual("", result.stdout)
-                self.assertEqual("INVALID_EVENT", json.loads(result.stderr)["outcome"])
-
-    def test_context_script_uses_python39_syntax_without_runtime_dependencies(self):
-        source = (PLUGIN / "hooks/session_start.py").read_text()
-        ast.parse(source, feature_version=(3, 9))
-        self.assertNotIn("pydantic", source)
 
     def test_agents_use_one_shared_session_command(self):
         hooks = json.loads((PLUGIN / "hooks/hooks.json").read_text())["hooks"]["SessionStart"]

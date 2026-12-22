@@ -53,8 +53,8 @@ class GenerateAgentToolsTaskTest {
         val manifest = Json.parseToJsonElement(Files.readString(plugin.resolve(".codex-plugin/plugin.json"))).jsonObject
         assertEquals("./hooks/hooks.json", manifest.getValue("hooks").jsonPrimitive.content)
         assertTrue("mcpServers" !in manifest)
-        for (path in listOf("hooks/session_start.py", ".mcp.json", "mcp.json")) assertTrue(Files.notExists(plugin.resolve(path)), path)
-        assertTrue(Files.isRegularFile(plugin.resolve("hooks/hooks.json")))
+        for (path in listOf(".mcp.json", "mcp.json")) assertTrue(Files.notExists(plugin.resolve(path)), path)
+        assertEquals(listOf("hooks.json"), plugin.resolve("hooks").toFile().list()?.toList())
         assertTrue(Files.notExists(output.resolve("compositions")))
         for (path in listOf(".github", "plugins/kast/.github")) assertTrue(Files.notExists(output.resolve(path)), path)
     }
