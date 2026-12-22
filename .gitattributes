@@ -32,7 +32,6 @@
 
 # query-projections
 /agent-tools/references/query-topics/** linguist-generated generator=query-projections
-/agent-tools/references/onboarding.md linguist-generated generator=query-projections
 /agent-tools/references/query-examples.json linguist-generated generator=query-projections
 /agent-tools/references/query-row-compatibility.md linguist-generated generator=query-projections
 /agent-tools/references/query-schema.json linguist-generated generator=query-projections
