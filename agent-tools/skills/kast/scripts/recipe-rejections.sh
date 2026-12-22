@@ -38,6 +38,9 @@
 #   refuse PATH_NOT_REPRESENTABLE  (exit 64)
 #   refuse PATH_NOT_SHOWN PATH SHOWN  (exit 64)
 #   refuse REQUEST_TAKES_ONE_FILE  (exit 2)
+#   refuse SCOPE_PATH_ABSENT FLAG PATH  (exit 2)
+#   refuse SCOPE_PATH_NOT_RELATIVE FLAG PATH  (exit 2)
+#   refuse SCOPE_PATH_OUTSIDE_SOURCE_ROOTS PATH  (exit 2)
 #   refuse SEED_INDEX_INVALID  (exit 2)
 #   refuse SELECTION_INCOMPLETE  (exit 64)
 #   refuse SELECTOR_FILE_UNAVAILABLE  (exit 64)
@@ -219,6 +222,23 @@ refuse() {
         REQUEST_TAKES_ONE_FILE)
             [ "$#" -eq 1 ] || rejection_misuse
             printf '%s\n' '{"type":"RECIPE_REJECTED","failure":"REQUEST_TAKES_ONE_FILE"}'
+            exit 2 ;;
+        SCOPE_PATH_ABSENT)
+            [ "$#" -eq 3 ] || rejection_misuse
+            case "$2" in '--in'|'--relation-in') ;; *) rejection_misuse ;; esac
+            [ -n "$3" ] || rejection_misuse
+            printf '%s%s%s%s%s\n' '{"type":"RECIPE_REJECTED","failure":"SCOPE_PATH_ABSENT","flag":' "$(rejection_text "$2")" ',"path":' "$(rejection_text "$3")" ',"recovery":"Pass a path that exists, relative to the workspace root: the directory that holds settings.gradle.kts or settings.gradle."}'
+            exit 2 ;;
+        SCOPE_PATH_NOT_RELATIVE)
+            [ "$#" -eq 3 ] || rejection_misuse
+            case "$2" in '--in'|'--relation-in') ;; *) rejection_misuse ;; esac
+            [ -n "$3" ] || rejection_misuse
+            printf '%s%s%s%s%s\n' '{"type":"RECIPE_REJECTED","failure":"SCOPE_PATH_NOT_RELATIVE","flag":' "$(rejection_text "$2")" ',"path":' "$(rejection_text "$3")" ',"recovery":"Pass a path without .. or empty segments, relative to the workspace root: the directory that holds settings.gradle.kts or settings.gradle."}'
+            exit 2 ;;
+        SCOPE_PATH_OUTSIDE_SOURCE_ROOTS)
+            [ "$#" -eq 2 ] || rejection_misuse
+            [ -n "$2" ] || rejection_misuse
+            printf '%s%s%s\n' '{"type":"RECIPE_REJECTED","failure":"SCOPE_PATH_OUTSIDE_SOURCE_ROOTS","flag":"--in","path":' "$(rejection_text "$2")" ',"recovery":"Omit --in, or pass a path in an imported source root. If the source set is new, stop the Host with kast stop, then repeat the command."}'
             exit 2 ;;
         SEED_INDEX_INVALID)
             [ "$#" -eq 1 ] || rejection_misuse
