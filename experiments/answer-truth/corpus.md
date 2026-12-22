@@ -12,6 +12,7 @@ The table is in order of the evidence that it can give now.
 
 | Instrument | Claim that it supports | Room to improve | State |
 | --- | --- | --- | --- |
+| [Name frequency](name-frequency.md): 18 cases of equal size, and the wide change sets | A complete caller list costs less with Kast, and fewer lists need a check | Cost: lower on 24 of 24 cases for Haiku and Sonnet. With common names, Sonnet with Kast cost 0.24 times source. | Keep as the headline. It needs a second workspace. |
 | [Gate D](README.md#gate-d): find the call that a diff breaks | An affected report makes a review find more defects | Terra alone found 23 and 24 of 44. With the report and the request to check it, 44 of 44. Haiku alone found 39, and 44 with the report. | Keep for Terra. Haiku leaves too little room. Sol has no run on it. |
 | [Compiler oracle](compiler-oracle.md): 676 declarations | Kast answers are correct, and it states when they are complete | 0 wrong answers. Kast declined 2 scoped and 14 unscoped questions. | Keep. It guards correctness without a model. |
 | [Wide change sets](#wide-change-sets): 6 files, 75 functions | An agent finds every caller across a large change | Correctness: little for Haiku. Cost: Haiku with Kast cost 0.43 times source. | Keep to measure cost. Sol has no run on it. |
@@ -45,14 +46,13 @@ Do not use these properties as a reason to admit a task:
 
 ## Next runs
 
-1. **Screen gate D with Sol.** Use `cases/review-http4k-core-d6.json`, which `run` accepts. Run only the `plain`
-   condition on the 44 cases. If Sol misses at least 6, register a paired run in the form of
-   [run d5](gate-d-preregistration-d5.md). If it misses fewer, gate D supports a claim for Terra only.
-   Expect fewer: Haiku missed 5 in [run d6](README.md#gate-d), and at that rate a gain needs at least 53 cases.
-2. **Run the change sets with Sol, in both arms.** Make cost the primary measure, because Haiku showed a lower cost and
-   little room in correctness. Six cases can show a gain only if Kast is better on all six.
-3. **Add a second workspace** ([#1707](https://github.com/amichne/kast/issues/1707)) if step 2 also shows a lower cost. All
-   cases use http4k `core/core`, which was also used to develop Kast.
+1. **Repeat [name frequency](name-frequency.md) on a second workspace** ([#1707](https://github.com/amichne/kast/issues/1707)).
+   Kast cost less on all 24 cases for two models, but all cases use http4k `core/core`, which was also used to develop
+   Kast. A general claim needs this step first.
+2. **Run the name-frequency cases with Sol.** This shows if the saving also occurs in Codex. It needs a renewed sign-in.
+3. **Screen gate D with Sol, at low priority.** Use `cases/review-http4k-core-d6.json`, which `run` accepts, with only the
+   `plain` condition. A paired run needs at least 6 misses in 44 cases. Haiku missed 5 in [run d6](README.md#gate-d), and
+   at that rate a gain needs at least 53 cases. If Sol misses fewer than 6, gate D supports a claim for Terra only.
 
 Use the compiler oracle for each query change. [#1708](https://github.com/amichne/kast/issues/1708) puts it in CI.
 

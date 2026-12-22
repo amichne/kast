@@ -54,3 +54,65 @@ Costs are the list prices that Claude Code reports. A cost ratio is the mean Kas
 
 If agents make few errors, primary 2 cannot reach its limit. Then the result is that the suite has no room to show a
 difference in confidence, and not that the arms are equal.
+
+## Results
+
+The run ended on 22 December 2026 UTC. All 192 sessions gave a result, and none ran again. [`name-frequency.tsv`](name-frequency.tsv)
+records each session. Each session in the Kast arm used Kast.
+
+**Kast cost less on all 24 cases for both models. For Sonnet 5.6, the saving increased with the number of lines that contain
+a name, as registered. For Haiku 5.5, that pattern was not significant.** Neither model reached the limit for misleading lists.
+
+| Registered measure | Haiku 5.5 | Sonnet 5.6 |
+| --- | --- | --- |
+| Primary 1: correlation of text lines and cost ratio, 18 cases | -0.37, p = 0.13: not shown | -0.76, p = 0.0007: holds |
+| Primary 2: cases with fewer misleading lists, Kast against source | 5 against 0, p = 0.063: not shown | 1 against 0, p = 1.0: not shown |
+| Secondary: cases where Kast cost less | 24 of 24, p = 1.2e-7 | 24 of 24, p = 1.2e-7 |
+
+### Cost
+
+The mean cost of one session at list price. The ratio is the geometric mean over the cases.
+
+| Cases | Haiku source | Haiku Kast | Ratio | Sonnet source | Sonnet Kast | Ratio |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Rare names | $0.0075 | $0.0036 | 0.48 | $0.078 | $0.063 | 0.82 |
+| Medium | $0.0152 | $0.0039 | 0.24 | $0.136 | $0.086 | 0.64 |
+| Common names | $0.0193 | $0.0047 | 0.27 | $0.294 | $0.073 | 0.24 |
+| Wide change sets | $0.0174 | $0.0085 | 0.52 | $0.263 | $0.132 | 0.53 |
+
+From rare to common names, the Sonnet source cost increased 3.8 times. The Kast cost stayed between $0.063 and $0.086.
+For Haiku, the saving is already large at medium frequency and does not increase after that.
+
+### Confidence
+
+| Lists | Haiku source | Haiku Kast | Sonnet source | Sonnet Kast |
+| --- | ---: | ---: | ---: | ---: |
+| Exact, and called complete | 365 of 495 | 475 of 495 | 162 of 165 | 165 of 165 |
+| Exact, but not called complete | 47 | 0 | 0 | 0 |
+| Wrong or unreadable, and not called complete | 73 | 19 | 2 | 0 |
+| Wrong, but called complete | 10 | 1 | 1 | 0 |
+
+- With source search, Haiku usually gave a warning when it was wrong. Thus, the difference is not mainly misleading
+  lists. It is the number of lists that a person must check: 24% with source search and 4% with Kast.
+- Sonnet has almost no room to improve on this measure.
+- The one misleading Kast list added three callable references, which the question excludes.
+
+### Checks after the run
+
+These checks were not registered. They do not replace the registered results.
+
+- **Format.** 34 Haiku lists and 2 Sonnet lists were unreadable, frequently because the function name was
+  between the label and the claim. If those lists are read, Haiku has 369 trusted lists with source search and 491 with Kast.
+  Both primary 2 results stay the same.
+- **Compiler builds.** In three source sessions (`common-1`, `wide-http` and `wide-lensSpec`), Sonnet ran Gradle to make its
+  own compiler check. A Java process was also stopped for lack of memory at that time. Without those cases, the pattern holds
+  for Sonnet (-0.73, p = 0.0012), and Kast costs less on 21 of 21.
+- **Prompt cache.** Without the tokens that the cache served, Kast used fewer tokens on 24 of 24 cases for both models.
+- **Second reply.** One Haiku session with Kast (`common-2`) replied twice. The first reply was graded and all of its cost counts.
+
+### Limits
+
+- All cases come from one http4k module, which was also used to develop Kast.
+- Sonnet has one session for each case and arm. Both models ran at low effort in one harness.
+- The six wide change sets were used before, with a different prompt.
+- The questions ask only for callers. They do not show the cost of a complete repair.
