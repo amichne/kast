@@ -205,4 +205,36 @@ difference is likely, and it would show that Sonnet leaves no room on this measu
 
 ### Results of the second run
 
-The run has not started.
+The run ended on 22 December 2026 UTC. All 48 sessions gave a result, and none ran again.
+[`name-frequency-konsist-clear-rules.tsv`](name-frequency-konsist-clear-rules.tsv) records them. No session met the
+configuration conflict or ran a Gradle build.
+
+**No difference in reliability is shown for Sonnet 5.6. Kast cost less again.**
+
+| Registered measure | Result |
+| --- | --- |
+| Primary: cases with fewer lists to check, Kast against source | 5 against 0, p = 0.0625: not shown |
+| Secondary: cases with fewer misleading lists | 3 against 0, p = 0.25 |
+| Secondary: cases where Kast cost less | 23 of 24, p = 0.000003 |
+| Secondary: correlation of text lines and cost ratio, 18 cases | -0.51, p = 0.028 |
+
+| Lists | Source | Kast |
+| --- | ---: | ---: |
+| Exact, and called complete | 167 of 172 | 172 of 172 |
+| Exact, but not called complete | 1 | 0 |
+| Unreadable | 1 | 0 |
+| Wrong, but called complete | 3 | 0 |
+
+The 24 source sessions cost $5.59 and the 24 Kast sessions cost $3.42. The cost ratio was 0.67 for rare names, 0.52 for medium,
+0.56 for common names and 0.76 for whole files.
+
+**The five cases are weaker evidence than their number suggests.** This check was not registered.
+
+- Four of them have the same cause: a function `assertArchitecture` of `KoArchitectureAssertion`. Its callers use
+  `KoArchitectureCreator`, an object that implements the interface by delegation. The key counts those calls for the interface
+  function. The new rule about overrides can also be read to exclude them. Two source lists did so and gave no call, one was
+  exact but not proven, and one had a second line for its label.
+- The other one is a clear error. In `rare-2`, Sonnet gave the calls of one overload to the other and called the list complete.
+
+Without those four functions, only one case differs. Thus, Sonnet leaves almost no room on this measure, and more
+sessions on these cases cannot support a claim about reliability. Use name frequency to claim cost for a capable agent.
