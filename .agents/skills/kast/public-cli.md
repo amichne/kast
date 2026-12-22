@@ -336,10 +336,10 @@ A projected answer retains the original exit status. For exit 4, check the [caus
 
 | Exit | Meaning | Action |
 | --- | --- | --- |
-| 2 | Invalid command, flag, value, or request | Inspect the flag, then correct the call. |
+| 2 | Invalid command, flag, value, or request. A malformed or stale reference, a missing path, or an unknown result | Correct the call, or run the search again for a current reference. |
 | 3 | Workspace root rejected, or a path outside it | Use the trusted workspace root. |
 | 4 | Runtime or workspace preparation failure | Act on the cause code below. |
-| 10 | Semantic rejection or partial result. Every partial answer exits 10 | Report the cause and the gaps. Act on `next_action`. |
+| 10 | A valid request without a complete proof. Every partial answer exits 10 | Report the cause and the gaps. Act on `next_action`. |
 | 11 | Byte limit reached before delivery | Narrow `--fields`, or raise `--max-returned-bytes`. |
 | 124 | Explicit time limit reached | Native work can continue. Do not retry automatically. |
 

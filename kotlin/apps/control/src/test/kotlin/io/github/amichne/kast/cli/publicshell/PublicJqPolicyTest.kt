@@ -141,7 +141,10 @@ class PublicJqPolicyTest {
         val qualified =
             Json.encodeToJsonElement(StatusDocument(operation = "diagnostic.check", status = "PARTIAL")).jsonObject
         val rejected =
-            Json.encodeToJsonElement(StatusDocument(operation = "diagnostic.check", status = "REJECTED")).jsonObject
+            Json.encodeToJsonElement(
+                    StatusDocument(operation = "diagnostic.check", status = "REJECTED", reason = "SCOPE_EMPTY")
+                )
+                .jsonObject
         assertEquals(
             PublicSemanticAnswer.PARTIAL,
             preparePublicReply(io.github.amichne.kast.cli.rpc.ToolRpcReply.Qualified(qualified)).answer,
@@ -241,5 +244,5 @@ private class ScriptedJq(private val captures: List<PublicJqCapture>) : PublicJq
     fun settled() = assertEquals(captures.size, index)
 }
 
-/** The two fields of a reply document that these projection tests read. */
-@Serializable private data class StatusDocument(val operation: String, val status: String)
+/** The fields of a reply document that these projection tests read. */
+@Serializable private data class StatusDocument(val operation: String, val status: String, val reason: String? = null)

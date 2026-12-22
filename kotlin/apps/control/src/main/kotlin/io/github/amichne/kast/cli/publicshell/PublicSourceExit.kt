@@ -13,7 +13,7 @@ internal fun classifySource(facts: SourceClassificationFacts, grant: PublicElaps
         return PublicShellExit.ELAPSED
     return when (facts.status) {
         ReadOutcomeStatus.COMPLETE -> PublicShellExit.COMPLETE
-        ReadOutcomeStatus.REJECTED -> PublicShellExit.SEMANTIC
+        ReadOutcomeStatus.REJECTED -> classifyRejection(facts.rejectionOrigin)
         ReadOutcomeStatus.PARTIAL -> classifySourceProgress(facts.progress)
     }
 }

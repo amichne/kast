@@ -15,6 +15,7 @@ internal sealed interface ProjectSourceEntry {
 
 enum class ProjectSourceFileFailure {
     INVALID_SCOPE,
+    ABSENT,
     UNAVAILABLE,
     LIMIT_EXCEEDED,
 }
