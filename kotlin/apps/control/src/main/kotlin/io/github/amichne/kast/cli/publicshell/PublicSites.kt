@@ -2,6 +2,7 @@ package io.github.amichne.kast.cli.publicshell
 
 import io.github.amichne.kast.cli.rpc.ToolRpcReply
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.CompletenessGap
 
 /** A callable reference such as `::f` names a value, not a call: it only counts unless a caller lists it as a use. */
 internal enum class SitesCallableReferences {
@@ -77,7 +78,7 @@ internal class SitesCollector(tool: SitesTool, private val files: SitesFiles) {
                 is Refinement.Refined -> pages.value
             }
         val read = listing.read
-        val completeness = read.first.completeness(read.evidenceComplete, listing.gap())
+        val completeness = read.first.completeness(read.evidenceComplete, listing.listingGaps())
         return when (val classified = SitesClassification(request, files, pager::line).classify(read.rows)) {
             is Refinement.Rejected -> classified.failure
             is Refinement.Refined -> SitesOutcome.Reported(classified.value.report(completeness, request.accounting))
@@ -107,14 +108,17 @@ internal class SitesCollector(tool: SitesTool, private val files: SitesFiles) {
         }
 }
 
-/** The gap that kept a listing from being complete, named as a completeness gap. */
-private fun CallersListing<*>.gap(): CompletenessGap? =
+/** The gaps that kept a listing from being complete, named as completeness gaps. */
+private fun CallersListing<*>.listingGaps(): List<CompletenessGap> =
     when (this) {
-        is CallersListing.Complete -> null
-        is CallersListing.Incomplete -> gap.completenessGap()
+        is CallersListing.Complete -> emptyList()
+        is CallersListing.Incomplete -> gap.completenessGaps()
     }
 
-private fun SitesPageDocument<*>.completeness(evidenceComplete: Boolean, listing: CompletenessGap?): SitesCompleteness =
+private fun SitesPageDocument<*>.completeness(
+    evidenceComplete: Boolean,
+    listing: List<CompletenessGap>,
+): SitesCompleteness =
     SitesCompleteness.of(
         exhaustive = coverage.exhaustive,
         failures = evidenceSummary?.failureCount?.value,

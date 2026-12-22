@@ -212,8 +212,11 @@ private constructor(
         /** Kast proved every callers row in the requested scope. */
         val COMPLETE = ImpactSeedListing(ReportCompleteness.COMPLETE)
 
-        /** Kast proved the listed rows only; [gap] says why the rest is open. */
-        fun of(gap: CallersGap) = ImpactSeedListing(ReportCompleteness.of(gap), SEED_LISTING_INSTRUCTION)
+        /** Kast proved the listed rows only; the gaps of [completeness] say why the rest is open. */
+        fun of(completeness: ReportCompleteness): ImpactSeedListing {
+            require(!completeness.proven()) { "A partial seed listing names a gap" }
+            return ImpactSeedListing(completeness, SEED_LISTING_INSTRUCTION)
+        }
     }
 }
 

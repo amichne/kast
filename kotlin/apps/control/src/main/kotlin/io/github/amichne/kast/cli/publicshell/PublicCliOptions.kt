@@ -292,12 +292,12 @@ private fun lexOption(
     val name = token.substringBefore('=')
     val flag =
         PublicCliFlag.entries.singleOrNull { it.spelling == name || name == "-h" && it == PublicCliFlag.HELP }
-            ?: return Refinement.Rejected(PublicCliArgumentFailure.UNKNOWN_OPTION)
-    if (!flag.repeated && flag in supplied) return Refinement.Rejected(PublicCliArgumentFailure.DUPLICATE_OPTION)
+            ?: return Refinement.Rejected(PublicCliArgumentFailure.UnknownOption(PublicCliOptionSpelling.of(name)))
+    if (!flag.repeated && flag in supplied) return flag.rejected(PublicCliFlagProblem.DUPLICATE_OPTION)
     if (flag.takesValue) return lexValue(argv, index, flag)
     if ('=' !in token) return Refinement.Refined(LexicalOption(flag, "", 1))
     val inline = token.substringAfter('=')
-    if (flag.inlineValue == null || inline.isEmpty()) return Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
+    if (flag.inlineValue == null || inline.isEmpty()) return flag.invalidValue()
     return Refinement.Refined(LexicalOption(flag, inline, 1))
 }
 
@@ -309,6 +309,6 @@ private fun lexValue(
     val token = argv[index]
     if ('=' in token) return Refinement.Refined(LexicalOption(flag, token.substringAfter('='), 1))
     val value = argv.getOrNull(index + 1)
-    if (value == null || value.startsWith("--")) return Refinement.Rejected(PublicCliArgumentFailure.MISSING_VALUE)
+    if (value == null || value.startsWith("--")) return flag.missingValue()
     return Refinement.Refined(LexicalOption(flag, value, 2))
 }

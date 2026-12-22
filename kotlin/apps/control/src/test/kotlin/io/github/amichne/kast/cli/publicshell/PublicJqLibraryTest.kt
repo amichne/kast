@@ -209,7 +209,7 @@ class PublicJqLibraryTest {
         assertEquals(
             expected(
                 CheckProjection(
-                    CheckCompleteness("PARTIAL", listOf("PARTIAL_REPLY", "NOT_EXHAUSTIVE")),
+                    CheckCompleteness("PARTIAL", listOf("NOT_EXHAUSTIVE", "PARTIAL_REPLY")),
                     coverage = unread,
                     qualification = qualification,
                 )

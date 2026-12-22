@@ -26,7 +26,14 @@ internal sealed interface ReleaseDocumentRead {
 }
 
 internal fun readReleaseDocument(url: String): ReleaseDocumentRead =
-    readReleaseDocumentObserved(url, { System.err.println(managementJson.encodeToString(it)) })
+    readReleaseDocumentObserved(url, { releaseReadNotice(it)?.let(System.err::println) })
+
+/** The stderr line of one release read: a failure names its stage, and a successful read has nothing to report. */
+internal fun releaseReadNotice(observation: ReleaseReadObservation): String? =
+    when (observation) {
+        is ReleaseReadObservation.Read -> null
+        is ReleaseReadObservation.Unavailable -> managementJson.encodeToString<ReleaseReadObservation>(observation)
+    }
 
 internal fun readReleaseDocumentObserved(
     url: String,

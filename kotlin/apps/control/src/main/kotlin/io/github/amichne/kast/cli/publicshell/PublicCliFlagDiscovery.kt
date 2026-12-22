@@ -1,8 +1,6 @@
 package io.github.amichne.kast.cli.publicshell
 
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 
 internal fun flagDescriptor(
@@ -14,22 +12,12 @@ internal fun flagDescriptor(
     if (command == PublicCliCommandId.DIAGNOSTIC_CHECK) return diagnosticFlagDescriptor(flag, input)
     if (command.edits) return describeFlag(flag)
     val schema = QueryFlagSchemas(input).schema(flag)
-    val values =
-        when (flag) {
-            PublicCliFlag.THEN -> CliThen.entries.map { it.spelling }
-            PublicCliFlag.RELATION_SOURCES -> CliRelationSources.entries.map { it.spelling }
-            PublicCliFlag.RELATION_GENERATED -> CliRelationGenerated.entries.map { it.spelling }
-            PublicCliFlag.OUTPUT -> listOf("symbols", "occurrences", "value-paths")
-            PublicCliFlag.TEXT -> listOf("complete", "none")
-            PublicCliFlag.SECTION -> listOf("input", "output", "examples")
-            else -> enumSpellings(schema)
-        }
     return PublicCliFlagDescriptor(
         flag.spelling,
         flag.takesValue,
         flag.repeated,
         schema,
-        values,
+        flag.values().spellings,
         optionalInlineValue = flag.inlineValue,
     )
 }
@@ -129,16 +117,5 @@ private fun describeFlag(flag: PublicCliFlag): PublicCliFlagDescriptor =
         flag.spelling,
         flag.takesValue,
         flag.repeated,
-        valueSpellings =
-            when (flag) {
-                PublicCliFlag.SECTION -> listOf("input", "output", "examples")
-                else -> emptyList()
-            },
+        valueSpellings = flag.values().spellings,
     )
-
-private fun enumSpellings(schema: JsonObject?): List<String> {
-    val values = schema?.get("enum") as? JsonArray ?: (schema?.get("items") as? JsonObject)?.get("enum") as? JsonArray
-    return values.orEmpty().mapNotNull { value ->
-        (value as? JsonPrimitive)?.takeIf { it.isString }?.content?.lowercase()?.replace('_', '-')
-    }
-}

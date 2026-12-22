@@ -10,14 +10,17 @@ import org.junit.jupiter.api.Test
 
 /** `kast workspace wait` is the only command that works and that the command list omits. */
 class PrivateReportTest {
-    private val rejected = Refinement.Rejected(PublicCliArgumentFailure.INVALID_COMMAND)
+    private val rejected = Refinement.Rejected(PublicCliInvocationFailure.INVALID_COMMAND)
 
     @Test
     fun `the query command has no report form`() {
         for (report in PrivateReport.entries) {
             assertEquals(rejected, parsePublicCliArguments(listOf("query", report.word)), report.word)
             assertEquals(rejected, parsePublicCliArguments(listOf("query", report.word, "--ref", "exact:v5:A")))
-            assertEquals(rejected, parsePublicCliArguments(listOf("describe", "query.${report.word}")), report.word)
+            assertEquals(
+                Refinement.Rejected(PublicCliInvocationFailure.INVALID_DESCRIBE_COMMAND),
+                parsePublicCliArguments(listOf("describe", "query.${report.word}")),
+            )
         }
     }
 
@@ -25,7 +28,7 @@ class PrivateReportTest {
     fun `a report has no help, and discovery and the installed help catalog do not name it`() {
         for (report in PrivateReport.entries) {
             assertEquals(
-                Refinement.Rejected(PublicCliArgumentFailure.IRRELEVANT_OPTION),
+                PublicCliFlag.HELP.irrelevant(),
                 parsePublicCliArguments(listOf(PrivateReport.NAMESPACE, report.word, "--help")),
             )
         }

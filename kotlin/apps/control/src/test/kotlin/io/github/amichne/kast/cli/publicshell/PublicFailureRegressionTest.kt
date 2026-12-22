@@ -22,15 +22,14 @@ import org.junit.jupiter.api.Test
 
 class PublicFailureRegressionTest {
     @Test
-    fun `an invalid declaration kind names the exact flag inspection command`() {
+    fun `an invalid declaration kind names the flag and its values`() {
         val receipt = replayAdmission(listOf("query", "--name", "Widget", "--kind", "interface"))
         assertEquals(ReplayAdmissionType.ARGUMENT_REJECTED, receipt.type)
         assertEquals("INVALID_VALUE", receipt.cause)
         assertEquals(2, receipt.exitStatus)
         assertEquals(
-            "kast: INVALID_VALUE. Inspect the flag with kast describe COMMAND --jq " +
-                "'.content.flags[] | select(.name == \"--kind\") | {value_spellings, schema}'; " +
-                "COMMAND is query, source.read, result.read, or diagnostic.check.\n",
+            "kast: INVALID_VALUE. --kind does not accept this value. Accepted: class, constructor, enum-entry, " +
+                "function, property, type-alias.\n",
             receipt.stderr,
         )
         assertEquals(0, receipt.nativeCalls)

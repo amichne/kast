@@ -219,10 +219,10 @@ private fun WorkspaceDemandResult.daemonResult(): DaemonOperationResult =
             DaemonOperationResult.Rejected(DaemonOperationClientRejection.Server(failure.daemonFailure()))
     }
 
-private fun WorkspaceDemandFailure.daemonFailure(): DaemonOperationFailure =
+internal fun WorkspaceDemandFailure.daemonFailure(): DaemonOperationFailure =
     when (this) {
         is WorkspaceDemandFailure.Admission -> DaemonOperationFailure.Preparation(failure)
-        is WorkspaceDemandFailure.Operation -> DaemonOperationFailure.Workspace(id.toString(), cause)
+        is WorkspaceDemandFailure.Operation -> DaemonOperationFailure.Workspace(id.value.toString(), cause)
     }
 
 private fun rejectedDirectConfiguration() =

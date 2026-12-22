@@ -1,5 +1,5 @@
 {
-  "completeness": {"state": "PARTIAL", "gaps": ["PARTIAL_REPLY"], "cause": "CALLBACK_GRAPH_UNPROVEN"},
+  "completeness": {"state": "PARTIAL", "gaps": ["NOT_EXHAUSTIVE", "PARTIAL_REPLY"], "cause": "CALLBACK_GRAPH_UNPROVEN"},
   "callers": [
     {
       "caller": "demo.Steps.run",

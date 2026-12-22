@@ -13,7 +13,7 @@ internal fun impactCommand(
     arguments: LexicalArguments,
     workspace: PublicCliWorkspace,
 ): Refinement<PublicCliCommand, PublicCliArgumentFailure> {
-    val reference = arguments[PublicCliFlag.REF] ?: return Refinement.Rejected(PublicCliArgumentFailure.MISSING_VALUE)
+    val reference = arguments[PublicCliFlag.REF] ?: return PublicCliFlag.REF.missingValue()
     val seed =
         when (val parsed = arguments[PublicCliFlag.SEED]?.let(ImpactSeedIndex::parse)) {
             null -> ImpactSeedIndex.FIRST
