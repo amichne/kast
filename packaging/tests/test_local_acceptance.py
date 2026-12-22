@@ -135,11 +135,9 @@ class LocalAcceptanceTest(unittest.TestCase):
         request, baseline = self.request(), self.root / "baseline"
         events: list[str] = []
 
-        def admit(pin: local.inputs.BaselinePin, target: str, path: Path, build: Path) -> None:
-            self.assertEqual((PIN, "macos-aarch64", baseline), (pin, target, path))
+        def admit(pin: local.inputs.BaselinePin, path: Path) -> None:
+            self.assertEqual((PIN, baseline), (pin, path))
             events.append("admit")
-            for name in ("private-python.tar.gz", "defusedxml.whl"):
-                _ = (build / name).write_bytes(b"pinned")
 
         def execute(*arguments: object) -> acceptance.LocalPartObservation:
             events.append("execute")
@@ -147,8 +145,6 @@ class LocalAcceptanceTest(unittest.TestCase):
                 (
                     request.candidate,
                     baseline,
-                    request.output / "inputs/private-python.tar.gz",
-                    request.output / "inputs/defusedxml.whl",
                     request.output / "evidence",
                     "macos-aarch64",
                     acceptance.Part.FRESH,
@@ -166,13 +162,12 @@ class LocalAcceptanceTest(unittest.TestCase):
             ("LOCAL_SINGLE_TARGET_OBSERVATION", "NOT_ESTABLISHED"),
             (json.loads(encoded)["qualificationStage"], json.loads(encoded)["qualification"]),
         )
-        self.assertFalse((request.output / "inputs").exists())
         with self.assertRaises(local.Rejected) as raised:
             _ = local.run(request, PIN, baseline, admit, execute)
         self.assertEqual(local.Failure.OUTPUT_EXISTS, raised.exception.failure)
 
     def test_rejected_inputs_never_run_the_part(self) -> None:
-        def admit(pin: local.inputs.BaselinePin, target: str, path: Path, build: Path) -> None:
+        def admit(pin: local.inputs.BaselinePin, path: Path) -> None:
             raise local.inputs.Rejected(local.inputs.Failure.BASELINE_REJECTED, "WRONG_PRODUCER")
 
         def execute(*_: object) -> acceptance.LocalPartObservation:
@@ -186,7 +181,7 @@ class LocalAcceptanceTest(unittest.TestCase):
         self.assertFalse((request.output / "observation.json").exists())
 
     def test_a_failed_part_names_its_evidence_and_records_no_observation(self) -> None:
-        def admit(pin: local.inputs.BaselinePin, target: str, path: Path, build: Path) -> None:
+        def admit(pin: local.inputs.BaselinePin, path: Path) -> None:
             pass
 
         def execute(*_: object) -> acceptance.LocalPartObservation:
@@ -202,7 +197,6 @@ class LocalAcceptanceTest(unittest.TestCase):
         self.assertIn("1 processes still run from it", str(raised.exception))
         self.assertIn(str(request.output), str(raised.exception))
         self.assertFalse((request.output / "observation.json").exists())
-        self.assertFalse((request.output / "inputs").exists())
 
 
 if __name__ == "__main__":

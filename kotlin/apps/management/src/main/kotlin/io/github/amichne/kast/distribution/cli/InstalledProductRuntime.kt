@@ -224,31 +224,16 @@ private fun validInstalledRelease(reference: InstalledProductReference, record: 
     }
 }
 
-internal fun installedRepairSelection(root: Path): SelectionAdmission<ResolvedBuildSelection.Product> {
-    val platform =
-        when (val current = ContainerPlatform.current()) {
-            is Refinement.Rejected -> return SelectionAdmission.Rejected(BuildSelectionFailure.PLATFORM_UNAVAILABLE)
-            is Refinement.Refined -> current.value
-        }
-    return when (
-        val selected = InstalledProductSelection.read(ManagementRoot.of(root).management.installation, platform)
-    ) {
-        is Refinement.Rejected -> SelectionAdmission.Rejected(BuildSelectionFailure.ARTIFACT_INVALID)
-        is Refinement.Refined -> {
-            // Local product bytes exist only in their local directory; repair must not seek them remotely.
-            if (selected.value.record.producer is LocalProductProducer)
-                return SelectionAdmission.Rejected(BuildSelectionFailure.LOCAL_ARTIFACT_REQUIRED)
-            val reference = selected.value.reference
-            SelectionAdmission.Admitted(
-                ResolvedBuildSelection.Product(
-                    reference.releaseTag,
-                    selected.value.record,
-                    reference.buildRecordSha256,
-                    reference.policy,
-                    reference.publicVersion,
-                    if (reference.publicVersion == null) reference.sourceRevision else null,
-                )
-            )
-        }
+/** Local product bytes exist only in their local directory; repair must not seek them remotely. */
+internal fun installedProductIsLocal(root: Path): Boolean =
+    when (val platform = ContainerPlatform.current()) {
+        is Refinement.Rejected -> false
+        is Refinement.Refined ->
+            when (
+                val selected =
+                    InstalledProductSelection.read(ManagementRoot.of(root).management.installation, platform.value)
+            ) {
+                is Refinement.Rejected -> false
+                is Refinement.Refined -> selected.value.record.producer is LocalProductProducer
+            }
     }
-}

@@ -1,90 +1,20 @@
 """Offline admission of the existing composed bundle and its qualified runtime ZIP."""
 
 import hashlib
-import json
 import os
-import platform
 import shutil
 import stat
-import sys
-import tarfile
 import zipfile
-from dataclasses import asdict, dataclass
 from pathlib import Path, PurePosixPath
-from typing import Literal
 
 import composed_bundle as bundle
 import managed_release as release
 import runtime_base
-from composition_platform import HostPlatform, host_platform, recorded_platform_line
+from composition_platform import HostPlatform, recorded_platform_line
 from runtime_archive import RuntimeFile, RuntimeLink, RuntimeManifest
 
 MAXIMUM_RUNTIME_BYTES = 8_589_934_592
 MAXIMUM_MANIFEST_BYTES = 16_777_216
-
-
-@dataclass(frozen=True)
-class AdmissionObservation:
-    stage: release.Stage
-    outcome: Literal["STARTED", "COMPLETED", "REJECTED"]
-
-
-def observe(stage: release.Stage, outcome: Literal["STARTED", "COMPLETED", "REJECTED"]) -> None:
-    print(json.dumps(asdict(AdmissionObservation(stage, outcome))), file=sys.stderr, flush=True)
-
-
-@dataclass(frozen=True)
-class RuntimeReceipt:
-    archiveSha256: str
-    manifestSha256: str
-    schemaVersion: int = 1
-
-
-@dataclass(frozen=True)
-class ProductReference:
-    releaseTag: str
-    publicVersion: str | None
-    version: str
-    sourceRevision: str
-    sourceTree: str
-    buildRecordSha256: str
-    target: str
-    bundleSha256: str
-    qualificationSha256: str
-    runtimeRoot: str
-    runtimeArchiveSha256: str
-    runtimeManifestSha256: str
-    policy: str
-    schemaVersion: int = 1
-
-
-@dataclass(frozen=True)
-class AdmittedProduct:
-    selection: release.ProductSelection
-    target: release.ProductTarget
-    record: bytes
-    components: release.AdmittedComposition
-    runtime: Path
-    manifest: RuntimeManifest
-    base: tuple[Path, runtime_base.BaseManifest, runtime_base.Composition] | None = None
-
-    def reference(self, root: Path) -> ProductReference:
-        selected = self.selection
-        return ProductReference(
-            selected.releaseTag,
-            selected.publicVersion,
-            selected.version,
-            selected.record.sourceRevision,
-            selected.record.sourceTree,
-            selected.recordSha256,
-            self.target.target,
-            self.target.bundle.sha256,
-            self.target.qualification.receipt.sha256,
-            str(root.parent / "kast-workspaces/runtimes" / self.target.runtime.sha256),
-            self.target.runtime.sha256,
-            release.file_digest(self.runtime / "manifest.json"),
-            selected.policy,
-        )
 
 
 def runtime_manifest(raw: bytes, version: str, target: HostPlatform) -> RuntimeManifest:
@@ -270,15 +200,10 @@ def extract_runtime(
     return manifest
 
 
-def verify_runtime(root: Path, manifest: RuntimeManifest, *, assembly: str | None = None) -> None:
+def verify_runtime(root: Path, manifest: RuntimeManifest) -> None:
     if root.resolve() != root:
         raise ValueError("runtime root")
     expected = {item.path for item in manifest.files} | {"manifest.json"}
-    if assembly is not None:
-        from immutable_store import PROVENANCE_FILES
-
-        expected.update(("runtime.json", assembly))
-        expected.update(PROVENANCE_FILES)
     actual = {
         path.relative_to(root).as_posix()
         for path in root.rglob("*")
@@ -334,160 +259,6 @@ class BundledAssets:
         return release.DownloadedFile(
             destination, release.file_digest(destination), destination.stat().st_size
         )
-
-
-def stage_product(
-    selected: release.ProductSelection, raw: bytes, directory: Path, source: release.ReleaseSource
-) -> AdmittedProduct | release.Rejected:
-    phase = release.Stage.STAGING
-    observe(phase, "STARTED")
-    target = host_platform(platform.system(), platform.machine())
-    if not isinstance(target, HostPlatform) or (
-        facts := next((item for item in selected.record.targets if item.target == target.value), None)
-    ) is None:
-        return release.Rejected(
-            release.Failure.PLATFORM_UNAVAILABLE, release.Stage.SELECTION, selected.version
-        )
-    try:
-        if directory.resolve() != directory or not directory.is_dir() or any(directory.iterdir()):
-            raise ValueError("owned empty staging required")
-        phase = release.Stage.DOWNLOAD
-        observe(phase, "STARTED")
-        for asset in facts.assets():
-            path = directory / asset.name
-            result = source.download(
-                f"{release.RELEASE_URL}/{selected.releaseTag}/{asset.name}", path, asset.bytes
-            )
-            if isinstance(result, release.TRANSFER_REJECTIONS):
-                observe(phase, "REJECTED")
-                return release.Rejected(
-                    release.Failure.ARTIFACT_INVALID,
-                    phase,
-                    selected.version,
-                    transfer=release.transfer(result),
-                )
-            if (
-                result.path != path
-                or path.is_symlink()
-                or not path.is_file()
-                or path.stat().st_size != asset.bytes
-                or result.sha256 != asset.sha256
-                or result.bytes != asset.bytes
-                or release.file_digest(path) != asset.sha256
-            ):
-                raise ValueError("qualified asset bytes")
-        phase = release.Stage.RECORDS
-        observe(phase, "STARTED")
-        receipt_path = directory / facts.qualification.receipt.name
-        if receipt_path.stat().st_size > 1_048_576:
-            raise ValueError("qualification limit")
-        receipt = release.document(receipt_path.read_bytes())
-        if (
-            not release.mapping(receipt)
-            or receipt.get("qualification") != "COMPLETE"
-            or receipt.get("sourceRevision") != selected.record.sourceRevision
-            or receipt.get("bundleSha256") != facts.bundle.sha256
-        ):
-            raise ValueError("native qualification")
-        if not release.native_receipt_matches(facts, receipt):
-            raise ValueError("qualified runtime")
-        phase = release.Stage.ARCHIVE
-        observe(phase, "STARTED")
-        unpacked = directory / "bundle"
-        unpacked.mkdir()
-        base: tuple[Path, runtime_base.BaseManifest, runtime_base.Composition] | None = None
-        if facts.runtimeBase:
-            composition = runtime_base.Composition(facts.target, facts.runtimeBase)
-            base_root = directory / "base"
-            base_manifest = runtime_base.extract_base(
-                directory / facts.runtimeBase.name, composition, base_root
-            )
-            if base_manifest.donorSha256 != facts.inputs.donorSha256 or not any(
-                item.path == "composition_recipe.py"
-                and item.sha256 == facts.inputs.compositionRecipeSha256
-                for item in base_manifest.recipeInputs
-            ):
-                raise ValueError("base source inputs")
-            base = (base_root, base_manifest, composition)
-            contents = runtime_base.hydrate_bundle(
-                directory / facts.bundle.name, unpacked, composition, base_root, base_manifest
-            )
-        else:
-            extracted = bundle.extract_bundle(
-                directory / facts.bundle.name, unpacked, facts.bundle.sha256
-            )
-            if isinstance(extracted, bundle.BundleRejected):
-                raise ValueError("composed bundle")
-            contents = extracted.source
-        metadata = bundle.read_manifest((contents / "manifest.json").read_bytes())
-        if (
-            isinstance(metadata, bundle.BundleRejected)
-            or metadata.version != selected.version
-            or metadata.platform != target
-            or metadata.sourceDistributionSha256 != facts.inputs.donorSha256
-            or isinstance(bundle.examine_files(contents, metadata.files), bundle.BundleRejected)
-        ):
-            raise ValueError("composed inventory")
-        actual = {
-            path.relative_to(contents).as_posix()
-            for path in contents.rglob("*")
-            if path.is_file() or path.is_symlink()
-        }
-        if (
-            actual != {item.path for item in metadata.files} | {"manifest.json"}
-            or release.file_digest(contents / "composition-manifest.json")
-            != metadata.compositionManifestSha256
-            or release.file_digest(contents / "bootstrap.zip") != metadata.bootstrapArchiveSha256
-        ):
-            raise ValueError("composed identity")
-        components_dir = directory / "components"
-        components_dir.mkdir()
-        phase = release.Stage.CONTRACT
-        observe(phase, "STARTED")
-        components = release.stage_component_archives(
-            release.StableSelection(
-                selected.version, "v" + selected.version, release.StablePolicy.PIN
-            ),
-            metadata.platformBuild.split(".")[0],
-            components_dir,
-            BundledAssets(contents / "assets"),
-            target=target.value,
-        )
-        if isinstance(components, release.Rejected):
-            observe(phase, "REJECTED")
-            return components
-        if (
-            components.identity.buildRevision != selected.record.sourceRevision
-            or components.identity.sourceTree != selected.record.sourceTree
-            or release.file_digest(components.control_root / "share/kast/libexec/kast-management")
-            != facts.qualification.controlSha256
-        ):
-            raise ValueError("qualified Control")
-        runtime_root = directory / "runtime"
-        phase = release.Stage.ARCHIVE
-        observe(phase, "STARTED")
-        manifest = extract_runtime(
-            directory / facts.runtime.name, runtime_root, selected.version, target, base=base
-        )
-        if (
-            manifest.distributionSha256 != facts.inputs.donorSha256
-            or manifest.platformBuild != metadata.platformBuild
-        ):
-            raise ValueError("runtime donor")
-        verify_composed_runtime(contents, metadata, components.host_archive, runtime_root, manifest)
-        observe(release.Stage.STAGING, "COMPLETED")
-        return AdmittedProduct(selected, facts, raw, components, runtime_root, manifest, base)
-    except (
-        OSError,
-        ValueError,
-        KeyError,
-        UnicodeError,
-        RecursionError,
-        zipfile.BadZipFile,
-        tarfile.TarError,
-    ):
-        observe(phase, "REJECTED")
-        return release.Rejected(release.Failure.ARTIFACT_INVALID, phase, selected.version)
 
 
 def verify_composed_runtime(

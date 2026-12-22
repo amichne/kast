@@ -110,10 +110,6 @@ run = "uv run --locked --script control-go/check notices"
 description = "Run a focused Python command in the locked packaging environment"
 run = "uv run --locked --project packaging python"
 
-[product-probe]
-description = "Exercise the local installed product in a disposable macOS environment"
-run = "uv run --locked --project packaging python packaging/internal/verification/local_product_probe.py"
-
 [local-product]
 description = "Manage an isolated installation from a contributor checkout"
 run = "uv run --locked --project packaging python packaging/internal/product/local_product_install.py"

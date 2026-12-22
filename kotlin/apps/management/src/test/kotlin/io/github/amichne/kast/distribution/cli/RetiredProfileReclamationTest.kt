@@ -27,7 +27,7 @@ internal class RetiredProfileReclamationTest : RetiredProfileLockFixture() {
         preparePrivateEndpoints()
         val retired = cleanStop()
         val current = retiredReplacement()
-        val proof = captureWorkspaceRemovals(store) {}.single()
+        val proof = captureRemoval(store, host)
         writeContainerRecord(journal, WorkspaceReclamation(host.workspace.toString(), proof))
         Files.writeString(lock, retired.pid.toString())
         assertProtected(current, retired)

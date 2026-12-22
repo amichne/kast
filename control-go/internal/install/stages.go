@@ -10,8 +10,7 @@ import (
 	"time"
 )
 
-// stageWords name what the engine does, for a reader. Its stages are Stage in managed_release.py and
-// managed_update_contract.py.
+// stageWords name what the engine at bridgePath does, for a reader. Its stages are those of release 0.53.3.
 var stageWords = map[string]string{
 	"STAGING": "Preparing the download", "DOWNLOAD": "Downloading and verifying", "RECORDS": "Checking the release records",
 	"ARCHIVE": "Unpacking", "CONTRACT": "Checking the components", "PREPARATION": "Preparing the runtime",

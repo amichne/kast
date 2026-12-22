@@ -250,7 +250,6 @@ def recognized_roots(home: Path, temporary: Path) -> tuple[HarnessRoot, ...]:
         HarnessRoot(home / ".cache", "kast-exp-home"),
         HarnessRoot(home / ".local/share/kast-local", ""),
         HarnessRoot(temporary, "kast-installed-native-"),
-        HarnessRoot(temporary, "kast-local-installed-"),
         HarnessRoot(private, "kast-local-install-"),
         HarnessRoot(private, "kn -"),
     )

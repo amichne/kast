@@ -87,7 +87,7 @@ type shutdownRequest struct {
 	SchemaVersion    int    `json:"schemaVersion"`
 }
 
-// managementReceipt is ProductManagement in managed_product_installation.py. The Control executable reads its runtime
+// managementReceipt is management.json, ProductManagementReceipt in Kotlin. The Control executable reads its runtime
 // root, and the next upgrade its policy and command digest.
 type managementReceipt struct {
 	InstallationRoot string           `json:"installationRoot"`

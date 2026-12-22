@@ -63,8 +63,7 @@ type baseReference struct {
 	Base          Asset  `json:"base"`
 }
 
-// The runtime store's records. Each is the Python dataclass of the same name, encoded as managed_installation.encoded
-// encodes it, because the JVM and the reset read them.
+// The runtime store's records, encoded by encodedLine. The JVM and the reset read them.
 type (
 	runtimeReceipt struct {
 		ArchiveSHA256  string `json:"archiveSha256"`
@@ -470,8 +469,7 @@ func writeSealed(destination string, data io.Reader, mode os.FileMode) error {
 	return storageFailure(os.Chmod(destination, mode))
 }
 
-// sealDirectories makes every directory beneath root read-only and leaves root private and removable, as
-// managed_product_installation.py does.
+// sealDirectories makes every directory beneath root read-only and leaves root private and removable.
 func sealDirectories(root string) error {
 	var directories []string
 	err := filepath.WalkDir(root, func(path string, entry os.DirEntry, err error) error {
@@ -549,7 +547,7 @@ func invalidRuntime(format string, values ...any) error {
 	return reject(DownloadInvalid, "%s", fmt.Sprintf(format, values...))
 }
 
-// encodedLine is managed_installation.encoded: one compact JSON document and a newline.
+// encodedLine is one compact JSON document and a newline.
 func encodedLine(document any) []byte {
 	raw, err := json.Marshal(document)
 	if err != nil {

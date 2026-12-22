@@ -28,7 +28,11 @@ const (
 )
 
 const (
-	// bridgePath is the engine of an installation that Python installed. It only finishes an upgrade it recorded.
+	// bridgePath is the Python engine inside an installation of release 0.53.3 or earlier. No later build ships it. It
+	// only finishes an upgrade that such a release recorded.
+	//
+	// End date: remove bridgePath, Upgrade.Engine, recoverJournal and stageWords in the first release after 1.0.x. That
+	// release stops upgrading installations of 0.53.3 and earlier.
 	bridgePath    = "share/kast/install-candidate.sh"
 	selectionPath = "share/kast/product-selection.json"
 	buildPath     = "share/kast/build-record.json"
@@ -40,7 +44,7 @@ const (
 type Upgrade struct {
 	Install
 	Temporary string
-	// Engine runs the installed Python engine, which only finishes an upgrade that it recorded. A cancelled context
+	// Engine runs the Python engine of an installation of 0.53.3 or earlier, until bridgePath ends. A cancelled context
 	// asks it to stop; it ends when the engine does.
 	Engine func(ctx context.Context, command, environment []string, out, log io.Writer) (int, error)
 	// Child runs the outgoing build's retirement and the class-data training.
@@ -288,7 +292,7 @@ func (u *Upgrade) perform(ctx context.Context, parsed upgradeOptions) error {
 		return reject(PlatformUnsupported, "Kast is not published for %s", u.Platform)
 	}
 	installation := filepath.Join(root, "installation")
-	// Only the Python engine writes this journal, and only it can finish what the journal records.
+	// Only releases through 0.53.3 write this journal, and only their engine can finish what it records.
 	if present(filepath.Join(root, "recovery", "replacement")) {
 		return u.recoverJournal(ctx, parsed, root)
 	}
@@ -418,7 +422,7 @@ func installedRelease(installation, platform string) (*release, string, error) {
 	return admitted, installed.Policy, err
 }
 
-// installedDocument and plannedDocument are ProductInstalled and ProductPlanned in managed_product_installation.py.
+// installedDocument and plannedDocument are the results of an activation, which the engine at bridgePath also writes.
 type (
 	installedDocument struct {
 		Product    productReference `json:"product"`
@@ -709,7 +713,7 @@ func (u *Upgrade) obtain(ctx context.Context, found *release, quiet bool) (*stor
 	return files, nil
 }
 
-// recoverJournal lets the installed Python engine finish the upgrade that it recorded.
+// recoverJournal lets the installed Python engine finish the upgrade that it recorded. bridgePath names its end date.
 func (u *Upgrade) recoverJournal(ctx context.Context, parsed upgradeOptions, root string) error {
 	installation := filepath.Join(root, "installation")
 	if err := admitPayload(installation); err != nil || !present(filepath.Join(installation, bridgePath)) {

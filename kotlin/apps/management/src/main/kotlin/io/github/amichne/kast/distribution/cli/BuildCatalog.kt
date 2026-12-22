@@ -26,8 +26,6 @@ internal data class MainBuildEntry(
     val promotion: BuildRecordReference,
 )
 
-@Serializable internal data class MainBuildCatalog(val schemaVersion: Int, val builds: List<MainBuildEntry>)
-
 @Serializable internal data class ProductAsset(val name: String, val sha256: String, val bytes: Long)
 
 @Serializable(with = ProductProvenanceSerializer::class) internal sealed interface ProductProvenance
@@ -211,79 +209,27 @@ private fun validComposition(target: ProductTarget): Boolean =
             }
     }
 
-/** A captured discovery snapshot never selects a different entry after platform rejection. */
-internal class AdmittedBuildCatalog
-private constructor(
-    val entries: List<MainBuildEntry>,
-    val products: List<ProductBuildEntry> = emptyList(),
-) {
-    fun selectProduct(request: BuildRequest): SelectionAdmission<ProductBuildEntry> {
-        val matches =
-            when (request) {
-                BuildRequest.Main -> products.take(1)
-                is BuildRequest.Commit -> products.filter { it.mainRevision.startsWith(request.selector.value) }
-                BuildRequest.Repair,
-                BuildRequest.RecordedPolicy,
-                BuildRequest.Stable,
-                is BuildRequest.Version -> return SelectionAdmission.Rejected(BuildSelectionFailure.SELECTOR_INVALID)
-            }
-        return when (matches.size) {
-            0 -> SelectionAdmission.Rejected(BuildSelectionFailure.BINARY_UNAVAILABLE)
-            1 -> SelectionAdmission.Admitted(matches.single())
-            else -> SelectionAdmission.Rejected(BuildSelectionFailure.AMBIGUOUS_COMMIT)
-        }
-    }
-
-    fun select(request: BuildRequest, platform: String): SelectionAdmission<MainBuildEntry> {
-        val matches =
-            when (request) {
-                BuildRequest.Main -> entries.take(1)
-                is BuildRequest.Commit -> entries.filter { it.mainRevision.startsWith(request.selector.value) }
-                BuildRequest.Repair,
-                BuildRequest.RecordedPolicy,
-                BuildRequest.Stable,
-                is BuildRequest.Version -> return SelectionAdmission.Rejected(BuildSelectionFailure.SELECTOR_INVALID)
-            }
-        return when {
-            matches.isEmpty() -> SelectionAdmission.Rejected(BuildSelectionFailure.BINARY_UNAVAILABLE)
-            matches.size != 1 -> SelectionAdmission.Rejected(BuildSelectionFailure.AMBIGUOUS_COMMIT)
-            platform !in matches.single().platformTargets ->
-                SelectionAdmission.Rejected(BuildSelectionFailure.PLATFORM_UNAVAILABLE)
-            else -> SelectionAdmission.Admitted(matches.single())
-        }
-    }
-
+/** A captured discovery snapshot of the complete preview products. */
+internal class AdmittedBuildCatalog private constructor(val products: List<ProductBuildEntry>) {
     companion object {
         fun decode(raw: String): SelectionAdmission<AdmittedBuildCatalog> {
             if (raw.length > MAX_CATALOG_CHARACTERS)
                 return SelectionAdmission.Rejected(BuildSelectionFailure.CATALOG_UNAVAILABLE)
-            val product =
+            val catalog =
                 try {
                     managementJson.decodeFromString<ProductBuildCatalog>(raw)
                 } catch (_: SerializationException) {
-                    null
-                }
-            if (product != null && product.schemaVersion == 2) {
-                val builds = product.builds
-                return if (validProductCatalog(product))
-                    SelectionAdmission.Admitted(AdmittedBuildCatalog(emptyList(), builds))
-                else SelectionAdmission.Rejected(BuildSelectionFailure.CATALOG_UNAVAILABLE)
-            }
-            val document =
-                try {
-                    managementJson.decodeFromString<MainBuildCatalog>(raw)
-                } catch (_: SerializationException) {
                     return SelectionAdmission.Rejected(BuildSelectionFailure.CATALOG_UNAVAILABLE)
                 }
-            val entries = document.builds
-            return if (validCatalog(document)) SelectionAdmission.Admitted(AdmittedBuildCatalog(entries.toList()))
+            return if (validProductCatalog(catalog)) SelectionAdmission.Admitted(AdmittedBuildCatalog(catalog.builds))
             else SelectionAdmission.Rejected(BuildSelectionFailure.CATALOG_UNAVAILABLE)
         }
     }
 }
 
 private fun validProductCatalog(catalog: ProductBuildCatalog): Boolean =
-    catalog.builds.size <= MAX_CATALOG_ENTRIES &&
+    catalog.schemaVersion == 2 &&
+        catalog.builds.size <= MAX_CATALOG_ENTRIES &&
         catalog.builds.map { it.mainRevision }.distinct().size == catalog.builds.size &&
         catalog.builds.all(::validProductEntry)
 
@@ -294,27 +240,8 @@ private fun validProductEntry(entry: ProductBuildEntry): Boolean =
         entry.releaseTag == "developer-v${entry.record.version}" &&
         productDigest(entry.recordSha256)
 
-private fun validEntry(entry: MainBuildEntry): Boolean =
-    listOf(entry.mainRevision, entry.buildRevision, entry.sourceTree).all {
-        Regex("[0-9a-f]{40}").matches(it) && it != "0".repeat(REVISION_LENGTH)
-    } &&
-        Regex("0\\.0\\.[1-9][0-9]*").matches(entry.version) &&
-        entry.releaseTag == "developer-v${entry.version}" &&
-        entry.platformTargets.isNotEmpty() &&
-        entry.platformTargets.distinct() == entry.platformTargets &&
-        entry.platformTargets.all { Regex("[a-z0-9]+-[a-z0-9]+").matches(it) } &&
-        entry.candidate.name == "candidate.json" &&
-        entry.promotion.name == "promotion.json" &&
-        listOf(entry.candidate, entry.promotion).all { Regex("[0-9a-f]{64}").matches(it.sha256) }
-
 private const val MAX_CATALOG_CHARACTERS = 65_536
 private const val MAX_CATALOG_ENTRIES = 5
 private const val REVISION_LENGTH = 40
 private const val MAX_VERSION_CHARACTERS = 64
 private const val MAX_PRODUCT_ASSET_BYTES = 2_147_483_648L
-
-private fun validCatalog(document: MainBuildCatalog): Boolean =
-    document.schemaVersion == 1 && document.builds.size <= MAX_CATALOG_ENTRIES && validEntries(document.builds)
-
-private fun validEntries(entries: List<MainBuildEntry>): Boolean =
-    entries.map { it.mainRevision }.distinct().size == entries.size && entries.all(::validEntry)

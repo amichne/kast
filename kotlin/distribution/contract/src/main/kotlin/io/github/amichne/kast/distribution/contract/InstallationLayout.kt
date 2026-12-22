@@ -213,12 +213,6 @@ private constructor(
         val replacementRecovery: Path
             get() = recovery.resolve("replacement")
 
-        val installationRecovery: Path
-            get() = recovery.resolve(INSTALLATION_DIRECTORY)
-
-        val productRemoval: Path
-            get() = installationRecovery.resolve("product-removal")
-
         /**
          * The user home that the canonical management root `HOME/.local/share/kast` lies beneath, or null when the
          * management root has fewer than three parents.
@@ -277,16 +271,6 @@ private constructor(
         val ONE_SHOT_OBSERVATION_CAPABILITY: InstallationRelativePath = share("one-shot-observation-v1")
         val SHUTDOWN_CAPABILITY: InstallationRelativePath = share("lifecycle-fence-v1")
         val RESET_CAPABILITY: InstallationRelativePath = share("reset-fence-v1")
-        val MANAGED_INSTALL_CAPABILITY: InstallationRelativePath = share("managed-install-v1")
-        val INSTALL_CANDIDATE: InstallationRelativePath = share("install-candidate.sh")
-        val PRIVATE_PYTHON_INTERPRETER: InstallationRelativePath =
-            InstallationRelativePath.of(
-                SHARE_DIRECTORY,
-                PRODUCT_DIRECTORY,
-                "private-python",
-                BIN_DIRECTORY,
-                "python3.12",
-            )
 
         /** One archive directly beneath `lib`. */
         fun library(fileName: String): InstallationRelativePath =

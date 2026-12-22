@@ -97,10 +97,6 @@ class InstallationLayoutTest {
             "management.recovery" to ("/fixed/home/.local/share/kast/recovery" to root.recovery),
             "management.replacementRecovery" to
                 ("/fixed/home/.local/share/kast/recovery/replacement" to root.replacementRecovery),
-            "management.installationRecovery" to
-                ("/fixed/home/.local/share/kast/recovery/installation" to root.installationRecovery),
-            "management.productRemoval" to
-                ("/fixed/home/.local/share/kast/recovery/installation/product-removal" to root.productRemoval),
             "management.installation" to ("/fixed/home/.local/share/kast/installation" to root.installation),
             "management.userHome" to ("/fixed/home" to checkNotNull(root.userHome)),
         )
@@ -164,9 +160,6 @@ class InstallationLayoutTest {
                 "share/kast/one-shot-observation-v1" to relative.ONE_SHOT_OBSERVATION_CAPABILITY,
                 "share/kast/lifecycle-fence-v1" to relative.SHUTDOWN_CAPABILITY,
                 "share/kast/reset-fence-v1" to relative.RESET_CAPABILITY,
-                "share/kast/managed-install-v1" to relative.MANAGED_INSTALL_CAPABILITY,
-                "share/kast/install-candidate.sh" to relative.INSTALL_CANDIDATE,
-                "share/kast/private-python/bin/python3.12" to relative.PRIVATE_PYTHON_INTERPRETER,
             )
         assertEquals(expected.keys.toList(), expected.values.map(InstallationRelativePath::value))
     }

@@ -24,22 +24,15 @@ from enum import StrEnum
 from functools import cache
 from http.client import HTTPMessage
 from pathlib import Path, PurePosixPath
-from typing import IO, TYPE_CHECKING, Literal, Protocol, TypeGuard, override
+from typing import IO, Literal, Protocol, TypeGuard, override
 
 from composition_platform import LAUNCH_PLATFORM_LINE
-from managed_update_journal import BuildIdentity, PinnedBuild, TrackMain, TrackStable
-
-if TYPE_CHECKING:
-    from managed_product import AdmittedProduct
 
 MAXIMUM_ENTRIES = 16_384
 MAXIMUM_PAYLOAD_BYTES = 1_073_741_824
 MAXIMUM_RECORD_BYTES = 65_536
 PLATFORM = "macos-aarch64"
 REPOSITORY = "amichne/kast"
-CATALOG_URL = f"https://raw.githubusercontent.com/{REPOSITORY}/developer-latest/builds.json"
-# The latest stable release's own mapping. GitHub's API limits unauthenticated reads per address.
-STABLE_URL = f"https://github.com/{REPOSITORY}/releases/latest/download/release-mapping.json"
 RELEASE_URL = f"https://github.com/{REPOSITORY}/releases/download"
 VERSION = re.compile(r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\Z")
 SHA = re.compile(r"[0-9a-f]{40}\Z")
@@ -47,15 +40,10 @@ DIGEST = re.compile(r"[0-9a-f]{64}\Z")
 
 
 class Failure(StrEnum):
-    SELECTORS_CONFLICT = "SELECTORS_CONFLICT"
-    SELECTOR_INVALID = "SELECTOR_INVALID"
-    AMBIGUOUS_COMMIT = "AMBIGUOUS_COMMIT"
     BINARY_UNAVAILABLE = "BINARY_UNAVAILABLE"
     PLATFORM_UNAVAILABLE = "PLATFORM_UNAVAILABLE"
-    CATALOG_UNAVAILABLE = "CATALOG_UNAVAILABLE"
     ARTIFACT_INVALID = "ARTIFACT_INVALID"
     INSTALLER_CONTRACT_UNSUPPORTED = "INSTALLER_CONTRACT_UNSUPPORTED"
-    LOCAL_ARTIFACT_REQUIRED = "LOCAL_ARTIFACT_REQUIRED"
 
 
 class Stage(StrEnum):
@@ -76,11 +64,26 @@ class Rejected:
     reason: Failure
     stage: Stage
     requested: str
-    selectable: tuple[str, ...] = ()
     transfer: TransferRejected | None = None
 
 
-type UpdatePolicy = TrackStable | TrackMain | PinnedBuild
+@dataclass(frozen=True, slots=True)
+class BuildIdentity:
+    """The admitted identity of one component build. Its tag always names its version."""
+
+    releaseTag: str
+    version: str
+    buildRevision: str
+    sourceTree: str
+
+    def __post_init__(self) -> None:
+        if (
+            not VERSION.fullmatch(self.version)
+            or not revision(self.buildRevision)
+            or not revision(self.sourceTree)
+            or self.releaseTag != "v" + self.version
+        ):
+            raise ValueError("build identity")
 
 
 class StablePolicy(StrEnum):
@@ -94,48 +97,6 @@ class StableSelection:
     releaseTag: str
     policy: StablePolicy
     type: Literal["Stable"] = "Stable"
-
-
-@dataclass(frozen=True, slots=True)
-class RecordReference:
-    name: str
-    sha256: str
-
-
-@dataclass(frozen=True, slots=True)
-class MainEntry:
-    mainRevision: str
-    buildRevision: str
-    sourceTree: str
-    releaseTag: str
-    version: str
-    platformTargets: tuple[str, ...]
-    candidate: RecordReference
-    promotion: RecordReference
-
-    def identity(self) -> BuildIdentity:
-        return BuildIdentity(
-            self.releaseTag, self.version, self.buildRevision, self.sourceTree, self.mainRevision
-        )
-
-
-@dataclass(frozen=True, slots=True)
-class MainSelection:
-    identity: BuildIdentity
-    policy: TrackMain | PinnedBuild
-    catalogEntry: MainEntry
-    type: Literal["Main"] = "Main"
-
-    @property
-    def version(self) -> str:
-        return self.identity.version
-
-    @property
-    def releaseTag(self) -> str:
-        return self.identity.releaseTag
-
-
-type Selection = StableSelection | MainSelection
 
 
 @dataclass(frozen=True, slots=True)
@@ -390,73 +351,6 @@ def native_transfer_failure(code: int, status: bytes) -> TransferRejection:
     return TransferRejected(cause, TrustRoots.KEYCHAIN)
 
 
-class LocalReleaseSource:
-    """Transport local product bytes; normal product admission remains authoritative."""
-
-    def __init__(self, directory: Path):
-        self.directory = directory.absolute()
-
-    def path(self, url: str) -> Path | TransferFailure:
-        name = url.rsplit("/", 1)[-1]
-        if not name or name in {".", ".."} or "\\" in name:
-            return TransferFailure.NOT_FOUND
-        parent = self.directory if name == "build-record.json" else self.directory / "payload"
-        path = parent / name
-        if (
-            self.directory.is_symlink()
-            or parent.is_symlink()
-            or not parent.is_dir()
-            or path.is_symlink()
-            or not path.is_file()
-        ):
-            return TransferFailure.NOT_FOUND
-        return path
-
-    def read(self, url: str, limit: int) -> bytes | TransferFailure:
-        try:
-            path = self.path(url)
-            if isinstance(path, TransferFailure):
-                return path
-            with path.open("rb") as stream:
-                raw = stream.read(limit + 1)
-            return raw if len(raw) <= limit else TransferFailure.LIMIT_EXCEEDED
-        except OSError:
-            return TransferFailure.UNAVAILABLE
-
-    def download(self, url: str, destination: Path, limit: int) -> DownloadedFile | TransferFailure:
-        size, digest = 0, hashlib.sha256()
-        try:
-            path = self.path(url)
-            if isinstance(path, TransferFailure):
-                return path
-            with path.open("rb") as stream, destination.open("xb") as output:
-                while block := stream.read(min(65_536, limit - size + 1)):
-                    size += len(block)
-                    if size > limit:
-                        return TransferFailure.LIMIT_EXCEEDED
-                    digest.update(block)
-                    _ = output.write(block)
-            return DownloadedFile(destination, digest.hexdigest(), size)
-        except OSError:
-            return TransferFailure.UNAVAILABLE
-
-    def selection(self) -> ProductSelection | Rejected:
-        raw = self.read("build-record.json", MAXIMUM_RECORD_BYTES)
-        if isinstance(raw, TRANSFER_REJECTIONS):
-            return Rejected(Failure.ARTIFACT_INVALID, Stage.RECORDS, str(self.directory))
-        record = decode_installed_product_record(raw)
-        if isinstance(record, Failure):
-            return Rejected(Failure.ARTIFACT_INVALID, Stage.RECORDS, str(self.directory))
-        return ProductSelection(
-            f"developer-v{record.version}",
-            record,
-            hashlib.sha256(raw).hexdigest(),
-            "PinnedBuild",
-            None,
-            record.sourceRevision,
-        )
-
-
 def mapping(value: object) -> TypeGuard[dict[object, object]]:
     return isinstance(value, dict)
 
@@ -482,10 +376,6 @@ def revision(value: object) -> TypeGuard[str]:
 
 def positive(value: object) -> TypeGuard[int]:
     return type(value) is int and value > 0
-
-
-def bounded_text(value: object) -> TypeGuard[str]:
-    return isinstance(value, str) and 0 < len(value) <= 160
 
 
 PRODUCT_TARGETS = ("linux-x86_64", "macos-aarch64")
@@ -884,330 +774,6 @@ class ProductSelection:
         return self.record.version
 
 
-def parse_product_selection(value: object) -> ProductSelection | Failure:
-    if (
-        not mapping(value)
-        or set(value)
-        != {
-            "type",
-            "releaseTag",
-            "record",
-            "recordSha256",
-            "policy",
-            "publicVersion",
-            "mainRevision",
-        }
-        or value["type"] != "Product"
-    ):
-        return Failure.SELECTOR_INVALID
-    record = parse_installed_product_record(value["record"])
-    tag, digest, policy, public, main = (
-        value[key]
-        for key in ("releaseTag", "recordSha256", "policy", "publicVersion", "mainRevision")
-    )
-    if (
-        isinstance(record, Failure)
-        or not isinstance(tag, str)
-        or not isinstance(digest, str)
-        or not DIGEST.fullmatch(digest)
-        or not isinstance(policy, str)
-        or policy not in ("TrackStable", "TrackMain", "PinnedBuild")
-    ):
-        return Failure.SELECTOR_INVALID
-    if isinstance(record, LocalProductRecord) and (policy != "PinnedBuild" or public is not None):
-        return Failure.SELECTOR_INVALID
-    if public is None:
-        if (
-            tag != f"developer-v{record.version}"
-            or not revision(main)
-            or main != record.sourceRevision
-            or policy == "TrackStable"
-        ):
-            return Failure.SELECTOR_INVALID
-    elif (
-        not isinstance(public, str)
-        or len(public) > 64
-        or not VERSION.fullmatch(public)
-        or tag != f"v{public}"
-        or main is not None
-        or policy == "TrackMain"
-    ):
-        return Failure.SELECTOR_INVALID
-    return ProductSelection(tag, record, digest, policy, public, main)
-
-
-def parse_identity(value: object) -> BuildIdentity | Failure:
-    if not mapping(value) or set(value) != {
-        "releaseTag",
-        "version",
-        "buildRevision",
-        "sourceTree",
-        "mainRevision",
-    }:
-        return Failure.SELECTOR_INVALID
-    tag, version, build, tree, main = (
-        value[key]
-        for key in ("releaseTag", "version", "buildRevision", "sourceTree", "mainRevision")
-    )
-    if (
-        not isinstance(tag, str)
-        or not isinstance(version, str)
-        or not VERSION.fullmatch(version)
-        or len(version) > 64
-        or not revision(build)
-        or not revision(tree)
-    ):
-        return Failure.SELECTOR_INVALID
-    if (main is None and tag == f"v{version}") or (
-        revision(main) and tag == f"developer-v{version}"
-    ):
-        return BuildIdentity(tag, version, build, tree, main)
-    return Failure.SELECTOR_INVALID
-
-
-def parse_entry(value: object) -> MainEntry | Failure:
-    if not mapping(value) or set(value) != {
-        "mainRevision",
-        "buildRevision",
-        "sourceTree",
-        "releaseTag",
-        "version",
-        "platformTargets",
-        "candidate",
-        "promotion",
-    }:
-        return Failure.CATALOG_UNAVAILABLE
-    main, build, tree, tag, version, platforms = (
-        value[key]
-        for key in (
-            "mainRevision",
-            "buildRevision",
-            "sourceTree",
-            "releaseTag",
-            "version",
-            "platformTargets",
-        )
-    )
-    if (
-        not revision(main)
-        or not revision(build)
-        or not revision(tree)
-        or not isinstance(tag, str)
-        or not isinstance(version, str)
-        or not re.fullmatch(r"0\.0\.[1-9][0-9]*", version)
-        or tag != f"developer-v{version}"
-        or not sequence(platforms)
-    ):
-        return Failure.CATALOG_UNAVAILABLE
-    targets: list[str] = []
-    for target in platforms:
-        if (
-            not isinstance(target, str)
-            or not re.fullmatch(r"[a-z0-9]+-[a-z0-9]+", target)
-            or target in targets
-        ):
-            return Failure.CATALOG_UNAVAILABLE
-        targets.append(target)
-    if not targets:
-        return Failure.CATALOG_UNAVAILABLE
-    references: list[RecordReference] = []
-    for key, expected in (("candidate", "candidate.json"), ("promotion", "promotion.json")):
-        record = value[key]
-        if (
-            not mapping(record)
-            or set(record) != {"name", "sha256"}
-            or record["name"] != expected
-            or not isinstance(record["sha256"], str)
-            or not DIGEST.fullmatch(record["sha256"])
-        ):
-            return Failure.CATALOG_UNAVAILABLE
-        references.append(RecordReference(expected, record["sha256"]))
-    return MainEntry(main, build, tree, tag, version, tuple(targets), references[0], references[1])
-
-
-def decode_selection(raw: bytes) -> Selection | ProductSelection | Rejected:
-    if len(raw) > MAXIMUM_RECORD_BYTES:
-        return Rejected(Failure.SELECTOR_INVALID, Stage.SELECTION, "captured selection")
-    try:
-        value = document(raw)
-    except (ValueError, UnicodeError, RecursionError):
-        return Rejected(Failure.SELECTOR_INVALID, Stage.SELECTION, "captured selection")
-    if not mapping(value):
-        return Rejected(Failure.SELECTOR_INVALID, Stage.SELECTION, "captured selection")
-    if value.get("type") == "Product":
-        selected = parse_product_selection(value)
-        return (
-            Rejected(selected, Stage.SELECTION, "captured selection")
-            if isinstance(selected, Failure)
-            else selected
-        )
-    if set(value) == {"type", "version", "releaseTag", "policy"} and value["type"] == "Stable":
-        version, tag, policy = value["version"], value["releaseTag"], value["policy"]
-        if (
-            isinstance(version, str)
-            and len(version) <= 64
-            and VERSION.fullmatch(version)
-            and tag == f"v{version}"
-            and policy in ("TrackStable", "PinnedBuild")
-        ):
-            return StableSelection(version, f"v{version}", StablePolicy(policy))
-    if set(value) == {"type", "identity", "policy", "catalogEntry"} and value["type"] == "Main":
-        identity, entry, policy = (
-            parse_identity(value["identity"]),
-            parse_entry(value["catalogEntry"]),
-            value["policy"],
-        )
-        if (
-            not isinstance(identity, Failure)
-            and not isinstance(entry, Failure)
-            and identity == entry.identity()
-            and mapping(policy)
-        ):
-            if policy == {"type": "TrackMain"}:
-                return MainSelection(identity, TrackMain(), entry)
-            if (
-                set(policy) == {"type", "identity"}
-                and policy["type"] == "PinnedBuild"
-                and parse_identity(policy["identity"]) == identity
-            ):
-                return MainSelection(identity, PinnedBuild(identity), entry)
-    return Rejected(Failure.SELECTOR_INVALID, Stage.SELECTION, "captured selection")
-
-
-def resolve_selection(
-    channel: str | None, version: str | None, commit: str | None, source: ReleaseSource
-) -> Selection | ProductSelection | Rejected:
-    requested = commit or version or channel or "stable"
-    if sum(value is not None for value in (channel, version, commit)) > 1:
-        return Rejected(Failure.SELECTORS_CONFLICT, Stage.SELECTION, requested)
-    if version is not None:
-        return (
-            StableSelection(version, f"v{version}", StablePolicy.PIN)
-            if len(version) <= 64 and VERSION.fullmatch(version)
-            else Rejected(Failure.SELECTOR_INVALID, Stage.SELECTION, requested)
-        )
-    if commit is not None and (
-        len(commit) not in (12, 40) or not re.fullmatch(r"[0-9a-f]+", commit)
-    ):
-        return Rejected(Failure.SELECTOR_INVALID, Stage.SELECTION, requested)
-    if channel not in (None, "stable", "preview"):
-        return Rejected(Failure.SELECTOR_INVALID, Stage.SELECTION, requested)
-    if commit is None and channel != "preview":
-        raw = source.read(STABLE_URL, MAXIMUM_RECORD_BYTES)
-        if isinstance(raw, TRANSFER_REJECTIONS):
-            return Rejected(
-                Failure.CATALOG_UNAVAILABLE, Stage.SELECTION, requested, transfer=transfer(raw)
-            )
-        try:
-            latest = parse_release_mapping(document(raw))
-        except (ValueError, UnicodeError, RecursionError):
-            latest = Failure.ARTIFACT_INVALID
-        if isinstance(latest, Failure):
-            return Rejected(Failure.CATALOG_UNAVAILABLE, Stage.SELECTION, requested)
-        public = latest.publicVersion
-        return StableSelection(public, f"v{public}", StablePolicy.TRACK)
-    raw = source.read(CATALOG_URL, MAXIMUM_RECORD_BYTES)
-    if isinstance(raw, TRANSFER_REJECTIONS):
-        return Rejected(
-            Failure.CATALOG_UNAVAILABLE, Stage.SELECTION, requested, transfer=transfer(raw)
-        )
-    try:
-        parsed = document(raw)
-    except (ValueError, UnicodeError, RecursionError):
-        return Rejected(Failure.CATALOG_UNAVAILABLE, Stage.SELECTION, requested)
-    if (
-        not mapping(parsed)
-        or set(parsed) != {"schemaVersion", "builds"}
-        or type(parsed["schemaVersion"]) is not int
-        or parsed["schemaVersion"] not in (1, 2)
-        or not sequence(parsed["builds"])
-        or len(parsed["builds"]) > 5
-    ):
-        return Rejected(Failure.CATALOG_UNAVAILABLE, Stage.SELECTION, requested)
-    if parsed["schemaVersion"] == 2:
-        products: list[ProductSelection] = []
-        for item in parsed["builds"]:
-            if mapping(item) and set(item) == {
-                "mainRevision",
-                "releaseTag",
-                "record",
-                "recordSha256",
-            }:
-                record = parse_product_record(item["record"])
-                main, tag, digest = item["mainRevision"], item["releaseTag"], item["recordSha256"]
-                if (
-                    isinstance(record, Failure)
-                    or not revision(main)
-                    or main != record.sourceRevision
-                    or not isinstance(tag, str)
-                    or tag != f"developer-v{record.version}"
-                    or not isinstance(digest, str)
-                    or not DIGEST.fullmatch(digest)
-                ):
-                    return Rejected(Failure.CATALOG_UNAVAILABLE, Stage.SELECTION, requested)
-                products.append(
-                    ProductSelection(
-                        tag,
-                        record,
-                        digest,
-                        "TrackMain" if commit is None else "PinnedBuild",
-                        None,
-                        main,
-                    )
-                )
-            else:
-                return Rejected(Failure.CATALOG_UNAVAILABLE, Stage.SELECTION, requested)
-        revisions = [item.mainRevision for item in products]
-        if len(set(revisions)) != len(revisions):
-            return Rejected(Failure.CATALOG_UNAVAILABLE, Stage.SELECTION, requested)
-        matches = (
-            products[:1]
-            if commit is None
-            else [
-                item
-                for item in products
-                if item.mainRevision is not None and item.mainRevision.startswith(commit)
-            ]
-        )
-        if len(matches) > 1:
-            return Rejected(Failure.AMBIGUOUS_COMMIT, Stage.SELECTION, requested)
-        return (
-            matches[0]
-            if matches
-            else Rejected(Failure.BINARY_UNAVAILABLE, Stage.SELECTION, requested)
-        )
-    entries: list[MainEntry] = []
-    for item in parsed["builds"]:
-        admitted = parse_entry(item)
-        if isinstance(admitted, Failure) or any(
-            prior.mainRevision == admitted.mainRevision for prior in entries
-        ):
-            return Rejected(Failure.CATALOG_UNAVAILABLE, Stage.SELECTION, requested)
-        entries.append(admitted)
-    selectable = tuple(entry.mainRevision for entry in entries)
-    matches = (
-        entries[:1]
-        if commit is None
-        else [entry for entry in entries if entry.mainRevision.startswith(commit)]
-    )
-    if len(matches) != 1:
-        return Rejected(
-            Failure.AMBIGUOUS_COMMIT if len(matches) > 1 else Failure.BINARY_UNAVAILABLE,
-            Stage.SELECTION,
-            requested,
-            selectable=selectable,
-        )
-    selected = matches[0]
-    if PLATFORM not in selected.platformTargets:
-        return Rejected(
-            Failure.PLATFORM_UNAVAILABLE, Stage.SELECTION, requested, selectable=selectable
-        )
-    identity = selected.identity()
-    return MainSelection(
-        identity, TrackMain() if commit is None else PinnedBuild(identity), selected
-    )
-
-
 @dataclass(frozen=True, slots=True)
 class HostedContract:
     runtimeProtocolIdentity: str
@@ -1333,19 +899,11 @@ def parse_component(
 @dataclass(frozen=True, slots=True)
 class AdmittedComposition:
     identity: BuildIdentity
-    policy: UpdatePolicy
     control_root: Path
-    control_archive: Path
     host_archive: Path
-    control_record: Path
-    host_record: Path
-    control_digest: str
-    host_digest: str
-    contract: HostedContract
-    integration_digest: str
 
 
-def asset_url(selection: Selection, name: str) -> str:
+def asset_url(selection: StableSelection, name: str) -> str:
     return f"{RELEASE_URL}/{selection.releaseTag}/{name}"
 
 
@@ -1355,7 +913,7 @@ def file_digest(path: Path) -> str:
 
 
 def checked_record(
-    selection: Selection, name: str, directory: Path, source: ReleaseSource
+    selection: StableSelection, name: str, directory: Path, source: ReleaseSource
 ) -> bytes | Failure:
     checksum = source.read(asset_url(selection, name + ".sha256"), 512)
     raw = source.read(asset_url(selection, name), MAXIMUM_RECORD_BYTES)
@@ -1374,7 +932,7 @@ def checked_record(
 
 
 def download_asset(
-    selection: Selection, record: ComponentRecord, directory: Path, source: ReleaseSource
+    selection: StableSelection, record: ComponentRecord, directory: Path, source: ReleaseSource
 ) -> DownloadedFile | Failure:
     checksum = source.read(asset_url(selection, record.artifact_name + ".sha256"), 512)
     if (
@@ -1516,24 +1074,10 @@ def inspect_host(
         return Failure.ARTIFACT_INVALID
 
 
-def integration_digest(control: Path) -> str:
-    directory = control / "share/kast/agent-tools"
-    files = sorted(path for path in directory.rglob("*") if path.is_file())
-    digest = hashlib.sha256()
-    for path in files:
-        digest.update(path.relative_to(directory).as_posix().encode())
-        digest.update(b"\0")
-        digest.update(bytes.fromhex(file_digest(path)))
-    return digest.hexdigest()
-
-
 def inspect_control(
-    control: Path, selection: Selection, record: ComponentRecord, target: str = PLATFORM
+    control: Path, selection: StableSelection, record: ComponentRecord, target: str = PLATFORM
 ) -> BuildIdentity | Failure:
     try:
-        marker = control / "share/kast/managed-install-v1"
-        if not marker.is_file() or marker.read_bytes() != b"1\n":
-            return Failure.INSTALLER_CONTRACT_UNSUPPORTED
         metadata = document((control / "share/kast/ide-host.json").read_bytes())
         if (
             not mapping(metadata)
@@ -1557,10 +1101,7 @@ def inspect_control(
             selection.version,
             record.source_revision,
             build["sourceTree"],
-            selection.identity.mainRevision if isinstance(selection, MainSelection) else None,
         )
-        if isinstance(selection, MainSelection) and selection.identity != identity:
-            return Failure.ARTIFACT_INVALID
         executable = control / "share/kast/libexec/kast-management"
         native_header = (
             b"\xcf\xfa\xed\xfe\x0c\x00\x00\x01"
@@ -1641,192 +1182,6 @@ def native_executables(control: Path) -> list[Path]:
     return found
 
 
-def admit_main_records(
-    selection: MainSelection, source: ReleaseSource, downloaded: tuple[DownloadedFile, ...]
-) -> Failure | Admission:
-    values: list[object] = []
-    for reference in (selection.catalogEntry.candidate, selection.catalogEntry.promotion):
-        raw = source.read(asset_url(selection, reference.name), MAXIMUM_RECORD_BYTES)
-        if (
-            isinstance(raw, TRANSFER_REJECTIONS)
-            or hashlib.sha256(raw).hexdigest() != reference.sha256
-        ):
-            return Failure.ARTIFACT_INVALID
-        try:
-            values.append(document(raw))
-        except (ValueError, UnicodeError, RecursionError):
-            return Failure.ARTIFACT_INVALID
-    candidate, promotion = values
-    if not mapping(candidate) or not mapping(promotion):
-        return Failure.ARTIFACT_INVALID
-    if set(candidate) != {
-        "schemaVersion",
-        "repository",
-        "sourceRevision",
-        "sourceTree",
-        "version",
-        "runId",
-        "runNumber",
-        "runAttempt",
-        "event",
-        "platform",
-        "toolchain",
-        "assets",
-    } or set(promotion) != {
-        "schemaVersion",
-        "repository",
-        "buildRevision",
-        "mergedRevision",
-        "sourceTree",
-        "version",
-        "buildRunId",
-        "buildRunAttempt",
-        "mainRunId",
-        "mainRunAttempt",
-        "candidateSha256",
-    }:
-        return Failure.ARTIFACT_INVALID
-    identity = selection.identity
-    if (
-        type(candidate.get("schemaVersion")) is not int
-        or candidate.get("schemaVersion") != 1
-        or candidate.get("repository") != REPOSITORY
-        or candidate.get("sourceRevision") != identity.buildRevision
-        or candidate.get("sourceTree") != identity.sourceTree
-        or candidate.get("version") != identity.version
-        or candidate.get("platform") != PLATFORM
-    ):
-        return Failure.ARTIFACT_INVALID
-    if (
-        type(promotion.get("schemaVersion")) is not int
-        or promotion.get("schemaVersion") != 1
-        or promotion.get("repository") != REPOSITORY
-        or promotion.get("buildRevision") != identity.buildRevision
-        or promotion.get("mergedRevision") != identity.mainRevision
-        or promotion.get("sourceTree") != identity.sourceTree
-        or promotion.get("version") != identity.version
-        or promotion.get("candidateSha256") != selection.catalogEntry.candidate.sha256
-        or promotion.get("buildRunId") != candidate.get("runId")
-        or promotion.get("buildRunAttempt") != candidate.get("runAttempt")
-    ):
-        return Failure.ARTIFACT_INVALID
-    if (
-        any(not positive(candidate.get(key)) for key in ("runId", "runNumber", "runAttempt"))
-        or any(
-            not positive(promotion.get(key))
-            for key in ("buildRunId", "buildRunAttempt", "mainRunId", "mainRunAttempt")
-        )
-        or candidate.get("event")
-        not in ("pull_request", "merge_group", "push", "workflow_dispatch")
-    ):
-        return Failure.ARTIFACT_INVALID
-    run_number = candidate.get("runNumber")
-    if (
-        not positive(run_number)
-        or run_number > 2_147_483_647
-        or identity.version != f"0.0.{run_number}"
-    ):
-        return Failure.ARTIFACT_INVALID
-    toolchain = candidate.get("toolchain")
-    if (
-        not mapping(toolchain)
-        or set(toolchain) != {"javaVersion", "vendor", "releaseSha256"}
-        or any(not bounded_text(toolchain[key]) for key in ("javaVersion", "vendor"))
-        or not isinstance(toolchain["releaseSha256"], str)
-        or not DIGEST.fullmatch(toolchain["releaseSha256"])
-    ):
-        return Failure.ARTIFACT_INVALID
-    assets = candidate.get("assets")
-    if not sequence(assets) or not 1 <= len(assets) <= 32:
-        return Failure.ARTIFACT_INVALID
-    inventory: dict[str, tuple[str, int]] = {}
-    for asset in assets:
-        if not mapping(asset) or set(asset) != {"name", "sha256", "bytes"}:
-            return Failure.ARTIFACT_INVALID
-        name, digest, size = asset["name"], asset["sha256"], asset["bytes"]
-        if (
-            not isinstance(name, str)
-            or not re.fullmatch(r"[A-Za-z0-9_.-]{1,160}", name)
-            or name in (".", "..")
-            or not isinstance(digest, str)
-            or not DIGEST.fullmatch(digest)
-            or type(size) is not int
-            or not 0 < size <= MAXIMUM_PAYLOAD_BYTES
-            or name in inventory
-        ):
-            return Failure.ARTIFACT_INVALID
-        inventory[name] = (digest, size)
-    version = selection.version
-    hosts = [
-        name
-        for name in inventory
-        if re.fullmatch(rf"kast-ide-hosted-v{re.escape(version)}-idea-[0-9]{{3}}\.zip", name)
-    ]
-    primary = f"kast-ide-hosted-v{version}-idea-{LAUNCH_PLATFORM_LINE.value}.zip"
-    if set(hosts) != {primary}:
-        return Failure.ARTIFACT_INVALID
-    bases = {
-        f"kast-control-v{version}-{PLATFORM}.tar.gz",
-        primary,
-        f"kast-plugin-v{version}.zip",
-        f"kast-marketplace-v{version}.zip",
-        f"kast-control-release-v{version}.json",
-        f"kast-host-release-v{version}.json",
-        f"kast-hosted-catalog-v{version}.json",
-        f"kast-module-knowledge-v{version}.json",
-        f"kast-sbom-v{version}.cdx.json",
-    }
-    if set(inventory) != bases | {name + ".sha256" for name in bases}:
-        return Failure.ARTIFACT_INVALID
-    return (
-        Admission.ADMITTED
-        if all(inventory.get(item.path.name) == (item.sha256, item.bytes) for item in downloaded)
-        else Failure.ARTIFACT_INVALID
-    )
-
-
-def download_composition(
-    selection: Selection | ProductSelection, idea_line: str, directory: Path, source: ReleaseSource
-) -> AdmittedProduct | Rejected:
-    """Never activate a legacy component pair as a complete private-runtime product."""
-    requested = selection.version
-    if (
-        isinstance(selection, ProductSelection)
-        and isinstance(selection.record, LocalProductRecord)
-        and not isinstance(source, LocalReleaseSource)
-    ):
-        # Local product bytes exist only in their local directory; never acquire them remotely.
-        return Rejected(Failure.LOCAL_ARTIFACT_REQUIRED, Stage.SELECTION, requested)
-    if isinstance(selection, MainSelection):
-        return Rejected(Failure.BINARY_UNAVAILABLE, Stage.RECORDS, requested)
-    if isinstance(selection, StableSelection):
-        selected = resolve_product_mapping(selection, source)
-        if isinstance(selected, Rejected):
-            return selected
-        selection = selected
-    raw = source.read(
-        f"{RELEASE_URL}/{selection.releaseTag}/build-record.json", MAXIMUM_RECORD_BYTES
-    )
-    if isinstance(raw, TRANSFER_REJECTIONS):
-        return Rejected(
-            Failure.BINARY_UNAVAILABLE, Stage.RECORDS, requested, transfer=transfer(raw)
-        )
-    if (
-        hashlib.sha256(raw).hexdigest() != selection.recordSha256
-        or (
-            decode_installed_product_record(raw)
-            if isinstance(source, LocalReleaseSource)
-            else decode_product_record(raw)
-        )
-        != selection.record
-    ):
-        return Rejected(Failure.ARTIFACT_INVALID, Stage.RECORDS, requested)
-    # Lazy import preserves the existing self-contained legacy recovery bootstrap.
-    from managed_product import stage_product
-
-    return stage_product(selection, raw, directory, source)
-
-
 def resolve_product_mapping(
     selection: StableSelection, source: ReleaseSource
 ) -> ProductSelection | Rejected:
@@ -1861,7 +1216,7 @@ def resolve_product_mapping(
 
 
 def stage_component_archives(
-    selection: Selection,
+    selection: StableSelection,
     idea_line: str,
     directory: Path,
     source: ReleaseSource,
@@ -1869,20 +1224,8 @@ def stage_component_archives(
     target: str = PLATFORM,
 ) -> AdmittedComposition | Rejected:
     """Legacy component inspection only. This is not complete product admission."""
-    requested = (
-        selection.identity.mainRevision
-        if isinstance(selection, MainSelection)
-        else selection.version
-    )
-    assert requested is not None
-    if (
-        target not in PRODUCT_TARGETS
-        or idea_line != LAUNCH_PLATFORM_LINE.value
-        or (
-            isinstance(selection, MainSelection)
-            and target not in selection.catalogEntry.platformTargets
-        )
-    ):
+    requested = selection.version
+    if target not in PRODUCT_TARGETS or idea_line != LAUNCH_PLATFORM_LINE.value:
         return Rejected(Failure.PLATFORM_UNAVAILABLE, Stage.SELECTION, requested)
     try:
         if (
@@ -1896,7 +1239,6 @@ def stage_component_archives(
         control_name = f"kast-control-v{selection.version}-{target}.tar.gz"
         host_name = f"kast-ide-hosted-v{selection.version}-idea-{idea_line}.zip"
         records: list[ComponentRecord] = []
-        record_paths: list[Path] = []
         for component, archive, line in (
             ("control", control_name, None),
             ("host", host_name, idea_line),
@@ -1909,15 +1251,10 @@ def stage_component_archives(
             if isinstance(parsed, Failure):
                 return Rejected(parsed, Stage.CONTRACT, requested)
             records.append(parsed)
-            record_paths.append(downloads / name)
         control_record, host_record = records
         if (
             control_record.source_revision != host_record.source_revision
             or control_record.contract != host_record.contract
-            or (
-                isinstance(selection, MainSelection)
-                and selection.identity.buildRevision != control_record.source_revision
-            )
         ):
             return Rejected(Failure.ARTIFACT_INVALID, Stage.CONTRACT, requested)
         files: list[DownloadedFile] = []
@@ -1927,19 +1264,6 @@ def stage_component_archives(
                 return Rejected(downloaded, Stage.DOWNLOAD, requested)
             files.append(downloaded)
         control, host = files
-        if isinstance(selection, MainSelection):
-            manifest_paths = (
-                tuple(record_paths)
-                + tuple(downloads / (record.artifact_name + ".sha256") for record in records)
-                + tuple(downloads / (path.name + ".sha256") for path in record_paths)
-            )
-            all_downloads = tuple(files) + tuple(
-                DownloadedFile(path, file_digest(path), path.stat().st_size)
-                for path in manifest_paths
-            )
-            rejected = admit_main_records(selection, source, all_downloads)
-            if isinstance(rejected, Failure):
-                return Rejected(rejected, Stage.RECORDS, requested)
         control_root = directory / "control"
         rejected = extract_control(control.path, control_root)
         if isinstance(rejected, Failure):
@@ -1950,25 +1274,10 @@ def stage_component_archives(
         rejected = inspect_host(host.path, identity, control_record.contract)
         if isinstance(rejected, Failure):
             return Rejected(rejected, Stage.CONTRACT, requested)
-        policy = (
-            selection.policy
-            if isinstance(selection, MainSelection)
-            else TrackStable()
-            if selection.policy is StablePolicy.TRACK
-            else PinnedBuild(identity)
-        )
         return AdmittedComposition(
             identity,
-            policy,
             control_root,
-            control.path,
             host.path,
-            record_paths[0],
-            record_paths[1],
-            control.sha256,
-            host.sha256,
-            control_record.contract,
-            integration_digest(control_root),
         )
     except (OSError, ValueError, UnicodeError, RecursionError):
         return Rejected(Failure.ARTIFACT_INVALID, Stage.STAGING, requested)

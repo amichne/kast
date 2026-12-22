@@ -1,6 +1,6 @@
 """Canonical bootstrap ingress and complete-product acceptance boundaries.
 
-Archive activation and interrupted replacement belong to test-managed-build-record.py;
+Archive activation and interrupted replacement belong to the Go Control tests;
 this suite checks the actual public shell and the native acceptance command contract.
 """
 
@@ -78,7 +78,7 @@ class InstallerEntrypointTest(unittest.TestCase):
                 self.assertEqual([], list((fixture.root / "tmp").iterdir()))
                 fixture.mark_passed()
 
-    def test_acceptance_requires_complete_candidate_baseline_and_private_inputs(self) -> None:
+    def test_acceptance_requires_complete_candidate_and_baseline(self) -> None:
         result = subprocess.run(
             [sys.executable, str(ACCEPTANCE), "--help"],
             capture_output=True,
@@ -90,8 +90,6 @@ class InstallerEntrypointTest(unittest.TestCase):
         for option in (
             "--candidate",
             "--baseline",
-            "--private-python-archive",
-            "--private-dependency",
             "--target",
             "--part",
             "--evidence",
@@ -111,10 +109,6 @@ class InstallerEntrypointTest(unittest.TestCase):
                     str(fixture.root / "absent-candidate"),
                     "--baseline",
                     str(fixture.root / "absent-baseline"),
-                    "--private-python-archive",
-                    str(fixture.root / "absent-python"),
-                    "--private-dependency",
-                    str(fixture.root / "absent-dependency"),
                     "--target",
                     "macos-aarch64",
                     "--part",
@@ -149,10 +143,6 @@ class InstallerEntrypointTest(unittest.TestCase):
                     str(fixture.root / "absent-candidate"),
                     "--baseline",
                     str(fixture.root / "absent-baseline"),
-                    "--private-python-archive",
-                    str(fixture.root / "absent-python"),
-                    "--private-dependency",
-                    str(fixture.root / "absent-dependency"),
                     "--target",
                     "macos-aarch64",
                     "--part",

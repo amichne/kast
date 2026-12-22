@@ -10,7 +10,6 @@ import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 import java.nio.file.StandardOpenOption
-import java.nio.file.attribute.BasicFileAttributes
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -27,26 +26,16 @@ private constructor(
     private val installation: Path,
     private val home: Path,
     private val environment: Map<String, String>,
-    private val manifest: BundledManifest,
     private val execution: LifecycleExecution,
 ) {
     private val shutdownFence: Path
         get() = ManagementRoot.of(root).management.shutdownFence
-
-    private var fenceIdentity: FenceAttributes = FenceAttributes.Rejected
 
     /** Workspace leases, rather than process termination, exclude active managed requests. */
     fun fenceManagedProduct(): Refinement<Unit, ContainerFailure> =
         when (step(LifecycleOperation.STOP_FORCE, LifecycleStage.FENCE, ::fence)) {
             LifecycleEffect.Completed -> Refinement.Refined(Unit)
             is LifecycleEffect.Rejected -> Refinement.Rejected(ContainerFailure.FENCE_REJECTED)
-        }
-
-    /** Managed Host retirement excludes semantic effects through generation leases. */
-    fun retireManagedCoordinator(): Refinement<Unit, ContainerFailure> =
-        when (retireCoordinator()) {
-            LifecycleEffect.Completed -> Refinement.Refined(Unit)
-            is LifecycleEffect.Rejected -> Refinement.Rejected(ContainerFailure.SHUTDOWN_FAILED)
         }
 
     /** The coordinator's retirement, with the failure that names why it did not stop. */
@@ -63,58 +52,6 @@ private constructor(
         )
             return LifecycleEffect.Completed
         return service(LifecycleServiceAction.RETIRE_SEMANTIC)
-    }
-
-    /** Only a committed removal journal may retain a fence created by this uninstall attempt. */
-    fun <T> duringUninstallPreparation(action: () -> T): T {
-        val absent = Files.notExists(shutdownFence, NOFOLLOW_LINKS)
-        return try {
-            action()
-        } finally {
-            if (
-                absent &&
-                    fenceIdentity is FenceAttributes.Read &&
-                    Files.notExists(uninstallJournalPath(root), NOFOLLOW_LINKS)
-            ) {
-                when (val resumed = resume()) {
-                    LifecycleEffect.Completed -> Unit
-                    is LifecycleEffect.Rejected ->
-                        execution.observe(
-                            LifecycleObservation.rejected(
-                                LifecycleOperation.STOP_FORCE,
-                                LifecycleStage.FENCE,
-                                resumed.failure,
-                            )
-                        )
-                }
-            }
-        }
-    }
-
-    fun resume(): LifecycleEffect {
-        val next = readBundledManifest(installation)
-        if (next !is BundledManifestRead.Read || !supportsShutdown(installation, next.manifest))
-            return LifecycleEffect.Rejected(LifecycleFailure.OWNERSHIP_UNPROVEN)
-        if (fenceIdentity == FenceAttributes.Rejected) {
-            when (val admitted = admitExistingFence()) {
-                LifecycleEffect.Completed -> Unit
-                is LifecycleEffect.Rejected -> return admitted
-            }
-        }
-        val path = shutdownFence
-        val current = attributes(path)
-        if (current !is FenceAttributes.Read || current != fenceIdentity)
-            return LifecycleEffect.Rejected(LifecycleFailure.FENCE_REJECTED)
-        when (val admitted = admitExistingFence()) {
-            LifecycleEffect.Completed -> Unit
-            is LifecycleEffect.Rejected -> return admitted
-        }
-        return try {
-            Files.delete(path)
-            LifecycleEffect.Completed
-        } catch (_: Exception) {
-            LifecycleEffect.Rejected(LifecycleFailure.FILESYSTEM_REJECTED)
-        }
     }
 
     private fun step(
@@ -153,7 +90,7 @@ private constructor(
         return admitExistingFence()
     }
 
-    /** A completed installation may resume an exact persisted request without issuing another shutdown. */
+    /** An exact persisted request admits a repeated shutdown; a fence for another installation rejects. */
     private fun admitExistingFence(): LifecycleEffect {
         val path = shutdownFence
         val expected = InstallationShutdownRequest(installation.toString())
@@ -166,13 +103,7 @@ private constructor(
                 return LifecycleEffect.Rejected(LifecycleFailure.FENCE_REJECTED)
             }
         if (document != expected) return LifecycleEffect.Rejected(LifecycleFailure.FENCE_REJECTED)
-        return when (val observed = attributes(path)) {
-            is FenceAttributes.Read -> {
-                fenceIdentity = observed
-                LifecycleEffect.Completed
-            }
-            FenceAttributes.Rejected -> LifecycleEffect.Rejected(LifecycleFailure.FENCE_REJECTED)
-        }
+        return LifecycleEffect.Completed
     }
 
     private fun service(action: LifecycleServiceAction): LifecycleEffect {
@@ -219,28 +150,10 @@ private constructor(
                     !payloadOwned(installation, read.manifest, InstallationLayout.Relative.SERVICE_EXECUTABLE.value)
             )
                 Refinement.Rejected(ContainerFailure.INVALID_RECORD)
-            else
-                Refinement.Refined(
-                    InstallationLifecycle(root, installation, home, environment, read.manifest, execution)
-                )
+            else Refinement.Refined(InstallationLifecycle(root, installation, home, environment, execution))
         }
     }
 }
-
-private sealed interface FenceAttributes {
-    data class Read(val key: Any) : FenceAttributes
-
-    data object Rejected : FenceAttributes
-}
-
-private fun attributes(path: Path): FenceAttributes =
-    try {
-        val value = Files.readAttributes(path, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
-        val key = value.fileKey()
-        if (value.isRegularFile && key != null) FenceAttributes.Read(key) else FenceAttributes.Rejected
-    } catch (_: Exception) {
-        FenceAttributes.Rejected
-    }
 
 private fun supportsShutdown(installation: Path, manifest: BundledManifest): Boolean =
     payloadOwned(installation, manifest, InstallationLayout.Relative.SHUTDOWN_CAPABILITY.value) &&
