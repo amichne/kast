@@ -13,7 +13,7 @@ An index records the absolute paths of Kast's store and Gradle home, which are u
 
 The checkout path is not part of the seed. A session indexes the files of its fresh clone again in any case, and the index for other workspaces holds no project storage. `settings.sh` derives the session's checkout, `/home/user/<repository name>`, from the repository. `produce` prepares the checkout at another path on purpose, so each verification also proves that the seed does not depend on the checkout path.
 
-Keep compatible Gradle transforms and their file modification times intact. A scan can queue zero library files and still leave index updates for the first query. Kast's own build gives newly extracted IntelliJ SDK JARs a [reproducible modification time](../../docs/reviews/workspace-startup.md#reproducible-intellij-libraries). Producers and recipients need matching transform versions. Leave existing caches and checkout timestamps alone so IntelliJ can detect real changes.
+Keep compatible Gradle transforms and their file modification times intact. A scan can queue zero library files and still leave index updates for the first query. Kast's own build gives newly extracted IntelliJ SDK JARs a reproducible modification time. Producers and recipients need matching transform versions. Leave existing caches and checkout timestamps alone so IntelliJ can detect real changes.
 
 If a restore changes the times of cached JARs, import still keeps the library indexes of each JAR whose bytes match the digest that export recorded.
 
@@ -43,8 +43,6 @@ Reusing a model skips the Gradle import that would create generated sources. For
 
 After the first wait at a new path, check the recipient container's `state/log/idea.log`. A successful move logs `kast_gradle_model_relocation outcome=RELOCATED`. Look for `kast_managed_import_reuse outcome=CURRENT` in the same startup to confirm that the Host accepted the model. The `verify` command checks library and JDK index reuse, which can succeed even after a fresh Gradle import.
 
-The [checkout benchmark](../../docs/reviews/relocatable-gradle-index.md) compares all three archive versions on the Kast repository and repeats the comparison with identical generated sources.
-
 ## Publish
 
 `.github/workflows/cloud-seed.yml` runs after each developer release. It seeds the commit of the newest developer build with that build:
@@ -64,7 +62,7 @@ Step 1 starts from the previous seed: the branch's own tag, then the seed of the
 
 Use this option before opening a new worktree when Kast and the Gradle dependencies are already installed. Run it once for the shared store. A running Host can keep serving the original checkout.
 
-In [three trials per condition on Kast](../../docs/reviews/workspace-startup.md#optional-download-for-the-first-checkout), the 433 MB layer took a median 34.175 seconds to download, verify and import. Including that time, the first complete affected report took 116.905 seconds with the index and 201.237 seconds without it. Transfer speed and the set of dependencies affect the saving.
+The index layer for Kast is about 430 MB. It avoids most library indexing before the first answer. Transfer speed and the set of dependencies affect the saving.
 
 Prefer a seed made with the same SDK and Gradle transforms as the checkout. A change to Kast's IntelliJ library extraction code gives Gradle new paths for those JARs. An older seed can still pass import checks and require a one-time library indexing pass.
 

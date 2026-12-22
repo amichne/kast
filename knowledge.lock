@@ -398,7 +398,7 @@
       },
       "key docs/public/docs.json#/navigation/groups": {
         "algorithm": "sha256",
-        "sha256": "9f5530dd4a3cc7704bc7c6b8f8809198cd977c493a369fb2b58fedf5bfd5ea29"
+        "sha256": "aa914fec749de9b29934b114ff8e21ad28c2cc9f089db95671c733aebc6e63b7"
       }
     },
     "source-regions": {
@@ -463,7 +463,7 @@
   "references": {
     "child-routing": {
       "control-go/AGENTS.md#purpose": {
-        "passage": "ae04583a4fe98dca70a1ce1ceb7ca3f8971de97ad28fb9752309c9e09566dee3",
+        "passage": "f165aa71bb9f5b13b87a49c438fb313201f141e8ecd4da661b0ab1ca14995c4e",
         "statement": "06317ffc58f53030fc2fd754b946d097e13aee458e44a0a8f06deded620c8bff"
       }
     },
@@ -479,7 +479,7 @@
     },
     "directory-policy": {
       "control-go/AGENTS.md#purpose": {
-        "passage": "ae04583a4fe98dca70a1ce1ceb7ca3f8971de97ad28fb9752309c9e09566dee3",
+        "passage": "f165aa71bb9f5b13b87a49c438fb313201f141e8ecd4da661b0ab1ca14995c4e",
         "statement": "03e17c35d9375309f3b6c80915349f769af23c85895a1ad1ba321c01d6ee0672"
       }
     },

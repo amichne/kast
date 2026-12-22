@@ -1,7 +1,7 @@
 # Answer-truth suite
 
 This suite asks Kast fixed questions and compares each answer with expected values that never came from Kast.
-The retrieval checks run without a model. [The value plan](../../docs/value-plan.md) defines gates A to D.
+The retrieval checks run without a model. [Cases](#cases) describes gates A, B and D.
 
 Start with [the evaluation corpus](corpus.md). It states what each instrument can show, how to admit a task, and which
 agent studies were removed because source search was sufficient.

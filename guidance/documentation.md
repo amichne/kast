@@ -19,6 +19,7 @@ Read this guide before you write or change repository prose.
 - Use the [glossary](../docs/GLOSSARY.md) as the canonical vocabulary for repository prose. `docs/glossary.json` owns definitions, distinctions, source evidence, and rejected forms.
 - Use each term for its defined concept. Add a source-backed definition before a new domain term becomes shared vocabulary.
 - Preserve code identifiers, commands, UI labels, generated contracts, and attributed quotations. Do not rename a distinct concept because its wording resembles another term.
-- Keep historical reports tied to their recorded revision. Apply terminology changes to current prose within the glossary's declared scope.
+- Keep only current prose. Delete a document when its work ends or its subject leaves the product. Do not archive it.
+- Apply terminology changes within the glossary's declared scope.
 - Edit the JSON source. Regenerate its reader view through [the documentation policy](../docs/internal/documentation-structure.md#glossary-ownership).
 - Keep the README focused on reader value and one default installation path. Put options, lifecycle behavior, and runtime detail in reference documentation.
