@@ -51,13 +51,21 @@ Use `--json` for structured output. `kast find` prints one JSON line per name. A
 
 | Status | Meaning |
 | --- | --- |
-| `0` | The command finished. The answer of an agent command is complete for its scope. |
-| `10` | Kast did not prove the answer complete. Each agent command, including `kast find`, exits `10` for a partial answer. Read [its gaps](/answers#read-completeness-in-json). |
+| `0` | The command finished. The answer of an agent command is complete for its scope. A complete `kast check` exits `0` even when it [finds compiler errors](/diagnostics#inspect-the-result-in-a-script). |
+| `10` | The request was valid, but Kast did not prove the answer complete. Each agent command, including `kast find`, exits `10` for a partial answer. Read [its gaps](/answers#read-completeness-in-json). |
 | `11` | The search finished, but Kast did not deliver or save the rest of the output. |
 | `124` | The `--max-elapsed-ms` or `--wait` budget ran out. Native work may still be running. Avoid automatic retries. |
 | `130`, `143` | Cancelled or terminated. |
 | `64` | An agent command such as `kast callers` cannot answer a valid request, for example because no declaration or more than one declaration matches. Read the reason that it prints. |
-| `1` to `9` | A command, runtime, input, or setup failure, such as invalid arguments (`2`) or a path outside the workspace (`3`). Read the output and stderr. Invalid arguments, including an invalid value of an agent command flag, write a JSON document only with `--json` or `--jq`. |
+| `1` to `9` | A command, runtime, input, or setup failure. Read the output and stderr. |
+
+These statuses name common input and setup failures.
+
+| Status | Cause | Next step |
+| --- | --- | --- |
+| `2` | The arguments are invalid, or the request names something that Kast cannot use: a malformed or stale reference, a missing path, or an unknown or expired result. | Correct the arguments, or run the search again to get a current reference or result. Invalid arguments, including an invalid value of an agent command flag, write a JSON document only with `--json` or `--jq`. |
+| `3` | The path is outside the workspace. | Use a path inside the workspace. |
+| `4` | Kast could not start or prepare the workspace, for example because `GRADLE_USER_HOME` is not valid. | Follow `document.recovery` in the output. |
 
 ## Install and update
 

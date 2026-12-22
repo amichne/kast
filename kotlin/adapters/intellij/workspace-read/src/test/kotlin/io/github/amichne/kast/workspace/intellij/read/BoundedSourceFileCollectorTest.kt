@@ -5,11 +5,13 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
 import io.github.amichne.kast.kernel.WorkUnitLimit
+import java.nio.file.Files
 import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 
 class BoundedSourceFileCollectorTest {
     @Test
@@ -56,6 +58,13 @@ class BoundedSourceFileCollectorTest {
         assertFalse(collector.accept(ProjectSourceEntry.Source(Path.of("/workspace/other/A.kt")), 0))
         assertEquals(Refinement.Rejected(ProjectSourceFileFailure.INVALID_SCOPE), collector.finish())
         assertFalse(collector.accept(source("A.kt"), 0))
+    }
+
+    @Test
+    fun `only the file system proves that an unresolved scope is absent`(@TempDir directory: Path) {
+        val created = Files.createFile(directory.resolve("Created.kt"))
+        assertEquals(ProjectSourceFileFailure.UNAVAILABLE, unresolvedSourceScope(created))
+        assertEquals(ProjectSourceFileFailure.ABSENT, unresolvedSourceScope(directory.resolve("Missing.kt")))
     }
 
     private fun assertLimit(collector: BoundedSourceFileCollector) {

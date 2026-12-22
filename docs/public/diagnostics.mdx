@@ -34,4 +34,8 @@ kast diagnostic check --path checkout/src/main/kotlin --max-diagnostics 50 \
   --jq '{type, coverage: .document.coverage, diagnostics: .document.diagnostics}'
 ```
 
-Keep the [exit status](/reference#exit-status) even if the filter prints output. Kast reads IDEA’s diagnostics without running the Gradle build or tests. For a signature change, also [review calls outside the diff](/review-changes). Swapping two arguments of the same type can compile cleanly.
+Keep the [exit status](/reference#exit-status) even if the filter prints output. Status `0` means that the check is complete. It does not mean that the code has no errors. A complete check that finds compiler errors also exits `0`, so a script must read the findings.
+
+A path that does not exist exits `2` with the reason `SCOPE_PATH_ABSENT`. Correct the path, then run the check again.
+
+Kast reads IDEA’s diagnostics without running the Gradle build or tests. For a signature change, also [review calls outside the diff](/review-changes). Swapping two arguments of the same type can compile cleanly.

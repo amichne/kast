@@ -30,6 +30,7 @@ import io.github.amichne.kast.workspace.intellij.read.IntellijProjectFileClassif
 import io.github.amichne.kast.workspace.intellij.read.IntellijProjectFileIndexClassifier
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadPhase
+import io.github.amichne.kast.workspace.intellij.read.unresolvedSourceScope
 import java.nio.file.Path
 import kotlinx.coroutines.CancellationException
 import org.jetbrains.kotlin.idea.KotlinFileType
@@ -178,7 +179,7 @@ internal fun diagnosticIndexContains(scope: Path, file: Path, admitsFile: (Path)
 private fun admitDiagnosticQueryPath(query: DiagnosticScopeQuery): Refinement<Unit, DiagnosticScopeResolutionFailure> {
     val requested =
         LocalFileSystem.getInstance().findFileByNioFile(query.path)
-            ?: return Refinement.Rejected(DiagnosticScopeResolutionFailure.UNAVAILABLE)
+            ?: return Refinement.Rejected(unresolvedSourceScope(query.path).diagnosticFailure())
     return if (!requested.isValid || requested.canonicalPath?.let(Path::of) != query.path) {
         Refinement.Rejected(DiagnosticScopeResolutionFailure.INVALID_SCOPE)
     } else Refinement.Refined(Unit)

@@ -438,6 +438,7 @@ enum class DiagnosticCheckRejection : DiagnosticCheckFailure {
     WORKSPACE_NOT_READY,
     SCOPE_REJECTED,
     SCOPE_EMPTY,
+    SCOPE_PATH_ABSENT,
     SCOPE_LIMIT_EXCEEDED,
     SCOPE_UNAVAILABLE,
 }

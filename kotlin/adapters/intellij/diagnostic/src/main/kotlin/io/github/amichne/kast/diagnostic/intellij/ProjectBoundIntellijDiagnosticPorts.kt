@@ -18,7 +18,6 @@ import io.github.amichne.kast.workspace.intellij.read.IntellijProjectSourceFiles
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadPhase
 import io.github.amichne.kast.workspace.intellij.read.IntellijSemanticSourceFileAdmission
-import io.github.amichne.kast.workspace.intellij.read.ProjectSourceFileFailure
 import java.nio.file.Path
 
 /** Diagnostic enumeration and K2 reads in the admitted project, with no workspace lookup. */
@@ -90,16 +89,7 @@ private constructor(
                                 ) {
                                     is Refinement.Refined -> result.value
                                     is Refinement.Rejected ->
-                                        return@readAction Refinement.Rejected(
-                                            when (result.failure) {
-                                                ProjectSourceFileFailure.INVALID_SCOPE ->
-                                                    DiagnosticScopeResolutionFailure.INVALID_SCOPE
-                                                ProjectSourceFileFailure.UNAVAILABLE ->
-                                                    DiagnosticScopeResolutionFailure.UNAVAILABLE
-                                                ProjectSourceFileFailure.LIMIT_EXCEEDED ->
-                                                    DiagnosticScopeResolutionFailure.LIMIT_EXCEEDED
-                                            }
-                                        )
+                                        return@readAction Refinement.Rejected(result.failure.diagnosticFailure())
                                 }
                             // A diagnostic scope cannot represent partial enumeration; reject unsupported coverage.
                             if (paths.any { !admits(it) }) {

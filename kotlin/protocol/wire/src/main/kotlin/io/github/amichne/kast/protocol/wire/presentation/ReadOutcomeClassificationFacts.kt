@@ -5,8 +5,11 @@ import io.github.amichne.kast.protocol.contract.QueryInvocationDocument
 import io.github.amichne.kast.protocol.contract.QueryInvocationStop
 import io.github.amichne.kast.protocol.contract.QueryQualifiedProgressDocument
 import io.github.amichne.kast.protocol.contract.QueryResultInterpretationDocument
+import io.github.amichne.kast.protocol.contract.ReadRejectionOrigin
 import io.github.amichne.kast.protocol.contract.SourceQualifiedProgressDocument
+import io.github.amichne.kast.protocol.contract.SourceReadCause
 import io.github.amichne.kast.protocol.contract.SourceReadLimitationDocument
+import io.github.amichne.kast.protocol.contract.rejectionOrigin
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -21,6 +24,8 @@ internal constructor(
     val interpretation: QueryResultInterpretationDocument?,
     val stop: QueryInvocationStop?,
     val progress: QueryQualifiedProgressDocument?,
+    /** Present for every rejection, and only then. */
+    val rejectionOrigin: ReadRejectionOrigin?,
 )
 
 class SourceClassificationFacts
@@ -28,6 +33,8 @@ internal constructor(
     val status: ReadOutcomeStatus,
     val limitations: List<SourceReadLimitationDocument>,
     val progress: SourceQualifiedProgressDocument?,
+    /** Present for every rejection, and only then. */
+    val rejectionOrigin: ReadRejectionOrigin?,
 )
 
 @Serializable
@@ -45,6 +52,7 @@ internal fun queryClassificationFacts(document: JsonObject): QueryClassification
         facts.interpretation,
         facts.invocation?.stop ?: facts.rejection?.invocationStop(),
         facts.qualification?.progress,
+        facts.rejection?.origin(),
     )
 }
 
@@ -55,8 +63,27 @@ internal fun sourceClassificationFacts(document: JsonObject): SourceClassificati
             SourceReadLimitationDocument.entries.singleOrNull { it.name == raw }
                 ?: throw SerializationException("Unknown source read limitation")
         }
-    return SourceClassificationFacts(facts.status, limitations, facts.qualification?.progress)
+    return SourceClassificationFacts(
+        facts.status,
+        limitations,
+        facts.qualification?.progress,
+        facts.reason?.rejectionOrigin(),
+    )
 }
+
+private fun QueryRejectionCliDocument.origin(): ReadRejectionOrigin =
+    when (this) {
+        is QueryRejectionCliDocument.ReferenceRejected -> reason.rejectionOrigin()
+        is QueryRejectionCliDocument.ExecutionRejected -> reason.rejectionOrigin()
+        is QueryRejectionCliDocument.ImpactSourceRejected -> cause.rejectionOrigin()
+        is QueryRejectionCliDocument.DeclaredEffectSetRejected -> cause.rejectionOrigin()
+        is QueryRejectionCliDocument.CompletionUnsupported,
+        is QueryRejectionCliDocument.SourceRejected -> ReadRejectionOrigin.REQUEST
+        is QueryRejectionCliDocument.CompletionUnproven,
+        is QueryRejectionCliDocument.ImpactExecutionRejected,
+        is QueryRejectionCliDocument.ImpactPresentationRejected,
+        QueryRejectionCliDocument.WorkspaceNotReady -> ReadRejectionOrigin.PROOF
+    }
 
 private fun QueryRejectionCliDocument.invocationStop(): QueryInvocationStop? =
     when (this) {
@@ -128,6 +155,7 @@ private data class QueryClassificationDocument(
 private data class SourceClassificationDocument(
     val status: ReadOutcomeStatus,
     val qualification: SourceReadQualificationCliDocument? = null,
+    val reason: SourceReadCause? = null,
 )
 
 private val classificationJson = Json { ignoreUnknownKeys = true }

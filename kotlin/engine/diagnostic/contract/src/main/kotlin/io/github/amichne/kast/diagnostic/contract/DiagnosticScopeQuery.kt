@@ -35,6 +35,8 @@ private constructor(
 enum class DiagnosticScopeResolutionFailure {
     INVALID_SCOPE,
     EMPTY,
+    /** Nothing exists at the requested path. */
+    ABSENT,
     LIMIT_EXCEEDED,
     UNAVAILABLE,
     WORKSPACE_NOT_READY,

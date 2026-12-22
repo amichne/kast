@@ -145,6 +145,7 @@ internal fun DiagnosticCheckRejection.toWireDocument(): DiagnosticCheckRejection
         DiagnosticCheckRejection.WORKSPACE_NOT_READY -> DiagnosticCheckRejectionWireDocument.WORKSPACE_NOT_READY
         DiagnosticCheckRejection.SCOPE_REJECTED -> DiagnosticCheckRejectionWireDocument.SCOPE_REJECTED
         DiagnosticCheckRejection.SCOPE_EMPTY -> DiagnosticCheckRejectionWireDocument.SCOPE_EMPTY
+        DiagnosticCheckRejection.SCOPE_PATH_ABSENT -> DiagnosticCheckRejectionWireDocument.SCOPE_PATH_ABSENT
         DiagnosticCheckRejection.SCOPE_LIMIT_EXCEEDED -> DiagnosticCheckRejectionWireDocument.SCOPE_LIMIT_EXCEEDED
         DiagnosticCheckRejection.SCOPE_UNAVAILABLE -> DiagnosticCheckRejectionWireDocument.SCOPE_UNAVAILABLE
     }
@@ -196,6 +197,7 @@ internal fun DiagnosticCheckRejectionWireDocument.toContract(): DiagnosticCheckR
         DiagnosticCheckRejectionWireDocument.WORKSPACE_NOT_READY -> DiagnosticCheckRejection.WORKSPACE_NOT_READY
         DiagnosticCheckRejectionWireDocument.SCOPE_REJECTED -> DiagnosticCheckRejection.SCOPE_REJECTED
         DiagnosticCheckRejectionWireDocument.SCOPE_EMPTY -> DiagnosticCheckRejection.SCOPE_EMPTY
+        DiagnosticCheckRejectionWireDocument.SCOPE_PATH_ABSENT -> DiagnosticCheckRejection.SCOPE_PATH_ABSENT
         DiagnosticCheckRejectionWireDocument.SCOPE_LIMIT_EXCEEDED -> DiagnosticCheckRejection.SCOPE_LIMIT_EXCEEDED
         DiagnosticCheckRejectionWireDocument.SCOPE_UNAVAILABLE -> DiagnosticCheckRejection.SCOPE_UNAVAILABLE
     }

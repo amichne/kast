@@ -1412,6 +1412,7 @@ listing_rejection() {
 # Only a recognized query rejection can turn a failed inventory into an incomplete answer.
 constructor_rejection() {
     case "$2:$1" in
+        '2:{"type":"REJECTED_DOCUMENT","document":{'*'"status":"REJECTED"'*|\
         '10:{"type":"REJECTED_DOCUMENT","document":{'*'"status":"REJECTED"'*)
             cause=$(listing_rejection "$1")
             case "$cause" in
