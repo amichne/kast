@@ -136,7 +136,7 @@ private constructor(
 
     fun inspection(): List<ConfigurationInspection> = assignments.map(::inspect)
 
-    /** What a person reviews: every setting, and each read limit that a source sets. A default read limit is private. */
+    /** The reviewed list: each setting, and each read limit that a source sets. Default read limits are private. */
     fun reviewedInspection(): List<ConfigurationInspection> =
         assignments
             .filterNot { it.value is ConfigurationValue.ReadLimit && it.source == ConfigurationSource.DEFAULT }

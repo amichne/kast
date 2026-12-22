@@ -151,8 +151,8 @@ class PublicSkillCommandDriftTest {
     /**
      * The arguments that reach the shipped CLI. `kast recipe collect` forwards its flags to `kast query`; `kast recipe
      * call-sites --ref R` and `kast recipe uses --ref R` run a references query with the forwarded relation scope;
-     * `kast recipe callers` runs the private `report callers`; `kast recipe check PATH` runs `kast diagnostic check`. Other
-     * recipes, such as `kast find`, are not CLI parser commands.
+     * `kast recipe callers` runs the private `report callers`; `kast recipe check PATH` runs `kast diagnostic check`.
+     * Other recipes, such as `kast find`, are not CLI parser commands.
      */
     private fun kastArguments(line: String): List<String>? = recipeArguments(asRecipe(line))
 

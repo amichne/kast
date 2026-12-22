@@ -44,14 +44,7 @@ object KastControlMain {
                         if (installation != null) KastPublicCliMain.coordinated(args, installation, environment)
                         runManagement(args)
                     }
-                    NativeControlEntry.QUERY -> {
-                        // A private report reads through the same session as the public query commands.
-                        if (args.firstOrNull() == PrivateReport.NAMESPACE) {
-                            val installation = selectedPublicQueryInstallation(environment)
-                            if (installation != null) KastPublicCliMain.coordinated(args, installation, environment)
-                        }
-                        KastPublicCliMain.main(args)
-                    }
+                    NativeControlEntry.QUERY -> runQuery(args, environment)
                     NativeControlEntry.JQ -> PublicJqWorker.main(args)
                     NativeControlEntry.RETIRED_MCP -> unsupportedEntry()
                     NativeControlEntry.SERVICE -> KastServiceMain.main(args)
@@ -62,6 +55,18 @@ object KastControlMain {
             }
         }
     }
+}
+
+/** A private report reads through the same session as the public query commands. */
+private fun runQuery(
+    args: Array<String>,
+    environment: Map<String, String>,
+) {
+    if (args.firstOrNull() == PrivateReport.NAMESPACE) {
+        val installation = selectedPublicQueryInstallation(environment)
+        if (installation != null) KastPublicCliMain.coordinated(args, installation, environment)
+    }
+    KastPublicCliMain.main(args)
 }
 
 private fun unsupportedEntry(): Nothing {
