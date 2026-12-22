@@ -29,7 +29,7 @@ default = true
 [tool.pyright]
 pythonVersion = "3.12"
 typeCheckingMode = "strict"
-include = ["inventory.py", "test_inventory.py", "test_source_correspondence.py"]
+include = ["inventory.py", "refresh.py", "test_inventory.py", "test_refresh.py", "test_source_correspondence.py"]
 exclude = ["**/fixtures", "**/.venv"]
 reportMatchNotExhaustive = "error"
 reportUnnecessaryTypeIgnoreComment = "error"

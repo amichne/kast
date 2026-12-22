@@ -20,6 +20,16 @@ Remove entries as their findings are resolved. Generating baselines with
 `detektBaseline`, `detektBaselineMain`, or `detektBaselineTest` is an explicit
 debt-policy change, never a routine formatting or CI step.
 
+The baselines are accepted debt, not a release blocker.
+
+- Owner: the repository maintainer. The baseline path names the module that holds each finding.
+- Target: no new entry, and no entry left for code that a change rewrites or deletes.
+  A change that touches a recorded finding resolves it or keeps it unchanged, so each count can only fall.
+- Start with the largest: `app-server`, then `workspace/intellij-read`, `cli` and `query/protocol`.
+
+To count the entries, run `git grep -c '<ID>' -- config/detekt/baselines`.
+Only the aggregate `baseline.xml` files bind `check`. The source-set files repeat nearly all their entries, so do not add the two together.
+
 `kotlin/file-length-baseline.tsv` records repository-relative Kotlin paths and
 their existing line counts, separated by one tab. Blank lines and `#` comments
 are allowed. Paths must be normalized and unique; limits must be canonical
