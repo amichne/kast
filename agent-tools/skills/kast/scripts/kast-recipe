@@ -2838,8 +2838,9 @@ function value_paths(paths, left,    i, path, steps, j, step, line, stop) {
 function affected(root,    changed, i, e, uses, j, list, head, reasons, rejection, deleted, untracked, scripts, removed) {
     reasons = get(get(root, "completeness"), "reasons")
     head = "For each declaration this diff changes (base " str(root, "base") "), the code that uses it and that the diff does not edit."
-    if (!proven(root)) head = head " Not every list is proven complete" (C[reasons] ? ": " joined(reasons) : "") "."
+    if (!proven(root)) head = head " Not every list is proven complete" (C[reasons] ? ", for these reasons:" : ".")
     print head
+    if (!proven(root)) affected_reasons(reasons, get(root, "changed"), get(root, "removed"))
     print affected_summary(get(root, "changed"), get(root, "removed"))
     print ""
     changed = get(root, "changed")
@@ -2878,6 +2879,47 @@ function affected(root,    changed, i, e, uses, j, list, head, reasons, rejectio
     scripts = get(root, "scripts_outside_source_roots")
     if (C[scripts]) print "Kotlin scripts outside every source root, whose declarations no source file can use: " joined(scripts) "."
     if (present(root, "request")) { print ""; print affected_request }
+}
+
+# One line for each kind of reason, in the order the report first names it. The line of a declaration already says why
+# its own list is not proven, so this counts those declarations and spells out only the ones that no such line carries.
+function affected_reasons(reasons, changed, removed,    i, j, e, list, gap, kind, kinds, order, rows, others, on_row, counted) {
+    split("", on_row); split("", rows); split("", others); split("", order)
+    for (i = 1; i <= C[changed]; i++) {
+        e = E[changed, i]
+        if (!proven(e)) { on_row["USES_INCOMPLETE:" str(e, "name") ":" str(e, "file")] = 1; rows["USES_INCOMPLETE"]++ }
+    }
+    for (i = 1; i <= C[removed]; i++) {
+        list = get(get(E[removed, i], "completeness"), "reasons")
+        split("", counted)
+        for (j = 1; j <= C[list]; j++) {
+            gap = V[E[list, j]]
+            on_row[gap] = 1
+            kind = reason_kind(gap)
+            if (!(kind in counted)) { counted[kind] = 1; rows[kind]++ }
+        }
+    }
+    for (i = 1; i <= C[reasons]; i++) {
+        gap = V[E[reasons, i]]
+        kind = reason_kind(gap)
+        if (!(kind in others)) { order[++kinds] = kind; others[kind] = "" }
+        if (gap != kind && !stated_on_row(gap, on_row)) others[kind] = others[kind] (others[kind] == "" ? "" : ", ") substr(gap, length(kind) + 2)
+    }
+    for (i = 1; i <= kinds; i++) {
+        kind = order[i]
+        print "- " kind (others[kind] == "" ? "" : ": " others[kind]) \
+            (rows[kind] ? (others[kind] == "" ? ": " : "; ") plural(rows[kind], "declaration", "declarations") " below" : "") "."
+    }
+}
+
+# The kind of a reason: the code before its first colon.
+function reason_kind(gap) { sub(/:.*/, "", gap); return gap }
+
+# Whether the line of a declaration carries this reason. A use list can add its cause after the name and the file.
+function stated_on_row(gap, on_row,    parts, n) {
+    if (gap in on_row) return 1
+    n = split(gap, parts, ":")
+    return parts[1] == "USES_INCOMPLETE" && n > 3 && ((parts[1] ":" parts[2] ":" parts[3]) in on_row)
 }
 
 # Why a list is not complete, as the end of its line; nothing for a complete list.

@@ -2097,6 +2097,37 @@ class AffectedTest(KastRecipeCase):
             with self.subTest(line=line):
                 self.assertIn(line, result.stdout)
 
+    def test_the_text_reply_groups_the_reasons_of_a_report_by_kind(self) -> None:
+        """A reason that the line of a declaration carries is counted; every other reason keeps its detail."""
+        renamed = json.loads((AFFECTED / "rename.expected.json").read_text())
+        gone = {**renamed["removed"][0], "production": []}
+        still, limit = "REMOVED_STILL_DECLARED", "REMOVED_CHECK_LIMIT"
+        use = {**affected_report()["changed"][0], "completeness": partial("OMISSIONS", reasons=["INCOMPLETE/OMISSIONS"])}
+        removed = [
+            {**gone, "name": "one", "completeness": partial("NOT_EXHAUSTIVE", reasons=[f"{still}:one", f"{limit}:one"])},
+            {**gone, "name": "two", "completeness": partial("NOT_EXHAUSTIVE", reasons=[f"{still}:two"])},
+            # Two removed declarations can share a name; the report then gives their reason once.
+            {**gone, "name": "two", "base_line": 9, "completeness": partial("NOT_EXHAUSTIVE", reasons=[f"{still}:two"])},
+        ]
+        report = affected_report(changed=[use], removed=removed, completeness=partial("OMISSIONS", "NOT_EXHAUSTIVE", reasons=[
+            "REMOVED_CENSUS_UNVERIFIED:src/main/a.kt", f"{still}:one", "UNTRACKED_SOURCES", f"{limit}:one",
+            f"USES_INCOMPLETE:{use['name']}:{use['file']}:INCOMPLETE/OMISSIONS", f"{still}:two",
+            "REMOVED_CENSUS_UNVERIFIED:src/main/b.kt", "USES_INCOMPLETE:other:src/main/c.kt"]))
+        plan = [{"prefix": ["--internal-entrypoint=query", "report", "affected", "--base", "main"], "stdout": json.dumps(report), "status": 10}]
+        result, _ = self.run_recipe(plan, "affected", "--base", "main", text=True)
+        self.assertEqual(10, result.returncode, result.stderr)
+        self.assertIn(
+            " Not every list is proven complete, for these reasons:\n"
+            "- REMOVED_CENSUS_UNVERIFIED: src/main/a.kt, src/main/b.kt.\n"
+            "- REMOVED_STILL_DECLARED: 3 declarations below.\n"
+            "- UNTRACKED_SOURCES.\n"
+            "- REMOVED_CHECK_LIMIT: 1 declaration below.\n"
+            "- USES_INCOMPLETE: other:src/main/c.kt; 1 declaration below.\n"
+            "Summary: ",
+            result.stdout,
+        )
+        self.assertIn(f"Other uses may be left: {still}:one, {limit}:one.\n", result.stdout)
+
     def test_the_text_reply_lists_the_broken_uses_of_each_removed_declaration(self) -> None:
         report = json.loads((AFFECTED / "rename.expected.json").read_text())
         unproven = {**report["removed"][0], "name": "gone", "production": [],
