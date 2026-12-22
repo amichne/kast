@@ -169,7 +169,6 @@ abstract class VerifyControlDistributionTask : DefaultTask() {
             "share/kast/frontend.json",
             "share/kast/jvm-control-v1",
             "share/kast/operation-registry.json",
-            "share/kast/provider-catalog.json",
             "share/kast/configuration-schema.json",
             "share/kast/wire-schema.json",
             "share/kast/ide-host.json",

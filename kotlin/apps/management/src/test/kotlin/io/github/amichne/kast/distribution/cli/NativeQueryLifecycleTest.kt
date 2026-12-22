@@ -15,13 +15,11 @@ class NativeQueryLifecycleTest {
     @Test
     fun `unified image admits only recorded client modes`(@TempDir temporary: Path) {
         val fixture = fixture(temporary, "share/kast/libexec/kast-management")
-        for (entry in listOf("query", "mcp")) {
-            val observed =
-                fixture.snapshot.copy(
-                    arguments = listOf("-Duser.home=/selected", "-Xmx256m", "--internal-entrypoint=$entry")
-                )
-            assertInstanceOf(ShutdownProcessAdmission.Owned::class.java, fixture.admit(observed))
-        }
+        val clientEntry =
+            fixture.snapshot.copy(
+                arguments = listOf("-Duser.home=/selected", "-Xmx256m", "--internal-entrypoint=query")
+            )
+        assertInstanceOf(ShutdownProcessAdmission.Owned::class.java, fixture.admit(clientEntry))
         val publicQuery = fixture.snapshot.copy(arguments = listOf("query", "--name", "StringFeed"))
         assertInstanceOf(ShutdownProcessAdmission.Owned::class.java, fixture.admit(publicQuery))
         for (arguments in
@@ -32,7 +30,7 @@ class NativeQueryLifecycleTest {
                 listOf("--internal-entrypoint=service"),
                 listOf("--internal-entrypoint=daemon"),
                 listOf("--internal-entrypoint=unknown"),
-                listOf("query", "--internal-entrypoint=mcp"),
+                listOf("query", "--internal-entrypoint=query"),
             )) assertEquals(
             ShutdownProcessAdmission.Rejected,
             fixture.admit(fixture.snapshot.copy(arguments = arguments)),
@@ -193,7 +191,7 @@ class NativeQueryLifecycleTest {
     }
 
     @Test
-    fun `JVM MCP RPC and public worker admission remains manifest qualified`(@TempDir temporary: Path) {
+    fun `JVM public worker admission remains manifest qualified`(@TempDir temporary: Path) {
         val fixture = fixture(temporary)
         val jar = fixture.installation.resolve("lib/kast.jar")
         Files.createDirectories(jar.parent)
@@ -203,15 +201,13 @@ class NativeQueryLifecycleTest {
                 payloadFiles =
                     fixture.manifest.payloadFiles + BundledPayload("lib/kast.jar", "sha256:${sha256(jar)}", 420)
             )
-        for (main in listOf("mcp.KastMcpMain", "publicshell.KastPublicCliMain")) {
-            val snapshot =
-                fixture.snapshot.copy(
-                    command = "/fixture/bin/java",
-                    arguments = listOf("-cp", jar.toString(), "io.github.amichne.kast.cli.$main"),
-                )
-            assertInstanceOf(ShutdownProcessAdmission.Owned::class.java, fixture.admit(snapshot, manifest))
-            assertEquals(ShutdownProcessAdmission.Rejected, fixture.admit(snapshot))
-        }
+        val snapshot =
+            fixture.snapshot.copy(
+                command = "/fixture/bin/java",
+                arguments = listOf("-cp", jar.toString(), "io.github.amichne.kast.cli.publicshell.KastPublicCliMain"),
+            )
+        assertInstanceOf(ShutdownProcessAdmission.Owned::class.java, fixture.admit(snapshot, manifest))
+        assertEquals(ShutdownProcessAdmission.Rejected, fixture.admit(snapshot))
     }
 
     @Test

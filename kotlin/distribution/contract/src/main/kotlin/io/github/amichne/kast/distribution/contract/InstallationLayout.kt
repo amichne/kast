@@ -162,9 +162,6 @@ private constructor(
         val buildRecord: Path
             get() = Relative.BUILD_RECORD.under(root)
 
-        val providerCatalog: Path
-            get() = Relative.PROVIDER_CATALOG.under(root)
-
         val managementExecutable: Path
             get() = Relative.MANAGEMENT_EXECUTABLE.under(root)
 
@@ -261,7 +258,6 @@ private constructor(
         val SHARE: InstallationRelativePath = InstallationRelativePath.of(SHARE_DIRECTORY, PRODUCT_DIRECTORY)
         val PRODUCT_SELECTION: InstallationRelativePath = share("product-selection.json")
         val BUILD_RECORD: InstallationRelativePath = share("build-record.json")
-        val PROVIDER_CATALOG: InstallationRelativePath = share("provider-catalog.json")
         val AGENT_TOOLS: InstallationRelativePath = share(AGENT_TOOLS_DIRECTORY)
 
         /** The bundled CLI skill the agent tools deliver. */
