@@ -104,6 +104,15 @@
       "$ref": "#/$defs/REQUEST_TAKES_ONE_FILE"
     },
     {
+      "$ref": "#/$defs/SCOPE_PATH_ABSENT"
+    },
+    {
+      "$ref": "#/$defs/SCOPE_PATH_NOT_RELATIVE"
+    },
+    {
+      "$ref": "#/$defs/SCOPE_PATH_OUTSIDE_SOURCE_ROOTS"
+    },
+    {
       "$ref": "#/$defs/SEED_INDEX_INVALID"
     },
     {
@@ -845,6 +854,107 @@
         },
         "failure": {
           "const": "REQUEST_TAKES_ONE_FILE"
+        }
+      }
+    },
+    "SCOPE_PATH_ABSENT": {
+      "description": "The path of a scope flag does not exist in the workspace.",
+      "x-recipe-exit": "usage",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "failure",
+        "flag",
+        "path",
+        "recovery"
+      ],
+      "properties": {
+        "type": {
+          "const": "RECIPE_REJECTED"
+        },
+        "failure": {
+          "const": "SCOPE_PATH_ABSENT"
+        },
+        "flag": {
+          "type": "string",
+          "enum": [
+            "--in",
+            "--relation-in"
+          ]
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "recovery": {
+          "const": "Pass a path that exists, relative to the workspace root: the directory that holds settings.gradle.kts or settings.gradle."
+        }
+      }
+    },
+    "SCOPE_PATH_NOT_RELATIVE": {
+      "description": "The path of a scope flag is absolute, or has an empty, . or .. segment.",
+      "x-recipe-exit": "usage",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "failure",
+        "flag",
+        "path",
+        "recovery"
+      ],
+      "properties": {
+        "type": {
+          "const": "RECIPE_REJECTED"
+        },
+        "failure": {
+          "const": "SCOPE_PATH_NOT_RELATIVE"
+        },
+        "flag": {
+          "type": "string",
+          "enum": [
+            "--in",
+            "--relation-in"
+          ]
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "recovery": {
+          "const": "Pass a path without .. or empty segments, relative to the workspace root: the directory that holds settings.gradle.kts or settings.gradle."
+        }
+      }
+    },
+    "SCOPE_PATH_OUTSIDE_SOURCE_ROOTS": {
+      "description": "The --in path exists, but no imported source root holds it.",
+      "x-recipe-exit": "usage",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "failure",
+        "flag",
+        "path",
+        "recovery"
+      ],
+      "properties": {
+        "type": {
+          "const": "RECIPE_REJECTED"
+        },
+        "failure": {
+          "const": "SCOPE_PATH_OUTSIDE_SOURCE_ROOTS"
+        },
+        "flag": {
+          "const": "--in"
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "recovery": {
+          "const": "Omit --in, or pass a path in an imported source root. If the source set is new, stop the Host with kast stop, then repeat the command."
         }
       }
     },

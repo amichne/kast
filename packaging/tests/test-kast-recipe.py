@@ -191,12 +191,14 @@ class KastRecipeCase(unittest.TestCase):
             self.assertEqual([], [f"{list(error.path)}: {error.message}" for error in errors], line[:2000])
 
     def run_recipe(
-        self, plan: list[dict], *arguments: str, text: bool = False, stdin: str | None = None
+        self, plan: list[dict], *arguments: str, text: bool = False, stdin: str | None = None,
+        directory: Path | None = None,
     ) -> tuple[subprocess.CompletedProcess[str], list[dict]]:
         """Run the recipe with the scripted kast. JSON is the default here; text=True reads the text reply."""
         environment = self.environment(plan)
         result = subprocess.run(
-            ["sh", str(RECIPE), *arguments, *([] if text else ["--json"])], cwd=self.directory, env=environment, capture_output=True, text=True,
+            ["sh", str(RECIPE), *arguments, *([] if text else ["--json"])], cwd=directory or self.directory,
+            env=environment, capture_output=True, text=True,
             input=stdin, stdin=subprocess.DEVNULL if stdin is None else None, timeout=60,
         )
         calls = [json.loads(line) for line in self.log.read_text().splitlines() if line.strip()]
@@ -1283,9 +1285,11 @@ class FindTest(KastRecipeCase):
         empty, _ = self.run_recipe([self.declarations()], "find", "value", "--preview")
         self.assertEqual(0, empty.returncode, empty.stderr)
         self.assertEqual("", empty.stderr)
-        failed, _ = self.run_recipe(
-            [self.declarations()], "find", "value", "--preview", "--relation-in", "missing"
-        )
+        broken = self.directory / "rg"
+        broken.write_text("#!/bin/sh\nexit 2\n")
+        broken.chmod(0o700)
+        with patch.dict(os.environ, PATH=f"{self.directory}{os.pathsep}{os.environ['PATH']}"):
+            failed, _ = self.run_recipe([self.declarations()], "find", "value", "--preview")
         self.assertEqual(64, failed.returncode)
         self.assertEqual("TEXT_SEARCH_FAILED", json.loads(failed.stdout)["failure"])
         self.assertEqual("", failed.stderr)
@@ -1878,6 +1882,103 @@ class FindTest(KastRecipeCase):
                                   (("value", "--fields", "ref,text"), "FIELD_UNKNOWN")):
             result, _ = self.run_recipe([], "find", *arguments)
             self.assertEqual((2, reason), (result.returncode, json.loads(result.stdout)["failure"]))
+
+
+class FindWorkspaceTest(KastRecipeCase):
+    """find answers from the workspace root, as Kast does, and refuses a scope that names nothing there."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        (self.directory / "settings.gradle.kts").write_text("")
+        self.nested = self.directory / "core/src"
+        self.nested.mkdir(parents=True)
+        (self.nested / "a.kt").write_text("fun value() = 1\nval x = value()\n")
+        (self.directory / "other.kt").write_text("// value\n")
+        self.row = "exact:v5:A|demo.value|core/src/a.kt|0|15|4|FUNCTION"
+
+    def discovery(self, *scope: str, rows: tuple[str, ...] = ()) -> dict:
+        items = ",".join(f'"{row}"' for row in rows)
+        return {"prefix": ["query", "--name", "value", *scope, *FIND_FIELDS],
+                "stdout": f'["null {RESULT}",{COMPLETENESS},[{items}]]'}
+
+    def answer(self, directory: Path) -> tuple[int, dict]:
+        uses = sites_reply("exact:v5:A", "--accounted", "--omit-line-text",
+                           sites=[site("core/src/a.kt", 2, "val x = value()", 8)],
+                           accounted=[at("core/src/a.kt", 2, 8)])
+        result, _ = self.run_recipe([self.discovery(rows=(self.row,)), uses], "find", "value", directory=directory)
+        return result.returncode, json.loads(result.stdout)
+
+    def test_a_subdirectory_gives_the_answer_of_the_workspace_root(self) -> None:
+        expected = self.answer(self.directory)
+        self.assertEqual({"other.kt": 1}, expected[1]["text_only"])
+        self.assertEqual(expected, self.answer(self.nested))
+        # Groovy settings mark a root too, and the nearest root owns the directory.
+        (self.directory / "settings.gradle.kts").rename(self.directory / "settings.gradle")
+        self.assertEqual(expected, self.answer(self.nested))
+
+    def test_an_included_build_is_named_from_a_subdirectory(self) -> None:
+        (self.directory / "settings.gradle.kts").write_text('includeBuild("build-logic")\n')
+        (self.directory / "build-logic").mkdir()
+        (self.directory / "build-logic/b.kt").write_text("// value\n")
+        result, _ = self.run_recipe([self.discovery()], "find", "value", directory=self.nested)
+        self.assertEqual(["build-logic"], json.loads(result.stdout)["included_builds"])
+
+    def test_a_nested_checkout_does_not_take_the_settings_of_its_parent(self) -> None:
+        (self.nested / ".git").write_text("gitdir: elsewhere\n")
+        result, _ = self.run_recipe([self.discovery()], "find", "value", directory=self.nested)
+        self.assertEqual(["a.kt"], list(json.loads(result.stdout)["text_only"]))
+
+    def test_a_scope_path_starts_at_the_workspace_root_and_takes_a_common_spelling(self) -> None:
+        for spelling in ("core/src", "core/src/", "./core/src"):
+            with self.subTest(spelling=spelling):
+                uses = sites_reply("exact:v5:A", "--accounted", "--omit-line-text", "--relation-in", "core/src",
+                                   accounted=[at("core/src/a.kt", 2, 8)])
+                plan = [self.discovery("--in", "core/src", rows=(self.row,)), uses]
+                result, _ = self.run_recipe(plan, "find", "value", "--in", spelling, "--relation-in", spelling,
+                                            directory=self.nested)
+                self.assertEqual((0, {}), (result.returncode, json.loads(result.stdout)["text_only"]), result.stderr)
+
+    def test_an_invalid_scope_path_is_an_input_error_and_runs_no_query(self) -> None:
+        cases = {"SCOPE_PATH_ABSENT": ("nosuch", "src"),
+                 "SCOPE_PATH_NOT_RELATIVE": (str(self.nested), "../core", "core/../core", "core//src", "core/./src")}
+        for failure, paths in cases.items():
+            for path in paths:
+                for flag in ("--in", "--relation-in"):
+                    with self.subTest(flag=flag, path=path):
+                        result, _ = self.run_recipe([], "find", "value", flag, path, directory=self.nested)
+                        document = json.loads(result.stdout)
+                        self.assertEqual((2, failure, flag, path), (result.returncode, document["failure"],
+                                                                    document["flag"], document["path"]))
+        text, _ = self.run_recipe([], "find", "value", "--in", "nosuch", text=True)
+        self.assertEqual("Refused: SCOPE_PATH_ABSENT, --in nosuch.\nPass a path that exists, relative to the workspace "
+                         "root: the directory that holds settings.gradle.kts or settings.gradle.\n", text.stdout)
+
+    def test_a_scope_outside_the_source_roots_is_an_input_error(self) -> None:
+        def rejected(reason: str) -> dict:
+            return {"prefix": ["query", "--name", "value", "--in", "core"], "status": 10,
+                    "stdout": '{"type":"REJECTED_DOCUMENT","document":{"status":"REJECTED",'
+                              f'"rejection":{{"type":"EXECUTION_REJECTED","reason":"{reason}"}}}}}}'}
+        result, _ = self.run_recipe([rejected("DISCOVERY_DIRECTORY_OUTSIDE_SOURCE_ROOTS")], "find", "value", "--in", "core")
+        document = json.loads(result.stdout)
+        self.assertEqual((2, "SCOPE_PATH_OUTSIDE_SOURCE_ROOTS", "core"),
+                         (result.returncode, document["failure"], document["path"]))
+        # Any other rejection is not the caller's scope error, so the answer stays partial with its text matches.
+        result, _ = self.run_recipe([rejected("DISCOVERY_SOURCE_ROOT_NOT_IMPORTED")], "find", "value", "--in", "core")
+        self.assertEqual((10, "EXECUTION_REJECTED"), (result.returncode, json.loads(result.stdout)["rejected"]))
+
+    @unittest.skipUnless(shutil.which("jq"), "the projection needs jq")
+    def test_a_local_declaration_is_named_by_its_kind_and_name(self) -> None:
+        _, calls = self.run_recipe([self.discovery("--locals")], "find", "value", "--locals")
+        program = calls[0]["argv"][calls[0]["argv"].index("--jq") + 1]
+        signatures = {"LOCAL_FUNCTION": "local function value", "LOCAL_PROPERTY": "local property value",
+                      "ANONYMOUS_OBJECT": "anonymous object", "FUTURE_LOCAL": "local declaration value"}
+        reply = {"type": "COMPLETE", "document": {"items": [
+            {"type": "EXACT_SYMBOL", "ref": "exact:v5:A", "kind": "FUNCTION", "name": "value", "signature": {"type": kind},
+             "location": {"file": "a.kt", "range": {"start_inclusive": 0, "end_exclusive": 15}, "name_offset": 4}}
+            for kind in signatures]}}
+        projected = subprocess.run(["jq", "-c", program], input=json.dumps(reply), text=True, capture_output=True, check=True)
+        self.assertEqual([f"exact:v5:A|{label}|a.kt|0|15|4|FUNCTION" for label in signatures.values()],
+                         json.loads(projected.stdout)[-1])
 
 
 AFFECTED = ROOT / "kotlin/apps/control/src/test/resources/affected"

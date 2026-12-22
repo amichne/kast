@@ -701,6 +701,25 @@
     "uses_total": 2,
     "accounted": "b.kt:1:16\nb.kt:1:32"
   },
+  "cfc7d024e042766210630c13": {
+    "completeness": {
+      "state": "COMPLETE",
+      "failures": 0,
+      "omissions": 0,
+      "total": 2,
+      "excluded_callback_calls": 4,
+      "gaps": []
+    },
+    "uses": {
+      "core/src/a.kt": 1
+    },
+    "documentation_links": 0,
+    "import_lines": 0,
+    "callable_references": 0,
+    "labels": 0,
+    "uses_total": 1,
+    "accounted": "core/src/a.kt:2:8"
+  },
   "de78b9f1b0779d672434c0f7": {
     "completeness": {
       "state": "COMPLETE",
@@ -809,6 +828,23 @@
         }
       }
     }
+  },
+  "fced461e62214643628ef24b": {
+    "completeness": {
+      "state": "COMPLETE",
+      "failures": 0,
+      "omissions": 0,
+      "total": 2,
+      "excluded_callback_calls": 4,
+      "gaps": []
+    },
+    "uses": {},
+    "documentation_links": 0,
+    "import_lines": 0,
+    "callable_references": 0,
+    "labels": 0,
+    "uses_total": 0,
+    "accounted": "core/src/a.kt:2:8"
   },
   "fd922df62859163df4b25713": [
     "null result:v1:7a1c0e52-3b9d-4f6a-8c2e-5d4b3a2f1e0d THROUGH_DEPTH:3 none none",
