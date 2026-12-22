@@ -98,6 +98,7 @@ internal class AffectedCollector(
     private val tool: SitesTool,
     private val files: SitesFiles,
     private val diagnostics: AffectedDiagnostics,
+    private val readers: AffectedReaders,
 ) {
     private val pager = RetainedPager(tool)
 
@@ -110,7 +111,7 @@ internal class AffectedCollector(
         val declared = declarations(changes.diff.ranges)
         val reasons = declared.reasons
         val targets = declared.targets.toMutableList()
-        when (val supers = AffectedSupersWalk(pager, files).walk(declared.targets)) {
+        when (val supers = AffectedSupersWalk(pager, files, readers).walk(declared.targets)) {
             is AffectedSupers.Rejected -> reasons += AffectedReason.SupersRejected(supers.refusal)
             is AffectedSupers.Listed -> {
                 reasons += supers.unproven.map(AffectedReason::SupersIncomplete)
@@ -119,9 +120,10 @@ internal class AffectedCollector(
         }
         if (changes.untracked.isNotEmpty()) reasons += AffectedReason.UntrackedSources
         val entries = mutableListOf<AffectedEntry>()
-        for (target in targets) {
+        val lists = readers.each(targets) { uses(it, request, changes.diff.ranges) }
+        for ((target, list) in targets.zip(lists)) {
             val uses =
-                when (val listed = uses(target, request, changes.diff.ranges)) {
+                when (val listed = list) {
                     is Refinement.Rejected -> return listed
                     is Refinement.Refined -> listed.value
                 }
@@ -176,15 +178,15 @@ internal class AffectedCollector(
         domain: CliSourceDomain?,
     ): AffectedRemovedList {
         val census = affectedRemovals(diff, files, declared.listed, declared.scripts.toSet())
-        val check = AffectedRemovedCheck(git, pager, files, diagnostics, domain)
+        val check = AffectedRemovedCheck(git, pager, files, diagnostics, domain, readers)
         val unproven = census.reasons.map(AffectedCensusReason::file).toSet()
+        val removals = census.removals.filterNot(::unnamedCompanion)
+        val admitted = removals.take(AFFECTED_REMOVALS)
         val checked =
-            census.removals.filterNot(::unnamedCompanion).mapIndexed { index, removal ->
-                val uses =
-                    if (index < AFFECTED_REMOVALS) check.uses(removal, diff.ranges)
-                    else unchecked(AffectedRemovedReason.CheckLimit(removal.declaration.name))
-                removal to uses
-            }
+            admitted.zip(check.uses(admitted, diff.ranges)) +
+                removals.drop(AFFECTED_REMOVALS).map {
+                    it to unchecked(AffectedRemovedReason.CheckLimit(it.declaration.name))
+                }
         return AffectedRemovedList(
             checked.map { (removal, uses) -> AffectedRemovedEntry.of(removal, uses, removal.file !in unproven) },
             census.reasons + checked.flatMap { it.second.reasons },
@@ -194,10 +196,11 @@ internal class AffectedCollector(
     private fun declarations(ranges: List<AffectedRange>): AffectedDeclarations {
         val declared = AffectedDeclarations()
         val listings = AffectedListings(pager)
-        for (file in ranges.map(AffectedRange::file).distinct()) {
+        val changedFiles = ranges.map(AffectedRange::file).distinct()
+        for ((file, listing) in changedFiles.zip(readers.each(changedFiles, listings::list))) {
             val changed = ranges.filter { it.file == file }
             val lines = changed.flatMap { range -> (range.first..range.last).map { file to it } }
-            when (val listing = listings.list(file)) {
+            when (listing) {
                 AffectedListing.ScriptOutsideSourceRoots -> declared.scripts += file
                 is AffectedListing.Rejected -> {
                     declared.reasons += AffectedReason.DeclarationsRejected(listing.rejection, file)
