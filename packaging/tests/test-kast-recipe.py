@@ -213,6 +213,12 @@ class KastRecipeCase(unittest.TestCase):
 COMPLETENESS = '{"state":"COMPLETE","failures":0,"omissions":0,"total":2,"excluded_callback_calls":4,"gaps":[]}'
 
 
+# Kast's reply to a diagnostic check of a path without a Kotlin file, as canonicalDiagnosticRejectedDocument encodes it.
+NO_KOTLIN_FILE = {"type": "REJECTED_DOCUMENT",
+                  "document": {"operation": "diagnostic.check", "status": "REJECTED", "reason": "SCOPE_EMPTY",
+                               "next_action": "CORRECT_REQUEST"}}
+
+
 def with_gaps(summary: str, *gaps: str) -> str:
     """A complete projected summary with these gaps, so its state is partial."""
     listed = ",".join(f'"{gap}"' for gap in gaps)
@@ -2785,8 +2791,7 @@ class RelationVerbTest(KastRecipeCase):
                                               "coverage": {**coverage, "exhaustive": False}}},
              {"completeness": {"state": "PARTIAL", "gaps": ["PARTIAL_REPLY", "NOT_EXHAUSTIVE"]}, "diagnostics": [],
               "coverage": {**coverage, "exhaustive": False}, "qualification": {"known_diagnostic_count": 0}}),
-            ({"type": "REJECTED_DOCUMENT", "document": {"status": "REJECTED", "rejection": {"type": "SCOPE_EMPTY"}}},
-             {"type": "REJECTED_DOCUMENT", "document": {"status": "REJECTED", "rejection": {"type": "SCOPE_EMPTY"}}}),
+            (NO_KOTLIN_FILE, NO_KOTLIN_FILE),
         )
         for reply, expected in replies:
             with self.subTest(reply=reply["type"]):
@@ -2806,7 +2811,46 @@ class RelationVerbTest(KastRecipeCase):
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual("Diagnostics: complete, 1 finding:\n"
                          "- error UNRESOLVED_REFERENCE at src/A.kt, UTF-16 offset 4: Unresolved x\n"
-                         "Files analyzed: 1 of 1.\n", result.stdout)
+                         "Kotlin files analyzed: 1 of 1. Java files are not checked.\n", result.stdout)
+
+    def test_check_places_each_finding_on_its_line_from_any_directory(self) -> None:
+        root = self.directory / "checkout"
+        (root / "src").mkdir(parents=True)
+        # A BOM, a carriage return, a two-byte letter and a surrogate pair each separate bytes from UTF-16 offsets.
+        (root / "src/A.kt").write_bytes("\ufeffval é = 1\r\nval s = \"\U0001f600\"\r\nval x = y\r\n".encode())
+        offsets = {"src/A.kt": (0, 10, 23, 31, 900), "src/Absent.kt": (0,)}
+        findings = [{"severity": "ERROR", "code": "UNRESOLVED_REFERENCE",
+                     "message": 'see "file":"src/A.kt","range":{"start_inclusive":0',
+                     "location": {"candidate_selector": "c", "file": file,
+                                  "range": {"start_inclusive": start, "end_exclusive": start + 1}}}
+                    for file, starts in offsets.items() for start in starts]
+        projected = {"completeness": {"state": "COMPLETE", "gaps": []}, "diagnostics": findings,
+                     "coverage": {"requested_path": "src", "files_discovered": 2, "files_analyzed": 2,
+                                  "files_skipped": 0, "exhaustive": True},
+                     "live": {"root": str(root), "epoch": 7, "content_view": "SAVED_PSI_COMMITTED"}}
+        plan = [{"prefix": ["diagnostic", "check", "--path", "src", "--jq"],
+                 "stdout": json.dumps(projected, separators=(",", ":"))}]
+        # The scripted run starts outside the workspace root, so only the root in "live" finds the file.
+        result, _ = self.run_recipe(plan, "check", "src")
+        reported = json.loads(result.stdout)
+        self.assertEqual([1, 2, 3, 3, None, None],
+                         [finding["location"].pop("line", None) for finding in reported["diagnostics"]])
+        self.assertEqual(projected, reported)
+        text, _ = self.run_recipe(plan, "check", "src", text=True)
+        self.assertEqual(["src/A.kt:1:", "src/A.kt:2:", "src/A.kt:3:", "src/A.kt:3:", "src/A.kt, UTF-16 offset 900:",
+                          "src/Absent.kt, UTF-16 offset 0:"],
+                         [line.split(" at ")[1].split(" see ")[0] for line in text.stdout.splitlines()
+                          if line.startswith("- ")])
+
+    def test_check_says_that_a_path_without_a_kotlin_file_is_not_checked(self) -> None:
+        plan = [{"prefix": ["diagnostic", "check", "--path", "src/A.java", "--jq"],
+                 "stdout": json.dumps(NO_KOTLIN_FILE), "status": 10}]
+        text, _ = self.run_recipe(plan, "check", "src/A.java", text=True)
+        self.assertEqual((10, "Diagnostics: refused (SCOPE_EMPTY). The path has no Kotlin source file.\n"
+                              "kast check does not support Java. To check Java files, run the Gradle build.\n"),
+                         (text.returncode, text.stdout))
+        document, _ = self.run_recipe(plan, "check", "src/A.java")
+        self.assertEqual((10, NO_KOTLIN_FILE), (document.returncode, json.loads(document.stdout)))
 
     def test_check_refuses_a_missing_path_or_an_invalid_limit_without_a_query(self) -> None:
         for arguments in ([], ["--path"], ["src/A.kt", "--max-diagnostics", "0"], ["src/A.kt", "--other"]):

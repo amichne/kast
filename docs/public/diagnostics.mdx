@@ -7,7 +7,7 @@ keywords:
   - "diagnostics"
   - "Kotlin compiler"
   - "warnings"
-  - "scope-empty"
+  - "SCOPE_EMPTY"
 icon: "stethoscope"
 ---
 
@@ -19,9 +19,21 @@ kast check checkout/src/main/kotlin --max-diagnostics 50
 
 Replace the path with one Kotlin file or a directory in your project. Use `.` to check the workspace root.
 
+Each finding names its severity, code, file, line and message:
+
+```text
+Diagnostics: complete, 1 finding:
+- ERROR UNRESOLVED_REFERENCE at checkout/src/main/kotlin/Cart.kt:12: Unresolved reference 'total'.
+Kotlin files analyzed: 8 of 8. Java files are not checked.
+```
+
+If Kast cannot read the file again to count its lines, the finding gives a UTF-16 offset in place of the line.
+
 ## Verify the scope
 
-Read the list of files Kast checked alongside the findings. Only a [complete, empty answer](/answers) establishes that the selected scope has no reported diagnostics. A Java file or a Java-only directory returns `scope-empty`.
+Check how many Kotlin files Kast analyzed before you rely on the findings. Only a [complete, empty answer](/answers) establishes that the selected scope has no reported diagnostics.
+
+`kast check` does not support Java. In a directory with both languages, Kast checks only the Kotlin files, so a clean answer says nothing about the Java files. A Java file or a Java-only directory is refused with `SCOPE_EMPTY`. To check Java files, run the Gradle build.
 
 If the compiler cannot resolve a dependency, check the [Gradle import](/fix-errors#the-project-is-not-ready) before trusting an empty search for uses.
 

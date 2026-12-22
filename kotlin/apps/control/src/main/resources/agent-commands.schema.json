@@ -174,7 +174,7 @@
       ]
     },
     "checkOutput": {
-      "description": "kast check: the compiler diagnostics of a path and the files the check read. An empty partial answer does not show that the path is clean.",
+      "description": "kast check: the compiler diagnostics of the Kotlin files of a path and the files the check read. Java files are not checked. The location of a finding has a 1-based line when the checkout can read the file. An empty partial answer does not show that the path is clean.",
       "anyOf": [
         {
           "allOf": [{"$ref": "#/$defs/Report"}],

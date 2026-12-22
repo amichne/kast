@@ -33,12 +33,15 @@ internal fun publicCliHelp(commands: List<PublicCliCommandId>): String =
         "Schema pages default to 16 entries and 16384 bytes. Follow pointers and next_cursor for more.\n" +
         commandNotes(commands)
 
+private const val DIAGNOSTIC_NOTES =
+    "Select a file or directory with --path; use --path . explicitly for the workspace root.\n" +
+        "Example: kast diagnostic check --path src/main/kotlin --max-diagnostics 100 --json\n" +
+        "Reads Kotlin files only. Java files are not checked, and a path without a Kotlin file is rejected.\n" +
+        "--request FILE or --request - accepts the packaged diagnostic input. Preserve incomplete coverage."
+
 private fun commandNotes(commands: List<PublicCliCommandId>): String =
     when {
-        commands.singleOrNull() == PublicCliCommandId.DIAGNOSTIC_CHECK ->
-            "Select a file or directory with --path; use --path . explicitly for the workspace root.\n" +
-                "Example: kast diagnostic check --path src/main/kotlin --max-diagnostics 100 --json\n" +
-                "--request FILE or --request - accepts the packaged diagnostic input. Preserve incomplete coverage."
+        commands.singleOrNull() == PublicCliCommandId.DIAGNOSTIC_CHECK -> DIAGNOSTIC_NOTES
         commands.any { it == PublicCliCommandId.QUERY || it == PublicCliCommandId.QUERY_PLAN } ->
             "--request FILE reads JSON from a file; --request - reads JSON from stdin.\n" +
                 "Supply a RUN action directly or a full public argument document.\n" +
