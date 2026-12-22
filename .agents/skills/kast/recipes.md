@@ -797,7 +797,8 @@ Check the imported scope, declaration kind and relation before inferring absence
   declared there as a text match only, and names each included build that holds a match (`included_builds` with
   `--json`). Read that source directly and state that Kast did not resolve it.
 - `diagnostic check` covers Kotlin files. A Java file, or a directory that holds only Java files, is rejected with
-  `scope-empty`. That rejection does not prove that the Java source compiles.
+  `SCOPE_EMPTY`. A check of a directory with both languages skips its Java files. Neither answer proves that the Java
+  source compiles.
 
 ### Details — Identify compiler generated members
 
