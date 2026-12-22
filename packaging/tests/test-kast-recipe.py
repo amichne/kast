@@ -1966,19 +1966,26 @@ class FindWorkspaceTest(KastRecipeCase):
         result, _ = self.run_recipe([rejected("DISCOVERY_SOURCE_ROOT_NOT_IMPORTED")], "find", "value", "--in", "core")
         self.assertEqual((10, "EXECUTION_REJECTED"), (result.returncode, json.loads(result.stdout)["rejected"]))
 
-    @unittest.skipUnless(shutil.which("jq"), "the projection needs jq")
     def test_a_local_declaration_is_named_by_its_kind_and_name(self) -> None:
-        _, calls = self.run_recipe([self.discovery("--locals")], "find", "value", "--locals")
-        program = calls[0]["argv"][calls[0]["argv"].index("--jq") + 1]
-        signatures = {"LOCAL_FUNCTION": "local function value", "LOCAL_PROPERTY": "local property value",
-                      "ANONYMOUS_OBJECT": "anonymous object", "FUTURE_LOCAL": "local declaration value"}
-        reply = {"type": "COMPLETE", "document": {"items": [
-            {"type": "EXACT_SYMBOL", "ref": "exact:v5:A", "kind": "FUNCTION", "name": "value", "signature": {"type": kind},
-             "location": {"file": "a.kt", "range": {"start_inclusive": 0, "end_exclusive": 15}, "name_offset": 4}}
-            for kind in signatures]}}
-        projected = subprocess.run(["jq", "-c", program], input=json.dumps(reply), text=True, capture_output=True, check=True)
-        self.assertEqual([f"exact:v5:A|{label}|a.kt|0|15|4|FUNCTION" for label in signatures.values()],
-                         json.loads(projected.stdout)[-1])
+        labels = {"LOCAL_FUNCTION": "local function value", "LOCAL_PROPERTY": "local property value",
+                  "ANONYMOUS_OBJECT": "anonymous object", "FUTURE_LOCAL": "local declaration value"}
+        items = [{"type": "EXACT_SYMBOL", "ref": f"exact:v5:{index}", "kind": "FUNCTION", "name": "value",
+                  "signature": {"type": kind},
+                  "location": {"file": "core/src/a.kt", "range": {"start_inclusive": 0, "end_exclusive": 15},
+                               "name_offset": 4}}
+                 for index, kind in enumerate(labels)]
+        reply = {"type": "COMPLETE", "document": {
+            "status": "COMPLETE", "coverage": {"exhaustive": True}, "items": items,
+            "row_window": {"type": "FINAL", "start": 0, "end": 4, "total": 4},
+            "evidence_window": {"type": "FINAL", "start": 0, "end": 4, "total": 4},
+            "original_evidence_summary": {"failure_count": 0, "omission_count": 0, "evidence_count": 4},
+            "invocation": {"stop": {"type": "COMPLETED"}}, "question": {"proof_model": {"id": "COMPILER_RESOLVED_STATIC_V1"}}}}
+        discovery = {"prefix": ["query", "--name", "value", "--locals", *FIND_FIELDS], "report": reply}
+        uses = [sites_reply(item["ref"], "--accounted", "--omit-line-text", accounted=[]) for item in items]
+        result, _ = self.run_recipe([discovery, *uses], "find", "value", "--locals")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(list(labels.values()),
+                         [listed["declaration"] for listed in json.loads(result.stdout)["declarations"]])
 
 
 AFFECTED = ROOT / "kotlin/apps/control/src/test/resources/affected"

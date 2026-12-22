@@ -528,6 +528,26 @@
     },
     []
   ],
+  "95232329c736e4ec7358e2ae": [
+    "null none",
+    {
+      "state": "COMPLETE",
+      "failures": 0,
+      "omissions": 0,
+      "total": 4,
+      "excluded_callback_calls": 0,
+      "proof_model": {
+        "id": "COMPILER_RESOLVED_STATIC_V1"
+      },
+      "gaps": []
+    },
+    [
+      "exact:v5:0|local function value|core/src/a.kt|0|15|4|FUNCTION",
+      "exact:v5:1|local property value|core/src/a.kt|0|15|4|FUNCTION",
+      "exact:v5:2|anonymous object|core/src/a.kt|0|15|4|FUNCTION",
+      "exact:v5:3|local declaration value|core/src/a.kt|0|15|4|FUNCTION"
+    ]
+  ],
   "983d61ff8540ff60318b905c": {
     "completeness": {
       "state": "COMPLETE",
