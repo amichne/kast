@@ -6,24 +6,46 @@ from dataclasses import replace
 
 import developer_catalog as catalog
 
+product = catalog.product
 
-def entry(number: int) -> catalog.Build:
-    return catalog.Build(
-        mainRevision=f"{number:040x}",
-        buildRevision="a" * 40,
-        sourceTree="b" * 40,
-        releaseTag=f"developer-v0.0.{number}",
-        version=f"0.0.{number}",
-        platformTargets=("macos-aarch64",),
-        candidate=catalog.RecordReference("candidate.json", f"{number:064x}"),
-        promotion=catalog.RecordReference("promotion.json", "d" * 64),
+
+def target(name: str, version: str) -> product.ProductTarget:
+    bundle = product.ProductAsset(f"kast-composed-setup-v{version}-{name}.tar.gz", "5" * 64, 5)
+    runtime = product.ProductAsset(f"kast-runtime-v{version}-{name}.zip", "6" * 64, 6)
+    return product.ProductTarget(
+        name,
+        product.ProductInputs("1" * 64, "2" * 64, "3" * 64, "4" * 64),
+        bundle,
+        runtime,
+        product.NativeQualification(
+            product.ProductAsset(f"qualification-{name}.json", "7" * 64, 7),
+            product.ProductProducer(456, 2, ".github/workflows/composed-linux.yml"),
+            bundle.sha256,
+            runtime.sha256,
+            "8" * 64,
+        ),
     )
+
+
+def entry(number: int) -> catalog.ProductBuild:
+    version = f"0.0.{number}"
+    revision = f"{number:040x}"
+    record = product.ProductRecord(
+        2,
+        "amichne/kast",
+        revision,
+        "b" * 40,
+        version,
+        product.ProductProducer(number, 1, ".github/workflows/ci.yml"),
+        tuple(target(name, version) for name in ("linux-x86_64", "macos-aarch64")),
+    )
+    return catalog.ProductBuild(revision, f"developer-v{version}", record, f"{number:064x}")
 
 
 class CatalogPolicyTest(unittest.TestCase):
     def test_seven_qualified_builds_arrive_out_of_order(self) -> None:
         history = tuple(f"{number:040x}" for number in range(9, 0, -1))
-        window = catalog.Catalog(1, ())
+        window = catalog.Catalog(2, ())
         for number in (4, 2, 7, 1, 6, 3, 5):
             result = catalog.merge(window, entry(number), history)
             self.assertIsInstance(result, catalog.Catalog)
@@ -38,9 +60,9 @@ class CatalogPolicyTest(unittest.TestCase):
 
     def test_republication_keeps_original_bytes_or_rejects(self) -> None:
         original = entry(3)
-        current = catalog.Catalog(1, (original,))
+        current = catalog.Catalog(2, (original,))
         self.assertEqual(current, catalog.merge(current, original, (original.mainRevision,)))
-        changed = replace(original, candidate=catalog.RecordReference("candidate.json", "e" * 64))
+        changed = replace(original, recordSha256="e" * 64)
         self.assertEqual(
             catalog.Failure.IDENTITY_CONFLICT,
             catalog.merge(current, changed, (original.mainRevision,)),
@@ -49,30 +71,31 @@ class CatalogPolicyTest(unittest.TestCase):
     def test_unproven_main_history_and_corrupt_order_reject(self) -> None:
         self.assertEqual(
             catalog.Failure.MAIN_HISTORY_UNPROVEN,
-            catalog.merge(catalog.Catalog(1, ()), entry(2), (entry(1).mainRevision,)),
+            catalog.merge(catalog.Catalog(2, ()), entry(2), (entry(1).mainRevision,)),
         )
         self.assertEqual(
             catalog.Failure.CATALOG_INVALID,
             catalog.merge(
-                catalog.Catalog(1, (entry(1), entry(2))),
+                catalog.Catalog(2, (entry(1), entry(2))),
                 entry(3),
                 (entry(3).mainRevision, entry(2).mainRevision, entry(1).mainRevision),
             ),
         )
 
-    def test_schema_preserves_both_revisions_and_record_digests(self) -> None:
-        encoded = catalog.encode(catalog.Catalog(1, (entry(2),)))
+    def test_schema_preserves_revisions_and_record_digest(self) -> None:
+        encoded = catalog.encode(catalog.Catalog(2, (entry(2),)))
         self.assertEqual({"schemaVersion", "builds"}, set(json.loads(encoded)))
         saved = json.loads(encoded)["builds"][0]
-        self.assertEqual("a" * 40, saved["buildRevision"])
         self.assertEqual(f"{2:040x}", saved["mainRevision"])
-        self.assertEqual({"name": "candidate.json", "sha256": f"{2:064x}"}, saved["candidate"])
-        self.assertEqual(catalog.Catalog(1, (entry(2),)), catalog.decode(encoded))
+        self.assertEqual(f"{2:040x}", saved["record"]["sourceRevision"])
+        self.assertEqual(f"{2:064x}", saved["recordSha256"])
+        self.assertEqual(catalog.Catalog(2, (entry(2),)), catalog.decode(encoded))
         for raw in (
-            encoded.replace('"schemaVersion":1', '"schemaVersion":true'),
+            encoded.replace('{"schemaVersion":2', '{"schemaVersion":true', 1),
+            encoded.replace('{"schemaVersion":2', '{"schemaVersion":1', 1),
             encoded.rstrip()[:-1],
-            '{"schemaVersion":1,"schemaVersion":1,"builds":[]}',
-            catalog.encode(catalog.Catalog(1, tuple(entry(number) for number in range(6, 0, -1)))),
+            '{"schemaVersion":2,"schemaVersion":2,"builds":[]}',
+            catalog.encode(catalog.Catalog(2, tuple(entry(number) for number in range(6, 0, -1)))),
         ):
             with self.subTest(raw=raw):
                 self.assertEqual(catalog.Failure.CATALOG_INVALID, catalog.decode(raw))
@@ -80,7 +103,7 @@ class CatalogPolicyTest(unittest.TestCase):
 
 class PublicationConcurrencyTest(unittest.TestCase):
     def test_unchanged_catalog_needs_exact_pointer_before_skipping_writes(self) -> None:
-        document = catalog.Catalog(1, (entry(3),))
+        document = catalog.Catalog(2, (entry(3),))
         pointer = catalog.latest_pointer(document)
         for existing, expected in (
             (pointer, catalog.CommitResult.UNCHANGED),
@@ -116,8 +139,8 @@ class PublicationConcurrencyTest(unittest.TestCase):
                 self.assertEqual([] if existing == pointer else [document], writes)
 
     def test_contended_write_recomputes_from_newly_admitted_catalog(self) -> None:
-        initial = catalog.Catalog(1, (entry(3),))
-        concurrent = catalog.Catalog(1, (entry(5), entry(3)))
+        initial = catalog.Catalog(2, (entry(3),))
+        concurrent = catalog.Catalog(2, (entry(5), entry(3)))
         snapshots = [
             catalog.Snapshot("a" * 40, "b" * 40, initial, False),
             catalog.Snapshot("c" * 40, "d" * 40, concurrent, False),
@@ -143,7 +166,7 @@ class PublicationConcurrencyTest(unittest.TestCase):
         result = catalog.publish(entry(4), read, history, commit)
         self.assertEqual(catalog.CommitResult.COMMITTED, result)
         self.assertEqual((entry(5), entry(4), entry(3)), writes[1][1].builds)
-        self.assertEqual("developer-v0.0.5 0.0.5 " + "a" * 40 + "\n", writes[1][2])
+        self.assertEqual(f"developer-v0.0.5 0.0.5 {5:040x}\n", writes[1][2])
         self.assertFalse(snapshots)
 
     def test_continuous_contention_and_invalid_snapshot_never_report_success(self) -> None:
@@ -152,7 +175,7 @@ class PublicationConcurrencyTest(unittest.TestCase):
         def read() -> catalog.Snapshot:
             nonlocal reads
             reads += 1
-            return catalog.Snapshot("a" * 40, "b" * 40, catalog.Catalog(1, ()), False)
+            return catalog.Snapshot("a" * 40, "b" * 40, catalog.Catalog(2, ()), False)
 
         def contend(
             snapshot: catalog.Snapshot, document: catalog.Catalog, pointer: str

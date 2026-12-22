@@ -718,19 +718,8 @@ val answerTruthTest = tasks.register<Exec>("answerTruthTest") {
     commandLine(pythonTestExecutable.get(), "-m", "unittest", "discover", "-s", "experiments/answer-truth", "-p", "test_*.py")
 }
 
-val componentReleaseTest = tasks.register<Exec>("componentReleaseTest") {
-    dependsOn(preparePythonTestEnvironment)
-    group = "verification"
-    description = "Proves strict component release contracts, inventory ownership, and byte admission."
-    inputs.files("distribution/release/component_release.py", "distribution/release/test_component_release.py",
-        "distribution/release/component-release.schema.json", "distribution/release/resolve_version.py",
-        "distribution/release/test_resolve_version.py",
-        "kotlin/protocol/contract/src/main/resources/ide-hosted/hosted-endpoint.schema.json")
-    commandLine(pythonTestExecutable.get(), "-m", "unittest", "discover", "-s", "distribution/release", "-p", "test_component_release.py")
-}
-
 tasks.named("check") {
-    dependsOn(verifyConfigurationIngress, naturalTaskTest, answerTruthTest, componentReleaseTest, kastRecipeTest)
+    dependsOn(verifyConfigurationIngress, naturalTaskTest, answerTruthTest, kastRecipeTest)
 }
 
 val semanticCoverageDirectory = layout.projectDirectory.dir("config/kotlin-semantic-coverage")

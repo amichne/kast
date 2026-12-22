@@ -4,7 +4,6 @@ import org.gradle.api.tasks.bundling.Tar
 import org.gradle.api.tasks.bundling.Zip
 
 val controlVersion = rootProject.extra["controlVersion"].toString()
-val hostVersion = rootProject.extra["hostedPluginVersion"].toString()
 val releaseDirectory = layout.buildDirectory.dir("release/v$controlVersion")
 val controlArchive = tasks.named<Tar>("assembleKastControlDist")
 val pluginArchive = configurations.named("hostedPluginFiles")
@@ -34,25 +33,6 @@ val marketplaceArchive = tasks.register<Zip>("assembleKastMarketplace") {
 
 val controlRecord = tasks.named("generateControlReleaseRecord")
 val hostRecord = tasks.named("generateHostReleaseRecord")
-
-tasks.register<Sync>("assembleControlRelease") {
-    group = "distribution"
-    description = "Assembles a control release without producing a hosted plugin."
-    dependsOn(controlRecord, "verifyKastControlDistLayout", ":app-server:verifyReleaseRuntimeAdmission")
-    into(layout.buildDirectory.dir("release/control-v$controlVersion"))
-    from(controlArchive.flatMap(Tar::getArchiveFile),
-        agentPluginArchive.flatMap(Zip::getArchiveFile), marketplaceArchive.flatMap(Zip::getArchiveFile))
-    from(layout.buildDirectory.dir("generated/control-release"))
-}
-
-tasks.register<Sync>("assembleHostRelease") {
-    group = "distribution"
-    description = "Assembles a hosted plugin release without producing control."
-    dependsOn(hostRecord)
-    into(layout.buildDirectory.dir("release/host-v$hostVersion"))
-    from(pluginArchive)
-    from(layout.buildDirectory.dir("generated/host-release"))
-}
 
 val assembleRelease = tasks.register<Sync>("assembleRelease") {
     group = "distribution"

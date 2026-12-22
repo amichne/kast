@@ -17,9 +17,9 @@ description = "Require a clean checkout at the expected source revision"
 run = 'bash .github/scripts/release/admit-source.sh --expected-source-revision "${GITHUB_SHA:-$(git rev-parse HEAD)}"'
 
 ["composed:admit"]
-description = "Admit the clean source, numeric version, retired action input, and target; pass --target and --release-target"
+description = "Admit the clean source, numeric version, and target; pass --target and --release-target"
 depends = ["composed:source"]
-run = 'python3 .github/scripts/release/candidate_admission.py --version "${BUNDLE_VERSION-0.0.0}" --action-revision "${ACTION_REVISION-}"'
+run = 'python3 .github/scripts/release/candidate_admission.py --version "${BUNDLE_VERSION-0.0.0}"'
 
 ["composed:storage"]
 extends = "fixed"
@@ -52,11 +52,6 @@ run = "uv run --locked --project packaging pytest packaging/tests/test_compositi
 extends = "fixed"
 description = "[macOS] [artifacts] Admit the retained CI release in build/handoff-input"
 run = 'uv run --locked --script .github/scripts/ci/release_handoff.py restore --version "${BUNDLE_VERSION-0.0.0}"'
-
-["composed:bootstrap"]
-extends = "fixed"
-description = "[network] Assemble the managed headless bootstrap for a retained release"
-run = 'python3 packaging/internal/composition/composed_ci.py bootstrap --version "${BUNDLE_VERSION-0.0.0}" --source-revision "${GITHUB_SHA:-$(git rev-parse HEAD)}"'
 
 ["composed:release"]
 description = "[network] Assemble Control, Host, and bootstrap; linux-x86_64 adds the JSON contract and architecture guards; pass --target"

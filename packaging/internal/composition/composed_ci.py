@@ -131,10 +131,6 @@ def gradle(release: Release, tasks: Sequence[str]) -> Command:
     )
 
 
-def bootstrap_plan(release: Release) -> Plan:
-    return Plan((), (gradle(release, (BOOTSTRAP_TASK,)),))
-
-
 def release_plan(target: Target, release: Release) -> Plan:
     guards = LINUX_SOURCE_GUARDS if target is Target.LINUX_X86_64 else ()
     return Plan((), (gradle(release, ("assembleRelease", BOOTSTRAP_TASK, *guards)),))
@@ -391,7 +387,6 @@ def parser() -> argparse.ArgumentParser:
         return command
 
     _ = step("linux-support", release=False)
-    _ = step("bootstrap", target=False)
     _ = step("release")
     assemble = step("assemble")
     _ = assemble.add_argument("--donor", required=True)
@@ -417,8 +412,6 @@ def run(arguments: argparse.Namespace, repository: Path) -> Completed | Rejected
     release = admit_release(arguments.version, arguments.source_revision)
     if isinstance(release, Rejected):
         return release
-    if step == "bootstrap":
-        return execute(step, bootstrap_plan(release), repository)
     if step == "release":
         return execute(step, release_plan(arguments.target, release), repository)
     if step == "assemble":

@@ -48,7 +48,6 @@ SOURCE_REQUIRED = frozenset(
         ":verifyConfigurationIngress",
         ":naturalTaskTest",
         ":answerTruthTest",
-        ":componentReleaseTest",
         ":managedInstallationTest",
         ":developerPublicationTest",
         ":verifyDocumentationGlossary",

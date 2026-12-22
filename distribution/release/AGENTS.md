@@ -1,26 +1,30 @@
 ---
 type: Engineering Guide
-title: "Component releases"
-description: "Check component records independently of archive assembly and publication."
+title: "Release assembly"
+description: "Assemble one matching Control and Host release and qualify it locally."
 resource: "repo://distribution/release"
 tags: [kast, navigation]
-timestamp: "2026-12-11T20:02:48Z"
-source_revision: 18cfe0045f8e84899007a1d407219bcfc50972f6
+timestamp: "2026-12-22T22:08:22Z"
+source_revision: b3f272fb0be3a08c811ac3de7794b2580d9e47b3
 code_sources:
-  - path: distribution/release/component_release.py
+  - path: distribution/release/plugin-release.gradle.kts
+  - path: distribution/release/run_product_gate.py
+  - path: distribution/release/generate_sbom.py
 x-slopsentral-claims: |
-  claim release-owner "Component admission checks `controlVersion` for Control and `hostedPluginVersion` for Host against the requested version."
+  claim local-product-gate "The local product gate records version `0.0.0` and role `LOCAL_VALIDATION`, so its result cannot authorize a release."
     in distribution/release/AGENTS.md#scope
-    pins symbol distribution/release/component_release.py::admit
+    pins symbol distribution/release/run_product_gate.py::Record
+    pins symbol distribution/release/run_product_gate.py::VERSION
 ---
 
-# Component releases
+# Release assembly
 
 ## Scope
 
-Check component records independently of archive assembly and publication.
+Assemble one matching Control and Host release and qualify it locally.
 
-Component admission checks `controlVersion` for Control and `hostedPluginVersion` for Host against the requested version.
+The local product gate records version `0.0.0` and role `LOCAL_VALIDATION`, so its result cannot authorize a release.
 
-Trace an identity failure through [component admission](component_release.py) and [the release schema](component-release.schema.json). For assembly, inspect [the Gradle release tasks](plugin-release.gradle.kts).
-Run `mise run gradle assembleRelease` for a fresh pair. Keep publication and installed-product evidence separate.
+For assembly, inspect [the Gradle release task](plugin-release.gradle.kts). For dependency inventory, inspect [the SBOM generator](generate_sbom.py).
+Run `mise run gradle assembleRelease` for a matching pair. Keep publication and installed-product evidence separate.
+[CI candidates and developer publication](../../docs/development.md#ci-candidates-and-developer-publication) describes the one release path.
