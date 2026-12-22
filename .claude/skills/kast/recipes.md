@@ -275,7 +275,6 @@ Use `kast uses --ref "$ref"` for source uses.
 `kast uses --dispatch` runs [dispatch sites](#find-uses-through-an-interface-and-its-implementations).
 
 Each file lists the lines of its uses, with the context when it is not ordinary code. Kast supplies the line.
-The recipe reads one `kast query sites` report. Use that command when you need each site's column and line text.
 The command omits documentation links and imports, and counts them on its `Left out:` line.
 A callable reference such as `::build` or `PartEvent::content` passes the function as a value and does not call it.
 The first line counts listed callable references separately, even when there are zero other sites.
@@ -417,8 +416,6 @@ kast recipe collect --ref "$ref" --then=trace
 #topic/review
 
 Run `kast affected --base REVISION`. Check every unedited use against the diff and report breaks at the use site.
-
-The recipe reads one `kast query affected` report. Use that command in a script that needs the report alone.
 
 Add `--accepted-completeness=partial` to keep the confirmed uses of a use list that Kast cannot prove complete. That
 list has the completeness state `partial`, and the answer exits 10. The declaration listings, supers lists and
@@ -696,7 +693,7 @@ Both change only the text reply: `--json` prints Kast's report unchanged.
 If Kast cannot prove the `callers` listing complete, `--seed N` still runs from a proven call, and the reply says
 `Seed listing: not complete`. Report that other calls can exist.
 A call without a producer seed is refused with `PRODUCER_SEED_UNAVAILABLE`.
-The recipe runs `kast query impact`, which gives the seed unchanged to one retained `IMPACT` run. Kast decodes the seed as its contract type.
+The recipe gives the seed unchanged to one retained `IMPACT` run. Kast decodes the seed as its contract type.
 
 ### Example — Investigate the first invocation
 
@@ -726,7 +723,7 @@ Each workspace runs one Host. It keeps the settings it started with until it sto
 ### Details — Inspect Host settings
 
 `kast config explain KEY --workspace . --json` describes one setting: its meaning, accepted values, effective value and source, and the commands that change and apply it.
-`kast config show --workspace . --json` lists every effective setting.
+`kast config show --workspace . --json` lists the effective settings. It omits each `KAST_READ_*` limit that has its default.
 
 ### Details — Resolve conflicting settings
 

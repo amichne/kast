@@ -51,7 +51,7 @@ class PublicSitesCommandTest {
     fun `sites flags select the request and keep the relation scope`() {
         val parsed =
             parsePublicCliArguments(
-                listOf("query", "sites", "--ref", "exact:v5:T", "--relation-in", "src") +
+                listOf("report", "sites", "--ref", "exact:v5:T", "--relation-in", "src") +
                     listOf("--accounted", "--list-callable-references", "--omit-line-text", "--workspace", "w")
             )
         val command = assertRefined(parsed) as PublicCliCommand.Sites
@@ -67,7 +67,7 @@ class PublicSitesCommandTest {
             ),
             command.request,
         )
-        val plain = assertRefined(parsePublicCliArguments(listOf("query", "sites", "--ref", "exact:v5:T")))
+        val plain = assertRefined(parsePublicCliArguments(listOf("report", "sites", "--ref", "exact:v5:T")))
         assertEquals(
             PublicCliCommand.Sites(PublicToolCatalog.COMPLETE, PublicCliWorkspace.Current, plainRequest),
             plain,
@@ -78,12 +78,12 @@ class PublicSitesCommandTest {
     fun `sites rejects a missing reference and every flag outside its scope`() {
         val cases =
             mapOf(
-                listOf("query", "sites") to PublicCliArgumentFailure.MISSING_VALUE,
-                listOf("query", "sites", "--ref", "exact:v5:T", "--output", "symbols") to
+                listOf("report", "sites") to PublicCliArgumentFailure.MISSING_VALUE,
+                listOf("report", "sites", "--ref", "exact:v5:T", "--output", "symbols") to
                     PublicCliArgumentFailure.IRRELEVANT_OPTION,
-                listOf("query", "sites", "--ref", "exact:v5:T", "--relation", "callers") to
+                listOf("report", "sites", "--ref", "exact:v5:T", "--relation", "callers") to
                     PublicCliArgumentFailure.IRRELEVANT_OPTION,
-                listOf("query", "sites", "--ref", "exact:v5:A", "--ref", "exact:v5:B") to
+                listOf("report", "sites", "--ref", "exact:v5:A", "--ref", "exact:v5:B") to
                     PublicCliArgumentFailure.DUPLICATE_OPTION,
                 listOf("query", "--ref", "exact:v5:T", "--accounted") to PublicCliArgumentFailure.IRRELEVANT_OPTION,
             )

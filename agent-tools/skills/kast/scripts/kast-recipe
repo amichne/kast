@@ -61,6 +61,12 @@ kast_json() {
     "$KAST" "$@" --json
 }
 
+# kast_report REPORT ARG... runs one report that Kast composes for this recipe only. The private query entry admits it;
+# the public command does not.
+kast_report() {
+    kast_json --internal-entrypoint=query report "$@"
+}
+
 # usage_text prints the whole usage on stdout. Each command's section starts at a line that begins with "  kast ".
 usage_text() {
     cat <<'EOF'
@@ -87,7 +93,7 @@ Usage: kast VERB, for the agent commands below. Every command prints its answer 
       --accepted-completeness=partial counts the confirmed uses of a declaration whose uses Kast knows to be partial.
   kast callers (--ref REF | --name NAME --file PATH [--line LINE]) [--declared-effects[=ID,...]]
                    [--accepted-completeness=partial] [RELATION_SCOPE_FLAGS...]
-      List each caller with its calls as file:line and why Kast names it the caller, with `kast query callers`.
+      List each caller with its calls as file:line and why Kast names it the caller.
       An answer that Kast cannot prove, such as CALLBACK_GRAPH_UNPROVEN, keeps the proven callers, names why the
       rest is open, and lists every source use in the same scope. It exits 10. A source use names where the call
       text is, not who runs it. A callable reference such as ::f that an inline call runs is a call of the
@@ -138,8 +144,8 @@ Usage: kast VERB, for the agent commands below. Every command prints its answer 
       the removed declarations stay complete-only. A partial use list never proves that a use is absent.
   kast impact --ref REF [--seed N] [--flow KOTLIN_FORWARD_V1|KOTLIN_JAVA_FORWARD_V2] [--declared-effects[=ID,...]]
           [--accepted-completeness=partial] [--path N | --findings] [RELATION_SCOPE_FLAGS...]
-      Follow the value produced by the Nth Kotlin call to REF, with `kast query impact`. RELATION_SCOPE_FLAGS
-      select the callers that supply a seed, and N counts only those. --declared-effects applies the declared effect sets to the
+      Follow the value produced by the Nth Kotlin call to REF. RELATION_SCOPE_FLAGS select
+      the callers that supply a seed, and N counts only those. --declared-effects applies the declared effect sets to the
       callers query that supplies the seed. The impact run does not read declared effect sets, so Kast does not send them to it.
       Each value path prints as one line: each site at the file, line and column that the Host gives, and each edge.
       A run that is not proven complete lists where its paths stop and keeps its exit status.
@@ -679,7 +685,7 @@ remaining_rows() {
     printf '%s' "$joined"
 }
 
-# The projection of a `kast query sites` report that uses prints: each listed site as its file, line and context.
+# The projection of a `report sites` answer that uses prints: each listed site as its file, line and context.
 # The report lists callable references as sites too. They stay out of sites, which lists the uses that run the
 # declaration, and each one is listed apart by file and line, because a signature change breaks it as it breaks a call.
 # A partial or rejected Kast document has no completeness field here and passes unchanged.
@@ -716,14 +722,14 @@ FIND_SITES='if .completeness then . as $report
     uses_total: ($report.uses | length), accounted: ($keys | join("\n"))} end
 else . end'
 
-# The reference sites of one declaration from `kast query sites`, which reads every page, settles the evidence, places
-# each site on its line and classifies it. $@ is the query sites argv after the command; the last argument is the jq
+# The reference sites of one declaration from `report sites`, which reads every page, settles the evidence, places
+# each site on its line and classifies it. $@ is the argv after `report sites`; the last argument is the jq
 # projection. A partial report prints its confirmed sites and returns status 10, as Kast does; its completeness names
 # each gap. A refusal from Kast exits 64, as the recipe's own refusals of a valid request do. Any other reply passes
 # with its status.
 reference_sites() {
     _rs_status=0
-    sites=$(kast_json query sites "$@") || _rs_status=$?
+    sites=$(kast_report sites "$@") || _rs_status=$?
     case "$_rs_status:$sites" in
         0:*) ;;
         10:'{"completeness":'*) printf '%s\n' "$sites"; return 10 ;;
@@ -760,7 +766,7 @@ require_scope_values() {
     [ -z "$_sv_flag" ] || usage
 }
 
-# The use lists of uses, find and affected accept these flags of `kast query sites`.
+# The use lists of uses, find and affected accept these flags of `report sites`.
 require_relation_scope() {
     for argument in "$@"; do
         case "$argument" in
@@ -780,7 +786,7 @@ require_accepted_completeness() {
     esac
 }
 
-# The use lists of uses, find and affected accept the relation scope and the accepted answer of `kast query sites`.
+# The use lists of uses, find and affected accept the relation scope and the accepted answer of `report sites`.
 require_sites_flags() {
     for argument in "$@"; do
         case "$argument" in
@@ -823,7 +829,7 @@ require_relation_flags() {
     require_scope_values "$@"
 }
 
-# The callers of one declaration from `kast query callers`, which reads every page, places each call on its line and,
+# The callers of one declaration from `report callers`, which reads every page, places each call on its line and,
 # for an answer that Kast cannot prove, keeps the proven callers and lists the source uses in the same scope. An
 # incomplete report keeps its status 10. A refusal from Kast exits 64, as the recipe's own refusals of a valid request do.
 cmd_callers() {
@@ -831,7 +837,7 @@ cmd_callers() {
     ref=$2
     shift 2
     require_relation_flags true "$@"
-    report=$(kast_json query callers --ref "$ref" "$@") || {
+    report=$(kast_report callers --ref "$ref" "$@") || {
         status=$?
         case "$report" in '{"type":"RECIPE_REJECTED",'*) status=64 ;; esac
         pass_through "$report" "$status"
@@ -1758,7 +1764,7 @@ cmd_find() {
     return "$first_status"
 }
 
-# A value impact investigation from `kast query impact`, which reads every callers page, selects the Nth row that
+# A value impact investigation from `report impact`, which reads every callers page, selects the Nth row that
 # carries a producer seed, runs one retained impact investigation from it, and counts where the paths of a run that
 # is not proven complete stop. A refusal from Kast exits 64, as the recipe's own refusals of a valid request do.
 cmd_impact() {
@@ -1809,7 +1815,7 @@ cmd_impact() {
     fi
     # The recipe spells a flow as its contract name; Kast reads the CLI spelling.
     status=0
-    report=$(kast_json query impact --ref "$ref" --seed "$seed_index" \
+    report=$(kast_report impact --ref "$ref" --seed "$seed_index" \
         --flow "$(printf '%s' "$flow" | tr 'A-Z_' 'a-z-')" "$@") || status=$?
     case "$status:$report" in [!0]*:'{"type":"RECIPE_REJECTED",'*) pass_through "$report" 64 ;; esac
     # A report names its paths as Kast prints them: each one's producer site opens with "from":{"file":.
@@ -2041,14 +2047,14 @@ cmd_walk() {
 # wording.
 AFFECTED_TEXT_REQUEST="Check every use listed above against the diff. Report each use that the diff breaks as its own finding, at that use's file and line."
 
-# The uses outside a diff from `kast query affected`, which reads the diff, maps each changed line to its declarations
+# The uses outside a diff from `report affected`, which reads the diff, maps each changed line to its declarations
 # and their supers, and lists each one's reference sites. A refusal from Kast exits 64, as the recipe's own refusals of a valid request do.
 cmd_affected() {
     [ "${1:-}" = "--base" ] && [ -n "${2:-}" ] || usage
     base=$2
     shift 2
     require_sites_flags "$@"
-    report=$(kast_json query affected --base "$base" "$@") || {
+    report=$(kast_report affected --base "$base" "$@") || {
         status=$?
         case "$report" in '{"type":"RECIPE_REJECTED",'*) status=64 ;; esac
         pass_through "$report" "$status"

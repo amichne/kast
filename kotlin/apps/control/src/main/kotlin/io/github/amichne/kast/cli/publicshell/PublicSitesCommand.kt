@@ -18,7 +18,7 @@ import java.nio.file.Path
 import kotlinx.serialization.json.jsonObject
 
 /**
- * `kast query sites --ref REF [relation scope] [--accepted-completeness=partial] [--accounted]
+ * `report sites --ref REF [relation scope] [--accepted-completeness=partial] [--accounted]
  * [--list-callable-references] [--omit-line-text]`.
  */
 internal fun sitesCommand(

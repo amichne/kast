@@ -87,6 +87,18 @@ class LifecycleIngressTest {
     }
 
     @Test
+    fun `the public command rejects each private command`() {
+        for (arguments in
+            listOf(
+                listOf("hook", "session-start"),
+                listOf("report", "sites", "--ref", "exact:v5:A"),
+                listOf("report"),
+            )) {
+            assertTrue((parseManagementCommand(arguments) as ManagementParsing.Print).error, arguments.toString())
+        }
+    }
+
+    @Test
     fun `root help lists every public command and no private one`() {
         val help = parseManagementCommand(listOf("--help")) as ManagementParsing.Print
         assertFalse(help.error)
@@ -96,6 +108,7 @@ class LifecycleIngressTest {
                 "reinstall",
                 "disconnect",
                 "hook",
+                "report",
                 "workspace",
             )) assertFalse(
             Regex("(?m)^  $name\\s").containsMatchIn(help.text),

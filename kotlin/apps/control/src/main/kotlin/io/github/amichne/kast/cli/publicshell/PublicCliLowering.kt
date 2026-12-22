@@ -95,10 +95,6 @@ private fun lowerAction(
         PublicCliCommandId.DESCRIBE,
         PublicCliCommandId.DIAGNOSTIC_CHECK,
         PublicCliCommandId.DECLARED_EFFECTS_CHECK,
-        PublicCliCommandId.QUERY_SITES,
-        PublicCliCommandId.QUERY_AFFECTED,
-        PublicCliCommandId.QUERY_IMPACT,
-        PublicCliCommandId.QUERY_CALLERS,
         PublicCliCommandId.EDIT_ADD_DECLARATION,
         PublicCliCommandId.EDIT_REPLACE_BODY -> Refinement.Rejected(PublicCliArgumentFailure.INVALID_COMMAND)
     }

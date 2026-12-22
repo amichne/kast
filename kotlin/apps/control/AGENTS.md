@@ -99,6 +99,7 @@ Owns the public semantic CLI, private process modes, direct tool sessions, insta
 - `kotlin/apps/management` owns management commands. `NativeControlInvocation` owns private mode admission.
 - `assembleControlLayout` supplies the launchers and the `jvm-control-v1` layout marker.
 - `assembleControlLibraries` supplies `lib`. JVM bytecode exists only there, in the catalog's class path order.
+- `PrivateReport.kt` owns the reports that only the bundled recipe asks for, as `kast --internal-entrypoint=query report NAME`. The public command, help and discovery must not list or admit them. `kast workspace wait` is the only working command that `kast --help` omits.
 - `PublicHook.kt` owns `kast --internal-entrypoint=query hook session-start`. It admits host events for passive context without trust, workspace writes, or Host startup.
 - Hook replies are JSON. Non-project directories return without IDE effects.
 - CI qualification supplies `kastControlProduct`, so `publicLauncherTest` exercises the exact assembled product.

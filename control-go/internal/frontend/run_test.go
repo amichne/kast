@@ -613,10 +613,13 @@ func TestPublicQueriesFromTheQueryEntryReachTheCoordinatorWithoutTheSelector(t *
 	f.serve(t, func(ctx context.Context, conn *websocket.Conn, _ invocationRequest) {
 		send(t, ctx, conn, completed(0, "served"))
 	})
-	got := f.run(t, "", nil, "-Duser.home=/home/caller", "--internal-entrypoint=query", "query", "--name", "Fixture")
-	request := <-f.requests
-	if got.status != 0 || len(f.executed) != 0 || strings.Join(request.Arguments, " ") != "query --name Fixture" {
-		t.Fatalf("unexpected outcome %+v request=%v executed=%v", got, request.Arguments, f.executed)
+	for _, arguments := range []string{"query --name Fixture", "report sites --ref exact:v5:A"} {
+		got := f.run(t, "", nil, append([]string{"-Duser.home=/home/caller", "--internal-entrypoint=query"},
+			strings.Fields(arguments)...)...)
+		request := <-f.requests
+		if got.status != 0 || len(f.executed) != 0 || strings.Join(request.Arguments, " ") != arguments {
+			t.Fatalf("unexpected outcome %+v request=%v executed=%v", got, request.Arguments, f.executed)
+		}
 	}
 }
 

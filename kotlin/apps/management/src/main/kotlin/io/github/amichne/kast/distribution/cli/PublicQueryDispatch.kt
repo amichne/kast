@@ -30,8 +30,6 @@ internal class PublicQueryNamespace(private val namespace: String) : ManagementN
                 "List each declared effect set and what a --declared-effects query does with each rule."
             "edit" -> "Add one declaration or replace one function body, and print the change receipt."
             "describe" -> "Discover installed commands, schemas, and examples."
-            "hook" -> "Prepare a supported workspace through the shared session hook."
-            "workspace" -> "Wait for the selected workspace to become ready."
             else -> error("Unknown public query namespace: $namespace")
         }
 
