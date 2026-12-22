@@ -78,8 +78,8 @@ Owns installer adapters, isolated runtime archives, offline lifecycle helpers, c
   Its result is a local single-target observation, not CI qualification.
 - Native reset scripts need the disposable installation setup stated in their own arguments and documentation.
 - [test-installer-entrypoint.py](tests/test-installer-entrypoint.py) - canonical bootstrap ingress and complete-product acceptance input rejection.
-- For hook envelopes and workspace preparation commands, run `mise run packaging-python -m pytest packaging/tests/test-agent-onboarding.py`.
-- These cases examine configured commands and host envelopes. They do not establish live IntelliJ preparation.
+- For skill wording, brief wording, and session hook commands, run `mise run packaging-python -m pytest packaging/tests/test-agent-onboarding.py`.
+- These cases examine authored text and configured commands. They do not establish live IntelliJ preparation.
 
 ## Navigation Hints
 
