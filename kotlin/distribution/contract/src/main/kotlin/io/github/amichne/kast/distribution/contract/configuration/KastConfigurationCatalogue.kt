@@ -497,6 +497,7 @@ enum class ConfigurationParameter(
     fun declaration(): ConfigurationDeclaration {
         val base = baseDeclaration()
         if (this == WORKSPACE_DEPENDENCY_SHARING) return workspaceDependencyDeclaration(base)
+        if (this == GRADLE_USER_HOME) return gradleHomeDeclaration(base)
         if (this == HOST_IDLE_SHUTDOWN || this == HOST_MAX_HEAP_MIB) return hostLaunchDeclaration(base)
         if (this == WORKSPACE_PREPARATION_WAIT)
             return base.copy(

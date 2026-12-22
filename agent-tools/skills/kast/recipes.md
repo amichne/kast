@@ -733,6 +733,8 @@ Each workspace runs one Host. It keeps the settings it started with until it sto
 A `CONFIGURATION_CONFLICT` whose `conflict.type` is `HOST_SETTINGS` means this request asks for other values than the running Host uses.
 `conflict.values` lists each public setting with its `prepared` and `requested` value. Run the `kast stop --workspace` command that `recovery` names, then retry once.
 
+When `conflict.type` is `GRADLE_HOME`, the workspace records another Gradle home than this request names. A restart does not change it. Apply `recovery`, which names the setting and the recorded home, then retry once.
+
 ## Raise the Host heap
 #topic/host/heap
 

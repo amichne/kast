@@ -41,6 +41,7 @@ kast stop --workspace .
 <Accordion title="Gradle homes and idle shutdown">
   `SHARED` keeps Gradle distributions, dependencies, and build cache in one Kast-owned Gradle home across workspaces. `PRIVATE` gives the workspace its own.
   Setting `GRADLE_USER_HOME` selects your own Gradle home instead. Treat it as trusted input because it can hold credentials and init scripts.
+  A workspace keeps the Gradle home of its first query. You can omit `GRADLE_USER_HOME` later, or set it to the same directory. Kast rejects a query that names another directory with `CONFIGURATION_CONFLICT`. The reply names the recorded home and the setting to change.
   For either Kast-owned home, the managed Host asks Gradle to expire a new import daemon after three idle minutes. Gradle checks periodically and keeps active builds running. Reusing an existing daemon leaves its lifetime unchanged. Kast omits this timeout when you select your own Gradle home.
   A current saved model lets the Host answer semantic queries after the import daemon exits. A changed build input can require another import and a new daemon. The Host has its own idle clock. Set `KAST_HOST_IDLE_SHUTDOWN` to `5` for short-lived workspaces if you can afford the next Host start.
 </Accordion>

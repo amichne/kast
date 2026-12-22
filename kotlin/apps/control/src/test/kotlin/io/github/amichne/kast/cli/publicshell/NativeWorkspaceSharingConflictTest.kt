@@ -38,4 +38,29 @@ class NativeWorkspaceSharingConflictTest {
             assertTrue(cli.getValue("recovery").jsonPrimitive.content.contains(key))
         }
     }
+
+    @Test
+    fun `the CLI names the recorded Gradle home without launching the Host`(@TempDir evidence: Path) {
+        NativePublicFixture(evidence).use { fixture ->
+            val saved = fixture.installation.resolve("config/environment")
+            val recorded = NativeManagedWorkspaceFixture(fixture).deployment.gradleHome
+            val other = Files.createDirectory(evidence.toRealPath().resolve("other-gradle"))
+            Files.writeString(saved, "GRADLE_USER_HOME=$other\n")
+            fixture.startSemanticCoordinator()
+            val query = listOf("query", "--workspace", fixture.workspace.toString(), "--name", "OrderService", "--json")
+            fixture.assertExit(fixture.start("gradle-home", query), 4, "gradle-home")
+            val cli =
+                Json.parseToJsonElement(Files.readString(evidence.resolve("gradle-home.stdout")))
+                    .jsonObject
+                    .getValue("document")
+                    .jsonObject
+            assertEquals("CONFIGURATION_CONFLICT", cli.getValue("failure").jsonPrimitive.content)
+            val conflict = cli.getValue("conflict").jsonObject.mapValues { it.value.jsonPrimitive.content }
+            assertEquals("GRADLE_HOME", conflict.getValue("type"))
+            assertEquals(recorded.toString(), conflict.getValue("recorded"))
+            assertEquals(other.toString(), conflict.getValue("requested"))
+            assertEquals(saved.toString(), conflict.getValue("location"))
+            assertTrue(cli.getValue("recovery").jsonPrimitive.content.contains(recorded.toString()))
+        }
+    }
 }

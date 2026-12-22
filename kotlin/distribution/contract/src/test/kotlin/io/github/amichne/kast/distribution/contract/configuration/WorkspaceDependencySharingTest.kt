@@ -28,4 +28,11 @@ class WorkspaceDependencySharingTest {
             assertEquals(key, rejected.failure.key)
         }
     }
+
+    @Test
+    fun `the Gradle home declares that only workspace creation applies it`() {
+        val declaration = ConfigurationParameter.GRADLE_USER_HOME.declaration()
+        assertEquals(ConfigurationBoundary.NEXT_WORKSPACE_CREATION, declaration.applicationBoundary)
+        assertEquals(ConfigurationImpact.MODEL, declaration.identityImpact)
+    }
 }
