@@ -481,3 +481,132 @@ echo "$n" > "{count}"
         self.assertIn("APT_UNAVAILABLE", result.stderr)
         self.assertEqual(self.calls_made().count("apt-get install"), 3)
         self.assertNotIn("curl -LsSf", self.calls_made())
+
+
+BUILD = "62e357c98d517d185cb41327f8bb140b69fc999c"
+
+
+class ProduceCatalogTest(unittest.TestCase):
+    """Run produce up to the install against stub curl, sleep and install.sh commands."""
+
+    def setUp(self) -> None:
+        temp = tempfile.TemporaryDirectory(prefix="kast seed catalog ")
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name).resolve()
+        self.bin = self.root / "bin"
+        self.bin.mkdir()
+        self.home = self.root / "home"
+        self.home.mkdir()
+        self.calls = self.root / "calls"
+        self.source = self.root / "source"
+        self.source.mkdir()
+        (self.source / "install.sh").write_text(f'echo "install $*" >> "{self.calls}"\nexit 7\n')
+        older = {"schemaVersion": 2, "builds": [{"releaseTag": "developer-v1", "mainRevision": "0" * 40}]}
+        admitted = {"releaseTag": "developer-v2", "mainRevision": BUILD}
+        newer = {"schemaVersion": 2, "builds": [admitted, *older["builds"]]}
+        (self.root / "older.json").write_text(json.dumps(older))
+        (self.root / "newer.json").write_text(json.dumps(newer))
+        self.command("sleep", f'echo "sleep $*" >> "{self.calls}"')
+        self.command("uv", "exit 0")
+
+    def command(self, name: str, body: str) -> None:
+        path = self.bin / name
+        path.write_text(f"#!/usr/bin/env bash\n{body}\n")
+        path.chmod(0o755)
+
+    def catalog_after(self, stale: int) -> None:
+        count = self.root / "curl-count"
+        self.command(
+            "curl",
+            f"""echo "curl ${{@: -1}}" >> "{self.calls}"
+n=$(( $(cat "{count}" 2>/dev/null || echo 0) + 1 ))
+echo "$n" > "{count}"
+if (( n > {stale} )); then cat "{self.root}/newer.json"; else cat "{self.root}/older.json"; fi""",
+        )
+
+    def produce(self) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            ["bash", SCRIPT, "produce", self.source, self.root / "output"],
+            env={
+                "HOME": str(self.home),
+                "PATH": f"{self.bin}:{os.environ['PATH']}",
+                "CLOUD_SEED_CHECKOUT": str(self.root / "work/checkout"),
+                "CLOUD_SEED_KAST_COMMIT": BUILD,
+            },
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+
+    def calls_made(self) -> list[str]:
+        return self.calls.read_text().splitlines()
+
+    def test_install_waits_until_the_catalog_lists_the_build(self) -> None:
+        self.catalog_after(2)
+        result = self.produce()
+        self.assertEqual(result.returncode, 7, result.stderr)
+        self.assertEqual(result.stderr.count("CATALOG_WAIT"), 2)
+        curl = "curl https://raw.githubusercontent.com/amichne/kast/developer-latest/builds.json"
+        self.assertEqual(
+            self.calls_made(),
+            [curl, "sleep 30", curl, "sleep 30", curl, f"install --commit {BUILD}"],
+        )
+
+    def test_a_build_the_catalog_never_lists_is_not_installed(self) -> None:
+        self.catalog_after(20)
+        result = self.produce()
+        self.assertEqual(result.returncode, 4)
+        self.assertIn("BUILD_NOT_CATALOGUED", result.stderr)
+        self.assertEqual(self.calls_made().count("sleep 30"), 19)
+        self.assertFalse(any(call.startswith("install") for call in self.calls_made()))
+
+
+class PushRetryTest(unittest.TestCase):
+    """Push through cloud_seed_push in settings.sh against a stub docker command."""
+
+    def setUp(self) -> None:
+        temp = tempfile.TemporaryDirectory(prefix="kast seed push ")
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name).resolve()
+        self.bin = self.root / "bin"
+        self.bin.mkdir()
+        self.calls = self.root / "calls"
+        sleep = self.bin / "sleep"
+        sleep.write_text(f'#!/usr/bin/env bash\necho "sleep $*" >> "{self.calls}"\n')
+        sleep.chmod(0o755)
+
+    def push_failing(self, failures: int) -> subprocess.CompletedProcess[str]:
+        count = self.root / "push-count"
+        docker = self.bin / "docker"
+        docker.write_text(
+            f"""#!/usr/bin/env bash
+echo "docker $*" >> "{self.calls}"
+n=$(( $(cat "{count}" 2>/dev/null || echo 0) + 1 ))
+echo "$n" > "{count}"
+(( n > {failures} )) || {{ echo "unknown blob" >&2; exit 1; }}
+"""
+        )
+        docker.chmod(0o755)
+        settings = SCRIPT.parent / "settings.sh"
+        return subprocess.run(
+            ["bash", "-c", 'set -euo pipefail; source "$1"; cloud_seed_push "$2"', "push", settings, "seed:abc"],
+            env={"GITHUB_REPOSITORY": "amichne/kast", "PATH": f"{self.bin}:{os.environ['PATH']}"},
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+
+    def test_a_failed_push_is_tried_again(self) -> None:
+        result = self.push_failing(2)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr.count("PUSH_RETRY"), 2)
+        self.assertEqual(
+            self.calls.read_text().splitlines(),
+            ["docker push seed:abc", "sleep 30"] * 2 + ["docker push seed:abc"],
+        )
+
+    def test_three_failed_pushes_fail_the_task(self) -> None:
+        result = self.push_failing(3)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("PUSH_FAILED", result.stderr)
+        self.assertEqual(self.calls.read_text().splitlines().count("docker push seed:abc"), 3)
