@@ -1,6 +1,6 @@
 package io.github.amichne.kast.distribution.cli
 
-import io.github.amichne.kast.distribution.managed.removalProcessUid
+import com.sun.security.auth.module.UnixSystem
 import io.github.amichne.kast.evidence.sqlite.SqliteMutationStateInspectionResult
 import java.nio.channels.FileChannel
 import java.nio.channels.FileLock
@@ -140,6 +140,8 @@ internal class UserStateInventory(
         }
     }
 }
+
+private val removalProcessUid: Long = UnixSystem().uid
 
 /** HOME is an ancestry fact, not a directory whose unrelated contents uninstall owns. */
 internal class UserStateHomeIdentity

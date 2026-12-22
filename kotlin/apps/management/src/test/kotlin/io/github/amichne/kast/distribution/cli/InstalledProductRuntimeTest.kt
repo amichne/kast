@@ -18,129 +18,19 @@ class InstalledProductRuntimeTest {
     @TempDir lateinit var temporary: Path
 
     @Test
-    fun `product uninstall fences admission and removes only the retired stores`() {
-        val fixture = productFixture(temporary)
-        val root = fixture.installation.parent
-        val home = Files.createDirectory(temporary.resolve("user-home")).toRealPath()
-        val executable = Files.writeString(temporary.resolve("public-control"), "fixture Control")
-        writeProductRemovalFixture(fixture)
-        writeProductManagement(fixture.installation, executable, fixture.reference)
-        val receipt = admittedUninstallReceipt(root)
-        val store = fixture.runtime.root.parent.parent
-        val sentinel = Files.writeString(home.resolve("foreign"), "protected")
-        uninstallInstallation(
-            root,
-            home,
-            executeInstaller = { script, args ->
-                assertEquals(fixture.installation.resolve("share/kast/install-candidate.sh"), script)
-                assertEquals(
-                    listOf(
-                        "--remove-product",
-                        "--install-root",
-                        root.toString(),
-                        "--uninstall-journal",
-                        uninstallJournalPath(root).toString(),
-                    ),
-                    args,
-                )
-                assertTrue(Files.isRegularFile(root.resolve(SHUTDOWN_FENCE)))
-                assertEquals(UninstallRetirementType.REMOVAL_REQUESTED, readUninstallRetirement(root).type)
-                assertEquals(
-                    Refinement.Rejected(ContainerFailure.BUSY),
-                    ContainerQueryLease.duringStoreAdmission<Unit>(store) { error("removal excludes admission") },
-                )
-                // This adapter observation proves Kotlin orchestration, not native Python removal.
-                Files.move(fixture.runtime.root, temporary.resolve("retired-runtime"))
-                Files.move(fixture.installation, temporary.resolve("retired-payload"))
-                persistUninstallRetirement(
-                    root,
-                    receipt,
-                    UninstallRetirementType.CONTROL_RETIRED,
-                )
-                0
-            },
-        )
-        assertFalse(Files.exists(root))
-        assertFalse(Files.exists(store))
-        assertFalse(Files.exists(executable))
-        assertFalse(Files.exists(uninstallJournalPath(root)))
-        assertEquals("protected", Files.readString(sentinel))
-        assertTrue(Files.isRegularFile(store.resolveSibling(".kast-workspaces.lifetime.lock")))
-    }
-
-    @Test
-    fun `removed product receipt requires exact committed uninstall journal`() {
+    fun `management receipt without its exact installed product is invalid`() {
         val fixture = productFixture(temporary)
         val root = fixture.installation.parent
         val executable = Files.writeString(temporary.resolve("public-control"), "fixture Control")
         writeProductManagement(fixture.installation, executable, fixture.reference)
         val admitted = readReceipt(root) as ReceiptRead.Read
-        persistUninstallRetirement(root, admitted.receipt, UninstallRetirementType.REMOVAL_REQUESTED)
-        Files.move(fixture.installation, temporary.resolve("removed-payload"))
-        assertEquals(ReceiptRead.Unavailable("receipt_invalid"), readReceipt(root))
-        persistUninstallRetirement(root, admitted.receipt, UninstallRetirementType.CONTROL_RETIRED)
-        assertEquals(admitted, readReceipt(root))
         val tampered = admitted.receipt.copy(product = fixture.reference.copy(sourceRevision = "e".repeat(40)))
         assertEquals(
             ReceiptRead.Unavailable("receipt_invalid"),
             admitManagementReceipt(root, encodeManagementReceipt(tampered)),
         )
-        Files.move(root, root.resolveSibling("foreign-root"))
-        Files.createDirectory(root)
-        Files.writeString(receiptPath(root), encodeManagementReceipt(admitted.receipt))
+        Files.move(fixture.installation, temporary.resolve("removed-payload"))
         assertEquals(ReceiptRead.Unavailable("receipt_invalid"), readReceipt(root))
-    }
-
-    @Test
-    fun `repair retains an exact pin and replaces missing runtime without release discovery`() {
-        val fixture = productFixture(temporary)
-        val pinned = fixture.reference.copy(policy = ProductSelectionPolicy.PinnedBuild)
-        val executable = Files.createDirectories(fixture.installation.resolve("bin")).resolve("kast")
-        Files.writeString(executable, "fixture Control")
-        Files.writeString(fixture.installation.resolve("share/kast/install-candidate.sh"), "fixture installer")
-        writeProductReference(fixture.installation, pinned)
-        writeProductManagement(fixture.installation, executable, pinned)
-        Files.move(fixture.runtime.root, fixture.runtime.root.resolveSibling("unavailable-runtime"))
-        val command =
-            (parseManagementCommand(listOf("upgrade", "--repair")) as ManagementParsing.Selected).command
-                as ManagementCommand.Upgrade
-        val result =
-            executeManagedUpgrade(
-                fixture.installation.parent,
-                temporary,
-                command,
-                emptyMap(),
-                ManagedUpgradeExecution(
-                    readRelease = { error("repair must not discover a different build") },
-                    installer = { arguments, _, _ ->
-                        val captured = Path.of(arguments[arguments.indexOf("--resolved-selection") + 1])
-                        val selection =
-                            containerJson.decodeFromString<ResolvedBuildSelection>(Files.readString(captured))
-                                as ResolvedBuildSelection.Product
-                        assertEquals(pinned.releaseTag, selection.releaseTag)
-                        assertEquals(pinned.buildRecordSha256, selection.recordSha256)
-                        assertEquals(ProductSelectionPolicy.PinnedBuild, selection.policy)
-                        assertEquals(
-                            pinned.runtimeArchiveSha256,
-                            selection.record.targets.single { it.target == pinned.target }.runtime.sha256,
-                        )
-                        0
-                    },
-                ),
-            )
-        assertEquals(ManagedUpgradeOutcome.ChildExited(0), result)
-    }
-
-    @Test
-    fun `repair conflicts and desktop upgrade selectors reject before effects`() {
-        for (arguments in
-            listOf(
-                listOf("upgrade", "--repair", "--channel", "stable"),
-                listOf("upgrade", "--idea-home", "/foreign"),
-                listOf("upgrade", "--restart-ide"),
-            )) {
-            assertTrue(parseManagementCommand(arguments) is ManagementParsing.Print)
-        }
     }
 
     @Test
@@ -469,7 +359,6 @@ internal data class InstalledRuntimeFixture(
 internal fun writeProductRemovalFixture(fixture: InstalledRuntimeFixture) {
     for ((path, bytes) in
         listOf(
-            "share/kast/install-candidate.sh" to "fixture installer",
             "share/kast/libexec/kast-service" to "fixture service",
             io.github.amichne.kast.distribution.contract.INSTALLATION_SHUTDOWN_CAPABILITY to "1\n",
         )) {
@@ -531,7 +420,6 @@ internal fun writeProductReference(installation: Path, reference: InstalledProdu
                 "bin/kast",
                 "share/kast/build-record.json",
                 "share/kast/product-selection.json",
-                "share/kast/install-candidate.sh",
                 "share/kast/libexec/kast-service",
                 io.github.amichne.kast.distribution.contract.INSTALLATION_SHUTDOWN_CAPABILITY,
             )

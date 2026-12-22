@@ -57,7 +57,6 @@ from composed_host_probe import (
 )
 from composition_platform import HostPlatform, host_platform
 from harness_launchd import retiring_semantic_jobs
-from private_interpreter import PrivateInterpreter
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / ".github/scripts/release"))
 import product_candidate as candidate
@@ -543,8 +542,6 @@ class Probe:
     root: Path
     home: Path
     evidence: Path
-    python: Path
-    dependency: Path
     environment: dict[str, str]
     completed: set[acceptance.Case] = field(default_factory=lambda: set[acceptance.Case]())
     sandbox: Path | None = None
@@ -1181,8 +1178,6 @@ def require_native_target(target: str) -> None:
 def execute(
     directory: Path,
     baseline_directory: Path,
-    python: Path,
-    dependency: Path,
     evidence: Path,
     target: str,
     part: acceptance.Part,
@@ -1197,8 +1192,6 @@ def execute(
         record,
         baseline_directory,
         baseline,
-        python,
-        dependency,
         evidence,
         target,
         part,
@@ -1224,8 +1217,6 @@ def execute(
 def execute_local(
     directory: Path,
     baseline_directory: Path,
-    python: Path,
-    dependency: Path,
     evidence: Path,
     target: str,
     part: acceptance.Part,
@@ -1248,8 +1239,6 @@ def execute_local(
         record,
         baseline_directory,
         baseline,
-        python,
-        dependency,
         evidence,
         target,
         part,
@@ -1298,15 +1287,12 @@ def exercise(
     record: product.ProductRecord | product.LocalProductRecord,
     baseline_directory: Path,
     baseline: product.ProductRecord,
-    python: Path,
-    dependency: Path,
     evidence: Path,
     target: str,
     part: acceptance.Part,
     run: CandidateRun,
 ) -> Exercised:
     """Install and exercise one part in a fresh disposable HOME; remove it on success."""
-    _ = PrivateInterpreter.admit(python, dependency, target)
     if evidence.exists():
         raise ValueError("evidence destination exists")
     evidence.mkdir(parents=True)
@@ -1324,8 +1310,6 @@ def exercise(
                 record,
                 baseline_directory,
                 baseline,
-                python,
-                dependency,
                 evidence,
                 target,
                 part,
@@ -1350,8 +1334,6 @@ def exercise_in(
     record: product.ProductRecord | product.LocalProductRecord,
     baseline_directory: Path,
     baseline: product.ProductRecord,
-    python: Path,
-    dependency: Path,
     evidence: Path,
     target: str,
     part: acceptance.Part,
@@ -1402,7 +1384,7 @@ def exercise_in(
     before = dict(os.environ)
     os.environ.clear()
     os.environ.update(env)
-    probe = Probe(root, home, evidence, python, dependency, env)
+    probe = Probe(root, home, evidence, env)
     facts = next(item for item in record.targets if item.target == target)
     prior = next(item for item in baseline.targets if item.target == target)
     subject = Subject(
@@ -1440,8 +1422,6 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     _ = parser.add_argument("--candidate", type=Path, required=True)
     _ = parser.add_argument("--baseline", type=Path, required=True)
-    _ = parser.add_argument("--private-python-archive", type=Path, required=True)
-    _ = parser.add_argument("--private-dependency", type=Path, required=True)
     _ = parser.add_argument("--target", choices=product.PRODUCT_TARGETS, required=True)
     _ = parser.add_argument(
         "--part", choices=tuple(acceptance.Part), type=acceptance.Part, required=True
@@ -1455,8 +1435,6 @@ def main() -> int:
         receipt = execute(
             args.candidate.resolve(),
             args.baseline.resolve(),
-            args.private_python_archive.resolve(),
-            args.private_dependency.resolve(),
             args.evidence.resolve(),
             args.target,
             args.part,

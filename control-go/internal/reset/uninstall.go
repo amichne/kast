@@ -15,7 +15,7 @@ const uninstallUsage = "Usage: kast uninstall\n\n" +
 	"To remove a damaged installation, use `kast reset`."
 
 // The entries that Kast writes directly beneath each root: InstallationLayout.kt, ContainerStore.kt, ContainerFiles.kt,
-// and immutable_store.py.
+// and releases through 0.53.3, which kept shared runtime bases.
 var (
 	rootEntries = []string{"activation.lock", "installation", "management.json", "management.lock", "recovery"}
 	storeEntry  = regexp.MustCompile(`^(container\.lock|containers|locks|runtimes|shared)$`)

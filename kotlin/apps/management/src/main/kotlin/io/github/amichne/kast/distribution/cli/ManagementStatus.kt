@@ -170,9 +170,7 @@ private fun passiveTransactionState(root: Path, receipt: ReceiptRead): Observati
     )
         return Observation.verified(pending)
     // A local build and a published preview can have the same tag. Check the owned payload without fetching it.
-    val selection = installedRepairSelection(root)
-    val local = selection == SelectionAdmission.Rejected(BuildSelectionFailure.LOCAL_ARTIFACT_REQUIRED)
-    return Observation.verified(pending.copy(localArtifactRequired = local))
+    return Observation.verified(pending.copy(localArtifactRequired = installedProductIsLocal(root)))
 }
 
 internal fun pendingInstallationRecords(root: Path): PendingInstallationRecords {

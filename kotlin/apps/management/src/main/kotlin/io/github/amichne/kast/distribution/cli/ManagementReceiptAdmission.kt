@@ -4,6 +4,8 @@ import io.github.amichne.kast.distribution.contract.InstalledBuildIdentity
 import io.github.amichne.kast.distribution.contract.ManagementBuildBinding
 import io.github.amichne.kast.distribution.contract.ManagementRoot
 import io.github.amichne.kast.distribution.contract.UpdatePolicy
+import java.nio.file.Files
+import java.nio.file.LinkOption
 import java.nio.file.Path
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -102,3 +104,15 @@ private fun validReceiptIdentity(root: Path, receipt: ManagementReceipt): Boolea
 
 private fun validReceiptResources(receipt: ManagementReceipt): Boolean =
     validSha256(receipt.executableSha256) && normalizedAbsolutePath(receipt.executable)
+
+internal fun requireOwnedExecutable(root: Path): ManagementReceipt {
+    val receipt =
+        when (val read = readReceipt(root)) {
+            is ReceiptRead.Read -> read.receipt
+            is ReceiptRead.Unavailable -> throw ManagementRejected("installation-admission", read.reason)
+        }
+    val path = Path.of(receipt.executable)
+    if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS) || sha256(path) != receipt.executableSha256)
+        throw ManagementRejected("installation-admission", "public executable ownership is unproven")
+    return receipt
+}

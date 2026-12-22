@@ -6,10 +6,9 @@ Contributor-only. Build the candidate with `mise run local-product build --outpu
 
 The baseline is the one `config/ci/acceptance-baseline.json` pins. It is downloaded once from its
 producing run into `build/local-acceptance/baseline/`, or read from a retained copy given with
-`--baseline`. Either way, its CI provenance, its recorded platform build and the pinned private
-interpreter are admitted exactly as CI admits them. The part then runs the same cases as CI in a
-disposable HOME. The Host reuses the caller's Gradle user home, because a fresh one lacks the
-wrapper distribution.
+`--baseline`. Either way, its CI provenance and its recorded platform build are admitted exactly as
+CI admits them. The part then runs the same cases as CI in a disposable HOME. The Host reuses the
+caller's Gradle user home, because a fresh one lacks the wrapper distribution.
 
 The result is a local single-target observation. It is never CI qualification, and no release
 reader admits it.
@@ -138,9 +137,9 @@ def obtain_baseline(
     return retained
 
 
-type Admit = Callable[[inputs.BaselinePin, str, Path, Path], None]
+type Admit = Callable[[inputs.BaselinePin, Path], None]
 type Execute = Callable[
-    [Path, Path, Path, Path, Path, str, acceptance.Part, Path], acceptance.LocalPartObservation
+    [Path, Path, Path, str, acceptance.Part, Path], acceptance.LocalPartObservation
 ]
 
 
@@ -156,23 +155,18 @@ class Request:
 def run(
     request: Request, pin: inputs.BaselinePin, baseline: Path, admit: Admit, execute: Execute
 ) -> bytes:
-    """Admit the baseline and interpreter, then run the part; write and return the observation."""
+    """Admit the baseline, then run the part; write and return the observation."""
     if os.path.lexists(request.output):
         raise Rejected(Failure.OUTPUT_EXISTS, str(request.output))
     request.output.mkdir(parents=True)
-    interpreter = request.output / "inputs"
-    interpreter.mkdir()
     try:
-        admit(pin, request.target, baseline, interpreter)
+        admit(pin, baseline)
     except inputs.Rejected as rejection:
-        shutil.rmtree(interpreter)
         raise Rejected(Failure.INPUTS_REJECTED, str(rejection)) from rejection
     try:
         observation = execute(
             request.candidate,
             baseline,
-            interpreter / "private-python.tar.gz",
-            interpreter / "defusedxml.whl",
             request.output / "evidence",
             request.target,
             request.part,
@@ -182,8 +176,6 @@ def run(
         notes: list[str] = getattr(failure, "__notes__", [])
         detail = "; ".join((str(failure), *notes))
         raise Rejected(Failure.PART_REJECTED, f"{detail}; evidence: {request.output}") from failure
-    finally:
-        shutil.rmtree(interpreter)
     encoded = acceptance.encode(observation)
     _ = (request.output / "observation.json").write_bytes(encoded)
     return encoded

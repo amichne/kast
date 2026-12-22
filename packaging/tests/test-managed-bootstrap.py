@@ -1,12 +1,10 @@
 """Restricted-PATH contracts; scripted executables are not native qualification."""
 
 import hashlib
-import io
 import os
 import shlex
 import shutil
 import subprocess
-import tarfile
 import tempfile
 import unittest
 from dataclasses import replace
@@ -14,12 +12,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 try:
-    # The retained support's dependency must be importable; the import is the check.
-    import defusedxml  # noqa: F401  # pyright: ignore[reportUnusedImport]
-
     import bootstrap_release as published
     import generate_bootstrap as generator
-    import private_interpreter as private
 except ModuleNotFoundError as missing:
     raise SystemExit(
         f"{Path(__file__).name}: module {missing.name} is unavailable; run "
@@ -32,112 +26,23 @@ def script(path: Path, source: str) -> None:
     path.chmod(0o755)
 
 
-class BootstrapTest(unittest.TestCase):
-    def test_private_source_paths_do_not_change_delivered_member_names(self) -> None:
-        files = dict(generator.support_files())
-        repository = generator.REPOSITORY
-        expected = {
-            "bootstrap_entry.py": "packaging/internal/bootstrap/bootstrap_entry.py",
-            "private_interpreter.py": "packaging/internal/bootstrap/private_interpreter.py",
-            "managed_installation.py": "packaging/internal/installation/managed_installation.py",
-            "managed_release.py": "packaging/internal/installation/managed_release.py",
-            "managed_product.py": "packaging/internal/product/managed_product.py",
-            "managed_product_installation.py": (
-                "packaging/internal/product/managed_product_installation.py"
-            ),
-            "managed_product_removal.py": "packaging/internal/product/managed_product_removal.py",
-            "immutable_store.py": "packaging/internal/installation/immutable_store.py",
-            "product_removal_recovery.py": "packaging/internal/product/product_removal_recovery.py",
-            "product_state_removal.py": "packaging/internal/product/product_state_removal.py",
-            "managed_update_contract.py": (
-                "packaging/internal/installation/managed_update_contract.py"
-            ),
-            "managed_update_journal.py": (
-                "packaging/internal/installation/managed_update_journal.py"
-            ),
-            "installation-recovery.py": "packaging/internal/installation/installation-recovery.py",
-            "installation-lifecycle.py": (
-                "packaging/internal/installation/installation-lifecycle.py"
-            ),
-            "composed_bundle.py": "packaging/composed_bundle.py",
-            "composition_platform.py": "packaging/internal/composition/composition_platform.py",
-            "managed_headless.py": "packaging/managed_headless.py",
-            "runtime_archive.py": "packaging/internal/runtime/runtime_archive.py",
-            "runtime_base.py": "packaging/internal/runtime/runtime_base.py",
-            "install-candidate.sh": "packaging/internal/bootstrap/install-candidate.sh",
-            "managed_installation.py.lock": (
-                "packaging/internal/installation/managed_installation.py.lock"
-            ),
-            "managed-install-v1": "packaging/managed-install-v1",
-        }
-        self.assertEqual(
-            {name: repository / relative for name, relative in expected.items()}, files
-        )
+class RecipeSourceTest(unittest.TestCase):
+    def test_recipe_members_reject_duplicate_and_unsafe_paths(self) -> None:
+        for names in (("uv.lock", "uv.lock"), ("../outside",), ("/root",)):
+            with self.subTest(names=names), self.assertRaises(ValueError):
+                _ = generator.validate_members(names)
+
+    def test_unknown_recipe_source_rejects(self) -> None:
         for unknown in ("unknown.py", "install.sh"):
             with self.subTest(unknown=unknown), self.assertRaises(ValueError):
                 _ = generator.source_file(unknown)
 
-    def test_retained_support_has_one_exact_inventory(self) -> None:
-        expected = {
-            "bootstrap_entry.py",
-            "private_interpreter.py",
-            "managed_installation.py",
-            "managed_release.py",
-            "managed_product.py",
-            "managed_product_installation.py",
-            "managed_product_removal.py",
-            "immutable_store.py",
-            "product_removal_recovery.py",
-            "product_state_removal.py",
-            "managed_update_contract.py",
-            "managed_update_journal.py",
-            "installation-recovery.py",
-            "installation-lifecycle.py",
-            "composed_bundle.py",
-            "composition_platform.py",
-            "managed_headless.py",
-            "runtime_archive.py",
-            "runtime_base.py",
-            "install-candidate.sh",
-            "managed_installation.py.lock",
-            "managed-install-v1",
-        }
-        with tempfile.TemporaryDirectory() as temporary:
-            output = Path(temporary) / "support"
-            generator.stage_support(output)
-            self.assertEqual(expected, {path.name for path in output.iterdir()})
-            self.assertTrue(generator.check_support(output))
-            (output / "managed_release.py").unlink()
-            self.assertFalse(generator.check_support(output))
-            generator.stage_support(output)
-            _ = (output / "foreign").write_bytes(b"protected")
-            with self.assertRaises(ValueError):
-                generator.stage_support(output)
-            self.assertEqual(b"protected", (output / "foreign").read_bytes())
 
-    def test_support_inventory_rejects_duplicate_and_unsafe_paths(self) -> None:
-        for names in (("bootstrap_entry.py", "bootstrap_entry.py"), ("../outside",), ("/root",)):
-            with self.subTest(names=names), self.assertRaises(ValueError):
-                _ = generator.validate_members(names)
-
-    def test_support_rejects_a_foreign_directory_member(self) -> None:
-        with tempfile.TemporaryDirectory() as temporary:
-            output = Path(temporary).resolve() / "support"
-            generator.stage_support(output)
-            artifact = output / "dependencies"
-            artifact.mkdir()
-            self.assertFalse(generator.check_support(output))
-            with self.assertRaises(ValueError):
-                generator.stage_support(output)
-            self.assertTrue(artifact.is_dir())
-
-    def test_checked_in_bootstrap_is_the_exact_generated_inventory(self) -> None:
+class BootstrapTest(unittest.TestCase):
+    def test_checked_in_installer_is_the_exact_generated_output(self) -> None:
         self.assertEqual(generator.render(), (generator.REPOSITORY / "install.sh").read_bytes())
         # Linux limits each exec argument to 32 pages, including the terminating NUL.
         self.assertLess(len(generator.render()), 131_072)
-        inventory = (generator.REPOSITORY / "build.gradle.kts").read_text()
-        self.assertIn("dependsOn(generateInstallerSupport)", inventory)
-        self.assertIn("from(installerSupportDirectory)", inventory)
 
     def test_unsupported_platform_rejects_before_any_storage_or_transfer(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
@@ -206,7 +111,7 @@ class BootstrapTest(unittest.TestCase):
                 executable = root / "bootstrap"
                 script(executable, '#!/bin/sh\nprintf "%s\\n" "$@"\nexit 4\n')
                 pins = tuple(
-                    replace(pin, sha256=private.digest(executable))
+                    replace(pin, sha256=hashlib.sha256(executable.read_bytes()).hexdigest())
                     for pin in published.BOOTSTRAP_PINS
                 )
                 with patch.object(generator, "BOOTSTRAP_PINS", pins):
@@ -278,7 +183,7 @@ class BootstrapTest(unittest.TestCase):
     def test_bootstrap_pins_name_one_published_release_per_target(self) -> None:
         self.assertRegex(published.TAG, r"\Abootstrap-[0-9a-f]{12}\Z")
         self.assertEqual(
-            [pin.target for pin in private.PINS], [pin.target for pin in published.BOOTSTRAP_PINS]
+            ["macos-aarch64", "linux-x86_64"], [pin.target for pin in published.BOOTSTRAP_PINS]
         )
         for pin in published.BOOTSTRAP_PINS:
             self.assertRegex(pin.sha256, r"\A[0-9a-f]{64}\Z")
@@ -286,113 +191,6 @@ class BootstrapTest(unittest.TestCase):
                 f"https://github.com/amichne/kast/releases/download/{published.TAG}"
                 f"/kast-bootstrap-{pin.target}",
                 pin.url,
-            )
-
-    def test_installed_helper_without_private_support_never_falls_back_to_path(self) -> None:
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary).resolve()
-            for mode in ("--json", "--remove-product"):
-                with self.subTest(mode=mode):
-                    result = subprocess.run(
-                        ["/bin/bash", str(generator.HERE / "install-candidate.sh"), mode],
-                        env={"HOME": str(root), "PATH": ""},
-                        capture_output=True,
-                        text=True,
-                        timeout=10,
-                    )
-                    self.assertEqual(1, result.returncode)
-                    self.assertIn("private interpreter unavailable", result.stderr)
-                    self.assertEqual([], list(root.iterdir()))
-
-    def test_removal_helper_binds_retained_interpreter_and_literal_arguments(self) -> None:
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary).resolve()
-            helper = root / "install-candidate.sh"
-            _ = shutil.copyfile(generator.HERE / helper.name, helper)
-            interpreter = root / "private-python/bin/python3.12"
-            interpreter.parent.mkdir(parents=True)
-            # Scripted process-boundary evidence, not native interpreter qualification.
-            script(interpreter, '#!/bin/bash\nprintf "%s\\n" "$@"\n')
-            arguments = [
-                "--remove-product",
-                "--install-root",
-                "/owned root ; literal",
-                "--uninstall-journal",
-                "/journal",
-            ]
-            result = subprocess.run(
-                ["/bin/bash", str(helper), *arguments],
-                env={"HOME": str(root), "PATH": ""},
-                capture_output=True,
-                text=True,
-                timeout=10,
-            )
-            self.assertEqual(0, result.returncode, result.stderr)
-            self.assertEqual(
-                ["-I", "-B", str(root / "bootstrap_entry.py"), *arguments],
-                result.stdout.splitlines(),
-            )
-            normal = subprocess.run(
-                ["/bin/bash", str(helper), "--channel", "preview", "--json"],
-                env={"HOME": str(root), "PATH": ""},
-                capture_output=True,
-                text=True,
-                timeout=10,
-            )
-            self.assertEqual(0, normal.returncode, normal.stderr)
-            self.assertEqual(
-                [
-                    "-I",
-                    "-B",
-                    str(root / "bootstrap_entry.py"),
-                    "--private-python-archive",
-                    str(root / "private-python.tar.gz"),
-                    "--private-dependency",
-                    str(root / "defusedxml.whl"),
-                    "--channel",
-                    "preview",
-                    "--json",
-                ],
-                normal.stdout.splitlines(),
-            )
-
-    def test_private_interpreter_pins_reject_wrong_bytes_before_staging(self) -> None:
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            archive, wheel = root / "archive", root / "dependency"
-            _ = archive.write_bytes(b"not the pinned interpreter")
-            _ = wheel.write_bytes(b"not the pinned dependency")
-            for target in ("macos-aarch64", "linux-x86_64", "linux-aarch64"):
-                with self.subTest(target=target), self.assertRaises(ValueError):
-                    _ = private.PrivateInterpreter.admit(archive, wheel, target)
-
-    def test_private_interpreter_materializes_only_admitted_internal_links(self) -> None:
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary).resolve()
-            archive, wheel = root / "archive", root / "dependency"
-            _ = wheel.write_bytes(b"dependency fixture")
-            with tarfile.open(archive, "w:gz") as output:
-                member = tarfile.TarInfo("python/bin/python3.12")
-                member.size, member.mode = 7, 0o755
-                output.addfile(member, io.BytesIO(b"fixture"))
-                link = tarfile.TarInfo("python/bin/python3")
-                link.type, link.linkname = tarfile.SYMTYPE, "python3.12"
-                output.addfile(link)
-            pin = replace(private.PINS[0], sha256=private.digest(archive))
-            metadata = root / "metadata"
-            metadata.mkdir()
-            with (
-                patch.object(private, "PINS", (pin,)),
-                patch.object(
-                    private, "DEPENDENCY_SHA256", hashlib.sha256(wheel.read_bytes()).hexdigest()
-                ),
-            ):
-                admitted = private.PrivateInterpreter.admit(archive, wheel, pin.target)
-                admitted.stage(metadata)
-            self.assertEqual(b"fixture", (metadata / "private-python/bin/python3").read_bytes())
-            self.assertFalse((metadata / "private-python/bin/python3").is_symlink())
-            self.assertEqual(
-                archive.read_bytes(), (metadata / "private-python.tar.gz").read_bytes()
             )
 
 

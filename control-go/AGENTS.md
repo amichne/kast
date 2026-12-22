@@ -48,9 +48,10 @@ The Go binary is the installed Control executable at `share/kast/libexec/kast-ma
 It serves the public query commands through the persistent coordinator and owns bootstrap, transport, signals, output delivery, and process status for them.
 It also owns `kast reset`, which returns a damaged installation to "nothing installed" without a record, a runtime, or a JVM.
 It selects, downloads, verifies and installs published builds for `kast install` and `kast upgrade`, and owns `kast uninstall`.
-An activation writes the layout the Python engine wrote: the same records, runtime store entry and payload manifest, without the private Python.
+An activation writes the records, the runtime store entry and the payload manifest that the JVM and the reset read.
 The outgoing build stops its own workspace Hosts through `--internal-install managed-retire`.
-The installed Python engine only finishes an upgrade that it recorded in `recovery/replacement`.
+No current build ships a Python engine. The engine inside an installation of 0.53.3 or earlier only finishes an upgrade that it recorded in `recovery/replacement`.
+That path ends with the first release after 1.0.x. The comment on `bridgePath` in [upgrade.go](internal/install/upgrade.go) lists what to remove.
 It connects Claude Code, Codex, GitHub Copilot, and Pi to the installed plugin for `kast agent`, through each agent's own commands.
 `kast find` and `kast recipe` replace the process with the plugin's shipped `kast-recipe` script, so agents need no skill path.
 The script runs each query through this same executable.
@@ -82,7 +83,7 @@ Read the [tracer evidence](../docs/reviews/go-frontend-tracer.md) for the measur
   An expired retirement is `STOP_EXPIRED`. Either rejection names the exact command the person ran as the next action.
 - Hold `management.lock` and `activation.lock` only to recover leftovers and to replace, never during a download.
 - Recover an interrupted activation by its leftover names, which `kast reset` also removes. Undo a switch that lost its installation.
-- Let the Python engine finish only its own journal. After a signal, ask it to stop once and wait for it; never kill it.
+- Let the Python engine of an old installation finish only its own journal. After a signal, ask it to stop once and wait for it; never kill it.
 - An uninstall settles every Host before it stops a process, and refuses an unfinished upgrade or an entry that Kast did not write.
 - Never run an activation or uninstall test against a real engine, Host, or home. Script them in `upgrade_test.go` and `uninstall_test.go`.
 - Read `host-progress.json` only to draw a progress line on stderr. `HostProgressRecord` derives the phase; never derive it in Go.

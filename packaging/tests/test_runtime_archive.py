@@ -7,7 +7,7 @@ import io
 import json
 import tarfile
 import zipfile
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 
 import pytest
@@ -16,8 +16,8 @@ import runtime_base
 from composed_bundle import BundleRejected, PackedBundle
 from composition_platform import HostPlatform
 from managed_headless import AssemblyRecord
-from managed_product import extract_runtime, runtime_manifest
-from runtime_archive import pack_runtime
+from managed_product import extract_runtime, runtime_manifest, verify_runtime
+from runtime_archive import RuntimeLink, pack_runtime
 from test_composition_platform import pinned_baseline_platform_build
 
 
@@ -181,6 +181,25 @@ def test_runtime_manifest_reads_only_qualified_platform_lines(
     else:
         with pytest.raises(ValueError, match="runtime inputs"):
             _ = runtime_manifest(raw, "1.2.3", target)
+
+
+def test_dangling_cyclic_and_escaping_runtime_links_reject(tmp_path: Path) -> None:
+    target = HostPlatform.LINUX_X86_64
+    _, output = runtime_fixture(tmp_path, target)
+    root = tmp_path / "extracted"
+    manifest = extract_runtime(output, root, "1.2.3", target)
+    link = root / "host/link"
+    for destination in ("missing", "link"):
+        link.symlink_to(destination)
+        changed = replace(manifest, files=(*manifest.files, RuntimeLink("host/link", destination)))
+        with pytest.raises(ValueError, match="runtime link target unavailable"):
+            verify_runtime(root, changed)
+        link.unlink()
+    with zipfile.ZipFile(output) as archive:
+        escaping = json.loads(archive.read("manifest.json"))
+    escaping["files"].append({"type": "SYMLINK", "path": "host/link", "target": "../../outside"})
+    with pytest.raises(ValueError, match="runtime link escape"):
+        _ = runtime_manifest(json.dumps(escaping).encode(), "1.2.3", target)
 
 
 def test_runtime_manifest_reads_the_pinned_acceptance_baseline(tmp_path: Path) -> None:

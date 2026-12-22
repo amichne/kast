@@ -2,7 +2,7 @@
 
 Contributor-only. The checkout's own CI recipe builds, assembles and natively qualifies
 a full macOS ARM64 composition, then the production activation installs it under an
-explicit root. Only release acquisition is virtualized, as in `local_product_probe.py`.
+explicit root. Only release acquisition is virtualized, by `local_product_inputs.py`.
 This never replaces the user's installation and never establishes release qualification.
 
     mise exec -- uv run --locked --project packaging \
@@ -123,8 +123,6 @@ class BuiltProduct:
     bundle: Path
     runtime: Path
     qualification: Path
-    python_archive: Path
-    dependency: Path
 
 
 @dataclass(frozen=True)
@@ -325,18 +323,14 @@ def build_product(arguments: argparse.Namespace) -> BuiltProduct:
         str(checkout / ".github/scripts/release"),
     ]
     from composition_platform import LAUNCH_PLATFORM_LINE, HostPlatform
-    from private_interpreter import DEPENDENCY_SHA256, DEPENDENCY_URL, PINS
 
     cache = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "kast-local-product"
-    pin = next(pin for pin in PINS if pin.target == HostPlatform.MACOS_ARM64.value)
     donor = fetch(
         cache,
         DONOR,
         f"https://download.jetbrains.com/idea/{DONOR}",
         HostPlatform.MACOS_ARM64.layout.archive_sha256,
     )
-    python_archive = fetch(cache, "python.tar.gz", pin.url, pin.sha256)
-    dependency = fetch(cache, "defusedxml.whl", DEPENDENCY_URL, DEPENDENCY_SHA256)
     event(Stage.INPUTS, "COMPLETED")
 
     # Qualification runs inside a sandbox that denies the caller's home, so the work stays out.
@@ -431,8 +425,6 @@ def build_product(arguments: argparse.Namespace) -> BuiltProduct:
         bundle,
         runtime,
         work / "qualification/qualification.json",
-        python_archive,
-        dependency,
     )
 
 
@@ -509,9 +501,8 @@ def install(arguments: argparse.Namespace) -> Receipt:
     built = build_product(arguments)
     source, version, work = built.source, built.version, built.work
     bundle, runtime = built.bundle, built.runtime
-    python_archive, dependency = built.python_archive, built.dependency
     event(Stage.INSTALLATION, "STARTED", root=str(root))
-    from local_product_probe import prepare_inputs
+    from local_product_inputs import prepare_inputs
     from product_lifecycle_probe import Probe
 
     qualification = work / "qualification/qualification.json"
@@ -532,8 +523,6 @@ def install(arguments: argparse.Namespace) -> Receipt:
         root / "home/.local/share/kast",
         root / "home",
         root / "evidence",
-        python_archive,
-        dependency,
         environment,
     )
     try:
