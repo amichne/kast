@@ -304,9 +304,11 @@ def prompt(case: Case, workspace: Workspace) -> str:
         f"Find every line under {workspace.path}/src that calls each function, in {_listed(workspace.source_sets)}. "
         "Include implicit and operator calls, and calls inside the same file. Exclude imports, callable references, "
         "documentation, declarations and calls to another function with the same name. "
-        "Count a call only for the function that the compiler selects there.\n"
-        "Write one line for each label: the label, then complete or not-proven, then full repository-relative path:line "
-        "items separated by spaces, or - for no call. Write complete only if you established that the list has every "
+        "Count a call only for the function that the compiler selects there. If the compiler selects an override, the call "
+        "is not a call to the function that it overrides, also when the overriding class calls its own function. "
+        "Count only lines in .kt and .java files. Files with another extension, such as .ktdoc, are documentation.\n"
+        "Write one line for each label: the label, then complete or not-proven, then path:line items separated by spaces, "
+        f"or - for no call. Start each path with {workspace.path}/src/. Write complete only if you established that the list has every "
         "call and no other line. Otherwise write not-proven. We check a not-proven list by hand and use a complete list "
         "without a check. Write each location once for a label. Write no other text.\n"
         f"Functions\n{rows}\n"
@@ -359,8 +361,9 @@ def parse(text: str, case: Case, workspace: Workspace) -> dict[str, Claim | Unre
 
 
 def _is_site(text: str, workspace: Workspace) -> bool:
+    """Whether the text is a line in a source set. A file of the wrong kind is readable, and it makes the list wrong."""
     sets = "|".join(workspace.source_sets)
-    pattern = rf"{re.escape(workspace.path)}/src/(?:{sets})/(?:kotlin|java)/[^:\n]+\.(?:kt|java):[1-9][0-9]*"
+    pattern = rf"{re.escape(workspace.path)}/src/(?:{sets})/(?:kotlin|java)/[^:\n]+\.\w+:[1-9][0-9]*"
     return re.fullmatch(pattern, text) is not None and not {"", ".", ".."} & set(text.split("/"))
 
 

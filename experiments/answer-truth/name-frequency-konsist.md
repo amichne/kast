@@ -170,3 +170,39 @@ occurs without isolation, when only one of the two shells sets the variable.
 - The six common cases use only 14 names. The whole-file cases have fewer calls than the largest http4k change sets.
 - Sonnet has one session for each case and arm. Both models ran at low effort in one harness.
 - The questions ask only for callers. They do not show the cost of a complete repair.
+
+## Second Sonnet run, with clear rules
+
+### Registration of the second run
+
+Written on 22 December 2026 UTC, before any session of this run. This part does not change after the first session starts.
+
+**Question.** The first run could not show if Kast makes the lists of Sonnet 5.6 more reliable, because most errors came from
+rules that the prompt did not state. Is there a difference when the prompt states them?
+
+**Changes to the prompt.** Both arms get the same text. It now says that:
+
+- a call for which the compiler selects an override is not a call to the function that it overrides;
+- only `.kt` and `.java` files count, and `.ktdoc` files are documentation;
+- each path starts with `lib/src/`.
+
+A list with a line from another kind of file now counts as wrong and not as unreadable. The rest of the grading is that of the first run.
+
+**Sessions.** Sonnet 5.6 runs each of the 24 cases once in each arm: 48 new sessions. Both arms run at the same time, on the same
+Kast 0.0.5729, which is still the latest `main`. No earlier session counts. The other rules are those of the first run. The runner
+stops if a Kast session meets the configuration conflict.
+
+**Analysis.** Each measure compares the arms with an exact two-sided sign test over the 24 cases.
+
+- **Primary, lists to check.** The cases where Kast gives fewer lists that are not both exact and called complete. Kast is
+  better if p < 0.05.
+- **Secondary.** Misleading lists, the cost over all cases, the cost pattern and the cost ratio of each group.
+
+With the first run graded by similar rules, both arms had 171 trusted lists of 172. Thus, a result without a
+difference is likely, and it would show that Sonnet leaves no room on this measure. It would not show that the arms are equal.
+
+**Limit.** The cases are those of the first run, so this run is no independent test of the cost.
+
+### Results of the second run
+
+The run has not started.

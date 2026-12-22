@@ -113,6 +113,20 @@ class WorkspaceTest(unittest.TestCase):
         self.assertIn("under lib/src that calls each function, in main, test, apiTest, integrationTest, konsistTest and "
                       "testsnippet. ", nf.prompt(case, nf.KONSIST))
 
+    def test_each_prompt_states_the_rules_for_overrides_file_kinds_and_paths(self) -> None:
+        case = nf.Case("one", (target("a", 1, 2, 4),))
+        for workspace in (nf.HTTP4K, nf.KONSIST):
+            text = nf.prompt(case, workspace)
+            self.assertIn("the call is not a call to the function that it overrides", text)
+            self.assertIn("Count only lines in .kt and .java files.", text)
+            self.assertIn(f"Start each path with {workspace.path}/src/. ", text)
+
+    def test_a_documentation_line_makes_a_complete_list_misleading(self) -> None:
+        case = nf.Case("one", (target("a", 1, 2, 4),))
+        sites = " ".join(sorted(case.targets[0].expected))
+        text = f"F01 complete {sites} {nf.HTTP4K.path}/src/test/kotlin/A.ktdoc:3"
+        self.assertIs(nf.Verdict.MISLEADING, nf.grade(nf.parse(text, case, nf.HTTP4K), case)["F01"])
+
     def test_the_frozen_konsist_cases_agree_with_their_oracle(self) -> None:
         probes = {p.id for p in nf.oracle.load_frozen(nf.KONSIST.oracle_file).probes}
         rows = [line.split("\t") for line in nf.KONSIST.cases_file.read_text().splitlines()[1:]]
