@@ -2,6 +2,7 @@ package io.github.amichne.kast.cli.direct
 
 import io.github.amichne.kast.appserver.DaemonOperationFailure
 import io.github.amichne.kast.distribution.cli.ContainerFailure
+import io.github.amichne.kast.distribution.contract.WorkspaceConfigurationConflict
 import io.github.amichne.kast.kernel.ElapsedTimeAllowance
 import io.github.amichne.kast.kernel.Refinement
 import kotlinx.coroutines.CompletableDeferred
@@ -23,7 +24,31 @@ internal class WorkspaceSlot(var state: WorkspaceEntry) {
     val permit = WorkspacePermit()
 }
 
-internal data class WorkspaceTicket(val slot: WorkspaceSlot, val source: WorkspaceEntry.Available)
+/** Whose settings the preparation behind a ticket admits: the caller's own, or those of the caller that began it. */
+internal enum class PreparationOrigin {
+    OWN,
+    SHARED,
+}
+
+internal data class WorkspaceTicket(
+    val slot: WorkspaceSlot,
+    val source: WorkspaceEntry.Available,
+    val origin: PreparationOrigin,
+) {
+    /** A shared preparation can reject the Gradle home of the caller that began it. That is no answer to this one. */
+    fun answers(failure: DaemonOperationFailure): Boolean =
+        when (origin) {
+            PreparationOrigin.OWN -> true
+            PreparationOrigin.SHARED -> !failure.rejectsGradleHome()
+        }
+}
+
+private fun DaemonOperationFailure.rejectsGradleHome(): Boolean =
+    this is DaemonOperationFailure.ManagedWorkspace &&
+        (reason == ContainerFailure.INVALID_GRADLE_HOME || conflict is WorkspaceConfigurationConflict.GradleHome)
+
+/** One caller's prepared workspace. */
+internal data class WorkspaceReadiness(val slot: WorkspaceSlot, val ready: WorkspaceEntry.Ready)
 
 internal suspend fun WorkspaceTicket.await(
     settings: WorkspaceSettings

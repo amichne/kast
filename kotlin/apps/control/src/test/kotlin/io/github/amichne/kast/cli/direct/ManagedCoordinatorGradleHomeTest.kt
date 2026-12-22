@@ -24,7 +24,7 @@ class ManagedCoordinatorGradleHomeTest {
             val joined = async(start = CoroutineStart.UNDISPATCHED) { operations.execute(root, stated, prepareRead) }
             workspaces.releasePreparation(root)
 
-            // Only the request lease knows the home that the workspace records, so it alone compares Gradle homes.
+            // Only workspace admission knows the recorded home, so the coordinator compares no Gradle homes itself.
             assertEquals("a#1", host(first.await()))
             assertEquals("a#1", host(joined.await()))
             assertEquals(listOf(root), workspaces.preparations.toList())
@@ -32,6 +32,24 @@ class ManagedCoordinatorGradleHomeTest {
                 setOf(emptyMap(), mapOf("GRADLE_USER_HOME" to "/gradle")),
                 workspaces.leasedGradleHomes.toSet(),
             )
+        }
+    }
+
+    @Test
+    fun `a caller never receives the Gradle home rejection of the preparation that it joined`() = runBlocking {
+        val workspaces = ScriptedWorkspaces().blockPreparation(root)
+        workspaces.unrecordedGradleHomes += "/other"
+        ManagedCoordinatorOperations(emptyMap(), workspaces).use { operations ->
+            val wrong = WorkspaceSettings.explicit(mapOf("GRADLE_USER_HOME" to "/other"))
+            val first = async(Dispatchers.Default) { operations.execute(root, wrong, prepareRead) }
+            workspaces.awaitPreparationStart()
+            val omitted = WorkspaceSettings.explicit(emptyMap())
+            val joined = async(start = CoroutineStart.UNDISPATCHED) { operations.execute(root, omitted, prepareRead) }
+            workspaces.releasePreparation(root)
+
+            assertEquals(rejectedOperation(unrecordedGradleHome(root, "/other")), first.await())
+            assertEquals("a#1", host(joined.await()))
+            assertEquals(listOf(root, root), workspaces.preparations.toList())
         }
     }
 }

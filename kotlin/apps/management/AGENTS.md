@@ -100,7 +100,7 @@ The first explicit semantic request trusts one exact `CanonicalRoot`. Discovery 
 Keep the immutable vendor base separate from exact product components. Keep HOME and the IDE profile private to each workspace.
 New workspaces default to `SHARED` and use the Kast-owned shared Gradle home. The `PRIVATE` policy selects a private Gradle home.
 With either policy, saved settings can select an external Gradle home through `GRADLE_USER_HOME`. Existing workspaces keep their recorded policy and Gradle home.
-`RequestedHostSettings` compares requests by physical Gradle home. An omitted home means the recorded one, so stating the recorded home reuses the running Host.
+`admitWorkspaceCreationSettings` owns both comparisons. An omitted setting means the recorded value, and any other value is a `WorkspaceConfigurationConflict.CreationSetting` before a Host starts. It compares Gradle homes as physical directories.
 Builds run with the user's permissions and can use inherited credentials.
 `stop` retires the selected workspace generation temporarily. Later explicit requests may prepare it again.
 `stop` tries every admitted Host and reports one outcome per workspace. It does not retire the coordinator, because that needs the installation shutdown fence.

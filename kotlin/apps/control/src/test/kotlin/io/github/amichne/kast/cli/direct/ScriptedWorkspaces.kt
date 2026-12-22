@@ -8,6 +8,8 @@ import io.github.amichne.kast.appserver.query.PublicToolContract
 import io.github.amichne.kast.appserver.runtime.WorkspaceDemandCause
 import io.github.amichne.kast.distribution.cli.WorkspaceQueryEnvironment
 import io.github.amichne.kast.distribution.contract.ContainerFailure
+import io.github.amichne.kast.distribution.contract.WorkspaceConfigurationConflict
+import io.github.amichne.kast.distribution.contract.configuration.ConfigurationSource
 import io.github.amichne.kast.distribution.managed.CanonicalRoot
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
@@ -40,6 +42,17 @@ private fun publicTool(example: String): DaemonOperationCall {
     return DaemonOperationCall.PublicTool((admitted as Refinement.Refined).value)
 }
 
+internal fun unrecordedGradleHome(root: CanonicalRoot, requested: String) =
+    DaemonOperationFailure.ManagedWorkspace(
+        WorkspaceConfigurationConflict.GradleHome(
+            "/recorded",
+            requested,
+            ConfigurationSource.PROCESS_ENVIRONMENT,
+            "PROCESS_ENVIRONMENT",
+            root.path.toString(),
+        )
+    )
+
 /** Scripted installed effects. Host labels are the workspace name and a global incarnation number. */
 internal class ScriptedWorkspaces : ManagedWorkspaceAcquisition {
     val preparations = ConcurrentLinkedQueue<CanonicalRoot>()
@@ -51,6 +64,8 @@ internal class ScriptedWorkspaces : ManagedWorkspaceAcquisition {
     val openLeases = AtomicInteger()
     val interruptedPreparations = AtomicInteger()
     @Volatile var existingUnavailable = false
+    /** Preparations that ask for one of these Gradle homes reject, as admission does for an unrecorded home. */
+    val unrecordedGradleHomes: MutableSet<String> = ConcurrentHashMap.newKeySet()
     private val incarnations = AtomicInteger()
     private val preparationGates = ConcurrentHashMap<CanonicalRoot, CompletableFuture<Unit>>()
     private val preparationStarts = Semaphore(0)
@@ -94,6 +109,9 @@ internal class ScriptedWorkspaces : ManagedWorkspaceAcquisition {
                 DaemonOperationFailure.ManagedWorkspace(ContainerFailure.CANCELLED_INTERRUPT)
             )
         }
+        val gradleHome = environment.values["GRADLE_USER_HOME"].orEmpty()
+        if (gradleHome in unrecordedGradleHomes)
+            return@leased Refinement.Rejected(unrecordedGradleHome(root, gradleHome))
         val host = "${root.path.fileName}#${incarnations.incrementAndGet()}"
         Refinement.Refined(
             PreparedWorkspaceBinding(identity(root, environment), { _, _ -> read(host) }, { readiness(host) }) {

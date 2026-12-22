@@ -202,7 +202,7 @@ private constructor(
                         lease,
                         container.home,
                         environment,
-                        configuration.requestedHost(environment, container.gradleHome),
+                        configuration.requestedHost(environment),
                         configuration.workspacePreparationWait,
                         waiting,
                     )
@@ -241,8 +241,8 @@ private fun admitWorkspace(
             is Refinement.Rejected -> return selected
             is Refinement.Refined -> selected.value
         }
-    when (val sharing = admitWorkspaceSharing(product.installation, workspace, configuration, inherited)) {
-        is Refinement.Rejected -> return sharing
+    when (val settings = admitWorkspaceCreationSettings(product.installation, workspace, configuration, inherited)) {
+        is Refinement.Rejected -> return settings
         is Refinement.Refined -> Unit
     }
     return selected

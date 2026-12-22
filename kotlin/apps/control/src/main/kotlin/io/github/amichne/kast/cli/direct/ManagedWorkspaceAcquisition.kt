@@ -39,7 +39,7 @@ private constructor(
 ) {
     /**
      * The settings that two callers must share before one joins the other's preparation. The Gradle home is absent:
-     * only a workspace lease knows the recorded home, so [WorkspaceHostIdentity.conflictWith] alone compares it.
+     * only workspace admission knows the recorded home, so it alone compares the two.
      */
     val host =
         WorkspaceSettingsIdentity(

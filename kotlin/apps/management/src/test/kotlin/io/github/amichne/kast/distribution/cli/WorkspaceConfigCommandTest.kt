@@ -10,6 +10,7 @@ import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -23,41 +24,53 @@ class WorkspaceConfigCommandTest {
 
     @Test
     fun `inspection distinguishes recorded sharing from the creation default without a Host`() {
-        val home = temporary.toRealPath()
-        val share = Files.createDirectories(home.resolve(".local/share"))
-        val product = productFixture(share)
-        val workspace = Files.createDirectory(home.resolve("project"))
-        Files.writeString(workspace.resolve("settings.gradle.kts"), "")
-        val store = (containerStore(share.resolve("kast-workspaces")) as Refinement.Refined).value
-        val creation =
-            store.admitCreation(
-                ContainerCommand.Create(null, null, null, false),
-                workspace,
-                WorkspaceDependencySharing.PRIVATE,
-            )
-        val recorded = store.create((creation as Refinement.Refined).value, product.runtime) as Refinement.Refined
-        val generated = recorded.value.configuration
-        val before = Files.readString(generated)
+        val case = RecordedWorkspace(temporary)
+        val before = Files.readString(case.generated)
         val key = "KAST_WORKSPACE_DEPENDENCY_SHARING"
-        val args = listOf("--workspace", workspace.toString(), "--json")
-        fun invoke(vararg command: String) =
-            managementChild(temporary, listOf("config", *command) + args).let { (code, output) ->
-                assertEquals(0, code, output)
-                Json.parseToJsonElement(output).jsonObject
-            }
-        val omitted = invoke("explain", key)
+        val omitted = case.config("explain", key)
         val setting = omitted.getValue("settings").jsonArray.single().jsonObject
         assertEquals("SHARED", setting.getValue("value").jsonPrimitive.content)
         assertEquals("DEFAULT", setting.getValue("source").jsonPrimitive.content)
         val reuse = omitted.getValue("workspaceAccess").jsonObject
         assertEquals("REUSE_RECORDED", reuse.getValue("type").jsonPrimitive.content)
         assertEquals("PRIVATE", reuse.getValue("policy").jsonPrimitive.content)
-        val conflict = invoke("set", key, "SHARED").getValue("workspaceAccess").jsonObject
-        assertEquals("CONFIGURATION_CONFLICT", conflict.getValue("type").jsonPrimitive.content)
-        assertEquals("PRIVATE", conflict.getValue("conflict").jsonObject.getValue("recorded").jsonPrimitive.content)
-        val restored = invoke("unset", key).getValue("workspaceAccess").jsonObject
+        val access = case.config("set", key, "SHARED").getValue("workspaceAccess").jsonObject
+        assertEquals("CONFIGURATION_CONFLICT", access.getValue("type").jsonPrimitive.content)
+        val conflict = access.getValue("conflict").jsonObject
+        assertEquals("DEPENDENCY_SHARING", conflict.getValue("type").jsonPrimitive.content)
+        assertEquals("PRIVATE", conflict.getValue("recorded").jsonPrimitive.content)
+        val restored = case.config("unset", key).getValue("workspaceAccess").jsonObject
         assertEquals(reuse, restored)
-        assertEquals(before, Files.readString(generated))
+        assertEquals(before, Files.readString(case.generated))
+    }
+
+    @Test
+    fun `inspection names a saved Gradle home that differs from the recorded one`() {
+        val case = RecordedWorkspace(temporary)
+        val key = "GRADLE_USER_HOME"
+        val other = temporary.toRealPath()
+        val overlay = Path.of(case.config("show").getValue("workspaceFile").jsonPrimitive.content)
+        Files.createDirectories(overlay.parent)
+        Files.writeString(overlay, "$key=$other\n")
+
+        val explained = case.config("explain", key)
+        val explanation = explained.getValue("explanation").jsonObject
+        assertEquals("NEXT_WORKSPACE_CREATION", explanation.getValue("applicationBoundary").jsonPrimitive.content)
+        assertTrue("kast stop" !in explanation.getValue("apply").jsonPrimitive.content)
+        val access = explained.getValue("workspaceAccess").jsonObject
+        assertEquals("CONFIGURATION_CONFLICT", access.getValue("type").jsonPrimitive.content)
+        assertEquals(
+            mapOf(
+                "type" to "GRADLE_HOME",
+                "recorded" to case.gradleHome.toString(),
+                "requested" to other.toString(),
+                "source" to "SAVED_WORKSPACE",
+                "location" to overlay.toString(),
+                "workspace" to case.workspace.toString(),
+                "key" to key,
+            ),
+            access.getValue("conflict").jsonObject.mapValues { it.value.jsonPrimitive.content },
+        )
     }
 
     @Test
@@ -211,6 +224,38 @@ class WorkspaceConfigCommandTest {
 }
 
 /** Runs the management entry as a real child with only HOME set, and returns its status and standard output. */
+/** One workspace that an installed product created with private dependencies. No Host runs for it. */
+private class RecordedWorkspace(private val temporary: Path) {
+    val workspace: Path
+    val generated: Path
+    val gradleHome: Path
+
+    init {
+        val home = temporary.toRealPath()
+        val share = Files.createDirectories(home.resolve(".local/share"))
+        val product = productFixture(share)
+        workspace = Files.createDirectory(home.resolve("project"))
+        Files.writeString(workspace.resolve("settings.gradle.kts"), "")
+        val store = (containerStore(share.resolve("kast-workspaces")) as Refinement.Refined).value
+        val creation =
+            store.admitCreation(
+                ContainerCommand.Create(null, null, null, false),
+                workspace,
+                WorkspaceDependencySharing.PRIVATE,
+            )
+        val recorded = store.create((creation as Refinement.Refined).value, product.runtime) as Refinement.Refined
+        generated = recorded.value.configuration
+        gradleHome = recorded.value.gradleHome
+    }
+
+    fun config(vararg command: String): JsonObject {
+        val arguments = listOf("config", *command, "--workspace", workspace.toString(), "--json")
+        val (code, output) = managementChild(temporary, arguments)
+        assertEquals(0, code, output)
+        return Json.parseToJsonElement(output).jsonObject
+    }
+}
+
 private fun managementChild(temporary: Path, args: List<String>): Pair<Int, String> {
     val stdout = Files.createTempFile(temporary, "stdout", ".txt")
     val stderr = Files.createTempFile(temporary, "stderr", ".txt")
