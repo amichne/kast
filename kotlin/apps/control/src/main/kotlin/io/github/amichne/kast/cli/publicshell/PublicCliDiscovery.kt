@@ -24,7 +24,7 @@ import kotlinx.serialization.json.jsonPrimitive
 
 /** Each content branch has one serializer. No execution session participates in discovery. */
 internal sealed interface PublicCliDescriptor {
-    data class Inventory(val value: DescribeDocument<List<PublicCliCommandDescriptor>>) : PublicCliDescriptor
+    data class Inventory(val value: DescribeDocument<List<PublicCliInventoryEntry>>) : PublicCliDescriptor
 
     data class Summary(val value: DescribeDocument<PublicCliCommandDescriptor>) : PublicCliDescriptor
 
@@ -42,6 +42,18 @@ internal data class DescribeDocument<Content>(
     val command: PublicCliCommandId? = null,
     @Required val schema: String = "kast.cli.describe.v1",
     @Required @SerialName("public_contract_version") val publicContractVersion: Int = PUBLIC_TOOL_CONTRACT_VERSION,
+)
+
+/** One command of `kast describe` without a command: what it is for. [details] lists its flags and schemas. */
+@Serializable
+internal data class PublicCliInventoryEntry(
+    val command: PublicCliCommandId,
+    val argv: List<String>,
+    val effect: PublicCliEffect,
+    @SerialName("input_modes") val inputModes: List<PublicCliInputMode>,
+    val description: String,
+    /** The command that prints the flags, schemas and projection of this one. */
+    val details: List<String>,
 )
 
 @Serializable
@@ -80,7 +92,7 @@ internal fun describePublicCli(command: PublicCliCommand.Describe): PublicCliDes
             PublicCliDescriptor.Inventory(
                 DescribeDocument(
                     command.section,
-                    PublicCliCommandId.entries.map { commandDescriptor(it) },
+                    PublicCliCommandId.entries.map(::inventoryEntry),
                 )
             )
         PublicCliDescribeSection.SUMMARY ->
@@ -134,23 +146,51 @@ internal fun encodePublicCliDescriptor(descriptor: PublicCliDescriptor): String 
         is PublicCliDescriptor.Examples -> discoveryJson.encodeToString(descriptor.value)
     }
 
+private fun inventoryEntry(command: PublicCliCommandId) =
+    PublicCliInventoryEntry(
+        command,
+        listOf("kast") + command.argv,
+        effect(command),
+        inputModes(command),
+        publicCliDescription(command),
+        listOf("kast", "describe", command.id),
+    )
+
+private fun effect(command: PublicCliCommandId): PublicCliEffect =
+    when (command) {
+        PublicCliCommandId.QUERY_PLAN,
+        PublicCliCommandId.DESCRIBE -> PublicCliEffect.NONE
+        PublicCliCommandId.EDIT_ADD_DECLARATION,
+        PublicCliCommandId.EDIT_REPLACE_BODY -> PublicCliEffect.WRITE
+        PublicCliCommandId.QUERY,
+        PublicCliCommandId.RESULT_READ,
+        PublicCliCommandId.RESULT_RESUME,
+        PublicCliCommandId.SOURCE_READ,
+        PublicCliCommandId.DIAGNOSTIC_CHECK,
+        PublicCliCommandId.DECLARED_EFFECTS_CHECK -> PublicCliEffect.READ
+    }
+
+private fun inputModes(command: PublicCliCommandId): List<PublicCliInputMode> =
+    when (command) {
+        PublicCliCommandId.QUERY,
+        PublicCliCommandId.QUERY_PLAN,
+        PublicCliCommandId.DIAGNOSTIC_CHECK -> PublicCliInputMode.entries
+        PublicCliCommandId.EDIT_ADD_DECLARATION,
+        PublicCliCommandId.EDIT_REPLACE_BODY -> listOf(PublicCliInputMode.FILE, PublicCliInputMode.STDIN)
+        PublicCliCommandId.RESULT_READ,
+        PublicCliCommandId.RESULT_RESUME,
+        PublicCliCommandId.SOURCE_READ,
+        PublicCliCommandId.DECLARED_EFFECTS_CHECK,
+        PublicCliCommandId.DESCRIBE -> listOf(PublicCliInputMode.FLAGS)
+    }
+
 private fun commandDescriptor(command: PublicCliCommandId): PublicCliCommandDescriptor {
     val input = PublicToolContract.parameters(command.toolIdentity())
     return PublicCliCommandDescriptor(
         command,
         listOf("kast") + command.argv,
-        when {
-            command == PublicCliCommandId.QUERY_PLAN || command == PublicCliCommandId.DESCRIBE -> PublicCliEffect.NONE
-            command.edits -> PublicCliEffect.WRITE
-            else -> PublicCliEffect.READ
-        },
-        when {
-            command in
-                setOf(PublicCliCommandId.QUERY, PublicCliCommandId.QUERY_PLAN, PublicCliCommandId.DIAGNOSTIC_CHECK) ->
-                PublicCliInputMode.entries
-            command.edits -> listOf(PublicCliInputMode.FILE, PublicCliInputMode.STDIN)
-            else -> listOf(PublicCliInputMode.FLAGS)
-        },
+        effect(command),
+        inputModes(command),
         flagsFor(command).map { flag -> flagDescriptor(flag, input, command) },
         "kast.cli.${command.id}.input.v1",
         when (command) {
@@ -198,7 +238,7 @@ private fun outputSchema(command: PublicCliCommandId): JsonObject =
                                 DescribeDocument.serializer(PublicCliCommandDescriptor.serializer())
                             ),
                             generatedRequestSchema(
-                                DescribeDocument.serializer(ListSerializer(PublicCliCommandDescriptor.serializer()))
+                                DescribeDocument.serializer(ListSerializer(PublicCliInventoryEntry.serializer()))
                             ),
                             generatedRequestSchema(DescribeDocument.serializer(JsonObject.serializer())),
                             generatedRequestSchema(DescribeDocument.serializer(PublicSchemaPageReply.serializer())),

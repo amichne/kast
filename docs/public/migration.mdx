@@ -56,6 +56,7 @@ Stable 0.55.2 shipped `scripts/kast-recipe` with the skill. Later previews added
 | `kast find --fields verdict` | `kast find --fields completeness` |
 | `--max-sites N` | `--max-uses N` |
 | `kast implementations --up` | `kast implementations --supers` |
+| `kast impact --flow KOTLIN_FORWARD_V1` or `KOTLIN_JAVA_FORWARD_V2` | `--flow kotlin-forward-v1` or `kotlin-java-forward-v2`, as `kast query` spells them |
 | `--terminal trace` | `--then=trace` |
 | `--terminal emit` | Omit the flag to emit rows. |
 
@@ -137,6 +138,10 @@ Management, installation and lifecycle records keep their own schemas. For examp
 | `verdict`, `verdicts`, `VERDICT/` | `completeness`, `completeness_by_list`, `INCOMPLETE/` |
 | `VERDICT_REQUIRES_START` | `COLLECT_REQUIRES_START` |
 | `question.completion.model` | `question.proof_model.id`. Drop the constant `completion.type`. Read applied sets under `proof_model.declared_effect_sets`. The semantic header still has its own `completion` summary. |
+| `FLAG_NOT_A_RELATION_SCOPE` | `FLAG_UNKNOWN`, with the `command`, the `flag` and the `accepted` flags. |
+| Gaps of a partial `kast query` page, such as `STATIC_MODEL_UNPROVEN` | The [five gaps](/answers#read-completeness-in-json) of every answer. Read the exact limits from `qualification.limitations`. |
+| `flags`, `projection` and schema names in `kast describe` without a command | `kast describe COMMAND`. Each entry gives that command in `details`. |
+| `main` in `kast versions --json` | Removed. It was always empty. Read `preview`. |
 | Refusal `reason` | Read `type` and `failure`. In a `REJECTED_DOCUMENT`, read `document.failure` for a boundary failure. A semantic rejection can still explain its subtype in `document.rejection.reason`. |
 
 If you filter `kast query --json` with jq, update **both** outcome checks. A complete reply now matches `.type == "COMPLETE" and .document.status == "COMPLETE"`. A filter that still tests for `"complete"` can silently drop every matching row.

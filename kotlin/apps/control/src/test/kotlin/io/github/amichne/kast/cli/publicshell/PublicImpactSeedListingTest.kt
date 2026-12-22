@@ -5,6 +5,7 @@ import io.github.amichne.kast.cli.rpc.ImpactReplyFixtures
 import io.github.amichne.kast.cli.rpc.ToolRpcReply
 import io.github.amichne.kast.cli.rpc.recipeResult
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.CompletenessGap
 import io.github.amichne.kast.protocol.contract.QueryCompletionUnprovenReason
 import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetsDocument
 import io.github.amichne.kast.protocol.contract.QueryExecutionRejectionDocument
@@ -85,7 +86,10 @@ class PublicImpactSeedListingTest {
                     seeds = 1,
                     seedListing =
                         ImpactSeedListing.of(
-                            CallersGap.Unproven(QueryCompletionUnprovenReason.CALLBACK_GRAPH_UNPROVEN)
+                            ReportCompleteness.of(
+                                CallersGap.Unproven(QueryCompletionUnprovenReason.CALLBACK_GRAPH_UNPROVEN),
+                                listOf(CompletenessGap.NOT_EXHAUSTIVE),
+                            )
                         ),
                 )
             ),

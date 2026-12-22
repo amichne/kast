@@ -9,6 +9,7 @@ import io.github.amichne.kast.cli.rpc.fixtureValue
 import io.github.amichne.kast.cli.rpc.recipeResult
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
+import io.github.amichne.kast.protocol.contract.CompletenessGap
 import io.github.amichne.kast.protocol.contract.ConventionSearchGapDocument
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryAcceptedCompletenessDocument
@@ -49,7 +50,7 @@ class PublicAcceptedCompletenessTest {
             admitted(base + "--accepted-completeness=complete").acceptedCompleteness,
         )
         for (invalid in listOf("--accepted-completeness=PARTIAL", "--accepted-completeness=qualified")) assertEquals(
-            Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE),
+            PublicCliFlag.ACCEPTED_COMPLETENESS.invalidValue(),
             parsePublicCliArguments(base + invalid),
             invalid,
         )

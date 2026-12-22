@@ -83,6 +83,19 @@ class ReleaseDocumentSourceTest {
         assertTrue(managementJson.encodeToString(observations.single()).contains("REDIRECT_LIMIT"))
     }
 
+    @Test
+    fun `only a failed release read writes a line`() {
+        assertEquals(null, releaseReadNotice(ReleaseReadObservation.Read(13)))
+        assertTrue(
+            requireNotNull(
+                    releaseReadNotice(
+                        ReleaseReadObservation.Unavailable(ReleaseReadStage.OPEN, ReleaseReadFailure.TIMED_OUT)
+                    )
+                )
+                .contains("TIMED_OUT")
+        )
+    }
+
     private fun assertUnavailable(url: String, failure: ReleaseReadFailure) {
         val observations = mutableListOf<ReleaseReadObservation>()
         val expected = ReleaseReadObservation.Unavailable(ReleaseReadStage.OPEN, failure)

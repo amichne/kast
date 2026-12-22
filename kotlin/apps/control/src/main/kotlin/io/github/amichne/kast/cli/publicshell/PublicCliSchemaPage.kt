@@ -32,13 +32,13 @@ private constructor(
             val bytes = maxBytes.toIntOrNull()
             when {
                 !validSchemaPointer(pointer) ->
-                    return Refinement.Rejected(PublicCliArgumentFailure.INVALID_SCHEMA_SELECTION)
+                    return Refinement.Rejected(PublicCliInvocationFailure.INVALID_SCHEMA_SELECTION)
                 offset == null || offset < 0 ->
-                    return Refinement.Rejected(PublicCliArgumentFailure.INVALID_SCHEMA_SELECTION)
+                    return Refinement.Rejected(PublicCliInvocationFailure.INVALID_SCHEMA_SELECTION)
                 count == null || count !in 1..MAX_SCHEMA_ENTRIES ->
-                    return Refinement.Rejected(PublicCliArgumentFailure.INVALID_SCHEMA_SELECTION)
+                    return Refinement.Rejected(PublicCliInvocationFailure.INVALID_SCHEMA_SELECTION)
                 bytes == null || bytes !in MIN_SCHEMA_BYTES..MAX_SCHEMA_BYTES ->
-                    return Refinement.Rejected(PublicCliArgumentFailure.INVALID_SCHEMA_SELECTION)
+                    return Refinement.Rejected(PublicCliInvocationFailure.INVALID_SCHEMA_SELECTION)
             }
             val tokens =
                 if (pointer.isEmpty()) emptyList()

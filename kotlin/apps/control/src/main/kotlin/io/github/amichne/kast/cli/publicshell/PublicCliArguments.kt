@@ -112,21 +112,6 @@ internal enum class PublicCliDescribeSection {
     @SerialName("examples") EXAMPLES,
 }
 
-internal enum class PublicCliArgumentFailure {
-    INVALID_COMMAND,
-    UNKNOWN_OPTION,
-    MISSING_VALUE,
-    DUPLICATE_OPTION,
-    INVALID_VALUE,
-    MIXED_INPUT_MODES,
-    INVALID_SOURCE,
-    IRRELEVANT_OPTION,
-    INVALID_FIELDS,
-    FIELDS_WITH_OCCURRENCES,
-    INVALID_SCHEMA_SELECTION,
-    INVALID_JQ_OPTIONS,
-}
-
 internal fun parsePublicCliArguments(argv: List<String>): Refinement<PublicCliCommand, PublicCliArgumentFailure> =
     when (val lexed = lexPublicCliArguments(argv)) {
         is Refinement.Rejected -> lexed
@@ -157,7 +142,7 @@ private fun projectCommand(arguments: LexicalArguments): Refinement<PublicCliCom
         is PublicCliCommand.Help,
         is PublicCliCommand.NamespaceHelp ->
             if (projection == PublicOutputProjection.Unfiltered) Refinement.Refined(command)
-            else Refinement.Rejected(PublicCliArgumentFailure.INVALID_JQ_OPTIONS)
+            else Refinement.Rejected(PublicCliInvocationFailure.INVALID_JQ_OPTIONS)
     }
 }
 
@@ -170,16 +155,19 @@ private fun lowerCommand(arguments: LexicalArguments): Refinement<PublicCliComma
 private fun lowerPublicCommand(arguments: LexicalArguments): Refinement<PublicCliCommand, PublicCliArgumentFailure> {
     val command = findCommand(arguments)
     if (command == null) return missingCommand(arguments)
-    if (arguments.options.keys.any { !it.accepts(command) })
-        return Refinement.Rejected(PublicCliArgumentFailure.IRRELEVANT_OPTION)
+    arguments.options.keys
+        .firstOrNull { !it.accepts(command) }
+        ?.let { flag ->
+            return flag.irrelevant()
+        }
     if (arguments.has(PublicCliFlag.HELP)) return Refinement.Refined(PublicCliCommand.Help(command))
     if (command == PublicCliCommandId.DESCRIBE) return describeCommand(arguments)
-    if (arguments.words != command.argv) return Refinement.Rejected(PublicCliArgumentFailure.INVALID_COMMAND)
+    if (arguments.words != command.argv) return Refinement.Rejected(PublicCliInvocationFailure.INVALID_COMMAND)
     if (
         command !in setOf(PublicCliCommandId.QUERY, PublicCliCommandId.QUERY_PLAN) &&
             arguments.values(PublicCliFlag.REF).size > 1
     )
-        return Refinement.Rejected(PublicCliArgumentFailure.DUPLICATE_OPTION)
+        return PublicCliFlag.REF.rejected(PublicCliFlagProblem.DUPLICATE_OPTION)
     return executionCommand(command, arguments)
 }
 
@@ -194,11 +182,11 @@ private fun findCommand(arguments: LexicalArguments): PublicCliCommandId? =
 private fun missingCommand(arguments: LexicalArguments): Refinement<PublicCliCommand, PublicCliArgumentFailure> {
     val namespace = PublicCliNamespace.entries.singleOrNull { arguments.words == listOf(it.word) }
     return when {
-        !arguments.has(PublicCliFlag.HELP) -> Refinement.Rejected(PublicCliArgumentFailure.INVALID_COMMAND)
+        !arguments.has(PublicCliFlag.HELP) -> Refinement.Rejected(PublicCliInvocationFailure.INVALID_COMMAND)
         arguments.words.isEmpty() -> Refinement.Refined(PublicCliCommand.Help(null))
         namespace != null && arguments.options.keys.all { it in processFlags } ->
             Refinement.Refined(PublicCliCommand.NamespaceHelp(namespace))
-        else -> Refinement.Rejected(PublicCliArgumentFailure.INVALID_COMMAND)
+        else -> Refinement.Rejected(PublicCliInvocationFailure.INVALID_COMMAND)
     }
 }
 
@@ -250,8 +238,8 @@ private fun commandInput(
             is Refinement.Refined -> Refinement.Refined(PublicCliInput.Lowered(lowered.value))
         }
     if (arguments.options.keys.any { it !in processFlags && it != PublicCliFlag.REQUEST })
-        return Refinement.Rejected(PublicCliArgumentFailure.MIXED_INPUT_MODES)
-    if (request.isEmpty()) return Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
+        return Refinement.Rejected(PublicCliInvocationFailure.MIXED_INPUT_MODES)
+    if (request.isEmpty()) return PublicCliFlag.REQUEST.invalidValue()
     return Refinement.Refined(if (request == "-") PublicCliInput.Stdin else PublicCliInput.File(request))
 }
 
@@ -262,8 +250,8 @@ private fun describeCommand(arguments: LexicalArguments): Refinement<PublicCliCo
             2 ->
                 PublicCliCommandId.entries.singleOrNull { it.id == arguments.words[1] }
                     ?: return PublicAgentCommand.parse(arguments.words[1])?.let { describeAgent(arguments, it) }
-                        ?: Refinement.Rejected(PublicCliArgumentFailure.INVALID_COMMAND)
-            else -> return Refinement.Rejected(PublicCliArgumentFailure.INVALID_COMMAND)
+                        ?: Refinement.Rejected(PublicCliInvocationFailure.INVALID_DESCRIBE_COMMAND)
+            else -> return Refinement.Rejected(PublicCliInvocationFailure.INVALID_DESCRIBE_COMMAND)
         }
     val section =
         when (arguments[PublicCliFlag.SECTION]) {
@@ -271,10 +259,10 @@ private fun describeCommand(arguments: LexicalArguments): Refinement<PublicCliCo
             "input" -> PublicCliDescribeSection.INPUT
             "output" -> PublicCliDescribeSection.OUTPUT
             "examples" -> PublicCliDescribeSection.EXAMPLES
-            else -> return Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
+            else -> return PublicCliFlag.SECTION.invalidValue()
         }
     if (selected == null && section != PublicCliDescribeSection.INVENTORY)
-        return Refinement.Rejected(PublicCliArgumentFailure.INVALID_COMMAND)
+        return Refinement.Rejected(PublicCliInvocationFailure.INVALID_DESCRIBE_COMMAND)
     return describeSelection(arguments, selected, section)
 }
 
@@ -286,11 +274,11 @@ private fun describeAgent(
     val browseFlags =
         setOf(PublicCliFlag.POINTER, PublicCliFlag.CURSOR, PublicCliFlag.MAX_RESULTS, PublicCliFlag.MAX_BYTES)
     if (arguments.options.keys.any { it in browseFlags })
-        return Refinement.Rejected(PublicCliArgumentFailure.INVALID_SCHEMA_SELECTION)
+        return Refinement.Rejected(PublicCliInvocationFailure.INVALID_SCHEMA_SELECTION)
     return when (arguments[PublicCliFlag.SECTION]) {
         null,
         "output" -> Refinement.Refined(PublicCliCommand.DescribeAgent(command))
-        else -> Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
+        else -> PublicCliFlag.SECTION.invalidValue()
     }
 }
 
@@ -307,7 +295,7 @@ private fun describeSelection(
         section !in setOf(PublicCliDescribeSection.INPUT, PublicCliDescribeSection.OUTPUT) ||
             !arguments.has(PublicCliFlag.POINTER)
     )
-        return Refinement.Rejected(PublicCliArgumentFailure.INVALID_SCHEMA_SELECTION)
+        return Refinement.Rejected(PublicCliInvocationFailure.INVALID_SCHEMA_SELECTION)
     return when (
         val selection =
             PublicSchemaSelection.parse(

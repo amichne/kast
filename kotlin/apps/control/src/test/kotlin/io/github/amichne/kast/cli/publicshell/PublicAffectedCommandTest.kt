@@ -79,12 +79,17 @@ class PublicAffectedCommandTest {
     fun `affected rejects a missing base and every flag outside its scope`() {
         val cases =
             mapOf(
-                listOf("report", "affected") to PublicCliArgumentFailure.MISSING_VALUE,
+                listOf("report", "affected") to
+                    PublicCliArgumentFailure.Flag(PublicCliFlag.BASE, PublicCliFlagProblem.MISSING_VALUE),
                 listOf("report", "affected", "--base", "main", "--ref", "exact:v5:A") to
-                    PublicCliArgumentFailure.IRRELEVANT_OPTION,
+                    PublicCliArgumentFailure.Flag(PublicCliFlag.REF, PublicCliFlagProblem.IRRELEVANT_OPTION),
                 listOf("report", "affected", "--base", "main", "--list-callable-references") to
-                    PublicCliArgumentFailure.IRRELEVANT_OPTION,
-                listOf("query", "--ref", "exact:v5:A", "--base", "main") to PublicCliArgumentFailure.IRRELEVANT_OPTION,
+                    PublicCliArgumentFailure.Flag(
+                        PublicCliFlag.LIST_CALLABLE_REFERENCES,
+                        PublicCliFlagProblem.IRRELEVANT_OPTION,
+                    ),
+                listOf("query", "--ref", "exact:v5:A", "--base", "main") to
+                    PublicCliArgumentFailure.Flag(PublicCliFlag.BASE, PublicCliFlagProblem.IRRELEVANT_OPTION),
             )
         for ((argv, failure) in cases) assertEquals(
             Refinement.Rejected(failure),

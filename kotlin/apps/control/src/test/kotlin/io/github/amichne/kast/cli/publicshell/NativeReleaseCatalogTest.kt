@@ -35,7 +35,7 @@ class NativeReleaseCatalogTest {
             assertEquals("LISTED", document.type)
             assertEquals("1.2.3", document.stable)
             assertEquals(listOf(PreviewEntry()), document.preview)
-            assertEquals(listOf(read(stable()), read(catalog())), observations(result))
+            assertEquals(emptyList<TransportObservation>(), observations(result))
         }
     }
 
@@ -68,7 +68,7 @@ class NativeReleaseCatalogTest {
                 val result = peer.versions()
                 assertEquals(0, result.exit, result.output + result.errors)
                 assertEquals(listOf(PreviewEntry()), json.decodeFromString<VersionsDocument>(result.output).preview)
-                assertEquals(listOf(read(redirected), read(catalog())), observations(result))
+                assertEquals(emptyList<TransportObservation>(), observations(result))
             }
     }
 
@@ -77,7 +77,7 @@ class NativeReleaseCatalogTest {
         ReleaseHttpsFixture(directory, listOf(stable(), catalog().copy(status = 503))).use { peer ->
             val result = peer.versions()
             assertRejected(result, "CATALOG_UNAVAILABLE")
-            assertEquals(listOf(read(stable()), unavailable("RESPONSE", "HTTP_REJECTED")), observations(result))
+            assertEquals(listOf(unavailable("RESPONSE", "HTTP_REJECTED")), observations(result))
         }
     }
 
@@ -96,7 +96,7 @@ class NativeReleaseCatalogTest {
         ReleaseHttpsFixture(directory, listOf(stable().copy(body = "{"))).use { peer ->
             val result = peer.versions()
             assertRejected(result, "ARTIFACT_INVALID")
-            assertEquals(listOf(TransportObservation("READ", "BODY", bytes = 1)), observations(result))
+            assertEquals(emptyList<TransportObservation>(), observations(result))
         }
     }
 
@@ -109,9 +109,6 @@ class NativeReleaseCatalogTest {
 
     private fun unavailable(stage: String, failure: String) =
         TransportObservation("UNAVAILABLE", stage, failure = failure)
-
-    private fun read(reply: ReleaseHttpReply) =
-        TransportObservation("READ", "BODY", bytes = reply.body.toByteArray().size)
 
     private fun assertRejected(result: NativeReleaseResult, reason: String) {
         assertEquals(1, result.exit, result.output + result.errors)
@@ -168,6 +165,5 @@ private data class TransportObservation(
     val type: String,
     val stage: String,
     val component: String = "kast-release-document",
-    val bytes: Int? = null,
     val failure: String? = null,
 )

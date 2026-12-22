@@ -113,7 +113,7 @@ internal class KnownPartialRefusalQueryTest : AutomaticSymbolQueryCase() {
             val completeness = publicCompleteness(page)
             assertEquals("PARTIAL", completeness.getValue("state").jsonPrimitive.content)
             assertEquals(
-                listOf("RELATION_INCOMPLETE", "STATIC_MODEL_UNPROVEN"),
+                listOf("NOT_EXHAUSTIVE", "OMISSIONS", "PARTIAL_REPLY"),
                 completeness.getValue("gaps").jsonArray.map { it.jsonPrimitive.content },
             )
             assertEquals("NOT_PROVEN", completeness.getValue("absence").jsonPrimitive.content)
