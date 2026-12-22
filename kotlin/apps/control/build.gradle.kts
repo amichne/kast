@@ -193,15 +193,6 @@ tasks.register("generateDeclaredEffectSetSchemas") {
     dependsOn(declaredEffectSetSchemaTasks)
 }
 
-// Pure schema projection at build time; App Server never launches Kast for qualification.
-tasks.register<support.tasks.WriteJavaProcessOutputTask>("generateProviderCatalog") {
-    group = "build"
-    dependsOn(tasks.named("classes"))
-    classpath.from(sourceSets.main.get().runtimeClasspath)
-    mainClass.set("io.github.amichne.kast.cli.PackagedProviderCatalog")
-    outputFile.set(layout.buildDirectory.file("generated/provider/provider-catalog.json"))
-}
-
 // The Control JVM entry's libraries. The catalog lists them in this order, relative to the installation.
 val controlLibraries =
     tasks.named<Jar>("jar").flatMap { jar ->
@@ -243,12 +234,6 @@ configurations.consumable("configurationCatalogueElements") {
 
 configurations.consumable("frontendCatalogElements") {
     outgoing.artifact(generateFrontendCatalog.flatMap { it.outputFile })
-}
-
-configurations.consumable("providerCatalogueElements") {
-    outgoing.artifact(
-        tasks.named<support.tasks.WriteJavaProcessOutputTask>("generateProviderCatalog").flatMap { it.outputFile }
-    )
 }
 
 configurations.consumable("cliInstallationElements") {

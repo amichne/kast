@@ -138,7 +138,7 @@ Owns the public semantic CLI, private process modes, direct tool sessions, insta
 
 - Trace public tool calls and controlled edits through `KastDirectToolSession`. The direct session does not start an App Server broker.
 - Fresh and replacement installations select private endpoints and do not enable a daemon. Legacy retirement and recovery keep their ownership rules.
-- Kast serves no MCP. `NativeControlEntry.RETIRED_MCP` exists only so reset and shutdown recognize a process that an earlier Control started; `KastControlMain` refuses it.
+- Kast serves no MCP. `KastControlMain` refuses the old `--internal-entrypoint=mcp`, as it refuses each unknown entry.
 - For query output, trace canonical types into `InstalledServerProjectionDocuments`.
 - For source reads and session rejection, examine `QuerySessionRejectionDetail`. Issued selectors keep their current authority.
 - Read the [root guide](../../../AGENTS.md) for engineering rules.

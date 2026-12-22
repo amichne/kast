@@ -12,9 +12,7 @@ internal const val MAXIMUM_PROTOCOL_TEXT_LENGTH = 1_048_576
 internal const val MAXIMUM_WORKSPACE_FILE_LENGTH = 4_096
 internal const val MAXIMUM_PROTOCOL_COUNT = 1_000
 
-internal const val SERVER_PROJECTION_SCHEMA_VERSION = 24
-
-/** The canonical hosted contracts of the packaged provider catalog. */
+/** The canonical hosted contracts of the public tools. */
 internal fun installedHostedBootstrap(): InstalledHostedBootstrapDocument {
     return InstalledHostedBootstrapDocument(
         schemaVersion = PUBLIC_TOOL_CONTRACT_VERSION,

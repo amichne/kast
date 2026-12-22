@@ -10,49 +10,22 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import json
 import re
 import shutil
 import subprocess
-import tarfile
 from pathlib import Path
-from typing import TypeGuard
 
 ROOT = Path(__file__).resolve().parents[3]
-
-
-def mapping(value: object) -> TypeGuard[dict[object, object]]:
-    return isinstance(value, dict)
 
 
 def finalize(version: str, revision: str) -> None:
     if not re.fullmatch(r"\d+\.\d+\.\d+", version) or not re.fullmatch(r"[0-9a-f]{40}", revision):
         raise SystemExit("release-assets: invalid identity")
     directory = ROOT / f"build/release/v{version}"
-    control = directory / f"kast-control-v{version}-macos-aarch64.tar.gz"
     knowledge = directory / f"kast-module-knowledge-v{version}.json"
     _ = shutil.copyfile(
         ROOT / "build/reports/kast-architecture/kast-module-knowledge.json", knowledge
     )
-    catalog = directory / f"kast-hosted-catalog-v{version}.json"
-    with tarfile.open(control) as archive:
-        stream = archive.extractfile("share/kast/provider-catalog.json")
-        if stream is None:
-            raise SystemExit("release-assets: missing provider catalog")
-        _ = catalog.write_bytes(stream.read())
-    value: object = json.loads(catalog.read_bytes())
-    if not mapping(value) or value.get("schemaVersion") != 1:
-        raise SystemExit("release-assets: invalid provider catalog")
-    projection = value.get("serverProjection")
-    if (
-        not mapping(projection)
-        or projection.get("namespace") != "kast"
-        or "cliInvocations" in projection
-    ):
-        raise SystemExit("release-assets: invalid server projection")
-    hosted = projection.get("hostedBootstrap")
-    if not mapping(hosted) or not hosted.get("tools"):
-        raise SystemExit("release-assets: invalid hosted bootstrap")
     _ = subprocess.run(
         [
             "python3",
