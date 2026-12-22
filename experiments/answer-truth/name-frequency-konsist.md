@@ -73,6 +73,23 @@ primary measures, and each one has the limit p < 0.0167.
 
 The results are reported whether they agree with the first run or not.
 
+## Amendment
+
+Written on 22 December 2026 UTC, after the first run of all 192 sessions and before the Kast arm ran again. The text above did
+not change.
+
+**The Kast arm of the first run is void.** Kast rejected the first query in all 96 sessions of that arm with
+`CONFIGURATION_CONFLICT`. The operator had started the Kast Host without `GRADLE_USER_HOME`, but the shell of each session sets it.
+Thus, the sessions did not test the question. Haiku 5.5 got no Kast answer in any of its 72 sessions. Sonnet 5.6 found
+a correct environment in 22 of 24 sessions.
+
+- All 96 sessions of the Kast arm run again, for both models. The Host now has the environment of the sessions.
+- The 96 source sessions stay. They do not use Kast, so the fault did not touch them. They do not run again.
+- The runner stops if a session meets this conflict again.
+- [`name-frequency-konsist-void.tsv`](name-frequency-konsist-void.tsv) keeps the void sessions. The decision to repeat them came
+  after their results were seen: Haiku had 33 trusted lists of 516, and Sonnet had 168 of 172.
+- The cases, the measures and their limits stay the same.
+
 ## Results
 
 The run has not started.
