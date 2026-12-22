@@ -3,9 +3,11 @@ package io.github.amichne.kast.cli
 import com.networknt.schema.InputFormat
 import com.networknt.schema.SchemaRegistry
 import com.networknt.schema.SpecificationVersion
+import io.github.amichne.kast.protocol.contract.ChangePlanRejection
 import io.github.amichne.kast.protocol.contract.ChangeRejection
 import io.github.amichne.kast.protocol.contract.ChangeRunDocument
 import io.github.amichne.kast.protocol.contract.ChangeRunError
+import io.github.amichne.kast.protocol.contract.ChangeRunExplanation
 import io.github.amichne.kast.protocol.registry.HostedApprovalPolicy
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -84,7 +86,15 @@ class InstalledServerChangeProjectionTest {
 
     private fun rejectedChange(): String =
         changeTestJson.encodeToString(
-            TestChangeEnvelope(document = ChangeRunDocument.Rejected(ChangeRunError(ChangeRejection.PLANNING_REJECTED)))
+            TestChangeEnvelope(
+                document =
+                    ChangeRunDocument.Rejected(
+                        ChangeRunError(
+                            ChangeRejection.PLANNING_REJECTED,
+                            ChangeRunExplanation.Planning(ChangePlanRejection.BLOCK_BODY_REQUIRED),
+                        )
+                    )
+            )
         )
 
     private fun projectionTools(): List<JsonObject> =

@@ -3,6 +3,7 @@ package io.github.amichne.kast.cli
 import io.github.amichne.kast.cli.bootstrap.HostedRejectionSchemas
 import io.github.amichne.kast.cli.rpc.QueryCostPlanReply
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
+import io.github.amichne.kast.protocol.contract.ChangeCompilerErrorDocument
 import io.github.amichne.kast.protocol.contract.SourceReadLimitationDocument
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalDeclaredEffectsCheckCliDocuments
@@ -410,6 +411,9 @@ internal fun changeFilePreviewsSchema(): JsonObject =
             ServerSchemaProperty("diff", textSchema("Bounded semantic change preview.")),
         )
     )
+
+internal fun compilerErrorsSchema(): JsonObject =
+    nonEmptyArraySchema(generatedOutputSchema(ChangeCompilerErrorDocument.serializer()))
 
 private val queryRunDocumentSchema: JsonObject by lazy {
     unionSchema(

@@ -145,7 +145,7 @@ class HostedHistoricalReceiptTest {
                     ChangeApplyResult.AppliedUnverified(
                         text(identity),
                         changes,
-                        ChangeApplyUnverifiedReason.VERIFICATION_FAILED,
+                        ChangeApplyUnverifiedReason.COMPILER_OBSERVATION_REJECTED,
                     ),
                 live("/workspace", historical) to
                     ChangeApplyResult.RecoveryRequired(

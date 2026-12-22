@@ -228,7 +228,7 @@ class ControlledEditTest {
         val phases = mutableListOf<ControlledEditPhase>()
         val tool = ControlledEdit { change ->
             phases += change.phase()
-            CliExit.OperationRejected(document(TestPlanningRejection()))
+            CliExit.OperationRejected(document(TestPhaseRejection("stale")))
         }
 
         val result = tool.invoke(admit(TestIntent()))
@@ -307,12 +307,16 @@ private data class TestApplication(
 )
 
 @Serializable
-private data class TestUnverifiedApplication(val status: String = "PARTIAL", val state: String = "RECOVERY_REQUIRED")
+private data class TestUnverifiedApplication(
+    val status: String = "PARTIAL",
+    val state: String = "RECOVERY_REQUIRED",
+    val reason: String = "WRITE_OUTCOME_UNKNOWN",
+)
 
 @Serializable
 private data class TestRecoveryRejection(val status: String = "REJECTED", val reason: String = "JOURNAL_UNAVAILABLE")
 
-@Serializable private data class TestPlanningRejection(val status: String = "REJECTED", val reason: String = "stale")
+@Serializable private data class TestPhaseRejection(val reason: String, val status: String = "REJECTED")
 
 private fun assertProjectedRecoveryEvidence(error: JsonObject, state: ChangeRecoveryDocumentState) {
     val expectedCode =

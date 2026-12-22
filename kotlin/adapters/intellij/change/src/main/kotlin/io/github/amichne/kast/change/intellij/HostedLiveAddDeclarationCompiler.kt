@@ -103,8 +103,13 @@ internal object HostedLiveAddDeclarationCompiler {
                 LiveAddDeclarationCompilationFailure.PROJECT_UNAVAILABLE
             InstalledAddDeclarationIntentFailure.GENERATION_MOVED ->
                 LiveAddDeclarationCompilationFailure.AUTHORITY_MOVED
+            InstalledAddDeclarationIntentFailure.TARGET_NOT_KOTLIN ->
+                LiveAddDeclarationCompilationFailure.TARGET_NOT_KOTLIN
+            InstalledAddDeclarationIntentFailure.TARGET_NOT_TOP_LEVEL ->
+                LiveAddDeclarationCompilationFailure.TARGET_NOT_TOP_LEVEL
+            InstalledAddDeclarationIntentFailure.TARGET_WITHOUT_BODY ->
+                LiveAddDeclarationCompilationFailure.TARGET_WITHOUT_BODY
             InstalledAddDeclarationIntentFailure.TARGET_UNAVAILABLE,
-            InstalledAddDeclarationIntentFailure.TARGET_NOT_KOTLIN,
             InstalledAddDeclarationIntentFailure.TARGET_MOVED -> LiveAddDeclarationCompilationFailure.TARGET_UNAVAILABLE
             InstalledAddDeclarationIntentFailure.DECLARATION_REJECTED ->
                 LiveAddDeclarationCompilationFailure.DECLARATION_REJECTED

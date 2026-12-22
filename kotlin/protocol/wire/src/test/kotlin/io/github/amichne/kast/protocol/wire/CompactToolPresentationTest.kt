@@ -8,9 +8,12 @@ import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
+import io.github.amichne.kast.protocol.contract.ChangeApplyRecoveryReason
 import io.github.amichne.kast.protocol.contract.ChangeRejection
 import io.github.amichne.kast.protocol.contract.ChangeRunDocument
 import io.github.amichne.kast.protocol.contract.ChangeRunError
+import io.github.amichne.kast.protocol.contract.ChangeRunExplanation
+import io.github.amichne.kast.protocol.contract.ChangeSourceState
 import io.github.amichne.kast.protocol.contract.DiagnosticCheckResult
 import io.github.amichne.kast.protocol.contract.DiagnosticInventoryDocument
 import io.github.amichne.kast.protocol.contract.DiagnosticKnownCountDocument
@@ -192,7 +195,17 @@ class CompactToolPresentationTest {
         val rejected =
             ChangeRunCliDocuments.project(
                 ChangeRunDocument.Rejected(
-                    ChangeRunError(ChangeRejection.RECOVERY_UNAVAILABLE, "plan:fixture", phase, phase, phase)
+                    ChangeRunError(
+                        ChangeRejection.RECOVERY_UNAVAILABLE,
+                        ChangeRunExplanation.Write(
+                            ChangeApplyRecoveryReason.WRITE_OUTCOME_UNKNOWN,
+                            ChangeSourceState.UNCONFIRMED,
+                        ),
+                        "plan:fixture",
+                        phase,
+                        phase,
+                        phase,
+                    )
                 )
             )
         assertEquals(json(rejected.present(ToolOutputDetail.VERBOSE)), json(rejected.present(ToolOutputDetail.COMPACT)))
