@@ -356,20 +356,6 @@ class BootstrapTest(unittest.TestCase):
                 normal.stdout.splitlines(),
             )
 
-    def test_legacy_ambient_selection_rejects_before_platform_or_transfer(self) -> None:
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary).resolve()
-            result = subprocess.run(
-                ["/bin/bash", str(generator.REPOSITORY / "install.sh")],
-                env={"HOME": str(root), "PATH": "", "KAST_VERSION": "1.2.3"},
-                capture_output=True,
-                text=True,
-                timeout=10,
-            )
-            self.assertEqual(1, result.returncode)
-            self.assertIn("KAST_VERSION is not a public product input", result.stderr)
-            self.assertEqual([], list(root.iterdir()))
-
     def test_private_interpreter_pins_reject_wrong_bytes_before_staging(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

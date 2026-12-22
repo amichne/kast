@@ -28,7 +28,7 @@ class PersistentBrokerServiceTest {
     }
 
     @Test
-    fun `retired saved enable switch rejects without composing a runtime`(@TempDir temporary: Path) {
+    fun `unknown saved enable switch rejects without composing a runtime`(@TempDir temporary: Path) {
         val fixture = installedFixture(temporary)
         val saved = Files.writeString(temporary.toRealPath().resolve("environment"), "KAST_ENABLE_APP_SERVER=0\n")
         assertEquals(
@@ -75,19 +75,17 @@ class PersistentBrokerServiceTest {
     }
 
     @Test
-    fun `a saved Codex input is retired rather than ignored`(@TempDir temporary: Path) {
+    fun `a Codex setting that 0_55_2 saved does not stop the coordinator`(@TempDir temporary: Path) {
         val fixture = installedFixture(temporary)
         for (setting in listOf("CODEX_HOME=/codex", "CODEX_EXECUTABLE=/codex", "KAST_REAL_CODEX_EXECUTABLE=/codex")) {
             val saved = Files.writeString(temporary.toRealPath().resolve("environment"), "$setting\n")
-            assertEquals(
-                BrokerServiceLaunchCommandResolution.Rejected(PersistentBrokerServiceFailure.CONFIGURATION_REJECTED),
+            val result =
                 BrokerServiceLaunchCommand.resolve(
                     fixture.kast,
                     fixture.userHome,
                     fixture.environment + ("KAST_CONFIGURATION_FILE" to saved.toString()),
-                ),
-                setting,
-            )
+                )
+            assertTrue(result is BrokerServiceLaunchCommandResolution.Resolved, "$setting: $result")
         }
     }
 
