@@ -65,7 +65,7 @@ Owns the public semantic CLI, private process modes, direct tool sessions, insta
 ## Key Files
 
 - [KastPublicCliMain.kt](src/main/kotlin/io/github/amichne/kast/cli/publicshell/KastPublicCliMain.kt) - public semantic commands through shared admission and direct execution.
-- [PublicCliArguments.kt](src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicCliArguments.kt) - flags, JSON input modes, and exact catalog selection.
+- [PublicCliArguments.kt](src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicCliArguments.kt) - flags and JSON input modes.
 - [PublicCliDiscovery.kt](src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicCliDiscovery.kt) - descriptors, schemas, and examples from packaged contracts.
 - [PublicCliSchemaPage.kt](src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicCliSchemaPage.kt) - literal schema locations, direct-child pages, and exact output budgets.
 - [PublicCliHelp.kt](src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicCliHelp.kt) - command and namespace guidance.
@@ -134,7 +134,6 @@ Owns the public semantic CLI, private process modes, direct tool sessions, insta
 - Packaged discovery and request planning use installed contracts before workspace or host composition.
 - `PublicInvocationOwner` accepts the first terminal event. `PublicCliInvocation` owns its worker and signal handling.
 - Cancellation requests and child exit do not prove native semantic settlement.
-- Keep the selected catalog stable through discovery, public admission, and retained reads.
 
 - Trace public tool calls and controlled edits through `KastDirectToolSession`. The direct session does not start an App Server broker.
 - Fresh and replacement installations select private endpoints and do not enable a daemon. Legacy retirement and recovery keep their ownership rules.

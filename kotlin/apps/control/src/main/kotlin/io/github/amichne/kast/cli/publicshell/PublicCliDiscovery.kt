@@ -10,7 +10,6 @@ import io.github.amichne.kast.cli.queryPlanOutputSchema
 import io.github.amichne.kast.cli.rpc.ToolResults
 import io.github.amichne.kast.cli.rpc.ToolRpcReply
 import io.github.amichne.kast.protocol.registry.PUBLIC_TOOL_CONTRACT_VERSION
-import io.github.amichne.kast.protocol.registry.PublicToolCatalog
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
@@ -38,7 +37,6 @@ internal sealed interface PublicCliDescriptor {
 
 @Serializable
 internal data class DescribeDocument<Content>(
-    val catalog: PublicToolCatalog,
     val section: PublicCliDescribeSection,
     val content: Content,
     val command: PublicCliCommandId? = null,
@@ -55,7 +53,6 @@ internal data class PublicCliCommandDescriptor(
     val flags: List<PublicCliFlagDescriptor>,
     @SerialName("input_schema") val inputSchema: String,
     @SerialName("output_schema") val outputSchema: String,
-    @SerialName("catalog_restriction") val catalogRestriction: String,
     val projection: PublicCliProjectionContract,
     val description: String,
 )
@@ -82,39 +79,35 @@ internal fun describePublicCli(command: PublicCliCommand.Describe): PublicCliDes
         PublicCliDescribeSection.INVENTORY ->
             PublicCliDescriptor.Inventory(
                 DescribeDocument(
-                    command.catalog,
                     command.section,
-                    PublicCliCommandId.entries.map { commandDescriptor(it, command.catalog) },
+                    PublicCliCommandId.entries.map { commandDescriptor(it) },
                 )
             )
         PublicCliDescribeSection.SUMMARY ->
             PublicCliDescriptor.Summary(
                 DescribeDocument(
-                    command.catalog,
                     command.section,
-                    commandDescriptor(requireNotNull(selected), command.catalog),
+                    commandDescriptor(requireNotNull(selected)),
                     selected,
                 )
             )
         PublicCliDescribeSection.INPUT ->
             PublicCliDescriptor.Schema(
                 DescribeDocument(
-                    command.catalog,
                     command.section,
-                    inputSchema(requireNotNull(selected), command.catalog),
+                    inputSchema(requireNotNull(selected)),
                     selected,
                 )
             )
         PublicCliDescribeSection.OUTPUT ->
             PublicCliDescriptor.Schema(
-                DescribeDocument(command.catalog, command.section, outputSchema(requireNotNull(selected)), selected)
+                DescribeDocument(command.section, outputSchema(requireNotNull(selected)), selected)
             )
         PublicCliDescribeSection.EXAMPLES ->
             PublicCliDescriptor.Examples(
                 DescribeDocument(
-                    command.catalog,
                     command.section,
-                    examples(requireNotNull(selected), command.catalog),
+                    examples(requireNotNull(selected)),
                     selected,
                 )
             )
@@ -125,7 +118,7 @@ private fun describeSchemaPage(command: PublicCliCommand.Describe): PublicCliDes
     val selected = requireNotNull(command.command)
     val schema =
         when (command.section) {
-            PublicCliDescribeSection.INPUT -> inputSchema(selected, command.catalog)
+            PublicCliDescribeSection.INPUT -> inputSchema(selected)
             PublicCliDescribeSection.OUTPUT -> outputSchema(selected)
             else -> error("Schema selection requires input or output")
         }
@@ -141,8 +134,8 @@ internal fun encodePublicCliDescriptor(descriptor: PublicCliDescriptor): String 
         is PublicCliDescriptor.Examples -> discoveryJson.encodeToString(descriptor.value)
     }
 
-private fun commandDescriptor(command: PublicCliCommandId, catalog: PublicToolCatalog): PublicCliCommandDescriptor {
-    val input = PublicToolContract.parameters(command.toolIdentity(), catalog)
+private fun commandDescriptor(command: PublicCliCommandId): PublicCliCommandDescriptor {
+    val input = PublicToolContract.parameters(command.toolIdentity())
     return PublicCliCommandDescriptor(
         command,
         listOf("kast") + command.argv,
@@ -158,40 +151,34 @@ private fun commandDescriptor(command: PublicCliCommandId, catalog: PublicToolCa
             command.edits -> listOf(PublicCliInputMode.FILE, PublicCliInputMode.STDIN)
             else -> listOf(PublicCliInputMode.FLAGS)
         },
-        flagsFor(command).map { flag -> flagDescriptor(flag, input, catalog, command) },
-        "kast.cli.${command.id}.input.v1:${catalog.name}",
+        flagsFor(command).map { flag -> flagDescriptor(flag, input, command) },
+        "kast.cli.${command.id}.input.v1",
         when (command) {
             PublicCliCommandId.QUERY_PLAN -> "kast.query.plan.v2"
             PublicCliCommandId.DESCRIBE -> "kast.cli.describe.v1"
             else -> "kast.cli.query.reply.v1"
         },
-        when (catalog) {
-            PublicToolCatalog.COMMON ->
-                "COMMON admits only the packaged common grammar. Unsupported options reject without catalog promotion."
-            PublicToolCatalog.COMPLETE -> "COMPLETE admits the complete packaged query_symbols grammar."
-        },
         PublicCliProjectionContract(generatedRequestSchema(PublicJqRejection.serializer())),
-        publicCliDescription(command, catalog),
+        publicCliDescription(command),
     )
 }
 
-private fun inputSchema(command: PublicCliCommandId, catalog: PublicToolCatalog): JsonObject =
+private fun inputSchema(command: PublicCliCommandId): JsonObject =
     when (command) {
         PublicCliCommandId.DESCRIBE -> generatedRequestSchema(DescribeInput.serializer())
-        PublicCliCommandId.QUERY -> PublicToolContract.parameters(PublicToolIdentity.QUERY_SYMBOLS, catalog)
-        PublicCliCommandId.QUERY_PLAN -> actionInputSchema("RUN", catalog)
-        PublicCliCommandId.RESULT_READ -> actionInputSchema("READ_RESULT", catalog)
-        PublicCliCommandId.RESULT_RESUME -> actionInputSchema("RESUME", catalog)
-        PublicCliCommandId.SOURCE_READ -> actionInputSchema("READ_SOURCE", catalog)
-        PublicCliCommandId.DIAGNOSTIC_CHECK ->
-            PublicToolContract.parameters(PublicToolIdentity.CHECK_DIAGNOSTICS, catalog)
+        PublicCliCommandId.QUERY -> PublicToolContract.parameters(PublicToolIdentity.QUERY_SYMBOLS)
+        PublicCliCommandId.QUERY_PLAN -> actionInputSchema("RUN")
+        PublicCliCommandId.RESULT_READ -> actionInputSchema("READ_RESULT")
+        PublicCliCommandId.RESULT_RESUME -> actionInputSchema("RESUME")
+        PublicCliCommandId.SOURCE_READ -> actionInputSchema("READ_SOURCE")
+        PublicCliCommandId.DIAGNOSTIC_CHECK -> PublicToolContract.parameters(PublicToolIdentity.CHECK_DIAGNOSTICS)
         PublicCliCommandId.DECLARED_EFFECTS_CHECK -> generatedRequestSchema(DeclaredEffectsCheckInput.serializer())
         PublicCliCommandId.EDIT_ADD_DECLARATION,
-        PublicCliCommandId.EDIT_REPLACE_BODY -> PublicToolContract.parameters(command.toolIdentity(), catalog)
+        PublicCliCommandId.EDIT_REPLACE_BODY -> PublicToolContract.parameters(command.toolIdentity())
     }
 
-private fun actionInputSchema(action: String, catalog: PublicToolCatalog): JsonObject {
-    val input = PublicToolContract.parameters(PublicToolIdentity.QUERY_SYMBOLS, catalog)
+private fun actionInputSchema(action: String): JsonObject {
+    val input = PublicToolContract.parameters(PublicToolIdentity.QUERY_SYMBOLS)
     val tag = ReplyTypeSchema(ReplyTypeProperty(SchemaTag(listOf(action))))
     val constraint = discoveryJson.encodeToJsonElement(ActionInputConstraint(ActionInputProperties(tag))).jsonObject
     return discoveryJson
@@ -266,7 +253,7 @@ internal fun semanticReplySchema(semantic: JsonObject): JsonObject {
         .jsonObject
 }
 
-private fun examples(command: PublicCliCommandId, catalog: PublicToolCatalog): List<PublicToolExample> {
+private fun examples(command: PublicCliCommandId): List<PublicToolExample> {
     val action =
         when (command) {
             PublicCliCommandId.QUERY -> null
@@ -277,7 +264,7 @@ private fun examples(command: PublicCliCommandId, catalog: PublicToolCatalog): L
             PublicCliCommandId.DIAGNOSTIC_CHECK,
             PublicCliCommandId.EDIT_ADD_DECLARATION,
             PublicCliCommandId.EDIT_REPLACE_BODY ->
-                return PublicToolContract.examples(command.toolIdentity(), catalog).examples.values.toList()
+                return PublicToolContract.examples(command.toolIdentity()).examples.values.toList()
             PublicCliCommandId.DESCRIBE -> return emptyList()
             PublicCliCommandId.DECLARED_EFFECTS_CHECK ->
                 // This command has no request body. Its inputs are workspace files.
@@ -292,7 +279,7 @@ private fun examples(command: PublicCliCommandId, catalog: PublicToolCatalog): L
                     PublicToolExample("Workspace file schema for $role", DeclaredEffectSetSchemas.schema(file))
                 }
         }
-    return PublicToolContract.examples(PublicToolIdentity.QUERY_SYMBOLS, catalog).examples.values.filter { example ->
+    return PublicToolContract.examples(PublicToolIdentity.QUERY_SYMBOLS).examples.values.filter { example ->
         action == null ||
             (example.value.jsonObject["request"] as? JsonObject)?.get("type")?.jsonPrimitive?.content == action
     }

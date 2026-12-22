@@ -585,7 +585,7 @@ func TestEveryEntryOtherThanPublicQueriesReplacesTheProcessWithTheJvmEntry(t *te
 	touchFrontend(t, f)
 	f.receipt(t, "/runtimes/abc")
 	for _, arguments := range [][]string{
-		{"-Duser.home=/home/caller", "--internal-entrypoint=daemon", "--catalog", "common"},
+		{"-Duser.home=/home/caller", "--internal-entrypoint=daemon", "--workspace", "/w"},
 		{"-Xmx512m", "-XX:+UseSerialGC", "--internal-entrypoint=jq", "FILTER"},
 		{"workspace", "session-start"},
 		{"--internal-entrypoint=query", "hook", "pre-tool"},
@@ -599,9 +599,9 @@ func TestEveryEntryOtherThanPublicQueriesReplacesTheProcessWithTheJvmEntry(t *te
 		"-Dkast.command=" + filepath.Join(f.root, payloadPath),
 		"-Duser.home=/home/caller", "-Xmx256m", "-cp",
 		filepath.Join(f.root, "lib/kast-cli.jar") + ":" + filepath.Join(f.root, "lib/kotlin-stdlib.jar"),
-		"io.github.amichne.kast.cli.KastControlMain", "--internal-entrypoint=daemon", "--catalog", "common"}
+		"io.github.amichne.kast.cli.KastControlMain", "--internal-entrypoint=daemon", "--workspace", "/w"}
 	f.executed = nil
-	f.run(t, "", nil, "-Duser.home=/home/caller", "-Xmx256m", "--internal-entrypoint=daemon", "--catalog", "common")
+	f.run(t, "", nil, "-Duser.home=/home/caller", "-Xmx256m", "--internal-entrypoint=daemon", "--workspace", "/w")
 	if !slices.Equal(f.executed[0], want) {
 		t.Fatalf("JVM command %v, want %v", f.executed[0], want)
 	}

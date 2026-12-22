@@ -14,7 +14,6 @@ import io.github.amichne.kast.protocol.contract.QueryDiscoveryCountDocument
 import io.github.amichne.kast.protocol.contract.QueryImpactFlowDocument
 import io.github.amichne.kast.protocol.contract.QueryOccurrenceProducerDocument
 import io.github.amichne.kast.protocol.contract.QueryProducerSeedUnavailableDocument
-import io.github.amichne.kast.protocol.registry.PublicToolCatalog
 import io.github.amichne.kast.protocol.wire.presentation.AgentInterfaceDiscoveryFixture
 import io.github.amichne.kast.protocol.wire.presentation.liveDocument
 import kotlinx.serialization.json.Json
@@ -270,7 +269,6 @@ class PublicImpactTest {
         assertEquals(
             Refinement.Refined(
                 PublicCliCommand.Impact(
-                    PublicToolCatalog.COMPLETE,
                     PublicCliWorkspace.Current,
                     ImpactRequest(
                         "exact:v5:A",
@@ -286,7 +284,6 @@ class PublicImpactTest {
         assertEquals(
             Refinement.Refined(
                 PublicCliCommand.Impact(
-                    PublicToolCatalog.COMPLETE,
                     PublicCliWorkspace.Current,
                     ImpactRequest(
                         "exact:v5:A",

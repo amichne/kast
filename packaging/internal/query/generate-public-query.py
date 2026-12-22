@@ -8,7 +8,6 @@ It does not generate semantic admission or compiler authority.
 from __future__ import annotations
 import argparse
 import copy
-from collections import Counter
 import json
 import re
 from pathlib import Path
@@ -225,112 +224,9 @@ def referenced_schema(root: dict, definitions: dict) -> dict:
     return dict(root, **({'$defs': {name: schema for name, schema in definitions.items() if name in reached}} if reached else {}))
 
 
-def inline_single_use_schema_leaves(schema: dict) -> dict:
-    """Substitute exact finite single-use nodes without duplicate expansion or changed constraints."""
-    definitions = schema.get('$defs', {})
-
-    def references(node):
-        counts = Counter()
-        def visit(value):
-            if isinstance(value, list):
-                for child in value:
-                    visit(child)
-            elif isinstance(value, dict):
-                if '$ref' in value:
-                    counts[value['$ref']] += 1
-                for child in value.values():
-                    visit(child)
-        visit(node)
-        return counts
-
-    inbound = references(schema)
-    selected = {name for name, definition in definitions.items()
-                if not references(definition) and inbound['#/$defs/' + name] == 1}
-
-    def rewrite(node):
-        if isinstance(node, list):
-            return [rewrite(child) for child in node]
-        if isinstance(node, dict):
-            reference = node.get('$ref')
-            name = reference[8:] if isinstance(reference, str) and reference.startswith('#/$defs/') else None
-            if name in selected:
-                if set(node) != {'$ref'}:
-                    raise ValueError('Single-use schema reference has unsupported sibling constraints')
-                return copy.deepcopy(definitions[name])
-            return {key: rewrite(child) for key, child in node.items()}
-        return node
-
-    result = rewrite(schema)
-    remaining = references(result)
-    for name in selected:
-        if remaining['#/$defs/' + name] == 0:
-            del result['$defs'][name]
-    return result
-
-
-def common_query_schema(authority: dict, *, strict: bool, minimum_bytes: int) -> dict:
-    """Select a closed canonical subset before reference collection and projection."""
-    policy = authority['catalogs']['COMMON']
-    definitions = copy.deepcopy(authority['$defs'])
-    for owner, variants in policy['variants'].items():
-        available = {branch.get('$ref', '').split('/')[-1] for branch in definitions[owner]['anyOf']}
-        if not variants or len(variants) != len(set(variants)) or not set(variants) <= available:
-            raise ValueError(f'Unknown or duplicate common catalog variant: {owner}')
-        definitions[owner]['anyOf'] = [
-            branch for branch in definitions[owner]['anyOf']
-            if branch.get('$ref', '').split('/')[-1] in variants or branch.get('type') == 'null'
-        ]
-    budget = definitions['ExecutionBudget']
-    budget['properties'] = {name: value for name, value in budget['properties'].items()
-                            if name in policy['outputControls']}
-    definitions['ExecutionMode']['enum'] = ['RUNNER_CONTROLLED', None]
-    # A syntactically recognized family is necessary, but issued authority stays with the native owner.
-    definitions['ReferenceSource']['properties']['symbol_refs']['items']['pattern'] = r'^exact:v[1-9][0-9]*:'
-    query = next(tool for tool in authority['tools'] if tool['name'] == 'query_symbols')
-    schema = referenced_schema(query['schema'], definitions)
-    def compact(node):
-        if isinstance(node, list):
-            return [compact(child) for child in node]
-        if isinstance(node, dict):
-            return {key: compact(child) for key, child in node.items() if key not in {'description', 'title', 'default'}}
-        return node
-    projected = project(compact(schema), strict=strict)
-    projected['$defs']['ExecutionBudget']['properties']['max_returned_bytes']['description'] = (
-        f'Query minimum: {minimum_bytes} UTF-8 bytes.'
-    )
-    # Local definition names carry no wire meaning. Keep concise semantic names in eager declarations.
-    names = {
-        'SearchSource': 'Search', 'LocationSource': 'Location', 'ReferenceSource': 'ExactRefs',
-        'RunAction': 'Run', 'ResumeAction': 'Resume', 'ReadSourceAction': 'ReadSource',
-        'ReadResultOutput': 'ReadOutput', 'SymbolsOutput': 'Symbols', 'OccurrencesOutput': 'Occurrences',
-        'ExpandRelation': 'Relation', 'DirectoryScope': 'Directory', 'PackageScope': 'Package',
-        'ResultReference': 'ResultRef', 'ResultCursor': 'RowCursor', 'ExecutionContinuation': 'OutputRef',
-        'SourceCandidateReference': 'SourceRef', 'SourceText': 'Text', 'SourceTextComplete': 'FullText',
-        'SourceTextNone': 'NoText', 'SourceTextWindow': 'TextWindow', 'SourceTextExcerpt': 'TextExcerpt',
-        'DetailSelector': 'Detail', 'DetailSection': 'Section', 'TerminalStep': 'Terminal',
-        'ExpansionScope': 'Expansion',
-    }
-    if len(set(names.get(name, name) for name in projected['$defs'])) != len(projected['$defs']):
-        raise ValueError('Common schema definition aliases collide')
-    def rename(node):
-        if isinstance(node, list):
-            return [rename(child) for child in node]
-        if isinstance(node, dict):
-            result = {key: rename(child) for key, child in node.items()}
-            if '$ref' in result:
-                original = result['$ref'].split('/')[-1]
-                result['$ref'] = '#/$defs/' + names.get(original, original)
-            return result
-        return node
-    result = rename(projected)
-    result['$defs'] = {names.get(name, name): value for name, value in result['$defs'].items()}
-    return inline_single_use_schema_leaves(result)
-
-
 def render_tools(authority: dict) -> dict[Path, str]:
     """Generate this closed facade slice with tagged union variants."""
     validate_authority(authority)
-    import copy
     definitions = copy.deepcopy(authority['$defs'])
     roots = {''.join(part.title() for part in tool['name'].split('_')): tool['schema'] for tool in authority['tools']}
     enums = {}
@@ -561,9 +457,7 @@ def render_tools(authority: dict) -> dict[Path, str]:
     identity_lines = ['// Generated from tools.schema.json by packaging/internal/query/generate-public-query.py. Do not edit.\n',
                       'package io.github.amichne.kast.protocol.registry\n\n',
                       'import io.github.amichne.kast.protocol.contract.CanonicalOperation\n\n',
-                      f'const val PUBLIC_TOOL_CONTRACT_VERSION = {authority["contractVersion"]}\n',
-                      'enum class PublicToolCatalog { COMMON, COMPLETE }\n\n',
-                      'const val PUBLIC_COMMON_QUERY_DESCRIPTION =\n    ' + kotlin_description_literals(authority['catalogs']['COMMON']['description']) + '\n\n',
+                      f'const val PUBLIC_TOOL_CONTRACT_VERSION = {authority["contractVersion"]}\n\n',
                       'const val PUBLIC_TOOL_NAMESPACE_DESCRIPTION = ' + json.dumps(authority['namespaceDescription']) + '\n\n',
                       '/** Closed presentation identities; canonical operations retain effect and budget ownership. */\n',
                       'enum class PublicToolIdentity(\n'
@@ -581,13 +475,7 @@ def render_tools(authority: dict) -> dict[Path, str]:
             f'        HostedToolLoading.{"DEFERRED" if tool["deferLoading"] else "EAGER"},\n'
             '    ),\n'
         )
-    identity_lines.append('''    ;
-
-    fun descriptionFor(catalog: PublicToolCatalog): String =
-        if (this == QUERY_SYMBOLS && catalog == PublicToolCatalog.COMMON) PUBLIC_COMMON_QUERY_DESCRIPTION
-        else description
-}
-''')
+    identity_lines.append('}\n')
     outputs[ROOT / 'kotlin/protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/PublicToolIdentity.kt'] = ''.join(identity_lines)
     support_lines = [
         '// Generated from tools.schema.json by packaging/internal/query/generate-public-query.py. Do not edit.\n',
@@ -659,27 +547,6 @@ def render_tools(authority: dict) -> dict[Path, str]:
         indent=2,
     ) + '\n'
     outputs[RESOURCES / 'tools.responses.json'] = json.dumps(responses, indent=2) + '\n'
-    common = common_query_schema(authority, strict=False, minimum_bytes=minimum_bytes)
-    common_strict = common_query_schema(authority, strict=True, minimum_bytes=minimum_bytes)
-    outputs[RESOURCES / 'query_symbols.common.parameters.json'] = json.dumps(common, indent=2) + '\n'
-    outputs[RESOURCES / 'query_symbols.common.openai-parameters.json'] = json.dumps(common_strict, indent=2) + '\n'
-    query = next(tool for tool in authority['tools'] if tool['name'] == 'query_symbols')
-    outputs[RESOURCES / 'query_symbols.common.examples.json'] = json.dumps({
-        'examples': {name: query['examples'][name] for name in authority['catalogs']['COMMON']['examples']},
-        'invalidExamples': {},
-    }, indent=2) + '\n'
-    common_registrations = copy.deepcopy(registrations)
-    common_responses = copy.deepcopy(responses)
-    for tool in common_registrations:
-        if tool['name'] == 'query_symbols':
-            tool.update(inputSchema=common, description=authority['catalogs']['COMMON']['description'])
-    for tool in common_responses:
-        if tool['name'] == 'kast_query_symbols':
-            tool.update(parameters=common_strict, description=authority['catalogs']['COMMON']['description'])
-    outputs[RESOURCES / 'tools.common.app-server.json'] = json.dumps(
-        dict(type='namespace', name='kast', description=authority['namespaceDescription'], tools=common_registrations), indent=2) + '\n'
-    outputs[RESOURCES / 'tools.common.responses.json'] = json.dumps(common_responses, indent=2) + '\n'
-    outputs[ROOT / 'agent-tools/references/query-common-schema.json'] = outputs[RESOURCES / 'query_symbols.common.parameters.json']
     return outputs
 
 
@@ -698,9 +565,7 @@ def render_query_topics(authority: dict, minimum_bytes: int) -> dict[Path, str]:
     }
     outputs = {}
     index = ['# Query topics', '', 'Read one named topic before its operation.', '',
-             'Examples contain illustrative references. Only issued references grant authority.', '',
-             'COMMON exposes one subset of the query grammar. Select COMPLETE explicitly for advanced operations.',
-             'A session keeps its catalog. Deferred clients can select COMPLETE.', '']
+             'Examples contain illustrative references. Only issued references grant authority.', '']
     index.extend([f'Public output budgets need at least {minimum_bytes} UTF-8 bytes.', ''])
     for name, (example, owners, references, capabilities, next_actions) in topics.items():
         lines = ['# ' + name, '', query['examples'][example]['summary'], '',
@@ -729,7 +594,7 @@ def render_query_topics(authority: dict, minimum_bytes: int) -> dict[Path, str]:
                     if 'default' in prop:
                         facts.append('default: `' + json.dumps(prop['default']) + '`')
                     lines.append('- `' + owner + '.' + field + '`: ' + ', '.join(facts) + '.')
-        lines.extend(['', 'COMMON outputs: `SYMBOLS`, `OCCURRENCES`. TRACE accepts `SYMBOLS` only.', '',
+        lines.extend(['', 'TRACE accepts `SYMBOLS` output only.', '',
                       'Read `../query-schema.json` for complete shapes and constraints.'])
         content = '\n'.join(lines) + '\n'
         if len(content.encode('utf-8')) > 4096:

@@ -83,7 +83,7 @@ class InstalledServerProjectionTest {
     }
 
     @Test
-    fun `canonical definitions own the hosted tool shapes`() {
+    fun `the tool registry owns the hosted tool shapes`() {
         val tools = projectionTools()
         val expectedPublicOperations =
             io.github.amichne.kast.protocol.registry.CanonicalAgentToolDefinitions.all.map {
@@ -174,11 +174,7 @@ class InstalledServerProjectionTest {
     }
 
     internal fun projectionTools(): List<JsonObject> =
-        Json.encodeToJsonElement(installedHostedBootstrap())
-            .jsonObject
-            .getValue("tools")
-            .jsonArray
-            .map(JsonElement::jsonObject)
+        Json.encodeToJsonElement(hostedToolSchemas()).jsonArray.map(JsonElement::jsonObject)
 
     private fun JsonObject.outputSchema(): JsonObject = getValue("outputSchema").jsonObject
 

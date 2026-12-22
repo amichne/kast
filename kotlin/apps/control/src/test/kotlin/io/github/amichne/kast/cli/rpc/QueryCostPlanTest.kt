@@ -8,7 +8,6 @@ import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.QueryRunRequest
 import io.github.amichne.kast.protocol.contract.QueryStepDocument
 import io.github.amichne.kast.protocol.contract.TraversalExtentDocument
-import io.github.amichne.kast.protocol.registry.PublicToolCatalog
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -23,17 +22,12 @@ import org.junit.jupiter.api.Test
 
 class QueryCostPlanTest {
     @Test
-    fun `planning uses the selected catalog before advice`() {
+    fun `planning advises on an unfiltered inventory`() {
         val bytes = example("publicFunctionInventory")
-        assertEquals(
-            QueryCostPlanReply.Rejected(QueryCostPlanFailure.INVALID_ARGUMENTS),
-            planToolQuery(bytes, PublicToolCatalog.COMMON),
-        )
-        val complete =
-            assertInstanceOf(QueryCostPlanReply.Planned::class.java, planToolQuery(bytes, PublicToolCatalog.COMPLETE))
+        val planned = assertInstanceOf(QueryCostPlanReply.Planned::class.java, planToolQuery(bytes))
         assertEquals(
             listOf(QueryCostAdvice.USE_EXACT_NAME_OR_REFERENCE, QueryCostAdvice.LATE_FILTER_DOES_NOT_NARROW_DISCOVERY),
-            complete.advice,
+            planned.advice,
         )
     }
 

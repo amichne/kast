@@ -19,7 +19,6 @@ import io.github.amichne.kast.cli.rpc.presentToolRpcExit
 import io.github.amichne.kast.distribution.contract.ContainerFailure
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.registry.PUBLIC_TOOL_CONTRACT_VERSION
-import io.github.amichne.kast.protocol.registry.PublicToolCatalog
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -40,7 +39,6 @@ class PublicCliDiscoveryTest {
         val schema =
             describePublicCli(
                 PublicCliCommand.Describe(
-                    PublicToolCatalog.COMPLETE,
                     PublicCliCommandId.QUERY,
                     PublicCliDescribeSection.INPUT,
                 )
@@ -49,7 +47,7 @@ class PublicCliDiscoveryTest {
         assertTrue(encoded.startsWith("{\n  \""))
         assertTrue(encoded.lineSequence().any { it.trimStart().startsWith("\"properties\": {") })
         assertEquals(
-            PublicToolContract.parameters(PublicToolIdentity.QUERY_SYMBOLS, PublicToolCatalog.COMPLETE),
+            PublicToolContract.parameters(PublicToolIdentity.QUERY_SYMBOLS),
             Json.parseToJsonElement(encoded).jsonObject.getValue("content"),
         )
     }
@@ -75,28 +73,24 @@ class PublicCliDiscoveryTest {
 
     @Test
     fun `query and set descriptors advertise projection of unsuccessful semantic answers`() {
-        for (catalog in PublicToolCatalog.entries) {
-            for (command in listOf(PublicCliCommandId.QUERY, PublicCliCommandId.DECLARED_EFFECTS_CHECK)) {
-                val summary =
-                    document(command, PublicCliDescribeSection.SUMMARY, catalog).getValue("content").jsonObject
-                val scope = summary.getValue("projection").jsonObject.getValue("scope").jsonPrimitive.content
-                assertTrue(scope.contains("Complete, partial and rejected semantic answers keep their exit status"))
-                assertTrue(scope.contains("Command, runtime, I/O and protocol failures pass through unchanged"))
-                assertTrue(scope.contains("Unfiltered output_schema"))
-            }
+        for (command in listOf(PublicCliCommandId.QUERY, PublicCliCommandId.DECLARED_EFFECTS_CHECK)) {
+            val summary = document(command, PublicCliDescribeSection.SUMMARY).getValue("content").jsonObject
+            val scope = summary.getValue("projection").jsonObject.getValue("scope").jsonPrimitive.content
+            assertTrue(scope.contains("Complete, partial and rejected semantic answers keep their exit status"))
+            assertTrue(scope.contains("Command, runtime, I/O and protocol failures pass through unchanged"))
+            assertTrue(scope.contains("Unfiltered output_schema"))
         }
     }
 
     @Test
     fun `inventory has fixed contract fields and the supported commands`() {
         val result = document(null, PublicCliDescribeSection.INVENTORY)
-        assertEquals(setOf("schema", "catalog", "public_contract_version", "section", "content"), result.keys)
+        assertEquals(setOf("schema", "public_contract_version", "section", "content"), result.keys)
         assertEquals("kast.cli.describe.v1", result.getValue("schema").jsonPrimitive.content)
         assertEquals(
             PUBLIC_TOOL_CONTRACT_VERSION.toString(),
             result.getValue("public_contract_version").jsonPrimitive.content,
         )
-        assertEquals("COMPLETE", result.getValue("catalog").jsonPrimitive.content)
         assertEquals(
             listOf(
                 "query",
@@ -115,16 +109,15 @@ class PublicCliDiscoveryTest {
     }
 
     @Test
-    fun `summary flags share parser inventory and preserve catalog restrictions`() {
-        for (catalog in PublicToolCatalog.entries) for (command in PublicCliCommandId.entries) {
-            val result = document(command, PublicCliDescribeSection.SUMMARY, catalog)
+    fun `summary flags share parser inventory`() {
+        for (command in PublicCliCommandId.entries) {
+            val result = document(command, PublicCliDescribeSection.SUMMARY)
             assertEquals(command.id, result.getValue("command").jsonPrimitive.content)
             val summary = result.getValue("content").jsonObject
             assertEquals(
                 flagsFor(command).map { it.spelling },
                 summary.getValue("flags").jsonArray.map { it.jsonObject.getValue("name").jsonPrimitive.content },
             )
-            assertTrue(summary.getValue("catalog_restriction").jsonPrimitive.content.startsWith(catalog.name))
             if (command == PublicCliCommandId.DESCRIBE)
                 assertFalse(
                     summary.getValue("flags").jsonArray.any {
@@ -135,25 +128,22 @@ class PublicCliDiscoveryTest {
     }
 
     @Test
-    fun `both catalogs show the optional inline list and set selection schema for query and plan`() {
-        for (catalog in PublicToolCatalog.entries) {
-            for (command in listOf(PublicCliCommandId.QUERY, PublicCliCommandId.QUERY_PLAN)) {
-                val summary =
-                    document(command, PublicCliDescribeSection.SUMMARY, catalog).getValue("content").jsonObject
-                val flags = summary.getValue("flags").jsonArray.map { it.jsonObject }
-                val sets = flags.single { it.containsKey("optional_inline_value") }
-                assertEquals("--declared-effects", sets.getValue("name").jsonPrimitive.content)
-                assertEquals("false", sets.getValue("takes_value").jsonPrimitive.content)
-                assertEquals("=ID[,ID...]", sets.getValue("optional_inline_value").jsonPrimitive.content)
-                val schema = sets.getValue("schema").toString()
-                assertTrue("NAMED" in schema && "ALL" in schema)
-                assertTrue("--declared-effects=ID,ID" in publicCliHelp(command))
-            }
+    fun `query and plan show the optional inline list and set selection schema`() {
+        for (command in listOf(PublicCliCommandId.QUERY, PublicCliCommandId.QUERY_PLAN)) {
+            val summary = document(command, PublicCliDescribeSection.SUMMARY).getValue("content").jsonObject
+            val flags = summary.getValue("flags").jsonArray.map { it.jsonObject }
+            val sets = flags.single { it.containsKey("optional_inline_value") }
+            assertEquals("--declared-effects", sets.getValue("name").jsonPrimitive.content)
+            assertEquals("false", sets.getValue("takes_value").jsonPrimitive.content)
+            assertEquals("=ID[,ID...]", sets.getValue("optional_inline_value").jsonPrimitive.content)
+            val schema = sets.getValue("schema").toString()
+            assertTrue("NAMED" in schema && "ALL" in schema)
+            assertTrue("--declared-effects=ID,ID" in publicCliHelp(command))
         }
     }
 
     @Test
-    fun `the complete catalog shows the impact seed schema, the flows and the value paths output`() {
+    fun `query and plan show the impact seed schema, the flows and the value paths output`() {
         for (command in listOf(PublicCliCommandId.QUERY, PublicCliCommandId.QUERY_PLAN)) {
             val summary = document(command, PublicCliDescribeSection.SUMMARY).getValue("content").jsonObject
             val flags =
@@ -173,10 +163,9 @@ class PublicCliDiscoveryTest {
         getValue(flag).jsonObject.getValue("value_spellings").jsonArray.map { it.jsonPrimitive.content }
 
     @Test
-    fun `packaged examples admit with the same catalog and misspelled examples reject`() {
-        for (catalog in PublicToolCatalog.entries) for (command in
-            PublicCliCommandId.entries.filter { it != PublicCliCommandId.DESCRIBE }) {
-            val examples = document(command, PublicCliDescribeSection.EXAMPLES, catalog).getValue("content").jsonArray
+    fun `packaged examples admit and misspelled examples reject`() {
+        for (command in PublicCliCommandId.entries.filter { it != PublicCliCommandId.DESCRIBE }) {
+            val examples = document(command, PublicCliDescribeSection.EXAMPLES).getValue("content").jsonArray
             if (command == PublicCliCommandId.DECLARED_EFFECTS_CHECK) {
                 val expected =
                     DeclaredEffectSetSchemas.Published.entries.map {
@@ -189,8 +178,8 @@ class PublicCliDiscoveryTest {
                 val value = example.jsonObject.getValue("value")
                 val identity = exampleIdentity(command)
                 assertTrue(
-                    PublicToolContract.admit(identity, value, catalog) is Refinement.Refined,
-                    "$catalog $command $example",
+                    PublicToolContract.admit(identity, value) is Refinement.Refined,
+                    "$command $example",
                 )
             }
         }
@@ -244,48 +233,44 @@ class PublicCliDiscoveryTest {
 
     @Test
     fun `plan output resolves every recursive definition and validates all packaged plans`() {
-        for (catalog in PublicToolCatalog.entries) {
-            val summary = document(PublicCliCommandId.QUERY_PLAN, PublicCliDescribeSection.SUMMARY, catalog)
-            assertEquals(
-                "kast.query.plan.v2",
-                summary.getValue("content").jsonObject.getValue("output_schema").jsonPrimitive.content,
-            )
-            val schema =
-                document(PublicCliCommandId.QUERY_PLAN, PublicCliDescribeSection.OUTPUT, catalog)
-                    .getValue("content")
-                    .jsonObject
-            val definitions = schema.getValue("\$defs").jsonObject
-            assertTrue("impactInvocationReference" in definitions)
-            assertTrue("impactExecutionOwner" in definitions)
-            fun assertReferences(value: JsonElement) {
-                when (value) {
-                    is JsonObject -> {
-                        value["\$ref"]?.jsonPrimitive?.content?.let { reference ->
-                            assertTrue(reference.startsWith("#/\$defs/"), reference)
-                            assertTrue(reference.removePrefix("#/\$defs/") in definitions, reference)
-                        }
-                        value.values.forEach(::assertReferences)
+        val summary = document(PublicCliCommandId.QUERY_PLAN, PublicCliDescribeSection.SUMMARY)
+        assertEquals(
+            "kast.query.plan.v2",
+            summary.getValue("content").jsonObject.getValue("output_schema").jsonPrimitive.content,
+        )
+        val schema =
+            document(PublicCliCommandId.QUERY_PLAN, PublicCliDescribeSection.OUTPUT).getValue("content").jsonObject
+        val definitions = schema.getValue("\$defs").jsonObject
+        assertTrue("impactInvocationReference" in definitions)
+        assertTrue("impactExecutionOwner" in definitions)
+        fun assertReferences(value: JsonElement) {
+            when (value) {
+                is JsonObject -> {
+                    value["\$ref"]?.jsonPrimitive?.content?.let { reference ->
+                        assertTrue(reference.startsWith("#/\$defs/"), reference)
+                        assertTrue(reference.removePrefix("#/\$defs/") in definitions, reference)
                     }
-                    is JsonArray -> value.forEach(::assertReferences)
-                    else -> Unit
+                    value.values.forEach(::assertReferences)
                 }
+                is JsonArray -> value.forEach(::assertReferences)
+                else -> Unit
             }
-            assertReferences(schema)
-            val validator =
-                SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12).getSchema(schema.toString())
-            for ((name, example) in PublicToolContract.examples(PublicToolIdentity.QUERY_SYMBOLS, catalog).examples) {
-                val plan = planToolQuery(example.value.toString().toByteArray(), catalog)
-                val violations = validator.validate(Json.encodeToString<QueryCostPlanReply>(plan), InputFormat.JSON)
-                assertTrue(violations.isEmpty(), "$catalog $name: $violations")
-            }
+        }
+        assertReferences(schema)
+        val validator =
+            SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12).getSchema(schema.toString())
+        for ((name, example) in PublicToolContract.examples(PublicToolIdentity.QUERY_SYMBOLS).examples) {
+            val plan = planToolQuery(example.value.toString().toByteArray())
+            val violations = validator.validate(Json.encodeToString<QueryCostPlanReply>(plan), InputFormat.JSON)
+            assertTrue(violations.isEmpty(), "$name: $violations")
         }
     }
 
     @Test
-    fun `query input schema equals selected packaged authority`() {
-        for (catalog in PublicToolCatalog.entries) assertEquals(
-            PublicToolContract.parameters(PublicToolIdentity.QUERY_SYMBOLS, catalog),
-            document(PublicCliCommandId.QUERY, PublicCliDescribeSection.INPUT, catalog).getValue("content"),
+    fun `query input schema equals the packaged authority`() {
+        assertEquals(
+            PublicToolContract.parameters(PublicToolIdentity.QUERY_SYMBOLS),
+            document(PublicCliCommandId.QUERY, PublicCliDescribeSection.INPUT).getValue("content"),
         )
     }
 
@@ -316,11 +301,8 @@ class PublicCliDiscoveryTest {
 private fun document(
     command: PublicCliCommandId?,
     section: PublicCliDescribeSection,
-    catalog: PublicToolCatalog = PublicToolCatalog.COMPLETE,
 ) =
-    Json.parseToJsonElement(
-            encodePublicCliDescriptor(describePublicCli(PublicCliCommand.Describe(catalog, command, section)))
-        )
+    Json.parseToJsonElement(encodePublicCliDescriptor(describePublicCli(PublicCliCommand.Describe(command, section))))
         .jsonObject
 
 private fun exampleIdentity(command: PublicCliCommandId): PublicToolIdentity = command.toolIdentity()

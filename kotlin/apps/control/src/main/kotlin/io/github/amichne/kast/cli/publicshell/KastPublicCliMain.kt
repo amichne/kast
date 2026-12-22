@@ -18,7 +18,6 @@ import io.github.amichne.kast.cli.rpc.presentToolRpcExit
 import io.github.amichne.kast.distribution.managed.CanonicalRootDiscovery
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.QueryRunRequest
-import io.github.amichne.kast.protocol.registry.PublicToolCatalog
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import java.io.FileDescriptor
 import java.io.FileInputStream
@@ -58,8 +57,8 @@ object KastPublicCliMain {
                     args.toList(),
                     input,
                     directory,
-                    session = { workspace, catalog ->
-                        coordinatedPublicSession(installation, workspace, catalog, environment)
+                    session = { workspace ->
+                        coordinatedPublicSession(installation, workspace, environment)
                     },
                     diagnostic = System.err::println,
                     git = AffectedProcessGit(environment)::at,
@@ -95,9 +94,9 @@ internal fun preparePublicCli(
     argv: List<String>,
     input: InputStream,
     directory: Path,
-    session: (Path, PublicToolCatalog) -> KastDirectToolSession? = { root, catalog ->
+    session: (Path) -> KastDirectToolSession? = { root ->
         val environment = System.getenv()
-        KastDirectToolSession.installed(root, environment, catalog)
+        KastDirectToolSession.installed(root, environment)
     },
     invoke: (KastDirectToolSession, AdmittedPublicTool) -> PublicPreparedOutput = ::invokeInstalledPublic,
     diagnostic: (String) -> Unit = {},
@@ -128,7 +127,6 @@ internal fun preparePublicCli(
                         is PublicCliCommand.Query ->
                             prepareQuery(
                                 command.input,
-                                command.catalog,
                                 input,
                                 directory,
                                 diagnostic,
@@ -139,7 +137,6 @@ internal fun preparePublicCli(
                         is PublicCliCommand.Plan ->
                             prepareQuery(
                                 command.input,
-                                command.catalog,
                                 input,
                                 directory,
                                 diagnostic,
@@ -163,7 +160,7 @@ private fun prepareInstalledQuery(
     command: PublicCliCommand.Query,
     directory: Path,
     admitted: AdmittedPublicTool,
-    session: (Path, PublicToolCatalog) -> KastDirectToolSession?,
+    session: (Path) -> KastDirectToolSession?,
     invoke: (KastDirectToolSession, AdmittedPublicTool) -> PublicPreparedOutput,
 ): PublicPreparedOutput {
     val root =
@@ -175,7 +172,7 @@ private fun prepareInstalledQuery(
         } catch (_: InvalidPathException) {
             return publicFailure(ToolRpcFailure.INVALID_ARGUMENTS)
         }
-    val installed = session(root, command.catalog) ?: return publicFailure(ToolRpcFailure.CATALOG_UNAVAILABLE)
+    val installed = session(root) ?: return publicFailure(ToolRpcFailure.CATALOG_UNAVAILABLE)
     return invoke(installed, admitted)
 }
 
@@ -196,7 +193,6 @@ internal fun preparePlan(admitted: AdmittedPublicTool): PublicPreparedOutput {
 
 private fun prepareQuery(
     input: PublicCliInput,
-    catalog: PublicToolCatalog,
     stdin: InputStream,
     directory: Path,
     diagnostic: (String) -> Unit,
@@ -221,7 +217,7 @@ private fun prepareQuery(
                 }
             }
         }
-    return when (val admitted = PublicToolContract.admit(identity, arguments, catalog)) {
+    return when (val admitted = PublicToolContract.admit(identity, arguments)) {
         is Refinement.Refined -> use(admitted.value)
         is Refinement.Rejected -> preparePublicReply(ToolRpcReply.Rejected.publicInput(admitted.failure))
     }
@@ -235,7 +231,6 @@ private fun invokeInstalledPublic(session: KastDirectToolSession, admitted: Admi
 internal fun invokePublicSession(session: KastDirectToolSession, admitted: AdmittedPublicTool): PublicPreparedOutput =
     when {
         session.admission() != InstalledToolAdmission.AVAILABLE -> publicFailure(ToolRpcFailure.INSTALLATION_STOPPED)
-        admitted.catalog != session.queryCatalog -> publicFailure(ToolRpcFailure.INVALID_ARGUMENTS)
         !session.supports(admitted.identity) -> publicFailure(ToolRpcFailure.UNKNOWN_TOOL)
         else ->
             when (val root = session.root()) {

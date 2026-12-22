@@ -264,7 +264,7 @@ private fun DaemonOperationSelection.admit(): Refinement<DaemonOperationCall, Da
         DaemonOperationSelection.PrepareWorkspace -> Refinement.Refined(DaemonOperationCall.PrepareWorkspace)
         is DaemonOperationSelection.Change -> Refinement.Refined(DaemonOperationCall.Change(action))
         is DaemonOperationSelection.PublicTool ->
-            when (val admitted = PublicToolContract.admit(tool.identity, arguments, catalog)) {
+            when (val admitted = PublicToolContract.admit(tool.identity, arguments)) {
                 is Refinement.Refined -> Refinement.Refined(DaemonOperationCall.PublicTool(admitted.value))
                 is Refinement.Rejected -> Refinement.Rejected(admitted.failure.wireFailure())
             }

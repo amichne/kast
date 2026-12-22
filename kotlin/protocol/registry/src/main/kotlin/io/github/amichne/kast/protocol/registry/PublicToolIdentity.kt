@@ -4,17 +4,6 @@ package io.github.amichne.kast.protocol.registry
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
 
 const val PUBLIC_TOOL_CONTRACT_VERSION = 24
-enum class PublicToolCatalog { COMMON, COMPLETE }
-
-const val PUBLIC_COMMON_QUERY_DESCRIPTION =
-    "Choose upfront: declaration selection returns symbols without implicit expansion; EXPAND_RELATION " +
-            "follows one selected compiler-confirmed hop; TRACE uses a fixed affected-use recipe (references, i" +
-            "mplementations or overrides, direct callers and one further caller layer), returning grouped symbo" +
-            "ls. TRACE does not track runtime values. Custom-depth WALK and forward value IMPACT require the CO" +
-            "MPLETE catalog; COMMON rejects them without promotion. READ_RESULT and RESUME deliver existing evi" +
-            "dence; READ_SOURCE reads issued source selectors. Select exact overloads, copy issued references u" +
-            "nchanged, and preserve original authority, freshness, completion and recovery evidence. A presenta" +
-            "tion page does not prove semantic completion."
 
 const val PUBLIC_TOOL_NAMESPACE_DESCRIPTION = "Compiler-grounded Kotlin source intelligence from Kast."
 
@@ -71,9 +60,4 @@ enum class PublicToolIdentity(
             "ilure with recovery evidence. The signature and surrounding source are preserved.",
         HostedToolLoading.DEFERRED,
     ),
-    ;
-
-    fun descriptionFor(catalog: PublicToolCatalog): String =
-        if (this == QUERY_SYMBOLS && catalog == PublicToolCatalog.COMMON) PUBLIC_COMMON_QUERY_DESCRIPTION
-        else description
 }

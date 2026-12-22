@@ -2,13 +2,11 @@ package io.github.amichne.kast.cli.publicshell
 
 import io.github.amichne.kast.cli.direct.KastDirectToolSession
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.protocol.registry.PublicToolCatalog
 import java.nio.file.Path
 
 /** `report callers --ref REF [relation scope] [--declared-effects[=IDS]] [--accepted-completeness=partial]`. */
 internal fun callersCommand(
     arguments: LexicalArguments,
-    catalog: PublicToolCatalog,
     workspace: PublicCliWorkspace,
 ): Refinement<PublicCliCommand, PublicCliArgumentFailure> {
     val reference = arguments[PublicCliFlag.REF] ?: return Refinement.Rejected(PublicCliArgumentFailure.MISSING_VALUE)
@@ -34,16 +32,16 @@ internal fun callersCommand(
             declaredEffects = sets,
             acceptedCompleteness = accepted,
         )
-    return Refinement.Refined(PublicCliCommand.Callers(catalog, workspace, request))
+    return Refinement.Refined(PublicCliCommand.Callers(workspace, request))
 }
 
 /** Every query of one callers command runs in one invocation, with the session, witness and admission of a query. */
 internal fun prepareCallers(
     command: PublicCliCommand.Callers,
     directory: Path,
-    session: (Path, PublicToolCatalog) -> KastDirectToolSession?,
+    session: (Path) -> KastDirectToolSession?,
 ): PublicPreparedOutput =
-    prepareComposite(command.catalog, command.workspace, directory, session) { installed, root ->
+    prepareComposite(command.workspace, directory, session) { installed, root ->
         presentCallers(CallersCollector(sessionSitesTool(installed), workspaceFiles(root)).collect(command.request))
     }
 
