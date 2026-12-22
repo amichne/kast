@@ -1,5 +1,6 @@
 package io.github.amichne.kast.cli.direct
 
+import io.github.amichne.kast.appserver.DaemonChangeAction
 import io.github.amichne.kast.appserver.query.AdmittedPublicTool
 import io.github.amichne.kast.appserver.query.PublicToolContract
 import io.github.amichne.kast.cli.CliExit
@@ -9,6 +10,7 @@ import io.github.amichne.kast.kernel.EvidenceEnvelope
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
+import io.github.amichne.kast.protocol.contract.ChangeIntentDocument
 import io.github.amichne.kast.protocol.contract.ChangeRecoverQualification
 import io.github.amichne.kast.protocol.contract.ChangeRecoverResult
 import io.github.amichne.kast.protocol.contract.ChangeRecoveryDocumentState
@@ -45,22 +47,17 @@ class ControlledEditTest {
     @Test
     fun `one call plans and applies through existing transport and returns verified receipt`() {
         val phases = mutableListOf<ControlledEditPhase>()
-        val tool =
-            ControlledEdit({ phase, arguments ->
-                phases += phase
-                when (phase) {
-                    ControlledEditPhase.PLAN -> complete(TestPlan())
-                    ControlledEditPhase.APPLY -> {
-                        assertEquals(setOf("plan_identity"), arguments.keys)
-                        assertEquals(
-                            "plan:${"a".repeat(64)}",
-                            arguments.getValue("plan_identity").jsonPrimitive.content,
-                        )
-                        complete(TestApplication())
-                    }
-                    ControlledEditPhase.RECOVER -> error("verified apply must not recover")
+        val tool = ControlledEdit { change ->
+            phases += change.phase()
+            when (change) {
+                is DaemonChangeAction.Plan -> complete(TestPlan())
+                is DaemonChangeAction.Apply -> {
+                    assertEquals("plan:${"a".repeat(64)}", change.request.planIdentity.value)
+                    complete(TestApplication())
                 }
-            })
+                is DaemonChangeAction.Recover -> error("verified apply must not recover")
+            }
+        }
 
         val result = tool.invoke(admit(TestIntent()))
         val admission =
@@ -94,20 +91,18 @@ class ControlledEditTest {
         val admitted = PublicToolContract.admit(PublicToolIdentity.REPLACE_BODY, example)
         assertTrue(admitted is Refinement.Refined, admitted.toString())
         val phases = mutableListOf<ControlledEditPhase>()
-        val tool =
-            ControlledEdit({ phase, arguments ->
-                phases += phase
-                if (phase == ControlledEditPhase.PLAN) {
-                    val intent = arguments.getValue("intent").jsonObject
-                    assertEquals("REPLACE_BODY", intent.getValue("kind").jsonPrimitive.content)
-                    assertEquals("{ return Unit }", intent.getValue("body").jsonPrimitive.content)
+        val tool = ControlledEdit { change ->
+            phases += change.phase()
+            when (change) {
+                is DaemonChangeAction.Plan -> {
+                    val intent = change.request.intent as ChangeIntentDocument.ReplaceBody
+                    assertEquals("{ return Unit }", intent.body.value)
+                    complete(TestPlan())
                 }
-                when (phase) {
-                    ControlledEditPhase.PLAN -> complete(TestPlan())
-                    ControlledEditPhase.APPLY -> complete(TestApplication())
-                    ControlledEditPhase.RECOVER -> error("verified apply must not recover")
-                }
-            })
+                is DaemonChangeAction.Apply -> complete(TestApplication())
+                is DaemonChangeAction.Recover -> error("verified apply must not recover")
+            }
+        }
 
         val result = tool.invoke((admitted as Refinement.Refined).value)
         assertInstanceOf(CliExit.Complete::class.java, result)
@@ -134,15 +129,14 @@ class ControlledEditTest {
 
     private fun assertProjectedRecovery(recoveryState: ChangeRecoveryDocumentState) {
         val phases = mutableListOf<ControlledEditPhase>()
-        val tool =
-            ControlledEdit({ phase, _ ->
-                phases += phase
-                when (phase) {
-                    ControlledEditPhase.PLAN -> complete(TestPlan())
-                    ControlledEditPhase.APPLY -> qualified(TestUnverifiedApplication())
-                    ControlledEditPhase.RECOVER -> projectedRecovery(recoveryState)
-                }
-            })
+        val tool = ControlledEdit { change ->
+            phases += change.phase()
+            when (change) {
+                is DaemonChangeAction.Plan -> complete(TestPlan())
+                is DaemonChangeAction.Apply -> qualified(TestUnverifiedApplication())
+                is DaemonChangeAction.Recover -> projectedRecovery(recoveryState)
+            }
+        }
 
         val result = tool.invoke(admit(TestIntent()))
         assertInstanceOf(CliExit.OperationRejected::class.java, result)
@@ -161,15 +155,14 @@ class ControlledEditTest {
     @Test
     fun `lost apply response triggers recovery and cannot claim verified success`() {
         val phases = mutableListOf<ControlledEditPhase>()
-        val tool =
-            ControlledEdit({ phase, _ ->
-                phases += phase
-                when (phase) {
-                    ControlledEditPhase.PLAN -> complete(TestPlan())
-                    ControlledEditPhase.APPLY -> error("transport lost after attempted write")
-                    ControlledEditPhase.RECOVER -> projectedRecovery()
-                }
-            })
+        val tool = ControlledEdit { change ->
+            phases += change.phase()
+            when (change) {
+                is DaemonChangeAction.Plan -> complete(TestPlan())
+                is DaemonChangeAction.Apply -> error("transport lost after attempted write")
+                is DaemonChangeAction.Recover -> projectedRecovery()
+            }
+        }
 
         val result = tool.invoke(admit(TestIntent()))
         assertInstanceOf(CliExit.OperationRejected::class.java, result)
@@ -183,15 +176,14 @@ class ControlledEditTest {
     @Test
     fun `cancellation during apply propagates without claiming write outcome`() {
         val phases = mutableListOf<ControlledEditPhase>()
-        val tool =
-            ControlledEdit({ phase, _ ->
-                phases += phase
-                when (phase) {
-                    ControlledEditPhase.PLAN -> complete(TestPlan())
-                    ControlledEditPhase.APPLY -> throw CancellationException("write outcome unknown")
-                    ControlledEditPhase.RECOVER -> error("caller owns cancellation settlement")
-                }
-            })
+        val tool = ControlledEdit { change ->
+            phases += change.phase()
+            when (change) {
+                is DaemonChangeAction.Plan -> complete(TestPlan())
+                is DaemonChangeAction.Apply -> throw CancellationException("write outcome unknown")
+                is DaemonChangeAction.Recover -> error("caller owns cancellation settlement")
+            }
+        }
 
         assertThrows(CancellationException::class.java) {
             tool.invoke(admit(TestIntent()))
@@ -201,14 +193,13 @@ class ControlledEditTest {
 
     @Test
     fun `qualified recovery remains unavailable even with a parseable document`() {
-        val tool =
-            ControlledEdit({ phase, _ ->
-                when (phase) {
-                    ControlledEditPhase.PLAN -> complete(TestPlan())
-                    ControlledEditPhase.APPLY -> qualified(TestUnverifiedApplication())
-                    ControlledEditPhase.RECOVER -> projectedRecovery(ChangeRecoveryDocumentState.RECOVERY_REQUIRED)
-                }
-            })
+        val tool = ControlledEdit { change ->
+            when (change) {
+                is DaemonChangeAction.Plan -> complete(TestPlan())
+                is DaemonChangeAction.Apply -> qualified(TestUnverifiedApplication())
+                is DaemonChangeAction.Recover -> projectedRecovery(ChangeRecoveryDocumentState.RECOVERY_REQUIRED)
+            }
+        }
 
         val result = tool.invoke(admit(TestIntent()))
         val error = Json.parseToJsonElement(result.document.value).jsonObject.getValue("error").jsonObject
@@ -218,14 +209,13 @@ class ControlledEditTest {
 
     @Test
     fun `rejected recovery remains unavailable even with a parseable document`() {
-        val tool =
-            ControlledEdit({ phase, _ ->
-                when (phase) {
-                    ControlledEditPhase.PLAN -> complete(TestPlan())
-                    ControlledEditPhase.APPLY -> qualified(TestUnverifiedApplication())
-                    ControlledEditPhase.RECOVER -> CliExit.OperationRejected(document(TestRecoveryRejection()))
-                }
-            })
+        val tool = ControlledEdit { change ->
+            when (change) {
+                is DaemonChangeAction.Plan -> complete(TestPlan())
+                is DaemonChangeAction.Apply -> qualified(TestUnverifiedApplication())
+                is DaemonChangeAction.Recover -> CliExit.OperationRejected(document(TestRecoveryRejection()))
+            }
+        }
 
         val result = tool.invoke(admit(TestIntent()))
         val error = Json.parseToJsonElement(result.document.value).jsonObject.getValue("error").jsonObject
@@ -236,11 +226,10 @@ class ControlledEditTest {
     @Test
     fun `planning rejection cannot enter the write path`() {
         val phases = mutableListOf<ControlledEditPhase>()
-        val tool =
-            ControlledEdit({ phase, _ ->
-                phases += phase
-                CliExit.OperationRejected(document(TestPlanningRejection()))
-            })
+        val tool = ControlledEdit { change ->
+            phases += change.phase()
+            CliExit.OperationRejected(document(TestPlanningRejection()))
+        }
 
         val result = tool.invoke(admit(TestIntent()))
         assertInstanceOf(CliExit.OperationRejected::class.java, result)

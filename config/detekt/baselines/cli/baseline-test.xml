@@ -6,14 +6,12 @@
     <ID>CyclomaticComplexMethod:ExistingIdeSocketTest.kt:ExistingIdeSocketTest$@Test fun `native framed client accepts the exact host and rejects oversized and invalid UTF8 responses`</ID>
     <ID>ImplicitDefaultLocale:ExistingIdeCliTest.kt:ExistingIdeCliTest$"%02x".format(it)</ID>
     <ID>ImplicitDefaultLocale:ExistingIdeSocketTest.kt:ExistingIdeSocketTest$"%02x".format(it)</ID>
-    <ID>InvalidPackageDeclaration:InstalledSchemaSerializationTest.kt:package io.github.amichne.kast.cli</ID>
     <ID>LargeClass:ExistingIdeSemanticReadTest.kt:ExistingIdeSemanticReadTest</ID>
     <ID>LargeClass:GeneratedCliProjectionTest.kt:GeneratedCliProjectionTest</ID>
     <ID>LargeClass:InstalledServerProjectionTest.kt:InstalledServerProjectionTest</ID>
     <ID>LargeClass:LiveReadOutputSchemaTest.kt:LiveReadOutputSchemaTest</ID>
     <ID>LongMethod:BrokerOperationalCatalogueTest.kt:BrokerOperationalCatalogueTest$@Test fun `inspection exposes broker admission queues persistence and qualification bounds`</ID>
     <ID>LongMethod:CliBoundaryContractTest.kt:CliBoundaryContractTest$@Test fun `every public command projection parses to its canonical operation`</ID>
-    <ID>LongMethod:CliSurfaceContractTest.kt:CliSurfaceContractTest$@Test fun `local metadata returns before root or runtime demand`</ID>
     <ID>LongMethod:ExistingIdeSemanticReadTest.kt:ExistingIdeSemanticReadTest$@Test fun `each successful read binding requires the original live host and rejects published evidence`</ID>
     <ID>LongMethod:ExistingIdeSocketTest.kt:ExistingIdeSocketTest$@Test fun `native framed client accepts the exact host and rejects oversized and invalid UTF8 responses`</ID>
     <ID>LongMethod:InstalledServerProjectionTest.kt:InstalledServerProjectionTest$@Test fun `installed schema owns broker tool shapes and exact whole document cli invocations`</ID>
@@ -62,11 +60,6 @@
     <ID>WildcardImport:LiveReadOutputSchemaTest.kt:import io.github.amichne.kast.kernel.*</ID>
     <ID>WildcardImport:LiveReadOutputSchemaTest.kt:import io.github.amichne.kast.protocol.contract.*</ID>
     <ID>WildcardImport:LiveReadOutputSchemaTest.kt:import kotlinx.serialization.json.*</ID>
-    <ID>WildcardImport:PublicToolCommandTest.kt:import io.github.amichne.kast.appserver.query.*</ID>
-    <ID>WildcardImport:PublicToolCommandTest.kt:import io.github.amichne.kast.cli.command.*</ID>
-    <ID>WildcardImport:PublicToolCommandTest.kt:import io.github.amichne.kast.protocol.wire.*</ID>
-    <ID>WildcardImport:PublicToolCommandTest.kt:import kotlinx.serialization.json.*</ID>
-    <ID>WildcardImport:PublicToolCommandTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
     <ID>WildcardImport:WireDeadlineTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
   </CurrentIssues>
 </SmellBaseline>

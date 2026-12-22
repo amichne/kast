@@ -1,7 +1,6 @@
 package io.github.amichne.kast.cli.ide
 
 import io.github.amichne.kast.appserver.ide.ExistingIdeClassName
-import io.github.amichne.kast.appserver.ide.ExistingIdeClient
 import io.github.amichne.kast.appserver.ide.ExistingIdeDescriptor
 import io.github.amichne.kast.appserver.ide.ExistingIdeDocuments
 import io.github.amichne.kast.appserver.ide.ExistingIdeExchange
@@ -11,14 +10,10 @@ import io.github.amichne.kast.appserver.ide.ExistingIdeQualifiedClassName
 import io.github.amichne.kast.appserver.ide.ExistingIdeSocketClient
 import io.github.amichne.kast.appserver.ide.HostedEndpointOwnerPid
 import io.github.amichne.kast.appserver.ide.admitLiveEvidence
-import io.github.amichne.kast.cli.*
-import io.github.amichne.kast.distribution.managed.CanonicalRootDiscoverer
-import io.github.amichne.kast.distribution.managed.CanonicalRootDiscovery
 import io.github.amichne.kast.distribution.managed.canonicalRootFixture
 import io.github.amichne.kast.evidence.read.ReadRootSyntax
 import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.protocol.wire.presentation.canonicalCliRequestPreparers
 import java.nio.file.FileSystems
 import java.nio.file.Files
 import java.nio.file.Path
@@ -62,118 +57,6 @@ class ExistingIdeCliTest {
     }
 
     @Test
-    fun `IDE commands route directly to the existing IDE`() {
-        var calls = 0
-        val result =
-            executeExistingIdeCli(
-                listOf("ide", "status"),
-                root.path,
-                CanonicalRootDiscoverer { CanonicalRootDiscovery.Discovered(root) },
-                ExistingIdeClient { _, _ ->
-                    calls++
-                    ExistingIdeExchange.Rejected(ExistingIdeFailure.HOST_UNAVAILABLE)
-                },
-            )
-        assertEquals(1, calls)
-        assertTrue(result.document.value.contains("IDE_HOST_UNAVAILABLE"))
-    }
-
-    @Test
-    fun `index runtime selection fails closed before installed bootstrap`() {
-        for (argv in
-            listOf(
-                listOf("ide"),
-                listOf("ide", "sync"),
-                listOf("ide", "unknown"),
-                listOf("ide", "--help"),
-                listOf("ide", "classes", "C"),
-            )) {
-            assertEquals(CliRuntimePath.EXISTING_IDE, selectCliRuntimePath(argv))
-        }
-        for (argv in listOf(emptyList(), listOf("start"), listOf("index-other"))) {
-            assertEquals(CliRuntimePath.INSTALLED, selectCliRuntimePath(argv))
-        }
-        val roots = CanonicalRootDiscoverer { fail("Internal sync reached root discovery") }
-        val client = ExistingIdeClient { _, _ -> fail("Internal sync reached host") }
-        assertNotEquals(0, executeExistingIdeCli(listOf("ide", "sync"), root.path, roots, client).code)
-        val help = executeExistingIdeCli(listOf("ide", "--help"), root.path, roots, client)
-        assertEquals(0, help.code)
-        assertFalse(help.document.value.contains("trust-broker"))
-        assertNotEquals(0, executeExistingIdeCli(listOf("ide", "trust-broker"), root.path, roots, client).code)
-        assertFalse(help.document.value.contains("generate-completion"))
-    }
-
-    @Test
-    fun `normal semantic read families select the existing IDE before bootstrap`() {
-        for (arguments in
-            listOf(
-                listOf("tool", "query_symbols"),
-                listOf("symbol", "discover"),
-                listOf("symbol", "inspect"),
-                listOf("source", "read"),
-                listOf("tool", "check_diagnostics"),
-            )) {
-            assertEquals(CliRuntimePath.EXISTING_IDE, selectCliRuntimePath(arguments))
-            assertEquals(CliRuntimePath.EXISTING_IDE, selectCliRuntimePath(listOf("--") + arguments))
-        }
-        for (retired in listOf("query", "diagnostic", "traversal")) {
-            assertEquals(CliRuntimePath.INSTALLED, selectCliRuntimePath(listOf(retired)))
-        }
-    }
-
-    @Test
-    fun `full command graph retains passive IDE status`() {
-        val factory =
-            io.github.amichne.kast.cli.command.CliCommandGraphFactory.create(
-                io.github.amichne.kast.protocol.wire.presentation.canonicalCliRequestPreparers()
-            ) as io.github.amichne.kast.cli.command.CliCommandGraphConstruction.Created
-        val parsed =
-            factory.factory.parse(listOf("ide", "status"))
-                as io.github.amichne.kast.cli.command.CliCommandParsing.Parsed
-        val action = parsed.action as io.github.amichne.kast.cli.command.CliAction.Local.ExistingIde
-        assertEquals(ExistingIdeOperation.Status, action.operation)
-    }
-
-    @Test
-    fun `hosted help resolves without root or socket effects`() {
-        val roots = CanonicalRootDiscoverer { fail("Help attempted root discovery") }
-        val client = ExistingIdeClient { _, _ -> fail("Help attempted socket access") }
-        for (argv in
-            listOf(
-                listOf("ide", "--help"),
-                listOf("ide", "status", "--help"),
-            )) {
-            val answer = executeExistingIdeCli(argv, Path.of("/missing"), roots, client)
-            assertEquals(0, answer.code)
-            assertTrue(answer.document.value.isNotBlank())
-        }
-        val retired = executeExistingIdeCli(listOf("ide", "refresh"), Path.of("/missing"), roots, client)
-        assertNotEquals(0, retired.code)
-        val ideHelp = executeExistingIdeCli(listOf("ide", "--help"), Path.of("/missing"), roots, client)
-        assertFalse(ideHelp.document.value.contains("refresh"))
-    }
-
-    @Test
-    fun `retired IDE commands never reach effects`() {
-        val roots = CanonicalRootDiscoverer { fail("Retired command reached root discovery") }
-        val client = ExistingIdeClient { _, _ -> fail("Retired command reached socket") }
-        for (arguments in
-            listOf(
-                listOf("classes", "Refinement"),
-                listOf("supertype", "example.Child"),
-                listOf("generate-completion", "zsh"),
-            )) {
-            val result = executeExistingIdeCli(listOf("ide") + arguments, root.path, roots, client)
-            assertNotEquals(0, result.code)
-            assertTrue(result.document.value.contains("diagnostic"))
-        }
-        assertNotEquals(
-            0,
-            executeExistingIdeCli(listOf("ide", "status", "--root", "\u0000"), root.path, roots, client).code,
-        )
-    }
-
-    @Test
     fun `legacy endpoint selectors retain exact name admission`() {
         for (name in listOf("a.b", "*", "0Class", "x".repeat(513))) {
             assertTrue(ExistingIdeClassName.parse(name) is Refinement.Rejected)
@@ -190,30 +73,6 @@ class ExistingIdeCliTest {
             )) {
             assertTrue(ExistingIdeQualifiedClassName.parse(name) is Refinement.Rejected)
         }
-    }
-
-    @Test
-    fun `status routing uses only the selected root and explicit existing host capability`() {
-        var calls = 0
-        val client = ExistingIdeClient { exact, operation ->
-            assertSame(root, exact)
-            assertEquals(ExistingIdeOperation.Status, operation)
-            calls++
-            ExistingIdeExchange.Rejected(ExistingIdeFailure.HOST_UNAVAILABLE)
-        }
-        val result =
-            executeExistingIdeCli(
-                listOf("ide", "status", "--root", "/workspace"),
-                Path.of("/other"),
-                CanonicalRootDiscoverer {
-                    assertEquals(root.path, it)
-                    CanonicalRootDiscovery.Discovered(root)
-                },
-                client,
-            )
-        assertEquals(1, calls)
-        assertNotEquals(0, result.code)
-        assertTrue(result.document.value.contains("IDE_HOST_UNAVAILABLE"))
     }
 
     @Test

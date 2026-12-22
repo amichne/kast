@@ -12,7 +12,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
-/** Private installation control entry point, independent of the public command graph. */
+/** Private installation control entry point, independent of the public commands. */
 object KastServiceMain {
     @JvmStatic
     fun main(arguments: Array<String>) {

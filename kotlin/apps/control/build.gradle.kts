@@ -63,7 +63,6 @@ dependencies {
         implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
     }
     implementation(project(":app-server"))
-    implementation(libs.clikt.core)
     implementation(libs.coroutines.core)
     implementation(libs.logback.classic)
     implementation(project(":distribution:contract"))
