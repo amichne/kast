@@ -171,8 +171,7 @@ internal sealed class OwnedLifecycleProcess private constructor(val snapshot: Li
             val invocation =
                 (admitNativeControlProcessInvocation(arguments) as? Refinement.Refined)?.value ?: return false
             return when (invocation.entry) {
-                NativeControlEntry.QUERY,
-                NativeControlEntry.RETIRED_MCP -> true
+                NativeControlEntry.QUERY -> true
                 NativeControlEntry.MANAGEMENT ->
                     isPublicQueryNamespace(invocation.arguments.firstOrNull()) &&
                         invocation.arguments.none { it.startsWith("--internal-entrypoint=") }
@@ -204,7 +203,7 @@ internal sealed class OwnedLifecycleProcess private constructor(val snapshot: Li
             }
 
         private fun ownsArguments(arguments: List<String>, installation: Path): Boolean {
-            val main = arguments.indexOfFirst { it in clientMainClasses || it == CONTROL_MAIN_CLASS }
+            val main = arguments.indexOfFirst { it == CLIENT_MAIN_CLASS || it == CONTROL_MAIN_CLASS }
             val classpath = arguments.indexOfFirst { it == "-classpath" || it == "-cp" }
             if (classpath < 0 || classpath + 2 != main) return false
             if (arguments[main] == CONTROL_MAIN_CLASS && !ownsClientEntry(arguments.drop(main + 1))) return false
@@ -228,11 +227,7 @@ internal sealed class OwnedLifecycleProcess private constructor(val snapshot: Li
 /** The single JVM entry the Control executable runs; its entry selector decides whether it is a client. */
 private const val CONTROL_MAIN_CLASS = "io.github.amichne.kast.cli.KastControlMain"
 
-private val clientMainClasses =
-    setOf(
-        "io.github.amichne.kast.cli.publicshell.KastPublicCliMain",
-        "io.github.amichne.kast.cli.mcp.KastMcpMain",
-    )
+private const val CLIENT_MAIN_CLASS = "io.github.amichne.kast.cli.publicshell.KastPublicCliMain"
 
 private enum class NativeToolPayload(val path: InstallationRelativePath) {
     LEGACY_QUERY(InstallationLayout.Relative.QUERY_EXECUTABLE),

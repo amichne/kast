@@ -383,7 +383,6 @@ class CandidateFixture(unittest.TestCase):
         names = archives + (
             f"kast-control-release-v{VERSION}.json",
             f"kast-host-release-v{VERSION}.json",
-            f"kast-hosted-catalog-v{VERSION}.json",
             f"kast-module-knowledge-v{VERSION}.json",
         )
         for name in names:

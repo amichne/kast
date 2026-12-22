@@ -79,7 +79,6 @@ internal class ResetScopedProcess private constructor(val snapshot: LifecyclePro
                 "io.github.amichne.kast.appserver.KastCodexMain",
                 "io.github.amichne.kast.appserver.KastCodexMainKt",
                 "io.github.amichne.kast.cli.publicshell.KastPublicCliMain",
-                "io.github.amichne.kast.cli.mcp.KastMcpMain",
             )
 
         fun select(snapshot: LifecycleProcessSnapshot, root: Path): ResetProcessSelection {
@@ -137,7 +136,6 @@ internal class ResetScopedProcess private constructor(val snapshot: LifecyclePro
                 is Refinement.Refined ->
                     when (admitted.value.entry) {
                         NativeControlEntry.QUERY,
-                        NativeControlEntry.RETIRED_MCP,
                         NativeControlEntry.JQ,
                         NativeControlEntry.SERVICE,
                         NativeControlEntry.DAEMON -> admitSnapshot(snapshot, root)
@@ -158,11 +156,9 @@ internal class ResetScopedProcess private constructor(val snapshot: LifecyclePro
                     setOf(
                         "kast-daemon",
                         "kast-service",
-                        "kast-mcp",
                         "kast-query",
                         "kast-query-complete",
                         "kast-codex",
-                        "kast-mcp-complete",
                         "kast-codex-complete",
                     )
         }

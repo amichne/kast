@@ -30,8 +30,6 @@ class ControlEntryLifecycleTest {
     fun `client entries of the single Control main class are owned`() {
         for (entry in
             listOf(
-                listOf("--internal-entrypoint=mcp"),
-                listOf("--internal-entrypoint=mcp"),
                 listOf("--internal-entrypoint=query", "query"),
                 listOf("query", "--name", "Fixture"),
             )) {
@@ -56,7 +54,7 @@ class ControlEntryLifecycleTest {
     fun `a class path outside the installation is not owned`() {
         assertEquals(
             ShutdownProcessAdmission.Rejected,
-            admit("--internal-entrypoint=mcp", classPath = "/elsewhere/lib/cli.jar"),
+            admit("--internal-entrypoint=query", classPath = "/elsewhere/lib/cli.jar"),
         )
     }
 }

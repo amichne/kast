@@ -11,7 +11,7 @@ class NativeControlResetSelectionTest {
 
     @Test
     fun `force reset selects each native worker mode with its exact process identity`() {
-        for (mode in listOf("query", "mcp", "jq", "service", "daemon")) {
+        for (mode in listOf("query", "jq", "service", "daemon")) {
             val snapshot =
                 snapshot(
                     listOf("-Duser.home=/fixture/home", "-XX:ActiveProcessorCount=2", "--internal-entrypoint=$mode")
@@ -32,7 +32,7 @@ class NativeControlResetSelectionTest {
         for (option in listOf("-Xmx256m", "-Xms16m", "-Xmn16m", "-Xss1m")) {
             assertInstanceOf(
                 ResetProcessSelection.Selected::class.java,
-                ResetScopedProcess.select(snapshot(listOf(option, "--internal-entrypoint=mcp")), root),
+                ResetScopedProcess.select(snapshot(listOf(option, "--internal-entrypoint=query")), root),
             )
         }
     }
@@ -46,17 +46,18 @@ class NativeControlResetSelectionTest {
                 snapshot(listOf("--internal-entrypoint=management", "reinstall", "--force")),
                 snapshot(listOf("--internal-entrypoint=installer", "--version")),
                 snapshot(listOf("--internal-entrypoint=archive-training")),
-                snapshot(listOf("uninstall", "--force", "--internal-entrypoint=mcp")),
-                snapshot(listOf("-Xnot-a-runtime-option", "--internal-entrypoint=mcp")),
-                snapshot(listOf("-DnotAProperty", "--internal-entrypoint=mcp")),
-                snapshot(listOf("-XXpremain:Example", "--internal-entrypoint=mcp")),
-                snapshot(listOf("--internal-entrypoint=mcp"))
+                snapshot(listOf("uninstall", "--force", "--internal-entrypoint=query")),
+                snapshot(listOf("-Xnot-a-runtime-option", "--internal-entrypoint=query")),
+                snapshot(listOf("-DnotAProperty", "--internal-entrypoint=query")),
+                snapshot(listOf("-XXpremain:Example", "--internal-entrypoint=query")),
+                snapshot(listOf("--internal-entrypoint=query"))
                     .copy(command = "/foreign/share/kast/libexec/kast-management"),
                 snapshot(listOf("-Xmx512m", "--internal-entrypoint=jq", "FILTER", "1024", "Lg=="))
                     .copy(command = "/foreign/share/kast/libexec/kast-management"),
-                snapshot(listOf("--internal-entrypoint=mcp"))
+                snapshot(listOf("--internal-entrypoint=query"))
                     .copy(command = "$root/../foreign/share/kast/libexec/kast-management"),
-                snapshot(listOf("--internal-entrypoint=mcp")).copy(command = "$root/installation/bin/kast-management"),
+                snapshot(listOf("--internal-entrypoint=query"))
+                    .copy(command = "$root/installation/bin/kast-management"),
             )
         for (snapshot in excluded) assertEquals(
             ResetProcessSelection.Unrelated,

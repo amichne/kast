@@ -25,7 +25,6 @@ class GenerateControlMetadataTaskTest {
             licenseFile.set(write("LICENSE", "license").toFile())
             operationRegistryFile.set(registry.toFile())
             configurationCatalogueFile.set(catalogue.toFile())
-            providerCatalogueFile.set(catalogue.toFile())
             productVersion.set("1.0.0")
             sourceRevision.set("c".repeat(40))
             sourceTree.set("d".repeat(40))
@@ -46,7 +45,7 @@ class GenerateControlMetadataTaskTest {
         assertFalse(Files.exists(output.resolve("semantic-runtime.json")))
         assertArrayEquals(Files.readAllBytes(registry), Files.readAllBytes(output.resolve("operation-registry.json")))
         assertArrayEquals(Files.readAllBytes(catalogue), Files.readAllBytes(output.resolve("configuration-schema.json")))
-        assertArrayEquals(Files.readAllBytes(catalogue), Files.readAllBytes(output.resolve("provider-catalog.json")))
+        assertFalse(Files.exists(output.resolve("provider-catalog.json")))
         task.productVersion.set("2.0.0")
         task.generate()
         val changed = Json.parseToJsonElement(Files.readString(output.resolve("ide-host.json"))).jsonObject

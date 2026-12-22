@@ -83,8 +83,7 @@ class InstalledServerProjectionTest {
     }
 
     @Test
-    fun `packaged catalog owns the hosted tool shapes`() {
-        val projection = packagedProjection()
+    fun `canonical definitions own the hosted tool shapes`() {
         val tools = projectionTools()
         val expectedPublicOperations =
             io.github.amichne.kast.protocol.registry.CanonicalAgentToolDefinitions.all.map {
@@ -92,8 +91,6 @@ class InstalledServerProjectionTest {
             }
 
         assertEquals(5, tools.size)
-        assertEquals(24, projection.getValue("schemaVersion").jsonPrimitive.content.toInt())
-        assertEquals("kast", projection.getValue("namespace").jsonPrimitive.content)
         assertEquals(
             expectedPublicOperations.toSet(),
             tools.map { it.getValue("operationId").jsonPrimitive.content }.toSet(),
@@ -177,15 +174,11 @@ class InstalledServerProjectionTest {
     }
 
     internal fun projectionTools(): List<JsonObject> =
-        packagedProjection()
-            .getValue("hostedBootstrap")
+        Json.encodeToJsonElement(installedHostedBootstrap())
             .jsonObject
             .getValue("tools")
             .jsonArray
             .map(JsonElement::jsonObject)
-
-    private fun packagedProjection(): JsonObject =
-        Json.encodeToJsonElement(PackagedProviderCatalog.document()).jsonObject.getValue("serverProjection").jsonObject
 
     private fun JsonObject.outputSchema(): JsonObject = getValue("outputSchema").jsonObject
 
