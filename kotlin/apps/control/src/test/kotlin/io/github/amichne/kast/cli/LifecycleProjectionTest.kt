@@ -3,8 +3,6 @@ package io.github.amichne.kast.cli
 import com.networknt.schema.InputFormat
 import com.networknt.schema.SchemaRegistry
 import com.networknt.schema.SpecificationVersion
-import io.github.amichne.kast.cli.command.CliCommandGraphConstruction
-import io.github.amichne.kast.cli.command.CliCommandGraphFactory
 import io.github.amichne.kast.protocol.contract.IdeHostBuildIdentity
 import io.github.amichne.kast.protocol.contract.IdeHostRuntimeIdentity
 import io.github.amichne.kast.protocol.contract.IdeLifecycleExchangeCause
@@ -17,7 +15,6 @@ import io.github.amichne.kast.protocol.contract.IdeLifecycleStage
 import io.github.amichne.kast.protocol.contract.IdeProjectTarget
 import io.github.amichne.kast.protocol.contract.WorkspaceLifecycleRequest
 import io.github.amichne.kast.protocol.contract.WorkspaceRefreshRule
-import io.github.amichne.kast.protocol.wire.presentation.canonicalCliRequestPreparers
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
@@ -36,11 +33,7 @@ class LifecycleProjectionTest {
 
     @Test
     fun `canonical schemas admit every actual result and retain finite blockers`() {
-        val graph =
-            (CliCommandGraphFactory.create(canonicalCliRequestPreparers()) as CliCommandGraphConstruction.Created)
-                .factory
-        val tool =
-            installedServerProjection(graph.surface).hostedBootstrap.tools.single { it.name == "workspace_lifecycle" }
+        val tool = installedHostedBootstrap().tools.single { it.name == "workspace_lifecycle" }
         assertEquals("exact_project_close", tool.approvalPolicy)
         assertNotEquals("intellij_read", tool.effect)
         val validator =
@@ -132,16 +125,8 @@ class LifecycleProjectionTest {
 
     @Test
     fun `local schema definitions preserve loaded identity and reject null process identity`() {
-        val graph =
-            (CliCommandGraphFactory.create(canonicalCliRequestPreparers()) as CliCommandGraphConstruction.Created)
-                .factory
         val schema =
-            installedServerProjection(graph.surface)
-                .hostedBootstrap
-                .tools
-                .single { it.name == "workspace_lifecycle" }
-                .outputSchema
-                .jsonObject
+            installedHostedBootstrap().tools.single { it.name == "workspace_lifecycle" }.outputSchema.jsonObject
         assertTrue(
             schema
                 .getValue("\$defs")
@@ -226,11 +211,7 @@ class LifecycleProjectionTest {
 
     @Test
     fun `hosted lifecycle request requires exact target and rejects manual sync variants`() {
-        val graph =
-            (CliCommandGraphFactory.create(canonicalCliRequestPreparers()) as CliCommandGraphConstruction.Created)
-                .factory
-        val tool =
-            installedServerProjection(graph.surface).hostedBootstrap.tools.single { it.name == "workspace_lifecycle" }
+        val tool = installedHostedBootstrap().tools.single { it.name == "workspace_lifecycle" }
         val validator =
             SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12).getSchema(tool.inputSchema.toString())
         val request = WorkspaceLifecycleRequest.Present(target, "present-1")

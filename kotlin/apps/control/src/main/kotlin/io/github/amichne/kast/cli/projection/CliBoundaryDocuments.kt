@@ -6,9 +6,6 @@ import io.github.amichne.kast.appserver.SemanticCoordinatorStartupFailure
 import io.github.amichne.kast.appserver.diagnosticCode
 import io.github.amichne.kast.appserver.query.PublicToolInputFailure
 import io.github.amichne.kast.cli.CliBoundaryExitStatus
-import io.github.amichne.kast.cli.CliTextDocument
-import io.github.amichne.kast.cli.command.CliCommandFailure
-import io.github.amichne.kast.cli.command.outputReason
 import io.github.amichne.kast.cli.rpc.QuerySessionRejectionDetail
 import io.github.amichne.kast.cli.rpc.publicToolInputRejectionDetail
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalJsonDocument
@@ -37,15 +34,6 @@ internal object CliBoundaryDocuments {
                 detail = publicToolInputRejectionDetail(failure),
             )
         )
-
-    fun usageRejected(failure: CliCommandFailure, diagnostic: CliTextDocument): CanonicalJsonDocument =
-        usageFactory.create(
-            UsageRejectedDocument(
-                boundary = CliBoundaryExitStatus.USAGE,
-                failure = boundaryFailure(failure.outputReason()),
-                diagnostic = diagnostic.value,
-            )
-        )
 }
 
 /**
@@ -71,17 +59,7 @@ private data class BoundaryRejectedDocument(
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER) val next: String? = null,
 )
 
-@Serializable
-@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
-private data class UsageRejectedDocument(
-    @kotlinx.serialization.Required val status: BoundaryOutcome = BoundaryOutcome.REJECTED,
-    val boundary: CliBoundaryExitStatus,
-    val failure: String,
-    val diagnostic: String,
-)
-
 private val boundaryFactory = CanonicalJsonDocument.generated(BoundaryRejectedDocument.serializer())
-private val usageFactory = CanonicalJsonDocument.generated(UsageRejectedDocument.serializer())
 
 /** The reset command without confirmation only previews the effects. Never suggest deleting individual socket files. */
 internal fun DaemonOperationClientRejection.Startup.recovery(): String? =
