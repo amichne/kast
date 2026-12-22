@@ -1,6 +1,7 @@
 package io.github.amichne.kast.distribution.cli
 
 import io.github.amichne.kast.distribution.contract.ManagementRoot
+import io.github.amichne.kast.distribution.contract.configuration.ConfigurationPathSelection
 import io.github.amichne.kast.distribution.contract.configuration.WorkspaceDependencySharing
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.HostProgressRecord
@@ -116,10 +117,11 @@ private fun savedDependencyMatch(
                 is Refinement.Refined -> selected.value
             }
         val policy = resolved.dependencySharingFor(workspace.dependencySharing)
-        val explicit = resolved.launchEnvironment().variables["GRADLE_USER_HOME"]
         val gradle =
-            if (explicit != null) Path.of(explicit).toRealPath()
-            else store.defaultGradleHome(workspace.directory, policy)
+            when (val selected = resolved.gradleUserHome) {
+                ConfigurationPathSelection.OwnerDefault -> store.defaultGradleHome(workspace.directory, policy)
+                is ConfigurationPathSelection.Selected -> selected.physicalGradleHome()
+            }
         Refinement.Refined(
             if (policy == workspace.dependencySharing && gradle == workspace.gradleHome)
                 WorkspaceDependencyMatch.MATCHES_CREATION

@@ -10,7 +10,7 @@ import java.nio.file.Path
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** Compares the recorded dependency policy without loading a Host or acquiring a query lease. */
+/** Compares the settings that creation fixed without loading a Host or acquiring a query lease. */
 @Serializable
 internal sealed interface WorkspaceSharingInspection {
     @Serializable
@@ -23,7 +23,7 @@ internal sealed interface WorkspaceSharingInspection {
 
     @Serializable
     @SerialName("CONFIGURATION_CONFLICT")
-    data class Conflict(val conflict: WorkspaceConfigurationConflict.DependencySharing) : WorkspaceSharingInspection
+    data class Conflict(val conflict: WorkspaceConfigurationConflict.CreationSetting) : WorkspaceSharingInspection
 
     @Serializable
     @SerialName("UNAVAILABLE")
@@ -34,7 +34,8 @@ internal sealed interface WorkspaceSharingInspection {
             is Creation -> "Dependency policy at creation: ${policy.name}"
             is Reuse -> "Dependency policy on reconnect: ${policy.name} (recorded workspace)"
             is Conflict ->
-                "CONFIGURATION_CONFLICT: ${conflict.source} selects ${conflict.requested}. " + conflict.recovery()
+                "CONFIGURATION_CONFLICT: ${conflict.source} selects ${conflict.requestedValue()}. " +
+                    conflict.recovery()
             is Unavailable -> "Recorded dependency policy unavailable: ${reason.name}"
         }
 }
@@ -50,15 +51,31 @@ internal fun inspectWorkspaceSharing(
             is Refinement.Rejected -> return WorkspaceSharingInspection.Unavailable(store.failure)
             is Refinement.Refined -> store.value.workspace(workspace.path)
         }
-    return when (recorded) {
+    val inspected = containerFiles {
+        Refinement.Refined(inspectRecorded(installation, recorded, configuration, environment))
+    }
+    return when (inspected) {
+        is Refinement.Rejected -> WorkspaceSharingInspection.Unavailable(inspected.failure)
+        is Refinement.Refined -> inspected.value
+    }
+}
+
+private fun inspectRecorded(
+    installation: Path,
+    recorded: Refinement<AdmittedWorkspace, ContainerFailure>,
+    configuration: ResolvedKastConfiguration,
+    environment: Map<String, String>,
+): WorkspaceSharingInspection =
+    when (recorded) {
         is Refinement.Rejected ->
             if (recorded.failure == ContainerFailure.NOT_FOUND)
                 WorkspaceSharingInspection.Creation(configuration.workspaceDependencySharing)
             else WorkspaceSharingInspection.Unavailable(recorded.failure)
         is Refinement.Refined ->
-            when (val policy = admitWorkspaceSharing(installation, recorded.value, configuration, environment)) {
+            when (
+                val policy = admitWorkspaceCreationSettings(installation, recorded.value, configuration, environment)
+            ) {
                 is Refinement.Refined -> WorkspaceSharingInspection.Reuse(policy.value)
                 is Refinement.Rejected -> WorkspaceSharingInspection.Conflict(policy.failure)
             }
     }
-}

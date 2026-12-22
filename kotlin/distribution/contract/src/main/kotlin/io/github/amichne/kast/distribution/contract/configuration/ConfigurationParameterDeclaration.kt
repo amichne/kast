@@ -90,6 +90,14 @@ private fun ConfigurationParameter.acceptedSources(): List<ConfigurationSource> 
             else emptyList()) +
             ConfigurationSource.DEFAULT
 
+internal fun gradleHomeDeclaration(base: ConfigurationDeclaration): ConfigurationDeclaration =
+    base.copy(
+        description =
+            "Creation-time Gradle home, in place of the Kast-owned one. An existing workspace keeps its recorded " +
+                "Gradle home and rejects another.",
+        applicationBoundary = ConfigurationBoundary.NEXT_WORKSPACE_CREATION,
+    )
+
 internal fun workspaceDependencyDeclaration(base: ConfigurationDeclaration): ConfigurationDeclaration =
     base.copy(
         description =

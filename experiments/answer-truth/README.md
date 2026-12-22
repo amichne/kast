@@ -3,16 +3,11 @@
 This suite asks Kast fixed questions and compares each answer with expected values that never came from Kast.
 The retrieval checks run without a model. [The value plan](../../docs/value-plan.md) defines gates A to D.
 
-Start with the [paired agent results](agent-studies.md) for Sol 6.2 low and Luna 6 high.
-[Agent navigation](agent-navigation.md) grades the final call sites found by agents that choose their own searches.
-The [blind review](agent-review.md) tests whether agents can correct a wrong caller list and accept a valid one.
-The [second-project review](agent-replication.md) checks those decisions by applying the renames and running tests.
-The [scoped migration study](agent-migrations.md) checks their patches with Kotlin compilation and targeted tests.
-The [two-rename study](agent-refactor.md) compares submitted edits before and after compiler feedback.
-The [tool discovery and listing trials](agent-discovery.md) test how agents choose a first query and whether their edits pass.
-The [repair results](agent-repairs.md) compare verified patches and visible tokens across 16 issues, with [five examples](agent-repair-examples.md) of what the grader and query logs show.
-The [release study](agent-long-task-plan.md) separates visible tool instructions from work on one long assignment. Its [audit](agent-long-task-audit.md) records why each candidate advanced or stopped.
-The [test selection study](agent-selection.md) compares predictions of failing test files with actual JUnit executions.
+Start with [the evaluation corpus](corpus.md). It states what each instrument can show, how to admit a task, and which
+agent studies were removed because source search was sufficient.
+[Wide change sets](corpus.md#wide-change-sets) ask for every caller of every function in one file. Haiku 5.5 and Sonnet 5.6 have run them.
+[Name frequency](name-frequency.md) is the headline test: it compares the cost of a complete caller list when the names are rare or common.
+[Name frequency on Konsist](name-frequency-konsist.md) repeats it in a repository that Kast development did not use. The lower cost occurs there too.
 
 [Paired navigation](navigation.md) uses Promptfoo to compare source search and Kast on the same declarations.
 It also stages a separate, opt-in comparison of agent answers given each shortlist.
@@ -124,6 +119,7 @@ release-qualified.
 | B correctness | 0 WRONG_COMPLETE, at least 90% exact on 30 diffs | 0 wrong, 30 of 30 | `b4` |
 | B timing | at most 10 s for 20 declarations | 6.0 s and 5.6 s, with 30 of 30 exact each time | `b5`, `b6` |
 | D | report arm +30 points, exact McNemar p < 0.05 | 44 of 44 against 24 of 44, +45.5 points, p = 1.9e-6: pass | `d4`, repeated in `d5` |
+| D, Haiku 5.5 | the same | 44 of 44 against 39 of 44, +11.4 points, p = 0.063: fail | `d6` |
 
 [The compiler oracle](compiler-oracle.md#results-18-december-2026) graded Kast 0.0.5639 on all 676 navigation
 declarations against kotlinc's own resolved uses: 0 wrong of 671 complete answers in `core/core`, and 0 wrong of
@@ -212,4 +208,23 @@ The form does nothing: `json` against `text` has 4 discordant pairs each way (p 
 two forms found the same 44 cases. Tokens did not differ. The pre-registered decision follows: a reply should
 state what its result means for the task, and its format stays. The d4 gain over d3 came from the request, not
 from the text.
+
+Run `d6` repeats the gate with Haiku 5.5 at low effort, [pre-registered](gate-d-preregistration-d6.md) on the same 44
+cases with new reports from Kast 0.0.5729. All 132 episodes were valid. Gate D fails for this agent, because it
+finds most omitted calls with source search alone. [`gate-d-d6-haiku.tsv`](gate-d-d6-haiku.tsv) records each episode.
+
+| Condition | Found | Against `plain` | Cost at list price | Cost for each case, against `plain` |
+| --- | --- | --- | ---: | ---: |
+| `plain` | 39 of 44 | | $0.083 | |
+| `text` | 44 of 44 | +11.4 points, p = 0.063 | $0.102 | 1.20 times |
+| `text-instructed` | 44 of 44 | +11.4 points, p = 0.063 | $0.107 | 1.28 times |
+
+- The report corrected all 5 misses and caused none. In each miss, the review said that the change can break callers, or
+  that the parameter has no use, but it did not name the call.
+- The request added nothing, because the report alone already found all 44.
+- `d5` and `d6` differ in the agent, the harness (Codex or Claude Code) and the Kast build. They do not show which of
+  these makes `plain` better.
+- The run stopped once, after 15 episodes. The pre-registration holds the amendment.
+- The stored case for `urlEncoded` at `KotlinExtensions.kt:52` has an edit that is not valid Kotlin: it changed a second
+  declaration as if it were a call. All conditions of `d6` found its omitted call, so it does not change the comparison.
 

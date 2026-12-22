@@ -2,7 +2,8 @@
 
 Status: proposed on December 7, 2026. The owner has not recorded a decision on it, but work followed the success path.
 Gates A, B and D passed; [the suite results](../experiments/answer-truth/README.md#results) record each run. Gate C has no recorded run.
-The [skill listing study](../experiments/answer-truth/agent-discovery.md) tests optional use on 13 tasks. Gate C requires 20 questions with instructions to use Kast.
+A [skill listing study](../experiments/answer-truth/corpus.md#findings-to-keep) tested optional use on 13 tasks. Gate C requires 20 questions with instructions to use Kast.
+The [evaluation corpus](../experiments/answer-truth/corpus.md) states which agent studies were removed and how to admit a new one.
 Steps 1 and 5 of [the success path](#if-it-succeeds) shipped: the typed `kast affected` command and the README figures. Steps 2, 3 and 4 are not complete.
 Every threshold and time estimate in this file is a proposal for the owner to change.
 The probes ran against revision `ec05d72704` with Kast `0.0.5209`.

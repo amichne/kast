@@ -124,7 +124,8 @@ private fun explanation(
                 "A running Host keeps its value. Run `kast stop --workspace $root`; the next semantic request " +
                     "starts the Host with the new value."
             ConfigurationBoundary.NEXT_WORKSPACE_CREATION ->
-                "Applies when Kast creates this workspace. workspaceAccess shows the policy an existing workspace keeps."
+                "Applies when Kast creates this workspace. An existing workspace keeps its recorded value; " +
+                    "workspaceAccess names any conflict with it."
             ConfigurationBoundary.NEXT_CONNECTION -> "Applies to the next agent or client connection."
             ConfigurationBoundary.NEXT_INSTALLATION_ACTIVATION -> "Applies when the installation is next activated."
             ConfigurationBoundary.REQUEST -> "Applies to each request that carries it."
