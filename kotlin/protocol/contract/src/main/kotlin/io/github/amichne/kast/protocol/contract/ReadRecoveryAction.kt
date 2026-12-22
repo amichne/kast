@@ -199,7 +199,7 @@ private fun SourceReferenceFailure.recoveryAction(): ReadRecoveryAction =
         SourceReferenceFailure.SELECTOR_TOO_DEEP -> ReadRecoveryAction.REACQUIRE_AUTHORITY
     }
 
-private fun QueryReferenceRejectionReason.recoveryAction(): ReadRecoveryAction =
+internal fun QueryReferenceRejectionReason.recoveryAction(): ReadRecoveryAction =
     when (this) {
         QueryReferenceRejectionReason.REVALIDATION_WRONG_KIND -> ReadRecoveryAction.REACQUIRE_AUTHORITY
         QueryReferenceRejectionReason.REVALIDATION_UNRETAINED -> ReadRecoveryAction.REACQUIRE_AUTHORITY

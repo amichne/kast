@@ -22,7 +22,7 @@ private fun classifyQueryProof(facts: QueryClassificationFacts): PublicShellExit
         null -> Unit
     }
     return when (facts.status) {
-        ReadOutcomeStatus.REJECTED -> PublicShellExit.SEMANTIC
+        ReadOutcomeStatus.REJECTED -> classifyRejection(facts.rejectionOrigin)
         ReadOutcomeStatus.COMPLETE ->
             when (facts.coverage?.exhaustive) {
                 true -> PublicShellExit.COMPLETE

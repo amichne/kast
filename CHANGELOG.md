@@ -17,6 +17,7 @@ The first stable 1.x release will freeze [public contract 24](docs/public/stabil
 - Choose `--accepted-completeness=partial` where supported to keep proven rows when Kast cannot establish the full answer. A partial result cannot establish absence.
 - Name searches skip local declarations by default. Use `--locals` when you need them. Select enum entries with `--kind enum-entry`.
 - The Host stops after 30 idle minutes by default. Set `KAST_HOST_IDLE_SHUTDOWN` to `off` to keep the earlier behavior.
+- Read [exit status](docs/public/reference.mdx#exit-status) `10` only as an answer that Kast did not prove complete. A malformed or stale reference, a missing path, or an unknown result now exits `2`. A managed workspace rejection exits `4`. `kast check` on a missing path reports `SCOPE_PATH_ABSENT`.
 
 ### Removed
 

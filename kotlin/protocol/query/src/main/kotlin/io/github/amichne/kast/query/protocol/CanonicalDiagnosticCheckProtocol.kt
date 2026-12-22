@@ -233,6 +233,7 @@ private fun DiagnosticScopeResolutionFailure.protocol(): DiagnosticCheckRejectio
     when (this) {
         DiagnosticScopeResolutionFailure.INVALID_SCOPE -> DiagnosticCheckRejection.SCOPE_REJECTED
         DiagnosticScopeResolutionFailure.EMPTY -> DiagnosticCheckRejection.SCOPE_EMPTY
+        DiagnosticScopeResolutionFailure.ABSENT -> DiagnosticCheckRejection.SCOPE_PATH_ABSENT
         DiagnosticScopeResolutionFailure.LIMIT_EXCEEDED -> DiagnosticCheckRejection.SCOPE_LIMIT_EXCEEDED
         DiagnosticScopeResolutionFailure.UNAVAILABLE -> DiagnosticCheckRejection.SCOPE_UNAVAILABLE
         DiagnosticScopeResolutionFailure.WORKSPACE_NOT_READY -> DiagnosticCheckRejection.WORKSPACE_NOT_READY

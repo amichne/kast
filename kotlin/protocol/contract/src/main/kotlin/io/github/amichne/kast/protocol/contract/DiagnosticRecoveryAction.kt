@@ -34,7 +34,8 @@ fun DiagnosticCheckFailure.diagnosticRecoveryAction(): DiagnosticRecoveryAction 
         DiagnosticCheckRejection.WORKSPACE_ROOT_MISMATCH -> DiagnosticRecoveryAction.RESTART_READ
         DiagnosticCheckRejection.CONTINUATION_REQUEST_MISMATCH,
         DiagnosticCheckRejection.SCOPE_REJECTED,
-        DiagnosticCheckRejection.SCOPE_EMPTY -> DiagnosticRecoveryAction.CORRECT_REQUEST
+        DiagnosticCheckRejection.SCOPE_EMPTY,
+        DiagnosticCheckRejection.SCOPE_PATH_ABSENT -> DiagnosticRecoveryAction.CORRECT_REQUEST
         DiagnosticCheckRejection.WORKSPACE_NOT_READY,
         DiagnosticCheckRejection.WORKSPACE_INDEX_UNAVAILABLE -> DiagnosticRecoveryAction.WAIT_FOR_WORKSPACE
         DiagnosticCheckRejection.CONTINUATION_CAPACITY_EXCEEDED,

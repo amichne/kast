@@ -12,8 +12,16 @@ import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
+import java.nio.file.Files
 import java.nio.file.Path
 import kotlinx.coroutines.CancellationException
+
+/**
+ * Why the virtual file system resolves nothing at [scope]. Its snapshot can miss a file that was just created, so only
+ * the file system proves absence.
+ */
+fun unresolvedSourceScope(scope: Path): ProjectSourceFileFailure =
+    if (Files.notExists(scope)) ProjectSourceFileFailure.ABSENT else ProjectSourceFileFailure.UNAVAILABLE
 
 /** The existing project-file-index owner alone expands a source scope. No filesystem walk. */
 object IntellijProjectSourceFiles {
@@ -34,7 +42,7 @@ object IntellijProjectSourceFiles {
             val start = System.nanoTime()
             val requested =
                 LocalFileSystem.getInstance().findFileByNioFile(scope)
-                    ?: return Refinement.Rejected(ProjectSourceFileFailure.UNAVAILABLE)
+                    ?: return Refinement.Rejected(unresolvedSourceScope(scope))
             if (!requested.isValid || requested.canonicalPath?.let(Path::of) != scope) {
                 return Refinement.Rejected(ProjectSourceFileFailure.INVALID_SCOPE)
             }
