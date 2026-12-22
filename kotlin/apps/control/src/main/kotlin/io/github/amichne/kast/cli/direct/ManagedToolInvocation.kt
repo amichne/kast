@@ -12,7 +12,6 @@ import io.github.amichne.kast.cli.CliBoundaryExitStatus
 import io.github.amichne.kast.cli.CliExit
 import io.github.amichne.kast.cli.CliFailureCause
 import io.github.amichne.kast.cli.ide.ExistingIdeCliCapabilities
-import io.github.amichne.kast.cli.ide.configuredExistingIdeClient
 import io.github.amichne.kast.distribution.cli.ContainerFailure
 import io.github.amichne.kast.distribution.cli.ControlStage
 import io.github.amichne.kast.distribution.cli.ControlStageTrace
@@ -69,7 +68,7 @@ private constructor(
 
         private fun existing(home: Path, environment: Map<String, String>): ManagedToolClient {
             val owner = directWorkspaceOperationClient(home, environment)
-            return compose(owner, owner, home, environment)
+            return compose(owner, owner)
         }
 
         private fun prepare(
@@ -91,7 +90,7 @@ private constructor(
                 return when (val prepared = runBlocking { owner.prepared(root) }) {
                     is Refinement.Rejected -> Refinement.Rejected(ManagedToolFailure.Preparation(prepared.failure))
                     is Refinement.Refined -> {
-                        val client = compose(owner, prepared.value.client, home, bounded, prepared.value)
+                        val client = compose(owner, prepared.value.client, prepared.value)
                         transferred = true
                         Refinement.Refined(client)
                     }
@@ -104,19 +103,8 @@ private constructor(
         private fun compose(
             owner: DirectWorkspaceOperationClient,
             read: DaemonOperationClient,
-            home: Path,
-            environment: Map<String, String>,
             prepared: PreparedDirectWorkspace? = null,
-        ) =
-            ManagedToolClient(
-                owner,
-                ExistingIdeCliCapabilities(
-                    FilesystemCanonicalRootDiscovery,
-                    configuredExistingIdeClient(home, environment),
-                    read,
-                ),
-                prepared,
-            )
+        ) = ManagedToolClient(owner, ExistingIdeCliCapabilities(FilesystemCanonicalRootDiscovery, read), prepared)
     }
 }
 

@@ -1,9 +1,11 @@
 package io.github.amichne.kast.cli.publicshell
 
+import io.github.amichne.kast.appserver.DaemonChangeAction
 import io.github.amichne.kast.cli.CliExit
 import io.github.amichne.kast.cli.direct.ControlledEdit
 import io.github.amichne.kast.cli.direct.ControlledEditPhase
 import io.github.amichne.kast.cli.direct.KastDirectToolSession
+import io.github.amichne.kast.cli.direct.phase
 import io.github.amichne.kast.distribution.managed.CanonicalRootDiscovery
 import io.github.amichne.kast.distribution.managed.canonicalRootFixture
 import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
@@ -11,6 +13,7 @@ import io.github.amichne.kast.kernel.EvidenceEnvelope
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
+import io.github.amichne.kast.protocol.contract.ChangeIntentDocument
 import io.github.amichne.kast.protocol.contract.ChangeRecoverResult
 import io.github.amichne.kast.protocol.contract.ChangeRecoveryDocumentState
 import io.github.amichne.kast.protocol.registry.PublicToolCatalog
@@ -69,16 +72,16 @@ class PublicEditCommandTest {
     fun `add declaration prints the verified change receipt`(@TempDir temporary: Path) {
         val phases = mutableListOf<ControlledEditPhase>()
         val output =
-            invoke(temporary, listOf("edit", "add-declaration", "--request", "-", "--json"), ADD) { phase, arguments ->
-                phases += phase
-                when (phase) {
-                    ControlledEditPhase.PLAN -> {
-                        val intent = arguments.getValue("intent").jsonObject
-                        assertEquals("fun added() = Unit", intent.getValue("declaration").jsonPrimitive.content)
+            invoke(temporary, listOf("edit", "add-declaration", "--request", "-", "--json"), ADD) { change ->
+                phases += change.phase()
+                when (change) {
+                    is DaemonChangeAction.Plan -> {
+                        val intent = change.request.intent as ChangeIntentDocument.AddDeclaration
+                        assertEquals("fun added() = Unit", intent.declaration.value)
                         complete(TestPlan())
                     }
-                    ControlledEditPhase.APPLY -> complete(TestApplication())
-                    ControlledEditPhase.RECOVER -> error("a verified apply never recovers")
+                    is DaemonChangeAction.Apply -> complete(TestApplication())
+                    is DaemonChangeAction.Recover -> error("a verified apply never recovers")
                 }
             }
         assertEquals(PublicShellExit.COMPLETE, output.exit)
@@ -97,15 +100,15 @@ class PublicEditCommandTest {
     fun `replace body reads its request from a file and keeps the same receipt`(@TempDir temporary: Path) {
         Files.writeString(temporary.resolve("edit.json"), REPLACE)
         val output =
-            invoke(temporary, listOf("edit", "replace-body", "--request", "edit.json"), "") { phase, arguments ->
-                when (phase) {
-                    ControlledEditPhase.PLAN -> {
-                        val intent = arguments.getValue("intent").jsonObject
-                        assertEquals("REPLACE_BODY", intent.getValue("kind").jsonPrimitive.content)
+            invoke(temporary, listOf("edit", "replace-body", "--request", "edit.json"), "") { change ->
+                when (change) {
+                    is DaemonChangeAction.Plan -> {
+                        val intent = change.request.intent as ChangeIntentDocument.ReplaceBody
+                        assertEquals("{ return Unit }", intent.body.value)
                         complete(TestPlan())
                     }
-                    ControlledEditPhase.APPLY -> complete(TestApplication())
-                    ControlledEditPhase.RECOVER -> error("a verified apply never recovers")
+                    is DaemonChangeAction.Apply -> complete(TestApplication())
+                    is DaemonChangeAction.Recover -> error("a verified apply never recovers")
                 }
             }
         assertEquals(PublicShellExit.COMPLETE, output.exit)
@@ -117,12 +120,12 @@ class PublicEditCommandTest {
     fun `a lost apply answer recovers and never claims a verified edit`(@TempDir temporary: Path) {
         val phases = mutableListOf<ControlledEditPhase>()
         val output =
-            invoke(temporary, listOf("edit", "add-declaration", "--request", "-"), ADD) { phase, _ ->
-                phases += phase
-                when (phase) {
-                    ControlledEditPhase.PLAN -> complete(TestPlan())
-                    ControlledEditPhase.APPLY -> error("transport lost after an attempted write")
-                    ControlledEditPhase.RECOVER -> rolledBack()
+            invoke(temporary, listOf("edit", "add-declaration", "--request", "-"), ADD) { change ->
+                phases += change.phase()
+                when (change) {
+                    is DaemonChangeAction.Plan -> complete(TestPlan())
+                    is DaemonChangeAction.Apply -> error("transport lost after an attempted write")
+                    is DaemonChangeAction.Recover -> rolledBack()
                 }
             }
         assertNotEquals(PublicShellExit.COMPLETE, output.exit)
@@ -136,8 +139,8 @@ class PublicEditCommandTest {
     fun `a planning rejection never reaches the write`(@TempDir temporary: Path) {
         val phases = mutableListOf<ControlledEditPhase>()
         val output =
-            invoke(temporary, listOf("edit", "add-declaration", "--request", "-"), ADD) { phase, _ ->
-                phases += phase
+            invoke(temporary, listOf("edit", "add-declaration", "--request", "-"), ADD) { change ->
+                phases += change.phase()
                 CliExit.OperationRejected(document(TestPlanningRejection()))
             }
         assertNotEquals(PublicShellExit.COMPLETE, output.exit)
@@ -148,7 +151,7 @@ class PublicEditCommandTest {
     @Test
     fun `an invalid request rejects before any phase`(@TempDir temporary: Path) {
         val output =
-            invoke(temporary, listOf("edit", "replace-body", "--request", "-"), ADD) { _, _ ->
+            invoke(temporary, listOf("edit", "replace-body", "--request", "-"), ADD) {
                 error("an inadmissible request never runs")
             }
         assertNotEquals(PublicShellExit.COMPLETE, output.exit)
@@ -189,7 +192,7 @@ class PublicEditCommandTest {
         temporary: Path,
         argv: List<String>,
         stdin: String,
-        operation: (ControlledEditPhase, JsonObject) -> CliExit,
+        operation: (DaemonChangeAction) -> CliExit,
     ): PublicPreparedOutput {
         val root = temporary.toRealPath()
         val changes = ControlledEdit(operation)

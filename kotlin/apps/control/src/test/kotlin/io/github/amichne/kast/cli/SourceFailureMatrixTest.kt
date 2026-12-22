@@ -1,7 +1,5 @@
 package io.github.amichne.kast.cli
 
-import io.github.amichne.kast.cli.command.CliCommandParsing
-import io.github.amichne.kast.cli.command.CliRequestDocumentInput
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.AdmittedSourceReadRejection
@@ -39,7 +37,6 @@ import io.github.amichne.kast.protocol.wire.WireDecoding
 import io.github.amichne.kast.protocol.wire.WireEncoding
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalSourceReadCliDocuments
 import io.github.amichne.kast.protocol.wire.presentation.ProjectedOperationOutcome
-import io.github.amichne.kast.protocol.wire.presentation.canonicalCliRequestPreparers
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -77,10 +74,7 @@ class SourceFailureMatrixTest {
             val valid = json.encodeToString(SourceReadRequest.serializer(), request(format))
             val cases = malformedCases(valid)
             for ((raw, path, rule) in cases) {
-                val parsed =
-                    commandGraphFactory().parse(listOf("source", "read"), CliRequestDocumentInput.Provided(raw))
-                val failure =
-                    (parsed as CliCommandParsing.SourceRejected).failure as SourceReadFailureDetail.RequestRejected
+                val failure = sourceRequestFailure(raw) as SourceReadFailureDetail.RequestRejected
                 assertEquals(SourceRequestField(path), failure.field)
                 assertEquals(rule, failure.reason)
                 val output = CanonicalSourceReadCliDocuments.project(OperationOutcome.Rejected(failure)).document()
@@ -104,10 +98,7 @@ class SourceFailureMatrixTest {
                 encoded.replace("\"type\":\"CANDIDATE\"", "\"type\":\"SYMBOL\"") to SourceReferenceFailure.WRONG_FAMILY,
                 encoded.replace(unknown, "secret-source".repeat(100000)) to SourceReferenceFailure.MALFORMED,
             )) {
-            val result =
-                commandGraphFactory().parse(listOf("source", "read"), CliRequestDocumentInput.Provided(raw))
-                    as CliCommandParsing.SourceRejected
-            val failure = result.failure as SourceReadFailureDetail.ReferenceRejected
+            val failure = sourceRequestFailure(raw) as SourceReadFailureDetail.ReferenceRejected
             assertEquals(expected, failure.reason)
             val document = CanonicalSourceReadCliDocuments.project(OperationOutcome.Rejected(failure)).document()
             assertTrue(document.toString().length < 500)
@@ -206,10 +197,7 @@ class SourceFailureMatrixTest {
                 )
         val malformed =
             json.encodeToString(SourceReadRequest.serializer(), typed).replace("\"FUNCTION\"", "\"UNKNOWN_KIND\"")
-        val rejected =
-            commandGraphFactory().parse(listOf("source", "read"), CliRequestDocumentInput.Provided(malformed))
-                as CliCommandParsing.SourceRejected
-        val cause = rejected.failure as SourceReadFailureDetail.RequestRejected
+        val cause = sourceRequestFailure(malformed) as SourceReadFailureDetail.RequestRejected
         assertEquals(SourceRequestPath.DECLARATION_KINDS, cause.field.path)
         assertEquals(0, cause.field.index?.value)
         assertEquals(1, cause.field.elementIndex?.value)
@@ -239,10 +227,7 @@ class SourceFailureMatrixTest {
             // Deliberately invalid supplied budget; surrounding request is a serialized DTO.
             val malformed = valid.replace("\"execution_budget\":{}", "\"execution_budget\":{\"$field\":0}")
             assertFalse(valid == malformed)
-            val result =
-                commandGraphFactory().parse(listOf("source", "read"), CliRequestDocumentInput.Provided(malformed))
-                    as CliCommandParsing.SourceRejected
-            val cause = result.failure as SourceReadFailureDetail.RequestRejected
+            val cause = sourceRequestFailure(malformed) as SourceReadFailureDetail.RequestRejected
             assertEquals(path, cause.field.path)
             assertEquals(
                 SourceRequestExpectation.Bounds(
@@ -259,18 +244,6 @@ class SourceFailureMatrixTest {
 
     private fun JsonObject.changed(key: String, value: JsonElement): JsonObject =
         with(LiveReadOutputSchemaTest()) { this@changed.with(key, value) }
-
-    private fun commandGraphFactory(): io.github.amichne.kast.cli.command.CliCommandGraphFactory =
-        when (
-            val built =
-                io.github.amichne.kast.cli.command.CliCommandGraphFactory.create(
-                    io.github.amichne.kast.protocol.wire.presentation.canonicalCliRequestPreparers()
-                )
-        ) {
-            is io.github.amichne.kast.cli.command.CliCommandGraphConstruction.Created -> built.factory
-            is io.github.amichne.kast.cli.command.CliCommandGraphConstruction.Rejected ->
-                error("Command graph rejected")
-        }
 
     private fun text(value: String) = ProtocolText.parse(value).value()
 

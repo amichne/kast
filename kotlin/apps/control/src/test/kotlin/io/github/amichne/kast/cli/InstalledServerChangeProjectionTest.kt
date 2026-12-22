@@ -3,14 +3,10 @@ package io.github.amichne.kast.cli
 import com.networknt.schema.InputFormat
 import com.networknt.schema.SchemaRegistry
 import com.networknt.schema.SpecificationVersion
-import io.github.amichne.kast.cli.command.CliCommandGraphConstruction
-import io.github.amichne.kast.cli.command.CliCommandGraphFactory
 import io.github.amichne.kast.protocol.contract.ChangeRejection
 import io.github.amichne.kast.protocol.contract.ChangeRunDocument
 import io.github.amichne.kast.protocol.contract.ChangeRunError
 import io.github.amichne.kast.protocol.registry.HostedApprovalPolicy
-import io.github.amichne.kast.protocol.wire.presentation.CanonicalJsonDocument
-import io.github.amichne.kast.protocol.wire.presentation.canonicalCliRequestPreparers
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -28,7 +24,6 @@ class InstalledServerChangeProjectionTest {
     @Test
     fun `installed broker exposes one change tool without approval`() {
         val tools = projectionTools()
-        val invocations = projectionInvocations()
 
         assertEquals(
             listOf(
@@ -92,48 +87,12 @@ class InstalledServerChangeProjectionTest {
             TestChangeEnvelope(document = ChangeRunDocument.Rejected(ChangeRunError(ChangeRejection.PLANNING_REJECTED)))
         )
 
-    private fun commandGraphFactory(): CliCommandGraphFactory =
-        when (val construction = CliCommandGraphFactory.create(canonicalCliRequestPreparers())) {
-            is CliCommandGraphConstruction.Created -> construction.factory
-            is CliCommandGraphConstruction.Rejected -> error(construction.failures)
-        }
-
-    private fun projectionTools(): List<JsonObject> {
-        return installedProjection()
-            .getValue("hostedBootstrap")
+    private fun projectionTools(): List<JsonObject> =
+        Json.encodeToJsonElement(installedHostedBootstrap())
             .jsonObject
             .getValue("tools")
             .jsonArray
             .map(JsonElement::jsonObject)
-    }
-
-    private fun installedProjection(): JsonObject {
-        val schema =
-            installedSchema(
-                    operationRegistry = "{}",
-                    wireSchema = "{}",
-                    commandSurface = commandGraphFactory().surface,
-                )
-                .constructedDocument()
-        return Json.parseToJsonElement(schema.value).jsonObject.getValue("serverProjection").jsonObject
-    }
-
-    private fun projectionInvocations(): List<JsonObject> =
-        installedProjection()
-            .getValue("cliInvocations")
-            .jsonObject
-            .getValue("operations")
-            .jsonArray
-            .map(JsonElement::jsonObject)
-
-    private fun InstalledSchemaConstruction.constructedDocument(): CanonicalJsonDocument =
-        when (this) {
-            is InstalledSchemaConstruction.Constructed -> document
-            is InstalledSchemaConstruction.Rejected -> error(failure)
-        }
-
-    private fun JsonObject.cliCommand(): List<String> =
-        getValue("invocation").jsonObject.getValue("command").jsonArray.map { it.jsonPrimitive.content }
 
     private fun JsonObject.outputSchema(): JsonObject = getValue("outputSchema").jsonObject
 
@@ -150,10 +109,6 @@ class InstalledServerChangeProjectionTest {
 
     private fun List<JsonObject>.tool(name: String): JsonObject = single {
         it.getValue("name").jsonPrimitive.content == name
-    }
-
-    private fun List<JsonObject>.invocation(name: String): JsonObject = single {
-        it.getValue("toolName").jsonPrimitive.content == name
     }
 }
 

@@ -2,16 +2,19 @@
 
 package io.github.amichne.kast.cli.direct
 
+import io.github.amichne.kast.appserver.DaemonChangeAction
 import io.github.amichne.kast.appserver.query.AdmittedPublicTool
 import io.github.amichne.kast.appserver.query.PublicToolCanonical
 import io.github.amichne.kast.cli.CliExit
-import io.github.amichne.kast.cli.command.CliRequestDocumentInput
 import io.github.amichne.kast.cli.ide.ExistingIdeCliCapabilities
-import io.github.amichne.kast.cli.ide.executeExistingIdeCli
+import io.github.amichne.kast.cli.ide.executeChange
+import io.github.amichne.kast.protocol.contract.ChangeApplyRequest
 import io.github.amichne.kast.protocol.contract.ChangePlanRequest
+import io.github.amichne.kast.protocol.contract.ChangeRecoverRequest
 import io.github.amichne.kast.protocol.contract.ChangeRejection
 import io.github.amichne.kast.protocol.contract.ChangeRunDocument
 import io.github.amichne.kast.protocol.contract.ChangeRunError
+import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.registry.OperationExecutionBudget
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import io.github.amichne.kast.protocol.wire.presentation.ChangeRecoveryCliState
@@ -24,19 +27,15 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
-import kotlinx.serialization.json.encodeToJsonElement
-import kotlinx.serialization.json.jsonObject
 
 /** One controlled edit; native plan, write, verification, and recovery remain separate effects. */
-internal class ControlledEdit(private val operation: (ControlledEditPhase, JsonObject) -> CliExit) {
+internal class ControlledEdit(private val operation: (DaemonChangeAction) -> CliExit) {
     fun invoke(admitted: AdmittedPublicTool): CliExit = invokeFull(admitted).present(admitted.outputDetail)
 
     private fun invokeFull(admitted: AdmittedPublicTool): CliExit {
         require(admitted.identity in setOf(PublicToolIdentity.ADD_DECLARATION, PublicToolIdentity.REPLACE_BODY))
         val request = (admitted.canonical as PublicToolCanonical.Change).request
-        val planArguments =
-            changeJson.encodeToJsonElement(ChangePlanRequest.serializer(), ChangePlanRequest(request.intent)).jsonObject
-        val planned = operation(ControlledEditPhase.PLAN, planArguments)
+        val planned = operation(DaemonChangeAction.Plan(ChangePlanRequest(request.intent)))
         val planDocument = document(planned) ?: return rejected(ChangeRejection.PLANNING_REJECTED)
         if (planned !is CliExit.Complete && planned !is CliExit.Qualified)
             return rejected(ChangeRejection.PLANNING_REJECTED, plan = planDocument)
@@ -46,16 +45,16 @@ internal class ControlledEdit(private val operation: (ControlledEditPhase, JsonO
             } catch (_: SerializationException) {
                 return rejected(ChangeRejection.PLANNING_REJECTED, plan = planDocument)
             }
-        if (plan.status != EditPlanStatus.COMPLETE || !PLAN_ID.matches(plan.planIdentity))
+        if (plan.status != EditPlanStatus.COMPLETE || !PLAN_ID.matches(plan.planIdentity.value))
             return rejected(ChangeRejection.PLANNING_REJECTED, plan = planDocument)
 
         return apply(plan.planIdentity, planDocument)
     }
 
-    private fun apply(identity: String, planDocument: JsonObject): CliExit {
+    private fun apply(identity: ProtocolText, planDocument: JsonObject): CliExit {
         val applied =
             try {
-                operation(ControlledEditPhase.APPLY, planIdentityArguments(identity))
+                operation(DaemonChangeAction.Apply(ChangeApplyRequest(identity)))
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: RuntimeException) {
@@ -63,7 +62,7 @@ internal class ControlledEdit(private val operation: (ControlledEditPhase, JsonO
             }
         val application = document(applied) ?: return recover(identity, planDocument, null)
         if (applied is CliExit.OperationRejected)
-            return rejected(ChangeRejection.APPLY_REJECTED, identity, planDocument, application)
+            return rejected(ChangeRejection.APPLY_REJECTED, identity.value, planDocument, application)
         val state =
             try {
                 changeJson.decodeFromJsonElement<EditApplicationState>(application)
@@ -76,17 +75,17 @@ internal class ControlledEdit(private val operation: (ControlledEditPhase, JsonO
                 state.state == EditApplicationOutcome.VERIFIED
         )
             return CliExit.Complete(
-                ChangeRunCliDocuments.project(ChangeRunDocument.Complete(identity, planDocument, application))
+                ChangeRunCliDocuments.project(ChangeRunDocument.Complete(identity.value, planDocument, application))
             )
         return recover(identity, planDocument, application)
     }
 
     private fun recover(
-        identity: String,
+        identity: ProtocolText,
         plan: JsonObject,
         application: JsonObject?,
     ): CliExit {
-        val recovered = recoverObservation { operation(ControlledEditPhase.RECOVER, planIdentityArguments(identity)) }
+        val recovered = recoverObservation { operation(DaemonChangeAction.Recover(ChangeRecoverRequest(identity))) }
         val recovery = recovered?.let(::document)
         val resolved =
             if (recovered !is CliExit.Complete || recovery == null) false
@@ -103,7 +102,7 @@ internal class ControlledEdit(private val operation: (ControlledEditPhase, JsonO
                 ChangeRunDocument.Rejected(
                     ChangeRunError(
                         if (resolved) ChangeRejection.APPLY_UNVERIFIED else ChangeRejection.RECOVERY_UNAVAILABLE,
-                        identity,
+                        identity.value,
                         plan,
                         application,
                         recovery,
@@ -145,26 +144,9 @@ internal class ControlledEdit(private val operation: (ControlledEditPhase, JsonO
         fun installed(
             root: Path,
             capabilities: ExistingIdeCliCapabilities,
-        ): ControlledEdit =
-            ControlledEdit({ phase, arguments ->
-                val argv =
-                    when (phase) {
-                        ControlledEditPhase.PLAN -> listOf("change", "plan")
-                        ControlledEditPhase.APPLY -> listOf("change", "apply")
-                        ControlledEditPhase.RECOVER -> listOf("change", "recover")
-                    }
-                observeControlledEdit(phase) {
-                    executeExistingIdeCli(
-                        argv = argv,
-                        start = root,
-                        capabilities = capabilities,
-                        requestInput =
-                            CliRequestDocumentInput.Provided(
-                                changeJson.encodeToString(JsonObject.serializer(), arguments)
-                            ),
-                    )
-                }
-            })
+        ): ControlledEdit = ControlledEdit { change ->
+            observeControlledEdit(change.phase()) { executeChange(change, root, capabilities) }
+        }
     }
 }
 
@@ -174,13 +156,18 @@ internal enum class ControlledEditPhase {
     RECOVER,
 }
 
-@Serializable private data class EditPlanIdentityInput(@SerialName("plan_identity") val planIdentity: String)
-
-private fun planIdentityArguments(identity: String): JsonObject =
-    changeJson.encodeToJsonElement(EditPlanIdentityInput(identity)) as JsonObject
+internal fun DaemonChangeAction.phase(): ControlledEditPhase =
+    when (this) {
+        is DaemonChangeAction.Plan -> ControlledEditPhase.PLAN
+        is DaemonChangeAction.Apply -> ControlledEditPhase.APPLY
+        is DaemonChangeAction.Recover -> ControlledEditPhase.RECOVER
+    }
 
 @Serializable
-private data class EditStoredPlan(val status: EditPlanStatus, @SerialName("plan_identity") val planIdentity: String)
+private data class EditStoredPlan(
+    val status: EditPlanStatus,
+    @SerialName("plan_identity") val planIdentity: ProtocolText,
+)
 
 @Serializable
 private enum class EditPlanStatus {

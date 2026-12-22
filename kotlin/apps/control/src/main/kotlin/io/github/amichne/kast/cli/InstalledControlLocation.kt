@@ -4,6 +4,8 @@ import io.github.amichne.kast.distribution.contract.InstallationLayout
 import io.github.amichne.kast.kernel.Refinement
 import java.io.IOException
 import java.net.URISyntaxException
+import java.nio.file.Files
+import java.nio.file.LinkOption
 import java.nio.file.Path
 
 /** Every Control entry runs on the JVM from `<installation>/lib`, so the code source locates the installation. */
@@ -29,7 +31,7 @@ internal fun admitNativeControlRoot(
 
 private fun jvmControlRoot(): Refinement<InstallationLayout, InstalledKastControlProductFailure> =
     try {
-        when (val location = InstalledKastCliComposition::class.java.protectionDomain.codeSource?.location) {
+        when (val location = InstalledKastControlProductFailure::class.java.protectionDomain.codeSource?.location) {
             null -> Refinement.Rejected(InstalledKastControlProductFailure.CODE_SOURCE_UNAVAILABLE)
             else -> admitJvmControlRoot(Path.of(location.toURI()).toRealPath())
         }
@@ -54,4 +56,30 @@ private fun admitJvmControlRoot(codeSource: Path): Refinement<InstallationLayout
             null -> Refinement.Rejected(InstalledKastControlProductFailure.PRODUCT_ROOT_UNAVAILABLE)
             else -> Refinement.Refined(layout)
         }
+}
+
+/** The regular, executable `kast` of the installation that this process runs from. */
+internal fun installedKastExecutable(): Refinement<Path, InstalledKastControlProductFailure> =
+    when (val location = discoverInstalledControlRoot()) {
+        is Refinement.Rejected -> location
+        is Refinement.Refined ->
+            if (!Files.isDirectory(location.value.payload.share))
+                Refinement.Rejected(InstalledKastControlProductFailure.RESOURCE_DIRECTORY_UNAVAILABLE)
+            else admittedExecutable(location.value.payload.kast)
+    }
+
+private fun admittedExecutable(path: Path): Refinement<Path, InstalledKastControlProductFailure> {
+    val unavailable = Refinement.Rejected(InstalledKastControlProductFailure.KAST_EXECUTABLE_UNAVAILABLE)
+    if (Files.isSymbolicLink(path)) return unavailable
+    val physical =
+        try {
+            path.toRealPath()
+        } catch (_: IOException) {
+            return unavailable
+        } catch (_: SecurityException) {
+            return unavailable
+        }
+    return if (Files.isRegularFile(physical, LinkOption.NOFOLLOW_LINKS) && Files.isExecutable(physical))
+        Refinement.Refined(physical)
+    else unavailable
 }
