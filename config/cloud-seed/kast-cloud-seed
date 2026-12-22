@@ -28,6 +28,9 @@ seed_dir=/opt/kast-cloud-seed
 # The layout of a seed's layers. A restore admits only this format; produce starts cold from another.
 # 2: layer directories carry the modes of the directories they stand for.
 seed_format=2
+# The preview catalog that install.sh reads to find a developer build by its main commit. It is the
+# catalogURL of control-go/internal/install/release.go.
+preview_catalog=https://raw.githubusercontent.com/amichne/kast/developer-latest/builds.json
 
 fail() {
   echo "$1" >&2
@@ -96,6 +99,23 @@ if (document.get("type") != "COMPLETE" or body.get("status") != "COMPLETE"
 EOF
 }
 
+# raw.githubusercontent.com serves a cached copy of the catalog for some minutes after a release
+# admits a build. A seed that starts in that time would find no such build, so produce waits until
+# the catalog it reads lists the build: 20 checks, 30 seconds apart.
+await_catalogued() {
+  local build=$1 attempt
+  for ((attempt = 1; attempt <= 20; attempt++)); do
+    if curl -fsSL "$preview_catalog" 2>/dev/null \
+      | jq -e --arg build "$build" 'any(.builds[]?; .mainRevision == $build)' >/dev/null 2>&1; then
+      return 0
+    fi
+    ((attempt < 20)) || break
+    echo "CATALOG_WAIT: the preview catalog does not list $build yet; checking again in 30 seconds" >&2
+    sleep 30
+  done
+  fail "BUILD_NOT_CATALOGUED: the preview catalog did not list $build within 10 minutes" 4
+}
+
 produce() {
   local source=${1:?USAGE: kast-cloud-seed produce SOURCE OUTPUT} output=${2:?USAGE: kast-cloud-seed produce SOURCE OUTPUT}
   local checkout=${CLOUD_SEED_CHECKOUT:?MISSING_ENV: set CLOUD_SEED_CHECKOUT to the path where produce prepares the checkout}
@@ -106,6 +126,7 @@ produce() {
   mkdir -p "$(dirname "$checkout")"
   cp -a "$source" "$checkout"
   git config --global --add safe.directory "$checkout"
+  await_catalogued "$build"
   bash "$checkout/install.sh" --commit "$build"
   local installed
   installed=$(jq -c .product "${XDG_DATA_HOME:-$HOME/.local/share}/kast/management.json")
