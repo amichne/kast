@@ -56,6 +56,17 @@ class WorkspaceGradleHomeRequestTest {
     }
 
     @Test
+    fun `status compares a saved Gradle home that does not exist instead of failing`() {
+        val case = GradleHomeCase(temporary)
+        val saved = Files.createDirectories(case.installation.resolve("config")).resolve("environment")
+        assertEquals(Observation.verified(WorkspaceDependencyMatch.MATCHES_CREATION), case.savedMatch())
+
+        Files.writeString(saved, "$GRADLE_HOME=${temporary.toRealPath().resolve("missing-gradle")}\n")
+
+        assertEquals(Observation.verified(WorkspaceDependencyMatch.DIFFERS_FROM_CREATION), case.savedMatch())
+    }
+
+    @Test
     fun `a workspace created with its own Gradle home accepts a request that omits it`() {
         val own = Files.createDirectory(temporary.toRealPath().resolve("own-gradle"))
         val case = GradleHomeCase(temporary, mapOf(GRADLE_HOME to own.toString()))
@@ -106,6 +117,12 @@ private class GradleHomeCase(temporary: Path, creation: Map<String, String> = em
 
     fun request(environment: Map<String, String>): RequestedHostSettings =
         (existing(environment) as Refinement.Refined).value.use { it.requestedHost }
+
+    fun savedMatch(): Observation<WorkspaceDependencyMatch> =
+        requireNotNull(readWorkspaceStatuses(installation.parent, WorkspaceScope.All, installation.parent).value)
+            .filterIsInstance<ManagedWorkspaceStatus.Recorded>()
+            .single()
+            .savedDependencyConfiguration
 
     fun conflict(requested: Path, source: ConfigurationSource, location: String) =
         Refinement.Rejected(
