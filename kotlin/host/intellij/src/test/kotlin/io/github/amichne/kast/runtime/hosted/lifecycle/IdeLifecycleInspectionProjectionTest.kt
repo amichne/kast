@@ -8,10 +8,10 @@ import io.github.amichne.kast.protocol.contract.IdeProjectDescription
 import io.github.amichne.kast.protocol.contract.IdeProjectOwnership
 import io.github.amichne.kast.protocol.contract.IdeProjectTarget
 import io.github.amichne.kast.protocol.contract.WorkspaceRefreshEffect
-import io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshEffectResult
 import io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshPort
 import io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshRequestId
 import io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshService
+import io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshSettlement
 import io.github.amichne.kast.runtime.hosted.workspace.WorkspaceRefreshStamp
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.contract.WorkspaceCapabilityReadiness
@@ -37,11 +37,11 @@ class IdeLifecycleInspectionProjectionTest {
         var starts = 0
         val port =
             object : WorkspaceRefreshPort {
-                override fun start(effect: WorkspaceRefreshEffect, complete: (WorkspaceRefreshEffectResult) -> Unit) {
+                override fun start(effect: WorkspaceRefreshEffect, complete: (WorkspaceRefreshSettlement) -> Unit) {
                     starts++
                 }
 
-                override fun startIncremental(complete: (WorkspaceRefreshEffectResult) -> Unit) {
+                override fun startIncremental(complete: (WorkspaceRefreshSettlement) -> Unit) {
                     starts++
                 }
 

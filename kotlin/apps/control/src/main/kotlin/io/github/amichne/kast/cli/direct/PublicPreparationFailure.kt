@@ -20,6 +20,7 @@ import io.github.amichne.kast.distribution.contract.configuration.ConfigurationP
 import io.github.amichne.kast.distribution.contract.configuration.ConfigurationSource
 import io.github.amichne.kast.distribution.contract.configuration.WorkspaceDependencySharing
 import io.github.amichne.kast.distribution.managed.CanonicalRootFailure
+import io.github.amichne.kast.protocol.contract.GradleImportRejection
 import io.github.amichne.kast.protocol.contract.GradleJvmRejection
 import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
 import io.github.amichne.kast.protocol.contract.SourceReadAnchorDocumentFailure
@@ -112,6 +113,9 @@ internal sealed interface PublicDemandCause {
     data class Lifecycle(
         val reason: IdeLifecycleFailure,
         @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("gradle_jvm") val gradleJvm: GradleJvmRejection? = null,
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        @SerialName("gradle_import")
+        val gradleImport: GradleImportRejection? = null,
     ) : PublicDemandCause
 
     @Serializable @SerialName("HOST_CHANGED") data object HostChanged : PublicDemandCause
@@ -199,7 +203,7 @@ private fun DaemonRuntimeSettingsFailure.publicFailure(): PublicRuntimeSettingsF
 private fun WorkspaceDemandCause.publicCause(): PublicDemandCause =
     when (this) {
         is WorkspaceDemandCause.Preparation -> PublicDemandCause.Preparation(failure)
-        is WorkspaceDemandCause.Lifecycle -> PublicDemandCause.Lifecycle(reason, gradleJvm)
+        is WorkspaceDemandCause.Lifecycle -> PublicDemandCause.Lifecycle(reason, gradleJvm, gradleImport)
         WorkspaceDemandCause.HostChanged -> PublicDemandCause.HostChanged
         is WorkspaceDemandCause.HostIncarnation -> PublicDemandCause.HostIncarnation(reason)
     }

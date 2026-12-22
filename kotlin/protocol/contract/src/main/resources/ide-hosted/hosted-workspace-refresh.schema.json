@@ -140,8 +140,38 @@
                   "limitingOwner": "REFRESH_WAITER"
                 }
               ]
+            },
+            "gradleImport": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "cause": {
+                  "enum": [
+                    "BUILD_FAILED",
+                    "PARTIAL_MODEL",
+                    "ROOT_MODULE_MISSING",
+                    "NETWORK_UNREACHABLE",
+                    "TLS_REJECTED",
+                    "IMPORT_EXCEPTION"
+                  ]
+                },
+                "log": { "type": "string", "minLength": 1 },
+                "location": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "file": { "type": "string", "minLength": 1 },
+                    "line": { "type": "integer", "minimum": 1 }
+                  },
+                  "required": ["file", "line"]
+                },
+                "message": { "type": "string", "maxLength": 240 }
+              },
+              "required": ["cause", "log"]
             }
           },
+          "if": { "required": ["gradleImport"] },
+          "then": { "properties": { "reason": { "const": "EFFECT_FAILED" } } },
           "required": [
             "type",
             "requestId",

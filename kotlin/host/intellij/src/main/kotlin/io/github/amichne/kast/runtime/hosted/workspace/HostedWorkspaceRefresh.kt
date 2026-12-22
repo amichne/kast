@@ -84,6 +84,7 @@ internal class HostedWorkspaceRefresh(
                                 WorkspaceRefreshFailure.DEADLINE_EXCEEDED -> HostedVfsRefreshOutcome.DEADLINE_EXCEEDED
                                 else -> HostedVfsRefreshOutcome.FAILED
                             }
+                        is WorkspaceRefreshStatus.ImportFailed,
                         is WorkspaceRefreshStatus.Rejected -> HostedVfsRefreshOutcome.FAILED
                         is WorkspaceRefreshStatus.Pending -> error("Only terminal refresh outcomes reach a waiter")
                     }
@@ -190,6 +191,12 @@ internal class HostedWorkspaceRefresh(
                                 WorkspaceRefreshFailure.DEADLINE_EXCEEDED -> PublicFailure.DEADLINE_EXCEEDED
                             },
                             service.deadlineTiming(id.value),
+                        )
+                    is WorkspaceRefreshStatus.ImportFailed ->
+                        WorkspaceRefreshResult.Failed(
+                            raw,
+                            PublicFailure.EFFECT_FAILED,
+                            gradleImport = status.rejection,
                         )
                     is WorkspaceRefreshStatus.Rejected ->
                         WorkspaceRefreshResult.Rejected(

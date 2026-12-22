@@ -12,12 +12,17 @@ import io.github.amichne.kast.appserver.runtime.WorkspacePreparationFailure
 import io.github.amichne.kast.distribution.contract.WorkspaceConfigurationConflict
 import io.github.amichne.kast.distribution.contract.configuration.ConfigurationSource
 import io.github.amichne.kast.distribution.managed.CanonicalRootFailure
+import io.github.amichne.kast.protocol.contract.GradleImportFailureCause
+import io.github.amichne.kast.protocol.contract.GradleImportFailureLocation
+import io.github.amichne.kast.protocol.contract.GradleImportRejection
 import io.github.amichne.kast.protocol.contract.GradleJvmRejection
 import io.github.amichne.kast.protocol.contract.GradleJvmRejectionReason
 import io.github.amichne.kast.protocol.contract.GradleJvmSource
 import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -78,13 +83,81 @@ class ManagedPreparationRejectionTest {
 
     @Test
     fun `unrelated and legacy failures gain no JVM evidence or advice`() {
-        for (reason in listOf(IdeLifecycleFailure.IMPORT_FAILED, IdeLifecycleFailure.GRADLE_JVM_UNAVAILABLE)) {
+        for (reason in listOf(IdeLifecycleFailure.TRUST_REQUIRED, IdeLifecycleFailure.GRADLE_JVM_UNAVAILABLE)) {
             val encoded = rejection(WorkspaceDemandCause.Lifecycle(reason))
             val failure = LegacyFailure("WORKSPACE", "request", LegacyCause("LIFECYCLE", reason.name))
             val expected = LegacyRejection("REJECTED", "MANAGED_PREPARATION", failure)
             assertEquals(expected, Json.decodeFromString<LegacyRejection>(encoded))
         }
     }
+
+    @Serializable private data class ExpectedLocation(val file: String, val line: Int)
+
+    @Serializable
+    private data class ExpectedImport(
+        val cause: String,
+        val log: String,
+        val location: ExpectedLocation? = null,
+        val message: String? = null,
+    )
+
+    @Serializable
+    private data class ImportCause(
+        val type: String,
+        val reason: String,
+        @kotlinx.serialization.SerialName("gradle_import") val gradleImport: ExpectedImport,
+    )
+
+    @Serializable private data class ImportFailure(val type: String, val id: String, val cause: ImportCause)
+
+    @Serializable
+    private data class ImportRejection(
+        val status: String,
+        val boundary: String,
+        val failure: ImportFailure,
+        val recovery: String,
+    )
+
+    @Test
+    fun `an import failure prints the Gradle cause the log path and a next action for every cause`() {
+        val actions =
+            GradleImportFailureCause.entries.map { cause ->
+                val printed =
+                    Json.decodeFromString<ImportRejection>(
+                        importRejection(GradleImportRejection(cause, LOG, null, "why"))
+                    )
+                val expected =
+                    ImportCause("LIFECYCLE", "IMPORT_FAILED", ExpectedImport(cause.name, LOG, message = "why"))
+                assertEquals(ImportFailure("WORKSPACE", "request", expected), printed.failure)
+                printed.recovery
+            }
+        assertEquals(actions.size, actions.toSet().size)
+        val located =
+            GradleImportRejection(
+                GradleImportFailureCause.BUILD_FAILED,
+                LOG,
+                GradleImportFailureLocation("app/build.gradle.kts", 6),
+            )
+        val printed = Json.decodeFromString<ImportRejection>(importRejection(located))
+        assertEquals(ExpectedLocation("app/build.gradle.kts", 6), printed.failure.cause.gradleImport.location)
+        assertTrue(printed.recovery.contains("app/build.gradle.kts:6"))
+    }
+
+    @Test
+    fun `an unexplained import and a missing wrapper still name a next action`() {
+        val expected =
+            mapOf(
+                IdeLifecycleFailure.IMPORT_FAILED to "idea.log",
+                IdeLifecycleFailure.GRADLE_DISTRIBUTION_UNAVAILABLE to "gradle-wrapper.properties",
+            )
+        for ((reason, action) in expected) {
+            val printed = Json.parseToJsonElement(rejection(WorkspaceDemandCause.Lifecycle(reason))).jsonObject
+            assertTrue(printed.getValue("recovery").jsonPrimitive.content.contains(action))
+        }
+    }
+
+    private fun importRejection(rejection: GradleImportRejection) =
+        rejection(WorkspaceDemandCause.Lifecycle(IdeLifecycleFailure.IMPORT_FAILED, gradleImport = rejection))
 
     @Test
     fun `every preparation failure prints SCREAMING discriminators and snake fields`() {
@@ -159,4 +232,8 @@ class ManagedPreparationRejectionTest {
 
     private fun rejection(cause: WorkspaceDemandCause) =
         managedPreparationRejected(DaemonOperationFailure.Workspace("request", cause)).document.value
+
+    private companion object {
+        const val LOG = "/state/log/idea.log"
+    }
 }

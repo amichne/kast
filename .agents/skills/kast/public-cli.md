@@ -349,8 +349,8 @@ A projected answer retains the original exit status. For exit 4, check the [caus
 | Code | Meaning | Action |
 | --- | --- | --- |
 | `GRADLE_DISTRIBUTION_UNAVAILABLE` | No usable `gradle/wrapper/gradle-wrapper.properties` | Tell the user. Do not create a wrapper unless asked. |
-| `GRADLE_JVM_UNAVAILABLE` | The Host could not select a JDK for Gradle | Report `.document.failure.cause.gradleJvm.reason` and the setting or action in `.document.recovery`. |
-| `IMPORT_FAILED` | Gradle import failed | Report it. Do not repeat preparation until the build changes. |
+| `GRADLE_JVM_UNAVAILABLE` | The Host could not select a JDK for Gradle | Report `.document.failure.cause.gradle_jvm.reason` and the setting or action in `.document.recovery`. |
+| `IMPORT_FAILED` | Gradle import failed | Report `cause`, `message`, `location` and `log` from `.document.failure.cause.gradle_import`, and the action in `.document.recovery`. Do not repeat preparation until the build changes. |
 | `UNLINKED_BUILD` | The Host does not own the Gradle link | This can follow a failed first import. Report the earlier cause. |
 | `BUSY` from `kast stop` | A request or a workspace preparation runs in that workspace. A preparation continues after the request that started it is cancelled. It ends when it finishes, reaches its deadline, or the Host exits. | Wait for the running work to end, then run `kast stop` again. Do not kill the Host. |
 

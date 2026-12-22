@@ -167,6 +167,8 @@ class WorkspaceIndexCommandTest {
                         "mismatches.1.artifact" to "/a",
                         "mismatches.1.local" to "/b",
                     ) + storageFields("mismatches.0.artifact") + storageFields("mismatches.0.local"),
+                encoded(WorkspaceIndexImport.NotFound("/absent.zip")) to
+                    mapOf("type" to "NOT_FOUND", "input" to "/absent.zip"),
                 encoded(WorkspaceIndexImport.Busy) to mapOf("type" to "BUSY"),
                 encoded(WorkspaceIndexImport.Defective(IndexArtifactDefect.ENTRY_REJECTED)) to
                     mapOf("type" to "DEFECTIVE", "defect" to "ENTRY_REJECTED"),

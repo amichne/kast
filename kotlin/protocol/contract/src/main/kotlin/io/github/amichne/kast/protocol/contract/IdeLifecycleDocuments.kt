@@ -225,6 +225,8 @@ sealed interface IdeLifecycleResult : OperationResult {
         val exchange: IdeLifecycleExchangeFailure? = null,
         @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
         val gradleJvm: GradleJvmRejection? = null,
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val gradleImport: GradleImportRejection? = null,
     ) : IdeLifecycleResult, IdeLifecycleRejection
 }
 

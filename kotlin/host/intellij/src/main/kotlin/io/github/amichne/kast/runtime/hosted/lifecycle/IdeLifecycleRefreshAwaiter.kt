@@ -47,7 +47,11 @@ private fun refreshResult(
             IdeLifecycleResult.Synced(target)
         }
         is WorkspaceRefreshResult.Failed ->
-            IdeLifecycleResult.Blocked(terminal.reason.lifecycleFailure(), terminal.preparation)
+            IdeLifecycleResult.Blocked(
+                terminal.reason.lifecycleFailure(),
+                terminal.preparation,
+                gradleImport = terminal.gradleImport,
+            )
         is WorkspaceRefreshResult.Rejected ->
             IdeLifecycleResult.Blocked(terminal.reason.lifecycleFailure(), gradleJvm = terminal.gradleJvm)
         else -> IdeLifecycleResult.Blocked(IdeLifecycleFailure.IMPORT_FAILED)

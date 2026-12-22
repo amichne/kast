@@ -3,6 +3,9 @@ package io.github.amichne.kast.runtime.hosted
 import com.networknt.schema.InputFormat
 import com.networknt.schema.SchemaRegistry
 import com.networknt.schema.SpecificationVersion
+import io.github.amichne.kast.protocol.contract.GradleImportFailureCause
+import io.github.amichne.kast.protocol.contract.GradleImportFailureLocation
+import io.github.amichne.kast.protocol.contract.GradleImportRejection
 import io.github.amichne.kast.protocol.contract.GradleJvmRejection
 import io.github.amichne.kast.protocol.contract.GradleJvmRejectionReason
 import io.github.amichne.kast.protocol.contract.GradleJvmSource
@@ -64,6 +67,20 @@ class HostedWorkspaceRefreshSchemaTest {
             val response = WorkspaceRefreshResponse("/fixture", "00000000-0000-0000-0000-000000000001", result)
             val errors = schema.validate(Json.encodeToString(response), InputFormat.JSON)
             assertTrue(errors.isEmpty() == (reason == WorkspaceRefreshFailure.GRADLE_JVM_UNAVAILABLE), reason.name)
+        }
+    }
+
+    @Test
+    fun `import evidence belongs only to the failed effect`() {
+        for (cause in GradleImportFailureCause.entries) {
+            val details =
+                GradleImportRejection(cause, "/log/idea.log", GradleImportFailureLocation("build.gradle.kts", 3), "why")
+            for (reason in WorkspaceRefreshFailure.entries) {
+                val result = WorkspaceRefreshResult.Failed("fixture-request", reason, gradleImport = details)
+                val response = WorkspaceRefreshResponse("/fixture", "00000000-0000-0000-0000-000000000001", result)
+                val errors = schema.validate(Json.encodeToString(response), InputFormat.JSON)
+                assertTrue(errors.isEmpty() == (reason == WorkspaceRefreshFailure.EFFECT_FAILED), "$cause $reason")
+            }
         }
     }
 
