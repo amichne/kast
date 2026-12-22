@@ -2,6 +2,7 @@ package io.github.amichne.kast.cli.publicshell
 
 import io.github.amichne.kast.cli.rpc.ToolRpcReply
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.CompletenessGap
 import io.github.amichne.kast.protocol.contract.ImpactWitnessSectionDocument
 import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetsDocument
 import io.github.amichne.kast.protocol.contract.QueryImpactFlowDocument
@@ -234,7 +235,7 @@ private fun frontiers(rows: List<ImpactFindingRow>): List<ImpactFrontierCount> =
 private fun CallersListing<*>.seedListing(): ImpactSeedListing =
     when (this) {
         is CallersListing.Complete -> ImpactSeedListing.COMPLETE
-        is CallersListing.Incomplete -> ImpactSeedListing.of(gap)
+        is CallersListing.Incomplete -> ImpactSeedListing.of(ReportCompleteness.of(gap, read.gaps()))
     }
 
 /** What a callers row says about the value its call produces. A row cannot name a seed and a reason for none. */

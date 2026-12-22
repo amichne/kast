@@ -3,9 +3,12 @@
 package io.github.amichne.kast.appserver
 
 import io.github.amichne.kast.appserver.ide.WorkspaceLifecycleClient
+import io.github.amichne.kast.appserver.runtime.WorkspaceDemandCause
+import io.github.amichne.kast.appserver.runtime.WorkspaceDemandFailure
 import io.github.amichne.kast.appserver.runtime.WorkspacePreparationActivity
 import io.github.amichne.kast.appserver.runtime.WorkspacePreparationActivityOutcome
 import io.github.amichne.kast.appserver.runtime.WorkspacePreparationFailure
+import io.github.amichne.kast.appserver.runtime.WorkspacePreparationId
 import io.github.amichne.kast.appserver.runtime.WorkspacePreparationObserver
 import io.github.amichne.kast.appserver.runtime.WorkspacePreparations
 import io.github.amichne.kast.distribution.managed.canonicalRootFixture
@@ -24,6 +27,18 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
 
 class DirectWorkspaceOperationClientTest {
+    @Test
+    fun `a failed preparation names its canonical identifier, not the Kotlin wrapper around it`() {
+        val raw = "00000000-0000-0000-0000-000000000004"
+        val id = requireNotNull(WorkspacePreparationId.admit(raw))
+        val cause = WorkspaceDemandCause.HostChanged
+
+        assertEquals(
+            DaemonOperationFailure.Workspace(raw, cause),
+            WorkspaceDemandFailure.Operation(id, canonicalRootFixture(Path.of("/workspace")), cause).daemonFailure(),
+        )
+    }
+
     @Test
     fun `health preparation waits for the single native operation and preserves a blocked reason`() = runTest {
         val root = canonicalRootFixture(Path.of("/workspace"))

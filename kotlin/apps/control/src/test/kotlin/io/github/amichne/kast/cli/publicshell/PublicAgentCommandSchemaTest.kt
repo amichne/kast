@@ -4,11 +4,13 @@ import com.networknt.schema.InputFormat
 import com.networknt.schema.SchemaRegistry
 import com.networknt.schema.SpecificationVersion
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.CompletenessGap
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -110,6 +112,14 @@ class PublicAgentCommandSchemaTest {
         }
         val accepted = oldJson.encodeToString(OldCheck.serializer(), OldCheck(complete))
         assertTrue(errors(PublicAgentCommand.CHECK, accepted).isEmpty(), accepted)
+    }
+
+    @Test
+    fun `the published gaps are the gaps of every answer, in their one order`() {
+        val schema = Json.parseToJsonElement(resource("agent-commands.schema.json")).jsonObject
+        val published = schema.getValue("\$defs").jsonObject.getValue("Gap").jsonObject.getValue("enum").jsonArray
+
+        assertEquals(CompletenessGap.entries.map { it.name }, published.map { it.jsonPrimitive.content })
     }
 
     private fun resource(name: String) = checkNotNull(javaClass.getResource("/$name")).readText()

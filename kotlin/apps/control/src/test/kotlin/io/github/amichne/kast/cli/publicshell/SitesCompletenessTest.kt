@@ -1,5 +1,6 @@
 package io.github.amichne.kast.cli.publicshell
 
+import io.github.amichne.kast.protocol.contract.CompletenessGap
 import io.github.amichne.kast.protocol.contract.QueryProofModelDocument
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -51,5 +52,13 @@ class SitesCompletenessTest {
 
         assertEquals(CompletenessState.PARTIAL, summary.state)
         assertEquals(listOf(CompletenessGap.FAILURES, CompletenessGap.OMISSIONS), summary.gaps)
+    }
+
+    @Test
+    fun `a report names its gaps once and in declaration order, whatever order it collects them in`() {
+        val completeness =
+            ReportCompleteness.of(CompletenessGap.entries.reversed() + CompletenessGap.entries)
+
+        assertEquals(CompletenessGap.entries.toList(), completeness.gaps)
     }
 }

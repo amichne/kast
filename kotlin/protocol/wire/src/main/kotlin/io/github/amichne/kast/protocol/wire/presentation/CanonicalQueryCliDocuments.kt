@@ -5,9 +5,11 @@ package io.github.amichne.kast.protocol.wire.presentation
 import io.github.amichne.kast.kernel.EvidenceBasis
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.CompletenessGap
 import io.github.amichne.kast.protocol.contract.ExecutionBudgetPresence
 import io.github.amichne.kast.protocol.contract.ImpactPresentationFailureDocument
 import io.github.amichne.kast.protocol.contract.PresentedLiveBasis
+import io.github.amichne.kast.protocol.contract.QueryEvidenceWindowKind
 import io.github.amichne.kast.protocol.contract.QueryItemFailureDocument
 import io.github.amichne.kast.protocol.contract.QueryReferenceDocument
 import io.github.amichne.kast.protocol.contract.QueryRelationOmissionDocument
@@ -20,8 +22,10 @@ import io.github.amichne.kast.protocol.contract.QueryRunRejection
 import io.github.amichne.kast.protocol.contract.QueryRunResult
 import io.github.amichne.kast.protocol.contract.ReadRecoveryAction
 import io.github.amichne.kast.protocol.contract.budgetPresence
+import io.github.amichne.kast.protocol.contract.canonicalGaps
 import io.github.amichne.kast.protocol.contract.continuationToken
 import io.github.amichne.kast.protocol.contract.originalEvidenceSummaryDocument
+import io.github.amichne.kast.protocol.contract.pageGaps
 import io.github.amichne.kast.protocol.contract.reason
 import io.github.amichne.kast.protocol.contract.recoveryAction
 import io.github.amichne.kast.protocol.contract.terminalReason
@@ -176,6 +180,18 @@ private fun projectComplete(result: QueryRunResult, live: LiveReadCliEvidence?):
         )
     )
 
+/** The gaps of a partial page, from the same facts and in the same order as every other answer. */
+private fun QueryRunResult.partialGaps(): List<CompletenessGap> =
+    (pageGaps(
+            exhaustive = false,
+            failures = originalEvidenceSummaryDocument?.failureCount?.value,
+            omissions = originalEvidenceSummaryDocument?.omissionCount?.value,
+            evidenceComplete =
+                (evidenceWindow?.type ?: QueryEvidenceWindowKind.FINAL) == QueryEvidenceWindowKind.FINAL &&
+                    deferredEvidence.values.isEmpty(),
+        ) + CompletenessGap.PARTIAL_REPLY)
+        .canonicalGaps()
+
 private fun projectQualified(
     result: QueryRunResult,
     qualification: QueryRunQualification,
@@ -192,7 +208,7 @@ private fun projectQualified(
             impactAccounting = result.impactAccounting,
             operation = QueryCliOperation.RUN,
             status = QueryQualifiedCliStatus.PARTIAL,
-            completeness = QueryPartialCompletenessCliDocument(gaps = qualification.limitations),
+            completeness = QueryPartialCompletenessCliDocument(gaps = result.partialGaps()),
             items = result.items.values.map(QueryResultItemDocument::toCliDocument),
             originalItems = result.items.values,
             presentationOutput = result.presentationOutput,

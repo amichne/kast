@@ -224,13 +224,13 @@ EVIDENCE_PAGE='[(.document.evidence_window.type // "FINAL") + " " + ((.document.
   + " " + ((.document.deferred_evidence // []) | length | tostring), null]'
 EVIDENCE='((.document.evidence_window.type // "FINAL") == "FINAL") and ((.document.deferred_evidence // []) | length == 0)'
 # The completeness summary of the first page. Each gap is a reason that the page does not prove every row; an unknown
-# count is a gap, as a nonzero count is. The state is complete exactly when no gap remains. EVIDENCE_INCOMPLETE is
-# the last gap, so that a later evidence read can settle it at the end of the summary.
-COMPLETENESS="(([] + (if .type != \"COMPLETE\" or .document.status != \"COMPLETE\" then [\"PARTIAL_REPLY\"] else [] end)
-  + (if .document.coverage.exhaustive != true then [\"NOT_EXHAUSTIVE\"] else [] end)
+# count is a gap, as a nonzero count is. The state is complete exactly when no gap remains. Every answer names its gaps in
+# one order: NOT_EXHAUSTIVE, FAILURES, OMISSIONS, EVIDENCE_INCOMPLETE, PARTIAL_REPLY.
+COMPLETENESS="(([] + (if .document.coverage.exhaustive != true then [\"NOT_EXHAUSTIVE\"] else [] end)
   + (if .document.original_evidence_summary.failure_count != 0 then [\"FAILURES\"] else [] end)
   + (if .document.original_evidence_summary.omission_count != 0 then [\"OMISSIONS\"] else [] end)
-  + (if ($EVIDENCE) then [] else [\"EVIDENCE_INCOMPLETE\"] end)) as \$gaps
+  + (if ($EVIDENCE) then [] else [\"EVIDENCE_INCOMPLETE\"] end)
+  + (if .type != \"COMPLETE\" or .document.status != \"COMPLETE\" then [\"PARTIAL_REPLY\"] else [] end)) as \$gaps
   | {state: (if (\$gaps | length) == 0 then \"COMPLETE\" else \"PARTIAL\" end),
   failures: .document.original_evidence_summary.failure_count,
   omissions: .document.original_evidence_summary.omission_count,
@@ -272,18 +272,26 @@ completeness_of() {
     printf '%s' "$1" | sed -n -e 's/^{"completeness"://' -e 's/^\({.*,"gaps":\[[A-Z_",]*\]}\),.*$/\1/p'
 }
 
+# Succeed when the summary $1 names the EVIDENCE_INCOMPLETE gap. Only PARTIAL_REPLY can follow it.
+evidence_open() {
+    case "$1" in *'"EVIDENCE_INCOMPLETE"]}'|*'"EVIDENCE_INCOMPLETE","PARTIAL_REPLY"]}') return 0 ;; esac
+    return 1
+}
+
 # The summary $1 without its EVIDENCE_INCOMPLETE gap. With no gap left, the state becomes complete.
 evidence_settled() {
-    printf '%s' "$1" | sed -e 's/,"EVIDENCE_INCOMPLETE"\]}$/]}/' -e 's/\["EVIDENCE_INCOMPLETE"\]}$/[]}/' \
+    printf '%s' "$1" | sed -e 's/,"EVIDENCE_INCOMPLETE"\([A-Z_",]*\]}\)$/\1/' \
+        -e 's/\["EVIDENCE_INCOMPLETE",\{0,1\}\([A-Z_",]*\]}\)$/[\1/' \
         -e 's/^{"state":"PARTIAL",\(.*,"gaps":\[\]}\)$/{"state":"COMPLETE",\1/'
 }
 
-# The summary $1 with an EVIDENCE_INCOMPLETE gap, which is the last gap. The state becomes partial.
+# The summary $1 with an EVIDENCE_INCOMPLETE gap in its place in the gap order. The state becomes partial.
 evidence_unsettled() {
+    if evidence_open "$1"; then printf '%s' "$1"; return; fi
     case "$1" in
-        *'"EVIDENCE_INCOMPLETE"]}') printf '%s' "$1" ;;
         *'"gaps":[]}') printf '%s' "$1" | sed -e 's/"gaps":\[\]}$/"gaps":["EVIDENCE_INCOMPLETE"]}/' \
             -e 's/^{"state":"COMPLETE",/{"state":"PARTIAL",/' ;;
+        *'"PARTIAL_REPLY"]}') printf '%s' "$1" | sed 's/"PARTIAL_REPLY"\]}$/"EVIDENCE_INCOMPLETE","PARTIAL_REPLY"]}/' ;;
         *) printf '%s' "$1" | sed 's/"\]}$/","EVIDENCE_INCOMPLETE"]}/' ;;
     esac
 }
@@ -449,7 +457,7 @@ read_page() {
 settled_completeness() {
     completeness=$1 ref=$2
     shift 2
-    case "$completeness" in *'"EVIDENCE_INCOMPLETE"]}') ;; *) printf '%s' "$completeness"; return 0 ;; esac
+    evidence_open "$completeness" || { printf '%s' "$completeness"; return 0; }
     if [ "$ref" = "none" ]; then printf '%s' "$completeness"; return 0; fi
     rows=$(printf '%s' "$completeness" | sed -n 's/^.*"total":\([0-9][0-9]*\),.*$/\1/p')
     [ -n "$rows" ] || refuse PAGE_UNREADABLE
@@ -523,7 +531,7 @@ cmd_collect() {
     if [ "$query_status" -ne 0 ]; then
         partial_exit "$query_status" || pass_through "$first" "$query_status"
         case "$first" in
-            '["'*'",{"state":"PARTIAL",'*'"gaps":["PARTIAL_REPLY"'*) PARTIAL_PAGES=accept ;;
+            '["'*'",{"state":"PARTIAL",'*'"PARTIAL_REPLY"]},'*) PARTIAL_PAGES=accept ;;
             *) pass_through "$first" "$query_status" ;;
         esac
     fi
@@ -962,8 +970,8 @@ cmd_implementations() {
 
 # The diagnostic check as the one agent shape: the completeness of the check, then its findings and the files it read.
 # A reply that is not complete, or coverage that Kast marks not exhaustive, is a gap. A rejection passes as $REJECTED.
-CHECK='([] + (if .type != "COMPLETE" or .document.status != "COMPLETE" then ["PARTIAL_REPLY"] else [] end)
-  + (if .document.coverage.exhaustive == false then ["NOT_EXHAUSTIVE"] else [] end)) as $gaps
+CHECK='([] + (if .document.coverage.exhaustive == false then ["NOT_EXHAUSTIVE"] else [] end)
+  + (if .type != "COMPLETE" or .document.status != "COMPLETE" then ["PARTIAL_REPLY"] else [] end)) as $gaps
   | {completeness: {state: (if ($gaps | length) == 0 then "COMPLETE" else "PARTIAL" end), gaps: $gaps},
     diagnostics: .document.diagnostics, coverage: .document.coverage}
   + (if .document.qualification then {qualification: .document.qualification} else {} end)
@@ -1067,14 +1075,13 @@ summary_gaps() {
     printf '%s' "$1" | sed -n 's/^.*"gaps":\[\([A-Z_",]*\)\]}$/\1/p' | tr -d '"' | tr ',' ' '
 }
 
-# The one completeness object {state, gaps} of the space-separated gap tokens $1, each named once in its first place.
+# The one completeness object {state, gaps} of the space-separated gap tokens $1, each named once in the gap order.
 # The state is complete exactly when no gap remains.
 completeness_object() {
-    _co_seen="" _co_gaps=""
-    for _co_gap in $1; do
-        case " $_co_seen " in
-            *" $_co_gap "*) ;;
-            *) _co_seen="$_co_seen $_co_gap" _co_gaps="${_co_gaps:+$_co_gaps,}\"$_co_gap\"" ;;
+    _co_named=" $(printf '%s' "$1" | tr '\n' ' ') " _co_gaps=""
+    for _co_gap in NOT_EXHAUSTIVE FAILURES OMISSIONS EVIDENCE_INCOMPLETE PARTIAL_REPLY; do
+        case "$_co_named" in
+            *" $_co_gap "*) _co_gaps="${_co_gaps:+$_co_gaps,}\"$_co_gap\"" ;;
         esac
     done
     if [ -z "$_co_gaps" ]; then printf '{"state":"COMPLETE","gaps":[]}'
@@ -2541,7 +2548,7 @@ function site_owner(site) {
 
 # A declaration may have only callable references. Count both lists before printing either one.
 function use_counts(sites, references,    counts) {
-    counts = plural(C[sites], "site", "sites")
+    counts = plural(C[sites], "use", "uses")
     if (references && C[references])
         counts = counts " and " plural(C[references], "callable reference", "callable references")
     return counts
@@ -2590,7 +2597,7 @@ function left_out(root) {
 
 function dispatched(root,    by_list, targets, excluded, sites, references, i, t, site) {
     by_list = get(root, "completeness_by_list")
-    print "Dispatch sites of " str(root, "subject") ": " completeness_words(get(root, "completeness")) "."
+    print "Dispatch uses of " str(root, "subject") ": " completeness_words(get(root, "completeness")) "."
     if (str(get(root, "completeness"), "state") != "COMPLETE")
         print "  supers " completeness_words(get(by_list, "supers")) "; overrides " completeness_words(get(by_list, "overrides")) \
             "; uses " completeness_words(get(by_list, "uses"))

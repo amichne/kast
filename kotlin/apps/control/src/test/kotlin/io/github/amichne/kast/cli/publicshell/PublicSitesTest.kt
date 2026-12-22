@@ -9,6 +9,7 @@ import io.github.amichne.kast.cli.rpc.fixtureValue
 import io.github.amichne.kast.cli.rpc.lastRows
 import io.github.amichne.kast.cli.rpc.recipeResult
 import io.github.amichne.kast.cli.rpc.retained
+import io.github.amichne.kast.protocol.contract.CompletenessGap
 import io.github.amichne.kast.protocol.contract.QueryResultCursor
 import io.github.amichne.kast.protocol.contract.RelationReferenceContextDocument
 import kotlinx.serialization.json.Json

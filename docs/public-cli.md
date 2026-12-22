@@ -249,7 +249,7 @@ A seed is a call expression, so its value flow does not depend on a complete `ca
 A qualified `callers` page, and a `COMPLETION_UNPROVEN` rejection that retains its proven rows, still supply seeds.
 `--seed N` then numbers only the seeds of the proven rows.
 Each report names the listing in `seed_listing`: its `completeness`, as the `callers` command states it, such as
-`{"state":"PARTIAL","gaps":["PARTIAL_REPLY"],"cause":"CALLBACK_GRAPH_UNPROVEN"}`, and for a partial listing an
+`{"state":"PARTIAL","gaps":["NOT_EXHAUSTIVE","PARTIAL_REPLY"],"cause":"CALLBACK_GRAPH_UNPROVEN"}`, and for a partial listing an
 `instruction`.
 An incomplete listing does not change the exit status of the run.
 `--flow` takes `kotlin-forward-v1`, the default, or `kotlin-java-forward-v2`.
@@ -316,10 +316,12 @@ The read then runs and keeps the confirmed rows of the answer.
 A raw `kast query` returns them on a normal page with `status` `PARTIAL`, as in this example:
 
 ```json
-{"status":"PARTIAL","completeness":{"state":"PARTIAL","gaps":["STATIC_MODEL_UNPROVEN"],"absence":"NOT_PROVEN"},"items":[...]}
+{"status":"PARTIAL","completeness":{"state":"PARTIAL","gaps":["NOT_EXHAUSTIVE","OMISSIONS","PARTIAL_REPLY"],"absence":"NOT_PROVEN"},"qualification":{"limitations":["RELATION_INCOMPLETE","STATIC_MODEL_UNPROVEN"],...},"items":[...]}
 ```
 
-Each gap names one limitation of the answer. `static-model-unproven` means that Kast did not prove the completion.
+`gaps` uses the same five values, in the same order, as every other answer.
+`qualification.limitations` names the exact limits of this query. `STATIC_MODEL_UNPROVEN` means that Kast did not prove
+the completion.
 `interpretation` then has the type `POLICY_REJECTED_EVIDENCE` and names the cause.
 The other commands report the answer as partial with its gaps.
 Every partial answer exits 10.

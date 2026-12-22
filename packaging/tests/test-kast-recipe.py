@@ -41,6 +41,20 @@ AGENT_OUTPUTS = {"find": "find", "callers": "callers", "callees": "callees", "im
 AGENT_STATUSES = (0, 2, 10, 64)
 
 
+def unordered_gaps(document: object) -> list[object]:
+    """Each `gaps` list in DOCUMENT that does not have the published order of the gaps."""
+    order = AGENT_SCHEMA["$defs"]["Gap"]["enum"]
+    if isinstance(document, list):
+        return [found for value in document for found in unordered_gaps(value)]
+    if not isinstance(document, dict):
+        return []
+    found = [entry for value in document.values() for entry in unordered_gaps(value)]
+    gaps = document.get("gaps")
+    if isinstance(gaps, list) and gaps != [gap for gap in order if gap in gaps]:
+        found.append(gaps)
+    return found
+
+
 def agent_output_validator(command: str) -> Draft202012Validator:
     """The validator of COMMAND's JSON, from the schema that `kast describe COMMAND --section output` prints."""
     return Draft202012Validator({**AGENT_SCHEMA, "$ref": f"#/$defs/{AGENT_OUTPUTS[command]}Output"})
@@ -189,6 +203,7 @@ class KastRecipeCase(unittest.TestCase):
                 continue
             errors = sorted(validator.iter_errors(document), key=lambda error: list(error.path))
             self.assertEqual([], [f"{list(error.path)}: {error.message}" for error in errors], line[:2000])
+            self.assertEqual([], unordered_gaps(document), line[:2000])
 
     def run_recipe(
         self, plan: list[dict], *arguments: str, text: bool = False, stdin: str | None = None,
@@ -567,14 +582,14 @@ class CallerCollectTest(KastRecipeCase):
         projected = json.loads(result.stdout)
         completeness = projected["completeness"]
         self.assert_basis(projected, "qualifiedOccurrence")
-        self.assertEqual(("PARTIAL", ["PARTIAL_REPLY", "NOT_EXHAUSTIVE", "EVIDENCE_INCOMPLETE"]),
+        self.assertEqual(("PARTIAL", ["NOT_EXHAUSTIVE", "EVIDENCE_INCOMPLETE", "PARTIAL_REPLY"]),
                          (completeness["state"], completeness["gaps"]))
         edge = projected["items"][0]["relation"]
         self.assertEqual(self.attribution("callback-invoker"), edge["attribution"])
         self.assertEqual(canonical("qualifiedOccurrence")["items"][0]["relation"]["occurrence"], edge["occurrence"])
         result, _ = self.run_recipe(plan, *args, text=True)
         self.assertEqual(10, result.returncode)
-        self.assertIn("Completeness: not complete: partial reply, not exhaustive, evidence incomplete", result.stdout)
+        self.assertIn("Completeness: not complete: not exhaustive, evidence incomplete, partial reply", result.stdout)
         self.assertIn("CALLBACK_INVOKER (workspace rule acme-steps / steps.step)", result.stdout)
 
     def test_deferred_rows_keep_their_detail_selector_and_leave_evidence_incomplete(self) -> None:
@@ -687,7 +702,7 @@ class CallSitesTest(KastRecipeCase):
                          (listed["uses"], listed["callable_reference_sites"], listed["callable_references"]))
         result, _ = self.run_recipe([dict(reply)], "uses", "--ref", "exact:v5:A", text=True)
         self.assertEqual(0, result.returncode, result.stderr)
-        self.assertEqual(["Uses: complete; 4 stored-lambda calls left out, 1 site and 1 callable reference:", "- a.kt: 2",
+        self.assertEqual(["Uses: complete; 4 stored-lambda calls left out, 1 use and 1 callable reference:", "- a.kt: 2",
                           "Callable references to check on a signature change:", "- a.kt: 5",
                           "Left out: 0 documentation links, 0 imports, 0 labels."], result.stdout.splitlines())
 
@@ -697,7 +712,7 @@ class CallSitesTest(KastRecipeCase):
                                    site("b.kt", 7, "second(::call)", 7, "CALLABLE_REFERENCE")])
         result, _ = self.run_recipe([reply], "uses", "--ref", "exact:v5:A", text=True)
         self.assertEqual(0, result.returncode, result.stderr)
-        self.assertEqual(["Uses: complete; 4 stored-lambda calls left out, 0 sites and 2 callable references.",
+        self.assertEqual(["Uses: complete; 4 stored-lambda calls left out, 0 uses and 2 callable references.",
                           "Callable references to check on a signature change:", "- a.kt: 5", "- b.kt: 7",
                           "Left out: 0 documentation links, 0 imports, 0 labels."], result.stdout.splitlines())
 
@@ -750,7 +765,7 @@ class CallSitesTest(KastRecipeCase):
         result, _ = self.run_recipe([dict(reply)], "uses", "--ref", "exact:v5:A", "--accepted-completeness=partial",
                                     text=True)
         self.assertEqual(10, result.returncode, result.stderr)
-        self.assertEqual("Uses: not complete: 1 omission, partial reply; 4 stored-lambda calls left out, 1 site:",
+        self.assertEqual("Uses: not complete: 1 omission, partial reply; 4 stored-lambda calls left out, 1 use:",
                          result.stdout.splitlines()[0])
 
     def test_an_accepted_completeness_outside_complete_and_partial_runs_no_query(self) -> None:
@@ -783,7 +798,7 @@ KNOWN_PARTIAL_REFUSAL = json.dumps({
 EMPTY_COMPLETENESS = '{"state":"COMPLETE","failures":0,"omissions":0,"total":0,"excluded_callback_calls":0,"gaps":[]}'
 PARTIAL_COMPLETENESS = (
     '{"state":"PARTIAL","failures":1,"omissions":0,"total":0,"excluded_callback_calls":0,'
-    '"gaps":["PARTIAL_REPLY","NOT_EXHAUSTIVE","FAILURES"]}'
+    '"gaps":["NOT_EXHAUSTIVE","FAILURES","PARTIAL_REPLY"]}'
 )
 
 
@@ -865,7 +880,7 @@ class DispatchSitesTest(KastRecipeCase):
         text, _ = self.run_recipe(self.plan(extra_sites=reference), "uses", "--dispatch", "--ref", "exact:v5:S",
                                   text=True)
         self.assertEqual(0, text.returncode, text.stderr)
-        self.assertIn("Uses, 2 sites and 1 callable reference:", text.stdout.splitlines())
+        self.assertIn("Uses, 2 uses and 1 callable reference:", text.stdout.splitlines())
         self.assertIn("- src/main/Use.kt: 2", text.stdout.splitlines())
 
     def test_package_flags_scope_each_hop_by_the_destination_package(self) -> None:
@@ -1822,7 +1837,7 @@ class FindTest(KastRecipeCase):
         rejected = {"prefix": ["query", "--name", "value"], "stdout": kast_rejection, "status": 1}
         for plan, reason, gaps in (([incomplete], "SELECTION_INCOMPLETE", ["NOT_EXHAUSTIVE"]),
                                    ([rejected], "COMPLETION_UNPROVEN:DISCOVERY_INCOMPLETE+SCOPE_PARTIAL",
-                                    ["PARTIAL_REPLY", "NOT_EXHAUSTIVE"])):
+                                    ["NOT_EXHAUSTIVE", "PARTIAL_REPLY"])):
             result, _ = self.run_recipe(plan, "find", "value")
             self.assertEqual(10, result.returncode, result.stderr)
             self.assertEqual(
@@ -2113,7 +2128,7 @@ class AffectedTest(KastRecipeCase):
             # Two removed declarations can share a name; the report then gives their reason once.
             {**gone, "name": "two", "base_line": 9, "completeness": partial("NOT_EXHAUSTIVE", reasons=[f"{still}:two"])},
         ]
-        report = affected_report(changed=[use], removed=removed, completeness=partial("OMISSIONS", "NOT_EXHAUSTIVE", reasons=[
+        report = affected_report(changed=[use], removed=removed, completeness=partial("NOT_EXHAUSTIVE", "OMISSIONS", reasons=[
             "REMOVED_CENSUS_UNVERIFIED:src/main/a.kt", f"{still}:one", "UNTRACKED_SOURCES", f"{limit}:one",
             f"USES_INCOMPLETE:{use['name']}:{use['file']}:INCOMPLETE/OMISSIONS", f"{still}:two",
             "REMOVED_CENSUS_UNVERIFIED:src/main/b.kt", "USES_INCOMPLETE:other:src/main/c.kt"]))
@@ -2312,7 +2327,7 @@ class TextReplyTest(KastRecipeCase):
         result, _ = self.run_recipe(plan, "uses", "--ref", "exact:v5:A", text=True)
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual(
-            "Uses: not complete: partial reply, not exhaustive, 1 failure, 1 site:\n"
+            "Uses: not complete: not exhaustive, 1 failure, partial reply, 1 use:\n"
             "- a.kt: 2\n"
             "Left out: 1 documentation link, 0 imports, 0 labels.\n",
             result.stdout,
@@ -2344,7 +2359,7 @@ class TextReplyTest(KastRecipeCase):
                                     "*.Fake*", text=True)
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual(
-            "Dispatch sites of demo.Store.save: complete.\n"
+            "Dispatch uses of demo.Store.save: complete.\n"
             "Targets:\n"
             "  - demo.Store.save (subject) in src/main/Store.kt\n"
             "  - demo.DiskStore.save (override) in src/main/Disk.kt\n"
@@ -2576,7 +2591,7 @@ class TextReplyTest(KastRecipeCase):
         self.assertEqual(0, result.returncode, result.stderr)
         lines = result.stdout.splitlines()
         self.assertEqual(LIVE_BASIS.rstrip("\n"), lines[1])
-        self.assertTrue(lines[2].startswith("Seed listing: not complete: partial reply (CALLBACK_GRAPH_UNPROVEN). Kast did not"),
+        self.assertTrue(lines[2].startswith("Seed listing: not complete: not exhaustive, partial reply (CALLBACK_GRAPH_UNPROVEN). Kast did not"),
                         lines)
 
 
@@ -2692,7 +2707,7 @@ class CallersTest(KastRecipeCase):
         result, _ = self.run_recipe(plan, "callers", "--ref", "exact:v5:A", text=True)
         self.assertEqual(10, result.returncode, result.stderr)
         lines = result.stdout.splitlines()
-        self.assertEqual("Callers: not complete: partial reply (CALLBACK_GRAPH_UNPROVEN), 1 proven caller.", lines[0])
+        self.assertEqual("Callers: not complete: not exhaustive, partial reply (CALLBACK_GRAPH_UNPROVEN), 1 proven caller.", lines[0])
         self.assertIn("  - Steps.kt:2 unproven (UNAVAILABLE: UNSUPPORTED_CALLBACK_SUPPLY)", lines)
         self.assertIn("Source uses in the same scope with no proven caller, 1 use (2 more are listed above)."
                       " Each names where the call text is, not who runs it:", lines)
@@ -2800,7 +2815,7 @@ class RelationVerbTest(KastRecipeCase):
                          (result.returncode, json.loads(result.stdout)["failure"]), result.stdout)
 
     def test_check_runs_the_diagnostic_check_and_keeps_its_status(self) -> None:
-        projected = {"completeness": {"state": "PARTIAL", "gaps": ["PARTIAL_REPLY", "NOT_EXHAUSTIVE"]},
+        projected = {"completeness": {"state": "PARTIAL", "gaps": ["NOT_EXHAUSTIVE", "PARTIAL_REPLY"]},
                      "diagnostics": [], "coverage": None}
         plan = [{"prefix": ["diagnostic", "check", "--path", "src/A.kt", "--max-diagnostics", "5", "--jq"],
                  "stdout": json.dumps(projected), "status": 10}]
@@ -2828,7 +2843,7 @@ class RelationVerbTest(KastRecipeCase):
                                               "qualification": {"known_diagnostic_count": 0},
                                               "analysis_kind": "IDE_FILE_DIAGNOSTICS",
                                               "coverage": {**coverage, "exhaustive": False}}},
-             {"completeness": {"state": "PARTIAL", "gaps": ["PARTIAL_REPLY", "NOT_EXHAUSTIVE"]}, "diagnostics": [],
+             {"completeness": {"state": "PARTIAL", "gaps": ["NOT_EXHAUSTIVE", "PARTIAL_REPLY"]}, "diagnostics": [],
               "coverage": {**coverage, "exhaustive": False}, "qualification": {"known_diagnostic_count": 0}}),
             (NO_KOTLIN_FILE, NO_KOTLIN_FILE),
         )
@@ -3100,7 +3115,7 @@ class WalkTest(KastRecipeCase):
         self.assertEqual(10, result.returncode, result.stderr)
         self.assertEqual([self.read(0), self.read(1, 0)], [json.loads(call["request"]) for call in calls[1:]])
         answer = json.loads(result.stdout)
-        self.assertEqual(("PARTIAL", ["PARTIAL_REPLY", "NOT_EXHAUSTIVE", "OMISSIONS"], 1),
+        self.assertEqual(("PARTIAL", ["NOT_EXHAUSTIVE", "OMISSIONS", "PARTIAL_REPLY"], 1),
                          (answer["completeness"]["state"], answer["completeness"]["gaps"],
                           answer["completeness"]["omissions"]))
         self.assertEqual({"cause": "OMITTED_EVIDENCE", "limitations": ["TRAVERSAL_INCOMPLETE"]}, answer["unproven"])
@@ -3114,8 +3129,8 @@ class WalkTest(KastRecipeCase):
                                     "--depth", "2", text=True)
         self.assertEqual(10, result.returncode, result.stderr)
         lines = result.stdout.splitlines()
-        self.assertEqual("Walk callers of demo.target through depth 2: not complete: partial reply, not exhaustive,"
-                         " 1 omission; 1 record.", lines[0])
+        self.assertEqual("Walk callers of demo.target through depth 2: not complete: not exhaustive, 1 omission,"
+                         " partial reply; 1 record.", lines[0])
         self.assertIn("Kast did not prove the walk complete: OMITTED_EVIDENCE (TRAVERSAL_INCOMPLETE)."
                       " Report these records as an incomplete answer.", lines)
         self.assertIn("Walk coverage of demo.target: TERMINAL_INCOMPLETE (ONE_HOP_INCOMPLETE; relation limitations"

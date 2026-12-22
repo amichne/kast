@@ -10,7 +10,6 @@ internal sealed interface VersionsOutcome {
     @SerialName("LISTED")
     data class Listed(
         val stable: String,
-        val main: List<MainBuildEntry>,
         val preview: List<ProductBuildEntry> = emptyList(),
     ) : VersionsOutcome
 
@@ -24,7 +23,7 @@ internal fun selectableBuilds(read: (String) -> ReleaseDocumentRead = ::readRele
             is SelectionAdmission.Rejected -> return VersionsOutcome.Rejected(result.reason)
         }
     return when (val catalog = captureMainCatalog(read)) {
-        is SelectionAdmission.Admitted -> VersionsOutcome.Listed(stable.value, emptyList(), catalog.value.products)
+        is SelectionAdmission.Admitted -> VersionsOutcome.Listed(stable.value, catalog.value.products)
         is SelectionAdmission.Rejected -> VersionsOutcome.Rejected(catalog.reason)
     }
 }

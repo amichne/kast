@@ -2,9 +2,11 @@ package io.github.amichne.kast.cli.publicshell
 
 import io.github.amichne.kast.cli.rpc.ToolRpcReply
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.CompletenessGap
 import io.github.amichne.kast.protocol.contract.QueryCallableReferences
 import io.github.amichne.kast.protocol.contract.QueryDeclaredEffectSetsDocument
 import io.github.amichne.kast.protocol.contract.QueryResultRetention
+import io.github.amichne.kast.protocol.contract.pageGaps
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.JsonObject
 
@@ -99,7 +101,7 @@ internal class CallersCollector(private val tool: SitesTool, private val files: 
             }
         return CallersOutcome.Reported(
             CallersReport.Incomplete(
-                completeness = ReportCompleteness.of(gap),
+                completeness = ReportCompleteness.of(gap, read.gaps()),
                 callers = placed.callers,
                 result = result,
                 proofModel = read.first.question.proofModel,
@@ -196,6 +198,15 @@ internal sealed interface CallersListing<Row> {
 
     data class Incomplete<Row>(override val read: RetainedRows<Row>, val gap: CallersGap) : CallersListing<Row>
 }
+
+/** The gaps that the coverage and the evidence of the listing leave beside the gap that stopped it. */
+internal fun RetainedRows<*>.gaps(): List<CompletenessGap> =
+    pageGaps(
+        exhaustive = first.coverage.exhaustive,
+        failures = first.evidenceSummary?.failureCount?.value,
+        omissions = first.evidenceSummary?.omissionCount?.value,
+        evidenceComplete = evidenceComplete,
+    )
 
 /**
  * Every proven row of one callers query. A qualified page or deferred evidence leaves the listing incomplete. A

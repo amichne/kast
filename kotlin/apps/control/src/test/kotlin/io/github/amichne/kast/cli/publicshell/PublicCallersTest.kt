@@ -12,6 +12,7 @@ import io.github.amichne.kast.cli.rpc.recipeResult
 import io.github.amichne.kast.cli.rpc.retained
 import io.github.amichne.kast.cli.rpc.withCallableReferences
 import io.github.amichne.kast.cli.rpc.withLocatedOmission
+import io.github.amichne.kast.protocol.contract.CompletenessGap
 import io.github.amichne.kast.protocol.contract.QueryCallableReferenceDocument
 import io.github.amichne.kast.protocol.contract.QueryCallableReferenceReasonDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackFlowCauseDocument
@@ -105,7 +106,10 @@ class PublicCallersTest {
 
         val report = assertInstanceOf(CallersReport.Incomplete::class.java, (outcome as CallersOutcome.Reported).report)
         assertEquals(
-            ReportCompleteness.of(CallersGap.Unproven(QueryCompletionUnprovenReason.CALLBACK_GRAPH_UNPROVEN)),
+            ReportCompleteness.of(
+                CallersGap.Unproven(QueryCompletionUnprovenReason.CALLBACK_GRAPH_UNPROVEN),
+                listOf(CompletenessGap.NOT_EXHAUSTIVE),
+            ),
             report.completeness,
         )
         assertEquals(listOf(1 to RelationCallerAttributionCliDocument.Lexical), sitesOf(report))
@@ -136,7 +140,10 @@ class PublicCallersTest {
 
         val report = assertInstanceOf(CallersReport.Incomplete::class.java, (outcome as CallersOutcome.Reported).report)
         assertEquals(
-            ReportCompleteness.of(CallersGap.Unproven(QueryCompletionUnprovenReason.CALLBACK_GRAPH_UNPROVEN)),
+            ReportCompleteness.of(
+                CallersGap.Unproven(QueryCompletionUnprovenReason.CALLBACK_GRAPH_UNPROVEN),
+                listOf(CompletenessGap.NOT_EXHAUSTIVE),
+            ),
             report.completeness,
         )
         assertEquals(listOf(1 to RelationCallerAttributionCliDocument.Lexical), sitesOf(report))
@@ -200,7 +207,7 @@ class PublicCallersTest {
             )
 
         val report = assertInstanceOf(CallersReport.Incomplete::class.java, (outcome as CallersOutcome.Reported).report)
-        assertEquals(ReportCompleteness.of(CallersGap.Qualified), report.completeness)
+        assertEquals(ReportCompleteness.of(CallersGap.Qualified, listOf(CompletenessGap.NOT_EXHAUSTIVE)), report.completeness)
         assertEquals(listOf(1, 2), report.callers.single().sites.map { it.line })
         assertEquals(PublicShellExit.SEMANTIC, presentCallers(outcome).exit)
     }

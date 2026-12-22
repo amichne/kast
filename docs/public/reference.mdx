@@ -44,10 +44,22 @@ Each command that takes `--ref REF` also takes `--name NAME --file PATH`, with `
   | [`kast diagnostic check`](/diagnostics#inspect-the-result-in-a-script) | Read compiler diagnostics for a path. |
   | [`kast declared-effects check`](/callbacks#check-declared-effects) | Check which rules apply and read the reason for each result. |
   | [`kast edit add-declaration`, `kast edit replace-body`](/edits) | Add one declaration or replace one function body. Print the change receipt. |
-  | `kast describe` | Show installed commands, schemas and examples. `kast describe find --section output` shows the JSON schema of an agent command. |
+  | `kast describe` | List the query and edit commands with what each one does. `kast describe query` adds the flags of one command. `--section` selects its schemas or examples. `kast describe find --section output` shows the JSON schema of an agent command. |
 </Accordion>
 
-Use `--json` for structured output. `kast find` prints one JSON line per name. Add `--accepted-completeness=partial` to `kast find`, `kast callers`, `kast uses`, `kast affected` or `kast impact` to [read a partial answer](/answers#accept-a-partial-answer). A partial answer only adds rows and never proves absence. Each agent command states its completeness once, as `completeness` with `state` and `gaps`. Run `kast describe COMMAND --section output` for the JSON schema of an agent command. Use `--jq FILTER` to select fields from a query. Keep the original exit status when you filter output.
+### Text and JSON
+
+The output form depends on the kind of command:
+
+| Commands | Without a flag | With `--json` |
+| --- | --- | --- |
+| `kast find`, `callers`, `callees`, `uses`, `implementations`, `walk`, `affected`, `impact`, `check` and `recipe collect` | Text to read | One JSON document. `kast find` prints one JSON line per name. |
+| `kast query`, `result`, `source`, `diagnostic`, `declared-effects`, `edit` and `describe` | JSON. A terminal shows the same document as an outline. | The JSON document, in a terminal too |
+| Installation, configuration and workspace commands, such as `kast versions` and `kast status` | Text to read | A management record |
+
+The first two rows share one JSON style: snake_case keys, SCREAMING_SNAKE values, and one [list of gaps](/answers#read-completeness-in-json). A management record is a separate format. Its keys use camelCase, and some of its values are lowercase.
+
+ Add `--accepted-completeness=partial` to `kast find`, `kast callers`, `kast uses`, `kast affected` or `kast impact` to [read a partial answer](/answers#accept-a-partial-answer). A partial answer only adds rows and never proves absence. Each agent command states its completeness once, as `completeness` with `state` and `gaps`. Run `kast describe COMMAND --section output` for the JSON schema of an agent command. Use `--jq FILTER` to select fields from a query. Keep the original exit status when you filter output.
 
 ### Exit status
 

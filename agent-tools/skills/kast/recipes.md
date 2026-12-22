@@ -182,8 +182,8 @@ kast recipe collect --name OrderService --in services/orders --source-set main -
 ### Details — Check completeness before claiming absence
 
 A result is **complete** only when its completeness line says `complete`. With `--json`, that means `completeness.state` is
-`complete` and `completeness.gaps` is empty. Each gap names what is missing: `PARTIAL_REPLY`, `NOT_EXHAUSTIVE`, `FAILURES`,
-`OMISSIONS` or `EVIDENCE_INCOMPLETE`.
+`complete` and `completeness.gaps` is empty. Each gap names what is missing: `NOT_EXHAUSTIVE`, `FAILURES`, `OMISSIONS`,
+`EVIDENCE_INCOMPLETE` or `PARTIAL_REPLY`, in this order.
 Check text-only matches and unresolved dependencies before inferring absence from the imported model.
 Match the strength of each claim to the completeness:
 
