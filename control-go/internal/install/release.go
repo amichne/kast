@@ -19,7 +19,7 @@ const (
 	stableURL    = "https://github.com/" + repository + "/releases/latest/download/release-mapping.json"
 	releases     = "https://github.com/" + repository + "/releases/download"
 	recordSchema = 3
-	// unsplitRecordSchema is a record whose runtimes have no base: local_product_probe.py fixture_record writes it.
+	// unsplitRecordSchema is a record whose runtimes have no base: local_product_inputs.py fixture_record writes it.
 	// localRecordSchema is LocalProductRecord, and macRecordSchema MACOS_PRODUCT_SCHEMA, in managed_release.py.
 	unsplitRecordSchema = 2
 	localRecordSchema   = 4

@@ -21,33 +21,10 @@ class ManagedWorkspaceRemovalTest {
             Refinement.Refined(listOf(WorkspaceHostStop.Stopped(container.workspace.toString()))),
             stopManagedWorkspaces(store, WorkspaceScope.All, container.workspace) { Refinement.Refined(Unit) },
         )
-        val proofs = captureWorkspaceRemovals(store) {}
-        removeWorkspaceProfiles(store, proofs)
-        assertFalse(Files.exists(store.containers))
+        val proof = captureRemoval(store, container)
+        removeWorkspaceProfile(container.directory, proof)
+        assertFalse(Files.exists(container.directory))
         assertTrue(Files.isDirectory(container.workspace))
-    }
-
-    @Test
-    fun `uninstall recovers an inactive owned profile with a malformed record`(@TempDir temporary: Path) {
-        val (store, container) = removalWorkspace(temporary)
-        Files.writeString(container.directory.resolve("container.json"), "invalid")
-        val proofs = captureWorkspaceRemovals(store) {}
-        removeWorkspaceProfiles(store, proofs)
-        assertFalse(Files.exists(store.containers))
-        assertTrue(Files.isDirectory(container.workspace))
-        assertTrue(Files.isDirectory(container.gradleHome))
-    }
-
-    @Test
-    fun `rejected profile recovery refuses an active profile and a held query lease`(@TempDir temporary: Path) {
-        val (store, container) = removalWorkspace(temporary)
-        val lease = (ContainerQueryLease.acquire(container) as Refinement.Refined).value
-        Files.writeString(container.directory.resolve("container.json"), "invalid")
-        lease.use { assertThrows(ManagementRejected::class.java) { captureWorkspaceRemovals(store) {} } }
-        val lock = Files.writeString(container.home.resolve(".lock"), "active")
-        assertThrows(ManagementRejected::class.java) { captureWorkspaceRemovals(store) {} }
-        assertEquals("active", Files.readString(lock))
-        assertTrue(Files.exists(container.directory.resolve("container.json")))
     }
 
     @Test
@@ -58,24 +35,24 @@ class ManagedWorkspaceRemovalTest {
             Refinement.Refined(listOf(WorkspaceHostStop.Stopped(container.workspace.toString()))),
             stopManagedWorkspaces(store, WorkspaceScope.All, container.workspace) { Refinement.Refined(Unit) },
         )
-        removeWorkspaceProfiles(store, captureWorkspaceRemovals(store) {})
-        assertFalse(Files.exists(store.containers))
+        removeWorkspaceProfile(container.directory, captureRemoval(store, container))
+        assertFalse(Files.exists(container.directory))
     }
 
     @Test
     fun `removal requires retirement and preserves repository and external Gradle home`(@TempDir temporary: Path) {
         val (store, container) = removalWorkspace(temporary)
-        assertThrows(ManagementRejected::class.java) { captureWorkspaceRemovals(store) {} }
+        assertThrows(ManagementRejected::class.java) { captureRemoval(store, container) }
         assertTrue(Files.exists(container.directory))
         assertEquals(Refinement.Refined(Unit), store.recordRetirement(container))
-        val proofs = captureWorkspaceRemovals(store) {}
+        val proof = captureRemoval(store, container)
         val sentinel = Files.writeString(container.gradleHome.resolve("sentinel"), "external")
         Files.createSymbolicLink(container.home.resolve("external"), container.gradleHome)
         // Resume after an interrupted deletion without reconstructing a partially erased generation.
         Files.delete(container.configuration)
-        removeWorkspaceProfiles(store, proofs)
-        removeWorkspaceProfiles(store, proofs)
-        assertFalse(Files.exists(store.containers))
+        removeWorkspaceProfile(container.directory, proof)
+        removeWorkspaceProfile(container.directory, proof)
+        assertFalse(Files.exists(container.directory))
         assertEquals("external", Files.readString(sentinel))
         assertTrue(Files.isDirectory(container.workspace))
         assertTrue(Files.isDirectory(container.runtime.root))
@@ -87,16 +64,16 @@ class ManagedWorkspaceRemovalTest {
         assertEquals(Refinement.Refined(Unit), store.recordRetirement(container))
         val evidence = Files.createDirectories(container.home.resolve(".kast/unknown")).resolve("recovery")
         Files.writeString(evidence, "unresolved")
-        assertThrows(ManagementRejected::class.java) { captureWorkspaceRemovals(store) {} }
+        assertThrows(ManagementRejected::class.java) { captureRemoval(store, container) }
         assertEquals("unresolved", Files.readString(evidence))
         Files.delete(evidence)
         Files.delete(evidence.parent)
         Files.delete(evidence.parent.parent)
-        val proofs = captureWorkspaceRemovals(store) {}
+        val proof = captureRemoval(store, container)
         Files.move(container.directory, temporary.resolve("retained"))
         Files.createDirectory(container.directory, PosixFilePermissions.asFileAttribute(containerDirectoryMode))
         val foreign = Files.writeString(container.directory.resolve("foreign"), "protected")
-        assertThrows(ManagementRejected::class.java) { removeWorkspaceProfiles(store, proofs) }
+        assertThrows(ManagementRejected::class.java) { removeWorkspaceProfile(container.directory, proof) }
         assertEquals("protected", Files.readString(foreign))
     }
 
@@ -104,7 +81,7 @@ class ManagedWorkspaceRemovalTest {
     fun `interrupted reclamation retains its proof while the root reappears`(@TempDir temporary: Path) {
         val (store, container) = removalWorkspace(temporary)
         assertEquals(Refinement.Refined(Unit), store.recordRetirement(container))
-        val proof = captureWorkspaceRemovals(store) {}.single()
+        val proof = captureRemoval(store, container)
         val receipt = store.containers.resolve(".removing-${container.id.text}.json")
         writeContainerRecord(receipt, WorkspaceReclamation(container.workspace.toString(), proof))
         val detached = store.containers.resolve(".removing-${container.id.text}")
@@ -121,45 +98,6 @@ class ManagedWorkspaceRemovalTest {
         assertTrue(Files.isDirectory(container.gradleHome))
         reclaimVanishedWorkspaces(store)
         assertFalse(Files.exists(container.directory))
-    }
-
-    @Test
-    fun `uninstall removes only its shared Gradle cache without following external links`(@TempDir temporary: Path) {
-        val root = temporary.toRealPath().resolve("kast")
-        val shared = root.resolveSibling("kast-workspaces").resolve("shared/gradle")
-        assertTrue(privateContainerDirectory(shared) is Refinement.Refined)
-        val external = Files.createDirectory(temporary.resolve("external"))
-        val sentinel = Files.writeString(external.resolve("sentinel"), "external")
-        Files.writeString(shared.resolve("cache"), "owned")
-        Files.createSymbolicLink(shared.resolve("external"), external)
-        val snapshot = shared.resolveSibling("seeds").resolve("snapshot")
-        assertTrue(privateContainerDirectory(snapshot) is Refinement.Refined)
-        Files.writeString(snapshot.resolve("library-index"), "owned")
-        val jdk = shared.resolveSibling("jdks").resolve("jbr")
-        assertTrue(privateContainerDirectory(jdk) is Refinement.Refined)
-        val launcher = Files.writeString(jdk.resolve("java"), "owned")
-        Files.setPosixFilePermissions(launcher, java.nio.file.attribute.PosixFilePermissions.fromString("r-xr-xr-x"))
-        cleanupRemovedWorkspaceStore(root)
-        assertFalse(Files.exists(root.resolveSibling("kast-workspaces")))
-        assertEquals("external", Files.readString(sentinel))
-    }
-
-    @Test
-    fun `foreign shared siblings and recovery evidence block cache deletion`(@TempDir temporary: Path) {
-        val root = temporary.toRealPath().resolve("kast")
-        val shared = root.resolveSibling("kast-workspaces").resolve("shared/gradle")
-        assertTrue(privateContainerDirectory(shared) is Refinement.Refined)
-        val cache = Files.writeString(shared.resolve("cache"), "protected")
-        val foreign = Files.writeString(shared.resolveSibling("foreign"), "foreign")
-        assertThrows(ManagementRejected::class.java) { cleanupRemovedWorkspaceStore(root) }
-        assertEquals("protected", Files.readString(cache))
-        assertEquals("foreign", Files.readString(foreign))
-        Files.delete(foreign)
-        val evidence =
-            Files.writeString(Files.createDirectory(shared.resolve(".kast")).resolve("recovery"), "unresolved")
-        assertThrows(ManagementRejected::class.java) { cleanupRemovedWorkspaceStore(root) }
-        assertEquals("protected", Files.readString(cache))
-        assertEquals("unresolved", Files.readString(evidence))
     }
 }
 
@@ -180,3 +118,6 @@ private fun removalWorkspace(temporary: Path): Pair<ContainerStore, AdmittedCont
             .value
     return store to container
 }
+
+internal fun captureRemoval(store: ContainerStore, container: AdmittedContainer): ManagedWorkspaceRemoval =
+    captureRetiredWorkspaceRemoval(store, (store.readWorkspace(container.directory) as Refinement.Refined).value) {}

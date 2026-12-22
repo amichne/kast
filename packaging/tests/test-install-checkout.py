@@ -1,4 +1,4 @@
-"""Retired entry points and surviving Control admission bounds."""
+"""Retired entry points and Control admission bounds."""
 
 import os
 import re
@@ -6,7 +6,6 @@ import unittest
 from pathlib import Path
 
 try:
-    import generate_bootstrap as bootstrap
     import managed_release as release
 except ModuleNotFoundError as missing:
     raise SystemExit(
@@ -21,7 +20,6 @@ CONTROL_LIMITS = (
     / "kotlin/distribution/contract/src/main/kotlin/io/github/amichne/kast/distribution/contract"
     / "ControlDistributionLimits.kt"
 )
-INSTALLATION_LIFECYCLE = ROOT / "packaging/internal/installation/installation-lifecycle.py"
 
 
 class InstallerRetirementTest(unittest.TestCase):
@@ -29,14 +27,6 @@ class InstallerRetirementTest(unittest.TestCase):
         for name in ("install-legacy.sh", "install-local.sh", "install-checkout.sh"):
             with self.subTest(name=name):
                 self.assertFalse(os.path.lexists(ROOT / "packaging" / name))
-
-    def test_installed_support_carries_no_bootstrap_copy(self) -> None:
-        files = dict(bootstrap.support_files())
-        self.assertFalse(
-            {"install.sh", "install-legacy.sh", "install-local.sh", "install-checkout.sh"}
-            & files.keys()
-        )
-        self.assertTrue(files["install-candidate.sh"].is_file())
 
 
 class ControlDistributionLimitTest(unittest.TestCase):
@@ -58,28 +48,6 @@ class ControlDistributionLimitTest(unittest.TestCase):
             CONTROL_LIMITS.read_text(),
             r"maximumPayloadBytes:\s*Long\s*=\s*1_073_741_824L",
         )
-
-    def test_kotlin_and_installed_lifecycle_entry_limits_are_identical(self) -> None:
-        sources = (
-            (CONTROL_LIMITS, r"maximumTraversedEntries:\s*Int\s*=\s*([0-9_]+)"),
-            (INSTALLATION_LIFECYCLE, r"CONTROL_MAXIMUM_ENTRIES\s*=\s*([0-9_]+)"),
-        )
-        for path, pattern in sources:
-            match = re.search(pattern, path.read_text())
-            self.assertIsNotNone(match, path)
-            assert match is not None
-            self.assertEqual(32_768, int(match.group(1).replace("_", "")))
-
-    def test_kotlin_and_installed_lifecycle_manifest_limits_are_identical(self) -> None:
-        sources = (
-            (
-                CONTROL_LIMITS,
-                r"maximumManifestBytes:\s*Int\s*=\s*64\s*\*\s*1_024\s*\*\s*1_024",
-            ),
-            (INSTALLATION_LIFECYCLE, r"CONTROL_MANIFEST_MAXIMUM_BYTES\s*=\s*67108864"),
-        )
-        for path, pattern in sources:
-            self.assertRegex(path.read_text(), pattern, str(path))
 
 
 if __name__ == "__main__":

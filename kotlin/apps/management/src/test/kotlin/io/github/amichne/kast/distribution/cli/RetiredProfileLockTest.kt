@@ -77,7 +77,7 @@ internal class RetiredProfileLockTest : RetiredProfileLockFixture() {
     @Test
     fun `a pending reclamation must recheck the attached profile before detaching it`() {
         cleanStop()
-        val proof = captureWorkspaceRemovals(store) {}.single()
+        val proof = captureRemoval(store, host)
         val journal = store.containers.resolve(".removing-${host.id.text}.json")
         writeContainerRecord(journal, WorkspaceReclamation(host.workspace.toString(), proof))
         Files.delete(host.workspace.resolve("settings.gradle.kts"))

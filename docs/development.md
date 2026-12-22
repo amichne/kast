@@ -292,7 +292,7 @@ mise run gradle :distribution:contract:test \
   --tests 'io.github.amichne.kast.distribution.contract.configuration.KastConfigurationResolutionTest'
 mise run gradle :app-server:test \
   --tests 'io.github.amichne.kast.appserver.SavedConfigurationIngressTest'
-mise run suite packaging/tests/test-installation-recovery.py
+mise run suite packaging/tests/test-installer-entrypoint.py
 mise run packaging-python packaging/tests/test-installer-entrypoint.py InstallerEntrypointTest.test_obsolete_component_options_reject_before_effects
 ```
 
@@ -517,50 +517,12 @@ The product gate needs a clean committed checkout and uses version `0.0.0`.
 Its receipt identifies the source revision and tree. Release candidates use
 their own explicit version and qualification.
 
-### Disposable local installed acceptance
-
-On macOS ARM64, use `packaging/internal/verification/local_product_probe.py` to exercise the installed
-product without a published two-target release candidate. This contributor path
-does not change release admission or grant release qualification.
-
-Build a positive candidate version such as `0.0.1`. Assemble its matching Control
-and Host with `packaging/internal/composition/composed_release.py assemble --full-native-archives`.
-Keep the other required assembly arguments. This option retains a full runtime
-archive instead of splitting a shared base; the default release path is unchanged.
-Run `packaging/internal/composition/composed_release.py qualify` with those exact archives.
-Qualification verifies archive identity and passive Control discovery; it does not start a compiler Host.
-Installed acceptance exercises compiler queries through the shipped Control, without a separate native test binary.
-
-Supply the resulting component receipt, pinned interpreter inputs, and an explicit
-macOS sandbox profile to the local probe. Use a fresh evidence directory.
-
-```shell
-mise run product-probe \
-  --bundle "$BUNDLE" --runtime "$RUNTIME" --qualification "$QUALIFICATION" \
-  --private-python-archive "$PRIVATE_PYTHON_ARCHIVE" \
-  --private-dependency "$PRIVATE_DEPENDENCY" --sandbox "$SANDBOX" \
-  --trials 4 --evidence "$EVIDENCE"
-```
-
-Each trial installs into an owned temporary HOME, releases three cold queries
-concurrently, and checks a shared compiler lifetime with a warm query.
-Uninstall separates the trials. The final trial damages an owned runtime file
-while its Host is live. Repair uses the packaged coordinator and real retirement
-child, then checks restored bytes and a fresh Host. The probe checks protected
-files before final removal.
-
-Local acquisition uses a schema fixture with no Linux payload or real CI producer.
-Its report explicitly records `releaseQualification=NOT_ESTABLISHED`. It does not
-prove public network acquisition, `kast upgrade --repair` selection, a different-build
-upgrade, Linux behavior, or complete product qualification. Failure retains the
-disposable root named in `disposable-root.txt`; inspect it before cleanup.
-
 ### Retire leaked harness launchd jobs
 
 A harness that overrides HOME still submits its semantic coordinator to your own
-`gui/<uid>` launchd domain. The local product probe and the installed-product
-lifecycle probe retire every `io.github.amichne.kast.semantic.*` job under their
-disposable root, after a failure too. Then they check that no such job remains.
+`gui/<uid>` launchd domain. The installed-product
+lifecycle probe retires every `io.github.amichne.kast.semantic.*` job under their
+disposable root, after a failure too. Then it checks that no such job remains.
 A job that leaked before this check, or from a one-off experiment HOME, keeps a
 headless Host resident. To list such jobs, run:
 
@@ -574,7 +536,7 @@ harness root:
 
 - `~/.cache/kast-exp-home*`
 - `~/.local/share/kast-local/<name>`
-- `kast-installed-native-*` and `kast-local-installed-*` in the temporary directory
+- `kast-installed-native-*` in the temporary directory
 - `/private/tmp/kast-local-install-*` and `/private/tmp/kn -*`
 
 It never selects the real installation under `~/.local/share/kast`. A kept
@@ -599,8 +561,8 @@ uncommitted and untracked changes. It builds the checkout's own CI release tasks
 under a fresh `0.0.N` version and assembles full native archives. Component assembly
 qualification runs in a macOS sandbox that denies access to your home directory.
 The command admits the source again, then installs through the production
-activation. Only release acquisition reads local files, as in the disposable probe.
-Pinned donor, interpreter and dependency inputs are cached by digest under
+activation. Only release acquisition reads local files.
+The pinned donor is cached by digest under
 `~/.cache/kast-local-product`.
 
 The root holds an isolated HOME, the qualification receipt, and a `local-product.json`
@@ -837,7 +799,6 @@ Developer promotion never renames or edits a tested payload.
 ### Bootstrap release
 
 The bootstrap is the Go frontend that `install.sh` downloads and verifies by digest for a preview dry run.
-Every other selection uses the Python engine, which also admits older build records.
 Its release is separate from every product release and from the preview channel.
 Build the two executables from the module's bytes and its `toolchain` line:
 
@@ -953,15 +914,13 @@ For an interrupted installation, rerun the installer: it resumes the recorded re
 
 ### Installer development inputs
 
-`packaging/internal/bootstrap/generate_bootstrap.py` owns the generated root `install.sh` and retained installer support membership.
-Gradle's `generateInstallerSupport` projects that support and produces target-specific dependencies before packaging.
-The producer uses uv with locked hashes and binary wheels. Installed setup copies admitted dependency files; it never runs a package manager.
+`packaging/internal/bootstrap/generate_bootstrap.py` owns the generated root `install.sh`.
+`install.sh` downloads the pinned Go bootstrap, checks its digest and runs its `kast install`.
+The Go Control owns installation, upgrade, repair and removal. No product ships a Python installer or a private Python.
 
-The bootstrap downloads pinned private Python and XML dependency bytes. Self-contained setup is not offline setup.
-The retained `install-candidate.sh` adapter uses only that private interpreter for upgrade, recorded recovery, and product removal.
-Missing or changed support rejects before lifecycle execution. Historical installations keep their recorded compatibility contracts.
+Releases through 0.53.3 shipped a Python installation engine. An interrupted upgrade of such a release needs that engine once more.
+The Go Control then runs the engine of the old installation. `bridgePath` in `control-go/internal/install/upgrade.go` states when this path ends.
 
-Product fixtures use a bounded local release source with production parsing and activation.
 Contributor tooling can require Python and uv; installed lifecycle commands do not.
 Restricted-PATH fixtures prove only their exercised process contracts, not native downloads, Host readiness, or release qualification.
 
@@ -970,14 +929,12 @@ The baseline must have a different qualified composition. The task does not asse
 One run exercises one part. The `upgrade` part upgrades a queried baseline and removes it.
 The `fresh` part covers every other acceptance case, then removes the product and installs it again.
 Each run writes a part receipt. Only the producer joins both parts into the complete receipt.
-Supply pinned interpreter inputs, the native target, the part, and new evidence and receipt paths:
+Supply the native target, the part, and new evidence and receipt paths:
 
 ```shell
 mise run gradle installedProductTest \
   -PkastAcceptanceCandidate="$CANDIDATE" -PkastAcceptanceBaseline="$BASELINE" \
-  -PkastAcceptancePythonArchive="$PRIVATE_PYTHON_ARCHIVE" \
-  -PkastAcceptanceDependency="$PRIVATE_DEPENDENCY" -PkastAcceptanceTarget="$TARGET" \
-  -PkastAcceptancePart="$PART" \
+  -PkastAcceptanceTarget="$TARGET" -PkastAcceptancePart="$PART" \
   -PkastAcceptanceEvidence="$EVIDENCE" -PkastAcceptanceReceipt="$RECEIPT"
 ```
 

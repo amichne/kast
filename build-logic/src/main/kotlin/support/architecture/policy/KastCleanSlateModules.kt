@@ -103,13 +103,8 @@ internal object KastCleanSlateModules {
                 JvmClassName("io/github/amichne/kast/distribution/cli/ContainerManagementKt"),
                 JvmClassName("io/github/amichne/kast/distribution/cli/ManagementInstallationKt"),
                 JvmClassName("io/github/amichne/kast/distribution/cli/AdmittedCliSkill"),
-                JvmClassName("io/github/amichne/kast/distribution/cli/ManagedUpgradeKt"),
                 JvmClassName("io/github/amichne/kast/distribution/cli/SkillExportKt"),
-                JvmClassName("io/github/amichne/kast/distribution/cli/ManagementLifecycleKt"),
-                // Resumable uninstall retains exact ownership before retiring artifacts.
-                JvmClassName("io/github/amichne/kast/distribution/cli/ManagementUninstallKt"),
-                JvmClassName("io/github/amichne/kast/distribution/cli/UninstallRetirementJournalKt"),
-                JvmClassName("io/github/amichne/kast/distribution/cli/UninstallManagedRootKt"),
+                // Workspace reclamation removes only the captured user state of a private profile.
                 JvmClassName("io/github/amichne/kast/distribution/cli/UserStateInventory"),
                 JvmClassName("io/github/amichne/kast/distribution/cli/InstallationLifecycle"),
                 JvmClassName("io/github/amichne/kast/distribution/cli/ForceResetRoot"),

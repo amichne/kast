@@ -132,7 +132,7 @@ private fun finishReclamation(
     val original = store.containers.resolve(id.text)
     val detached = store.containers.resolve(".removing-${id.text}")
     if (Files.exists(original, NOFOLLOW_LINKS)) {
-        if (Files.exists(detached, NOFOLLOW_LINKS) || uninstallFilesystemIdentity(original) != receipt.removal.identity)
+        if (Files.exists(detached, NOFOLLOW_LINKS) || filesystemIdentity(original) != receipt.removal.identity)
             return Refinement.Rejected(ContainerFailure.FOREIGN_STATE)
         val current = requireWorkspaceRemoval(store.readWorkspace(original))
         if (current.workspace != workspace) return Refinement.Rejected(ContainerFailure.FOREIGN_STATE)

@@ -62,8 +62,8 @@ internal fun parseManagementCommand(arguments: List<String>): ManagementParsing 
                 workspaceIndexCommand(),
                 InstallCommand(),
                 VersionsCommand(),
-                UpgradeCommand(),
-                UninstallCommand(),
+                ControlCommandNode(ControlCommand.UPGRADE),
+                ControlCommandNode(ControlCommand.UNINSTALL),
                 ControlCommandNode(ControlCommand.RESET),
                 PublicQueryNamespace("query"),
                 PublicQueryNamespace("result"),
@@ -119,6 +119,8 @@ private class AgentVerbCommand(private val agentVerb: AgentVerb) : ManagementNod
 private enum class ControlCommand(val command: String, val summary: String) {
     AGENT("agent", "Install, remove or refresh the Kast plugin in coding agents. See kast agent --help."),
     RECIPE("recipe", "Run any agent command above, or the advanced recipe collect."),
+    UPGRADE("upgrade", "Install the latest verified release on the selected channel."),
+    UNINSTALL("uninstall", "Remove this installation."),
     RESET("reset", "Return a damaged installation to nothing installed, without a record, a runtime or a JVM."),
 }
 
@@ -172,31 +174,6 @@ private class StopCommand : ManagementNode("stop") {
     override fun selection() = ManagementCommand.Stop(selectWorkspaceScope(workspace, all), json)
 }
 
-private class UpgradeCommand : ManagementNode("upgrade") {
-    private val channel by option("--channel", help = "Select stable or preview.")
-    private val version by option("--version", help = "Pin an exact stable release.")
-    private val commit by
-        option("--commit", help = "Pin a published main revision or its displayed 12-character prefix.")
-    private val repair by
-        option("--repair", help = "Reinstall the exact selected product, including its runtime.").flag()
-    private val dryRun by
-        option("--dry-run", help = "Admit the selected artifacts without installation effects.").flag()
-    private val json by option("--json", help = "Print one terminal management result.").flag()
-
-    override fun help(context: Context) = "Install the latest verified release on the selected channel."
-
-    override fun selection(): ManagementCommand =
-        when (val selected = admitBuildRequest(channel, version, commit, repair)) {
-            is SelectionAdmission.Admitted ->
-                ManagementCommand.Upgrade(
-                    request = selected.value,
-                    dryRun = dryRun,
-                    json = json,
-                )
-            is SelectionAdmission.Rejected -> throw CliktError(selected.reason.name)
-        }
-}
-
 private class VersionsCommand : ManagementNode("versions") {
     private val json by option("--json", help = "Print the captured build catalog.").flag()
 
@@ -218,19 +195,6 @@ private class InstallCommand : ManagementNode("install") {
     override fun selection(): ManagementCommand =
         if (target == "skill") ManagementCommand.InstallSkill(output, json)
         else throw CliktError("Select skill; to connect a coding agent, use kast agent install")
-}
-
-private class UninstallCommand : ManagementNode("uninstall") {
-    private val force by
-        option("--force", help = "Reset legacy state; managed products require ordinary uninstall.").flag()
-    private val json by option("--json", help = "Print the force reset result.").flag()
-
-    override fun help(context: Context) = "Remove this installation."
-
-    override fun selection(): ManagementCommand {
-        if (json && !force) throw CliktError("--json requires --force")
-        return if (force) ManagementCommand.ForceUninstall(json) else ManagementCommand.Uninstall
-    }
 }
 
 internal data class ManagementRejected(val stage: String, val reason: String) : RuntimeException()

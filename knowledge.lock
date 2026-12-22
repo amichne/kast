@@ -337,6 +337,12 @@
         "sha256": "b7a18c38402c1de326d6c6b72702ccd481d5ef2c081c9f45073e5c679ff1c281"
       }
     },
+    "recipe-members": {
+      "symbol packaging/internal/bootstrap/generate_bootstrap.py::validate_members": {
+        "algorithm": "sha256",
+        "sha256": "efc857c169249370fd92326686a754563423751dae6ef23430f90f912a3a1254"
+      }
+    },
     "recovery-stages": {
       "symbol kotlin/engine/evidence/contract/src/main/kotlin/io/github/amichne/kast/evidence/contract/MutationRecoveryRecord.kt::MutationRecoveryStage": {
         "algorithm": "sha256",
@@ -413,16 +419,6 @@
         "sha256": "94be1b62e553d27d06f1b1b844c23324d1fb44768043a0616d3aac75f0f72b63"
       }
     },
-    "support-members": {
-      "symbol packaging/internal/bootstrap/generate_bootstrap.py::support_files": {
-        "algorithm": "sha256",
-        "sha256": "06181d12514e95f47db8c0af9862e26a035d7b2867da6faead7400693d0fd7e5"
-      },
-      "symbol packaging/internal/bootstrap/generate_bootstrap.py::validate_members": {
-        "algorithm": "sha256",
-        "sha256": "f3b62305f8c3057ada2d8aab82a278e10b4e669b5e178b92c292dc96018f2191"
-      }
-    },
     "symbol-field-order": {
       "symbol kotlin/engine/query/contract/src/main/kotlin/io/github/amichne/kast/query/contract/QueryPlan.kt::QuerySymbolFields": {
         "algorithm": "sha256",
@@ -473,7 +469,7 @@
   "references": {
     "child-routing": {
       "control-go/AGENTS.md#purpose": {
-        "passage": "f8be8948def3765259c03c710d80b874cef748ac6d6afb6673762022a54eafb2",
+        "passage": "ae04583a4fe98dca70a1ce1ceb7ca3f8971de97ad28fb9752309c9e09566dee3",
         "statement": "06317ffc58f53030fc2fd754b946d097e13aee458e44a0a8f06deded620c8bff"
       }
     },
@@ -495,7 +491,7 @@
     },
     "directory-policy": {
       "control-go/AGENTS.md#purpose": {
-        "passage": "f8be8948def3765259c03c710d80b874cef748ac6d6afb6673762022a54eafb2",
+        "passage": "ae04583a4fe98dca70a1ce1ceb7ca3f8971de97ad28fb9752309c9e09566dee3",
         "statement": "03e17c35d9375309f3b6c80915349f769af23c85895a1ad1ba321c01d6ee0672"
       }
     },
@@ -535,7 +531,7 @@
         "statement": "ef677d2799370367c1f295899a6055475add903e17811bf8d7c33136ef4ea5be"
       },
       "kotlin/apps/management/AGENTS.md#scope": {
-        "passage": "4dce94d3bf47835b896aa5f283657795cb2a40e608ad1f645ba12087a0318051",
+        "passage": "b6eb98709327a5c915d2a73fc588c9dc071b44b5b2dd34b88544b3907040e0cf",
         "statement": "ef677d2799370367c1f295899a6055475add903e17811bf8d7c33136ef4ea5be"
       }
     },

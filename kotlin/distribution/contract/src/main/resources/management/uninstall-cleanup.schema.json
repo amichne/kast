@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://kast.michne.com/schemas/uninstall-cleanup.schema.json",
-  "title": "Kast uninstall cleanup evidence",
+  "title": "Kast workspace reclamation user-state evidence",
   "oneOf": [
     {
       "type": "object",
@@ -20,15 +20,7 @@
         "artifact": {
           "type": "string",
           "enum": [
-            "CONTROL_PAYLOAD",
-            "USER_STATE",
-            "PUBLIC_EXECUTABLE",
-            "MANAGEMENT_LOCK",
-            "MANAGEMENT_RECEIPT",
-            "RETIREMENT_JOURNAL",
-            "RECOVERY_BUNDLE",
-            "ACTIVATION_LOCK",
-            "MANAGED_ROOT"
+            "USER_STATE"
           ]
         }
       }
@@ -50,53 +42,7 @@
         "artifact": {
           "type": "string",
           "enum": [
-            "CONTROL_PAYLOAD",
-            "USER_STATE",
-            "PUBLIC_EXECUTABLE",
-            "MANAGEMENT_LOCK",
-            "MANAGEMENT_RECEIPT",
-            "RETIREMENT_JOURNAL",
-            "RECOVERY_BUNDLE",
-            "ACTIVATION_LOCK",
-            "MANAGED_ROOT"
-          ]
-        }
-      }
-    },
-    {
-      "type": "object",
-      "required": [
-        "type",
-        "artifact",
-        "failure"
-      ],
-      "additionalProperties": false,
-      "properties": {
-        "type": {
-          "type": "string",
-          "enum": [
-            "REJECTED"
-          ]
-        },
-        "artifact": {
-          "type": "string",
-          "enum": [
-            "CONTROL_PAYLOAD",
-            "USER_STATE",
-            "PUBLIC_EXECUTABLE",
-            "MANAGEMENT_LOCK",
-            "MANAGEMENT_RECEIPT",
-            "RETIREMENT_JOURNAL",
-            "RECOVERY_BUNDLE",
-            "ACTIVATION_LOCK",
-            "MANAGED_ROOT"
-          ]
-        },
-        "failure": {
-          "type": "string",
-          "enum": [
-            "OWNERSHIP_UNPROVEN",
-            "FILESYSTEM_REJECTED"
+            "USER_STATE"
           ]
         }
       }
@@ -139,88 +85,21 @@
           ]
         }
       }
-    },
-    {
-      "type": "object",
-      "required": [
-        "type",
-        "artifact",
-        "failure"
-      ],
-      "additionalProperties": false,
-      "properties": {
-        "type": {
-          "const": "RECOVERY_REJECTED"
-        },
-        "artifact": {
-          "const": "RECOVERY_BUNDLE"
-        },
-        "failure": {
-          "enum": [
-            "ROOT_REJECTED",
-            "INSTALLATION_NOT_RETIRED",
-            "OWNERSHIP_UNPROVEN",
-            "FOREIGN_CONTENT",
-            "IO_UNAVAILABLE"
-          ]
-        }
-      }
-    },
-    {
-      "type": "object",
-      "required": [
-        "type",
-        "artifact",
-        "exitCode"
-      ],
-      "additionalProperties": false,
-      "properties": {
-        "type": {
-          "const": "CONTROL_CHILD_REJECTED"
-        },
-        "artifact": {
-          "const": "CONTROL_PAYLOAD"
-        },
-        "exitCode": {
-          "type": "integer",
-          "minimum": -2147483648,
-          "maximum": 2147483647,
-          "not": {
-            "const": 0
-          }
-        }
-      }
-    },
-    {
-      "type": "object",
-      "required": [
-        "type",
-        "artifact"
-      ],
-      "additionalProperties": false,
-      "properties": {
-        "type": {
-          "const": "CONTROL_PAYLOAD_RETAINED"
-        },
-        "artifact": {
-          "const": "CONTROL_PAYLOAD"
-        }
-      }
     }
   ],
   "examples": [
     {
       "type": "STARTED",
-      "artifact": "CONTROL_PAYLOAD"
+      "artifact": "USER_STATE"
     },
     {
       "type": "COMPLETED",
-      "artifact": "PUBLIC_EXECUTABLE"
+      "artifact": "USER_STATE"
     },
     {
-      "type": "REJECTED",
-      "artifact": "MANAGEMENT_RECEIPT",
-      "failure": "OWNERSHIP_UNPROVEN"
+      "type": "USER_STATE_REJECTED",
+      "artifact": "USER_STATE",
+      "failure": "UNSETTLED_MUTATION"
     }
   ]
 }

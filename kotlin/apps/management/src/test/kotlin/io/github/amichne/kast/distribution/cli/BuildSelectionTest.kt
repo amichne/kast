@@ -1,11 +1,8 @@
 package io.github.amichne.kast.distribution.cli
 
-import io.github.amichne.kast.distribution.contract.InstalledBuildIdentity
-import io.github.amichne.kast.distribution.contract.UpdatePolicy
 import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Files
 import java.nio.file.Path
-import java.security.MessageDigest
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -14,119 +11,12 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 
 class BuildSelectionTest {
-    private val identity = InstalledBuildIdentity("v1.2.3", "1.2.3", "a".repeat(40), "b".repeat(40))
-
-    @Test
-    fun `fresh default is stable and a pin never implicitly moves`() {
-        val request = (admitBuildRequest(null, null, null) as SelectionAdmission.Admitted).value
-        assertEquals(
-            SelectionAdmission.Admitted(BuildRequest.Stable),
-            resolveRecordedPolicy(request, UpdatePolicy.TrackStable),
-        )
-        assertEquals(
-            SelectionAdmission.Admitted(BuildRequest.Main),
-            resolveRecordedPolicy(request, UpdatePolicy.TrackMain),
-        )
-        assertEquals(
-            SelectionAdmission.Rejected(BuildSelectionFailure.PINNED_BUILD),
-            resolveRecordedPolicy(request, UpdatePolicy.PinnedBuild(identity)),
-        )
-        assertEquals(
-            SelectionAdmission.Admitted(BuildRequest.Stable),
-            resolveRecordedPolicy(BuildRequest.Stable, UpdatePolicy.PinnedBuild(identity)),
-        )
-    }
-
-    @Test
-    fun `selector parsing rejects conflicts and noncanonical revisions`() {
-        assertEquals(
-            SelectionAdmission.Rejected(BuildSelectionFailure.SELECTORS_CONFLICT),
-            admitBuildRequest("preview", "1.2.3", null),
-        )
-        for (raw in listOf("abc", "A".repeat(40), "a".repeat(13), "../revision")) assertEquals(
-            SelectionAdmission.Rejected(BuildSelectionFailure.SELECTOR_INVALID),
-            admitBuildRequest(null, null, raw),
-        )
-        for (raw in listOf("v1.2.3", "1.2", "01.2.3", "1.2.3;touch /tmp/no")) assertEquals(
-            SelectionAdmission.Rejected(BuildSelectionFailure.SELECTOR_INVALID),
-            admitBuildRequest(null, raw, null),
-        )
-        assertInstanceOf(SelectionAdmission.Admitted::class.java, admitBuildRequest(null, "1.2.3", null))
-    }
-
-    @Test
-    fun `one captured catalog preserves main and original build identities`() {
-        val first = entry("abcdef123456" + "a".repeat(28))
-        val second =
-            entry("b".repeat(40))
-                .copy(platformTargets = listOf("other-target"), version = "0.0.2", releaseTag = "developer-v0.0.2")
-        val catalog =
-            (AdmittedBuildCatalog.decode(managementJson.encodeToString(MainBuildCatalog(1, listOf(first, second))))
-                    as SelectionAdmission.Admitted)
-                .value
-        val request = (admitBuildRequest(null, null, "abcdef123456") as SelectionAdmission.Admitted).value
-        assertEquals(SelectionAdmission.Admitted(first), catalog.select(request, "macos-aarch64"))
-        assertEquals("c".repeat(40), first.buildRevision)
-        assertEquals(
-            SelectionAdmission.Rejected(BuildSelectionFailure.PLATFORM_UNAVAILABLE),
-            catalog.select(BuildRequest.Main, "other-target"),
-        )
-        assertEquals(
-            SelectionAdmission.Rejected(BuildSelectionFailure.BINARY_UNAVAILABLE),
-            catalog.select(
-                (admitBuildRequest(null, null, "d".repeat(40)) as SelectionAdmission.Admitted).value,
-                "macos-aarch64",
-            ),
-        )
-    }
-
-    @Test
-    fun `ambiguous displayed prefixes never pick the first match`() {
-        val builds = listOf(entry("abcdef123456" + "a".repeat(28)), entry("abcdef123456" + "b".repeat(28)))
-        val catalog =
-            (AdmittedBuildCatalog.decode(managementJson.encodeToString(MainBuildCatalog(1, builds)))
-                    as SelectionAdmission.Admitted)
-                .value
-        val request = (admitBuildRequest(null, null, "abcdef123456") as SelectionAdmission.Admitted).value
-        assertEquals(
-            SelectionAdmission.Rejected(BuildSelectionFailure.AMBIGUOUS_COMMIT),
-            catalog.select(request, "macos-aarch64"),
-        )
-    }
-
-    @Test
-    fun `main is not a channel selector`() {
-        assertEquals(
-            SelectionAdmission.Rejected(BuildSelectionFailure.SELECTOR_INVALID),
-            admitBuildRequest("main", null, null),
-        )
-    }
-
-    @Test
-    fun `preview selects the captured product without consulting main head`() {
-        assertEquals(SelectionAdmission.Admitted(BuildRequest.Main), admitBuildRequest("preview", null, null))
-        val entry = productEntry()
-        val catalog = managementJson.encodeToString(ProductBuildCatalog(2, listOf(entry)))
-        val reads = mutableListOf<String>()
-        val result =
-            resolveBuildSelection(BuildRequest.Main) { url ->
-                reads += url
-                assertEquals("https://raw.githubusercontent.com/amichne/kast/developer-latest/builds.json", url)
-                ReleaseDocumentRead.Read(catalog)
-            }
-        val selected = (result as SelectionAdmission.Admitted).value as ResolvedBuildSelection.Product
-        assertEquals(entry.record, selected.record)
-        assertEquals(ProductSelectionPolicy.TrackMain, selected.policy)
-        assertEquals(1, reads.size)
-    }
-
     @Test
     fun `complete record rejects missing unsupported duplicate and runtime mismatched targets`() {
         val record = productEntry().record
@@ -260,7 +150,7 @@ class LocalProductProvenanceTest {
     }
 
     @Test
-    fun `catalog and public release never admit local provenance`() {
+    fun `catalog never admits local provenance`() {
         val entry = productEntry()
         val local = localProductRecord(entry.record, "linux-x86_64")
         for (record in
@@ -274,16 +164,6 @@ class LocalProductProvenanceTest {
             assertEquals(
                 SelectionAdmission.Rejected(BuildSelectionFailure.CATALOG_UNAVAILABLE),
                 AdmittedBuildCatalog.decode(catalog),
-            )
-            val raw = managementJson.encodeToString(record)
-            val digest = MessageDigest.getInstance("SHA-256").digest(raw.toByteArray()).toHexString()
-            val mapping = managementJson.encodeToString(PublicReleaseMapping(1, "1.2.3", digest))
-            val request = (admitBuildRequest(null, "1.2.3", null) as SelectionAdmission.Admitted).value
-            assertEquals(
-                SelectionAdmission.Rejected(BuildSelectionFailure.ARTIFACT_INVALID),
-                resolveBuildSelection(request) { url ->
-                    ReleaseDocumentRead.Read(if (url.endsWith("release-mapping.json")) mapping else raw)
-                },
             )
         }
     }
@@ -325,41 +205,25 @@ class LocalProductProvenanceTest {
     }
 
     @Test
-    fun `local product repair requires its local artifact before installer or release effects`(
-        @TempDir temporary: Path
-    ) {
+    fun `installed product is local only when its owned record names a local producer`(@TempDir temporary: Path) {
         val fixture = productFixture(temporary)
+        val root = fixture.installation.parent
+        assertFalse(installedProductIsLocal(root))
         val recordPath = fixture.installation.resolve("share/kast/build-record.json")
         val original = containerJson.decodeFromString<ProductBuildRecord>(Files.readString(recordPath))
         Files.writeString(
             recordPath,
             containerJson.encodeToString(localProductRecord(original, fixture.reference.target)),
         )
-        val pinned =
+        assertFalse(installedProductIsLocal(root))
+        writeProductReference(
+            fixture.installation,
             fixture.reference.copy(
                 buildRecordSha256 = sha256(recordPath),
                 policy = ProductSelectionPolicy.PinnedBuild,
-            )
-        val executable = Files.createDirectories(fixture.installation.resolve("bin")).resolve("kast")
-        Files.writeString(executable, "fixture Control")
-        Files.writeString(fixture.installation.resolve("share/kast/install-candidate.sh"), "fixture installer")
-        writeProductReference(fixture.installation, pinned)
-        writeProductManagement(fixture.installation, executable, pinned)
-        val command =
-            (parseManagementCommand(listOf("upgrade", "--repair")) as ManagementParsing.Selected).command
-                as ManagementCommand.Upgrade
-        val result =
-            executeManagedUpgrade(
-                fixture.installation.parent,
-                temporary,
-                command,
-                emptyMap(),
-                ManagedUpgradeExecution(
-                    readRelease = { error("local repair must not read a release") },
-                    installer = { _, _, _ -> error("local repair must not invoke the installer") },
-                ),
-            )
-        assertEquals(ManagedUpgradeOutcome.Rejected(BuildSelectionFailure.LOCAL_ARTIFACT_REQUIRED), result)
+            ),
+        )
+        assertTrue(installedProductIsLocal(root))
     }
 }
 
@@ -436,54 +300,13 @@ class PublishedProductBuildSelectionTest {
     }
 
     @Test
-    fun `exact public version retains embedded build version and never reads latest`() {
-        val record = productEntry().record
-        val raw = managementJson.encodeToString(record)
-        val digest = MessageDigest.getInstance("SHA-256").digest(raw.toByteArray()).toHexString()
-        val mapping = managementJson.encodeToString(PublicReleaseMapping(1, "1.2.3", digest))
-        val request = (admitBuildRequest(null, "1.2.3", null) as SelectionAdmission.Admitted).value
-        val reads = mutableListOf<String>()
-        val selected =
-            resolveBuildSelection(request) { url ->
-                reads += url
-                when (url) {
-                    "https://github.com/amichne/kast/releases/download/v1.2.3/release-mapping.json" ->
-                        ReleaseDocumentRead.Read(mapping)
-                    "https://github.com/amichne/kast/releases/download/v1.2.3/build-record.json" ->
-                        ReleaseDocumentRead.Read(raw)
-                    else -> error("Unexpected release read: $url")
-                }
-            }
-        val product = (selected as SelectionAdmission.Admitted).value as ResolvedBuildSelection.Product
-        assertEquals("1.2.3", product.publicVersion)
-        assertEquals("0.0.123", product.record.version)
-        assertEquals(ProductSelectionPolicy.PinnedBuild, product.policy)
-        assertEquals(2, reads.size)
-    }
-
-    @Test
-    fun `exact commit rejects a catalog alias for another source revision`() {
+    fun `catalog rejects an alias for another source revision`() {
         val entry = productEntry().copy(mainRevision = "c".repeat(40))
-        val request = (admitBuildRequest(null, null, "c".repeat(40)) as SelectionAdmission.Admitted).value
-        val result =
-            resolveBuildSelection(request) {
-                ReleaseDocumentRead.Read(managementJson.encodeToString(ProductBuildCatalog(2, listOf(entry))))
-            }
-        assertEquals(SelectionAdmission.Rejected(BuildSelectionFailure.CATALOG_UNAVAILABLE), result)
-    }
-
-    @Test
-    fun `legacy commit never fills its missing runtime from another release`() {
-        val legacy = entry("b".repeat(40))
-        val request = (admitBuildRequest(null, null, "b".repeat(40)) as SelectionAdmission.Admitted).value
-        var reads = 0
-        val result =
-            resolveBuildSelection(request) {
-                reads += 1
-                ReleaseDocumentRead.Read(managementJson.encodeToString(MainBuildCatalog(1, listOf(legacy))))
-            }
-        assertEquals(SelectionAdmission.Rejected(BuildSelectionFailure.BINARY_UNAVAILABLE), result)
-        assertEquals(1, reads)
+        val catalog = managementJson.encodeToString(ProductBuildCatalog(2, listOf(entry)))
+        assertEquals(
+            SelectionAdmission.Rejected(BuildSelectionFailure.CATALOG_UNAVAILABLE),
+            AdmittedBuildCatalog.decode(catalog),
+        )
     }
 }
 
@@ -530,15 +353,3 @@ internal fun productEntry(): ProductBuildEntry {
         "c".repeat(64),
     )
 }
-
-private fun entry(main: String) =
-    MainBuildEntry(
-        main,
-        "c".repeat(40),
-        "d".repeat(40),
-        "developer-v0.0.1",
-        "0.0.1",
-        listOf("macos-aarch64"),
-        BuildRecordReference("candidate.json", "e".repeat(64)),
-        BuildRecordReference("promotion.json", "f".repeat(64)),
-    )

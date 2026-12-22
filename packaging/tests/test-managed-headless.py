@@ -67,7 +67,6 @@ class ManagedHeadlessTest(unittest.TestCase):
                         "reason": "INSTALLER_CONTRACT_UNSUPPORTED",
                         "stage": "RECORDS",
                         "requested": "0.0.0",
-                        "selectable": (),
                         "transfer": None,
                     },
                 }

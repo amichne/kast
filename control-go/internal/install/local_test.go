@@ -110,7 +110,7 @@ func TestAPublishedRecordInAProductDirectoryInstalls(t *testing.T) {
 	}
 }
 
-// local_product_install.py installs through local_product_probe.py's schema 2 record: both targets, CI producers,
+// local_product_install.py installs through local_product_inputs.py's schema 2 record: both targets, CI producers,
 // and runtimes without a base.
 func TestAnUnsplitRecordInAProductDirectoryInstalls(t *testing.T) {
 	a := newActivation(t)

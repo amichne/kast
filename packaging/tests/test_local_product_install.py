@@ -254,8 +254,6 @@ def test_export_requires_native_evidence_and_records_only_the_built_platform(
         bundle,
         runtime,
         qualification,
-        tmp_path / "unused-python",
-        tmp_path / "unused-dependency",
     )
     destination = tmp_path / "local-product"
     for outcome in ("NOT_RUN", "COMPLETE"):
