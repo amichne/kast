@@ -23,7 +23,6 @@ import re
 import subprocess
 import sys
 import tempfile
-import unittest
 from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass
 from enum import StrEnum
@@ -106,7 +105,7 @@ class StablePromotion:
 
 @dataclass(frozen=True, slots=True)
 class PreparedPublication:
-    build: catalog.Entry
+    build: catalog.ProductBuild
     assets: tuple[PublicationAsset, ...]
     stable: StablePromotion | None = None
 
@@ -294,52 +293,6 @@ def digest(path: Path) -> str:
         return hashlib.file_digest(source, "sha256").hexdigest()
 
 
-def prepare(
-    repository: str, revision: str, version: str, assets: Path, promotion: Path
-) -> PreparedPublication | Rejected:
-    """Keep original qualification, producer, retained bytes, and promotion together."""
-    if assets.name != "payload" or promotion.name != "promotion.json":
-        return Rejected(Stage.INPUT, build_candidate.Failure.INVALID_RECORD)
-    try:
-        admitted = build_candidate.verify_publication(
-            repository, revision, version, assets.parent, promotion
-        )
-        candidate = build_candidate.read(assets.parent)
-        candidate_path = assets.parent / "candidate.json"
-        candidate_digest = digest(candidate_path)
-        promotion_bytes = promotion.read_bytes()
-        if candidate_digest != admitted.candidateSha256 or json.loads(
-            promotion_bytes, object_pairs_hook=catalog.unique_object
-        ) != asdict(admitted):
-            return Rejected(Stage.QUALIFICATION, build_candidate.Failure.PAYLOAD_MISMATCH)
-        entry = catalog.Build(
-            admitted.mergedRevision,
-            admitted.buildRevision,
-            admitted.sourceTree,
-            f"developer-v{candidate.version}",
-            candidate.version,
-            (candidate.platform,),
-            catalog.RecordReference("candidate.json", candidate_digest),
-            catalog.RecordReference("promotion.json", hashlib.sha256(promotion_bytes).hexdigest()),
-        )
-        if not catalog.valid(entry):
-            return Rejected(Stage.INPUT, build_candidate.Failure.INVALID_RECORD)
-        files = tuple(
-            PublicationAsset(assets / asset.name, asset.sha256, asset.bytes)
-            for asset in candidate.assets
-        ) + (
-            PublicationAsset(candidate_path, candidate_digest, candidate_path.stat().st_size),
-            PublicationAsset(promotion, entry.promotion.sha256, len(promotion_bytes)),
-        )
-        if len({asset.source.name for asset in files}) != len(files):
-            return Rejected(Stage.INPUT, build_candidate.Failure.INVALID_RECORD)
-        return PreparedPublication(entry, files)
-    except build_candidate.Rejected as failure:
-        return Rejected(Stage.QUALIFICATION, failure.failure)
-    except (OSError, ValueError):
-        return Rejected(Stage.INPUT, build_candidate.Failure.INVALID_RECORD)
-
-
 def prepare_product(directory: Path) -> PreparedPublication | Rejected:
     try:
         record = product_candidate.admit(directory)
@@ -400,7 +353,7 @@ def prepare_stable(
 
 
 class RemotePublisher:
-    def __init__(self, repository: str, incoming: catalog.Entry, run: Invoke = invoke):
+    def __init__(self, repository: str, incoming: catalog.ProductBuild, run: Invoke = invoke):
         self.repository = repository
         self.incoming = incoming
         self.run = run
@@ -738,7 +691,7 @@ class RemotePublisher:
             self.api("GET", f"contents/builds.json?ref={head}") if not absent else ApiFailure.ABSENT
         )
         if document is ApiFailure.ABSENT:
-            return catalog.Snapshot(head, tree_sha, catalog.Catalog(1, ()), absent)
+            return catalog.Snapshot(head, tree_sha, catalog.Catalog(catalog.SCHEMA, ()), absent)
         if not isinstance(document, ApiDocument) or not catalog.mapping(document.value):
             return catalog.Failure.REMOTE_UNAVAILABLE
         raw = file_text(document)
@@ -885,14 +838,14 @@ def response_sha(result: ApiDocument | ApiFailure) -> str | catalog.Failure:
     )
 
 
-def provenance(build: catalog.Entry) -> str:
+def provenance(build: catalog.ProductBuild) -> str:
     return (
         f"Retained build {build.version} from {build.buildRevision}. "
         "Publication does not rebuild or change archive bytes."
     )
 
 
-def stable_body(build: catalog.Entry, promotion: StablePromotion) -> str:
+def stable_body(build: catalog.ProductBuild, promotion: StablePromotion) -> str:
     """A stable body is its reviewed notes plus byte provenance."""
     return f"{promotion.notes.text.rstrip()}\n\n---\n\n{provenance(build)}"
 
@@ -975,44 +928,11 @@ def publish(
 
 
 def main(arguments: list[str]) -> int:
-    if arguments and arguments[0] in ("product", "stable"):
-        try:
-            return product_main(arguments)
-        except (OSError, ValueError):
-            print("publish-product: INVALID_RECORD", file=sys.stderr)
-            return 1
-    if arguments == ["--self-test"]:
-        suite = unittest.defaultTestLoader.discover(
-            str(Path(__file__).parent), pattern="test_developer*.py"
-        )
-        return (
-            0
-            if suite.countTestCases() > 0 and unittest.TextTestRunner().run(suite).wasSuccessful()
-            else 1
-        )
-    parser = argparse.ArgumentParser(description=__doc__)
-    _ = parser.add_argument("--version", required=True)
-    _ = parser.add_argument("--commit", required=True)
-    _ = parser.add_argument("--assets-directory", required=True, type=Path)
-    _ = parser.add_argument("--promotion-record", required=True, type=Path)
-    args = parser.parse_args(arguments)
-    repository = os.environ.get("GITHUB_REPOSITORY", "amichne/kast")
-    if not os.environ.get("GH_TOKEN"):
-        print("publish-developer: GH_TOKEN is absent", file=sys.stderr)
+    try:
+        return product_main(arguments)
+    except (OSError, ValueError):
+        print("publish-product: INVALID_RECORD", file=sys.stderr)
         return 1
-    prepared = prepare(
-        repository,
-        args.commit,
-        args.version,
-        args.assets_directory.resolve(),
-        args.promotion_record.resolve(),
-    )
-    if isinstance(prepared, Rejected):
-        print(json.dumps(asdict(prepared)), file=sys.stderr)
-        return 1
-    # Legacy candidates remain readable for recovery, but are not complete products.
-    print("publish-developer: complete build-record.json required", file=sys.stderr)
-    return 1
 
 
 def product_main(arguments: list[str]) -> int:

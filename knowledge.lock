@@ -233,6 +233,16 @@
         "sha256": "aaba13b5cfa1d3bfa2dc56a5399e3f84f336329fef33619637e1b003d02da22f"
       }
     },
+    "local-product-gate": {
+      "symbol distribution/release/run_product_gate.py::Record": {
+        "algorithm": "sha256",
+        "sha256": "41ac67a1f4bfa3f6807674f1d2b51e6639dff5a935daaf991dbdb9f831fecc89"
+      },
+      "symbol distribution/release/run_product_gate.py::VERSION": {
+        "algorithm": "sha256",
+        "sha256": "e89d048193e4757c218a95a7ede321908ae1c9bf757a99bfd67de701d7d75584"
+      }
+    },
     "main-push": {
       "lines .githooks/pre-push#L5-L12": {
         "algorithm": "repo-lines-v1",
@@ -337,12 +347,6 @@
       "symbol kotlin/engine/evidence/contract/src/main/kotlin/io/github/amichne/kast/evidence/contract/MutationRecoveryRecord.kt::MutationRecoveryStage": {
         "algorithm": "sha256",
         "sha256": "03cb5c261a43cc6fad50f3aba52203d6148303183f26b9217dd0462e2bb8db14"
-      }
-    },
-    "release-owner": {
-      "symbol distribution/release/component_release.py::admit": {
-        "algorithm": "sha256",
-        "sha256": "f5edd5c73bc7c84f3e437c857330508011782c5a1bf58cc94264905d2e3e2055"
       }
     },
     "reserved-project-segment": {

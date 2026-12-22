@@ -31,57 +31,6 @@ extends = "fixed"
 description = "Publish the qualified preview product"
 run = "python3 .github/scripts/release/publish_developer.py product --directory build/candidate"
 
-["release:main"]
-extends = "fixed"
-description = "Admit the exact current main revision"
-run = '''
-#!/usr/bin/env bash
-set -euo pipefail
-git fetch --no-tags origin main
-[[ "$GITHUB_SHA" == "$(git rev-parse origin/main)" ]] || exit 1
-git checkout --detach "$GITHUB_SHA"
-'''
-
-["release:version"]
-extends = "fixed"
-description = "Resolve the selected service version"
-run = "python3 distribution/release/resolve_version.py --repository \"$GITHUB_REPOSITORY\" --component \"$RELEASE_COMPONENT\" --bump \"$RELEASE_BUMP\""
-
-["release:build-component"]
-extends = "fixed"
-description = "Check the selected service and assemble its release"
-run = '''
-#!/usr/bin/env bash
-set -euo pipefail
-# Like the source gate, diagnostics select sequential configuration: parallel configuration can stall.
-common=(--no-daemon --max-workers=2 -Dorg.gradle.isolated-projects.diagnostics=true -Dorg.gradle.jvmargs=-Xmx5g "-PkastSourceRevision=$GITHUB_SHA")
-guards=(spotlessCheck verifyKastArchitecture verifyJsonContracts)
-case "$RELEASE_COMPONENT" in
-  control)
-    ./gradlew "${common[@]}" "-PcontrolVersion=$RELEASE_VERSION" "${guards[@]}" \
-      :cli:check :app-server:check :distribution:cli:check :distribution:managed:check \
-      :protocol:contract:check :protocol:wire:check assembleControlRelease
-    ;;
-  host)
-    ./gradlew "${common[@]}" "-PhostedPluginVersion=$RELEASE_VERSION" "${guards[@]}" \
-      :runtime:hosted:check :protocol:contract:check :protocol:wire:check assembleHostRelease
-    ;;
-  *) exit 1 ;;
-esac
-python3 distribution/release/test_resolve_version.py
-uv run --locked --project config/python python distribution/release/test_component_release.py
-'''
-
-["release:admit-component"]
-extends = "fixed"
-description = "Admit the selected component archives"
-run = "uv run --locked --project config/python python distribution/release/component_release.py --component \"$RELEASE_COMPONENT\" --version \"$RELEASE_VERSION\" --source-revision \"$GITHUB_SHA\" --directory \"build/release/${RELEASE_COMPONENT}-v${RELEASE_VERSION}\""
-
-["release:publish-component"]
-extends = "fixed"
-description = "Publish the admitted component"
-run = "bash .github/scripts/release/publish-component.sh --component \"$RELEASE_COMPONENT\" --version \"$RELEASE_VERSION\" --commit \"$GITHUB_SHA\" --assets-directory \"build/release/${RELEASE_COMPONENT}-v${RELEASE_VERSION}\""
-
 ["bootstrap:gate"]
 extends = "fixed"
 description = "Verify the Go frontend and its reproducible bootstrap"

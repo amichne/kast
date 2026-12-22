@@ -20,7 +20,6 @@ class SelfHostedGuardTest(unittest.TestCase):
         for workflow, job, events in (
             ("ci.yml", "kotlin", ("push", "workflow_dispatch")),
             ("release.yml", "release", ("workflow_dispatch",)),
-            ("release-component.yml", "release", ("workflow_dispatch",)),
         ):
             for event in events:
                 with self.subTest(workflow=workflow, job=job, event=event):
@@ -32,7 +31,6 @@ class SelfHostedGuardTest(unittest.TestCase):
     def test_release_push_and_cross_workflow_job_identity_reject(self):
         for workflow, job, event in (
             ("release.yml", "release", "push"),
-            ("release-component.yml", "release", "push"),
             ("release.yml", "kotlin", "workflow_dispatch"),
             ("ci.yml", "release", "workflow_dispatch"),
             # The native compile job no longer exists, so it may not use the local runner.

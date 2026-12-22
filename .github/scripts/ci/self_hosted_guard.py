@@ -27,10 +27,7 @@ def admit(environment: Mapping[str, str]) -> Admission:
     workflow = environment.get("GITHUB_WORKFLOW_REF")
     if workflow == "amichne/kast/.github/workflows/ci.yml@refs/heads/main":
         jobs = {"kotlin"}
-    elif workflow in {
-        "amichne/kast/.github/workflows/release.yml@refs/heads/main",
-        "amichne/kast/.github/workflows/release-component.yml@refs/heads/main",
-    }:
+    elif workflow == "amichne/kast/.github/workflows/release.yml@refs/heads/main":
         if environment.get("GITHUB_EVENT_NAME") != "workflow_dispatch":
             return Admission.UNSUPPORTED_EVENT
         jobs = {"release"}

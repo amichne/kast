@@ -13,13 +13,16 @@ from typing import TypeGuard
 
 if not sys.flags.isolated:
     # managed_release names its assets from the launch line in composition_platform.
-    sys.path[:0] = [str(Path(__file__).resolve().parents[3] / "packaging/internal" / family)
-                    for family in ("installation", "composition")]
+    sys.path[:0] = [
+        str(Path(__file__).resolve().parents[3] / "packaging/internal" / family)
+        for family in ("installation", "composition")
+    ]
 import managed_release as product
 
 MAXIMUM_PUBLICATION_TRIES = 4
 MAXIMUM_CATALOG_BYTES = 65_536
 WINDOW = 5
+SCHEMA = 2
 SHA = re.compile(r"[0-9a-f]{40}\Z")
 DIGEST = re.compile(r"[0-9a-f]{64}\Z")
 VERSION = re.compile(r"0\.0\.[1-9][0-9]*\Z")
@@ -45,24 +48,6 @@ class CommitResult(StrEnum):
 
 
 @dataclass(frozen=True, slots=True)
-class RecordReference:
-    name: str
-    sha256: str
-
-
-@dataclass(frozen=True, slots=True)
-class Build:
-    mainRevision: str
-    buildRevision: str
-    sourceTree: str
-    releaseTag: str
-    version: str
-    platformTargets: tuple[str, ...]
-    candidate: RecordReference
-    promotion: RecordReference
-
-
-@dataclass(frozen=True, slots=True)
 class ProductBuild:
     mainRevision: str
     releaseTag: str
@@ -82,13 +67,10 @@ class ProductBuild:
         return self.record.version
 
 
-type Entry = Build | ProductBuild
-
-
 @dataclass(frozen=True, slots=True)
 class Catalog:
     schemaVersion: int
-    builds: tuple[Entry, ...]
+    builds: tuple[ProductBuild, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -108,86 +90,31 @@ def sequence(value: object) -> TypeGuard[list[object]]:
     return isinstance(value, list)
 
 
-def valid(build: Entry) -> bool:
-    if isinstance(build, ProductBuild):
-        return (
-            SHA.fullmatch(build.mainRevision) is not None
-            and build.mainRevision != "0" * 40
-            and build.mainRevision == build.record.sourceRevision
-            and build.releaseTag == f"developer-v{build.version}"
-            and DIGEST.fullmatch(build.recordSha256) is not None
-            and product.decode_product_record(json.dumps(asdict(build.record)).encode())
-            == build.record
-        )
+def valid(build: ProductBuild) -> bool:
     return (
-        all(
-            SHA.fullmatch(value) and value != "0" * 40
-            for value in (build.mainRevision, build.buildRevision, build.sourceTree)
-        )
-        and VERSION.fullmatch(build.version) is not None
+        SHA.fullmatch(build.mainRevision) is not None
+        and build.mainRevision != "0" * 40
+        and build.mainRevision == build.record.sourceRevision
         and build.releaseTag == f"developer-v{build.version}"
-        and build.platformTargets == ("macos-aarch64",)
-        and build.candidate.name == "candidate.json"
-        and build.promotion.name == "promotion.json"
-        and all(DIGEST.fullmatch(record.sha256) for record in (build.candidate, build.promotion))
+        and DIGEST.fullmatch(build.recordSha256) is not None
+        and product.decode_product_record(json.dumps(asdict(build.record)).encode()) == build.record
     )
 
 
-def record(value: object, name: str) -> RecordReference | Failure:
-    if not mapping(value) or set(value) != {"name", "sha256"}:
+def build(value: object) -> ProductBuild | Failure:
+    if not mapping(value) or set(value) != {"mainRevision", "releaseTag", "record", "recordSha256"}:
         return Failure.CATALOG_INVALID
-    filename, digest = value["name"], value["sha256"]
-    if not isinstance(filename, str) or filename != name or not isinstance(digest, str):
-        return Failure.CATALOG_INVALID
-    if not DIGEST.fullmatch(digest):
-        return Failure.CATALOG_INVALID
-    return RecordReference(filename, digest)
-
-
-def build(value: object) -> Entry | Failure:
-    if mapping(value) and set(value) == {"mainRevision", "releaseTag", "record", "recordSha256"}:
-        main, tag, digest = value["mainRevision"], value["releaseTag"], value["recordSha256"]
-        product_record = product.parse_product_record(value["record"])
-        if (
-            not isinstance(main, str)
-            or not isinstance(tag, str)
-            or not isinstance(digest, str)
-            or isinstance(product_record, product.Failure)
-        ):
-            return Failure.CATALOG_INVALID
-        complete = ProductBuild(main, tag, product_record, digest)
-        return complete if valid(complete) else Failure.CATALOG_INVALID
-    if not mapping(value) or set(value) != {
-        "mainRevision",
-        "buildRevision",
-        "sourceTree",
-        "releaseTag",
-        "version",
-        "platformTargets",
-        "candidate",
-        "promotion",
-    }:
-        return Failure.CATALOG_INVALID
-    main, original, tree = value["mainRevision"], value["buildRevision"], value["sourceTree"]
-    tag, version, platforms = value["releaseTag"], value["version"], value["platformTargets"]
-    candidate, promotion = (
-        record(value["candidate"], "candidate.json"),
-        record(value["promotion"], "promotion.json"),
-    )
+    main, tag, digest = value["mainRevision"], value["releaseTag"], value["recordSha256"]
+    record = product.parse_product_record(value["record"])
     if (
         not isinstance(main, str)
-        or not isinstance(original, str)
-        or not isinstance(tree, str)
         or not isinstance(tag, str)
-        or not isinstance(version, str)
-        or not sequence(platforms)
-        or platforms != ["macos-aarch64"]
-        or isinstance(candidate, Failure)
-        or isinstance(promotion, Failure)
+        or not isinstance(digest, str)
+        or isinstance(record, product.Failure)
     ):
         return Failure.CATALOG_INVALID
-    result = Build(main, original, tree, tag, version, ("macos-aarch64",), candidate, promotion)
-    return result if valid(result) else Failure.CATALOG_INVALID
+    admitted = ProductBuild(main, tag, record, digest)
+    return admitted if valid(admitted) else Failure.CATALOG_INVALID
 
 
 def unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
@@ -206,34 +133,32 @@ def decode(raw: str) -> Catalog | Failure:
         return Failure.CATALOG_INVALID
     if not mapping(value) or set(value) != {"schemaVersion", "builds"}:
         return Failure.CATALOG_INVALID
-    if type(value["schemaVersion"]) is not int or value["schemaVersion"] not in (1, 2):
+    if type(value["schemaVersion"]) is not int or value["schemaVersion"] != SCHEMA:
         return Failure.CATALOG_INVALID
     values = value["builds"]
     if not sequence(values) or len(values) > WINDOW:
         return Failure.CATALOG_INVALID
-    entries: list[Entry] = []
+    entries: list[ProductBuild] = []
     for item in values:
         admitted = build(item)
-        if (
-            isinstance(admitted, Failure)
-            or (value["schemaVersion"] == 1 and isinstance(admitted, ProductBuild))
-            or (value["schemaVersion"] == 2 and isinstance(admitted, Build))
-        ):
+        if isinstance(admitted, Failure):
             return Failure.CATALOG_INVALID
         entries.append(admitted)
     if len({item.mainRevision for item in entries}) != len(entries):
         return Failure.CATALOG_INVALID
-    return Catalog(value["schemaVersion"], tuple(entries))
+    return Catalog(SCHEMA, tuple(entries))
 
 
 def encode(catalog: Catalog) -> str:
     return json.dumps(asdict(catalog), separators=(",", ":")) + "\n"
 
 
-def merge(current: Catalog, incoming: Entry, main_history: tuple[str, ...]) -> Catalog | Failure:
+def merge(
+    current: Catalog, incoming: ProductBuild, main_history: tuple[str, ...]
+) -> Catalog | Failure:
     """History lists source identities newest first. Job time and version do not order builds."""
     if (
-        current.schemaVersion not in (1, 2)
+        current.schemaVersion != SCHEMA
         or len(current.builds) > WINDOW
         or not valid(incoming)
         or not all(valid(item) for item in current.builds)
@@ -256,13 +181,8 @@ def merge(current: Catalog, incoming: Entry, main_history: tuple[str, ...]) -> C
     if previous is not None and previous != incoming:
         return Failure.IDENTITY_CONFLICT
     entries = current.builds if previous is not None else (*current.builds, incoming)
-    if isinstance(incoming, ProductBuild):
-        # Old releases and pins are untouched; the discovery window now advertises products only.
-        entries = tuple(item for item in entries if isinstance(item, ProductBuild))
-    elif current.schemaVersion == 2:
-        return Failure.CATALOG_INVALID
     return Catalog(
-        2 if isinstance(incoming, ProductBuild) or current.schemaVersion == 2 else 1,
+        SCHEMA,
         tuple(sorted(entries, key=lambda item: positions[item.mainRevision])[:WINDOW]),
     )
 
@@ -273,7 +193,7 @@ def latest_pointer(catalog: Catalog) -> str:
 
 
 def publish(
-    incoming: Entry,
+    incoming: ProductBuild,
     read: Callable[[], Snapshot | Failure],
     history: Callable[[tuple[str, ...]], tuple[str, ...] | Failure],
     commit: Callable[[Snapshot, Catalog, str], CommitResult | Failure],

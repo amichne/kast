@@ -397,7 +397,6 @@ jobs:
     uses: ./.github/workflows/composed-linux.yml
     with:
       version: 0.0.${{ github.run_number }}
-      complete_product: true
       release_target: macos-aarch64
       assembled_artifact_id: ${{ needs.assembly.outputs.artifact_id }}
 
@@ -412,7 +411,6 @@ jobs:
     uses: ./.github/workflows/composed-linux.yml
     with:
       version: 0.0.${{ github.run_number }}
-      complete_product: true
       release_target: linux-x86_64
 
   sealed-product:

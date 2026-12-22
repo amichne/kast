@@ -551,11 +551,6 @@ class SourceInventoryTest(unittest.TestCase):
     def test_only_guarded_main_jobs_may_prefer_the_local_mac(self):
         workflows = Path(__file__).resolve().parents[2] / "workflows"
         workflow = (workflows / "ci.yml").read_text()
-        # The composed target matrix has its own explicit hosted runner contract below.
-        # Stable promotion consumes retained bytes and is no longer a native producer.
-        body = (workflows / "release-component.yml").read_text().split("\n  release:\n", 1)[1]
-        body = re.split(r"\n  (?=\S)", body, maxsplit=1)[0]
-        self.assertIn("    runs-on: macos-15\n", body)
         # self_hosted_guard.py admits exactly these ci.yml jobs on the local runner.
         for job, selector in (("kotlin", "kotlin-runner"),):
             with self.subTest(job=job):
@@ -641,7 +636,6 @@ class SourceInventoryTest(unittest.TestCase):
             {
                 ("ci.yml", "kotlin"),
                 ("installed-acceptance.yml", "acceptance"),
-                ("release-component.yml", "release"),
             },
             guarded,
         )
@@ -650,7 +644,7 @@ class SourceInventoryTest(unittest.TestCase):
         complete = re.split(r"\n  (?=\S)", complete, maxsplit=1)[0]
         self.assertIn("vars.KAST_MACOS_CHECKS == 'true'", complete)
         self.assertIn("uses: ./.github/workflows/composed-linux.yml", complete)
-        self.assertIn("complete_product: true", complete)
+        self.assertIn("release_target: macos-aarch64", complete)
 
     def test_isolated_candidate_matrix_gates_only_the_mac_runner(self):
         path = Path(__file__).resolve().parents[2] / "workflows/composed-linux.yml"
@@ -670,11 +664,6 @@ class SourceInventoryTest(unittest.TestCase):
         self.assertEqual(["candidate"], re.findall(r"^  ([\w-]+):$", jobs, re.M))
         self.assertEqual(1, jobs.count("matrix:"))
         self.assertEqual(1, jobs.count("ref: ${{ github.sha }}"))
-        reuse = jobs.split("- name: Download exact macOS release candidate\n", 1)[1]
-        reuse = reuse.split("\n      - name:", 1)[0]
-        self.assertIn("if: inputs.release_target == 'macos-aarch64'", reuse)
-        self.assertIn("name: release-candidate-v", reuse)
-        self.assertNotIn("run-id:", reuse)
         self.assertLess(
             jobs.index("Retain the assembled candidate"),
             jobs.index("Verify the exact component assembly"),
@@ -707,14 +696,6 @@ class SourceInventoryTest(unittest.TestCase):
                 self.assertEqual("./gradlew", command.argv[0])
                 self.assertEqual(expected, command.argv[-len(expected):])
                 self.assertEqual(len(expected), len(set(command.argv) & {*tasks, *guards}))
-        bootstrap = workflow.split("- name: Assemble bootstrap for the retained macOS release\n", 1)[1]
-        bootstrap = bootstrap.split("\n      - name:", 1)[0]
-        self.assertIn("if: inputs.release_target == 'macos-aarch64' && !inputs.complete_product\n", bootstrap)
-        self.assertIn("run: mise run composed:bootstrap\n", bootstrap)
-        self.assertIn("composed_ci.py bootstrap ", task_run("composed:bootstrap"))
-        (command,) = ci.bootstrap_plan(release).commands
-        self.assertEqual(":runtime:hosted:headlessBootstrapPlugin", command.argv[-1])
-        self.assertNotIn("assembleRelease", command.argv)
 
     def test_complete_mac_qualification_precedes_preview_publication(self):
         workflows = Path(__file__).resolve().parents[2] / "workflows"
@@ -725,7 +706,6 @@ class SourceInventoryTest(unittest.TestCase):
         linux, both = jobs["composed-linux"], jobs["sealed-product"]
         self.assertIn("needs: scope\n", linux)
         self.assertIn("uses: ./.github/workflows/composed-linux.yml", linux)
-        self.assertIn("complete_product: true", linux)
         self.assertIn("release_target: linux-x86_64", linux)
         self.assertNotIn("assembled_artifact_id", linux)
         # The sealed record joins the exact producers of both targets.
@@ -748,7 +728,6 @@ class SourceInventoryTest(unittest.TestCase):
         self.assertIn("needs.assembly.result == 'success' &&", mac)
         self.assertNotIn("reuse_ci_release", mac)
         self.assertIn("uses: ./.github/workflows/composed-linux.yml", mac)
-        self.assertIn("complete_product: true", mac)
         self.assertIn("release_target: macos-aarch64", mac)
         self.assertNotIn("run-id:", joined)
         # A rerun of failed jobs copies successful producers with their outputs, so every
@@ -848,8 +827,8 @@ class SourceInventoryTest(unittest.TestCase):
         self.assertIn("validation_outcome.py", task_run("ci:outcome"))
         candidate = (workflows / "composed-linux.yml").read_text()
         reused = candidate.split("- name: Download the exact CI release\n", 1)[1]
-        reused = reused.split("- name: Assemble bootstrap", 1)[0]
-        self.assertIn("inputs.complete_product && inputs.release_target == 'macos-aarch64'", reused)
+        reused = reused.split("- name: Assemble matching", 1)[0]
+        self.assertIn("if: inputs.release_target == 'macos-aarch64'\n", reused)
         self.assertIn("artifact-ids: ${{ inputs.assembled_artifact_id || '0' }}", reused)
         self.assertIn("assembled_artifact_id: ${{ needs.assembly.outputs.artifact_id }}", mac)
         for producer, consumer in (("assembly", "kotlin"),):
@@ -862,10 +841,15 @@ class SourceInventoryTest(unittest.TestCase):
             ' --version "${BUNDLE_VERSION-0.0.0}"',
             task_run("composed:restore"),
         )
-        self.assertIn("if: inputs.release_target != '' && !inputs.complete_product", candidate)
         assembled = candidate.split("- name: Retain the assembled candidate\n", 1)[1]
         assembled = assembled.split("\n      - name:", 1)[0]
-        self.assertIn("if: inputs.release_target == '' || inputs.complete_product", assembled)
+        self.assertNotIn("if: ", assembled)
+        # Only a run that CI calls for one target seals the evidence that publication admits.
+        self.assertIn(
+            "- name: Seal native target and toolchain evidence for the exact CI attempt\n"
+            "        if: inputs.release_target != ''\n",
+            candidate,
+        )
         self.assertIn("if-no-files-found: error", assembled)
         artifact = candidate.split("- name: Retain target-local qualified product evidence\n", 1)[1]
         artifact = artifact.split("\n      - name:", 1)[0]
@@ -885,7 +869,6 @@ class SourceInventoryTest(unittest.TestCase):
         # Workflow-supplied identity reaches every step that builds or qualifies the product.
         identity = '--version "${BUNDLE_VERSION-0.0.0}" --source-revision "${GITHUB_SHA:-$(git rev-parse HEAD)}"'
         for task in (
-            "composed:bootstrap",
             "composed:release",
             "composed:assemble",
             "composed:qualify",
@@ -1045,19 +1028,14 @@ class SourceInventoryTest(unittest.TestCase):
             tuple(value for option, value in zip(command, command[1:]) if option == "--tests"),
         )
 
-    def test_every_ci_gradle_command_with_two_workers_configures_sequentially(self):
+    def test_only_the_composition_driver_sets_gradle_workers(self):
         # Gradle's parallel project configuration can stall. One worker or the isolated-projects
         # diagnostics select sequential configuration; `--no-parallel` does not.
-        sequential = "-Dorg.gradle.isolated-projects.diagnostics=true"
-        commands = {
-            name: " ".join(task["run"] if isinstance(task["run"], list) else [task["run"]])
-            for name, task in workflow_contract.tasks().items()
+        named = {
+            name for name, task in workflow_contract.tasks().items()
             if "--max-workers" in str(task.get("run", ""))
         }
-        self.assertEqual({"release:build-component"}, set(commands))
-        for name, command in commands.items():
-            with self.subTest(task=name):
-                self.assertIn(sequential, command)
+        self.assertEqual(set(), named)
         self.assertIn("--max-workers=1", composed_ci().GRADLE)
 
     def test_mac_disable_preserves_linux_checks_and_blocks_new_preview_products(self):
@@ -1070,7 +1048,7 @@ class SourceInventoryTest(unittest.TestCase):
             self.assertNotIn("vars.KAST_MACOS_CHECKS", body)
         promotion = (workflows / "developer-release.yml").read_text()
         self.assertIn("vars.KAST_MACOS_CHECKS == 'true' &&", promotion)
-        for filename in ("ci.yml", "release-component.yml", "developer-release.yml"):
+        for filename in ("ci.yml", "developer-release.yml"):
             self.assertIn(
                 "vars.KAST_NATIVE_COMPILATION != 'false'", (workflows / filename).read_text()
             )
