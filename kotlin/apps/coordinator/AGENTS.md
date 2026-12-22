@@ -81,6 +81,6 @@ Owns the semantic coordinator, its installation-owned state, workspace preparati
 - Keep deployment admission on workspace preparation and exact-reference reads. Reject an invalid managed selection without desktop fallback.
 - `IdeLaunchPlatform.startManaged` starts only the admitted private installation.
 - Coordinator readiness alone does not establish workspace enrollment or semantic availability.
-- `KastInvocationInput` keeps the admitted execution mode through provider dispatch. `WorkspaceExecutionAccess.RunnerControlledQuery` carries an unlimited semantic lifetime only for a schema-admitted query with a read effect. Provider dispatch and the workspace lane omit semantic deadlines for that access. Queue admission and output limits keep their existing grants.
+- An admitted `RUNNER_CONTROLLED` query has no semantic deadline. Queue admission and output limits keep their existing grants.
 - `ExistingIdeSocketClient` bounds connection and request writes. For an admitted `RUNNER_CONTROLLED` query, it waits for the semantic response until caller cancellation.
 - Read the [root guide](../../../AGENTS.md) for engineering rules.

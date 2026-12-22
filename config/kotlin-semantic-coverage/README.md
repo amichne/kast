@@ -1,32 +1,37 @@
 # Kotlin semantic coverage inventory
 
-> [!WARNING]
-> The product now builds against IntelliJ `263.8311.190` with Kotlin plugin compiler `2.5.0-ij263-59`.
-> This pin still records the `262` evidence below.
-> The inventory gate checks compiler and distribution identity. The old pin cannot prove correspondence for `ij263`.
-> The execution gate independently checks current JUnit reports against `cases.tsv`.
-> The default build skips these gates; see `config/ci/semantic-fixture-tasks.txt`.
+The pin records IntelliJ `263.8311.190`, the platform that the product builds against.
+The inventory gate checks compiler and distribution identity against it.
+The execution gate independently checks current JUnit reports against `cases.tsv`.
+The default build skips these gates; see `config/ci/semantic-fixture-tasks.txt`.
 
-## Recorded 262 distribution
+## Recorded 263 distribution
 
-The recorded inventory gate passed for 164 declared FIR identities. Its strict check used the published `ij262-34` FIR source evidence.
+The inventory gate accounts for 166 declared FIR identities. Its strict check uses the published `ij263-59` FIR source evidence.
 
-The recorded adapter used the Kotlin plugin from `ideaIC:262.9437.185`. Its Analysis API and FIR classes reside in `kotlin-plugin.jar`. Its compiler resource reports `2.4.20-ij262-34`.
+The adapter uses the Kotlin plugin from `ideaIC:263.8311.190`. That plugin splits its classes across jars, and the pin records each one:
 
-The separate bundled command-line compiler reports `2.3.20-release-208`. The Gradle Kotlin version is `2.4.21`. These identities describe different compiler consumers.
+| Jar in `plugins/Kotlin/lib` | Evidence |
+|---|---|
+| `kotlin-plugin.jar` | the plugin version |
+| `intellij.libraries.kotlinc.kotlin.compiler.common.jar` | the compiler version, `2.5.0-ij263-59` |
+| `intellij.libraries.kotlinc.kotlin.compiler.fir.jar` | the FIR classes and their visitor |
+| `modules/intellij.libraries.kotlinc.analysis.api.jar` | the Analysis API |
 
-The upstream pin names `build-2.4.20-ij262-35` at `7342188118e8c24e12b5447f4430730ccc9c1989`.
-JetBrains publishes the binary and source archives for `kotlin-compiler-fir-for-ide:2.4.20-ij262-34`.
-All 4,486 published classes equal their unchanged bundled plugin entries.
-All 1,809 published source files equal the pinned upstream Git blobs under `compiler/fir`.
+The separate bundled command-line compiler reports `2.4.10-release-377`. The Gradle Kotlin version is `2.5.0`. These identities describe different compiler consumers.
+
+The upstream pin names `build-2.5.0-ij263-60` at `382f9436a83118748b08c43663eae5c2d0c388fe`.
+JetBrains publishes the binary and source archives for `kotlin-compiler-fir-for-ide:2.5.0-ij263-59`.
+All 5,987 published classes equal their entries in the bundled FIR jar.
+All 2,313 published Kotlin source files equal upstream Git blobs under `compiler/` and `core/`.
 The published visitor also equals the preserved visitor source.
-This proves exact correspondence for the audited FIR source scope.
+This proves exact correspondence for the published FIR scope. The 44 published Java sources are outside this check.
 
 The producer POM, SPDX record, checksums, and complete source map reside in `upstream/provenance`.
 The strict gate needs both peer archives and the actual bundled JARs.
 The gate rejects a declared `EXACT_SOURCE` label without admitted source evidence.
-No public `ij262-34` Git tag resolved during this work.
-The entire compiler's build commit and non-FIR source correspondence remain unproved.
+No public `ij263-59` Git tag exists; `ij263-60` is the nearest one that matches.
+The entire compiler's build commit and the correspondence of other sources remain unproved.
 
 The adapter enum declares `ZERO`, `AT_MOST_ONCE`, `EXACTLY_ONCE`, `AT_LEAST_ONCE`, `MORE_THAN_ONCE`, and `UNKNOWN`. The delivery scope names four standard-library invocation kinds. `ZERO` and `MORE_THAN_ONCE` remain separate, unproved adapter cases.
 
@@ -36,16 +41,13 @@ The adapter enum declares `ZERO`, `AT_MOST_ONCE`, `EXACTLY_ONCE`, `AT_LEAST_ONCE
 - `upstream/FirTree.kt` preserves the full upstream declaration inventory.
 - `upstream/FirVisitor.kt` provides an independent upstream generator result for the element population.
 - `upstream/commit.txt` preserves the Git commit object. Its Git object identity must equal the pin.
-- `upstream/binary-fir-elements.txt` records the 164 visitor identities from the adapter binary.
+- `upstream/binary-fir-elements.txt` records the 166 visitor identities from the adapter binary.
 - `inventory.tsv` keeps every extracted element, category, declaration property, and source line.
 - `classifications.tsv` assigns exactly one disposition, reason, and evidence reference to each element.
-- `upstream/resolver-source-index.tsv` records 1332 upstream resolver source identities and their Git blob identities.
+- `upstream/resolver-source-index.tsv` records 1378 upstream resolver source identities and their Git blob identities.
 - `selected-fixtures.tsv` pins six source fixtures and 18 upstream expected artifacts.
 - `inventory-evidence-cases.tsv` records two independently assigned R0 case IDs. The recorded baseline supplies their actual result identities.
-- `compiler-facts.tsv` is a research ledger, not a gate input. A row that cites a JUnit report or a `build/test-results/` directory describes one local run, so it is historical.
 
-The `inputs` gate derives the historical rows from those citations and reports their count.
-It rejects `cases.tsv`, `classifications.tsv`, or `inventory-evidence-cases.tsv` when one of them names a historical fact.
 Current native evidence comes from the `nativeFixtureTest` and `semanticCoverageFixtureTest` reports of the run under review.
 CI retains them in the `ci-source-reports-*` artifact.
 
@@ -53,7 +55,7 @@ The selected upstream files preserve their bytes, directives, file and module ma
 
 `FirBlock` has the traversal-only disposition. The recorded native lazy fixture keeps the exact `InterestRatesClientImpl` constructor occurrence inside its callback block. This proof covers that scoped fixture only.
 
-The other 163 entries remain unsupported because they lack item-specific executable evidence for the declared relation. An unsupported disposition records an unproved obligation. It cannot satisfy the required trace-completion gate.
+The other 165 entries remain unsupported because they lack item-specific executable evidence for the declared relation. An unsupported disposition records an unproved obligation. It cannot satisfy the required trace-completion gate.
 
 Implemented and traversal-only dispositions need passing evidence for their declared case IDs. A manifest entry alone supplies no execution evidence. The execution gate rejects missing, duplicate, unexpected, skipped, failed, erroneous, and zero result populations.
 
@@ -70,7 +72,7 @@ uv run --locked --script inventory.py --self-test
 ```
 
 The tests audit the recorded evidence against `tooling/fixtures/recorded-catalogue.toml`, the catalogue that the pin describes.
-They do not read the live `gradle/libs.versions.toml`. Against the live catalogue, the gate reports `COMPILER_PIN_DRIFT` until the pin records `263` evidence.
+They do not read the live `gradle/libs.versions.toml`. After a platform upgrade, the gate reports `COMPILER_PIN_DRIFT` until you [refresh the pin](#refresh-the-pin).
 
 For the recorded R0 evidence, run the accounting gate:
 
@@ -86,13 +88,15 @@ For the actual adapter inventory, add the live binary inputs:
 uv run --locked --script inventory.py audit \
   --require-element-correspondence \
   --plugin-jar /path/to/extracted/kotlin-plugin.jar \
-  --compiler-common-jar /path/to/extracted/kotlinc.kotlin-compiler-common.jar \
+  --compiler-common-jar /path/to/extracted/intellij.libraries.kotlinc.kotlin.compiler.common.jar \
+  --fir-jar /path/to/extracted/intellij.libraries.kotlinc.kotlin.compiler.fir.jar \
+  --analysis-api-jar /path/to/extracted/modules/intellij.libraries.kotlinc.analysis.api.jar \
   --javap /path/to/javap \
   --required-cases ../inventory-evidence-cases.tsv \
   --junit ../evidence/baseline/hosted/TEST-io.github.amichne.kast.runtime.hosted.NativeScopedCacheManagerTraceTest.xml
 ```
 
-The tool hashes the actual JARs and reads their version resources. It runs `javap` against an owned snapshot of the admitted plugin bytes. The live visitor population must equal the upstream population. A replacement plugin fails even when the catalogue stays unchanged.
+The tool hashes the actual JARs and reads their version resources. It runs `javap` against an owned snapshot of the admitted FIR jar bytes. The live visitor population must equal the upstream population. A replacement plugin fails even when the catalogue stays unchanged.
 
 For the strict FIR source claim, add both published archives:
 
@@ -100,15 +104,17 @@ For the strict FIR source claim, add both published archives:
 uv run --locked --script inventory.py audit \
   --require-correspondence \
   --plugin-jar /path/to/extracted/kotlin-plugin.jar \
-  --compiler-common-jar /path/to/extracted/kotlinc.kotlin-compiler-common.jar \
-  --fir-binary-jar /path/to/kotlin-compiler-fir-for-ide-2.4.20-ij262-34.jar \
-  --fir-sources-jar /path/to/kotlin-compiler-fir-for-ide-2.4.20-ij262-34-sources.jar \
+  --compiler-common-jar /path/to/extracted/intellij.libraries.kotlinc.kotlin.compiler.common.jar \
+  --fir-jar /path/to/extracted/intellij.libraries.kotlinc.kotlin.compiler.fir.jar \
+  --analysis-api-jar /path/to/extracted/modules/intellij.libraries.kotlinc.analysis.api.jar \
+  --fir-binary-jar /path/to/kotlin-compiler-fir-for-ide-2.5.0-ij263-59.jar \
+  --fir-sources-jar /path/to/kotlin-compiler-fir-for-ide-2.5.0-ij263-59-sources.jar \
   --javap /path/to/javap \
   --required-cases ../inventory-evidence-cases.tsv \
   --junit /path/to/the/current/R0/junit/report.xml
 ```
 
-Get the exact [binary archive](https://packages.jetbrains.team/maven/p/ij/intellij-dependencies/org/jetbrains/kotlin/kotlin-compiler-fir-for-ide/2.4.20-ij262-34/kotlin-compiler-fir-for-ide-2.4.20-ij262-34.jar) and [source archive](https://packages.jetbrains.team/maven/p/ij/intellij-dependencies/org/jetbrains/kotlin/kotlin-compiler-fir-for-ide/2.4.20-ij262-34/kotlin-compiler-fir-for-ide-2.4.20-ij262-34-sources.jar).
+Get the exact [binary archive](https://packages.jetbrains.team/maven/p/ij/intellij-dependencies/org/jetbrains/kotlin/kotlin-compiler-fir-for-ide/2.5.0-ij263-59/kotlin-compiler-fir-for-ide-2.5.0-ij263-59.jar) and [source archive](https://packages.jetbrains.team/maven/p/ij/intellij-dependencies/org/jetbrains/kotlin/kotlin-compiler-fir-for-ide/2.5.0-ij263-59/kotlin-compiler-fir-for-ide-2.5.0-ij263-59-sources.jar).
 The admitted witness keeps their hashes, the upstream revision, source-map identity, and matched populations.
 Missing archives, changed bytes, duplicate entries, source omissions, mismatched coordinates, and reused proof from another pin reject.
 The archives serve as comparison inputs. They do not replace the compiler or alter the installed IDE.
@@ -122,6 +128,29 @@ uv run --locked --script inventory.py execution \
 ```
 
 The manifest needs `case_id` and `test_result_id` columns. A result identity has the form `classname#method`. Each case needs a distinct result identity. The parser keeps `PASS`, `FAIL`, `ERROR`, `SKIP`, and `NOT_RUN` separate. A suite-level error remains a separate setup or suite failure. A test case error remains `ERROR` without an inferred cause.
+
+## Refresh the pin
+
+Refresh the pin after a platform upgrade moves the catalogue. The refresh rebuilds `pin.toml`, `inventory.tsv`, `classifications.tsv`, `selected-fixtures.tsv`, the recorded catalogue, and every file in `upstream/` from JetBrains sources.
+
+1. Extract the IDE: `mise run gradle :relation:intellij:extractNativeTestIdea`.
+2. Read the compiler version from `idea-kotlin-compiler` in `gradle/libs.versions.toml`. Download its published FIR files into one directory: the `.jar`, `-sources.jar`, `.pom`, `.spdx.json`, `.jar.sha1` and `-sources.jar.sha1` files.
+3. Clone the matching upstream tag, or the next tag if JetBrains published none. A partial clone is enough:
+
+   ```sh
+   git clone --depth 1 --filter=blob:none --no-checkout --branch build-2.5.0-ij263-60 https://github.com/JetBrains/kotlin "$KOTLIN"
+   ```
+
+4. Run the refresh:
+
+   ```sh
+   mise run semantic-pin-refresh --kotlin-checkout "$KOTLIN" --revision build-2.5.0-ij263-60 \
+     --idea-home kotlin/adapters/intellij/relation/build/native-test/idea --fir-release "$FIR_RELEASE"
+   ```
+
+The refresh runs the strict audit on a copy first. A rejected refresh changes no file.
+Reviewed dispositions carry over. A new element starts as unsupported, because it has no evidence. The refresh rejects the loss of an element with another disposition.
+Then update the counts and versions in this guide and in the tests, and run the inventory gate against current reports.
 
 ## Frozen semantic resources
 
@@ -171,8 +200,8 @@ The tool reads owned inventory files, declared source files, adapter JARs, and s
 
 ## Upstream provenance and license
 
-The source comes from [JetBrains Kotlin at the pinned commit](https://github.com/JetBrains/kotlin/tree/7342188118e8c24e12b5447f4430730ccc9c1989). The [upstream generator guide](upstream/Readme.md) identifies `FirTree.kt` as its element inventory.
+The source comes from [JetBrains Kotlin at the pinned commit](https://github.com/JetBrains/kotlin/tree/382f9436a83118748b08c43663eae5c2d0c388fe). The [upstream generator guide](upstream/Readme.md) identifies `FirTree.kt` as its element inventory.
 
-The extraction used a shallow Git checkout of `build-2.4.20-ij262-35`. `git ls-tree -r HEAD analysis/analysis-api/testData/components/resolver` supplied the independent resolver index. `git show HEAD:<path>` supplied every copied upstream artifact. `javap -classpath <adapter-plugin.jar> org.jetbrains.kotlin.fir.visitors.FirVisitor` supplied the independent binary element population.
+`refresh.py` copies each upstream file from its Git blob, lists the resolver index from the Git tree, and reads the binary element population with `javap`.
 
 The original source notices remain in the copied files. [Apache License 2.0](upstream/LICENSE.txt) governs the upstream source and fixtures. The upstream source names JetBrains and Kotlin contributors as copyright owners.

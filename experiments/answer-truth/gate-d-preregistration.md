@@ -8,7 +8,7 @@ scorer it names. Nothing below changes after the first episode starts.
 A review that receives the affected report finds the one call site the diff missed more often than the same review
 without it. Gate D passes when the report arm finds it in at least 30 percentage points more paired cases, and an
 exact two-sided McNemar test of the discordant pairs gives p < 0.05. Otherwise gate D fails, and
-[the plan](../../docs/value-plan.md#if-it-fails) names the next step.
+the plan of 2026-12-07 names the next step.
 
 ## Cases
 

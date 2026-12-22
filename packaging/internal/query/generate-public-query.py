@@ -537,7 +537,6 @@ def render_tools(authority: dict) -> dict[Path, str]:
                 {'name': name, 'summary': example['summary'], 'arguments': example['value']}
                 for name, example in tool.get('examples', {}).items()
             ], indent=2) + '\n'
-            outputs[reference / 'onboarding.md'] = render_onboarding(authority)
             outputs[reference / 'query-row-compatibility.md'] = render_row_compatibility(authority)
             outputs.update(render_query_topics(authority, minimum_bytes))
         registrations.append(dict(type='function', name=tool['name'], description=tool['description'], inputSchema=full, deferLoading=tool['deferLoading']))
@@ -627,29 +626,6 @@ def render_row_compatibility(authority: dict) -> str:
         for row in authority['rowCompatibility']
     )
     return '\n'.join(rows) + '\n'
-
-
-def render_onboarding(authority: dict) -> str:
-    definitions = authority['$defs']
-    def choices(owner: str, field: str, array: bool = False) -> str:
-        node = definitions[owner]['properties'][field]
-        values = (node['items'] if array else node)['enum']
-        return '|'.join(value for value in values if value is not None)
-    substitutions = {
-        'CONTRACT_VERSION': str(authority['contractVersion']),
-        'INTERFACE_QUERY': json.dumps(next(tool for tool in authority['tools'] if tool['name'] == 'query_symbols')
-                                      ['examples']['scopedInterfaceDeclaration']['value'], separators=(',', ':')),
-        'NAME_MATCH': choices('SearchSource', 'name_match'),
-        'DECLARATION_KINDS': choices('SearchSource', 'declaration_kinds', True),
-        'SYMBOL_FIELDS': choices('SymbolsOutput', 'fields', True),
-        'RELATIONS': choices('ExpandRelation', 'relation'),
-    }
-    brief = (ROOT / 'agent-tools/onboarding.template.md').read_text()
-    for name, value in substitutions.items():
-        brief = brief.replace('{{' + name + '}}', value)
-    if '{{' in brief or len(brief.encode()) > 6000:
-        raise ValueError('onboarding substitutions or size rejected')
-    return brief
 
 
 def main() -> None:

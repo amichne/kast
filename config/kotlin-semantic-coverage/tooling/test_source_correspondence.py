@@ -26,6 +26,13 @@ def archive(entries: tuple[tuple[str, bytes], ...]) -> bytes:
     return stream.getvalue()
 
 
+def published_version() -> str:
+    raw = subject.read_pin(ROOT)
+    assert isinstance(raw, subject.Accepted)
+    assert raw.value.published_fir is not None
+    return raw.value.published_fir.version
+
+
 def scope() -> tuple[subject.Pin, tuple[subject.PublishedFirSource, ...]]:
     raw = subject.read_pin(ROOT)
     assert isinstance(raw, subject.Accepted)
@@ -103,18 +110,33 @@ def test_rejects_source_correspondence_controls(control: str) -> None:
     } == {expected}
 
 
+def test_core_sources_are_published_but_test_sources_reject() -> None:
+    pin, mappings = scope()
+    binary = archive(((CLASS, b"independent class payload"),))
+    source = archive(
+        ((VISITOR, b"package org.jetbrains.kotlin.fir.visitors\nabstract class FirVisitor\n"),)
+    )
+    for root, expected in (
+        ("core/descriptors.jvm/src/", set[subject.Code]()),
+        ("libraries/stdlib/src/", {subject.Code.SOURCE_PROVENANCE_REJECTED}),
+        ("compiler/../secret/", {subject.Code.SOURCE_PROVENANCE_REJECTED}),
+    ):
+        moved = (mappings[0].model_copy(update={"source_path": root + VISITOR}),)
+        issues = subject.fir_archive_issues(binary, binary, source, moved, pin)
+        assert {issue.code for issue in issues} == expected
+
+
 def test_producer_coordinate_must_match_the_adapter() -> None:
     pom = (ROOT / "upstream/provenance/fir.pom").read_bytes()
     sbom = (ROOT / "upstream/provenance/fir.spdx.json").read_bytes()
-    assert subject.producer_coordinate_issues(pom, sbom, "2.4.20-ij262-34") == ()
-    wrong_pom = pom.replace(b"2.4.20-ij262-34", b"2.4.20-ij262-35")
-    wrong_sbom = sbom.replace(b"2.4.20-ij262-34", b"2.4.20-ij262-35")
+    version = published_version()
+    assert subject.producer_coordinate_issues(pom, sbom, version) == ()
+    wrong_pom = pom.replace(version.encode(), b"0.0.0-other")
+    wrong_sbom = sbom.replace(version.encode(), b"0.0.0-other")
     for changed_pom, changed_sbom in [(wrong_pom, sbom), (pom, wrong_sbom)]:
         assert {
             issue.code
-            for issue in subject.producer_coordinate_issues(
-                changed_pom, changed_sbom, "2.4.20-ij262-34"
-            )
+            for issue in subject.producer_coordinate_issues(changed_pom, changed_sbom, version)
         } == {subject.Code.SOURCE_PROVENANCE_REJECTED}
 
 
@@ -144,7 +166,7 @@ def test_xml_entity_provenance_rejects() -> None:
     malicious = b'<!DOCTYPE project [<!ENTITY forged "version">]><project>&forged;</project>'
     assert {
         issue.code
-        for issue in subject.producer_coordinate_issues(malicious, sbom, "2.4.20-ij262-34")
+        for issue in subject.producer_coordinate_issues(malicious, sbom, published_version())
     } == {subject.Code.SOURCE_PROVENANCE_REJECTED}
 
 
@@ -182,6 +204,8 @@ def test_admitted_source_bytes_remain_bound_to_their_pin(tmp_path: Path) -> None
     distribution = subject.DistributionObservation(
         plugin_sha256=pin.plugin_sha256,
         compiler_common_sha256=pin.compiler_common_sha256,
+        fir_jar_sha256=pin.fir_jar_sha256,
+        analysis_api_sha256=pin.analysis_api_sha256,
         plugin_version=pin.plugin_version,
         adapter_compiler_version=pin.adapter_compiler_version,
         elements=("FirElement",),

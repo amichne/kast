@@ -93,6 +93,10 @@ run = "python3 .github/scripts/ci/generated.py"
 description = "Record the digest of each named native fixture carrier after you review its change"
 run = "uv run --locked --script config/kotlin-semantic-coverage/tooling/inventory.py review-carriers"
 
+[semantic-pin-refresh]
+description = "Rebuild the coverage pin and its upstream evidence for the catalogue's platform; see config/kotlin-semantic-coverage/README.md"
+run = "uv run --locked --project config/kotlin-semantic-coverage/tooling python config/kotlin-semantic-coverage/tooling/refresh.py"
+
 [bootstrap-generate]
 description = "Regenerate the public installer or check its contents"
 run = "uv run --locked --project packaging python packaging/internal/bootstrap/generate_bootstrap.py"

@@ -49,7 +49,7 @@ class EpochSignalCharacterizationTest {
     }
 
     @Test
-    fun `compile-only contract references the exact public IDEA 262 signal APIs`() {
+    fun `compile-only contract references the exact public IDEA signal APIs`() {
         assertEquals(emptyList<EpochClassContractFailure>(), EpochSignalClassContract.verify())
         assertEquals(
             listOf(
@@ -133,7 +133,7 @@ class EpochSignalCharacterizationTest {
 
 class IdeProjectReadEpochTest {
     @Test
-    fun `production observer uses only the exact IDEA 262 metadata surface`() {
+    fun `production observer uses only the exact IDEA metadata surface`() {
         assertEquals(emptyList<EpochClassContractFailure>(), EpochSignalClassContract.verifyProductionEpoch())
     }
 

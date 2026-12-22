@@ -63,10 +63,10 @@ class PublicQueryGenerationTest(unittest.TestCase):
         self.assertIn('NEW_MATCH', topic)
         self.assertIn('default: `"NEW_MATCH"`', topic)
 
-    def test_onboarding_reference_preserves_schema_and_interface_query(self):
+    def test_agent_reference_preserves_schema_and_interface_query(self):
         generated = generator.render_tools(self.authority)
         root = ROOT / "agent-tools/references"
-        self.assertTrue(root / "query-schema.json" in generated, "missing generated onboarding schema")
+        self.assertTrue(root / "query-schema.json" in generated, "missing generated agent schema")
         self.assertEqual(
             json.loads(generated[generator.RESOURCES / "query_symbols.parameters.json"]),
             json.loads(generated[root / "query-schema.json"]),
@@ -84,9 +84,6 @@ class PublicQueryGenerationTest(unittest.TestCase):
         generated = generator.render_tools(self.authority)
         schema = json.loads(generated[ROOT / "agent-tools/references/query-schema.json"])
         self.assertEqual(["EXACT", "NEW_MATCH", None], schema["$defs"]["SearchSource"]["properties"]["name_match"]["enum"])
-        brief = generated[ROOT / "agent-tools/references/onboarding.md"]
-        self.assertIn("Use `find`", brief)
-        self.assertNotIn("EXACT|FUZZY", brief)
 
     def test_registry_version_follows_the_authority(self):
         self.authority["contractVersion"] = 37

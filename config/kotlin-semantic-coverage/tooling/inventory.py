@@ -85,7 +85,6 @@ class Code(StrEnum):
     SOURCE_PROVENANCE_REJECTED = "SOURCE_PROVENANCE_REJECTED"
     SOURCE_POPULATION_MISMATCH = "SOURCE_POPULATION_MISMATCH"
     SOURCE_BINARY_MISMATCH = "SOURCE_BINARY_MISMATCH"
-    HISTORICAL_EVIDENCE_CITED = "HISTORICAL_EVIDENCE_CITED"
 
 
 class Issue(Record):
@@ -136,6 +135,8 @@ class Pin(Record):
     plugin_sha256: Sha256
     adapter_compiler_version: Nonempty
     compiler_common_sha256: Sha256
+    fir_jar_sha256: Sha256
+    analysis_api_sha256: Sha256
     standalone_compiler_version: Nonempty
     analysis_api_invocation_kinds: Annotated[
         tuple[
@@ -191,10 +192,21 @@ class DistributionObservation(Record):
     type: Literal["LIVE_ELEMENT_IDENTITIES"] = "LIVE_ELEMENT_IDENTITIES"
     plugin_sha256: Sha256
     compiler_common_sha256: Sha256
+    fir_jar_sha256: Sha256
+    analysis_api_sha256: Sha256
     plugin_version: Nonempty
     adapter_compiler_version: Nonempty
     elements: Annotated[tuple[ElementId, ...], Field(min_length=1)]
     source_correspondence: SourceCorrespondence = _UNPROVED_SOURCE_CORRESPONDENCE
+
+
+class AdapterJars(Record):
+    """The bundled Kotlin plugin jars that hold the adapter's plugin, compiler, FIR and API classes."""
+
+    plugin: Path
+    compiler_common: Path
+    fir: Path
+    analysis_api: Path
 
 
 type DistributionEvidence = UnobservedDistribution | DistributionObservation
@@ -791,20 +803,21 @@ def selected_file_issues(root: Path, selected: tuple[Fixture, ...]) -> tuple[Iss
 
 
 class VisitorInspector(Protocol):
-    def inspect(self, plugin_snapshot: Path) -> Accepted[str] | Rejected: ...
+    def inspect(self, fir_snapshot: Path) -> Accepted[str] | Rejected: ...
 
 
 class JavapInspector(Record):
     executable: Path
+    class_name: Nonempty = "org.jetbrains.kotlin.fir.visitors.FirVisitor"
 
-    def inspect(self, plugin_snapshot: Path) -> Accepted[str] | Rejected:
+    def inspect(self, fir_snapshot: Path) -> Accepted[str] | Rejected:
         try:
             result = subprocess.run(
                 [
                     str(self.executable),
                     "-classpath",
-                    str(plugin_snapshot),
-                    "org.jetbrains.kotlin.fir.visitors.FirVisitor",
+                    str(fir_snapshot),
+                    self.class_name,
                 ],
                 capture_output=True,
                 text=True,
@@ -821,6 +834,13 @@ class JavapInspector(Record):
 class _PinnedJar(Record):
     payload: bytes
     sha256: Sha256
+
+
+class _PinnedAdapter(Record):
+    plugin: _PinnedJar
+    compiler_common: _PinnedJar
+    fir: _PinnedJar
+    analysis_api: _PinnedJar
 
 
 class PublishedSourcePackage(BaseModel):
@@ -880,6 +900,10 @@ def published_class_issues(
     return ()
 
 
+# Since 263 the published FIR archive also carries backend, Java-direct and core descriptor sources.
+PUBLISHED_FIR_ROOTS = ("compiler/", "core/")
+
+
 def published_source_issues(
     authored: ZipFile, mappings: tuple[PublishedFirSource, ...], pin: PublishedFirPin
 ) -> tuple[Issue, ...]:
@@ -893,7 +917,9 @@ def published_source_issues(
     ):
         return (issue(Code.SOURCE_POPULATION_MISMATCH, "Published source population differs"),)
     for row in mappings:
-        if not row.source_path.startswith("compiler/fir/") or ".." in row.source_path.split("/"):
+        if not row.source_path.startswith(PUBLISHED_FIR_ROOTS) or ".." in row.source_path.split(
+            "/"
+        ):
             return (issue(Code.SOURCE_PROVENANCE_REJECTED, row.source_path),)
         payload = authored.read(row.archive_entry)
         blob = hashlib.sha1(
@@ -906,14 +932,18 @@ def published_source_issues(
 
 
 def fir_archive_issues(
-    plugin: bytes, binary: bytes, sources: bytes, mappings: tuple[PublishedFirSource, ...], pin: Pin
+    fir_jar: bytes,
+    binary: bytes,
+    sources: bytes,
+    mappings: tuple[PublishedFirSource, ...],
+    pin: Pin,
 ) -> tuple[Issue, ...]:
     source_pin = pin.published_fir
     if source_pin is None:
         return (issue(Code.CORRESPONDENCE_UNPROVED, "No published FIR source pin"),)
     try:
         with (
-            ZipFile(io.BytesIO(plugin)) as bundled,
+            ZipFile(io.BytesIO(fir_jar)) as bundled,
             ZipFile(io.BytesIO(binary)) as published,
             ZipFile(io.BytesIO(sources)) as authored,
         ):
@@ -955,7 +985,7 @@ def parse_source_map(payload: bytes) -> Accepted[tuple[PublishedFirSource, ...]]
 def admit_published_fir_sources(
     root: Path,
     pin: Pin,
-    plugin: bytes,
+    fir_jar: bytes,
     binary_path: Path,
     sources_path: Path,
 ) -> Accepted[_MatchedFirSources] | Rejected:
@@ -997,7 +1027,7 @@ def admit_published_fir_sources(
             return rejected
         case Accepted(value=mappings):
             pass
-    archive_issues = fir_archive_issues(plugin, binary.payload, sources.payload, mappings, pin)
+    archive_issues = fir_archive_issues(fir_jar, binary.payload, sources.payload, mappings, pin)
     if archive_issues:
         return Rejected(issues=archive_issues)
     return Accepted(
@@ -1050,13 +1080,15 @@ def parse_binary_visitor(output: str) -> Accepted[tuple[str, ...]] | Rejected:
     return Accepted(value=tuple(sorted(population)))
 
 
-def jar_metadata(plugin: _PinnedJar, compiler_common: _PinnedJar, pin: Pin) -> tuple[Issue, ...]:
+def jar_metadata(adapter: _PinnedAdapter, pin: Pin) -> tuple[Issue, ...]:
     try:
-        with ZipFile(io.BytesIO(plugin.payload)) as jar:
+        with ZipFile(io.BytesIO(adapter.plugin.payload)) as jar:
             plugin_xml = jar.read("META-INF/plugin.xml").decode("utf-8")
+        with ZipFile(io.BytesIO(adapter.analysis_api.payload)) as jar:
             _ = jar.getinfo("org/jetbrains/kotlin/analysis/api/KaSession.class")
+        with ZipFile(io.BytesIO(adapter.fir.payload)) as jar:
             _ = jar.getinfo("org/jetbrains/kotlin/fir/visitors/FirVisitor.class")
-        with ZipFile(io.BytesIO(compiler_common.payload)) as jar:
+        with ZipFile(io.BytesIO(adapter.compiler_common.payload)) as jar:
             compiler_version = jar.read("META-INF/compiler.version").decode("utf-8").strip()
     except (BadZipFile, KeyError, UnicodeDecodeError) as error:
         return (issue(Code.BINARY_READ_FAILED, type(error).__name__),)
@@ -1076,19 +1108,27 @@ def jar_metadata(plugin: _PinnedJar, compiler_common: _PinnedJar, pin: Pin) -> t
 
 def observe_distribution(
     pin: Pin,
-    plugin_path: Path,
-    compiler_common_path: Path,
+    jars: AdapterJars,
     inspector: VisitorInspector,
     *,
     source_artifacts: tuple[Path, Path, Path] | None = None,
 ) -> Accepted[DistributionObservation] | Rejected:
     captured = (
-        capture_jar(plugin_path, pin.plugin_sha256),
-        capture_jar(compiler_common_path, pin.compiler_common_sha256),
+        capture_jar(jars.plugin, pin.plugin_sha256),
+        capture_jar(jars.compiler_common, pin.compiler_common_sha256),
+        capture_jar(jars.fir, pin.fir_jar_sha256),
+        capture_jar(jars.analysis_api, pin.analysis_api_sha256),
     )
     match captured:
-        case (Accepted(value=plugin), Accepted(value=compiler_common)):
-            pass
+        case (
+            Accepted(value=plugin),
+            Accepted(value=compiler_common),
+            Accepted(value=fir),
+            Accepted(value=analysis_api),
+        ):
+            adapter = _PinnedAdapter(
+                plugin=plugin, compiler_common=compiler_common, fir=fir, analysis_api=analysis_api
+            )
         case _:
             return Rejected(
                 issues=tuple(
@@ -1098,13 +1138,13 @@ def observe_distribution(
                     for item in result.issues
                 )
             )
-    metadata_issues = jar_metadata(plugin, compiler_common, pin)
+    metadata_issues = jar_metadata(adapter, pin)
     if metadata_issues:
         return Rejected(issues=metadata_issues)
     try:
         with tempfile.TemporaryDirectory(prefix="kast-fir-inventory-") as owned:
-            snapshot = Path(owned) / "kotlin-plugin.jar"
-            _ = snapshot.write_bytes(plugin.payload)
+            snapshot = Path(owned) / "kotlin-compiler-fir.jar"
+            _ = snapshot.write_bytes(adapter.fir.payload)
             inspected = inspector.inspect(snapshot)
     except OSError as error:
         return Rejected(
@@ -1119,29 +1159,30 @@ def observe_distribution(
                     return rejected
                 case Accepted(value=elements):
                     return complete_distribution_observation(
-                        pin, plugin, compiler_common, elements, source_artifacts
+                        pin, adapter, elements, source_artifacts
                     )
 
 
 def complete_distribution_observation(
     pin: Pin,
-    plugin: _PinnedJar,
-    compiler_common: _PinnedJar,
+    adapter: _PinnedAdapter,
     elements: tuple[str, ...],
     artifacts: tuple[Path, Path, Path] | None,
 ) -> Accepted[DistributionObservation] | Rejected:
     source: SourceCorrespondence = _UNPROVED_SOURCE_CORRESPONDENCE
     if artifacts is not None:
         root, binary, sources = artifacts
-        match admit_published_fir_sources(root, pin, plugin.payload, binary, sources):
+        match admit_published_fir_sources(root, pin, adapter.fir.payload, binary, sources):
             case Rejected() as rejected:
                 return rejected
             case Accepted(value=source):
                 pass
     return Accepted(
         value=DistributionObservation(
-            plugin_sha256=plugin.sha256,
-            compiler_common_sha256=compiler_common.sha256,
+            plugin_sha256=adapter.plugin.sha256,
+            compiler_common_sha256=adapter.compiler_common.sha256,
+            fir_jar_sha256=adapter.fir.sha256,
+            analysis_api_sha256=adapter.analysis_api.sha256,
             plugin_version=pin.plugin_version,
             adapter_compiler_version=pin.adapter_compiler_version,
             elements=elements,
@@ -1169,6 +1210,8 @@ def distribution_issues(
             if (
                 distribution.plugin_sha256 != pin.plugin_sha256
                 or distribution.compiler_common_sha256 != pin.compiler_common_sha256
+                or distribution.fir_jar_sha256 != pin.fir_jar_sha256
+                or distribution.analysis_api_sha256 != pin.analysis_api_sha256
             ):
                 return (
                     issue(
@@ -1412,7 +1455,6 @@ class ResourceInputReport(Record):
     required_resource_count: int = 0
     observed_resource_count: int = 0
     reviewed_carrier_count: int = 0
-    historical_fact_count: int = 0
     changed_carriers: tuple[CarrierChange, ...] = ()
     issues: tuple[Issue, ...] = ()
 
@@ -1780,56 +1822,6 @@ def resource_input_guard(
 
 
 SEMANTIC_COVERAGE = "config/kotlin-semantic-coverage"
-FACT_LEDGER = "compiler-facts.tsv"
-# Qualification reads only these authored inputs; JUnit evidence comes from the current run's reports.
-QUALIFICATION_INPUTS = ("cases.tsv", "classifications.tsv", "inventory-evidence-cases.tsv")
-JUNIT_REPORT_CITATION = re.compile(r"\.xml\b|build/test-results/")
-
-
-class LedgerFact(Record):
-    fact_id: Nonempty
-    status: Nonempty
-    evidence_limits: str
-    source_evidence: str
-
-    @property
-    def historical(self) -> bool:
-        """A cited JUnit report is a local run's mutable output, never current evidence."""
-        return any(
-            JUNIT_REPORT_CITATION.search(text)
-            for text in (self.evidence_limits, self.source_evidence)
-        )
-
-
-class HistoricalLedgerReport(Record):
-    fact_count: int
-    historical_fact_ids: tuple[str, ...]
-    issues: tuple[Issue, ...] = ()
-
-
-def historical_ledger_guard(repository: Path) -> HistoricalLedgerReport:
-    """Rejects any qualification input that cites a ledger fact recorded from a local JUnit report."""
-    root = repository / SEMANTIC_COVERAGE
-    match table(root / FACT_LEDGER, LedgerFact, subset=True):
-        case Rejected(issues=issues):
-            return HistoricalLedgerReport(fact_count=0, historical_fact_ids=(), issues=issues)
-        case Accepted(value=facts):
-            pass
-    historical = tuple(sorted(fact.fact_id for fact in facts if fact.historical))
-    issues = list(duplicate_issues(tuple(fact.fact_id for fact in facts), Code.INVALID_INPUT))
-    for name in QUALIFICATION_INPUTS:
-        match read_text(root / name):
-            case Rejected(issues=rejected):
-                issues.extend(rejected)
-            case Accepted(value=raw):
-                issues.extend(
-                    issue(Code.HISTORICAL_EVIDENCE_CITED, f"{name}: {fact_id}")
-                    for fact_id in historical
-                    if re.search(rf"(?<![A-Za-z0-9_-]){re.escape(fact_id)}(?![A-Za-z0-9_-])", raw)
-                )
-    return HistoricalLedgerReport(
-        fact_count=len(facts), historical_fact_ids=historical, issues=tuple(issues)
-    )
 
 
 def resource_command(repository: Path, review_path: Path | None) -> int:
@@ -1842,12 +1834,10 @@ def resource_command(repository: Path, review_path: Path | None) -> int:
             case Accepted(value=carrier_review):
                 pass
     resources = resource_input_guard(repository, carrier_review)
-    ledger = historical_ledger_guard(repository)
-    issues = (*resources.issues, *case_source_issues(repository), *ledger.issues)
+    issues = (*resources.issues, *case_source_issues(repository))
     report = resources.model_copy(
         update={
             "status": "FAIL" if issues else "PASS",
-            "historical_fact_count": len(ledger.historical_fact_ids),
             "issues": issues,
         }
     )
@@ -1878,10 +1868,20 @@ def record_command(repository: Path, review_path: Path, artifacts: tuple[str, ..
 
 
 def inventory_command(args: argparse.Namespace) -> int:
+    adapter_paths = (
+        args.plugin_jar,
+        args.compiler_common_jar,
+        args.fir_jar,
+        args.analysis_api_jar,
+    )
+    if any(path is None for path in adapter_paths) and any(adapter_paths):
+        rejected = Rejected(
+            issues=(issue(Code.INVALID_INPUT, "A live read needs all four bundled adapter jars"),)
+        )
+        print(failure_report("INVENTORY_ACCOUNTING", rejected).model_dump_json())
+        return 1
     source_pair = (args.fir_binary_jar is not None, args.fir_sources_jar is not None)
-    if source_pair[0] != source_pair[1] or (
-        source_pair[0] and (args.plugin_jar is None or args.compiler_common_jar is None)
-    ):
+    if source_pair[0] != source_pair[1] or (source_pair[0] and args.plugin_jar is None):
         rejected = Rejected(
             issues=(
                 issue(
@@ -1896,7 +1896,7 @@ def inventory_command(args: argparse.Namespace) -> int:
     distribution: DistributionEvidence = _UNOBSERVED_DISTRIBUTION
     if args.required_cases is not None:
         evidence = case_evidence(execution(args.required_cases, tuple(args.junit or ())))
-    if args.plugin_jar is not None and args.compiler_common_jar is not None:
+    if args.plugin_jar is not None:
         match read_pin(args.root):
             case Rejected() as rejected:
                 print(failure_report("INVENTORY_ACCOUNTING", rejected).model_dump_json())
@@ -1904,8 +1904,12 @@ def inventory_command(args: argparse.Namespace) -> int:
             case Accepted(value=pin):
                 match observe_distribution(
                     pin,
-                    args.plugin_jar,
-                    args.compiler_common_jar,
+                    AdapterJars(
+                        plugin=args.plugin_jar,
+                        compiler_common=args.compiler_common_jar,
+                        fir=args.fir_jar,
+                        analysis_api=args.analysis_api_jar,
+                    ),
                     JavapInspector(executable=args.javap),
                     source_artifacts=(args.root, args.fir_binary_jar, args.fir_sources_jar)
                     if args.fir_binary_jar is not None and args.fir_sources_jar is not None
@@ -1943,6 +1947,7 @@ def main(arguments: list[str]) -> int:
                 [
                     str(Path(__file__).with_name("test_inventory.py")),
                     str(Path(__file__).with_name("test_source_correspondence.py")),
+                    str(Path(__file__).with_name("test_refresh.py")),
                     "-q",
                     "-o",
                     "addopts=",
@@ -1965,6 +1970,8 @@ def main(arguments: list[str]) -> int:
     _ = gate_options.add_argument("--require-element-correspondence", action="store_true")
     _ = inventory_parser.add_argument("--plugin-jar", type=Path)
     _ = inventory_parser.add_argument("--compiler-common-jar", type=Path)
+    _ = inventory_parser.add_argument("--fir-jar", type=Path)
+    _ = inventory_parser.add_argument("--analysis-api-jar", type=Path)
     _ = inventory_parser.add_argument("--fir-binary-jar", type=Path)
     _ = inventory_parser.add_argument("--fir-sources-jar", type=Path)
     _ = inventory_parser.add_argument("--javap", type=Path, default=Path("javap"))

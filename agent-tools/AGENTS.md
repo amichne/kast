@@ -1,7 +1,7 @@
 ---
 type: Engineering Guide
-title: "Kast agent onboarding"
-description: "Defines the bundled skill, shared brief, and session hook."
+title: "Kast agent integration"
+description: "Defines the bundled skill and session hook."
 resource: "repo://agent-tools"
 tags: [kast, agents, plugins]
 timestamp: "2026-12-14T17:40:00Z"
@@ -10,7 +10,6 @@ code_sources:
   - path: agent-tools/README.md
   - path: agent-tools/hooks.json
   - path: agent-tools/hooks/hooks.json
-  - path: agent-tools/onboarding.template.md
   - path: agent-tools/package.json
   - path: agent-tools/pi/session-start.ts
   - path: agent-tools/skills/kast/SKILL.md
@@ -35,10 +34,9 @@ Change shipped skills and host integrations here. For publication settings, see 
 
 The Pi manifest loads `./pi/session-start.ts` and discovers skills under `./skills`.
 
-`onboarding.template.md` owns the shared prose.
-`packaging/internal/query/generate-public-query.py` owns `references/onboarding.md`, `references/query-schema.json`, and `references/query-examples.json`.
+`packaging/internal/query/generate-public-query.py` owns `references/query-schema.json` and `references/query-examples.json`.
 The same generator owns `references/query-topics.md` and its named topic files.
-Change the template or the authored public schema before regeneration.
+Change the authored public schema before regeneration.
 `packaging/internal/recipe/recipe-rejections.schema.json` defines each `recipe_rejected` document that `kast-recipe` prints.
 `packaging/internal/recipe/generate_recipe_rejections.py` owns `skills/kast/scripts/recipe-rejections.sh` from that schema.
 `kast-recipe` sources that file and calls its `refuse FAILURE [VALUE...]`. Do not print a rejection in the recipe by hand.
@@ -69,7 +67,7 @@ Claude Code finds `skills/` and `hooks/hooks.json` at their default paths.
 The generator writes one composition. It contains no MCP server registration.
 Each agent owns its plugin configuration and cached resources.
 
-Run `mise exec -- uv run --locked --project packaging pytest packaging/tests/test-agent-onboarding.py` for skill wording, brief wording, and hook command cases.
-Run `mise exec -- uv run --locked --project packaging pytest packaging/tests/test-public-query-generation.py` for schema and brief parity.
+Run `mise exec -- uv run --locked --project packaging pytest packaging/tests/test-agent-onboarding.py` for skill wording and hook command cases.
+Run `mise exec -- uv run --locked --project packaging pytest packaging/tests/test-public-query-generation.py` for schema parity.
 Run `mise exec -- uv run --locked --project packaging pytest packaging/tests/test-recipe-rejections.py` for each rejection's encoded shape and escaping.
 These tests do not prove model behavior or live host delivery.

@@ -53,7 +53,7 @@ Check each command and claim against its owner before you change a page.
 - `agent-tools/skills/kast/public-cli.md` owns caller attribution, callback recovery, and declared effect set authoring. `kotlin/protocol/contract` owns the effect set documents, attribution kinds, and `declared-effects check` outcomes. `PublicSkillCommandDriftTest` compares the effect set example in `callbacks.mdx` with the skill.
 
 The pages describe current behavior only. Do not add a claim that the source or an installed command cannot show.
-Past review reports under `docs/reviews` keep their recorded source version.
+Do not keep plans, reviews or evidence of past work, and do not add an archive. Delete a document when its work ends or its subject leaves the product. Git history is the record.
 
 ## Glossary ownership
 
@@ -61,7 +61,7 @@ Past review reports under `docs/reviews` keep their recorded source version.
 
 Each entry defines a term and gives an example. It states what makes the concept distinct. It cites source proof. Use that term for that concept. Keep code names, commands, and attributed quotes.
 
-The glossary governs terms within its declared scope. Past review reports keep their recorded terms. It still needs an independent reader review.
+The glossary governs terms within its declared scope. It still needs an independent reader review.
 
 Use these terms as repository policy. `PROVISIONAL` means the independent reader review is still absent.
 

@@ -116,38 +116,7 @@ shipped skill text, and its use was optional. [`change-sets-haiku.tsv`](change-s
   led to the removal of overrides. Its runs and 15 started comparison episodes do not count. The result does not apply to
   Sol.
 
-## What was removed
-
-[`retired-tasks.tsv`](retired-tasks.tsv) records every removed task with its passes for each agent and arm. The plans,
-prompts, answers and graders are at revision
-[`c74e9e3`](https://github.com/amichne/kast/tree/c74e9e3d8f523e4d916e2fbf509b6f3982e3fa59/experiments/answer-truth).
-
-Each cell shows passes with source tools → passes with Kast available. Kast use was optional in most studies. For the
-repairs, the Kast arm is the one that asked for a Kast query. The unit is one task, except for repairs, which had up to
-three attempts for each issue. Do not add studies together as independent evidence, because some repeat the same
-questions.
-
-| Study | Tasks | Sol 6.2 low | Luna 6 high | Why it cannot show a gain |
-| --- | ---: | ---: | ---: | --- |
-| [Find callers][nav] | 21 | 21 → 21 of 21 | 8 → 17 of 20 | Source search is sufficient |
-| [Find callers, 32 KiB output limit][nav] | 6 | 5 → 6 of 6 | 3 → 4 of 6 | The limit is artificial |
-| [Review caller lists][review] | 17 | 17 → 17 of 17 | 4 → 14 of 17 | The headings were ambiguous |
-| [The same lists, clear headings][review] | 17 | 17 → 17 of 17 | 11 → 16 of 17 | Source search is sufficient |
-| [Review lists in Kast][replica] | 34 | 34 → 34 of 34 | 26 → 32 of 34 | Source search is sufficient |
-| [Rename two functions][rename] | 18 | 18 → 18 of 18 | 12 → 14 of 18 | Source search is sufficient |
-| [Rename, tool discovery][discovery] | 13 | 13 → 13 of 13 | 10 → 10 of 13 | Source search is sufficient |
-| [Change http4k APIs][migration] | 3 | 3 → 3 of 3 | 2 → 3 of 3 | Source search is sufficient |
-| [Predict failing test files][selection] | 20 | 20 → 19 of 20 | 15 → 15 of 20 | Failures come through fixtures, not only through direct calls |
-| [The same, with fixture guidance][selection] | 6 | 5 → 5 of 6 | 1 → 2 of 6 | Failures come through fixtures, not only through direct calls |
-| [Short repairs][repair] | 17 | 47 → 47 of 50 | 35 → 33 of 50 | Sol passes 16 of 17 issues without Kast, and Kast does not help on the last one |
-
-Sol failed five source attempts. Three are the repair `aliases`, which also failed all three attempts that asked for Kast.
-One is the test prediction for `hashCode`, which failed in both arms. One is the caller task with the output limit.
-
-The [long-task pilots][long] are also removed. No candidate reached 200,000 visible tokens in one assignment, and no
-paired run started.
-
-### Findings to keep
+## Findings to keep
 
 These results stay valid at their revision. Do not run the studies again to repeat them.
 
@@ -183,14 +152,4 @@ verified 9 of 12:
 - There was no Kast arm, so these runs do not compare cost. The machine ran out of memory during one Kestra session, so do
   not use the Kestra costs for a comparison.
 
-The other directories in `experiments` measure performance, prototypes and past work. They make no claim about agents.
-
-[nav]: https://github.com/amichne/kast/blob/c74e9e3d8f523e4d916e2fbf509b6f3982e3fa59/experiments/answer-truth/agent-navigation.md
-[review]: https://github.com/amichne/kast/blob/c74e9e3d8f523e4d916e2fbf509b6f3982e3fa59/experiments/answer-truth/agent-review.md
-[replica]: https://github.com/amichne/kast/blob/c74e9e3d8f523e4d916e2fbf509b6f3982e3fa59/experiments/answer-truth/agent-replication.md
-[rename]: https://github.com/amichne/kast/blob/c74e9e3d8f523e4d916e2fbf509b6f3982e3fa59/experiments/answer-truth/agent-refactor.md
-[discovery]: https://github.com/amichne/kast/blob/c74e9e3d8f523e4d916e2fbf509b6f3982e3fa59/experiments/answer-truth/agent-discovery.md
-[migration]: https://github.com/amichne/kast/blob/c74e9e3d8f523e4d916e2fbf509b6f3982e3fa59/experiments/answer-truth/agent-migrations.md
-[selection]: https://github.com/amichne/kast/blob/c74e9e3d8f523e4d916e2fbf509b6f3982e3fa59/experiments/answer-truth/agent-selection.md
-[repair]: https://github.com/amichne/kast/blob/c74e9e3d8f523e4d916e2fbf509b6f3982e3fa59/experiments/answer-truth/agent-repairs.md
-[long]: https://github.com/amichne/kast/blob/c74e9e3d8f523e4d916e2fbf509b6f3982e3fa59/experiments/answer-truth/agent-long-task-audit.md
+The other directories in `experiments` measure the product footprint and find unused code. They make no claim about agents.

@@ -8,8 +8,8 @@ from pathlib import Path
 import inventory as subject
 
 ROOT = Path(__file__).resolve().parents[1]
-# The catalogue that the recorded pin describes. The live gradle/libs.versions.toml can move to a newer platform
-# before the pin records its evidence; that drift is reported by the gate, not by these controls.
+# The catalogue that the recorded pin describes; refresh.py writes both. The live gradle/libs.versions.toml can move to
+# a newer platform before the pin records its evidence; that drift is reported by the gate, not by these controls.
 CATALOGUE = Path(__file__).resolve().parent / "fixtures/recorded-catalogue.toml"
 EVIDENCE_CASES = ROOT / "inventory-evidence-cases.tsv"
 BASELINE_JUNIT = (
@@ -50,8 +50,8 @@ def case(case_id: str = "R1.effect") -> subject.RequiredCase:
 
 def test_full_inventory_and_independent_generated_visitor() -> None:
     population = elements()
-    assert len(population) == 164
-    assert len({item.element_id for item in population}) == 164
+    assert len(population) == 166
+    assert len({item.element_id for item in population}) == 166
     assert {item.element_id for item in population} == subject.visitor_elements(
         (ROOT / "upstream/FirVisitor.kt").read_text()
     )
@@ -63,7 +63,7 @@ def test_added_upstream_item_cannot_disappear() -> None:
     source += "\n    val newCallbackContainer: Element by element(Expression) {}\n"
     extracted = subject.extract_elements(source)
     assert isinstance(extracted, subject.Accepted)
-    assert len(extracted.value) == 165
+    assert len(extracted.value) == 167
     issues = subject.assess_classifications(extracted.value, classifications())
     assert subject.Code.MISSING_CLASSIFICATION in code_set(issues)
     assert any(item.detail == "FirNewCallbackContainer" for item in issues)
@@ -96,7 +96,7 @@ def test_omitted_selected_fixture_and_changed_blob_fail() -> None:
     assert isinstance(selected, subject.Accepted)
     assert isinstance(pin, subject.Accepted)
     required = pin.value.selected_fixture_sources
-    assert len(index.value) == 1332
+    assert len(index.value) == 1378
     assert len(required) == 6
     assert len(selected.value) == 24
     assert subject.assess_fixtures(required, index.value, selected.value) == ()
@@ -116,12 +116,9 @@ def test_stale_upstream_identity_fails_with_preserved_source(tmp_path: Path) -> 
     owned = tmp_path / "owned"
     _ = shutil.copytree(ROOT, owned, ignore=shutil.ignore_patterns("tooling", "evidence"))
     pin = owned / "pin.toml"
-    _ = pin.write_text(
-        pin.read_text().replace(
-            'upstream_commit = "7342188118e8c24e12b5447f4430730ccc9c1989"',
-            'upstream_commit = "0000000000000000000000000000000000000000"',
-        )
-    )
+    recorded = subject.read_pin(owned)
+    assert isinstance(recorded, subject.Accepted)
+    _ = pin.write_text(pin.read_text().replace(recorded.value.upstream_commit, "0" * 40))
     report = subject.audit(owned, CATALOGUE)
     assert report.status == "FAIL"
     assert subject.Code.STALE_UPSTREAM in code_set(report.issues)
@@ -140,8 +137,8 @@ def test_source_change_fails_before_classification(tmp_path: Path) -> None:
 def test_accounting_and_version_correspondence_are_separate() -> None:
     ordinary = subject.audit(ROOT, CATALOGUE, evidence=recorded_evidence())
     assert ordinary.status == "PASS"
-    assert ordinary.element_count == 164
-    assert ordinary.fixture_source_count == 1332
+    assert ordinary.element_count == 166
+    assert ordinary.fixture_source_count == 1378
     strict = subject.audit(
         ROOT, CATALOGUE, gate=subject.InventoryGate.EXACT_SOURCE, evidence=recorded_evidence()
     )
@@ -335,6 +332,8 @@ def test_live_extra_and_omitted_elements_fail_the_pure_comparison() -> None:
     observation = subject.DistributionObservation(
         plugin_sha256=pin.value.plugin_sha256,
         compiler_common_sha256=pin.value.compiler_common_sha256,
+        fir_jar_sha256=pin.value.fir_jar_sha256,
+        analysis_api_sha256=pin.value.analysis_api_sha256,
         plugin_version=pin.value.plugin_version,
         adapter_compiler_version=pin.value.adapter_compiler_version,
         elements=tuple(item.element_id for item in expected),
@@ -360,19 +359,25 @@ def test_changed_live_artifact_rejects_before_javap(tmp_path: Path) -> None:
         )
     compiler = tmp_path / "compiler.jar"
     with ZipFile(compiler, "w") as owned:
-        owned.writestr("META-INF/compiler.version", "2.4.20-ij262-34")
+        owned.writestr("META-INF/compiler.version", pin.value.adapter_compiler_version)
 
     class NoJavap:
         calls: int = 0
 
-        def inspect(self, plugin_snapshot: Path) -> subject.Accepted[str] | subject.Rejected:
+        def inspect(self, fir_snapshot: Path) -> subject.Accepted[str] | subject.Rejected:
             self.calls += 1
             return subject.Rejected(
-                issues=(subject.Issue(code=subject.Code.JAVAP_FAILED, detail=str(plugin_snapshot)),)
+                issues=(subject.Issue(code=subject.Code.JAVAP_FAILED, detail=str(fir_snapshot)),)
             )
 
     inspector = NoJavap()
-    result = subject.observe_distribution(pin.value, plugin, compiler, inspector)
+    result = subject.observe_distribution(
+        pin.value,
+        subject.AdapterJars(
+            plugin=plugin, compiler_common=compiler, fir=plugin, analysis_api=plugin
+        ),
+        inspector,
+    )
     assert isinstance(result, subject.Rejected)
     assert code_set(result.issues) == {subject.Code.DISTRIBUTION_CHANGED}
     assert inspector.calls == 0
@@ -477,53 +482,6 @@ def test_actual_54_resources_match_the_independent_manifests() -> None:
     assert report.required_resource_count == 54
     assert report.observed_resource_count == 54
     assert report.issues == ()
-
-
-def test_actual_ledger_keeps_local_junit_facts_out_of_qualification() -> None:
-    report = subject.historical_ledger_guard(Path(__file__).resolve().parents[3])
-    assert report.issues == ()
-    assert report.fact_count == 107
-    assert len(report.historical_fact_ids) == 49
-    assert "CF-BASELINE" in report.historical_fact_ids
-    assert "CF-AUTHORITY" not in report.historical_fact_ids
-
-
-def owned_ledger(tmp_path: Path, cases: str) -> Path:
-    root = tmp_path / subject.SEMANTIC_COVERAGE
-    root.mkdir(parents=True)
-    _ = (root / subject.FACT_LEDGER).write_text(
-        "fact_id\tstatus\tevidence_limits\tsource_evidence\textra\n"
-        "CF-LOCAL\tOBSERVED_FIXTURE_PASS\tmutable\tbuild/test-results/x/TEST-a.xml\tx\n"
-        "CF-SOURCE\tAUTHORITY_ONLY\tnone\tpin.toml\tx\n"
-    )
-    _ = (root / "cases.tsv").write_text(cases)
-    _ = (root / "classifications.tsv").write_text("element_id\n")
-    _ = (root / "inventory-evidence-cases.tsv").write_text("case_id\n")
-    return tmp_path
-
-
-def test_ledger_guard_classifies_local_junit_citations_as_historical(tmp_path: Path) -> None:
-    report = subject.historical_ledger_guard(
-        owned_ledger(tmp_path, "case_id\nKCF-LOCAL\nCF-SOURCE\n")
-    )
-    assert report.issues == ()
-    assert report.historical_fact_ids == ("CF-LOCAL",)
-
-
-def test_ledger_guard_rejects_a_qualification_input_citing_a_historical_fact(
-    tmp_path: Path,
-) -> None:
-    report = subject.historical_ledger_guard(
-        owned_ledger(tmp_path, "case_id\tevidence\nKCF-1\tCF-LOCAL\n")
-    )
-    assert [(item.code, item.detail) for item in report.issues] == [
-        (subject.Code.HISTORICAL_EVIDENCE_CITED, "cases.tsv: CF-LOCAL")
-    ]
-
-
-def test_ledger_guard_fails_closed_without_the_ledger(tmp_path: Path) -> None:
-    report = subject.historical_ledger_guard(tmp_path)
-    assert code_set(report.issues) == {subject.Code.UNREADABLE}
 
 
 def test_owned_resource_guard_accepts_declared_inputs(tmp_path: Path) -> None:

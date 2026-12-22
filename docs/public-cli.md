@@ -1,8 +1,8 @@
 # Query Kotlin with the public CLI
 
-The public `kast` command exposes the existing `query_symbols` contract without agent setup.
+This contributor reference states the contract of `kast query` and its related read commands.
+Users start with the [CLI reference](public/reference.mdx). Agents use the [Kast skill](../agent-tools/skills/kast/SKILL.md).
 The Host in IntelliJ IDEA supplies semantic authority for the exact workspace root.
-Version 1 acceptance and its evidence limits appear in the [implementation report](reviews/public-cli-v1-evidence.md).
 
 ## Discover and plan
 
@@ -375,5 +375,4 @@ Local cancellation or JVM termination does not prove native settlement.
 - `kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/PublicQueryDispatch.kt` owns native delegation.
 - `kotlin/distribution/output/` admits `--jq` projections as strict JSON.
 
-These examples describe the interface.
-The implementation report records which examples and native paths ran.
+These examples describe the interface. They do not record which native paths ran.

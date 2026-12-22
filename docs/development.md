@@ -437,9 +437,7 @@ and process tests on Linux. It does not establish native IDEA or Codex behavior.
 
 Report the command, observed result and evidence level: pure policy, private
 filesystem/process adapter, compiler/platform fixture or native composition. Name
-skips and anything not verified. The [configuration and retirement verification
-record](reviews/behavior-sized-testing.md) contains a concrete migration inventory,
-complete selectors, resource reductions and observed limits.
+skips and anything not verified.
 
 ## Investigate bounded impact reads
 
@@ -456,10 +454,8 @@ storage only when their authority, scope, constraints and compiler evidence all
 match; independent paths, invocations and observations remain distinct.
 
 If a larger investigation reaches checkpoint capacity, inspect its typed stop and
-qualified findings. The configuration catalogue exposes
-`KAST_READ_QUERY_CHECKPOINT_BYTES` and its IDE property
-`kast.read.query.checkpoint.bytes`. A configured checkpoint must fit the total
-continuation retention grant. Increasing a result-page grant does not enlarge it.
+qualified findings. A managed Host uses the [default limits](hosted-read-configuration.md#where-a-limit-applies).
+A checkpoint limit must fit the total continuation retention grant. Increasing a result-page grant does not enlarge it.
 
 ## Run cheap checks before building
 
@@ -492,8 +488,7 @@ Gradle provisions the pinned Python dependencies for its schema tests in
 The build does not depend on the active shell's Python packages or the interpreter search
 path retained by an existing Gradle daemon.
 
-The retired Kast push dispatcher still exits without local qualification.
-The repository instead declares opt-in [pre-commit](https://pre-commit.com) hooks in
+The repository declares opt-in [pre-commit](https://pre-commit.com) hooks in
 `.pre-commit-config.yaml`:
 
 ```shell
@@ -652,6 +647,8 @@ KAST_SEMANTIC_FIXTURES=true mise run gradle verifyKotlinSemanticInventory verify
 
 The first task audits the bundled Kotlin plugin against the coverage pin in `config/kotlin-semantic-coverage/pin.toml`.
 A new plugin fails with `DISTRIBUTION_CHANGED` until that pin names it.
+Refresh the pin with `mise run semantic-pin-refresh`. The [refresh procedure](../config/kotlin-semantic-coverage/README.md#refresh-the-pin) names its inputs.
+Do not copy the vendored files by hand.
 The [coverage inventory guide](../config/kotlin-semantic-coverage/README.md) describes the pin and its evidence.
 The second task requires every declared semantic case to pass.
 A run with skipped fixtures supplies no compiler behavior evidence.
@@ -881,7 +878,7 @@ The [installation reference](public/reference.mdx#install-and-update) covers the
 
 Use [Install a checkout as an isolated managed product](#install-a-checkout-as-an-isolated-managed-product) for contributor builds.
 That tool admits a clean committed checkout, assembles and qualifies its product, then uses the production activation owner.
-It does not replace the user's installation. The desktop checkout scripts and Gradle `installLocal` task are retired.
+It does not replace the user's installation.
 
 `assembleRelease` packages one matching Control and Host pair:
 
@@ -942,15 +939,11 @@ Each command's `<case>.stderr-timeline.json` lists when each line of `<case>.std
 The product's lifecycle events carry no timestamps, so these offsets show which event a slow command waited on.
 The probe captures them before uninstall removes the logs on success and after the failure stop otherwise.
 
-Version-pinned archives must match the installer contract. To stage historical
-archives that require retired setup inputs, use their matching tagged installer.
+Version-pinned archives must match the installer contract. To stage an archive
+of an older release, use the installer of its tag.
 The adjacent-patch acceptance helper supports archives with the current contract.
 
 ## Workspace readiness proof boundary
-
-The [workspace recovery proof](reviews/workspace-readiness-recovery-989.md)
-records ownership decisions, policy properties, production mutations and native
-validation limits for issue #989.
 
 `WorkspaceCapabilityReadiness` reports detached facts for `MODEL_PREPARATION`.
 The IntelliJ query adapter validates the selected open, initialized project,
