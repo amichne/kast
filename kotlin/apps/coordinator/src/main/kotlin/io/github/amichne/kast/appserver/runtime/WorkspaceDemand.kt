@@ -8,6 +8,7 @@ import io.github.amichne.kast.appserver.ide.HostedPresemanticRecovery
 import io.github.amichne.kast.appserver.ide.ObservedHost
 import io.github.amichne.kast.distribution.managed.CanonicalRoot
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.GradleImportRejection
 import io.github.amichne.kast.protocol.contract.GradleJvmRejection
 import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
 import io.github.amichne.kast.protocol.contract.IdeLifecycleResult
@@ -60,6 +61,8 @@ sealed interface WorkspaceDemandCause {
         val reason: IdeLifecycleFailure,
         @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
         val gradleJvm: GradleJvmRejection? = null,
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val gradleImport: GradleImportRejection? = null,
     ) : WorkspaceDemandCause
 
     @Serializable @SerialName("host_changed") data object HostChanged : WorkspaceDemandCause
@@ -229,7 +232,7 @@ internal class PreparedWorkspaceDemand(
                 // An exited Host, such as one stopped by idle shutdown, never answers this preparation again.
                 if (observed.reason == IdeLifecycleFailure.HOST_UNAVAILABLE)
                     preparations.invalidate(entry.id, workspace)
-                Refinement.Rejected(failure(entry, WorkspaceDemandCause.Lifecycle(observed.reason, observed.gradleJvm)))
+                Refinement.Rejected(failure(entry, WorkspacePreparationOutcome.Blocked(observed).demandCause()))
             }
             else ->
                 Refinement.Rejected(

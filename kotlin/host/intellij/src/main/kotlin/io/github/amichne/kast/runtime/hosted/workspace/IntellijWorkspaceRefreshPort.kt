@@ -146,13 +146,13 @@ internal class IntellijWorkspaceRefreshPort(
         return Refinement.Refined(Unit)
     }
 
-    override fun start(effect: WorkspaceRefreshEffect, complete: (WorkspaceRefreshEffectResult) -> Unit) {
+    override fun start(effect: WorkspaceRefreshEffect, complete: (WorkspaceRefreshSettlement) -> Unit) {
         ApplicationManager.getApplication().invokeLater {
             startOnEdt(effect, complete)
         }
     }
 
-    private fun startOnEdt(effect: WorkspaceRefreshEffect, complete: (WorkspaceRefreshEffectResult) -> Unit) {
+    private fun startOnEdt(effect: WorkspaceRefreshEffect, complete: (WorkspaceRefreshSettlement) -> Unit) {
         val observedComplete: (WorkspaceRefreshEffectResult) -> Unit =
             if (effect == WorkspaceRefreshEffect.FILE_REFRESH) {
                 { outcome ->
@@ -162,7 +162,7 @@ internal class IntellijWorkspaceRefreshPort(
             } else complete
         val boundary = WorkspaceRefreshStartBoundary()
         boundary.run(::startFailure, observedComplete, ::observeUnsettledStart) {
-            if (observeExisting(effect, observedComplete, boundary)) return@run
+            if (observeExisting(effect, complete, boundary)) return@run
             val admitted = admission()
             if (admitted is Refinement.Rejected) {
                 observedComplete(admitted.failure.startResult())
@@ -170,14 +170,14 @@ internal class IntellijWorkspaceRefreshPort(
             }
             when (effect) {
                 WorkspaceRefreshEffect.FILE_REFRESH -> refreshFiles(observedComplete, boundary)
-                WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD -> reloadModel(observedComplete, boundary)
+                WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD -> reloadModel(complete, boundary)
             }
         }
     }
 
     private fun observeExisting(
         effect: WorkspaceRefreshEffect,
-        complete: (WorkspaceRefreshEffectResult) -> Unit,
+        complete: (WorkspaceRefreshSettlement) -> Unit,
         boundary: WorkspaceRefreshStartBoundary,
     ): Boolean {
         if (effect != WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD || linkState != LinkState.Existing) return false
@@ -218,7 +218,7 @@ internal class IntellijWorkspaceRefreshPort(
     }
 
     /** Automatic read admission waits for an imported-scope refresh without forcing every descendant dirty. */
-    override fun startIncremental(complete: (WorkspaceRefreshEffectResult) -> Unit) {
+    override fun startIncremental(complete: (WorkspaceRefreshSettlement) -> Unit) {
         watchFreshness.sync { watched ->
             ApplicationManager.getApplication().invokeLater {
                 val boundary = WorkspaceRefreshStartBoundary()
@@ -288,7 +288,7 @@ internal class IntellijWorkspaceRefreshPort(
         }
     }
 
-    private fun reloadModel(complete: (WorkspaceRefreshEffectResult) -> Unit, boundary: WorkspaceRefreshStartBoundary) {
+    private fun reloadModel(complete: (WorkspaceRefreshSettlement) -> Unit, boundary: WorkspaceRefreshStartBoundary) {
         when (val link = linkState) {
             LinkState.Existing -> importModel(link, complete)
             is LinkState.Initial -> {
@@ -312,7 +312,7 @@ internal class IntellijWorkspaceRefreshPort(
         }
     }
 
-    private fun importModel(link: LinkState, complete: (WorkspaceRefreshEffectResult) -> Unit) {
+    private fun importModel(link: LinkState, complete: (WorkspaceRefreshSettlement) -> Unit) {
         val boundary = WorkspaceRefreshStartBoundary()
         var callback: WorkspaceRefreshImportCallback? = null
         val importTicket =
@@ -330,14 +330,14 @@ internal class IntellijWorkspaceRefreshPort(
             { outcome -> callback?.failedStartCall(outcome) ?: observeUnsettledStart(outcome) },
         ) {
             val preparedCallback =
-                WorkspaceRefreshImportCallback(project, root) { outcome ->
-                    if (outcome == WorkspaceRefreshEffectResult.SUCCEEDED) {
+                WorkspaceRefreshImportCallback(project, root) { settlement ->
+                    if (settlement == WorkspaceRefreshEffectResult.SUCCEEDED) {
                         io.github.amichne.kast.runtime.hosted.lifecycle.recordManagedGradleImport(project, root)
                         if (link is LinkState.Initial)
                             io.github.amichne.kast.runtime.hosted.lifecycle.reindexSeededSources(project)
                     }
-                    importTicket.get()?.settled(outcome)
-                    complete(outcome)
+                    importTicket.get()?.settled(settlement.result)
+                    complete(settlement)
                 }
             callback = preparedCallback
             val spec =

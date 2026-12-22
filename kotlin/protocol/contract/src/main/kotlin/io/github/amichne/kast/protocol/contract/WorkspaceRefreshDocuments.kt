@@ -52,6 +52,8 @@ sealed interface WorkspaceRefreshResult {
         val reason: WorkspaceRefreshFailure,
         @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
         val preparation: WorkspacePreparationTiming? = null,
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val gradleImport: GradleImportRejection? = null,
     ) : WorkspaceRefreshResult
 
     @Serializable

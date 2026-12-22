@@ -214,7 +214,7 @@ private class ModelPort : WorkspaceRefreshPort {
                 )
         )
 
-    override fun start(effect: WorkspaceRefreshEffect, complete: (WorkspaceRefreshEffectResult) -> Unit) {
+    override fun start(effect: WorkspaceRefreshEffect, complete: (WorkspaceRefreshSettlement) -> Unit) {
         effects += effect
         val ticket =
             if (effect == WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD && !existingImport) models.beginOwnedImport()
@@ -225,7 +225,7 @@ private class ModelPort : WorkspaceRefreshPort {
         }
     }
 
-    override fun startIncremental(complete: (WorkspaceRefreshEffectResult) -> Unit) =
+    override fun startIncremental(complete: (WorkspaceRefreshSettlement) -> Unit) =
         start(WorkspaceRefreshEffect.FILE_REFRESH, complete)
 
     fun changeInput() {

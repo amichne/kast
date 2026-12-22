@@ -239,7 +239,7 @@ internal fun invokePublicSession(session: KastDirectToolSession, admitted: Admit
         !session.supports(admitted.identity) -> publicFailure(ToolRpcFailure.UNKNOWN_TOOL)
         else ->
             when (val root = session.root()) {
-                is CanonicalRootDiscovery.Rejected -> publicFailure(ToolRpcFailure.OUT_OF_SCOPE)
+                is CanonicalRootDiscovery.Rejected -> preparePublicReply(ToolRpcReply.Rejected.outOfScope(root.failure))
                 is CanonicalRootDiscovery.Discovered -> {
                     prepareSessionExit(session.invokeAdmitted(admitted), admitted)
                 }

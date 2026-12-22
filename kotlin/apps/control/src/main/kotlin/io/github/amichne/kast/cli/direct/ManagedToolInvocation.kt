@@ -135,14 +135,14 @@ internal fun managedPreparationRejected(failure: DaemonOperationFailure): CliExi
     CliExit.BoundaryRejected(
         CliBoundaryExitStatus.RUNTIME,
         managedPreparationRejection.create(
-            ManagedPreparationRejection(failure.publicFailure(), failure.gradleJvmRecovery())
+            ManagedPreparationRejection(failure.publicFailure(), failure.lifecycleRecovery())
         ),
         CliFailureCause.Runtime(DaemonOperationClientRejection.Server(failure)),
     )
 
-private fun DaemonOperationFailure.gradleJvmRecovery(): String? {
-    val lifecycle = (this as? DaemonOperationFailure.Workspace)?.cause as? WorkspaceDemandCause.Lifecycle
-    return lifecycle?.gradleJvm?.recovery()
+private fun DaemonOperationFailure.lifecycleRecovery(): String? {
+    val lifecycle = (this as? DaemonOperationFailure.Workspace)?.cause as? WorkspaceDemandCause.Lifecycle ?: return null
+    return lifecycle.gradleJvm?.recovery() ?: lifecycle.gradleImport?.recovery() ?: lifecycle.reason.recovery()
 }
 
 private fun GradleJvmRejection.recovery(): String {

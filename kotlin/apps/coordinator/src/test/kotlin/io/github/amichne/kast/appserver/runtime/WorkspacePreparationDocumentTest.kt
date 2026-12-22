@@ -3,6 +3,8 @@ package io.github.amichne.kast.appserver.runtime
 import io.github.amichne.kast.appserver.ide.ExistingIdeOperation
 import io.github.amichne.kast.distribution.managed.canonicalRootFixture
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.protocol.contract.GradleImportFailureCause
+import io.github.amichne.kast.protocol.contract.GradleImportRejection
 import io.github.amichne.kast.protocol.contract.GradleJvmRejection
 import io.github.amichne.kast.protocol.contract.GradleJvmRejectionReason
 import io.github.amichne.kast.protocol.contract.GradleJvmSource
@@ -40,6 +42,35 @@ class WorkspacePreparationDocumentTest {
         val retained = (preparations.observe(failure.id) as Refinement.Refined).value
         assertEquals(WorkspacePreparationState.Blocked(reason, detail), retained.document().outcome)
         assertEquals(WorkspacePreparationActivityOutcome.Blocked(reason, detail), retained.activity().outcome)
+        preparations.close()
+    }
+
+    @Test
+    fun `import failure keeps its evidence in the reply and only its cause in the activity`() = runTest {
+        val root = canonicalRootFixture(Path.of("/workspace"))
+        val detail =
+            GradleImportRejection(
+                GradleImportFailureCause.BUILD_FAILED,
+                "/state/log/idea.log",
+                message = "no directory",
+            )
+        val reason = IdeLifecycleFailure.IMPORT_FAILED
+        val preparations = WorkspacePreparations(this, { IdeLifecycleResult.Blocked(reason, gradleImport = detail) })
+        val demand =
+            PreparedWorkspaceDemand(
+                preparations,
+                { error("unexpected inspection") },
+                { _, _ -> error("unexpected semantic request") },
+            )
+        val result = demand.query(root, ExistingIdeOperation.Status) as WorkspaceDemandResult.Rejected
+        val failure = result.failure as WorkspaceDemandFailure.Operation
+        assertEquals(WorkspaceDemandCause.Lifecycle(reason, gradleImport = detail), failure.cause)
+        val retained = (preparations.observe(failure.id) as Refinement.Refined).value
+        assertEquals(WorkspacePreparationState.Blocked(reason, gradleImport = detail), retained.document().outcome)
+        val activity = json.encodeToJsonElement(WorkspacePreparationActivity.serializer(), retained.activity())
+        val outcome = activity.jsonObject.getValue("outcome").jsonObject
+        assertEquals(setOf("type", "reason", "gradleImportCause"), outcome.keys)
+        assertEquals("BUILD_FAILED", outcome.getValue("gradleImportCause").jsonPrimitive.content)
         preparations.close()
     }
 
