@@ -81,10 +81,10 @@ abstract class GenerateAgentToolsTask : DefaultTask() {
             "agent plugin source contains a private environment or Python cache"
         }
         check(paths.filter(Files::isRegularFile).sumOf(Files::size) <= 1_048_576) { "agent plugin source exceeds one MiB" }
-        val required = listOf("references/onboarding.md", "references/query-schema.json", "references/query-examples.json",
+        val required = listOf("references/query-schema.json", "references/query-examples.json",
             "skills/kast/SKILL.md", "skills/kast/public-cli.md", "hooks/hooks.json", "hooks.json", "package.json",
             "pi/session-start.ts")
-        check(required.all { source.resolve(it).isFile }) { "shared session context and generated references are required" }
+        check(required.all { source.resolve(it).isFile }) { "the skill, the hooks, and the generated references are required" }
         check(source.resolve("references/query-examples.json").readBytes()
             .contentEquals(canonicalQueryExamplesFile.get().asFile.readBytes())) { "examples must match the canonical query projection" }
 

@@ -73,7 +73,6 @@ class VerificationPlanTest(unittest.TestCase):
             "packaging/internal/query/query_delivery_contract.py",
             "packaging/internal/query/generate-public-query.py",
             "packaging/tests/test-public-query-generation.py",
-            "agent-tools/onboarding.template.md",
             "agent-tools/references/query-schema.json",
         ):
             with self.subTest(path=path):

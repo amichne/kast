@@ -225,7 +225,7 @@ class VerifyControlDistributionTaskTest {
                 ".claude-plugin/marketplace.json", "plugins/kast/.claude-plugin/plugin.json",
                 "plugins/kast/skills/kast/SKILL.md", "plugins/kast/skills/kast/public-cli.md",
                 "plugins/kast/hooks/hooks.json",
-                "plugins/kast/references/onboarding.md", "plugins/kast/references/query-examples.json").map { prefix + it }
+                "plugins/kast/references/query-examples.json").map { prefix + it }
         }
         for (entry in entries) {
             val file = root.resolve(entry)
