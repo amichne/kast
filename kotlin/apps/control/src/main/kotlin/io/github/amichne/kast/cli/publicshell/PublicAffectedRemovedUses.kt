@@ -75,22 +75,61 @@ internal class AffectedRemovedCheck(
     private val files: SitesFiles,
     private val diagnostics: AffectedDiagnostics,
     private val domain: CliSourceDomain?,
+    private val readers: AffectedReaders,
 ) {
-    private val checked = mutableMapOf<String, AffectedDiagnosticRead>()
     private val patterns = removedPatterns(domain)
 
-    fun uses(removal: AffectedRemoval, ranges: List<AffectedRange>): AffectedRemovedUses {
+    /** What the reads of one command found: they run before any removal is judged, and each answers once. */
+    private class Evidence(
+        /** For each name that its own file no longer declares, whether another declaration of it is proven absent. */
+        val searches: Map<String, AffectedRemovedReason?>,
+        /** The diagnostics of each file that the command may check; a file past the limit has none. */
+        val checked: Map<String, AffectedDiagnosticRead>,
+    )
+
+    /** The files that can hold a use of one removal, and the spellings that name it there. */
+    private class Spelled(val names: Set<String>, val files: Refinement<List<String>, AffectedRemovedReason>)
+
+    /** The uses of each of [removals], in their order. */
+    fun uses(removals: List<AffectedRemoval>, ranges: List<AffectedRange>): List<AffectedRemovedUses> {
+        val names = removals.filter { it.remaining == 0 }.map { it.declaration.name }.distinct()
+        val searches = names.zip(readers.each(names, ::declaredElsewhere)).toMap()
+        val spelled = readers.each(removals, ::spelled)
+        // The limit admits files in removal order, so which files are checked never depends on the overlap of reads.
+        val admitted =
+            spelled
+                .mapNotNull { (it.files as? Refinement.Refined)?.value }
+                .filter { it.size <= AFFECTED_REMOVED_FILES }
+                .flatten()
+                .distinct()
+                .take(AFFECTED_CHECKED_FILES)
+        val evidence = Evidence(searches, admitted.zip(readers.each(admitted, diagnostics::check)).toMap())
+        return removals.zip(spelled) { removal, files -> uses(removal, files, evidence, ranges) }
+    }
+
+    private fun spelled(removal: AffectedRemoval): Spelled {
+        val declaration = removal.declaration
+        val language = AffectedLanguage.of(removal.file) ?: AffectedLanguage.KOTLIN
+        val spellings = affectedSpellings(declaration.name, declaration.kind, language)
+        return Spelled(spellings, spellingFiles(declaration.name, spellings))
+    }
+
+    private fun uses(
+        removal: AffectedRemoval,
+        spelled: Spelled,
+        evidence: Evidence,
+        ranges: List<AffectedRange>,
+    ): AffectedRemovedUses {
         val declaration = removal.declaration
         val name = declaration.name
         val reasons = mutableListOf<AffectedRemovedReason>()
         declaration.traits.sorted().mapTo(reasons) { AffectedRemovedReason.Trait(name, it) }
-        stillDeclared(removal)?.let(reasons::add)
+        if (removal.remaining > 0) reasons += AffectedRemovedReason.StillDeclared(name)
+        else evidence.searches[name]?.let(reasons::add)
         if (patterns == null || domain?.beyondDirectory() == true)
             reasons += AffectedRemovedReason.DomainUnapplied(name)
-        val language = AffectedLanguage.of(removal.file) ?: AffectedLanguage.KOTLIN
-        val spellings = affectedSpellings(name, declaration.kind, language)
         val candidates =
-            when (val listed = spellingFiles(name, spellings)) {
+            when (val listed = spelled.files) {
                 is Refinement.Rejected ->
                     return AffectedRemovedUses(emptyList(), emptyList(), 0, reasons + listed.failure)
                 is Refinement.Refined -> listed.value
@@ -99,7 +138,7 @@ internal class AffectedRemovedCheck(
             return AffectedRemovedUses(emptyList(), emptyList(), 0, reasons + AffectedRemovedReason.CheckLimit(name))
         val broken = mutableListOf<Pair<String, Int>>()
         for (file in candidates) {
-            when (val check = checkFile(file, spellings)) {
+            when (val check = checkFile(file, evidence.checked[file], spelled.names)) {
                 FileCheck.Limit -> {
                     reasons += AffectedRemovedReason.CheckLimit(name)
                     break
@@ -129,9 +168,9 @@ internal class AffectedRemovedCheck(
         data object Limit : FileCheck
     }
 
-    private fun checkFile(file: String, spellings: Set<String>): FileCheck {
+    private fun checkFile(file: String, read: AffectedDiagnosticRead?, spellings: Set<String>): FileCheck {
         val errors =
-            when (val read = diagnosticsOf(file)) {
+            when (read) {
                 null -> return FileCheck.Limit
                 AffectedDiagnosticRead.Qualified,
                 AffectedDiagnosticRead.Rejected -> return FileCheck.Unproven
@@ -145,24 +184,13 @@ internal class AffectedRemovedCheck(
         return FileCheck.Broken(lines, aliases.typeAlias)
     }
 
-    private fun stillDeclared(removal: AffectedRemoval): AffectedRemovedReason? {
-        val name = removal.declaration.name
-        if (removal.remaining > 0) return AffectedRemovedReason.StillDeclared(name)
+    private fun declaredElsewhere(name: String): AffectedRemovedReason? {
         val read = pager.read(searchAction(name), searchOutput, rowSerializer, PageAdmission.PARTIAL)
         if (read !is Refinement.Refined) return AffectedRemovedReason.SearchUnproven(name)
         if (read.value.rows.isNotEmpty()) return AffectedRemovedReason.StillDeclared(name)
         if (read.value.qualified || !read.value.first.proven(read.value.evidenceComplete))
             return AffectedRemovedReason.SearchUnproven(name)
         return null
-    }
-
-    /** The diagnostics of [file], read once per command; null once the command has checked as many files as it may. */
-    private fun diagnosticsOf(file: String): AffectedDiagnosticRead? {
-        checked[file]?.let {
-            return it
-        }
-        if (checked.size >= AFFECTED_CHECKED_FILES) return null
-        return diagnostics.check(file).also { checked[file] = it }
     }
 
     /** The files that spell any of [spellings] as a word; git exits 1 when none does. */

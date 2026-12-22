@@ -75,12 +75,12 @@ class WorkspaceRefreshVfsOrderTest {
     }
 
     @Test
-    fun `automatic read refresh marks planned roots dirty, for a full rescan only, before asynchronous sessions`() {
+    fun `automatic read refresh marks planned roots dirty, for a full rescan only, before its sessions`() {
         // Whether the rescan is full is decided by NativeWatchFreshness; its tests cover each decision.
-        val trace = vfsCalls("startIncrementalOnEdt")
+        val trace = vfsCalls("refreshPlannedRoots")
         assertEquals(listOf("dirty", "refresh"), trace.calls)
-        // Recursion is per planned session; every session stays asynchronous.
-        assertEquals(Opcodes.ICONST_1, trace.refreshFlags.first())
+        // Recursion is per planned session; each session settles before the refresh completes.
+        assertEquals(Opcodes.ICONST_0, trace.refreshFlags.first())
     }
 
     @Test
