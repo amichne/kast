@@ -36,9 +36,6 @@ while [[ $# -gt 0 ]]; do
 done
 [[ "$selection" == 1 ]] || arguments+=(--channel stable)
 [[ -n "${HOME:-}" && "$HOME" == /* ]] || fail 'an absolute HOME is required'
-for retired in KAST_VERSION KAST_HOST_VERSION KAST_INSTALL_ASSETS_DIRECTORY KAST_RELEASE_BASE_URL KAST_INSTALL_IDEA_HOME KAST_INSTALL_ROOT KAST_RUNTIME_STORE KAST_RUNTIME_ARCHIVE; do
-  [[ -z "${!retired+x}" ]] || fail "$retired is not a public product input; use an explicit build selector"
-done
 # Platform admission precedes downloads, temporary storage, or installation effects.
 case "$(uname -s):$(uname -m)" in
   Darwin:arm64|Darwin:aarch64)

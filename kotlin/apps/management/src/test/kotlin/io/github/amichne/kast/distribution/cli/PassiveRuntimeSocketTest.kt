@@ -42,13 +42,11 @@ class PassiveRuntimeSocketTest {
     }
 
     @Test
-    fun `damaged or retired saved settings are named instead of hidden`() {
+    fun `damaged or unknown saved settings are named instead of hidden`() {
         assertEquals(Refinement.Refined(Unit), runtimeConfiguration(temporary))
         val configuration = Files.createDirectories(temporary.resolve("config")).resolve("environment")
         for (raw in
             listOf(
-                "KAST_APP_SERVER_PUBLIC_ENDPOINT=private\n",
-                "CODEX_HOME=/codex\n",
                 "KAST_NOT_A_SETTING=1\n",
                 "not-an-assignment\n",
             )) {

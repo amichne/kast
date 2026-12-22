@@ -38,8 +38,8 @@ The `kast-codex` launcher, `kast codex`, `kast codex desktop`, `app-server statu
 
 ## Clean up settings
 
-- Remove `KAST_OUTPUT_TOON`, `KAST_APP_SERVER_PUBLIC_ENDPOINT`, `KAST_REAL_CODEX_EXECUTABLE` and `KAST_CODEX_DESKTOP_EXECUTABLE` from the environment and any saved Kast settings. Even `KAST_OUTPUT_TOON=0` can produce `RETIRED_KEY`. TOON output is gone. Use `--json` for machine-readable output.
-- Remove `CODEX_EXECUTABLE` and `CODEX_HOME` from saved Kast settings. You can leave them in the environment for Codex itself.
+- Remove `KAST_OUTPUT_TOON`, `KAST_APP_SERVER_PUBLIC_ENDPOINT`, `KAST_REAL_CODEX_EXECUTABLE` and `KAST_CODEX_DESKTOP_EXECUTABLE` from the environment. Commands such as `kast config show` reject an unknown `KAST_` name with `UNKNOWN_KEY`, even `KAST_OUTPUT_TOON=0`. TOON output is gone. Use `--json` for machine-readable output.
+- An upgrade keeps your saved Kast settings. Kast ignores the Codex and app-server settings that 0.55.2 could save, so you can delete them. You can leave `CODEX_EXECUTABLE` and `CODEX_HOME` in the environment for Codex itself.
 - The Host now stops after 30 idle minutes by default. To keep the previous behavior, set `KAST_HOST_IDLE_SHUTDOWN` to `off` in [workspace settings](/workspace-settings).
 
 ## Change commands and options
