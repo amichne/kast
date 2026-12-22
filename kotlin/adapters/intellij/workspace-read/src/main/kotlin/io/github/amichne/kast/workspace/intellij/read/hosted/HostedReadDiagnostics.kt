@@ -15,6 +15,7 @@ internal class HostedReadDiagnostics(
     private val publishAdmission: (HostedReadActionStarted) -> Unit = {},
     private val publishCall: (HostedReadCallStarted) -> Unit = {},
     private val publishDiscovery: HostedDiscoveryPagePublisher = HostedDiscoveryPagePublisher.Unavailable,
+    private val publishHold: (HostedReaderHold) -> Unit = {},
     private val publish: (HostedReadDiagnosticReceipt) -> Unit,
 ) : IntellijReadObservation {
     private val started = clock()
@@ -77,6 +78,11 @@ internal class HostedReadDiagnostics(
     @Synchronized
     fun stage(stage: HostedQueryStage) {
         if (!finished) stages.putIfAbsent(stage, elapsed())
+    }
+
+    @Synchronized
+    fun readerHeld(stage: HostedQueryStage, heldMillis: Long, waitingReads: Int) {
+        if (!finished) publishHold(HostedReaderHold(readId.toString(), stage, heldMillis, waitingReads))
     }
 
     @Synchronized

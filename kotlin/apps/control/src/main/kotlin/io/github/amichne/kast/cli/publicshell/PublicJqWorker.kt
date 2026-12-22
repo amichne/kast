@@ -9,6 +9,7 @@ import java.io.DataOutputStream
 import java.io.EOFException
 import java.io.FileDescriptor
 import java.io.FileOutputStream
+import java.io.IOException
 import java.nio.charset.CharacterCodingException
 import java.nio.file.Path
 import java.util.Base64
@@ -25,6 +26,9 @@ internal object PublicJqWorker {
         if (arguments.isNotEmpty()) exitProcess(PublicJqWorkerExit.INVALID_REQUEST.code)
         val input = DataInputStream(BufferedInputStream(System.`in`))
         val output = DataOutputStream(BufferedOutputStream(FileOutputStream(FileDescriptor.out)))
+        // Load the evaluator before readiness, so a filter deadline never pays for the worker's start.
+        PublicJqProgram.compile(".")
+        JqFrames.writeReady(output)
         while (true) {
             val request = JqFrames.readRequest(input) ?: exitProcess(0)
             val reply =
@@ -87,6 +91,17 @@ internal class JqReply(val status: Int, val output: String)
 internal object JqFrames {
     private const val MAXIMUM_INPUT_BYTES = PublicJqLimits.MAXIMUM_BYTES
     private const val MAXIMUM_OUTPUT_BYTES = PublicJqLimits.MAXIMUM_BYTES
+    private const val READY = 0x4B4A5131
+
+    /** The first frame of each worker: it can evaluate, and no request has run. */
+    fun writeReady(output: DataOutputStream) {
+        output.writeInt(READY)
+        output.flush()
+    }
+
+    fun readReady(input: DataInputStream) {
+        if (input.readInt() != READY) throw IOException("jq worker sent another frame before readiness")
+    }
 
     fun writeRequest(output: DataOutputStream, request: JqRequest) {
         output.writeInt(request.stage.ordinal)

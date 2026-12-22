@@ -111,6 +111,8 @@ internal class HostedQueryLifetime {
                 } else AdmissionTurn.Wait(changed.value)
         }
 
+    @Synchronized fun waitingReads(): Int = waiting.size
+
     @Synchronized
     private fun holders(): HostedReaderHolders =
         when (val current = state) {

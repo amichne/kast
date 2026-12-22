@@ -4,11 +4,6 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.workspace.contract.*
 import io.github.amichne.kast.workspace.intellij.read.IntellijSemanticSourceFileAdmission
 
-internal class HostedReadFreshness(
-    val beforeWrite: () -> Refinement<Unit, HostedQueryFailure>,
-    val current: suspend () -> Refinement<Unit, HostedQueryFailure>,
-)
-
 /** Request-local detached scope and original-owner freshness checks; contains no native objects. */
 class HostedSemanticReadContext
 internal constructor(

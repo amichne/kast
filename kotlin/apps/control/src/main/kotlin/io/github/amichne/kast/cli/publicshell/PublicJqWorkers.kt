@@ -10,6 +10,7 @@ import java.nio.file.Path
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.Future
 import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
@@ -130,24 +131,25 @@ private class JqWorker(private val process: Process) {
         threads.execute { drain(process.errorStream) }
     }
 
+    private val ready = threads.submit { JqFrames.readReady(replies) }
+
     fun exchange(request: JqRequest, limit: Int, deadline: Long): JqOutcome {
+        when (val started = await(ready, deadline, PublicJqFailure.WORKER_START_LIMIT)) {
+            is Refinement.Rejected -> return JqOutcome(started, reusable = false)
+            is Refinement.Refined -> Unit
+        }
         val reply =
             threads.submit<Pair<Int, ByteArray>?> {
                 JqFrames.writeRequest(requests, request)
                 JqFrames.readReply(replies, limit)
             }
         val observed =
-            try {
-                reply.get(remaining(deadline), TimeUnit.NANOSECONDS)
-            } catch (_: TimeoutException) {
-                return JqOutcome(Refinement.Rejected(PublicJqFailure.TIME_LIMIT), reusable = false)
-            } catch (failure: ExecutionException) {
-                if (failure.cause !is IOException) throw IllegalStateException("jq worker exchange failed", failure)
-                val reason =
-                    if (stderr.get() > PublicJqLimits.STDERR_BYTES) PublicJqFailure.STDERR_LIMIT
-                    else PublicJqFailure.PROCESS_IO
-                return JqOutcome(Refinement.Rejected(reason), reusable = false)
-            } ?: return JqOutcome(Refinement.Rejected(PublicJqFailure.BYTE_LIMIT), reusable = false)
+            when (val answered = await(reply, deadline, PublicJqFailure.TIME_LIMIT)) {
+                is Refinement.Rejected -> return JqOutcome(answered, reusable = false)
+                is Refinement.Refined ->
+                    answered.value
+                        ?: return JqOutcome(Refinement.Rejected(PublicJqFailure.BYTE_LIMIT), reusable = false)
+            }
         if (stderr.get() > PublicJqLimits.STDERR_BYTES)
             return JqOutcome(Refinement.Rejected(PublicJqFailure.STDERR_LIMIT), reusable = false)
         val (status, output) = observed
@@ -162,6 +164,24 @@ private class JqWorker(private val process: Process) {
             status != PublicJqWorkerExit.INVALID_REQUEST.code && status != PublicJqWorkerExit.RESOURCE_LIMIT.code
         return JqOutcome(Refinement.Refined(PublicJqCapture(status, text)), reusable)
     }
+
+    /** Waits for one worker frame; [elapsed] names the phase that the deadline ended. */
+    private fun <Value> await(
+        frame: Future<Value>,
+        deadline: Long,
+        elapsed: PublicJqFailure,
+    ): Refinement<Value, PublicJqFailure> =
+        try {
+            Refinement.Refined(frame.get(remaining(deadline), TimeUnit.NANOSECONDS))
+        } catch (_: TimeoutException) {
+            Refinement.Rejected(elapsed)
+        } catch (failure: ExecutionException) {
+            if (failure.cause !is IOException) throw IllegalStateException("jq worker exchange failed", failure)
+            Refinement.Rejected(
+                if (stderr.get() > PublicJqLimits.STDERR_BYTES) PublicJqFailure.STDERR_LIMIT
+                else PublicJqFailure.PROCESS_IO
+            )
+        }
 
     private fun drain(input: InputStream) {
         val buffer = ByteArray(BUFFER_BYTES)

@@ -10,6 +10,7 @@ import io.github.amichne.kast.workspace.contract.LiveSemanticReadAuthority
 import io.github.amichne.kast.workspace.contract.ProjectReadEpoch
 import io.github.amichne.kast.workspace.contract.VfsPassiveReadAdmission
 import io.github.amichne.kast.workspace.intellij.read.AdmittedIdeProject
+import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 
 /** Captures probes from one endpoint owner and the exact admitted project/epoch for a request. */
 internal class HostedReadFreshnessOwner(
@@ -20,22 +21,27 @@ internal class HostedReadFreshnessOwner(
     suspend fun admit(
         admitted: AdmittedIdeProject,
         epoch: ProjectReadEpoch<*>,
-    ): Refinement<LiveSemanticReadAuthority, HostedQueryFailure> = readAction {
-        when (val saved = checkSavedDocuments(project)) {
-            is SavedDocuments.Rejected -> return@readAction Refinement.Rejected(saved.failure)
-            SavedDocuments.Clean -> Unit
+        observation: IntellijReadObservation,
+    ): Refinement<LiveSemanticReadAuthority, HostedQueryFailure> =
+        awaitUnpreemptedFreshness(observation) {
+            readAction {
+                when (val saved = checkSavedDocuments(project)) {
+                    is SavedDocuments.Rejected -> return@readAction Refinement.Rejected(saved.failure)
+                    SavedDocuments.Clean -> Unit
+                }
+                liveAuthorities.admit(admitted.canonicalRoot) { admitted.admitVfsPassiveRead(epoch) }
+            }
         }
-        liveAuthorities.admit(admitted.canonicalRoot) { admitted.admitVfsPassiveRead(epoch) }
-    }
 
     fun capture(
         admitted: AdmittedIdeProject,
         epoch: ProjectReadEpoch<*>,
         authority: LiveSemanticReadAuthority,
+        observation: IntellijReadObservation,
     ): HostedReadFreshness =
         HostedReadFreshness(
             beforeWrite = { observeBeforeWrite(admitted, epoch, authority) },
-            current = {
+            observe = {
                 readAction {
                     when (val saved = checkSavedDocuments(project)) {
                         is SavedDocuments.Rejected -> return@readAction Refinement.Rejected(saved.failure)
@@ -48,6 +54,7 @@ internal class HostedReadFreshnessOwner(
                     }
                 }
             },
+            observation = observation,
         )
 
     private fun observeBeforeWrite(

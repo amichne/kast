@@ -228,6 +228,7 @@ private fun HostedQueryFailure.ReadEpoch.specificRecovery(): HostedReadRecovery 
         ProjectReadEpochObservationFailure.GradleModelUnavailable,
         ProjectReadEpochObservationFailure.GradleModelIncomplete -> HostedReadRecovery.GradleModel.Required
         ProjectReadEpochObservationFailure.DumbMode -> HostedReadRecovery.Indexing.Required
+        ProjectReadEpochObservationFailure.ReadPreempted -> HostedReadRecovery.RestartRead.Required
         else -> HostedReadRecovery.ReviewFailure
     }
 
@@ -239,6 +240,7 @@ private fun HostedQueryFailure.Freshness.specificRecovery(): HostedReadRecovery 
             when (failure.cause) {
                 VfsPassiveReadUnavailableCause.GradleModelUnavailable,
                 VfsPassiveReadUnavailableCause.GradleModelIncomplete -> HostedReadRecovery.GradleModel.Required
+                VfsPassiveReadUnavailableCause.ReadPreempted -> HostedReadRecovery.RestartRead.Required
                 else -> HostedReadRecovery.ReviewFailure
             }
         else -> HostedReadRecovery.ReviewFailure
