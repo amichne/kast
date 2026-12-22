@@ -92,4 +92,81 @@ a correct environment in 22 of 24 sessions.
 
 ## Results
 
-The run has not started.
+The run ended on 22 December 2026 UTC. [`name-frequency-konsist.tsv`](name-frequency-konsist.tsv) records the 192 counted
+sessions: the 96 source sessions of the first run and the 96 repeated Kast sessions. Each one gave a result. Each session in the
+repeated Kast arm got answers from Kast.
+
+**Kast cost less for both models, as on http4k. Haiku 5.5 also gave many more lists that need no check. For Sonnet 5.6, that
+advantage comes from rules that the prompt did not state clearly.** The cost pattern was not significant for either model.
+
+| Registered measure, limit p < 0.0167 | Haiku 5.5 | Sonnet 5.6 |
+| --- | --- | --- |
+| Primary 1: cases where Kast cost less | 22 of 24, p = 0.00004: holds | 23 of 24, p = 0.000003: holds |
+| Primary 2: correlation of text lines and cost ratio, 18 cases | -0.30, p = 0.22: not shown | -0.48, p = 0.048: not shown |
+| Primary 3: cases with fewer lists to check, Kast against source | 22 against 0, p = 0.0000005: holds | 11 against 0, p = 0.001: holds, but see [the check](#what-the-sonnet-difference-means) |
+| Secondary: cases with fewer misleading lists, Kast against source | 11 against 1, p = 0.006 | 7 against 0, p = 0.016 |
+
+### Cost
+
+The mean cost of one session at list price. The ratio is the geometric mean over the cases.
+
+| Cases | Haiku source | Haiku Kast | Ratio | Sonnet source | Sonnet Kast | Ratio |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Rare names | $0.0126 | $0.0061 | 0.49 | $0.129 | $0.080 | 0.65 |
+| Medium | $0.0208 | $0.0113 | 0.53 | $0.270 | $0.139 | 0.52 |
+| Common names | $0.0329 | $0.0067 | 0.30 | $0.328 | $0.134 | 0.42 |
+| Whole files | $0.0183 | $0.0134 | 0.72 | $0.235 | $0.165 | 0.72 |
+
+Common names have the lowest ratio for both models, which is the direction of the first run. The evidence for a steady pattern is
+too weak for the registered limit. Source cost less on `common-1` and `medium-1` for Haiku, and on `wide-KoScopeCreatorCore` for Sonnet.
+
+### Lists
+
+| Lists | Haiku source | Haiku Kast | Sonnet source | Sonnet Kast |
+| --- | ---: | ---: | ---: | ---: |
+| Exact, and called complete | 272 of 516 | 499 of 516 | 140 of 172 | 170 of 172 |
+| Exact, but not called complete | 73 | 5 | 0 | 0 |
+| Wrong or unreadable, and not called complete | 144 | 9 | 15 | 2 |
+| Wrong, but called complete | 27 | 3 | 17 | 0 |
+
+### What the Sonnet difference means
+
+This check was not registered. It looked at each list that Sonnet got wrong with source search. Almost all of them had
+one of three causes, and none of these is a missed call:
+
+- **Calls to an override.** The class that implements an interface calls its own override. The compiler selects the
+  override there, and the key follows the compiler. Sonnet counted those lines for the interface function.
+- **Documentation files.** `testsnippet` also has 10 `.ktdoc` files. The prompt excludes documentation but does not name those files.
+- **Short paths.** Two sessions left out `lib/src/`.
+
+The same change to the grading of both arms gives these counts of trusted lists:
+
+| Grading | Haiku source | Haiku Kast | Sonnet source | Sonnet Kast |
+| --- | ---: | ---: | ---: | ---: |
+| Registered | 272 | 499 | 140 | 170 |
+| Calls to an override accepted | 290 | 504 | 156 | 170 |
+| All three accepted | 299 | 505 | 171 | 171 |
+
+With all three accepted, primary 3 still holds for Haiku (22 against 0), but Sonnet has no difference (1 against 1). Then
+misleading lists show no significant difference for either model (Haiku 9 against 2, p = 0.065). Use this run
+to claim a lower cost for both models and fewer lists to check for Haiku. Do not use it to claim more reliable lists for Sonnet.
+
+### Other checks
+
+- No session ran a Gradle build. No session read a file of another session.
+- Without the tokens that the prompt cache served, Kast used fewer tokens on 23 of 24 cases for both models.
+- The three misleading Kast lists are from Haiku. Two have extra lines, and one has a wrong file name.
+
+### Finding from the void run
+
+One difference in the environment stopped Haiku completely. Kast rejected each query because `GRADLE_USER_HOME` was set in the session
+but not when the Host started, although both used the same directory. In 60 of 72 sessions, Haiku tried `kast stop`, as the
+recovery text says, and still got no answer. The isolation of the sessions can be the cause of the failed stop. The conflict itself also
+occurs without isolation, when only one of the two shells sets the variable.
+
+### Limits
+
+- The Kast arm ran after the source arm, and the decision to repeat it came after the first results were seen.
+- The six common cases use only 14 names. The whole-file cases have fewer calls than the largest http4k change sets.
+- Sonnet has one session for each case and arm. Both models ran at low effort in one harness.
+- The questions ask only for callers. They do not show the cost of a complete repair.

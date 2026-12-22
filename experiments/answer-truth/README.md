@@ -7,7 +7,7 @@ Start with [the evaluation corpus](corpus.md). It states what each instrument ca
 agent studies were removed because source search was sufficient.
 [Wide change sets](corpus.md#wide-change-sets) ask for every caller of every function in one file. Haiku 5.5 and Sonnet 5.6 have run them.
 [Name frequency](name-frequency.md) is the headline test: it compares the cost of a complete caller list when the names are rare or common.
-[Name frequency on Konsist](name-frequency-konsist.md) repeats it in a repository that Kast development did not use.
+[Name frequency on Konsist](name-frequency-konsist.md) repeats it in a repository that Kast development did not use. The lower cost occurs there too.
 
 [Paired navigation](navigation.md) uses Promptfoo to compare source search and Kast on the same declarations.
 It also stages a separate, opt-in comparison of agent answers given each shortlist.

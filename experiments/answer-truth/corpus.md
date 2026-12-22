@@ -12,7 +12,7 @@ The table is in order of the evidence that it can give now.
 
 | Instrument | Claim that it supports | Room to improve | State |
 | --- | --- | --- | --- |
-| [Name frequency](name-frequency.md): 18 cases of equal size, and the wide change sets | A complete caller list costs less with Kast, and fewer lists need a check | Cost: lower on 24 of 24 cases for Haiku and Sonnet. With common names, Sonnet with Kast cost 0.24 times source. | Keep as the headline. It needs a second workspace. |
+| Name frequency on [http4k](name-frequency.md) and [Konsist](name-frequency-konsist.md): 24 cases in each | A complete caller list costs less with Kast. For Haiku, fewer lists need a check | Cost: lower on 46 of 48 cases for Haiku and 47 of 48 for Sonnet. Lists: large for Haiku, none shown for Sonnet. | Keep as the headline. State two more rules in the prompt before the next run. |
 | [Gate D](README.md#gate-d): find the call that a diff breaks | An affected report makes a review find more defects | Terra alone found 23 and 24 of 44. With the report and the request to check it, 44 of 44. Haiku alone found 39, and 44 with the report. | Keep for Terra. Haiku leaves too little room. Sol has no run on it. |
 | [Compiler oracle](compiler-oracle.md): 676 declarations | Kast answers are correct, and it states when they are complete | 0 wrong answers. Kast declined 2 scoped and 14 unscoped questions. | Keep. It guards correctness without a model. |
 | [Wide change sets](#wide-change-sets): 6 files, 75 functions | An agent finds every caller across a large change | Correctness: little for Haiku. Cost: Haiku with Kast cost 0.43 times source. | Keep to measure cost. Sol has no run on it. |
@@ -46,10 +46,10 @@ Do not use these properties as a reason to admit a task:
 
 ## Next runs
 
-1. **Repeat [name frequency](name-frequency.md) on a second workspace** ([#1707](https://github.com/amichne/kast/issues/1707)).
-   Kast cost less on all 24 cases for two models, but all cases use http4k `core/core`, which was also used to develop
-   Kast. A general claim needs this step first.
-2. **Run the name-frequency cases with Sol.** This shows if the saving also occurs in Codex. It needs a renewed sign-in.
+1. **State two more rules in the name-frequency prompt.** On Konsist, most Sonnet errors with source search were
+   [calls to an override or lines in `.ktdoc` files](name-frequency-konsist.md#what-the-sonnet-difference-means). The prompt must say that
+   neither one counts. Until then, the test cannot support a claim about reliable lists for a capable agent.
+2. **Run the name-frequency cases with Sol.** This shows if the saving also occurs in Codex. It needs step 1 and a renewed sign-in.
 3. **Screen gate D with Sol, at low priority.** Use `cases/review-http4k-core-d6.json`, which `run` accepts, with only the
    `plain` condition. A paired run needs at least 6 misses in 44 cases. Haiku missed 5 in [run d6](README.md#gate-d), and
    at that rate a gain needs at least 53 cases. If Sol misses fewer than 6, gate D supports a claim for Terra only.
