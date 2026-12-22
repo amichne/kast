@@ -162,7 +162,8 @@ to claim a lower cost for both models and fewer lists to check for Haiku. Do not
 One difference in the environment stopped Haiku completely. Kast rejected each query because `GRADLE_USER_HOME` was set in the session
 but not when the Host started, although both used the same directory. In 60 of 72 sessions, Haiku tried `kast stop`, as the
 recovery text says, and still got no answer. The isolation of the sessions can be the cause of the failed stop. The conflict itself also
-occurs without isolation, when only one of the two shells sets the variable.
+occurs without isolation, when only one of the two shells sets the variable. Kast 0.0.5729 has this fault. Later source compares
+the directories, so a request that states the recorded Gradle home reuses the running Host.
 
 ### Limits
 
