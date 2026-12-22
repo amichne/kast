@@ -108,6 +108,8 @@ These checks were not registered. They do not replace the registered results.
   own compiler check. A Java process was also stopped for lack of memory at that time. Without those cases, the pattern holds
   for Sonnet (-0.73, p = 0.0012), and Kast costs less on 21 of 21.
 - **Prompt cache.** Without the tokens that the cache served, Kast used fewer tokens on 24 of 24 cases for both models.
+- **Shared `/tmp`.** The sessions shared this directory, so the rule that no session can reach another was not enforced there.
+  Five sessions wrote files in it. The traces show no command that reads a file from a different session.
 - **Second reply.** One Haiku session with Kast (`common-2`) replied twice. The first reply was graded and all of its cost counts.
 
 ### Limits
