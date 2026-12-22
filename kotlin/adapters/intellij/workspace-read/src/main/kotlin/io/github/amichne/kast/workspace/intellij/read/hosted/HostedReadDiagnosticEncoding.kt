@@ -35,6 +35,10 @@ internal fun hostedReadDiagnostics(limits: ReadLimits = ReadLimits.Default): Hos
                     HostedDiscoveryPagePublishOutcome.FAILED
                 }
             },
+        publishHold = { hold ->
+            Logger.getInstance(HostedReadDiagnostics::class.java)
+                .info("kast_reader_hold " + diagnosticOutcomeJson.encodeToString(hold))
+        },
         publishCall = { call ->
             Logger.getInstance(HostedReadDiagnostics::class.java)
                 .info("kast_native_call " + diagnosticOutcomeJson.encodeToString(call))

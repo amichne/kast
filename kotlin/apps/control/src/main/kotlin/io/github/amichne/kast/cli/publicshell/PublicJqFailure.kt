@@ -6,6 +6,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 
 @Serializable
 internal enum class PublicJqStage {
@@ -77,6 +78,11 @@ internal enum class PublicJqFailure(val exit: PublicShellExit, val guidance: Str
         "Every jq worker was in use for all of --jq-timeout-ms, so the filter did not run. " +
             "Retry the projection or raise --jq-timeout-ms.",
     ),
+    WORKER_START_LIMIT(
+        PublicShellExit.ELAPSED,
+        "The jq worker did not become ready within --jq-timeout-ms, so the filter did not run. " +
+            "Retry the projection or raise --jq-timeout-ms.",
+    ),
     PROCESS_IO(PublicShellExit.IO, "jq process I/O failed; semantic work is not retried."),
 }
 
@@ -89,6 +95,8 @@ internal data class PublicJqRejection(
     @SerialName("child_exit") val childExit: Int? = null,
     @SerialName("engine_version") val engineVersion: String? = null,
     val recovery: QueryCompletionPublicReadQuery? = null,
+    /** The complete document that an elapsed filter did not project. Its shape belongs to the command that ran. */
+    val answer: JsonElement? = null,
     @Required val guidance: String = failure.guidance,
     @Required val type: String = "JQ_REJECTED",
     @Required @SerialName("stderr_max_bytes") val stderrMaxBytes: Int = PublicJqLimits.STDERR_BYTES,

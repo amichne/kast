@@ -19,7 +19,9 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -157,7 +159,34 @@ class PublicJqAnswerTest {
         val prepared = run(original, ".x", executor, mutableListOf())
         assertEquals(PublicShellExit.INPUT, prepared.exit)
         assertTrue(prepared.text.contains("EVALUATION_FAILED"), prepared.text)
+        assertFalse("answer" in Json.parseToJsonElement(prepared.text).jsonObject, prepared.text)
         executor.settled()
+    }
+
+    @Test
+    fun `a complete answer survives each elapsed filter so no second semantic read is needed`() {
+        val original = preparePublicReply(ToolRpcReply.Complete(document("diagnostic.check", "COMPLETE")))
+        for (failure in
+            listOf(
+                PublicJqFailure.WORKER_WAIT_LIMIT,
+                PublicJqFailure.WORKER_START_LIMIT,
+                PublicJqFailure.TIME_LIMIT,
+            )) {
+            val diagnostics = mutableListOf<String>()
+            val elapsed = PublicJqExecutor { request ->
+                when (request.stage) {
+                    PublicJqStage.COMPILE -> Refinement.Refined(PublicJqCapture(0, ""))
+                    PublicJqStage.FILTER -> Refinement.Rejected(jqRejection(failure, request.stage, request.limits))
+                    PublicJqStage.PRESENTATION -> error("Presentation runs no worker")
+                }
+            }
+            val prepared = run(original, ".document.status", elapsed, diagnostics)
+            assertEquals(PublicShellExit.ELAPSED, prepared.exit, failure.name)
+            val rejection = Json.parseToJsonElement(prepared.text).jsonObject
+            assertEquals(failure.name, rejection.getValue("failure").jsonPrimitive.content)
+            assertEquals(Json.parseToJsonElement(original.text), rejection["answer"], failure.name)
+            assertTrue(diagnostics.last().contains("complete document"), diagnostics.toString())
+        }
     }
 
     private fun query(

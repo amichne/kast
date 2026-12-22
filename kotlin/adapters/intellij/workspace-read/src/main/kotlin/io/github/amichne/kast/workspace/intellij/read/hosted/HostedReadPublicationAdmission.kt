@@ -48,4 +48,7 @@ private val containmentFailures =
         HostedQueryFailure.Freshness(
             VfsPassiveReadAdmissionFailure.Unavailable(VfsPassiveReadUnavailableCause.GradleModelUnavailable)
         ),
+        HostedQueryFailure.Freshness(
+            VfsPassiveReadAdmissionFailure.Unavailable(VfsPassiveReadUnavailableCause.ReadPreempted)
+        ),
     )

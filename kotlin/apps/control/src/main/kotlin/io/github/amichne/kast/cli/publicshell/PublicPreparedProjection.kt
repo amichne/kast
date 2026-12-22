@@ -1,6 +1,7 @@
 package io.github.amichne.kast.cli.publicshell
 
 import io.github.amichne.kast.kernel.Refinement
+import kotlinx.serialization.json.Json
 
 /**
  * Projects the prepared output of [command] through its --jq filter, when it has one. A failed filter keeps a qualified
@@ -48,14 +49,21 @@ private fun Refinement<PublicPreparedOutput, PublicJqRejection>.presented():
 
 /**
  * A failed filter on a partial or rejected answer prints that answer's own document, with its completeness, exit
- * status, and recovery. Any other answer prints the jq rejection.
+ * status, and recovery. Any other answer prints the jq rejection, which carries a complete answer when time ran out.
  */
 private fun PublicPreparedOutput.afterProjectionFailure(
     failure: PublicJqRejection,
     diagnostic: (String) -> Unit,
 ): PublicPreparedOutput =
     when (answer) {
-        PublicSemanticAnswer.ABSENT -> failure.prepared()
+        PublicSemanticAnswer.ABSENT ->
+            if (failure.failure.exit == PublicShellExit.ELAPSED) {
+                diagnostic(
+                    "kast: the filter did not finish, so the complete document follows under .answer. " +
+                        "The query does not need to run again."
+                )
+                failure.copy(answer = Json.parseToJsonElement(text)).prepared()
+            } else failure.prepared()
         PublicSemanticAnswer.PARTIAL,
         PublicSemanticAnswer.REJECTED -> {
             diagnostic(

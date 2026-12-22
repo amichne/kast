@@ -133,6 +133,16 @@ All values are positive decimal integers, up to 2,147,483,646. Transport and pro
 
 The IDE's `idea.log` receives a `kast_semantic_read` JSON record by default after each admitted request drains, including rejected requests. No diagnostic enable switch is required. Each record includes the host/epoch correlation when available, stage durations, remaining outer deadline at semantic entry, bounded counters, exact native termination reasons, the final hosted outcome, and effective limit values with their sources. Early endpoint/transport failures emit `kast_hosted` records with a stage and closed failure code.
 
+### Reader capacity
+
+A read that holds its reader for 10 seconds emits a `kast_reader_hold` record. The
+read reports again each time the hold doubles, and stops when it ends. The record
+gives the `readId`, the `stage`, the `heldMillis` and the number of `waitingReads`.
+
+A rejected reply with the reason `READER_WAIT_EXPIRED` names the reads that held
+the readers under `detail.holders`. Search the log for a `kast_reader_hold` record
+with the same `readId` to find the read that caused the wait.
+
 ### Callback storage
 
 Callback proof retention records up to six bounded gauges in `kast_semantic_read`.
@@ -166,6 +176,11 @@ preserves the finite observation failure; `RECOVERED` means observation resumed
 with the last proven signals unchanged. Repeated unchanged samples and identical
 rejections are silent. Records contain no paths, source text or raw counters.
 After epoch movement, rerun the original query to acquire current handles.
+
+A write can interrupt a freshness check before it observes the project. Kast repeats
+that check and counts it under `EPOCH_READ_PREEMPTIONS`. An interrupted check is not
+a moved epoch. After a check observes a real change, the whole read is rejected with
+that reason.
 
 Declaration inventory records `DISCOVERY_PARTITIONS_OBSERVED` and
 `DISCOVERY_PARTITIONS_ACCEPTED`. Its termination labels distinguish an absent,

@@ -158,13 +158,14 @@ private constructor(
                                 return@retryMovedHostedRead HostedSemanticRead.Rejected(observed.failure)
                         }
                     val authority =
-                        when (val current = freshnessOwner.admit(admitted, admittedEpoch.epoch)) {
+                        when (val current = freshnessOwner.admit(admitted, admittedEpoch.epoch, progress.observation)) {
                             is Refinement.Refined -> current.value
                             is Refinement.Rejected ->
                                 return@retryMovedHostedRead HostedSemanticRead.Rejected(current.failure)
                         }
                     progress.diagnostics?.bind(authority.reference)
-                    val freshnessCheck = freshnessOwner.capture(admitted, admittedEpoch.epoch, authority)
+                    val freshnessCheck =
+                        freshnessOwner.capture(admitted, admittedEpoch.epoch, authority, progress.observation)
                     progress.advance(HostedQueryStage.MODEL_CAPTURE)
                     val sourceScope =
                         when (
