@@ -1001,7 +1001,7 @@ class ProductCandidateTest(unittest.TestCase):
                 [{"name": name, "body": body, "make_latest": "true", "draft": False}], patches
             )
 
-    def test_catalog_preserves_complete_targets_and_keeps_legacy_identity(self) -> None:
+    def test_catalog_preserves_complete_targets(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary) / "candidate"
             record = fixture(directory)
@@ -1013,7 +1013,7 @@ class ProductCandidateTest(unittest.TestCase):
             )
             document = catalog.Catalog(2, (entry,))
             self.assertEqual(document, catalog.decode(catalog.encode(document)))
-            self.assertEqual(document, catalog.merge(catalog.Catalog(1, ()), entry, ("a" * 40,)))
+            self.assertEqual(document, catalog.merge(catalog.Catalog(2, ()), entry, ("a" * 40,)))
             self.assertFalse(catalog.valid(replace(entry, mainRevision="c" * 40)))
 
 

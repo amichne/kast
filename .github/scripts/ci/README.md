@@ -156,7 +156,7 @@ Manual CI runs select full validation and need an explicit developer publication
 A missing, malformed, contradictory or mismatched record rejects promotion.
 `SOURCE_VALIDATED` rejects promotion before candidate download.
 `PRODUCT_VALIDATED` retains the existing candidate, source-tree and payload admission checks.
-`DOCS_VALIDATED` succeeds without a candidate or a promotion record and leaves the developer product pointer unchanged.
+`DOCS_VALIDATED` succeeds without a candidate and leaves the developer product pointer unchanged.
 It never labels an earlier binary with the documentation revision.
 The documentation job runs parser and glossary checks directly; the full product gate also retains those proofs.
 That duplication adds unmeasured work to full runs.
@@ -332,7 +332,7 @@ The step summary records the reason.
 The secret is a fine-grained token for this repository with read-only **Administration** permission; `GITHUB_TOKEN` cannot list runners.
 A Mac that goes offline after selection still leaves that job queued until it returns or the run is cancelled.
 Other macOS jobs, including complete-product qualification and installed acceptance, stay on hosted runners because they install products and start Hosts.
-The manual component release uses `macos-15`. Stable promotion uses retained bytes.
+Stable promotion uses retained bytes on a Linux runner.
 
 The `kotlin` and `composed-macos` jobs start after release assembly and run beside complete source validation.
 Sealing and installed acceptance also run beside it, because sealing reads only the qualified Mac product inputs.
@@ -508,7 +508,7 @@ This preserves type-resolved analysis and obligations that `scopedCheck` alone o
 
 | Owner | Extra source obligations |
 | --- | --- |
-| Root | JSON contracts, architecture, configuration ingress, documentation, host protocol, component release tests |
+| Root | JSON contracts, architecture, configuration ingress, documentation, host protocol |
 | Semantic manifest when enabled | Declared cases, exact inventory, input hashes, compiler witnesses, rejection controls |
 | Relation and hosted fixtures | Independent copies of the shared dependency archive |
 | Relation, symbol, and hosted IntelliJ owners | The complete native fixture suite (`nativeFixtureTest`, or its shards) |

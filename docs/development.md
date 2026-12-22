@@ -765,9 +765,9 @@ Successful main CI from a push triggers the developer publication workflow autom
 A `DOCS_VALIDATED` result leaves the developer product pointer unchanged and publishes no candidate.
 Product publication needs the exact run's `PRODUCT_VALIDATED` record.
 It downloads the retained candidate and runs no Gradle build.
-A separate promotion record binds the build commit to the merged commit and successful main run.
-The immutable developer release contains both records.
-If main advances before publication, the publisher retains the existing latest pointer.
+The publisher admits only a candidate whose record names the same commit, Git tree, and successful main run.
+The immutable developer release contains that build record.
+The catalog orders builds by main history, so a late publication never moves the latest pointer back.
 `kast versions` lists qualified main builds from the published catalog.
 `kast upgrade --channel preview` selects the latest qualified development build.
 
@@ -780,10 +780,13 @@ gh workflow run ci.yml --ref main -f rollout=none -f rollout_case=all
 Wait for that exact run to succeed with `PRODUCT_VALIDATED`.
 Manual CI does not trigger developer publication automatically.
 
-To publish that candidate or retry publication for current main, supply its successful CI run ID:
+To publish that candidate or retry publication, supply the exact successful CI attempt and its commit:
 
 ```shell
-gh workflow run developer-release.yml --ref main -f run_id=<successful-main-CI-run-ID>
+gh workflow run developer-release.yml --ref main \
+  -f run_id=<successful-main-CI-run-ID> \
+  -f run_attempt=<successful-attempt> \
+  -f source_revision=<commit-of-that-run>
 ```
 
 The publisher verifies the source and producer again.
@@ -791,10 +794,10 @@ An existing release must retain the same source and exact file digests.
 A failed producer or expired artifact cannot authorize publication.
 Older candidates without the identity record require a fresh main build.
 
-Stable full and component releases retain their explicit semantic versions.
-Those versions currently change compiled Kotlin, the native executable, and plugin metadata.
-A different release version therefore requires a separate build.
-Developer promotion never renames or edits a tested payload.
+A stable release gives a public semantic version to one published preview.
+The **Release** workflow admits that preview by its tag and record digest, then publishes the same archives.
+It runs no build. Promotion never renames or edits a tested payload.
+Control and Host have no separate release.
 
 ### Bootstrap release
 
@@ -880,17 +883,11 @@ Use [Install a checkout as an isolated managed product](#install-a-checkout-as-a
 That tool admits a clean committed checkout, assembles and qualifies its product, then uses the production activation owner.
 It does not replace the user's installation. The desktop checkout scripts and Gradle `installLocal` task are retired.
 
-Producer tooling retains independent component release inputs and package tasks:
+`assembleRelease` packages one matching Control and Host pair:
 
 ```shell
-mise run gradle assembleControlRelease -PcontrolVersion=0.50.0
-mise run gradle assembleHostRelease -PhostedPluginVersion=0.49.0
+mise run gradle assembleRelease -PcontrolVersion=0.50.0 -PhostedPluginVersion=0.50.0
 ```
-
-A control release requires the canonical hosted contract and no host archive.
-A host release packages its own runtime dependencies. `assembleRelease` remains
-one fresh-install convenience for a selected pair. Changing a control version
-does not change the host version or hosted contract.
 
 Installation retires the previous release's semantic coordinator before it
 switches the active release. The next semantic request starts the new one.

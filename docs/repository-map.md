@@ -56,7 +56,7 @@ Choose a [Kotlin responsibility](../kotlin/AGENTS.md#scope) first. A domain guid
 | Task | Guides to follow |
 | --- | --- |
 | Trace an installation command | [Distribution](../kotlin/distribution/AGENTS.md#scope), [management CLI](../kotlin/apps/management/AGENTS.md#scope) and [output checks](../kotlin/distribution/output/AGENTS.md#scope) |
-| Inspect a release | [Component versions](../distribution/release/AGENTS.md#scope), [archive assembly](../packaging/AGENTS.md#scope) and the [release checklist](release-checklist.md) |
+| Inspect a release | [Release assembly](../distribution/release/AGENTS.md#scope), [archive assembly](../packaging/AGENTS.md#scope) and the [release checklist](release-checklist.md) |
 | Change a tool exposed to agents | [Agent tools](../agent-tools/AGENTS.md#scope), [query generation](../packaging/internal/query/AGENTS.md#scope) and [input validation](../kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/AGENTS.md#admission) |
 
 ### Work on the repository

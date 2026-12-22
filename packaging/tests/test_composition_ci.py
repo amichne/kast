@@ -56,9 +56,6 @@ def test_only_the_linux_release_runs_the_source_guards() -> None:
     guards = ("verifyJsonContracts", "verifyKastArchitecture")
     assert linux.commands == (Command((*GRADLE, *tasks, *guards)),)
     assert mac.commands == (Command((*GRADLE, *tasks)),)
-    assert ci.bootstrap_plan(RELEASE).commands == (
-        Command((*GRADLE, ":runtime:hosted:headlessBootstrapPlugin")),
-    )
 
 
 def test_linux_support_is_rejected_for_macos_and_prepares_its_parent() -> None:
