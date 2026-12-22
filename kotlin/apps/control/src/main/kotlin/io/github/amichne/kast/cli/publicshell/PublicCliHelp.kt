@@ -14,12 +14,8 @@ internal fun publicCliHelp(commands: List<PublicCliCommandId>): String =
             flagsFor(selected).joinToString(" ") { it.usage() } +
             "\n" +
             when (selected) {
-                PublicCliCommandId.DECLARED_EFFECTS_CHECK ->
-                    publicCliDescription(selected, io.github.amichne.kast.protocol.registry.PublicToolCatalog.COMPLETE)
-                else ->
-                    selected
-                        .toolIdentity()
-                        .descriptionFor(io.github.amichne.kast.protocol.registry.PublicToolCatalog.COMPLETE)
+                PublicCliCommandId.DECLARED_EFFECTS_CHECK -> publicCliDescription(selected)
+                else -> selected.toolIdentity().description
             } +
             "\nContract: kast describe ${selected.id}" +
             "\nSchema page: kast describe ${selected.id} --section input --pointer '' --json"

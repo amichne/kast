@@ -1,7 +1,6 @@
 package io.github.amichne.kast.appserver.query
 
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.protocol.registry.PublicToolCatalog
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.decodeFromJsonElement
@@ -20,15 +19,14 @@ class PublicOutputMinimumTest {
     private fun assertExampleBudgets(name: String) {
         val example = PublicToolContract.examples(PublicToolIdentity.QUERY_SYMBOLS).examples.getValue(name)
         val input = Json.decodeFromJsonElement(PublicToolQuerySymbols.serializer(), example.value)
-        for (catalog in PublicToolCatalog.entries) for (bytes in listOf(1L, 4095L, 4096L)) assertBudget(
+        for (bytes in listOf(1L, 4095L, 4096L)) assertBudget(
             input,
             name,
-            catalog,
             bytes,
         )
     }
 
-    private fun assertBudget(input: PublicToolQuerySymbols, name: String, catalog: PublicToolCatalog, bytes: Long) {
+    private fun assertBudget(input: PublicToolQuerySymbols, name: String, bytes: Long) {
         val budget = PublicToolExecutionBudget(maxReturnedBytes = bytes)
         val action =
             when (val original = input.request) {
@@ -38,7 +36,7 @@ class PublicOutputMinimumTest {
                 is PublicToolReadSourceAction -> original.copy(executionBudget = budget)
             }
         val raw = Json.encodeToJsonElement(PublicToolQuerySymbols.serializer(), input.copy(request = action))
-        val admitted = PublicToolContract.admit(PublicToolIdentity.QUERY_SYMBOLS, raw, catalog)
+        val admitted = PublicToolContract.admit(PublicToolIdentity.QUERY_SYMBOLS, raw)
         if (bytes < 4096L)
             assertEquals(
                 Refinement.Rejected(
@@ -48,8 +46,8 @@ class PublicOutputMinimumTest {
                     )
                 ),
                 admitted,
-                "$name $catalog $bytes",
+                "$name $bytes",
             )
-        else assertTrue(admitted is Refinement.Refined, "$name $catalog $bytes")
+        else assertTrue(admitted is Refinement.Refined, "$name $bytes")
     }
 }

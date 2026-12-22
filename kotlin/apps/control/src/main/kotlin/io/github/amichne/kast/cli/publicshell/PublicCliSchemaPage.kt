@@ -194,8 +194,7 @@ private fun schemaPage(
 private fun schemaPageDocument(
     command: PublicCliCommand.Describe,
     content: PublicSchemaPageReply,
-): DescribeDocument<PublicSchemaPageReply> =
-    DescribeDocument(command.catalog, command.section, content, command.command)
+): DescribeDocument<PublicSchemaPageReply> = DescribeDocument(command.section, content, command.command)
 
 private fun schemaPageFits(
     value: DescribeDocument<PublicSchemaPageReply>,

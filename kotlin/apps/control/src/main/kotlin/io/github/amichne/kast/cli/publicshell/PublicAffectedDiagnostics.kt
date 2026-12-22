@@ -33,9 +33,7 @@ internal fun interface AffectedDiagnostics {
 internal fun sessionDiagnostics(session: KastDirectToolSession): AffectedDiagnostics = AffectedDiagnostics { file ->
     val input = CliDiagnosticInput(file, AFFECTED_DIAGNOSTICS.toLong(), null, null, false)
     val arguments = flagJson.encodeToJsonElement(CliDiagnosticInput.serializer(), input).jsonObject
-    when (
-        val admitted = PublicToolContract.admit(PublicToolIdentity.CHECK_DIAGNOSTICS, arguments, session.queryCatalog)
-    ) {
+    when (val admitted = PublicToolContract.admit(PublicToolIdentity.CHECK_DIAGNOSTICS, arguments)) {
         is Refinement.Rejected -> AffectedDiagnosticRead.Rejected
         is Refinement.Refined ->
             affectedDiagnosticRead(presentToolRpcExit(admitted.value.identity, session.invokeAdmitted(admitted.value)))

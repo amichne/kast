@@ -227,7 +227,7 @@ class PublicJqAnswerTest {
             listOf("query", "--name", "Order", "--jq", program) + extra,
             ByteArrayInputStream(byteArrayOf()),
             temporary,
-            session = { _, _ -> session },
+            session = { _ -> session },
             invoke = { _, admitted ->
                 assertEquals(PublicToolIdentity.QUERY_SYMBOLS, admitted.identity)
                 original

@@ -16,7 +16,6 @@ import io.github.amichne.kast.protocol.contract.QueryResultCursor
 import io.github.amichne.kast.protocol.contract.QueryResultReference
 import io.github.amichne.kast.protocol.contract.QueryRunRequest
 import io.github.amichne.kast.protocol.contract.QuerySymbolFieldDocument
-import io.github.amichne.kast.protocol.registry.PublicToolCatalog
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.encodeToJsonElement
@@ -58,11 +57,8 @@ class PublicDetailSelectorContractTest {
                     maxReturnedBytes = io.github.amichne.kast.kernel.ReturnedByteLimit.parse(4096).refined()
                 ),
             )
-        for (catalog in PublicToolCatalog.entries) {
-            val admitted = admit(input, catalog) as Refinement.Refined
-            assertEquals(PublicToolCanonical.Query(expected), admitted.value.canonical)
-            assertEquals(catalog, admitted.value.catalog)
-        }
+        val admitted = admit(input) as Refinement.Refined
+        assertEquals(PublicToolCanonical.Query(expected), admitted.value.canonical)
     }
 
     @Test
@@ -91,9 +87,9 @@ class PublicDetailSelectorContractTest {
                         PublicToolRule.DETAIL_CURSOR_CONTROL,
                     ),
             )
-        for (catalog in PublicToolCatalog.entries) for ((input, failure) in inputs) assertEquals(
+        for ((input, failure) in inputs) assertEquals(
             Refinement.Rejected(failure),
-            admit(input, catalog),
+            admit(input),
         )
     }
 
@@ -111,28 +107,26 @@ class PublicDetailSelectorContractTest {
                 raw.replace(result.value, "exact:v5:NON_ISSUED"),
                 raw.replace("a".repeat(64), "G".repeat(64)),
             )
-        for (catalog in PublicToolCatalog.entries) for (candidate in invalid) assertEquals(
+        for (candidate in invalid) assertEquals(
             Refinement.Rejected(PublicToolInputFailure.SchemaRejected),
-            PublicToolContract.admit(PublicToolIdentity.QUERY_SYMBOLS, Json.parseToJsonElement(candidate), catalog),
+            PublicToolContract.admit(PublicToolIdentity.QUERY_SYMBOLS, Json.parseToJsonElement(candidate)),
         )
     }
 
     @Test
-    fun `advanced retained outputs need the complete catalog`() {
+    fun `a retained result can present an impact witness`() {
         val input =
             PublicToolReadResultAction(
                 result,
                 output = PublicToolImpactWitnessOutput(ImpactWitnessSectionDocument.FINDINGS),
             )
-        assertTrue(admit(input, PublicToolCatalog.COMMON) is Refinement.Rejected)
-        assertTrue(admit(input, PublicToolCatalog.COMPLETE) is Refinement.Refined)
+        assertTrue(admit(input) is Refinement.Refined)
     }
 
-    private fun admit(input: PublicToolReadResultAction, catalog: PublicToolCatalog) =
+    private fun admit(input: PublicToolReadResultAction) =
         PublicToolContract.admit(
             PublicToolIdentity.QUERY_SYMBOLS,
             Json.encodeToJsonElement(PublicToolQuerySymbols.serializer(), PublicToolQuerySymbols(input)),
-            catalog,
         )
 
     private fun <T, F> Refinement<T, F>.refined(): T = (this as Refinement.Refined).value

@@ -11,7 +11,6 @@ internal enum class PublicCliFlag(
     val inlineValue: PublicCliInlineValue? = null,
 ) {
     WORKSPACE("--workspace"),
-    CATALOG("--catalog"),
     JSON("--json", false),
     JQ("--jq"),
     JQ_TIMEOUT("--jq-timeout-ms"),
@@ -82,8 +81,7 @@ internal enum class PublicCliFlag(
     fun accepts(command: PublicCliCommandId): Boolean = this in flagsFor(command)
 }
 
-internal val processFlags =
-    setOf(PublicCliFlag.WORKSPACE, PublicCliFlag.CATALOG, PublicCliFlag.JSON, PublicCliFlag.HELP) + jqFlags
+internal val processFlags = setOf(PublicCliFlag.WORKSPACE, PublicCliFlag.JSON, PublicCliFlag.HELP) + jqFlags
 private val queryFlags =
     setOf(
         PublicCliFlag.REQUEST,
@@ -235,7 +233,6 @@ internal fun flagsFor(command: PublicCliCommandId): Set<PublicCliFlag> =
         PublicCliCommandId.DESCRIBE ->
             jqFlags +
                 setOf(
-                    PublicCliFlag.CATALOG,
                     PublicCliFlag.JSON,
                     PublicCliFlag.HELP,
                     PublicCliFlag.SECTION,

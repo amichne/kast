@@ -4,7 +4,6 @@ import io.github.amichne.kast.appserver.schema.*
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.Validation
 import io.github.amichne.kast.protocol.contract.*
-import io.github.amichne.kast.protocol.registry.PublicToolCatalog
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.*
@@ -86,7 +85,6 @@ sealed interface PublicToolCanonical {
 class AdmittedPublicTool
 private constructor(
     val identity: PublicToolIdentity,
-    val catalog: PublicToolCatalog,
     val canonical: PublicToolCanonical,
     internal val syntax: PublicToolDocument,
 ) : OperationRequest {
@@ -96,9 +94,8 @@ private constructor(
         internal fun admit(
             identity: PublicToolIdentity,
             raw: ValidatedJsonValue,
-            catalog: PublicToolCatalog = PublicToolCatalog.COMPLETE,
         ): Refinement<AdmittedPublicTool, PublicToolInputFailure> {
-            if (raw.schemaDigest != PublicToolContract.schema(identity, catalog).digest) {
+            if (raw.schemaDigest != PublicToolContract.schema(identity).digest) {
                 return Refinement.Rejected(PublicToolInputFailure.SchemaMismatch)
             }
             val syntax =
@@ -138,7 +135,7 @@ private constructor(
                     } catch (_: SerializationException) {
                         return Refinement.Rejected(PublicToolInputFailure.SyntaxRejected)
                     }
-                    Refinement.Refined(AdmittedPublicTool(identity, catalog, lowered.value, syntax))
+                    Refinement.Refined(AdmittedPublicTool(identity, lowered.value, syntax))
                 }
             }
         }
@@ -180,11 +177,6 @@ object PublicToolContract {
         explicitNulls = true
         encodeDefaults = true
     }
-    private val commonEncodingJson =
-        Json(json) {
-            explicitNulls = false
-            encodeDefaults = false
-        }
 
     private val resources by lazy {
         PublicToolResources { path ->
@@ -192,42 +184,29 @@ object PublicToolContract {
         }
     }
 
-    fun examples(
-        identity: PublicToolIdentity,
-        catalog: PublicToolCatalog = PublicToolCatalog.COMPLETE,
-    ): PublicToolExamples = resources[identity, catalog].examples
+    fun examples(identity: PublicToolIdentity): PublicToolExamples = resources[identity].examples
 
-    fun generationParameters(
-        identity: PublicToolIdentity,
-        catalog: PublicToolCatalog = PublicToolCatalog.COMPLETE,
-    ): JsonObject = resources[identity, catalog].generationParameters
+    fun generationParameters(identity: PublicToolIdentity): JsonObject = resources[identity].generationParameters
 
-    fun parameters(identity: PublicToolIdentity, catalog: PublicToolCatalog = PublicToolCatalog.COMPLETE): JsonObject =
-        resources[identity, catalog].parameters
+    fun parameters(identity: PublicToolIdentity): JsonObject = resources[identity].parameters
 
-    internal fun schema(
-        identity: PublicToolIdentity,
-        catalog: PublicToolCatalog = PublicToolCatalog.COMPLETE,
-    ): CompiledJsonSchema = resources[identity, catalog].schema
+    internal fun schema(identity: PublicToolIdentity): CompiledJsonSchema = resources[identity].schema
 
     fun admit(
         identity: PublicToolIdentity,
         raw: JsonElement,
-        catalog: PublicToolCatalog = PublicToolCatalog.COMPLETE,
     ): Refinement<AdmittedPublicTool, PublicToolInputFailure> =
-        when (val admitted = schema(identity, catalog).admit(raw)) {
+        when (val admitted = schema(identity).admit(raw)) {
             is Validation.Rejected -> Refinement.Rejected(PublicToolInputFailure.SchemaRejected)
-            is Validation.Validated -> admit(identity, admitted.value, catalog)
+            is Validation.Validated -> admit(identity, admitted.value)
         }
 
     internal fun admit(
         identity: PublicToolIdentity,
         raw: ValidatedJsonValue,
-        catalog: PublicToolCatalog = PublicToolCatalog.COMPLETE,
-    ): Refinement<AdmittedPublicTool, PublicToolInputFailure> = AdmittedPublicTool.admit(identity, raw, catalog)
+    ): Refinement<AdmittedPublicTool, PublicToolInputFailure> = AdmittedPublicTool.admit(identity, raw)
 
-    fun encode(request: AdmittedPublicTool): JsonElement =
-        encodePublicTool(request.syntax, if (request.catalog == PublicToolCatalog.COMMON) commonEncodingJson else json)
+    fun encode(request: AdmittedPublicTool): JsonElement = encodePublicTool(request.syntax, json)
 }
 
 /** Example values are the exact authored argument documents, not a second input grammar. */
@@ -275,14 +254,11 @@ class PublicToolRequestSerializer(private val identity: PublicToolIdentity) : KS
     }
 }
 
-/** Each tool and grammar owns separate, thread-safe discovery documents and an admission validator. */
+/** Each tool owns separate, thread-safe discovery documents and an admission validator. */
 internal class PublicToolResources(read: (String) -> String) {
-    private val full = PublicToolIdentity.entries.associateWith { Tool(it.toolName, read) }
-    private val commonQuery = Tool("query_symbols.common", read)
+    private val tools = PublicToolIdentity.entries.associateWith { Tool(it.toolName, read) }
 
-    operator fun get(identity: PublicToolIdentity, catalog: PublicToolCatalog): Tool =
-        if (identity == PublicToolIdentity.QUERY_SYMBOLS && catalog == PublicToolCatalog.COMMON) commonQuery
-        else full.getValue(identity)
+    operator fun get(identity: PublicToolIdentity): Tool = tools.getValue(identity)
 
     class Tool(prefix: String, read: (String) -> String) {
         val parameters by lazy { Json.parseToJsonElement(read("$prefix.parameters.json")).jsonObject }

@@ -71,27 +71,7 @@ data class AgentToolDefinition(
     val inputBinding: AgentToolInputBinding = AgentToolInputBinding.Canonical,
 )
 
-enum class AgentToolPolicyFailure {
-    BLANK,
-    TOO_LONG,
-}
-
-/** Concise canonical Kast selection policy installed only with a qualified tool catalog. */
-@JvmInline
-value class AgentToolPolicy private constructor(val text: String) {
-    companion object {
-        fun parse(raw: String): Refinement<AgentToolPolicy, AgentToolPolicyFailure> =
-            when {
-                raw.isBlank() -> Refinement.Rejected(AgentToolPolicyFailure.BLANK)
-                raw.length > MAXIMUM_AGENT_TOOL_POLICY_LENGTH -> Refinement.Rejected(AgentToolPolicyFailure.TOO_LONG)
-                else -> Refinement.Refined(AgentToolPolicy(raw))
-            }
-
-        private const val MAXIMUM_AGENT_TOOL_POLICY_LENGTH = 2_048
-    }
-}
-
-/** Sole canonical hosted-agent metadata and policy authority. */
+/** Sole canonical hosted-agent metadata authority. */
 object CanonicalAgentToolDefinitions {
     val workspaceLifecycle =
         tool(
@@ -138,44 +118,6 @@ object CanonicalAgentToolDefinitions {
         val match = all.singleOrNull { it.name.value == raw }
         return if (match == null) Refinement.Rejected(AgentToolInputFailure.UNKNOWN) else Refinement.Refined(match)
     }
-
-    val policy: AgentToolPolicy =
-        refined(
-            AgentToolPolicy.parse(
-                """
-                Use kast.query_symbols for declaration-name search, enumeration, returned exact
-                references, and ordered pipelines. Restrict declaration kinds and scope before
-                expensive work; exact matching is default and fuzzy requires explicit opt-in.
-                SEARCH_TEXT accepts one case-sensitive whole word and returns exact containing
-                declaration references with bounded lexical match evidence. AT_LOCATION also
-                selects the containing declaration; reference resolution is a separate operation.
-                Use query_symbols with SOURCE output for bounded source context,
-                occurrence output for relation facts and its walk step for
-                multi-step reachability. Use kast.check_diagnostics
-                for compiler diagnostics.
-                Preserve returned symbol references verbatim, including compact host handles.
-                Do not reconstruct handles. Reads may reacquire retained exact handles;
-                keep reference_acquisitions. If unavailable, use a scoped search.
-                Continuations and source snapshots remain strict. Keep qualified partial facts
-                with their limitations; follow recovery guidance and executionBudget.
-
-                Reads require the repository's saved, indexed IntelliJ state. The installed daemon
-                prepares the exact workspace automatically and waits for native readiness. Do not
-                orchestrate opening, polling, enablement or repair commands for semantic requests.
-                Preparation blockers retain their cause and operation identity; continue independent
-                work while a blocker needs user action. Installation authorization does not permit
-                cache invalidation, forced index synchronization or restarting unrelated IDE sessions.
-                A missing semantic response does not authorize replaying a mutation.
-
-                Pass a returned exact reference unchanged to add_declaration or replace_body.
-                Hosted changes support adding one declaration or replacing one named function block
-                body in an existing authored Kotlin file. The single call plans, applies
-                and verifies the change. Keep the returned receipt or finite failure and recovery
-                evidence. A missing response does not prove no write occurred; never replay a plan.
-                """
-                    .trimIndent()
-            )
-        )
 
     private fun facade(identity: PublicToolIdentity): AgentToolDefinition {
         val operation =

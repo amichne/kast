@@ -22,5 +22,4 @@ Change schema projection here and public grammar in [query admission](../../../k
 
 `validate_authority` rejects duplicate names across advertised tools and support tools.
 
-Review the [common catalog](../../../kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/AGENTS.md?x-slopsentral-claim=common-catalog#scope) before changing variant selection.
 Run `mise run generated --write query-projections`, inspect the Kotlin, schema and [agent reference](../../../agent-tools/AGENTS.md) changes, then run `mise run generated query-projections`.

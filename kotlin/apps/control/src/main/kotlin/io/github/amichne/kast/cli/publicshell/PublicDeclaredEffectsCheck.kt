@@ -10,7 +10,6 @@ import io.github.amichne.kast.cli.rpc.ToolRpcReply
 import io.github.amichne.kast.cli.rpc.presentToolRpcExit
 import io.github.amichne.kast.distribution.managed.CanonicalRootDiscovery
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
-import io.github.amichne.kast.protocol.registry.PublicToolCatalog
 import java.nio.file.InvalidPathException
 import java.nio.file.Path
 
@@ -18,7 +17,7 @@ import java.nio.file.Path
 internal fun prepareDeclaredEffectsCheck(
     command: PublicCliCommand.DeclaredEffectsCheck,
     directory: Path,
-    session: (Path, PublicToolCatalog) -> KastDirectToolSession?,
+    session: (Path) -> KastDirectToolSession?,
 ): PublicPreparedOutput {
     val root =
         try {
@@ -29,8 +28,7 @@ internal fun prepareDeclaredEffectsCheck(
         } catch (_: InvalidPathException) {
             return publicFailure(ToolRpcFailure.INVALID_ARGUMENTS)
         }
-    val installed =
-        session(root, PublicToolCatalog.COMPLETE) ?: return publicFailure(ToolRpcFailure.CATALOG_UNAVAILABLE)
+    val installed = session(root) ?: return publicFailure(ToolRpcFailure.CATALOG_UNAVAILABLE)
     return installed.beginInvocation(InvocationRecordKind.RPC)?.use { invokeDeclaredEffectsCheck(installed) }
         ?: publicFailure(ToolRpcFailure.OBSERVATION_UNAVAILABLE)
 }

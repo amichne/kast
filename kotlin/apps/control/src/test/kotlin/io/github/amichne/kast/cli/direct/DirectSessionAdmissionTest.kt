@@ -6,9 +6,7 @@ import io.github.amichne.kast.appserver.query.PublicToolParameter
 import io.github.amichne.kast.appserver.query.PublicToolRule
 import io.github.amichne.kast.cli.CliExit
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.protocol.registry.PublicToolCatalog
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
-import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -21,27 +19,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class DirectSessionAdmissionTest {
-    @Test
-    fun `session rejects a value admitted under another catalog before invocation`() {
-        val calls = AtomicInteger()
-        val identity = PublicToolIdentity.QUERY_SYMBOLS
-        val session =
-            KastDirectToolSession(
-                tools = setOf(identity),
-                root = { error("No root effect") },
-                invokePublic = {
-                    calls.incrementAndGet()
-                    error("No semantic effect")
-                },
-                queryCatalog = PublicToolCatalog.COMMON,
-            )
-        val input = PublicToolContract.examples(identity).examples.getValue("scopedInterfaceDeclaration").value
-        val admitted =
-            (PublicToolContract.admit(identity, input, PublicToolCatalog.COMPLETE) as Refinement.Refined).value
-        val exit = session.invokeAdmitted(admitted) as CliExit.PublicInputRejected
-        assertEquals(PublicToolInputFailure.SchemaMismatch, exit.failure)
-        assertEquals(0, calls.get())
-    }
 
     @Test
     fun `minimum rejection preserves the supported allowance in its rejection document`() {
@@ -51,7 +28,7 @@ class DirectSessionAdmissionTest {
         }
             .encodeToJsonElement(MinimumEnvelope.serializer(), MinimumEnvelope())
             .jsonObject
-        val rejected = PublicToolContract.admit(identity, arguments, PublicToolCatalog.COMMON)
+        val rejected = PublicToolContract.admit(identity, arguments)
         val exit = CliExit.PublicInputRejected((rejected as Refinement.Rejected).failure)
         assertEquals(
             PublicToolInputFailure.Parameter(

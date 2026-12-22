@@ -4,9 +4,6 @@ Read one named topic before its operation.
 
 Examples contain illustrative references. Only issued references grant authority.
 
-COMMON exposes one subset of the query grammar. Select COMPLETE explicitly for advanced operations.
-A session keeps its catalog. Deferred clients can select COMPLETE.
-
 Public output budgets need at least 4096 UTF-8 bytes.
 
 - [declarations](query-topics/declarations.md)

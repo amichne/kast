@@ -18,6 +18,6 @@ Canonical choices and defaults:
 - `SymbolsOutput.type`: choices: `["SYMBOLS"]`, default: `"SYMBOLS"`.
 - `SymbolsOutput.fields`: choices: `["NAME","LOCATION","SIGNATURE","SOURCE"]`.
 
-COMMON outputs: `SYMBOLS`, `OCCURRENCES`. TRACE accepts `SYMBOLS` only.
+TRACE accepts `SYMBOLS` output only.
 
 Read `../query-schema.json` for complete shapes and constraints.

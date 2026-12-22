@@ -12,7 +12,6 @@ import io.github.amichne.kast.protocol.contract.ChangePlanRequest
 import io.github.amichne.kast.protocol.contract.ChangeRecoverRequest
 import io.github.amichne.kast.protocol.contract.SourceReadAnchorDocumentFailure
 import io.github.amichne.kast.protocol.contract.SourceReadRequest
-import io.github.amichne.kast.protocol.registry.PublicToolCatalog
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
@@ -22,7 +21,7 @@ import kotlinx.serialization.json.JsonElement
 
 /** One typed semantic operation on the installed daemon's owned Unix socket. */
 internal object DaemonOperationProtocol {
-    const val version = 5
+    const val version = 6
     const val maximumRequestBytes = BrokerOperationalLimits.maximumToolArgumentBytes + 4096
     const val maximumResponseBytes = BrokerOperationalLimits.maximumToolResultBytes + 4096
     val json = Json {
@@ -64,7 +63,6 @@ internal sealed interface DaemonOperationSelection {
         val tool: DaemonOperationTool,
         /** Opaque only until the daemon re-admits the selected public tool's exact schema. */
         val arguments: JsonElement,
-        val catalog: PublicToolCatalog = PublicToolCatalog.COMPLETE,
     ) : DaemonOperationSelection
 
     @Serializable

@@ -3,7 +3,6 @@ package io.github.amichne.kast.cli.publicshell
 import io.github.amichne.kast.cli.direct.KastDirectToolSession
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.QueryImpactFlowDocument
-import io.github.amichne.kast.protocol.registry.PublicToolCatalog
 import java.nio.file.Path
 
 /**
@@ -12,7 +11,6 @@ import java.nio.file.Path
  */
 internal fun impactCommand(
     arguments: LexicalArguments,
-    catalog: PublicToolCatalog,
     workspace: PublicCliWorkspace,
 ): Refinement<PublicCliCommand, PublicCliArgumentFailure> {
     val reference = arguments[PublicCliFlag.REF] ?: return Refinement.Rejected(PublicCliArgumentFailure.MISSING_VALUE)
@@ -45,7 +43,6 @@ internal fun impactCommand(
         }
     return Refinement.Refined(
         PublicCliCommand.Impact(
-            catalog,
             workspace,
             ImpactRequest(reference, seed, flow, domain, sets, accepted),
         )
@@ -56,9 +53,9 @@ internal fun impactCommand(
 internal fun prepareImpact(
     command: PublicCliCommand.Impact,
     directory: Path,
-    session: (Path, PublicToolCatalog) -> KastDirectToolSession?,
+    session: (Path) -> KastDirectToolSession?,
 ): PublicPreparedOutput =
-    prepareComposite(command.catalog, command.workspace, directory, session) { installed, _ ->
+    prepareComposite(command.workspace, directory, session) { installed, _ ->
         presentImpact(ImpactCollector(sessionSitesTool(installed)).collect(command.request))
     }
 

@@ -82,7 +82,7 @@ private fun trainControlArchive() {
     check(command is PublicCliCommand.Plan)
     val input = command.input
     check(input is PublicCliInput.Lowered)
-    val admitted = PublicToolContract.admit(PublicToolIdentity.QUERY_SYMBOLS, input.arguments, command.catalog)
+    val admitted = PublicToolContract.admit(PublicToolIdentity.QUERY_SYMBOLS, input.arguments)
     check(admitted is Refinement.Refined)
     check(preparePlan(admitted.value).exit == PublicShellExit.COMPLETE)
 }
