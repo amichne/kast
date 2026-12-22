@@ -14,7 +14,9 @@ data class CallbackTraversalStep internal constructor(val edge: StaticCallbackEd
 /**
  * A breadth-first navigation of already admitted static proof. This performs no semantic reads and creates no named
  * relation facts. An anonymous body is reached only through invocation evidence, never through containment or supply
- * alone. A depth cut retains the exact unexpanded edges; unsupported edge families retain the established prefix.
+ * alone. A depth cut retains the exact unexpanded edges; unsupported edge families retain the established prefix. An
+ * immutable use that another declaration supplies has no route from the lexical owner, so it stays unsupported even
+ * though the walk never reaches it.
  */
 class CallbackTraversal
 private constructor(
@@ -42,6 +44,7 @@ private constructor(
         private val extent: TraversalExtent,
     ) {
         private val outgoing = admittedEdges.groupBy { it.source }
+        private val immutableUses = admittedEdges.filterIsInstance<StaticCallbackEdge.ImmutableUses>()
         private val roots =
             outgoing.keys.filter { node ->
                 when (node) {
@@ -66,6 +69,7 @@ private constructor(
                 val (source, depth) = pending.removeFirst()
                 expand(source, depth)
             }
+            unsupported.addAll(immutableUses.filter { it.source !in visited })
             return CallbackTraversal(
                 root,
                 extent,
