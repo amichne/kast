@@ -89,10 +89,9 @@ Composes semantic services inside IntelliJ IDEA and owns hosted transport, query
 - `StopHost` acknowledges a normal IDEA exit request. The installer must separately prove that the exact process incarnation exited.
 - The synchronous unload veto uses admitted settlement evidence and does no SQLite work on the Event Dispatch Thread.
 - The installer needs fresh Host identity after reload. Directory exchange alone does not establish Host activation.
-- Read the [candidate evidence guide](../../docs/reviews/managed-installation-cli.md) for current qualification limits.
 
 - Trace requests from the endpoint into canonical dispatch and the domain protocol owner.
 - For read admission, cancellation, and freshness, continue into `kotlin/adapters/intellij/workspace-read`.
 - For callback reuse, examine the callback fact store in `kotlin/engine/relation/service` and relation readmission. The runtime owns their project lifetime.
-- IDEA owns project import and indexing. The isolated sidecar runtime is retired.
+- IDEA owns project import and indexing.
 - Read the [root guide](../../AGENTS.md) for engineering rules.

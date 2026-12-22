@@ -93,7 +93,7 @@ Other checks ran concurrently during setup. Reuse a ready Host when measuring sc
   `:source:intellij` (52), `:change:intellij` (23) and `:traversal:service` (60). Semantic fixture tasks were disabled.
   This check cannot rule out reflective or external use.
 
-The Host log also recorded the [known scripting registrar error](../../docs/reviews/workspace-startup.md)
+The Host log also recorded the known scripting registrar error
 for `CollectAdditionalSourcesExtension`. These checks cover ordinary Kotlin source. They do not establish
 support for declarations that rely on that plugin.
 

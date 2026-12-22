@@ -72,7 +72,6 @@ Owns installer adapters, isolated runtime archives, offline lifecycle helpers, c
 - For managed and composition cases, run `mise run packaging`.
 - The portable runner selects `test-*.py`. The project command also selects `test_composition_*.py`.
 - Use the [workspace settings guide](../docs/public/workspace-settings.mdx) for private workspace state.
-- Read the [composition review](../docs/reviews/composed-analysis-host.md) for donor inputs, assembly commands, and native evidence limits.
 - The Gradle task `installedProductTest` needs complete candidate and different qualified baseline products, and new evidence paths.
 - `mise run local-acceptance --part fresh|upgrade --candidate DIR` runs one installed acceptance part on a `local-product build` output against the pinned baseline.
   Its result is a local single-target observation, not CI qualification.
@@ -87,7 +86,6 @@ Owns installer adapters, isolated runtime archives, offline lifecycle helpers, c
 - `composed_bundle.py` packs the canonical generated `install.sh` with runtime inputs and matching Kast components.
 - The installer leaves the Host stopped and the private profile without a workspace grant.
 - The first explicit semantic request uses native workspace admission for exact-root trust.
-- The Python installation engine, `kast-task` launcher, desktop shell installers, and Gradle `installLocal` task are retired.
 - The native probe uses a disposable fixture and a fresh evidence directory.
 - The probe installs the candidate and its baseline with `kast install --local-artifact`, run by the candidate's own Go command.
   It extracts that command from the candidate bundle and checks it against the qualified digest.
@@ -100,19 +98,8 @@ Owns installer adapters, isolated runtime archives, offline lifecycle helpers, c
 - Source entrypoints add only their named family paths. Isolated product probes use the delivered flat coordinator modules without a source fallback.
 - Keep source moves in the generator's explicit mapping. Unknown source names must fail rather than select a directory by convention.
 
-- `prepare_managed` stages and validates complete bytes before publishing its Host record paths.
-- A synchronous preparation failure removes only re-admitted artifacts from that call. Ambiguous changes keep recovery evidence.
-- The installation coordinator stores the returned Host record in its existing replacement receipt and owns its lock.
-- Host effects also hold the existing profile-owned `host-install.lock` through `managed_lock`.
-- An exact journal hard link reserves that lock across interruption. Ordinary Host installation and removal reject a reserved lock.
-- `finish_managed_lock` releases only re-admitted transaction metadata after terminal proof. Existing canonical locks remain.
-- Keep prior Host bytes and the active receipt preimage until runtime completion or proven restoration.
-- The reload helper supplies internal compatibility admission and directory exchange. Its standalone command cannot replace the managed transaction.
-- Managed hot reload uses the same Host receipt through `commit_managed_reload` and `rollback_managed_reload`.
-- `seal_managed` admits terminal file facts before cleanup. The outer coordinator separately proves the required Host state.
-- Read the [candidate evidence guide](../docs/reviews/managed-installation-cli.md) before qualification or public rollout.
-
-- For a helper change, start with its focused tests and selected-installation rejection cases.
+- Read the [release checklist](../docs/release-checklist.md) before qualification or public rollout.
+- For a helper change, start with its focused tests.
 - For generated syntax, change the authored schema and generator together, then examine generation parity.
 - Keep semantic rules in their Kotlin owners. Packaging tests do not establish live IDEA or Codex behavior.
 - Read the [root guide](../AGENTS.md) for engineering rules.
