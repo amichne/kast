@@ -6,7 +6,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 
 /**
- * `kast query affected --base REV [relation scope] [--accepted-completeness=partial]`: the base revision is git's, the
+ * `report affected --base REV [relation scope] [--accepted-completeness=partial]`: the base revision is git's, the
  * scope applies to each use list.
  */
 internal data class AffectedRequest(

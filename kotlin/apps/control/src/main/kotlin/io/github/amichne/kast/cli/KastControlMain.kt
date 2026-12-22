@@ -2,6 +2,7 @@ package io.github.amichne.kast.cli
 
 import io.github.amichne.kast.appserver.query.PublicToolContract
 import io.github.amichne.kast.cli.publicshell.KastPublicCliMain
+import io.github.amichne.kast.cli.publicshell.PrivateReport
 import io.github.amichne.kast.cli.publicshell.PublicCliCommand
 import io.github.amichne.kast.cli.publicshell.PublicCliInput
 import io.github.amichne.kast.cli.publicshell.PublicJqWorker
@@ -13,6 +14,7 @@ import io.github.amichne.kast.distribution.cli.ControlStage
 import io.github.amichne.kast.distribution.cli.ControlStageOutcome
 import io.github.amichne.kast.distribution.cli.ControlStageTrace
 import io.github.amichne.kast.distribution.cli.main as runManagement
+import io.github.amichne.kast.distribution.cli.selectedPublicQueryInstallation
 import io.github.amichne.kast.distribution.contract.NativeControlEntry
 import io.github.amichne.kast.distribution.contract.admitNativeControlInvocation
 import io.github.amichne.kast.kernel.Refinement
@@ -42,7 +44,7 @@ object KastControlMain {
                         if (installation != null) KastPublicCliMain.coordinated(args, installation, environment)
                         runManagement(args)
                     }
-                    NativeControlEntry.QUERY -> KastPublicCliMain.main(args)
+                    NativeControlEntry.QUERY -> runQuery(args, environment)
                     NativeControlEntry.JQ -> PublicJqWorker.main(args)
                     NativeControlEntry.RETIRED_MCP -> unsupportedEntry()
                     NativeControlEntry.SERVICE -> KastServiceMain.main(args)
@@ -53,6 +55,18 @@ object KastControlMain {
             }
         }
     }
+}
+
+/** A private report reads through the same session as the public query commands. */
+private fun runQuery(
+    args: Array<String>,
+    environment: Map<String, String>,
+) {
+    if (args.firstOrNull() == PrivateReport.NAMESPACE) {
+        val installation = selectedPublicQueryInstallation(environment)
+        if (installation != null) KastPublicCliMain.coordinated(args, installation, environment)
+    }
+    KastPublicCliMain.main(args)
 }
 
 private fun unsupportedEntry(): Nothing {
@@ -81,5 +95,5 @@ private fun coordinatedQueryInstallation(
     val namespace = args.firstOrNull()
     if (namespace != "workspace" && !io.github.amichne.kast.distribution.cli.isPublicQueryNamespace(namespace))
         return null
-    return io.github.amichne.kast.distribution.cli.selectedPublicQueryInstallation(environment)
+    return selectedPublicQueryInstallation(environment)
 }

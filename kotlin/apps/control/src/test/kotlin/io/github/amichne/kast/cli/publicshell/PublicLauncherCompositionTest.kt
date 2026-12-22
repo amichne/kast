@@ -5,6 +5,7 @@ import io.github.amichne.kast.distribution.contract.INSTALLATION_SHUTDOWN_FENCE
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.concurrent.TimeUnit
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -187,6 +188,39 @@ class PublicLauncherCompositionTest {
         }
     }
 
+    @Test
+    fun `the private entry serves a report that the public command rejects`() {
+        val report = listOf("--internal-entrypoint=query", "report", "sites")
+        NativePublicFixture(temporary).use { fixture ->
+            fixture.assertExit(fixture.start("usage", report + "--json"), 2, "usage")
+            assertEquals("REJECTED", replyType("usage"))
+            fixture.assertExit(
+                fixture.start("query", listOf("query", "sites", "--ref", ISSUED_REFERENCE, "--json")),
+                2,
+                "query",
+            )
+            assertEquals("REJECTED", replyType("query"))
+            val public = fixture.start("public", listOf("report", "sites", "--ref", ISSUED_REFERENCE, "--json"))
+            assertTrue(public.waitFor(20, TimeUnit.SECONDS))
+            assertTrue(public.exitValue() != 0)
+            assertEquals("", Files.readString(temporary.resolve("public.stdout")))
+
+            // Without a coordinator, the JVM entry opens the same installed session for a report as for a query.
+            val scope = listOf("--workspace", fixture.workspace.toString(), "--ref", ISSUED_REFERENCE, "--json")
+            val fence = fixture.installation.parent.resolve(INSTALLATION_SHUTDOWN_FENCE)
+            Files.writeString(fence, "fenced\n")
+            val query = fixture.start("cold-query", listOf("query") + scope)
+            assertTrue(query.waitFor(20, TimeUnit.SECONDS))
+            fixture.assertExit(fixture.start("cold-report", report + scope), query.exitValue(), "cold-report")
+            val stopped = Files.readString(temporary.resolve("cold-query.stdout"))
+            assertTrue("OBSERVATION_UNAVAILABLE" in stopped, stopped)
+            assertEquals(stopped, Files.readString(temporary.resolve("cold-report.stdout")))
+        }
+    }
+
+    private fun replyType(label: String): String =
+        oneDocument(Files.readString(temporary.resolve("$label.stdout"))).getValue("type").jsonPrimitive.content
+
     /** A usage rejection writes only stderr guidance; `--json` selects its rejected document with the same status. */
     private fun assertUsageRejectionDocument(
         fixture: NativePublicFixture,
@@ -228,6 +262,9 @@ class PublicLauncherCompositionTest {
         return Json.parseToJsonElement(text).jsonObject
     }
 }
+
+/** A reference in the issued form, which no Host in these tests issued. */
+private const val ISSUED_REFERENCE = "exact:v5:AAAAAAAAAAAAAAAAAAAAAA"
 
 private fun nativeMetadataCommands(): List<Pair<List<String>, Int>> =
     listOf(

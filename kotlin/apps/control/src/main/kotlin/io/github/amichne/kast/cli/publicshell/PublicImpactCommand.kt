@@ -7,7 +7,7 @@ import io.github.amichne.kast.protocol.registry.PublicToolCatalog
 import java.nio.file.Path
 
 /**
- * `kast query impact --ref REF [--seed N] [--flow FLOW] [relation scope] [--declared-effects[=IDS]]
+ * `report impact --ref REF [--seed N] [--flow FLOW] [relation scope] [--declared-effects[=IDS]]
  * [--accepted-completeness=partial]`.
  */
 internal fun impactCommand(

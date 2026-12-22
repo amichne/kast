@@ -154,14 +154,15 @@ private fun workspaceConfigReport(
 ): WorkspaceConfigReport {
     val file = InstalledWorkspaceConfigurationIngress.workspaceFile(installation, workspace.path)
     val configuration = resolveSources(workspaceSources(installation, workspace, environment).sources)
-    val settings = configuration.inspection()
     val parameter =
         when (action) {
             WorkspaceConfigAction.Show -> null
             is WorkspaceConfigAction.Explain -> action.parameter
             is WorkspaceConfigAction.Edit -> action.setting.parameter
         }
-    val selected = if (parameter == null) settings else settings.filter { it.key == parameter.key }
+    val selected =
+        if (parameter == null) configuration.reviewedInspection()
+        else configuration.inspection().filter { it.key == parameter.key }
     return WorkspaceConfigReport(
         workspace.path.toString(),
         file.toString(),

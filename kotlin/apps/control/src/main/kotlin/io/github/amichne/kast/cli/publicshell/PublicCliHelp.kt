@@ -14,11 +14,7 @@ internal fun publicCliHelp(commands: List<PublicCliCommandId>): String =
             flagsFor(selected).joinToString(" ") { it.usage() } +
             "\n" +
             when (selected) {
-                PublicCliCommandId.DECLARED_EFFECTS_CHECK,
-                PublicCliCommandId.QUERY_SITES,
-                PublicCliCommandId.QUERY_AFFECTED,
-                PublicCliCommandId.QUERY_IMPACT,
-                PublicCliCommandId.QUERY_CALLERS ->
+                PublicCliCommandId.DECLARED_EFFECTS_CHECK ->
                     publicCliDescription(selected, io.github.amichne.kast.protocol.registry.PublicToolCatalog.COMPLETE)
                 else ->
                     selected
@@ -38,9 +34,6 @@ internal fun publicCliHelp(commands: List<PublicCliCommandId>): String =
         commandNotes(commands)
 
 private fun commandNotes(commands: List<PublicCliCommandId>): String =
-    commands.singleOrNull()?.let(PublicCompositeCommand::of)?.notes ?: otherNotes(commands)
-
-private fun otherNotes(commands: List<PublicCliCommandId>): String =
     when {
         commands.singleOrNull() == PublicCliCommandId.DIAGNOSTIC_CHECK ->
             "Select a file or directory with --path; use --path . explicitly for the workspace root.\n" +

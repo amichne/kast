@@ -54,7 +54,7 @@ class PublicAffectedCommandTest {
         val parsed =
             parsePublicCliArguments(
                 listOf(
-                    "query",
+                    "report",
                     "affected",
                     "--base",
                     "origin/main",
@@ -81,10 +81,10 @@ class PublicAffectedCommandTest {
     fun `affected rejects a missing base and every flag outside its scope`() {
         val cases =
             mapOf(
-                listOf("query", "affected") to PublicCliArgumentFailure.MISSING_VALUE,
-                listOf("query", "affected", "--base", "main", "--ref", "exact:v5:A") to
+                listOf("report", "affected") to PublicCliArgumentFailure.MISSING_VALUE,
+                listOf("report", "affected", "--base", "main", "--ref", "exact:v5:A") to
                     PublicCliArgumentFailure.IRRELEVANT_OPTION,
-                listOf("query", "affected", "--base", "main", "--list-callable-references") to
+                listOf("report", "affected", "--base", "main", "--list-callable-references") to
                     PublicCliArgumentFailure.IRRELEVANT_OPTION,
                 listOf("query", "--ref", "exact:v5:A", "--base", "main") to PublicCliArgumentFailure.IRRELEVANT_OPTION,
             )

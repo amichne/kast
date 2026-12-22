@@ -134,9 +134,17 @@ private constructor(
                 }
         }
 
-    fun inspection(): List<ConfigurationInspection> = assignments.map { assignment ->
+    fun inspection(): List<ConfigurationInspection> = assignments.map(::inspect)
+
+    /** The reviewed list: each setting, and each read limit that a source sets. Default read limits are private. */
+    fun reviewedInspection(): List<ConfigurationInspection> =
+        assignments
+            .filterNot { it.value is ConfigurationValue.ReadLimit && it.source == ConfigurationSource.DEFAULT }
+            .map(::inspect)
+
+    private fun inspect(assignment: ResolvedAssignment): ConfigurationInspection {
         val declaration = assignment.parameter.declaration()
-        ConfigurationInspection(
+        return ConfigurationInspection(
             declaration.key,
             assignment.source,
             when (declaration.disclosure) {

@@ -83,7 +83,7 @@ You can also <a id="install-from-a-github-marketplace" href="/agents#install-fro
 
 ## Workspace settings
 
-Run `kast status` to check installation and workspace state without starting a Host. Use [`kast config`](/workspace-settings) to inspect and change settings for one project root.
+Run `kast status` to check installation and workspace state without starting a Host. Run `kast workspace wait` in the project root to prepare the workspace and wait until it can answer queries. Add `--wait 30000` to stop waiting after 30 seconds, or `--workspace PATH` to name an absolute project path. `kast --help` does not list this command, because a query prepares the workspace on its own. Use [`kast config`](/workspace-settings) to inspect and change settings for one project root.
 
 - <a id="gradle-homes-and-idle-shutdown" href="/workspace-settings#gradle-homes-and-idle-shutdown">Choose a Gradle home and idle timeout</a>
 - <a id="how-a-new-worktree-reuses-a-local-index-and-gradle-model" href="/workspace-settings#how-a-new-worktree-reuses-a-local-index-and-gradle-model">Check what a new worktree can reuse locally</a>

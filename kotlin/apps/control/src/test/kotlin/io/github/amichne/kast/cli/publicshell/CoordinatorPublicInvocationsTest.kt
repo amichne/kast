@@ -64,6 +64,20 @@ class CoordinatorPublicInvocationsTest {
     }
 
     @Test
+    fun `a private report opens the caller's installed session, and its public spelling is a usage error`(
+        @TempDir caller: Path
+    ) {
+        val failure = { command: List<String> ->
+            val arguments = command + listOf("--ref", "exact:v5:A", "--json")
+            val reply = CoordinatorPublicInvocations(caller).invoke(invocation(caller, arguments), unused, noInput)
+            Json.parseToJsonElement(reply.output).jsonObject.getValue("failure").jsonPrimitive.content
+        }
+        // No installation exists here, so an admitted report stops at the session and not at the parser.
+        assertEquals("CATALOG_UNAVAILABLE", failure(listOf("report", "sites")))
+        assertEquals("INVALID_COMMAND", failure(listOf("query", "sites")))
+    }
+
+    @Test
     fun `stdin is read only when the admitted command selects it`(@TempDir caller: Path) {
         var reads = 0
         val input = PublicInvocationInput { maximum ->
