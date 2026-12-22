@@ -1,5 +1,6 @@
 package io.github.amichne.kast.cli.rpc
 
+import io.github.amichne.kast.distribution.managed.CanonicalRootFailure
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.QueryExecutionContinuation
 import io.github.amichne.kast.protocol.contract.QueryResultReference
@@ -129,6 +130,16 @@ class QuerySessionRejectionDetailTest {
         val encoded = Json.encodeToJsonElement<ToolRpcReply>(reply).jsonObject
         assertEquals(setOf("type", "failure"), encoded.keys)
         assertEquals(reply, Json.decodeFromString<ToolRpcReply>(Json.encodeToString<ToolRpcReply>(reply)))
+    }
+
+    @Test
+    fun `a directory outside a project names a next action for every root failure`() {
+        for (failure in CanonicalRootFailure.entries) {
+            val reply: ToolRpcReply = ToolRpcReply.Rejected.outOfScope(failure)
+            val encoded = Json.encodeToJsonElement<ToolRpcReply>(reply).jsonObject
+            assertEquals(setOf("type", "failure", "recovery"), encoded.keys)
+            assertEquals(reply, Json.decodeFromString<ToolRpcReply>(encoded.toString()))
+        }
     }
 
     private fun <T> parsed(refinement: Refinement<T, *>): T =

@@ -1,5 +1,6 @@
 package io.github.amichne.kast.appserver.runtime
 
+import io.github.amichne.kast.protocol.contract.GradleImportRejection
 import io.github.amichne.kast.protocol.contract.GradleJvmRejection
 import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
 import io.github.amichne.kast.protocol.contract.IdeLifecycleStage
@@ -33,6 +34,8 @@ internal sealed interface WorkspacePreparationState {
         val reason: IdeLifecycleFailure,
         @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
         val gradleJvm: GradleJvmRejection? = null,
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val gradleImport: GradleImportRejection? = null,
     ) : WorkspacePreparationState
 }
 
@@ -44,6 +47,7 @@ internal fun WorkspacePreparation.document(): WorkspacePreparationDocument =
             is WorkspacePreparationOutcome.Pending -> WorkspacePreparationState.Pending(value.stage)
             is WorkspacePreparationOutcome.Complete -> WorkspacePreparationState.Completed(value.workspace.target)
             is WorkspacePreparationOutcome.Rejected -> WorkspacePreparationState.Rejected(value.failure)
-            is WorkspacePreparationOutcome.Blocked -> WorkspacePreparationState.Blocked(value.reason, value.gradleJvm)
+            is WorkspacePreparationOutcome.Blocked ->
+                WorkspacePreparationState.Blocked(value.reason, value.gradleJvm, value.gradleImport)
         },
     )

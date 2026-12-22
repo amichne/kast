@@ -1,8 +1,10 @@
 package io.github.amichne.kast.runtime.hosted.workspace
 
+import com.intellij.execution.process.ProcessOutputType
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.externalSystem.model.task.ExternalSystemTaskId
+import com.intellij.openapi.externalSystem.model.task.ExternalSystemTaskNotificationEvent
 import com.intellij.openapi.externalSystem.model.task.ExternalSystemTaskNotificationListener
 import com.intellij.openapi.externalSystem.model.task.ExternalSystemTaskType
 import com.intellij.openapi.externalSystem.service.internal.ExternalSystemProcessingManager
@@ -18,7 +20,7 @@ import kotlinx.serialization.json.Json
 internal fun observeExistingWorkspaceImport(
     project: Project,
     root: CanonicalWorkspaceRoot,
-    complete: (WorkspaceRefreshEffectResult) -> Unit,
+    complete: (WorkspaceRefreshSettlement) -> Unit,
     nativeObserved: () -> Unit,
 ): Boolean {
     val task =
@@ -39,13 +41,22 @@ private class ExistingWorkspaceImportObservation(
     root: CanonicalWorkspaceRoot,
     private val taskId: ExternalSystemTaskId,
     alreadyEnded: () -> Boolean,
-    complete: (WorkspaceRefreshEffectResult) -> Unit,
+    complete: (WorkspaceRefreshSettlement) -> Unit,
 ) : Disposable {
     private val manager = ExternalSystemProgressNotificationManager.getInstance()
+    private val evidence = WorkspaceImportEvidence(root)
     private val listener =
         object : ExternalSystemTaskNotificationListener {
+            override fun onStatusChange(event: ExternalSystemTaskNotificationEvent) {
+                if (event.id == taskId) evidence.record(event)
+            }
+
+            override fun onTaskOutput(id: ExternalSystemTaskId, text: String, processOutputType: ProcessOutputType) {
+                if (id == taskId) evidence.record(text, processOutputType)
+            }
+
             override fun onFailure(id: ExternalSystemTaskId, exception: Exception) {
-                if (id == taskId) completion.finished(WorkspaceRefreshEffectResult.FAILED)
+                if (id == taskId) failed(exception)
             }
 
             override fun onCancel(id: ExternalSystemTaskId) = completion.cancelled(id)
@@ -60,7 +71,7 @@ private class ExistingWorkspaceImportObservation(
                     manager.removeNotificationListener(listener)
                     if (!Disposer.isDisposed(this)) Disposer.dispose(this)
                 }
-                complete(outcome)
+                complete(evidence.settle(outcome))
             },
             observe = { observation ->
                 Logger.getInstance(ExistingWorkspaceImportObservation::class.java)
@@ -81,12 +92,17 @@ private class ExistingWorkspaceImportObservation(
                     }
 
                     override fun onImportFailed(projectPath: String?, error: Throwable) {
-                        if (projectPath == root.value) completion.finished(WorkspaceRefreshEffectResult.FAILED)
+                        if (projectPath == root.value) failed(error)
                     }
                 },
             )
         if (!Disposer.tryRegister(project, this)) completion.retired() else if (alreadyEnded()) completion.ended(taskId)
         // A lost application callback remains unresolved. Task success or elapsed time cannot replace it.
+    }
+
+    private fun failed(failure: Throwable) {
+        evidence.reject(failure)
+        completion.finished(WorkspaceRefreshEffectResult.FAILED)
     }
 
     override fun dispose() = completion.retired()

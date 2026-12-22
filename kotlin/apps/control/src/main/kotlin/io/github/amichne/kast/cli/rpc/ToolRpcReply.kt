@@ -4,6 +4,7 @@ import io.github.amichne.kast.appserver.BrokerOperationalLimits
 import io.github.amichne.kast.appserver.query.PublicToolInputFailure
 import io.github.amichne.kast.cli.CliExit
 import io.github.amichne.kast.cli.direct.ControlledEditPhase
+import io.github.amichne.kast.distribution.managed.CanonicalRootFailure
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.registry.OperationExecutionBudget
 import io.github.amichne.kast.protocol.registry.PUBLIC_TOOL_CONTRACT_VERSION
@@ -77,10 +78,28 @@ internal sealed interface ToolRpcReply {
         val failure: ToolRpcFailure,
         @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
         val detail: QuerySessionRejectionDetail? = null,
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val recovery: String? = null,
     ) : ToolRpcReply {
         constructor(failure: ToolRpcFailure) : this(failure, null)
 
         companion object {
+            fun outOfScope(failure: CanonicalRootFailure): Rejected =
+                Rejected(
+                    ToolRpcFailure.OUT_OF_SCOPE,
+                    recovery =
+                        when (failure) {
+                            CanonicalRootFailure.START_UNAVAILABLE,
+                            CanonicalRootFailure.START_NOT_DIRECTORY ->
+                                "Run the command from a readable directory of the project."
+                            CanonicalRootFailure.ROOT_MARKER_NOT_FOUND ->
+                                "No settings.gradle or settings.gradle.kts owns this directory. Run the command " +
+                                    "inside a Gradle project."
+                            CanonicalRootFailure.INVALID_ROOT_MARKER ->
+                                "The Gradle settings file of this project is not a regular file. Replace it with one."
+                        },
+                )
+
             fun publicInput(failure: PublicToolInputFailure): Rejected =
                 Rejected(ToolRpcFailure.INVALID_ARGUMENTS, publicToolInputRejectionDetail(failure))
 

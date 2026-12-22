@@ -68,6 +68,8 @@ private fun WorkspaceRefreshStatus.document(): WorkspaceInspectionRefreshStatus 
                 }
             )
         is WorkspaceRefreshStatus.Failed -> WorkspaceInspectionRefreshStatus.Failed(reason.document())
+        is WorkspaceRefreshStatus.ImportFailed ->
+            WorkspaceInspectionRefreshStatus.Failed(WorkspaceInspectionRefreshFailure.EFFECT_FAILED)
         is WorkspaceRefreshStatus.Rejected -> WorkspaceInspectionRefreshStatus.Rejected(reason.document())
     }
 
