@@ -748,6 +748,8 @@ val semanticInventoryGate = tasks.register<Exec>("verifyKotlinSemanticInventory"
     commandLine("uv", "run", "--locked", "--script", "inventory.py", "audit", "--require-element-correspondence",
         "--plugin-jar", pluginRoot.resolve("kotlin-plugin.jar"),
         "--compiler-common-jar", pluginRoot.resolve("intellij.libraries.kotlinc.kotlin.compiler.common.jar"),
+        "--fir-jar", pluginRoot.resolve("intellij.libraries.kotlinc.kotlin.compiler.fir.jar"),
+        "--analysis-api-jar", pluginRoot.resolve("modules/intellij.libraries.kotlinc.analysis.api.jar"),
         "--javap", java.nio.file.Path.of(System.getProperty("java.home"), "bin", "javap"),
         "--required-cases", semanticCoverageDirectory.file("inventory-evidence-cases.tsv"))
     requireSemanticReports(semanticReports.getValue(":runtime:hosted"),
