@@ -144,6 +144,13 @@ private constructor(
 
     fun processVariables(): Map<String, String> = variables.mapKeys { it.key.value }
 
+    /**
+     * These inputs without the Gradle home. A workspace records its own Gradle home, so a Host comparison resolves that
+     * value separately and must not also find its spelling in this [identity].
+     */
+    fun withoutGradleHome(): GradleImportEnvironment =
+        GradleImportEnvironment(variables.filterKeys { it.value != GRADLE_HOME_VARIABLE }, executableDirectories)
+
     override fun toString(): String =
         "GradleImportEnvironment(identity=${identity.value}, names=${evidence.map { it.name.value }})"
 
@@ -151,6 +158,7 @@ private constructor(
         const val HOST_IDENTITY_PROPERTY = "kast.gradle.import.environment.identity"
         const val VARIABLES_SETTING = "KAST_GRADLE_IMPORT_VARIABLES"
         const val PATH_SETTING = "KAST_GRADLE_IMPORT_PATH"
+        const val GRADLE_HOME_VARIABLE = "GRADLE_USER_HOME"
         const val INHERITED_JAVA_HOME_SETTING = "KAST_GRADLE_JAVA_HOME"
         val Empty = GradleImportEnvironment(emptyMap(), emptyList())
 

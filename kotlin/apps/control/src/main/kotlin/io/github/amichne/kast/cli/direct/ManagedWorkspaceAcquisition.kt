@@ -33,18 +33,26 @@ import kotlinx.serialization.Serializable
  */
 internal class WorkspaceSettings
 private constructor(
-    host: Map<String, String>,
+    private val stated: Map<String, String>,
     val local: Map<String, String>,
     private val delegated: GradleImportEnvironment,
 ) {
-    val host = WorkspaceSettingsIdentity(host, delegated.identity)
+    /**
+     * The settings that two callers must share before one joins the other's preparation. The Gradle home is absent:
+     * only workspace admission knows the recorded home, so it alone compares the two.
+     */
+    val host =
+        WorkspaceSettingsIdentity(
+            stated - GradleImportEnvironment.GRADLE_HOME_VARIABLE,
+            delegated.withoutGradleHome().identity,
+        )
     val preparationWait: String?
         get() = local[ConfigurationParameter.WORKSPACE_PREPARATION_WAIT.key]
 
     /** Replaces the service's caller configuration with this overlay; [local] selects the request-local part. */
     fun applyTo(service: Map<String, String>, local: Map<String, String> = this.local): WorkspaceQueryEnvironment =
         WorkspaceQueryEnvironment(
-            service.filterKeys { it !in CALLER_CONFIGURATION_KEYS } + host.values + local,
+            service.filterKeys { it !in CALLER_CONFIGURATION_KEYS } + stated + local,
             delegated,
         )
 
@@ -249,14 +257,12 @@ internal class InstalledWorkspaceAcquisition(private val context: InstalledClien
         else DaemonOperationFailure.Protocol(DaemonOperationProtocolFailure.LIFECYCLE_TRANSITION)
 }
 
-private fun ManagedWorkspaceQuery.hostIdentity(): WorkspaceHostIdentity {
-    val names = gradleImportEnvironment.evidence.map { it.name.value }.toSet()
-    return WorkspaceHostIdentity(
+private fun ManagedWorkspaceQuery.hostIdentity(): WorkspaceHostIdentity =
+    WorkspaceHostIdentity(
         home,
-        environment.filterKeys { it !in REQUEST_LOCAL_KEYS && it !in names },
-        gradleImportEnvironment.identity,
+        requestedHost.environment.filterKeys { it !in REQUEST_LOCAL_KEYS },
+        requestedHost.delegated,
     )
-}
 
 private fun WorkspaceAdmissionFailure.daemonFailure(): DaemonOperationFailure.ManagedWorkspace =
     when (this) {

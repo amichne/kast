@@ -22,7 +22,8 @@ Keep evaluation protocols and observations separate from [product fixtures](../f
 
 The natural-task protocol compares paired token use per task and uses verified completion as a guardrail.
 
-Start with the [natural-task design](natural-tasks/README.md) and [protocol](natural-tasks/protocol.json). Check the episode runner against its [tests](natural-tasks/test_episode_runner.py).
+Before you add a case or start an agent run, read [the evaluation corpus](answer-truth/corpus.md). It gives the admission rules.
+For real repairs, read the [natural-task design](natural-tasks/README.md) and [protocol](natural-tasks/protocol.json). Check the episode runner against its [tests](natural-tasks/test_episode_runner.py).
 Keep smoke results separate from analysis data. Treat retired task-access procedures as historical evidence.
 
 ## Run on the latest main

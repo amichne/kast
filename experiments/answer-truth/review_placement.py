@@ -515,10 +515,15 @@ def proven(document: Mapping[str, object]) -> bool:
     return isinstance(completeness, dict) and cast(dict[str, object], completeness).get("state") == "COMPLETE"
 
 
+def placement_keys(entry: Mapping[str, object]) -> tuple[str, ...]:
+    """The keys that place a listed declaration: its lines, or the changed function that overrides it."""
+    return ("overridden_by",) if "overridden_by" in entry else ("first", "last")
+
+
 def presented_report(report: Mapping[str, object]) -> str:
     """The affected report without receipts the reviewer cannot use, in the form that the measured runs presented."""
     changed = [
-        {**{key: entry[key] for key in ("name", "kind", "file", "first", "last")}, "complete": proven(entry),
+        {**{key: entry[key] for key in ("name", "kind", "file", *placement_keys(entry))}, "complete": proven(entry),
          **{key: entry[key] for key in ("production", "tests", "uses_in_diff")}}
         for entry in cast(list[dict[str, object]], report.get("changed", []))
     ]
@@ -546,10 +551,14 @@ def presented_uses(report: Mapping[str, object]) -> str:
             *(f"  - {site} (production)" for site in cast(list[str], entry["production"])),
             *(f"  - {site} (test)" for site in cast(list[str], entry["tests"])),
         ]
-        head = (
-            f"- `{entry['name']}`, {entry['kind']} at {entry['file']} lines {entry['first']}-{entry['last']}, "
-            f"used {entry['uses_in_diff']} times inside the diff."
-        )
+        head = f"- `{entry['name']}`, {entry['kind']} at {entry['file']}"
+        if "overridden_by" in entry:
+            head += (
+                f", which `{entry['overridden_by']}` overrides: a call bound to it can run the change. "
+                f"Used {entry['uses_in_diff']} times inside the diff."
+            )
+        else:
+            head += f" lines {entry['first']}-{entry['last']}, used {entry['uses_in_diff']} times inside the diff."
         unproven = "" if proven(entry) else " This list may be incomplete."
         if uses:
             entries.append(f"{head} Uses the diff does not edit:{unproven}\n" + "\n".join(uses))

@@ -8,6 +8,7 @@ import io.github.amichne.kast.distribution.contract.gradle.GradleImportEnvironme
 import io.github.amichne.kast.distribution.managed.CanonicalRoot
 import io.github.amichne.kast.kernel.ElapsedTimeAllowance
 import io.github.amichne.kast.kernel.Refinement
+import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.time.Duration
 import kotlin.time.TimeSource
@@ -22,7 +23,7 @@ private constructor(
     private val lease: ContainerQueryLease,
     val home: Path,
     val environment: Map<String, String>,
-    val gradleImportEnvironment: GradleImportEnvironment,
+    val requestedHost: RequestedHostSettings,
     private val allowance: ElapsedTimeAllowance,
     private val waiting: ContainerPreparationWait,
 ) : AutoCloseable {
@@ -191,16 +192,17 @@ private constructor(
                 if (container.runtime.archiveSha256 != product.runtime.archiveSha256)
                     return Refinement.Rejected(ContainerFailure.RUNTIME_MISMATCH)
                 if (
-                    !java.nio.file.Files.isDirectory(container.gradleHome) ||
+                    !Files.isDirectory(container.gradleHome) ||
                         container.gradleHome.toRealPath() != container.gradleHome
                 )
                     return Refinement.Rejected(ContainerFailure.INVALID_GRADLE_HOME)
+                val environment = configuration.workspaceEnvironment(container, inherited)
                 val query =
                     ManagedWorkspaceQuery(
                         lease,
                         container.home,
-                        configuration.workspaceEnvironment(container, inherited),
-                        configuration.gradleImportEnvironment,
+                        environment,
+                        configuration.requestedHost(environment),
                         configuration.workspacePreparationWait,
                         waiting,
                     )
@@ -239,8 +241,8 @@ private fun admitWorkspace(
             is Refinement.Rejected -> return selected
             is Refinement.Refined -> selected.value
         }
-    when (val sharing = admitWorkspaceSharing(product.installation, workspace, configuration, inherited)) {
-        is Refinement.Rejected -> return sharing
+    when (val settings = admitWorkspaceCreationSettings(product.installation, workspace, configuration, inherited)) {
+        is Refinement.Rejected -> return settings
         is Refinement.Refined -> Unit
     }
     return selected

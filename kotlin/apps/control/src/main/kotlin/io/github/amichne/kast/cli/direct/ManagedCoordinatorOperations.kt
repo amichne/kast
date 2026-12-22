@@ -100,17 +100,11 @@ internal class ManagedCoordinatorOperations(
         request: WorkspaceQueryEnvironment,
         operation: DaemonOperationCall,
     ): DaemonOperationResult {
-        val ticket =
-            when (val admitted = prepareFor(root, settings)) {
-                is Refinement.Rejected -> return rejectedOperation(admitted.failure)
-                is Refinement.Refined -> admitted.value
+        val (slot, ready) =
+            when (val prepared = prepared(root, settings)) {
+                is Refinement.Rejected -> return rejectedOperation(prepared.failure)
+                is Refinement.Refined -> prepared.value
             }
-        val ready =
-            when (val selected = ticket.await(settings)) {
-                is Refinement.Rejected -> return rejectedOperation(selected.failure)
-                is Refinement.Refined -> selected.value
-            }
-        val slot = ticket.slot
         val result = slot.permit.use(operation.workspaceUse()) { read(root, request, operation, slot, ready) }
         val failure = result.workspaceRejection()?.takeIf { it.cause.invalidatesBinding() } ?: return result
         // The binding closes before this caller returns, and only after every other read of it has finished.
@@ -121,6 +115,21 @@ internal class ManagedCoordinatorOperations(
                 }
             }
         return result
+    }
+
+    private tailrec suspend fun prepared(
+        root: CanonicalRoot,
+        settings: WorkspaceSettings,
+    ): Refinement<WorkspaceReadiness, DaemonOperationFailure> {
+        val ticket =
+            when (val admitted = prepareFor(root, settings)) {
+                is Refinement.Rejected -> return admitted
+                is Refinement.Refined -> admitted.value
+            }
+        return when (val selected = ticket.await(settings)) {
+            is Refinement.Refined -> Refinement.Refined(WorkspaceReadiness(ticket.slot, selected.value))
+            is Refinement.Rejected -> if (ticket.answers(selected.failure)) selected else prepared(root, settings)
+        }
     }
 
     private suspend fun read(
@@ -174,7 +183,7 @@ internal class ManagedCoordinatorOperations(
             when (val entry = slot.state) {
                 is WorkspaceEntry.Failed -> Refinement.Refined(beginPreparation(root, slot, settings))
                 is WorkspaceEntry.Draining -> Refinement.Rejected(lifecycleTransition)
-                is WorkspaceEntry.Ready -> Refinement.Refined(WorkspaceTicket(slot, entry))
+                is WorkspaceEntry.Ready -> Refinement.Refined(WorkspaceTicket(slot, entry, PreparationOrigin.SHARED))
                 is WorkspaceEntry.Preparing -> joinPreparation(root, slot, entry, settings.host)
             }
         }
@@ -191,7 +200,7 @@ internal class ManagedCoordinatorOperations(
                 ControlStageOutcome.REUSED,
                 System.nanoTime(),
             )
-            return Refinement.Refined(WorkspaceTicket(slot, entry))
+            return Refinement.Refined(WorkspaceTicket(slot, entry, PreparationOrigin.SHARED))
         }
         val conflict =
             hostSettingsConflict(
@@ -225,7 +234,7 @@ internal class ManagedCoordinatorOperations(
                 finishPreparation(slot, preparing, prepared ?: Refinement.Rejected(lifecycleTransition))
             }
         }
-        return WorkspaceTicket(slot, preparing)
+        return WorkspaceTicket(slot, preparing, PreparationOrigin.OWN)
     }
 
     private fun finishPreparation(

@@ -2,7 +2,7 @@
 
 This study asks whether a coding agent with Kast installed the ordinary way uses fewer tokens on real repair tasks.
 The tasks run in full Java and Kotlin repositories, and the agent must not finish fewer of them.
-The [paired agent studies](../answer-truth/agent-studies.md) measure separate development tasks.
+The [evaluation corpus](../answer-truth/corpus.md) states the screen that a task must pass before a confirmation run.
 
 Only the verification ladder and the development smoke have run, and their episodes are development evidence, never analysis data.
 On December 2, 2026 the ladder ran 10 episodes on two tasks from an open-source GPS tracking server.

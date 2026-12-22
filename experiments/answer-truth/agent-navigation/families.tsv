@@ -1,6 +1,0 @@
-family1	core/core/src/main/kotlin/org/http4k/routing/Router.kt:40:and	core/core/src/main/kotlin/org/http4k/routing/routing.kt:78:and
-family2	core/core/src/main/kotlin/org/http4k/core/cookie/Cookie.kt:27:path	core/core/src/main/kotlin/org/http4k/routing/extensions.kt:5:path
-family3	core/core/src/main/kotlin/org/http4k/core/cookie/CookieExtensions.kt:32:cookie	core/core/src/main/kotlin/org/http4k/core/cookie/CookieExtensions.kt:8:cookie
-family4	core/core/src/main/kotlin/org/http4k/events/events.kt:33:then	core/core/src/main/kotlin/org/http4k/core/Http4k.kt:13:then
-family5	core/core/src/main/kotlin/org/http4k/filter/ServerFilters.kt:393:invoke	core/core/src/main/kotlin/org/http4k/filter/ZipkinTraces.kt:69:invoke
-family6	core/core/src/main/kotlin/org/http4k/lens/lensSpec.kt:85:map	core/core/src/main/kotlin/org/http4k/lens/lensSpec.kt:407:map

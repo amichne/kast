@@ -121,6 +121,9 @@ private constructor(
     val runtimeDirectory: ConfigurationPathSelection
         get() = path(ConfigurationParameter.RUNTIME_DIRECTORY)
 
+    val gradleUserHome: ConfigurationPathSelection
+        get() = path(ConfigurationParameter.GRADLE_USER_HOME)
+
     private fun path(parameter: ConfigurationParameter): ConfigurationPathSelection =
         when (val assignment = assignments.singleOrNull { it.parameter == parameter }) {
             null -> ConfigurationPathSelection.OwnerDefault

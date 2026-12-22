@@ -11,16 +11,52 @@ sealed interface WorkspaceAdmissionFailure
 /** A request conflict carries only public settings or names of the inputs that differ. */
 @Serializable
 sealed interface WorkspaceConfigurationConflict : WorkspaceAdmissionFailure {
+    /**
+     * A request asks an existing workspace for another value than the one fixed at its creation. No restart applies the
+     * requested value, so recovery names the setting to change.
+     */
+    @Serializable
+    sealed interface CreationSetting : WorkspaceConfigurationConflict {
+        val key: String
+        val source: ConfigurationSource
+        val location: String
+        val workspace: String
+
+        fun recordedValue(): String =
+            when (this) {
+                is DependencySharing -> recorded.name
+                is GradleHome -> recorded
+            }
+
+        fun requestedValue(): String =
+            when (this) {
+                is DependencySharing -> requested.name
+                is GradleHome -> requested
+            }
+    }
+
     @Serializable
     @SerialName("DEPENDENCY_SHARING")
     data class DependencySharing(
         val recorded: WorkspaceDependencySharing,
         val requested: WorkspaceDependencySharing,
-        val source: ConfigurationSource,
-        val location: String,
-        val workspace: String,
-        @Required val key: String = "KAST_WORKSPACE_DEPENDENCY_SHARING",
-    ) : WorkspaceConfigurationConflict
+        override val source: ConfigurationSource,
+        override val location: String,
+        override val workspace: String,
+        @Required override val key: String = "KAST_WORKSPACE_DEPENDENCY_SHARING",
+    ) : CreationSetting
+
+    /** [recorded] and [requested] are physical directories. A requested directory that is absent keeps its spelling. */
+    @Serializable
+    @SerialName("GRADLE_HOME")
+    data class GradleHome(
+        val recorded: String,
+        val requested: String,
+        override val source: ConfigurationSource,
+        override val location: String,
+        override val workspace: String,
+        @Required override val key: String = "GRADLE_USER_HOME",
+    ) : CreationSetting
 
     @Serializable
     @SerialName("GRADLE_IMPORT_SELECTION")
@@ -45,8 +81,8 @@ sealed interface WorkspaceConfigurationConflict : WorkspaceAdmissionFailure {
 
     fun recovery(): String =
         when (this) {
-            is DependencySharing ->
-                "Remove the explicit $key setting at $location or set it to ${recorded.name} to reuse this workspace."
+            is CreationSetting ->
+                "Remove the explicit $key setting at $location or set it to ${recordedValue()} to reuse this workspace."
             is GradleSelection ->
                 "Use the saved Gradle import selection in the caller environment and retry the request."
             is HostSettings -> {

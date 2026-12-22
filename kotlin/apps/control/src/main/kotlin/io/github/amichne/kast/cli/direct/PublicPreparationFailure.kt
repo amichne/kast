@@ -136,6 +136,17 @@ internal sealed interface PublicConfigurationConflict {
     ) : PublicConfigurationConflict
 
     @Serializable
+    @SerialName("GRADLE_HOME")
+    data class GradleHome(
+        val recorded: String,
+        val requested: String,
+        val source: ConfigurationSource,
+        val location: String,
+        val workspace: String,
+        @Required val key: String,
+    ) : PublicConfigurationConflict
+
+    @Serializable
     @SerialName("GRADLE_IMPORT_SELECTION")
     data class GradleSelection(
         @SerialName("requested_names") val requestedNames: List<String>,
@@ -197,6 +208,8 @@ internal fun WorkspaceConfigurationConflict.publicConflict(): PublicConfiguratio
     when (this) {
         is WorkspaceConfigurationConflict.DependencySharing ->
             PublicConfigurationConflict.DependencySharing(recorded, requested, source, location, workspace, key)
+        is WorkspaceConfigurationConflict.GradleHome ->
+            PublicConfigurationConflict.GradleHome(recorded, requested, source, location, workspace, key)
         is WorkspaceConfigurationConflict.GradleSelection ->
             PublicConfigurationConflict.GradleSelection(requestedNames, selectedNames, source)
         is WorkspaceConfigurationConflict.HostSettings ->
