@@ -398,7 +398,7 @@
       },
       "key docs/public/docs.json#/navigation/groups": {
         "algorithm": "sha256",
-        "sha256": "9f5530dd4a3cc7704bc7c6b8f8809198cd977c493a369fb2b58fedf5bfd5ea29"
+        "sha256": "aa914fec749de9b29934b114ff8e21ad28c2cc9f089db95671c733aebc6e63b7"
       }
     },
     "source-regions": {
@@ -473,7 +473,7 @@
         "statement": "6388ae98f7be14bed5115c72515b675e9a62da7d6257f0983d18d656f233f52e"
       },
       "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/AGENTS.md#completion-and-trace": {
-        "passage": "3a88bda0cdeb7516b387c4e1dbba9c8affe53c2178ddb8a034e48d4ed409bcbf",
+        "passage": "c451fc9cb4d71873901c2a655dc50925f0b1ed81128bdabc1c2b5bdf59ca7d61",
         "statement": "6388ae98f7be14bed5115c72515b675e9a62da7d6257f0983d18d656f233f52e"
       }
     },

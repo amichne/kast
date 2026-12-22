@@ -363,7 +363,7 @@ internal object DetachedModelClassContract {
         )
 
     private val BLOCKING_READ_METHODS = setOf("compute", "computeBlocking", "run")
-    // IDEA 262 has no root-level processor. The pinned adapter must use the stoppable order-entry
+    // The pinned IDEA has no root-level processor. The adapter must use the stoppable order-entry
     // processor and only the one per-entry root array needed to observe up to root 513.
     private val WHOLE_CLASSPATH_MATERIALIZERS =
         setOf(

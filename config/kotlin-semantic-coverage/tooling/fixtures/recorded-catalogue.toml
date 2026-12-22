@@ -1,5 +1,5 @@
-# The version catalogue that the recorded 262 pin describes. The tests audit the recorded evidence against it, so
-# they stay independent of the live gradle/libs.versions.toml, which may have moved to a newer platform.
+# The version catalogue that the pin describes. `refresh.py` writes it. The tests audit the recorded
+# evidence against it, so they stay independent of the live gradle/libs.versions.toml.
 [versions]
-kotlin = "2.4.21"
-idea-platform-build = "262.9437.185"
+kotlin = "2.5.0"
+idea-platform-build = "263.8311.190"

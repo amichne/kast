@@ -95,6 +95,7 @@ FirNamedArgumentExpression
 FirNamedFunction
 FirNamedReference
 FirNamedReferenceWithCandidateBase
+FirNumericClassConversion
 FirOuterClassTypeParameterRef
 FirPackageDirective
 FirPlaceholderProjection
@@ -149,6 +150,7 @@ FirTypeParametersOwner
 FirTypeProjection
 FirTypeProjectionWithVariance
 FirTypeRef
+FirUnionTypeRef
 FirUnresolvedTypeRef
 FirUserTypeRef
 FirValueParameter
