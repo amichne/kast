@@ -76,7 +76,8 @@ class PublicSitesCommandTest {
     fun `sites rejects a missing reference and every flag outside its scope`() {
         val cases =
             mapOf(
-                listOf("report", "sites") to PublicCliArgumentFailure.Flag(PublicCliFlag.REF, PublicCliFlagProblem.MISSING_VALUE),
+                listOf("report", "sites") to
+                    PublicCliArgumentFailure.Flag(PublicCliFlag.REF, PublicCliFlagProblem.MISSING_VALUE),
                 listOf("report", "sites", "--ref", "exact:v5:T", "--output", "symbols") to
                     PublicCliArgumentFailure.Flag(PublicCliFlag.OUTPUT, PublicCliFlagProblem.IRRELEVANT_OPTION),
                 listOf("report", "sites", "--ref", "exact:v5:T", "--relation", "callers") to

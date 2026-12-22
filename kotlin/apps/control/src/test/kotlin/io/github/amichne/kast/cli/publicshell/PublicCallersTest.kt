@@ -207,7 +207,10 @@ class PublicCallersTest {
             )
 
         val report = assertInstanceOf(CallersReport.Incomplete::class.java, (outcome as CallersOutcome.Reported).report)
-        assertEquals(ReportCompleteness.of(CallersGap.Qualified, listOf(CompletenessGap.NOT_EXHAUSTIVE)), report.completeness)
+        assertEquals(
+            ReportCompleteness.of(CallersGap.Qualified, listOf(CompletenessGap.NOT_EXHAUSTIVE)),
+            report.completeness,
+        )
         assertEquals(listOf(1, 2), report.callers.single().sites.map { it.line })
         assertEquals(PublicShellExit.SEMANTIC, presentCallers(outcome).exit)
     }

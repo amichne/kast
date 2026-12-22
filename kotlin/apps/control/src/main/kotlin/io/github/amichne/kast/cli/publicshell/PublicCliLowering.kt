@@ -26,8 +26,7 @@ internal fun lowerFlags(
             PublicCliFlag.MAX_DIAGNOSTICS,
         )) {
         val raw = arguments[flag]
-        if (raw != null && raw.toLongOrNull() == null)
-            return flag.invalidValue()
+        if (raw != null && raw.toLongOrNull() == null) return flag.invalidValue()
     }
     val budget =
         CliBudget(

@@ -46,8 +46,9 @@ private fun invocationDiagnostic(failure: PublicCliInvocationFailure): String =
                 ". Use kast --help for the agent and management commands."
         PublicCliInvocationFailure.INVALID_DESCRIBE_COMMAND ->
             "Name one command after kast describe: " +
-                (PublicAgentCommand.entries.map { it.id } + PublicCliCommandId.entries.map { it.id })
-                    .joinToString(", ") +
+                (PublicAgentCommand.entries.map { it.id } + PublicCliCommandId.entries.map { it.id }).joinToString(
+                    ", "
+                ) +
                 "."
         PublicCliInvocationFailure.INVALID_JQ_OPTIONS ->
             "Supply --jq FILTER (1..32768 UTF-8 bytes) without --help. " +

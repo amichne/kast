@@ -56,8 +56,7 @@ class SitesCompletenessTest {
 
     @Test
     fun `a report names its gaps once and in declaration order, whatever order it collects them in`() {
-        val completeness =
-            ReportCompleteness.of(CompletenessGap.entries.reversed() + CompletenessGap.entries)
+        val completeness = ReportCompleteness.of(CompletenessGap.entries.reversed() + CompletenessGap.entries)
 
         assertEquals(CompletenessGap.entries.toList(), completeness.gaps)
     }

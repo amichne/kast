@@ -22,7 +22,7 @@ class PublicCliArgumentDiagnosticTest {
         for (command in PublicCliCommandId.entries) {
             val help = publicCliHelp(command)
             for (flag in flagsFor(command)) {
-                assertTrue("[${flag.usage()}]" in help, "${command.id} ${flag.spelling}")
+                assertTrue(flag.optionalUsage() in help, "${command.id} ${flag.spelling}")
                 val refused = flag.invalidValue().failure
                 for (value in flag.values().spellings) {
                     assertTrue(value in publicCliArgumentDiagnostic(refused), "${flag.spelling} $value")

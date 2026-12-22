@@ -71,7 +71,8 @@ internal class RetainedPager(private val tool: SitesTool) {
                 return refused(SitesRefusalReason.ROW_CURSOR_STALLED)
             cursor = following
         }
-        // A partial answer stays partial, so its evidence is not read further: the first page says whether it is all there.
+        // A partial answer stays partial, so its evidence is not read further: the first page says whether it is all
+        // there.
         if (qualified)
             return Refinement.Refined(
                 RetainedRows(first.document, rows, qualified = true, first.document.evidenceComplete())

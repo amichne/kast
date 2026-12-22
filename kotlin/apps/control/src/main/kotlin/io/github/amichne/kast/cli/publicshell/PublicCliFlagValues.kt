@@ -48,8 +48,7 @@ internal fun PublicCliFlag.values(): PublicCliFlagValues =
             PublicCliFlagValues.OneOf(CliAcceptedCompleteness.entries.map { it.spelling })
         PublicCliFlag.FLOW -> PublicCliFlagValues.OneOf(QueryImpactFlowDocument.entries.map { it.spelling })
         PublicCliFlag.RELATION_SOURCES -> PublicCliFlagValues.OneOf(CliRelationSources.entries.map { it.spelling })
-        PublicCliFlag.RELATION_GENERATED ->
-            PublicCliFlagValues.OneOf(CliRelationGenerated.entries.map { it.spelling })
+        PublicCliFlag.RELATION_GENERATED -> PublicCliFlagValues.OneOf(CliRelationGenerated.entries.map { it.spelling })
         PublicCliFlag.REGION -> PublicCliFlagValues.OneOf(CliRegion.entries.map { it.spelling })
         PublicCliFlag.TEXT -> PublicCliFlagValues.OneOf(listOf("complete", "none"))
         PublicCliFlag.SECTION -> PublicCliFlagValues.OneOf(listOf("input", "output", "examples"))
@@ -102,6 +101,9 @@ internal fun PublicCliFlag.usage(): String {
         }
     return if (inlineValue == null) "$spelling $value" else "$spelling[=$value]"
 }
+
+/** The flag in the brackets that mark an optional part of a command line. */
+internal fun PublicCliFlag.optionalUsage(): String = listOf("[", usage(), "]").joinToString("")
 
 /** A flow in its CLI spelling: the contract name in lower case, with `-` for `_`. */
 internal val QueryImpactFlowDocument.spelling: String

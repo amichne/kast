@@ -11,7 +11,7 @@ internal fun publicCliHelp(command: PublicCliCommandId?): String =
 internal fun publicCliHelp(commands: List<PublicCliCommandId>): String =
     commands.joinToString("\n\n") { selected ->
         "kast ${selected.argv.joinToString(" ")} " +
-            flagsFor(selected).joinToString(" ") { "[${it.usage()}]" } +
+            flagsFor(selected).joinToString(" ") { it.optionalUsage() } +
             "\n" +
             when (selected) {
                 PublicCliCommandId.DECLARED_EFFECTS_CHECK -> publicCliDescription(selected)

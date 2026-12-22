@@ -82,9 +82,8 @@ private fun parseImpactSource(seed: String, flow: String?): Refinement<CliSource
 }
 
 internal fun parseImpactFlow(raw: String): Refinement<QueryImpactFlowDocument, PublicCliArgumentFailure> =
-    QueryImpactFlowDocument.entries
-        .singleOrNull { it.spelling == raw }
-        ?.let { Refinement.Refined(it) } ?: PublicCliFlag.FLOW.invalidValue()
+    QueryImpactFlowDocument.entries.singleOrNull { it.spelling == raw }?.let { Refinement.Refined(it) }
+        ?: PublicCliFlag.FLOW.invalidValue()
 
 /** A library search needs an exact name, and it rejects source scopes instead of ignoring them. */
 private fun parseLibrarySource(
@@ -110,9 +109,7 @@ private fun parseSearchSource(
             "fuzzy" -> CliNameMatch.FUZZY
             else -> return PublicCliFlag.NAME_MATCH.invalidValue()
         }
-    val kinds =
-        parseKinds(arguments, CliKind.entries, CliKind::spelling)
-            ?: return PublicCliFlag.KIND.invalidValue()
+    val kinds = parseKinds(arguments, CliKind.entries, CliKind::spelling) ?: return PublicCliFlag.KIND.invalidValue()
     return Refinement.Refined(
         CliSource.Search(
             name,
@@ -129,8 +126,7 @@ private fun parseAllSource(arguments: LexicalArguments): Refinement<CliSource, P
         return search.conflicts(PublicCliCombination.SEARCH_WITH_NAME)
     }
     val kinds =
-        parseKinds(arguments, CliAllKind.entries, CliAllKind::spelling)
-            ?: return PublicCliFlag.KIND.invalidValue()
+        parseKinds(arguments, CliAllKind.entries, CliAllKind::spelling) ?: return PublicCliFlag.KIND.invalidValue()
     return Refinement.Refined(CliSource.All(kinds.takeIf { it.isNotEmpty() }, directoryScope(arguments)))
 }
 

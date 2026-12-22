@@ -8,7 +8,8 @@ import kotlinx.serialization.Serializable
 
 /**
  * The completeness of a partial page, in the public shape: [state] is always partial, and [gaps] names each gap of the
- * answer in the vocabulary of every other answer. The exact limitations stay in the qualification. A partial page lists confirmed rows only, so it never proves that a row is absent.
+ * answer in the vocabulary of every other answer. The exact limitations stay in the qualification. A partial page lists
+ * confirmed rows only, so it never proves that a row is absent.
  */
 @Serializable
 internal data class QueryPartialCompletenessCliDocument(

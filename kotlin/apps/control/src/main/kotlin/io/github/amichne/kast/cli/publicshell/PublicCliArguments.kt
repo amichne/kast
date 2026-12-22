@@ -155,7 +155,11 @@ private fun lowerCommand(arguments: LexicalArguments): Refinement<PublicCliComma
 private fun lowerPublicCommand(arguments: LexicalArguments): Refinement<PublicCliCommand, PublicCliArgumentFailure> {
     val command = findCommand(arguments)
     if (command == null) return missingCommand(arguments)
-    arguments.options.keys.firstOrNull { !it.accepts(command) }?.let { flag -> return flag.irrelevant() }
+    arguments.options.keys
+        .firstOrNull { !it.accepts(command) }
+        ?.let { flag ->
+            return flag.irrelevant()
+        }
     if (arguments.has(PublicCliFlag.HELP)) return Refinement.Refined(PublicCliCommand.Help(command))
     if (command == PublicCliCommandId.DESCRIBE) return describeCommand(arguments)
     if (arguments.words != command.argv) return Refinement.Rejected(PublicCliInvocationFailure.INVALID_COMMAND)

@@ -115,7 +115,10 @@ private fun CallersListing<*>.listingGaps(): List<CompletenessGap> =
         is CallersListing.Incomplete -> gap.completenessGaps()
     }
 
-private fun SitesPageDocument<*>.completeness(evidenceComplete: Boolean, listing: List<CompletenessGap>): SitesCompleteness =
+private fun SitesPageDocument<*>.completeness(
+    evidenceComplete: Boolean,
+    listing: List<CompletenessGap>,
+): SitesCompleteness =
     SitesCompleteness.of(
         exhaustive = coverage.exhaustive,
         failures = evidenceSummary?.failureCount?.value,

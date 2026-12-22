@@ -64,9 +64,7 @@ internal fun PublicCliFlag.invalidValue() = rejected(PublicCliFlagProblem.INVALI
 
 internal fun PublicCliFlag.irrelevant() = rejected(PublicCliFlagProblem.IRRELEVANT_OPTION)
 
-internal fun PublicCliFlag.conflicts(
-    combination: PublicCliCombination
-): Refinement.Rejected<PublicCliArgumentFailure> =
+internal fun PublicCliFlag.conflicts(combination: PublicCliCombination): Refinement.Rejected<PublicCliArgumentFailure> =
     Refinement.Rejected(PublicCliArgumentFailure.Conflict(this, combination))
 
 /** An unknown option as a diagnostic may repeat it: a short lower-case flag name, never a value or a path. */
