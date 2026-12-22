@@ -45,7 +45,9 @@ class PublicAffectedRemovedTest {
             )
         val tool = ScriptedSites(*calls.toTypedArray())
         val diagnostics = ScriptedDiagnostics(*checks.toTypedArray())
-        val collected = AffectedCollector(git, tool, files(texts), diagnostics).collect(AffectedRequest("main", domain))
+        val collected =
+            AffectedCollector(git, tool, files(texts), diagnostics, AffectedReaders.ONE)
+                .collect(AffectedRequest("main", domain))
         git.assertConsumed()
         tool.assertConsumed()
         diagnostics.assertConsumed()
@@ -118,6 +120,34 @@ class PublicAffectedRemovedTest {
             )
 
         assertEquals(listOf("REMOVED_CHECK_LIMIT:old"), report.completeness.reasons)
+    }
+
+    @Test
+    fun `files past the check limit are left unchecked in removal order`() {
+        val names = listOf("one", "two", "three")
+        val threeRemoved =
+            "diff --git a/$file b/$file\n--- a/$file\n+++ b/$file\n@@ -1,3 +1 @@\n" +
+                names.joinToString("") { "-fun $it() = 1\n" } +
+                "+fun new() = 1\n"
+        // The first two names fill the limit exactly; the third shares one checked file and adds one.
+        val spelling =
+            names.take(2).associateWith { name -> (1..AFFECTED_REMOVED_FILES).map { "src/main/$name$it.kt" } }
+        val third = listOf("src/main/one1.kt", "src/main/three.kt")
+        val greps =
+            (spelling + ("three" to third)).map { (name, files) ->
+                spellingArguments(setOf(name)) to exited(files.joinToString("") { "$it\u0000" })
+            }
+        val report =
+            collect(
+                threeRemoved,
+                listOf(listed, usesOfNew) + names.map { searchAction(it) to AffectedReplyFixtures.listed(file) },
+                greps,
+                spelling.values.flatten().map { it to AffectedDiagnosticRead.Checked(emptyList()) },
+            )
+
+        assertEquals(AFFECTED_CHECKED_FILES, spelling.values.flatten().size)
+        assertEquals(listOf("REMOVED_CHECK_LIMIT:three"), report.completeness.reasons)
+        assertEquals(listOf(true, true, false), report.removed.map { it.completeness.proven() })
     }
 
     @Test

@@ -44,7 +44,8 @@ class PublicAffectedSupersTest {
         val tool = ScriptedSites(listingAction(file) to AffectedReplyFixtures.listed(file, save), *calls)
         val sources = mapOf(file to text, "src/main/Use.kt" to "use()\n")
         val collected =
-            AffectedCollector(git, tool, files(sources), ScriptedDiagnostics()).collect(AffectedRequest("main", null))
+            AffectedCollector(git, tool, files(sources), ScriptedDiagnostics(), AffectedReaders.ONE)
+                .collect(AffectedRequest("main", null))
         git.assertConsumed()
         tool.assertConsumed()
         return (collected as? Refinement.Refined)?.value ?: throw AssertionError("refused: $collected")

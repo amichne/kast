@@ -33,6 +33,9 @@ internal fun observeUnsettledStart(failure: WorkspaceRefreshEffectResult) {
         .info("kast_workspace_refresh_start_unsettled outcome=" + Json.encodeToString(failure))
 }
 
+internal fun WorkspaceRefreshEffectResult.refreshObservation(): String =
+    "kast_vfs_refresh policy=FORCED_RECONCILIATION outcome=$name"
+
 internal fun observeForcedRefresh(outcome: WorkspaceRefreshEffectResult) {
     Logger.getInstance(IntellijWorkspaceRefreshPort::class.java).info(outcome.refreshObservation())
 }

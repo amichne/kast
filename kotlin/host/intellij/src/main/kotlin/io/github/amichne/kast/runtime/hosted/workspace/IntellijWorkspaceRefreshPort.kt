@@ -13,6 +13,7 @@ import com.intellij.openapi.vfs.VfsUtil
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.vfs.newvfs.RefreshQueue
 import com.intellij.openapi.vfs.newvfs.VfsImplUtil
+import com.intellij.util.concurrency.AppExecutorUtil
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.WorkspaceRefreshEffect
 import io.github.amichne.kast.protocol.contract.WorkspaceRefreshFailure as PublicFailure
@@ -249,13 +250,25 @@ internal class IntellijWorkspaceRefreshPort(
         val sessions = refreshPlans.sessions(project, root, directory)
         sessions.forEach(::loadCoveredChildren)
         val rescan = watchFreshness.decide(watched, sessions)
-        val pending = java.util.concurrent.atomic.AtomicInteger(sessions.size)
-        val settled = Runnable { if (pending.decrementAndGet() == 0) rescan.scanned { completeFileRefresh(complete) } }
         boundary.mayHaveStarted()
+        AppExecutorUtil.getAppExecutorService().execute {
+            boundary.run(::startFailure, complete, ::observeUnsettledStart) {
+                refreshPlannedRoots(sessions, rescan)
+                rescan.scanned { completeFileRefresh(complete) }
+            }
+        }
+    }
+
+    /**
+     * Refreshes every planned root before it returns, off the EDT and outside a read action. No session has a finish
+     * callback: the platform runs that callback in a write action even when no file changed, and a write action
+     * restarts every read in flight. A session without one takes a write action only to deliver a change.
+     */
+    private fun refreshPlannedRoots(sessions: List<RefreshSessionRoots>, rescan: NativeWatchRescan) {
         // A full rescan cannot rely on the watcher: mark every planned root dirty, as the platform does without one.
         if (rescan.full) sessions.forEach { VfsUtil.markDirty(true, false, *it.roots.toTypedArray()) }
         val queue = RefreshQueue.getInstance()
-        for (session in sessions) queue.refresh(true, session.recursive, settled, *session.roots.toTypedArray())
+        for (session in sessions) queue.refresh(false, session.recursive, null, *session.roots.toTypedArray())
     }
 
     private fun completeFileRefresh(complete: (WorkspaceRefreshEffectResult) -> Unit) {
@@ -289,17 +302,7 @@ internal class IntellijWorkspaceRefreshPort(
                         val initialBoundary = WorkspaceRefreshStartBoundary()
                         initialBoundary.run(::startFailure, complete, ::observeUnsettledStart) {
                             when (val admitted = admission()) {
-                                is Refinement.Rejected ->
-                                    complete(
-                                        when (admitted.failure) {
-                                            PublicFailure.UNSAVED_DOCUMENTS ->
-                                                WorkspaceRefreshEffectResult.UNSAVED_DOCUMENTS
-                                            PublicFailure.DISPOSED -> WorkspaceRefreshEffectResult.DISPOSED
-                                            PublicFailure.MODEL_RELOAD_REQUIRED,
-                                            PublicFailure.NEWER_CHANGE -> WorkspaceRefreshEffectResult.BUSY
-                                            else -> WorkspaceRefreshEffectResult.UNLINKED_BUILD
-                                        }
-                                    )
+                                is Refinement.Rejected -> complete(admitted.failure.startResult())
                                 is Refinement.Refined -> importModel(link, complete)
                             }
                         }
@@ -374,9 +377,6 @@ internal class IntellijWorkspaceRefreshPort(
         }
     }
 }
-
-internal fun WorkspaceRefreshEffectResult.refreshObservation(): String =
-    "kast_vfs_refresh policy=FORCED_RECONCILIATION outcome=$name"
 
 /** One policy for initial linking and subsequent reload; never changes IDE preferences. */
 internal fun quietWorkspaceImport(

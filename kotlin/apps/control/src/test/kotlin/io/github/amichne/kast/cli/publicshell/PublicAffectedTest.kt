@@ -47,7 +47,8 @@ class PublicAffectedTest {
     ): AffectedReport {
         val git = git(diff, untracked)
         val tool = ScriptedSites(*calls)
-        val collected = AffectedCollector(git, tool, files(sources), ScriptedDiagnostics()).collect(request)
+        val collected =
+            AffectedCollector(git, tool, files(sources), ScriptedDiagnostics(), AffectedReaders.ONE).collect(request)
         git.assertConsumed()
         tool.assertConsumed()
         return when (collected) {
