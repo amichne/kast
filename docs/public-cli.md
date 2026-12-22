@@ -34,8 +34,6 @@ kast query --name OrderService --in services/orders --source-set main \
 ```
 
 Use `--workspace PATH` when the current directory differs from the target workspace.
-The CLI defaults to `--catalog complete`.
-An explicit `--catalog common` keeps its restrictions and rejects unsupported syntax before host work.
 
 Exact-name discovery can return several overloads.
 Examine the owner, signature, and location before you select an issued exact reference.

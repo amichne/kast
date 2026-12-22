@@ -4,7 +4,6 @@ import io.github.amichne.kast.cli.rpc.fixtureValue
 import io.github.amichne.kast.cli.rpc.recipeResult
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.QueryResultCursor
-import io.github.amichne.kast.protocol.registry.PublicToolCatalog
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -55,7 +54,6 @@ class PublicSitesCommandTest {
                     listOf("--accounted", "--list-callable-references", "--omit-line-text", "--workspace", "w")
             )
         val command = assertRefined(parsed) as PublicCliCommand.Sites
-        assertEquals(PublicToolCatalog.COMPLETE, command.catalog)
         assertEquals(PublicCliWorkspace.Selected("w"), command.workspace)
         assertEquals(
             SitesRequest(
@@ -69,7 +67,7 @@ class PublicSitesCommandTest {
         )
         val plain = assertRefined(parsePublicCliArguments(listOf("report", "sites", "--ref", "exact:v5:T")))
         assertEquals(
-            PublicCliCommand.Sites(PublicToolCatalog.COMPLETE, PublicCliWorkspace.Current, plainRequest),
+            PublicCliCommand.Sites(PublicCliWorkspace.Current, plainRequest),
             plain,
         )
     }

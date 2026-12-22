@@ -4,7 +4,6 @@ import io.github.amichne.kast.appserver.query.PublicToolContract
 import io.github.amichne.kast.cli.rpc.ToolRpcFailure
 import io.github.amichne.kast.cli.rpc.ToolRpcReply
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.protocol.registry.PublicToolCatalog
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -53,13 +52,11 @@ class PublicAffectedDiagnosticsTest {
             PublicToolContract.admit(
                 PublicToolIdentity.CHECK_DIAGNOSTICS,
                 flagJson.encodeToJsonElement(CliDiagnosticInput.serializer(), check).jsonObject,
-                PublicToolCatalog.COMMON,
             )
         val searched =
             PublicToolContract.admit(
                 PublicToolIdentity.QUERY_SYMBOLS,
                 flagJson.encodeToJsonElement(CliEnvelope.serializer(), search).jsonObject,
-                PublicToolCatalog.COMMON,
             )
 
         assertTrue(checked is Refinement.Refined, "$checked")

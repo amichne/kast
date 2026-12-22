@@ -134,7 +134,7 @@ private fun helpEntry(arguments: List<String>): PublicFrontendHelp? {
             arguments,
             InputStream.nullInputStream(),
             Path.of("/"),
-            session = { _, _ -> error("help reached a session") },
+            session = { _ -> error("help reached a session") },
         )
     check(prepared.content == PublicOutputContent.HELP && prepared.exit == PublicShellExit.COMPLETE)
     return PublicFrontendHelp(arguments, presentPublicOutput(prepared).text)

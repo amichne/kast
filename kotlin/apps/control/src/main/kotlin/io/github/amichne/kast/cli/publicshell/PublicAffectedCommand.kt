@@ -2,7 +2,6 @@ package io.github.amichne.kast.cli.publicshell
 
 import io.github.amichne.kast.cli.direct.KastDirectToolSession
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.protocol.registry.PublicToolCatalog
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -15,7 +14,6 @@ import java.util.concurrent.FutureTask
 /** `report affected --base REV [relation scope] [--accepted-completeness=partial]`. */
 internal fun affectedCommand(
     arguments: LexicalArguments,
-    catalog: PublicToolCatalog,
     workspace: PublicCliWorkspace,
 ): Refinement<PublicCliCommand, PublicCliArgumentFailure> {
     val base = arguments[PublicCliFlag.BASE] ?: return Refinement.Rejected(PublicCliArgumentFailure.MISSING_VALUE)
@@ -29,17 +27,17 @@ internal fun affectedCommand(
             is Refinement.Rejected -> return parsed
             is Refinement.Refined -> parsed.value
         }
-    return Refinement.Refined(PublicCliCommand.Affected(catalog, workspace, AffectedRequest(base, domain, accepted)))
+    return Refinement.Refined(PublicCliCommand.Affected(workspace, AffectedRequest(base, domain, accepted)))
 }
 
 /** Every query of one affected command runs in one invocation; git runs in the canonical workspace root. */
 internal fun prepareAffected(
     command: PublicCliCommand.Affected,
     directory: Path,
-    session: (Path, PublicToolCatalog) -> KastDirectToolSession?,
+    session: (Path) -> KastDirectToolSession?,
     git: (Path) -> AffectedGit,
 ): PublicPreparedOutput =
-    prepareComposite(command.catalog, command.workspace, directory, session) { installed, root ->
+    prepareComposite(command.workspace, directory, session) { installed, root ->
         val collector =
             AffectedCollector(
                 git(root),

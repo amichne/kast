@@ -18,11 +18,6 @@ code_sources:
   - path: kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolTraceContractTest.kt
   - path: packaging/internal/query/generate-public-query.py
   - path: kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryCompletionDocument.kt
-x-slopsentral-claims: |
-  claim common-catalog "The generator projects `COMMON` from canonical schema paths in `catalogs.COMMON`."
-    in kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/AGENTS.md#scope
-    pins symbol packaging/internal/query/generate-public-query.py::common_query_schema
-    pins key kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json#/catalogs/COMMON
 ---
 
 # Public query interface
@@ -31,14 +26,9 @@ x-slopsentral-claims: |
 
 Edit the authored tool schema for grammar changes. Check the [generator rules](../../../../../../../../../../../../packaging/internal/query/AGENTS.md) before changing a projection.
 
-The generator projects `COMMON` from canonical schema paths in `catalogs.COMMON`.
-
 ## Admission
 
-`PublicToolCatalog` selects `COMMON` or `COMPLETE` once per direct session.
-Admit with the selected catalog and preserve it in `AdmittedPublicTool`.
-Reject unsupported variants before native work.
-`COMPLETE` keeps the advanced grammar.
+One query grammar serves every caller. Reject unsupported variants before native work.
 
 Public query output budgets need at least `PUBLIC_QUERY_OUTPUT_MINIMUM_BYTES` bytes.
 Smaller requests return `OUTPUT_ALLOWANCE_REJECTED` with the supported allowance before native work.

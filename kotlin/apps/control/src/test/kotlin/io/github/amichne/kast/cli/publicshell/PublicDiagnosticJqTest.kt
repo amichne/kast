@@ -44,7 +44,7 @@ class PublicDiagnosticJqTest {
                 listOf("diagnostic", "check", "--path", ".", "--jq", "."),
                 ByteArrayInputStream(byteArrayOf()),
                 root,
-                session = { _, _ -> session },
+                session = { _ -> session },
                 invoke = { _, admitted ->
                     assertEquals(PublicToolIdentity.CHECK_DIAGNOSTICS, admitted.identity)
                     assertTrue(admitted.canonical is PublicToolCanonical.Diagnostics)

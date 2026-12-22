@@ -22,9 +22,7 @@ class PublicCliBudgetTest {
             (parsePublicCliArguments(listOf("query", "--name", "OrderService")) as Refinement.Refined).value
                 as PublicCliCommand.Query
         val input = (command.input as PublicCliInput.Lowered).arguments
-        val admitted =
-            (PublicToolContract.admit(PublicToolIdentity.QUERY_SYMBOLS, input, command.catalog) as Refinement.Refined)
-                .value
+        val admitted = (PublicToolContract.admit(PublicToolIdentity.QUERY_SYMBOLS, input) as Refinement.Refined).value
         val run = (admitted.canonical as PublicToolCanonical.Query).request as QueryRunRequest.Run
         val requested = run.requestedExecutionBudget() as RequestedExecutionBudget.RunnerControlled
         assertEquals(ExecutionAllowance.Default, requested.results)

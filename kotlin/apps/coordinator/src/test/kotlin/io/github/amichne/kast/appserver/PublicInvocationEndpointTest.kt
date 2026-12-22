@@ -7,7 +7,6 @@ import io.github.amichne.kast.distribution.managed.FilesystemCanonicalRootDiscov
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.ProtocolText
-import io.github.amichne.kast.protocol.registry.PublicToolCatalog
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalJsonDocument
 import io.ktor.client.HttpClient
@@ -225,7 +224,6 @@ class PublicInvocationEndpointTest {
                             PublicToolCheckDiagnostics.serializer(),
                             PublicToolCheckDiagnostics((ProtocolText.parse(".") as Refinement.Refined).value),
                         ),
-                        PublicToolCatalog.COMPLETE,
                     ) as Refinement.Refined)
                     .value
             val document = JsonPrimitive("host document")

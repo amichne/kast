@@ -34,7 +34,7 @@ class DaemonChangeProtocolTest {
             assertEquals(kind, operation.kind)
             assertEquals(identity, operation.identity.value)
         }
-        assertEquals(5, DaemonOperationProtocol.version)
+        assertEquals(6, DaemonOperationProtocol.version)
     }
 
     @Test

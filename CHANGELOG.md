@@ -23,6 +23,7 @@ The first stable 1.x release will freeze [public contract 24](docs/public/stabil
 
 - The MCP server and its tools, the Codex launcher and the persistent Codex App Server integration. Use the Kast plugin or export the skill for a CLI-capable agent.
 - The preview commands `kast query sites`, `kast query callers`, `kast query affected` and `kast query impact`. Use `kast uses`, `kast callers`, `kast affected` and `kast impact`.
+- The `--catalog` option. Every command accepts the complete query grammar.
 - TOON output and six obsolete [configuration keys](docs/public/migration.mdx#clean-up-settings). Use `--json` in scripts.
 
 [Earlier releases](https://github.com/amichne/kast/releases)

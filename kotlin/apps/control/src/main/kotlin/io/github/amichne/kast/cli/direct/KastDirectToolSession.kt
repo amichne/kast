@@ -16,7 +16,6 @@ import io.github.amichne.kast.distribution.managed.CanonicalRootDiscovery
 import io.github.amichne.kast.distribution.managed.FilesystemCanonicalRootDiscovery
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.registry.CanonicalAgentToolDefinitions
-import io.github.amichne.kast.protocol.registry.PublicToolCatalog
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import java.nio.file.Path
 
@@ -27,7 +26,6 @@ internal class KastDirectToolSession(
     val root: () -> CanonicalRootDiscovery,
     val invokePublic: (AdmittedPublicTool) -> CliExit,
     val admission: () -> InstalledToolAdmission = { InstalledToolAdmission.AVAILABLE },
-    val queryCatalog: PublicToolCatalog = PublicToolCatalog.COMPLETE,
     /** Null means the invocation cannot be made visible to lifecycle transitions, so it must not run. */
     val beginInvocation: (InvocationRecordKind) -> AutoCloseable? = { null },
     /** Canonical reads that have no public tool; the public CLI reaches them by command, never by tool name. */
@@ -38,20 +36,17 @@ internal class KastDirectToolSession(
     fun supports(identity: PublicToolIdentity): Boolean = identity in tools
 
     fun invokeAdmitted(request: AdmittedPublicTool): CliExit =
-        if (request.catalog != queryCatalog)
-            CliExit.PublicInputRejected(io.github.amichne.kast.appserver.query.PublicToolInputFailure.SchemaMismatch)
-        else if (admission() == InstalledToolAdmission.AVAILABLE) invokePublic(request)
+        if (admission() == InstalledToolAdmission.AVAILABLE) invokePublic(request)
         else boundaryExit(CliBoundaryExitStatus.RUNTIME, "installation-shutdown")
 
     companion object {
         fun installed(
             directory: Path,
             environment: Map<String, String>,
-            queryCatalog: PublicToolCatalog = PublicToolCatalog.COMMON,
         ): KastDirectToolSession? =
             when (val admitted = InstalledClientBinding.current(environment)) {
                 is Refinement.Rejected -> null
-                is Refinement.Refined -> installed(directory, admitted.value, queryCatalog)
+                is Refinement.Refined -> installed(directory, admitted.value)
             }
 
         /**
@@ -61,7 +56,6 @@ internal class KastDirectToolSession(
         fun installed(
             directory: Path,
             binding: InstalledClientBinding,
-            queryCatalog: PublicToolCatalog,
             read: DaemonOperationClient = CoordinatedToolClient(binding),
             witness: InvocationWitness = InvocationWitness.ProcessRecord,
         ): KastDirectToolSession? {
@@ -93,7 +87,6 @@ internal class KastDirectToolSession(
                 root = root,
                 admission = binding::observe,
                 invokePublic = invokePublic,
-                queryCatalog = queryCatalog,
                 beginInvocation = { kind -> witness.begin(binding, kind) },
                 invokeCanonical = { read -> executeCanonicalRead(read, directory, capabilities) },
             )

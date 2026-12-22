@@ -1,28 +1,40 @@
 package io.github.amichne.kast.cli
 
 import io.github.amichne.kast.appserver.query.PublicToolContract
+import io.github.amichne.kast.appserver.query.WorkspaceLifecycleToolInput
 import io.github.amichne.kast.protocol.registry.AgentToolDefinition
 import io.github.amichne.kast.protocol.registry.AgentToolInputBinding
 import io.github.amichne.kast.protocol.registry.CanonicalAgentToolDefinitions
 import io.github.amichne.kast.protocol.registry.HostedToolLoading
 import io.github.amichne.kast.protocol.registry.OperationExecutionBudget
-import io.github.amichne.kast.protocol.registry.PUBLIC_TOOL_CONTRACT_VERSION
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 
-internal const val MAXIMUM_PROTOCOL_TEXT_LENGTH = 1_048_576
-internal const val MAXIMUM_WORKSPACE_FILE_LENGTH = 4_096
-internal const val MAXIMUM_PROTOCOL_COUNT = 1_000
+/** The registered tools with the live input and output schemas that the projection tests examine. */
+internal fun hostedToolSchemas(): List<HostedToolSchemas> =
+    CanonicalAgentToolDefinitions.all.map(AgentToolDefinition::schemas)
 
-/** The canonical hosted contracts of the public tools. */
-internal fun installedHostedBootstrap(): InstalledHostedBootstrapDocument {
-    return InstalledHostedBootstrapDocument(
-        schemaVersion = PUBLIC_TOOL_CONTRACT_VERSION,
-        policy = CanonicalAgentToolDefinitions.policy.text,
-        tools = CanonicalAgentToolDefinitions.all.map(AgentToolDefinition::hostedDocument),
-    )
-}
+@Serializable
+internal data class HostedToolSchemas(
+    val operationId: String,
+    val name: String,
+    val description: String,
+    val deferLoading: Boolean,
+    val effect: String,
+    val approvalPolicy: String,
+    val executionBudget: HostedToolBudget,
+    val inputSchema: JsonElement,
+    val outputSchema: JsonElement,
+)
 
-private fun AgentToolDefinition.hostedDocument(): InstalledHostedToolDocument =
-    InstalledHostedToolDocument(
+@Serializable
+internal data class HostedToolBudget(
+    val readinessMillis: Long,
+    val operationMillis: Long,
+)
+
+private fun AgentToolDefinition.schemas(): HostedToolSchemas =
+    HostedToolSchemas(
         operationId = operation.id.value,
         name = name.value,
         description = description.value,
@@ -30,7 +42,7 @@ private fun AgentToolDefinition.hostedDocument(): InstalledHostedToolDocument =
         effect = operation.effect.name.lowercase(),
         approvalPolicy = approval.name.lowercase(),
         executionBudget =
-            InstalledServerExecutionBudgetDocument(
+            HostedToolBudget(
                 readinessMillis = OperationExecutionBudget.WORKSPACE_READINESS.value,
                 operationMillis = OperationExecutionBudget.forOperation(operation.operation).operation.value,
             ),
@@ -39,7 +51,7 @@ private fun AgentToolDefinition.hostedDocument(): InstalledHostedToolDocument =
                 is AgentToolInputBinding.Facade -> PublicToolContract.parameters(input.identity)
                 AgentToolInputBinding.Canonical ->
                     generatedHostedRequestSchema(
-                        io.github.amichne.kast.appserver.query.WorkspaceLifecycleToolInput.serializer(),
+                        WorkspaceLifecycleToolInput.serializer(),
                         operation.hostedVariants,
                     )
             },

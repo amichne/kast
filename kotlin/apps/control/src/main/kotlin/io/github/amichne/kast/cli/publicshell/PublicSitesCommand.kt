@@ -9,7 +9,6 @@ import io.github.amichne.kast.cli.rpc.ToolRpcReply
 import io.github.amichne.kast.cli.rpc.presentToolRpcExit
 import io.github.amichne.kast.distribution.managed.CanonicalRootDiscovery
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.protocol.registry.PublicToolCatalog
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import java.io.IOException
 import java.nio.file.Files
@@ -23,7 +22,6 @@ import kotlinx.serialization.json.jsonObject
  */
 internal fun sitesCommand(
     arguments: LexicalArguments,
-    catalog: PublicToolCatalog,
     workspace: PublicCliWorkspace,
 ): Refinement<PublicCliCommand, PublicCliArgumentFailure> {
     val reference = arguments[PublicCliFlag.REF] ?: return Refinement.Rejected(PublicCliArgumentFailure.MISSING_VALUE)
@@ -49,16 +47,16 @@ internal fun sitesCommand(
             lineText = if (arguments.has(PublicCliFlag.OMIT_LINE_TEXT)) SitesLineText.OMITTED else SitesLineText.LISTED,
             acceptedCompleteness = accepted,
         )
-    return Refinement.Refined(PublicCliCommand.Sites(catalog, workspace, request))
+    return Refinement.Refined(PublicCliCommand.Sites(workspace, request))
 }
 
 /** Every query of one sites command runs in one invocation, with the session, witness and admission of a query. */
 internal fun prepareSites(
     command: PublicCliCommand.Sites,
     directory: Path,
-    session: (Path, PublicToolCatalog) -> KastDirectToolSession?,
+    session: (Path) -> KastDirectToolSession?,
 ): PublicPreparedOutput =
-    prepareComposite(command.catalog, command.workspace, directory, session) { installed, root ->
+    prepareComposite(command.workspace, directory, session) { installed, root ->
         presentSites(SitesCollector(sessionSitesTool(installed), workspaceFiles(root)).collect(command.request))
     }
 
@@ -67,10 +65,9 @@ internal fun prepareSites(
  * admission of a single query. [run] receives the session and its canonical workspace root.
  */
 internal fun prepareComposite(
-    catalog: PublicToolCatalog,
     workspace: PublicCliWorkspace,
     directory: Path,
-    session: (Path, PublicToolCatalog) -> KastDirectToolSession?,
+    session: (Path) -> KastDirectToolSession?,
     run: (KastDirectToolSession, Path) -> PublicPreparedOutput,
 ): PublicPreparedOutput {
     val root =
@@ -82,7 +79,7 @@ internal fun prepareComposite(
         } catch (_: InvalidPathException) {
             return publicFailure(ToolRpcFailure.INVALID_ARGUMENTS)
         }
-    val installed = session(root, catalog) ?: return publicFailure(ToolRpcFailure.CATALOG_UNAVAILABLE)
+    val installed = session(root) ?: return publicFailure(ToolRpcFailure.CATALOG_UNAVAILABLE)
     return installed.beginInvocation(InvocationRecordKind.RPC)?.use { invokeComposite(installed, run) }
         ?: publicFailure(ToolRpcFailure.OBSERVATION_UNAVAILABLE)
 }
@@ -123,7 +120,7 @@ internal fun presentSites(outcome: SitesOutcome): PublicPreparedOutput =
 /** Each action is admitted as the lowered flags of the same command would be, then runs in the open invocation. */
 internal fun sessionSitesTool(session: KastDirectToolSession): SitesTool = SitesTool { action ->
     val arguments = flagJson.encodeToJsonElement(CliEnvelope.serializer(), CliEnvelope(action)).jsonObject
-    when (val admitted = PublicToolContract.admit(PublicToolIdentity.QUERY_SYMBOLS, arguments, session.queryCatalog)) {
+    when (val admitted = PublicToolContract.admit(PublicToolIdentity.QUERY_SYMBOLS, arguments)) {
         is Refinement.Rejected -> {
             val reply = ToolRpcReply.Rejected.publicInput(admitted.failure)
             SitesExchange(reply, preparePublicReply(reply))

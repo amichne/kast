@@ -4,7 +4,6 @@ import com.networknt.schema.InputFormat
 import com.networknt.schema.SchemaRegistry
 import com.networknt.schema.SpecificationVersion
 import io.github.amichne.kast.appserver.query.PublicToolContract
-import io.github.amichne.kast.protocol.registry.PublicToolCatalog
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import java.io.ByteArrayInputStream
 import java.io.InputStream
@@ -50,20 +49,8 @@ class PublicCliProcessTest {
     }
 
     @Test
-    fun `real plan output descriptor validates COMPLETE plans without installation`() {
-        assertPlanOutputDescriptor(PublicToolCatalog.COMPLETE)
-    }
-
-    @Test
-    fun `real plan output descriptor validates COMMON plans without installation`() {
-        assertPlanOutputDescriptor(PublicToolCatalog.COMMON)
-    }
-
-    private fun assertPlanOutputDescriptor(catalog: PublicToolCatalog) {
-        val (process, stdout, stderr) =
-            children.start(
-                listOf("describe", "query.plan", "--section", "output", "--catalog", catalog.name.lowercase())
-            )
+    fun `real plan output descriptor validates plans without installation`() {
+        val (process, stdout, stderr) = children.start(listOf("describe", "query.plan", "--section", "output"))
         val text =
             try {
                 assertTrue(process.waitFor(20, TimeUnit.SECONDS), "Plan metadata waited for stdin EOF")
@@ -75,12 +62,10 @@ class PublicCliProcessTest {
         assertTrue(text.startsWith("{\n  \""))
         assertTrue(text.endsWith("\n}\n"))
         val descriptor = Json.parseToJsonElement(text).jsonObject
-        assertEquals(catalog.name, descriptor.getValue("catalog").jsonPrimitive.content)
         val validator =
             SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12)
                 .getSchema(descriptor.getValue("content").toString())
-        val plan =
-            children.child(listOf("query", "plan", "--name", "OrderService", "--catalog", catalog.name.lowercase()))
+        val plan = children.child(listOf("query", "plan", "--name", "OrderService"))
         assertEquals(0, plan.first)
         assertTrue(validator.validate(plan.second, InputFormat.JSON).isEmpty())
         assertFalse(
@@ -106,7 +91,7 @@ class PublicCliProcessTest {
                     args,
                     forbiddenInput,
                     temporary,
-                    session = { _, _ -> error("Metadata host composition") },
+                    session = { _ -> error("Metadata host composition") },
                 )
             assertEquals(PublicShellExit.COMPLETE, result.exit, args.toString())
         }
@@ -133,7 +118,7 @@ class PublicCliProcessTest {
                     listOf("query", "--request", "-"),
                     ByteArrayInputStream(bytes),
                     temporary,
-                    session = { _, _ -> error("Rejected input reached host") },
+                    session = { _ -> error("Rejected input reached host") },
                 )
             assertEquals(PublicShellExit.INPUT, result.exit)
         }
@@ -142,7 +127,7 @@ class PublicCliProcessTest {
                 listOf("query", "--name", "OrderService", "--max-returned-bytes", "4095"),
                 ByteArrayInputStream(byteArrayOf()),
                 temporary,
-                session = { _, _ -> error("Rejected allowance reached host") },
+                session = { _ -> error("Rejected allowance reached host") },
             )
         assertEquals(PublicShellExit.INPUT, result.exit)
     }
@@ -154,7 +139,7 @@ class PublicCliProcessTest {
                 listOf("query", "--name", "OrderService", "--workspace", "invalid\u0000path"),
                 ByteArrayInputStream(byteArrayOf()),
                 temporary,
-                session = { _, _ -> error("Invalid workspace reached host") },
+                session = { _ -> error("Invalid workspace reached host") },
             )
         assertEquals(PublicShellExit.INPUT, result.exit)
     }

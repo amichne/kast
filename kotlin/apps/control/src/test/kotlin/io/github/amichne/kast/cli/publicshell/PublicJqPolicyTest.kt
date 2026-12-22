@@ -57,7 +57,7 @@ class PublicJqPolicyTest {
                 listOf("query", "--name", "Order", "--jq", ".["),
                 ByteArrayInputStream(byteArrayOf()),
                 temporary,
-                session = { _, _ -> error("workspace effects forbidden") },
+                session = { _ -> error("workspace effects forbidden") },
                 jqExecutor = executor,
             )
         assertEquals(PublicShellExit.INPUT, prepared.exit)
