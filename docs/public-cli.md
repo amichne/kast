@@ -131,12 +131,20 @@ It does not make a complete page unsuccessful.
 Row and evidence cursors advance independently.
 A selected row subset keeps its incomplete-input qualification.
 
+## Private reports
+
+The four reports below compose several reads for the bundled recipe.
+Only the private query entry admits them, as `kast --internal-entrypoint=query report NAME`.
+The public command rejects `kast report` and `kast query sites`. Discovery and help do not list the reports.
+Their arguments can change in any build. In a script, use the agent command that each section names.
+`kast describe COMMAND --section output` gives the JSON schema of that agent command.
+
 ## List reference sites
 
-Use `kast query sites` to answer one references question as a whole:
+`kast uses` and `kast find` read this [private report](#private-reports). It answers one references question as a whole:
 
 ```sh
-kast query sites --ref "$SYMBOL_REF" --relation-in core/src/main/kotlin --json
+kast --internal-entrypoint=query report sites --ref "$SYMBOL_REF" --relation-in core/src/main/kotlin --json
 ```
 
 The command retains its result, then reads each row and evidence page of that result.
@@ -156,10 +164,10 @@ A refusal is `{"type":"RECIPE_REJECTED","failure":TOKEN}`. It exits 5 when a sou
 
 ## List callers with their recovery
 
-Use `kast query callers` to answer one callers question as a whole:
+`kast callers` prints this [private report](#private-reports). It answers one callers question as a whole:
 
 ```sh
-kast query callers --ref "$ref" --relation-sources=production --json
+kast --internal-entrypoint=query report callers --ref "$ref" --relation-sources=production --json
 ```
 
 The command retains one `callers` query of `--ref` and reads each page of its occurrences.
@@ -186,10 +194,10 @@ A refusal is `{"type":"RECIPE_REJECTED","failure":TOKEN}`, with the exit status 
 
 ## List uses outside a diff
 
-Use `kast query affected` to list the uses that a diff leaves unedited:
+`kast affected` prints this [private report](#private-reports). It lists the uses that a diff leaves unedited:
 
 ```sh
-kast query affected --base origin/main --relation-in core/src/main/kotlin --json
+kast --internal-entrypoint=query report affected --base origin/main --relation-in core/src/main/kotlin --json
 ```
 
 The command reads the Git diff from the base commit to the working tree for Kotlin and Java files.
@@ -230,10 +238,10 @@ A refusal is `{"type":"RECIPE_REJECTED","failure":TOKEN}`, with the exit status 
 
 ## Follow the value of one call
 
-Use `kast query impact` to follow the value that one Kotlin call to a declaration produces:
+`kast impact` prints this [private report](#private-reports). It follows the value that one Kotlin call to a declaration produces:
 
 ```sh
-kast query impact --ref "$ref" --seed 1 --flow kotlin-forward-v1 --json
+kast --internal-entrypoint=query report impact --ref "$ref" --seed 1 --flow kotlin-forward-v1 --json
 ```
 
 The command reads every page of one retained `callers` query of `--ref`.
@@ -299,11 +307,11 @@ The refusal is a `COMPLETION_UNPROVEN` rejection with these parts:
 - The original coverage progress is `TerminalIncomplete` with the reason `COMPLETENESS_KNOWN_PARTIAL`.
 
 To read the confirmed rows, send the same request again with `accepted_completeness` set to `PARTIAL`.
-On the command line, add `--accepted-completeness=partial` to `kast query`, `kast query sites`, `kast query callers`,
-`kast query affected` or `kast query impact`:
+On the command line, add `--accepted-completeness=partial` to `kast query`, `kast find`, `kast uses`, `kast callers`,
+`kast affected` or `kast impact`:
 
 ```sh
-kast query sites --ref "$SYMBOL_REF" --accepted-completeness=partial --json
+kast uses --ref "$SYMBOL_REF" --accepted-completeness=partial --json
 ```
 
 The read then runs and keeps the confirmed rows of the answer.

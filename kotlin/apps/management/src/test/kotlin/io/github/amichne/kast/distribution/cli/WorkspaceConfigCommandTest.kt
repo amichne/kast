@@ -74,6 +74,31 @@ class WorkspaceConfigCommandTest {
     }
 
     @Test
+    fun `config show omits a default read limit, and explain still reads it`() {
+        val (workspace, overlay) = installedWorkspace("project")
+        fun config(vararg command: String): JsonObject {
+            val arguments = listOf("config", *command, "--workspace", workspace.toString(), "--json")
+            val (code, output) = managementChild(temporary, arguments)
+            assertEquals(0, code, output)
+            return Json.parseToJsonElement(output).jsonObject
+        }
+        fun JsonObject.keys() =
+            getValue("settings").jsonArray.map { it.jsonObject.getValue("key").jsonPrimitive.content }
+        val tuned = "KAST_READ_SEMANTIC_WORK"
+
+        val defaults = config("show").keys()
+        assertTrue(defaults.none { it.startsWith("KAST_READ_") }, defaults.toString())
+        assertTrue("KAST_WORKSPACE_DEPENDENCY_SHARING" in defaults, defaults.toString())
+        assertEquals(listOf(tuned), config("explain", tuned).keys())
+
+        // The installation scope owns read limits, so the workspace file cannot set one.
+        val installationFile = overlay.parent.parent.parent.resolve("environment")
+        Files.createDirectories(installationFile.parent)
+        Files.writeString(installationFile, "$tuned=2000000\n")
+        assertEquals(listOf(tuned), config("show").keys().filter { it.startsWith("KAST_READ_") })
+    }
+
+    @Test
     fun `workspace config reports its source and edits only the workspace overlay`() {
         val home = temporary.toRealPath()
         val installation = Files.createDirectories(home.resolve(".local/share/kast/installation"))

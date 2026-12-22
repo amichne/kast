@@ -3,7 +3,7 @@
 The fake replays only the expected calls in order; a run of entries marked unordered may arrive in any order,
 as concurrent calls do. An unexpected call, an extra call, or an unconsumed expectation fails the case. The recipe itself, its paging, parsing and refusals, run unchanged.
 
-A scripted `kast query sites` report replays its projection from sites-projections.expected.json, so a host without
+A scripted `report sites` report replays its projection from sites-projections.expected.json, so a host without
 jq still runs every case. Where jq is installed, the shipped program must produce each record. After a change to a
 projection or a report, run this file once with KAST_RECIPE_RECORD=1 and review the diff.
 """
@@ -102,7 +102,7 @@ if "fixture" in entry:
             sys.exit("%s expected %s, projected %s" % (name, stdout, actual))
         stdout = actual
 elif "report" in entry:
-    # A scripted `kast query sites` report. Its projection by the shipped program is recorded under a digest of
+    # A scripted `report sites` report. Its projection by the shipped program is recorded under a digest of
     # both; a host without jq replays the record, and with jq the program must still produce it.
     import hashlib
     program = argv[argv.index("--jq") + 1]
@@ -223,7 +223,7 @@ LIVE_BASIS = "Live basis: /workspace, Host b41c43b0-1f11-4ca9-9ec0-b6fc88cd31c4,
 
 
 def site(file: str, line: int, text: str, column: int | None = None, context: str = "CODE") -> dict:
-    """One listed site of a `kast query sites` report; Kast omits the column of a line it placed itself."""
+    """One listed site of a `report sites` report; Kast omits the column of a line it placed itself."""
     listed: dict = {"file": file, "line": line, "context": context}
     if column is not None:
         listed["column"] = column
@@ -231,14 +231,14 @@ def site(file: str, line: int, text: str, column: int | None = None, context: st
 
 
 def at(file: str, line: int, column: int | None = None) -> dict:
-    """One accounted position of a `kast query sites --accounted` report."""
+    """One accounted position of a `report sites --accounted` report."""
     return {"file": file, "line": line} if column is None else {"file": file, "line": line, "column": column}
 
 
 def sites_reply(ref: str, *flags: str, sites: tuple | list = (), accounted: list | None = None,
                 counts: tuple[int, int, int, int] = (0, 0, 0, 0), completeness: str = COMPLETENESS,
                 unordered: bool = False) -> dict:
-    """Script one `kast query sites` call. Kast pages, places and classifies the sites; this is its report.
+    """Script one `report sites` call. Kast pages, places and classifies the sites; this is its report.
 
     COUNTS are the documentation links, import lines, callable references and labels it counted, not listed.
     """
@@ -249,7 +249,7 @@ def sites_reply(ref: str, *flags: str, sites: tuple | list = (), accounted: list
               **dict(zip(("documentation_links", "import_lines", "callable_references", "labels"), counts))}
     if accounted is not None:
         report["accounted"] = accounted
-    entry = {"prefix": ["query", "sites", "--ref", ref, *flags], "report": report}
+    entry = {"prefix": ["--internal-entrypoint=query", "report", "sites", "--ref", ref, *flags], "report": report}
     if unordered:
         entry["unordered"] = True
     return entry
@@ -696,13 +696,13 @@ class CallSitesTest(KastRecipeCase):
 
     def test_a_refusal_from_kast_exits_as_a_recipe_refusal(self) -> None:
         refusal = '{"type":"RECIPE_REJECTED","failure":"LINE_UNAVAILABLE"}'
-        plan = [{"prefix": ["query", "sites", "--ref", "exact:v5:A", "--omit-line-text", "--list-callable-references", "--jq"], "stdout": refusal, "status": 6}]
+        plan = [{"prefix": ["--internal-entrypoint=query", "report", "sites", "--ref", "exact:v5:A", "--omit-line-text", "--list-callable-references", "--jq"], "stdout": refusal, "status": 6}]
         result, _ = self.run_recipe(plan, "uses", "--ref", "exact:v5:A")
         self.assertEqual((64, refusal), (result.returncode, result.stdout.strip()))
 
     def test_a_partial_answer_passes_unchanged_with_its_status(self) -> None:
         partial = {"type": "PARTIAL", "document": {"status": "PARTIAL", "items": []}}
-        plan = [{"prefix": ["query", "sites", "--ref", "exact:v5:A", "--omit-line-text", "--list-callable-references", "--jq"], "report": partial, "status": 10}]
+        plan = [{"prefix": ["--internal-entrypoint=query", "report", "sites", "--ref", "exact:v5:A", "--omit-line-text", "--list-callable-references", "--jq"], "report": partial, "status": 10}]
         result, _ = self.run_recipe(plan, "uses", "--ref", "exact:v5:A")
         self.assertEqual((10, partial), (result.returncode, json.loads(result.stdout)))
 
@@ -716,7 +716,7 @@ class CallSitesTest(KastRecipeCase):
     def test_a_refusal_before_the_read_passes_unchanged_and_names_the_request_that_accepts_a_partial_answer(
         self,
     ) -> None:
-        plan = [{"prefix": ["query", "sites", "--ref", "exact:v5:A", "--omit-line-text", "--list-callable-references",
+        plan = [{"prefix": ["--internal-entrypoint=query", "report", "sites", "--ref", "exact:v5:A", "--omit-line-text", "--list-callable-references",
                             "--jq"], "stdout": KNOWN_PARTIAL_REFUSAL, "status": 10}]
         result, _ = self.run_recipe(plan, "uses", "--ref", "exact:v5:A")
         self.assertEqual((10, json.loads(KNOWN_PARTIAL_REFUSAL)), (result.returncode, json.loads(result.stdout)))
@@ -754,7 +754,7 @@ class CallSitesTest(KastRecipeCase):
                                  (result.returncode, json.loads(result.stdout)["failure"]))
 
 
-# A complete-only references query that Kast knows to be partial before its read, as `kast query sites` passes it.
+# A complete-only references query that Kast knows to be partial before its read, as `report sites` passes it.
 KNOWN_PARTIAL_REFUSAL = json.dumps({
     "type": "REJECTED_DOCUMENT",
     "document": {
@@ -1824,7 +1824,7 @@ class FindTest(KastRecipeCase):
                 json.loads(result.stdout),
             )
         # A rejected use list marks its declaration and leaves the text lines of that use unresolved.
-        uses = {"prefix": ["query", "sites", "--ref", "exact:v5:A"], "stdout": kast_rejection, "status": 1}
+        uses = {"prefix": ["--internal-entrypoint=query", "report", "sites", "--ref", "exact:v5:A"], "stdout": kast_rejection, "status": 1}
         result, _ = self.run_recipe([self.declarations(VALUE_ROW), uses], "find", "value")
         self.assertEqual(10, result.returncode, result.stderr)
         document = json.loads(result.stdout)
@@ -1843,13 +1843,13 @@ class FindTest(KastRecipeCase):
         partial = '{"type":"PARTIAL","document":{"status":"PARTIAL"}}'
         for status, output in ((3, '{"type":"other"}'), (4, ""), (10, partial)):
             with self.subTest(status=status):
-                failed = {"prefix": ["query", "sites", "--ref", "exact:v5:A"], "stdout": output, "status": status}
+                failed = {"prefix": ["--internal-entrypoint=query", "report", "sites", "--ref", "exact:v5:A"], "stdout": output, "status": status}
                 result, _ = self.run_recipe([self.declarations(VALUE_ROW), failed], "find", "value")
                 self.assertEqual((status, output), (result.returncode, result.stdout.rstrip("\n")), result.stderr)
 
     def test_reference_failure_survives_a_successful_second_name(self) -> None:
         (self.directory / "a.kt").write_text("fun value() = 1\n")
-        failed = {"prefix": ["query", "sites", "--ref", "exact:v5:A"], "stdout": '{"type":"unavailable"}', "status": 4}
+        failed = {"prefix": ["--internal-entrypoint=query", "report", "sites", "--ref", "exact:v5:A"], "stdout": '{"type":"unavailable"}', "status": 4}
         other = {"prefix": ["query", "--name", "other", *FIND_FIELDS], "stdout": f'["null {RESULT}",{COMPLETENESS},[]]'}
         plan = [{**step, "unordered": True} for step in [self.declarations(VALUE_ROW), failed, other]]
         result, _ = self.run_recipe(plan, "find", "value", "other")
@@ -1997,18 +1997,18 @@ def partial(*gaps: str, reasons: list[str] | None = None) -> dict:
 
 
 def affected_report(**changes) -> dict:
-    """The report that the Kotlin tests expect `kast query affected` to encode, with the given fields replaced."""
+    """The report that the Kotlin tests expect `report affected` to encode, with the given fields replaced."""
     return {**json.loads((AFFECTED / "one-change.expected.json").read_text()), **changes}
 
 
 class AffectedTest(KastRecipeCase):
-    """The recipe passes the scope to `kast query affected` and prints its report or rejection unchanged."""
+    """The recipe passes the scope to `report affected` and prints its report or rejection unchanged."""
 
     maxDiff = None
 
     def test_the_report_of_kast_query_affected_passes_unchanged(self) -> None:
         report = affected_report()
-        plan = [{"prefix": ["query", "affected", "--base", "main", "--relation-in", "src", "--json"],
+        plan = [{"prefix": ["--internal-entrypoint=query", "report", "affected", "--base", "main", "--relation-in", "src", "--json"],
                  "stdout": json.dumps(report)}]
         result, _ = self.run_recipe(plan, "affected", "--base", "main", "--relation-in", "src")
         self.assertEqual((0, report), (result.returncode, json.loads(result.stdout)), result.stderr)
@@ -2019,7 +2019,7 @@ class AffectedTest(KastRecipeCase):
         unproven = json.dumps(affected_report(completeness=partial("NOT_EXHAUSTIVE", reasons=["UNTRACKED_SOURCES"])))
         for stdout, status, expected in ((refusal, 2, 64), (rejected, 10, 10), (unproven, 10, 10)):
             with self.subTest(stdout=stdout):
-                plan = [{"prefix": ["query", "affected", "--base", "main"], "stdout": stdout, "status": status}]
+                plan = [{"prefix": ["--internal-entrypoint=query", "report", "affected", "--base", "main"], "stdout": stdout, "status": status}]
                 result, _ = self.run_recipe(plan, "affected", "--base", "main")
                 self.assertEqual((expected, json.loads(stdout)), (result.returncode, json.loads(result.stdout)))
 
@@ -2040,7 +2040,7 @@ class AffectedTest(KastRecipeCase):
 
     def test_an_accepted_partial_answer_reaches_kast_query_affected_and_keeps_status_10(self) -> None:
         answer = json.dumps(affected_report(completeness=partial("PARTIAL_REPLY", reasons=["USES_INCOMPLETE:a:a.kt"])))
-        plan = [{"prefix": ["query", "affected", "--base", "main", "--accepted-completeness=partial", "--json"],
+        plan = [{"prefix": ["--internal-entrypoint=query", "report", "affected", "--base", "main", "--accepted-completeness=partial", "--json"],
                  "stdout": answer, "status": 10}]
         result, _ = self.run_recipe(plan, "affected", "--base", "main", "--accepted-completeness=partial")
         self.assertEqual((10, json.loads(answer)), (result.returncode, json.loads(result.stdout)), result.stderr)
@@ -2050,7 +2050,7 @@ class AffectedTest(KastRecipeCase):
 
     def test_the_text_reply_names_the_scripts_outside_every_source_root(self) -> None:
         report = affected_report(changed=[], scripts_outside_source_roots=["build.gradle.kts"])
-        plan = [{"prefix": ["query", "affected", "--base", "main"], "stdout": json.dumps(report)}]
+        plan = [{"prefix": ["--internal-entrypoint=query", "report", "affected", "--base", "main"], "stdout": json.dumps(report)}]
         result, _ = self.run_recipe(plan, "affected", "--base", "main", text=True)
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertIn("Kotlin scripts outside every source root, whose declarations no source file can use: "
@@ -2059,7 +2059,7 @@ class AffectedTest(KastRecipeCase):
     def test_the_text_reply_names_the_declaration_an_inherited_member_is_overridden_by(self) -> None:
         inherited = json.loads((AFFECTED / "override.expected.json").read_text())
         report = affected_report(changed=[*affected_report()["changed"], inherited])
-        plan = [{"prefix": ["query", "affected", "--base", "main"], "stdout": json.dumps(report)}]
+        plan = [{"prefix": ["--internal-entrypoint=query", "report", "affected", "--base", "main"], "stdout": json.dumps(report)}]
         result, _ = self.run_recipe(plan, "affected", "--base", "main", text=True)
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertIn(
@@ -2076,8 +2076,8 @@ class AffectedTest(KastRecipeCase):
                     "rejection": {"type": "REJECTED_DOCUMENT", "document": {"status": "REJECTED"}}}
         report = affected_report(completeness=partial("OMISSIONS", "PARTIAL_REPLY"), changed=[row, rejected], unmapped_lines=3,
                                  unmapped_ranges=["src/main/a.kt:5-6", "src/main/b.kt:2-2"])
-        # `kast query affected` exits 10 for a report it cannot prove complete; the text still renders the report.
-        plan = [{"prefix": ["query", "affected", "--base", "main"], "stdout": json.dumps(report), "status": 10}]
+        # `report affected` exits 10 for a report it cannot prove complete; the text still renders the report.
+        plan = [{"prefix": ["--internal-entrypoint=query", "report", "affected", "--base", "main"], "stdout": json.dumps(report), "status": 10}]
         result, _ = self.run_recipe(plan, "affected", "--base", "main", text=True)
         self.assertEqual(10, result.returncode, result.stderr)
         for line in (
@@ -2096,7 +2096,7 @@ class AffectedTest(KastRecipeCase):
         unproven = {**report["removed"][0], "name": "gone", "production": [],
                     "completeness": partial("NOT_EXHAUSTIVE", reasons=["REMOVED_STILL_DECLARED:gone"])}
         report["removed"].append(unproven)
-        plan = [{"prefix": ["query", "affected", "--base", "main"], "stdout": json.dumps(report)}]
+        plan = [{"prefix": ["--internal-entrypoint=query", "report", "affected", "--base", "main"], "stdout": json.dumps(report)}]
         result, _ = self.run_recipe(plan, "affected", "--base", "main", text=True)
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertIn(
@@ -2113,14 +2113,14 @@ IMPACT = ROOT / "kotlin/apps/control/src/test/resources/impact"
 
 
 def impact_report(name: str) -> str:
-    """A report that the Kotlin tests expect `kast query impact` to encode, as Kast prints it."""
+    """A report that the Kotlin tests expect `report impact` to encode, as Kast prints it."""
     return json.dumps(json.loads((IMPACT / f"{name}.expected.json").read_text()), separators=(",", ":"))
 
 
 class ImpactTest(KastRecipeCase):
-    """The recipe passes the seed, flow and scope to `kast query impact` and prints its report unchanged."""
+    """The recipe passes the seed, flow and scope to `report impact` and prints its report unchanged."""
 
-    COMMAND = ["query", "impact", "--ref", "exact:v5:A", "--seed", "1", "--flow", "kotlin-forward-v1"]
+    COMMAND = ["--internal-entrypoint=query", "report", "impact", "--ref", "exact:v5:A", "--seed", "1", "--flow", "kotlin-forward-v1"]
 
     def test_a_partial_report_passes_unchanged_and_keeps_its_semantic_status(self) -> None:
         report = impact_report("partial")
@@ -2176,7 +2176,7 @@ class ImpactTest(KastRecipeCase):
                 self.assertEqual((2, reason), (result.returncode, json.loads(result.stdout)["failure"]))
 
     def test_a_missing_seed_reports_why_kast_issued_none_for_each_invoking_row(self) -> None:
-        plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A", "--seed", "2"],
+        plan = [{"prefix": ["--internal-entrypoint=query", "report", "impact", "--ref", "exact:v5:A", "--seed", "2"],
                  "stdout": impact_report("unseeded"), "status": 2}]
         result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", "--seed", "2", text=True)
         self.assertEqual(64, result.returncode)
@@ -2326,7 +2326,7 @@ class TextReplyTest(KastRecipeCase):
             self.assertIn("  - src/main/Use.kt:2 binds demo.Store.save (subject) " + expected + "\n", result.stdout)
 
     def test_affected_lists_each_use_the_diff_leaves_and_asks_for_each_to_be_checked(self) -> None:
-        plan = [{"prefix": ["query", "affected", "--base", "main"], "stdout": json.dumps(affected_report())}]
+        plan = [{"prefix": ["--internal-entrypoint=query", "report", "affected", "--base", "main"], "stdout": json.dumps(affected_report())}]
         result, _ = self.run_recipe(plan, "affected", "--base", "main", text=True)
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual(
@@ -2345,7 +2345,7 @@ class TextReplyTest(KastRecipeCase):
         )
 
     def test_a_partial_impact_names_where_its_paths_stop(self) -> None:
-        plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("partial"),
+        plan = [{"prefix": ["--internal-entrypoint=query", "report", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("partial"),
                  "status": 10}]
         result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", text=True)
         self.assertEqual(10, result.returncode, result.stderr)
@@ -2363,7 +2363,7 @@ class TextReplyTest(KastRecipeCase):
         )
 
     def test_a_rejected_impact_completion_keeps_its_status_and_names_an_unplaced_site(self) -> None:
-        plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("unproven"),
+        plan = [{"prefix": ["--internal-entrypoint=query", "report", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("unproven"),
                  "status": 10}]
         result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", text=True)
         self.assertEqual(10, result.returncode, result.stderr)
@@ -2377,13 +2377,13 @@ class TextReplyTest(KastRecipeCase):
         )
 
     def test_a_traced_impact_counts_its_value_paths(self) -> None:
-        plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("traced")}]
+        plan = [{"prefix": ["--internal-entrypoint=query", "report", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("traced")}]
         result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", text=True)
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual(f"Impact complete: 0 value paths.\n{LIVE_BASIS}Result: {RESULT}\n", result.stdout)
 
     def test_each_value_path_prints_its_sites_edges_and_stop(self) -> None:
-        plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("traced-paths")}]
+        plan = [{"prefix": ["--internal-entrypoint=query", "report", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("traced-paths")}]
         result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", text=True)
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual(
@@ -2404,7 +2404,7 @@ class TextReplyTest(KastRecipeCase):
         first["steps"][0]["to"]["placement"] = {"type": "UNPLACED", "cause": "WORK_LIMIT_REACHED"}
         report["value_paths"] = [first]
         report["paths"] = 1
-        plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": json.dumps(report)}]
+        plan = [{"prefix": ["--internal-entrypoint=query", "report", "impact", "--ref", "exact:v5:A"], "stdout": json.dumps(report)}]
         result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", text=True)
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual(
@@ -2421,7 +2421,7 @@ class TextReplyTest(KastRecipeCase):
         report = json.loads(impact_report("traced-paths"))
         report["value_paths"] = report["value_paths"][1:]
         report["value_paths_left"] = 33
-        plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": json.dumps(report)}]
+        plan = [{"prefix": ["--internal-entrypoint=query", "report", "impact", "--ref", "exact:v5:A"], "stdout": json.dumps(report)}]
         result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", text=True)
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual(
@@ -2437,12 +2437,12 @@ class TextReplyTest(KastRecipeCase):
         # Offsets 0-9 are line 1 of this file. The Host's placement of the report stays the only line.
         (self.directory / "File.kt").write_text("val a = 1\nval b = produce()\nuse(b) + other(b)\n")
         report = impact_report("traced-paths").replace("/workspace/File.kt", "File.kt")
-        plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": report}]
+        plan = [{"prefix": ["--internal-entrypoint=query", "report", "impact", "--ref", "exact:v5:A"], "stdout": report}]
         result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A")
         self.assertEqual((0, json.loads(report)), (result.returncode, json.loads(result.stdout)), result.stderr)
 
     def test_path_prints_one_value_path_in_full(self) -> None:
-        plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("traced-paths")}]
+        plan = [{"prefix": ["--internal-entrypoint=query", "report", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("traced-paths")}]
         result, calls = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", "--path", "1", text=True)
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertNotIn("--path", calls[0]["argv"])
@@ -2459,7 +2459,7 @@ class TextReplyTest(KastRecipeCase):
         )
 
     def test_path_of_a_partial_impact_still_says_it_is_not_complete(self) -> None:
-        plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("partial"),
+        plan = [{"prefix": ["--internal-entrypoint=query", "report", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("partial"),
                  "status": 10}]
         result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", "--path", "1", text=True)
         self.assertEqual(10, result.returncode, result.stderr)
@@ -2479,7 +2479,7 @@ class TextReplyTest(KastRecipeCase):
         )
 
     def test_a_site_on_another_basis_prints_its_own_basis(self) -> None:
-        plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("partial-peer"),
+        plan = [{"prefix": ["--internal-entrypoint=query", "report", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("partial-peer"),
                  "status": 10}]
         result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", text=True)
         self.assertEqual(10, result.returncode, result.stderr)
@@ -2495,7 +2495,7 @@ class TextReplyTest(KastRecipeCase):
         )
 
     def test_findings_prints_where_the_paths_stop_without_the_paths(self) -> None:
-        plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("partial"),
+        plan = [{"prefix": ["--internal-entrypoint=query", "report", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("partial"),
                  "status": 10}]
         result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", "--findings", text=True)
         self.assertEqual(10, result.returncode, result.stderr)
@@ -2509,7 +2509,7 @@ class TextReplyTest(KastRecipeCase):
         )
 
     def test_findings_of_a_complete_impact_name_none(self) -> None:
-        plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("traced-paths")}]
+        plan = [{"prefix": ["--internal-entrypoint=query", "report", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("traced-paths")}]
         result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", "--findings", text=True)
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual(
@@ -2520,7 +2520,7 @@ class TextReplyTest(KastRecipeCase):
         )
 
     def test_a_path_past_the_printed_paths_is_refused(self) -> None:
-        plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("traced-paths")}]
+        plan = [{"prefix": ["--internal-entrypoint=query", "report", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("traced-paths")}]
         result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", "--path", "3", text=True)
         self.assertEqual(64, result.returncode, result.stderr)
         self.assertEqual("Refused: PATH_NOT_SHOWN.", result.stdout.splitlines()[0])
@@ -2528,7 +2528,7 @@ class TextReplyTest(KastRecipeCase):
         self.assertEqual((64, "PATH_NOT_SHOWN", 3, 2), (result.returncode, *(json.loads(result.stdout)[key] for key in ("failure", "path", "shown"))))
 
     def test_an_incomplete_seed_listing_is_stated_before_the_paths(self) -> None:
-        plan = [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("traced-unproven-listing")}]
+        plan = [{"prefix": ["--internal-entrypoint=query", "report", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("traced-unproven-listing")}]
         result, _ = self.run_recipe(plan, "impact", "--ref", "exact:v5:A", text=True)
         self.assertEqual(0, result.returncode, result.stderr)
         lines = result.stdout.splitlines()
@@ -2541,7 +2541,7 @@ class ImpactScopeTest(KastRecipeCase):
     """Kast applies the relation scope and declared effect sets to the callers query only; the recipe passes them unchanged."""
 
     def plan(self) -> list[dict]:
-        return [{"prefix": ["query", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("traced")}]
+        return [{"prefix": ["--internal-entrypoint=query", "report", "impact", "--ref", "exact:v5:A"], "stdout": impact_report("traced")}]
 
     def test_the_relation_scope_and_named_declared_effect_sets_reach_kast_unchanged(self) -> None:
         result, calls = self.run_recipe(
@@ -2549,7 +2549,7 @@ class ImpactScopeTest(KastRecipeCase):
             "--relation-in", "src/main", "--declared-effects=acme-steps,acme-mocking")
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual(
-            ["query", "impact", "--ref", "exact:v5:A", "--seed", "1", "--flow", "kotlin-forward-v1",
+            ["--internal-entrypoint=query", "report", "impact", "--ref", "exact:v5:A", "--seed", "1", "--flow", "kotlin-forward-v1",
              "--relation-sources=production", "--relation-in", "src/main", "--declared-effects=acme-steps,acme-mocking", "--json"],
             calls[0]["argv"])
 
@@ -2579,14 +2579,14 @@ CALLERS = ROOT / "kotlin/apps/control/src/test/resources/callers"
 
 
 def callers_report(name: str) -> str:
-    """A report that the Kotlin tests expect `kast query callers` to encode, as Kast prints it."""
+    """A report that the Kotlin tests expect `report callers` to encode, as Kast prints it."""
     return json.dumps(json.loads((CALLERS / f"{name}.expected.json").read_text()), separators=(",", ":"))
 
 
 class CallersTest(KastRecipeCase):
-    """The recipe passes the declaration, scope and declared effect sets to `kast query callers` and prints its report unchanged."""
+    """The recipe passes the declaration, scope and declared effect sets to `report callers` and prints its report unchanged."""
 
-    COMMAND = ["query", "callers", "--ref", "exact:v5:A"]
+    COMMAND = ["--internal-entrypoint=query", "report", "callers", "--ref", "exact:v5:A"]
 
     def test_the_scope_and_declared_effect_sets_reach_kast_and_a_complete_report_passes_unchanged(self) -> None:
         report = callers_report("complete")

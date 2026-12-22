@@ -5,7 +5,7 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.registry.PublicToolCatalog
 import java.nio.file.Path
 
-/** `kast query callers --ref REF [relation scope] [--declared-effects[=IDS]] [--accepted-completeness=partial]`. */
+/** `report callers --ref REF [relation scope] [--declared-effects[=IDS]] [--accepted-completeness=partial]`. */
 internal fun callersCommand(
     arguments: LexicalArguments,
     catalog: PublicToolCatalog,

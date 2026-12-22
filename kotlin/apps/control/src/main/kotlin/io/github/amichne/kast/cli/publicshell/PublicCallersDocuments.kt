@@ -106,7 +106,7 @@ internal sealed interface CallersSourceUses {
 }
 
 /**
- * The report of `kast query callers`. Its [completeness] is the one statement of whether every caller is listed, so the
+ * The report of `report callers`. Its [completeness] is the one statement of whether every caller is listed, so the
  * report carries no type tag: [encodeCallersReport] writes each case with its own serializer.
  */
 internal sealed interface CallersReport {

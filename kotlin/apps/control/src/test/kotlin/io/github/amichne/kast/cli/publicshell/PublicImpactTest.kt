@@ -263,7 +263,7 @@ class PublicImpactTest {
     }
 
     private fun parse(vararg flags: String) =
-        parsePublicCliArguments(listOf("query", "impact", "--ref", "exact:v5:A", *flags))
+        parsePublicCliArguments(listOf("report", "impact", "--ref", "exact:v5:A", *flags))
 
     @Test
     fun `the command reads its seed, flow, scope and sets, and defaults to the first seed and flow`() {
@@ -327,7 +327,7 @@ class PublicImpactTest {
         )
         assertEquals(
             Refinement.Rejected(PublicCliArgumentFailure.MISSING_VALUE),
-            parsePublicCliArguments(listOf("query", "impact")),
+            parsePublicCliArguments(listOf("report", "impact")),
         )
     }
 

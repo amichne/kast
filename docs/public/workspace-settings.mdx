@@ -23,6 +23,8 @@ kast config show --workspace .
 kast config explain KAST_HOST_MAX_HEAP_MIB --workspace .
 ```
 
+`show` omits each `KAST_READ_*` limit that has its default. These limits tune Kast itself, and `explain` still reads any of them.
+
 ## Apply a change
 
 A running Host keeps its settings. To change the heap to 8192 MiB, save the setting and stop the Host. The next query starts it with the new value. Run `kast config explain KAST_HOST_MAX_HEAP_MIB --workspace .` again to check it.

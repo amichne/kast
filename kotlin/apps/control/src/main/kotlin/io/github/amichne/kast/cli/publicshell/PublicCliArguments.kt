@@ -100,10 +100,6 @@ internal enum class PublicCliNamespace(val word: String, val commands: List<Publ
 internal enum class PublicCliCommandId(val argv: List<String>, val id: String) {
     @SerialName("query") QUERY(listOf("query"), "query"),
     @SerialName("query.plan") QUERY_PLAN(listOf("query", "plan"), "query.plan"),
-    @SerialName("query.sites") QUERY_SITES(listOf("query", "sites"), "query.sites"),
-    @SerialName("query.affected") QUERY_AFFECTED(listOf("query", "affected"), "query.affected"),
-    @SerialName("query.impact") QUERY_IMPACT(listOf("query", "impact"), "query.impact"),
-    @SerialName("query.callers") QUERY_CALLERS(listOf("query", "callers"), "query.callers"),
     @SerialName("result.read") RESULT_READ(listOf("result", "read"), "result.read"),
     @SerialName("result.resume") RESULT_RESUME(listOf("result", "resume"), "result.resume"),
     @SerialName("source.read") SOURCE_READ(listOf("source", "read"), "source.read"),
@@ -173,18 +169,22 @@ private fun projectCommand(arguments: LexicalArguments): Refinement<PublicCliCom
     }
 }
 
-private fun lowerCommand(arguments: LexicalArguments): Refinement<PublicCliCommand, PublicCliArgumentFailure> {
+private fun lowerCommand(arguments: LexicalArguments): Refinement<PublicCliCommand, PublicCliArgumentFailure> =
+    when (val report = PrivateReport.of(arguments.words)) {
+        null -> lowerPublicCommand(arguments)
+        else -> lowerReport(report, arguments)
+    }
+
+private fun lowerPublicCommand(arguments: LexicalArguments): Refinement<PublicCliCommand, PublicCliArgumentFailure> {
     val command = findCommand(arguments)
     if (command == null) return missingCommand(arguments)
     if (arguments.options.keys.any { !it.accepts(command) })
         return Refinement.Rejected(PublicCliArgumentFailure.IRRELEVANT_OPTION)
     if (arguments.has(PublicCliFlag.HELP)) return Refinement.Refined(PublicCliCommand.Help(command))
     val catalog =
-        when (arguments[PublicCliFlag.CATALOG]) {
-            null,
-            "complete" -> PublicToolCatalog.COMPLETE
-            "common" -> PublicToolCatalog.COMMON
-            else -> return Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
+        when (val selected = selectedCatalog(arguments)) {
+            is Refinement.Rejected -> return selected
+            is Refinement.Refined -> selected.value
         }
     if (command == PublicCliCommandId.DESCRIBE) return describeCommand(arguments, catalog)
     if (arguments.words != command.argv) return Refinement.Rejected(PublicCliArgumentFailure.INVALID_COMMAND)
@@ -195,6 +195,17 @@ private fun lowerCommand(arguments: LexicalArguments): Refinement<PublicCliComma
         return Refinement.Rejected(PublicCliArgumentFailure.DUPLICATE_OPTION)
     return executionCommand(command, arguments, catalog)
 }
+
+internal fun selectedCatalog(arguments: LexicalArguments): Refinement<PublicToolCatalog, PublicCliArgumentFailure> =
+    when (arguments[PublicCliFlag.CATALOG]) {
+        null,
+        "complete" -> Refinement.Refined(PublicToolCatalog.COMPLETE)
+        "common" -> Refinement.Refined(PublicToolCatalog.COMMON)
+        else -> Refinement.Rejected(PublicCliArgumentFailure.INVALID_VALUE)
+    }
+
+internal fun selectedWorkspace(arguments: LexicalArguments): PublicCliWorkspace =
+    arguments[PublicCliFlag.WORKSPACE]?.let(PublicCliWorkspace::Selected) ?: PublicCliWorkspace.Current
 
 private fun findCommand(arguments: LexicalArguments): PublicCliCommandId? =
     PublicCliCommandId.entries
@@ -217,14 +228,10 @@ private fun executionCommand(
     arguments: LexicalArguments,
     catalog: PublicToolCatalog,
 ): Refinement<PublicCliCommand, PublicCliArgumentFailure> {
-    val workspace = arguments[PublicCliFlag.WORKSPACE]?.let(PublicCliWorkspace::Selected) ?: PublicCliWorkspace.Current
+    val workspace = selectedWorkspace(arguments)
     if (command == PublicCliCommandId.DECLARED_EFFECTS_CHECK) {
         return Refinement.Refined(PublicCliCommand.DeclaredEffectsCheck(workspace))
     }
-    if (command == PublicCliCommandId.QUERY_SITES) return sitesCommand(arguments, catalog, workspace)
-    if (command == PublicCliCommandId.QUERY_AFFECTED) return affectedCommand(arguments, catalog, workspace)
-    if (command == PublicCliCommandId.QUERY_IMPACT) return impactCommand(arguments, catalog, workspace)
-    if (command == PublicCliCommandId.QUERY_CALLERS) return callersCommand(arguments, catalog, workspace)
     val input =
         when (val parsed = commandInput(command, arguments)) {
             is Refinement.Rejected -> return parsed
@@ -243,10 +250,6 @@ internal fun PublicCliCommandId.toolIdentity(): PublicToolIdentity =
         PublicCliCommandId.EDIT_REPLACE_BODY -> PublicToolIdentity.REPLACE_BODY
         PublicCliCommandId.QUERY,
         PublicCliCommandId.QUERY_PLAN,
-        PublicCliCommandId.QUERY_SITES,
-        PublicCliCommandId.QUERY_AFFECTED,
-        PublicCliCommandId.QUERY_IMPACT,
-        PublicCliCommandId.QUERY_CALLERS,
         PublicCliCommandId.RESULT_READ,
         PublicCliCommandId.RESULT_RESUME,
         PublicCliCommandId.SOURCE_READ,

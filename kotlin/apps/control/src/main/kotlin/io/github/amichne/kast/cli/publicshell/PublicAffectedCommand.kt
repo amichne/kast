@@ -12,7 +12,7 @@ import java.nio.file.Path
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.FutureTask
 
-/** `kast query affected --base REV [relation scope] [--accepted-completeness=partial]`. */
+/** `report affected --base REV [relation scope] [--accepted-completeness=partial]`. */
 internal fun affectedCommand(
     arguments: LexicalArguments,
     catalog: PublicToolCatalog,
