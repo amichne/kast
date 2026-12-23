@@ -112,6 +112,29 @@ class Artifacts:
     total_count: int
 
 
+type TransferStep = bytes | product.TransferFailure
+
+
+class ScriptedTransfers:
+    """Writes each scripted body as the real source does; a short body raises no error."""
+
+    def __init__(self, steps: tuple[TransferStep, ...]) -> None:
+        self.steps = steps
+
+    def read(self, url: str, limit: int) -> bytes | product.TransferRejection:
+        raise AssertionError(f"unexpected read: {url} {limit}")
+
+    def download(
+        self, url: str, destination: Path, limit: int
+    ) -> product.DownloadedFile | product.TransferRejection:
+        step, self.steps = self.steps[0], self.steps[1:]
+        if isinstance(step, product.TransferFailure):
+            return step
+        with destination.open("xb") as output:
+            _ = output.write(step)
+        return product.DownloadedFile(destination, hashlib.sha256(step).hexdigest(), len(step))
+
+
 def fixture(
     directory: Path, bundle_manifest: str = "setup-kast/manifest.json"
 ) -> product.ProductRecord:
@@ -987,7 +1010,7 @@ class ProductCandidateTest(unittest.TestCase):
             script = Script(
                 *discovery(draft),
                 *inspection(draft),
-                tag_target(draft.tag_name),
+                tag_target(draft.tag_name, published=True),
                 Step("PATCH", f"releases/{draft.id}", response(published)),
                 *inspection(published),
                 tag_target(draft.tag_name, published=True),
@@ -1000,6 +1023,85 @@ class ProductCandidateTest(unittest.TestCase):
             self.assertEqual(
                 [{"name": name, "body": body, "make_latest": "true", "draft": False}], patches
             )
+
+    def test_stable_release_never_creates_its_own_tag(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary) / "candidate"
+            record = fixture(directory)
+            accepted_fixture(directory, record)
+            prepared = publisher.prepare_stable(
+                directory, "1.2.3", product.file_digest(directory / "build-record.json"), NOTES
+            )
+            assert isinstance(prepared, publisher.PreparedPublication)
+            assets = tuple(
+                RemoteAsset(asset.source.name, f"sha256:{asset.sha256}", asset.bytes)
+                for asset in prepared.assets
+            )
+            draft = Release("v1.2.3", "a" * 40, assets, draft=True, prerelease=False)
+            for steps in (
+                (*discovery(), tag_target("v1.2.3")),
+                (*discovery(draft), *inspection(draft), tag_target("v1.2.3")),
+            ):
+                with self.subTest(steps=len(steps)):
+                    script = Script(*steps)
+                    remote = publisher.RemotePublisher("amichne/kast", prepared.build, script.run)
+                    self.assertEqual(catalog.Failure.RELEASE_TAG_ABSENT, remote.release(prepared))
+                    script.consumed()
+
+    def test_stable_release_uses_the_tag_that_a_maintainer_pushed(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary) / "candidate"
+            record = fixture(directory)
+            accepted_fixture(directory, record)
+            prepared = publisher.prepare_stable(
+                directory, "1.2.3", product.file_digest(directory / "build-record.json"), NOTES
+            )
+            assert isinstance(prepared, publisher.PreparedPublication)
+            assets = tuple(
+                RemoteAsset(asset.source.name, f"sha256:{asset.sha256}", asset.bytes)
+                for asset in prepared.assets
+            )
+            complete = Release("v1.2.3", "a" * 40, assets, draft=True, prerelease=False)
+            published = replace(complete, draft=False)
+            tag = tag_target("v1.2.3", published=True)
+            script = Script(
+                *discovery(),
+                tag,
+                Step("POST", "releases", response(complete, 201)),
+                *inspection(complete),
+                tag,
+                Step("PATCH", f"releases/{complete.id}", response(published)),
+                *inspection(published),
+                tag,
+            )
+            remote = publisher.RemotePublisher("amichne/kast", prepared.build, script.run)
+            self.assertIsInstance(remote.release(prepared), publisher.PublishedRelease)
+            script.consumed()
+
+    def test_asset_fetch_retries_bytes_that_differ_from_the_record(self) -> None:
+        body = b"recorded archive"
+        asset = product.ProductAsset("asset.zip", hashlib.sha256(body).hexdigest(), len(body))
+        rejection = product.TransferFailure.UNAVAILABLE
+        mismatch = candidate.candidate.Failure.PAYLOAD_MISMATCH
+        failed = candidate.candidate.Failure.DOWNLOAD_FAILED
+        cases: tuple[tuple[tuple[TransferStep, ...], object], ...] = (
+            ((body,), body),
+            ((body[:4], rejection, body), body),
+            ((body[:4], body[:4], body[:4]), mismatch),
+            ((body[:4], body[:4], rejection), failed),
+        )
+        for steps, expected in cases:
+            with self.subTest(steps=steps), tempfile.TemporaryDirectory() as temporary:
+                destination = Path(temporary) / asset.name
+                source = ScriptedTransfers(steps)
+                result = candidate.fetch_asset("https://e.test/a", destination, asset, source)
+                self.assertEqual((), source.steps)
+                self.assertEqual(
+                    expected,
+                    destination.read_bytes()
+                    if isinstance(result, product.DownloadedFile)
+                    else result,
+                )
 
     def test_catalog_preserves_complete_targets(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

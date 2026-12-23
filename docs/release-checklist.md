@@ -11,18 +11,23 @@ A public version is a name for preview bytes that CI already built and qualified
 1. Each successful main CI run can publish a preview build `0.0.N`. `N` is the CI run number.
    The build gets the immutable pre-release `developer-v0.0.N` and its `build-record.json`.
    The catalog on the `developer-latest` branch points the preview channel at it.
-2. A maintainer dispatches [`release.yml`](../.github/workflows/release.yml) from `main` with three inputs:
+2. A maintainer pushes the tag `v<public_version>` on the build revision of the preview. The tag selects the tested source.
+   The token of a workflow cannot create this tag when the workflow files on `main` differ from the ones in the build.
+   With the tag in place, `main` can change between the preview and the promotion.
+3. A maintainer dispatches [`release.yml`](../.github/workflows/release.yml) from `main` with three inputs:
    `source_tag` (`developer-v0.0.N`), `record_sha256` (the SHA-256 of that `build-record.json`) and
    `public_version` (for example `1.0.0`).
-3. The job runs `mise run release:stable`. That task runs
+4. The job runs `mise run release:stable`. That task runs
    `publish_developer.py stable` in [`.github/scripts/release`](../.github/scripts/release/publish_developer.py).
    - It reads the release notes from `docs/releases/<public_version>.md` on `main`, before any download.
      An absent, empty, unreadable or too large file stops the promotion.
    - It downloads the preview release and admits it against the record digest. The preview must be published.
+     Each archive must match its recorded size and SHA-256. The job starts an incomplete download again, three times at most.
    - `prepare_stable` writes `release-mapping.json` (`publicVersion` and `buildRecordSha256`). It opens no archive for writing.
-   - It creates the release `v<public_version>` on the build revision with the same archives and the mapping.
+   - It needs the tag `v<public_version>` on the build revision, and stops with `RELEASE_TAG_ABSENT` without it.
+   - It creates the release for that tag with the same archives and the mapping.
      The release body is the notes, then one line of byte provenance. The release becomes the latest release.
-4. The `marketplace` job publishes the agent marketplace for the same public version.
+5. The `marketplace` job publishes the agent marketplace for the same public version.
 
 A new dispatch for a version that has no `docs/releases/<public_version>.md` on `main` fails with `RELEASE_NOTES_ABSENT`.
 This includes a retry of a version that was promoted before the gate, such as `0.55.2`.
@@ -50,9 +55,6 @@ All contract changes for 1.0.0 are on `main` in one preview build:
 - [ ] Select the candidate: one preview tag `developer-v0.0.N` and the SHA-256 of its `build-record.json`.
       Every later gate uses these exact bytes. A new commit that changes the product makes a new candidate and starts the gates again.
       A commit that changes only documentation, such as the claims of gate 2 or the notes of gate 4, keeps the candidate.
-- [ ] Do not change `.github/workflows/` on `main` between the candidate and the promotion. GitHub does not let the
-      token of a workflow create a release on a revision whose workflow files differ from the ones on `main`.
-      Compare them with `git diff <candidate revision> origin/main -- .github/workflows`.
 
 ### 2. Compiler oracle on the candidate
 
@@ -70,13 +72,14 @@ Depends on gate 1. The CI upgrade part starts from the baseline in
 [`config/ci/acceptance-baseline.json`](../config/ci/acceptance-baseline.json). That baseline is a main CI build
 (`eb052f6`), not stable `0.55.2` (`5640beb`, build `0.0.5106`). So CI does not prove this gate. Do it by hand.
 
-The script `stable_upgrade_check.py` does these steps in a disposable home. It needs Claude Code on `PATH`.
-On the Mac, run both routes. On Linux, run the `installed` route:
+For the Mac, dispatch the **Homebrew installation** workflow with the candidate revision:
 
 ```shell
-python3 packaging/internal/verification/stable_upgrade_check.py --candidate <40-hex build revision> --route installed
-python3 packaging/internal/verification/stable_upgrade_check.py --candidate <40-hex build revision> --route homebrew
+gh workflow run homebrew.yml --ref main -f candidate=<40-hex candidate build revision>
 ```
+
+It does the Mac steps below in two disposable homes. On Linux, do the same steps with
+`mise run homebrew:upgrade-check --candidate <revision> --route installed`.
 
 On a clean macOS ARM64 host and a clean Linux x86-64 host:
 
@@ -104,6 +107,7 @@ Depends on gates 1 to 3. See [#1795](https://github.com/amichne/kast/issues/1795
 
 Depends on gates 1 to 4.
 
+- [ ] Push the tag: `git push origin <40-hex candidate build revision>:refs/tags/v1.0.0`.
 - [ ] Dispatch `release.yml` from `main` with the candidate `source_tag`, `record_sha256` and `public_version` `1.0.0`.
 - [ ] On Linux, `install.sh` with no selector installs `1.0.0`. `install.sh --version 1.0.0` installs the same build record.
 - [ ] If `control-go/` changed after the last bootstrap release, publish a new one and pin it. See [Bootstrap release](development.md#bootstrap-release).
