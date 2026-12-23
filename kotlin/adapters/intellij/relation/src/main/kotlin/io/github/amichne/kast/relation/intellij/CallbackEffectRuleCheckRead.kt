@@ -11,6 +11,7 @@ import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VfsUtilCore
 import com.intellij.psi.PsiManager
 import com.intellij.psi.PsiMethod
+import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.DeclaredEffectsCheckRuleNotAppliedReasonDocument
 import io.github.amichne.kast.protocol.contract.InPlaceProofKind
@@ -48,6 +49,7 @@ class CallbackEffectRuleCheckRead(
     val authority: SemanticReadAuthority,
     val model: WorkspaceSearchScopeModel,
     val budget: RelationBudget,
+    val limits: ReadLimits,
     val observation: IntellijReadObservation = IntellijReadObservation.None,
 )
 
@@ -318,7 +320,13 @@ private fun CallbackEffectRuleCheckRead.scanContext(
 ): Refinement<Pair<IntellijCallbackFlowContext, RelationEndpoint>, DeclaredEffectsCheckRuleNotAppliedReasonDocument> {
     val ungrounded = Refinement.Rejected(DeclaredEffectsCheckRuleNotAppliedReasonDocument.TARGET_UNGROUNDED)
     val projection =
-        IntellijK2RelationProjection(project, authority.workspaceRoot, observation, budget.resources.workAllowance)
+        IntellijK2RelationProjection(
+            project,
+            authority.workspaceRoot,
+            limits,
+            observation,
+            budget.resources.workAllowance,
+        )
     val grounded =
         when (val projected = projection.project(function)) {
             is IntellijRelationDeclarationProjection.Projected -> projected.evidence

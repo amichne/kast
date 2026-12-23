@@ -63,7 +63,7 @@ class NativeIterationReferenceTest : NativeDependencyCallbackFixture() {
         val plan = PsiTreeUtil.collectElementsOfType(file, KtNamedFunction::class.java).single { it.name == "plan" }
         val reference = checkNotNull(PsiTreeUtil.findChildOfType(plan, KtCallableReferenceExpression::class.java))
         val observation = IntellijReadObservation.None
-        val projection = IntellijK2RelationProjection(project, fixture.request.subject.lease.workspaceRoot, observation)
+        val projection = defaultLimitProjection(project, fixture.request.subject.lease.workspaceRoot, observation)
         val lexical = (projection.project(plan) as IntellijRelationDeclarationProjection.Projected).evidence
         val collector = IntellijRelationCollector(fixture.request, observation = observation)
         val context =

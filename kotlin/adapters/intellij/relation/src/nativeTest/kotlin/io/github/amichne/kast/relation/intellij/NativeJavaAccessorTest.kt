@@ -217,7 +217,7 @@ class NativeJavaAccessorTest : NativeConventionFixture() {
         val fixture = accessorFixture()
         val selected =
             ApplicationManager.getApplication().runReadAction<Pair<List<ConventionCallRole>, ConventionCallTarget>> {
-                val projection = IntellijK2RelationProjection(project, fixture.request.subject.lease.workspaceRoot)
+                val projection = defaultLimitProjection(project, fixture.request.subject.lease.workspaceRoot)
                 val file = checkNotNull(psiManager.findFile(fixture.callerFile))
                 val site =
                     PsiTreeUtil.findElementOfClassAtOffset(

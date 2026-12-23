@@ -3,7 +3,6 @@ package io.github.amichne.kast.runtime.hosted
 import com.intellij.openapi.application.readAction
 import com.intellij.openapi.project.DumbService
 import com.intellij.openapi.project.Project
-import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.workspace.contract.ProjectReadEpochObservationFailure
 import io.github.amichne.kast.workspace.contract.VfsPassiveReadAdmissionFailure
@@ -24,7 +23,7 @@ internal enum class IndexingWait {
 internal suspend fun <Value> retryPresemanticIndexing(
     read: suspend () -> HostedSemanticReadResult<Value>,
     wait: suspend () -> IndexingWait,
-    deadline: HostedReadDeadline = HostedReadDeadline(ReadLimits.Default, System::nanoTime),
+    deadline: HostedReadDeadline,
 ): HostedSemanticReadResult<Value> {
     val first = read()
     if (first !is HostedSemanticReadResult.Rejected || !first.isPresemanticIndexing()) return first

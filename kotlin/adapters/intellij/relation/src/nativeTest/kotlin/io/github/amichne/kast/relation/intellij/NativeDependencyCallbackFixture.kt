@@ -58,7 +58,7 @@ abstract class NativeDependencyCallbackFixture : NativeReferenceFixtureTest() {
                 it.name == ownerName
             }
         val literal = checkNotNull(PsiTreeUtil.findChildOfType(caller, KtLambdaExpression::class.java)).functionLiteral
-        val projection = IntellijK2RelationProjection(project, fixture.request.subject.lease.workspaceRoot, observation)
+        val projection = defaultLimitProjection(project, fixture.request.subject.lease.workspaceRoot, observation)
         val owner = (projection.project(caller) as IntellijRelationDeclarationProjection.Projected).evidence
         val collector = IntellijRelationCollector(fixture.request, observation = observation)
         val result =

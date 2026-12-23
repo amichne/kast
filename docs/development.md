@@ -454,7 +454,7 @@ storage only when their authority, scope, constraints and compiler evidence all
 match; independent paths, invocations and observations remain distinct.
 
 If a larger investigation reaches checkpoint capacity, inspect its typed stop and
-qualified findings. A managed Host uses the [default limits](hosted-read-configuration.md#where-a-limit-applies).
+qualified findings. To change a capacity for a managed Host, see [where a limit applies](hosted-read-configuration.md#where-a-limit-applies).
 A checkpoint limit must fit the total continuation retention grant. Increasing a result-page grant does not enlarge it.
 
 ## Run cheap checks before building

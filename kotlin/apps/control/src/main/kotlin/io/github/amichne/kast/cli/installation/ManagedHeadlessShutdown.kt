@@ -6,6 +6,7 @@ import io.github.amichne.kast.distribution.cli.ContainerProfileRoot
 import io.github.amichne.kast.distribution.contract.InstallationLayout
 import io.github.amichne.kast.distribution.managed.ManagedHeadlessInstallation
 import io.github.amichne.kast.distribution.managed.SelectedIdeLaunch
+import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.platform.process.ManagedHostControl
 import io.github.amichne.kast.protocol.contract.IdeHostRuntimeIdentity
@@ -125,6 +126,7 @@ private fun shutdownClient(runtime: ManagedHeadlessInstallation, state: Path, ho
                 state,
                 io.github.amichne.kast.distribution.contract.configuration.HostIdleShutdown.Disabled,
                 io.github.amichne.kast.distribution.contract.configuration.HostHeapPolicy.Inherit,
+                ReadLimits.Default,
             ),
     )
 

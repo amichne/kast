@@ -55,7 +55,7 @@ class NativeReviewedNormalReturnBudgetTest : NativeReviewedValueFixture() {
                             observation = observation,
                         ) as IntellijRelationScopeCompilation.Compiled)
                     .scope
-            val projection = IntellijK2RelationProjection(project, fixture.lease.workspaceRoot, observation)
+            val projection = defaultLimitProjection(project, fixture.lease.workspaceRoot, observation)
             val host = projection.subject(scope, source.enclosing) as IntellijRelationSubjectLookup.Found
             val retained =
                 NativeValueFlowTransfers(

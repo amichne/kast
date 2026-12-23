@@ -111,7 +111,7 @@ class NativeNestedCallbackCompositionTest : NativeReferenceFixtureTest() {
                     PsiTreeUtil.findChildrenOfType(file, KtProperty::class.java).single { it.name == "outer" }
                 assertTrue(property.isLocal)
                 val projected =
-                    IntellijK2RelationProjection(project, fixture.request.subject.lease.workspaceRoot, proofObservation)
+                    defaultLimitProjection(project, fixture.request.subject.lease.workspaceRoot, proofObservation)
                         .project(property)
                 assertTrue(
                     "Expected LocalProperty, received $projected; ${proofObservation.counters}",
@@ -139,7 +139,7 @@ class NativeNestedCallbackCompositionTest : NativeReferenceFixtureTest() {
                     PsiTreeUtil.findChildrenOfType(file, KtProperty::class.java).single { it.name == "outer" }
                 val owner = checkNotNull(PsiTreeUtil.getParentOfType(property, KtFunctionLiteral::class.java))
                 val projected =
-                    IntellijK2RelationProjection(project, fixture.request.subject.lease.workspaceRoot, proofObservation)
+                    defaultLimitProjection(project, fixture.request.subject.lease.workspaceRoot, proofObservation)
                         .project(owner)
                 assertEquals(IntellijRelationDeclarationProjection.Unsupported, projected)
                 assertEquals(

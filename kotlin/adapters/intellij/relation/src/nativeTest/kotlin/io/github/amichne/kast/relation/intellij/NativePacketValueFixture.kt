@@ -415,7 +415,7 @@ internal constructor(
     }
 
     private fun selector(declaration: PsiNamedElement): SymbolSelector {
-        val result = IntellijK2RelationProjection(project, lease.workspaceRoot).project(declaration)
+        val result = defaultLimitProjection(project, lease.workspaceRoot).project(declaration)
         check(result is IntellijRelationDeclarationProjection.Projected) {
             "Declaration projection failed for ${declaration.javaClass.simpleName}:${declaration.name}: $result"
         }

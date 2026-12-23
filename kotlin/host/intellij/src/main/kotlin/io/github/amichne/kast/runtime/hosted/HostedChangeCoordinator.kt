@@ -3,6 +3,7 @@ package io.github.amichne.kast.runtime.hosted
 import com.intellij.openapi.project.Project
 import io.github.amichne.kast.change.contract.ChangePlanIdentity
 import io.github.amichne.kast.change.contract.LiveChangePlan
+import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.wire.CanonicalOperationWireBindings
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
@@ -14,10 +15,10 @@ import kotlinx.coroutines.sync.withLock
 internal class HostedChangeCoordinator(private val project: Project, private val query: HostedQueryService) {
     private val mutations = Mutex()
 
-    suspend fun apply(request: HostedRequest.ApplyChange): HostedResponse =
-        withHostedMutationPermit(mutations) { applyLocked(request) }
+    suspend fun apply(request: HostedRequest.ApplyChange, limits: ReadLimits): HostedResponse =
+        withHostedMutationPermit(mutations) { applyLocked(request, limits) }
 
-    private suspend fun applyLocked(request: HostedRequest.ApplyChange): HostedResponse {
+    private suspend fun applyLocked(request: HostedRequest.ApplyChange, limits: ReadLimits): HostedResponse {
         val context =
             when (val loaded = loadRequest(request.root, request.request.planIdentity.value)) {
                 is Refinement.Refined -> loaded.value
@@ -29,11 +30,12 @@ internal class HostedChangeCoordinator(private val project: Project, private val
                 query = query,
                 resources = context.resources,
                 plan = context.plan,
+                limits = limits,
             )
-        return HostedResponse.Canonical.encode(CanonicalOperationWireBindings.changeApply, result)
+        return HostedResponse.Canonical.encode(CanonicalOperationWireBindings.changeApply, result, limits)
     }
 
-    suspend fun recover(request: HostedRequest.RecoverChange): HostedResponse = mutations.withLock {
+    suspend fun recover(request: HostedRequest.RecoverChange, limits: ReadLimits): HostedResponse = mutations.withLock {
         val context =
             when (val loaded = loadRequest(request.root, request.request.planIdentity.value)) {
                 is Refinement.Refined -> loaded.value
@@ -46,7 +48,7 @@ internal class HostedChangeCoordinator(private val project: Project, private val
                 resources = context.resources,
                 plan = context.plan,
             )
-        HostedResponse.Canonical.encode(CanonicalOperationWireBindings.changeRecover, result)
+        HostedResponse.Canonical.encode(CanonicalOperationWireBindings.changeRecover, result, limits)
     }
 
     private fun loadRequest(

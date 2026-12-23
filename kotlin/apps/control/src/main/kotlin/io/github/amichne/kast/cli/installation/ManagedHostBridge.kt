@@ -7,6 +7,7 @@ import io.github.amichne.kast.distribution.contract.configuration.HostHeapPolicy
 import io.github.amichne.kast.distribution.contract.configuration.HostIdleShutdown
 import io.github.amichne.kast.distribution.managed.SelectedIdeInstallation
 import io.github.amichne.kast.distribution.managed.SelectedIdeLaunch
+import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.protocol.contract.IdeLifecycleCommand
 import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
 import io.github.amichne.kast.protocol.contract.IdeLifecycleResult
@@ -199,6 +200,7 @@ private fun exchangeSelectedHost(
                             selection.path,
                             HostIdleShutdown.Disabled,
                             HostHeapPolicy.Inherit,
+                            ReadLimits.Default,
                         ),
                 )
                 .manageInstallation(command)

@@ -59,7 +59,12 @@ class HostedDiagnosticResponseTest {
                 ),
                 analysisQualification(file, upstream),
             )
-        val original = HostedResponse.Canonical.encode(CanonicalOperationWireBindings.diagnosticCheck, semantic)
+        val original =
+            HostedResponse.Canonical.encode(
+                CanonicalOperationWireBindings.diagnosticCheck,
+                semantic,
+                ReadLimits.Default,
+            )
         val limit = ReturnedByteLimit.parse((original.document.toByteArray().size - 1).toLong()).refined()
         val response = fixture.fitAndPublish(semantic.withDiagnosticBudget(report(limit.value)), limit)
         assertTrue(response.document.toByteArray().size <= limit.value)
@@ -93,7 +98,12 @@ class HostedDiagnosticResponseTest {
             OperationOutcome.Rejected(
                 AdmittedDiagnosticCheckRejection(DiagnosticCheckRejection.OUTPUT_GRANT_TOO_SMALL, report())
             )
-        val reference = HostedResponse.Canonical.encode(CanonicalOperationWireBindings.diagnosticCheck, rejected)
+        val reference =
+            HostedResponse.Canonical.encode(
+                CanonicalOperationWireBindings.diagnosticCheck,
+                rejected,
+                ReadLimits.Default,
+            )
         val limit = ReturnedByteLimit.parse(reference.document.toByteArray().size.toLong() + 100).refined()
         var retained = 0
         val response =
@@ -123,7 +133,12 @@ class HostedDiagnosticResponseTest {
     @Test
     fun `retention refusal preserves a proven prefix exact inventory and finite terminal reason`() = runTest {
         val semantic = heavyOutcome()
-        val reference = HostedResponse.Canonical.encode(CanonicalOperationWireBindings.diagnosticCheck, semantic)
+        val reference =
+            HostedResponse.Canonical.encode(
+                CanonicalOperationWireBindings.diagnosticCheck,
+                semantic,
+                ReadLimits.Default,
+            )
         val limit = ReturnedByteLimit.parse(reference.document.toByteArray().size.toLong() - 1).refined()
         var retained = 0
         val response =

@@ -1,6 +1,7 @@
 package io.github.amichne.kast.runtime.hosted
 
 import io.github.amichne.kast.kernel.OperationOutcome
+import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ReturnedByteLimit
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
@@ -82,7 +83,7 @@ class HostedDeferredRejectionPublicationTest {
             } + OperationOutcome.Rejected(rejection.copy(cause = QueryCompletionCauseDocument.OmittedEvidence))
         for (wrong in invalid) {
             val encoded =
-                HostedResponse.Canonical.encode(CanonicalOperationWireBindings.queryRun, wrong)
+                HostedResponse.Canonical.encode(CanonicalOperationWireBindings.queryRun, wrong, ReadLimits.Default)
                     as HostedResponse.Canonical<*, *, *>
             assertEquals(
                 HostedReadRejectedPublication.Discard,

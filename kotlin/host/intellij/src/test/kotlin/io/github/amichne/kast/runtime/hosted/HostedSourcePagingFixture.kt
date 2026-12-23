@@ -3,6 +3,7 @@ package io.github.amichne.kast.runtime.hosted
 import io.github.amichne.kast.kernel.EvidenceBasis
 import io.github.amichne.kast.kernel.EvidenceEnvelope
 import io.github.amichne.kast.kernel.OperationOutcome
+import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
@@ -222,6 +223,7 @@ internal fun SourceOutputFixtureStore.retainAcceptedFixtureSuffix(
             HostedResponse.Canonical.encode(
                 io.github.amichne.kast.protocol.wire.CanonicalOperationWireBindings.sourceRead,
                 retainedFixturePage(outcome, retained.token),
+                ReadLimits.Default,
             )
         session.finish(response).sourceFixtureValue()
         session.commit().sourceFixtureValue()

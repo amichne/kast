@@ -82,7 +82,7 @@ class NativeCallbackCandidateFilterTest : NativeReferenceFixtureTest() {
             IntellijRelationLocators(
                 project = project,
                 scope = scope,
-                projection = IntellijK2RelationProjection(project, fixture.request.subject.lease.workspaceRoot, counts),
+                projection = defaultLimitProjection(project, fixture.request.subject.lease.workspaceRoot, counts),
                 cancellationCheck = ProgressManager::checkCanceled,
                 observation = counts,
             )
