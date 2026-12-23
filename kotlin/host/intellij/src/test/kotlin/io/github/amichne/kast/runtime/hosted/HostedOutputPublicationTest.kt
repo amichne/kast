@@ -65,7 +65,8 @@ class HostedOutputPublicationTest {
         attempt.commit().sourceFixtureValue()
         val replay = store.acquire(request, fixture.owner.authority, parent, 65_536).sourceFixtureValue()
         val published = (replay.input as HostedSourceInput.Published).outcome
-        val replayed = HostedResponse.Canonical.encode(CanonicalOperationWireBindings.sourceRead, published)
+        val replayed =
+            HostedResponse.Canonical.encode(CanonicalOperationWireBindings.sourceRead, published, ReadLimits.Default)
         assertEquals(page.document, replayed.document)
         assertEquals(successor, replayed.token())
         assertEquals(

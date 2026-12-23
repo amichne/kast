@@ -94,7 +94,7 @@ class NativeCapturedParameterFlowTest : NativeReferenceFixtureTest() {
         runBlocking {
             readAction {
                 val observation = IntellijReadObservation.None
-                val projection = IntellijK2RelationProjection(project, fixture.request.subject.lease.workspaceRoot)
+                val projection = defaultLimitProjection(project, fixture.request.subject.lease.workspaceRoot)
                 val file = psiManager.findFile(fixture.callerFile) as KtFile
                 val owner = file.declarations.filterIsInstance<KtNamedFunction>().single { it.name == "target" }
                 val evidence = (projection.project(owner) as IntellijRelationDeclarationProjection.Projected).evidence

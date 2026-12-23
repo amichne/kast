@@ -102,7 +102,7 @@ class NativeStoredFieldDispatchTest : NativeReferenceFixtureTest() {
                 assertTrue(property.hasBackingField)
                 assertFalse(checkNotNull(property.getter).isNotDefault)
             }
-            val projection = IntellijK2RelationProjection(project, fixture.request.subject.lease.workspaceRoot)
+            val projection = defaultLimitProjection(project, fixture.request.subject.lease.workspaceRoot)
             val evidence = (projection.project(function) as IntellijRelationDeclarationProjection.Projected).evidence
             val enclosing =
                 RelationEndpoint.resolve(

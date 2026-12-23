@@ -3,6 +3,7 @@ package io.github.amichne.kast.distribution.managed
 import io.github.amichne.kast.distribution.contract.RuntimeTarget
 import io.github.amichne.kast.distribution.contract.configuration.HostHeapPolicy
 import io.github.amichne.kast.distribution.contract.configuration.HostIdleShutdown
+import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.platform.process.HostProcessInput
 import io.github.amichne.kast.platform.process.HostProcessPlatform
@@ -30,6 +31,7 @@ class ManagedLinuxSupportTest {
                         "/usr/bin:/bin",
                         HostIdleShutdown.Disabled,
                         HostHeapPolicy.Inherit,
+                        ReadLimits.Default,
                     )
                 )
                 .value

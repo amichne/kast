@@ -93,6 +93,7 @@ internal fun sourceCursorFitted(fixture: HostedSourcePagingFixture, token: Proto
                 )
                 .sourceFixtureValue(),
         ),
+        ReadLimits.Default,
     )
 
 internal fun sourceCursorLimits(vararg values: Pair<ReadLimitParameter, String>) =

@@ -41,7 +41,7 @@ class NativeCallbackExpiryTest : NativeReferenceFixtureTest() {
             IntellijRelationLocators(
                 project = project,
                 scope = compiled,
-                projection = IntellijK2RelationProjection(project, request.subject.lease.workspaceRoot, observed),
+                projection = defaultLimitProjection(project, request.subject.lease.workspaceRoot, observed),
                 cancellationCheck = checkCancellation,
                 observation = observed,
             )
@@ -84,7 +84,7 @@ class NativeCallbackExpiryTest : NativeReferenceFixtureTest() {
         val context =
             IntellijCallbackFlowContext(
                 scope = scope,
-                projection = IntellijK2RelationProjection(project, narrowed.request.subject.lease.workspaceRoot),
+                projection = defaultLimitProjection(project, narrowed.request.subject.lease.workspaceRoot),
                 admitWork = { error("Provider-site admission must not debit eligible work") },
                 observation = IntellijReadObservation.None,
                 callbackExpiry = {

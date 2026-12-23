@@ -75,5 +75,6 @@ private fun HostedSemanticReadContext.ruleCheckRead(): CallbackEffectRuleCheckRe
         authority = authority,
         model = model,
         budget = HostedSemanticBudgets(limits, executionBudget).hostedRelationBudget,
+        limits = limits,
         observation = observation,
     )

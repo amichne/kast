@@ -1,6 +1,7 @@
 package io.github.amichne.kast.appserver.ide
 
 import io.github.amichne.kast.distribution.managed.ManagedHeadlessLaunch
+import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.platform.process.HostChild
 import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
@@ -71,6 +72,7 @@ class LinuxIdeLifecycleTest {
                     root.resolve("missing"),
                     io.github.amichne.kast.distribution.contract.configuration.HostIdleShutdown.Disabled,
                     io.github.amichne.kast.distribution.contract.configuration.HostHeapPolicy.Inherit,
+                    ReadLimits.Default,
                 ),
             )
         assertEquals(

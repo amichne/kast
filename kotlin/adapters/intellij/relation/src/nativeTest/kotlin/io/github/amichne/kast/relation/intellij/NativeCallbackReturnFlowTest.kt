@@ -369,7 +369,7 @@ private fun describeFixture(
     val file = com.intellij.psi.PsiManager.getInstance(project).findFile(base.callerFile) as KtFile
     val owner = file.declarations.filterIsInstance<KtNamedFunction>().single { it.name == "target" }
     val workspaceRoot = base.request.subject.lease.workspaceRoot
-    val projection = IntellijK2RelationProjection(project, workspaceRoot, workAllowance = WorkAllowance.Unlimited)
+    val projection = defaultLimitProjection(project, workspaceRoot, workAllowance = WorkAllowance.Unlimited)
     val evidence = (projection.project(owner) as IntellijRelationDeclarationProjection.Projected).evidence
     val budget =
         io.github.amichne.kast.relation.contract.RelationBudget(

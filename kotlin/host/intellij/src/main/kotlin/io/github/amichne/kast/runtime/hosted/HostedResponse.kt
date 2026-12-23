@@ -121,7 +121,7 @@ internal sealed interface HostedResponse {
             > encode(
                 binding: OperationWireBinding<Request, Result, Qualification, Rejection>,
                 semantic: OperationOutcome<Result, Qualification, Rejection>,
-                limits: ReadLimits = ReadLimits.Default,
+                limits: ReadLimits,
                 maximumBytes: ReturnedByteLimit =
                     (ReturnedByteLimit.parse(limits[ReadLimitParameter.HOST_RESPONSE_BYTES].value.toLong())
                             as Refinement.Refined)

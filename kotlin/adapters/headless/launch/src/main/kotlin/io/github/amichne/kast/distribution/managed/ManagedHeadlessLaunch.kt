@@ -5,6 +5,7 @@ import io.github.amichne.kast.distribution.contract.configuration.HostIdleShutdo
 import io.github.amichne.kast.distribution.contract.configuration.HostMaxHeap
 import io.github.amichne.kast.distribution.contract.gradle.GradleImportEnvironment
 import io.github.amichne.kast.distribution.contract.gradle.SharedGradleJdk
+import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.platform.filesystem.FontConfiguration
 import io.github.amichne.kast.platform.filesystem.HostLaunchFiles
@@ -62,6 +63,7 @@ private constructor(
             executablePath: String?,
             idleShutdown: HostIdleShutdown,
             maxHeap: HostHeapPolicy,
+            readLimits: ReadLimits,
             gradleEnvironment: GradleImportEnvironment = GradleImportEnvironment.Empty,
         ): Refinement<ManagedHeadlessLaunch, ManagedHeadlessLaunchFailure> {
             val search =
@@ -98,7 +100,7 @@ private constructor(
                         is Refinement.Rejected -> return selected
                         is Refinement.Refined -> selected.value
                     }
-                when (val options = renderOptions(runtime, vendor, heap, idleShutdown, gradleEnvironment)) {
+                when (val options = renderOptions(runtime, vendor, heap, idleShutdown, readLimits, gradleEnvironment)) {
                     is Refinement.Rejected -> options
                     is Refinement.Refined ->
                         Refinement.Refined(
@@ -119,6 +121,7 @@ private constructor(
             vendor: List<String>,
             heap: ManagedHeadlessHeap,
             idleShutdown: HostIdleShutdown,
+            readLimits: ReadLimits,
             gradleEnvironment: GradleImportEnvironment,
         ): Refinement<String, ManagedHeadlessLaunchFailure> {
             val flags = vendor.filterNot { it.trimStart().startsWith("-Xmx") || it.trimStart().startsWith("-Xms") }
@@ -130,12 +133,22 @@ private constructor(
                 flags +
                     overrides(runtime, heap.value) +
                     HostIdleShutdown.jvmOptions(idleShutdown) +
+                    readLimitOptions(readLimits) +
                     environmentOptions +
                     jdkOptions
             return if (lines.any { it.contains('\n') || it.contains('\r') })
                 Refinement.Rejected(ManagedHeadlessLaunchFailure.INVALID_METADATA)
             else Refinement.Refined(lines.joinToString("\n", postfix = "\n"))
         }
+
+        /**
+         * The Host starts with a cleared environment, so these options are its only source of configured read limits.
+         * An omitted limit has its default.
+         */
+        private fun readLimitOptions(limits: ReadLimits): List<String> =
+            limits.values
+                .filter { it.value != it.parameter.defaultValue }
+                .map { "-D${it.parameter.propertyKey}=${it.value}" }
 
         private fun vendorOptions(
             runtime: ManagedHeadlessInstallation

@@ -133,7 +133,7 @@ internal constructor(
     ): io.github.amichne.kast.relation.contract.RelationCompilation {
         val selected =
             com.intellij.openapi.application.readAction {
-                val projection = IntellijK2RelationProjection(project, request.subject.lease.workspaceRoot)
+                val projection = defaultLimitProjection(project, request.subject.lease.workspaceRoot)
                 val evidence = (projection.project(target) as IntellijRelationDeclarationProjection.Projected).evidence
                 reissuedNativeRelationRequest(request, evidence, meaning, budget)
             }

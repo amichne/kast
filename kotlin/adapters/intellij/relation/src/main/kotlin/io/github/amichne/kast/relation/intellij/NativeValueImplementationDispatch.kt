@@ -2,7 +2,6 @@
 
 package io.github.amichne.kast.relation.intellij
 
-import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.RelationCompilation
 import io.github.amichne.kast.relation.contract.RelationCompilerRejection
@@ -120,7 +119,7 @@ internal class NativeValueImplementationDispatch(
                 is Refinement.Refined -> value.value
                 is Refinement.Rejected -> return RelationCompilation.Rejected(value.failure)
             }
-        val definitions = selected.prepareFileEnumeration(allowance, ReadLimits.Default)
+        val definitions = selected.prepareFileEnumeration(allowance, projection.limits)
         val callbacks =
             when (
                 val value =
@@ -132,7 +131,12 @@ internal class NativeValueImplementationDispatch(
                 is Refinement.Rejected -> return RelationCompilation.Rejected(value.failure)
             }
         val collector =
-            IntellijRelationCollector(request = question, observation = projection.observation, allowance = allowance)
+            IntellijRelationCollector(
+                request = question,
+                observation = projection.observation,
+                limits = projection.limits,
+                allowance = allowance,
+            )
         val termination =
             IntellijK2RelationSearch(
                     project = subject.declaration.project,
@@ -141,6 +145,7 @@ internal class NativeValueImplementationDispatch(
                     subjectSource = subject,
                     callbackEvidence = callbacks,
                     observation = projection.observation,
+                    limits = projection.limits,
                 )
                 .read(question, subject.plan(question), collector)
         return collector.finish(termination)

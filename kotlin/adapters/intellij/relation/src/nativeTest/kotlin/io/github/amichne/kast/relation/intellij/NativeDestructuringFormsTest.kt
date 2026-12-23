@@ -160,7 +160,7 @@ class NativeDestructuringFormsTest : NativePacketValueFixtureTest() {
             val klass = file.declarations.filterIsInstance<KtClass>().single { it.name == "GeneratedFormComponent" }
             val expected =
                 listOf("first", "second").map { name -> klass.primaryConstructorParameters.single { it.name == name } }
-            val projection = IntellijK2RelationProjection(project, fixture.lease.workspaceRoot)
+            val projection = defaultLimitProjection(project, fixture.lease.workspaceRoot)
             for ((entry, field) in declaration.entries.zip(expected)) {
                 val target = nativeComponentTarget(entry, projection)
                 assertTrue(

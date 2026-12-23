@@ -1,6 +1,7 @@
 package io.github.amichne.kast.runtime.hosted
 
 import io.github.amichne.kast.kernel.OperationOutcome
+import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ReturnedByteLimit
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
@@ -104,6 +105,7 @@ class HostedOversizedSymbolPreviewTest {
             HostedResponse.Canonical.encode(
                 CanonicalOperationWireBindings.queryRun,
                 base.copy(evidence = base.evidence.copy(payload = empty)),
+                ReadLimits.Default,
             ) as HostedResponse.Canonical<*, *, *>
         val allowance = ReturnedByteLimit.parse(encoded.document.toByteArray().size.toLong()).value()
         assertTrue(allowance.value >= 4096)

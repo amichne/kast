@@ -114,4 +114,11 @@ class ReadLimitConfigurationTest {
             ) is Refinement.Refined
         )
     }
+
+    @Test
+    fun `a read limit applies at the next Host launch`() {
+        for (parameter in ConfigurationParameter.entries.filter { it.readLimit != null }) {
+            assertEquals(ConfigurationBoundary.NEXT_WORKER_LAUNCH, parameter.declaration().applicationBoundary)
+        }
+    }
 }

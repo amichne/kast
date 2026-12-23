@@ -271,9 +271,9 @@ class HostedEndpointService(private val project: Project, private val scope: Cor
                             .value
                             .milliseconds,
                 ) {
-                    changes.apply(request)
+                    changes.apply(request, limits)
                 }
-            is HostedRequest.RecoverChange -> changes.recover(request)
+            is HostedRequest.RecoverChange -> changes.recover(request, limits)
             is HostedRequest.Describe ->
                 HostedResponse.Completed(
                     Json { encodeDefaults = true }
@@ -301,7 +301,7 @@ class HostedEndpointService(private val project: Project, private val scope: Cor
                     is HostedQueryResult.Published -> HostedResponse.Completed(HostedQueryWire.encode(result))
                 }
             is HostedRequest.PlanChange ->
-                observeHostedChange(HostedChangeStage.PLANNING) { planHostedChange(project, query, request) }
+                observeHostedChange(HostedChangeStage.PLANNING) { planHostedChange(project, query, request, limits) }
             is HostedRequest.Read -> query.dispatchRead(project, request, trace, limits)
         }
     }

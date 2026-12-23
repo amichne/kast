@@ -45,7 +45,7 @@ private constructor(
                     fileAdmission.admits(path, SymbolDiscoverySourceSets.All, SymbolGeneratedSourcePolicy.EXCLUDE)
             val adapter =
                 IntellijDiagnosticCompilerAdapter(
-                    IntellijDiagnosticCompilerQuery(::admits, observation),
+                    IntellijDiagnosticCompilerQuery(limits, ::admits, observation),
                     LoggingIntellijDiagnosticCompilationObserver,
                 )
             return ProjectBoundIntellijDiagnosticPorts(

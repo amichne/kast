@@ -209,7 +209,7 @@ class NativeTransparentWrapperReturnTest : NativeReferenceFixtureTest() {
         return ReadAction.compute<Result, RuntimeException> {
             val file = psiManager.findFile(prepared.callerFile) as KtFile
             val scope = prepared.scope(IntellijReadObservation.None)
-            val projection = IntellijK2RelationProjection(project, prepared.request.subject.lease.workspaceRoot)
+            val projection = defaultLimitProjection(project, prepared.request.subject.lease.workspaceRoot)
             val model =
                 WorkspaceSearchScopeModel.compile(
                     prepared.request.subject.lease.workspaceRoot,

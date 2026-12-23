@@ -13,6 +13,7 @@ import io.github.amichne.kast.distribution.contract.configuration.HostIdleShutdo
 import io.github.amichne.kast.distribution.managed.ManagedHeadlessInstallation
 import io.github.amichne.kast.distribution.managed.SelectedIdeInstallation
 import io.github.amichne.kast.distribution.managed.SelectedIdeLaunch
+import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.platform.process.ManagedHostControl
 import io.github.amichne.kast.protocol.contract.IdeHostRuntimeIdentity
@@ -64,7 +65,13 @@ internal object WorkspaceSeedHost : WorkspaceSeedHostProbe {
         IdeLifecycleClient(
             home,
             runtime,
-            deployment = IdeLifecycleDeployment.Headless(state, HostIdleShutdown.Disabled, HostHeapPolicy.Inherit),
+            deployment =
+                IdeLifecycleDeployment.Headless(
+                    state,
+                    HostIdleShutdown.Disabled,
+                    HostHeapPolicy.Inherit,
+                    ReadLimits.Default,
+                ),
         )
 
     private const val HOST_EXIT_SECONDS = 60L

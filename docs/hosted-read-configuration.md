@@ -18,14 +18,18 @@ Semantic and host query limits can be equal because hosted admission reserves co
 
 To change one read, set its [budget](#per-call-execution-budgets). `kast query` accepts `--max-elapsed-ms`, `--max-results` and `--max-returned-bytes`.
 
-A `KAST_READ_<NAME>` value in your shell or in the installation's saved `config/environment` reaches the CLI and the coordinator.
-There it sets the client side of the exchange, such as `KAST_READ_CLIENT_EXCHANGE_MILLIS`.
-It does not reach the managed Host. [Kast starts the Host](../kotlin/platform/process/src/main/kotlin/io/github/amichne/kast/platform/process/HostProcessPlatform.kt) with a cleared environment
-and [generated JVM options](../kotlin/adapters/headless/launch/src/main/kotlin/io/github/amichne/kast/distribution/managed/ManagedHeadlessLaunch.kt) that carry no read limit.
-The managed Host thus uses the defaults below.
+A `KAST_READ_<NAME>` value in your shell or in the installation's saved `config/environment` reaches the CLI, the coordinator and the managed Host.
+[Kast starts the Host](../kotlin/platform/process/src/main/kotlin/io/github/amichne/kast/platform/process/HostProcessPlatform.kt) with a cleared environment.
+Its [generated JVM options](../kotlin/adapters/headless/launch/src/main/kotlin/io/github/amichne/kast/distribution/managed/ManagedHeadlessLaunch.kt) carry each read limit that differs from the default below.
 
-`kast config explain KEY --workspace .` shows the value that a CLI process resolves. For a read limit, it does not show the value in the Host.
+A running Host keeps the limits of its launch. Kast rejects a query that asks for other limits with `CONFIGURATION_CONFLICT`.
+Run `kast stop --workspace .` first. The next query starts a Host with the new limits.
+
+`kast config explain KEY --workspace .` shows the value that the next Host launch uses.
 `kast config set` does not edit these limits. `kast config show` omits each one that has its default.
+
+The Host applies the limits to reads, changes and saved model checks.
+The local connection that opens and stops projects keeps the defaults, so a low limit cannot block `kast stop`.
 
 A Host that you start yourself, such as a test fixture, also reads the environment and these JVM properties.
 The property name is `kast.read.` and the name in lowercase, with a dot for each underscore:
