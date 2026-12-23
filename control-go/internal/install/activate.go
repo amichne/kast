@@ -189,11 +189,54 @@ func recoverLeftovers(p paths) error {
 		retiring = nil
 	}
 	for _, path := range retiring {
+		if err := finishTakeover(p, path); err != nil {
+			return err
+		}
 		if err := removeTree(path); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// finishTakeover removes the public command of a retired installation when the receipt no longer names it, which a
+// switch interrupted after its receipt leaves. The retired tree is the evidence that Kast wrote that command, so a
+// switch deletes the tree last.
+func finishTakeover(p paths, retired string) error {
+	receipt, err := readReceipt(p)
+	if err != nil || receipt.Executable != p.payload {
+		return nil
+	}
+	command, err := fileDigest(p.public)
+	if err != nil {
+		return nil
+	}
+	if written, err := fileDigest(filepath.Join(retired, managementPath)); err != nil || command != written {
+		return nil
+	}
+	return removePublic(p)
+}
+
+// removePublic deletes the public command, which the caller proved to be Kast's.
+func removePublic(p paths) error {
+	if err := os.Remove(p.public); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return storageFailure(err)
+	}
+	return nil
+}
+
+// readReceipt admits a management record that names this installation and one of its two commands.
+func readReceipt(p paths) (managementReceipt, error) {
+	var receipt managementReceipt
+	raw, err := readRegular(p.receipt, maximumRecord)
+	if err != nil {
+		return receipt, reject(InstallationDamaged, "the management record is unreadable: %v", err)
+	}
+	if json.Unmarshal(raw, &receipt) != nil || receipt.SchemaVersion != 3 || receipt.InstallationRoot != p.root ||
+		(receipt.Executable != p.public && receipt.Executable != p.payload) {
+		return receipt, reject(InstallationDamaged, "the management record names another installation")
+	}
+	return receipt, nil
 }
 
 // removeTree deletes a tree that this package wrote, including the read-only directories of a sealed runtime.
@@ -210,7 +253,7 @@ func removeTree(root string) error {
 // prior is the installation an activation replaces.
 type prior struct {
 	installation string
-	// command is what the receipt names: paths.public or paths.payload.
+	// command is paths.public when this installation wrote that file, and paths.payload when it did not.
 	command string
 }
 
@@ -233,20 +276,21 @@ func admitPrior(p paths) (*prior, error) {
 	if err := admitPayload(p.installation); err != nil {
 		return nil, err
 	}
-	raw, err := readRegular(p.receipt, maximumRecord)
+	receipt, err := readReceipt(p)
 	if err != nil {
-		return nil, reject(InstallationDamaged, "the management record is unreadable: %v", err)
-	}
-	var receipt managementReceipt
-	if json.Unmarshal(raw, &receipt) != nil || receipt.SchemaVersion != 3 || receipt.InstallationRoot != p.root ||
-		(receipt.Executable != p.public && receipt.Executable != p.payload) {
-		return nil, reject(InstallationDamaged, "the management record names another installation")
+		return nil, err
 	}
 	// A switch interrupted after its command was written has the installation's command and the earlier receipt.
 	command, err := fileDigest(receipt.Executable)
 	installed, failure := fileDigest(filepath.Join(p.installation, managementPath))
 	if err != nil || failure != nil || (command != receipt.ExecutableSHA256 && command != installed) {
 		return nil, reject(CommandForeign, "%s is not the command this installation wrote", receipt.Executable)
+	}
+	if receipt.Executable == p.payload {
+		// The same interruption can leave the installation's public command under a receipt that names the payload.
+		if written, err := fileDigest(p.public); err == nil && written == installed {
+			return &prior{p.installation, p.public}, nil
+		}
 	}
 	return &prior{p.installation, receipt.Executable}, nil
 }
@@ -395,8 +439,8 @@ func swap(p paths, stage string, reference productReference, command string, old
 		return "", err
 	}
 	if command == p.payload && old != nil && old.command == p.public {
-		if err := os.Remove(p.public); err != nil && !errors.Is(err, os.ErrNotExist) {
-			return "", storageFailure(err)
+		if err := removePublic(p); err != nil {
+			return "", err
 		}
 	}
 	if err := os.Remove(p.fence); err != nil && !errors.Is(err, os.ErrNotExist) {

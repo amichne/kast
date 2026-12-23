@@ -515,7 +515,7 @@ func (u *Upgrade) assets(ctx context.Context, parsed upgradeOptions, found *rele
 // resetUnreplaceable removes an installation that an activation cannot replace, once the new build is verified. It
 // needs --replace-existing, or a person's answer at the terminal.
 func (u *Upgrade) resetUnreplaceable(parsed upgradeOptions, p paths) error {
-	_, cause := admitPrior(p)
+	_, _, cause := u.admit(p, parsed)
 	var rejection *Rejection
 	if cause == nil || !errors.As(cause, &rejection) ||
 		(rejection.Failure != InstallationDamaged && rejection.Failure != CommandForeign) {
@@ -575,7 +575,7 @@ func (u *Upgrade) replace(ctx context.Context, parsed upgradeOptions, p paths, f
 	if err := recoverLeftovers(p); err != nil {
 		return reference, "", "", err
 	}
-	old, err := admitPrior(p)
+	old, command, err := u.admit(p, parsed)
 	if err != nil {
 		return reference, "", "", err
 	}
@@ -652,9 +652,22 @@ func (u *Upgrade) replace(ctx context.Context, parsed upgradeOptions, p paths, f
 		return reference, "", "", err
 	}
 	enter("Switching to the new build")
-	command := u.command(p, parsed, old)
 	left, err := swap(p, staged, reference, command, old)
 	return reference, command, left, err
+}
+
+// admit proves what the activation may replace, and names the command that it records. A public command that the prior
+// installation did not write belongs to someone else.
+func (u *Upgrade) admit(p paths, parsed upgradeOptions) (*prior, string, error) {
+	old, err := admitPrior(p)
+	if err != nil {
+		return nil, "", err
+	}
+	command := u.command(p, parsed, old)
+	if command == p.public && old != nil && old.command != p.public && present(p.public) {
+		return nil, "", reject(CommandForeign, "%s is not the command this installation wrote", p.public)
+	}
+	return old, command, nil
 }
 
 // command is the command that this activation records. An installation decides it by who runs it. An upgrade that the

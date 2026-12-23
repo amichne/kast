@@ -969,6 +969,59 @@ func TestAnInstallationWithoutHomebrewWritesItsCommandAgain(t *testing.T) {
 	}
 }
 
+// A switch interrupted between its receipt and the removal of the public command leaves the retired tree, which proves
+// that Kast wrote that command.
+func TestARetryFinishesAnInterruptedHomebrewTakeover(t *testing.T) {
+	for name, test := range map[string]struct {
+		public  string
+		remains bool
+	}{
+		"Kast's command": {"management first", false},
+		"someone else's": {"someone else's", true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			a := newActivation(t)
+			a.installed()
+			retired := filepath.Join(filepath.Dir(a.root), ".kast-retiring-"+sha256Hex([]byte(a.root))[:32]+"-"+newUUID())
+			a.publishBuild(nextTag, nextVersion, nextRevision, newProduct(nextVersion, "next"))
+			upgrade := func(u *Upgrade) error { return u.Run(context.Background(), nil) }
+			if err := a.homebrew(upgrade); err != nil {
+				t.Fatal(err)
+			}
+			a.write(filepath.Join(retired, managementPath), "management first", 0o755)
+			a.write(a.command, test.public, 0o755)
+			if err := a.homebrew(upgrade); err != nil {
+				t.Fatal(err)
+			}
+			if present(a.command) != test.remains || len(a.leftovers()) != 0 {
+				t.Errorf("command remains: %v, leftovers %v", present(a.command), a.leftovers())
+			}
+		})
+	}
+}
+
+func TestAnInstallationAfterHomebrewKeepsSomeoneElsesCommand(t *testing.T) {
+	a := newActivation(t)
+	if err := a.homebrew(func(u *Upgrade) error {
+		return u.RunInstall(context.Background(), []string{"--channel", "preview"})
+	}); err != nil {
+		t.Fatal(err)
+	}
+	a.write(a.command, "someone else's", 0o755)
+	a.requireFailure(CommandForeign, a.first("--channel", "preview"))
+	if a.read(a.command) != "someone else's" || a.recordedCommand() != filepath.Join(a.installation, managementPath) {
+		t.Error("the installation replaced a command that Kast did not write")
+	}
+	// The command that an interrupted switch wrote before its receipt is Kast's own.
+	a.write(a.command, "management first", 0o755)
+	if err := a.first("--channel", "preview"); err != nil {
+		t.Fatal(err)
+	}
+	if a.recordedCommand() != a.command {
+		t.Error("the retry did not finish the switch")
+	}
+}
+
 func TestOnlyACommandInsideTheFormulasKegBelongsToHomebrew(t *testing.T) {
 	root, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
