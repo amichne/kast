@@ -48,7 +48,8 @@ All contract changes for 1.0.0 are on `main` in one preview build:
 - [ ] The installed candidate reports the same value as `public_contract_version` in `kast describe --json`.
 - [ ] The declared-effect manifest and set schemas require `format: 2`, from [#1788](https://github.com/amichne/kast/issues/1788). 1.x freezes format 2.
 - [ ] Select the candidate: one preview tag `developer-v0.0.N` and the SHA-256 of its `build-record.json`.
-      Every later gate uses these exact bytes. A new commit makes a new candidate and starts the gates again.
+      Every later gate uses these exact bytes. A new commit that changes the product makes a new candidate and starts the gates again.
+      A commit that changes only documentation, such as the claims of gate 2 or the notes of gate 4, keeps the candidate.
 
 ### 2. Compiler oracle on the candidate
 
@@ -65,6 +66,15 @@ Depends on gate 1. See [#1790](https://github.com/amichne/kast/issues/1790).
 Depends on gate 1. The CI upgrade part starts from the baseline in
 [`config/ci/acceptance-baseline.json`](../config/ci/acceptance-baseline.json). That baseline is a main CI build
 (`eb052f6`), not stable `0.55.2` (`5640beb`, build `0.0.5106`). So CI does not prove this gate. Do it by hand.
+
+For the Mac, dispatch the **Homebrew installation** workflow with the candidate revision:
+
+```shell
+gh workflow run homebrew.yml --ref main -f candidate=<40-hex candidate build revision>
+```
+
+It does the Mac steps below in two disposable homes. On Linux, do the same steps with
+`mise run homebrew:upgrade-check --candidate <revision> --route installed`.
 
 On a clean macOS ARM64 host and a clean Linux x86-64 host:
 

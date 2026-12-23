@@ -121,7 +121,7 @@ release-qualified.
 | D | report arm +30 points, exact McNemar p < 0.05 | 44 of 44 against 24 of 44, +45.5 points, p = 1.9e-6: pass | `d4`, repeated in `d5` |
 | D, Haiku 5.5 | the same | 44 of 44 against 39 of 44, +11.4 points, p = 0.063: fail | `d6` |
 
-[The compiler oracle](compiler-oracle.md#results-18-december-2026) graded Kast 0.0.5639 on all 676 navigation
+[The compiler oracle](compiler-oracle.md#results-on-the-100-candidate-23-december-2026) graded Kast 0.0.5825 on all 676 navigation
 declarations against kotlinc's own resolved uses: 0 wrong of 671 complete answers in `core/core`, and 0 wrong of
 659 complete unscoped answers in the 14 compiled modules (upper bounds 0.445% and 0.454%). Whole-word text search was exact
 on 227 of 673.
