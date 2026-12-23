@@ -89,12 +89,18 @@ internal class QueryWalkStage(
                     is Refinement.Rejected -> return QueryWalkStageResult.ContractRejected
                 }
             }
-        val result =
-            when (val walked = traversal.run(plan)) {
-                is TraversalResult.OfPlan -> walked
-                is TraversalResult.SourceRootsNotImported ->
-                    return QueryWalkStageResult.SourceRootsNotImported(walked.roots)
-            }
+        return when (val result = traversal.run(plan)) {
+            is TraversalResult.OfPlan -> project(result, plan, task, state)
+            is TraversalResult.SourceRootsNotImported -> QueryWalkStageResult.SourceRootsNotImported(result.roots)
+        }
+    }
+
+    private fun project(
+        result: TraversalResult.OfPlan,
+        plan: TraversalPlan,
+        task: PipelineTask.Walk,
+        state: QueryExecutionState,
+    ): QueryWalkStageResult {
         if (!result.matchesPlan(plan)) return QueryWalkStageResult.ContractRejected
         val omissions =
             when (val admitted = result.terminalOmissions(task)) {

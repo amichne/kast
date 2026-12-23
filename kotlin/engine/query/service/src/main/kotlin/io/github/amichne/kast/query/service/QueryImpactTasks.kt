@@ -27,19 +27,6 @@ import io.github.amichne.kast.relation.contract.ValueFlowSuspensionCause
 import io.github.amichne.kast.relation.contract.ValueFlowWorkReceipt
 import io.github.amichne.kast.relation.contract.ValueSitePlacementRequest
 import io.github.amichne.kast.symbol.contract.SourceRootCoverage
-import io.github.amichne.kast.workspace.contract.UnimportedSourceRoots
-
-internal sealed interface QueryImpactTaskTransition {
-    data object Advanced : QueryImpactTaskTransition
-
-    data object NotStarted : QueryImpactTaskTransition
-
-    data object Suspended : QueryImpactTaskTransition
-
-    data class SourceRootsNotImported(val roots: UnimportedSourceRoots) : QueryImpactTaskTransition
-
-    data class Rejected(val failure: QueryImpactExecutionFailure) : QueryImpactTaskTransition
-}
 
 /** This stage advances tasks and detached evidence inside the existing query interpreter. */
 internal class QueryImpactTasks(
