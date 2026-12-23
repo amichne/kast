@@ -38,12 +38,17 @@ BREW_ENVIRONMENT = {
 
 
 def run(
-    command: Sequence[str], environment: Mapping[str, str], status: int = 0, timeout: int = 1200
+    command: Sequence[str],
+    environment: Mapping[str, str],
+    status: int = 0,
+    timeout: int = 1200,
+    cwd: Path | None = None,
 ) -> str:
     """Run one command and require its exit status. The combined output is the evidence."""
     print(f"$ {' '.join(command)}", flush=True)
     result = subprocess.run(
         command,
+        cwd=cwd,
         env=dict(environment),
         stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE,
