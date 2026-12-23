@@ -15,6 +15,7 @@ import io.github.amichne.kast.query.protocol.DiagnosticStateExecution as Executi
 import io.github.amichne.kast.query.protocol.DiagnosticStateInput as Input
 import io.github.amichne.kast.query.protocol.DiagnosticStateKey as Key
 import io.github.amichne.kast.query.protocol.DiagnosticStateLifetime as Lifetime
+import io.github.amichne.kast.workspace.contract.CanonicalSourceRoot
 import java.util.concurrent.TimeUnit
 
 /** One detached quota owns scan checkpoints, fitted output suffixes and immutable published pages. */
@@ -47,11 +48,14 @@ class DiagnosticCheckpointStore(
         token: ProtocolText?,
         limit: ProtocolCount,
         grant: RequestedExecutionBudget,
+        unimportedRoots: List<CanonicalSourceRoot>,
     ): DiagnosticCheckpointAdmission {
         expire()
         if (lifetime == Lifetime.RETIRED) return rejected(DiagnosticCheckRejection.CONTINUATION_UNAVAILABLE)
         if (attempts.size >= capacity) return rejected(DiagnosticCheckRejection.CONTINUATION_CAPACITY_EXCEEDED)
-        val key = if (token == null) Key.First(DiagnosticReplayKey(query, limit, grant)) else Key.Continuation(token)
+        val key =
+            if (token == null) Key.First(DiagnosticReplayKey(query, limit, grant, unimportedRoots))
+            else Key.Continuation(token)
         val entry =
             when (val retained = acquireEntry(key, query)) {
                 is Refinement.Refined -> retained.value

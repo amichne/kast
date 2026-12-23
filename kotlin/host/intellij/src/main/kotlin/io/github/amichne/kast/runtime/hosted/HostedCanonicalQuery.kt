@@ -297,6 +297,7 @@ private suspend fun evaluateHostedDiagnostic(
     val outcome =
         CanonicalDiagnosticCheckProtocol(
                 services.diagnosticScans,
+                services.diagnosticCoverage,
                 services.readReferences,
                 retained.diagnosticCheckpoints,
                 publication,

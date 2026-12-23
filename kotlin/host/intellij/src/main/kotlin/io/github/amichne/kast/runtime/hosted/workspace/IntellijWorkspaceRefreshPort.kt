@@ -53,7 +53,7 @@ internal class IntellijWorkspaceRefreshPort(
     private var linkState: LinkState = LinkState.Existing
 
     private val refreshPlans = WorkspaceRefreshPlanCache()
-
+    private val restoredIndex = RestoredIndexCoverage(project)
     private val watchFreshness = NativeWatchFreshness()
 
     /** Granted only for a newly created managed Project, never from semantic request admission. */
@@ -248,7 +248,7 @@ internal class IntellijWorkspaceRefreshPort(
             return
         }
         val sessions = refreshPlans.sessions(project, root, directory)
-        sessions.forEach(::loadCoveredChildren)
+        restoredIndex.load(sessions)
         val rescan = watchFreshness.decide(watched, sessions)
         boundary.mayHaveStarted()
         AppExecutorUtil.getAppExecutorService().execute {

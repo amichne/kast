@@ -12,12 +12,12 @@ import io.github.amichne.kast.diagnostic.contract.DiagnosticScanPage
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScanRejection
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScanResult
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScanStop
+import io.github.amichne.kast.diagnostic.contract.DiagnosticScopeCoverage
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScopeQuery
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScopeResolutionFailure
 import io.github.amichne.kast.kernel.EvidenceEnvelope
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.kernel.RequestedExecutionBudget
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
@@ -48,6 +48,7 @@ import java.nio.file.Path
 
 class CanonicalDiagnosticCheckProtocol(
     private val operations: DiagnosticScanOperations,
+    private val coverage: DiagnosticScopeCoverage,
     private val authority: QueryReferenceAuthority,
     private val checkpoints: DiagnosticCheckpointStore,
     private val publication: DiagnosticExecutionPublication = DiagnosticExecutionPublication.Immediate,
@@ -68,7 +69,8 @@ class CanonicalDiagnosticCheckProtocol(
                 is Refinement.Refined -> admitted.value
                 is Refinement.Rejected -> return OperationOutcome.Rejected(admitted.failure)
             }
-        val admission = checkpoints.admitRequest(query, request)
+        val unimported = coverage.unimportedRoots(query)
+        val admission = checkpoints.admitRequest(query, request, unimported)
         val claim =
             when (admission) {
                 is DiagnosticCheckpointAdmission.Rejected -> return OperationOutcome.Rejected(admission.reason)
@@ -79,7 +81,11 @@ class CanonicalDiagnosticCheckProtocol(
         try {
             val outcome =
                 when (admission) {
-                    is DiagnosticCheckpointAdmission.Outcome -> admission.page
+                    is DiagnosticCheckpointAdmission.Outcome ->
+                        // A continuation is named by its token, so its retained page can predate an unimported root.
+                        if (admission.page is OperationOutcome.Complete && unimported.isNotEmpty())
+                            return OperationOutcome.Rejected(DiagnosticCheckRejection.STALE_CONTINUATION)
+                        else admission.page
                     is DiagnosticCheckpointAdmission.Execute -> {
                         val result = operations.scan(admission.request, effective)
                         val stored =
@@ -379,11 +385,3 @@ private fun DiagnosticCheckRequest.effectiveBudget(
 
 private fun diagnosticEnvelope(current: SemanticReadAuthority, result: DiagnosticCheckResult) =
     EvidenceEnvelope(CanonicalOperation.DIAGNOSTIC_CHECK.id, current.evidenceBasis(), result)
-
-private fun DiagnosticCheckpointStore.admitRequest(query: DiagnosticScopeQuery, request: DiagnosticCheckRequest) =
-    admit(
-        query,
-        request.continuation,
-        request.limit,
-        request.executionBudget?.requested() ?: RequestedExecutionBudget(),
-    )

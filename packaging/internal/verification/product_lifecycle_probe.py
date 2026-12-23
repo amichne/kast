@@ -83,6 +83,13 @@ CALLERS_QUERY = (
 )
 
 
+EDITED_FILE = Path("invocation/src/main/kotlin/AcceptanceEdited.kt")
+EDITED_DECLARATION = "acceptanceEditedDeclaration"
+CREATED_ROOT = Path("forwarding/src/main/java")
+CREATED_USE = CREATED_ROOT / "AcceptanceJavaUse.java"
+USES_QUERY = ("uses", "--name", EDITED_DECLARATION, "--file", str(EDITED_FILE), "--json")
+
+
 def declaration_query(name: str) -> tuple[str, ...]:
     return "query", "--name", name, "--kind", "function", "--json"
 
@@ -283,6 +290,34 @@ class NativeCaseResult:
             return False
         document = reply.get("document")
         return product.mapping(document) and contract.moved_read(document)
+
+
+def require_uses(raw: bytes, expected: frozenset[Path]) -> None:
+    """Admit only a complete answer that lists exactly the files that use the declaration."""
+    reply = product.document(raw)
+    if not product.mapping(reply):
+        raise ValueError("uses answer is not one document")
+    completeness, uses = reply.get("completeness"), reply.get("uses")
+    if not product.mapping(completeness) or completeness.get("state") != "COMPLETE":
+        raise ValueError("uses answer is not complete")
+    if not product.sequence(uses):
+        raise ValueError("uses answer lists no uses")
+    files = frozenset(Path(str(use.get("file"))) for use in uses if product.mapping(use))
+    if files != expected:
+        raise ValueError(f"complete uses answer names {sorted(map(str, files))}")
+
+
+def require_unimported_root(raw: bytes) -> None:
+    """Admit only the rejection that names the created root."""
+    reply = product.document(raw)
+    document = reply.get("document") if product.mapping(reply) else None
+    rejection = document.get("rejection") if product.mapping(document) else None
+    if (
+        not product.mapping(rejection)
+        or rejection.get("reason") != "DISCOVERY_SOURCE_ROOT_NOT_IMPORTED"
+        or rejection.get("unimported_source_roots") != [str(CREATED_ROOT)]
+    ):
+        raise ValueError("a created source root was not named in a rejection")
 
 
 class LocalSource(product.ReleaseSource):
@@ -589,6 +624,47 @@ class Probe:
         if result.requests_fresh_read(contract):
             return self.run(f"{read.value}-fresh-read", workspace, read.arguments)
         return result.expect(read.value)
+
+    def created_source_root(self, workspace: Path) -> None:
+        """A complete answer never omits source in a root created after the workspace import."""
+
+        def write() -> None:
+            (workspace / CREATED_ROOT).mkdir(parents=True)
+            _ = (workspace / CREATED_USE).write_text(
+                "class AcceptanceJavaUse {\n"
+                f"    int use() {{ return AcceptanceEditedKt.{EDITED_DECLARATION}(); }}\n"
+                "}\n"
+            )
+
+        def stop(stage: str) -> None:
+            _ = self.run(
+                f"created-root-{stage}-stop",
+                workspace,
+                ("stop", "--workspace", str(workspace), "--json"),
+            )
+
+        def uses(stage: str, expected: frozenset[Path]) -> None:
+            case = f"created-root-{stage}"
+            result = self._invoke(case, workspace, USES_QUERY)
+            if result.requests_fresh_read(AnswerContract.CONTRACT_24):
+                result = self._invoke(f"{case}-fresh-read", workspace, USES_QUERY)
+            require_uses(result.expect(case), expected)
+
+        uses("absent", frozenset())
+        write()
+        require_unimported_root(
+            self.run("created-root-unimported", workspace, USES_QUERY, rejected=True)
+        )
+        stop("unimported")
+        uses("imported", frozenset({CREATED_USE}))
+        # The model now registers the root. Remove it, let one Host settle without it, and create it
+        # again while no Host runs: that start receives no file event for it.
+        stop("imported")
+        shutil.rmtree(workspace / CREATED_ROOT)
+        uses("removed", frozenset())
+        stop("removed")
+        write()
+        uses("recreated", frozenset({CREATED_USE}))
 
     def _invoke(
         self,
@@ -1097,15 +1173,14 @@ def fresh_part(probe: Probe, subject: Subject) -> None:
     ):
         raise ValueError("scoped stop changed the other workspace's compiler lifetime")
     probe.completed.add(acceptance.Case.ROOTS)
-    source = roots[0] / "invocation/src/main/kotlin/AcceptanceEdited.kt"
-    _ = source.write_text("fun acceptanceEditedDeclaration() = 42\n")
+    source = roots[0] / EDITED_FILE
+    _ = source.write_text(f"fun {EDITED_DECLARATION}() = 42\n")
     if (
-        probe.query(
-            "edited", roots[0], "acceptanceEditedDeclaration", contract=AnswerContract.CONTRACT_24
-        )
+        probe.query("edited", roots[0], EDITED_DECLARATION, contract=AnswerContract.CONTRACT_24)
         != restarted
     ):
         raise ValueError("new-file edit replaced the compiler workspace lifetime")
+    probe.created_source_root(roots[0])
     probe.completed.add(acceptance.Case.EDIT)
     _ = retain_host_logs(subject.home, subject.evidence)
     _ = probe.run("uninstall", roots[0], ("uninstall",))

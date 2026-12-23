@@ -63,6 +63,7 @@ internal class DiagnosticPublicationFixture {
     ) =
         CanonicalDiagnosticCheckProtocol(
             DiagnosticScanOperations { _, _ -> scan() },
+            { emptyList() },
             owner.references,
             store,
             publication,
