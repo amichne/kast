@@ -36,6 +36,7 @@ import product_candidate
 BRANCH = "developer-latest"
 MAXIMUM_API_BYTES = 262_144
 MAXIMUM_DISCOVERY_PAGES = 100
+MAXIMUM_REFUSAL_CHARACTERS = 500
 
 
 class Stage(StrEnum):
@@ -49,7 +50,7 @@ class Stage(StrEnum):
 class Rejected:
     stage: Stage
     reason: catalog.Failure | build_candidate.Failure | ReleaseNotesFailure
-    evidence: tuple[ReleaseEvent, ...] = ()
+    evidence: tuple[ReleaseEvidence, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -208,8 +209,21 @@ class ReleaseEvent:
 
 
 @dataclass(frozen=True, slots=True)
+class ApiRefusal:
+    """GitHub's own answer to a refused request, so a log states the cause."""
+
+    method: str
+    route: str
+    httpStatus: int
+    message: str
+
+
+type ReleaseEvidence = ReleaseEvent | ApiRefusal
+
+
+@dataclass(frozen=True, slots=True)
 class PublicationEvidence:
-    events: tuple[ReleaseEvent, ...]
+    events: tuple[ReleaseEvidence, ...]
 
 
 class LatestPolicy(StrEnum):
@@ -357,7 +371,7 @@ class RemotePublisher:
         self.repository = repository
         self.incoming = incoming
         self.run = run
-        self.evidence: list[ReleaseEvent] = []
+        self.evidence: list[ReleaseEvidence] = []
 
     def api(
         self,
@@ -418,6 +432,7 @@ class RemotePublisher:
         if status in (409, 422):
             return ApiFailure.CONTENDED
         if result.exit or not 200 <= status < 300:
+            self.evidence.append(ApiRefusal(method, route, status, refusal_message(body)))
             return ApiFailure.UNAVAILABLE
         try:
             value: object = json.loads(body, object_pairs_hook=catalog.unique_object)
@@ -566,6 +581,17 @@ class RemotePublisher:
             target = annotated.value.get("object")
         return catalog.Failure.REMOTE_INVALID
 
+    def creation_target(self, prepared: PreparedPublication) -> TagState | catalog.Failure:
+        """A stable release names a tag that a maintainer already pushed.
+
+        A workflow token cannot create a tag on a revision whose workflow files differ from
+        main. The existing tag keeps promotion independent of later changes on main.
+        """
+        target = self.tag_target(prepared, draft=True)
+        if target is TagState.ABSENT and prepared.stable is not None:
+            return catalog.Failure.RELEASE_TAG_ABSENT
+        return target
+
     def release(self, prepared: PreparedPublication) -> PublishedRelease | catalog.Failure:
         self.evidence.clear()
         try:
@@ -584,7 +610,7 @@ class RemotePublisher:
             return identity
         effect = ReleaseEffect.UNCHANGED
         if identity is DiscoveryState.ABSENT:
-            target_failure = self.tag_target(prepared, draft=True)
+            target_failure = self.creation_target(prepared)
             if isinstance(target_failure, catalog.Failure):
                 return target_failure
             build = prepared.build
@@ -618,7 +644,7 @@ class RemotePublisher:
         if isinstance(current, catalog.Failure):
             return current
         if current.state is not ReleaseState.PUBLISHED:
-            target_failure = self.tag_target(prepared, draft=True)
+            target_failure = self.creation_target(prepared)
             if isinstance(target_failure, catalog.Failure):
                 return target_failure
         if isinstance(current.state, IncompleteDraft):
@@ -788,6 +814,16 @@ class RemotePublisher:
         if not catalog.mapping(target) or target.get("sha") != sha:
             return catalog.Failure.REMOTE_INVALID
         return catalog.CommitResult.COMMITTED
+
+
+def refusal_message(body: bytes) -> str:
+    """GitHub explains a refusal in `message`; any other body has no explanation to keep."""
+    try:
+        value: object = json.loads(body)
+    except ValueError:
+        return ""
+    message = value.get("message") if catalog.mapping(value) else None
+    return message[:MAXIMUM_REFUSAL_CHARACTERS] if isinstance(message, str) else ""
 
 
 def file_text(result: ApiDocument | ApiFailure) -> str | catalog.Failure:
