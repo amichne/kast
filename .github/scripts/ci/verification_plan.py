@@ -38,7 +38,7 @@ SHARED_INPUTS: dict[str, frozenset[str]] = {}
 # neighboring inputs keep their existing owner closure.
 FILE_CONSUMERS = {
     # Public-query generation reads this CLI owner for its protocol header projections.
-    "kotlin/apps/control/src/main/resources/query-delivery.schema.json": frozenset({":app-server"}),
+    "kotlin/apps/control/src/main/resources/query-delivery.schema.json": frozenset({":coordinator"}),
     # HostedFailureEncodingFixtureTest compares IntelliJ encoder output with this CLI fixture.
     "kotlin/apps/control/src/test/resources/hosted-read-failure-encodings.json": frozenset({":workspace:intellij-read"}),
     # HostedEndpointEncodingFixtureTest reads the CLI's endpoint failure examples.
@@ -51,12 +51,12 @@ FILE_CONSUMERS = {
 # Root tasks do not appear as project consumers in Gradle's graph. The Go gate
 # compares these generated fields with the installed frontend's constants.
 _CONTROL_SHELL = "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell"
-_COORDINATOR = "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver"
+_COORDINATOR = "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator"
 ROOT_TASKS_BY_INPUT = {
     f"{_CONTROL_SHELL}/PublicFrontendCatalog.kt": ":frontendTest",
     f"{_CONTROL_SHELL}/PublicShellExit.kt": ":frontendTest",
     f"{_COORDINATOR}/PublicInvocationProtocol.kt": ":frontendTest",
-    f"{_COORDINATOR}/BrokerOperationalLimits.kt": ":frontendTest",
+    f"{_COORDINATOR}/CoordinatorOperationalLimits.kt": ":frontendTest",
 }
 
 # Files that can change module dependencies or source roots: a superset of the authored inputs

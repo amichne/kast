@@ -50,7 +50,7 @@ class QueryTextMatchWireTest {
         assertEquals(setOf("type", "word", "file", "range", "context", "context_range", "line"), evidence.keys)
         assertEquals("INDEXED_WORD", evidence.getValue("type").jsonPrimitive.content)
         assertEquals("launchd", evidence.getValue("word").jsonPrimitive.content)
-        assertEquals("/workspace/app-server/Lifecycle.kt", evidence.getValue("file").jsonPrimitive.content)
+        assertEquals("/workspace/coordinator/Lifecycle.kt", evidence.getValue("file").jsonPrimitive.content)
         assertEquals("launchd restart", evidence.getValue("context").jsonPrimitive.content)
         assertEquals("3", evidence.getValue("line").jsonPrimitive.content)
         assertEquals("20", evidence.getValue("range").jsonObject.getValue("start_inclusive").jsonPrimitive.content)
@@ -125,10 +125,10 @@ class QueryTextMatchWireTest {
                 wire.copy(range = SourceRangeWireDocument(19, 27)),
                 wire.copy(line = 0),
                 wire.copy(file = "../Lifecycle.kt"),
-                wire.copy(file = "app-server/Lifecycle.kt"),
-                wire.copy(file = "/workspace/app-server/Lifecycle.kt/"),
-                wire.copy(file = "/workspace/app-server/./Lifecycle.kt"),
-                wire.copy(file = "/workspace/app-server/../Lifecycle.kt"),
+                wire.copy(file = "coordinator/Lifecycle.kt"),
+                wire.copy(file = "/workspace/coordinator/Lifecycle.kt/"),
+                wire.copy(file = "/workspace/coordinator/./Lifecycle.kt"),
+                wire.copy(file = "/workspace/coordinator/../Lifecycle.kt"),
                 wire.copy(file = "/workspace//Lifecycle.kt"),
             )
             .forEach { assertTrue(it.toContract() is WireDocumentConversion.Rejected, it.toString()) }
@@ -172,7 +172,7 @@ class QueryTextMatchWireTest {
         assertEquals(setOf("type", "word"), observation.keys)
         assertEquals("TEXT_WORD", observation.getValue("type").jsonPrimitive.content)
         assertTrue(CanonicalOperationWireBindings.queryRun.encodeRequest(request) is WireEncoding.Encoded)
-        listOf("restart lifecycle", "AppServerAction.Disable", "launchd|restart", "a".repeat(257)).forEach { word ->
+        listOf("restart lifecycle", "CoordinatorAction.Disable", "launchd|restart", "a".repeat(257)).forEach { word ->
             val invalid = request.copy(from = source.copy(word = text(word)))
             assertTrue(CanonicalOperationWireBindings.queryRun.encodeRequest(invalid) is WireEncoding.Rejected, word)
         }
@@ -181,7 +181,7 @@ class QueryTextMatchWireTest {
     private fun match() =
         QueryTextMatchDocument.IndexedWord.create(
                 text("launchd"),
-                text("/workspace/app-server/Lifecycle.kt"),
+                text("/workspace/coordinator/Lifecycle.kt"),
                 range(20, 27),
                 (ProtocolSourceText.parse("launchd restart") as Refinement.Refined).value,
                 range(20, 35),
@@ -204,7 +204,7 @@ class QueryTextMatchWireTest {
     private fun scope() =
         QueryScopeDocument(
             bounded(listOf(text("main"))),
-            QueryDirectoryScopeDocument(text("app-server"), QueryContainmentDocument.DESCENDANTS),
+            QueryDirectoryScopeDocument(text("coordinator"), QueryContainmentDocument.DESCENDANTS),
             null,
         )
 

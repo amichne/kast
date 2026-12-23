@@ -49,7 +49,7 @@ internal enum class NativePeerReply {
 }
 
 /**
- * Mirrors HostedSocketExchangeFixture framing; that owner is private to app-server's test source set. These real peers
+ * Mirrors HostedSocketExchangeFixture framing; that owner is private to coordinator's test source set. These real peers
  * qualify native transport/admission, never compiler semantics or IDEA settlement.
  */
 internal class NativePublicPeer(private val fixture: NativePublicFixture, private val reply: NativePeerReply) :

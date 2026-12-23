@@ -1,7 +1,7 @@
 package io.github.amichne.kast.cli
 
-import io.github.amichne.kast.appserver.SemanticCoordinatorRetirement
-import io.github.amichne.kast.appserver.retireFencedSemanticCoordinator
+import io.github.amichne.kast.coordinator.SemanticCoordinatorRetirement
+import io.github.amichne.kast.coordinator.retireFencedSemanticCoordinator
 import io.github.amichne.kast.distribution.contract.InstallationLayout
 import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Path

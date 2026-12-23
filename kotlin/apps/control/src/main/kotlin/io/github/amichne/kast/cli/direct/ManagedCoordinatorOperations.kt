@@ -1,16 +1,16 @@
 package io.github.amichne.kast.cli.direct
 
-import io.github.amichne.kast.appserver.CoordinatorOperationExecutor
-import io.github.amichne.kast.appserver.CoordinatorOperationRequest
-import io.github.amichne.kast.appserver.CoordinatorRequestExecutor
-import io.github.amichne.kast.appserver.DaemonOperationCall
-import io.github.amichne.kast.appserver.DaemonOperationClientRejection
-import io.github.amichne.kast.appserver.DaemonOperationFailure
-import io.github.amichne.kast.appserver.DaemonOperationProtocolFailure
-import io.github.amichne.kast.appserver.DaemonOperationResult
-import io.github.amichne.kast.appserver.WorkspaceOperationAdmission
-import io.github.amichne.kast.appserver.runtime.WorkspaceDemandCause
-import io.github.amichne.kast.appserver.workspaceAdmission
+import io.github.amichne.kast.coordinator.CoordinatorOperationExecutor
+import io.github.amichne.kast.coordinator.CoordinatorOperationRequest
+import io.github.amichne.kast.coordinator.CoordinatorRequestExecutor
+import io.github.amichne.kast.coordinator.DaemonOperationCall
+import io.github.amichne.kast.coordinator.DaemonOperationClientRejection
+import io.github.amichne.kast.coordinator.DaemonOperationFailure
+import io.github.amichne.kast.coordinator.DaemonOperationProtocolFailure
+import io.github.amichne.kast.coordinator.DaemonOperationResult
+import io.github.amichne.kast.coordinator.WorkspaceOperationAdmission
+import io.github.amichne.kast.coordinator.runtime.WorkspaceDemandCause
+import io.github.amichne.kast.coordinator.workspaceAdmission
 import io.github.amichne.kast.distribution.cli.ControlStage
 import io.github.amichne.kast.distribution.cli.ControlStageOutcome
 import io.github.amichne.kast.distribution.cli.ControlStageTrace

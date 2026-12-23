@@ -220,7 +220,7 @@ class InstallationLayoutTest {
     }
 
     @Test
-    fun `readiness membership accepts only a per-host readiness record beneath the broker directory`() {
+    fun `readiness membership accepts only a per-host readiness record beneath the coordinator directory`() {
         val state = layout.state
         assertTrue(state.holdsReadiness(Path.of("$installation/state/broker/f9cc2b730341a2cf/service-readiness.json")))
         assertFalse(state.holdsReadiness(Path.of("$installation/state/broker/service-readiness.json")))

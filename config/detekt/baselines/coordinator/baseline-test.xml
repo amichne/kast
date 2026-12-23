@@ -1,0 +1,44 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>CognitiveComplexMethod:CoordinatorSocketProbe.kt:JdkCoordinatorSocketPathObserver$override fun observe: CoordinatorSocketPathObservation</ID>
+    <ID>CognitiveComplexMethod:CoordinatorSocketProbe.kt:JdkCoordinatorSocketPathObserver$private fun admitParent: CoordinatorSocketParentAdmission</ID>
+    <ID>CyclomaticComplexMethod:CoordinatorSocketProbe.kt:JdkCoordinatorSocketPathObserver$override fun observe: CoordinatorSocketPathObservation</ID>
+    <ID>InjectDispatcher:CoordinatorSocketProbe.kt:JdkCoordinatorSocketProbe$IO</ID>
+    <ID>InjectDispatcher:CoordinatorStatusCapacityTest.kt:CoordinatorStatusCapacityTest$IO</ID>
+    <ID>LargeClass:PersistentCoordinatorServiceTest.kt:PersistentCoordinatorServiceTest</ID>
+    <ID>LongMethod:CoordinatorStatusCapacityTest.kt:CoordinatorStatusCapacityTest$@Test fun `passive transport admits the maximum valid worker status document`</ID>
+    <ID>LongMethod:InstalledCoordinatorTest.kt:InstalledCoordinatorTest$@Test fun `runtime socket serves qualified status before and after unavailable frontend without launching a host`</ID>
+    <ID>LongMethod:JdkCoordinatorSocketProbeTest.kt:JdkCoordinatorSocketProbeTest$@Test fun `real JDK path observation distinguishes absent socket and rejected paths`</ID>
+    <ID>LongMethod:PersistentCoordinatorServiceTest.kt:PersistentCoordinatorServiceTest$@Test fun `concurrent first use submits exactly one service under the filesystem lock`</ID>
+    <ID>LongMethod:PersistentCoordinatorServiceTest.kt:PersistentCoordinatorServiceTest$@Test fun `launchd submission waits for matching child-published readiness`</ID>
+    <ID>MaxLineLength:PersistentCoordinatorServiceTest.kt:PersistentCoordinatorServiceTest$"""{"state":"rejected","schemaVersion":$COORDINATOR_SERVICE_STATE_SCHEMA_VERSION,"serviceIdentity":"${command.identity.value}","serviceInstanceId":"123e4567-e89b-42d3-a456-426614174000","brokerVersion":"$COORDINATOR_VERSION","failure":"CODEX_QUALIFICATION_REJECTED"}"""</ID>
+    <ID>MaxLineLength:PublicToolContractTest.kt:PublicToolSchemaTest$"""{"class_name":"Order","name_match":null,"scope":{"relative_directory_path":".","include_subdirectories":true,"source_set_names":["main","main"]}}"""</ID>
+    <ID>MaxLineLength:PublicToolContractTest.kt:PublicToolSchemaTest$"""{"declaration_name":"Order","name_match":null,"scope":null,"declaration_kinds":["class","class"]}"""</ID>
+    <ID>MaxLineLength:PublicToolContractTest.kt:PublicToolSchemaTest$"""{"source":{"type":"all_declarations","declaration_kinds":null,"scope":null},"steps":null,"return_fields":["name","name"]}"""</ID>
+    <ID>MultilineLambdaItParameter:InstalledCoordinatorTest.kt:InstalledCoordinatorTest${ activities += it CoordinatorStartupActivityPublication.PUBLISHED }</ID>
+    <ID>MultilineLambdaItParameter:PublicToolContractTest.kt:PublicToolSchemaTest${ assertEquals(JsonPrimitive(false), node["additionalProperties"]) assertEquals( it.jsonObject.keys, node.getValue("required").jsonArray.map { it.jsonPrimitive.content }.toSet(), ) }</ID>
+    <ID>NamedArguments:CoordinatorStatusCapacityTest.kt:CoordinatorStatusCapacityTest$Ready( COORDINATOR_SERVICE_STATE_SCHEMA_VERSION, command.identity.value, generation, COORDINATOR_VERSION, )</ID>
+    <ID>NamedArguments:CoordinatorStatusCapacityTest.kt:CoordinatorStatusCapacityTest$status( owner.installationId.value, owner.stateEpoch.value.toString(), generation, workerLaunchConfigurationIdentity(command.configuration), 256, )</ID>
+    <ID>NamedArguments:CoordinatorStatusCapacityTest.kt:CoordinatorStatusCapacityTest$status("sha256:" + "0".repeat(64), UUID(0, 1).toString(), UUID(0, 2).toString(), "0".repeat(64), 257)</ID>
+    <ID>NamedArguments:InstalledCoordinatorTest.kt:InstalledCoordinatorTest$admit(kast, root, emptyMap(), sink)</ID>
+    <ID>NamedArguments:PersistentCoordinatorServiceTest.kt:PersistentCoordinatorServiceTest$InstalledPersistentCoordinatorService( fixture.kast, fixture.userHome, fixture.environment, PersistentCoordinatorServiceHost { command -> captured = command PersistentCoordinatorServiceAdmission.Ready }, )</ID>
+    <ID>NamedArguments:PersistentCoordinatorServiceTest.kt:PersistentCoordinatorServiceTest$MacOsPersistentCoordinatorServiceHost( launchctl, CoordinatorSocketProbe { CoordinatorSocketReachability.UNREACHABLE }, CoordinatorServiceSleeper { CoordinatorServiceSleep.CONTINUE }, retirementTimeoutNanos = TimeUnit.SECONDS.toNanos(1), )</ID>
+    <ID>NamedArguments:PersistentCoordinatorServiceTest.kt:PersistentCoordinatorServiceTest$MacOsPersistentCoordinatorServiceHost( launchctl, CoordinatorSocketProbe { if (present) CoordinatorSocketReachability.REACHABLE else CoordinatorSocketReachability.UNREACHABLE }, CoordinatorServiceSleeper { CoordinatorServiceSleep.CONTINUE }, retirementTimeoutNanos = TimeUnit.SECONDS.toNanos(1), )</ID>
+    <ID>NamedArguments:PersistentCoordinatorServiceTest.kt:PersistentCoordinatorServiceTest$MacOsPersistentCoordinatorServiceHost( launchctl, CoordinatorSocketProbe { if (ready) CoordinatorSocketReachability.REACHABLE else CoordinatorSocketReachability.UNREACHABLE }, CoordinatorServiceSleeper { CoordinatorServiceSleep.CONTINUE }, startupTimeoutNanos = 1L, )</ID>
+    <ID>NamedArguments:PersistentCoordinatorServiceTest.kt:PersistentCoordinatorServiceTest$MacOsPersistentCoordinatorServiceHost( launchctl, CoordinatorSocketProbe { if (replacementReady) CoordinatorSocketReachability.REACHABLE else CoordinatorSocketReachability.UNREACHABLE }, CoordinatorServiceSleeper { CoordinatorServiceSleep.CONTINUE }, retirementTimeoutNanos = TimeUnit.SECONDS.toNanos(1), )</ID>
+    <ID>NestedBlockDepth:CoordinatorEndpointAliasTest.kt:CoordinatorEndpointAliasTest$@Test @Timeout(10) fun `native socket exchange through alias retains its inode under the physical version`</ID>
+    <ID>NoNameShadowing:PublicToolContractTest.kt:PublicToolSchemaTest${ it.jsonPrimitive.content }</ID>
+    <ID>NoNameShadowing:PublicToolContractTest.kt:PublicToolSchemaTest${ visit(it.jsonObject, check) }</ID>
+    <ID>TooGenericExceptionCaught:CoordinatorSocketProbe.kt:JdkCoordinatorSocketProbe$failure: Exception</ID>
+    <ID>WildcardImport:CoordinatorStatusCapacityTest.kt:import kotlinx.serialization.json.*</ID>
+    <ID>WildcardImport:InstalledCoordinatorTest.kt:import kotlinx.serialization.json.*</ID>
+    <ID>WildcardImport:InstalledCoordinatorTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
+    <ID>WildcardImport:PublicToolContractTest.kt:import io.github.amichne.kast.protocol.contract.*</ID>
+    <ID>WildcardImport:PublicToolContractTest.kt:import kotlinx.serialization.json.*</ID>
+    <ID>WildcardImport:PublicToolContractTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
+    <ID>WildcardImport:VersionedServiceLifecycleTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
+    <ID>WildcardImport:WorkspaceEnrollmentTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
+  </CurrentIssues>
+</SmellBaseline>

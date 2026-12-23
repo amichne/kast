@@ -1,13 +1,13 @@
 package io.github.amichne.kast.cli.direct
 
-import io.github.amichne.kast.appserver.DaemonOperationCall
-import io.github.amichne.kast.appserver.DaemonOperationClient
-import io.github.amichne.kast.appserver.DaemonOperationClientRejection
-import io.github.amichne.kast.appserver.DaemonOperationFailure
-import io.github.amichne.kast.appserver.DaemonOperationProtocolFailure
-import io.github.amichne.kast.appserver.DaemonOperationResult
-import io.github.amichne.kast.appserver.PreparedDirectWorkspace
-import io.github.amichne.kast.appserver.WorkspaceOperationAdmission
+import io.github.amichne.kast.coordinator.DaemonOperationCall
+import io.github.amichne.kast.coordinator.DaemonOperationClient
+import io.github.amichne.kast.coordinator.DaemonOperationClientRejection
+import io.github.amichne.kast.coordinator.DaemonOperationFailure
+import io.github.amichne.kast.coordinator.DaemonOperationProtocolFailure
+import io.github.amichne.kast.coordinator.DaemonOperationResult
+import io.github.amichne.kast.coordinator.PreparedDirectWorkspace
+import io.github.amichne.kast.coordinator.WorkspaceOperationAdmission
 import io.github.amichne.kast.distribution.cli.ContainerFailure
 import io.github.amichne.kast.distribution.cli.InstalledProductRuntime
 import io.github.amichne.kast.distribution.cli.ManagedWorkspaceQuery

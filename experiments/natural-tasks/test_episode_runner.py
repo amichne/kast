@@ -303,15 +303,15 @@ class KastLogTest(unittest.TestCase):
     def test_logs_written_during_the_episode_are_copied_as_bounded_tails(self):
         with tempfile.TemporaryDirectory() as directory:
             home, record = Path(directory) / "home", Path(directory) / "record"
-            broker = home / ".local/share/kast/installation/state/broker/abc"
-            broker.mkdir(parents=True)
+            coordinator = home / ".local/share/kast/installation/state/coordinator"
+            coordinator.mkdir(parents=True)
             record.mkdir()
-            old = broker / "old.log"
+            old = coordinator / "old.log"
             old.write_text("before\n")
             os.utime(old, (1_000, 1_000))
-            current = broker / "semantic-service.log"
-            current.write_bytes(b"x" * runner.KAST_LOG_TAIL_BYTES + b'{"component":"kast-container"}\n')
-            (broker / "service.lock").write_text("not a log")
+            current = coordinator / "semantic-service.log"
+            current.write_bytes(b"x" * runner.KAST_LOG_TAIL_BYTES + b'{"component":"kast-workspace-container"}\n')
+            (coordinator / "service.lock").write_text("not a log")
 
             host = home / ".local/share/kast-workspaces/containers/c1/generations/g1/state/log"
             host.mkdir(parents=True)
@@ -323,11 +323,11 @@ class KastLogTest(unittest.TestCase):
 
             copied = runner.kast_logs(home, record, 2_000)
 
-            self.assertEqual(copied, ["kast-log-kast-installation-state-broker-abc-semantic-service.log",
+            self.assertEqual(copied, ["kast-log-kast-installation-state-coordinator-semantic-service.log",
                                       "kast-log-kast-workspaces-containers-c1-generations-g1-state-log-idea.log"])
             tail = (record / copied[0]).read_bytes()
             self.assertEqual(len(tail), runner.KAST_LOG_TAIL_BYTES)
-            self.assertTrue(tail.endswith(b'{"component":"kast-container"}\n'))
+            self.assertTrue(tail.endswith(b'{"component":"kast-workspace-container"}\n'))
 
     def test_a_home_without_kast_state_copies_nothing(self):
         with tempfile.TemporaryDirectory() as directory:

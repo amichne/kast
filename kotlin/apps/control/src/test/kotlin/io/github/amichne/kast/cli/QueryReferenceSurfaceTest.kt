@@ -3,8 +3,8 @@ package io.github.amichne.kast.cli
 import com.networknt.schema.InputFormat
 import com.networknt.schema.SchemaRegistry
 import com.networknt.schema.SpecificationVersion
-import io.github.amichne.kast.appserver.query.PublicToolCanonical
-import io.github.amichne.kast.appserver.query.PublicToolContract
+import io.github.amichne.kast.coordinator.query.PublicToolCanonical
+import io.github.amichne.kast.coordinator.query.PublicToolContract
 import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.EvidenceBasis
 import io.github.amichne.kast.kernel.EvidenceEnvelope

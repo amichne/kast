@@ -1,8 +1,8 @@
 package io.github.amichne.kast.cli
 
-import io.github.amichne.kast.appserver.AppliedConfigurationInspection
-import io.github.amichne.kast.appserver.AppliedConfigurationUnavailable
-import io.github.amichne.kast.appserver.InstalledConfigurationAppliedInspection
+import io.github.amichne.kast.coordinator.AppliedConfigurationInspection
+import io.github.amichne.kast.coordinator.AppliedConfigurationUnavailable
+import io.github.amichne.kast.coordinator.InstalledConfigurationAppliedInspection
 import io.github.amichne.kast.distribution.contract.InstallationLayout
 import io.github.amichne.kast.distribution.contract.configuration.ConfigurationInspection
 import io.github.amichne.kast.distribution.contract.configuration.ConfigurationParameter
@@ -315,7 +315,7 @@ private data class ConfigurationValidationDocument(
     val sourceObservation: SavedConfigurationObservation,
     val resolvedNextLaunch: List<ConfigurationInspection>,
     val validationBoundary: String =
-        "configuration-syntax-source-policy-and-app-server-tools; physical-path-admission-remains-explicit",
+        "configuration-syntax-source-policy-and-coordinator-tools; physical-path-admission-remains-explicit",
     val applied: String = "unobserved",
 )
 

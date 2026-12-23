@@ -1,12 +1,12 @@
 package io.github.amichne.kast.cli.publicshell
 
-import io.github.amichne.kast.appserver.query.PublicToolCanonical
-import io.github.amichne.kast.appserver.query.PublicToolContract
 import io.github.amichne.kast.cli.rpc.RecipeCallers
 import io.github.amichne.kast.cli.rpc.RecipePageFixtures
 import io.github.amichne.kast.cli.rpc.SitesReplyFixtures
 import io.github.amichne.kast.cli.rpc.fixtureValue
 import io.github.amichne.kast.cli.rpc.recipeResult
+import io.github.amichne.kast.coordinator.query.PublicToolCanonical
+import io.github.amichne.kast.coordinator.query.PublicToolContract
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.CompletenessGap

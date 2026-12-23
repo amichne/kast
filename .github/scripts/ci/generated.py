@@ -75,7 +75,7 @@ def generator(artifact: Artifact) -> Generator:
                  "packaging/internal/bootstrap/generate_bootstrap.py"),))
         case Artifact.QUERY_PROJECTIONS:
             return Generator(
-                ("kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json",
+                ("kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/coordinator/query/tools.schema.json",
                  "kotlin/apps/control/src/main/resources/query-delivery.schema.json"),
                 (), (("python3", "packaging/internal/query/generate-public-query.py"),))
         case Artifact.GLOSSARY:

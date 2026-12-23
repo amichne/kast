@@ -1,7 +1,7 @@
 package io.github.amichne.kast.cli.direct
 
-import io.github.amichne.kast.appserver.DaemonOperationCall
-import io.github.amichne.kast.appserver.query.PublicToolCanonical
+import io.github.amichne.kast.coordinator.DaemonOperationCall
+import io.github.amichne.kast.coordinator.query.PublicToolCanonical
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore

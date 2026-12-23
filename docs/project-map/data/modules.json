@@ -399,10 +399,10 @@
    "mainFiles": 163
   },
   {
-   "id": ":app-server",
+   "id": ":coordinator",
    "dir": "kotlin/apps/coordinator",
    "cap": "coordinator",
-   "role": "APP_SERVER",
+   "role": "COORDINATOR",
    "c30": 65,
    "c90": 186,
    "mainFiles": 127
@@ -1283,60 +1283,60 @@
    ":workspace:intellij-read"
   ],
   [
-   ":app-server",
+   ":coordinator",
    ":distribution:contract"
   ],
   [
-   ":app-server",
+   ":coordinator",
    ":distribution:managed"
   ],
   [
-   ":app-server",
+   ":coordinator",
    ":evidence:read"
   ],
   [
-   ":app-server",
+   ":coordinator",
    ":headless:launch"
   ],
   [
-   ":app-server",
+   ":coordinator",
    ":kernel"
   ],
   [
-   ":app-server",
+   ":coordinator",
    ":platform:filesystem"
   ],
   [
-   ":app-server",
+   ":coordinator",
    ":platform:process"
   ],
   [
-   ":app-server",
+   ":coordinator",
    ":platform:root-syntax"
   ],
   [
-   ":app-server",
+   ":coordinator",
    ":platform:sockets"
   ],
   [
-   ":app-server",
+   ":coordinator",
    ":protocol:contract"
   ],
   [
-   ":app-server",
+   ":coordinator",
    ":protocol:registry"
   ],
   [
-   ":app-server",
+   ":coordinator",
    ":protocol:wire"
   ],
   [
-   ":app-server",
+   ":coordinator",
    ":workspace:contract"
   ],
   [
    ":cli",
-   ":app-server"
+   ":coordinator"
   ],
   [
    ":cli",

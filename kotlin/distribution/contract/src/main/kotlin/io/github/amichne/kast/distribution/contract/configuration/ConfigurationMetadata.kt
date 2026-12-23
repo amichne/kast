@@ -65,13 +65,13 @@ internal object DerivedConfigurationDeclarations {
         listOf(
             derived(
                 "BROKER_SERVICE_IDENTITY",
-                ":app-server",
+                ":coordinator",
                 ConfigurationSyntax.OWNER_INPUT,
                 ConfigurationSource.PROCESS_ENVIRONMENT,
             ),
             derived(
                 "BROKER_READINESS_FILE",
-                ":app-server",
+                ":coordinator",
                 ConfigurationSyntax.ABSOLUTE_PATH,
                 ConfigurationSource.PROCESS_ENVIRONMENT,
             ),
@@ -90,7 +90,7 @@ internal object DerivedConfigurationDeclarations {
             owner = owner,
             description = "Launch-owner proof input; read-only inspection, never a saved override.",
             syntax = syntax,
-            scope = if (owner == ":app-server") ConfigurationScope.INSTALLATION else ConfigurationScope.WORKSPACE,
+            scope = if (owner == ":coordinator") ConfigurationScope.INSTALLATION else ConfigurationScope.WORKSPACE,
             defaultValue = null,
             defaultAuthority = "exact admitted launch owner",
             applicationBoundary = ConfigurationBoundary.NEXT_WORKER_LAUNCH,

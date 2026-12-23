@@ -3,7 +3,7 @@ package io.github.amichne.kast.cli
 import com.networknt.schema.InputFormat
 import com.networknt.schema.SchemaRegistry
 import com.networknt.schema.SpecificationVersion
-import io.github.amichne.kast.appserver.query.PublicToolContract
+import io.github.amichne.kast.coordinator.query.PublicToolContract
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray

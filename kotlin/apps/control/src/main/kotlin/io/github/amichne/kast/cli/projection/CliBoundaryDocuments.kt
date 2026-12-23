@@ -1,13 +1,13 @@
 package io.github.amichne.kast.cli.projection
 
-import io.github.amichne.kast.appserver.DaemonOperationClientRejection
-import io.github.amichne.kast.appserver.PersistentBrokerServiceFailure
-import io.github.amichne.kast.appserver.SemanticCoordinatorStartupFailure
-import io.github.amichne.kast.appserver.diagnosticCode
-import io.github.amichne.kast.appserver.query.PublicToolInputFailure
 import io.github.amichne.kast.cli.CliBoundaryExitStatus
 import io.github.amichne.kast.cli.rpc.QuerySessionRejectionDetail
 import io.github.amichne.kast.cli.rpc.publicToolInputRejectionDetail
+import io.github.amichne.kast.coordinator.DaemonOperationClientRejection
+import io.github.amichne.kast.coordinator.PersistentCoordinatorServiceFailure
+import io.github.amichne.kast.coordinator.SemanticCoordinatorStartupFailure
+import io.github.amichne.kast.coordinator.diagnosticCode
+import io.github.amichne.kast.coordinator.query.PublicToolInputFailure
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalJsonDocument
 import kotlinx.serialization.Serializable
 
@@ -68,12 +68,12 @@ internal fun DaemonOperationClientRejection.Startup.recovery(): String? =
         SemanticCoordinatorStartupFailure.OwnershipRejected -> REVIEW_COORDINATOR
         is SemanticCoordinatorStartupFailure.SubmissionRejected ->
             when (cause.failure) {
-                PersistentBrokerServiceFailure.STALE_SOCKET_BUSY ->
+                PersistentCoordinatorServiceFailure.STALE_SOCKET_BUSY ->
                     "The coordinator socket is in use. Wait for the owner to finish, then check `kast status`."
-                PersistentBrokerServiceFailure.STALE_SOCKET_MISMATCH,
-                PersistentBrokerServiceFailure.SOCKET_UNRECORDED,
-                PersistentBrokerServiceFailure.SOCKET_PATH_REJECTED,
-                PersistentBrokerServiceFailure.SERVICE_RETIREMENT_REJECTED -> REVIEW_COORDINATOR
+                PersistentCoordinatorServiceFailure.STALE_SOCKET_MISMATCH,
+                PersistentCoordinatorServiceFailure.SOCKET_UNRECORDED,
+                PersistentCoordinatorServiceFailure.SOCKET_PATH_REJECTED,
+                PersistentCoordinatorServiceFailure.SERVICE_RETIREMENT_REJECTED -> REVIEW_COORDINATOR
                 else -> null
             }
         else -> null

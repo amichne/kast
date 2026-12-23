@@ -3,50 +3,49 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>CognitiveComplexMethod:ConfigurationInspection.kt:ConfigurationCliInspection$fun inspect: ConfigurationInspectionHandling</ID>
-    <ID>CognitiveComplexMethod:ExistingIdeSocketClient.kt:ExistingIdeDocuments$fun response: ExistingIdeExchange</ID>
-    <ID>CognitiveComplexMethod:ExistingIdeSocketClient.kt:ExistingIdeSocketClient$override fun query: ExistingIdeExchange</ID>
-    <ID>CognitiveComplexMethod:ExistingIdeSocketTest.kt:ExistingIdeSocketTest$@Test fun `native framed client accepts the exact host and rejects oversized and invalid UTF8 responses`</ID>
+    <ID>CognitiveComplexMethod:HostSocketClient.kt:HostDocuments$fun response: HostExchange</ID>
+    <ID>CognitiveComplexMethod:HostSocketClient.kt:HostSocketClient$override fun query: HostExchange</ID>
+    <ID>CognitiveComplexMethod:HostSocketTest.kt:HostSocketTest$@Test fun `native framed client accepts the exact host and rejects oversized and invalid UTF8 responses`</ID>
     <ID>CognitiveComplexMethod:InstalledServerProjectionDocuments.kt:private fun JsonObject.withLocalOutputDefinitions: JsonObject</ID>
-    <ID>ComplexCondition:ExistingIdeQuery.kt:ExistingIdeClassName.Companion$raw.toByteArray(Charsets.UTF_8).size in 1..512 &amp;&amp; (raw.first().isLetter() || raw.first() == '_') &amp;&amp; raw.all { it.isLetterOrDigit() || it == '_' }</ID>
-    <ID>ComplexCondition:ExistingIdeSocketClient.kt:ExistingIdeDocuments$operation == ExistingIdeOperation.Status &amp;&amp; node.path("type").asString() == "KAST_IDE_HOST" &amp;&amp; node.path("root").asString() == root.path.toString() &amp;&amp; node.path("hostPid").asLong() == descriptor.hostPid &amp;&amp; node.path("host").asString() == descriptor.host.toString()</ID>
+    <ID>ComplexCondition:HostQuery.kt:HostClassName.Companion$raw.toByteArray(Charsets.UTF_8).size in 1..512 &amp;&amp; (raw.first().isLetter() || raw.first() == '_') &amp;&amp; raw.all { it.isLetterOrDigit() || it == '_' }</ID>
+    <ID>ComplexCondition:HostSocketClient.kt:HostDocuments$operation == HostOperation.Status &amp;&amp; node.path("type").asString() == "KAST_IDE_HOST" &amp;&amp; node.path("root").asString() == root.path.toString() &amp;&amp; node.path("hostPid").asLong() == descriptor.hostPid &amp;&amp; node.path("host").asString() == descriptor.host.toString()</ID>
     <ID>CyclomaticComplexMethod:ConfigurationInspection.kt:ConfigurationCliInspection$fun inspect: ConfigurationInspectionHandling</ID>
-    <ID>CyclomaticComplexMethod:ExistingIdeSocketClient.kt:ExistingIdeDocuments$fun response: ExistingIdeExchange</ID>
-    <ID>CyclomaticComplexMethod:ExistingIdeSocketClient.kt:ExistingIdeSocketClient$override fun query: ExistingIdeExchange</ID>
-    <ID>CyclomaticComplexMethod:ExistingIdeSocketTest.kt:ExistingIdeSocketTest$@Test fun `native framed client accepts the exact host and rejects oversized and invalid UTF8 responses`</ID>
+    <ID>CyclomaticComplexMethod:HostSocketClient.kt:HostDocuments$fun response: HostExchange</ID>
+    <ID>CyclomaticComplexMethod:HostSocketClient.kt:HostSocketClient$override fun query: HostExchange</ID>
+    <ID>CyclomaticComplexMethod:HostSocketTest.kt:HostSocketTest$@Test fun `native framed client accepts the exact host and rejects oversized and invalid UTF8 responses`</ID>
     <ID>InvalidPackageDeclaration:CliOperationalLimits.kt:package io.github.amichne.kast.cli</ID>
     <ID>InvalidPackageDeclaration:ConfigurationInspection.kt:package io.github.amichne.kast.cli</ID>
     <ID>InvalidPackageDeclaration:InstalledConfigurationSchema.kt:package io.github.amichne.kast.cli</ID>
     <ID>InvalidPackageDeclaration:InstalledServerProjectionDocuments.kt:package io.github.amichne.kast.cli</ID>
     <ID>InvalidPackageDeclaration:KastCliMain.kt:package io.github.amichne.kast.cli</ID>
     <ID>InvalidPackageDeclaration:KotlinxRequestJsonSchema.kt:package io.github.amichne.kast.cli</ID>
-    <ID>LargeClass:ExistingIdeSemanticReadTest.kt:ExistingIdeSemanticReadTest</ID>
     <ID>LargeClass:GeneratedCliProjectionTest.kt:GeneratedCliProjectionTest</ID>
+    <ID>LargeClass:HostSemanticReadTest.kt:HostSemanticReadTest</ID>
     <ID>LargeClass:InstalledServerProjectionTest.kt:InstalledServerProjectionTest</ID>
     <ID>LargeClass:LiveReadOutputSchemaTest.kt:LiveReadOutputSchemaTest</ID>
-    <ID>LongMethod:BrokerOperationalCatalogueTest.kt:BrokerOperationalCatalogueTest$@Test fun `inspection exposes broker admission queues persistence and qualification bounds`</ID>
     <ID>LongMethod:CliBoundaryContractTest.kt:CliBoundaryContractTest$@Test fun `every public command projection parses to its canonical operation`</ID>
     <ID>LongMethod:ConfigurationInspection.kt:ConfigurationCliInspection$fun inspect: ConfigurationInspectionHandling</ID>
-    <ID>LongMethod:ExistingIdeSemanticReadTest.kt:ExistingIdeSemanticReadTest$@Test fun `each successful read binding requires the original live host and rejects published evidence`</ID>
-    <ID>LongMethod:ExistingIdeSocketClient.kt:ExistingIdeDocuments$fun response: ExistingIdeExchange</ID>
-    <ID>LongMethod:ExistingIdeSocketClient.kt:ExistingIdeSocketClient$override fun query: ExistingIdeExchange</ID>
-    <ID>LongMethod:ExistingIdeSocketTest.kt:ExistingIdeSocketTest$@Test fun `native framed client accepts the exact host and rejects oversized and invalid UTF8 responses`</ID>
+    <ID>LongMethod:CoordinatorOperationalCatalogueTest.kt:CoordinatorOperationalCatalogueTest$@Test fun `inspection exposes coordinator admission queues persistence and qualification bounds`</ID>
+    <ID>LongMethod:HostSemanticReadTest.kt:HostSemanticReadTest$@Test fun `each successful read binding requires the original live host and rejects published evidence`</ID>
+    <ID>LongMethod:HostSocketClient.kt:HostDocuments$fun response: HostExchange</ID>
+    <ID>LongMethod:HostSocketClient.kt:HostSocketClient$override fun query: HostExchange</ID>
+    <ID>LongMethod:HostSocketTest.kt:HostSocketTest$@Test fun `native framed client accepts the exact host and rejects oversized and invalid UTF8 responses`</ID>
     <ID>LongMethod:InstalledServerProjectionDocuments.kt:private fun operationDocumentSchema: JsonObject</ID>
     <ID>LongMethod:InstalledServerProjectionDocuments.kt:private fun queryRejectionSchema: JsonObject</ID>
     <ID>LongMethod:InstalledServerProjectionDocuments.kt:private fun queryResultItemSchema: JsonObject</ID>
-    <ID>LongMethod:InstalledServerProjectionTest.kt:InstalledServerProjectionTest$@Test fun `installed schema owns broker tool shapes and exact whole document cli invocations`</ID>
+    <ID>LongMethod:InstalledServerProjectionTest.kt:InstalledServerProjectionTest$@Test fun `installed schema owns coordinator tool shapes and exact whole document cli invocations`</ID>
     <ID>LongMethod:LiveReadOutputSchemaTest.kt:LiveReadOutputSchemaTest$private fun qualifiedDocuments: List&lt;Pair&lt;CanonicalOperation, JsonObject>></ID>
-    <ID>MagicNumber:ExistingIdeQuery.kt:ExistingIdeClassName.Companion$512</ID>
-    <ID>MagicNumber:ExistingIdeQuery.kt:ExistingIdeQualifiedClassName.Companion$4096</ID>
-    <ID>MagicNumber:InstalledServerProjectionDocuments.kt:4096</ID>
-    <ID>MagicNumber:InstalledServerProjectionDocuments.kt:7</ID>
     <ID>MagicNumber:CliExit.kt:CliBoundaryExitStatus.BOOTSTRAP$9</ID>
     <ID>MagicNumber:CliExit.kt:CliBoundaryExitStatus.PROTOCOL$6</ID>
     <ID>MagicNumber:CliExit.kt:CliBoundaryExitStatus.ROOT$3</ID>
     <ID>MagicNumber:CliExit.kt:CliBoundaryExitStatus.RUNTIME$4</ID>
     <ID>MagicNumber:CliExit.kt:CliBoundaryExitStatus.TRANSPORT$5</ID>
-    <ID>MatchingDeclarationName:ExistingIdeCli.kt:CliRuntimePath</ID>
-    <ID>MaxLineLength:AppServerCommands.kt:AppServerRepairLeaf$"Delete this installation's owned broker, runtime, cache, and workspace-registry state before rebuilding it."</ID>
-    <ID>MaxLineLength:ExistingIdeCliTest.kt:ExistingIdeCliTest$return """{"file":"/workspace/Classes.kt","compilerIdentity":"canonical-signature-sha256-v1|$identity","canonicalSignature":"$signature","signature":{"kind":"class_like","qualifiedIdentity":"$name"},"documentStamp":1,"vfsStamp":1,"module":"fixture","gradleBuildRoot":"/workspace","gradleProject":":fixture","sourceRoot":"src","sourceKind":"PRODUCTION","provenanceAuthority":"cached_source_folder_flag"}"""</ID>
+    <ID>MagicNumber:HostQuery.kt:HostClassName.Companion$512</ID>
+    <ID>MagicNumber:HostQuery.kt:HostQualifiedClassName.Companion$4096</ID>
+    <ID>MagicNumber:InstalledServerProjectionDocuments.kt:4096</ID>
+    <ID>MagicNumber:InstalledServerProjectionDocuments.kt:7</ID>
+    <ID>MatchingDeclarationName:HostCli.kt:CliRuntimePath</ID>
+    <ID>MaxLineLength:HostCliTest.kt:HostCliTest$return """{"file":"/workspace/Classes.kt","compilerIdentity":"canonical-signature-sha256-v1|$identity","canonicalSignature":"$signature","signature":{"kind":"class_like","qualifiedIdentity":"$name"},"documentStamp":1,"vfsStamp":1,"module":"fixture","gradleBuildRoot":"/workspace","gradleProject":":fixture","sourceRoot":"src","sourceKind":"PRODUCTION","provenanceAuthority":"cached_source_folder_flag"}"""</ID>
     <ID>MaxLineLength:InstalledConfigurationSchema.kt:InstalledConfigurationSchema$"CoordinatorStatusProtocol.maximumMessageBytes; generated maximum scalar widths and admitted worker count"</ID>
     <ID>MaxLineLength:InstalledServerProjectionTest.kt:InstalledServerProjectionTest$"\"selection\":{\"selector\":\"source-selector-v1:payload:digest\",\"range\":{\"start_inclusive\":0,\"end_exclusive\":0}},"</ID>
     <ID>MaxLineLength:LiveReadOutputSchemaTest.kt:LiveReadOutputSchemaTest$"""{"schemaVersion":1,"outcome":"rejected","failure":"DIRTY_DOCUMENTS","detail":"saved content required","stage":"EPOCH_OBSERVATION"}"""</ID>
@@ -55,30 +54,28 @@
     <ID>MaxLineLength:SourceReadCliContractTest.kt:SourceReadCliContractTest$"""{"anchor":{"type":"CANDIDATE","selector":"$token"},"region":{"type":"ANCHOR"},"entities":{"type":"NONE"},"text":{"type":"WINDOW","before_lines":-1,"after_lines":0},"entity_limit":10,"text_byte_limit":4096,"page":{"type":"FIRST"}}"""</ID>
     <ID>MaxLineLength:SourceReadCliContractTest.kt:SourceReadCliContractTest$"""{"anchor":{"type":"CANDIDATE","selector":"unknown:selector"},"region":{"type":"ANCHOR"},"entities":{"type":"NONE"},"text":{"type":"COMPLETE"},"entity_limit":10,"text_byte_limit":4096,"page":{"type":"FIRST"}}"""</ID>
     <ID>MaxLineLength:WireIoDeadline.kt:JsonLineWireActivitySink$"{\"component\":\"kast-wire\",\"stage\":\"${activity.stage.name.lowercase()}\",\"outcome\":\"${activity.outcome.name.lowercase()}\"}"</ID>
-    <ID>NestedBlockDepth:ExistingIdeSocketClient.kt:ExistingIdeSocketClient$override fun query: ExistingIdeExchange</ID>
-    <ID>NestedBlockDepth:ExistingIdeSocketTest.kt:ExistingIdeSocketTest$@Test fun `native framed client accepts the exact host and rejects oversized and invalid UTF8 responses`</ID>
+    <ID>NestedBlockDepth:HostSocketClient.kt:HostSocketClient$override fun query: HostExchange</ID>
+    <ID>NestedBlockDepth:HostSocketTest.kt:HostSocketTest$@Test fun `native framed client accepts the exact host and rejects oversized and invalid UTF8 responses`</ID>
     <ID>NestedBlockDepth:WireDeadlineTest.kt:WireDeadlineTest$@Test fun `successful frame preserves its reusable connection and reports completion`</ID>
     <ID>NestedBlockDepth:WireDeadlineTest.kt:WireDeadlineTest$private fun stalledPeer</ID>
     <ID>VariableNaming:CanonicalQueryCliDocuments.kt:QueryResultItemCliDocument.ExactSymbol$// Migration alias is derived from the retained exact reference, never an independent input. val symbol_ref: String = ref.token</ID>
-    <ID>WildcardImport:AppServerCommands.kt:import io.github.amichne.kast.appserver.*</ID>
-    <ID>WildcardImport:AppServerCommands.kt:import io.github.amichne.kast.cli.command.*</ID>
-    <ID>WildcardImport:BrokerOperationalCatalogueTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
     <ID>WildcardImport:CanonicalQueryCliDocuments.kt:import io.github.amichne.kast.protocol.contract.*</ID>
-    <ID>WildcardImport:ExistingIdeCli.kt:import io.github.amichne.kast.cli.*</ID>
-    <ID>WildcardImport:ExistingIdeCli.kt:import io.github.amichne.kast.cli.command.*</ID>
-    <ID>WildcardImport:ExistingIdeCliTest.kt:import io.github.amichne.kast.cli.*</ID>
-    <ID>WildcardImport:ExistingIdeCliTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
-    <ID>WildcardImport:ExistingIdeSemanticReadTest.kt:import io.github.amichne.kast.cli.*</ID>
-    <ID>WildcardImport:ExistingIdeSemanticReadTest.kt:import io.github.amichne.kast.kernel.*</ID>
-    <ID>WildcardImport:ExistingIdeSemanticReadTest.kt:import io.github.amichne.kast.protocol.contract.*</ID>
-    <ID>WildcardImport:ExistingIdeSemanticReadTest.kt:import io.github.amichne.kast.protocol.wire.*</ID>
-    <ID>WildcardImport:ExistingIdeSemanticReadTest.kt:import kotlinx.serialization.json.*</ID>
-    <ID>WildcardImport:ExistingIdeSemanticReadTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
-    <ID>WildcardImport:ExistingIdeSocketClient.kt:import io.github.amichne.kast.cli.*</ID>
-    <ID>WildcardImport:ExistingIdeSocketClient.kt:import kotlinx.serialization.json.*</ID>
-    <ID>WildcardImport:ExistingIdeSocketTest.kt:import kotlinx.serialization.json.*</ID>
-    <ID>WildcardImport:ExistingIdeSocketTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
+    <ID>WildcardImport:CoordinatorOperationalCatalogueTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
     <ID>WildcardImport:GeneratedCliProjectionTest.kt:import io.github.amichne.kast.protocol.contract.*</ID>
+    <ID>WildcardImport:HostCli.kt:import io.github.amichne.kast.cli.*</ID>
+    <ID>WildcardImport:HostCli.kt:import io.github.amichne.kast.cli.command.*</ID>
+    <ID>WildcardImport:HostCliTest.kt:import io.github.amichne.kast.cli.*</ID>
+    <ID>WildcardImport:HostCliTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
+    <ID>WildcardImport:HostSemanticReadTest.kt:import io.github.amichne.kast.cli.*</ID>
+    <ID>WildcardImport:HostSemanticReadTest.kt:import io.github.amichne.kast.kernel.*</ID>
+    <ID>WildcardImport:HostSemanticReadTest.kt:import io.github.amichne.kast.protocol.contract.*</ID>
+    <ID>WildcardImport:HostSemanticReadTest.kt:import io.github.amichne.kast.protocol.wire.*</ID>
+    <ID>WildcardImport:HostSemanticReadTest.kt:import kotlinx.serialization.json.*</ID>
+    <ID>WildcardImport:HostSemanticReadTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
+    <ID>WildcardImport:HostSocketClient.kt:import io.github.amichne.kast.cli.*</ID>
+    <ID>WildcardImport:HostSocketClient.kt:import kotlinx.serialization.json.*</ID>
+    <ID>WildcardImport:HostSocketTest.kt:import kotlinx.serialization.json.*</ID>
+    <ID>WildcardImport:HostSocketTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
     <ID>WildcardImport:LiveReadCliEvidence.kt:import kotlinx.serialization.json.*</ID>
     <ID>WildcardImport:LiveReadOutputSchemaTest.kt:import io.github.amichne.kast.kernel.*</ID>
     <ID>WildcardImport:LiveReadOutputSchemaTest.kt:import io.github.amichne.kast.protocol.contract.*</ID>

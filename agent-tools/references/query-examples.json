@@ -475,7 +475,7 @@
     }
   },
   {
-    "name": "knownAppServerClass",
+    "name": "knownCoordinatorClass",
     "summary": "Use direct exact declaration discovery for a known class name.",
     "arguments": {
       "request": {
@@ -485,13 +485,13 @@
         },
         "source": {
           "type": "SEARCH_DECLARATIONS",
-          "declaration_name": "InstalledAppServerManager",
+          "declaration_name": "InstalledCoordinator",
           "declaration_kinds": [
             "CLASS"
           ],
           "scope": {
             "type": "DIRECTORY",
-            "relative_directory_path": "app-server"
+            "relative_directory_path": "kotlin/apps/coordinator"
           }
         },
         "execution_budget": {
@@ -502,7 +502,7 @@
   },
   {
     "name": "scopedTextWord",
-    "summary": "Find functions containing the indexed word launchd under app-server; inspect or traverse each exact returned ref.",
+    "summary": "Find functions containing the indexed word launchd under kotlin/apps/coordinator; inspect or traverse each exact returned ref.",
     "arguments": {
       "request": {
         "type": "RUN",
@@ -511,7 +511,7 @@
           "word": "launchd",
           "scope": {
             "type": "DIRECTORY",
-            "relative_directory_path": "app-server",
+            "relative_directory_path": "kotlin/apps/coordinator",
             "source_set_names": [
               "main"
             ]

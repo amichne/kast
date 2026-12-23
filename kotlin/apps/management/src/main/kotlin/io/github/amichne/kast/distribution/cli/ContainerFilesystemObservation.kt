@@ -32,7 +32,7 @@ internal enum class ContainerIoCondition {
 internal data class ContainerFilesystemObservation(val condition: ContainerIoCondition) {
     val stage: ContainerStage = ContainerStage.FILESYSTEM_IO
     val outcome: ContainerStageOutcome = ContainerStageOutcome.REJECTED
-    val component: String = "kast-container"
+    val component: String = "kast-workspace-container"
 }
 
 internal fun containerFilesystemObservation(failure: IOException): ContainerFilesystemObservation =

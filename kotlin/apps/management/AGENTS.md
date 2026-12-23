@@ -126,7 +126,7 @@ It starts no Java process and sends no lifecycle request.
 A loaded Host does not establish workspace readiness or compatibility through version equality.
 `PassiveSemanticCoordinator` reads the readiness record and asks its exact generation for status. It starts no coordinator.
 `COORDINATOR_NOT_RUNNING` needs an exited recorded process, or neither a record nor a socket. Report every other gap as unknown.
-`BROKER_NOT_OBSERVED` describes absent broker evidence. It does not describe a compiler epoch or workspace readiness.
+`NOT_OBSERVED_BY_COORDINATOR` describes evidence that the coordinator does not collect. It does not describe a compiler epoch or workspace readiness.
 
 Source checks do not establish native acceptance, stable publication, or public bootstrap activation.
 Read the [release checklist](../../../docs/release-checklist.md) for the release gates.

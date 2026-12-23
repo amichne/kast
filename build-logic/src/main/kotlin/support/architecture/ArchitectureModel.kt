@@ -92,7 +92,7 @@ enum class ModuleId(val projectPath: String) {
     RUNTIME_HOSTED(":runtime:hosted"),
     RUNTIME_TELEMETRY(":runtime:telemetry"),
     RUNTIME_COMPOSITION(":runtime:composition"),
-    APP_SERVER(":app-server"),
+    COORDINATOR(":coordinator"),
     CLI(":cli"),
     INDEXER(":indexer"),
 }

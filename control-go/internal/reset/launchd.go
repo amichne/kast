@@ -20,7 +20,7 @@ func parseLabels(listing string) []string {
 }
 
 // parseProgram reads the program from `launchctl print`. Kast's jobs run `/usr/bin/env -i NAME=value... PROGRAM ...`
-// (BrokerLaunchdServiceDocument.kt), so the first argument that assigns nothing is the program. Any other shape proves
+// (CoordinatorLaunchdServiceDocument.kt), so the first argument that assigns nothing is the program. Any other shape proves
 // no program.
 func parseProgram(definition string) string {
 	_, block, found := strings.Cut(definition, "\n\targuments = {\n")

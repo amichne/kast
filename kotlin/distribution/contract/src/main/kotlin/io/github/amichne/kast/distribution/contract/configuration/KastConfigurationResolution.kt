@@ -37,7 +37,7 @@ enum class ConfigurationSwitch {
 }
 
 enum class ConfigurationOwner(val module: String) {
-    APP_SERVER(":app-server")
+    COORDINATOR(":coordinator")
 }
 
 @Serializable
@@ -203,7 +203,7 @@ private constructor(
     private fun childProjection(child: ConfigurationChild, reloadSaved: Boolean): Map<String, String> = buildMap {
         val reloadInstallation =
             reloadSaved &&
-                child == ConfigurationChild.BROKER &&
+                child == ConfigurationChild.COORDINATOR &&
                 assignments.any { it.parameter == ConfigurationParameter.CONFIGURATION_FILE }
         for (assignment in assignments) {
             if (

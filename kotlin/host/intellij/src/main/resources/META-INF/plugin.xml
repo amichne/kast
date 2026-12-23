@@ -1,6 +1,6 @@
 <idea-plugin>
   <id>io.github.amichne.kast.ide-hosted</id>
-  <name>Kast Existing IDE Runtime</name>
+  <name>Kast Host</name>
   <version>${pluginVersion}</version>
   <vendor>amichne</vendor>
   <description>Project-owned local access to the existing Kotlin index and bounded semantic reads.</description>

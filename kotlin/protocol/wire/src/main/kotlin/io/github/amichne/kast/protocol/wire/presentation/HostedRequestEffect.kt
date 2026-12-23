@@ -4,7 +4,7 @@ import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.contract.ChangeIntentDocument
 import io.github.amichne.kast.protocol.contract.QueryExecutionModeDocument
 
-/** Retained request meaning used to admit the existing IDE's supported operation set. */
+/** Retained request meaning used to admit the Host's supported operation set. */
 sealed interface HostedRequestEffect {
     data class Operation(val operation: CanonicalOperation) : HostedRequestEffect
 

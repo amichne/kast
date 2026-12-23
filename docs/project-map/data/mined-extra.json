@@ -160,8 +160,8 @@
     "file": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/IdeLifecycleDocuments.kt",
     "complete": true,
     "sites": {
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/ide/IdeLifecycleClient.kt": 3,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/McpWorkspaceOperationClientTest.kt": 1
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/ide/IdeLifecycleClient.kt": 3,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/McpWorkspaceOperationClientTest.kt": 1
     }
    }
   ]
@@ -180,91 +180,91 @@
    }
   ]
  },
- "BrokerReadinessBeginning": {
+ "CoordinatorReadinessBeginning": {
   "complete": true,
   "declarations": [
    {
-    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/InstalledBrokerServer.kt",
+    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/InstalledCoordinatorServer.kt",
     "complete": true,
     "sites": {
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/InstalledBrokerServer.kt": 16,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/InstalledCoordinator.kt": 3
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/InstalledCoordinatorServer.kt": 16,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/InstalledCoordinator.kt": 3
     }
    }
   ]
  },
- "BrokerReadinessTransition": {
+ "CoordinatorReadinessTransition": {
   "complete": true,
   "declarations": [
    {
-    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/InstalledBrokerServer.kt",
+    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/InstalledCoordinatorServer.kt",
     "complete": true,
     "sites": {
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/CoordinatorReadinessPublisher.kt": 1,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/InstalledBrokerServer.kt": 13
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/CoordinatorReadinessPublisher.kt": 1,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/InstalledCoordinatorServer.kt": 13
     }
    }
   ]
  },
- "BrokerServiceGeneration": {
+ "CoordinatorServiceGeneration": {
   "complete": true,
   "declarations": [
    {
-    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/InstalledBrokerServer.kt",
+    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/InstalledCoordinatorServer.kt",
     "complete": true,
     "sites": {
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/BrokerInstallationState.kt": 1,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/InstalledBrokerServer.kt": 4,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/InstalledCoordinator.kt": 1,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/runtime/CoordinatorControl.kt": 2
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/CoordinatorInstallationState.kt": 1,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/InstalledCoordinatorServer.kt": 4,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/InstalledCoordinator.kt": 1,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/runtime/CoordinatorControl.kt": 2
     }
    }
   ]
  },
- "BrokerServiceReadiness": {
+ "CoordinatorServiceReadiness": {
   "complete": true,
   "declarations": [
    {
-    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/InstalledBrokerServer.kt",
+    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/InstalledCoordinatorServer.kt",
     "complete": true,
     "sites": {
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/InstalledBrokerServer.kt": 6,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/InstalledCoordinator.kt": 3,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/InstalledCoordinatorOptions.kt": 1
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/InstalledCoordinatorServer.kt": 6,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/InstalledCoordinator.kt": 3,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/InstalledCoordinatorOptions.kt": 1
     }
    }
   ]
  },
- "BrokerServiceReadinessAdmission": {
+ "CoordinatorServiceReadinessAdmission": {
   "complete": true,
   "declarations": [
    {
-    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/InstalledBrokerServer.kt",
+    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/InstalledCoordinatorServer.kt",
     "complete": true,
     "sites": {
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/InstalledBrokerServer.kt": 8,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/InstalledCoordinator.kt": 2
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/InstalledCoordinatorServer.kt": 8,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/InstalledCoordinator.kt": 2
     }
    }
   ]
  },
- "BrokerServiceStateDocument": {
+ "CoordinatorServiceStateDocument": {
   "complete": true,
   "declarations": [
    {
-    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/InstalledBrokerServer.kt",
+    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/InstalledCoordinatorServer.kt",
     "complete": true,
     "sites": {
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/BrokerServiceStateFiles.kt": 5,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/CoordinatorStatus.kt": 2,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/InstalledBrokerServer.kt": 9,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/InstalledCoordinatorClient.kt": 3,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/SemanticCoordinatorPublication.kt": 9,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/CoordinatorStatusCapacityTest.kt": 2,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/InstalledSemanticCoordinatorTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/InstalledSemanticStartupTest.kt": 6,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/RetiredSemanticStateTest.kt": 1,
-     "kotlin/apps/coordinator/src/testFixtures/kotlin/io/github/amichne/kast/appserver/NativeCoordinatorProbe.kt": 4
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/CoordinatorServiceStateFiles.kt": 5,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/CoordinatorStatus.kt": 2,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/InstalledCoordinatorServer.kt": 9,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/InstalledCoordinatorClient.kt": 3,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/SemanticCoordinatorPublication.kt": 9,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/CoordinatorStatusCapacityTest.kt": 2,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/InstalledSemanticCoordinatorTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/InstalledSemanticStartupTest.kt": 6,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/RetiredSemanticStateTest.kt": 1,
+     "kotlin/apps/coordinator/src/testFixtures/kotlin/io/github/amichne/kast/coordinator/NativeCoordinatorProbe.kt": 4
     }
    }
   ]
@@ -396,16 +396,16 @@
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/mcp/McpSingleChangeToolTest.kt": 1,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/projection/InstalledSchemaSerializationTest.kt": 1,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/publicshell/PublicFailureRegressionTest.kt": 4,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/InstalledDaemonOperationClient.kt": 6,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/ide/ExistingIdeDocuments.kt": 2,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/ide/ExistingIdeQuery.kt": 2,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/runtime/CoordinatorOperations.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/CoordinatorRuntimeSettingsTest.kt": 2,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/InstalledCoordinatorEndpointTest.kt": 2,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/PublicInvocationEndpointTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/ide/ExistingIdeQueryPresentationHeaderTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/runtime/PreparedWorkspaceDemandTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/runtime/WorkspaceRecoveryNativeFixture.kt": 1,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/InstalledDaemonOperationClient.kt": 6,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/ide/HostDocuments.kt": 2,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/ide/HostQuery.kt": 2,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/runtime/CoordinatorOperations.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/CoordinatorRuntimeSettingsTest.kt": 2,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/InstalledCoordinatorEndpointTest.kt": 2,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/PublicInvocationEndpointTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/ide/HostQueryPresentationHeaderTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/runtime/PreparedWorkspaceDemandTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspaceRecoveryNativeFixture.kt": 1,
      "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedResponse.kt": 1,
      "kotlin/protocol/query/src/test/kotlin/io/github/amichne/kast/query/protocol/QueryProducerPayloadReleaseTest.kt": 1,
      "kotlin/protocol/query/src/test/kotlin/io/github/amichne/kast/query/protocol/RetainedSymbolGraphDeliveryTest.kt": 1,
@@ -549,7 +549,7 @@
      "kotlin/adapters/intellij/workspace-read/src/test/kotlin/io/github/amichne/kast/workspace/intellij/read/hosted/HostedPublicationDeadlineTest.kt": 3,
      "kotlin/adapters/intellij/workspace-read/src/test/kotlin/io/github/amichne/kast/workspace/intellij/read/hosted/HostedRepairBudgetMatrixTest.kt": 2,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/publicshell/PublicCliBudgetTest.kt": 2,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolExecutionConstraintTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolExecutionConstraintTest.kt": 1,
      "kotlin/engine/kernel/src/main/kotlin/io/github/amichne/kast/kernel/ExecutionBudget.kt": 28,
      "kotlin/engine/kernel/src/test/kotlin/io/github/amichne/kast/kernel/ExecutionBudgetTest.kt": 5,
      "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedPeerSiteReadPort.kt": 6,
@@ -774,14 +774,14 @@
     "file": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/IdeLifecycleDocuments.kt",
     "complete": true,
     "sites": {
-     "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/ide/ExistingIdeSocketTest.kt": 1,
+     "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/ide/HostSocketTest.kt": 1,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/ide/HostedDescriptorFixture.kt": 2,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/publicshell/NativePublicPeer.kt": 2,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/ide/ExistingIdeDocuments.kt": 1,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/ide/HostedEndpointDocuments.kt": 3,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/ide/HostedSocketExchangeFixture.kt": 3,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/ide/ManagedDeploymentAdmissionTest.kt": 3,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/runtime/PreparedIdeBindingTest.kt": 3,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/ide/HostDocuments.kt": 1,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/ide/HostedEndpointDocuments.kt": 3,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/ide/HostedSocketExchangeFixture.kt": 3,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/ide/ManagedDeploymentAdmissionTest.kt": 3,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/runtime/PreparedIdeBindingTest.kt": 3,
      "kotlin/apps/management/src/test/kotlin/io/github/amichne/kast/distribution/cli/PassiveApplicationHostTest.kt": 1,
      "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/OwnedHostedEndpoint.kt": 3,
      "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/ApplicationHostInspection.kt": 2,
@@ -804,12 +804,12 @@
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/installation/ManagedHeadlessShutdownTest.kt": 2,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/installation/ManagedHostBridgeTest.kt": 2,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/publicshell/NativePublicPeer.kt": 1,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/ide/HostIncarnationObservation.kt": 1,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/ide/IdeLifecycleDeployment.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/ide/HostIncarnationObservationTest.kt": 3,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/ide/IdeInstallationManagementTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/ide/InstallationLifecycleCapabilityTest.kt": 1,
-     "kotlin/apps/coordinator/src/testFixtures/kotlin/io/github/amichne/kast/appserver/ide/ManagedDeploymentFixture.kt": 2,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/ide/HostIncarnationObservation.kt": 1,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/ide/IdeLifecycleDeployment.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/ide/HostIncarnationObservationTest.kt": 3,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/ide/IdeInstallationManagementTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/ide/InstallationLifecycleCapabilityTest.kt": 1,
+     "kotlin/apps/coordinator/src/testFixtures/kotlin/io/github/amichne/kast/coordinator/ide/ManagedDeploymentFixture.kt": 2,
      "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/ApplicationHostInspection.kt": 2,
      "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/HostExitRecords.kt": 1,
      "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/HostIdleShutdownMonitor.kt": 1,
@@ -842,10 +842,10 @@
     "file": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/IdeLifecycleDocuments.kt",
     "complete": true,
     "sites": {
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/ide/IdeLifecycleDeployment.kt": 9,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/ide/ManagedInstallationExchange.kt": 3,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/ide/IdeInstallationManagementTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/ide/InstallationLifecycleCapabilityTest.kt": 8,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/ide/IdeLifecycleDeployment.kt": 9,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/ide/ManagedInstallationExchange.kt": 3,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/ide/IdeInstallationManagementTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/ide/InstallationLifecycleCapabilityTest.kt": 8,
      "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/ApplicationHostInspection.kt": 3,
      "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/IdeLifecycleDocuments.kt": 2,
      "kotlin/protocol/contract/src/test/kotlin/io/github/amichne/kast/protocol/contract/HostInstallationLifecycleContractTest.kt": 1
@@ -863,15 +863,15 @@
      "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/installation/ManagedHostBridge.kt": 12,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/installation/ManagedHostBridgeTest.kt": 6,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/publicshell/NativePublicPeer.kt": 6,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/ide/IdeLifecycleClient.kt": 21,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/ide/IdeLifecycleDeployment.kt": 2,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/ide/LifecycleExchangeAttempt.kt": 1,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/ide/ManagedInstallationExchange.kt": 6,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/ide/HostIncarnationObservationTest.kt": 4,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/ide/IdeInstallationManagementTest.kt": 3,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/ide/IdeLifecycleExchangeDeadlineTest.kt": 4,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/ide/IdeLifecyclePlatformTest.kt": 2,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/ide/InstallationLifecycleCapabilityTest.kt": 11,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/ide/IdeLifecycleClient.kt": 21,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/ide/IdeLifecycleDeployment.kt": 2,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/ide/LifecycleExchangeAttempt.kt": 1,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/ide/ManagedInstallationExchange.kt": 6,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/ide/HostIncarnationObservationTest.kt": 4,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/ide/IdeInstallationManagementTest.kt": 3,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/ide/IdeLifecycleExchangeDeadlineTest.kt": 4,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/ide/IdeLifecyclePlatformTest.kt": 2,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/ide/InstallationLifecycleCapabilityTest.kt": 11,
      "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/HostIdleShutdownMonitor.kt": 3,
      "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/HostedApplicationSettlement.kt": 6,
      "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/IdeLifecycleApplication.kt": 21,
@@ -912,34 +912,34 @@
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/installation/ManagedHeadlessShutdownRecoveryTest.kt": 1,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/publicshell/PublicHookTest.kt": 2,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/publicshell/PublicSkillCommandDriftTest.kt": 1,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/ide/IdeLaunchPlatform.kt": 7,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/ide/IdeLifecycleClient.kt": 16,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/ide/IdeLifecycleDeployment.kt": 20,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/ide/LifecycleExchangeAttempt.kt": 3,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/ide/ManagedInstallationExchange.kt": 6,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/runtime/NativePreparationAwaiter.kt": 5,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/runtime/WorkspaceDemand.kt": 3,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/runtime/WorkspacePreparation.kt": 1,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/runtime/WorkspacePreparationActivity.kt": 1,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/runtime/WorkspacePreparationDocument.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/McpWorkspaceOperationClientTest.kt": 2,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/ide/HostIncarnationObservationTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/ide/IdeInstallationManagementTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/ide/IdeLifecycleExchangeDeadlineTest.kt": 4,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/ide/IdeLifecyclePlatformTest.kt": 3,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/ide/InstallationLifecycleCapabilityTest.kt": 2,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/ide/LinuxIdeLifecycleTest.kt": 6,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/runtime/PreparedWorkspaceDemandTest.kt": 5,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/runtime/WorkspaceAvailabilityRecoveryFailureTest.kt": 11,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/runtime/WorkspaceAvailabilityRecoveryTest.kt": 6,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/runtime/WorkspaceInspectionDeadlineRecoveryTest.kt": 2,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/runtime/WorkspacePreparationDeadlineTest.kt": 3,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/runtime/WorkspacePreparationDocumentTest.kt": 4,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/runtime/WorkspacePreparationExchangeTest.kt": 5,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/runtime/WorkspacePreparationRecoveryTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/runtime/WorkspacePreparationRetentionTest.kt": 6,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/runtime/WorkspacePreparationsTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/runtime/WorkspaceSharedDeadlineTest.kt": 7,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/ide/IdeLaunchPlatform.kt": 7,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/ide/IdeLifecycleClient.kt": 16,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/ide/IdeLifecycleDeployment.kt": 20,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/ide/LifecycleExchangeAttempt.kt": 3,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/ide/ManagedInstallationExchange.kt": 6,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/runtime/NativePreparationAwaiter.kt": 5,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspaceDemand.kt": 3,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspacePreparation.kt": 1,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspacePreparationActivity.kt": 1,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspacePreparationDocument.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/McpWorkspaceOperationClientTest.kt": 2,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/ide/HostIncarnationObservationTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/ide/IdeInstallationManagementTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/ide/IdeLifecycleExchangeDeadlineTest.kt": 4,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/ide/IdeLifecyclePlatformTest.kt": 3,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/ide/InstallationLifecycleCapabilityTest.kt": 2,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/ide/LinuxIdeLifecycleTest.kt": 6,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/runtime/PreparedWorkspaceDemandTest.kt": 5,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspaceAvailabilityRecoveryFailureTest.kt": 11,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspaceAvailabilityRecoveryTest.kt": 6,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspaceInspectionDeadlineRecoveryTest.kt": 2,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspacePreparationDeadlineTest.kt": 3,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspacePreparationDocumentTest.kt": 4,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspacePreparationExchangeTest.kt": 5,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspacePreparationRecoveryTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspacePreparationRetentionTest.kt": 6,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspacePreparationsTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspaceSharedDeadlineTest.kt": 7,
      "kotlin/apps/management/src/test/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceProgressStatusTest.kt": 1,
      "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedEndpointService.kt": 3,
      "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/AutomaticReadinessAction.kt": 7,
@@ -1020,40 +1020,40 @@
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/installation/ManagedHostBridgeTest.kt": 2,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/publicshell/NativePublicPeer.kt": 5,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/publicshell/PublicHookTest.kt": 1,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/McpWorkspaceOperationClient.kt": 3,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/ide/HostIncarnationObservation.kt": 2,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/ide/HostedEndpointDocuments.kt": 1,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/ide/IdeLifecycleClient.kt": 26,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/ide/IdeLifecycleDeployment.kt": 2,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/ide/LifecycleExchangeAttempt.kt": 5,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/ide/ManagedInstallationExchange.kt": 10,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/runtime/NativePreparationAwaiter.kt": 13,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/runtime/WorkspaceDemand.kt": 3,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/runtime/WorkspacePreparation.kt": 2,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/runtime/WorkspacePreparations.kt": 3,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/DaemonWorkspacePreparationTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/McpWorkspaceOperationClientTest.kt": 8,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/ide/HostIncarnationObservationTest.kt": 7,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/ide/IdeInstallationManagementTest.kt": 4,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/ide/IdeLifecycleExchangeDeadlineTest.kt": 2,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/ide/IdeLifecyclePlatformTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/ide/InstallationLifecycleCapabilityTest.kt": 8,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/ide/LinuxIdeLifecycleTest.kt": 4,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/ide/ManagedDeploymentAdmissionTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/runtime/PreparedWorkspaceDemandTest.kt": 11,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/runtime/PreparedWorkspaceReadinessRetryTest.kt": 6,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/runtime/WorkspaceAvailabilityRecoveryFailureTest.kt": 15,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/runtime/WorkspaceAvailabilityRecoveryTest.kt": 5,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/runtime/WorkspaceInspectionDeadlineRecoveryTest.kt": 2,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/runtime/WorkspacePreparationDeadlineTest.kt": 3,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/runtime/WorkspacePreparationDocumentTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/runtime/WorkspacePreparationExchangeTest.kt": 4,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/runtime/WorkspacePreparationRecoveryTest.kt": 5,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/runtime/WorkspacePreparationRetentionTest.kt": 11,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/runtime/WorkspacePreparationWaitRecoveryTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/runtime/WorkspacePreparationsTest.kt": 13,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/runtime/WorkspaceRecoveryNativeFixture.kt": 4,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/runtime/WorkspaceSharedDeadlineTest.kt": 6,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/McpWorkspaceOperationClient.kt": 3,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/ide/HostIncarnationObservation.kt": 2,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/ide/HostedEndpointDocuments.kt": 1,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/ide/IdeLifecycleClient.kt": 26,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/ide/IdeLifecycleDeployment.kt": 2,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/ide/LifecycleExchangeAttempt.kt": 5,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/ide/ManagedInstallationExchange.kt": 10,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/runtime/NativePreparationAwaiter.kt": 13,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspaceDemand.kt": 3,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspacePreparation.kt": 2,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspacePreparations.kt": 3,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/DaemonWorkspacePreparationTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/McpWorkspaceOperationClientTest.kt": 8,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/ide/HostIncarnationObservationTest.kt": 7,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/ide/IdeInstallationManagementTest.kt": 4,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/ide/IdeLifecycleExchangeDeadlineTest.kt": 2,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/ide/IdeLifecyclePlatformTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/ide/InstallationLifecycleCapabilityTest.kt": 8,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/ide/LinuxIdeLifecycleTest.kt": 4,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/ide/ManagedDeploymentAdmissionTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/runtime/PreparedWorkspaceDemandTest.kt": 11,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/runtime/PreparedWorkspaceReadinessRetryTest.kt": 6,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspaceAvailabilityRecoveryFailureTest.kt": 15,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspaceAvailabilityRecoveryTest.kt": 5,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspaceInspectionDeadlineRecoveryTest.kt": 2,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspacePreparationDeadlineTest.kt": 3,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspacePreparationDocumentTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspacePreparationExchangeTest.kt": 4,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspacePreparationRecoveryTest.kt": 5,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspacePreparationRetentionTest.kt": 11,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspacePreparationWaitRecoveryTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspacePreparationsTest.kt": 13,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspaceRecoveryNativeFixture.kt": 4,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspaceSharedDeadlineTest.kt": 6,
      "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/ApplicationHostInspection.kt": 2,
      "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/HostExitRecords.kt": 4,
      "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/HostIdleShutdownMonitor.kt": 6,
@@ -1099,20 +1099,20 @@
     "sites": {
      "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicHook.kt": 1,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/LifecycleProjectionTest.kt": 1,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/runtime/WorkspacePreparation.kt": 9,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/runtime/WorkspacePreparationActivity.kt": 1,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/runtime/WorkspacePreparationDocument.kt": 1,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/runtime/WorkspacePreparations.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/McpWorkspaceOperationClientTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/ide/DiagnosticOutputTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/runtime/WorkspaceAvailabilityRecoveryFailureTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/runtime/WorkspacePreparationDeadlineTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/runtime/WorkspacePreparationDocumentTest.kt": 2,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/runtime/WorkspacePreparationRecoveryTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/runtime/WorkspacePreparationWaitRecoveryTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/runtime/WorkspacePreparationsTest.kt": 9,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/runtime/WorkspaceRecoveryNativeFixture.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/runtime/WorkspaceSharedDeadlineTest.kt": 1,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspacePreparation.kt": 9,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspacePreparationActivity.kt": 1,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspacePreparationDocument.kt": 1,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspacePreparations.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/McpWorkspaceOperationClientTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/ide/DiagnosticOutputTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspaceAvailabilityRecoveryFailureTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspacePreparationDeadlineTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspacePreparationDocumentTest.kt": 2,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspacePreparationRecoveryTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspacePreparationWaitRecoveryTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspacePreparationsTest.kt": 9,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspaceRecoveryNativeFixture.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspaceSharedDeadlineTest.kt": 1,
      "kotlin/apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceProgressFailure.kt": 5,
      "kotlin/apps/management/src/test/kotlin/io/github/amichne/kast/distribution/cli/WorkspaceProgressStatusTest.kt": 4,
      "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/IdeLifecycleApplication.kt": 1,
@@ -1145,12 +1145,12 @@
     "sites": {
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/WorkspaceInspectionSchemaReuseTest.kt": 1,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/publicshell/NativePublicPeer.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/ide/HostIncarnationObservationTest.kt": 2,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/runtime/PreparedWorkspaceDemandTest.kt": 2,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/runtime/PreparedWorkspaceReadinessRetryTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/runtime/WorkspaceAvailabilityRecoveryTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/runtime/WorkspacePreparationRetentionTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/runtime/WorkspaceRecoveryNativeFixture.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/ide/HostIncarnationObservationTest.kt": 2,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/runtime/PreparedWorkspaceDemandTest.kt": 2,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/runtime/PreparedWorkspaceReadinessRetryTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspaceAvailabilityRecoveryTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspacePreparationRetentionTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspaceRecoveryNativeFixture.kt": 1,
      "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/ApplicationHostInspection.kt": 1,
      "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/IdeLifecycleNative.kt": 1,
      "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/IdeLifecycleProjectInspection.kt": 1,
@@ -1171,12 +1171,12 @@
     "sites": {
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/WorkspaceInspectionSchemaReuseTest.kt": 1,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/publicshell/NativePublicPeer.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/ide/HostIncarnationObservationTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/runtime/PreparedWorkspaceDemandTest.kt": 2,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/runtime/PreparedWorkspaceReadinessRetryTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/runtime/WorkspaceAvailabilityRecoveryTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/runtime/WorkspacePreparationRetentionTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/runtime/WorkspaceRecoveryNativeFixture.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/ide/HostIncarnationObservationTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/runtime/PreparedWorkspaceDemandTest.kt": 2,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/runtime/PreparedWorkspaceReadinessRetryTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspaceAvailabilityRecoveryTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspacePreparationRetentionTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspaceRecoveryNativeFixture.kt": 1,
      "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/ExistingProjectPreparation.kt": 4,
      "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/IdeLifecycleNative.kt": 3,
      "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/lifecycle/IdeLifecycleState.kt": 8,
@@ -1369,16 +1369,16 @@
    }
   ]
  },
- "InstalledBrokerServerConfigurationFailure": {
+ "InstalledCoordinatorServerConfigurationFailure": {
   "complete": true,
   "declarations": [
    {
-    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/InstalledBrokerServer.kt",
+    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/InstalledCoordinatorServer.kt",
     "complete": true,
     "sites": {
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/BrokerStartupActivity.kt": 1,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/InstalledBrokerServer.kt": 10,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/InstalledCoordinator.kt": 10
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/CoordinatorStartupActivity.kt": 1,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/InstalledCoordinatorServer.kt": 10,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/InstalledCoordinator.kt": 10
     }
    }
   ]
@@ -1658,16 +1658,16 @@
    }
   ]
  },
- "OwnedBrokerServiceReadiness": {
+ "OwnedCoordinatorServiceReadiness": {
   "complete": true,
   "declarations": [
    {
-    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/InstalledBrokerServer.kt",
+    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/InstalledCoordinatorServer.kt",
     "complete": true,
     "sites": {
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/CoordinatorReadinessPublisher.kt": 1,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/InstalledBrokerServer.kt": 4,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/InstalledCoordinator.kt": 2
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/CoordinatorReadinessPublisher.kt": 1,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/InstalledCoordinatorServer.kt": 4,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/InstalledCoordinator.kt": 2
     }
    }
   ]
@@ -1693,7 +1693,7 @@
     "file": "kotlin/protocol/wire/src/main/kotlin/io/github/amichne/kast/protocol/wire/presentation/CliJson.kt",
     "complete": true,
     "sites": {
-     "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/ide/ExistingIdeCli.kt": 3,
+     "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/ide/HostCli.kt": 3,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/AdmittedReadRejectionSchemaTest.kt": 1,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/AgentInterfaceAdapterTest.kt": 6,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/CallbackGraphFailureSchemaTest.kt": 1,
@@ -1722,12 +1722,12 @@
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/rpc/QueryDeliveryFixtures.kt": 3,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/rpc/RecipePageFixtures.kt": 3,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/rpc/SitesReplyFixtures.kt": 3,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/McpWorkspaceOperationClient.kt": 3,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/ide/ExistingIdeQuery.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/ide/ExistingIdeQueryPresentationHeaderTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/ide/ExistingIdeResponseEvidenceTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolCompletionRecoveryTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/runtime/WorkspaceRecoveryNativeFixture.kt": 1,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/McpWorkspaceOperationClient.kt": 3,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/ide/HostQuery.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/ide/HostQueryPresentationHeaderTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/ide/HostResponseEvidenceTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolCompletionRecoveryTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/runtime/WorkspaceRecoveryNativeFixture.kt": 1,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/NativeDeclaredEffectTraceTest.kt": 1,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/NativeDecoderCallbackBaselineTest.kt": 3,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/NativeDirectCalleeEvidenceTest.kt": 1,
@@ -1848,16 +1848,16 @@
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/QueryTextOutputSchemaTest.kt": 1,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/rpc/AffectedReplyFixtures.kt": 1,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/rpc/RecipeQueryFacts.kt": 1,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDiscoveryMapping.kt": 3,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolExpansionScopeMapping.kt": 3,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicCommonCatalogTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicImpactSourceContractTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolCompletionRecoveryTest.kt": 2,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolExpansionScopeContractTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolRecipeTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolSchemaTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolTextContractTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolTraceContractTest.kt": 1,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolDiscoveryMapping.kt": 3,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolExpansionScopeMapping.kt": 3,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicCommonCatalogTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicImpactSourceContractTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolCompletionRecoveryTest.kt": 2,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolExpansionScopeContractTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolRecipeTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolSchemaTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolTextContractTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolTraceContractTest.kt": 1,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/CrossModuleCallbackRequests.kt": 1,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/DecoderCallbackRequests.kt": 1,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/JavaLocationSources.kt": 4,
@@ -1911,12 +1911,12 @@
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/publicshell/PublicShellExitTest.kt": 1,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/rpc/AffectedReplyFixtures.kt": 1,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/rpc/RecipeQueryFacts.kt": 2,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDiscoveryMapping.kt": 13,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicCommonCatalogTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolCompletionRecoveryTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolContinuationTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolRecipeTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolTextContractTest.kt": 1,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolDiscoveryMapping.kt": 13,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicCommonCatalogTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolCompletionRecoveryTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolContinuationTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolRecipeTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolTextContractTest.kt": 1,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/DeclaredEffectTraceOracle.kt": 2,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/JavaLocationSources.kt": 16,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/NativeDeclaredEffectRejectionTest.kt": 1,
@@ -2015,12 +2015,12 @@
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/QueryTextOutputSchemaTest.kt": 1,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/rpc/AffectedReplyFixtures.kt": 1,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/rpc/RecipeQueryFacts.kt": 1,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDiscoveryMapping.kt": 1,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolExpansionScopeMapping.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicImpactSourceContractTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolCompletionRecoveryTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolExpansionScopeContractTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolTraceContractTest.kt": 1,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolDiscoveryMapping.kt": 1,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolExpansionScopeMapping.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicImpactSourceContractTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolCompletionRecoveryTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolExpansionScopeContractTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolTraceContractTest.kt": 1,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/CrossModuleCallbackRequests.kt": 1,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/DecoderCallbackRequests.kt": 1,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/JavaLocationSources.kt": 2,
@@ -2191,8 +2191,8 @@
     "complete": true,
     "sites": {
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/QueryTextOutputSchemaTest.kt": 1,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolMapping.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/ide/ExistingIdeQueryPresentationHeaderTest.kt": 1,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolMapping.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/ide/HostQueryPresentationHeaderTest.kt": 1,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/CrossModuleCallbackRequests.kt": 1,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/DecoderCallbackRequests.kt": 1,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/NativeConstructorPropertySourceReadTest.kt": 1,
@@ -2279,8 +2279,8 @@
     "complete": true,
     "sites": {
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/QueryTextOutputSchemaTest.kt": 1,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolMapping.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/ide/ExistingIdeQueryPresentationHeaderTest.kt": 1,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolMapping.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/ide/HostQueryPresentationHeaderTest.kt": 1,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/CrossModuleCallbackRequests.kt": 1,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/DecoderCallbackRequests.kt": 1,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/NativeConstructorPropertySourceReadTest.kt": 1,
@@ -2367,8 +2367,8 @@
     "complete": true,
     "sites": {
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/QueryTextOutputSchemaTest.kt": 1,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolMapping.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/ide/ExistingIdeQueryPresentationHeaderTest.kt": 1,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolMapping.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/ide/HostQueryPresentationHeaderTest.kt": 1,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/CrossModuleCallbackRequests.kt": 1,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/DecoderCallbackRequests.kt": 1,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/NativeConstructorPropertySourceReadTest.kt": 1,
@@ -2457,13 +2457,13 @@
      "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/mcp/KastMcpServer.kt": 5,
      "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/mcp/McpRunnerInvocationOwner.kt": 5,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/mcp/McpDirectConstraintAdmissionTest.kt": 2,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/ide/ExistingIdeSocketClient.kt": 1,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDocuments.kt": 2,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolMapping.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicCommonCatalogTest.kt": 2,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicExecutionBudgetTest.kt": 2,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicRunnerControlledExecutionTest.kt": 7,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolExecutionConstraintTest.kt": 5,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/ide/HostSocketClient.kt": 1,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolDocuments.kt": 2,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolMapping.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicCommonCatalogTest.kt": 2,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicExecutionBudgetTest.kt": 2,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicRunnerControlledExecutionTest.kt": 7,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolExecutionConstraintTest.kt": 5,
      "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedConnection.kt": 2,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/NativeReviewedQueryCapture.kt": 1,
      "kotlin/host/intellij/src/test/kotlin/io/github/amichne/kast/runtime/hosted/HostedRunnerControlledConnectionTest.kt": 4,
@@ -2505,28 +2505,28 @@
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/QuerySourceWindowOutputSchemaTest.kt": 1,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/QueryTextOutputSchemaTest.kt": 3,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/QueryWalkCliProjectionTest.kt": 1,
-     "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/ide/ExistingIdeSemanticReadTest.kt": 1,
+     "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/ide/HostSemanticReadTest.kt": 1,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/projection/GeneratedCliProjectionTest.kt": 1,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/publicshell/PublicCliImpactFlagsTest.kt": 1,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/publicshell/PublicShellExitTest.kt": 2,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/rpc/AffectedReplyFixtures.kt": 1,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/rpc/QueryDeliveryFixtures.kt": 1,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/rpc/RecipeQueryFacts.kt": 3,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/WorkspaceOperationAdmission.kt": 8,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDiscoveryMapping.kt": 6,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolImpactSourceMapping.kt": 2,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolMapping.kt": 9,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/ide/ExistingIdeQueryPresentationHeaderTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicCommonCatalogTest.kt": 2,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicImpactModelInputTest.kt": 2,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicImpactSourceContractTest.kt": 4,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolBindingContractTest.kt": 2,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolCompletionRecoveryTest.kt": 9,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolContinuationTest.kt": 4,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolContractTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolRecipeTest.kt": 3,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolSchemaTest.kt": 2,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolTextContractTest.kt": 3,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/WorkspaceOperationAdmission.kt": 8,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolDiscoveryMapping.kt": 6,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolImpactSourceMapping.kt": 2,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolMapping.kt": 9,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/ide/HostQueryPresentationHeaderTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicCommonCatalogTest.kt": 2,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicImpactModelInputTest.kt": 2,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicImpactSourceContractTest.kt": 4,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolBindingContractTest.kt": 2,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolCompletionRecoveryTest.kt": 9,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolContinuationTest.kt": 4,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolContractTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolRecipeTest.kt": 3,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolSchemaTest.kt": 2,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolTextContractTest.kt": 3,
      "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedCanonicalQuery.kt": 1,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/CrossModuleCallbackRequests.kt": 2,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/DecoderCallbackRequests.kt": 3,
@@ -2662,8 +2662,8 @@
     "complete": true,
     "sites": {
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/rpc/RecipeQueryFacts.kt": 1,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDiscoveryMapping.kt": 2,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolCompletionRecoveryTest.kt": 1,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolDiscoveryMapping.kt": 2,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolCompletionRecoveryTest.kt": 1,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/JavaLocationSources.kt": 3,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/NativeDeclaredEffectRejectionTest.kt": 1,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/NativeDeclaredEffectTraceTest.kt": 1,
@@ -2721,13 +2721,13 @@
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/publicshell/PublicShellExitTest.kt": 1,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/rpc/AffectedReplyFixtures.kt": 1,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/rpc/RecipeQueryFacts.kt": 2,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDiscoveryMapping.kt": 1,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolMapping.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicCommonCatalogTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolCompletionRecoveryTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolContinuationTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolRecipeTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolSchemaTest.kt": 1,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolDiscoveryMapping.kt": 1,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolMapping.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicCommonCatalogTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolCompletionRecoveryTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolContinuationTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolRecipeTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolSchemaTest.kt": 1,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/JavaLocationSources.kt": 3,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/NativeDeclaredEffectRejectionTest.kt": 1,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/NativeDeclaredEffectTraceTest.kt": 1,
@@ -2842,10 +2842,10 @@
     "file": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CanonicalQueryOperationModels.kt",
     "complete": true,
     "sites": {
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDiscoveryMapping.kt": 1,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolExpansionScopeMapping.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicCommonCatalogTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolCompletionRecoveryTest.kt": 1,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolDiscoveryMapping.kt": 1,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolExpansionScopeMapping.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicCommonCatalogTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolCompletionRecoveryTest.kt": 1,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/JavaLocationSources.kt": 2,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/NativeExpansionScopeAdmissionTest.kt": 1,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/NativeGeneratedMemberSelectionTest.kt": 1,
@@ -3036,9 +3036,9 @@
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/rpc/RecipeQueryFacts.kt": 5,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/rpc/RecipeRetainedPages.kt": 1,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/rpc/SitesReplyFixtures.kt": 1,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolMapping.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicCommonCatalogTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolCompletionRecoveryTest.kt": 5,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolMapping.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicCommonCatalogTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolCompletionRecoveryTest.kt": 5,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/CrossModuleCallbackRequests.kt": 1,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/DecoderCallbackRequests.kt": 1,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/JavaLocationSources.kt": 1,
@@ -3182,14 +3182,14 @@
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/rpc/QueryDeliveryFixtures.kt": 4,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/rpc/RecipePageFixtures.kt": 3,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/rpc/RecipeRetainedPages.kt": 3,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDocuments.kt": 1,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolMapping.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/ide/ExistingIdeQueryPresentationHeaderTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicDetailSelectorContractTest.kt": 2,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolCompletionRecoveryTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolContinuationTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolEvidenceCursorTest.kt": 2,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolOccurrenceOutputTest.kt": 2,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolDocuments.kt": 1,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolMapping.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/ide/HostQueryPresentationHeaderTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicDetailSelectorContractTest.kt": 2,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolCompletionRecoveryTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolContinuationTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolEvidenceCursorTest.kt": 2,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolOccurrenceOutputTest.kt": 2,
      "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedDeferredEntryPresentation.kt": 2,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/NativeContainerQueryFixtureTest.kt": 1,
      "kotlin/host/intellij/src/test/kotlin/io/github/amichne/kast/runtime/hosted/HostedDeferredCallbackCallerPresentationTest.kt": 1,
@@ -3284,17 +3284,17 @@
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/rpc/QuerySessionRejectionDetailTest.kt": 2,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/rpc/RecipeQueryFacts.kt": 1,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/rpc/RecipeRetainedPages.kt": 1,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDocuments.kt": 2,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/ide/ExistingIdeQueryPresentationHeaderTest.kt": 2,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicDetailSelectorContractTest.kt": 2,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicExecutionBudgetTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicImpactSourceContractTest.kt": 2,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolBindingContractTest.kt": 2,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolCompletionRecoveryTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolContinuationTest.kt": 3,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolEvidenceCursorTest.kt": 2,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolOccurrenceOutputTest.kt": 2,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolSchemaTest.kt": 1,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolDocuments.kt": 2,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/ide/HostQueryPresentationHeaderTest.kt": 2,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicDetailSelectorContractTest.kt": 2,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicExecutionBudgetTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicImpactSourceContractTest.kt": 2,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolBindingContractTest.kt": 2,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolCompletionRecoveryTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolContinuationTest.kt": 3,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolEvidenceCursorTest.kt": 2,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolOccurrenceOutputTest.kt": 2,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolSchemaTest.kt": 1,
      "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedDeferredEntryPresentation.kt": 1,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/NativePacketQueryCapture.kt": 1,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/NativeReviewedQueryCapture.kt": 1,
@@ -3398,7 +3398,7 @@
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/QueryRowWindowSchemaTest.kt": 1,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/rpc/QueryDeliveryFixtures.kt": 3,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/rpc/RecipeRetainedPages.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/ide/ExistingIdeQueryPresentationHeaderTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/ide/HostQueryPresentationHeaderTest.kt": 1,
      "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedAutomaticQueryPreview.kt": 2,
      "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedDeferredEntryPresentation.kt": 3,
      "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedQueryEntryDetails.kt": 1,
@@ -3465,8 +3465,8 @@
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/ImpactWitnessSchemaTest.kt": 1,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/QueryReferenceSurfaceTest.kt": 4,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/rpc/ImpactReplyFixtures.kt": 1,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDocuments.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolContinuationTest.kt": 2,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolDocuments.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolContinuationTest.kt": 2,
      "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CanonicalQueryOperationModels.kt": 1,
      "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/ImpactWitnessDocuments.kt": 1,
      "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/QueryResultDocuments.kt": 11,
@@ -3533,10 +3533,10 @@
     "file": "kotlin/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract/CanonicalQueryOperationModels.kt",
     "complete": true,
     "sites": {
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolMapping.kt": 3,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicCommonCatalogTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolContinuationTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolRecipeTest.kt": 4,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolMapping.kt": 3,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicCommonCatalogTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolContinuationTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolRecipeTest.kt": 4,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/NativePacketQueryCapture.kt": 1,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/NativeReviewedQueryCapture.kt": 1,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/NativeSourceContextTest.kt": 1,
@@ -3581,30 +3581,30 @@
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/publicshell/PublicCliPacksTest.kt": 2,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/rpc/QueryCostPlanTest.kt": 2,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/rpc/RecipePageFixturesTest.kt": 2,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/WorkspaceOperationAdmission.kt": 4,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolContract.kt": 2,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolMapping.kt": 10,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/ide/ExistingIdeQueryPresentationHeaderTest.kt": 2,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicCommonCatalogTest.kt": 2,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicDetailSelectorContractTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicImpactModelInputTest.kt": 2,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicImpactSourceContractTest.kt": 8,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicRunnerControlledExecutionTest.kt": 5,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolBindingContractTest.kt": 5,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolCompletionPolicyTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolCompletionRecoveryTest.kt": 4,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolContinuationTest.kt": 6,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolContractTest.kt": 3,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolEvidenceCursorTest.kt": 2,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolExecutionConstraintTest.kt": 2,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolExpansionScopeContractTest.kt": 2,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolOccurrenceOutputTest.kt": 3,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolRecipeTest.kt": 9,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolSchemaTest.kt": 3,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolTerminalContractTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolTextContractTest.kt": 3,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolTraceContractTest.kt": 2,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolWalkContractTest.kt": 4,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/WorkspaceOperationAdmission.kt": 4,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolContract.kt": 2,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolMapping.kt": 10,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/ide/HostQueryPresentationHeaderTest.kt": 2,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicCommonCatalogTest.kt": 2,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicDetailSelectorContractTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicImpactModelInputTest.kt": 2,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicImpactSourceContractTest.kt": 8,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicRunnerControlledExecutionTest.kt": 5,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolBindingContractTest.kt": 5,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolCompletionPolicyTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolCompletionRecoveryTest.kt": 4,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolContinuationTest.kt": 6,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolContractTest.kt": 3,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolEvidenceCursorTest.kt": 2,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolExecutionConstraintTest.kt": 2,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolExpansionScopeContractTest.kt": 2,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolOccurrenceOutputTest.kt": 3,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolRecipeTest.kt": 9,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolSchemaTest.kt": 3,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolTerminalContractTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolTextContractTest.kt": 3,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolTraceContractTest.kt": 2,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolWalkContractTest.kt": 4,
      "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedCanonicalQuery.kt": 6,
      "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedConnection.kt": 3,
      "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedEndpointProtocol.kt": 1,
@@ -3786,14 +3786,14 @@
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/QuerySourceWindowOutputSchemaTest.kt": 1,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/QueryTextOutputSchemaTest.kt": 1,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/QueryWalkCliProjectionTest.kt": 2,
-     "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/ide/ExistingIdeSemanticReadTest.kt": 1,
+     "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/ide/HostSemanticReadTest.kt": 1,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/projection/GeneratedCliProjectionTest.kt": 2,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/publicshell/PublicShellExitTest.kt": 2,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/rpc/QueryDeliveryFixtures.kt": 4,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/rpc/RecipePageFixtures.kt": 8,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/rpc/RecipeRetainedPages.kt": 8,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/rpc/SitesReplyFixtures.kt": 7,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/ide/ExistingIdeQueryPresentationHeaderTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/ide/HostQueryPresentationHeaderTest.kt": 1,
      "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedAutomaticQueryPreview.kt": 3,
      "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedDeferredEntryPresentation.kt": 5,
      "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedQueryContinuations.kt": 1,
@@ -3934,9 +3934,9 @@
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/publicshell/PublicShellExitTest.kt": 1,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/rpc/AffectedReplyFixtures.kt": 1,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/rpc/RecipeQueryFacts.kt": 1,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDiscoveryMapping.kt": 3,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicCommonCatalogTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolCompletionRecoveryTest.kt": 1,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolDiscoveryMapping.kt": 3,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicCommonCatalogTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolCompletionRecoveryTest.kt": 1,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/JavaLocationSources.kt": 5,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/NativeDeclaredEffectRejectionTest.kt": 1,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/NativeDeclaredEffectTraceTest.kt": 1,
@@ -4209,8 +4209,8 @@
      "kotlin/adapters/intellij/workspace-read/src/test/kotlin/io/github/amichne/kast/workspace/intellij/read/hosted/HostedRepairBudgetMatrixTest.kt": 1,
      "kotlin/adapters/intellij/workspace-read/src/test/kotlin/io/github/amichne/kast/workspace/intellij/read/hosted/HostedRunnerControlledExecutionTest.kt": 6,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/publicshell/PublicCliBudgetTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicRunnerControlledExecutionTest.kt": 3,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolExecutionConstraintTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicRunnerControlledExecutionTest.kt": 3,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolExecutionConstraintTest.kt": 1,
      "kotlin/engine/kernel/src/main/kotlin/io/github/amichne/kast/kernel/ExecutionBudget.kt": 7,
      "kotlin/engine/kernel/src/test/kotlin/io/github/amichne/kast/kernel/ExecutionBudgetTest.kt": 3,
      "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedExecutionBudgetRequest.kt": 4,
@@ -4249,9 +4249,9 @@
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/ImpactWitnessSchemaTest.kt": 2,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/ImplementationDispatchSchemaReuseTest.kt": 1,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/publicshell/PublicCliBudgetTest.kt": 2,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolExecutionBudgetMapping.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicDetailSelectorContractTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicExecutionBudgetTest.kt": 1,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolExecutionBudgetMapping.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicDetailSelectorContractTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicExecutionBudgetTest.kt": 1,
      "kotlin/engine/kernel/src/main/kotlin/io/github/amichne/kast/kernel/ExecutionBudget.kt": 17,
      "kotlin/engine/kernel/src/test/kotlin/io/github/amichne/kast/kernel/ExecutionBudgetTest.kt": 2,
      "kotlin/host/intellij/src/main/kotlin/io/github/amichne/kast/runtime/hosted/HostedAutomaticQueryPreview.kt": 2,
@@ -4428,12 +4428,12 @@
   "complete": true,
   "declarations": [
    {
-    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/SemanticCoordinatorPublication.kt",
+    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/SemanticCoordinatorPublication.kt",
     "complete": true,
     "sites": {
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/InstalledSemanticCoordinator.kt": 3,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/SemanticCoordinatorPublication.kt": 4,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/SemanticCoordinatorRetirement.kt": 1
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/InstalledSemanticCoordinator.kt": 3,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/SemanticCoordinatorPublication.kt": 4,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/SemanticCoordinatorRetirement.kt": 1
     }
    }
   ]
@@ -4442,11 +4442,11 @@
   "complete": true,
   "declarations": [
    {
-    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/SemanticCoordinatorPublication.kt",
+    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/SemanticCoordinatorPublication.kt",
     "complete": true,
     "sites": {
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/InstalledSemanticCoordinator.kt": 3,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/SemanticCoordinatorPublication.kt": 11
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/InstalledSemanticCoordinator.kt": 3,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/SemanticCoordinatorPublication.kt": 11
     }
    }
   ]
@@ -4455,15 +4455,15 @@
   "complete": true,
   "declarations": [
    {
-    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/SemanticCoordinatorPublication.kt",
+    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/SemanticCoordinatorPublication.kt",
     "complete": true,
     "sites": {
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/BrokerServiceStartLock.kt": 11,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/InstalledSemanticCoordinator.kt": 13,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/LinuxPersistentBrokerServiceHost.kt": 3,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/SemanticCoordinatorPublication.kt": 10,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/SemanticCoordinatorRetirement.kt": 6,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/SemanticServiceLaunchTest.kt": 5
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/CoordinatorServiceStartLock.kt": 11,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/InstalledSemanticCoordinator.kt": 13,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/LinuxPersistentCoordinatorServiceHost.kt": 3,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/SemanticCoordinatorPublication.kt": 10,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/SemanticCoordinatorRetirement.kt": 6,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/SemanticServiceLaunchTest.kt": 5
     }
    }
   ]
@@ -4534,11 +4534,11 @@
   "complete": true,
   "declarations": [
    {
-    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/SemanticCoordinatorPublication.kt",
+    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/SemanticCoordinatorPublication.kt",
     "complete": true,
     "sites": {
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/BrokerServiceStartLock.kt": 1,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/SemanticCoordinatorPublication.kt": 5
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/CoordinatorServiceStartLock.kt": 1,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/SemanticCoordinatorPublication.kt": 5
     }
    }
   ]
@@ -4565,10 +4565,10 @@
     "sites": {
      "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/rpc/QueryCostPlan.kt": 1,
      "kotlin/apps/control/src/test/kotlin/io/github/amichne/kast/cli/rpc/RecipeQueryFacts.kt": 1,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDiscoveryMapping.kt": 2,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolCompletionRecoveryTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolContinuationTest.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/query/PublicToolSchemaTest.kt": 1,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolDiscoveryMapping.kt": 2,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolCompletionRecoveryTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolContinuationTest.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/query/PublicToolSchemaTest.kt": 1,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/JavaLocationSources.kt": 3,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/NativeDeclaredEffectRejectionTest.kt": 1,
      "kotlin/host/intellij/src/nativeTest/kotlin/io/github/amichne/kast/runtime/hosted/NativeDeclaredEffectTraceTest.kt": 1,
@@ -4963,12 +4963,12 @@
   "complete": true,
   "declarations": [
    {
-    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/WorkspaceStartupEnrollment.kt",
+    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/WorkspaceStartupEnrollment.kt",
     "complete": true,
     "sites": {
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/WorkspaceEnrollment.kt": 8,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/WorkspaceStartupEnrollment.kt": 17,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/WorkspaceEnrollmentTest.kt": 5
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/WorkspaceEnrollment.kt": 8,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/WorkspaceStartupEnrollment.kt": 17,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/WorkspaceEnrollmentTest.kt": 5
     }
    }
   ]
@@ -4977,11 +4977,11 @@
   "complete": true,
   "declarations": [
    {
-    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/WorkspaceStartupEnrollment.kt",
+    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/WorkspaceStartupEnrollment.kt",
     "complete": true,
     "sites": {
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/WorkspaceStartupEnrollment.kt": 4,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/WorkspaceEnrollmentTest.kt": 2
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/WorkspaceStartupEnrollment.kt": 4,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/WorkspaceEnrollmentTest.kt": 2
     }
    }
   ]
@@ -4990,11 +4990,11 @@
   "complete": true,
   "declarations": [
    {
-    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/WorkspaceStartupEnrollment.kt",
+    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/WorkspaceStartupEnrollment.kt",
     "complete": true,
     "sites": {
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/WorkspaceStartupEnrollment.kt": 5,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/WorkspaceEnrollmentTest.kt": 2
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/WorkspaceStartupEnrollment.kt": 5,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/WorkspaceEnrollmentTest.kt": 2
     }
    }
   ]
@@ -5250,11 +5250,11 @@
   "complete": true,
   "declarations": [
    {
-    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/SemanticCoordinatorPublication.kt",
+    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/SemanticCoordinatorPublication.kt",
     "complete": true,
     "sites": {
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/InstalledSemanticCoordinator.kt": 2,
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/SemanticCoordinatorRetirement.kt": 1
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/InstalledSemanticCoordinator.kt": 2,
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/SemanticCoordinatorRetirement.kt": 1
     }
    }
   ]
@@ -5599,11 +5599,11 @@
   "complete": true,
   "declarations": [
    {
-    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/InstalledWorkspaceLifecycleClient.kt",
+    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/InstalledWorkspaceLifecycleClient.kt",
     "complete": true,
     "sites": {
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/InstalledWorkspacePreparation.kt": 1,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/ManagedDeploymentRequiredTest.kt": 1
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/InstalledWorkspacePreparation.kt": 1,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/ManagedDeploymentRequiredTest.kt": 1
     }
    }
   ]
@@ -5616,73 +5616,73 @@
   "complete": true,
   "declarations": [
    {
-    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolMapping.kt",
+    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolMapping.kt",
     "complete": true,
     "sites": {
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolContract.kt": 1
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolContract.kt": 1
     }
    },
    {
-    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolMapping.kt",
+    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolMapping.kt",
     "complete": true,
     "sites": {
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolMapping.kt": 1
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolMapping.kt": 1
     }
    },
    {
-    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolMapping.kt",
+    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolMapping.kt",
     "complete": true,
     "sites": {
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolMapping.kt": 1
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolMapping.kt": 1
     }
    },
    {
-    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolMapping.kt",
+    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolMapping.kt",
     "complete": true,
     "sites": {
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolMapping.kt": 1
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolMapping.kt": 1
     }
    },
    {
-    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolMapping.kt",
+    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolMapping.kt",
     "complete": true,
     "sites": {
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolMapping.kt": 1
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolMapping.kt": 1
     }
    },
    {
-    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolMapping.kt",
+    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolMapping.kt",
     "complete": true,
     "sites": {
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolMapping.kt": 1
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolMapping.kt": 1
     }
    },
    {
-    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolMapping.kt",
+    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolMapping.kt",
     "complete": true,
     "sites": {
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolMapping.kt": 1
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolMapping.kt": 1
     }
    },
    {
-    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolMapping.kt",
+    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolMapping.kt",
     "complete": true,
     "sites": {
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolMapping.kt": 1
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolMapping.kt": 1
     }
    },
    {
-    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolMapping.kt",
+    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolMapping.kt",
     "complete": true,
     "sites": {
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolMapping.kt": 1
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolMapping.kt": 1
     }
    },
    {
-    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolMapping.kt",
+    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolMapping.kt",
     "complete": true,
     "sites": {
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolMapping.kt": 2
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolMapping.kt": 2
     }
    }
   ]
@@ -6152,11 +6152,11 @@
   "complete": true,
   "declarations": [
    {
-    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/WorkspaceStartupEnrollment.kt",
+    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/WorkspaceStartupEnrollment.kt",
     "complete": true,
     "sites": {
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/WorkspaceEnrollmentTest.kt": 5,
-     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/appserver/WorkspaceStartupRootTest.kt": 4
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/WorkspaceEnrollmentTest.kt": 5,
+     "kotlin/apps/coordinator/src/test/kotlin/io/github/amichne/kast/coordinator/WorkspaceStartupRootTest.kt": 4
     }
    }
   ]
@@ -6165,10 +6165,10 @@
   "complete": true,
   "declarations": [
    {
-    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/InstalledBrokerServer.kt",
+    "file": "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/InstalledCoordinatorServer.kt",
     "complete": true,
     "sites": {
-     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/InstalledBrokerServerRunner.kt": 1
+     "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/InstalledCoordinatorServerRunner.kt": 1
     }
    }
   ]

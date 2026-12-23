@@ -75,7 +75,7 @@ class ManagementStatusTextTest {
             Workspace seed: no eligible donor
             """
                 .trimIndent(),
-            status(Observation.verified("1.2.3"), RuntimeObservationFailure.BROKER_NOT_OBSERVED)
+            status(Observation.verified("1.2.3"), RuntimeObservationFailure.NOT_OBSERVED_BY_COORDINATOR)
                 .copy(workspaces = Observation.verified(listOf(workspace(Observation.verified(host)))))
                 .asText(),
         )
@@ -109,7 +109,7 @@ class ManagementStatusTextTest {
     fun `a remaining workspace lock explains why stop requires ownership proof`() {
         val host = Observation.unavailable<LoadedApplicationHost>(ApplicationHostFailure.PROFILE_LOCK_PRESENT.name)
         val status =
-            status(Observation.verified("1.2.3"), RuntimeObservationFailure.BROKER_NOT_OBSERVED)
+            status(Observation.verified("1.2.3"), RuntimeObservationFailure.NOT_OBSERVED_BY_COORDINATOR)
                 .copy(workspaces = Observation.verified(listOf(workspace(host))))
         val text = status.asText()
         assertTrue("Workspace Host: no endpoint advertised. A profile lock remains." in text, text)
@@ -166,7 +166,7 @@ class ManagementStatusTextTest {
             )
         for ((records, policy, text) in expected) {
             val lines =
-                status(Observation.verified("1.2.3"), RuntimeObservationFailure.BROKER_NOT_OBSERVED)
+                status(Observation.verified("1.2.3"), RuntimeObservationFailure.NOT_OBSERVED_BY_COORDINATOR)
                     .copy(
                         updatePolicy = Observation.verified(policy),
                         unresolvedTransaction = Observation.verified(PendingInstallationRecords(records)),
@@ -178,9 +178,9 @@ class ManagementStatusTextTest {
     }
 
     @Test
-    fun `broker observation keeps its workspaces and connections`() {
+    fun `coordinator observation keeps its workspaces and connections`() {
         val lines =
-            status(Observation.verified("1.2.3"), RuntimeObservationFailure.BROKER_NOT_OBSERVED)
+            status(Observation.verified("1.2.3"), RuntimeObservationFailure.NOT_OBSERVED_BY_COORDINATOR)
                 .copy(
                     activeWorkspaces = Observation.verified(listOf("/one", "/two")),
                     liveConnections = Observation.verified(2),

@@ -34,7 +34,7 @@ class KastServiceMainTest {
             listOf(
                 ServiceControlFailureDocument.Arguments to "arguments",
                 ServiceControlFailureDocument.SemanticCoordinator(
-                    io.github.amichne.kast.appserver.SemanticCoordinatorRetirement.EXIT_UNOBSERVED
+                    io.github.amichne.kast.coordinator.SemanticCoordinatorRetirement.EXIT_UNOBSERVED
                 ) to "semantic_coordinator",
                 ServiceControlFailureDocument.Headless(
                     io.github.amichne.kast.cli.installation.ManagedHeadlessShutdownFailure.HOST_NOT_SETTLED

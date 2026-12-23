@@ -1,24 +1,6 @@
 {
     "consumers": [
         {
-            "owner": ":app-server",
-            "affected": [
-                ":app-server",
-                ":cli"
-            ],
-            "sourceRoots": [
-                "kotlin/apps/coordinator/src/main/java",
-                "kotlin/apps/coordinator/src/main/kotlin",
-                "kotlin/apps/coordinator/src/main/resources",
-                "kotlin/apps/coordinator/src/test/java",
-                "kotlin/apps/coordinator/src/test/kotlin",
-                "kotlin/apps/coordinator/src/test/resources",
-                "kotlin/apps/coordinator/src/testFixtures/java",
-                "kotlin/apps/coordinator/src/testFixtures/kotlin",
-                "kotlin/apps/coordinator/src/testFixtures/resources"
-            ]
-        },
-        {
             "owner": ":change:apply",
             "affected": [
                 ":change:apply",
@@ -224,6 +206,24 @@
             ]
         },
         {
+            "owner": ":coordinator",
+            "affected": [
+                ":cli",
+                ":coordinator"
+            ],
+            "sourceRoots": [
+                "kotlin/apps/coordinator/src/main/java",
+                "kotlin/apps/coordinator/src/main/kotlin",
+                "kotlin/apps/coordinator/src/main/resources",
+                "kotlin/apps/coordinator/src/test/java",
+                "kotlin/apps/coordinator/src/test/kotlin",
+                "kotlin/apps/coordinator/src/test/resources",
+                "kotlin/apps/coordinator/src/testFixtures/java",
+                "kotlin/apps/coordinator/src/testFixtures/kotlin",
+                "kotlin/apps/coordinator/src/testFixtures/resources"
+            ]
+        },
+        {
             "owner": ":diagnostic:contract",
             "affected": [
                 ":change:apply",
@@ -302,8 +302,8 @@
         {
             "owner": ":distribution:contract",
             "affected": [
-                ":app-server",
                 ":cli",
+                ":coordinator",
                 ":distribution:cli",
                 ":distribution:contract",
                 ":distribution:managed",
@@ -325,8 +325,8 @@
         {
             "owner": ":distribution:managed",
             "affected": [
-                ":app-server",
                 ":cli",
+                ":coordinator",
                 ":distribution:cli",
                 ":distribution:managed",
                 ":headless:launch",
@@ -389,7 +389,6 @@
         {
             "owner": ":evidence:read",
             "affected": [
-                ":app-server",
                 ":change:apply",
                 ":change:contract",
                 ":change:intellij",
@@ -399,6 +398,7 @@
                 ":change:recovery",
                 ":change:verify",
                 ":cli",
+                ":coordinator",
                 ":diagnostic:contract",
                 ":diagnostic:intellij",
                 ":diagnostic:service",
@@ -463,8 +463,8 @@
         {
             "owner": ":headless:launch",
             "affected": [
-                ":app-server",
                 ":cli",
+                ":coordinator",
                 ":headless:launch",
                 ":platform:process"
             ],
@@ -480,7 +480,6 @@
         {
             "owner": ":kernel",
             "affected": [
-                ":app-server",
                 ":change:apply",
                 ":change:contract",
                 ":change:intellij",
@@ -490,6 +489,7 @@
                 ":change:recovery",
                 ":change:verify",
                 ":cli",
+                ":coordinator",
                 ":diagnostic:contract",
                 ":diagnostic:intellij",
                 ":diagnostic:service",
@@ -539,8 +539,8 @@
         {
             "owner": ":platform:filesystem",
             "affected": [
-                ":app-server",
                 ":cli",
+                ":coordinator",
                 ":headless:launch",
                 ":platform:filesystem",
                 ":platform:process"
@@ -557,8 +557,8 @@
         {
             "owner": ":platform:process",
             "affected": [
-                ":app-server",
                 ":cli",
+                ":coordinator",
                 ":platform:process"
             ],
             "sourceRoots": [
@@ -573,8 +573,8 @@
         {
             "owner": ":platform:root-syntax",
             "affected": [
-                ":app-server",
                 ":cli",
+                ":coordinator",
                 ":platform:root-syntax",
                 ":protocol:wire",
                 ":query:protocol",
@@ -592,8 +592,8 @@
         {
             "owner": ":platform:sockets",
             "affected": [
-                ":app-server",
                 ":cli",
+                ":coordinator",
                 ":platform:sockets"
             ],
             "sourceRoots": [
@@ -608,10 +608,10 @@
         {
             "owner": ":protocol:contract",
             "affected": [
-                ":app-server",
                 ":change:intellij",
                 ":change:protocol",
                 ":cli",
+                ":coordinator",
                 ":diagnostic:intellij",
                 ":distribution:cli",
                 ":protocol:contract",
@@ -636,8 +636,8 @@
         {
             "owner": ":protocol:registry",
             "affected": [
-                ":app-server",
                 ":cli",
+                ":coordinator",
                 ":distribution:cli",
                 ":protocol:registry",
                 ":protocol:wire",
@@ -656,8 +656,8 @@
         {
             "owner": ":protocol:wire",
             "affected": [
-                ":app-server",
                 ":cli",
+                ":coordinator",
                 ":protocol:wire",
                 ":query:protocol",
                 ":runtime:hosted"
@@ -869,7 +869,6 @@
         {
             "owner": ":symbol:contract",
             "affected": [
-                ":app-server",
                 ":change:apply",
                 ":change:contract",
                 ":change:intellij",
@@ -879,6 +878,7 @@
                 ":change:recovery",
                 ":change:verify",
                 ":cli",
+                ":coordinator",
                 ":diagnostic:intellij",
                 ":distribution:cli",
                 ":evidence:sqlite",
@@ -995,7 +995,6 @@
         {
             "owner": ":workspace:contract",
             "affected": [
-                ":app-server",
                 ":change:apply",
                 ":change:contract",
                 ":change:intellij",
@@ -1005,6 +1004,7 @@
                 ":change:recovery",
                 ":change:verify",
                 ":cli",
+                ":coordinator",
                 ":diagnostic:contract",
                 ":diagnostic:intellij",
                 ":diagnostic:service",

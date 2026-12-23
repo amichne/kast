@@ -1,10 +1,10 @@
 package io.github.amichne.kast.cli.rpc
 
-import io.github.amichne.kast.appserver.query.PublicToolCanonical
-import io.github.amichne.kast.appserver.query.PublicToolContract
 import io.github.amichne.kast.cli.publicshell.PublicElapsedGrant
 import io.github.amichne.kast.cli.publicshell.PublicShellExit
 import io.github.amichne.kast.cli.publicshell.classifyPublicReply
+import io.github.amichne.kast.coordinator.query.PublicToolCanonical
+import io.github.amichne.kast.coordinator.query.PublicToolContract
 import io.github.amichne.kast.protocol.contract.QueryOutputDocument
 import io.github.amichne.kast.protocol.contract.QueryRunRequest
 import io.github.amichne.kast.protocol.contract.QuerySymbolFieldDocument

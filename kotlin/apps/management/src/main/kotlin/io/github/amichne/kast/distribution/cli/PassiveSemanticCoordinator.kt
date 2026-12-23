@@ -126,13 +126,13 @@ private fun observePublishedCoordinator(
             is Refinement.Refined -> read.value
             is Refinement.Rejected -> return rejected(read.failure)
         }
-    val noBroker = RuntimeObservationFailure.BROKER_NOT_OBSERVED.name
+    val notObserved = RuntimeObservationFailure.NOT_OBSERVED_BY_COORDINATOR.name
     return PassiveRuntimeObservation.Observed(
         generation,
         projection.observedVersion(),
         // Both facts count Codex work only, so this coordinator's empty values say nothing about semantic workspaces.
-        activeWorkspaces = Observation.unavailable(noBroker),
-        liveConnections = Observation.unavailable(noBroker),
+        activeWorkspaces = Observation.unavailable(notObserved),
+        liveConnections = Observation.unavailable(notObserved),
         projectHostedServices(projection.hostedServices),
     )
 }

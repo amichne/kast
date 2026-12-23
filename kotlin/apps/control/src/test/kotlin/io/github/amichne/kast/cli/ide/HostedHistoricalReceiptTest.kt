@@ -1,13 +1,13 @@
 package io.github.amichne.kast.cli.ide
 
-import io.github.amichne.kast.appserver.ide.ExistingIdeDescriptor
-import io.github.amichne.kast.appserver.ide.ExistingIdeDocuments
-import io.github.amichne.kast.appserver.ide.ExistingIdeExchange
-import io.github.amichne.kast.appserver.ide.ExistingIdeFailure
-import io.github.amichne.kast.appserver.ide.ExistingIdeOperation
-import io.github.amichne.kast.appserver.ide.HostedEndpointOwnerPid
-import io.github.amichne.kast.appserver.ide.HostedMutationOperation
-import io.github.amichne.kast.appserver.ide.HostedPlanIdentity
+import io.github.amichne.kast.coordinator.ide.HostDescriptor
+import io.github.amichne.kast.coordinator.ide.HostDocuments
+import io.github.amichne.kast.coordinator.ide.HostExchange
+import io.github.amichne.kast.coordinator.ide.HostFailure
+import io.github.amichne.kast.coordinator.ide.HostOperation
+import io.github.amichne.kast.coordinator.ide.HostedEndpointOwnerPid
+import io.github.amichne.kast.coordinator.ide.HostedMutationOperation
+import io.github.amichne.kast.coordinator.ide.HostedPlanIdentity
 import io.github.amichne.kast.distribution.managed.canonicalRootFixture
 import io.github.amichne.kast.evidence.read.ReadRootSyntax
 import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
@@ -44,7 +44,7 @@ import org.junit.jupiter.api.Test
 class HostedHistoricalReceiptTest {
     private val root = canonicalRootFixture(Path.of("/workspace"))
     private val current =
-        ExistingIdeDescriptor(
+        HostDescriptor(
             (HostedEndpointOwnerPid.parse("123") as Refinement.Refined).value,
             UUID.fromString("00000000-0000-0000-0000-000000000001"),
         )
@@ -62,7 +62,7 @@ class HostedHistoricalReceiptTest {
             .refined()
     private val identity = "plan:${"a".repeat(64)}"
 
-    private fun operation(kind: HostedMutationOperation): ExistingIdeOperation.Mutation {
+    private fun operation(kind: HostedMutationOperation): HostOperation.Mutation {
         val request =
             when (kind) {
                 HostedMutationOperation.CHANGE_APPLY ->
@@ -71,7 +71,7 @@ class HostedHistoricalReceiptTest {
                     canonicalCliRequestPreparers().changeRecover.prepare(ChangeRecoverRequest(text(identity)))
             }
                 as OperationPreparation.Prepared
-        return ExistingIdeOperation.Mutation.admit(
+        return HostOperation.Mutation.admit(
                 request = request.request,
                 kind = kind,
                 identity = HostedPlanIdentity.parse(identity).refined(),
@@ -106,12 +106,12 @@ class HostedHistoricalReceiptTest {
                 )
                 .encoded()
         assertTrue(
-            ExistingIdeDocuments.response(
+            HostDocuments.response(
                 raw = raw,
                 root = root,
                 operation = operation(HostedMutationOperation.CHANGE_APPLY),
                 descriptor = current,
-            ) is ExistingIdeExchange.Semantic
+            ) is HostExchange.Semantic
         )
     }
 
@@ -127,12 +127,12 @@ class HostedHistoricalReceiptTest {
                 )
                 .encoded()
         assertTrue(
-            ExistingIdeDocuments.response(
+            HostDocuments.response(
                 raw = raw,
                 root = root,
                 operation = operation(HostedMutationOperation.CHANGE_APPLY),
                 descriptor = current,
-            ) is ExistingIdeExchange.Semantic
+            ) is HostExchange.Semantic
         )
     }
 
@@ -163,8 +163,8 @@ class HostedHistoricalReceiptTest {
                     )
                     .encoded()
             assertEquals(
-                ExistingIdeExchange.Rejected(ExistingIdeFailure.RESPONSE_REJECTED),
-                ExistingIdeDocuments.response(
+                HostExchange.Rejected(HostFailure.RESPONSE_REJECTED),
+                HostDocuments.response(
                     raw = raw,
                     root = root,
                     operation = operation(HostedMutationOperation.CHANGE_APPLY),
@@ -190,8 +190,8 @@ class HostedHistoricalReceiptTest {
                     )
                     .encoded()
             assertEquals(
-                ExistingIdeExchange.Rejected(ExistingIdeFailure.RESPONSE_REJECTED),
-                ExistingIdeDocuments.response(
+                HostExchange.Rejected(HostFailure.RESPONSE_REJECTED),
+                HostDocuments.response(
                     raw = recovered,
                     root = root,
                     operation = operation(HostedMutationOperation.CHANGE_RECOVER),
@@ -214,12 +214,12 @@ class HostedHistoricalReceiptTest {
                 )
                 .encoded()
         assertTrue(
-            ExistingIdeDocuments.response(
+            HostDocuments.response(
                 raw = raw,
                 root = root,
                 operation = operation(HostedMutationOperation.CHANGE_RECOVER),
                 descriptor = current,
-            ) is ExistingIdeExchange.Semantic
+            ) is HostExchange.Semantic
         )
     }
 
@@ -241,8 +241,8 @@ class HostedHistoricalReceiptTest {
                     )
                     .encoded()
             assertEquals(
-                ExistingIdeExchange.Rejected(ExistingIdeFailure.RESPONSE_REJECTED),
-                ExistingIdeDocuments.response(
+                HostExchange.Rejected(HostFailure.RESPONSE_REJECTED),
+                HostDocuments.response(
                     raw = raw,
                     root = root,
                     operation = operation(HostedMutationOperation.CHANGE_RECOVER),

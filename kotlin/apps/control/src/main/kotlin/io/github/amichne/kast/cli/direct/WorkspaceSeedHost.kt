@@ -1,8 +1,8 @@
 package io.github.amichne.kast.cli.direct
 
-import io.github.amichne.kast.appserver.ide.IdeLifecycleClient
-import io.github.amichne.kast.appserver.ide.IdeLifecycleDeployment
 import io.github.amichne.kast.cli.installation.observeManagedProcessState
+import io.github.amichne.kast.coordinator.ide.IdeLifecycleClient
+import io.github.amichne.kast.coordinator.ide.IdeLifecycleDeployment
 import io.github.amichne.kast.distribution.cli.WorkspaceSeedEndpoint
 import io.github.amichne.kast.distribution.cli.WorkspaceSeedHostProbe
 import io.github.amichne.kast.distribution.cli.WorkspaceSeedStop

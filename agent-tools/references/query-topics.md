@@ -26,7 +26,7 @@ Advanced example addresses:
 - [`retainByName`](query-topics/advanced/retainByName.md)
 - [`intersectRetained`](query-topics/advanced/intersectRetained.md)
 - [`resumeQuery`](query-topics/advanced/resumeQuery.md)
-- [`knownAppServerClass`](query-topics/advanced/knownAppServerClass.md)
+- [`knownCoordinatorClass`](query-topics/advanced/knownCoordinatorClass.md)
 - [`scopedTextWord`](query-topics/advanced/scopedTextWord.md)
 - [`representationImpact`](query-topics/advanced/representationImpact.md)
 - [`readImpactProducers`](query-topics/advanced/readImpactProducers.md)

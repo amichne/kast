@@ -1,7 +1,7 @@
 package io.github.amichne.kast.cli
 
-import io.github.amichne.kast.appserver.query.PublicToolInputFailure
 import io.github.amichne.kast.cli.projection.CliBoundaryDocuments
+import io.github.amichne.kast.coordinator.query.PublicToolInputFailure
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalJsonDocument
 import io.github.amichne.kast.protocol.wire.presentation.OutputDocument
 
@@ -63,5 +63,6 @@ internal fun boundaryExit(
 sealed interface CliFailureCause {
     data object Unspecified : CliFailureCause
 
-    data class Runtime(val rejection: io.github.amichne.kast.appserver.DaemonOperationClientRejection) : CliFailureCause
+    data class Runtime(val rejection: io.github.amichne.kast.coordinator.DaemonOperationClientRejection) :
+        CliFailureCause
 }
