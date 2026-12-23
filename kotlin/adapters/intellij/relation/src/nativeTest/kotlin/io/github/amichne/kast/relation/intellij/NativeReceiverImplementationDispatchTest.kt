@@ -1,9 +1,7 @@
 package io.github.amichne.kast.relation.intellij
 
-import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.relation.contract.RelationByteLimit
 import io.github.amichne.kast.relation.contract.RelationEndpoint
-import io.github.amichne.kast.relation.contract.RelationLimitation
 import io.github.amichne.kast.relation.contract.RelationSearchBoundary
 import io.github.amichne.kast.relation.contract.ValueCallTarget
 import io.github.amichne.kast.relation.contract.ValueFlowObligationEvidence
@@ -145,22 +143,6 @@ class NativeReceiverImplementationDispatchTest : NativePacketValueFixtureTest() 
         assertMatchedReturn(fixture, source, transfer.target)
     }
 
-    fun testAConfiguredCandidateLimitLeavesTheImplementationInventoryIncomplete() {
-        val fixture = packetFixture(listOf(MAIN))
-        val source = receiver(fixture, "dispatchReceiver", ValueReceiverKind.DISPATCH)
-        val limits = ReadLimits.resolve(mapOf("KAST_READ_RELATION_CANDIDATES" to "1")).nativeRefined()
-        val entered = step(fixture, source, limits = limits)
-        val dispatches =
-            entered.obligations.mapNotNull {
-                (it.evidence as? ValueFlowObligationEvidence.ImplementationDispatch)?.dispatch
-            }
-        val incomplete = dispatches.map { it.coverage }.filterIsInstance<ValueImplementationCoverage.Incomplete>()
-        assertTrue(
-            "The configured candidate limit must reach the implementation search: ${entered.obligations}",
-            incomplete.any { RelationLimitation.CANDIDATE_LIMIT_REACHED in it.evidence.limitations },
-        )
-    }
-
     private fun assertImplementations(
         fixture: NativePacketValueFixture,
         caller: String,
@@ -237,12 +219,11 @@ class NativeReceiverImplementationDispatchTest : NativePacketValueFixtureTest() 
         fixture: NativePacketValueFixture,
         source: ValueSite,
         observation: IntellijReadObservation = IntellijReadObservation.None,
-        limits: ReadLimits = ReadLimits.Default,
     ): ValueFlowStep {
         // Implementation-qualified frames retain their complete dispatch evidence during local reads and returns.
         val budget = fixture.budget.copy(returnedBytes = RelationByteLimit.parse(MAX_READ_BYTES).nativeRefined())
         val read = runBlocking {
-            IntellijValueFlowCompilerAdapter(observation, limits)
+            IntellijValueFlowCompilerAdapter(observation)
                 .read(
                     project = project,
                     current = fixture.lease,
