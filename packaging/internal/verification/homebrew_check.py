@@ -1,9 +1,10 @@
-"""Install the built bootstrap executable with Homebrew, then exercise the published product.
+"""Install kast with Homebrew, then exercise the published product.
 
-Contributor and CI use on an Apple silicon Mac. The check renders the formula for local bytes in a
-temporary tap, installs it, and runs each lifecycle command in a disposable HOME. It downloads the
-stable and the preview product, so its result depends on the network and on what is published. It
-refuses to run when a `kast` formula is already installed.
+Contributor and CI use on an Apple silicon Mac. With --directory, the check renders the formula for
+local bytes in a temporary tap. Without it, the check installs the published formula, and it also
+moves a script installation to Homebrew. Each lifecycle command runs in a disposable HOME. It
+downloads the stable and the preview product, so its result depends on the network and on what is
+published. It refuses to run when a `kast` formula is already installed.
 """
 
 from __future__ import annotations
@@ -15,7 +16,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from pathlib import Path
 
 if not sys.flags.isolated:
@@ -23,8 +25,11 @@ if not sys.flags.isolated:
 
 import homebrew_formula
 
-TAP = "kast-check/local"
-FORMULA = f"{TAP}/kast"
+LOCAL_TAP = "kast-check/local"
+PUBLISHED_FORMULA = "amichne/tap/kast"
+# The last release whose Mac installation came from the script.
+SCRIPT_VERSION = "0.55.2"
+SCRIPT_INSTALLER = f"https://raw.githubusercontent.com/amichne/kast/v{SCRIPT_VERSION}/install.sh"
 BREW_ENVIRONMENT = {
     "HOMEBREW_NO_AUTO_UPDATE": "1",
     "HOMEBREW_NO_INSTALL_CLEANUP": "1",
@@ -88,9 +93,60 @@ def lifecycle(kast: str, home: Path) -> None:
     _ = run((kast, "find", "Name"), environment, status=9)
 
 
+def takeover(kast: str, home: Path) -> None:
+    """Move an installation of the last release before the formula, as its Mac users have it."""
+    environment = {**os.environ, "HOME": str(home)}
+    second = home / ".local/bin/kast"
+    installer = run(("curl", "--fail", "--silent", "--show-error", SCRIPT_INSTALLER), environment)
+    _ = run(("/bin/bash", "-c", installer, "--", "--version", SCRIPT_VERSION), environment)
+    require(second.is_file(), "the script writes its own command")
+    _ = run((kast, "upgrade", "--channel", "preview"), environment)
+    require(not second.exists(), "the upgrade removes the command of the script")
+    require(f"Command: {kast}" in run((kast, "status"), environment), "Homebrew owns the command")
+    _ = run((kast, "uninstall"), environment)
+
+
+@contextmanager
+def disposable_home() -> Iterator[Path]:
+    with tempfile.TemporaryDirectory(prefix="kast-homebrew-") as temporary:
+        # Kast rejects a HOME that a link reaches, and macOS links its temporary directory.
+        yield Path(temporary).resolve()
+
+
+@contextmanager
+def built_formula(brew: str, environment: Mapping[str, str], directory: Path) -> Iterator[str]:
+    """The formula of local bytes, in a temporary tap."""
+    _ = run((brew, "tap-new", "--no-git", LOCAL_TAP), environment)
+    try:
+        tap = Path(run((brew, "--repository", LOCAL_TAP), environment).strip())
+        formula = tap / "Formula/kast.rb"
+        formula.parent.mkdir(exist_ok=True)
+        _ = formula.write_text(
+            homebrew_formula.render(directory, "1.0.0-rc.1", f"file://{directory}")
+        )
+        yield f"{LOCAL_TAP}/kast"
+    finally:
+        _ = subprocess.run((brew, "untap", "--force", LOCAL_TAP), env=environment, check=False)
+
+
+@contextmanager
+def installed(brew: str, environment: Mapping[str, str], formula: str) -> Iterator[str]:
+    try:
+        _ = run((brew, "install", formula), environment)
+        _ = run((brew, "test", formula), environment)
+        prefix = Path(run((brew, "--prefix"), environment).strip())
+        yield str(prefix / "bin/kast")
+    finally:
+        _ = subprocess.run(
+            (brew, "uninstall", "--force", formula), env=dict(environment), check=False
+        )
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    _ = parser.add_argument("--directory", type=Path, required=True, help="built bootstrap files")
+    _ = parser.add_argument(
+        "--directory", type=Path, help=f"built bootstrap files; without it, {PUBLISHED_FORMULA}"
+    )
     args = parser.parse_args()
     brew = shutil.which("brew")
     if brew is None:
@@ -98,28 +154,18 @@ def main() -> int:
     environment = {**os.environ, **BREW_ENVIRONMENT}
     if "kast" in run((brew, "list", "--formula", "-1"), environment).split():
         raise SystemExit("homebrew-check: run `brew uninstall kast` first")
-    directory = args.directory.resolve(strict=True)
-    tapped = False
-    try:
-        _ = run((brew, "tap-new", "--no-git", TAP), environment)
-        tapped = True
-        tap = Path(run((brew, "--repository", TAP), environment).strip())
-        formula = tap / "Formula/kast.rb"
-        formula.parent.mkdir(exist_ok=True)
-        _ = formula.write_text(
-            homebrew_formula.render(directory, "1.0.0-rc.1", f"file://{directory}")
-        )
-        _ = run((brew, "install", "--formula", FORMULA), environment)
-        _ = run((brew, "test", FORMULA), environment)
-        _ = run((brew, "style", FORMULA), environment)
-        prefix = Path(run((brew, "--prefix"), environment).strip())
-        with tempfile.TemporaryDirectory(prefix="kast-homebrew-") as temporary:
-            # Kast rejects a HOME that a link reaches, and macOS links its temporary directory.
-            lifecycle(str(prefix / "bin/kast"), Path(temporary).resolve())
-    finally:
-        if tapped:
-            for command in (("uninstall", "--force", FORMULA), ("untap", "--force", TAP)):
-                _ = subprocess.run((brew, *command), env=environment, check=False)
+    if args.directory is None:
+        with installed(brew, environment, PUBLISHED_FORMULA) as kast:
+            with disposable_home() as home:
+                lifecycle(kast, home)
+            with disposable_home() as home:
+                takeover(kast, home)
+    else:
+        directory = args.directory.resolve(strict=True)
+        with built_formula(brew, environment, directory) as formula:
+            with installed(brew, environment, formula) as kast, disposable_home() as home:
+                _ = run((brew, "style", formula), environment)
+                lifecycle(kast, home)
     print("homebrew-check: passed", flush=True)
     return 0
 
