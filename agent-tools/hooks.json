@@ -4,7 +4,7 @@
     "sessionStart": [
       {
         "type": "command",
-        "bash": "PATH=\"${HOME}/.local/bin:${PATH}\" kast --internal-entrypoint=query hook session-start --host plain",
+        "bash": "\"${HOME}/.local/share/kast/installation/share/kast/libexec/kast-management\" --internal-entrypoint=query hook session-start --host plain",
         "timeoutSec": 90
       }
     ]

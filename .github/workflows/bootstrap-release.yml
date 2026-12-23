@@ -3,6 +3,11 @@ name: Bootstrap release
 # Publishes the Go executables that install.sh pins by digest. The pin changes in a separate pull request.
 on:
   workflow_dispatch:
+    inputs:
+      formula_version:
+        description: Homebrew formula version, X.Y.Z or X.Y.Z-rc.N, higher than the formula in the tap
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -56,3 +61,14 @@ jobs:
         # An explicit bash sets pipefail, so tee cannot hide a rejection.
         shell: bash
         run: mise run bootstrap:publish | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Render the Homebrew formula of these files
+        env:
+          FORMULA_VERSION: ${{ inputs.formula_version }}
+        run: mise run homebrew:formula --directory build/bootstrap --version "$FORMULA_VERSION" --output build/kast.rb
+
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: kast-homebrew-formula
+          path: build/kast.rb
+          if-no-files-found: error

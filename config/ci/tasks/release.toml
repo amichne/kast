@@ -45,6 +45,14 @@ extends = "fixed"
 description = "Publish an immutable bootstrap pre-release"
 run = "python3 .github/scripts/release/publish_bootstrap.py --directory build/bootstrap"
 
+["homebrew:formula"]
+description = "Render the Homebrew formula for built bootstrap files; pass --directory, --version and --output"
+run = "python3 packaging/internal/bootstrap/homebrew_formula.py"
+
+["homebrew:check"]
+description = "[network] Install built bootstrap files with Homebrew on a Mac and exercise the published product; pass --directory"
+run = "python3 packaging/internal/verification/homebrew_check.py"
+
 ["release:report-docs"]
 extends = "fixed"
 description = "Record a documentation-only result in the GitHub step summary"

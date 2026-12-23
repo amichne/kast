@@ -633,6 +633,7 @@ class SourceInventoryTest(unittest.TestCase):
         self.assertEqual(
             {
                 ("ci.yml", "kotlin"),
+                ("homebrew.yml", "install"),
                 ("installed-acceptance.yml", "acceptance"),
             },
             guarded,

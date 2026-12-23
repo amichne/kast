@@ -362,7 +362,7 @@ val releaseCandidateModules = listOf(".github/scripts/release/*.py", ".github/sc
 val installerBootstrapMembers = listOf(
     "packaging/composed_bundle.py", "packaging/managed_headless.py",
     "packaging/pyproject.toml", "packaging/uv.lock", "packaging/internal/*/*.py",
-    "packaging/internal/bootstrap/bootstrap.sh.in",
+    "packaging/internal/bootstrap/bootstrap.sh.in", "packaging/internal/bootstrap/kast.rb.in",
 )
 
 val offlineInstallerChecks = setOf(

@@ -2,7 +2,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 
 // The same passive command that the other agents run as a session hook. Pi has no hook configuration.
 const COMMAND =
-  'PATH="${HOME}/.local/bin:${PATH}" exec kast --internal-entrypoint=query hook session-start --workspace "$1" --host plain';
+  'exec "${HOME}/.local/share/kast/installation/share/kast/libexec/kast-management" --internal-entrypoint=query hook session-start --workspace "$1" --host plain';
 const TIMEOUT_MS = 90_000;
 
 export default function (pi: ExtensionAPI) {

@@ -99,15 +99,26 @@ type managementReceipt struct {
 
 // paths are the locations one activation reads and writes beneath an admitted home.
 type paths struct {
-	home, share, root, installation, command, receipt, fence string
+	home, share, root, installation, receipt, fence string
+	// public is the command that Kast writes, and payload the installed Control executable. A receipt names one of them.
+	public, payload string
 }
 
 func pathsOf(root string) paths {
 	share := filepath.Dir(root)
 	home := filepath.Dir(filepath.Dir(share))
 	return paths{home: home, share: share, root: root, installation: filepath.Join(root, "installation"),
-		command: filepath.Join(home, ".local", "bin", "kast"), receipt: filepath.Join(root, "management.json"),
-		fence: filepath.Join(root, fenceName)}
+		public:  filepath.Join(home, ".local", "bin", "kast"),
+		payload: filepath.Join(root, "installation", filepath.FromSlash(managementPath)),
+		receipt: filepath.Join(root, "management.json"), fence: filepath.Join(root, fenceName)}
+}
+
+// commandOf is the command that an activation by this owner records.
+func (p paths) commandOf(owner CommandOwner) string {
+	if owner == HomebrewOwned {
+		return p.payload
+	}
+	return p.public
 }
 
 // Interrupted work beside the management root, by the names `kast reset` also removes.
@@ -199,6 +210,8 @@ func removeTree(root string) error {
 // prior is the installation an activation replaces.
 type prior struct {
 	installation string
+	// command is what the receipt names: paths.public or paths.payload.
+	command string
 }
 
 // admitPrior proves what the activation may replace. Without an installation, nothing of Kast's may exist: no receipt,
@@ -208,8 +221,8 @@ func admitPrior(p paths) (*prior, error) {
 		switch {
 		case present(p.receipt):
 			return nil, reject(InstallationDamaged, "%s exists without an installation", p.receipt)
-		case present(p.command):
-			return nil, reject(CommandForeign, "%s exists and is not part of an installation", p.command)
+		case present(p.public):
+			return nil, reject(CommandForeign, "%s exists and is not part of an installation", p.public)
 		}
 		containers := filepath.Join(p.share, "kast-workspaces", "containers")
 		if names, err := entryNames(containers); err != nil || len(names) > 0 {
@@ -226,16 +239,16 @@ func admitPrior(p paths) (*prior, error) {
 	}
 	var receipt managementReceipt
 	if json.Unmarshal(raw, &receipt) != nil || receipt.SchemaVersion != 3 || receipt.InstallationRoot != p.root ||
-		receipt.Executable != p.command {
+		(receipt.Executable != p.public && receipt.Executable != p.payload) {
 		return nil, reject(InstallationDamaged, "the management record names another installation")
 	}
 	// A switch interrupted after its command was written has the installation's command and the earlier receipt.
-	command, err := fileDigest(p.command)
+	command, err := fileDigest(receipt.Executable)
 	installed, failure := fileDigest(filepath.Join(p.installation, managementPath))
 	if err != nil || failure != nil || (command != receipt.ExecutableSHA256 && command != installed) {
-		return nil, reject(CommandForeign, "%s is not the command this installation wrote", p.command)
+		return nil, reject(CommandForeign, "%s is not the command this installation wrote", receipt.Executable)
 	}
-	return &prior{p.installation}, nil
+	return &prior{p.installation, receipt.Executable}, nil
 }
 
 // retire stops every workspace Host and the semantic coordinator through the installed build, which leaves its
@@ -346,7 +359,10 @@ func rerun(invocation string) string {
 
 // swap makes the staged payload the installation, then writes the command and the receipt that name it. Only the
 // moment between its two renames lacks an installation, and recoverLeftovers undoes it.
-func swap(p paths, stage string, reference productReference) (left string, err error) {
+//
+// The command is paths.public or paths.payload. The payload needs no copy, and it replaces the public command that the
+// prior installation wrote, which goes only after no receipt names it.
+func swap(p paths, stage string, reference productReference, command string, old *prior) (left string, err error) {
 	retired := ""
 	if present(p.installation) {
 		retired = filepath.Join(p.share, ".kast-retiring-"+sha256Hex([]byte(p.root))[:32]+"-"+newUUID())
@@ -368,21 +384,20 @@ func swap(p paths, stage string, reference productReference) (left string, err e
 	if err != nil {
 		return "", storageFailure(err)
 	}
-	if err := os.MkdirAll(filepath.Dir(p.command), 0o755); err != nil {
-		return "", storageFailure(err)
+	if command == p.public {
+		if err := writePublic(p, management); err != nil {
+			return "", err
+		}
 	}
-	source, err := os.Open(management)
-	if err != nil {
-		return "", storageFailure(err)
-	}
-	defer source.Close()
-	if err := replaceFile(p.command, ".kast-managed-"+newUUID()+"-command", source, 0o755); err != nil {
-		return "", err
-	}
-	receipt := managementReceipt{p.root, p.command, executable, reference, 3}
+	receipt := managementReceipt{p.root, command, executable, reference, 3}
 	if err := replaceFile(p.receipt, ".management-"+newUUID(), strings.NewReader(string(encodedLine(receipt))),
 		0o600); err != nil {
 		return "", err
+	}
+	if command == p.payload && old != nil && old.command == p.public {
+		if err := os.Remove(p.public); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return "", storageFailure(err)
+		}
 	}
 	if err := os.Remove(p.fence); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return "", storageFailure(err)
@@ -394,6 +409,19 @@ func swap(p paths, stage string, reference productReference) (left string, err e
 		return retired, nil
 	}
 	return "", nil
+}
+
+// writePublic copies the installed Control executable to the public command.
+func writePublic(p paths, management string) error {
+	if err := os.MkdirAll(filepath.Dir(p.public), 0o755); err != nil {
+		return storageFailure(err)
+	}
+	source, err := os.Open(management)
+	if err != nil {
+		return storageFailure(err)
+	}
+	defer source.Close()
+	return replaceFile(p.public, ".kast-managed-"+newUUID()+"-command", source, 0o755)
 }
 
 // replaceFile writes a temporary sibling and renames it over the destination.
