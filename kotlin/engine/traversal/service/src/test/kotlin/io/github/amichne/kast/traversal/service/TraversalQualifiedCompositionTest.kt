@@ -102,6 +102,7 @@ class TraversalQualifiedCompositionTest {
                         result.page
                     }
                     is TraversalResult.Rejected -> error(result.toString())
+                    is TraversalResult.SourceRootsNotImported -> error("Unexpected unimported source roots")
                 }
             records += page.records.map { it.canonicalProjection() }
             val continuation = (result as? TraversalResult.Qualified)?.qualification

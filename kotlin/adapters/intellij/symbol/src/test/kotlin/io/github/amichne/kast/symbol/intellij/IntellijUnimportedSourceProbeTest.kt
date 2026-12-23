@@ -1,33 +1,28 @@
 package io.github.amichne.kast.symbol.intellij
 
-import com.intellij.openapi.module.Module
-import com.intellij.openapi.vfs.VirtualFile
-import com.intellij.psi.search.GlobalSearchScope
-import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.symbol.contract.SourceRootCoverage
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryConstraints
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryContainment
-import io.github.amichne.kast.symbol.contract.SymbolDiscoveryDirectoryPresence
 import io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceSets
 import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
 import io.github.amichne.kast.symbol.contract.SymbolLibraryPolicy
 import io.github.amichne.kast.symbol.contract.SymbolSearchScope
-import io.github.amichne.kast.symbol.contract.SymbolSearchScopeRequest
 import io.github.amichne.kast.symbol.contract.SymbolSourceKindPolicy
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.contract.ImportedWorkspaceModelState
-import io.github.amichne.kast.workspace.contract.SemanticReadLease
 import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModel
 import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModelCompilation
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootBoundary
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootKind
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceSetName
+import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import java.nio.file.Files
 import java.nio.file.Path
+import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 
@@ -47,16 +42,16 @@ class IntellijUnimportedSourceProbeTest {
     fun `a new file owned by a deeper unselected root does not reject a main-only scope`() {
         write(integrationRoot.resolve("Test.kt"))
 
-        val result = compile(selected = setOf("main"), admitted = setOf(integrationRoot))
+        val result = cover(selected = setOf("main"), admitted = setOf(integrationRoot))
 
-        assertTrue(result is IntellijSearchScopeCompilation.Compiled, "$result")
+        assertEquals(SourceRootCoverage.Imported, result)
     }
 
     @Test
     fun `a new file owned by a deeper selected but unimported root rejects`() {
         write(integrationRoot.resolve("Test.kt"))
 
-        val result = compile(selected = setOf("main", "integrationTest"), admitted = emptySet())
+        val result = cover(selected = setOf("main", "integrationTest"), admitted = emptySet())
 
         assertEquals(listOf("app/src/integration"), result.unimportedRoots())
     }
@@ -66,7 +61,7 @@ class IntellijUnimportedSourceProbeTest {
         write(integrationRoot.resolve("Test.kt"))
         write(mainRoot.resolve("demo/Main.kt"))
 
-        val result = compile(selected = setOf("main", "integrationTest"), admitted = emptySet())
+        val result = cover(selected = setOf("main", "integrationTest"), admitted = emptySet())
 
         assertEquals(listOf("app/src", "app/src/integration"), result.unimportedRoots())
     }
@@ -75,9 +70,9 @@ class IntellijUnimportedSourceProbeTest {
     fun `a new file owned by a deeper selected and imported root is already indexed`() {
         write(integrationRoot.resolve("Test.kt"))
 
-        val result = compile(selected = setOf("main", "integrationTest"), admitted = setOf(integrationRoot))
+        val result = cover(selected = setOf("main", "integrationTest"), admitted = setOf(integrationRoot))
 
-        assertTrue(result is IntellijSearchScopeCompilation.Compiled, "$result")
+        assertEquals(SourceRootCoverage.Imported, result)
     }
 
     @Test
@@ -85,7 +80,7 @@ class IntellijUnimportedSourceProbeTest {
         write(integrationRoot.resolve("Test.kt"))
         write(mainRoot.resolve("demo/Main.kt"))
 
-        val result = compile(selected = setOf("main"), admitted = setOf(integrationRoot))
+        val result = cover(selected = setOf("main"), admitted = setOf(integrationRoot))
 
         assertEquals(listOf("app/src"), result.unimportedRoots())
     }
@@ -94,7 +89,7 @@ class IntellijUnimportedSourceProbeTest {
     fun `a selection inside a deeper unselected owner is never walked`() {
         write(integrationRoot.resolve("deep/Test.kt"))
         val selection = integrationRoot.resolve("deep")
-        val ownership = IntellijUnimportedSourceOwnership(listOf(mainRoot), listOf(mainRoot, integrationRoot))
+        val ownership = IntellijUnimportedSourceOwnership(mainRoot, setOf(mainRoot, integrationRoot))
         var checks = 0
 
         val presence =
@@ -108,7 +103,7 @@ class IntellijUnimportedSourceProbeTest {
     @Test
     fun `a deeper unselected owner is pruned and does not spend the budget`() {
         repeat(5) { write(integrationRoot.resolve("pkg$it/Test.kt")) }
-        val ownership = IntellijUnimportedSourceOwnership(listOf(mainRoot), listOf(mainRoot, integrationRoot))
+        val ownership = IntellijUnimportedSourceOwnership(mainRoot, setOf(mainRoot, integrationRoot))
 
         assertEquals(
             IntellijUnimportedSourcePresence.ABSENT,
@@ -139,7 +134,7 @@ class IntellijUnimportedSourceProbeTest {
         repeat(5) { Files.writeString(Files.createDirectories(mainRoot.resolve("docs$it")).resolve("notes.md"), "") }
 
         val result =
-            compile(
+            cover(
                 selected = setOf("main"),
                 admitted = setOf(integrationRoot),
                 observer = DiskUnimportedSourceObserver({ false }, budget = 4, cancellation = {}),
@@ -167,35 +162,28 @@ class IntellijUnimportedSourceProbeTest {
         Files.writeString(file, "class X")
     }
 
-    private fun compile(
+    private fun cover(
         selected: Set<String>,
         admitted: Set<Path>,
         observer: IntellijUnimportedSourceObserver = DiskUnimportedSourceObserver({ false }, cancellation = {}),
-    ): IntellijSearchScopeCompilation {
-        val model = model()
+    ): SourceRootCoverage = runBlocking {
         val sourceSets =
             SymbolDiscoverySourceSets.Exact.from(selected.map { WorkspaceSourceSetName.parse(it).refined() }.toSet())
                 .refined()
-        return IntellijSearchScopeCompiler(
-                SymbolDiscoveryConstraints(sourceSets = sourceSets, directory = null, packageName = null),
-                sourceRootAdmission = { it in admitted },
-                directoryObserver = { SymbolDiscoveryDirectoryPresence.PRESENT },
-                unimportedRoots = IntellijUnimportedRootCheck.Observed(observer),
+        ProjectBoundSourceRootCoverage(
+                model(),
+                emptyList(),
+                { path, _, _ -> path in admitted },
+                IntellijReadObservation.None,
+                { observer },
             )
-            .compile(
-                SymbolSearchScopeRequest(
-                    lease = SemanticReadLease(model.workspaceRoot, readTestGeneration(7).refined()),
-                    scope =
-                        SymbolSearchScope.Workspace(
-                            SymbolSourceKindPolicy.PRODUCTION_AND_TEST,
-                            SymbolGeneratedSourcePolicy.EXCLUDE,
-                            SymbolLibraryPolicy.EXCLUDE,
-                        ),
+            .cover(
+                SymbolSearchScope.Workspace(
+                    SymbolSourceKindPolicy.PRODUCTION_AND_TEST,
+                    SymbolGeneratedSourcePolicy.EXCLUDE,
+                    SymbolLibraryPolicy.EXCLUDE,
                 ),
-                WorkspaceSearchScopeModelCompilation.Compiled(model),
-                ALL_FILES,
-                { IntellijVirtualFilePath.Unavailable },
-                { IntellijLibraryMembership.NOT_LIBRARY },
+                SymbolDiscoveryConstraints(sourceSets = sourceSets, directory = null, packageName = null),
             )
     }
 
@@ -234,23 +222,8 @@ class IntellijUnimportedSourceProbeTest {
 
     private companion object {
         val DESCENDANTS = SymbolDiscoveryContainment.DESCENDANTS
-
-        val ALL_FILES =
-            object : GlobalSearchScope() {
-                override fun contains(file: VirtualFile): Boolean = true
-
-                override fun isSearchInModuleContent(aModule: Module): Boolean = true
-
-                override fun isSearchInLibraries(): Boolean = false
-            }
     }
 
-    private fun IntellijSearchScopeCompilation.unimportedRoots(): List<String> =
-        (this as IntellijSearchScopeCompilation.Rejected)
-            .failures
-            .filterIsInstance<IntellijSearchScopeFailure.SourceRootNotImported>()
-            .single()
-            .roots
-            .roots
-            .map { it.workspaceRelativeRoot.value }
+    private fun SourceRootCoverage.unimportedRoots(): List<String> =
+        (this as SourceRootCoverage.NotImported).roots.roots.map { it.workspaceRelativeRoot.value }
 }

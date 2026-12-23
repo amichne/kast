@@ -31,6 +31,7 @@ internal class NamedGradleModuleScopeCapture(
         val ideRoots = ArrayList<IdeCodeSourceRoot>()
         val excludedRoots = linkedSetOf<Path>()
         val unownedGeneratedRoots = ArrayList<UnownedGeneratedIdeRoot>()
+        val vacantRoots = ArrayList<WorkspaceSourceRootBoundary>()
         for (module in modules) {
             ProgressManager.checkCanceled()
             val admitted =
@@ -63,10 +64,11 @@ internal class NamedGradleModuleScopeCapture(
             ideRoots += captured.ideRoots
             excludedRoots += captured.excludedRoots
             unownedGeneratedRoots += captured.unownedGeneratedRoots
+            vacantRoots += captured.vacantRoots
         }
         return NamedGradleSourceScope.admit(
             index.root,
-            NamedGradleModelObservation.Captured(entries, excludedRoots, unownedGeneratedRoots),
+            NamedGradleModelObservation.Captured(entries, excludedRoots, unownedGeneratedRoots, vacantRoots),
             ideRoots,
             observation,
         )

@@ -2963,7 +2963,20 @@ function checked(root,    v, list, i, d, location, coverage) {
     coverage = get(root, "coverage")
     if (coverage && T[coverage] == "o")
         print "Kotlin files analyzed: " str(coverage, "files_analyzed") (present(coverage, "files_discovered") ? " of " str(coverage, "files_discovered") : "") ". Java files are not checked."
+    unread(root)
     if (str(v, "state") != "COMPLETE") print "An answer that is not complete does not show that the path is clean."
+}
+
+# Each file, or each source root created after the workspace import, that a check could not read, with its cause.
+function unread(root,    list, i, item, outside) {
+    list = get(get(root, "qualification"), "limitations")
+    for (i = 1; i <= C[list]; i++) {
+        item = E[list, i]
+        print "Not checked: " str(item, "file") " (" str(item, "reason") ")."
+        if (str(item, "reason") == "OUTSIDE_SOURCE_CONTENT") outside = 1
+    }
+    if (outside) print "The imported workspace does not contain that source. Run kast stop --workspace " \
+        str(get(root, "live"), "root") ", then check again. The next Host start imports the workspace again."
 }
 
 function joined(list,    i, out) {

@@ -24,6 +24,7 @@ class HostedReadPublicationFixture(limits: ReadLimits = ReadLimits.Default) {
             authority,
             model,
             IntellijSemanticSourceFileAdmission { _, _, _ -> error("Publication cannot inspect native source files") },
+            vacantRoots = emptyList(),
             limits = limits,
             timeAllowance = HostedSemanticTimeAllowance.admit(limits, 1_000).refined(),
             freshness = HostedReadFreshness(::current, { current() }),

@@ -362,7 +362,7 @@ A projected answer retains the original exit status. For exit 4, check the [caus
 | `RERUN_ACCEPTING_PARTIAL` | The `next_action` when Kast refused before the read, because the answer cannot be complete | Read `evidence.omissions` for each gap and its cause. To read the confirmed rows, send the same request again with `accepted_completeness` set to `PARTIAL`, or add `--accepted-completeness=partial`. The answer is then a partial page with `completeness.state` `PARTIAL` and its `gaps`. Report those rows as a partial answer. |
 | `REPORT_FAILURE` | The `next_action` when Kast kept no rows and no change to the request is known to help | Report the cause. Do not repeat the same request. |
 | `REACQUIRE_AUTHORITY` | The `next_action` for a reference that this Host does not accept | Select the declaration again and use the new ref. |
-| `REIMPORT_WORKSPACE` | The `next_action` when the query scope holds source in a directory that the imported model does not contain | Run the rejection's `recovery_command`, such as `kast stop --workspace /repo`, then repeat the query. The next Host start imports the Gradle project again. |
+| `REIMPORT_WORKSPACE` | The `next_action` when the declaration scope or a relation scope holds source in a directory that the imported model does not contain | Run the rejection's `recovery_command`, such as `kast stop --workspace /repo`, then repeat the query. The next Host start imports the Gradle project again. |
 | `CALLBACK_GRAPH_UNPROVEN` | Kast cannot prove who runs a stored lambda | Do not name the enclosing function as the caller. Run `seed_query` for its source uses, or `--declared-effects` when `kast declared-effects check` shows an `APPLIES` rule. |
 
 ## Controlled edits

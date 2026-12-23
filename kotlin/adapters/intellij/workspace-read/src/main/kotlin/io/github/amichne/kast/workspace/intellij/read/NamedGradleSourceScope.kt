@@ -31,6 +31,7 @@ internal sealed interface NamedGradleModelObservation {
         val roots: List<WorkspaceSourceRootBoundary>,
         val excludedRoots: Set<Path> = emptySet(),
         val unownedGeneratedRoots: List<UnownedGeneratedIdeRoot> = emptyList(),
+        val vacantRoots: List<WorkspaceSourceRootBoundary> = emptyList(),
     ) : NamedGradleModelObservation
 }
 
@@ -73,11 +74,15 @@ enum class NamedGradleCaptureStage {
  * A present IDE code root without a Gradle owner rejects the scope. Annotation-processor outputs are owned: module
  * capture assigns them to their source set from the imported model. Absent generated roots without an owner are
  * recorded in [unownedGeneratedRoots] and stay outside the scope.
+ *
+ * [vacantRoots] belong to source sets that had no code folder at import. They stay outside [model], so a scope that
+ * names such a source set keeps its result; only the unimported-source check reads them.
  */
 internal class NamedGradleSourceScope
 private constructor(
     val model: WorkspaceSearchScopeModel,
     val unownedGeneratedRoots: List<UnownedGeneratedIdeRoot>,
+    val vacantRoots: List<ModelOwnedSourceRoot>,
     private val ownersByPath: Map<Path, List<ModelOwnedSourceRoot>>,
     private val ideRoots: Set<Path>,
     private val excludedRoots: Set<Path>,
@@ -187,12 +192,41 @@ private constructor(
                 NamedGradleSourceScope(
                     model,
                     unowned,
+                    vacantOwners(root, captured.vacantRoots, ownersByPath.keys),
                     ownersByPath,
                     ideRoots.map { it.path }.toSet(),
                     captured.excludedRoots.toSet(),
                 )
             )
         }
+
+        /**
+         * The vacant roots that this scope owns, one owner for each path in path order. A directory that a populated
+         * module also declares belongs to that module. A root outside the workspace, or one whose identity the model
+         * cannot express, cannot be named in a rejection and is left out.
+         */
+        private fun vacantOwners(
+            root: CanonicalWorkspaceRoot,
+            vacant: List<WorkspaceSourceRootBoundary>,
+            owned: Set<Path>,
+        ): List<ModelOwnedSourceRoot> =
+            vacant
+                .filter { it.sourceRoot !in owned }
+                .distinctBy { it.sourceRoot }
+                .flatMap { boundary ->
+                    when (
+                        val compiled =
+                            WorkspaceSearchScopeModel.compile(
+                                root,
+                                ImportedWorkspaceModelState.COMPLETE,
+                                listOf(boundary),
+                            )
+                    ) {
+                        is WorkspaceSearchScopeModelCompilation.Compiled -> compiled.model.sourceRoots
+                        is WorkspaceSearchScopeModelCompilation.Rejected -> emptyList()
+                    }
+                }
+                .sortedBy { it.sourceRoot.value }
 
         private fun checkIdeRoots(
             ownersByPath: Map<Path, List<ModelOwnedSourceRoot>>,

@@ -42,6 +42,7 @@ import io.github.amichne.kast.source.service.SourceReadService
 import io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceSets
 import io.github.amichne.kast.symbol.contract.SymbolSelector
 import io.github.amichne.kast.symbol.intellij.ProjectBoundIntellijSymbolPorts
+import io.github.amichne.kast.symbol.intellij.ProjectBoundSourceRootCoverage
 import io.github.amichne.kast.symbol.service.SymbolDiscoveryService
 import io.github.amichne.kast.symbol.service.SymbolExactService
 import io.github.amichne.kast.traversal.contract.TraversalBudget
@@ -112,12 +113,20 @@ internal class NativePacketQueryServices(
         }
     }
     val observation = NativeTraceCounters()
+    private val sourceRoots =
+        ProjectBoundSourceRootCoverage(
+            model = model,
+            vacantRoots = emptyList(),
+            fileAdmission = admission,
+            observation = observation,
+        )
     val symbols =
         ProjectBoundIntellijSymbolPorts.create(
             project = project,
             authority = lease,
             model = model,
             fileAdmission = admission,
+            sourceRoots = sourceRoots,
             observation = observation,
             limits = ReadLimits.Default,
         )
@@ -138,6 +147,12 @@ internal class NativePacketQueryServices(
 
     private val valueFlow =
         object : ValueFlowCompilerPort {
+            override suspend fun cover(request: ValueFlowRequest) =
+                sourceRoots.cover(
+                    request.boundary.effectiveScope(request.source.enclosing),
+                    request.boundary.effectiveConstraints(request.source.enclosing),
+                )
+
             override suspend fun read(request: ValueFlowRequest) =
                 compiler.read(project = project, current = lease, request = request, model = compiledModel).also {
                     nativeFlowReads++
@@ -182,6 +197,7 @@ internal class NativePacketQueryServices(
                 observation = observation,
                 limits = ReadLimits.Default,
             ),
+            sourceRoots,
         )
     private val source =
         SourceReadService(
@@ -221,6 +237,8 @@ internal class NativePacketQueryServices(
             clock = checkpoint ?: QueryNanoClock(System::nanoTime),
             valueFlow =
                 object : ValueFlowCompilerPort {
+                    override suspend fun cover(request: ValueFlowRequest) = valueFlow.cover(request)
+
                     override suspend fun read(request: ValueFlowRequest) =
                         valueFlow.read(request).also { checkpoint?.observed(it) }
 

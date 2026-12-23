@@ -32,6 +32,10 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryOperations
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryPattern
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryResult
 import io.github.amichne.kast.symbol.contract.SymbolLocalDeclarationPolicy
+import io.github.amichne.kast.traversal.contract.TraversalDepthLimit
+import io.github.amichne.kast.traversal.contract.TraversalOperations
+import io.github.amichne.kast.traversal.contract.TraversalResult
+import io.github.amichne.kast.traversal.contract.TraversalStrategy
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.contract.ImportedWorkspaceModelState
 import io.github.amichne.kast.workspace.contract.UnimportedSourceRoots
@@ -73,6 +77,42 @@ class QueryRelationSeedTest {
                     unexpectedRelations(),
                 )
                 .run(fixture.request(namePlan(emptyList()), workLimit = 8L))
+
+        assertEquals(QueryExecutionResult.SourceRootsNotImported(roots), result)
+    }
+
+    @Test
+    fun `a relation hop over unimported source roots rejects with every named root, not a partial page`() = runTest {
+        val roots = unimportedRoots()
+        for (step in relationSteps) {
+            val result =
+                service(
+                        fixture.discoveryEmpty(qualified = false),
+                        RelationOperations { RelationReadResult.SourceRootsNotImported(roots) },
+                    )
+                    .run(fixture.request(seededPlan(step), workLimit = 100L))
+
+            assertEquals(QueryExecutionResult.SourceRootsNotImported(roots), result, "$step")
+        }
+    }
+
+    @Test
+    fun `a walk over unimported source roots rejects with every named root, not a partial page`() = runTest {
+        val roots = unimportedRoots()
+        val walk =
+            QueryStepSyntax.Walk(
+                RelationMeaning.Callers,
+                TraversalDepthLimit.parse(1).refined(),
+                TraversalStrategy.BreadthFirst,
+            )
+
+        val result =
+            service(
+                    fixture.discoveryEmpty(qualified = false),
+                    unexpectedRelations(),
+                    TraversalOperations { TraversalResult.SourceRootsNotImported(roots) },
+                )
+                .run(fixture.request(seededPlan(walk), workLimit = 100L))
 
         assertEquals(QueryExecutionResult.SourceRootsNotImported(roots), result)
     }
@@ -189,7 +229,14 @@ class QueryRelationSeedTest {
                 ),
         )
 
-    private fun service(discovery: SymbolDiscoveryOperations, relations: RelationOperations): QueryService =
+    private fun seededPlan(step: QueryStepSyntax): AdmittedQueryPlan =
+        fixture.exactReferencePlan(listOf(fixture.selector(fixture.selection())), listOf(step))
+
+    private fun service(
+        discovery: SymbolDiscoveryOperations,
+        relations: RelationOperations,
+        traversal: TraversalOperations = unexpectedQueryTraversal(),
+    ): QueryService =
         QueryService(
             discovery,
             fixture.exactOperations(
@@ -198,7 +245,7 @@ class QueryRelationSeedTest {
             ),
             SourceReadOperations { error("No source read expected") },
             relations,
-            unexpectedQueryTraversal(),
+            traversal,
             queryTestTraversalCeiling(),
             clock = QueryNanoClock { 0L },
         )

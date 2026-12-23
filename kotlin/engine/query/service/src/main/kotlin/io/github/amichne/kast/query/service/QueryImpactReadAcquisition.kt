@@ -11,11 +11,14 @@ import io.github.amichne.kast.relation.contract.ValueFlowRequest
 import io.github.amichne.kast.relation.contract.ValueFlowStepFailure
 import io.github.amichne.kast.relation.contract.ValueFlowSuspensionCause
 import io.github.amichne.kast.relation.contract.ValueFlowTerminal
+import io.github.amichne.kast.workspace.contract.UnimportedSourceRoots
 
 internal sealed interface QueryImpactReadAcquisition {
     data object NotStarted : QueryImpactReadAcquisition
 
     data class Suspended(val cause: ValueFlowSuspensionCause) : QueryImpactReadAcquisition
+
+    data class SourceRootsNotImported(val roots: UnimportedSourceRoots) : QueryImpactReadAcquisition
 
     data class Cutoff(val stop: QueryImpactExecutionStop.CheckpointCapacity) : QueryImpactReadAcquisition
 
