@@ -67,6 +67,15 @@ Depends on gate 1. The CI upgrade part starts from the baseline in
 [`config/ci/acceptance-baseline.json`](../config/ci/acceptance-baseline.json). That baseline is a main CI build
 (`eb052f6`), not stable `0.55.2` (`5640beb`, build `0.0.5106`). So CI does not prove this gate. Do it by hand.
 
+For the Mac, dispatch the **Homebrew installation** workflow with the candidate revision:
+
+```shell
+gh workflow run homebrew.yml --ref main -f candidate=<40-hex candidate build revision>
+```
+
+It does the Mac steps below in two disposable homes. On Linux, do the same steps with
+`mise run homebrew:upgrade-check --candidate <revision> --route installed`.
+
 On a clean macOS ARM64 host and a clean Linux x86-64 host:
 
 - [ ] Install `0.55.2` as its users did, with the script of that release:
