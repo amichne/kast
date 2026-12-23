@@ -55,6 +55,10 @@ type Process struct {
 // and every other invocation replaces this process with the installation's JVM entry.
 func Run(process Process) int {
 	environment := environmentMap(process.Environment)
+	homebrew := install.OwnerOf(process.Executable) == install.HomebrewOwned
+	if parsed := parseInvocation(process.Arguments); homebrew && !homebrewServes(parsed) {
+		return startInstalled(process, parsed, environment)
+	}
 	// A reset and an installation precede every read of the installation, so damage or absence there cannot block them.
 	if parsed := parseInvocation(process.Arguments); parsed.entry == "management" && len(parsed.arguments) > 0 && !parsed.exportsSkill() {
 		switch {
@@ -64,10 +68,15 @@ func Run(process Process) int {
 			uninstall := func(home string, arguments []string, out io.Writer) error {
 				return process.Uninstall(home, arguments, out, func() error { return settleHosts(process, environment) })
 			}
-			return runReset(process, "uninstall", environment["HOME"], parsed.arguments[1:], uninstall)
+			status := runReset(process, "uninstall", environment["HOME"], parsed.arguments[1:], uninstall)
+			if status == 0 && len(parsed.arguments) == 1 && homebrew {
+				fmt.Fprintln(process.Stdout, "To remove the kast command too, run `brew uninstall kast`.")
+			}
+			return status
 		case parsed.arguments[0] == "upgrade":
 			return runUpgrade(process, "upgrade", process.Upgrade, environment["HOME"], parsed.arguments[1:])
-		case installs(parsed.arguments) && install.Activates(parsed.arguments[1:]):
+		case homebrew && installsStable(parsed.arguments),
+			installs(parsed.arguments) && install.Activates(parsed.arguments[1:]):
 			return runUpgrade(process, "install", process.Activate, environment["HOME"], parsed.arguments[1:])
 		case installs(parsed.arguments):
 			return runInstall(process, environment["HOME"], parsed.arguments[1:])

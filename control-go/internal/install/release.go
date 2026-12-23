@@ -7,6 +7,7 @@ import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
+	"fmt"
 	"regexp"
 	"strings"
 )
@@ -327,8 +328,13 @@ func admit(raw []byte, found reference, platform string) (*release, error) {
 	}
 	form, known := recordForms[schema.Version]
 	if !known || (schema.Version != recordSchema && !found.local) {
-		return nil, reject(ReleaseUnsupported, "%s has build record version %d; this installer needs version %d", found.tag,
-			schema.Version, recordSchema)
+		rejection := &Rejection{Failure: ReleaseUnsupported, Next: next[ReleaseUnsupported],
+			Detail: fmt.Sprintf("%s has build record version %d; this installer needs version %d", found.tag, schema.Version,
+				recordSchema)}
+		if schema.Version > recordSchema && runningOwner() == HomebrewOwned {
+			rejection.Next = "Run `brew upgrade kast`, then run the same command again."
+		}
+		return nil, rejection
 	}
 	var record recordDocument
 	if err := strict(raw, &record); err != nil {

@@ -1,0 +1,58 @@
+name: Homebrew installation
+
+# Installs the built command with Homebrew on a Mac and exercises the published product. The result depends on the
+# network and on the published builds, so no required check reads it.
+on:
+  pull_request:
+    paths:
+      - .github/workflows/homebrew.yml
+      - control-go/internal/frontend/homebrew.go
+      - control-go/internal/install/**
+      - control-go/internal/reset/**
+      - packaging/internal/bootstrap/homebrew_formula.py
+      - packaging/internal/bootstrap/kast.rb.in
+      - packaging/internal/verification/homebrew_check.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+concurrency:
+  group: homebrew-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  install:
+    name: Install, upgrade and remove Kast with Homebrew
+    if: vars.KAST_MACOS_CHECKS == 'true'
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install the task runner
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          install: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+
+      - name: Set up the frontend Go toolchain
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: control-go/go.mod
+          cache: false
+
+      - name: Build the bootstrap executables
+        run: mise run bootstrap:build --output build/bootstrap
+
+      - name: Exercise the formula and the installed product
+        run: mise run homebrew:check --directory build/bootstrap

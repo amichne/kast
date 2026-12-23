@@ -45,6 +45,7 @@ The Go entry passes the working directory from `syscall.Getwd` to the frontend a
 Keep Go changes within the [directory policy](../AGENTS.md?x-slopsentral-claim=directory-policy#always). The module path and the `internal/frontend` package keep the earlier name,
 because a module path change alters the bootstrap bytes that `install.sh` pins.
 The Go binary is the installed Control executable at `share/kast/libexec/kast-management`, and the public `kast` command is its copy.
+An installation by the Homebrew command writes no copy. The receipt then names the installed executable, and the [Homebrew command](internal/frontend/homebrew.go) starts it.
 It serves the public query commands through the persistent coordinator and owns bootstrap, transport, signals, output delivery, and process status for them.
 It also owns `kast reset`, which returns a damaged installation to "nothing installed" without a record, a runtime, or a JVM.
 It selects, downloads, verifies and installs published builds for `kast install` and `kast upgrade`, and owns `kast uninstall`.
@@ -98,8 +99,10 @@ The coordinator and the JVM entry own lowering, defaults, workspace decisions, s
 - Delete only names that a cited Kast source writes. Select jobs by label and program path, and processes by executable path.
 - Delete the public command last, so that an interrupted reset can run again.
 - Never run a reset test against a real home or supervisor. Inject the adapters in `reset_test.go`, which reject unexpected effects.
+- Let the Homebrew command run each lifecycle command itself, and start the installed build for every other command.
+  It never writes `~/.local/bin/kast`, and it removes the one that an earlier installation wrote.
 - Route `install` to this process only with a mode, a build selector, `--local-artifact`, `--replace-existing`, or `--json`.
-  The JVM owns every other `install` vector.
+  The Homebrew command also runs a bare `install`. The JVM owns every other `install` vector.
 - Admit a local product directory's record in each form that `managed_release.py` installs: schemas 2, 3, 4 and 5.
   `local-product install` writes schema 2, whose runtimes have no base. A published release admits only schema 3.
 - Reset an installation that cannot be replaced only after the new build is verified, and only with `--replace-existing` or a person's answer.
@@ -133,6 +136,8 @@ The coordinator and the JVM entry own lowering, defaults, workspace decisions, s
 - [invocation.go](internal/frontend/invocation.go) - the typed envelope and the private-socket trust check.
 - [run.go](internal/frontend/run.go) - start or join, status mapping, signals, and delivery.
 - [control.go](internal/frontend/control.go) - installation location, entry selection, and the JVM command.
+- [homebrew.go](internal/frontend/homebrew.go) - what the Homebrew command runs itself, and its first-run help.
+- [owner.go](internal/install/owner.go) - who put the running command on the PATH.
 - [interactive.go](internal/frontend/interactive.go) - when a person reads a result, and the JVM commands that run as a child.
 - [document.go](internal/terminal/document.go) - the outline of one JSON document.
 - [lines.go](internal/terminal/lines.go) - JSON lines among other text.
