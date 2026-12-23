@@ -1,7 +1,7 @@
 package io.github.amichne.kast.cli.publicshell
 
-import io.github.amichne.kast.appserver.DaemonOperationFailure
 import io.github.amichne.kast.cli.direct.ClientInstallationFailure
+import io.github.amichne.kast.coordinator.DaemonOperationFailure
 import io.github.amichne.kast.distribution.contract.configuration.ConfigurationFailure
 import io.github.amichne.kast.distribution.managed.CanonicalRoot
 import io.github.amichne.kast.distribution.managed.CanonicalRootDiscovery
@@ -258,9 +258,9 @@ private fun HookPreparationFailure.isPreparationTimeout(): Boolean =
             when (val native = failure) {
                 is DaemonOperationFailure.Preparation ->
                     native.reason ==
-                        io.github.amichne.kast.appserver.runtime.WorkspacePreparationFailure.DEADLINE_EXCEEDED
+                        io.github.amichne.kast.coordinator.runtime.WorkspacePreparationFailure.DEADLINE_EXCEEDED
                 is DaemonOperationFailure.Workspace ->
-                    (native.cause as? io.github.amichne.kast.appserver.runtime.WorkspaceDemandCause.Lifecycle)
+                    (native.cause as? io.github.amichne.kast.coordinator.runtime.WorkspaceDemandCause.Lifecycle)
                         ?.reason == io.github.amichne.kast.protocol.contract.IdeLifecycleFailure.DEADLINE_EXCEEDED
                 else -> false
             }

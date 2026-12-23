@@ -512,7 +512,7 @@ This preserves type-resolved analysis and obligations that `scopedCheck` alone o
 | Relation and hosted fixtures | Independent copies of the shared dependency archive |
 | Relation, symbol, and hosted IntelliJ owners | The complete native fixture suite (`nativeFixtureTest`, or its shards) |
 | CLI | JVM native-adapter tests, query delivery contracts and schemas, presentation |
-| App Server | Public query generation |
+| Coordinator | Public query generation |
 | Installation scripts | Offline lifecycle, recovery, removal, cleanup, system Python, local installation and installer fixtures |
 | Included build | Build-logic tests and quality rules |
 | Portable container | Onboarding, cloud environment, developer publication, Git attribution, host installation and shared adapter suites |

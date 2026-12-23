@@ -1,6 +1,5 @@
 package io.github.amichne.kast.cli
 
-import io.github.amichne.kast.appserver.query.PublicToolContract
 import io.github.amichne.kast.cli.publicshell.KastPublicCliMain
 import io.github.amichne.kast.cli.publicshell.PrivateReport
 import io.github.amichne.kast.cli.publicshell.PublicCliCommand
@@ -10,6 +9,7 @@ import io.github.amichne.kast.cli.publicshell.PublicShellExit
 import io.github.amichne.kast.cli.publicshell.nativeControlEnvironment
 import io.github.amichne.kast.cli.publicshell.parsePublicCliArguments
 import io.github.amichne.kast.cli.publicshell.preparePlan
+import io.github.amichne.kast.coordinator.query.PublicToolContract
 import io.github.amichne.kast.distribution.cli.ControlStage
 import io.github.amichne.kast.distribution.cli.ControlStageOutcome
 import io.github.amichne.kast.distribution.cli.ControlStageTrace

@@ -22,7 +22,7 @@ sealed interface UnixSocketOwnershipLeaseAcquisition {
     data object ParentRejected : UnixSocketOwnershipLeaseAcquisition
 }
 
-/** Process-lifetime proof that one broker alone may prepare and own a public socket path. */
+/** Process-lifetime proof that one coordinator alone may prepare and own a public socket path. */
 class UnixSocketOwnershipLease
 internal constructor(
     private val channel: FileChannel,

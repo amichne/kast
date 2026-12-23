@@ -1,14 +1,14 @@
 package io.github.amichne.kast.cli.direct
 
-import io.github.amichne.kast.appserver.DaemonOperationFailure
-import io.github.amichne.kast.appserver.DaemonOperationInputFailure
-import io.github.amichne.kast.appserver.DaemonOperationProtocolFailure
-import io.github.amichne.kast.appserver.DaemonRuntimeSettingsFailure
-import io.github.amichne.kast.appserver.ide.ExistingIdeFailure
-import io.github.amichne.kast.appserver.query.PublicToolParameter
-import io.github.amichne.kast.appserver.query.PublicToolRule
-import io.github.amichne.kast.appserver.runtime.WorkspaceDemandCause
-import io.github.amichne.kast.appserver.runtime.WorkspacePreparationFailure
+import io.github.amichne.kast.coordinator.DaemonOperationFailure
+import io.github.amichne.kast.coordinator.DaemonOperationInputFailure
+import io.github.amichne.kast.coordinator.DaemonOperationProtocolFailure
+import io.github.amichne.kast.coordinator.DaemonRuntimeSettingsFailure
+import io.github.amichne.kast.coordinator.ide.HostFailure
+import io.github.amichne.kast.coordinator.query.PublicToolParameter
+import io.github.amichne.kast.coordinator.query.PublicToolRule
+import io.github.amichne.kast.coordinator.runtime.WorkspaceDemandCause
+import io.github.amichne.kast.coordinator.runtime.WorkspacePreparationFailure
 import io.github.amichne.kast.distribution.contract.WorkspaceConfigurationConflict
 import io.github.amichne.kast.distribution.contract.configuration.ConfigurationSource
 import io.github.amichne.kast.distribution.managed.CanonicalRootFailure
@@ -213,7 +213,7 @@ class ManagedPreparationRejectionTest {
                     ConfigurationSource.COMMAND_LINE,
                 )
             ),
-            DaemonOperationFailure.Host(ExistingIdeFailure.HOST_UNAVAILABLE),
+            DaemonOperationFailure.Host(HostFailure.HOST_UNAVAILABLE),
         )
 
     private fun recovery(reason: GradleJvmRejectionReason, source: GradleJvmSource): String {

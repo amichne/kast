@@ -1,7 +1,7 @@
 package io.github.amichne.kast.cli
 
-import io.github.amichne.kast.appserver.BrokerServerFailure
-import io.github.amichne.kast.appserver.BrokerServerRun
+import io.github.amichne.kast.coordinator.CoordinatorServerFailure
+import io.github.amichne.kast.coordinator.CoordinatorServerRun
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
@@ -11,18 +11,18 @@ class KastDaemonBootstrapTest {
     fun `private ingress rejects commands and incomplete managed environment before coordinator admission`() {
         val managed = mapOf("BROKER_SERVICE_IDENTITY" to "identity", "BROKER_READINESS_FILE" to "/owned/readiness")
         assertEquals(
-            BrokerServerRun.Rejected(BrokerServerFailure.ARGUMENTS_REJECTED),
+            CoordinatorServerRun.Rejected(CoordinatorServerFailure.ARGUMENTS_REJECTED),
             runDaemonBootstrap(listOf("serve"), managed) { error("Must not admit coordinator") },
         )
         for (environment in
             listOf(emptyMap(), managed - "BROKER_SERVICE_IDENTITY", managed - "BROKER_READINESS_FILE")) {
             assertEquals(
-                BrokerServerRun.Rejected(BrokerServerFailure.READINESS_REJECTED),
+                CoordinatorServerRun.Rejected(CoordinatorServerFailure.READINESS_REJECTED),
                 runDaemonBootstrap(emptyList(), environment) { error("Must not admit coordinator") },
             )
         }
         assertEquals(
-            BrokerServerRun.Rejected(BrokerServerFailure.CONFIGURATION_REJECTED),
+            CoordinatorServerRun.Rejected(CoordinatorServerFailure.CONFIGURATION_REJECTED),
             runDaemonBootstrap(emptyList(), managed + ("KAST_SAVED_CONFIGURATION_FAILURE" to "REJECTED")) {
                 error("Must not admit coordinator")
             },
@@ -31,7 +31,7 @@ class KastDaemonBootstrapTest {
 
     @Test
     fun `managed ingress delegates once and preserves coordinator rejection`() {
-        val expected = BrokerServerRun.Rejected(BrokerServerFailure.READINESS_REJECTED)
+        val expected = CoordinatorServerRun.Rejected(CoordinatorServerFailure.READINESS_REJECTED)
         var calls = 0
         assertSame(
             expected,

@@ -1,6 +1,6 @@
 package io.github.amichne.kast.cli.publicshell
 
-import io.github.amichne.kast.appserver.query.PublicToolContract
+import io.github.amichne.kast.coordinator.query.PublicToolContract
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import java.nio.file.Files
 import java.nio.file.Path

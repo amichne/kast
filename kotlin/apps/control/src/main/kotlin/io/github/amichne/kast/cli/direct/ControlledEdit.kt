@@ -2,12 +2,12 @@
 
 package io.github.amichne.kast.cli.direct
 
-import io.github.amichne.kast.appserver.DaemonChangeAction
-import io.github.amichne.kast.appserver.query.AdmittedPublicTool
-import io.github.amichne.kast.appserver.query.PublicToolCanonical
 import io.github.amichne.kast.cli.CliExit
-import io.github.amichne.kast.cli.ide.ExistingIdeCliCapabilities
+import io.github.amichne.kast.cli.ide.HostCliCapabilities
 import io.github.amichne.kast.cli.ide.executeChange
+import io.github.amichne.kast.coordinator.DaemonChangeAction
+import io.github.amichne.kast.coordinator.query.AdmittedPublicTool
+import io.github.amichne.kast.coordinator.query.PublicToolCanonical
 import io.github.amichne.kast.protocol.contract.ChangeApplyRequest
 import io.github.amichne.kast.protocol.contract.ChangePhaseFailure
 import io.github.amichne.kast.protocol.contract.ChangePlanRequest
@@ -178,7 +178,7 @@ internal class ControlledEdit(private val operation: (DaemonChangeAction) -> Cli
 
         fun installed(
             root: Path,
-            capabilities: ExistingIdeCliCapabilities,
+            capabilities: HostCliCapabilities,
         ): ControlledEdit = ControlledEdit { change ->
             observeControlledEdit(change.phase()) { executeChange(change, root, capabilities) }
         }

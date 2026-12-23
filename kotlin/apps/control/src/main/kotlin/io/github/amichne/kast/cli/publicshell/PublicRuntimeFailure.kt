@@ -1,10 +1,10 @@
 package io.github.amichne.kast.cli.publicshell
 
-import io.github.amichne.kast.appserver.DaemonOperationClientFailure
-import io.github.amichne.kast.appserver.DaemonOperationClientRejection
-import io.github.amichne.kast.appserver.DaemonOperationFailure
-import io.github.amichne.kast.appserver.DaemonOperationProtocolFailure
-import io.github.amichne.kast.appserver.ide.ExistingIdeFailure
+import io.github.amichne.kast.coordinator.DaemonOperationClientFailure
+import io.github.amichne.kast.coordinator.DaemonOperationClientRejection
+import io.github.amichne.kast.coordinator.DaemonOperationFailure
+import io.github.amichne.kast.coordinator.DaemonOperationProtocolFailure
+import io.github.amichne.kast.coordinator.ide.HostFailure
 import io.github.amichne.kast.protocol.contract.HostedEndpointFailure
 import kotlinx.serialization.Serializable
 
@@ -50,21 +50,21 @@ private fun classifyServerFailure(cause: DaemonOperationFailure): PublicShellExi
             }
         is DaemonOperationFailure.Host ->
             when (cause.reason) {
-                ExistingIdeFailure.INVALID_NAME,
-                ExistingIdeFailure.INVALID_REQUEST,
-                ExistingIdeFailure.REQUEST_TOO_LARGE -> PublicShellExit.INPUT
-                ExistingIdeFailure.CONFIGURATION_REJECTED,
-                ExistingIdeFailure.HOST_UNAVAILABLE,
-                ExistingIdeFailure.APPROVAL_REQUIRED,
-                ExistingIdeFailure.APPROVAL_REJECTED -> PublicShellExit.RUNTIME
-                ExistingIdeFailure.DESCRIPTOR_REJECTED,
-                ExistingIdeFailure.COMPATIBILITY_REJECTED,
-                ExistingIdeFailure.RESPONSE_REJECTED,
-                ExistingIdeFailure.SCHEMA_UNAVAILABLE,
-                ExistingIdeFailure.OPERATION_UNSUPPORTED -> PublicShellExit.PROTOCOL
+                HostFailure.INVALID_NAME,
+                HostFailure.INVALID_REQUEST,
+                HostFailure.REQUEST_TOO_LARGE -> PublicShellExit.INPUT
+                HostFailure.CONFIGURATION_REJECTED,
+                HostFailure.HOST_UNAVAILABLE,
+                HostFailure.APPROVAL_REQUIRED,
+                HostFailure.APPROVAL_REJECTED -> PublicShellExit.RUNTIME
+                HostFailure.DESCRIPTOR_REJECTED,
+                HostFailure.COMPATIBILITY_REJECTED,
+                HostFailure.RESPONSE_REJECTED,
+                HostFailure.SCHEMA_UNAVAILABLE,
+                HostFailure.OPERATION_UNSUPPORTED -> PublicShellExit.PROTOCOL
                 // A transport deadline does not prove expiry of the caller's semantic grant.
-                ExistingIdeFailure.DEADLINE_EXCEEDED,
-                ExistingIdeFailure.TRANSPORT_REJECTED -> PublicShellExit.IO
+                HostFailure.DEADLINE_EXCEEDED,
+                HostFailure.TRANSPORT_REJECTED -> PublicShellExit.IO
             }
     }
 

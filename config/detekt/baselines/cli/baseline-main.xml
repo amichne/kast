@@ -3,15 +3,15 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>CognitiveComplexMethod:ConfigurationInspection.kt:ConfigurationCliInspection$fun inspect: ConfigurationInspectionHandling</ID>
-    <ID>CognitiveComplexMethod:ExistingIdeSocketClient.kt:ExistingIdeDocuments$fun response: ExistingIdeExchange</ID>
-    <ID>CognitiveComplexMethod:ExistingIdeSocketClient.kt:ExistingIdeSocketClient$override fun query: ExistingIdeExchange</ID>
+    <ID>CognitiveComplexMethod:HostSocketClient.kt:HostDocuments$fun response: HostExchange</ID>
+    <ID>CognitiveComplexMethod:HostSocketClient.kt:HostSocketClient$override fun query: HostExchange</ID>
     <ID>CognitiveComplexMethod:InstalledServerProjectionDocuments.kt:private fun JsonObject.withLocalOutputDefinitions: JsonObject</ID>
-    <ID>ComplexCondition:ExistingIdeQuery.kt:ExistingIdeClassName.Companion$raw.toByteArray(Charsets.UTF_8).size in 1..512 &amp;&amp; (raw.first().isLetter() || raw.first() == '_') &amp;&amp; raw.all { it.isLetterOrDigit() || it == '_' }</ID>
-    <ID>ComplexCondition:ExistingIdeSocketClient.kt:ExistingIdeDocuments$operation == ExistingIdeOperation.Status &amp;&amp; node.path("type").asString() == "KAST_IDE_HOST" &amp;&amp; node.path("root").asString() == root.path.toString() &amp;&amp; node.path("hostPid").asLong() == descriptor.hostPid &amp;&amp; node.path("host").asString() == descriptor.host.toString()</ID>
+    <ID>ComplexCondition:HostQuery.kt:HostClassName.Companion$raw.toByteArray(Charsets.UTF_8).size in 1..512 &amp;&amp; (raw.first().isLetter() || raw.first() == '_') &amp;&amp; raw.all { it.isLetterOrDigit() || it == '_' }</ID>
+    <ID>ComplexCondition:HostSocketClient.kt:HostDocuments$operation == HostOperation.Status &amp;&amp; node.path("type").asString() == "KAST_IDE_HOST" &amp;&amp; node.path("root").asString() == root.path.toString() &amp;&amp; node.path("hostPid").asLong() == descriptor.hostPid &amp;&amp; node.path("host").asString() == descriptor.host.toString()</ID>
     <ID>CyclomaticComplexMethod:ConfigurationInspection.kt:ConfigurationCliInspection$fun inspect: ConfigurationInspectionHandling</ID>
-    <ID>CyclomaticComplexMethod:ExistingIdeSocketClient.kt:ExistingIdeDocuments$fun response: ExistingIdeExchange</ID>
-    <ID>CyclomaticComplexMethod:ExistingIdeSocketClient.kt:ExistingIdeSocketClient$override fun query: ExistingIdeExchange</ID>
-    <ID>ImplicitDefaultLocale:ExistingIdeSocketClient.kt:ExistingIdeSocketClient$"%02x".format(it)</ID>
+    <ID>CyclomaticComplexMethod:HostSocketClient.kt:HostDocuments$fun response: HostExchange</ID>
+    <ID>CyclomaticComplexMethod:HostSocketClient.kt:HostSocketClient$override fun query: HostExchange</ID>
+    <ID>ImplicitDefaultLocale:HostSocketClient.kt:HostSocketClient$"%02x".format(it)</ID>
     <ID>InvalidPackageDeclaration:CliOperationalLimits.kt:package io.github.amichne.kast.cli</ID>
     <ID>InvalidPackageDeclaration:ConfigurationInspection.kt:package io.github.amichne.kast.cli</ID>
     <ID>InvalidPackageDeclaration:InstalledConfigurationSchema.kt:package io.github.amichne.kast.cli</ID>
@@ -19,23 +19,22 @@
     <ID>InvalidPackageDeclaration:KastCliMain.kt:package io.github.amichne.kast.cli</ID>
     <ID>InvalidPackageDeclaration:KotlinxRequestJsonSchema.kt:package io.github.amichne.kast.cli</ID>
     <ID>LongMethod:ConfigurationInspection.kt:ConfigurationCliInspection$fun inspect: ConfigurationInspectionHandling</ID>
-    <ID>LongMethod:ExistingIdeSocketClient.kt:ExistingIdeDocuments$fun response: ExistingIdeExchange</ID>
-    <ID>LongMethod:ExistingIdeSocketClient.kt:ExistingIdeSocketClient$override fun query: ExistingIdeExchange</ID>
+    <ID>LongMethod:HostSocketClient.kt:HostDocuments$fun response: HostExchange</ID>
+    <ID>LongMethod:HostSocketClient.kt:HostSocketClient$override fun query: HostExchange</ID>
     <ID>LongMethod:InstalledServerProjectionDocuments.kt:private fun operationDocumentSchema: JsonObject</ID>
     <ID>LongMethod:InstalledServerProjectionDocuments.kt:private fun queryRejectionSchema: JsonObject</ID>
     <ID>LongMethod:InstalledServerProjectionDocuments.kt:private fun queryResultItemSchema: JsonObject</ID>
     <ID>LongParameterList:InstalledConfigurationSchema.kt:InstalledConfigurationSchema$private fun limit</ID>
-    <ID>MagicNumber:ExistingIdeQuery.kt:ExistingIdeClassName.Companion$512</ID>
-    <ID>MagicNumber:ExistingIdeQuery.kt:ExistingIdeQualifiedClassName.Companion$4096</ID>
-    <ID>MagicNumber:InstalledServerProjectionDocuments.kt:4096</ID>
-    <ID>MagicNumber:InstalledServerProjectionDocuments.kt:7</ID>
     <ID>MagicNumber:CliExit.kt:CliBoundaryExitStatus.BOOTSTRAP$9</ID>
     <ID>MagicNumber:CliExit.kt:CliBoundaryExitStatus.PROTOCOL$6</ID>
     <ID>MagicNumber:CliExit.kt:CliBoundaryExitStatus.ROOT$3</ID>
     <ID>MagicNumber:CliExit.kt:CliBoundaryExitStatus.RUNTIME$4</ID>
     <ID>MagicNumber:CliExit.kt:CliBoundaryExitStatus.TRANSPORT$5</ID>
-    <ID>MatchingDeclarationName:ExistingIdeCli.kt:CliRuntimePath</ID>
-    <ID>MaxLineLength:AppServerCommands.kt:AppServerRepairLeaf$"Delete this installation's owned broker, runtime, cache, and workspace-registry state before rebuilding it."</ID>
+    <ID>MagicNumber:HostQuery.kt:HostClassName.Companion$512</ID>
+    <ID>MagicNumber:HostQuery.kt:HostQualifiedClassName.Companion$4096</ID>
+    <ID>MagicNumber:InstalledServerProjectionDocuments.kt:4096</ID>
+    <ID>MagicNumber:InstalledServerProjectionDocuments.kt:7</ID>
+    <ID>MatchingDeclarationName:HostCli.kt:CliRuntimePath</ID>
     <ID>MaxLineLength:InstalledConfigurationSchema.kt:InstalledConfigurationSchema$"CoordinatorStatusProtocol.maximumMessageBytes; generated maximum scalar widths and admitted worker count"</ID>
     <ID>MaxLineLength:WireIoDeadline.kt:JsonLineWireActivitySink$"{\"component\":\"kast-wire\",\"stage\":\"${activity.stage.name.lowercase()}\",\"outcome\":\"${activity.outcome.name.lowercase()}\"}"</ID>
     <ID>MultilineLambdaItParameter:CanonicalQueryCliDocuments.kt:{ QueryExactLocationCliDocument( it.file.value, SourceRangeCliDocument(it.range.startInclusive.value, it.range.endExclusive.value), ) }</ID>
@@ -69,10 +68,10 @@
     <ID>NamedArguments:CliOperationalLimits.kt:CliOperationalLimits$limit( "cli.startup.progress.heartbeat", progressHeartbeatMillis, ConfigurationUnit.MILLISECONDS, "progressHeartbeatMillis", ConfigurationScope.WORKSPACE, )</ID>
     <ID>NamedArguments:CliOperationalLimits.kt:CliOperationalLimits$limit( "cli.startup.progress.maximum_lines", maximumProgressLines.toLong(), ConfigurationUnit.COUNT, "maximumProgressLines", ConfigurationScope.WORKSPACE, )</ID>
     <ID>NamedArguments:ConfigurationInspection.kt:ConfigurationCliInspection$read( root.resolve("bin/kast"), Path.of(home), environment, configuration, workspace?.let(Path::of), )</ID>
-    <ID>NamedArguments:ExistingIdeCli.kt:executeExistingIdeAction( CliAction.Local.ExistingIde(read.value, ExistingIdeRootSelection.CurrentDirectory), start, roots, client, )</ID>
-    <ID>NamedArguments:ExistingIdeSocketClient.kt:ExistingIdeSocketClient$response(bytes, root, operation, admitted)</ID>
-    <ID>NamedArguments:InstalledConfigurationSchema.kt:InstalledConfigurationSchema$limit( "coordinator.command.maximum_bytes", ":app-server", CoordinatorStatusProtocol.maximumCommandBytes.toLong(), ConfigurationUnit.BYTES, "CoordinatorStatusProtocol.maximumCommandBytes", )</ID>
-    <ID>NamedArguments:InstalledConfigurationSchema.kt:InstalledConfigurationSchema$limit( "coordinator.status.maximum_bytes", ":app-server", CoordinatorStatusProtocol.maximumMessageBytes.toLong(), ConfigurationUnit.BYTES, "CoordinatorStatusProtocol.maximumMessageBytes; generated maximum scalar widths and admitted worker count", )</ID>
+    <ID>NamedArguments:HostCli.kt:executeHostAction( CliAction.Local.Host(read.value, HostRootSelection.CurrentDirectory), start, roots, client, )</ID>
+    <ID>NamedArguments:HostSocketClient.kt:HostSocketClient$response(bytes, root, operation, admitted)</ID>
+    <ID>NamedArguments:InstalledConfigurationSchema.kt:InstalledConfigurationSchema$limit( "coordinator.command.maximum_bytes", ":coordinator", CoordinatorStatusProtocol.maximumCommandBytes.toLong(), ConfigurationUnit.BYTES, "CoordinatorStatusProtocol.maximumCommandBytes", )</ID>
+    <ID>NamedArguments:InstalledConfigurationSchema.kt:InstalledConfigurationSchema$limit( "coordinator.status.maximum_bytes", ":coordinator", CoordinatorStatusProtocol.maximumMessageBytes.toLong(), ConfigurationUnit.BYTES, "CoordinatorStatusProtocol.maximumMessageBytes; generated maximum scalar widths and admitted worker count", )</ID>
     <ID>NamedArguments:InstalledConfigurationSchema.kt:InstalledConfigurationSchema$limit( "indexer.connections.default", ":distribution:contract", IndexerTransportLimits.defaultConnections.toLong(), ConfigurationUnit.COUNT, "IndexerTransportLimits.defaultConnections", ConfigurationScope.WORKSPACE, )</ID>
     <ID>NamedArguments:InstalledConfigurationSchema.kt:InstalledConfigurationSchema$limit( "indexer.connections.maximum", ":distribution:contract", IndexerTransportLimits.maximumConnections.toLong(), ConfigurationUnit.COUNT, "IndexerTransportLimits.maximumConnections", ConfigurationScope.WORKSPACE, )</ID>
     <ID>NamedArguments:InstalledConfigurationSchema.kt:InstalledConfigurationSchema$limit( "indexer.frame.maximum_bytes", ":distribution:contract", IndexerTransportLimits.maximumFrameBytes.toLong(), ConfigurationUnit.BYTES, "IndexerTransportLimits.maximumFrameBytes", )</ID>
@@ -82,22 +81,20 @@
     <ID>NamedArguments:InstalledConfigurationSchema.kt:InstalledConfigurationSchema$limit( "operation.provider_qualification", ":protocol:registry", OperationExecutionBudget.PROVIDER_QUALIFICATION.value, ConfigurationUnit.MILLISECONDS, "OperationExecutionBudget.PROVIDER_QUALIFICATION", )</ID>
     <ID>NamedArguments:InstalledConfigurationSchema.kt:InstalledConfigurationSchema$limit( "operation.workspace_readiness", ":protocol:registry", OperationExecutionBudget.WORKSPACE_READINESS.value, ConfigurationUnit.MILLISECONDS, "OperationExecutionBudget.WORKSPACE_READINESS", )</ID>
     <ID>NamedArguments:InstalledConfigurationSchema.kt:InstalledConfigurationSchema$limit( "transport.qualification.maximum_bytes", ":distribution:contract", WireRuntimeQualification.maximumBytes.toLong(), ConfigurationUnit.BYTES, "WireRuntimeQualification.maximumBytes", )</ID>
-    <ID>NamedArguments:KastCliMain.kt:executeExistingIdeCli( args.toList(), Path.of("").toAbsolutePath(), FilesystemCanonicalRootDiscovery, io.github.amichne.kast.cli.ide.configuredExistingIdeClient( Path.of(System.getProperty("user.home")), environment, ), CliRequestDocumentInput.Deferred(::readCanonicalRequestInput), )</ID>
+    <ID>NamedArguments:KastCliMain.kt:executeHostCli( args.toList(), Path.of("").toAbsolutePath(), FilesystemCanonicalRootDiscovery, io.github.amichne.kast.cli.ide.configuredHostClient( Path.of(System.getProperty("user.home")), environment, ), CliRequestDocumentInput.Deferred(::readCanonicalRequestInput), )</ID>
     <ID>NamedArguments:LiveReadCliEvidence.kt:LiveReadCliEvidence.Companion$LiveReadCliEvidence( value.workspaceRoot, value.host.toString(), value.epoch, value.contentView.name, value.version, )</ID>
-    <ID>NestedBlockDepth:ExistingIdeSocketClient.kt:ExistingIdeSocketClient$override fun query: ExistingIdeExchange</ID>
+    <ID>NestedBlockDepth:HostSocketClient.kt:HostSocketClient$override fun query: HostExchange</ID>
     <ID>UnusedPrivateFunction:InstalledServerProjectionDocuments.kt:private fun booleanSchema: JsonObject</ID>
     <ID>UnusedPrivateFunction:InstalledServerProjectionDocuments.kt:private fun countSchema: JsonObject</ID>
     <ID>UnusedPrivateFunction:InstalledServerProjectionDocuments.kt:private fun objectSchemaWithRequired: JsonObject</ID>
     <ID>UnusedPrivateFunction:InstalledServerProjectionDocuments.kt:private fun uniqueArraySchema: JsonObject</ID>
     <ID>UnusedPrivateFunction:InstalledServerProjectionDocuments.kt:private fun uniqueNonEmptyArraySchema: JsonObject</ID>
     <ID>VariableNaming:CanonicalQueryCliDocuments.kt:QueryResultItemCliDocument.ExactSymbol$// Migration alias is derived from the retained exact reference, never an independent input. val symbol_ref: String = ref.token</ID>
-    <ID>WildcardImport:AppServerCommands.kt:import io.github.amichne.kast.appserver.*</ID>
-    <ID>WildcardImport:AppServerCommands.kt:import io.github.amichne.kast.cli.command.*</ID>
     <ID>WildcardImport:CanonicalQueryCliDocuments.kt:import io.github.amichne.kast.protocol.contract.*</ID>
-    <ID>WildcardImport:ExistingIdeCli.kt:import io.github.amichne.kast.cli.*</ID>
-    <ID>WildcardImport:ExistingIdeCli.kt:import io.github.amichne.kast.cli.command.*</ID>
-    <ID>WildcardImport:ExistingIdeSocketClient.kt:import io.github.amichne.kast.cli.*</ID>
-    <ID>WildcardImport:ExistingIdeSocketClient.kt:import kotlinx.serialization.json.*</ID>
+    <ID>WildcardImport:HostCli.kt:import io.github.amichne.kast.cli.*</ID>
+    <ID>WildcardImport:HostCli.kt:import io.github.amichne.kast.cli.command.*</ID>
+    <ID>WildcardImport:HostSocketClient.kt:import io.github.amichne.kast.cli.*</ID>
+    <ID>WildcardImport:HostSocketClient.kt:import kotlinx.serialization.json.*</ID>
     <ID>WildcardImport:LiveReadCliEvidence.kt:import kotlinx.serialization.json.*</ID>
   </CurrentIssues>
 </SmellBaseline>

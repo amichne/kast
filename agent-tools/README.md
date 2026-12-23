@@ -72,7 +72,7 @@ Set `KAST_DEBUG=1` to send preparation and response diagnostics to stderr.
 Normal commands keep these diagnostics silent. Library logs report errors only.
 
 `kast status` reports the running coordinator's version, or `COORDINATOR_NOT_RUNNING`.
-`BROKER_NOT_OBSERVED` marks Codex facts that the running coordinator does not observe. Neither reason establishes workspace readiness.
+`NOT_OBSERVED_BY_COORDINATOR` marks Codex facts that the running coordinator does not observe. Neither reason establishes workspace readiness.
 
 ## Contract and recovery
 

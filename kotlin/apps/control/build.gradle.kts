@@ -52,17 +52,17 @@ dependencies {
     testImplementation(libs.ktor.client.websockets)
     implementation(project(":distribution:cli"))
     implementation(project(":distribution:output"))
-    testImplementation(testFixtures(project(":app-server")))
+    testImplementation(testFixtures(project(":coordinator")))
     testImplementation(testFixtures(project(":distribution:managed")))
     testImplementation(testFixtures(project(":protocol:wire")))
     testImplementation(project(":query:protocol"))
     testImplementation(testFixtures(project(":query:protocol")))
     implementation(libs.json.schema.validator)
-    // Preserve the version previously selected by the broker's direct Ktor dependency.
+    // Preserve the version previously selected by the coordinator's direct Ktor dependency.
     constraints {
         implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
     }
-    implementation(project(":app-server"))
+    implementation(project(":coordinator"))
     implementation(libs.coroutines.core)
     implementation(libs.logback.classic)
     implementation(project(":distribution:contract"))
@@ -160,7 +160,7 @@ distributions.main {
     }
 }
 
-// Final pure projection assembles declarations with values from protocol and broker owners.
+// Final pure projection assembles declarations with values from protocol and coordinator owners.
 tasks.register<support.tasks.WriteJavaProcessOutputTask>("generateConfigurationCatalogue") {
     group = "build"
     description = "Generates the installed configuration schema from typed owner declarations."

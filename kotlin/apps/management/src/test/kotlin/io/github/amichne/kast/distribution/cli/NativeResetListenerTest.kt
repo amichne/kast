@@ -75,7 +75,7 @@ class NativeResetListenerTest {
                 LifecycleProcessObservation.Absent,
                 NativeForceDaemonRuntime.retireObserved(selected, Duration.ofSeconds(5)) {},
             )
-            assertFalse(Files.exists(socket), "retired shared socket blocks the replacement broker")
+            assertFalse(Files.exists(socket), "retired shared socket blocks the replacement coordinator")
         }
 
     @Test

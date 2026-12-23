@@ -22,7 +22,7 @@ class ChangeProtocolBoundaryTest {
             ModuleId.RUNTIME_COMPOSITION, ModuleId.INDEXER, ModuleId.WORKSPACE_SERVICE,
             ModuleId.WORKSPACE_INTELLIJ, ModuleId.WORKSPACE_INTELLIJ_READ,
             ModuleId.CHANGE_INTELLIJ, ModuleId.EVIDENCE_SQLITE, ModuleId.DISTRIBUTION_MANAGED,
-            ModuleId.APP_SERVER, ModuleId.CLI,
+            ModuleId.COORDINATOR, ModuleId.CLI,
         )))
     }
 }

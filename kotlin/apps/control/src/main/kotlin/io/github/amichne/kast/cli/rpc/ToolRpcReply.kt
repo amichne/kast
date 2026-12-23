@@ -1,9 +1,9 @@
 package io.github.amichne.kast.cli.rpc
 
-import io.github.amichne.kast.appserver.BrokerOperationalLimits
-import io.github.amichne.kast.appserver.query.PublicToolInputFailure
 import io.github.amichne.kast.cli.CliExit
 import io.github.amichne.kast.cli.direct.ControlledEditPhase
+import io.github.amichne.kast.coordinator.CoordinatorOperationalLimits
+import io.github.amichne.kast.coordinator.query.PublicToolInputFailure
 import io.github.amichne.kast.distribution.managed.CanonicalRootFailure
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.registry.OperationExecutionBudget
@@ -131,7 +131,7 @@ internal data class ToolRpcCatalog(
     val callTimeoutMillis: Long =
         OperationExecutionBudget.WORKSPACE_READINESS.value +
             ControlledEditPhase.entries.size * OperationExecutionBudget.SEMANTIC_READ.operation.value,
-    @Required val maxResponseBytes: Int = BrokerOperationalLimits.maximumToolRpcResponseBytes,
+    @Required val maxResponseBytes: Int = CoordinatorOperationalLimits.maximumToolRpcResponseBytes,
     /** Optional transport capability; absence in an older catalog selects one-shot calls. */
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.ALWAYS)
     val querySession: Boolean = true,

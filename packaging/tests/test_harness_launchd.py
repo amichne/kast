@@ -51,19 +51,19 @@ def listing(*labels: str) -> launchd.Invocation:
 
 def definition(name: str, installation: Path, home: Path, domain: str = DOMAIN) -> str:
     """The shape `launchctl print` reports for the coordinator's launch contract."""
-    broker = installation / "state/broker/295bda7d89b4d1db"
+    coordinator = installation / "state/coordinator"
     return "\n".join(
         (
             f"{domain}/{name} = {{",
             "\tactive count = 1",
-            f"\tpath = {broker / 'semantic-service.plist'}",
+            f"\tpath = {coordinator / 'semantic-service.plist'}",
             "\ttype = LaunchAgent",
             "",
             "\tprogram = /usr/bin/env",
             "\targuments = {",
             "\t\t/usr/bin/env",
             "\t\t-i",
-            f"\t\tBROKER_READINESS_FILE={broker / 'service-readiness.json'}",
+            f"\t\tBROKER_READINESS_FILE={coordinator / 'service-readiness.json'}",
             f"\t\tHOME={home}",
             "\t\tPATH=/usr/bin:/bin:/Applications/VMware Fusion.app/Contents/Public",
             f"\t\t{installation / 'share/kast/libexec/kast-management'}",
@@ -73,7 +73,7 @@ def definition(name: str, installation: Path, home: Path, domain: str = DOMAIN) 
             "\t}",
             "",
             f"\tworking directory = {installation}",
-            f"\tstdout path = {broker / 'semantic-service.log'}",
+            f"\tstdout path = {coordinator / 'semantic-service.log'}",
             "}",
         )
     )
@@ -107,7 +107,7 @@ def test_definition_names_plist_executable_and_directory(tmp_path: Path) -> None
     installation = installation_of(home)
     assert job == launchd.SemanticJob(
         label("a"),
-        installation / "state/broker/295bda7d89b4d1db/semantic-service.plist",
+        installation / "state/coordinator/semantic-service.plist",
         installation / "share/kast/libexec/kast-management",
         installation,
     )

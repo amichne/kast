@@ -1,9 +1,5 @@
 package io.github.amichne.kast.cli.publicshell
 
-import io.github.amichne.kast.appserver.BrokerOperationalLimits
-import io.github.amichne.kast.appserver.query.AdmittedPublicTool
-import io.github.amichne.kast.appserver.query.PublicToolCanonical
-import io.github.amichne.kast.appserver.query.PublicToolContract
 import io.github.amichne.kast.cli.CliBoundaryExitStatus
 import io.github.amichne.kast.cli.boundaryExit
 import io.github.amichne.kast.cli.direct.InstalledToolAdmission
@@ -15,6 +11,10 @@ import io.github.amichne.kast.cli.rpc.ToolRpcFailure
 import io.github.amichne.kast.cli.rpc.ToolRpcReply
 import io.github.amichne.kast.cli.rpc.costAdvice
 import io.github.amichne.kast.cli.rpc.presentToolRpcExit
+import io.github.amichne.kast.coordinator.CoordinatorOperationalLimits
+import io.github.amichne.kast.coordinator.query.AdmittedPublicTool
+import io.github.amichne.kast.coordinator.query.PublicToolCanonical
+import io.github.amichne.kast.coordinator.query.PublicToolContract
 import io.github.amichne.kast.distribution.managed.CanonicalRootDiscovery
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.QueryRunRequest
@@ -295,7 +295,7 @@ internal fun preparePublicReply(
 ): PublicPreparedOutput {
     val classified = classify(reply, grant)
     val text = publicShellJson.encodeToString(ToolRpcReply.serializer(), reply)
-    return if (text.toByteArray(Charsets.UTF_8).size > BrokerOperationalLimits.maximumToolRpcResponseBytes) {
+    return if (text.toByteArray(Charsets.UTF_8).size > CoordinatorOperationalLimits.maximumToolRpcResponseBytes) {
         val failure =
             presentToolRpcExit(
                 PublicToolIdentity.QUERY_SYMBOLS,

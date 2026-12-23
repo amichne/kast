@@ -2,61 +2,61 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>CognitiveComplexMethod:ExistingIdeSocketTest.kt:ExistingIdeSocketTest$@Test fun `native framed client accepts the exact host and rejects oversized and invalid UTF8 responses`</ID>
-    <ID>CyclomaticComplexMethod:ExistingIdeSocketTest.kt:ExistingIdeSocketTest$@Test fun `native framed client accepts the exact host and rejects oversized and invalid UTF8 responses`</ID>
-    <ID>ImplicitDefaultLocale:ExistingIdeCliTest.kt:ExistingIdeCliTest$"%02x".format(it)</ID>
-    <ID>ImplicitDefaultLocale:ExistingIdeSocketTest.kt:ExistingIdeSocketTest$"%02x".format(it)</ID>
-    <ID>LargeClass:ExistingIdeSemanticReadTest.kt:ExistingIdeSemanticReadTest</ID>
+    <ID>CognitiveComplexMethod:HostSocketTest.kt:HostSocketTest$@Test fun `native framed client accepts the exact host and rejects oversized and invalid UTF8 responses`</ID>
+    <ID>CyclomaticComplexMethod:HostSocketTest.kt:HostSocketTest$@Test fun `native framed client accepts the exact host and rejects oversized and invalid UTF8 responses`</ID>
+    <ID>ImplicitDefaultLocale:HostCliTest.kt:HostCliTest$"%02x".format(it)</ID>
+    <ID>ImplicitDefaultLocale:HostSocketTest.kt:HostSocketTest$"%02x".format(it)</ID>
     <ID>LargeClass:GeneratedCliProjectionTest.kt:GeneratedCliProjectionTest</ID>
+    <ID>LargeClass:HostSemanticReadTest.kt:HostSemanticReadTest</ID>
     <ID>LargeClass:InstalledServerProjectionTest.kt:InstalledServerProjectionTest</ID>
     <ID>LargeClass:LiveReadOutputSchemaTest.kt:LiveReadOutputSchemaTest</ID>
-    <ID>LongMethod:BrokerOperationalCatalogueTest.kt:BrokerOperationalCatalogueTest$@Test fun `inspection exposes broker admission queues persistence and qualification bounds`</ID>
     <ID>LongMethod:CliBoundaryContractTest.kt:CliBoundaryContractTest$@Test fun `every public command projection parses to its canonical operation`</ID>
-    <ID>LongMethod:ExistingIdeSemanticReadTest.kt:ExistingIdeSemanticReadTest$@Test fun `each successful read binding requires the original live host and rejects published evidence`</ID>
-    <ID>LongMethod:ExistingIdeSocketTest.kt:ExistingIdeSocketTest$@Test fun `native framed client accepts the exact host and rejects oversized and invalid UTF8 responses`</ID>
-    <ID>LongMethod:InstalledServerProjectionTest.kt:InstalledServerProjectionTest$@Test fun `installed schema owns broker tool shapes and exact whole document cli invocations`</ID>
+    <ID>LongMethod:CoordinatorOperationalCatalogueTest.kt:CoordinatorOperationalCatalogueTest$@Test fun `inspection exposes coordinator admission queues persistence and qualification bounds`</ID>
+    <ID>LongMethod:HostSemanticReadTest.kt:HostSemanticReadTest$@Test fun `each successful read binding requires the original live host and rejects published evidence`</ID>
+    <ID>LongMethod:HostSocketTest.kt:HostSocketTest$@Test fun `native framed client accepts the exact host and rejects oversized and invalid UTF8 responses`</ID>
+    <ID>LongMethod:InstalledServerProjectionTest.kt:InstalledServerProjectionTest$@Test fun `installed schema owns coordinator tool shapes and exact whole document cli invocations`</ID>
     <ID>LongMethod:LiveReadOutputSchemaTest.kt:LiveReadOutputSchemaTest$private fun qualifiedDocuments: List&lt;Pair&lt;CanonicalOperation, JsonObject>></ID>
-    <ID>MaxLineLength:ExistingIdeCliTest.kt:ExistingIdeCliTest$return """{"file":"/workspace/Classes.kt","compilerIdentity":"canonical-signature-sha256-v1|$identity","canonicalSignature":"$signature","signature":{"kind":"class_like","qualifiedIdentity":"$name"},"documentStamp":1,"vfsStamp":1,"module":"fixture","gradleBuildRoot":"/workspace","gradleProject":":fixture","sourceRoot":"src","sourceKind":"PRODUCTION","provenanceAuthority":"cached_source_folder_flag"}"""</ID>
+    <ID>MaxLineLength:HostCliTest.kt:HostCliTest$return """{"file":"/workspace/Classes.kt","compilerIdentity":"canonical-signature-sha256-v1|$identity","canonicalSignature":"$signature","signature":{"kind":"class_like","qualifiedIdentity":"$name"},"documentStamp":1,"vfsStamp":1,"module":"fixture","gradleBuildRoot":"/workspace","gradleProject":":fixture","sourceRoot":"src","sourceKind":"PRODUCTION","provenanceAuthority":"cached_source_folder_flag"}"""</ID>
     <ID>MaxLineLength:LiveReadOutputSchemaTest.kt:LiveReadOutputSchemaTest$"""{"schemaVersion":1,"outcome":"rejected","failure":"DIRTY_DOCUMENTS","detail":"saved content required","stage":"EPOCH_OBSERVATION"}"""</ID>
-    <ID>MultilineLambdaItParameter:ExistingIdeCliTest.kt:ExistingIdeCliTest${ assertEquals(root.path, it) CanonicalRootDiscovery.Discovered(root) }</ID>
-    <ID>NamedArguments:ExistingIdeCliTest.kt:ExistingIdeCliTest$executeExistingIdeCli(argv, Path.of("/missing"), roots, client)</ID>
-    <ID>NamedArguments:ExistingIdeCliTest.kt:ExistingIdeCliTest$executeExistingIdeCli(listOf("ide", "status", "--root", "\u0000"), root.path, roots, client)</ID>
-    <ID>NamedArguments:ExistingIdeCliTest.kt:ExistingIdeCliTest$response(invalid.toByteArray(), root, ExistingIdeOperation.Status, descriptor)</ID>
-    <ID>NamedArguments:ExistingIdeCliTest.kt:ExistingIdeCliTest$response(invalid.toByteArray(), root, operation, descriptor)</ID>
-    <ID>NamedArguments:ExistingIdeCliTest.kt:ExistingIdeCliTest$response(valid.toByteArray(), root, ExistingIdeOperation.Status, descriptor)</ID>
-    <ID>NamedArguments:ExistingIdeCliTest.kt:ExistingIdeCliTest$response(valid.toByteArray(), root, operation, descriptor)</ID>
-    <ID>NamedArguments:ExistingIdeSemanticReadTest.kt:ExistingIdeSemanticReadTest$SourceReadResult( snapshot, SourceRegionDocument(SourceRegionKindDocument.FILE, selection), empty(), SourceTextProjectionDocument.NotRequested, )</ID>
-    <ID>NamedArguments:ExistingIdeSemanticReadTest.kt:ExistingIdeSemanticReadTest$SourceSnapshotDocument( text("/workspace"), when (basis) { is EvidenceBasis.Published -> SourceSnapshotContextDocument.Published(basis.generation, text("source-state")) is EvidenceBasis.Live -> SourceSnapshotContextDocument.Live(basis.evidence) }, text("src/Empty.kt"), text("text-digest"), SourceCoordinateUnitDocument.UTF16_CODE_UNIT, SourceLengthDocument.parse(0).refined(), )</ID>
-    <ID>NamedArguments:ExistingIdeSemanticReadTest.kt:ExistingIdeSemanticReadTest$executeExistingIdeAction( CliAction.Local.ExistingIde( operation, io.github.amichne.kast.cli.command.ide.ExistingIdeRootSelection.CurrentDirectory, ), root.path, CanonicalRootDiscoverer { CanonicalRootDiscovery.Discovered(root) }, ExistingIdeClient { _, _ -> answer }, )</ID>
-    <ID>NamedArguments:ExistingIdeSemanticReadTest.kt:ExistingIdeSemanticReadTest$executeExistingIdeCli( command.split(' ') + "--help", root.path, roots, client, CliRequestDocumentInput.Deferred { fail("Help read stdin") }, )</ID>
-    <ID>NamedArguments:ExistingIdeSemanticReadTest.kt:ExistingIdeSemanticReadTest$executeExistingIdeCli( command.split(' ') + "unexpected", root.path, roots, client, CliRequestDocumentInput.Deferred { fail("Invalid arguments read stdin") }, )</ID>
-    <ID>NamedArguments:ExistingIdeSemanticReadTest.kt:ExistingIdeSemanticReadTest$executeExistingIdeCli( command.split(' '), root.path, roots, client, CliRequestDocumentInput.Provided("{}"), )</ID>
-    <ID>NamedArguments:ExistingIdeSemanticReadTest.kt:ExistingIdeSemanticReadTest$response( rejection.replace("DIRTY_DOCUMENTS", "UNKNOWN").toByteArray(), root, operation, descriptor, )</ID>
-    <ID>NamedArguments:ExistingIdeSemanticReadTest.kt:ExistingIdeSemanticReadTest$response(rejection.toByteArray(), root, operation, descriptor)</ID>
+    <ID>MultilineLambdaItParameter:HostCliTest.kt:HostCliTest${ assertEquals(root.path, it) CanonicalRootDiscovery.Discovered(root) }</ID>
     <ID>NamedArguments:GeneratedCliProjectionTest.kt:GeneratedCliProjectionTest$create( DiagnosticKnownCountDocument.parse(0).refined(), resultLimitReached = true, analyzedFiles = listOf(text("src/A.kt")), limitations = emptyList(), )</ID>
     <ID>NamedArguments:GeneratedCliProjectionTest.kt:GeneratedCliProjectionTest$create( DiagnosticKnownCountDocument.parse(1).refined(), resultLimitReached = false, analyzedFiles = emptyList(), limitations = listOf( DiagnosticLimitationDocument( text("src/A.kt"), DiagnosticLimitationReasonDocument.INDEXING, ) ), )</ID>
+    <ID>NamedArguments:HostCliTest.kt:HostCliTest$executeHostCli(argv, Path.of("/missing"), roots, client)</ID>
+    <ID>NamedArguments:HostCliTest.kt:HostCliTest$executeHostCli(listOf("ide", "status", "--root", "\u0000"), root.path, roots, client)</ID>
+    <ID>NamedArguments:HostCliTest.kt:HostCliTest$response(invalid.toByteArray(), root, HostOperation.Status, descriptor)</ID>
+    <ID>NamedArguments:HostCliTest.kt:HostCliTest$response(invalid.toByteArray(), root, operation, descriptor)</ID>
+    <ID>NamedArguments:HostCliTest.kt:HostCliTest$response(valid.toByteArray(), root, HostOperation.Status, descriptor)</ID>
+    <ID>NamedArguments:HostCliTest.kt:HostCliTest$response(valid.toByteArray(), root, operation, descriptor)</ID>
+    <ID>NamedArguments:HostSemanticReadTest.kt:HostSemanticReadTest$SourceReadResult( snapshot, SourceRegionDocument(SourceRegionKindDocument.FILE, selection), empty(), SourceTextProjectionDocument.NotRequested, )</ID>
+    <ID>NamedArguments:HostSemanticReadTest.kt:HostSemanticReadTest$SourceSnapshotDocument( text("/workspace"), when (basis) { is EvidenceBasis.Published -> SourceSnapshotContextDocument.Published(basis.generation, text("source-state")) is EvidenceBasis.Live -> SourceSnapshotContextDocument.Live(basis.evidence) }, text("src/Empty.kt"), text("text-digest"), SourceCoordinateUnitDocument.UTF16_CODE_UNIT, SourceLengthDocument.parse(0).refined(), )</ID>
+    <ID>NamedArguments:HostSemanticReadTest.kt:HostSemanticReadTest$executeHostAction( CliAction.Local.Host( operation, io.github.amichne.kast.cli.command.ide.HostRootSelection.CurrentDirectory, ), root.path, CanonicalRootDiscoverer { CanonicalRootDiscovery.Discovered(root) }, HostClient { _, _ -> answer }, )</ID>
+    <ID>NamedArguments:HostSemanticReadTest.kt:HostSemanticReadTest$executeHostCli( command.split(' ') + "--help", root.path, roots, client, CliRequestDocumentInput.Deferred { fail("Help read stdin") }, )</ID>
+    <ID>NamedArguments:HostSemanticReadTest.kt:HostSemanticReadTest$executeHostCli( command.split(' ') + "unexpected", root.path, roots, client, CliRequestDocumentInput.Deferred { fail("Invalid arguments read stdin") }, )</ID>
+    <ID>NamedArguments:HostSemanticReadTest.kt:HostSemanticReadTest$executeHostCli( command.split(' '), root.path, roots, client, CliRequestDocumentInput.Provided("{}"), )</ID>
+    <ID>NamedArguments:HostSemanticReadTest.kt:HostSemanticReadTest$response( rejection.replace("DIRTY_DOCUMENTS", "UNKNOWN").toByteArray(), root, operation, descriptor, )</ID>
+    <ID>NamedArguments:HostSemanticReadTest.kt:HostSemanticReadTest$response(rejection.toByteArray(), root, operation, descriptor)</ID>
     <ID>NamedArguments:LiveReadOutputSchemaTest.kt:LiveReadOutputSchemaTest$SourceReadResult( snapshot, SourceRegionDocument(SourceRegionKindDocument.FILE, selection), empty(), SourceTextProjectionDocument.NotRequested, )</ID>
     <ID>NamedArguments:LiveReadOutputSchemaTest.kt:LiveReadOutputSchemaTest$SourceSnapshotDocument( text("/workspace"), when (basis) { is EvidenceBasis.Published -> SourceSnapshotContextDocument.Published(basis.generation, text("source-state")) is EvidenceBasis.Live -> SourceSnapshotContextDocument.Live(basis.evidence) }, text("src/Empty.kt"), text("text-digest"), SourceCoordinateUnitDocument.UTF16_CODE_UNIT, SourceLengthDocument.parse(0).refined(), )</ID>
     <ID>NamedArguments:LiveReadOutputSchemaTest.kt:LiveReadOutputSchemaTest$create( DiagnosticKnownCountDocument.parse(0).refined(), false, emptyList(), listOf( DiagnosticLimitationDocument( text("src/Example.kt"), DiagnosticLimitationReasonDocument.INDEXING, ) ), )</ID>
     <ID>NamedArguments:SourceReadCliContractTest.kt:SourceReadCliContractTest$SourceReadRequest( SourceReadAnchorDocument.Source(protocolText(token)), SourceRegionSelectionDocument.Enclosing(SourceEnclosingRegionKindDocument.CALLABLE_BODY), SourceEntitySelectionDocument.Matching( SourceContainmentDocument.DESCENDANTS, listOf( SourceEntityFilterDocument.Declarations( listOf( SourceDeclarationKindDocument.FUNCTION, SourceDeclarationKindDocument.PROPERTY, ), SourceVisibilitySelectionDocument.Exact( listOf( SourceDeclarationVisibilityDocument.PUBLIC, SourceDeclarationVisibilityDocument.PRIVATE, ) ), ), SourceEntityFilterDocument.Parameters, SourceEntityFilterDocument.Calls, SourceEntityFilterDocument.References, ), ), SourceTextRequestDocument.Window( SourceLineCountDocument.parse(3).refinedValue(), SourceLineCountDocument.parse(5).refinedValue(), ), SourceEntityLimitDocument.parse(10).refinedValue(), SourceTextByteLimitDocument.parse(4_096).refinedValue(), SourceReadPageDocument.Continue(protocolText("source-read-continuation-v1|${"a".repeat(64)}")), )</ID>
     <ID>NamedArguments:SourceReadCliContractTest.kt:SourceReadCliContractTest$SourceReadRequest( SourceReadAnchorDocument.Symbol(protocolText(token)), SourceRegionSelectionDocument.Anchor, SourceEntitySelectionDocument.None, SourceTextRequestDocument.Complete, SourceEntityLimitDocument.parse(250).refinedValue(), SourceTextByteLimitDocument.parse(65_536).refinedValue(), SourceReadPageDocument.First, )</ID>
-    <ID>NestedBlockDepth:ExistingIdeSocketTest.kt:ExistingIdeSocketTest$@Test fun `native framed client accepts the exact host and rejects oversized and invalid UTF8 responses`</ID>
+    <ID>NestedBlockDepth:HostSocketTest.kt:HostSocketTest$@Test fun `native framed client accepts the exact host and rejects oversized and invalid UTF8 responses`</ID>
     <ID>NestedBlockDepth:WireDeadlineTest.kt:WireDeadlineTest$@Test fun `successful frame preserves its reusable connection and reports completion`</ID>
     <ID>NestedBlockDepth:WireDeadlineTest.kt:WireDeadlineTest$private fun stalledPeer</ID>
     <ID>UnnecessaryLet:LiveReadOutputSchemaTest.kt:LiveReadOutputSchemaTest$let(Json::parseToJsonElement)</ID>
     <ID>UnusedPrivateFunction:CliBoundaryContractTest.kt:CliBoundaryContractTest$private fun &lt;Strong, Failure> Refinement&lt;Strong, Failure>.refinedValue: Strong</ID>
-    <ID>WildcardImport:BrokerOperationalCatalogueTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
-    <ID>WildcardImport:ExistingIdeCliTest.kt:import io.github.amichne.kast.cli.*</ID>
-    <ID>WildcardImport:ExistingIdeCliTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
-    <ID>WildcardImport:ExistingIdeSemanticReadTest.kt:import io.github.amichne.kast.cli.*</ID>
-    <ID>WildcardImport:ExistingIdeSemanticReadTest.kt:import io.github.amichne.kast.kernel.*</ID>
-    <ID>WildcardImport:ExistingIdeSemanticReadTest.kt:import io.github.amichne.kast.protocol.contract.*</ID>
-    <ID>WildcardImport:ExistingIdeSemanticReadTest.kt:import io.github.amichne.kast.protocol.wire.*</ID>
-    <ID>WildcardImport:ExistingIdeSemanticReadTest.kt:import kotlinx.serialization.json.*</ID>
-    <ID>WildcardImport:ExistingIdeSemanticReadTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
-    <ID>WildcardImport:ExistingIdeSocketTest.kt:import kotlinx.serialization.json.*</ID>
-    <ID>WildcardImport:ExistingIdeSocketTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
+    <ID>WildcardImport:CoordinatorOperationalCatalogueTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
     <ID>WildcardImport:GeneratedCliProjectionTest.kt:import io.github.amichne.kast.protocol.contract.*</ID>
+    <ID>WildcardImport:HostCliTest.kt:import io.github.amichne.kast.cli.*</ID>
+    <ID>WildcardImport:HostCliTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
+    <ID>WildcardImport:HostSemanticReadTest.kt:import io.github.amichne.kast.cli.*</ID>
+    <ID>WildcardImport:HostSemanticReadTest.kt:import io.github.amichne.kast.kernel.*</ID>
+    <ID>WildcardImport:HostSemanticReadTest.kt:import io.github.amichne.kast.protocol.contract.*</ID>
+    <ID>WildcardImport:HostSemanticReadTest.kt:import io.github.amichne.kast.protocol.wire.*</ID>
+    <ID>WildcardImport:HostSemanticReadTest.kt:import kotlinx.serialization.json.*</ID>
+    <ID>WildcardImport:HostSemanticReadTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
+    <ID>WildcardImport:HostSocketTest.kt:import kotlinx.serialization.json.*</ID>
+    <ID>WildcardImport:HostSocketTest.kt:import org.junit.jupiter.api.Assertions.*</ID>
     <ID>WildcardImport:LiveReadOutputSchemaTest.kt:import io.github.amichne.kast.kernel.*</ID>
     <ID>WildcardImport:LiveReadOutputSchemaTest.kt:import io.github.amichne.kast.protocol.contract.*</ID>
     <ID>WildcardImport:LiveReadOutputSchemaTest.kt:import kotlinx.serialization.json.*</ID>

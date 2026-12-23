@@ -1,8 +1,8 @@
 package io.github.amichne.kast.cli.rpc
 
-import io.github.amichne.kast.appserver.query.PublicToolCanonical
-import io.github.amichne.kast.appserver.query.PublicToolContract
 import io.github.amichne.kast.cli.MAXIMUM_PROTOCOL_TEXT_LENGTH
+import io.github.amichne.kast.coordinator.query.PublicToolCanonical
+import io.github.amichne.kast.coordinator.query.PublicToolContract
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.QueryRunRequest

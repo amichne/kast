@@ -1,8 +1,8 @@
 package io.github.amichne.kast.cli.publicshell
 
-import io.github.amichne.kast.appserver.DaemonCanonicalRead
 import io.github.amichne.kast.cli.CliExit
 import io.github.amichne.kast.cli.direct.KastDirectToolSession
+import io.github.amichne.kast.coordinator.DaemonCanonicalRead
 import io.github.amichne.kast.distribution.managed.CanonicalRootDiscovery
 import io.github.amichne.kast.distribution.managed.canonicalRootFixture
 import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration

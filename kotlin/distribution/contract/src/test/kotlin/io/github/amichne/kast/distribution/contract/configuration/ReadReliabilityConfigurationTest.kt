@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test
 
 class ReadReliabilityConfigurationTest {
     @Test
-    fun `reliability limits are discoverable and survive saved configuration and broker projection`() {
+    fun `reliability limits are discoverable and survive saved configuration and coordinator projection`() {
         val parameters =
             listOf(
                 ReadLimitParameter.EXECUTION_MAX_MILLIS,
@@ -35,7 +35,7 @@ class ReadReliabilityConfigurationTest {
         parameters.forEach { parameter ->
             assertEquals(1024, configured.readLimits[parameter].value)
             assertEquals(ReadLimitSource.SAVED_INSTALLATION, configured.readLimits[parameter].source)
-            assertEquals("1024", configured.childEnvironment(ConfigurationChild.BROKER)[parameter.environmentKey])
+            assertEquals("1024", configured.childEnvironment(ConfigurationChild.COORDINATOR)[parameter.environmentKey])
         }
     }
 }

@@ -1,17 +1,17 @@
 package io.github.amichne.kast.cli.direct
 
-import io.github.amichne.kast.appserver.DaemonCanonicalRead
-import io.github.amichne.kast.appserver.DaemonOperationClient
-import io.github.amichne.kast.appserver.query.AdmittedPublicTool
 import io.github.amichne.kast.cli.CliBoundaryExitStatus
 import io.github.amichne.kast.cli.CliExit
 import io.github.amichne.kast.cli.boundaryExit
-import io.github.amichne.kast.cli.ide.ExistingIdeCliCapabilities
+import io.github.amichne.kast.cli.ide.HostCliCapabilities
 import io.github.amichne.kast.cli.ide.executeAdmittedPublicTool
 import io.github.amichne.kast.cli.ide.executeCanonicalRead
 import io.github.amichne.kast.cli.rpc.InvocationRecordKind
 import io.github.amichne.kast.cli.rpc.OneShotInvocationRecord
 import io.github.amichne.kast.cli.rpc.ToolResults
+import io.github.amichne.kast.coordinator.DaemonCanonicalRead
+import io.github.amichne.kast.coordinator.DaemonOperationClient
+import io.github.amichne.kast.coordinator.query.AdmittedPublicTool
 import io.github.amichne.kast.distribution.managed.CanonicalRootDiscovery
 import io.github.amichne.kast.distribution.managed.FilesystemCanonicalRootDiscovery
 import io.github.amichne.kast.kernel.Refinement
@@ -66,7 +66,7 @@ internal class KastDirectToolSession(
             if (selected.size != PublicToolIdentity.entries.size) return null
             val root = { FilesystemCanonicalRootDiscovery.discover(directory) }
             val capabilities =
-                ExistingIdeCliCapabilities(
+                HostCliCapabilities(
                     FilesystemCanonicalRootDiscovery,
                     read,
                 )

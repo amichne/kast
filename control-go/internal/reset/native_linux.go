@@ -13,7 +13,7 @@ import (
 
 const systemctl = "/usr/bin/systemctl"
 
-// nativeSupervisor is the user's systemd manager, where Kast starts transient units (LinuxPersistentBrokerServiceHost.kt).
+// nativeSupervisor is the user's systemd manager, where Kast starts transient units (LinuxPersistentCoordinatorServiceHost.kt).
 type nativeSupervisor struct{ uid int }
 
 func (s nativeSupervisor) environment() []string { return []string{"XDG_RUNTIME_DIR=" + s.runtime()} }

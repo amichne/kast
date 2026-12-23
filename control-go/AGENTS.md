@@ -7,8 +7,8 @@ tags: [kast, control-go, frontend, coordinator]
 timestamp: "2026-12-12T10:59:03Z"
 source_revision: 2675dc7b4a4ea1725943d3c185590f4247ef7531
 code_sources:
-  - path: kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/PublicInvocationProtocol.kt
-  - path: kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/runtime/PublicInvocationOperations.kt
+  - path: kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/PublicInvocationProtocol.kt
+  - path: kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/runtime/PublicInvocationOperations.kt
   - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/KastControlMain.kt
   - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/CoordinatorPublicInvocations.kt
   - path: kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicFrontendCatalog.kt
@@ -172,4 +172,4 @@ The coordinator and the JVM entry own lowering, defaults, workspace decisions, s
 - Advisory scan: `mise run ci:frontend-vulnerabilities`. Its result depends on the live Go advisory database.
 - Inner loop: `cd control-go && go test -race ./...`. Set `KAST_FRONTEND_CATALOG` to the generated catalog for the status check.
 - Control payload: `mise run gradle :stageKastControlProduct` stages the binary, `lib`, and `share/kast/frontend.json`.
-- Coordinator route tests: `PublicInvocationEndpointTest` in `app-server` and `CoordinatorPublicInvocationsTest` in `cli`.
+- Coordinator route tests: `PublicInvocationEndpointTest` in `coordinator` and `CoordinatorPublicInvocationsTest` in `cli`.

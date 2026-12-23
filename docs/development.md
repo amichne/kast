@@ -22,7 +22,7 @@ without activation, run commands through mise:
 
 ```shell
 mise install
-mise run gradle :app-server:check
+mise run gradle :coordinator:check
 mise tasks
 ```
 
@@ -40,7 +40,7 @@ limits production bytecode and the JDK APIs available to the compiler.
 | Component | Bytecode target | Runtime requirement |
 | --- | --- | --- |
 | Engine, protocol and shared libraries | Java 17 | Java 17 or later |
-| Control, management and broker | Java 21 | Java 21 or later for virtual threads and native calls |
+| Control, management and coordinator | Java 21 | Java 21 or later for virtual threads and native calls |
 | IntelliJ adapters and Host | Java 21 | The pinned IntelliJ indexer loads Java 25 classes on its bundled runtime |
 
 To check a lower JDK, put Git, Python 3 and uv on `PATH`. Gradle looks
@@ -54,7 +54,7 @@ sets a different default.
 ./gradlew -Dorg.gradle.java.home="$JAVA_HOME" :kernel:test :protocol:wire:test
 
 # JDK 21
-./gradlew -Dorg.gradle.java.home="$JAVA_HOME" :app-server:test :distribution:cli:test :cli:assembleControlLibraries
+./gradlew -Dorg.gradle.java.home="$JAVA_HOME" :coordinator:test :distribution:cli:test :cli:assembleControlLibraries
 ```
 
 `mise run launcher` checks class versions in the assembled Control libraries,
@@ -290,8 +290,8 @@ From the repository root, examples using the existing runners are:
 ```shell
 mise run gradle :distribution:contract:test \
   --tests 'io.github.amichne.kast.distribution.contract.configuration.KastConfigurationResolutionTest'
-mise run gradle :app-server:test \
-  --tests 'io.github.amichne.kast.appserver.SavedConfigurationIngressTest'
+mise run gradle :coordinator:test \
+  --tests 'io.github.amichne.kast.coordinator.SavedConfigurationIngressTest'
 mise run suite packaging/tests/test-installer-entrypoint.py
 mise run packaging-python packaging/tests/test-installer-entrypoint.py InstallerEntrypointTest.test_obsolete_component_options_reject_before_effects
 ```

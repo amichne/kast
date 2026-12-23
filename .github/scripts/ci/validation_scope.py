@@ -73,7 +73,7 @@ PRODUCT_SOURCE_PREFIXES = {
 
 # Modules compiled into the native Control executable.
 NATIVE_INPUT_MODULES = frozenset({
-    ":app-server",
+    ":coordinator",
     ":change:apply",
     ":change:contract",
     ":change:recovery",

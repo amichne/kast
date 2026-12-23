@@ -132,7 +132,7 @@ Suppression and logger failure keep separate finite outcomes. Neither outcome ch
 
 ## Admission and evidence
 
-`tools.schema.json` is the only authored public query input grammar. Its generated Kotlin DTOs and admission parameters are checked by `:app-server:verifyPublicQueryGeneration`. `PublicToolContract` validates the selected tool schema, decodes typed syntax and lowers it to the canonical operation. The schema and tool identities remain attached to the admitted request, so a validated value for another tool cannot be substituted.
+`tools.schema.json` is the only authored public query input grammar. Its generated Kotlin DTOs and admission parameters are checked by `:coordinator:verifyPublicQueryGeneration`. `PublicToolContract` validates the selected tool schema, decodes typed syntax and lowers it to the canonical operation. The schema and tool identities remain attached to the admitted request, so a validated value for another tool cannot be substituted.
 
 Omitted or explicit null controls normalize once through the generated defaults. Invalid and empty values retain their own meaning. Unknown fields, duplicate sets, unsupported stages and lexical errors reject before effects.
 
@@ -142,4 +142,4 @@ Public admission accepts only the `query-output:v1` retained-output token family
 
 ## Verification
 
-Run `:app-server:verifyPublicQueryGeneration`, focused `PublicToolContractTest` and `PublicToolSchemaTest` after public admission changes. Run `verifyJsonContracts` and `verifyKastArchitecture` for the repository-wide contracts. A generated-schema check proves projection parity; it does not prove native compiler behavior or external model acceptance.
+Run `:coordinator:verifyPublicQueryGeneration`, focused `PublicToolContractTest` and `PublicToolSchemaTest` after public admission changes. Run `verifyJsonContracts` and `verifyKastArchitecture` for the repository-wide contracts. A generated-schema check proves projection parity; it does not prove native compiler behavior or external model acceptance.

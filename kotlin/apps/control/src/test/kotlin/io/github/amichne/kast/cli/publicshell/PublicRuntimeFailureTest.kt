@@ -1,15 +1,15 @@
 package io.github.amichne.kast.cli.publicshell
 
-import io.github.amichne.kast.appserver.DaemonOperationClientFailure
-import io.github.amichne.kast.appserver.DaemonOperationClientRejection
-import io.github.amichne.kast.appserver.DaemonOperationFailure
-import io.github.amichne.kast.appserver.PersistentBrokerServiceFailure
-import io.github.amichne.kast.appserver.SemanticCoordinatorStartupFailure
-import io.github.amichne.kast.appserver.ide.ExistingIdeFailure
 import io.github.amichne.kast.cli.CliBoundaryExitStatus
 import io.github.amichne.kast.cli.CliFailureCause
 import io.github.amichne.kast.cli.boundaryExit
 import io.github.amichne.kast.cli.projection.CliBoundaryDocuments
+import io.github.amichne.kast.coordinator.DaemonOperationClientFailure
+import io.github.amichne.kast.coordinator.DaemonOperationClientRejection
+import io.github.amichne.kast.coordinator.DaemonOperationFailure
+import io.github.amichne.kast.coordinator.PersistentCoordinatorServiceFailure
+import io.github.amichne.kast.coordinator.SemanticCoordinatorStartupFailure
+import io.github.amichne.kast.coordinator.ide.HostFailure
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -59,14 +59,14 @@ class PublicRuntimeFailureTest {
                 Triple(SemanticCoordinatorStartupFailure.SocketUnrecorded, "SOCKET_UNRECORDED", preview),
                 Triple(
                     SemanticCoordinatorStartupFailure.SubmissionRejected(
-                        PersistentBrokerServiceFailure.STALE_SOCKET_MISMATCH
+                        PersistentCoordinatorServiceFailure.STALE_SOCKET_MISMATCH
                     ),
                     "SUBMISSION_STALE_SOCKET_MISMATCH",
                     preview,
                 ),
                 Triple(
                     SemanticCoordinatorStartupFailure.SubmissionRejected(
-                        PersistentBrokerServiceFailure.STALE_SOCKET_BUSY
+                        PersistentCoordinatorServiceFailure.STALE_SOCKET_BUSY
                     ),
                     "SUBMISSION_STALE_SOCKET_BUSY",
                     "The coordinator socket is in use. Wait for the owner to finish, then check `kast status`.",
@@ -90,8 +90,7 @@ class PublicRuntimeFailureTest {
 
     @Test
     fun `transport deadline never invents a semantic elapsed grant`() {
-        val failure =
-            DaemonOperationClientRejection.Server(DaemonOperationFailure.Host(ExistingIdeFailure.DEADLINE_EXCEEDED))
+        val failure = DaemonOperationClientRejection.Server(DaemonOperationFailure.Host(HostFailure.DEADLINE_EXCEEDED))
         assertEquals(5, classifyPublicRuntimeFailure(failure).code)
         val exit =
             boundaryExit(CliBoundaryExitStatus.RUNTIME, "deadline").copy(cause = CliFailureCause.Runtime(failure))

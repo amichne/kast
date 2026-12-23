@@ -17,7 +17,7 @@ private val unitTestCoroutinesVersion =
 // The build JVM can be newer than the runtime. Limit both class files and JDK API calls.
 private val runtimeRelease = objects.property<Int>().convention(17)
 
-listOf("kast.role.cli", "kast.role.app-server").forEach { role ->
+listOf("kast.role.cli", "kast.role.coordinator").forEach { role ->
     plugins.withId(role) { runtimeRelease.set(21) }
 }
 

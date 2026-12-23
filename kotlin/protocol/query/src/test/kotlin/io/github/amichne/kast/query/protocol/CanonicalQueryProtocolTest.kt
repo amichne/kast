@@ -41,7 +41,7 @@ class CanonicalQueryProtocolTest {
                     assertEquals("launchd", source.word.value)
                     assertEquals(listOf(CompilerSymbolKind.FUNCTION), source.declarationKinds.values)
                     val scope = source.scope as QueryScope.Restricted
-                    assertEquals("app-server", scope.directory!!.directory.value)
+                    assertEquals("coordinator", scope.directory!!.directory.value)
                     assertEquals(
                         setOf("main"),
                         (scope.sourceSets as SymbolDiscoverySourceSets.Exact).values.map { it.value }.toSet(),
@@ -58,13 +58,13 @@ class CanonicalQueryProtocolTest {
                 text("launchd"),
                 QueryScopeDocument(
                     bounded(listOf(text("main"))),
-                    QueryDirectoryScopeDocument(text("app-server"), QueryContainmentDocument.DESCENDANTS),
+                    QueryDirectoryScopeDocument(text("coordinator"), QueryContainmentDocument.DESCENDANTS),
                     null,
                 ),
                 bounded(listOf(QueryDeclarationKindDocument.FUNCTION)),
             )
         assertTrue(protocol.executePage(request().copy(from = source), lease, budget) is OperationOutcome.Complete)
-        for (invalid in listOf("AppServerAction.Disable", "restart lifecycle", "launchd|restart", " launchd")) {
+        for (invalid in listOf("CoordinatorAction.Disable", "restart lifecycle", "launchd|restart", " launchd")) {
             assertTrue(
                 protocol.executePage(request().copy(from = source.copy(word = text(invalid))), lease, budget)
                     is OperationOutcome.Rejected

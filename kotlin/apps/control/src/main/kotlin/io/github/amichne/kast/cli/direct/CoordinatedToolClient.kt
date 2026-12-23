@@ -1,14 +1,14 @@
 package io.github.amichne.kast.cli.direct
 
-import io.github.amichne.kast.appserver.DaemonOperationCall
-import io.github.amichne.kast.appserver.DaemonOperationClient
-import io.github.amichne.kast.appserver.DaemonOperationClientFailure
-import io.github.amichne.kast.appserver.DaemonOperationClientRejection
-import io.github.amichne.kast.appserver.DaemonOperationResult
-import io.github.amichne.kast.appserver.InstalledSemanticCoordinator
-import io.github.amichne.kast.appserver.InstalledSemanticService
-import io.github.amichne.kast.appserver.PersistentBrokerServiceFailure
-import io.github.amichne.kast.appserver.RequestedRuntimeSettings
+import io.github.amichne.kast.coordinator.DaemonOperationCall
+import io.github.amichne.kast.coordinator.DaemonOperationClient
+import io.github.amichne.kast.coordinator.DaemonOperationClientFailure
+import io.github.amichne.kast.coordinator.DaemonOperationClientRejection
+import io.github.amichne.kast.coordinator.DaemonOperationResult
+import io.github.amichne.kast.coordinator.InstalledSemanticCoordinator
+import io.github.amichne.kast.coordinator.InstalledSemanticService
+import io.github.amichne.kast.coordinator.PersistentCoordinatorServiceFailure
+import io.github.amichne.kast.coordinator.RequestedRuntimeSettings
 import io.github.amichne.kast.distribution.cli.ControlStage
 import io.github.amichne.kast.distribution.cli.ControlStageOutcome
 import io.github.amichne.kast.distribution.cli.ControlStageTrace
@@ -89,7 +89,7 @@ internal class CoordinatedToolClient(private val binding: InstalledClientBinding
             InstalledSemanticCoordinator.connect(binding.installation) {
                 runInterruptible(Dispatchers.IO) {
                     if (InstalledClientContext.verify(binding) is Refinement.Rejected)
-                        Refinement.Rejected(PersistentBrokerServiceFailure.KAST_QUALIFICATION_REJECTED)
+                        Refinement.Rejected(PersistentCoordinatorServiceFailure.KAST_QUALIFICATION_REJECTED)
                     else
                         ControlStageTrace.observeRefinement(ControlStage.COORDINATOR_START) {
                             InstalledSemanticService.submit(binding.installation, home, binding.environment)

@@ -1,7 +1,7 @@
 package io.github.amichne.kast.cli
 
-import io.github.amichne.kast.appserver.query.PublicToolContract
-import io.github.amichne.kast.appserver.query.WorkspaceLifecycleToolInput
+import io.github.amichne.kast.coordinator.query.PublicToolContract
+import io.github.amichne.kast.coordinator.query.WorkspaceLifecycleToolInput
 import io.github.amichne.kast.protocol.registry.AgentToolDefinition
 import io.github.amichne.kast.protocol.registry.AgentToolInputBinding
 import io.github.amichne.kast.protocol.registry.CanonicalAgentToolDefinitions

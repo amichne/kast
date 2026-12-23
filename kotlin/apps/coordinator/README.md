@@ -106,7 +106,7 @@ registered for the Codex App Server.
 ## Checks
 
 ```sh
-./gradlew :app-server:test :cli:test :cli:nativeTest verifyKastArchitecture
+./gradlew :coordinator:test :cli:test :cli:nativeTest verifyKastArchitecture
 ./gradlew installedProductTest
 ```
 

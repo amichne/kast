@@ -20,7 +20,7 @@
     "agent-tools/skills/kast/scripts/kast-recipe",
     "control-go/internal/frontend/run.go",
     "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell",
-    "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver",
+    "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator",
     "kotlin/protocol/query/src/main/kotlin",
     "kotlin/protocol/contract/src/main/kotlin",
     "kotlin/engine/query",

@@ -60,7 +60,7 @@ test = [
     "coroutines-test",
 ]
 
-ktor-broker = [
+ktor-coordinator = [
     "ktor-server-core",
     "ktor-server-cio",
     "ktor-server-websockets",

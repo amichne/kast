@@ -1,10 +1,10 @@
 package io.github.amichne.kast.cli.direct
 
-import io.github.amichne.kast.appserver.query.PublicToolContract
-import io.github.amichne.kast.appserver.query.PublicToolInputFailure
-import io.github.amichne.kast.appserver.query.PublicToolParameter
-import io.github.amichne.kast.appserver.query.PublicToolRule
 import io.github.amichne.kast.cli.CliExit
+import io.github.amichne.kast.coordinator.query.PublicToolContract
+import io.github.amichne.kast.coordinator.query.PublicToolInputFailure
+import io.github.amichne.kast.coordinator.query.PublicToolParameter
+import io.github.amichne.kast.coordinator.query.PublicToolRule
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import kotlinx.serialization.SerialName

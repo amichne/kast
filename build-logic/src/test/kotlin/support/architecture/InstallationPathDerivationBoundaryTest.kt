@@ -20,7 +20,7 @@ class InstallationPathDerivationBoundaryTest {
     ) {
         val scanned = assertInstanceOf<BytecodeScanOutcome.Scanned>(
             JvmEffectScanner.scan(
-                architecture.modules.getValue(ModuleId.APP_SERVER),
+                architecture.modules.getValue(ModuleId.COORDINATOR),
                 listOf(copyClassFile(InstallationPathFixture::class.java, temporary)),
             ),
         )
@@ -45,7 +45,7 @@ class InstallationPathDerivationBoundaryTest {
 
     @Test
     fun `a new derivation outside the layout is rejected`() {
-        val foreign = derivation(ModuleId.APP_SERVER, "io/github/amichne/kast/appserver/NewInstallationReader")
+        val foreign = derivation(ModuleId.COORDINATOR, "io/github/amichne/kast/coordinator/NewInstallationReader")
         val rejected = assertInstanceOf<ArchitectureAdmission.Rejected>(evaluate(foreign))
         assertTrue(ArchitectureViolation.ForbiddenEffectUse(foreign) in rejected.violations)
 

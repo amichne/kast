@@ -76,7 +76,7 @@ Defines canonical operations, public tool identities, compatibility evidence, an
 - Use `HostedEndpointFailure` from `kotlin/protocol/contract` for hosted transport failures.
 - Wire projections preserve classification facts. The CLI owns public shell exit decisions.
 - For an operation, read its contract, registry definition, and wire mapping in that order.
-- For public query syntax, read the authored schema through the app-server query guide.
+- For public query syntax, read the authored schema through the coordinator query guide.
 - Keep complete coverage distinct from semantic completion and from output presentation.
 - Admit hosted compatibility through exact contract equality and platform admission. Component versions record provenance.
 - Read the [root guide](../../AGENTS.md) for engineering rules.
