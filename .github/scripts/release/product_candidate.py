@@ -31,6 +31,7 @@ product = catalog.product
 type ObserveRun = Callable[[product.ProductProducer], object]
 
 
+ASSET_ATTEMPTS = 3
 _RETAINED = frozenset({"build-record.json", "payload"})
 # `local_product_install.py build` keeps its qualification evidence and logs beside the product.
 LOCAL_EVIDENCE = "evidence"
@@ -512,6 +513,27 @@ def admit(
     return record
 
 
+def fetch_asset(
+    url: str, destination: Path, asset: product.ProductAsset, source: product.ReleaseSource
+) -> product.DownloadedFile | candidate.Failure:
+    """Admit only the recorded bytes.
+
+    A connection that closes early ends a read without an error. So each transfer is compared
+    with the record, and an incomplete one starts again from an empty destination.
+    """
+    failure = candidate.Failure.DOWNLOAD_FAILED
+    for _ in range(ASSET_ATTEMPTS):
+        destination.unlink(missing_ok=True)
+        result = source.download(url, destination, asset.bytes)
+        if isinstance(result, product.TRANSFER_REJECTIONS):
+            failure = candidate.Failure.DOWNLOAD_FAILED
+        elif (result.sha256, result.bytes) != (asset.sha256, asset.bytes):
+            failure = candidate.Failure.PAYLOAD_MISMATCH
+        else:
+            return result
+    return failure
+
+
 def fetch_release(
     tag: str, expected_digest: str, directory: Path, source: product.ReleaseSource
 ) -> product.ProductRecord | candidate.Failure:
@@ -535,11 +557,11 @@ def fetch_release(
     (directory / "payload").mkdir()
     _ = (directory / "build-record.json").write_bytes(raw)
     for asset in record.assets():
-        result = source.download(
-            f"{base}/{asset.name}", directory / "payload" / asset.name, asset.bytes
+        fetched = fetch_asset(
+            f"{base}/{asset.name}", directory / "payload" / asset.name, asset, source
         )
-        if isinstance(result, product.TRANSFER_REJECTIONS):
-            return candidate.Failure.DOWNLOAD_FAILED
+        if isinstance(fetched, candidate.Failure):
+            return fetched
     for item in record.targets:
         name = acceptance.filename(item.target)
         raw = source.read(f"{base}/{name}", acceptance.MAXIMUM_RECEIPT_BYTES)

@@ -617,16 +617,19 @@ class CandidateFixture(unittest.TestCase):
                     Step("GET", "releases?per_page=100&page=2", unavailable),
                 ),
                 catalog.Failure.RELEASE_DISCOVERY_INCOMPLETE,
+                (publisher.ApiRefusal("GET", "releases?per_page=100&page=2", 503, ""),),
             ),
             (
                 discovery(draft, replace(draft, id=732)),
                 catalog.Failure.RELEASE_IDENTITY_CONFLICT,
+                (),
             ),
             (
                 discovery(draft, replace(draft, tag_name="other")),
                 catalog.Failure.RELEASE_IDENTITY_CONFLICT,
+                (),
             ),
-            (discovery(replace(draft, id=0)), catalog.Failure.REMOTE_INVALID),
+            (discovery(replace(draft, id=0)), catalog.Failure.REMOTE_INVALID, ()),
             (
                 (
                     Step("GET", "", response(RepositoryAccess())),
@@ -641,6 +644,7 @@ class CandidateFixture(unittest.TestCase):
                     Step("GET", "releases?per_page=100&page=2", response(())),
                 ),
                 catalog.Failure.REMOTE_INVALID,
+                (),
             ),
             (
                 (
@@ -656,6 +660,7 @@ class CandidateFixture(unittest.TestCase):
                     ),
                 ),
                 catalog.Failure.RELEASE_DISCOVERY_INCOMPLETE,
+                (),
             ),
             (
                 (
@@ -671,13 +676,14 @@ class CandidateFixture(unittest.TestCase):
                     Step("GET", "releases?per_page=100&page=2", response(())),
                 ),
                 catalog.Failure.REMOTE_INVALID,
+                (),
             ),
         )
-        for steps, failure in cases:
+        for steps, failure, evidence in cases:
             with self.subTest(failure=failure, steps=steps):
                 script = Script(*steps)
                 self.assertEqual(
-                    publisher.Rejected(publisher.Stage.IMMUTABLE_RELEASE, failure),
+                    publisher.Rejected(publisher.Stage.IMMUTABLE_RELEASE, failure, evidence),
                     publisher.publish(
                         prepared, publisher.RemotePublisher(REPOSITORY, prepared.build, script.run)
                     ),
@@ -726,14 +732,17 @@ class CandidateFixture(unittest.TestCase):
             sum(args[4] == "POST" and args[5].endswith("/releases") for args, _ in script.requests),
         )
         self.assertEqual(
-            publisher.ReleaseEvent(
-                publisher.ReleaseOperation.CREATE, publisher.ApiFailure.UNAVAILABLE
-            ),
-            remote.evidence[0],
+            [
+                publisher.ApiRefusal("POST", "releases", 503, ""),
+                publisher.ReleaseEvent(
+                    publisher.ReleaseOperation.CREATE, publisher.ApiFailure.UNAVAILABLE
+                ),
+            ],
+            remote.evidence[:2],
         )
         self.assertEqual(
             {"operation": "CREATE", "outcome": "UNAVAILABLE", "identity": None},
-            json.loads(json.dumps(asdict(remote.evidence[0]))),
+            json.loads(json.dumps(asdict(remote.evidence[1]))),
         )
         script.consumed()
 
@@ -762,7 +771,11 @@ class CandidateFixture(unittest.TestCase):
         script = Script(
             *discovery(),
             tag_target(prepared.build.releaseTag),
-            Step("POST", "releases", publisher.ProcessResult(1, b"HTTP/2.0 503\n\n{}")),
+            Step(
+                "POST",
+                "releases",
+                publisher.ProcessResult(1, b'HTTP/2.0 403\n\n{"message":"Not accessible"}'),
+            ),
             *discovery(),
         )
         remote = publisher.RemotePublisher(REPOSITORY, prepared.build, script.run)
@@ -772,6 +785,7 @@ class CandidateFixture(unittest.TestCase):
                 publisher.Stage.IMMUTABLE_RELEASE,
                 catalog.Failure.REMOTE_UNAVAILABLE,
                 (
+                    publisher.ApiRefusal("POST", "releases", 403, "Not accessible"),
                     publisher.ReleaseEvent(
                         publisher.ReleaseOperation.CREATE,
                         publisher.ApiFailure.UNAVAILABLE,
@@ -854,11 +868,13 @@ class CandidateFixture(unittest.TestCase):
                 publisher.Stage.IMMUTABLE_RELEASE,
                 catalog.Failure.REMOTE_UNAVAILABLE,
                 (
+                    publisher.ApiRefusal("PATCH", "releases/731", 503, ""),
                     publisher.ReleaseEvent(
                         publisher.ReleaseOperation.PUBLISH,
                         publisher.ApiFailure.UNAVAILABLE,
                         publisher.ReleaseId(731),
                     ),
+                    publisher.ApiRefusal("GET", "releases/731", 503, ""),
                     publisher.ReleaseEvent(
                         publisher.ReleaseOperation.INSPECT,
                         publisher.ApiFailure.UNAVAILABLE,
