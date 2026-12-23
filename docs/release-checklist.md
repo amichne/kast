@@ -50,6 +50,9 @@ All contract changes for 1.0.0 are on `main` in one preview build:
 - [ ] Select the candidate: one preview tag `developer-v0.0.N` and the SHA-256 of its `build-record.json`.
       Every later gate uses these exact bytes. A new commit that changes the product makes a new candidate and starts the gates again.
       A commit that changes only documentation, such as the claims of gate 2 or the notes of gate 4, keeps the candidate.
+- [ ] Do not change `.github/workflows/` on `main` between the candidate and the promotion. GitHub does not let the
+      token of a workflow create a release on a revision whose workflow files differ from the ones on `main`.
+      Compare them with `git diff <candidate revision> origin/main -- .github/workflows`.
 
 ### 2. Compiler oracle on the candidate
 
@@ -67,14 +70,13 @@ Depends on gate 1. The CI upgrade part starts from the baseline in
 [`config/ci/acceptance-baseline.json`](../config/ci/acceptance-baseline.json). That baseline is a main CI build
 (`eb052f6`), not stable `0.55.2` (`5640beb`, build `0.0.5106`). So CI does not prove this gate. Do it by hand.
 
-For the Mac, dispatch the **Homebrew installation** workflow with the candidate revision:
+The script `stable_upgrade_check.py` does these steps in a disposable home. It needs Claude Code on `PATH`.
+On the Mac, run both routes. On Linux, run the `installed` route:
 
 ```shell
-gh workflow run homebrew.yml --ref main -f candidate=<40-hex candidate build revision>
+python3 packaging/internal/verification/stable_upgrade_check.py --candidate <40-hex build revision> --route installed
+python3 packaging/internal/verification/stable_upgrade_check.py --candidate <40-hex build revision> --route homebrew
 ```
-
-It does the Mac steps below in two disposable homes. On Linux, do the same steps with
-`mise run homebrew:upgrade-check --candidate <revision> --route installed`.
 
 On a clean macOS ARM64 host and a clean Linux x86-64 host:
 
