@@ -634,6 +634,7 @@ class SourceInventoryTest(unittest.TestCase):
             {
                 ("ci.yml", "kotlin"),
                 ("homebrew.yml", "install"),
+                ("homebrew.yml", "stable-upgrade"),
                 ("installed-acceptance.yml", "acceptance"),
             },
             guarded,
