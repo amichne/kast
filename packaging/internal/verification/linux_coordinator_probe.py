@@ -107,6 +107,54 @@ def lifecycle(probe: Probe, workspace: Path, record: product.LocalProductRecord)
     )
 
 
+def verify_1437(probe: Probe, workspace: Path) -> None:
+    """Verification only: the restart step of the installed lifecycle, and the replay of `kast check`."""
+    import product_lifecycle_probe as installed
+
+    edited = workspace / installed.EDITED_FILE
+    _ = edited.write_text(f"fun {installed.EDITED_DECLARATION}() = 42\n")
+
+    def check(case: str) -> None:
+        done = subprocess.run(
+            [str(probe.home / ".local/bin/kast"), "check", "forwarding"],
+            cwd=workspace,
+            env=probe.environment,
+            capture_output=True,
+            check=False,
+        )
+        print(f"VERIFY check {case}: exit {done.returncode}: {done.stdout.decode()}", flush=True)
+
+    try:
+        check("before-root")
+        root = workspace / installed.CREATED_ROOT
+        root.mkdir(parents=True)
+        _ = (workspace / installed.CREATED_USE).write_text("class AcceptanceJavaUse {}\n")
+        check("live-java-root")
+        shutil.rmtree(root)
+        check("root-removed")
+        probe.created_source_root(workspace)
+        print("VERIFY created_source_root: PASSED", flush=True)
+    except ValueError as failure:
+        print(f"VERIFY created_source_root: FAILED {failure}", flush=True)
+        raise
+    finally:
+        for item in probe.timings:
+            print(f"VERIFY {item.stage} {item.elapsedMs} ms exit {item.exitCode}", flush=True)
+        for log in probe.root.parent.glob("kast-workspaces/containers/**/idea.log"):
+            for line in log.read_text(errors="replace").splitlines():
+                if any(
+                    key in line
+                    for key in (
+                        "kast_restored_index",
+                        "Full scanning",
+                        "Scanning completed",
+                        "import_reuse outcome",
+                    )
+                ):
+                    print("VERIFY LOG " + line[:260], flush=True)
+    shutil.rmtree(workspace / installed.CREATED_ROOT)
+
+
 def execute(args: argparse.Namespace) -> None:
     if (platform.system(), platform.machine()) != ("Linux", "x86_64"):
         raise ValueError("Linux x86-64 evidence requires a native Linux x86-64 runner")
@@ -136,6 +184,7 @@ def execute(args: argparse.Namespace) -> None:
     try:
         with contextlib.redirect_stdout(sys.stderr):
             probe.install(work / "inputs", record)
+        verify_1437(probe, workspace)
         result = lifecycle(probe, workspace, record)
         _ = (evidence / "coordinator-lifecycle.json").write_text(json.dumps(asdict(result)) + "\n")
     finally:
