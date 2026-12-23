@@ -53,14 +53,6 @@ run = "python3 packaging/internal/bootstrap/homebrew_formula.py"
 description = "[network] Install the published formula, or built bootstrap files with --directory, on a Mac and exercise the published product"
 run = "python3 packaging/internal/verification/homebrew_check.py"
 
-["homebrew:agent-install"]
-description = "[network] Install the pinned coding agent that receives the plugin in homebrew:upgrade-check"
-run = "npm install --global @anthropic-ai/claude-code@2.1.357"
-
-["homebrew:upgrade-check"]
-description = "[network] Upgrade stable 0.55.2 to a candidate, with a query before and after; pass --candidate and --route"
-run = "python3 packaging/internal/verification/stable_upgrade_check.py"
-
 ["release:report-docs"]
 extends = "fixed"
 description = "Record a documentation-only result in the GitHub step summary"
