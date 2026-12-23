@@ -46,6 +46,8 @@ Owns installer adapters, isolated runtime archives, offline lifecycle helpers, c
 
 - [generate_bootstrap.py](internal/bootstrap/generate_bootstrap.py) - the root `install.sh` and the source paths of the composition recipe members.
 - [bootstrap_release.py](internal/bootstrap/bootstrap_release.py) - pinned digests of the published Go bootstrap. `install.sh` verifies it and passes every installation to its `kast install`.
+- [homebrew_formula.py](internal/bootstrap/homebrew_formula.py) - the formula for `amichne/homebrew-tap`, from built bootstrap files.
+- [homebrew_check.py](internal/verification/homebrew_check.py) - the formula and the published product on a Mac, in a disposable home.
 - [local_product_install.py](internal/product/local_product_install.py) - contributor assembly, qualification, and canonical product activation.
 - [managed_headless.py](managed_headless.py) - archive assembly without product installation.
 - [composed_host.py](internal/composition/composed_host.py) - module-based assembly from a pinned donor inventory.

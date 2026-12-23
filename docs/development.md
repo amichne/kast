@@ -821,7 +821,7 @@ They do not cover the JVM libraries of a product.
 Publication is a manual dispatch from `main`:
 
 ```shell
-gh workflow run bootstrap-release.yml --ref main
+gh workflow run bootstrap-release.yml --ref main -f formula_version=X.Y.Z
 ```
 
 The workflow runs the gate, builds the files, and creates the pre-release `bootstrap-<12 hex>`.
@@ -834,6 +834,12 @@ Edit `packaging/internal/bootstrap/bootstrap_release.py`, then regenerate `insta
 ```shell
 mise run bootstrap-generate
 ```
+
+The Homebrew formula in [`amichne/homebrew-tap`](https://github.com/amichne/homebrew-tap) delivers the macOS executable of the same release.
+The workflow keeps that formula as the artifact `kast-homebrew-formula`. Open a pull request there with it as `Formula/kast.rb`.
+`brew upgrade` needs a higher version for each new formula. Use the version of the stable Kast release that it ships with, or `X.Y.Z-rc.N` before that release.
+On an Apple silicon Mac, `mise run homebrew:check --directory build/bootstrap` installs those files with Homebrew.
+It then installs, upgrades and removes the published product in a disposable home. The **Homebrew installation** workflow runs the same check.
 
 A new build record version needs a new bootstrap release and pin, because a bootstrap reads one version.
 

@@ -463,7 +463,7 @@
   "references": {
     "child-routing": {
       "control-go/AGENTS.md#purpose": {
-        "passage": "f165aa71bb9f5b13b87a49c438fb313201f141e8ecd4da661b0ab1ca14995c4e",
+        "passage": "3a887ca63e1e2197986c7eb507ab18b1fd4dc0383568145d70263ba9c1dc2b4d",
         "statement": "06317ffc58f53030fc2fd754b946d097e13aee458e44a0a8f06deded620c8bff"
       }
     },
@@ -479,7 +479,7 @@
     },
     "directory-policy": {
       "control-go/AGENTS.md#purpose": {
-        "passage": "f165aa71bb9f5b13b87a49c438fb313201f141e8ecd4da661b0ab1ca14995c4e",
+        "passage": "3a887ca63e1e2197986c7eb507ab18b1fd4dc0383568145d70263ba9c1dc2b4d",
         "statement": "03e17c35d9375309f3b6c80915349f769af23c85895a1ad1ba321c01d6ee0672"
       }
     },
