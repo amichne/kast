@@ -57,6 +57,8 @@ type Upgrade struct {
 	Confirm func(question string) bool
 	// Connect runs the new command's `agent install` on the terminal, where the person chooses agents.
 	Connect func(ctx context.Context, command string, environment []string) error
+	// Owner is who put the running command on the PATH.
+	Owner CommandOwner
 	// Clone attempts to reuse a local file. On failure, assembly discards any partial copy and uses the archive.
 	Clone runtimeClone
 }
@@ -87,7 +89,7 @@ func native(home, platform string, out, log io.Writer) *Upgrade {
 			Out: out, Log: log,
 		},
 		Temporary: os.TempDir(), Engine: runEngine, Child: runChild, Refresh: refreshAgents, Reset: reset.NativeBeforeInstall,
-		Confirm: confirm, Connect: connectAgents, Clone: cloneFile,
+		Confirm: confirm, Connect: connectAgents, Clone: cloneFile, Owner: runningOwner(),
 	}
 }
 
@@ -483,12 +485,12 @@ func (u *Upgrade) activate(ctx context.Context, parsed upgradeOptions, p paths, 
 	}
 	// An installation offers to connect agents when a person can answer; otherwise it refreshes the connected ones.
 	if parsed.first && !parsed.json && u.Terminal && u.Connect != nil {
-		if err := u.Connect(ctx, p.command, u.Environment); err != nil {
+		if err := u.Connect(ctx, installedAt, u.Environment); err != nil {
 			fmt.Fprintln(u.Log, "kast: the installation is complete. Run `kast agent install` to connect an agent.")
 		}
 		return nil
 	}
-	u.refresh(ctx, p.home)
+	u.refresh(ctx, installedAt)
 	return nil
 }
 
@@ -513,7 +515,7 @@ func (u *Upgrade) assets(ctx context.Context, parsed upgradeOptions, found *rele
 // resetUnreplaceable removes an installation that an activation cannot replace, once the new build is verified. It
 // needs --replace-existing, or a person's answer at the terminal.
 func (u *Upgrade) resetUnreplaceable(parsed upgradeOptions, p paths) error {
-	_, cause := admitPrior(p)
+	_, _, cause := u.admit(p, parsed)
 	var rejection *Rejection
 	if cause == nil || !errors.As(cause, &rejection) ||
 		(rejection.Failure != InstallationDamaged && rejection.Failure != CommandForeign) {
@@ -573,7 +575,7 @@ func (u *Upgrade) replace(ctx context.Context, parsed upgradeOptions, p paths, f
 	if err := recoverLeftovers(p); err != nil {
 		return reference, "", "", err
 	}
-	old, err := admitPrior(p)
+	old, command, err := u.admit(p, parsed)
 	if err != nil {
 		return reference, "", "", err
 	}
@@ -650,8 +652,31 @@ func (u *Upgrade) replace(ctx context.Context, parsed upgradeOptions, p paths, f
 		return reference, "", "", err
 	}
 	enter("Switching to the new build")
-	left, err := swap(p, staged, reference)
-	return reference, p.command, left, err
+	left, err := swap(p, staged, reference, command, old)
+	return reference, command, left, err
+}
+
+// admit proves what the activation may replace, and names the command that it records. A public command that the prior
+// installation did not write belongs to someone else.
+func (u *Upgrade) admit(p paths, parsed upgradeOptions) (*prior, string, error) {
+	old, err := admitPrior(p)
+	if err != nil {
+		return nil, "", err
+	}
+	command := u.command(p, parsed, old)
+	if command == p.public && old != nil && old.command != p.public && present(p.public) {
+		return nil, "", reject(CommandForeign, "%s is not the command this installation wrote", p.public)
+	}
+	return old, command, nil
+}
+
+// command is the command that this activation records. An installation decides it by who runs it. An upgrade that the
+// installed build runs itself keeps the recorded one.
+func (u *Upgrade) command(p paths, parsed upgradeOptions, old *prior) string {
+	if u.Owner == KastOwned && !parsed.first && old != nil {
+		return old.command
+	}
+	return p.commandOf(u.Owner)
 }
 
 // prepareRuntime composes the runtime beside the store unless the store already holds it. It returns the composed
@@ -754,14 +779,14 @@ func (u *Upgrade) recoverJournal(ctx context.Context, parsed upgradeOptions, roo
 		fmt.Fprintln(u.Out, result.text(parsed.dryRun))
 	}
 	if !parsed.dryRun {
-		u.refresh(ctx, home)
+		u.refresh(ctx, pathsOf(root).public)
 	}
 	return nil
 }
 
 // refresh reports on stderr. Its failure never changes the upgrade's result.
-func (u *Upgrade) refresh(ctx context.Context, home string) {
-	if err := u.Refresh(ctx, filepath.Join(home, ".local", "bin", "kast"), u.Environment, u.Log); err != nil {
+func (u *Upgrade) refresh(ctx context.Context, command string) {
+	if err := u.Refresh(ctx, command, u.Environment, u.Log); err != nil {
 		fmt.Fprintln(u.Log, "kast: an agent keeps an older plugin. Run `kast agent refresh`.")
 	}
 }

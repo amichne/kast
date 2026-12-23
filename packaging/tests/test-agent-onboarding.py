@@ -78,7 +78,7 @@ class AgentOnboardingTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             workspace = Path(temporary).resolve()
             home = workspace / "home"
-            binary = home / ".local/bin/kast"
+            binary = home / ".local/share/kast/installation/share/kast/libexec/kast-management"
             binary.parent.mkdir(parents=True)
             binary.write_text(
                 f"#!{sys.executable}\n"
@@ -119,7 +119,7 @@ class AgentOnboardingTest(unittest.TestCase):
         hooks = json.loads((PLUGIN / "hooks/hooks.json").read_text())["hooks"]["SessionStart"]
         self.assertEqual(1, len(hooks))
         self.assertEqual(1, len(hooks[0]["hooks"]))
-        self.assertTrue(hooks[0]["hooks"][0]["command"].endswith("kast --internal-entrypoint=query hook session-start --host agent"))
+        self.assertTrue(hooks[0]["hooks"][0]["command"].endswith(" --internal-entrypoint=query hook session-start --host agent"))
         self.assertLessEqual(hooks[0]["hooks"][0]["timeout"], 90)
 
     def test_copilot_and_pi_run_the_same_passive_command(self):
