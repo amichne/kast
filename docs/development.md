@@ -840,6 +840,7 @@ The workflow keeps that formula as the artifact `kast-homebrew-formula`. Open a 
 `brew upgrade` needs a higher version for each new formula. Use the version of the stable Kast release that it ships with, or `X.Y.Z-rc.N` before that release.
 On an Apple silicon Mac, `mise run homebrew:check --directory build/bootstrap` installs those files with Homebrew.
 It then installs, upgrades and removes the published product in a disposable home. The **Homebrew installation** workflow runs the same check.
+After the formula is in the tap, dispatch that workflow. It installs `amichne/tap/kast` and moves a script installation to Homebrew.
 
 A new build record version needs a new bootstrap release and pin, because a bootstrap reads one version.
 
