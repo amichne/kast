@@ -1647,5 +1647,31 @@ class LinuxCoreLibraryTest(unittest.TestCase):
             self.assertFalse(host_probe.linux_core_library(Path(rejected)), rejected)
 
 
+class CreatedSourceRootTest(unittest.TestCase):
+    """The installed probe admits no complete answer that omits a created source root."""
+
+    def test_only_a_complete_answer_with_every_file_is_admitted(self) -> None:
+        def answer(state: str, *files: str) -> bytes:
+            uses = [{"file": file, "line": 1} for file in files]
+            return json.dumps({"completeness": {"state": state}, "uses": uses}).encode()
+
+        expected = frozenset({probe.CREATED_USE})
+        probe.require_uses(answer("COMPLETE", str(probe.CREATED_USE)), expected)
+        for wrong in (answer("COMPLETE"), answer("PARTIAL", str(probe.CREATED_USE)), b"[]"):
+            with self.assertRaises(ValueError):
+                probe.require_uses(wrong, expected)
+
+    def test_only_a_rejection_that_names_the_root_is_admitted(self) -> None:
+        def rejection(reason: str, *roots: str) -> bytes:
+            named = {"reason": reason, "unimported_source_roots": list(roots)}
+            return json.dumps({"document": {"rejection": named}}).encode()
+
+        reason = "DISCOVERY_SOURCE_ROOT_NOT_IMPORTED"
+        probe.require_unimported_root(rejection(reason, str(probe.CREATED_ROOT)))
+        for wrong in (rejection(reason), rejection("OTHER", str(probe.CREATED_ROOT)), b"{}"):
+            with self.assertRaises(ValueError):
+                probe.require_unimported_root(wrong)
+
+
 if __name__ == "__main__":
     _ = unittest.main()

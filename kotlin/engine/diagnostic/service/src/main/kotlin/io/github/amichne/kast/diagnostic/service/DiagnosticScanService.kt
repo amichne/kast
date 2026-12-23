@@ -55,7 +55,7 @@ class DiagnosticScanService(
                 is DiagnosticScanRequest.Resume ->
                     request.checkpoint as? DetachedDiagnosticScan ?: return scopeRejected()
             }
-        return progress(checkpoint, budget, start)
+        return coverage.settled(request.query, progress(checkpoint, budget, start))
     }
 
     private suspend fun progress(
