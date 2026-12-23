@@ -2,6 +2,7 @@ package io.github.amichne.kast.distribution.managed
 
 import io.github.amichne.kast.distribution.contract.configuration.HostHeapPolicy
 import io.github.amichne.kast.distribution.contract.configuration.HostIdleShutdown
+import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -42,6 +43,7 @@ class ManagedHeadlessGradleImportOptionsTest {
                         "/usr/bin:/bin",
                         HostIdleShutdown.Disabled,
                         HostHeapPolicy.Inherit,
+                        ReadLimits.Default,
                     )
                 )
                 .value
