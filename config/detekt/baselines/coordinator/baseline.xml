@@ -48,7 +48,6 @@
     <ID>CyclomaticComplexMethod:WorkspaceEnrollment.kt:WorkspaceEnrollmentStore$internal fun retainTo: WorkspaceRegistryRetention</ID>
     <ID>CyclomaticComplexMethod:WorkspaceEnrollment.kt:WorkspaceEnrollmentStore$internal fun snapshot: WorkspaceRegistryRead</ID>
     <ID>CyclomaticComplexMethod:WorkspaceEnrollment.kt:WorkspaceEnrollmentStore$private fun retain: WorkspaceRegistryRetention</ID>
-    <ID>LargeClass:CoordinatorOperationalLimits.kt:CoordinatorOperationalLimits</ID>
     <ID>LargeClass:MacOsPersistentCoordinatorServiceHost.kt:MacOsPersistentCoordinatorServiceHost : PersistentCoordinatorServiceHost</ID>
     <ID>LargeClass:PersistentCoordinatorServiceTest.kt:PersistentCoordinatorServiceTest</ID>
     <ID>LongMethod:ConfigurationAppliedInspection.kt:InstalledConfigurationAppliedInspection$suspend fun read: AppliedConfigurationInspection</ID>

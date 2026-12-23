@@ -13,7 +13,6 @@
     <ID>CyclomaticComplexMethod:HostSocketClient.kt:HostDocuments$fun response: HostExchange</ID>
     <ID>CyclomaticComplexMethod:HostSocketClient.kt:HostSocketClient$override fun query: HostExchange</ID>
     <ID>CyclomaticComplexMethod:HostSocketTest.kt:HostSocketTest$@Test fun `native framed client accepts the exact host and rejects oversized and invalid UTF8 responses`</ID>
-    <ID>InvalidPackageDeclaration:CliOperationalLimits.kt:package io.github.amichne.kast.cli</ID>
     <ID>InvalidPackageDeclaration:ConfigurationInspection.kt:package io.github.amichne.kast.cli</ID>
     <ID>InvalidPackageDeclaration:InstalledConfigurationSchema.kt:package io.github.amichne.kast.cli</ID>
     <ID>InvalidPackageDeclaration:InstalledServerProjectionDocuments.kt:package io.github.amichne.kast.cli</ID>

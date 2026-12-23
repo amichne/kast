@@ -3,7 +3,6 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>LongParameterList:CanonicalOperationDefinitions.kt:CanonicalOperationDefinitions$private fun &lt; Request : OperationRequest, Result : OperationResult, Qualification : OperationQualification, Rejection : OperationRejection, Capability : CapabilityMarker, > definition: OperationDefinition&lt;Request, Result, Capability, Qualification, Rejection></ID>
-    <ID>MagicNumber:OperationExecutionBudget.kt:OperationExecutionBudget.GRAPH_BUILD$240_000</ID>
     <ID>MagicNumber:OperationExecutionBudget.kt:OperationExecutionBudget.SEMANTIC_READ$60_000</ID>
     <ID>MaxLineLength:PublicToolIdentity.kt:PublicToolIdentity$enum</ID>
     <ID>MultilineLambdaItParameter:HostedOperationProjection.kt:HostedOperationProjection${ add( HostedBindingCompletenessFailure.NonPublicBinding( it, exposureByOperation.getValue(it), ) ) }</ID>

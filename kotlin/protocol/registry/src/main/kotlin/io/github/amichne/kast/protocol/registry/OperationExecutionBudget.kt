@@ -10,13 +10,10 @@ enum class OperationExecutionBudget(operationMillis: Long) {
     SEMANTIC_READ(60_000);
 
     val operation: ElapsedTimeLimitMillis = limit(operationMillis)
-    val invocation: ElapsedTimeLimitMillis
-        get() = limit(WORKSPACE_READINESS.value + operation.value)
 
     companion object {
         val LOCAL_QUALIFICATION: ElapsedTimeLimitMillis = limit(10_000)
         val WORKSPACE_READINESS: ElapsedTimeLimitMillis = WorkspacePreparationBudget.limit
-        val PROVIDER_QUALIFICATION: ElapsedTimeLimitMillis = limit(2 * LOCAL_QUALIFICATION.value)
 
         /** Every public operation has one exhaustive process budget authority. */
         fun forOperation(operation: CanonicalOperation): OperationExecutionBudget =
