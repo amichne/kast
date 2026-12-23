@@ -10,10 +10,12 @@ import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.contract.DiagnosticCheckFailure
 import io.github.amichne.kast.protocol.contract.DiagnosticCheckQualification
 import io.github.amichne.kast.protocol.contract.DiagnosticCheckRejection
+import io.github.amichne.kast.protocol.contract.DiagnosticCheckRequest
 import io.github.amichne.kast.protocol.contract.DiagnosticCheckResult
 import io.github.amichne.kast.protocol.contract.ProtocolCount
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.reason
+import io.github.amichne.kast.workspace.contract.CanonicalSourceRoot
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
 
 typealias DiagnosticPublishedPage =
@@ -42,21 +44,26 @@ internal sealed interface DiagnosticCheckpointAdmission {
     data class Rejected(val reason: DiagnosticCheckRejection) : DiagnosticCheckpointAdmission
 }
 
-/** The admitted scope proof remains owned by the request identity; equality compares its canonical facts. */
+/**
+ * The admitted scope proof remains owned by the request identity; equality compares its canonical facts. Source that
+ * appears in an unimported root moves no lease, so the roots are part of the identity: a page that was complete without
+ * them never answers for them.
+ */
 internal class DiagnosticReplayKey(
     val query: DiagnosticScopeQuery,
     val limit: ProtocolCount,
     val grant: RequestedExecutionBudget,
+    val unimportedRoots: List<CanonicalSourceRoot>,
 ) {
     override fun equals(other: Any?): Boolean =
         other is DiagnosticReplayKey &&
             query.path == other.query.path &&
             query.lease == other.query.lease &&
             limit == other.limit &&
-            grant == other.grant
+            grant == other.grant &&
+            unimportedRoots == other.unimportedRoots
 
-    override fun hashCode(): Int =
-        (((query.path.hashCode() * 31 + query.lease.hashCode()) * 31 + limit.hashCode()) * 31 + grant.hashCode())
+    override fun hashCode(): Int = listOf(query.path, query.lease, limit, grant, unimportedRoots).hashCode()
 }
 
 fun DiagnosticPublishedPage.publicationPage(): DiagnosticPublishedPage =
@@ -177,3 +184,16 @@ internal fun DiagnosticPublicationFailure.rejection(): DiagnosticCheckRejection 
         DiagnosticPublicationFailure.INVALID_FITTED_PAGE -> DiagnosticCheckRejection.PUBLICATION_INVALID_FITTED_PAGE
         DiagnosticPublicationFailure.CAPACITY_EXCEEDED -> DiagnosticCheckRejection.CONTINUATION_CAPACITY_EXCEEDED
     }
+
+internal fun DiagnosticCheckpointStore.admitRequest(
+    query: DiagnosticScopeQuery,
+    request: DiagnosticCheckRequest,
+    unimportedRoots: List<CanonicalSourceRoot>,
+) =
+    admit(
+        query,
+        request.continuation,
+        request.limit,
+        request.executionBudget?.requested() ?: RequestedExecutionBudget(),
+        unimportedRoots,
+    )

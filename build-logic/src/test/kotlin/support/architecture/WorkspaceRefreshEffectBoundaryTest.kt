@@ -19,7 +19,7 @@ class WorkspaceRefreshEffectBoundaryTest {
         "(Ljava/lang/Iterable;ZZLjava/lang/Runnable;)V")
 
     private val loadChildren = JvmMember.of("io/github/amichne/kast/runtime/hosted/workspace/WorkspaceRefreshCoveredChildrenKt", "loadCoveredChildren",
-        "(Lio/github/amichne/kast/runtime/hosted/workspace/RefreshSessionRoots;)V")
+        "(Lio/github/amichne/kast/runtime/hosted/workspace/RefreshSessionRoots;)Lio/github/amichne/kast/runtime/hosted/workspace/CoveredChildrenLoad;")
     private val children = JvmMember.of("com/intellij/openapi/vfs/VirtualFile", "getChildren", "()[Lcom/intellij/openapi/vfs/VirtualFile;")
     private val visitChildren = JvmMember.of("com/intellij/openapi/vfs/VfsUtilCore", "visitChildrenRecursively",
         "(Lcom/intellij/openapi/vfs/VirtualFile;Lcom/intellij/openapi/vfs/VirtualFileVisitor;)Lcom/intellij/openapi/vfs/VirtualFileVisitor\$Result;")
