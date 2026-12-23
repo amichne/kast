@@ -68,13 +68,16 @@ Depends on gate 1. The CI upgrade part starts from the baseline in
 
 On a clean macOS ARM64 host and a clean Linux x86-64 host:
 
-- [ ] Install `0.55.2`: `install.sh --version 0.55.2`. Run one query in a fixture workspace.
+- [ ] Install `0.55.2` as its users did, with the script of that release:
+      `https://raw.githubusercontent.com/amichne/kast/v0.55.2/install.sh`. Run one query in a fixture workspace.
 - [ ] Upgrade with the installed command: `kast upgrade --commit <40-hex candidate build revision>`.
-      If `0.55.2` refuses that selector, run `install.sh --commit <revision>` and record that the in-product upgrade was not proved.
+      If `0.55.2` refuses that selector, run `kast install --commit <revision>` from Homebrew on the Mac, or `install.sh --commit <revision>` on Linux, and record that the in-product upgrade was not proved.
       The stable channel cannot select the candidate before promotion.
 - [ ] The upgrade keeps the user configuration that 1.0.0 still reads. A removed setting gets the migration note from
       [#1795](https://github.com/amichne/kast/issues/1795).
 - [ ] `kast describe --json`, one query and `kast agent install` pass on the upgraded product.
+- [ ] On the Mac, `brew install amichne/tap/kast`, then `"$(brew --prefix)/bin/kast" upgrade --commit <revision>`.
+      The saved settings stay, `~/.local/bin/kast` is gone, and one query passes with the Homebrew `kast`.
 - [ ] Record each host, its result and the candidate build.
 
 ### 4. Release notes
@@ -90,7 +93,9 @@ Depends on gates 1 to 3. See [#1795](https://github.com/amichne/kast/issues/1795
 Depends on gates 1 to 4.
 
 - [ ] Dispatch `release.yml` from `main` with the candidate `source_tag`, `record_sha256` and `public_version` `1.0.0`.
-- [ ] `install.sh` with no selector installs `1.0.0`. `install.sh --version 1.0.0` installs the same build record.
+- [ ] On Linux, `install.sh` with no selector installs `1.0.0`. `install.sh --version 1.0.0` installs the same build record.
+- [ ] If `control-go/` changed after the last bootstrap release, publish a new one and pin it. See [Bootstrap release](development.md#bootstrap-release).
+- [ ] The formula in `amichne/homebrew-tap` has the version `1.0.0`. On a Mac, `brew install amichne/tap/kast`, then `kast install`, installs `1.0.0`.
 - [ ] The marketplace job published `v1.0.0`.
 
 ## Edges that stay on `main`
@@ -100,16 +105,16 @@ These two URLs name `main`, not a version. The decision is to keep them on `main
 ### Installer URL
 
 `https://raw.githubusercontent.com/amichne/kast/main/install.sh` appears in `README.md`, the public docs and the
-compiled Go command (`control-go/internal/reset/reset.go`).
+compiled Go command for Linux (`control-go/internal/reset/command_other.go`). On a Mac, the formula takes its place.
 
-- The script holds no product identity. It pins the bootstrap executable by URL and SHA-256.
+- The script holds no product identity. It supports Linux only and names Homebrew on a Mac. It pins the bootstrap executable by URL and SHA-256.
   It selects the product with `--channel stable` (the default), `--channel preview`, `--version X.Y.Z` or `--commit SHA`.
   The installed command does each later lifecycle step.
 - Promotion does not build again, so a build cannot know its public version. A version in the compiled URL is not possible.
 - A reader who wants a fixed script can use the tag of the release, for example
   `https://raw.githubusercontent.com/amichne/kast/v1.0.0/install.sh`, because the stable release tags its build revision.
 
-Obligation for 1.x: the `install.sh` on `main` must install each published 1.x version with `--version`.
+Obligation for 1.x: the `install.sh` on `main` must install each published 1.x version with `--version`. So must `kast install --version` from the formula.
 The [packaging guide](../packaging/AGENTS.md) repeats this obligation.
 
 ### Declared-effect schema `$id`

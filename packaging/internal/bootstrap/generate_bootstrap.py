@@ -14,7 +14,7 @@ sys.path.extend(
     + [str(Path(__file__).resolve().parents[2])]
 )
 
-from bootstrap_release import BOOTSTRAP_PINS
+from bootstrap_release import BOOTSTRAP_PIN
 
 HERE = Path(__file__).resolve().parent
 INTERNAL = HERE.parent
@@ -69,14 +69,11 @@ def stage_recipe(destination: Path) -> None:
 
 
 def render() -> bytes:
-    """The public installer names only the pinned Go bootstrap of each platform."""
+    """The public installer names only the pinned Go bootstrap."""
     text = (HERE / "bootstrap.sh.in").read_text()
-    mac_bootstrap, linux_bootstrap = BOOTSTRAP_PINS
     for name, value in (
-        ("MAC_BOOTSTRAP_URL", mac_bootstrap.url),
-        ("MAC_BOOTSTRAP_SHA", mac_bootstrap.sha256),
-        ("LINUX_BOOTSTRAP_URL", linux_bootstrap.url),
-        ("LINUX_BOOTSTRAP_SHA", linux_bootstrap.sha256),
+        ("BOOTSTRAP_URL", BOOTSTRAP_PIN.url),
+        ("BOOTSTRAP_SHA", BOOTSTRAP_PIN.sha256),
     ):
         text = text.replace("@" + name + "@", value)
     if re.search(r"@[A-Z_]+@", text):

@@ -45,7 +45,7 @@ Owns installer adapters, isolated runtime archives, offline lifecycle helpers, c
 ## Key Files
 
 - [generate_bootstrap.py](internal/bootstrap/generate_bootstrap.py) - the root `install.sh` and the source paths of the composition recipe members.
-- [bootstrap_release.py](internal/bootstrap/bootstrap_release.py) - pinned digests of the published Go bootstrap. `install.sh` verifies it and passes every installation to its `kast install`.
+- [bootstrap_release.py](internal/bootstrap/bootstrap_release.py) - pinned digest of the published Linux Go bootstrap. `install.sh` verifies it and passes every installation to its `kast install`.
 - [homebrew_formula.py](internal/bootstrap/homebrew_formula.py) - the formula for `amichne/homebrew-tap`, from built bootstrap files.
 - [homebrew_check.py](internal/verification/homebrew_check.py) - the formula and the published product on a Mac, in a disposable home.
 - [local_product_install.py](internal/product/local_product_install.py) - contributor assembly, qualification, and canonical product activation.
@@ -68,7 +68,7 @@ Owns installer adapters, isolated runtime archives, offline lifecycle helpers, c
 
 ## Entry Points
 
-- Public installation starts at the root `install.sh`. Its public URL names `main`. For 1.x, `install.sh` on `main` must install each published 1.x version with `--version`. See the [release checklist](../docs/release-checklist.md#installer-url).
+- Public installation on a Mac starts at the formula in `amichne/homebrew-tap`. On Linux, it starts at the root `install.sh`. Its public URL names `main`. For 1.x, `install.sh` on `main` must install each published 1.x version with `--version`. See the [release checklist](../docs/release-checklist.md#installer-url).
 - The Go Control installs, upgrades, repairs and removes a product. See [its guide](../control-go/AGENTS.md). No product ships a Python installer.
 - For offline packaging tests, run `mise run suite` from the repository root.
 - For managed and composition cases, run `mise run packaging`.

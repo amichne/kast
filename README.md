@@ -45,13 +45,20 @@ Kast supplies its runtime. You do not need desktop IDEA, Python, or uv.
 Java support is narrower than Kotlin support. Kast finds uses of Java declarations, including Kotlin property reads of Java getters.
 It cannot select a Java field yet, it does not list the calls inside a Java method, and it checks diagnostics and makes edits in Kotlin files only.
 
-1. Install Kast:
+1. Install Kast. On a Mac, use [Homebrew](https://brew.sh):
+
+   ```shell
+   brew install amichne/tap/kast
+   kast install
+   ```
+
+   On Linux, including CI, run the installer:
 
    ```shell
    /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/amichne/kast/main/install.sh)"
    ```
 
-   If your shell cannot find `kast`, add the directory that the installer prints to your `PATH`, then open a new terminal.
+   If your shell on Linux cannot find `kast`, add `~/.local/bin` to your `PATH`, then open a new terminal.
 
 2. Connect your agent. The plugin for Claude Code, Codex, GitHub Copilot, and Pi holds the Kast skill and a session hook:
 
@@ -89,7 +96,7 @@ Report security issues through [private vulnerability reporting](https://github.
 
 ## Repository entrypoints
 
-Use `install.sh` for installation and [the public documentation](docs/public/index.mdx) for product guidance.
+Use Homebrew on a Mac or `install.sh` on Linux for installation, and [the public documentation](docs/public/index.mdx) for product guidance.
 Contributors can discover public files with `bin/kast-repo list` and read them with `bin/kast-repo read <path>`.
 Explicit `--internal` expansion includes private implementation.
 The [engineering guide](AGENTS.md) routes source work and explains its evidence limits.

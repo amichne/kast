@@ -798,7 +798,7 @@ Control and Host have no separate release.
 
 ### Bootstrap release
 
-The bootstrap is the Go frontend that `install.sh` downloads and verifies by digest for a preview dry run.
+The bootstrap is the Go frontend that installs a product. `install.sh` downloads the Linux executable and verifies it by digest. The Homebrew formula delivers the macOS one.
 Its release is separate from every product release and from the preview channel.
 Build the two executables from the module's bytes and its `toolchain` line:
 
@@ -828,18 +828,19 @@ The workflow runs the gate, builds the files, and creates the pre-release `boots
 The tag names the Git tree of `control-go/`, so a repeated run with the same files changes nothing.
 Other files, an incomplete draft, or a tag without a release stop the run.
 A bootstrap never becomes the latest release, because the stable channel reads that pointer.
-Pin the published digests in a separate pull request, after a local build produces the same digests.
+Pin the published Linux digest in a separate pull request, after a local build produces the same digest.
 Edit `packaging/internal/bootstrap/bootstrap_release.py`, then regenerate `install.sh`:
 
 ```shell
 mise run bootstrap-generate
 ```
 
-The Homebrew formula in [`amichne/homebrew-tap`](https://github.com/amichne/homebrew-tap) delivers the macOS executable of the same release.
+The formula is in [`amichne/homebrew-tap`](https://github.com/amichne/homebrew-tap).
 The workflow keeps that formula as the artifact `kast-homebrew-formula`. Open a pull request there with it as `Formula/kast.rb`.
 `brew upgrade` needs a higher version for each new formula. Use the version of the stable Kast release that it ships with, or `X.Y.Z-rc.N` before that release.
 On an Apple silicon Mac, `mise run homebrew:check --directory build/bootstrap` installs those files with Homebrew.
 It then installs, upgrades and removes the published product in a disposable home. The **Homebrew installation** workflow runs the same check.
+After the formula is in the tap, dispatch that workflow. It installs `amichne/tap/kast` and moves a script installation to Homebrew.
 
 A new build record version needs a new bootstrap release and pin, because a bootstrap reads one version.
 
