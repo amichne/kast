@@ -7,6 +7,7 @@ import io.github.amichne.kast.relation.contract.RelationLimitation
 import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.relation.contract.RelationOperations
 import io.github.amichne.kast.relation.contract.RelationReadPosition
+import io.github.amichne.kast.relation.contract.RelationReadResult
 import io.github.amichne.kast.traversal.contract.TraversalDepthLimit
 import io.github.amichne.kast.traversal.contract.TraversalLimitation
 import io.github.amichne.kast.traversal.contract.TraversalPendingState
@@ -14,6 +15,14 @@ import io.github.amichne.kast.traversal.contract.TraversalPlan
 import io.github.amichne.kast.traversal.contract.TraversalQualification
 import io.github.amichne.kast.traversal.contract.TraversalResult
 import io.github.amichne.kast.traversal.contract.TraversalStrategy
+import io.github.amichne.kast.workspace.contract.ImportedWorkspaceModelState
+import io.github.amichne.kast.workspace.contract.UnimportedSourceRoots
+import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModel
+import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModelCompilation
+import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootBoundary
+import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootKind
+import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
+import java.nio.file.Path
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.coroutines.startCoroutine
@@ -85,6 +94,41 @@ class TraversalServiceTest {
     }
 
     @Test
+    fun `a hop over an unimported source root rejects the walk with every named root`() {
+        val model =
+            (WorkspaceSearchScopeModel.compile(
+                    a.lease.workspaceRoot,
+                    ImportedWorkspaceModelState.COMPLETE,
+                    listOf(
+                        WorkspaceSourceRootBoundary(
+                            ideaModuleName = "core.main",
+                            linkedBuildRoot = Path.of(a.lease.workspaceRoot.value),
+                            gradleProjectPath = ":core",
+                            sourceSetName = "main",
+                            sourceRoot = Path.of(a.lease.workspaceRoot.value, "core/src/main/java"),
+                            sourceKind = WorkspaceSourceRootKind.PRODUCTION,
+                            provenance = WorkspaceSourceRootProvenance.AUTHORED,
+                        )
+                    ),
+                ) as WorkspaceSearchScopeModelCompilation.Compiled)
+                .model
+        val roots = UnimportedSourceRoots.of(model, model.sourceRoots.single(), emptyList())
+        val operations =
+            traversalOperations(
+                { request ->
+                    if (request.subject.fingerprint.value == a.fingerprint.value)
+                        fixture.completeRelationResult(request, listOf(fixture.endpoint(request.subject, b)))
+                    else RelationReadResult.SourceRootsNotImported(roots)
+                },
+                TraversalNanoClock { 0L },
+            )
+
+        val result = runSuspend { operations.run(fixture.plan(a, oneHop = fixture.relationBudget())) }
+
+        assertEquals(TraversalResult.SourceRootsNotImported(roots), result)
+    }
+
+    @Test
     fun `resumes use fresh clocks and publish cumulative committed progress`() {
         var nanos = 0L
         val relations = RelationOperations { request ->
@@ -106,6 +150,7 @@ class TraversalServiceTest {
                     is TraversalResult.Complete -> result.page
                     is TraversalResult.Qualified -> result.page
                     is TraversalResult.Rejected -> error("unexpected rejection: ${result.reason}")
+                    is TraversalResult.SourceRootsNotImported -> error("unexpected unimported roots: ${result.roots}")
                 }
             assertEquals(sequence, page.progress.checkpointSequence)
             assertEquals(sequence, page.progress.totalReads)

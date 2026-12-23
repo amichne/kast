@@ -2869,6 +2869,25 @@ class RelationVerbTest(KastRecipeCase):
                          "- error UNRESOLVED_REFERENCE at src/A.kt, UTF-16 offset 4: Unresolved x\n"
                          "Kotlin files analyzed: 1 of 1. Java files are not checked.\n", result.stdout)
 
+    def test_check_names_each_source_root_created_after_the_import_and_its_recovery(self) -> None:
+        projected = {"completeness": {"state": "PARTIAL", "gaps": ["NOT_EXHAUSTIVE", "PARTIAL_REPLY"]},
+                     "diagnostics": [],
+                     "coverage": {"requested_path": "core", "files_discovered": 1, "files_analyzed": 1,
+                                  "files_skipped": 0, "exhaustive": False},
+                     "qualification": {"known_diagnostic_count": 0, "limitations": [
+                         {"file": "core/src/test/kotlin", "reason": "OUTSIDE_SOURCE_CONTENT"}]},
+                     "live": {"root": "/repo"}}
+        plan = [{"prefix": ["diagnostic", "check", "--path", "core", "--jq"], "stdout": json.dumps(projected),
+                 "status": 10}]
+        result, _ = self.run_recipe(plan, "check", "core", text=True)
+        self.assertEqual(10, result.returncode, result.stderr)
+        self.assertEqual("Diagnostics: not complete: not exhaustive, partial reply, 0 findings.\n"
+                         "Kotlin files analyzed: 1 of 1. Java files are not checked.\n"
+                         "Not checked: core/src/test/kotlin (OUTSIDE_SOURCE_CONTENT).\n"
+                         "The imported workspace does not contain that source. Run kast stop --workspace /repo, then "
+                         "check again. The next Host start imports the workspace again.\n"
+                         "An answer that is not complete does not show that the path is clean.\n", result.stdout)
+
     def test_check_places_each_finding_on_its_line_from_any_directory(self) -> None:
         root = self.directory / "checkout"
         (root / "src").mkdir(parents=True)

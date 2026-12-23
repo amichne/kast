@@ -20,12 +20,25 @@ import io.github.amichne.kast.relation.contract.ValueSourceExcerpt
 import io.github.amichne.kast.relation.contract.ValueSourcePosition
 import io.github.amichne.kast.relation.contract.ValueTransferKind
 import io.github.amichne.kast.symbol.contract.ExactDeclarationTextRange
+import io.github.amichne.kast.symbol.contract.SourceRootCoverage
+import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
+import io.github.amichne.kast.workspace.contract.ImportedWorkspaceModelState
+import io.github.amichne.kast.workspace.contract.UnimportedSourceRoots
+import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModel
+import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModelCompilation
+import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootBoundary
+import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootKind
+import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
+import java.nio.file.Path
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Test
 
-/** The Host places each site of a finished investigation once, under the authority that read it. */
+/**
+ * The Host covers each expansion domain before it reads one, and places each site of a finished investigation once,
+ * under the authority that read it.
+ */
 class QueryImpactPlacementTest {
     @Test
     fun `a finished investigation keeps the Host position of each site its paths name`() = runTest {
@@ -42,6 +55,8 @@ class QueryImpactPlacementTest {
         val requests = mutableListOf<ValueSitePlacementRequest>()
         val port =
             object : ValueFlowCompilerPort {
+                override suspend fun cover(request: ValueFlowRequest) = script.port.cover(request)
+
                 override suspend fun read(request: ValueFlowRequest) = script.port.read(request)
 
                 override suspend fun place(request: ValueSitePlacementRequest): ValueSitePlacementRead {
@@ -66,6 +81,8 @@ class QueryImpactPlacementTest {
         val placing = f.script(listOf(ImpactReadExpectation(a)))
         val port =
             object : ValueFlowCompilerPort {
+                override suspend fun cover(request: ValueFlowRequest) = placing.port.cover(request)
+
                 override suspend fun read(request: ValueFlowRequest) = placing.port.read(request)
 
                 override suspend fun place(request: ValueSitePlacementRequest) = placed(request)
@@ -83,6 +100,8 @@ class QueryImpactPlacementTest {
         val script = f.script(listOf(ImpactReadExpectation(a, work = 3)))
         val port =
             object : ValueFlowCompilerPort {
+                override suspend fun cover(request: ValueFlowRequest) = script.port.cover(request)
+
                 override suspend fun read(request: ValueFlowRequest) = script.port.read(request)
 
                 override suspend fun place(request: ValueSitePlacementRequest): ValueSitePlacementRead =
@@ -114,6 +133,45 @@ class QueryImpactPlacementTest {
             ),
             rows.placements.placement(a),
         )
+    }
+
+    @Test
+    fun `an unimported root in the expansion domain rejects before any value flow is read`() = runTest {
+        val f = QueryImpactExecutionFixture()
+        val roots = unimportedRoot()
+        val port =
+            object : ValueFlowCompilerPort {
+                override suspend fun cover(request: ValueFlowRequest) = SourceRootCoverage.NotImported(roots)
+
+                override suspend fun read(request: ValueFlowRequest) = error("An uncovered domain must not be read")
+
+                override suspend fun place(request: ValueSitePlacementRequest) =
+                    error("An uncovered domain has no site to place")
+            }
+
+        assertEquals(QueryExecutionResult.SourceRootsNotImported(roots), f.service(port).run(f.request()))
+    }
+
+    private fun unimportedRoot(): UnimportedSourceRoots {
+        val workspace = Path.of("/workspace")
+        val model =
+            (WorkspaceSearchScopeModel.compile(
+                    CanonicalWorkspaceRoot.fromCanonicalPath(workspace).refined(),
+                    ImportedWorkspaceModelState.COMPLETE,
+                    listOf(
+                        WorkspaceSourceRootBoundary(
+                            ideaModuleName = "core.main",
+                            linkedBuildRoot = workspace,
+                            gradleProjectPath = ":core",
+                            sourceSetName = "main",
+                            sourceRoot = workspace.resolve("core/src/main/java"),
+                            sourceKind = WorkspaceSourceRootKind.PRODUCTION,
+                            provenance = WorkspaceSourceRootProvenance.AUTHORED,
+                        )
+                    ),
+                ) as WorkspaceSearchScopeModelCompilation.Compiled)
+                .model
+        return UnimportedSourceRoots.of(model, model.sourceRoots.single(), emptyList())
     }
 
     private fun valuePaths(result: QueryExecutionResult): QueryRows.ValuePaths =

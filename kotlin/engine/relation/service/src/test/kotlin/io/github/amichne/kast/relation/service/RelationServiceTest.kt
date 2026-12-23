@@ -30,17 +30,21 @@ import io.github.amichne.kast.relation.contract.RelationReadRejection
 import io.github.amichne.kast.relation.contract.RelationReadResult
 import io.github.amichne.kast.relation.contract.RelationRequest
 import io.github.amichne.kast.relation.contract.RelationResultCount
+import io.github.amichne.kast.relation.contract.RelationSearchBoundary
 import io.github.amichne.kast.relation.contract.RelationWorkCount
 import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
 import io.github.amichne.kast.symbol.contract.ExactDeclarationTextRange
+import io.github.amichne.kast.symbol.contract.SourceRootCoverage
+import io.github.amichne.kast.symbol.contract.SourceRootCoveragePort
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryBatch
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryBudget
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryByteCount
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryByteLimit
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryCandidate
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryCandidateLocation
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryConstraints
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryElapsedNanoseconds
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryKind
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryMatch
@@ -59,13 +63,20 @@ import io.github.amichne.kast.symbol.contract.SymbolSearchScopeRequest
 import io.github.amichne.kast.symbol.contract.SymbolSelector
 import io.github.amichne.kast.symbol.contract.SymbolSourceKindPolicy
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
+import io.github.amichne.kast.workspace.contract.ImportedWorkspaceModelState
 import io.github.amichne.kast.workspace.contract.PublishedWorkspace
 import io.github.amichne.kast.workspace.contract.ReconciledWorkspace
 import io.github.amichne.kast.workspace.contract.SemanticReadLease
+import io.github.amichne.kast.workspace.contract.UnimportedSourceRoots
 import io.github.amichne.kast.workspace.contract.WorkspaceCandidate
 import io.github.amichne.kast.workspace.contract.WorkspaceEvidenceKind
 import io.github.amichne.kast.workspace.contract.WorkspaceInspectionOperations
 import io.github.amichne.kast.workspace.contract.WorkspaceRuntimeState
+import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModel
+import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModelCompilation
+import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootBoundary
+import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootKind
+import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
 import io.github.amichne.kast.workspace.contract.WorkspaceStateIdentity
 import java.nio.file.Path
 import kotlin.coroutines.Continuation
@@ -87,6 +98,7 @@ class RelationServiceTest {
             RelationService(
                 WorkspaceInspectionOperations { WorkspaceRuntimeState.Ready(workspace) },
                 compiler,
+                imported,
                 trace,
             )
 
@@ -119,6 +131,7 @@ class RelationServiceTest {
             RelationService(
                 WorkspaceInspectionOperations { WorkspaceRuntimeState.Ready(workspace) },
                 compiler,
+                imported,
                 trace,
             )
 
@@ -136,6 +149,7 @@ class RelationServiceTest {
                 RelationService(
                         WorkspaceInspectionOperations { WorkspaceRuntimeState.Reconciling },
                         compiler,
+                        imported,
                         trace,
                     )
                     .read(request(workspace.readLease))
@@ -153,6 +167,57 @@ class RelationServiceTest {
     }
 
     @Test
+    fun `an unimported root in the search scope rejects each meaning before compiler work`() {
+        val workspace = published(19L)
+        val roots = unimportedRoots("core/src/main/java", "core/src/test/kotlin")
+        val destination =
+            SymbolSearchScope.Workspace(
+                SymbolSourceKindPolicy.TEST_ONLY,
+                SymbolGeneratedSourcePolicy.EXCLUDE,
+                SymbolLibraryPolicy.EXCLUDE,
+            )
+        val compiler = RecordingCompiler()
+        val asked = mutableListOf<Pair<SymbolSearchScope, SymbolDiscoveryConstraints>>()
+        val trace = RecordingRelationObservability()
+        val service =
+            RelationService(
+                WorkspaceInspectionOperations { WorkspaceRuntimeState.Ready(workspace) },
+                compiler,
+                { scope, constraints ->
+                    asked += scope to constraints
+                    SourceRootCoverage.NotImported(roots)
+                },
+                trace,
+            )
+
+        for (meaning in everyMeaning) {
+            val request =
+                RelationRequest.start(
+                    selector(workspace.readLease),
+                    meaning,
+                    request(workspace.readLease).budget,
+                    RelationSearchBoundary.Explicit(destination),
+                )
+            assertEquals(
+                RelationReadResult.SourceRootsNotImported(roots),
+                runSuspend { service.read(request) },
+                "$meaning",
+            )
+        }
+
+        assertEquals(emptyList<RelationRequest>(), compiler.requests)
+        // The destination is asked about, never the subject's own wider scope.
+        assertEquals(
+            everyMeaning.map { destination to SymbolDiscoveryConstraints(null, null) },
+            asked,
+        )
+        assertEquals(
+            everyMeaning.map { rejectedObservation(KastSpanFailure.RELATION_QUERY_REJECTED) },
+            trace.observations,
+        )
+    }
+
+    @Test
     fun `compiler rejection remains typed and records query rejection`() {
         val workspace = published(19L)
         val request = request(workspace.readLease)
@@ -161,6 +226,7 @@ class RelationServiceTest {
             RelationService(
                 WorkspaceInspectionOperations { WorkspaceRuntimeState.Ready(workspace) },
                 RecordingCompiler(),
+                imported,
                 trace,
             )
 
@@ -186,6 +252,7 @@ class RelationServiceTest {
             RelationService(
                 WorkspaceInspectionOperations { states.removeFirst() },
                 RecordingCompiler(RelationCompilation.complete(emptyBatch(request))),
+                imported,
             )
 
         assertEquals(
@@ -212,6 +279,7 @@ class RelationServiceTest {
             RelationService(
                 WorkspaceInspectionOperations { WorkspaceRuntimeState.Ready(workspace) },
                 RecordingCompiler(qualified),
+                imported,
                 trace,
             )
 
@@ -240,6 +308,42 @@ class RelationServiceTest {
             ),
             trace.observations,
         )
+    }
+
+    private val everyMeaning =
+        listOf(
+            RelationMeaning.References,
+            RelationMeaning.TypeUses,
+            RelationMeaning.Callers,
+            RelationMeaning.Callees,
+            RelationMeaning.Implementations,
+            RelationMeaning.Inheritors,
+            RelationMeaning.Overrides,
+            RelationMeaning.Supers,
+        )
+
+    private val imported = SourceRootCoveragePort { _, _ -> SourceRootCoverage.Imported }
+
+    private fun unimportedRoots(vararg relative: String): UnimportedSourceRoots {
+        val workspace = Path.of("/workspace")
+        val model =
+            (WorkspaceSearchScopeModel.compile(
+                    CanonicalWorkspaceRoot.fromCanonicalPath(workspace).refined(),
+                    ImportedWorkspaceModelState.COMPLETE,
+                    relative.map {
+                        WorkspaceSourceRootBoundary(
+                            ideaModuleName = "core",
+                            linkedBuildRoot = workspace,
+                            gradleProjectPath = ":core",
+                            sourceSetName = "main",
+                            sourceRoot = workspace.resolve(it),
+                            sourceKind = WorkspaceSourceRootKind.PRODUCTION,
+                            provenance = WorkspaceSourceRootProvenance.AUTHORED,
+                        )
+                    },
+                ) as WorkspaceSearchScopeModelCompilation.Compiled)
+                .model
+        return UnimportedSourceRoots.of(model, model.sourceRoots.first(), model.sourceRoots.drop(1))
     }
 
     private fun pendingReferenceInventory(request: RelationRequest): RelationProviderState =

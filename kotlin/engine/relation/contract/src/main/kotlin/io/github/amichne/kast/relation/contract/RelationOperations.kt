@@ -1,6 +1,7 @@
 package io.github.amichne.kast.relation.contract
 
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.workspace.contract.UnimportedSourceRoots
 
 enum class RelationLimitation {
     RESULT_LIMIT_REACHED,
@@ -288,17 +289,26 @@ enum class RelationReadRejection {
 }
 
 sealed interface RelationReadResult {
+    /** The outcome of one subject's read. */
+    sealed interface OfSubject : RelationReadResult
+
     data class Complete(
         val batch: RelationBatch,
         val coverage: RelationCompleteCoverage,
-    ) : RelationReadResult
+    ) : OfSubject
 
     data class Qualified(
         val batch: RelationBatch,
         val coverage: RelationIncompleteCoverage,
-    ) : RelationReadResult
+    ) : OfSubject
 
-    data class Rejected(val reason: RelationReadRejection) : RelationReadResult
+    data class Rejected(val reason: RelationReadRejection) : OfSubject
+
+    /**
+     * The search scope holds source in roots that the imported Gradle model owns but the IDE has not imported. No index
+     * covers that source, so a read of any subject over the scope could omit a row. No compiler work ran.
+     */
+    data class SourceRootsNotImported(val roots: UnimportedSourceRoots) : RelationReadResult
 }
 
 /** One-hop semantic engine composed by query and traversal. */

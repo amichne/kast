@@ -33,10 +33,12 @@ import io.github.amichne.kast.source.intellij.ProjectBoundIntellijSourceReadPort
 import io.github.amichne.kast.source.service.SourceReadService
 import io.github.amichne.kast.symbol.contract.ExactRevalidationPolicy
 import io.github.amichne.kast.symbol.contract.ExactRevalidationResult
+import io.github.amichne.kast.symbol.contract.SourceRootCoverage
 import io.github.amichne.kast.symbol.contract.SymbolSelector
 import io.github.amichne.kast.symbol.intellij.IntellijExactRevalidationCapture
 import io.github.amichne.kast.symbol.intellij.ProjectBoundExactRevalidationPort
 import io.github.amichne.kast.symbol.intellij.ProjectBoundIntellijSymbolPorts
+import io.github.amichne.kast.symbol.intellij.ProjectBoundSourceRootCoverage
 import io.github.amichne.kast.symbol.service.ExactRevalidationService
 import io.github.amichne.kast.symbol.service.SymbolDiscoveryService
 import io.github.amichne.kast.symbol.service.SymbolExactService
@@ -77,12 +79,15 @@ internal class HostedSemanticServices(
                 context.limits,
             ),
         )
+    private val sourceRoots =
+        ProjectBoundSourceRootCoverage(context.model, context.vacantRoots, context.sourceFiles, context.observation)
     private val symbols by lazy {
         ProjectBoundIntellijSymbolPorts.create(
             project,
             context.authority,
             context.model,
             context.sourceFiles,
+            sourceRoots,
             context.observation,
             context.limits,
             capture,
@@ -103,6 +108,7 @@ internal class HostedSemanticServices(
                 summaries = project.getService(HostedSemanticCallbackFacts::class.java).preparation(project, context),
                 effects = effects,
             ),
+            sourceRoots,
         )
     val references =
         CanonicalQueryReferences(
@@ -131,6 +137,12 @@ internal class HostedSemanticServices(
     private val valueModel = WorkspaceSearchScopeModelCompilation.Compiled(context.model)
     val valueFlow =
         object : ValueFlowCompilerPort {
+            override suspend fun cover(request: ValueFlowRequest): SourceRootCoverage =
+                sourceRoots.cover(
+                    request.boundary.effectiveScope(request.source.enclosing),
+                    request.boundary.effectiveConstraints(request.source.enclosing),
+                )
+
             override suspend fun read(request: ValueFlowRequest) =
                 valueCompiler.read(project, context.authority, request, valueModel)
 
@@ -266,6 +278,7 @@ internal class HostedSemanticServices(
         DiagnosticScanService(
             context.validation,
             diagnosticPorts.enumeration,
+            HostedDiagnosticScopeCoverage(sourceRoots),
             diagnostics,
             clock = HostedReadClock::now,
         )

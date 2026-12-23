@@ -138,6 +138,7 @@ class HostedReadFreshnessTest {
                         as WorkspaceSearchScopeModelCompilation.Compiled)
                     .model,
             sourceFiles = IntellijSemanticSourceFileAdmission { _, _, _ -> error("No source is read") },
+            vacantRoots = emptyList(),
             timeAllowance = allowance,
             freshness = freshness,
         )

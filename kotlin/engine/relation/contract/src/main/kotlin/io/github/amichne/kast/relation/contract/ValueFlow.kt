@@ -1,6 +1,7 @@
 package io.github.amichne.kast.relation.contract
 
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.symbol.contract.SourceRootCoverage
 
 /** The deliberately finite first compiler-supported transfer domain. */
 enum class ValueTransferKind {
@@ -211,10 +212,13 @@ sealed interface ValueFlowRead {
 /**
  * One-hop compiler work; existing query tasks own scheduling, grants, retention and continuations.
  *
- * Both reads are abstract, so no implementation can drop placement by accident. A port that has no Host documents
- * states that with [withoutPlacement].
+ * Each operation is abstract, so no implementation can drop coverage or placement by accident. A port that has no Host
+ * documents states that with [withoutPlacement].
  */
 interface ValueFlowCompilerPort {
+    /** Whether every owned source root in [request]'s expansion domain that holds source was imported. */
+    suspend fun cover(request: ValueFlowRequest): SourceRootCoverage
+
     suspend fun read(request: ValueFlowRequest): ValueFlowRead
 
     /** Reads the line and column of each requested range from the Host document under the same read authority. */
@@ -223,10 +227,12 @@ interface ValueFlowCompilerPort {
     companion object {
         /**
          * A port that reads value flow with [flow] and places no site: each placement is
-         * [ValueSitePlacementFailure.PORT_UNCONFIGURED].
+         * [ValueSitePlacementFailure.PORT_UNCONFIGURED]. It reads detached evidence, so no source root is unimported.
          */
         fun withoutPlacement(flow: suspend (ValueFlowRequest) -> ValueFlowRead): ValueFlowCompilerPort =
             object : ValueFlowCompilerPort {
+                override suspend fun cover(request: ValueFlowRequest): SourceRootCoverage = SourceRootCoverage.Imported
+
                 override suspend fun read(request: ValueFlowRequest): ValueFlowRead = flow(request)
 
                 override suspend fun place(request: ValueSitePlacementRequest): ValueSitePlacementRead =

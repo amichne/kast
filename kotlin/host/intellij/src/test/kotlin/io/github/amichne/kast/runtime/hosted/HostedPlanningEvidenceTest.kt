@@ -36,6 +36,14 @@ import io.github.amichne.kast.traversal.contract.TraversalPage
 import io.github.amichne.kast.traversal.contract.TraversalPlan
 import io.github.amichne.kast.traversal.contract.TraversalRejection
 import io.github.amichne.kast.traversal.contract.TraversalResult
+import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
+import io.github.amichne.kast.workspace.contract.ImportedWorkspaceModelState
+import io.github.amichne.kast.workspace.contract.UnimportedSourceRoots
+import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModel
+import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModelCompilation
+import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootBoundary
+import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootKind
+import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
 import java.nio.file.Path
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -53,6 +61,34 @@ class HostedPlanningEvidenceTest {
         val batch = batch(request)
         val complete = RelationReadResult.Complete(batch, RelationCompilation.complete(batch).coverage)
         assertSame(complete, complete.planningEvidence().proven())
+    }
+
+    @Test
+    fun `evidence over unimported source names each root through the host response`() {
+        val workspace = Path.of("/workspace")
+        val model =
+            (WorkspaceSearchScopeModel.compile(
+                    CanonicalWorkspaceRoot.fromCanonicalPath(workspace).proven(),
+                    ImportedWorkspaceModelState.COMPLETE,
+                    listOf(
+                        WorkspaceSourceRootBoundary(
+                            ideaModuleName = "core.main",
+                            linkedBuildRoot = workspace,
+                            gradleProjectPath = ":core",
+                            sourceSetName = "main",
+                            sourceRoot = workspace.resolve("core/src/main/java"),
+                            sourceKind = WorkspaceSourceRootKind.PRODUCTION,
+                            provenance = WorkspaceSourceRootProvenance.AUTHORED,
+                        )
+                    ),
+                ) as WorkspaceSearchScopeModelCompilation.Compiled)
+                .model
+        val roots = UnimportedSourceRoots.of(model, model.sourceRoots.single(), emptyList())
+        val expected = HostedPlanningEvidenceFailure.SourceRootsNotImported(listOf("core/src/main/java"))
+
+        assertEquals(expected, RelationReadResult.SourceRootsNotImported(roots).planningEvidence().failure())
+        assertEquals(expected, TraversalResult.SourceRootsNotImported(roots).planningEvidence().failure())
+        assertTrue(assertSchema(expected).contains("SOURCE_ROOTS_NOT_IMPORTED"))
     }
 
     @Test

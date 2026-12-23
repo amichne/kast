@@ -21,10 +21,13 @@ class ImportedSourceRootAdmission internal constructor(private val scope: NamedG
 
     /** Every root the imported model owns; a deeper owner keeps its files from a shallower one. */
     val owners: List<ModelOwnedSourceRoot>
-        get() = scope.model.sourceRoots
+        get() = scope.model.sourceRoots + scope.vacantRoots
 
-    /** Owned roots the IDE model does not admit as code roots, whatever their source set or provenance. */
-    val unadmitted: List<ModelOwnedSourceRoot> = scope.unadmittedRoots()
+    /**
+     * Owned roots the IDE model does not admit as code roots, whatever their source set or provenance. Roots of a
+     * source set that had no code folder at import are among them.
+     */
+    val unadmitted: List<ModelOwnedSourceRoot> = scope.unadmittedRoots() + scope.vacantRoots
 
     /** Whether [path] lies under a root the imported or IDE model excludes, as for a semantic read. */
     fun excludes(path: Path): Boolean = scope.excludes(path)

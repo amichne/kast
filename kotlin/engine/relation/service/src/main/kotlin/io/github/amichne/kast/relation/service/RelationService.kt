@@ -17,31 +17,40 @@ import io.github.amichne.kast.relation.contract.RelationOperations
 import io.github.amichne.kast.relation.contract.RelationReadRejection
 import io.github.amichne.kast.relation.contract.RelationReadResult
 import io.github.amichne.kast.relation.contract.RelationRequest
+import io.github.amichne.kast.symbol.contract.SourceRootCoverage
+import io.github.amichne.kast.symbol.contract.SourceRootCoveragePort
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
 import io.github.amichne.kast.workspace.contract.SemanticReadValidation
 import io.github.amichne.kast.workspace.contract.SemanticReadValidationPort
 import io.github.amichne.kast.workspace.contract.WorkspaceInspectionOperations
 import io.github.amichne.kast.workspace.contract.semanticReadValidation
 
-/** Current-authority admission owner for query and traversal one-hop relation reads. */
+/**
+ * Current-authority admission owner for query and traversal one-hop relation reads. [sourceRoots] must cover a
+ * request's search scope before the compiler enumerates it. A subject is one retained declaration, so its own scope
+ * needs none.
+ */
 class RelationService(
     private val authorities: SemanticReadValidationPort,
     private val compiler: RelationCompilerPort,
+    private val sourceRoots: SourceRootCoveragePort,
     private val observability: KastObservability = KastObservability.Disabled,
 ) : RelationOperations {
     constructor(
         workspaces: WorkspaceInspectionOperations,
         compiler: RelationCompilerPort,
+        sourceRoots: SourceRootCoveragePort,
         observability: KastObservability = KastObservability.Disabled,
-    ) : this(workspaces.semanticReadValidation(), compiler, observability)
+    ) : this(workspaces.semanticReadValidation(), compiler, sourceRoots, observability)
 
     /**
      * Proof transition: `(WorkspaceRuntimeState, RelationRequest, RelationCompilation) -> RelationReadResult`.
      *
      * A complete or qualified result establishes that the exact subject remained current before and after compiler work
      * and the detached output retained request ownership, meaning, authority, exact fact coverage, and continuation
-     * binding. [RelationReadRejection] is the closed expected failure. Workspace observation and compiler execution are
-     * the only effects.
+     * binding, and that every owned source root in the search scope that holds source was imported.
+     * [RelationReadRejection] and [RelationReadResult.SourceRootsNotImported] are the closed expected failures.
+     * Workspace observation, source-root coverage and compiler execution are the only effects.
      */
     override suspend fun read(request: RelationRequest): RelationReadResult =
         observability.inSpan(KastSpanName.RELATION_READ) { span ->
@@ -58,6 +67,10 @@ class RelationService(
         ) {
             RelationLeaseAdmission.Admitted -> Unit
             is RelationLeaseAdmission.Rejected -> return RelationReadResult.Rejected(admission.reason)
+        }
+        when (val coverage = sourceRoots.cover(request.searchScope, request.searchConstraints)) {
+            SourceRootCoverage.Imported -> Unit
+            is SourceRootCoverage.NotImported -> return RelationReadResult.SourceRootsNotImported(coverage.roots)
         }
         val compilation = compiler.read(request)
         when (
@@ -119,6 +132,8 @@ private fun RelationReadResult.traceObservation(): KastSpanObservation =
     when (this) {
         is RelationReadResult.Complete -> batch.completeObservation()
         is RelationReadResult.Qualified -> batch.qualifiedObservation()
+        is RelationReadResult.SourceRootsNotImported ->
+            KastSpanObservation(KastSpanCompletion.Rejected(KastSpanFailure.RELATION_QUERY_REJECTED))
         is RelationReadResult.Rejected ->
             KastSpanObservation(
                 KastSpanCompletion.Rejected(
