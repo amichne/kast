@@ -29,6 +29,7 @@ class RemoteAsset:
     digest: str
     size: int
     state: str = "uploaded"
+    id: int = 41
 
 
 @dataclass(frozen=True)
@@ -219,6 +220,14 @@ def upload(asset: publisher.PublicationAsset, *, interrupted: bool = False) -> S
         publisher.ProcessResult(1, b"")
         if interrupted
         else response(RemoteAsset(asset.source.name, f"sha256:{asset.sha256}", asset.bytes), 201),
+    )
+
+
+def asset_listing(*assets: RemoteAsset) -> tuple[Step, ...]:
+    route = "releases/731/assets?per_page=100&page="
+    return (
+        Step("GET", f"{route}1", response(assets)),
+        *((Step("GET", f"{route}2", response(())),) if assets else ()),
     )
 
 
@@ -422,7 +431,9 @@ class CandidateFixture(unittest.TestCase):
             *discovery(partial),
             *inspection(partial),
             tag_target(partial.tag_name),
+            # GitHub stored the asset although its answer was lost.
             upload(prepared.assets[-1], interrupted=True),
+            *asset_listing(*assets),
             *inspection(complete),
             Step("PATCH", "releases/731", response(replace(complete, draft=False))),
             *inspection(replace(complete, draft=False)),
@@ -460,6 +471,42 @@ class CandidateFixture(unittest.TestCase):
         self.assertEqual(before, tuple(publisher.digest(asset.source) for asset in prepared.assets))
         script.consumed()
 
+    def test_interrupted_upload_removes_only_its_partial_asset_before_the_next_attempt(
+        self,
+    ) -> None:
+        prepared = self.prepare()
+        target = prepared.assets[-1]
+        stored = RemoteAsset("other.zip", "sha256:0", 1, id=7)
+        partial = RemoteAsset(target.source.name, "", 0, state="starter", id=8)
+        removed = Step(
+            "DELETE", "releases/assets/8", publisher.ProcessResult(0, b"HTTP/2.0 204\n\n")
+        )
+        refused = replace(removed, result=publisher.ProcessResult(1, b"HTTP/2.0 503\n\n{}"))
+        interrupted = upload(target, interrupted=True)
+        cases = (
+            (
+                (interrupted, *asset_listing(stored, partial), removed, upload(target)),
+                publisher.UploadState.STORED,
+            ),
+            (
+                (interrupted, *asset_listing(stored, partial), refused),
+                publisher.UploadState.INCOMPLETE,
+            ),
+            (
+                (interrupted, *asset_listing(stored, replace(partial, state="unknown"))),
+                publisher.UploadState.INCOMPLETE,
+            ),
+        )
+        endpoint = f"https://uploads.github.com/repos/{REPOSITORY}/releases/731/assets"
+        for steps, expected in cases:
+            with self.subTest(expected=expected, steps=len(steps)):
+                script = Script(*steps)
+                remote = publisher.RemotePublisher(REPOSITORY, prepared.build, script.run)
+                self.assertEqual(
+                    expected, remote.upload(publisher.ReleaseId(731), endpoint, target)
+                )
+                script.consumed()
+
     def test_new_release_stays_draft_when_upload_is_incomplete_and_retry_finishes(self) -> None:
         prepared = self.prepare()
         assets = tuple(
@@ -477,7 +524,14 @@ class CandidateFixture(unittest.TestCase):
             *inspection(empty),
             tag_target(empty.tag_name),
             upload(prepared.assets[0]),
-            upload(prepared.assets[1], interrupted=True),
+            *(
+                step
+                for _ in range(publisher.UPLOAD_ATTEMPTS)
+                for step in (
+                    upload(prepared.assets[1], interrupted=True),
+                    *asset_listing(*assets[:1]),
+                )
+            ),
             *inspection(partial),
             *discovery(partial),
             *inspection(partial),
@@ -504,7 +558,7 @@ class CandidateFixture(unittest.TestCase):
         self.assertEqual(1, sum(args[5].endswith("/releases") for args, _ in writes))
         self.assertEqual(
             [str(asset.source) for asset in prepared.assets[1:]],
-            [args[-1] for args, _ in writes[3:-1]],
+            [args[-1] for args, _ in writes[2 + publisher.UPLOAD_ATTEMPTS : -1]],
         )
         creation = writes[0][1]
         self.assertEqual(
