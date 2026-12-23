@@ -260,7 +260,7 @@ class NativeNestedImportOccurrenceTest : HeavyPlatformTestCase() {
                 sourceKinds = SymbolSourceKindPolicy.PRODUCTION_AND_TEST,
                 generatedSources = SymbolGeneratedSourcePolicy.EXCLUDE,
             )
-        val projection = IntellijK2RelationProjection(project, root).project(target)
+        val projection = defaultLimitProjection(project, root).project(target)
         assertTrue(
             "subject identity comes from K2: $projection",
             projection is IntellijRelationDeclarationProjection.Projected,

@@ -23,6 +23,7 @@ import io.github.amichne.kast.change.verify.VerifiedLiveAddDeclarationReceipt
 import io.github.amichne.kast.change.verify.VerifiedLiveReplaceBodyReceipt
 import io.github.amichne.kast.change.verify.confirm
 import io.github.amichne.kast.kernel.OperationOutcome
+import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.contract.ChangeApplyRecoveryReason
@@ -34,6 +35,7 @@ import io.github.amichne.kast.query.protocol.CanonicalSelectorEncoding
 import io.github.amichne.kast.query.protocol.ExactSelectorIssuance
 import io.github.amichne.kast.query.protocol.QueryReferenceTransport
 import io.github.amichne.kast.workspace.intellij.read.hosted.HostedQueryService
+import io.github.amichne.kast.workspace.intellij.read.hosted.HostedReadDeadline
 import io.github.amichne.kast.workspace.intellij.read.hosted.HostedSemanticReadContext
 import io.github.amichne.kast.workspace.intellij.read.hosted.HostedSemanticReadResult
 
@@ -45,6 +47,7 @@ internal suspend fun completeHostedApplication(
     resources: HostedChangeResources,
     write: LiveAppliedSourceWrite,
     durability: LiveAppliedDurabilityState,
+    limits: ReadLimits,
 ): HostedApplyOutcome {
     val plan = write.authority.plan
     val applied =
@@ -63,6 +66,7 @@ internal suspend fun completeHostedApplication(
                 write,
                 applied,
                 plan,
+                limits,
             )
         is LiveReplaceBodyChangePlan ->
             completeHostedReplaceBodyApplication(
@@ -72,6 +76,7 @@ internal suspend fun completeHostedApplication(
                 write,
                 applied,
                 plan,
+                limits,
             )
     }
 }
@@ -85,6 +90,7 @@ private suspend fun completeHostedAddDeclarationApplication(
     write: LiveAppliedSourceWrite,
     applied: io.github.amichne.kast.change.recovery.AppliedAddDeclarationRecovery,
     plan: LiveAddDeclarationChangePlan,
+    limits: ReadLimits,
 ): HostedApplyOutcome {
     val verification =
         when (
@@ -118,6 +124,7 @@ private suspend fun completeHostedAddDeclarationApplication(
                                 awaitHostedSmartMode(project)
                             }
                         },
+                        deadline = HostedReadDeadline(limits, HostedReadClock::now),
                     )
                 }
         ) {
@@ -165,6 +172,7 @@ private suspend fun completeHostedReplaceBodyApplication(
     write: LiveAppliedSourceWrite,
     applied: io.github.amichne.kast.change.recovery.AppliedAddDeclarationRecovery,
     plan: LiveReplaceBodyChangePlan,
+    limits: ReadLimits,
 ): HostedApplyOutcome {
     val logger = Logger.getInstance(HostedChangeCoordinator::class.java)
     val verification =
@@ -182,6 +190,7 @@ private suspend fun completeHostedReplaceBodyApplication(
                                 awaitHostedSmartMode(project)
                             }
                         },
+                        deadline = HostedReadDeadline(limits, HostedReadClock::now),
                     )
                 }
         ) {

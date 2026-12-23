@@ -28,7 +28,7 @@ internal class IntellijK2RelationSearch(
     private val callbackEvidence: CallbackEvidenceAccess,
     private val cancellationCheck: () -> Unit = ProgressManager::checkCanceled,
     private val observation: IntellijReadObservation = IntellijReadObservation.None,
-    private val limits: ReadLimits = ReadLimits.Default,
+    private val limits: ReadLimits,
     private val summaries: io.github.amichne.kast.relation.contract.CallbackSummaryCachePort =
         io.github.amichne.kast.relation.contract.CallbackSummaryCachePort.Disabled,
     private val inventories: IntellijReferenceInventoryReuse = IntellijReferenceInventoryReuse.Disabled,

@@ -28,6 +28,9 @@ Run `kast stop --workspace .` first. The next query starts a Host with the new l
 `kast config explain KEY --workspace .` shows the value that the next Host launch uses.
 `kast config set` does not edit these limits. `kast config show` omits each one that has its default.
 
+The Host applies the limits to reads, changes and saved model checks.
+The local connection that opens and stops projects keeps the defaults, so a low limit cannot block `kast stop`.
+
 A Host that you start yourself, such as a test fixture, also reads the environment and these JVM properties.
 The property name is `kast.read.` and the name in lowercase, with a dot for each underscore:
 

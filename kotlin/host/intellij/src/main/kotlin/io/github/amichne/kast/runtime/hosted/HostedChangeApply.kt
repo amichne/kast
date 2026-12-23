@@ -19,6 +19,7 @@ import io.github.amichne.kast.change.protocol.liveChangeEvidence
 import io.github.amichne.kast.change.protocol.protocolPreview
 import io.github.amichne.kast.change.recovery.AddDeclarationRecoveryService
 import io.github.amichne.kast.kernel.OperationOutcome
+import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.contract.ChangeApplyQualification
@@ -31,6 +32,7 @@ import io.github.amichne.kast.workspace.contract.LiveSemanticReadAuthority
 import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModel
 import io.github.amichne.kast.workspace.intellij.read.hosted.HostedPreWriteObservation
 import io.github.amichne.kast.workspace.intellij.read.hosted.HostedQueryService
+import io.github.amichne.kast.workspace.intellij.read.hosted.HostedReadDeadline
 import io.github.amichne.kast.workspace.intellij.read.hosted.HostedSemanticReadContext
 import io.github.amichne.kast.workspace.intellij.read.hosted.HostedSemanticReadResult
 
@@ -43,13 +45,14 @@ internal suspend fun applyHostedChange(
     query: HostedQueryService,
     resources: HostedChangeResources,
     plan: LiveChangePlan,
+    limits: ReadLimits,
 ): HostedApplyOutcome {
     when (val history = observeHostedApplication(resources, plan)) {
         HostedApplicationHistory.Unattempted -> Unit
         is HostedApplicationHistory.Terminal -> return history.outcome
     }
     val fresh =
-        when (val observed = readFreshHostedMutation(project, query, plan)) {
+        when (val observed = readFreshHostedMutation(project, query, plan, limits)) {
             is Refinement.Refined -> observed.value
             is Refinement.Rejected -> return rejectionAfterHistory(resources, plan, observed.failure)
         }
@@ -90,6 +93,7 @@ internal suspend fun applyHostedChange(
                     resources = resources,
                     write = written.write,
                     durability = durability.state,
+                    limits = limits,
                 )
             is LiveSourceWriteResult.RejectedBeforeMutation ->
                 recoveryRequired(plan, ChangeApplyRecoveryReason.ATTEMPT_INTERRUPTED)
@@ -105,6 +109,7 @@ private suspend fun readFreshHostedMutation(
     project: Project,
     query: HostedQueryService,
     plan: LiveChangePlan,
+    limits: ReadLimits,
 ): Refinement<FreshHostedMutation, ChangeApplyRejection> =
     when (
         val read =
@@ -117,6 +122,7 @@ private suspend fun readFreshHostedMutation(
                 wait = {
                     observeHostedChange(HostedChangeStage.READINESS_WAIT, plan.planId) { awaitHostedSmartMode(project) }
                 },
+                deadline = HostedReadDeadline(limits, HostedReadClock::now),
             )
     ) {
         is HostedSemanticReadResult.Completed -> read.value

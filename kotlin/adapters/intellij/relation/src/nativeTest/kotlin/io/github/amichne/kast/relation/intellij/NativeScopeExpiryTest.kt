@@ -34,8 +34,7 @@ class NativeScopeExpiryTest : NativeReferenceFixtureTest() {
             IntellijRelationLocators(
                 project = project,
                 scope = compiled,
-                projection =
-                    IntellijK2RelationProjection(project, fixture.request.subject.lease.workspaceRoot, observed),
+                projection = defaultLimitProjection(project, fixture.request.subject.lease.workspaceRoot, observed),
                 cancellationCheck = cancellationCheck,
                 observation = observed,
             )
@@ -82,8 +81,7 @@ class NativeScopeExpiryTest : NativeReferenceFixtureTest() {
             IntellijRelationLocators(
                 project = project,
                 scope = compiled,
-                projection =
-                    IntellijK2RelationProjection(project, narrowed.request.subject.lease.workspaceRoot, observed),
+                projection = defaultLimitProjection(project, narrowed.request.subject.lease.workspaceRoot, observed),
                 cancellationCheck = cancellationCheck,
                 observation = observed,
             )

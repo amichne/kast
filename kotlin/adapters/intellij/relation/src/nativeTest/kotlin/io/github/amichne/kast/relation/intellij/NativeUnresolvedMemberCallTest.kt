@@ -194,7 +194,7 @@ class NativeUnresolvedMemberCallTest : NativeReferenceFixtureTest() {
     ): RelationCompilation = runBlocking {
         val owner = this@NativeUnresolvedMemberCallTest.project
         val subject = readAction {
-            val projection = IntellijK2RelationProjection(owner, request.subject.lease.workspaceRoot)
+            val projection = defaultLimitProjection(owner, request.subject.lease.workspaceRoot)
             val evidence = (projection.project(target) as IntellijRelationDeclarationProjection.Projected).evidence
             reissuedNativeRelationRequest(request, evidence, meaning).subject
         }

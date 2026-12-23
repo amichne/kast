@@ -9,6 +9,7 @@ import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiManager
 import com.intellij.psi.PsiMember
 import com.intellij.psi.PsiNamedElement
+import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.WorkAllowance
 import io.github.amichne.kast.relation.contract.RelationEndpoint
@@ -33,6 +34,7 @@ import org.jetbrains.kotlin.psi.KtProperty
 internal class IntellijK2RelationProjection(
     private val project: com.intellij.openapi.project.Project,
     private val workspaceRoot: CanonicalWorkspaceRoot,
+    val limits: ReadLimits,
     val observation: IntellijReadObservation = IntellijReadObservation.None,
     val workAllowance: WorkAllowance = defaultRelationCompilerTypeAllowance(),
 ) {

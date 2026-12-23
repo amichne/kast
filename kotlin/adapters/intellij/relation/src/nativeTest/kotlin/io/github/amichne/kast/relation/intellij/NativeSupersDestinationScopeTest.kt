@@ -76,7 +76,7 @@ class NativeSupersDestinationScopeTest : HeavyPlatformTestCase() {
         suspend fun read(): RelationCompilation {
             val request = readAction {
                 val evidence =
-                    (IntellijK2RelationProjection(project, root).project(subject)
+                    (defaultLimitProjection(project, root).project(subject)
                             as IntellijRelationDeclarationProjection.Projected)
                         .evidence
                 val endpoint = RelationEndpoint.resolve(lease, subjectScope, evidence).nativeRefined()

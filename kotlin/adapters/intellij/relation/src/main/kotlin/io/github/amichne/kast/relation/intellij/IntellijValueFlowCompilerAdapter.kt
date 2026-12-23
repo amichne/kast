@@ -300,6 +300,7 @@ class IntellijValueFlowCompilerAdapter(
             IntellijK2RelationProjection(
                 project,
                 request.subject.lease.workspaceRoot,
+                limits,
                 observation,
                 request.budget.resources.workAllowance,
             )

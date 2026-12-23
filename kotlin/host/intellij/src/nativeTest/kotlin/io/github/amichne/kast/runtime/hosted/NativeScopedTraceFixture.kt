@@ -114,9 +114,10 @@ internal class NativeScopedTraceFixture(
      */
     fun declaredEffectsCheckRead() =
         io.github.amichne.kast.relation.intellij.CallbackEffectRuleCheckRead(
-            lease,
-            model,
-            RelationBudget(resources, RelationByteLimit.parse(RETURNED_BYTES).traceRefined()),
+            authority = lease,
+            model = model,
+            budget = RelationBudget(resources, RelationByteLimit.parse(RETURNED_BYTES).traceRefined()),
+            limits = limits,
         )
 
     fun valueServices() =

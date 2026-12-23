@@ -4,6 +4,7 @@ import com.networknt.schema.InputFormat
 import com.networknt.schema.SchemaRegistry
 import com.networknt.schema.SpecificationVersion
 import io.github.amichne.kast.kernel.OperationOutcome
+import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResultLimit
 import io.github.amichne.kast.kernel.ReturnedByteLimit
@@ -107,7 +108,7 @@ class HostedAutomaticQueryPreviewTest {
                     )
             )
         val envelope =
-            HostedResponse.Canonical.encode(CanonicalOperationWireBindings.queryRun, empty)
+            HostedResponse.Canonical.encode(CanonicalOperationWireBindings.queryRun, empty, ReadLimits.Default)
                 as HostedResponse.Canonical<*, *, *>
         val cutoff = ReturnedByteLimit.parse(envelope.document.toByteArray(Charsets.UTF_8).size.toLong()).refined()
         val response =
@@ -146,7 +147,7 @@ class HostedAutomaticQueryPreviewTest {
                 )
             )
         val envelope =
-            HostedResponse.Canonical.encode(CanonicalOperationWireBindings.queryRun, empty)
+            HostedResponse.Canonical.encode(CanonicalOperationWireBindings.queryRun, empty, ReadLimits.Default)
                 as HostedResponse.Canonical<*, *, *>
         val cutoff = ReturnedByteLimit.parse(envelope.document.toByteArray(Charsets.UTF_8).size.toLong()).refined()
         val response =

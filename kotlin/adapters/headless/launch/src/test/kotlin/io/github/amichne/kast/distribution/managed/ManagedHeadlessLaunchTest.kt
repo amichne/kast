@@ -121,6 +121,31 @@ class ManagedHeadlessLaunchTest {
         org.junit.jupiter.api.Assertions.assertTrue("-Djbr.dbus.enabled=false\n" in specification.options)
         assertEquals(listOf("-Xmx2048m"), specification.options.lines().filter { it.startsWith("-Xmx") })
         org.junit.jupiter.api.Assertions.assertFalse("kast.host.idle_shutdown_minutes" in specification.options)
+        assertEquals(installation.userHome.toString(), specification.environment["HOME"])
+        assertEquals(installation.launch.bundledJavaHome.toString(), specification.environment["IDEA_JDK"])
+        assertEquals(
+            "${installation.launch.bundledJavaHome}/bin:/cloud/python/bin:/cloud/node/bin:/usr/bin:/bin",
+            specification.environment["PATH"],
+        )
+        org.junit.jupiter.api.Assertions.assertFalse("DISPLAY" in specification.environment)
+        org.junit.jupiter.api.Assertions.assertFalse("JAVA_TOOL_OPTIONS" in specification.environment)
+        val borrowed = Files.writeString(fixture.root.resolve("borrowed"), "protected")
+        Files.createSymbolicLink(specification.files.options, borrowed)
+        assertEquals(
+            Refinement.Rejected(ManagedHeadlessLaunchFailure.WRITE_FAILED),
+            ManagedHeadlessLaunchFiles.write(specification),
+        )
+        assertEquals("protected", Files.readString(borrowed))
+    }
+
+    @Test
+    fun `an idle limit is the last private launch option`(@TempDir directory: Path) {
+        val fixture = fixture(directory)
+        val installation =
+            assertInstanceOf<Refinement.Refined<ManagedHeadlessInstallation>>(
+                    ManagedHeadlessInstallation.resolve(fixture.launch, fixture.state, fixture.state.resolve("home"))
+                )
+                .value
         val idle =
             io.github.amichne.kast.distribution.contract.configuration.HostIdleShutdown.parseSetting("45")
                 as Refinement.Refined
@@ -139,21 +164,6 @@ class ManagedHeadlessLaunchTest {
             limited.options.endsWith("-Dkast.host.idle_shutdown_minutes=45\n"),
             limited.options,
         )
-        assertEquals(installation.userHome.toString(), specification.environment["HOME"])
-        assertEquals(installation.launch.bundledJavaHome.toString(), specification.environment["IDEA_JDK"])
-        assertEquals(
-            "${installation.launch.bundledJavaHome}/bin:/cloud/python/bin:/cloud/node/bin:/usr/bin:/bin",
-            specification.environment["PATH"],
-        )
-        org.junit.jupiter.api.Assertions.assertFalse("DISPLAY" in specification.environment)
-        org.junit.jupiter.api.Assertions.assertFalse("JAVA_TOOL_OPTIONS" in specification.environment)
-        val borrowed = Files.writeString(fixture.root.resolve("borrowed"), "protected")
-        Files.createSymbolicLink(specification.files.options, borrowed)
-        assertEquals(
-            Refinement.Rejected(ManagedHeadlessLaunchFailure.WRITE_FAILED),
-            ManagedHeadlessLaunchFiles.write(specification),
-        )
-        assertEquals("protected", Files.readString(borrowed))
     }
 
     @Test
