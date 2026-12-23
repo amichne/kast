@@ -59,12 +59,12 @@ class VerificationPlanTest(unittest.TestCase):
                 self.assertNotIn(":installedProductTest", plan.tasks)
                 self.assertNotIn(":stageKastControlProduct", plan.tasks)
 
-    def test_public_query_guard_cli_source_keeps_app_server_generation_consumer(self):
+    def test_public_query_guard_cli_source_keeps_coordinator_generation_consumer(self):
         plan = self.plan("kotlin/apps/control/src/main/resources/query-delivery.schema.json")
         self.assertIsInstance(plan, selection.Plan)
-        self.assertEqual({":app-server", ":cli"}, set(plan.consumers))
-        self.assertIn(":app-server:check", plan.tasks)
-        self.assertIn(":app-server:scopedCheck", plan.tasks)
+        self.assertEqual({":coordinator", ":cli"}, set(plan.consumers))
+        self.assertIn(":coordinator:check", plan.tasks)
+        self.assertIn(":coordinator:scopedCheck", plan.tasks)
         self.assertEqual((), plan.caseIds)
         self.assertNotIn(":verifySelectedKotlinSemanticCoverage", plan.tasks)
 
@@ -89,7 +89,7 @@ class VerificationPlanTest(unittest.TestCase):
         self.assertIn(":workspace:intellij-read", plan.consumers)
         self.assertIn(":workspace:intellij-read:check", plan.tasks)
         self.assertIn(":workspace:intellij-read:scopedCheck", plan.tasks)
-        self.assertNotIn(":app-server:check", plan.tasks)
+        self.assertNotIn(":coordinator:check", plan.tasks)
 
     def test_cross_project_fixtures_select_their_readers_and_only_the_exact_file(self):
         fixtures = {
@@ -110,12 +110,12 @@ class VerificationPlanTest(unittest.TestCase):
 
     def test_root_tasks_follow_their_direct_catalog_inputs(self):
         shell = "kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell"
-        broker = "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver"
+        coordinator = "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator"
         fixtures = {
             f"{shell}/PublicFrontendCatalog.kt": ":frontendTest",
             f"{shell}/PublicShellExit.kt": ":frontendTest",
-            f"{broker}/PublicInvocationProtocol.kt": ":frontendTest",
-            f"{broker}/BrokerOperationalLimits.kt": ":frontendTest",
+            f"{coordinator}/PublicInvocationProtocol.kt": ":frontendTest",
+            f"{coordinator}/CoordinatorOperationalLimits.kt": ":frontendTest",
         }
         for path, task in fixtures.items():
             with self.subTest(path=path):
@@ -139,7 +139,7 @@ class VerificationPlanTest(unittest.TestCase):
             with self.subTest(path=path):
                 plan = self.plan(path)
                 self.assertIsInstance(plan, selection.Plan)
-                self.assertNotIn(":app-server", plan.consumers)
+                self.assertNotIn(":coordinator", plan.consumers)
                 self.assertNotIn(":workspace:intellij-read", plan.consumers)
 
     def test_kotlin_inputs_keep_source_guards_without_unrelated_prose_tooling(self):
@@ -161,7 +161,7 @@ class VerificationPlanTest(unittest.TestCase):
         plan = self.plan("kotlin/engine/workspace/contract/src/testFixtures/kotlin/WorkspaceFixture.kt")
         self.assertIsInstance(plan, selection.Plan)
         self.assertLessEqual(
-            {":workspace:contract", ":query:protocol", ":runtime:hosted", ":app-server", ":cli"},
+            {":workspace:contract", ":query:protocol", ":runtime:hosted", ":coordinator", ":cli"},
             set(plan.consumers),
         )
         self.assertNotIn(":kernel", plan.consumers)

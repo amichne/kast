@@ -1,8 +1,8 @@
 package io.github.amichne.kast.cli.rpc
 
-import io.github.amichne.kast.appserver.query.PublicToolInputFailure
-import io.github.amichne.kast.appserver.query.PublicToolParameter
-import io.github.amichne.kast.appserver.query.PublicToolRule
+import io.github.amichne.kast.coordinator.query.PublicToolInputFailure
+import io.github.amichne.kast.coordinator.query.PublicToolParameter
+import io.github.amichne.kast.coordinator.query.PublicToolRule
 import io.github.amichne.kast.protocol.contract.PUBLIC_QUERY_OUTPUT_MINIMUM_BYTES
 import io.github.amichne.kast.protocol.contract.QueryExecutionContinuation
 import io.github.amichne.kast.protocol.contract.QueryResultReference

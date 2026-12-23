@@ -16,7 +16,7 @@ internal fun InstallationStatus.asText(): String = buildList {
     add("Unresolved transaction: ${unresolvedTransaction.text { transactionText(it, updatePolicy.value) }}")
     addAll(hostedServices.value.orEmpty().flatMap(::hostStatusLines))
     if (hostedServices.reason == HOST_EVIDENCE_REJECTED) add("Host loaded: ${couldNotTell(hostedServices.reason)}")
-    // Only a Codex broker observes these two; the coordinator line already says whether one could be asked.
+    // The coordinator does not observe these two; its own line already says whether it could be asked.
     activeWorkspaces.value?.let {
         add("Active workspaces: ${it.joinToString().ifEmpty { "none" }}")
         add("Live connections: ${liveConnections.text(Int::toString)}")

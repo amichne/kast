@@ -1,11 +1,11 @@
 package io.github.amichne.kast.cli.direct
 
-import io.github.amichne.kast.appserver.DaemonOperationCall
-import io.github.amichne.kast.appserver.DaemonOperationClientRejection
-import io.github.amichne.kast.appserver.DaemonOperationFailure
-import io.github.amichne.kast.appserver.DaemonOperationResult
-import io.github.amichne.kast.appserver.query.PublicToolContract
-import io.github.amichne.kast.appserver.runtime.WorkspaceDemandCause
+import io.github.amichne.kast.coordinator.DaemonOperationCall
+import io.github.amichne.kast.coordinator.DaemonOperationClientRejection
+import io.github.amichne.kast.coordinator.DaemonOperationFailure
+import io.github.amichne.kast.coordinator.DaemonOperationResult
+import io.github.amichne.kast.coordinator.query.PublicToolContract
+import io.github.amichne.kast.coordinator.runtime.WorkspaceDemandCause
 import io.github.amichne.kast.distribution.cli.WorkspaceQueryEnvironment
 import io.github.amichne.kast.distribution.contract.ContainerFailure
 import io.github.amichne.kast.distribution.contract.WorkspaceConfigurationConflict

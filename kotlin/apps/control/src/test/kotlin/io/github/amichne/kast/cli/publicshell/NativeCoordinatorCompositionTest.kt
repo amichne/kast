@@ -1,7 +1,7 @@
 package io.github.amichne.kast.cli.publicshell
 
-import io.github.amichne.kast.appserver.InstalledSemanticCoordinator
-import io.github.amichne.kast.appserver.NativeCoordinatorProbe
+import io.github.amichne.kast.coordinator.InstalledSemanticCoordinator
+import io.github.amichne.kast.coordinator.NativeCoordinatorProbe
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.websocket.WebSockets

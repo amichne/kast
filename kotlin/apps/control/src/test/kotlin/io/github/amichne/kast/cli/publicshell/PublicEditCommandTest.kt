@@ -1,11 +1,11 @@
 package io.github.amichne.kast.cli.publicshell
 
-import io.github.amichne.kast.appserver.DaemonChangeAction
 import io.github.amichne.kast.cli.CliExit
 import io.github.amichne.kast.cli.direct.ControlledEdit
 import io.github.amichne.kast.cli.direct.ControlledEditPhase
 import io.github.amichne.kast.cli.direct.KastDirectToolSession
 import io.github.amichne.kast.cli.direct.phase
+import io.github.amichne.kast.coordinator.DaemonChangeAction
 import io.github.amichne.kast.distribution.managed.CanonicalRootDiscovery
 import io.github.amichne.kast.distribution.managed.canonicalRootFixture
 import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration

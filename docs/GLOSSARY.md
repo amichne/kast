@@ -195,7 +195,7 @@ Keep distinct: A workspace relationship search can reach declarations outside th
 Source evidence:
 
 - [`PublicToolDiscoveryDocuments`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDiscoveryDocuments.kt), checked 2026-10-13.
-- `kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDiscoveryDocuments.kt`: `PublicToolDiscoveryDocuments`.
+- `kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolDiscoveryDocuments.kt`: `PublicToolDiscoveryDocuments`.
 
 ### expansion scope
 
@@ -207,7 +207,7 @@ Keep distinct: A later `WHERE` removes rows after native enumeration.
 Source evidence:
 
 - [`PublicToolExpansionScopeMapping`](https://github.com/amichne/kast/blob/e62692cc5e0be164941a6c551c00d35ad6739ded/app-server/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolExpansionScopeMapping.kt), checked 2026-10-13.
-- `kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolExpansionScopeMapping.kt`: `PublicToolExpansionScopeMapping`.
+- `kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolExpansionScopeMapping.kt`: `PublicToolExpansionScopeMapping`.
 
 Rejected forms:
 
@@ -472,7 +472,7 @@ Keep distinct: A query pipeline can select declarations, traverse relations, tra
 Source evidence:
 
 - [`RunAction`](https://github.com/amichne/kast/blob/24f4ea89a50f176a88d38b40e6a91e875607e961/app-server/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json), checked 2026-11-10.
-- `kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json`: `RunAction`.
+- `kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/coordinator/query/tools.schema.json`: `RunAction`.
 
 ### declaration traversal
 
@@ -484,7 +484,7 @@ Keep distinct: A single relation expansion follows one hop. A traversal repeats 
 Source evidence:
 
 - [`Walk`](https://github.com/amichne/kast/blob/24f4ea89a50f176a88d38b40e6a91e875607e961/app-server/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json), checked 2026-11-10.
-- `kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json`: `Walk`.
+- `kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/coordinator/query/tools.schema.json`: `Walk`.
 
 ### affected-use trace
 
@@ -496,7 +496,7 @@ Keep distinct: TRACE returns grouped symbols with proven connections and occurre
 Source evidence:
 
 - [`Trace`](https://github.com/amichne/kast/blob/24f4ea89a50f176a88d38b40e6a91e875607e961/app-server/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json), checked 2026-11-10.
-- `kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json`: `Trace`.
+- `kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/coordinator/query/tools.schema.json`: `Trace`.
 
 Rejected forms:
 
@@ -515,4 +515,4 @@ Keep distinct: IMPACT preserves compiler evidence, model provenance, and unresol
 Source evidence:
 
 - [`ImpactSource`](https://github.com/amichne/kast/blob/24f4ea89a50f176a88d38b40e6a91e875607e961/app-server/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json), checked 2026-11-10.
-- `kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json`: `ImpactSource`.
+- `kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/coordinator/query/tools.schema.json`: `ImpactSource`.

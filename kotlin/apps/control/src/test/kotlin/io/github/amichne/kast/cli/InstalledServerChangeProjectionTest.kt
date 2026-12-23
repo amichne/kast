@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test
 
 class InstalledServerChangeProjectionTest {
     @Test
-    fun `installed broker exposes one change tool without approval`() {
+    fun `installed coordinator exposes one change tool without approval`() {
         val tools = projectionTools()
 
         assertEquals(

@@ -12,7 +12,7 @@ val verifyPublicQueryGeneratorRules = tasks.register<Exec>("verifyPublicQueryGen
     inputs.files(generator, tests)
     inputs.file(File(repositoryRoot.asFile, "kotlin/apps/control/src/main/resources/query-delivery.schema.json"))
     inputs.file(File(repositoryRoot.asFile, "packaging/internal/query/query_delivery_contract.py"))
-    inputs.file(layout.projectDirectory.file("src/main/resources/io/github/amichne/kast/appserver/query/tools.schema.json"))
+    inputs.file(layout.projectDirectory.file("src/main/resources/io/github/amichne/kast/coordinator/query/tools.schema.json"))
     workingDir(repositoryRoot.asFile)
     environment("PYTHONPATH", repositoryRoot.dir("packaging/internal/query").asFile.absolutePath)
     commandLine("python3", tests.asFile.absolutePath)
@@ -27,12 +27,12 @@ val verifyPublicQueryGeneration = tasks.register<Exec>("verifyPublicQueryGenerat
     inputs.file(File(repositoryRoot.asFile, "kotlin/apps/control/src/main/resources/query-delivery.schema.json"))
     inputs.file(File(repositoryRoot.asFile, "packaging/internal/query/query_delivery_contract.py"))
     inputs.file(repositoryRoot.file("kotlin/protocol/registry/src/main/kotlin/io/github/amichne/kast/protocol/registry/PublicToolIdentity.kt"))
-    inputs.dir(layout.projectDirectory.dir("src/main/resources/io/github/amichne/kast/appserver/query"))
+    inputs.dir(layout.projectDirectory.dir("src/main/resources/io/github/amichne/kast/coordinator/query"))
     inputs.files(
-        layout.projectDirectory.file("src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDocuments.kt"),
-        layout.projectDirectory.file("src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolSourceDocuments.kt"),
-        layout.projectDirectory.file("src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolDiscoveryDocuments.kt"),
-        layout.projectDirectory.file("src/main/kotlin/io/github/amichne/kast/appserver/query/PublicToolTrace.kt"),
+        layout.projectDirectory.file("src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolDocuments.kt"),
+        layout.projectDirectory.file("src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolSourceDocuments.kt"),
+        layout.projectDirectory.file("src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolDiscoveryDocuments.kt"),
+        layout.projectDirectory.file("src/main/kotlin/io/github/amichne/kast/coordinator/query/PublicToolTrace.kt"),
     )
     workingDir(repositoryRoot.asFile)
     commandLine("python3", generator.asFile.absolutePath, "--check")
@@ -47,6 +47,6 @@ tasks.named("check") { dependsOn(verifyPublicQueryGeneration) }
 
 tasks.register("verifyPublicQueryContract") {
     group = "verification"
-    description = "Verifies generated contract parity and the app-server's executable boundary proofs."
+    description = "Verifies generated contract parity and the coordinator's executable boundary proofs."
     dependsOn(verifyPublicQueryGeneration, "test")
 }

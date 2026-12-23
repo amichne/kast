@@ -40,9 +40,9 @@ internal enum class UserStateCleanupFailure(val message: String) {
     SCHEMA_REJECTED("mutation state schema is unproven; retained cleanup receipt"),
     RECORD_REJECTED("mutation state records are unproven; retained cleanup receipt"),
     WORKSPACE_MISMATCH("mutation state belongs to another workspace; retained cleanup receipt"),
-    UNSETTLED_MUTATION("mutation recovery remains unsettled; recover through the existing IDE owner before uninstall"),
+    UNSETTLED_MUTATION("mutation recovery remains unsettled; recover through the Host that owns it before uninstall"),
     CHECKPOINT_REQUIRED(
-        "mutation state has an uncheckpointed WAL; recover and close the existing IDE owner before uninstall"
+        "mutation state has an uncheckpointed WAL; recover and stop the Host that owns it before uninstall"
     ),
     STORAGE_UNAVAILABLE("mutation state cannot be inspected; retained cleanup receipt"),
 }

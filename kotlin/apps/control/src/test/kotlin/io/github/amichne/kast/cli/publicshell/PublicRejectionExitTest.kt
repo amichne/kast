@@ -1,13 +1,13 @@
 package io.github.amichne.kast.cli.publicshell
 
-import io.github.amichne.kast.appserver.DaemonOperationFailure
-import io.github.amichne.kast.appserver.ide.ExistingIdeFailure
 import io.github.amichne.kast.cli.CliExit
 import io.github.amichne.kast.cli.direct.managedPreparationRejected
 import io.github.amichne.kast.cli.direct.managedWorkspaceRejected
 import io.github.amichne.kast.cli.rpc.ToolResults
 import io.github.amichne.kast.cli.rpc.ToolRpcReply
 import io.github.amichne.kast.cli.rpc.presentToolRpcExit
+import io.github.amichne.kast.coordinator.DaemonOperationFailure
+import io.github.amichne.kast.coordinator.ide.HostFailure
 import io.github.amichne.kast.distribution.contract.ContainerFailure
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
@@ -127,7 +127,7 @@ class PublicRejectionExitTest {
     fun `each managed rejection has one runtime status in its document and its process result`() {
         val rejections =
             ContainerFailure.entries.map { managedWorkspaceRejected(DaemonOperationFailure.ManagedWorkspace(it)) } +
-                managedPreparationRejected(DaemonOperationFailure.Host(ExistingIdeFailure.HOST_UNAVAILABLE))
+                managedPreparationRejected(DaemonOperationFailure.Host(HostFailure.HOST_UNAVAILABLE))
         for (rejection in rejections) {
             val reply = presentToolRpcExit(PublicToolIdentity.QUERY_SYMBOLS, rejection)
             assertEquals(4, rejection.code, rejection.document.value)

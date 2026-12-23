@@ -1,7 +1,7 @@
 package io.github.amichne.kast.cli.direct
 
-import io.github.amichne.kast.appserver.ide.HostExit
-import io.github.amichne.kast.appserver.ide.HostExitCause
+import io.github.amichne.kast.coordinator.ide.HostExit
+import io.github.amichne.kast.coordinator.ide.HostExitCause
 import io.github.amichne.kast.distribution.contract.HostExitIndexState
 import io.github.amichne.kast.distribution.contract.HostExitReason
 import kotlinx.serialization.SerialName

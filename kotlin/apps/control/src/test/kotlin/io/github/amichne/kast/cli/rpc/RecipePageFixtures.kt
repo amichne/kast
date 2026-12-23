@@ -1,9 +1,9 @@
 package io.github.amichne.kast.cli.rpc
 
-import io.github.amichne.kast.appserver.DaemonOperationFailure
 import io.github.amichne.kast.cli.CliExit
 import io.github.amichne.kast.cli.LiveReadOutputSchemaTest
 import io.github.amichne.kast.cli.direct.managedWorkspaceRejected
+import io.github.amichne.kast.coordinator.DaemonOperationFailure
 import io.github.amichne.kast.distribution.contract.ContainerFailure
 import io.github.amichne.kast.kernel.EvidenceEnvelope
 import io.github.amichne.kast.kernel.OperationOutcome

@@ -1,17 +1,17 @@
 package io.github.amichne.kast.cli.direct
 
-import io.github.amichne.kast.appserver.DaemonOperationClient
-import io.github.amichne.kast.appserver.DaemonOperationClientRejection
-import io.github.amichne.kast.appserver.DaemonOperationFailure
-import io.github.amichne.kast.appserver.DirectWorkspaceOperationClient
-import io.github.amichne.kast.appserver.PreparedDirectWorkspace
-import io.github.amichne.kast.appserver.WorkspaceOperationAdmission
-import io.github.amichne.kast.appserver.directWorkspaceOperationClient
-import io.github.amichne.kast.appserver.runtime.WorkspaceDemandCause
 import io.github.amichne.kast.cli.CliBoundaryExitStatus
 import io.github.amichne.kast.cli.CliExit
 import io.github.amichne.kast.cli.CliFailureCause
-import io.github.amichne.kast.cli.ide.ExistingIdeCliCapabilities
+import io.github.amichne.kast.cli.ide.HostCliCapabilities
+import io.github.amichne.kast.coordinator.DaemonOperationClient
+import io.github.amichne.kast.coordinator.DaemonOperationClientRejection
+import io.github.amichne.kast.coordinator.DaemonOperationFailure
+import io.github.amichne.kast.coordinator.DirectWorkspaceOperationClient
+import io.github.amichne.kast.coordinator.PreparedDirectWorkspace
+import io.github.amichne.kast.coordinator.WorkspaceOperationAdmission
+import io.github.amichne.kast.coordinator.directWorkspaceOperationClient
+import io.github.amichne.kast.coordinator.runtime.WorkspaceDemandCause
 import io.github.amichne.kast.distribution.cli.ContainerFailure
 import io.github.amichne.kast.distribution.cli.ControlStage
 import io.github.amichne.kast.distribution.cli.ControlStageTrace
@@ -39,7 +39,7 @@ internal sealed interface ManagedToolFailure {
 internal class ManagedToolClient
 private constructor(
     private val owner: DirectWorkspaceOperationClient,
-    val capabilities: ExistingIdeCliCapabilities,
+    val capabilities: HostCliCapabilities,
     val prepared: PreparedDirectWorkspace?,
 ) : AutoCloseable {
     override fun close() = owner.close()
@@ -104,7 +104,7 @@ private constructor(
             owner: DirectWorkspaceOperationClient,
             read: DaemonOperationClient,
             prepared: PreparedDirectWorkspace? = null,
-        ) = ManagedToolClient(owner, ExistingIdeCliCapabilities(FilesystemCanonicalRootDiscovery, read), prepared)
+        ) = ManagedToolClient(owner, HostCliCapabilities(FilesystemCanonicalRootDiscovery, read), prepared)
     }
 }
 

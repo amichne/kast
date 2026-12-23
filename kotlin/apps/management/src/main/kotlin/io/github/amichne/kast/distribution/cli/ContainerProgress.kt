@@ -33,7 +33,7 @@ internal enum class ContainerStageOutcome {
 internal data class ContainerProgress(
     val stage: ContainerStage,
     val outcome: ContainerStageOutcome,
-    val component: String = "kast-container",
+    val component: String = "kast-workspace-container",
 )
 
 internal fun containerProgress(stage: ContainerStage, outcome: ContainerStageOutcome) {

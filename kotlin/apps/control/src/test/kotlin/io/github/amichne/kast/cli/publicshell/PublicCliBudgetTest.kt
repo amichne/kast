@@ -1,7 +1,7 @@
 package io.github.amichne.kast.cli.publicshell
 
-import io.github.amichne.kast.appserver.query.PublicToolCanonical
-import io.github.amichne.kast.appserver.query.PublicToolContract
+import io.github.amichne.kast.coordinator.query.PublicToolCanonical
+import io.github.amichne.kast.coordinator.query.PublicToolContract
 import io.github.amichne.kast.kernel.AdmittedExecutionBudget
 import io.github.amichne.kast.kernel.ExecutionAllowance
 import io.github.amichne.kast.kernel.Refinement

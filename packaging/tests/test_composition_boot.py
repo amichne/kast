@@ -37,8 +37,7 @@ HEALTHY = (
     "Kotlin (org.jetbrains.kotlin, 263.8311.190-IJ), "
     "Gradle for Java (org.jetbrains.plugins.gradle, 263.8311.190), "
     "Kast Managed Headless Startup (io.github.amichne.kast.managed-headless, 0.0.5176)",
-    PREFIX + "Loaded custom plugins: Kast Existing IDE Runtime "
-    "(io.github.amichne.kast.ide-hosted, 0.0.5176)",
+    PREFIX + "Loaded custom plugins: Kast Host (io.github.amichne.kast.ide-hosted, 0.0.5176)",
 )
 IMPORTED = (
     "2026-12-04 20:50:27,124 [  46397]   INFO - #i.g.a.k.r.h.w.WorkspaceRefreshImportCallback - "

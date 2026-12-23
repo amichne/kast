@@ -154,7 +154,7 @@ run {
     gradle.lifecycle.beforeProject {
         group = sourceGroup
         version = when (path) {
-            ":cli", ":app-server", ":distribution:cli" -> controlIdentity
+            ":cli", ":coordinator", ":distribution:cli" -> controlIdentity
             ":runtime:hosted" -> hostIdentity
             else -> sourceVersion
         }

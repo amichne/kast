@@ -1,8 +1,8 @@
 package io.github.amichne.kast.cli.publicshell
 
-import io.github.amichne.kast.appserver.BrokerOperationalLimits
-import io.github.amichne.kast.appserver.PublicInvocationProtocol
 import io.github.amichne.kast.cli.KastControlMain
+import io.github.amichne.kast.coordinator.CoordinatorOperationalLimits
+import io.github.amichne.kast.coordinator.PublicInvocationProtocol
 import io.github.amichne.kast.distribution.cli.controlJavaHomes
 import io.github.amichne.kast.distribution.cli.managementRootHelp
 import io.github.amichne.kast.distribution.cli.publicQueryNamespaceNames
@@ -45,7 +45,7 @@ object PublicFrontendCatalog {
                     InstalledEndpointAliases.PREFIX,
                     InstalledEndpointAliases.DIGEST_CHARACTERS,
                 ),
-            handshakeMilliseconds = BrokerOperationalLimits.workerControlHandshake.value,
+            handshakeMilliseconds = CoordinatorOperationalLimits.workerControlHandshake.value,
             publicNamespaces = publicQueryNamespaceNames(),
             control =
                 PublicFrontendControl(

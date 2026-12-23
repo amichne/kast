@@ -1,6 +1,6 @@
 package io.github.amichne.kast.cli.publicshell
 
-import io.github.amichne.kast.appserver.selectedBrokerJbr
+import io.github.amichne.kast.coordinator.selectedCoordinatorJbr
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
@@ -16,7 +16,7 @@ class NativePublishedReceiptTest {
     @Test
     fun `native disable preserves a prior receipt and an unowned login entry`(@TempDir evidence: Path) {
         NativePublicFixture(evidence).use { fixture ->
-            val selected = selectedBrokerJbr(fixture.home)
+            val selected = selectedCoordinatorJbr(fixture.home)
             Files.writeString(
                 fixture.installation.resolve("config/environment"),
                 "${selected.first}=${selected.second}\n",

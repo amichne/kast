@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test
 
 class ChildConfigurationProvenanceTest {
     @Test
-    fun `broker reloads saved assignments without upgrading their provenance`() {
+    fun `coordinator reloads saved assignments without upgrading their provenance`() {
         val configuration =
             (ResolvedKastConfiguration.resolve(
                     ConfigurationSources(
@@ -21,16 +21,19 @@ class ChildConfigurationProvenanceTest {
                     )
                 ) as Refinement.Refined)
                 .value
-        val broker = configuration.childEnvironment(ConfigurationChild.BROKER)
-        assertEquals("/tmp/settings.json", broker["KAST_CONFIGURATION_FILE"])
-        assertFalse(broker.containsKey("KAST_READ_HOST_REFERENCE_ENTRIES"))
-        assertFalse(broker.containsKey("KAST_GRADLE_IMPORT_VARIABLES"))
-        assertEquals("secret", broker["SELECTED_CREDENTIAL"])
+        val coordinator = configuration.childEnvironment(ConfigurationChild.COORDINATOR)
+        assertEquals("/tmp/settings.json", coordinator["KAST_CONFIGURATION_FILE"])
+        assertFalse(coordinator.containsKey("KAST_READ_HOST_REFERENCE_ENTRIES"))
+        assertFalse(coordinator.containsKey("KAST_GRADLE_IMPORT_VARIABLES"))
+        assertEquals("secret", coordinator["SELECTED_CREDENTIAL"])
         assertEquals(
             "SELECTED_CREDENTIAL",
-            configuration.childIdentityInputs(ConfigurationChild.BROKER)["KAST_GRADLE_IMPORT_VARIABLES"],
+            configuration.childIdentityInputs(ConfigurationChild.COORDINATOR)["KAST_GRADLE_IMPORT_VARIABLES"],
         )
-        assertEquals("<present>", configuration.childIdentityInputs(ConfigurationChild.BROKER)["SELECTED_CREDENTIAL"])
+        assertEquals(
+            "<present>",
+            configuration.childIdentityInputs(ConfigurationChild.COORDINATOR)["SELECTED_CREDENTIAL"],
+        )
         assertEquals(
             ConfigurationSource.SAVED_INSTALLATION,
             configuration.inspection().single { it.key == "KAST_READ_HOST_REFERENCE_ENTRIES" }.source,

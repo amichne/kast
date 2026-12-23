@@ -38,7 +38,7 @@ x-slopsentral-claims: |
 
 ## Scope
 
-Change query planning and execution here. For input syntax see [public admission](../../apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/AGENTS.md).
+Change query planning and execution here. For input syntax see [public admission](../../apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/AGENTS.md).
 
 `QuerySymbolFields.from` sorts the selected fields by enum ordinal.
 
@@ -87,5 +87,5 @@ Owns query plans, semantic execution, strict completion, and retained output und
 - External tokens still expire. Output pages remain finite. Internal storage quotas do not stop `RUNNER_CONTROLLED` execution.
 - Keep output cursors, exact references, result references, and internal execution checkpoints distinct.
 - Capture the original evidence summary before presentation selection. A summary does not prove that the client received its full evidence.
-- For public syntax, read the app-server query guide. Its schema owns defaults and generated syntax.
+- For public syntax, read the coordinator query guide. Its schema owns defaults and generated syntax.
 - Read the [root guide](../../../AGENTS.md) for engineering rules.

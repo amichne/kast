@@ -2,14 +2,14 @@ package io.github.amichne.kast.cli.ide
 
 import com.networknt.schema.SchemaRegistry
 import com.networknt.schema.dialect.Dialect
-import io.github.amichne.kast.appserver.ide.ExistingIdeDocuments
+import io.github.amichne.kast.coordinator.ide.HostDocuments
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 
 class HostedSchemaKeywordTest {
     private val strictRegistry =
         SchemaRegistry.withDialect(
-            Dialect.builder(ExistingIdeDocuments.schemaDialect)
+            Dialect.builder(HostDocuments.schemaDialect)
                 .unknownKeywordFactory { keyword, _ -> error("Unknown schema keyword: $keyword") }
                 .build()
         )

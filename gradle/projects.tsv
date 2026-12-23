@@ -57,5 +57,5 @@ member	:change:intellij	kotlin/adapters/intellij/change	mutation	INTELLIJ_WRITE_
 boundary	:evidence:contract	kotlin/engine/evidence/contract	evidence	CONTRACT
 member	:evidence:sqlite	kotlin/adapters/sqlite/evidence	evidence	SQLITE_ADAPTER
 boundary	:runtime:hosted	kotlin/host/intellij	host	IDE_HOST
-boundary	:app-server	kotlin/apps/coordinator	coordinator	APP_SERVER
+boundary	:coordinator	kotlin/apps/coordinator	coordinator	COORDINATOR
 boundary	:cli	kotlin/apps/control	control	CLI

@@ -50,7 +50,7 @@
       }
     },
     "coordinator-retirement": {
-      "symbol kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/SemanticCoordinatorRetirement.kt::SemanticCoordinatorRetirement": {
+      "symbol kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/SemanticCoordinatorRetirement.kt::SemanticCoordinatorRetirement": {
         "algorithm": "sha256",
         "sha256": "a4075d89c2491ed4960a8b2effd1fbb4ebccdcdac52435439c6778b82964f27a"
       }
@@ -422,7 +422,7 @@
     "tool-names": {
       "symbol packaging/internal/query/generate-public-query.py::validate_authority": {
         "algorithm": "sha256",
-        "sha256": "d9216c30907a89f6861b5ec88ff7ba0beebc67e97d4212e8a2baa650afc67c20"
+        "sha256": "3f2ac12c4876af4a2a315ab75868e89a159cce6dedac150ffb3dedb8d7b4c323"
       }
     },
     "tracked-guides": {
@@ -472,7 +472,7 @@
         "passage": "2dfbe54a63482442da28481cd860a2b05e6d5caddca10982443ff32e14f21426",
         "statement": "6388ae98f7be14bed5115c72515b675e9a62da7d6257f0983d18d656f233f52e"
       },
-      "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/AGENTS.md#completion-and-trace": {
+      "kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/AGENTS.md#completion-and-trace": {
         "passage": "c451fc9cb4d71873901c2a655dc50925f0b1ed81128bdabc1c2b5bdf59ca7d61",
         "statement": "6388ae98f7be14bed5115c72515b675e9a62da7d6257f0983d18d656f233f52e"
       }
@@ -525,7 +525,7 @@
     },
     "module-scope": {
       "AGENTS.md#always": {
-        "passage": "929398f04bf913b813e2b68ef7f0b055f9aaa029446e0abb11f11600a1ae1747",
+        "passage": "dc1b192b2442d738c6eb31da0291c71c861c94a80e492ac9bb67426b196665dd",
         "statement": "e7cb67656f0c072eaa5f47c6369e07df87f87051fe9c6c8482243f07818d677b"
       }
     },

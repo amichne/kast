@@ -11,11 +11,20 @@ import org.junit.jupiter.api.Test
 class SymbolTextMatchContractTest {
     @Test
     fun `indexed word admission excludes unsupported search grammar`() {
-        for (word in listOf("launchd", "AppServerAction", "_bootstrap", "a1")) {
+        for (word in listOf("launchd", "CoordinatorAction", "_bootstrap", "a1")) {
             assertEquals(word, SymbolDiscoveryWord.parse(word).refined().value)
         }
         for (word in
-            listOf("", " launchd", "restart lifecycle", "a|b", "AppServerAction.Disable", "3d", "é", "a".repeat(257))) {
+            listOf(
+                "",
+                " launchd",
+                "restart lifecycle",
+                "a|b",
+                "CoordinatorAction.Disable",
+                "3d",
+                "é",
+                "a".repeat(257),
+            )) {
             check(SymbolDiscoveryWord.parse(word) is Refinement.Rejected) { word }
         }
     }

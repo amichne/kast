@@ -2,7 +2,7 @@
 package io.github.amichne.kast.protocol.registry
 
 enum class SupportToolHost {
-    APP_SERVER
+    COORDINATOR
 }
 
 enum class SupportToolIdentity(
@@ -22,6 +22,6 @@ enum class SupportToolIdentity(
             "elease never closes a project. Borrowed or presented projects are protected from agent cleanup; re" +
             "quest_user_close requests exact-target controller approval.",
         "WorkspaceLifecycleToolInput",
-        setOf(SupportToolHost.APP_SERVER),
+        setOf(SupportToolHost.COORDINATOR),
     )
 }

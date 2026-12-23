@@ -68,7 +68,7 @@ SOURCE_REQUIRED = frozenset(
         ":runtime:hosted:nativeFixtureShard2",
         ":symbol:intellij:nativeFixtureTest",
         ":cli:udsTest",
-        ":app-server:verifyPublicQueryGeneration",
+        ":coordinator:verifyPublicQueryGeneration",
         ":productGateVersionTest",
         ":installerFixtureTest",
         ":localInstallationTest",

@@ -57,7 +57,7 @@ object ArchitecturePolicyValidator {
             if (composition?.role != ModuleRole.IDE_HOST || composition.lifecycle != ModuleLifecycle.ACTIVE) {
                 add(ArchitecturePolicyFailure.MissingHostedRuntime)
             } else {
-                val excluded = setOf(ModuleId.APP_SERVER, ModuleId.CLI, ModuleId.RUNTIME_HOSTED,
+                val excluded = setOf(ModuleId.COORDINATOR, ModuleId.CLI, ModuleId.RUNTIME_HOSTED,
                     ModuleId.DISTRIBUTION_CLI, ModuleId.DISTRIBUTION_MANAGED,
                     ModuleId.DISTRIBUTION_OUTPUT, ModuleId.PROTOCOL_REGISTRY,
                     ModuleId.PLATFORM_FILESYSTEM, ModuleId.HEADLESS_LAUNCH, ModuleId.PLATFORM_PROCESS, ModuleId.PLATFORM_SOCKETS, ModuleId.PLATFORM_ROOT_SYNTAX)
@@ -113,7 +113,6 @@ object ArchitecturePolicyValidator {
                 ModuleId.DISTRIBUTION_CONTRACT,
                 ModuleId.DISTRIBUTION_CLI,
                 ModuleId.DISTRIBUTION_MANAGED,
-                ModuleId.APP_SERVER,
                 ModuleId.RUNTIME_HOSTED,
             ),
     )

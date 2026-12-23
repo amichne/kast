@@ -29,7 +29,7 @@ enum class ModuleRoleConvention(
     WORKSPACE(ModuleRole.WORKSPACE_ADAPTER, "kast.role.workspace"),
     TRANSPORT(ModuleRole.TRANSPORT, "kast.role.transport"),
     COMPOSITION(ModuleRole.COMPOSITION, "kast.role.composition"),
-    APP_SERVER(ModuleRole.APP_SERVER, "kast.role.app-server"),
+    COORDINATOR(ModuleRole.COORDINATOR, "kast.role.coordinator"),
     CLI(ModuleRole.CLI, "kast.role.cli"),
     INDEXER_HOST(ModuleRole.INDEXER_HOST, "kast.role.indexer-host"),
 }
@@ -366,20 +366,20 @@ private object ModuleRoleBoundaries {
             allowedDependencyCosts = ModuleCost.entries.toSet(),
             allowedEffects = emptySet(),
         )
-        ModuleRole.APP_SERVER -> boundary(
+        ModuleRole.COORDINATOR -> boundary(
             role,
             ModuleCost.RUNTIME_ORCHESTRATION,
-            ModuleRoleConvention.APP_SERVER,
+            ModuleRoleConvention.COORDINATOR,
             setOf(ModuleRole.SOCKET_ADAPTER, ModuleRole.PROCESS_ADAPTER, ModuleRole.HEADLESS_LAUNCH, ModuleRole.KERNEL, ModuleRole.CONTRACT, ModuleRole.FILESYSTEM_WRITE_ADAPTER),
             setOf(ModuleCost.HOST_NEUTRAL, ModuleCost.PHYSICAL_EFFECT),
             allowedEffects = setOf(ForbiddenEffect.PROCESS_CONTROL),
-            allowedScopedEffects = setOf(ForbiddenEffect.FILESYSTEM_WRITE, ForbiddenEffect.INSTALLATION_PARENT_DERIVATION),
+            allowedScopedEffects = setOf(ForbiddenEffect.FILESYSTEM_WRITE),
         )
         ModuleRole.CLI -> boundary(
             role,
             ModuleCost.RUNTIME_ORCHESTRATION,
             ModuleRoleConvention.CLI,
-            setOf(ModuleRole.PROCESS_ADAPTER, ModuleRole.APP_SERVER, ModuleRole.KERNEL, ModuleRole.CONTRACT, ModuleRole.FILESYSTEM_WRITE_ADAPTER),
+            setOf(ModuleRole.PROCESS_ADAPTER, ModuleRole.COORDINATOR, ModuleRole.KERNEL, ModuleRole.CONTRACT, ModuleRole.FILESYSTEM_WRITE_ADAPTER),
             setOf(ModuleCost.RUNTIME_ORCHESTRATION, ModuleCost.HOST_NEUTRAL, ModuleCost.PHYSICAL_EFFECT),
             allowedEffects = setOf(ForbiddenEffect.PROCESS_CONTROL),
             allowedScopedEffects = setOf(

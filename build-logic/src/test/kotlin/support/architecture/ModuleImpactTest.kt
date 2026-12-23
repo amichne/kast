@@ -15,20 +15,20 @@ class ModuleImpactTest {
             ModuleId.KERNEL,
             ModuleId.DISTRIBUTION_CONTRACT,
             ModuleId.CLI,
-            ModuleId.APP_SERVER,
+            ModuleId.COORDINATOR,
         )
         val edges = linkedSetOf(
             edge(ModuleId.CLI, ModuleId.SYMBOL_CONTRACT),
             edge(ModuleId.SYMBOL_CONTRACT, ModuleId.KERNEL),
-            edge(ModuleId.APP_SERVER, ModuleId.CLI),
+            edge(ModuleId.COORDINATOR, ModuleId.CLI),
             edge(ModuleId.CLI, ModuleId.PROTOCOL_CONTRACT),
             edge(ModuleId.PROTOCOL_CONTRACT, ModuleId.KERNEL),
             edge(ModuleId.KERNEL, ModuleId.DISTRIBUTION_CONTRACT),
-            edge(ModuleId.APP_SERVER, ModuleId.SYMBOL_CONTRACT),
+            edge(ModuleId.COORDINATOR, ModuleId.SYMBOL_CONTRACT),
         )
         val expected = listOf(
-            listOf(ModuleId.APP_SERVER, ModuleId.SYMBOL_CONTRACT, ModuleId.KERNEL),
             listOf(ModuleId.CLI, ModuleId.PROTOCOL_CONTRACT, ModuleId.KERNEL),
+            listOf(ModuleId.COORDINATOR, ModuleId.SYMBOL_CONTRACT, ModuleId.KERNEL),
             listOf(ModuleId.PROTOCOL_CONTRACT, ModuleId.KERNEL),
             listOf(ModuleId.SYMBOL_CONTRACT, ModuleId.KERNEL),
         )
@@ -70,7 +70,7 @@ class ModuleImpactTest {
                 ModuleId.PROTOCOL_CONTRACT,
                 ModuleId.SYMBOL_CONTRACT,
                 ModuleId.RUNTIME_HOSTED,
-                ModuleId.APP_SERVER,
+                ModuleId.COORDINATOR,
             ),
             setOf(
                 edge(ModuleId.CLI, ModuleId.PROTOCOL_CONTRACT),
@@ -78,12 +78,12 @@ class ModuleImpactTest {
                 edge(ModuleId.SYMBOL_CONTRACT, ModuleId.KERNEL),
                 edge(ModuleId.RUNTIME_HOSTED, ModuleId.SYMBOL_CONTRACT),
                 edge(ModuleId.RUNTIME_HOSTED, ModuleId.CLI),
-                edge(ModuleId.APP_SERVER, ModuleId.KERNEL),
-                edge(ModuleId.APP_SERVER, ModuleId.CLI),
+                edge(ModuleId.COORDINATOR, ModuleId.KERNEL),
+                edge(ModuleId.COORDINATOR, ModuleId.CLI),
             ),
         )
         val expected = listOf(
-            listOf(ModuleId.APP_SERVER, ModuleId.CLI),
+            listOf(ModuleId.COORDINATOR, ModuleId.CLI),
             listOf(ModuleId.PROTOCOL_CONTRACT, ModuleId.KERNEL),
             listOf(ModuleId.RUNTIME_HOSTED, ModuleId.CLI),
             listOf(ModuleId.SYMBOL_CONTRACT, ModuleId.KERNEL),
@@ -170,9 +170,9 @@ class ModuleImpactTest {
         ).impact
 
         modules.clear()
-        modules.add(ModuleId.APP_SERVER)
+        modules.add(ModuleId.COORDINATOR)
         dependencies.clear()
-        dependencies.add(edge(ModuleId.APP_SERVER, ModuleId.CLI))
+        dependencies.add(edge(ModuleId.COORDINATOR, ModuleId.CLI))
         selection.clear()
         selection.add(ModuleId.CLI.projectPath)
 

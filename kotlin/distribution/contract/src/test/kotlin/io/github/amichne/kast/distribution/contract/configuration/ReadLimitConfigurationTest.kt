@@ -52,7 +52,7 @@ class ReadLimitConfigurationTest {
             assertEquals(ReadLimitSource.SAVED_INSTALLATION, configured.readLimits[parameter].source)
             assertEquals(
                 expected.toString(),
-                configured.childEnvironment(ConfigurationChild.BROKER)[parameter.environmentKey],
+                configured.childEnvironment(ConfigurationChild.COORDINATOR)[parameter.environmentKey],
             )
         }
         assertEquals(128, configured.readLimits[ReadLimitParameter.SEMANTIC_RESULTS].value)
@@ -82,7 +82,7 @@ class ReadLimitConfigurationTest {
         )
         assertEquals(
             "1024",
-            configured.childEnvironment(ConfigurationChild.BROKER)["KAST_READ_MODEL_SOURCE_ROOTS_PER_MODULE"],
+            configured.childEnvironment(ConfigurationChild.COORDINATOR)["KAST_READ_MODEL_SOURCE_ROOTS_PER_MODULE"],
         )
         assertEquals(
             ConfigurationSemanticAdmission.ADMITTED,

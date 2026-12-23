@@ -47,7 +47,7 @@ class ContainerFilesystemObservationTest {
             assertEquals(setOf("condition", "stage", "outcome", "component"), fields.keys)
             assertEquals("FILESYSTEM_IO", fields.getValue("stage").jsonPrimitive.content)
             assertEquals("REJECTED", fields.getValue("outcome").jsonPrimitive.content)
-            assertEquals("kast-container", fields.getValue("component").jsonPrimitive.content)
+            assertEquals("kast-workspace-container", fields.getValue("component").jsonPrimitive.content)
         }
     }
 

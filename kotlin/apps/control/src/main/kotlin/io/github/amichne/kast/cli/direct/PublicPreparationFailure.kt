@@ -1,16 +1,16 @@
 package io.github.amichne.kast.cli.direct
 
-import io.github.amichne.kast.appserver.DaemonOperationFailure
-import io.github.amichne.kast.appserver.DaemonOperationInputFailure
-import io.github.amichne.kast.appserver.DaemonOperationProtocolFailure
-import io.github.amichne.kast.appserver.DaemonRuntimeSettingConflict
-import io.github.amichne.kast.appserver.DaemonRuntimeSettingsFailure
-import io.github.amichne.kast.appserver.ide.ExistingIdeFailure
-import io.github.amichne.kast.appserver.ide.HostIncarnationFailure
-import io.github.amichne.kast.appserver.query.PublicToolParameter
-import io.github.amichne.kast.appserver.query.PublicToolRule
-import io.github.amichne.kast.appserver.runtime.WorkspaceDemandCause
-import io.github.amichne.kast.appserver.runtime.WorkspacePreparationFailure
+import io.github.amichne.kast.coordinator.DaemonOperationFailure
+import io.github.amichne.kast.coordinator.DaemonOperationInputFailure
+import io.github.amichne.kast.coordinator.DaemonOperationProtocolFailure
+import io.github.amichne.kast.coordinator.DaemonRuntimeSettingConflict
+import io.github.amichne.kast.coordinator.DaemonRuntimeSettingsFailure
+import io.github.amichne.kast.coordinator.ide.HostFailure
+import io.github.amichne.kast.coordinator.ide.HostIncarnationFailure
+import io.github.amichne.kast.coordinator.query.PublicToolParameter
+import io.github.amichne.kast.coordinator.query.PublicToolRule
+import io.github.amichne.kast.coordinator.runtime.WorkspaceDemandCause
+import io.github.amichne.kast.coordinator.runtime.WorkspacePreparationFailure
 import io.github.amichne.kast.distribution.contract.ContainerFailure
 import io.github.amichne.kast.distribution.contract.HostSettingDifference
 import io.github.amichne.kast.distribution.contract.HostSettingsComparison
@@ -53,7 +53,7 @@ internal sealed interface PublicPreparationFailure {
     data class ManagedWorkspace(val reason: ContainerFailure, val conflict: PublicConfigurationConflict? = null) :
         PublicPreparationFailure
 
-    @Serializable @SerialName("HOST") data class Host(val reason: ExistingIdeFailure) : PublicPreparationFailure
+    @Serializable @SerialName("HOST") data class Host(val reason: HostFailure) : PublicPreparationFailure
 }
 
 @Serializable

@@ -1,13 +1,13 @@
 package io.github.amichne.kast.cli.publicshell
 
-import io.github.amichne.kast.appserver.AdmittedPublicInvocation
-import io.github.amichne.kast.appserver.DaemonOperationClient
-import io.github.amichne.kast.appserver.PublicInvocationExecutor
-import io.github.amichne.kast.appserver.PublicInvocationInput
-import io.github.amichne.kast.appserver.PublicInvocationOutcome
 import io.github.amichne.kast.cli.MAXIMUM_PROTOCOL_TEXT_LENGTH
 import io.github.amichne.kast.cli.direct.InvocationWitness
 import io.github.amichne.kast.cli.rpc.ToolRpcFailure
+import io.github.amichne.kast.coordinator.AdmittedPublicInvocation
+import io.github.amichne.kast.coordinator.DaemonOperationClient
+import io.github.amichne.kast.coordinator.PublicInvocationExecutor
+import io.github.amichne.kast.coordinator.PublicInvocationInput
+import io.github.amichne.kast.coordinator.PublicInvocationOutcome
 import java.io.ByteArrayInputStream
 import java.io.InputStream
 import java.nio.file.Path

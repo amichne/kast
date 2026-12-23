@@ -1,10 +1,10 @@
 package io.github.amichne.kast.cli.direct
 
-import io.github.amichne.kast.appserver.DaemonChangeAction
-import io.github.amichne.kast.appserver.query.AdmittedPublicTool
-import io.github.amichne.kast.appserver.query.PublicToolContract
 import io.github.amichne.kast.cli.CliExit
 import io.github.amichne.kast.cli.rpc.ToolResults
+import io.github.amichne.kast.coordinator.DaemonChangeAction
+import io.github.amichne.kast.coordinator.query.AdmittedPublicTool
+import io.github.amichne.kast.coordinator.query.PublicToolContract
 import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.EvidenceEnvelope
 import io.github.amichne.kast.kernel.OperationOutcome
