@@ -25,7 +25,7 @@ When Kast cannot prove an answer complete, the answer says so and names the reas
 
 On 673 declarations in [http4k](https://github.com/http4k/http4k) `core/core`, compared with the uses that the Kotlin compiler itself reports:
 
-- Kast 0.0.5639 gave 671 complete answers, and 0 were wrong. The other 2 said that they were not complete, and why.
+- Kast 0.0.5825 gave 671 complete answers, and 0 were wrong. The other 2 said that they were not complete, and why.
   This result is for one workspace, http4k `core/core`, and one build. It is not a bound for other repositories.
 - Whole-word text search found the exact set of uses for 227 of the 673.
 
