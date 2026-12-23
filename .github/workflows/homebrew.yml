@@ -1,7 +1,8 @@
 name: Homebrew installation
 
-# Installs the built command with Homebrew on a Mac and exercises the published product. The result depends on the
-# network and on the published builds, so no required check reads it.
+# Installs the command with Homebrew on a Mac and exercises the published product. A pull request checks the command
+# that it builds. A manual run checks the formula in amichne/homebrew-tap. The result depends on the network and on the
+# published builds, so no required check reads it.
 on:
   pull_request:
     paths:
@@ -46,13 +47,20 @@ jobs:
           python-version-file: .python-version
 
       - name: Set up the frontend Go toolchain
+        if: github.event_name == 'pull_request'
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: control-go/go.mod
           cache: false
 
       - name: Build the bootstrap executables
+        if: github.event_name == 'pull_request'
         run: mise run bootstrap:build --output build/bootstrap
 
-      - name: Exercise the formula and the installed product
+      - name: Exercise the built formula and the installed product
+        if: github.event_name == 'pull_request'
         run: mise run homebrew:check --directory build/bootstrap
+
+      - name: Exercise the published formula and the installed product
+        if: github.event_name == 'workflow_dispatch'
+        run: mise run homebrew:check

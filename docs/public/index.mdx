@@ -26,13 +26,20 @@ Java support is narrower than Kotlin support. Kast finds uses of Java declaratio
 
 <Steps titleSize="h3">
   <Step title="Install Kast" id="install">
-    Run the installer from any directory to get the latest stable build.
+    On a Mac, use [Homebrew](https://brew.sh). The first command adds `kast`, and the second downloads the latest stable build.
+
+    ```shell
+    brew install amichne/tap/kast
+    kast install
+    ```
+
+    On Linux, including CI, run the installer from any directory.
 
     ```shell
     /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/amichne/kast/main/install.sh)"
     ```
 
-    If your shell cannot find `kast`, add the directory the installer prints to your `PATH` and open a new terminal.
+    If your shell on Linux cannot find `kast`, add `~/.local/bin` to your `PATH` and open a new terminal.
     Already installed? [Update Kast](/updates).
   </Step>
 

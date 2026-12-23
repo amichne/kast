@@ -18,6 +18,19 @@ To update Kast, save your work in the agent first. An upgrade can end running se
 kast upgrade
 ```
 
+On a Mac, `kast upgrade` updates the build, and `brew upgrade kast` updates the small Homebrew command that installs and starts it. If a new build needs a newer command, `kast upgrade` tells you to run `brew upgrade kast`.
+
+<Accordion title="Move a Mac installation to Homebrew">
+  If you installed Kast on a Mac with the shell script, let Homebrew take over the command. Your settings stay.
+
+  ```shell
+  brew install amichne/tap/kast
+  "$(brew --prefix)/bin/kast" upgrade
+  ```
+
+  The second command removes the earlier `~/.local/bin/kast`. Open a new terminal, so that your shell finds the Homebrew command.
+</Accordion>
+
 Before moving from 0.55.2 to 1.0, [update your scripts and agent settings](/migration). For later 1.x releases, see the [stability policy](/stability).
 
 ## Choose a build
@@ -58,6 +71,13 @@ To disconnect your agents, run `kast agent remove` before uninstalling.
 `kast uninstall` stops every Host, backs up client configuration and change records to `~/.local/share/kast-reset-backup-*`, and removes the installation and workspace state. It starts at once, without a confirmation, because it refuses to run while a Host has work or an unsettled change. `kast reset` ends that work, so it shows a preview first.
 It leaves your repositories, your own Gradle home, and agent configuration.
 
+On a Mac, `kast uninstall` keeps the Homebrew command. Remove it last:
+
+```shell
+kast uninstall
+brew uninstall kast
+```
+
 ## Preview a reset
 
-For a damaged installation, run `kast reset` to see what it would stop and delete. If you decide to proceed, run `kast reset --yes` from a terminal that Kast did not start. Then [run the installer again](/#install).
+For a damaged installation, run `kast reset` to see what it would stop and delete. If you decide to proceed, run `kast reset --yes` from a terminal that Kast did not start. Then [install Kast again](/#install). On a Mac, run `kast install`.

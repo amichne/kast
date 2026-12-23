@@ -50,7 +50,7 @@ description = "Render the Homebrew formula for built bootstrap files; pass --dir
 run = "python3 packaging/internal/bootstrap/homebrew_formula.py"
 
 ["homebrew:check"]
-description = "[network] Install built bootstrap files with Homebrew on a Mac and exercise the published product; pass --directory"
+description = "[network] Install the published formula, or built bootstrap files with --directory, on a Mac and exercise the published product"
 run = "python3 packaging/internal/verification/homebrew_check.py"
 
 ["release:report-docs"]
