@@ -284,6 +284,7 @@ private class DiagnosticOutputFixture {
                     io.github.amichne.kast.diagnostic.contract.DiagnosticScanStop.AnalysisPending,
                 )
             },
+            { emptyList() },
             io.github.amichne.kast.query.protocol.CanonicalQueryReferences(),
             store,
             io.github.amichne.kast.query.protocol.DiagnosticExecutionPublication { _, admitted, _ ->

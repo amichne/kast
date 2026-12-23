@@ -37,7 +37,7 @@ internal object HostedWorkspaceRefreshAuthority {
         "(ZZLjava/lang/Runnable;[Lcom/intellij/openapi/vfs/VirtualFile;)V"), dirtyTree,
     )
     private val loadCoveredChildren = JvmMember.of(childrenOwner.internalName, "loadCoveredChildren",
-        "(Lio/github/amichne/kast/runtime/hosted/workspace/RefreshSessionRoots;)V")
+        "(Lio/github/amichne/kast/runtime/hosted/workspace/RefreshSessionRoots;)Lio/github/amichne/kast/runtime/hosted/workspace/CoveredChildrenLoad;")
     private val childrenTargets = setOf(
         JvmMember.of("com/intellij/openapi/vfs/VirtualFile", "getChildren", "()[Lcom/intellij/openapi/vfs/VirtualFile;"),
         JvmMember.of("com/intellij/openapi/vfs/VfsUtilCore", "visitChildrenRecursively",

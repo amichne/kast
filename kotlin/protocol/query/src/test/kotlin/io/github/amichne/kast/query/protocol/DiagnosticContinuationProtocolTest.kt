@@ -119,10 +119,11 @@ class DiagnosticContinuationProtocolTest {
     fun `concurrent acquisition is rejected and staged successors are invisible until commit`() = runTest {
         val store = DiagnosticCheckpointStore(capacity = 4)
         val admission =
-            store.admit(query, null, request.limit, RequestedExecutionBudget()) as DiagnosticCheckpointAdmission.Execute
+            store.admit(query, null, request.limit, RequestedExecutionBudget(), emptyList())
+                as DiagnosticCheckpointAdmission.Execute
         assertEquals(
             DiagnosticCheckpointAdmission.Rejected(DiagnosticCheckRejection.CONTINUATION_IN_USE),
-            store.admit(query, null, request.limit, RequestedExecutionBudget()),
+            store.admit(query, null, request.limit, RequestedExecutionBudget(), emptyList()),
         )
         val staged =
             store
@@ -134,12 +135,12 @@ class DiagnosticContinuationProtocolTest {
         val next = (staged.next as DiagnosticNextPage.Continue).token
         assertEquals(
             DiagnosticCheckpointAdmission.Rejected(DiagnosticCheckRejection.CONTINUATION_UNAVAILABLE),
-            store.admit(query, next, request.limit, RequestedExecutionBudget()),
+            store.admit(query, next, request.limit, RequestedExecutionBudget(), emptyList()),
         )
         store.discard(admission.claim)
         assertEquals(
             DiagnosticCheckpointAdmission.Rejected(DiagnosticCheckRejection.CONTINUATION_UNAVAILABLE),
-            store.admit(query, next, request.limit, RequestedExecutionBudget()),
+            store.admit(query, next, request.limit, RequestedExecutionBudget(), emptyList()),
         )
         var scans = 0
         val protocol =
@@ -308,6 +309,7 @@ class DiagnosticContinuationProtocolTest {
     ) =
         CanonicalDiagnosticCheckProtocol(
             DiagnosticScanOperations { request, _ -> scan(request) },
+            { emptyList() },
             CanonicalQueryReferences(),
             store,
         )

@@ -274,11 +274,12 @@ internal class HostedSemanticServices(
         )
     }
     val diagnostics by lazy { DiagnosticService(context.validation, diagnosticPorts.compiler) }
+    val diagnosticCoverage by lazy { HostedDiagnosticScopeCoverage(sourceRoots) }
     val diagnosticScans by lazy {
         DiagnosticScanService(
             context.validation,
             diagnosticPorts.enumeration,
-            HostedDiagnosticScopeCoverage(sourceRoots),
+            diagnosticCoverage,
             diagnostics,
             clock = HostedReadClock::now,
         )
