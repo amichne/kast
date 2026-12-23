@@ -223,7 +223,7 @@ internal abstract class ReviewedCallbackNativeTestBase : HeavyPlatformTestCase()
         val model = sourceModel(lease = lease, base = base, root = root, mainRoot = mainRoot)
         val file = psiManager.findFile(source) as KtFile
         assertNoErrors(file)
-        val projection = IntellijK2RelationProjection(project, lease.workspaceRoot)
+        val projection = defaultLimitProjection(project, lease.workspaceRoot)
         fun selector(declaration: com.intellij.psi.PsiNamedElement): SymbolSelector {
             val evidence = (projection.project(declaration) as IntellijRelationDeclarationProjection.Projected).evidence
             return SymbolSelector.issue(lease, domain().scope, evidence)

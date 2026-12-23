@@ -4,6 +4,7 @@ import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.project.Project
 import io.github.amichne.kast.change.protocol.CanonicalLiveChangePlanProtocol
 import io.github.amichne.kast.change.protocol.LiveChangePlanRequestAdmission
+import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.ChangePlanRejection
 import io.github.amichne.kast.protocol.wire.CanonicalOperationWireBindings
@@ -16,6 +17,7 @@ internal suspend fun planHostedChange(
     project: Project,
     query: HostedQueryService,
     request: HostedRequest.PlanChange,
+    limits: ReadLimits,
 ): HostedResponse {
     val plans =
         when (val opened = HostedChangeResources.open(request.root)) {
@@ -48,6 +50,7 @@ internal suspend fun planHostedChange(
                                 HostedResponse.Canonical.encode(
                                     CanonicalOperationWireBindings.changePlan,
                                     io.github.amichne.kast.kernel.OperationOutcome.Rejected(failure.reason),
+                                    limits,
                                 )
                             is HostedChangePlanningFailure.Evidence ->
                                 HostedResponse.ChangeRejected(HostedChangeFailure.PlanningEvidence(failure.reason))
@@ -59,6 +62,7 @@ internal suspend fun planHostedChange(
                 return HostedResponse.Canonical.encode(
                     CanonicalOperationWireBindings.changePlan,
                     io.github.amichne.kast.kernel.OperationOutcome.Rejected(ChangePlanRejection.WORKSPACE_NOT_READY),
+                    limits,
                 )
             }
         }
@@ -67,5 +71,9 @@ internal suspend fun planHostedChange(
             admission = LiveChangePlanRequestAdmission { Refinement.Refined(prepared) },
             plans = plans,
         )
-    return HostedResponse.Canonical.encode(CanonicalOperationWireBindings.changePlan, protocol.execute(request.request))
+    return HostedResponse.Canonical.encode(
+        CanonicalOperationWireBindings.changePlan,
+        protocol.execute(request.request),
+        limits,
+    )
 }

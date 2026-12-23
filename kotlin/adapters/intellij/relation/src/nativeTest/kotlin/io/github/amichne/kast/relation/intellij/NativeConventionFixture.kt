@@ -74,7 +74,7 @@ abstract class NativeConventionFixture : NativeReferenceFixtureTest() {
         meaning: RelationMeaning,
         budget: RelationBudget,
     ): RelationRequest {
-        val projection = IntellijK2RelationProjection(project, request.subject.lease.workspaceRoot)
+        val projection = defaultLimitProjection(project, request.subject.lease.workspaceRoot)
         val evidence = (projection.project(declaration) as IntellijRelationDeclarationProjection.Projected).evidence
         val subject =
             RelationEndpoint.resolve(

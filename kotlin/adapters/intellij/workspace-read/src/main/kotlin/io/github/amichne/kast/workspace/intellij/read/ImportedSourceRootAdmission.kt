@@ -1,6 +1,7 @@
 package io.github.amichne.kast.workspace.intellij.read
 
 import com.intellij.openapi.project.Project
+import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.contract.ModelOwnedSourceRoot
@@ -32,12 +33,14 @@ class ImportedSourceRootAdmission internal constructor(private val scope: NamedG
         suspend fun capture(
             project: Project,
             root: CanonicalWorkspaceRoot,
+            limits: ReadLimits,
         ): Refinement<ImportedSourceRootAdmission, NamedGradleSourceScopeFailure> =
             when (
                 val captured =
                     LiveNamedGradleSourceScopeCapture.capture(
                         project,
                         root,
+                        limits = limits,
                         indexes = NamedGradleCaptureIndexes.NOT_REQUIRED,
                     )
             ) {

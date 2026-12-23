@@ -8,6 +8,7 @@ import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.contract.ModelOwnedSourceRoot
 import io.github.amichne.kast.workspace.intellij.read.ImportedSourceRootAdmission
 import io.github.amichne.kast.workspace.intellij.read.NamedGradleSourceScopeFailure
+import io.github.amichne.kast.workspace.intellij.read.readHostedConfiguration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -20,9 +21,18 @@ import kotlinx.coroutines.withContext
  * query with the rejection that only an import clears.
  */
 internal suspend fun sourceRootReuse(project: Project, root: CanonicalWorkspaceRoot): ManagedImportReuse {
+    val log = Logger.getInstance(IdeLifecycleNative::class.java)
+    val limits =
+        when (val configuration = readHostedConfiguration()) {
+            is Refinement.Refined -> configuration.value
+            is Refinement.Rejected -> {
+                log.info("kast_managed_import_source_roots configuration_failure=${configuration.failure}")
+                return ManagedImportReuse.SOURCE_ROOTS_UNOBSERVED
+            }
+        }
     val job = currentCoroutineContext().job
     val observed =
-        when (val captured = ImportedSourceRootAdmission.capture(project, root)) {
+        when (val captured = ImportedSourceRootAdmission.capture(project, root, limits)) {
             is Refinement.Rejected -> Refinement.Rejected(captured.failure)
             is Refinement.Refined ->
                 withContext(Dispatchers.IO) {
@@ -38,7 +48,6 @@ internal suspend fun sourceRootReuse(project: Project, root: CanonicalWorkspaceR
                     )
                 }
         }
-    val log = Logger.getInstance(IdeLifecycleNative::class.java)
     when (observed) {
         is Refinement.Rejected -> log.info("kast_managed_import_source_roots failure=${observed.failure}")
         is Refinement.Refined ->

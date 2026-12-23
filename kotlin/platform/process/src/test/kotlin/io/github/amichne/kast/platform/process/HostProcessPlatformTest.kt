@@ -6,6 +6,7 @@ import io.github.amichne.kast.distribution.contract.configuration.HostIdleShutdo
 import io.github.amichne.kast.distribution.managed.ManagedHeadlessInstallation
 import io.github.amichne.kast.distribution.managed.ManagedHeadlessLaunch
 import io.github.amichne.kast.distribution.managed.managedHeadlessFixture
+import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Files
 import java.nio.file.Path
@@ -31,6 +32,7 @@ class HostProcessPlatformTest {
                     "/usr/bin:/bin",
                     HostIdleShutdown.Disabled,
                     HostHeapPolicy.Inherit,
+                    ReadLimits.Default,
                 )
             )
             .value

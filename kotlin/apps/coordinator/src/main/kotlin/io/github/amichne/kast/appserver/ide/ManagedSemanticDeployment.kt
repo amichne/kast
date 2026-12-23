@@ -24,6 +24,7 @@ internal fun configuredSemanticDeployment(
                                     state.path,
                                     configuration.hostIdleShutdown,
                                     configuration.hostMaxHeap,
+                                    configuration.readLimits,
                                     configuration.gradleImportEnvironment,
                                 ),
                                 home,

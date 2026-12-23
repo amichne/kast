@@ -8,6 +8,7 @@ import io.github.amichne.kast.distribution.managed.ManagedHeadlessLaunch
 import io.github.amichne.kast.distribution.managed.ManagedHeadlessLaunchFailure
 import io.github.amichne.kast.distribution.managed.SelectedIdeInstallation
 import io.github.amichne.kast.distribution.managed.SelectedIdeLaunch
+import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.IdeHostCompatibilityAdmission
 import io.github.amichne.kast.protocol.contract.IdeLifecycleCapabilityName
@@ -19,13 +20,14 @@ import java.nio.file.Path
 
 sealed interface IdeLifecycleDeployment {
     /**
-     * [idleShutdown] and [maxHeap] apply only when this client launches the Host; a running Host keeps the policy it
-     * started with.
+     * [idleShutdown], [maxHeap] and [readLimits] apply only when this client launches the Host; a running Host keeps
+     * the policy it started with.
      */
     data class Headless(
         val state: Path,
         val idleShutdown: HostIdleShutdown,
         val maxHeap: HostHeapPolicy,
+        val readLimits: ReadLimits,
         val gradleEnvironment: GradleImportEnvironment = GradleImportEnvironment.Empty,
     ) : IdeLifecycleDeployment
 }
@@ -35,6 +37,7 @@ internal sealed interface SelectedLifecycleDeployment {
         val installation: ManagedHeadlessInstallation,
         val idleShutdown: HostIdleShutdown,
         val maxHeap: HostHeapPolicy,
+        val readLimits: ReadLimits,
         val gradleEnvironment: GradleImportEnvironment,
     ) : SelectedLifecycleDeployment
 }
@@ -50,6 +53,7 @@ internal fun selectLifecycleDeployment(
                 deployment.state,
                 deployment.idleShutdown,
                 deployment.maxHeap,
+                deployment.readLimits,
                 deployment.gradleEnvironment,
                 userHome,
                 selectedHome,
@@ -60,6 +64,7 @@ private fun selectManagedLifecycleDeployment(
     state: Path,
     idleShutdown: HostIdleShutdown,
     maxHeap: HostHeapPolicy,
+    readLimits: ReadLimits,
     gradleEnvironment: GradleImportEnvironment,
     home: Path,
     idea: Path,
@@ -74,7 +79,13 @@ private fun selectManagedLifecycleDeployment(
         is Refinement.Rejected -> Refinement.Rejected(IdeLifecycleFailure.UNSUPPORTED_HOST_MODE)
         is Refinement.Refined ->
             Refinement.Refined(
-                SelectedLifecycleDeployment.Headless(admitted.value, idleShutdown, maxHeap, gradleEnvironment)
+                SelectedLifecycleDeployment.Headless(
+                    admitted.value,
+                    idleShutdown,
+                    maxHeap,
+                    readLimits,
+                    gradleEnvironment,
+                )
             )
     }
 }
@@ -110,6 +121,7 @@ internal fun launchManagedHeadless(
                 path,
                 deployment.idleShutdown,
                 deployment.maxHeap,
+                deployment.readLimits,
                 deployment.gradleEnvironment,
             )
     ) {

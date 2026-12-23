@@ -198,7 +198,7 @@ class NativeReferenceDestinationTest : HeavyPlatformTestCase() {
         ): RelationCompilation {
             val request = readAction {
                 val evidence =
-                    (IntellijK2RelationProjection(project, root).project(target)
+                    (defaultLimitProjection(project, root).project(target)
                             as IntellijRelationDeclarationProjection.Projected)
                         .evidence
                 RelationRequest.start(

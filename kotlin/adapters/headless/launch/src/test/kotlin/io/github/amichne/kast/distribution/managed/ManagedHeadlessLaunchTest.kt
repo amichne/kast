@@ -3,6 +3,7 @@ package io.github.amichne.kast.distribution.managed
 import io.github.amichne.kast.distribution.contract.configuration.HostHeapPolicy
 import io.github.amichne.kast.distribution.contract.configuration.HostIdleShutdown
 import io.github.amichne.kast.distribution.contract.gradle.GradleImportEnvironment
+import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Files
 import java.nio.file.Path
@@ -34,6 +35,7 @@ class ManagedHeadlessLaunchTest {
                         "/usr/bin:/bin",
                         HostIdleShutdown.Disabled,
                         HostHeapPolicy.Inherit,
+                        ReadLimits.Default,
                     )
                 )
                 .value
@@ -110,6 +112,7 @@ class ManagedHeadlessLaunchTest {
                         "/cloud/python/bin:/cloud/node/bin:/usr/bin:/bin",
                         HostIdleShutdown.Disabled,
                         HostHeapPolicy.Inherit,
+                        ReadLimits.Default,
                     )
                 )
                 .value
@@ -118,18 +121,6 @@ class ManagedHeadlessLaunchTest {
         org.junit.jupiter.api.Assertions.assertTrue("-Djbr.dbus.enabled=false\n" in specification.options)
         assertEquals(listOf("-Xmx2048m"), specification.options.lines().filter { it.startsWith("-Xmx") })
         org.junit.jupiter.api.Assertions.assertFalse("kast.host.idle_shutdown_minutes" in specification.options)
-        val idle =
-            io.github.amichne.kast.distribution.contract.configuration.HostIdleShutdown.parseSetting("45")
-                as Refinement.Refined
-        val limited =
-            assertInstanceOf<Refinement.Refined<ManagedHeadlessLaunch>>(
-                    ManagedHeadlessLaunch.prepare(installation, "/usr/bin:/bin", idle.value, HostHeapPolicy.Inherit)
-                )
-                .value
-        org.junit.jupiter.api.Assertions.assertTrue(
-            limited.options.endsWith("-Dkast.host.idle_shutdown_minutes=45\n"),
-            limited.options,
-        )
         assertEquals(installation.userHome.toString(), specification.environment["HOME"])
         assertEquals(installation.launch.bundledJavaHome.toString(), specification.environment["IDEA_JDK"])
         assertEquals(
@@ -145,6 +136,34 @@ class ManagedHeadlessLaunchTest {
             ManagedHeadlessLaunchFiles.write(specification),
         )
         assertEquals("protected", Files.readString(borrowed))
+    }
+
+    @Test
+    fun `an idle limit is the last private launch option`(@TempDir directory: Path) {
+        val fixture = fixture(directory)
+        val installation =
+            assertInstanceOf<Refinement.Refined<ManagedHeadlessInstallation>>(
+                    ManagedHeadlessInstallation.resolve(fixture.launch, fixture.state, fixture.state.resolve("home"))
+                )
+                .value
+        val idle =
+            io.github.amichne.kast.distribution.contract.configuration.HostIdleShutdown.parseSetting("45")
+                as Refinement.Refined
+        val limited =
+            assertInstanceOf<Refinement.Refined<ManagedHeadlessLaunch>>(
+                    ManagedHeadlessLaunch.prepare(
+                        installation,
+                        "/usr/bin:/bin",
+                        idle.value,
+                        HostHeapPolicy.Inherit,
+                        ReadLimits.Default,
+                    )
+                )
+                .value
+        org.junit.jupiter.api.Assertions.assertTrue(
+            limited.options.endsWith("-Dkast.host.idle_shutdown_minutes=45\n"),
+            limited.options,
+        )
     }
 
     @Test
@@ -173,6 +192,7 @@ class ManagedHeadlessLaunchTest {
                         null,
                         HostIdleShutdown.Disabled,
                         HostHeapPolicy.Inherit,
+                        ReadLimits.Default,
                         delegated,
                     )
                 )
@@ -237,6 +257,7 @@ class ManagedHeadlessLaunchTest {
                         "/usr/bin:/bin",
                         HostIdleShutdown.Disabled,
                         HostHeapPolicy.Inherit,
+                        ReadLimits.Default,
                     )
                 )
                 .value
@@ -263,6 +284,7 @@ class ManagedHeadlessLaunchTest {
                     "/usr/bin:/bin",
                     HostIdleShutdown.Disabled,
                     HostHeapPolicy.Inherit,
+                    ReadLimits.Default,
                 )
             )
             .value

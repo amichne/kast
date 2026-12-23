@@ -38,7 +38,8 @@ class HostedSourceResponseTest {
             )
         val originalRequest = fixture.request.copy(format = format)
         val outputs = HostedSourceStateStore(ReadLimits.Default)
-        val encoded = HostedResponse.Canonical.encode(CanonicalOperationWireBindings.sourceRead, original)
+        val encoded =
+            HostedResponse.Canonical.encode(CanonicalOperationWireBindings.sourceRead, original, ReadLimits.Default)
         assertTrue(encoded is HostedResponse.Canonical<*, *, *>)
         val maximum = ReturnedByteLimit.parse(encoded.document.toByteArray().size.toLong() - 1).sourceFixtureValue()
         val response =
@@ -95,6 +96,7 @@ class HostedSourceResponseTest {
             HostedResponse.Canonical.encode(
                 CanonicalOperationWireBindings.sourceRead,
                 OperationOutcome.Complete(fixture.outcome.evidence.copy(payload = withoutText)),
+                ReadLimits.Default,
             )
         val limit =
             ReturnedByteLimit.parse(base.document.toByteArray(Charsets.UTF_8).size.toLong() + 1024).sourceFixtureValue()

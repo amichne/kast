@@ -198,7 +198,7 @@ class NativeDeclaredEffectCallbackTest : NativeReferenceFixtureTest() {
         owner: KtNamedFunction,
         literal: KtFunction,
     ): io.github.amichne.kast.relation.contract.CallbackInvocationFlow {
-        val projection = IntellijK2RelationProjection(project, fixture.request.subject.lease.workspaceRoot)
+        val projection = defaultLimitProjection(project, fixture.request.subject.lease.workspaceRoot)
         val lexicalOwner = (projection.project(owner) as IntellijRelationDeclarationProjection.Projected).evidence
         val observation = IntellijReadObservation.None
         val collector = IntellijRelationCollector(fixture.request)

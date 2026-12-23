@@ -223,7 +223,7 @@ class NativeLibrarySubjectTest : NativeReferenceFixtureTest() {
         meaning: RelationMeaning,
         subject: PsiNamedElement,
     ): RelationRequest {
-        val projection = IntellijK2RelationProjection(project, request.subject.lease.workspaceRoot)
+        val projection = defaultLimitProjection(project, request.subject.lease.workspaceRoot)
         val evidence = (projection.project(subject) as IntellijRelationDeclarationProjection.Projected).evidence
         assertTrue("The subject must be binary", evidence.file is SymbolDiscoveryFileIdentity.External)
         val endpoint =

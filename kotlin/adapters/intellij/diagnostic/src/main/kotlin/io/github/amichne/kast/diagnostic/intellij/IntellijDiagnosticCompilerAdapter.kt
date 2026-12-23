@@ -11,6 +11,7 @@ import io.github.amichne.kast.diagnostic.contract.DiagnosticCompilerRejection
 import io.github.amichne.kast.diagnostic.contract.DiagnosticLimitationReason
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScope
 import io.github.amichne.kast.diagnostic.contract.DiagnosticSourceFile
+import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
 import io.github.amichne.kast.workspace.intellij.read.IntellijModuleIdentity
 import io.github.amichne.kast.workspace.intellij.read.IntellijModuleJdkBindings
@@ -52,6 +53,7 @@ internal fun admitDiagnosticLease(
     }
 
 internal class IntellijDiagnosticCompilerQuery(
+    private val limits: ReadLimits,
     private val fileAdmission: (Path) -> Boolean = { true },
     private val observation: IntellijReadObservation = IntellijReadObservation.None,
 ) {
@@ -112,7 +114,7 @@ internal class IntellijDiagnosticCompilerQuery(
             return
         }
         val owner =
-            when (val classified = IntellijProjectFileIndexClassifier.classify(project, virtualFile)) {
+            when (val classified = IntellijProjectFileIndexClassifier.classify(project, virtualFile, limits)) {
                 is IntellijProjectFileClassification.Source -> classified.module
                 is IntellijProjectFileClassification.NotSource -> {
                     collector.recordLimitation(file, DiagnosticLimitationReason.OUTSIDE_SOURCE_CONTENT)
@@ -171,7 +173,8 @@ internal constructor(
     private val query: IntellijDiagnosticCompilerQuery,
     private val observer: IntellijDiagnosticCompilationObserver,
 ) {
-    constructor() : this(IntellijDiagnosticCompilerQuery(), LoggingIntellijDiagnosticCompilationObserver)
+    constructor() :
+        this(IntellijDiagnosticCompilerQuery(ReadLimits.Default), LoggingIntellijDiagnosticCompilationObserver)
 
     /**
      * Proof transition: `(Project, SemanticReadAuthority, DiagnosticScope) -> DiagnosticCompilation`.

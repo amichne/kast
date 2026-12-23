@@ -3,6 +3,7 @@ package io.github.amichne.kast.appserver.ide
 import io.github.amichne.kast.distribution.contract.configuration.ConfigurationSources
 import io.github.amichne.kast.distribution.contract.configuration.ResolvedKastConfiguration
 import io.github.amichne.kast.distribution.managed.ManagedHeadlessAssemblyRecord
+import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.IdeHostBuildIdentity
 import io.github.amichne.kast.protocol.contract.IdeHostRuntimeIdentity
@@ -25,6 +26,7 @@ class ManagedDeploymentFixture(root: Path) {
             state,
             io.github.amichne.kast.distribution.contract.configuration.HostIdleShutdown.Disabled,
             io.github.amichne.kast.distribution.contract.configuration.HostHeapPolicy.Inherit,
+            ReadLimits.Default,
         )
     val configuration: ResolvedKastConfiguration
     internal val selected: SelectedLifecycleDeployment.Headless

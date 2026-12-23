@@ -70,7 +70,12 @@ class HostedSourcePublicationFailureTest {
         )
         resumed.discard()
         val accepted = store.acquire(fixture.request, fixture.owner.authority, native, 65_536).sourceFixtureValue()
-        val final = HostedResponse.Canonical.encode(CanonicalOperationWireBindings.sourceRead, fixture.outcome)
+        val final =
+            HostedResponse.Canonical.encode(
+                CanonicalOperationWireBindings.sourceRead,
+                fixture.outcome,
+                ReadLimits.Default,
+            )
         accepted.finish(final).sourceFixtureValue()
         accepted.commit().sourceFixtureValue()
         val replay = store.acquire(fixture.request, fixture.owner.authority, native, 65_536).sourceFixtureValue()

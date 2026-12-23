@@ -171,7 +171,7 @@ internal class NativeReviewedCallbackReturnTest : ReviewedCallbackNativeTestBase
                             observation = observation,
                         ) as IntellijRelationScopeCompilation.Compiled)
                     .scope
-            val projection = IntellijK2RelationProjection(project, fixture.lease.workspaceRoot, observation)
+            val projection = defaultLimitProjection(project, fixture.lease.workspaceRoot, observation)
             val file = psiManager.findFile(fixture.file) as KtFile
             val host = file.declarations.filterIsInstance<KtNamedFunction>().single { it.name == "convert" }
             val evidence = (projection.project(host) as IntellijRelationDeclarationProjection.Projected).evidence

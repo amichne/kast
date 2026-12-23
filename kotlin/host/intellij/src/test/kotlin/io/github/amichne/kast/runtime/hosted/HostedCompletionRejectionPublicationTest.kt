@@ -1,6 +1,7 @@
 package io.github.amichne.kast.runtime.hosted
 
 import io.github.amichne.kast.kernel.OperationOutcome
+import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ReturnedByteLimit
 import io.github.amichne.kast.protocol.contract.AdmittedQueryRunRejection
@@ -42,7 +43,11 @@ class HostedCompletionRejectionPublicationTest {
             val limit =
                 maximum
                     ?: ReturnedByteLimit.parse(
-                            HostedResponse.Canonical.encode(CanonicalOperationWireBindings.queryRun, page)
+                            HostedResponse.Canonical.encode(
+                                    CanonicalOperationWireBindings.queryRun,
+                                    page,
+                                    ReadLimits.Default,
+                                )
                                 .document
                                 .toByteArray(Charsets.UTF_8)
                                 .size
@@ -50,11 +55,7 @@ class HostedCompletionRejectionPublicationTest {
                         )
                         .refined()
                         .also { maximum = it }
-            hostedInlineQueryPresentation(
-                page.withQueryDiagnosticIdentity(trace),
-                io.github.amichne.kast.kernel.ReadLimits.Default,
-                limit,
-            )
+            hostedInlineQueryPresentation(page.withQueryDiagnosticIdentity(trace), ReadLimits.Default, limit)
         }
         val decorated = rejection.withQueryDiagnosticIdentity(trace).publicationPage()
         val completion = (decorated as OperationOutcome.Rejected).reason as QueryRunRejection.CompletionUnproven

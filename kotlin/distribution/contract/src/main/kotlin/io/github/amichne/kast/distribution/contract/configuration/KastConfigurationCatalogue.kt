@@ -511,6 +511,7 @@ enum class ConfigurationParameter(
         val limit = readLimit ?: return base
         return base.copy(
             description = readLimitDescription(limit),
+            applicationBoundary = ConfigurationBoundary.NEXT_WORKER_LAUNCH,
             defaultAuthority = "ReadLimitParameter.${limit.name}",
             unit = ConfigurationUnit.valueOf(limit.unit.name),
             admittedRange =

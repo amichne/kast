@@ -38,6 +38,7 @@ class HostedIndexingRetryTest {
                     waits++
                     IndexingWait.Ready
                 },
+                deadline = HostedReadDeadline(ReadLimits.Default, System::nanoTime),
             )
         assertEquals(HostedSemanticReadResult.Completed(42), result)
         assertEquals(2, reads)
@@ -173,6 +174,7 @@ class HostedIndexingRetryTest {
                     indexing
                 },
                 wait = { IndexingWait.TimedOut },
+                deadline = HostedReadDeadline(ReadLimits.Default, System::nanoTime),
             )
         assertSame(indexing, result)
         assertEquals(1, reads)
@@ -188,6 +190,7 @@ class HostedIndexingRetryTest {
                     indexing
                 },
                 wait = { IndexingWait.Disposed },
+                deadline = HostedReadDeadline(ReadLimits.Default, System::nanoTime),
             )
         assertSame(indexing, result)
         assertEquals(1, reads)
@@ -207,6 +210,7 @@ class HostedIndexingRetryTest {
                     waits++
                     IndexingWait.Ready
                 },
+                deadline = HostedReadDeadline(ReadLimits.Default, System::nanoTime),
             )
         assertSame(indexing, result)
         assertEquals(2, reads)
@@ -224,6 +228,7 @@ class HostedIndexingRetryTest {
                     waits++
                     IndexingWait.Ready
                 },
+                deadline = HostedReadDeadline(ReadLimits.Default, System::nanoTime),
             )
         assertSame(late, result)
         assertEquals(0, waits)

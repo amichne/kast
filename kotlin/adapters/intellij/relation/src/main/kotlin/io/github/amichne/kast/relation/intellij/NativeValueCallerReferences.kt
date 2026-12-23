@@ -4,7 +4,6 @@ import com.intellij.openapi.progress.ProgressManager
 import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.PsiReference
 import com.intellij.psi.util.PsiTreeUtil
-import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.RelationCompilation
 import io.github.amichne.kast.relation.contract.RelationEndpoint
@@ -46,7 +45,12 @@ internal class NativeValueCallerReferences(
                     )
             }
         val collector =
-            IntellijRelationCollector(request = question, observation = projection.observation, allowance = allowance)
+            IntellijRelationCollector(
+                request = question,
+                observation = projection.observation,
+                limits = projection.limits,
+                allowance = allowance,
+            )
         val termination =
             references(
                 question = question,
@@ -82,7 +86,7 @@ internal class NativeValueCallerReferences(
                 project = declaration.project,
                 scope = selected,
                 projection = projection,
-                limits = ReadLimits.Default,
+                limits = projection.limits,
                 observation = projection.observation,
                 cancellationCheck = ProgressManager::checkCanceled,
                 admitsReference = ::valueCallerReference,

@@ -167,7 +167,7 @@ class NativeCallbackDirectoryIsolationTest : NativeReferenceFixtureTest() {
         observation: IntellijReadObservation,
     ): RelationCompilation = runBlocking {
         val request = readAction {
-            val projection = IntellijK2RelationProjection(project, fixture.request.subject.lease.workspaceRoot)
+            val projection = defaultLimitProjection(project, fixture.request.subject.lease.workspaceRoot)
             val evidence =
                 (projection.project(fixture.target) as IntellijRelationDeclarationProjection.Projected).evidence
             val reissued = reissuedNativeRelationRequest(fixture.request, evidence, RelationMeaning.Callers)
