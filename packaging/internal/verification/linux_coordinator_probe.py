@@ -108,7 +108,7 @@ def lifecycle(probe: Probe, workspace: Path, record: product.LocalProductRecord)
 
 
 def verify_1437(probe: Probe, workspace: Path) -> None:
-    """Verification only: the restart step of the installed lifecycle, and the replay of `kast check`."""
+    """Verification only: the installed restart step and the replay of `kast check`."""
     import product_lifecycle_probe as installed
 
     edited = workspace / installed.EDITED_FILE
