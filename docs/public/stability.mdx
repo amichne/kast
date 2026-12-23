@@ -21,7 +21,7 @@ If a script works with the public interface of a stable Kast 1.x release, it sho
 | [Requests and answers](/answers) | Public contract 24 keeps the names, casing, types and meanings of existing JSON fields and enumerated values. Requests that use the published schema stay valid. This includes agent command JSON. |
 | [Declared effects](/callbacks) | Both the manifest and each set file keep `"format": 2`. A valid file stays readable. Whether its rule applies depends on the code Kast examines. |
 
-The installer on `main` continues to accept `--version` for each published 1.x release. The published [declared effect schemas](/reference#declared-effect-sets) keep accepting format 2. They can describe additions that an older installation does not yet support. Run `kast declared-effects check` with the build that will use the files.
+`kast install` from Homebrew and the Linux installer on `main` continue to accept `--version` for each published 1.x release. The published [declared effect schemas](/reference#declared-effect-sets) keep accepting format 2. They can describe additions that an older installation does not yet support. Run `kast declared-effects check` with the build that will use the files.
 
 ## What can change
 

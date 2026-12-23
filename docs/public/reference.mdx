@@ -86,13 +86,22 @@ These statuses name common input and setup failures.
 Start with [setup](/#set-up). Run [`kast versions`](/updates#choose-a-build) to list builds or [`kast upgrade`](/updates) to install one. On Linux, upgrades can <a id="how-upgrades-reuse-runtime-files-on-linux" href="/updates#how-upgrades-reuse-runtime-files-on-linux">reuse runtime files</a>.
 
 <Accordion title="Installer paths, preview builds and dry runs">
+  On a Mac, Homebrew supplies the `kast` command, and `kast install` downloads the build.
+
+  ```shell
+  brew install amichne/tap/kast
+  kast install
+  ```
+
+  Use `kast install --channel preview` for the latest preview build, or `kast install --channel stable --dry-run` to see the build and its size without installing.
+
+  On Linux, the installer does both steps and writes the command to `~/.local/bin/kast`. Add `-- --channel preview` or `-- --dry-run` for the same choices.
+
   ```shell
   /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/amichne/kast/main/install.sh)"
   ```
 
-  The installer downloads one complete build, checks each file against its record, and then activates it.
-  It installs to `~/.local/share/kast` and writes the command to `~/.local/bin/kast`.
-  It does not edit shell profiles. Add `-- --channel preview` for the latest preview build, or `-- --dry-run` to see the build and its size without installing.
+  On both platforms, Kast downloads one complete build, checks each file against its record, and then activates it in `~/.local/share/kast`. It does not edit shell profiles.
 </Accordion>
 
 ### Agent setup
