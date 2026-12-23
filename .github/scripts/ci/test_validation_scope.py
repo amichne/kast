@@ -417,7 +417,7 @@ class ExactDiffTest(unittest.TestCase):
         self.assertEqual(PRODUCT, result.checks)
         self.assertIsInstance(result.plan, verification_plan.Plan)
         self.assertEqual(tuple(sorted((fixture, adapter))), result.plan.changedPaths)
-        self.assertIn(":app-server", result.plan.consumers)
+        self.assertIn(":coordinator", result.plan.consumers)
         self.assertIn(":relation:intellij", result.plan.owners)
         self.assertEqual(self.git("rev-parse", "HEAD^{tree}"), result.plan.sourceTree)
         self.assertEqual(base, result.plan.comparisonBasis)

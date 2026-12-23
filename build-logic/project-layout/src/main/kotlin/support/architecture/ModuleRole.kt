@@ -17,7 +17,7 @@ enum class ModuleRole {
     WORKSPACE_ADAPTER,
     COMPOSITION,
     TRANSPORT,
-    APP_SERVER,
+    COORDINATOR,
     CLI,
     INDEXER_HOST,
 }

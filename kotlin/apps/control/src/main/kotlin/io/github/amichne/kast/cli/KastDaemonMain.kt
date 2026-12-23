@@ -1,13 +1,13 @@
 package io.github.amichne.kast.cli
 
-import io.github.amichne.kast.appserver.BrokerServerFailure
-import io.github.amichne.kast.appserver.BrokerServerRun
-import io.github.amichne.kast.appserver.BrokerServerRunner
-import io.github.amichne.kast.appserver.InstalledBrokerServerRunner
-import io.github.amichne.kast.appserver.PublicInvocations
 import io.github.amichne.kast.cli.direct.InstalledClientContext
 import io.github.amichne.kast.cli.direct.ManagedCoordinatorOperations
 import io.github.amichne.kast.cli.publicshell.CoordinatorPublicInvocations
+import io.github.amichne.kast.coordinator.CoordinatorServerFailure
+import io.github.amichne.kast.coordinator.CoordinatorServerRun
+import io.github.amichne.kast.coordinator.CoordinatorServerRunner
+import io.github.amichne.kast.coordinator.InstalledCoordinatorServerRunner
+import io.github.amichne.kast.coordinator.PublicInvocations
 import io.github.amichne.kast.distribution.contract.InstallationLayout
 import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Path
@@ -21,21 +21,21 @@ object KastDaemonMain {
     @JvmStatic
     fun main(arguments: Array<String>) {
         if (arguments.toList() == listOf("--semantic")) return presentDaemonRun(runSemanticDaemon(System.getenv()))
-        System.err.println(Json.encodeToString(DaemonBootstrapRejection(BrokerServerFailure.ARGUMENTS_REJECTED)))
+        System.err.println(Json.encodeToString(DaemonBootstrapRejection(CoordinatorServerFailure.ARGUMENTS_REJECTED)))
         exitProcess(DAEMON_REJECTED_EXIT_CODE)
     }
 }
 
-internal fun presentDaemonRun(result: BrokerServerRun) {
-    if (result is BrokerServerRun.Rejected) {
+internal fun presentDaemonRun(result: CoordinatorServerRun) {
+    if (result is CoordinatorServerRun.Rejected) {
         System.err.println(Json.encodeToString(DaemonBootstrapRejection(result.failure)))
         exitProcess(DAEMON_REJECTED_EXIT_CODE)
     }
 }
 
-private fun runSemanticDaemon(environment: Map<String, String>): BrokerServerRun =
+private fun runSemanticDaemon(environment: Map<String, String>): CoordinatorServerRun =
     when (val admitted = InstalledClientContext.current(environment)) {
-        is Refinement.Rejected -> BrokerServerRun.Rejected(BrokerServerFailure.KAST_EXECUTABLE_REJECTED)
+        is Refinement.Rejected -> CoordinatorServerRun.Rejected(CoordinatorServerFailure.KAST_EXECUTABLE_REJECTED)
         is Refinement.Refined -> runSemanticCoordinator(admitted.value, admitted.value.installation, environment)
     }
 
@@ -47,13 +47,13 @@ internal fun runSemanticCoordinator(
     context: InstalledClientContext,
     root: Path,
     environment: Map<String, String>,
-): BrokerServerRun {
+): CoordinatorServerRun {
     val home = Path.of(System.getProperty("user.home")).toRealPath()
     return ManagedCoordinatorOperations(context).use {
         runDaemonBootstrap(
             emptyList(),
             environment,
-            InstalledBrokerServerRunner(
+            InstalledCoordinatorServerRunner(
                 InstallationLayout.of(root).payload.kast,
                 home,
                 environment,
@@ -68,19 +68,19 @@ internal fun runSemanticCoordinator(
 internal fun runDaemonBootstrap(
     arguments: List<String>,
     environment: Map<String, String>,
-    runner: BrokerServerRunner,
-): BrokerServerRun =
-    daemonIngressFailure(arguments, environment)?.let { BrokerServerRun.Rejected(it) } ?: runner.serve()
+    runner: CoordinatorServerRunner,
+): CoordinatorServerRun =
+    daemonIngressFailure(arguments, environment)?.let { CoordinatorServerRun.Rejected(it) } ?: runner.serve()
 
-private fun daemonIngressFailure(arguments: List<String>, environment: Map<String, String>): BrokerServerFailure? =
+private fun daemonIngressFailure(arguments: List<String>, environment: Map<String, String>): CoordinatorServerFailure? =
     when {
-        arguments.isNotEmpty() -> BrokerServerFailure.ARGUMENTS_REJECTED
-        environment.containsKey("KAST_SAVED_CONFIGURATION_FAILURE") -> BrokerServerFailure.CONFIGURATION_REJECTED
+        arguments.isNotEmpty() -> CoordinatorServerFailure.ARGUMENTS_REJECTED
+        environment.containsKey("KAST_SAVED_CONFIGURATION_FAILURE") -> CoordinatorServerFailure.CONFIGURATION_REJECTED
         environment["BROKER_SERVICE_IDENTITY"].isNullOrBlank() ||
-            environment["BROKER_READINESS_FILE"].isNullOrBlank() -> BrokerServerFailure.READINESS_REJECTED
+            environment["BROKER_READINESS_FILE"].isNullOrBlank() -> CoordinatorServerFailure.READINESS_REJECTED
         else -> null
     }
 
-@Serializable private data class DaemonBootstrapRejection(val failure: BrokerServerFailure)
+@Serializable private data class DaemonBootstrapRejection(val failure: CoordinatorServerFailure)
 
 private const val DAEMON_REJECTED_EXIT_CODE = 64

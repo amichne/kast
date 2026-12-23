@@ -1,16 +1,16 @@
 package io.github.amichne.kast.cli.publicshell
 
-import io.github.amichne.kast.appserver.DaemonOperationCall
-import io.github.amichne.kast.appserver.DaemonOperationClientRejection
-import io.github.amichne.kast.appserver.DaemonOperationFailure
-import io.github.amichne.kast.appserver.DaemonOperationResult
-import io.github.amichne.kast.appserver.RequestedRuntimeSettings
-import io.github.amichne.kast.appserver.diagnosticCode
 import io.github.amichne.kast.cli.direct.CoordinatedToolClient
 import io.github.amichne.kast.cli.direct.InstalledClientBinding
 import io.github.amichne.kast.cli.direct.InstalledToolAdmission
 import io.github.amichne.kast.cli.direct.PreparedWorkspaceDocument
 import io.github.amichne.kast.cli.projection.recovery
+import io.github.amichne.kast.coordinator.DaemonOperationCall
+import io.github.amichne.kast.coordinator.DaemonOperationClientRejection
+import io.github.amichne.kast.coordinator.DaemonOperationFailure
+import io.github.amichne.kast.coordinator.DaemonOperationResult
+import io.github.amichne.kast.coordinator.RequestedRuntimeSettings
+import io.github.amichne.kast.coordinator.diagnosticCode
 import io.github.amichne.kast.distribution.cli.ContainerFailure
 import io.github.amichne.kast.distribution.contract.configuration.ConfigurationParameter
 import io.github.amichne.kast.distribution.managed.CanonicalRoot

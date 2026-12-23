@@ -25,7 +25,7 @@ The baselines are accepted debt, not a release blocker.
 - Owner: the repository maintainer. The baseline path names the module that holds each finding.
 - Target: no new entry, and no entry left for code that a change rewrites or deletes.
   A change that touches a recorded finding resolves it or keeps it unchanged, so each count can only fall.
-- Start with the largest: `app-server`, then `workspace/intellij-read`, `cli` and `query/protocol`.
+- Start with the largest: `coordinator`, then `workspace/intellij-read`, `cli` and `query/protocol`.
 
 To count the entries, run `git grep -c '<ID>' -- config/detekt/baselines`.
 Only the aggregate `baseline.xml` files bind `check`. The source-set files repeat nearly all their entries, so do not add the two together.

@@ -1,6 +1,6 @@
 package io.github.amichne.kast.cli.direct
 
-import io.github.amichne.kast.appserver.DaemonOperationFailure
+import io.github.amichne.kast.coordinator.DaemonOperationFailure
 import io.github.amichne.kast.distribution.contract.ContainerFailure
 import io.github.amichne.kast.distribution.contract.WorkspaceConfigurationConflict
 import io.github.amichne.kast.distribution.contract.configuration.ConfigurationSource

@@ -74,7 +74,7 @@ Owns the public semantic CLI, private process modes, direct tool sessions, insta
 - [PublicShellExit.kt](src/main/kotlin/io/github/amichne/kast/cli/publicshell/PublicShellExit.kt) - public shell status codes and outcome classification.
 - [ControlledEdit.kt](src/main/kotlin/io/github/amichne/kast/cli/direct/ControlledEdit.kt) - one controlled edit: plan, apply, verification and recovery phases.
 - [QueryCostPlan.kt](src/main/kotlin/io/github/amichne/kast/cli/rpc/QueryCostPlan.kt) - request-shape advice before installation access or host effects.
-- [KastDirectToolSession.kt](src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt) - shared direct tool admission and existing-IDE composition.
+- [KastDirectToolSession.kt](src/main/kotlin/io/github/amichne/kast/cli/direct/KastDirectToolSession.kt) - shared direct tool admission and Host composition.
 - [ToolResults.kt](src/main/kotlin/io/github/amichne/kast/cli/rpc/ToolResults.kt) and [ToolResultSchemas.kt](src/main/kotlin/io/github/amichne/kast/cli/rpc/ToolResultSchemas.kt) - packaged semantic result schemas and their validation.
 - [ManagedHeadlessShutdown.kt](src/main/kotlin/io/github/amichne/kast/cli/installation/ManagedHeadlessShutdown.kt) - settle and stop the exact managed headless Host, then await its exit.
 - [KastCliMain.kt](src/main/kotlin/io/github/amichne/kast/cli/bootstrap/KastCliMain.kt) - the private installer version entry.
@@ -135,7 +135,7 @@ Owns the public semantic CLI, private process modes, direct tool sessions, insta
 - `PublicInvocationOwner` accepts the first terminal event. `PublicCliInvocation` owns its worker and signal handling.
 - Cancellation requests and child exit do not prove native semantic settlement.
 
-- Trace public tool calls and controlled edits through `KastDirectToolSession`. The direct session does not start an App Server broker.
+- Trace public tool calls and controlled edits through `KastDirectToolSession`. The direct session does not start a coordinator.
 - Fresh and replacement installations select private endpoints and do not enable a daemon. Legacy retirement and recovery keep their ownership rules.
 - Kast serves no MCP. `KastControlMain` refuses the old `--internal-entrypoint=mcp`, as it refuses each unknown entry.
 - For query output, trace canonical types into `InstalledServerProjectionDocuments`.

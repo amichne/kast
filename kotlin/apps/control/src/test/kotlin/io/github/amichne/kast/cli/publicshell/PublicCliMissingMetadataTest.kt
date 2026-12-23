@@ -57,7 +57,7 @@ object MissingPublicMetadataChild {
         val loader =
             object : URLClassLoader(urls.toTypedArray(), ClassLoader.getPlatformClassLoader()) {
                 override fun getResourceAsStream(name: String): InputStream? {
-                    if (name == "io/github/amichne/kast/appserver/query/query_symbols.parameters.json") {
+                    if (name == "io/github/amichne/kast/coordinator/query/query_symbols.parameters.json") {
                         System.err.println("missing packaged query schema")
                         return null
                     }

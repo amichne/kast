@@ -18,7 +18,7 @@ class InstallationParentDerivationBoundaryTest {
     fun `compiled parent chains are observed once per chain and split chains are not`(@TempDir temporary: Path) {
         val scanned = assertInstanceOf<BytecodeScanOutcome.Scanned>(
             JvmEffectScanner.scan(
-                architecture.modules.getValue(ModuleId.APP_SERVER),
+                architecture.modules.getValue(ModuleId.COORDINATOR),
                 listOf(copyClassFile(ParentChainFixture::class.java, temporary)),
             ),
         )
@@ -34,7 +34,7 @@ class InstallationParentDerivationBoundaryTest {
 
     @Test
     fun `a parent chain outside the layout is rejected`() {
-        val foreign = chain(ModuleId.APP_SERVER, "io/github/amichne/kast/appserver/NewInstallationReader")
+        val foreign = chain(ModuleId.COORDINATOR, "io/github/amichne/kast/coordinator/NewInstallationReader")
         val rejected = assertInstanceOf<ArchitectureAdmission.Rejected>(evaluate(foreign))
         assertTrue(ArchitectureViolation.ForbiddenEffectUse(foreign) in rejected.violations)
 
@@ -70,13 +70,12 @@ class InstallationParentDerivationBoundaryTest {
             .filter { ForbiddenEffect.INSTALLATION_PARENT_DERIVATION in it.allowedScopedEffectCallers }
             .associate { it.id to it.allowedScopedEffectCallers.getValue(ForbiddenEffect.INSTALLATION_PARENT_DERIVATION) }
 
-        // Only the layout's owners may climb an installation root; the rest climb stores, bundles, or `/tmp` roots.
+        // Only the layout's owners may climb an installation root; the rest climb stores or `/tmp` roots.
         assertEquals(
             mapOf(
                 ModuleId.DISTRIBUTION_CONTRACT to InstallationParentDerivationOwners.layout,
                 ModuleId.DISTRIBUTION_CLI to InstallationParentDerivationOwners.containerStore,
                 ModuleId.DISTRIBUTION_MANAGED to InstallationParentDerivationOwners.endpointAlias,
-                ModuleId.APP_SERVER to InstallationParentDerivationOwners.appServer,
                 ModuleId.RUNTIME_HOSTED to InstallationParentDerivationOwners.hostedEndpoint,
             ),
             owners,

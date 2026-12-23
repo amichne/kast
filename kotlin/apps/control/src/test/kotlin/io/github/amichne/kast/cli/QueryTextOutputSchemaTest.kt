@@ -60,7 +60,7 @@ class QueryTextOutputSchemaTest {
         assertEquals("INDEXED_WORD", matches.single().jsonObject.getValue("type").jsonPrimitive.content)
         val valid = completedSchemaEnvelope(document)
         val presented = projected.document.relativeTo(PresentedWorkspaceRoot.fromCanonical("/workspace"))
-        val relative = valid.replace("/workspace/app-server/Lifecycle.kt", "app-server/Lifecycle.kt")
+        val relative = valid.replace("/workspace/coordinator/Lifecycle.kt", "coordinator/Lifecycle.kt")
         assertEquals(relative, completedSchemaEnvelope(Json.parseToJsonElement(presented.value).jsonObject))
         assertTrue(schema.validate(relative, InputFormat.JSON).isEmpty())
         listOf(
@@ -68,9 +68,9 @@ class QueryTextOutputSchemaTest {
                 valid.replace("launchd restart", "x".repeat(513)),
                 valid.replace("\"line\":3", "\"line\":0"),
                 valid.replace("\"word\":\"launchd\"", "\"word\":\"launchd|restart\""),
-                valid.replace("/workspace/app-server/Lifecycle.kt", "../app-server/Lifecycle.kt"),
-                valid.replace("/workspace/app-server/Lifecycle.kt", "/workspace/app-server/./Lifecycle.kt"),
-                valid.replace("/workspace/app-server/Lifecycle.kt", "/workspace/app-server/Lifecycle.kt/"),
+                valid.replace("/workspace/coordinator/Lifecycle.kt", "../coordinator/Lifecycle.kt"),
+                valid.replace("/workspace/coordinator/Lifecycle.kt", "/workspace/coordinator/./Lifecycle.kt"),
+                valid.replace("/workspace/coordinator/Lifecycle.kt", "/workspace/coordinator/Lifecycle.kt/"),
             )
             .forEach { assertTrue(schema.validate(it, InputFormat.JSON).isNotEmpty(), it) }
     }
@@ -120,7 +120,7 @@ class QueryTextOutputSchemaTest {
                 text("launchd"),
                 QueryScopeDocument(
                     bounded(listOf(text("main"))),
-                    QueryDirectoryScopeDocument(text("app-server"), QueryContainmentDocument.DESCENDANTS),
+                    QueryDirectoryScopeDocument(text("coordinator"), QueryContainmentDocument.DESCENDANTS),
                     null,
                 ),
                 bounded(listOf(QueryDeclarationKindDocument.FUNCTION)),
@@ -133,7 +133,7 @@ class QueryTextOutputSchemaTest {
     private fun match() =
         QueryTextMatchDocument.IndexedWord.create(
                 text("launchd"),
-                text("/workspace/app-server/Lifecycle.kt"),
+                text("/workspace/coordinator/Lifecycle.kt"),
                 range(20, 27),
                 ProtocolSourceText.parse("launchd restart").refined(),
                 range(20, 35),

@@ -66,7 +66,7 @@ enum class NamedGradleCaptureStage {
 }
 
 /**
- * Exact Gradle ownership intersected with the existing IDE's code roots. Admission happens before name filtering, so
+ * Exact Gradle ownership intersected with the Host IDE's code roots. Admission happens before name filtering, so
  * missing evidence cannot be promoted to a complete empty source-set match. File-index exclusions, directory/package
  * restrictions and live freshness remain read obligations.
  *

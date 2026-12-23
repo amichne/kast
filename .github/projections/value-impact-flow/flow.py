@@ -74,7 +74,7 @@ class Owner:
 
 KOTLIN = "kotlin"
 CONTROL = f"{KOTLIN}/apps/control/src/main/kotlin/io/github/amichne/kast/cli/publicshell"
-APP_SERVER = f"{KOTLIN}/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver"
+COORDINATOR = f"{KOTLIN}/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator"
 QUERY_PROTOCOL = f"{KOTLIN}/protocol/query/src/main/kotlin/io/github/amichne/kast/query/protocol"
 PROTOCOL_CONTRACT = f"{KOTLIN}/protocol/contract/src/main/kotlin/io/github/amichne/kast/protocol/contract"
 QUERY_CONTRACT = f"{KOTLIN}/engine/query/contract/src/main/kotlin/io/github/amichne/kast/query/contract"
@@ -101,11 +101,11 @@ STAGES = (
     Stage("control-dispatch", Flow.SHARED, "Go Control dispatch", "control-go/internal/frontend/run.go", "Run", "invocationRequest",
           "Sends public commands to the coordinator socket, or executes the JVM when the coordinator is unreachable.", Form.GO),
     Stage("coordinator-invocation", Flow.SHARED, "Coordinator invocation admission",
-          f"{APP_SERVER}/runtime/PublicInvocationOperations.kt", "PublicInvocationOperations", "AdmittedPublicInvocation",
+          f"{COORDINATOR}/runtime/PublicInvocationOperations.kt", "PublicInvocationOperations", "AdmittedPublicInvocation",
           "Admits the frame, takes an operation lease and runs the public shell."),
     Stage("cli-lowering", Flow.SHARED, "CLI flag lowering", f"{CONTROL}/PublicCliLowering.kt", "lowerFlags", "CliEnvelope",
           "Splits `affected` from query commands and lowers flags to one typed CLI action."),
-    Stage("tool-admission", Flow.SHARED, "Public tool admission", f"{APP_SERVER}/query/PublicToolContract.kt", "AdmittedPublicTool",
+    Stage("tool-admission", Flow.SHARED, "Public tool admission", f"{COORDINATOR}/query/PublicToolContract.kt", "AdmittedPublicTool",
           "QueryRunRequest.Run", "Checks the tool schema, fills defaults and lowers to a canonical query request."),
     Stage("canonical-protocol", Flow.SHARED, "Canonical query protocol", f"{QUERY_PROTOCOL}/CanonicalQueryProtocol.kt",
           "CanonicalQueryProtocol", "QueryPlanSyntax", "Runs in the IDE Host. Owns admission, page accumulation and the invocation."),
@@ -210,7 +210,7 @@ EDGES = (
 )
 
 OUTCOMES = (
-    Outcome("tool-input-failure", Flow.SHARED, "Rejected input", f"{APP_SERVER}/query/PublicToolContract.kt",
+    Outcome("tool-input-failure", Flow.SHARED, "Rejected input", f"{COORDINATOR}/query/PublicToolContract.kt",
             "PublicToolInputFailure", Shape.SEALED, "tool-admission", "The request fails the tool schema or a parameter rule."),
     Outcome("plan-admission-failure", Flow.SHARED, "Rejected plan", f"{QUERY_CONTRACT}/QueryPlan.kt", "QueryPlanAdmissionFailure",
             Shape.SEALED, "plan-compiler", "The plan cannot be typed."),

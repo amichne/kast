@@ -165,7 +165,7 @@ val agentToolsDirectory = layout.buildDirectory.dir("generated/agent-tools")
 val generateKastAgentTools = tasks.register<GenerateAgentToolsTask>("generateKastAgentTools") {
     group = "distribution"
     description = "Validates and versions session context, agent plugins, and the marketplace."
-    dependsOn(":app-server:verifyPublicQueryGeneration")
+    dependsOn(":coordinator:verifyPublicQueryGeneration")
     sourceDirectory.set(layout.projectDirectory.dir("agent-tools"))
     marketplaceFile.set(layout.projectDirectory.file(".agents/plugins/marketplace.json"))
     canonicalQueryExamplesFile.set(layout.projectDirectory.file(
@@ -177,7 +177,7 @@ val generateKastAgentTools = tasks.register<GenerateAgentToolsTask>("generateKas
 }
 val stageKastControlProduct = tasks.register<Sync>("stageKastControlProduct") {
     group = "distribution"
-    description = "Stages the Kast control installation for the existing IDE."
+    description = "Stages the Kast control installation for the installed Host."
     dependsOn(generateKastControlMetadata, generateKastAgentTools)
     into(controlProductDirectory)
     from(cliInstallation)
@@ -206,7 +206,7 @@ val stageKastControlProduct = tasks.register<Sync>("stageKastControlProduct") {
 
 val assembleKastControlDist = tasks.register<Tar>("assembleKastControlDist") {
     group = "distribution"
-    description = "Builds the private service, lifecycle, schema, broker, and wire-control archive."
+    description = "Builds the private service, lifecycle, schema, coordinator, and wire-control archive."
     dependsOn(stageKastControlProduct)
     from(controlProductDirectory)
     destinationDirectory.set(layout.buildDirectory.dir("distributions"))
@@ -276,7 +276,7 @@ apply(from = "distribution/release/plugin-release.gradle.kts")
 tasks.register("verifyDistributionContent") {
     group = "verification"
     description = "Verifies control/sidecar separation and required artifact layouts."
-    dependsOn(verifyKastControlDistLayout, ":runtime:hosted:hostedPlugin", ":app-server:verifyReleaseRuntimeAdmission")
+    dependsOn(verifyKastControlDistLayout, ":runtime:hosted:hostedPlugin", ":coordinator:verifyReleaseRuntimeAdmission")
 }
 
 val installedProductTest = tasks.register<Exec>("installedProductTest") {
@@ -595,7 +595,7 @@ val productBuildGate = tasks.register("productBuildGate") {
         installerEntrypointTest,
         verifyKastControlDistLayout,
         "verifyKastArchitecture",
-        ":app-server:verifyReleaseRuntimeAdmission",
+        ":coordinator:verifyReleaseRuntimeAdmission",
     )
     dependsOn(gradle.includedBuild("build-logic").task(":check"))
 }

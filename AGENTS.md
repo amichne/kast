@@ -32,7 +32,7 @@ Kast gives coding agents compiler-grounded Kotlin queries, diagnostics and contr
 
 - Apply the [Engineering Dictum](guidance/engineering-dictum.md) to every change.
 - For each changed file, read the guides on its directory path from root to leaf. More specific rules apply only within their subtree.
-  For example, public query admission needs both [the coordinator](kotlin/apps/coordinator/AGENTS.md) and its [query package](kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/AGENTS.md).
+  For example, public query admission needs both [the coordinator](kotlin/apps/coordinator/AGENTS.md) and its [query package](kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/AGENTS.md).
   The [module projection](build-logic/AGENTS.md?x-slopsentral-claim=module-scope#scope) records governing and descendant guides separately.
 - At thread start, [refresh from `origin/main`](guidance/thread-start.md) before the first edit.
 - Start with `bin/kast-repo list` and `bin/kast-repo read docs/repository-map.md`. Run `bin/kast-repo read gradle/projects.tsv` to map a Gradle ID to its source directory. Use `--internal` for implementation diagnosis.

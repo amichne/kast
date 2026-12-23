@@ -13,7 +13,7 @@ import (
 )
 
 // labelPrefix starts every launchd label and systemd unit name Kast publishes: SemanticServiceLaunch.kt and
-// PersistentBrokerService.kt.
+// PersistentCoordinatorService.kt.
 const labelPrefix = "io.github.amichne.kast."
 
 const commandTimeout = 10 * time.Second

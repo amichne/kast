@@ -68,7 +68,7 @@ enum class ConfigurationSyntax {
 
 @Serializable
 enum class ConfigurationChild {
-    BROKER,
+    COORDINATOR,
     SIDECAR,
 }
 

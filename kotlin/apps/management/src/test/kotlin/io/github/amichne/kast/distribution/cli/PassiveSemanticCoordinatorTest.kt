@@ -48,14 +48,14 @@ class PassiveSemanticCoordinatorTest {
         assertEquals(listOf(state.run.coordinatorSocket), requests)
         assertEquals(Observation.verified("0.0.4808"), observed.loadedVersion)
         // The exchange counts Codex sessions and Codex-prepared workspaces, so it cannot list semantic workspaces.
-        assertEquals("BROKER_NOT_OBSERVED", observed.activeWorkspaces.reason)
-        assertEquals("BROKER_NOT_OBSERVED", observed.liveConnections.reason)
+        assertEquals("NOT_OBSERVED_BY_COORDINATOR", observed.activeWorkspaces.reason)
+        assertEquals("NOT_OBSERVED_BY_COORDINATOR", observed.liveConnections.reason)
     }
 
     @Test
-    fun `running coordinator is observed beside an earlier broker epoch`() {
+    fun `running coordinator is observed beside an earlier coordinator epoch`() {
         Files.createDirectories(state.directory)
-        Files.writeString(state.epoch, "left by an earlier broker")
+        Files.writeString(state.epoch, "left by an earlier coordinator")
         publish(ready(started))
         assertEquals(Observation.verified("0.0.4808"), observeRuntime(installation) { _, _ -> reply() }.loadedVersion)
     }
@@ -67,9 +67,9 @@ class PassiveSemanticCoordinatorTest {
     }
 
     @Test
-    fun `an earlier broker epoch without a readiness record means the coordinator is not running`() {
+    fun `an earlier coordinator epoch without a readiness record means the coordinator is not running`() {
         Files.createDirectories(state.directory)
-        Files.writeString(state.epoch, "left by an earlier broker")
+        Files.writeString(state.epoch, "left by an earlier coordinator")
         assertEquals(RuntimeObservationFailure.COORDINATOR_NOT_RUNNING, failureWithoutExchange())
     }
 

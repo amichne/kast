@@ -18,7 +18,7 @@ x-slopsentral-claims: |
 
 ## Scope
 
-Change schema projection here and public grammar in [query admission](../../../kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query/AGENTS.md).
+Change schema projection here and public grammar in [query admission](../../../kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query/AGENTS.md).
 
 `validate_authority` rejects duplicate names across advertised tools and support tools.
 

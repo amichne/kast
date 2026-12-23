@@ -4,7 +4,7 @@ plugins {
     `java-test-fixtures`
     id("kast.kotlin-library")
     kotlin("plugin.serialization")
-    id("kast.role.app-server")
+    id("kast.role.coordinator")
     id("kast.public-query-contract")
 }
 
@@ -23,7 +23,7 @@ dependencies {
     implementation(libs.coroutines.core)
     implementation(libs.serialization.json)
     implementation(libs.json.schema.validator)
-    implementation(libs.bundles.ktor.broker)
+    implementation(libs.bundles.ktor.coordinator)
     implementation(project(":kernel"))
     implementation(project(":workspace:contract"))
     testImplementation(testFixtures(project(":workspace:contract")))
@@ -67,7 +67,7 @@ val verifyReleaseRuntimeAdmission =
         group = "verification"
         dependsOn(tasks.named("testClasses"), ":stageKastControlProduct")
         classpath = sourceSets.test.get().runtimeClasspath
-        mainClass = "io.github.amichne.kast.appserver.ControlDistributionAdmissionMain"
+        mainClass = "io.github.amichne.kast.coordinator.ControlDistributionAdmissionMain"
         val product = providers.provider { repositoryRoot.dir("build/control-product") }
         inputs.dir(product)
         args(product.get().asFile.absolutePath)

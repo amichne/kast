@@ -21,7 +21,7 @@ class ProjectInventory private constructor(
         private val directoryName = Regex("[A-Za-z][A-Za-z0-9-]*(/[A-Za-z][A-Za-z0-9-]*)*")
         private val capabilityName = Regex("[a-z][a-z0-9-]*")
         private val boundaryRoles = setOf(
-            ModuleRole.KERNEL, ModuleRole.CONTRACT, ModuleRole.APP_SERVER, ModuleRole.CLI, ModuleRole.IDE_HOST,
+            ModuleRole.KERNEL, ModuleRole.CONTRACT, ModuleRole.COORDINATOR, ModuleRole.CLI, ModuleRole.IDE_HOST,
         )
 
         fun parse(text: String): ProjectInventory {

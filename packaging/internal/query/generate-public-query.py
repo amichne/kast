@@ -14,12 +14,12 @@ from pathlib import Path
 from query_delivery_contract import SCHEMA as DELIVERY_SCHEMA, SEMANTIC_KOTLIN, PRESENTATION_SCHEMA, render_semantic_kotlin, render_presentation_schema
 
 ROOT = Path(__file__).resolve().parents[3]
-RESOURCES = ROOT / 'kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/appserver/query'
-KOTLIN = ROOT / 'kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/appserver/query'
+RESOURCES = ROOT / 'kotlin/apps/coordinator/src/main/resources/io/github/amichne/kast/coordinator/query'
+KOTLIN = ROOT / 'kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/query'
 HEADER = '''// Generated from tools.schema.json by packaging/internal/query/generate-public-query.py. Do not edit.
 @file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
 
-package io.github.amichne.kast.appserver.query
+package io.github.amichne.kast.coordinator.query
 
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.BoundedProtocolList
@@ -93,7 +93,7 @@ def validate_authority(authority: dict) -> None:
         if not isinstance(tool.get('deferLoading'), bool):
             raise ValueError(f'Invalid public tool loading policy: {tool["name"]}')
     support_bindings = {
-        'workspace_lifecycle': ('WorkspaceLifecycleToolInput', ['APP_SERVER']),
+        'workspace_lifecycle': ('WorkspaceLifecycleToolInput', ['COORDINATOR']),
     }
     if {tool['name'] for tool in support} != set(support_bindings):
         raise ValueError('Support tools must have complete, known bindings')
@@ -435,20 +435,20 @@ def render_tools(authority: dict) -> dict[Path, str]:
         KOTLIN / 'PublicToolTrace.kt': HEADER + ''.join(trace_body).rstrip() + '\n',
         KOTLIN / 'PublicToolSourceDocuments.kt':
             '// Generated from tools.schema.json by packaging/internal/query/generate-public-query.py. Do not edit.\n'
-            'package io.github.amichne.kast.appserver.query\n\n'
+            'package io.github.amichne.kast.coordinator.query\n\n'
             'import io.github.amichne.kast.protocol.contract.ProtocolText\n'
             'import kotlinx.serialization.SerialName\n'
             'import kotlinx.serialization.Serializable\n\n' + ''.join(source_body).rstrip() + '\n',
         KOTLIN / 'PublicToolDiscoveryDocuments.kt':
             '// Generated from tools.schema.json by packaging/internal/query/generate-public-query.py. Do not edit.\n'
-            'package io.github.amichne.kast.appserver.query\n\n'
+            'package io.github.amichne.kast.coordinator.query\n\n'
             'import io.github.amichne.kast.protocol.contract.BoundedProtocolList\n'
             'import io.github.amichne.kast.protocol.contract.ProtocolText\n'
             'import kotlinx.serialization.SerialName\n'
             'import kotlinx.serialization.Serializable\n\n' + ''.join(discovery_body).rstrip() + '\n',
         KOTLIN / 'PublicToolImpactDocuments.kt':
             '// Generated from tools.schema.json by packaging/internal/query/generate-public-query.py. Do not edit.\n'
-            'package io.github.amichne.kast.appserver.query\n\n'
+            'package io.github.amichne.kast.coordinator.query\n\n'
             'import io.github.amichne.kast.protocol.contract.BoundedProtocolList\n'
             'import io.github.amichne.kast.protocol.contract.ProtocolText\n'
             'import kotlinx.serialization.SerialName\n'
@@ -481,7 +481,7 @@ def render_tools(authority: dict) -> dict[Path, str]:
         '// Generated from tools.schema.json by packaging/internal/query/generate-public-query.py. Do not edit.\n',
         'package io.github.amichne.kast.protocol.registry\n\n',
         # ktfmt drops the trailing comma of an enum with one entry, so the generated text keeps that form.
-        'enum class SupportToolHost {\n    APP_SERVER\n}\n\n',
+        'enum class SupportToolHost {\n    COORDINATOR\n}\n\n',
         'enum class SupportToolIdentity(\n'
         '    val toolName: String,\n'
         '    val description: String,\n'

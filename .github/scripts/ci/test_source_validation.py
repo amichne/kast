@@ -29,7 +29,7 @@ def expected_obligations():
         ":managedInstallationTest", ":developerPublicationTest",
         ":verifyDocumentationGlossary", ":documentationToolingTest", ":verifyDocumentationMarkdown",
         ":verifyKotlinSemanticCoverage", ":verifyKotlinSemanticInputs", ":verifyKotlinSemanticInventory",
-        ":cli:udsTest", ":app-server:verifyPublicQueryGeneration",
+        ":cli:udsTest", ":coordinator:verifyPublicQueryGeneration",
         ":relation:intellij:semanticCoverageFixtureTest", ":runtime:hosted:semanticCoverageFixtureTest",
         ":symbol:intellij:semanticCoverageFixtureTest", ":relation:intellij:dependencyFixtureTest",
         ":runtime:hosted:dependencyFixtureTest", ":relation:intellij:nativeFixtureShard1",
@@ -174,7 +174,7 @@ class SourceValidationTest(unittest.TestCase):
     def test_direct_file_consumers_keep_full_owner_obligations_and_cases(self):
         matrix = (
             ("kotlin/apps/control/src/main/resources/query-delivery.schema.json",
-             {":app-server:check", ":app-server:test", ":app-server:verifyPublicQueryGeneration"}, set()),
+             {":coordinator:check", ":coordinator:test", ":coordinator:verifyPublicQueryGeneration"}, set()),
             ("kotlin/apps/control/src/test/resources/hosted-read-failure-encodings.json",
              {":workspace:intellij-read:check", ":workspace:intellij-read:test"},
              {":symbol:intellij", ":relation:intellij", ":runtime:hosted"}),
@@ -408,7 +408,7 @@ class SourceValidationTest(unittest.TestCase):
         for task in (
             ":stageKastControlProduct",
             ":installedProductTest", ":assembleRelease", ":assembleKastControlDist",
-            ":runtime:hosted:hostedPlugin", ":app-server:verifyReleaseRuntimeAdmission", ":generateHostReleaseRecord",
+            ":runtime:hosted:hostedPlugin", ":coordinator:verifyReleaseRuntimeAdmission", ":generateHostReleaseRecord",
         ):
             with self.subTest(task=task):
                 graph = inspect_graph(graph_output(expected_obligations() | {task}))

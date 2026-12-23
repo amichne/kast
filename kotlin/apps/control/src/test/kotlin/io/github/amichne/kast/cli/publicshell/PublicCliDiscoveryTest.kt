@@ -3,9 +3,6 @@ package io.github.amichne.kast.cli.publicshell
 import com.networknt.schema.InputFormat
 import com.networknt.schema.SchemaRegistry
 import com.networknt.schema.SpecificationVersion
-import io.github.amichne.kast.appserver.DaemonOperationFailure
-import io.github.amichne.kast.appserver.ide.ExistingIdeFailure
-import io.github.amichne.kast.appserver.query.PublicToolContract
 import io.github.amichne.kast.cli.CliBoundaryExitStatus
 import io.github.amichne.kast.cli.boundaryExit
 import io.github.amichne.kast.cli.direct.managedPreparationRejected
@@ -16,6 +13,9 @@ import io.github.amichne.kast.cli.rpc.QueryDeliveryFixtures
 import io.github.amichne.kast.cli.rpc.ToolRpcReply
 import io.github.amichne.kast.cli.rpc.planToolQuery
 import io.github.amichne.kast.cli.rpc.presentToolRpcExit
+import io.github.amichne.kast.coordinator.DaemonOperationFailure
+import io.github.amichne.kast.coordinator.ide.HostFailure
+import io.github.amichne.kast.coordinator.query.PublicToolContract
 import io.github.amichne.kast.distribution.contract.ContainerFailure
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.registry.PUBLIC_TOOL_CONTRACT_VERSION
@@ -235,7 +235,7 @@ class PublicCliDiscoveryTest {
             listOf(
                 boundaryExit(CliBoundaryExitStatus.PROTOCOL, "response-decoding-rejected"),
                 managedWorkspaceRejected(DaemonOperationFailure.ManagedWorkspace(ContainerFailure.INVALID_GRADLE_HOME)),
-                managedPreparationRejected(DaemonOperationFailure.Host(ExistingIdeFailure.HOST_UNAVAILABLE)),
+                managedPreparationRejected(DaemonOperationFailure.Host(HostFailure.HOST_UNAVAILABLE)),
             )
         for (exit in failures) {
             val reply = presentToolRpcExit(PublicToolIdentity.QUERY_SYMBOLS, exit)

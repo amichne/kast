@@ -1,7 +1,7 @@
 package io.github.amichne.kast.cli.installation
 
-import io.github.amichne.kast.appserver.ide.IdeLifecycleClient
-import io.github.amichne.kast.appserver.ide.IdeLifecycleDeployment
+import io.github.amichne.kast.coordinator.ide.IdeLifecycleClient
+import io.github.amichne.kast.coordinator.ide.IdeLifecycleDeployment
 import io.github.amichne.kast.distribution.contract.configuration.ConfigurationPathSelection
 import io.github.amichne.kast.distribution.contract.configuration.HostHeapPolicy
 import io.github.amichne.kast.distribution.contract.configuration.HostIdleShutdown

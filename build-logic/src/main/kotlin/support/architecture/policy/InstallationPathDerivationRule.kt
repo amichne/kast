@@ -108,12 +108,6 @@ internal object InstallationParentDerivationOwners {
         JvmClassName("io/github/amichne/kast/distribution/cli/RejectedWorkspaceRemovalKt"),
     )
 
-    /** `:app-server` owners: an IDE executable names its `.app` bundle, and a login agent names `~/Library`. */
-    val appServer: Set<JvmClassName> = setOf(
-        JvmClassName("io/github/amichne/kast/appserver/DesktopBundle\$Companion"),
-        JvmClassName("io/github/amichne/kast/appserver/OwnedLaunchAgentFile"),
-    )
-
     /** `:distribution:managed` owner: a short socket alias names the private alias root beneath `/tmp`. */
     val endpointAlias: Set<JvmClassName> = setOf(
         JvmClassName("io/github/amichne/kast/distribution/managed/endpoint/InstalledEndpointAliases"),

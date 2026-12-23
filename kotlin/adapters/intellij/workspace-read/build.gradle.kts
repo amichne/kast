@@ -116,7 +116,7 @@ val hostedQueryPluginJar =
 val hostedQueryPlugin =
     tasks.register<Zip>("hostedQueryPlugin") {
         group = "distribution"
-        description = "Packages the manually activated existing-IDE semantic proof."
+        description = "Packages the manually activated live-IDE semantic proof."
         archiveBaseName.set("kast-hosted-query")
         archiveVersion.set("0.1.0")
         destinationDirectory.set(layout.buildDirectory.dir("distributions"))

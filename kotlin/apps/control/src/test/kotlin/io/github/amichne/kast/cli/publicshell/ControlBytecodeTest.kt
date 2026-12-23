@@ -38,7 +38,7 @@ class ControlBytecodeTest {
             when {
                 !entry.name.startsWith("$KAST/") -> JAVA_21
                 entry.name.startsWith("$KAST/cli/") -> JAVA_21
-                entry.name.startsWith("$KAST/appserver/") -> JAVA_21
+                entry.name.startsWith("$KAST/coordinator/") -> JAVA_21
                 entry.name.startsWith("$KAST/distribution/cli/") -> JAVA_21
                 else -> JAVA_17
             }

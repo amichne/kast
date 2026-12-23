@@ -38,7 +38,7 @@ class WorkspaceRefreshAuthorityDependencyTest {
         val architecture = canonical()
         val callers = mapOf(
             ModuleId.RUNTIME_HOSTED to "io/github/amichne/kast/runtime/hosted/HostedSemanticServices",
-            ModuleId.APP_SERVER to "io/github/amichne/kast/appserver/WorkspaceBroker",
+            ModuleId.COORDINATOR to "io/github/amichne/kast/coordinator/WorkspaceCoordinator",
             ModuleId.DISTRIBUTION_CLI to "io/github/amichne/kast/distribution/cli/Installer",
             ModuleId.CLI to "io/github/amichne/kast/cli/WorkspaceClient",
             ModuleId.CHANGE_INTELLIJ to "io/github/amichne/kast/change/intellij/CompetingWorkspaceRefresh",

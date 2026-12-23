@@ -1,12 +1,12 @@
 package io.github.amichne.kast.cli.ide
 
-import io.github.amichne.kast.appserver.ide.ExistingIdeDescriptor
-import io.github.amichne.kast.appserver.ide.ExistingIdeDocuments
-import io.github.amichne.kast.appserver.ide.ExistingIdeExchange
-import io.github.amichne.kast.appserver.ide.ExistingIdeOperation
-import io.github.amichne.kast.appserver.ide.ExistingIdeReadOperation
-import io.github.amichne.kast.appserver.ide.HostedEndpointOwnerPid
 import io.github.amichne.kast.cli.hostedSchemaBudgetGrant
+import io.github.amichne.kast.coordinator.ide.HostDescriptor
+import io.github.amichne.kast.coordinator.ide.HostDocuments
+import io.github.amichne.kast.coordinator.ide.HostExchange
+import io.github.amichne.kast.coordinator.ide.HostOperation
+import io.github.amichne.kast.coordinator.ide.HostReadOperation
+import io.github.amichne.kast.coordinator.ide.HostedEndpointOwnerPid
 import io.github.amichne.kast.distribution.managed.canonicalRootFixture
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.ExecutionBudgetDocument
@@ -30,17 +30,17 @@ class HostedReportAdmissionTest {
         val raw = json.encodeToString(ReportedFailure.serializer(), ReportedFailure(report))
         val root = canonicalRootFixture(Path.of("/workspace"))
         val descriptor =
-            ExistingIdeDescriptor(
+            HostDescriptor(
                 (HostedEndpointOwnerPid.parse("123") as Refinement.Refined).value,
                 UUID.fromString("00000000-0000-0000-0000-000000000001"),
             )
         for (kind in
             listOf(
-                ExistingIdeReadOperation.QUERY_RUN,
-                ExistingIdeReadOperation.SOURCE_READ,
+                HostReadOperation.QUERY_RUN,
+                HostReadOperation.SOURCE_READ,
             )) {
             val operation =
-                (ExistingIdeOperation.Read.admit(
+                (HostOperation.Read.admit(
                         preparedOperationFixture(
                             kind.canonical,
                             HostedRequestEffect.Operation(kind.canonical),
@@ -52,15 +52,15 @@ class HostedReportAdmissionTest {
                     .value
             val admitted =
                 assertInstanceOf(
-                    ExistingIdeExchange.HostRejected::class.java,
-                    ExistingIdeDocuments.response(raw.toByteArray(), root, operation, descriptor),
+                    HostExchange.HostRejected::class.java,
+                    HostDocuments.response(raw.toByteArray(), root, operation, descriptor),
                 )
             assertEquals(raw, admitted.document.value)
             // deadline_remaining is a known enum, but cannot justify a work or output clamp.
             val impossible = raw.replace("\"clamping\":[]", "\"clamping\":[\"DEADLINE_REMAINING\"]")
             assertInstanceOf(
-                ExistingIdeExchange.Rejected::class.java,
-                ExistingIdeDocuments.response(impossible.toByteArray(), root, operation, descriptor),
+                HostExchange.Rejected::class.java,
+                HostDocuments.response(impossible.toByteArray(), root, operation, descriptor),
             )
         }
     }

@@ -3,7 +3,7 @@ package io.github.amichne.kast.cli
 import com.networknt.schema.InputFormat
 import com.networknt.schema.SchemaRegistry
 import com.networknt.schema.SpecificationVersion
-import io.github.amichne.kast.appserver.query.PublicToolContract
+import io.github.amichne.kast.coordinator.query.PublicToolContract
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -31,7 +31,7 @@ class InstalledServerProjectionTest {
     }
 
     @Test
-    fun `installed broker publishes executable read operations`() {
+    fun `installed coordinator publishes executable read operations`() {
         val tools = projectionTools()
 
         assertEquals(
@@ -73,7 +73,7 @@ class InstalledServerProjectionTest {
         input.assertRejects("""{"type":"QUERY","from":{"type":"ALL"}}""")
         input.assertRejects(PublicQueryInputFixture.unsupportedStep())
         assertEquals(
-            io.github.amichne.kast.appserver.query.PublicToolContract.parameters(
+            io.github.amichne.kast.coordinator.query.PublicToolContract.parameters(
                 io.github.amichne.kast.protocol.registry.PublicToolIdentity.QUERY_SYMBOLS
             ),
             input,

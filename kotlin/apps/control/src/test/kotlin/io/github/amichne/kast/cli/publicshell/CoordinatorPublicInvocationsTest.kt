@@ -1,8 +1,8 @@
 package io.github.amichne.kast.cli.publicshell
 
-import io.github.amichne.kast.appserver.AdmittedPublicInvocation
-import io.github.amichne.kast.appserver.PublicInvocationInput
-import io.github.amichne.kast.appserver.PublicInvocationProtocol
+import io.github.amichne.kast.coordinator.AdmittedPublicInvocation
+import io.github.amichne.kast.coordinator.PublicInvocationInput
+import io.github.amichne.kast.coordinator.PublicInvocationProtocol
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlinx.serialization.json.Json
@@ -142,7 +142,7 @@ class CoordinatorPublicInvocationsTest {
     private fun invocation(directory: Path, arguments: List<String>, environment: Map<String, String> = emptyMap()) =
         checkNotNull(AdmittedPublicInvocation.admit(directory, arguments, environment))
 
-    private val unused: (Path, Map<String, String>) -> io.github.amichne.kast.appserver.DaemonOperationClient =
+    private val unused: (Path, Map<String, String>) -> io.github.amichne.kast.coordinator.DaemonOperationClient =
         { _, _ ->
             error("request planning reaches no semantic client")
         }

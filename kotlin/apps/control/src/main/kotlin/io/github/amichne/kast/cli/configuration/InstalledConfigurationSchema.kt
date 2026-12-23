@@ -1,7 +1,7 @@
 package io.github.amichne.kast.cli
 
-import io.github.amichne.kast.appserver.BrokerOperationalLimits
-import io.github.amichne.kast.appserver.CoordinatorStatusProtocol
+import io.github.amichne.kast.coordinator.CoordinatorOperationalLimits
+import io.github.amichne.kast.coordinator.CoordinatorStatusProtocol
 import io.github.amichne.kast.distribution.contract.WireRuntimeQualification
 import io.github.amichne.kast.distribution.contract.configuration.ConfigurationOperationalLimit
 import io.github.amichne.kast.distribution.contract.configuration.ConfigurationSchemaDocument
@@ -19,7 +19,7 @@ object InstalledConfigurationSchema {
             ConfigurationSchemaDocument(
                 parameters = KastConfigurationCatalogue.declarations,
                 operationalLimits = buildList {
-                        addAll(BrokerOperationalLimits.declarations)
+                        addAll(CoordinatorOperationalLimits.declarations)
                         addAll(CliOperationalLimits.declarations)
                         addAll(InstallationOperationalLimits.declarations)
                         for (budget in OperationExecutionBudget.entries) {
@@ -81,7 +81,7 @@ object InstalledConfigurationSchema {
                         add(
                             limit(
                                 "coordinator.status.maximum_bytes",
-                                ":app-server",
+                                ":coordinator",
                                 CoordinatorStatusProtocol.maximumMessageBytes.toLong(),
                                 ConfigurationUnit.BYTES,
                                 "CoordinatorStatusProtocol.maximumMessageBytes; generated maximum scalar widths and admitted worker count",
@@ -90,7 +90,7 @@ object InstalledConfigurationSchema {
                         add(
                             limit(
                                 "coordinator.command.maximum_bytes",
-                                ":app-server",
+                                ":coordinator",
                                 CoordinatorStatusProtocol.maximumCommandBytes.toLong(),
                                 ConfigurationUnit.BYTES,
                                 "CoordinatorStatusProtocol.maximumCommandBytes",

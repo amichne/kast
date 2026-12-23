@@ -1,7 +1,7 @@
 package io.github.amichne.kast.cli.publicshell
 
-import io.github.amichne.kast.appserver.query.PublicToolCanonical
 import io.github.amichne.kast.cli.direct.KastDirectToolSession
+import io.github.amichne.kast.coordinator.query.PublicToolCanonical
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import java.io.ByteArrayInputStream
