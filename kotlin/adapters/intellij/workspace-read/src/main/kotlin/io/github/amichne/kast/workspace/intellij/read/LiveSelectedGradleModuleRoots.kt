@@ -35,6 +35,8 @@ internal data class CapturedSelectedGradleModuleRoots(
     val ideRoots: List<IdeCodeSourceRoot>,
     val excludedRoots: Set<Path>,
     val unownedGeneratedRoots: List<UnownedGeneratedIdeRoot>,
+    /** Roots of a source set whose module had no code folder at import. They stay outside [entries]. */
+    val vacantRoots: List<WorkspaceSourceRootBoundary> = emptyList(),
 )
 
 /** Source observation is inaccessible until the module carries proof of selected-build ownership. */
@@ -61,9 +63,10 @@ internal class LiveSelectedGradleModuleRoots(
             is Refinement.Rejected -> return roots
             is Refinement.Refined -> Unit
         }
-        if (ideRoots.isEmpty() && absentRoots.isEmpty()) return completed()
         val owner = admitted.owner.project
         val node = kotlinSourceSetNode()
+        if (ideRoots.isEmpty() && absentRoots.isEmpty())
+            return Refinement.Refined(vacantModule(owner, node, sourceSetsFor))
         val sourceSets =
             when (
                 val captured =
@@ -91,6 +94,39 @@ internal class LiveSelectedGradleModuleRoots(
             is Refinement.Refined -> Unit
         }
         return completed()
+    }
+
+    /**
+     * IDEA gives a source set's module no code folder when none of its directories existed at import. The imported
+     * model still owns those directories, so they are kept apart as vacant: source created there later is unimported,
+     * not unowned. A project's own module has no source set and owns nothing. A source set the imported model does not
+     * describe coherently never carried a root before, so it owns none here either and rejects nothing.
+     */
+    private fun vacantModule(
+        owner: ExternalProject,
+        node: DataNode<out ModuleData>?,
+        sourceSetsFor: (Module) -> Map<String, ExternalSourceSet>,
+    ): CapturedSelectedGradleModuleRoots {
+        val occupied = completed().value
+        if (node == null || node.key != GradleSourceSetData.KEY) return occupied
+        val sourceSets =
+            when (
+                val captured =
+                    CachedGradleSourceSets.capture(
+                        admitted,
+                        node,
+                        { sourceSetsFor(admitted.module) },
+                        observation,
+                        limits,
+                    )
+            ) {
+                is Refinement.Rejected -> return occupied
+                is Refinement.Refined -> captured.value
+            }
+        return when (captureSourceSets(owner, sourceSets)) {
+            is Refinement.Rejected -> occupied
+            is Refinement.Refined -> occupied.copy(vacantRoots = entries.toList())
+        }
     }
 
     // IDEA's Gradle import adds each source set's annotation-processor output as a generated root. It takes that

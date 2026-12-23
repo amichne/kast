@@ -3,6 +3,8 @@ package io.github.amichne.kast.symbol.intellij
 import com.intellij.openapi.project.Project
 import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.symbol.contract.ExactSymbolRequest
+import io.github.amichne.kast.symbol.contract.SourceRootCoverage
+import io.github.amichne.kast.symbol.contract.SourceRootCoveragePort
 import io.github.amichne.kast.symbol.contract.SymbolCompilation
 import io.github.amichne.kast.symbol.contract.SymbolCompilerPort
 import io.github.amichne.kast.symbol.contract.SymbolCompilerRejection
@@ -37,6 +39,7 @@ private constructor(
             authority: SemanticReadAuthority,
             model: WorkspaceSearchScopeModel,
             fileAdmission: IntellijSemanticSourceFileAdmission,
+            sourceRoots: SourceRootCoveragePort,
             observation: IntellijReadObservation = IntellijReadObservation.None,
             limits: ReadLimits = ReadLimits.Default,
             capture: IntellijExactRevalidationCapture? = null,
@@ -48,7 +51,15 @@ private constructor(
                         SymbolCompilation.Rejected(SymbolCompilerRejection.SCOPE_REJECTED)
                     } else if (request.scope.lease != authority || project.isDisposed) {
                         SymbolCompilation.Rejected(SymbolCompilerRejection.WORKSPACE_INDEX_UNAVAILABLE)
-                    } else
+                    } else {
+                        // Discovery answers absence, so an owned root the IDE never imported must not hide source that
+                        // was created after the import. An exact lookup reads one retained declaration instead; roots
+                        // it never names cannot change its answer.
+                        when (val coverage = sourceRoots.cover(request.scope.scope, request.constraints)) {
+                            SourceRootCoverage.Imported -> Unit
+                            is SourceRootCoverage.NotImported ->
+                                return@SymbolCompilerPort SymbolCompilation.SourceRootsNotImported(coverage.roots)
+                        }
                         IntellijSymbolCompilerAdapter(
                                 IntellijNativeDiscoveryAdapter(
                                     IntellijSearchScopeQueryAdapter(
@@ -69,12 +80,6 @@ private constructor(
                                                     request.scope.scope.generatedSources,
                                                 )
                                             },
-                                            // Discovery answers absence, so an owned root the IDE never imported
-                                            // must not hide source that was created after the import.
-                                            unimportedRoots =
-                                                IntellijUnimportedRootCheck.Observed(
-                                                    DiskUnimportedSourceObserver(fileAdmission::excludes)
-                                                ),
                                         )
                                     ),
                                     observation,
@@ -82,6 +87,7 @@ private constructor(
                                 )
                             )
                             .compile(project, request, compiledModel)
+                    }
                 },
                 object : SymbolExactCompilerPort {
                     private fun exact(scope: SymbolSearchScope, constraints: SymbolDiscoveryConstraints) =

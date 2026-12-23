@@ -3,6 +3,8 @@ package io.github.amichne.kast.traversal.contract
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.RelationLimitation
 import io.github.amichne.kast.relation.contract.RelationReadRejection
+import io.github.amichne.kast.relation.contract.RelationReadResult
+import io.github.amichne.kast.workspace.contract.UnimportedSourceRoots
 
 @JvmInline value class TraversalExactRecordCount internal constructor(val value: Int)
 
@@ -22,21 +24,29 @@ sealed interface TraversalRejection {
 }
 
 sealed interface TraversalResult {
+    /** The outcome of one plan's expansion. */
+    sealed interface OfPlan : TraversalResult
+
+    /**
+     * One hop's search scope holds source that the IDE never imported; see [RelationReadResult.SourceRootsNotImported].
+     */
+    data class SourceRootsNotImported(val roots: UnimportedSourceRoots) : TraversalResult
+
     @ConsistentCopyVisibility
     data class Complete
     internal constructor(
         val page: TraversalPage,
         val coverage: TraversalCompleteCoverage,
-    ) : TraversalResult
+    ) : OfPlan
 
     @ConsistentCopyVisibility
     data class Qualified
     internal constructor(
         val page: TraversalPage,
         val qualification: TraversalQualification,
-    ) : TraversalResult
+    ) : OfPlan
 
-    data class Rejected(val reason: TraversalRejection) : TraversalResult
+    data class Rejected(val reason: TraversalRejection) : OfPlan
 
     companion object {
         /**

@@ -10,6 +10,8 @@ internal constructor(
     val authority: LiveSemanticReadAuthority,
     val model: WorkspaceSearchScopeModel,
     val sourceFiles: IntellijSemanticSourceFileAdmission,
+    /** Owned roots of source sets that had no code folder at import; [model] does not contain them. */
+    val vacantRoots: List<ModelOwnedSourceRoot>,
     val observation: io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation =
         io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation.None,
     val limits: io.github.amichne.kast.kernel.ReadLimits = io.github.amichne.kast.kernel.ReadLimits.Default,

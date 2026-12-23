@@ -39,6 +39,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceSets
 import io.github.amichne.kast.symbol.intellij.IntellijExactRevalidationCapture
 import io.github.amichne.kast.symbol.intellij.ProjectBoundExactRevalidationPort
 import io.github.amichne.kast.symbol.intellij.ProjectBoundIntellijSymbolPorts
+import io.github.amichne.kast.symbol.intellij.ProjectBoundSourceRootCoverage
 import io.github.amichne.kast.symbol.service.ExactRevalidationService
 import io.github.amichne.kast.symbol.service.SymbolDiscoveryService
 import io.github.amichne.kast.symbol.service.SymbolExactService
@@ -48,6 +49,7 @@ import io.github.amichne.kast.traversal.contract.TraversalDepthLimit
 import io.github.amichne.kast.traversal.contract.TraversalFrontierLimit
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.contract.LiveSemanticReadAuthority
+import io.github.amichne.kast.workspace.contract.ModelOwnedSourceRoot
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
 import io.github.amichne.kast.workspace.contract.SemanticReadLease
 import io.github.amichne.kast.workspace.contract.SemanticReadValidation
@@ -70,6 +72,9 @@ internal class NativeScopedTraceFixture(
     root: CanonicalWorkspaceRoot,
     private val model: WorkspaceSearchScopeModel,
     private val files: List<VirtualFile>,
+    /** The owned roots the IDE model holds as code roots; the rest were created after the import. */
+    importedRoots: Set<Path> = model.sourceRoots.map { Path.of(it.sourceRoot.value) }.toSet(),
+    vacantRoots: List<ModelOwnedSourceRoot> = emptyList(),
 ) {
     val lease = SemanticReadLease(root, readTestGeneration(1L).traceRefined())
     private val stamps = files.map { it.modificationStamp }
@@ -95,8 +100,9 @@ internal class NativeScopedTraceFixture(
         }
     }
 
+    private val importedOwners = model.sourceRoots.filter { importedRoots.contains(Path.of(it.sourceRoot.value)) }
     private val admission = IntellijSemanticSourceFileAdmission { path, sourceSets, _ ->
-        model.sourceRoots.any { owner ->
+        importedOwners.any { owner ->
             path.startsWith(Path.of(owner.sourceRoot.value)) &&
                 when (sourceSets) {
                     SymbolDiscoverySourceSets.All -> true
@@ -105,6 +111,13 @@ internal class NativeScopedTraceFixture(
         }
     }
     private val limits = ReadLimits.Default
+    private val sourceRoots =
+        ProjectBoundSourceRootCoverage(
+            model = model,
+            vacantRoots = vacantRoots,
+            fileAdmission = admission,
+            observation = observation,
+        )
     private val references = CanonicalQueryReferences(model)
 
     fun sourceProtocol() = CanonicalSourceReadProtocol(source(), references)
@@ -205,6 +218,7 @@ internal class NativeScopedTraceFixture(
                 authority = authority,
                 model = model,
                 fileAdmission = admission,
+                sourceRoots = sourceRoots,
                 observation = observation,
                 limits = limits,
                 capture = capture,
@@ -222,6 +236,7 @@ internal class NativeScopedTraceFixture(
                     summaries = callbacks.summaries,
                     effects = callbacks.effects,
                 ),
+                sourceRoots,
             )
         return CanonicalQueryProtocol(
             QueryService(

@@ -22,11 +22,14 @@ import io.github.amichne.kast.relation.contract.RelationOperations
 import io.github.amichne.kast.relation.contract.RelationReadResult
 import io.github.amichne.kast.relation.contract.RelationRequest
 import io.github.amichne.kast.symbol.contract.SymbolSelector
+import io.github.amichne.kast.workspace.contract.UnimportedSourceRoots
 
 internal sealed interface QueryRelationStageResult {
     data object NotStarted : QueryRelationStageResult
 
     data object ContractRejected : QueryRelationStageResult
+
+    data class SourceRootsNotImported(val roots: UnimportedSourceRoots) : QueryRelationStageResult
 
     data class Read(
         val symbols: List<QuerySymbol>,
@@ -107,7 +110,14 @@ internal class QueryRelationStage(private val relations: RelationOperations) {
         state: QueryExecutionState,
         receipt: QueryBranchRead,
     ): QueryRelationStageResult {
-        val result = relations.read(child)
+        val result =
+            when (val read = relations.read(child)) {
+                is RelationReadResult.OfSubject -> read
+                is RelationReadResult.SourceRootsNotImported -> {
+                    receipt.returned(QueryBranchOutcome.REJECTED, 0)
+                    return QueryRelationStageResult.SourceRootsNotImported(read.roots)
+                }
+            }
         val cursor = observeCoverage(result, task, state)
         receipt.relationResult(result)
         val omissions =
@@ -154,7 +164,7 @@ internal class QueryRelationStage(private val relations: RelationOperations) {
     }
 
     private fun preserveMeasuredPageOmissions(
-        result: RelationReadResult,
+        result: RelationReadResult.OfSubject,
         omissions: List<QueryRelationOmission>,
         state: QueryExecutionState,
     ) {
@@ -168,7 +178,7 @@ internal class QueryRelationStage(private val relations: RelationOperations) {
     }
 
     private fun observeCoverage(
-        result: RelationReadResult,
+        result: RelationReadResult.OfSubject,
         task: PipelineTask.Related,
         state: QueryExecutionState,
     ): RelationContinuation? =
@@ -208,7 +218,7 @@ private fun QueryAcceptedCompleteness.relation(): RelationAcceptedCompleteness =
         QueryAcceptedCompleteness.PARTIAL -> RelationAcceptedCompleteness.PARTIAL
     }
 
-private fun RelationReadResult.extent(): QueryRelationHopExtent =
+private fun RelationReadResult.OfSubject.extent(): QueryRelationHopExtent =
     when (this) {
         is RelationReadResult.Complete,
         is RelationReadResult.Rejected -> QueryRelationHopExtent.READ
@@ -235,7 +245,7 @@ private fun PipelineTask.Related.relationRequest(
         )
 
 /** Page limits clear after continuation; permanent omitted evidence and terminal limits stay query-visible. */
-private fun RelationReadResult.queryOmissions(
+private fun RelationReadResult.OfSubject.queryOmissions(
     subject: SymbolSelector,
     meaning: RelationMeaning,
 ): Refinement<List<QueryRelationOmission>, QueryRelationStageOmissionFailure> {
@@ -283,7 +293,7 @@ private enum class QueryRelationStageOmissionFailure {
     PROVIDER_MISMATCH,
 }
 
-private fun QueryBranchRead.relationResult(result: RelationReadResult) {
+private fun QueryBranchRead.relationResult(result: RelationReadResult.OfSubject) {
     when (result) {
         is RelationReadResult.Complete -> {
             measured(result.batch.examinedWorkUnits.value)

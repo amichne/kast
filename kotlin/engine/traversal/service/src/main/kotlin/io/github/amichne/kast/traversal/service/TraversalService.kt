@@ -90,10 +90,12 @@ class TraversalService internal constructor(private val reader: OneHopRelationRe
                 }
             accounting.expandedFrontier += 1
             val timeOverrun = !request.budget.resources.permitsElapsedMillis(read.elapsedMillis.value)
-            val relationResult = read.result
-            if (relationResult is RelationReadResult.Rejected) {
-                return TraversalResult.Rejected(TraversalRejection.OneHopRejected(relationResult.reason))
-            }
+            val relationResult =
+                when (val result = read.result) {
+                    is RelationReadResult.SourceRootsNotImported ->
+                        return TraversalResult.SourceRootsNotImported(result.roots)
+                    is RelationReadResult.OfSubject -> result
+                }
             val batch =
                 when (relationResult) {
                     is RelationReadResult.Complete -> relationResult.batch

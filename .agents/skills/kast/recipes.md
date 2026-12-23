@@ -786,11 +786,17 @@ Check the imported scope, declaration kind and relation before inferring absence
   imported source root is rejected with `DISCOVERY_DIRECTORY_OUTSIDE_SOURCE_ROOTS`. Correct the path; neither
   rejection proves an absence. A `--relation-in` path that does not exist fails the relation with
   `SCOPE_DIRECTORY_ABSENT`.
-- Source in a conventional source directory created after the workspace import, such as a new `src/main/java`, is
-  not indexed. A query whose scope holds such source is rejected with `DISCOVERY_SOURCE_ROOT_NOT_IMPORTED` and
-  `next_action` `REIMPORT_WORKSPACE`. The rejection lists each such root in `unimported_source_roots`, relative to the
-  workspace, and gives `recovery_command`, such as `kast stop --workspace /repo`. Run that command, then repeat the
-  query: the next Host start imports the Gradle model again. The rejection proves no absence.
+- Source in a conventional source directory created after the workspace import, such as a new `src/main/java` or the first
+  `src/test/kotlin` of a module, is not indexed. A query is rejected with `DISCOVERY_SOURCE_ROOT_NOT_IMPORTED` and
+  `next_action` `REIMPORT_WORKSPACE` when its declaration scope or the scope of a relation holds such source. This
+  covers `find`, `uses`, `callers`, `callees`, `implementations`, `walk`, `impact` and each use list of `affected`,
+  also with `--accepted-completeness=partial`. The rejection lists each such root in `unimported_source_roots`, relative
+  to the workspace, and gives `recovery_command`, such as `kast stop --workspace /repo`. Run that command, then repeat
+  the query: the next Host start imports the Gradle model again. The rejection proves no absence.
+  `kast check` keeps the findings of imported files. Its answer is partial and lists each such root in
+  `qualification.limitations` with the reason `OUTSIDE_SOURCE_CONTENT`. Use the same recovery.
+  A scope that leaves the root out, such as `--relation-in core/src/main/kotlin`, keeps its answer. `callers` then does not
+  read lambdas or callable references that the new source passes to code inside the scope.
   A Gradle build can create such a directory after the import, such as a generated source root under `build/`. Build
   first when the root holds generated sources, so that the import finds them.
 

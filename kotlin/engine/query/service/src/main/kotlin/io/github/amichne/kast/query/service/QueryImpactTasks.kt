@@ -26,6 +26,8 @@ import io.github.amichne.kast.relation.contract.ValueFlowStep
 import io.github.amichne.kast.relation.contract.ValueFlowSuspensionCause
 import io.github.amichne.kast.relation.contract.ValueFlowWorkReceipt
 import io.github.amichne.kast.relation.contract.ValueSitePlacementRequest
+import io.github.amichne.kast.symbol.contract.SourceRootCoverage
+import io.github.amichne.kast.workspace.contract.UnimportedSourceRoots
 
 internal sealed interface QueryImpactTaskTransition {
     data object Advanced : QueryImpactTaskTransition
@@ -33,6 +35,8 @@ internal sealed interface QueryImpactTaskTransition {
     data object NotStarted : QueryImpactTaskTransition
 
     data object Suspended : QueryImpactTaskTransition
+
+    data class SourceRootsNotImported(val roots: UnimportedSourceRoots) : QueryImpactTaskTransition
 
     data class Rejected(val failure: QueryImpactExecutionFailure) : QueryImpactTaskTransition
 }
@@ -138,6 +142,8 @@ internal class QueryImpactTasks(
                         )
                         return QueryImpactTaskTransition.Suspended
                     }
+                    is QueryImpactReadAcquisition.SourceRootsNotImported ->
+                        return QueryImpactTaskTransition.SourceRootsNotImported(acquired.roots)
                     is QueryImpactReadAcquisition.Cutoff ->
                         return finishRoute(route, QueryImpactTerminal.Unresolved.ExecutionStop(acquired.stop))
                     is QueryImpactReadAcquisition.Ready -> acquired.read
@@ -303,6 +309,11 @@ internal class QueryImpactTasks(
                     remainder = remainders[route.site],
                     semantics = source.semantics.native,
                 )
+            when (val coverage = port.cover(requested)) {
+                SourceRootCoverage.Imported -> Unit
+                is SourceRootCoverage.NotImported ->
+                    return QueryImpactReadAcquisition.SourceRootsNotImported(coverage.roots)
+            }
             val read = shareRead(validateImpactRead(port.read(requested), requested, source))
             recordReceipt(route, requested, read)
             state.consume(read.examinedImpactWork().value)

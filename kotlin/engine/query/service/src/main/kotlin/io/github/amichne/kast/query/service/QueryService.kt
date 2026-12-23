@@ -31,6 +31,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryOperations
 import io.github.amichne.kast.symbol.contract.SymbolExactOperations
 import io.github.amichne.kast.traversal.contract.TraversalBudget
 import io.github.amichne.kast.traversal.contract.TraversalOperations
+import io.github.amichne.kast.workspace.contract.UnimportedSourceRoots
 
 /** In-process evaluator for the closed compositional exact-symbol query algebra. */
 class QueryService(
@@ -184,6 +185,7 @@ class QueryService(
                     progressed = true
                     false
                 }
+                is QueryImpactTaskTransition.SourceRootsNotImported -> sourceRootsNotImported(transition.roots)
                 is QueryImpactTaskTransition.Rejected -> {
                     rejection = QueryExecutionResult.ImpactRejected(transition.failure)
                     false
@@ -240,6 +242,12 @@ class QueryService(
 
         private fun contractViolation(): Boolean {
             state.contractViolation = true
+            return false
+        }
+
+        /** No row of this query can prove its scope, whatever an earlier stage confirmed. */
+        private fun sourceRootsNotImported(roots: UnimportedSourceRoots): Boolean {
+            rejection = QueryExecutionResult.SourceRootsNotImported(roots)
             return false
         }
 
@@ -323,6 +331,7 @@ class QueryService(
             when (val result = relationStage.read(task, state)) {
                 QueryRelationStageResult.NotStarted -> false
                 QueryRelationStageResult.ContractRejected -> contractViolation()
+                is QueryRelationStageResult.SourceRootsNotImported -> sourceRootsNotImported(result.roots)
                 is QueryRelationStageResult.Read -> {
                     extent = extent.then(result.replace(task, tasks))
                     true
@@ -333,6 +342,7 @@ class QueryService(
             when (val result = walkStage.read(task, state)) {
                 QueryWalkStageResult.NotStarted -> false
                 QueryWalkStageResult.ContractRejected -> contractViolation()
+                is QueryWalkStageResult.SourceRootsNotImported -> sourceRootsNotImported(result.roots)
                 is QueryWalkStageResult.Read -> {
                     tasks.removeFirst()
                     result.nextTasks(task).asReversed().forEach(tasks::addFirst)

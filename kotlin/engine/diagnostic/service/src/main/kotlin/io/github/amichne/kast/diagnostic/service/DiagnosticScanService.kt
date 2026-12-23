@@ -17,6 +17,7 @@ import io.github.amichne.kast.diagnostic.contract.DiagnosticScanRequest
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScanResult
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScanStop
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScope
+import io.github.amichne.kast.diagnostic.contract.DiagnosticScopeCoverage
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScopeEnumerator
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScopeQuery
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScopeResolutionFailure
@@ -26,6 +27,7 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
 import io.github.amichne.kast.kernel.WorkUnitLimit
+import io.github.amichne.kast.workspace.contract.CanonicalSourceRoot
 import io.github.amichne.kast.workspace.contract.SemanticReadValidation
 import io.github.amichne.kast.workspace.contract.SemanticReadValidationPort
 import java.nio.file.Path
@@ -35,6 +37,7 @@ import java.util.concurrent.TimeUnit
 class DiagnosticScanService(
     private val authorities: SemanticReadValidationPort,
     private val enumeration: DiagnosticScopeEnumerator,
+    private val coverage: DiagnosticScopeCoverage,
     private val diagnostics: DiagnosticOperations,
     private val clock: () -> Long,
 ) : DiagnosticScanOperations {
@@ -128,7 +131,7 @@ class DiagnosticScanService(
             DiagnosticScanWork.Finished -> scopeRejected()
         }
 
-    private fun enumerate(
+    private suspend fun enumerate(
         checkpoint: DetachedDiagnosticScan,
         result: DiagnosticEnumerationResult,
     ): DiagnosticScanResult {
@@ -145,10 +148,19 @@ class DiagnosticScanService(
                 is DiagnosticEnumerationResult.Exhausted -> DiagnosticScanWork.Finished
                 is DiagnosticEnumerationResult.Rejected -> return scopeRejected()
             }
-        val updated = checkpoint.copy(work = if (files.isEmpty()) next else DiagnosticScanWork.Analyze(files, next))
-        if (
-            updated.work == DiagnosticScanWork.Finished && updated.analyzed.isEmpty() && updated.limitations.isEmpty()
-        ) {
+        val unimported =
+            when (next) {
+                DiagnosticScanWork.Finished -> coverage.unimportedRoots(checkpoint.query)
+                is DiagnosticScanWork.Enumerate,
+                is DiagnosticScanWork.Analyze,
+                is DiagnosticScanWork.Drain -> emptyList()
+            }
+        val updated =
+            checkpoint.copy(
+                work = if (files.isEmpty()) next else DiagnosticScanWork.Analyze(files, next),
+                unimportedRoots = unimported,
+            )
+        if (updated.work == DiagnosticScanWork.Finished && updated.examinedNothing()) {
             return DiagnosticScanResult.Rejected(DiagnosticScanRejection.Scope(DiagnosticScopeResolutionFailure.EMPTY))
         }
         val stop =
@@ -258,6 +270,7 @@ private data class DetachedDiagnosticScan(
     val analyzed: List<DiagnosticSourceFile> = emptyList(),
     val limitations: Set<DiagnosticLimitation> = emptySet(),
     val knownDiagnosticCount: DiagnosticFactCount = DiagnosticFactCount.observed(emptyList()),
+    val unimportedRoots: List<CanonicalSourceRoot> = emptyList(),
 ) : DiagnosticScanCheckpoint {
     override val retainedBytes: Long
         get() =
@@ -265,7 +278,11 @@ private data class DetachedDiagnosticScan(
                 query.path.toString().length * RETAINED_CHARACTER_BYTES +
                 analyzed.sumOf { RETAINED_NODE_OVERHEAD + it.value.length * RETAINED_CHARACTER_BYTES } +
                 limitations.sumOf { RETAINED_LIMITATION_OVERHEAD + it.file.value.length * RETAINED_CHARACTER_BYTES } +
+                unimportedRoots.sumOf { RETAINED_NODE_OVERHEAD + it.value.length * RETAINED_CHARACTER_BYTES } +
                 work.retainedBytes()
+
+    /** An unimported root holds source, so a scope that meets one is incomplete, not empty. */
+    fun examinedNothing(): Boolean = analyzed.isEmpty() && limitations.isEmpty() && unimportedRoots.isEmpty()
 
     fun admitsEnumeration(files: List<DiagnosticSourceFile>): Boolean {
         if (files != files.distinct().sortedBy { it.value }) return false
@@ -296,10 +313,17 @@ private data class DetachedDiagnosticScan(
                     )
             }
         val page =
-            DiagnosticScanPage(facts.toList(), analyzed.toList(), limitations.toSet(), inventory, knownDiagnosticCount)
+            DiagnosticScanPage(
+                facts.toList(),
+                analyzed.toList(),
+                limitations.toSet(),
+                inventory,
+                knownDiagnosticCount,
+                unimportedRoots,
+            )
         return when {
             work != DiagnosticScanWork.Finished -> DiagnosticScanResult.Advancing(page, this, stop)
-            limitations.isNotEmpty() -> DiagnosticScanResult.Qualified(page)
+            limitations.isNotEmpty() || unimportedRoots.isNotEmpty() -> DiagnosticScanResult.Qualified(page)
             else -> DiagnosticScanResult.Complete(page)
         }
     }
