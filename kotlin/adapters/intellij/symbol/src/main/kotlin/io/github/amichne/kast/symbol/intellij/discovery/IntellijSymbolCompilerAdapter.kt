@@ -25,25 +25,19 @@ class IntellijSymbolCompilerAdapter internal constructor(private val nativeDisco
         when (val result = nativeDiscovery.discover(project, request, modelCompilation)) {
             is IntellijNativeDiscoveryResult.Discovered -> SymbolCompilation.Compiled(result.outcome)
             is IntellijNativeDiscoveryResult.ScopeRejected ->
-                result.failures
-                    .filterIsInstance<IntellijSearchScopeFailure.SourceRootNotImported>()
-                    .firstOrNull()
-                    ?.let {
-                        SymbolCompilation.SourceRootsNotImported(it.roots)
+                SymbolCompilation.Rejected(
+                    when {
+                        IntellijSearchScopeFailure.SourceSetsNotInModel in result.failures ->
+                            SymbolCompilerRejection.SCOPE_SOURCE_SET_NOT_IN_MODEL
+                        IntellijSearchScopeFailure.DirectoryAbsent in result.failures ->
+                            SymbolCompilerRejection.SCOPE_DIRECTORY_ABSENT
+                        IntellijSearchScopeFailure.DirectoryOutsideSourceRoots in result.failures ->
+                            SymbolCompilerRejection.SCOPE_DIRECTORY_OUTSIDE_SOURCE_ROOTS
+                        IntellijSearchScopeFailure.DirectoryInExcludedSourceRoots in result.failures ->
+                            SymbolCompilerRejection.SCOPE_DIRECTORY_IN_EXCLUDED_SOURCE_ROOTS
+                        else -> SymbolCompilerRejection.SCOPE_REJECTED
                     }
-                    ?: SymbolCompilation.Rejected(
-                        when {
-                            IntellijSearchScopeFailure.SourceSetsNotInModel in result.failures ->
-                                SymbolCompilerRejection.SCOPE_SOURCE_SET_NOT_IN_MODEL
-                            IntellijSearchScopeFailure.DirectoryAbsent in result.failures ->
-                                SymbolCompilerRejection.SCOPE_DIRECTORY_ABSENT
-                            IntellijSearchScopeFailure.DirectoryOutsideSourceRoots in result.failures ->
-                                SymbolCompilerRejection.SCOPE_DIRECTORY_OUTSIDE_SOURCE_ROOTS
-                            IntellijSearchScopeFailure.DirectoryInExcludedSourceRoots in result.failures ->
-                                SymbolCompilerRejection.SCOPE_DIRECTORY_IN_EXCLUDED_SOURCE_ROOTS
-                            else -> SymbolCompilerRejection.SCOPE_REJECTED
-                        }
-                    )
+                )
             is IntellijNativeDiscoveryResult.Rejected ->
                 SymbolCompilation.Rejected(
                     when (result.reason) {

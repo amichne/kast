@@ -66,6 +66,7 @@ class TraversalFixedPointTest {
             when (val result = service.run(plan)) {
                 is TraversalResult.Complete -> return records + result.page.records
                 is TraversalResult.Rejected -> error("Unexpected rejection: ${result.reason}")
+                is TraversalResult.SourceRootsNotImported -> error("Unexpected unimported source roots")
                 is TraversalResult.Qualified -> {
                     records += result.page.records
                     val continuation =

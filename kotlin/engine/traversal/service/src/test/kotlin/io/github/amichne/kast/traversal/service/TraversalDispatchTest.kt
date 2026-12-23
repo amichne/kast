@@ -101,6 +101,7 @@ class TraversalDispatchTest {
                             .refined()
                 }
                 is TraversalResult.Rejected -> error("unexpected rejection: ${result.reason}")
+                is TraversalResult.SourceRootsNotImported -> error("Unexpected unimported source roots")
             }
         }
         error("the walk did not complete")

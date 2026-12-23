@@ -1,6 +1,7 @@
 package io.github.amichne.kast.diagnostic.contract
 
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.workspace.contract.CanonicalSourceRoot
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
 import java.nio.file.InvalidPathException
 import java.nio.file.Path
@@ -40,6 +41,15 @@ enum class DiagnosticScopeResolutionFailure {
     LIMIT_EXCEEDED,
     UNAVAILABLE,
     WORKSPACE_NOT_READY,
+}
+
+/**
+ * What an exhausted enumeration of one scope still leaves out. The enumeration reads the file index, which holds no
+ * file of a source root that the IDE never imported.
+ */
+fun interface DiagnosticScopeCoverage {
+    /** Each such root that holds source inside [query], in path order; none when the index covers the scope. */
+    suspend fun unimportedRoots(query: DiagnosticScopeQuery): List<CanonicalSourceRoot>
 }
 
 /** Resolves source membership under the same semantic lease; never imports or refreshes. */

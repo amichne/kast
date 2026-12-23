@@ -15,7 +15,6 @@ import io.github.amichne.kast.symbol.contract.SymbolSearchScopeRequest
 import io.github.amichne.kast.symbol.contract.SymbolSourceKindPolicy
 import io.github.amichne.kast.workspace.contract.ModelOwnedSourceRoot
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
-import io.github.amichne.kast.workspace.contract.UnimportedSourceRoots
 import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModelCompilation
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootKind
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
@@ -85,7 +84,6 @@ internal class IntellijSearchScopeCompiler(
     private val sourceRootAdmission: (Path) -> Boolean = { true },
     private val observation: IntellijReadObservation = IntellijReadObservation.None,
     private val directoryObserver: SymbolDiscoveryDirectoryObserver = DiskDirectoryObserver,
-    private val unimportedRoots: IntellijUnimportedRootCheck = IntellijUnimportedRootCheck.NotRequired,
     private val fileAdmission: (Path) -> Boolean = { true },
 ) {
     /** Compiles the native scope from the exact lease, imported ownership, and source policy. */
@@ -137,7 +135,7 @@ internal class IntellijSearchScopeCompiler(
             return rejected(IntellijSearchScopeFailure.LeaseRootMismatch)
         }
 
-        val ownedRoots = rootsFor(request.scope, model.sourceRoots)
+        val ownedRoots = request.scope.ownedRoots(model.sourceRoots, observation)
         if (ownedRoots.isEmpty()) {
             val failure =
                 if (request.scope is SymbolSearchScope.ExactFile) {
@@ -201,7 +199,8 @@ internal class IntellijSearchScopeCompiler(
             )
         }
         // Imported ownership includes Gradle's absent conventional source directories. Retain
-        // that ownership, but only seed discovery with roots admitted by the captured IDE model.
+        // that ownership, but only seed discovery with roots admitted by the captured IDE model. A root that holds
+        // source but was never imported is rejected before this compilation, by SourceRootCoveragePort.
         val readableRoots =
             observation.call(IntellijReadCall.DISCOVERY_SCOPE_ROOT_ADMISSION) {
                 constrainedRoots.filter {
@@ -210,23 +209,6 @@ internal class IntellijSearchScopeCompiler(
                     sourceRootAdmission(Path.of(it.sourceRoot.value))
                 }
             }
-        val unimported =
-            unimportedRoots.holdingSource(
-                request.lease.workspaceRoot,
-                constraints.directory,
-                constrainedRoots - readableRoots.toSet(),
-                model.sourceRoots,
-                observation,
-            )
-        if (unimported.isNotEmpty()) {
-            // Gradle owns the root, but the IDE never imported it, so no index covers its files. A probe that could
-            // not finish within its budget fails closed here too.
-            return rejected(
-                IntellijSearchScopeFailure.SourceRootNotImported(
-                    UnimportedSourceRoots.of(model, unimported.first(), unimported.drop(1))
-                )
-            )
-        }
         if (readableRoots.isEmpty() && request.scope.libraryPolicy() == SymbolLibraryPolicy.EXCLUDE) {
             observation.count(IntellijReadCounter.SCOPE_KNOWN_EMPTY)
             return IntellijSearchScopeCompilation.Compiled(
@@ -246,8 +228,8 @@ internal class IntellijSearchScopeCompiler(
                 is SymbolSearchScope.ExactFile -> IntellijModelPathPolicy.ExactFile(Path.of(scope.file.value))
                 else ->
                     IntellijModelPathPolicy.SourceRoots(
-                        readableRoots.map { observedRootPath(it) }.distinct().sortedBy(Path::toString),
-                        model.sourceRoots.map { observedRootPath(it) }.distinct(),
+                        readableRoots.map { it.observedPath(observation) }.distinct().sortedBy(Path::toString),
+                        model.sourceRoots.map { it.observedPath(observation) }.distinct(),
                     )
             }
         val directoryMembership = directoryMembership(request.lease.workspaceRoot, constraints, observation)
@@ -279,48 +261,49 @@ internal class IntellijSearchScopeCompiler(
         )
     }
 
-    private fun observedRootPath(root: ModelOwnedSourceRoot): Path {
-        observation.count(IntellijReadCounter.DISCOVERY_MODEL_ROOT_ENTRIES)
-        observation.count(IntellijReadCounter.DISCOVERY_ROOT_PATH_CONVERSIONS)
-        return Path.of(root.sourceRoot.value)
-    }
-
-    private fun rootsFor(
-        scope: SymbolSearchScope,
-        roots: List<ModelOwnedSourceRoot>,
-    ): List<ModelOwnedSourceRoot> =
-        when (scope) {
-            is SymbolSearchScope.ExactFile -> {
-                val file = Path.of(scope.file.value)
-                val candidates = roots.filter { file.startsWith(observedRootPath(it)) }
-                val mostSpecificDepth = candidates.maxOfOrNull { observedRootPath(it).nameCount }
-                candidates.filter { observedRootPath(it).nameCount == mostSpecificDepth }
-            }
-            is SymbolSearchScope.Module ->
-                roots.filter {
-                    observation.count(IntellijReadCounter.DISCOVERY_MODEL_ROOT_ENTRIES)
-                    it.module == scope.module
-                }
-            is SymbolSearchScope.SourceSet ->
-                roots.filter {
-                    observation.count(IntellijReadCounter.DISCOVERY_MODEL_ROOT_ENTRIES)
-                    it.project == scope.project && it.sourceSet == scope.sourceSet
-                }
-            is SymbolSearchScope.GradleProject ->
-                roots.filter {
-                    observation.count(IntellijReadCounter.DISCOVERY_MODEL_ROOT_ENTRIES)
-                    it.project == scope.project
-                }
-            is SymbolSearchScope.Workspace -> roots
-        }
-
     private fun rejected(failure: IntellijSearchScopeFailure): IntellijSearchScopeCompilation.Rejected {
         observation.count(failure.counter())
         return IntellijSearchScopeCompilation.Rejected(setOf(failure))
     }
 }
 
-private fun SymbolSourceKindPolicy.includes(kind: WorkspaceSourceRootKind): Boolean =
+/** The roots of [roots] that this scope's owner selects, before any source kind or provenance policy. */
+internal fun SymbolSearchScope.ownedRoots(
+    roots: List<ModelOwnedSourceRoot>,
+    observation: IntellijReadObservation,
+): List<ModelOwnedSourceRoot> =
+    when (this) {
+        is SymbolSearchScope.ExactFile -> {
+            val path = Path.of(file.value)
+            val candidates = roots.filter { path.startsWith(it.observedPath(observation)) }
+            val mostSpecificDepth = candidates.maxOfOrNull { it.observedPath(observation).nameCount }
+            candidates.filter { it.observedPath(observation).nameCount == mostSpecificDepth }
+        }
+        is SymbolSearchScope.Module ->
+            roots.filter {
+                observation.count(IntellijReadCounter.DISCOVERY_MODEL_ROOT_ENTRIES)
+                it.module == module
+            }
+        is SymbolSearchScope.SourceSet ->
+            roots.filter {
+                observation.count(IntellijReadCounter.DISCOVERY_MODEL_ROOT_ENTRIES)
+                it.project == project && it.sourceSet == sourceSet
+            }
+        is SymbolSearchScope.GradleProject ->
+            roots.filter {
+                observation.count(IntellijReadCounter.DISCOVERY_MODEL_ROOT_ENTRIES)
+                it.project == project
+            }
+        is SymbolSearchScope.Workspace -> roots
+    }
+
+private fun ModelOwnedSourceRoot.observedPath(observation: IntellijReadObservation): Path {
+    observation.count(IntellijReadCounter.DISCOVERY_MODEL_ROOT_ENTRIES)
+    observation.count(IntellijReadCounter.DISCOVERY_ROOT_PATH_CONVERSIONS)
+    return Path.of(sourceRoot.value)
+}
+
+internal fun SymbolSourceKindPolicy.includes(kind: WorkspaceSourceRootKind): Boolean =
     when (this) {
         SymbolSourceKindPolicy.PRODUCTION_ONLY -> kind == WorkspaceSourceRootKind.PRODUCTION
         SymbolSourceKindPolicy.TEST_ONLY -> kind == WorkspaceSourceRootKind.TEST
@@ -328,7 +311,7 @@ private fun SymbolSourceKindPolicy.includes(kind: WorkspaceSourceRootKind): Bool
             kind == WorkspaceSourceRootKind.PRODUCTION || kind == WorkspaceSourceRootKind.TEST
     }
 
-private fun SymbolGeneratedSourcePolicy.includes(provenance: WorkspaceSourceRootProvenance): Boolean =
+internal fun SymbolGeneratedSourcePolicy.includes(provenance: WorkspaceSourceRootProvenance): Boolean =
     when (this) {
         SymbolGeneratedSourcePolicy.EXCLUDE -> provenance == WorkspaceSourceRootProvenance.AUTHORED
         SymbolGeneratedSourcePolicy.INCLUDE -> true

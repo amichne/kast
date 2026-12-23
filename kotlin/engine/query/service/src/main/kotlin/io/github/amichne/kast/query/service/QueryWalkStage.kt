@@ -22,11 +22,14 @@ import io.github.amichne.kast.traversal.contract.TraversalPosition
 import io.github.amichne.kast.traversal.contract.TraversalQualification
 import io.github.amichne.kast.traversal.contract.TraversalRecord
 import io.github.amichne.kast.traversal.contract.TraversalResult
+import io.github.amichne.kast.workspace.contract.UnimportedSourceRoots
 
 internal sealed interface QueryWalkStageResult {
     data object NotStarted : QueryWalkStageResult
 
     data object ContractRejected : QueryWalkStageResult
+
+    data class SourceRootsNotImported(val roots: UnimportedSourceRoots) : QueryWalkStageResult
 
     data class Read(
         val symbols: List<QuerySymbol>,
@@ -86,7 +89,12 @@ internal class QueryWalkStage(
                     is Refinement.Rejected -> return QueryWalkStageResult.ContractRejected
                 }
             }
-        val result = traversal.run(plan)
+        val result =
+            when (val walked = traversal.run(plan)) {
+                is TraversalResult.OfPlan -> walked
+                is TraversalResult.SourceRootsNotImported ->
+                    return QueryWalkStageResult.SourceRootsNotImported(walked.roots)
+            }
         if (!result.matchesPlan(plan)) return QueryWalkStageResult.ContractRejected
         val omissions =
             when (val admitted = result.terminalOmissions(task)) {
@@ -116,7 +124,7 @@ private fun QueryWalkStageResult.Read.forOccurrenceOutput(task: PipelineTask.Wal
  * A walk that ends on a relation limitation keeps each reason as an omission of the walk's start, so the evidence
  * summary counts it. A resumable page repeats its reasons on the next page, so only the terminal page records them.
  */
-private fun TraversalResult.terminalOmissions(
+private fun TraversalResult.OfPlan.terminalOmissions(
     task: PipelineTask.Walk
 ): Refinement<List<QueryRelationOmission>, io.github.amichne.kast.query.contract.QueryRelationOmissionFailure> =
     when (this) {
@@ -153,7 +161,7 @@ private fun PipelineTask.Walk.omission(reason: RelationLimitation) =
         RelationOmissionEvidence.unmeasured(RelationProviderKind.forMeaning(stage.meaning), reason),
     )
 
-private fun TraversalResult.matchesPlan(requested: TraversalPlan): Boolean =
+private fun TraversalResult.OfPlan.matchesPlan(requested: TraversalPlan): Boolean =
     when (this) {
         is TraversalResult.Complete -> page.plan.matches(requested)
         is TraversalResult.Qualified -> page.plan.matches(requested)
@@ -178,7 +186,7 @@ private fun TraversalPosition.matches(requested: TraversalPosition): Boolean =
             requested is TraversalPosition.Resume && continuation.fingerprint == requested.continuation.fingerprint
     }
 
-private fun TraversalResult.toStageResult(
+private fun TraversalResult.OfPlan.toStageResult(
     task: PipelineTask.Walk,
     state: QueryExecutionState,
 ): QueryWalkStageResult.Read =

@@ -42,6 +42,7 @@ import io.github.amichne.kast.protocol.contract.ProtocolOffset
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.symbol.contract.CanonicalWorkspaceFilePath
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
+import io.github.amichne.kast.workspace.contract.CanonicalSourceRoot
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
 import java.nio.file.Path
 
@@ -135,6 +136,10 @@ class CanonicalDiagnosticCheckProtocol(
             page.limitations.sortedWith(compareBy({ it.file.value }, { it.reason.ordinal })).map {
                 it.protocolDocument() ?: return OperationOutcome.Rejected(DiagnosticCheckRejection.SCOPE_REJECTED)
             }
+        val unimported =
+            page.unimportedRoots.map {
+                it.protocolDocument() ?: return OperationOutcome.Rejected(DiagnosticCheckRejection.SCOPE_REJECTED)
+            }
         val qualification =
             DiagnosticCheckQualification.create(
                     DiagnosticKnownCountDocument.parse(page.knownDiagnosticCount.value).refinedOrNull()
@@ -142,7 +147,7 @@ class CanonicalDiagnosticCheckProtocol(
                     progress.stage == DiagnosticProgressStage.OUTPUT ||
                         stored.next == DiagnosticNextPage.RetentionUnavailable,
                     progress.analyzedFiles,
-                    limitations,
+                    (limitations + unimported).sortedWith(compareBy({ it.file.value }, { it.reason.ordinal })),
                     stored.next.token(),
                     if (stored.next == DiagnosticNextPage.RetentionUnavailable)
                         io.github.amichne.kast.protocol.contract.DiagnosticRetentionFailureDocument.CAPACITY_EXCEEDED
@@ -285,6 +290,13 @@ private fun DiagnosticFact.protocolDocument(authority: QueryReferenceAuthority):
             ),
     )
 }
+
+/** The root stands for the source below it, which lies outside the IDE's source content until a new import. */
+private fun CanonicalSourceRoot.protocolDocument(): DiagnosticLimitationDocument? =
+    DiagnosticLimitationDocument(
+        file = ProtocolText.parse(value).refinedOrNull() ?: return null,
+        reason = DiagnosticLimitationReasonDocument.OUTSIDE_SOURCE_CONTENT,
+    )
 
 private fun DiagnosticLimitation.protocolDocument(): DiagnosticLimitationDocument? =
     DiagnosticLimitationDocument(

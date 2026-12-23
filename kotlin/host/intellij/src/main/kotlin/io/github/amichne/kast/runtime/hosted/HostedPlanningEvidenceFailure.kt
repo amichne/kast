@@ -12,6 +12,7 @@ import io.github.amichne.kast.traversal.contract.TraversalLimitation
 import io.github.amichne.kast.traversal.contract.TraversalQualification
 import io.github.amichne.kast.traversal.contract.TraversalRejection
 import io.github.amichne.kast.traversal.contract.TraversalResult
+import io.github.amichne.kast.workspace.contract.UnimportedSourceRoots
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -29,6 +30,11 @@ internal sealed interface HostedPlanningEvidenceFailure {
     data class RelationRejected(
         @Serializable(with = PlanningRelationRejectionSerializer::class) val cause: RelationReadRejection
     ) : HostedPlanningEvidenceFailure
+
+    /** Evidence over a scope that holds unimported source could omit a use; [roots] start at the workspace. */
+    @Serializable
+    @SerialName("SOURCE_ROOTS_NOT_IMPORTED")
+    data class SourceRootsNotImported(val roots: List<String>) : HostedPlanningEvidenceFailure
 
     @Serializable
     @SerialName("RELATION_INCOMPLETE")
@@ -85,10 +91,14 @@ internal enum class HostedPlanningTraversalRejection {
     TRAVERSAL_CONTRACT_VIOLATION,
 }
 
+private fun UnimportedSourceRoots.planningFailure(): HostedPlanningEvidenceFailure =
+    HostedPlanningEvidenceFailure.SourceRootsNotImported(roots.map { it.workspaceRelativeRoot.value })
+
 internal fun RelationReadResult.planningEvidence():
     Refinement<RelationReadResult.Complete, HostedPlanningEvidenceFailure> =
     when (this) {
         is RelationReadResult.Complete -> Refinement.Refined(this)
+        is RelationReadResult.SourceRootsNotImported -> Refinement.Rejected(roots.planningFailure())
         is RelationReadResult.Rejected -> Refinement.Rejected(HostedPlanningEvidenceFailure.RelationRejected(reason))
         is RelationReadResult.Qualified ->
             Refinement.Rejected(
@@ -119,6 +129,7 @@ internal fun TraversalResult.planningEvidence(): Refinement<TraversalResult.Comp
                     },
                 )
             )
+        is TraversalResult.SourceRootsNotImported -> Refinement.Rejected(roots.planningFailure())
         is TraversalResult.Rejected ->
             Refinement.Rejected(
                 when (val failure = reason) {

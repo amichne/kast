@@ -197,6 +197,7 @@ private constructor(
 
                                         override fun excludes(path: Path): Boolean = sourceScope.excludes(path)
                                     },
+                                vacantRoots = sourceScope.vacantRoots,
                                 observation = progress.observation,
                                 limits = progress.limits,
                                 timeAllowance = timeAllowance,
