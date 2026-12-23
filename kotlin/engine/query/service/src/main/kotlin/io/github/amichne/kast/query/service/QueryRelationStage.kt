@@ -100,24 +100,22 @@ internal class QueryRelationStage(private val relations: RelationOperations) {
             child.subject,
             child.boundary,
         ) { receipt ->
-            read(child, task, state, receipt)
+            when (val result = relations.read(child)) {
+                is RelationReadResult.OfSubject -> project(result, task, state, receipt)
+                is RelationReadResult.SourceRootsNotImported -> {
+                    receipt.returned(QueryBranchOutcome.REJECTED, 0)
+                    QueryRelationStageResult.SourceRootsNotImported(result.roots)
+                }
+            }
         }
     }
 
-    private suspend fun read(
-        child: RelationRequest,
+    private fun project(
+        result: RelationReadResult.OfSubject,
         task: PipelineTask.Related,
         state: QueryExecutionState,
         receipt: QueryBranchRead,
     ): QueryRelationStageResult {
-        val result =
-            when (val read = relations.read(child)) {
-                is RelationReadResult.OfSubject -> read
-                is RelationReadResult.SourceRootsNotImported -> {
-                    receipt.returned(QueryBranchOutcome.REJECTED, 0)
-                    return QueryRelationStageResult.SourceRootsNotImported(read.roots)
-                }
-            }
         val cursor = observeCoverage(result, task, state)
         receipt.relationResult(result)
         val omissions =

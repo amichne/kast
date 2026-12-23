@@ -31,7 +31,6 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryOperations
 import io.github.amichne.kast.symbol.contract.SymbolExactOperations
 import io.github.amichne.kast.traversal.contract.TraversalBudget
 import io.github.amichne.kast.traversal.contract.TraversalOperations
-import io.github.amichne.kast.workspace.contract.UnimportedSourceRoots
 
 /** In-process evaluator for the closed compositional exact-symbol query algebra. */
 class QueryService(
@@ -185,11 +184,9 @@ class QueryService(
                     progressed = true
                     false
                 }
-                is QueryImpactTaskTransition.SourceRootsNotImported -> sourceRootsNotImported(transition.roots)
-                is QueryImpactTaskTransition.Rejected -> {
-                    rejection = QueryExecutionResult.ImpactRejected(transition.failure)
-                    false
-                }
+                is QueryImpactTaskTransition.SourceRootsNotImported ->
+                    reject(QueryExecutionResult.SourceRootsNotImported(transition.roots))
+                is QueryImpactTaskTransition.Rejected -> reject(QueryExecutionResult.ImpactRejected(transition.failure))
             }
 
         private fun retainedBytes(graph: QueryImpactRetainedGraph): Long =
@@ -245,14 +242,12 @@ class QueryService(
             return false
         }
 
-        /** No row of this query can prove its scope, whatever an earlier stage confirmed. */
-        private fun sourceRootsNotImported(roots: UnimportedSourceRoots): Boolean {
-            rejection = QueryExecutionResult.SourceRootsNotImported(roots)
-            return false
-        }
+        private fun identityRejected(failure: QueryIdentityRowFailure): Boolean =
+            reject(QueryExecutionResult.Rejected(failure.executionRejection()))
 
-        private fun identityRejected(failure: QueryIdentityRowFailure): Boolean {
-            rejection = QueryExecutionResult.Rejected(failure.executionRejection())
+        /** The rejection replaces every row that an earlier stage confirmed. */
+        private fun reject(result: QueryExecutionResult.Rejection): Boolean {
+            rejection = result
             return false
         }
 
@@ -331,7 +326,8 @@ class QueryService(
             when (val result = relationStage.read(task, state)) {
                 QueryRelationStageResult.NotStarted -> false
                 QueryRelationStageResult.ContractRejected -> contractViolation()
-                is QueryRelationStageResult.SourceRootsNotImported -> sourceRootsNotImported(result.roots)
+                is QueryRelationStageResult.SourceRootsNotImported ->
+                    reject(QueryExecutionResult.SourceRootsNotImported(result.roots))
                 is QueryRelationStageResult.Read -> {
                     extent = extent.then(result.replace(task, tasks))
                     true
@@ -342,7 +338,8 @@ class QueryService(
             when (val result = walkStage.read(task, state)) {
                 QueryWalkStageResult.NotStarted -> false
                 QueryWalkStageResult.ContractRejected -> contractViolation()
-                is QueryWalkStageResult.SourceRootsNotImported -> sourceRootsNotImported(result.roots)
+                is QueryWalkStageResult.SourceRootsNotImported ->
+                    reject(QueryExecutionResult.SourceRootsNotImported(result.roots))
                 is QueryWalkStageResult.Read -> {
                     tasks.removeFirst()
                     result.nextTasks(task).asReversed().forEach(tasks::addFirst)
@@ -392,14 +389,7 @@ class QueryService(
                 tasks.toList(),
                 identityRows.snapshot(),
                 joinStage.snapshot(),
-                state.limitations.filterTo(linkedSetOf()) {
-                    it !in pageLimits &&
-                        !(request.plan.preservesOriginalInvestigation() &&
-                            it == QueryLimitation.ROW_SELECTION_INCOMPLETE) &&
-                        !(request.plan is AdmittedQueryPlan.Impact &&
-                            it == QueryLimitation.IMPACT_COVERAGE_UNPROVEN &&
-                            impactTasks.rowsState() == QueryImpactRowsState.Pending)
-                } + state.upstreamLimitations,
+                state.checkpointLimitations(request.plan, impactTasks::rowsState),
                 emittedCount,
                 if (request.plan is AdmittedQueryPlan.Impact) impactTasks.snapshot() else null,
                 relationSeed,
