@@ -1,5 +1,6 @@
 package io.github.amichne.kast.query.service
 
+import io.github.amichne.kast.query.contract.AdmittedQueryPlan
 import io.github.amichne.kast.query.contract.QueryCoverage
 import io.github.amichne.kast.query.contract.QueryItemFailure
 import io.github.amichne.kast.query.contract.QueryLimitation
@@ -37,3 +38,19 @@ internal fun retainedQueryLimitations(result: QueryRetainedResult): List<QueryLi
         else emptyList()
     return inherited + failures + omissions + walks + impacts
 }
+
+/**
+ * The limitations a continuation carries. A page limit clears on the next page, and a finished investigation's row
+ * selection or an unfinished impact's coverage is decided again there; every upstream limitation stays.
+ */
+internal fun QueryExecutionState.checkpointLimitations(
+    plan: AdmittedQueryPlan,
+    impactRows: () -> QueryImpactRowsState,
+): Set<QueryLimitation> =
+    limitations.filterTo(linkedSetOf()) {
+        it !in pageLimits &&
+            !(plan.preservesOriginalInvestigation() && it == QueryLimitation.ROW_SELECTION_INCOMPLETE) &&
+            !(plan is AdmittedQueryPlan.Impact &&
+                it == QueryLimitation.IMPACT_COVERAGE_UNPROVEN &&
+                impactRows() == QueryImpactRowsState.Pending)
+    } + upstreamLimitations
