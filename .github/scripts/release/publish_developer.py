@@ -37,6 +37,9 @@ BRANCH = "developer-latest"
 MAXIMUM_API_BYTES = 262_144
 MAXIMUM_DISCOVERY_PAGES = 100
 MAXIMUM_REFUSAL_CHARACTERS = 500
+UPLOAD_ATTEMPTS = 3
+# An asset in one of these states has a name, but its bytes are not stored.
+PARTIAL_ASSET_STATES = ("starter", "open")
 
 
 class Stage(StrEnum):
@@ -162,6 +165,19 @@ class DiscoveredRelease:
 
 class ResponseProjection(StrEnum):
     RELEASE_DISCOVERY = "[.[] | {id,tag_name,draft}]"
+
+
+class InterruptedUpload(StrEnum):
+    """What GitHub holds under an asset name after an upload without a confirmed answer."""
+
+    ABSENT = "ABSENT"
+    STORED = "STORED"
+    UNRESOLVED = "UNRESOLVED"
+
+
+class UploadState(StrEnum):
+    STORED = "STORED"
+    INCOMPLETE = "INCOMPLETE"
 
 
 class TagState(StrEnum):
@@ -434,6 +450,8 @@ class RemotePublisher:
         if result.exit or not 200 <= status < 300:
             self.evidence.append(ApiRefusal(method, route, status, refusal_message(body)))
             return ApiFailure.UNAVAILABLE
+        if status == 204:
+            return ApiDocument(None)
         try:
             value: object = json.loads(body, object_pairs_hook=catalog.unique_object)
             relations: set[str] = set()
@@ -581,6 +599,51 @@ class RemotePublisher:
             target = annotated.value.get("object")
         return catalog.Failure.REMOTE_INVALID
 
+    def upload(self, identity: ReleaseId, upload_url: str, asset: PublicationAsset) -> UploadState:
+        """Send one asset to the draft. The later inspection admits its bytes, not this answer."""
+        for _ in range(UPLOAD_ATTEMPTS):
+            uploaded = self.api(
+                "POST", f"{upload_url}?name={quote(asset.source.name, safe='')}", asset
+            )
+            if isinstance(uploaded, ApiDocument):
+                return UploadState.STORED
+            self.evidence.append(ReleaseEvent(ReleaseOperation.UPLOAD, uploaded, identity))
+            match self.settle_interrupted_upload(identity, asset.source.name):
+                case InterruptedUpload.STORED:
+                    return UploadState.STORED
+                case InterruptedUpload.UNRESOLVED:
+                    return UploadState.INCOMPLETE
+                case InterruptedUpload.ABSENT:
+                    continue
+        return UploadState.INCOMPLETE
+
+    def settle_interrupted_upload(self, identity: ReleaseId, name: str) -> InterruptedUpload:
+        """Remove only the partial asset of this name. A stored asset is never deleted."""
+        inventory = self.listing(f"releases/{identity.value}/assets")
+        if isinstance(inventory, catalog.Failure):
+            return InterruptedUpload.UNRESOLVED
+        for asset in inventory:
+            if not catalog.mapping(asset):
+                return InterruptedUpload.UNRESOLVED
+            if asset.get("name") != name:
+                continue
+            if asset.get("state") == "uploaded":
+                return InterruptedUpload.STORED
+            partial = asset.get("id")
+            if (
+                asset.get("state") not in PARTIAL_ASSET_STATES
+                or type(partial) is not int
+                or partial <= 0
+            ):
+                return InterruptedUpload.UNRESOLVED
+            removed = self.api("DELETE", f"releases/assets/{partial}")
+            return (
+                InterruptedUpload.ABSENT
+                if isinstance(removed, ApiDocument)
+                else InterruptedUpload.UNRESOLVED
+            )
+        return InterruptedUpload.ABSENT
+
     def creation_target(self, prepared: PreparedPublication) -> TagState | catalog.Failure:
         """A stable release names a tag that a maintainer already pushed.
 
@@ -650,11 +713,7 @@ class RemotePublisher:
         if isinstance(current.state, IncompleteDraft):
             effect = ReleaseEffect.RECONCILED
             for asset in current.state.missing:
-                uploaded = self.api(
-                    "POST", f"{current.upload_url}?name={quote(asset.source.name, safe='')}", asset
-                )
-                if not isinstance(uploaded, ApiDocument):
-                    self.evidence.append(ReleaseEvent(ReleaseOperation.UPLOAD, uploaded, identity))
+                if self.upload(identity, current.upload_url, asset) is UploadState.INCOMPLETE:
                     break
             current = self.inspect(identity, prepared)
             if isinstance(current, catalog.Failure):

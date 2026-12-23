@@ -27,6 +27,8 @@ A public version is a name for preview bytes that CI already built and qualified
    - It needs the tag `v<public_version>` on the build revision, and stops with `RELEASE_TAG_ABSENT` without it.
    - It creates the release for that tag with the same archives and the mapping.
      The release body is the notes, then one line of byte provenance. The release becomes the latest release.
+   - It sends an interrupted upload again, three times at most. If the upload still fails, the release stays a draft.
+     Dispatch the workflow again with the same inputs to continue from that draft.
 5. The `marketplace` job publishes the agent marketplace for the same public version.
 
 A new dispatch for a version that has no `docs/releases/<public_version>.md` on `main` fails with `RELEASE_NOTES_ABSENT`.
