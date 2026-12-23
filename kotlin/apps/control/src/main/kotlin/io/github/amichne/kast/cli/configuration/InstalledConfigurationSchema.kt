@@ -20,7 +20,6 @@ object InstalledConfigurationSchema {
                 parameters = KastConfigurationCatalogue.declarations,
                 operationalLimits = buildList {
                         addAll(CoordinatorOperationalLimits.declarations)
-                        addAll(CliOperationalLimits.declarations)
                         addAll(InstallationOperationalLimits.declarations)
                         for (budget in OperationExecutionBudget.entries) {
                             add(
@@ -30,15 +29,6 @@ object InstalledConfigurationSchema {
                                     budget.operation.value,
                                     ConfigurationUnit.MILLISECONDS,
                                     "OperationExecutionBudget.${budget.name}.operation",
-                                )
-                            )
-                            add(
-                                limit(
-                                    "operation.${budget.name.lowercase()}.invocation",
-                                    ":protocol:registry",
-                                    budget.invocation.value,
-                                    ConfigurationUnit.MILLISECONDS,
-                                    "OperationExecutionBudget.${budget.name}.invocation",
                                 )
                             )
                         }
@@ -58,15 +48,6 @@ object InstalledConfigurationSchema {
                                 OperationExecutionBudget.WORKSPACE_READINESS.value,
                                 ConfigurationUnit.MILLISECONDS,
                                 "OperationExecutionBudget.WORKSPACE_READINESS",
-                            )
-                        )
-                        add(
-                            limit(
-                                "operation.provider_qualification",
-                                ":protocol:registry",
-                                OperationExecutionBudget.PROVIDER_QUALIFICATION.value,
-                                ConfigurationUnit.MILLISECONDS,
-                                "OperationExecutionBudget.PROVIDER_QUALIFICATION",
                             )
                         )
                         add(
