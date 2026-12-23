@@ -225,5 +225,5 @@ internal object JdkCoordinatorSocketProbe : CoordinatorSocketProbe {
             false
         }
 
-    private val READINESS_EXCHANGE_TIMEOUT_MILLIS = CoordinatorOperationalLimits.readinessExchange.value
+    private const val READINESS_EXCHANGE_TIMEOUT_MILLIS = 3_000L
 }

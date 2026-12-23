@@ -8,7 +8,6 @@ kotlin/adapters/intellij/symbol/src/test/kotlin/io/github/amichne/kast/symbol/in
 kotlin/adapters/intellij/workspace-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/ExistingProjectAdmission.kt	530
 kotlin/adapters/intellij/workspace-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/epoch/LiveProjectReadEpochObservation.kt	432
 kotlin/apps/control/src/main/kotlin/io/github/amichne/kast/cli/bootstrap/InstalledServerProjectionDocuments.kt	2009
-kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/CoordinatorOperationalLimits.kt	729
 kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/InstalledCoordinatorServer.kt	925
 kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/PersistentCoordinatorService.kt	572
 kotlin/apps/coordinator/src/main/kotlin/io/github/amichne/kast/coordinator/WorkspaceEnrollment.kt	493
