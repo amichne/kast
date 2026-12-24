@@ -64,7 +64,7 @@ internal class QueryRetainedForwardingGraphTest : CompleteOnlyCallbackQueryCase(
                     QueryRunRequest.ReadResult.symbols(issued.reference, output = output),
                     fixture.authority,
                     budget,
-                ) as OperationOutcome.Complete
+                ) as OperationOutcome.Qualified
             val document =
                 retained.evidence.payload.relationObservations.values.single().callbackObservations.values.single()
             val projected = document.flow as QueryCallbackFlowDocument.Observed
@@ -87,7 +87,7 @@ internal class QueryRetainedForwardingGraphTest : CompleteOnlyCallbackQueryCase(
                     QueryRunRequest.ReadResult.symbols(issued.reference, output = output),
                     fixture.authority,
                     budget,
-                ) as OperationOutcome.Complete
+                ) as OperationOutcome.Qualified
             assertEquals(retained.evidence.payload.relationObservations, replay.evidence.payload.relationObservations)
         }
 

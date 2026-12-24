@@ -19,28 +19,29 @@ import org.junit.jupiter.api.Test
 /** A caller list is not a call-site list; the summary counts the calls it set aside inside stored lambdas. */
 internal class CallbackExclusionSummaryTest : CompleteOnlyCallbackQueryCase() {
     @Test
-    fun `a complete caller list that set aside a stored-lambda call counts it in every presentation`() = runTest {
-        val script =
-            Script(
-                listOf(emptyList()),
-                resultForPage = { rows, _ ->
-                    QueryResult(
-                        QueryRows.Symbols.of(rows),
-                        emptyList(),
-                        relationObservations = listOf(observation(true)),
-                    )
-                },
-            )
-        val result =
-            CanonicalQueryProtocol(script.operations, fixture.references)
-                .execute(strict, fixture.authority, budget, policy())
-        assertTrue(result is OperationOutcome.Complete, "Expected a complete caller list, received $result")
-        for (document in presented(result)) {
-            val summary = document.getValue("original_evidence_summary").jsonObject
-            assertEquals(1, summary["excluded_callback_calls"]?.jsonPrimitive?.int, "summary: $summary")
+    fun `a complete list that set aside a call in a lambda that nothing runs counts it in every presentation`() =
+        runTest {
+            val script =
+                Script(
+                    listOf(emptyList()),
+                    resultForPage = { rows, _ ->
+                        QueryResult(
+                            QueryRows.Symbols.of(rows),
+                            emptyList(),
+                            relationObservations = listOf(observation(true, flow = ::uninvokedFlow)),
+                        )
+                    },
+                )
+            val result =
+                CanonicalQueryProtocol(script.operations, fixture.references)
+                    .execute(strict, fixture.authority, budget, policy())
+            assertTrue(result is OperationOutcome.Complete, "Expected a complete list, received $result")
+            for (document in presented(result)) {
+                val summary = document.getValue("original_evidence_summary").jsonObject
+                assertEquals(1, summary["excluded_callback_calls"]?.jsonPrimitive?.int, "summary: $summary")
+            }
+            script.assertDrained()
         }
-        script.assertDrained()
-    }
 
     @Test
     fun `a complete answer with no stored-lambda call encodes no exclusion count`() = runTest {

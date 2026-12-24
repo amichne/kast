@@ -3,6 +3,7 @@ package io.github.amichne.kast.query.protocol
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResultLimit
+import io.github.amichne.kast.protocol.contract.QueryAcceptedCompletenessDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackNavigationDocument
 import io.github.amichne.kast.protocol.contract.QueryResultRetention
 import io.github.amichne.kast.protocol.contract.QueryRetentionModeDocument
@@ -56,18 +57,21 @@ internal class CallbackNavigationTest : CompleteOnlyCallbackQueryCase() {
         val protocol = CanonicalQueryProtocol(script.operations, fixture.references)
         val produced =
             protocol.execute(
-                strict.copy(retention = QueryRetentionModeDocument.RETAIN),
+                strict.copy(
+                    acceptedCompleteness = QueryAcceptedCompletenessDocument.PARTIAL,
+                    retention = QueryRetentionModeDocument.RETAIN,
+                ),
                 fixture.authority,
                 budget,
                 policy(),
-            ) as OperationOutcome.Complete
+            ) as OperationOutcome.Qualified
         val reference = (produced.evidence.payload.retention as QueryResultRetention.Retained).reference
         val read = QueryRunRequest.ReadResult.symbols(reference, output = output)
-        val large = protocol.executePage(read, fixture.authority, budget) as OperationOutcome.Complete
+        val large = protocol.executePage(read, fixture.authority, budget) as OperationOutcome.Qualified
         val smallBudget =
             budget.copy(resources = budget.resources.bounded().copy(resultLimit = ResultLimit.parse(1).refined()))
-        val small = protocol.executePage(read, fixture.authority, smallBudget) as OperationOutcome.Complete
-        val replay = protocol.executePage(read, fixture.authority, smallBudget) as OperationOutcome.Complete
+        val small = protocol.executePage(read, fixture.authority, smallBudget) as OperationOutcome.Qualified
+        val replay = protocol.executePage(read, fixture.authority, smallBudget) as OperationOutcome.Qualified
         assertEquals(large.evidence.payload.relationObservations, small.evidence.payload.relationObservations)
         assertEquals(small.evidence.payload.relationObservations, replay.evidence.payload.relationObservations)
         val callback = small.evidence.payload.relationObservations.values.single().callbackObservations.values.single()
