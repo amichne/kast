@@ -1,5 +1,6 @@
 package io.github.amichne.kast.relation.intellij
 
+import com.intellij.psi.PsiAnonymousClass
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiLambdaExpression
 import com.intellij.psi.PsiMember
@@ -13,8 +14,15 @@ import com.intellij.psi.PsiMethodReferenceExpression
 internal fun PsiElement.isJavaFunctionValue(): Boolean = isJavaMethodReference() || isInJavaLambda()
 
 private fun PsiElement.isInJavaLambda(): Boolean =
-    generateSequence(this) { it.parent }.firstOrNull { it is PsiLambdaExpression || it is PsiMember } is
-        PsiLambdaExpression
+    generateSequence(this to this) { (element, _) -> element.parent?.let { it to element } }
+        .firstOrNull { (element, part) ->
+            element is PsiLambdaExpression || element is PsiMember && !element.isBuiltFrom(part)
+        }
+        ?.first is PsiLambdaExpression
+
+/** The superclass and the arguments of a Java anonymous class belong to the `new` around it, not to its members. */
+internal fun PsiMember.isBuiltFrom(part: PsiElement): Boolean =
+    this is PsiAnonymousClass && (part === baseClassReference || part === argumentList)
 
 /** The name of `Owner::method`, or the class of `Owner::new`. */
 internal fun PsiElement.isJavaMethodReference(): Boolean =

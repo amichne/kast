@@ -2,6 +2,7 @@ package app;
 
 import java.util.List;
 import java.util.function.IntSupplier;
+import java.util.function.Supplier;
 import legacy.AccessorsKt;
 
 public class JavaLambdas {
@@ -17,5 +18,12 @@ public class JavaLambdas {
 
     public void each(List<Integer> values) {
         values.forEach(value -> AccessorsKt.runInline()); //#java-foreach
+    }
+
+    public Supplier<Later> later() {
+        return () -> new Later() { }; //#java-lambda-anonymous
+    }
+
+    static class Later { //#java-later
     }
 }

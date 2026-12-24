@@ -192,14 +192,14 @@ private fun PsiElement.lexicalDeclaration(): ContainingDeclaration {
  * A stored property of an instance runs its initializer, and the expression that makes its delegate, when the instance
  * is constructed. So does a Java instance field. The accessor calls of a delegate stay with the property. The class
  * owns those calls, as it owns the calls of an `init` block. A property of a file or a named object runs at load, and
- * no declaration calls it. The superclass and the arguments of a Java anonymous class belong to the `new` around it.
+ * no declaration calls it.
  */
 private fun PsiElement.runsInConstruction(part: PsiElement, call: PsiElement): Boolean =
     when (this) {
         is KtProperty -> (part === initializer || part === delegate && part !== call) && isInstanceProperty()
         is com.intellij.psi.PsiField ->
             part === initializer && !hasModifierProperty(com.intellij.psi.PsiModifier.STATIC)
-        is com.intellij.psi.PsiAnonymousClass -> part === baseClassReference || part === argumentList
+        is com.intellij.psi.PsiAnonymousClass -> isBuiltFrom(part)
         else -> false
     }
 

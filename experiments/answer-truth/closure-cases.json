@@ -22,6 +22,7 @@
     {"id": "java-lambda-stored", "claim": "Java function values", "kind": "refusal", "project": "jvm", "command": ["callers", "runLater@run-later"], "rows": []},
     {"id": "java-lambda-argument", "claim": "Java function values", "kind": "refusal", "project": "jvm", "command": ["callers", "runInline@run-inline"], "rows": []},
     {"id": "java-anonymous-class", "claim": "Java function values", "kind": "refusal", "project": "jvm", "command": ["callers", "runAnonymous@run-anonymous"], "rows": []},
+    {"id": "java-lambda-anonymous-class", "claim": "Java function values", "kind": "refusal", "project": "jvm", "command": ["callers", "Later@java-later"], "rows": []},
     {"id": "java-method-reference", "claim": "Java function values", "kind": "refusal", "project": "jvm", "command": ["callers", "stored@stored"], "rows": ["reference:keep-stored"]},
     {"id": "java-lambda-uses", "claim": "Java function values", "kind": "positive", "project": "jvm", "command": ["uses", "runLater@run-later"], "rows": ["java-stored-lambda"]},
     {"id": "java-anonymous-uses", "claim": "Java function values", "kind": "positive", "project": "jvm", "command": ["uses", "runAnonymous@run-anonymous"], "rows": ["java-anonymous"]},
