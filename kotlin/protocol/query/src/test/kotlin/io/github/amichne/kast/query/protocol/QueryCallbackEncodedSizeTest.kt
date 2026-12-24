@@ -1,6 +1,5 @@
 package io.github.amichne.kast.query.protocol
 
-import io.github.amichne.kast.protocol.contract.QueryAcceptedCompletenessDocument
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalQueryCliDocuments
 import io.github.amichne.kast.protocol.wire.presentation.ProjectedOperationOutcome
 import io.github.amichne.kast.query.contract.QueryRelationObservation
@@ -19,8 +18,6 @@ import io.github.amichne.kast.relation.contract.ImmutableCallbackInvocationFlow
 import io.github.amichne.kast.relation.contract.ImmutableCallbackInvocationUse
 import io.github.amichne.kast.relation.contract.ImmutableCallbackValue
 import io.github.amichne.kast.relation.contract.ImmutableCallbackValueOrigin
-import io.github.amichne.kast.relation.contract.RelationBatch
-import io.github.amichne.kast.relation.contract.RelationByteCount
 import io.github.amichne.kast.relation.contract.RelationCallableBody
 import io.github.amichne.kast.relation.contract.RelationCallbackObservation
 import io.github.amichne.kast.relation.contract.RelationCompilation
@@ -28,8 +25,6 @@ import io.github.amichne.kast.relation.contract.RelationEndpoint
 import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.relation.contract.RelationReadResult
 import io.github.amichne.kast.relation.contract.RelationRequest
-import io.github.amichne.kast.relation.contract.RelationResultCount
-import io.github.amichne.kast.relation.contract.RelationWorkCount
 import io.github.amichne.kast.relation.contract.ValueRole
 import io.github.amichne.kast.relation.contract.ValueSite
 import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
@@ -57,15 +52,10 @@ internal class QueryCallbackEncodedSizeTest : CompleteOnlyCallbackQueryCase() {
                 )
             val outcome =
                 CanonicalQueryProtocol(script.operations, fixture.references)
-                    .execute(
-                        strict.copy(acceptedCompleteness = QueryAcceptedCompletenessDocument.PARTIAL),
-                        fixture.authority,
-                        budget,
-                        policy(),
-                    )
+                    .execute(strict, fixture.authority, budget, policy())
             val projected =
                 assertInstanceOf(
-                    ProjectedOperationOutcome.Qualified::class.java,
+                    ProjectedOperationOutcome.Complete::class.java,
                     CanonicalQueryCliDocuments.project(outcome),
                     "Callback projection must retain its admitted outcome: $outcome",
                 )
@@ -102,16 +92,7 @@ internal class QueryCallbackEncodedSizeTest : CompleteOnlyCallbackQueryCase() {
                     original.resultProjection,
                 )
                 .refined()
-        val batch =
-            RelationBatch.create(
-                    request,
-                    emptyList(),
-                    RelationByteCount.parse(callback.canonicalProjection().utf8Size()).refined(),
-                    RelationWorkCount.parse(1).refined(),
-                    RelationResultCount.parse(0).refined(),
-                    callbackObservations = listOf(callback),
-                )
-                .refined()
+        val batch = callbackBatch(request, callback).refined()
         return QueryRelationObservation.from(
             RelationReadResult.Complete(batch, RelationCompilation.complete(batch).coverage, assumedImported)
         )

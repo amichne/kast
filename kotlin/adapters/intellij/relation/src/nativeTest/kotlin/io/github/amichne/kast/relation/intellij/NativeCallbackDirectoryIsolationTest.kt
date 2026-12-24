@@ -13,19 +13,19 @@ import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.testFramework.IndexingTestUtil
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.CallbackBindingEvidence
-import io.github.amichne.kast.relation.contract.CallbackCallerRow
-import io.github.amichne.kast.relation.contract.CallbackCallerRowAbsence
 import io.github.amichne.kast.relation.contract.CallbackDependencyContractProvenance
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowRead
 import io.github.amichne.kast.relation.contract.CallbackResultProjection
+import io.github.amichne.kast.relation.contract.CallbackRow
+import io.github.amichne.kast.relation.contract.CallbackRowAbsence
 import io.github.amichne.kast.relation.contract.CompleteStaticCallbackGraph
 import io.github.amichne.kast.relation.contract.RelationCallableBody
 import io.github.amichne.kast.relation.contract.RelationCompilation
 import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.relation.contract.RelationRequest
 import io.github.amichne.kast.relation.contract.RelationSearchBoundary
-import io.github.amichne.kast.relation.contract.callerRow
+import io.github.amichne.kast.relation.contract.callbackRow
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryContainment
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryDirectory
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryDirectoryConstraint
@@ -79,7 +79,7 @@ class NativeCallbackDirectoryIsolationTest : NativeReferenceFixtureTest() {
         assertEquals(listOf("direct"), batch.facts.map { it.source.name.value })
         val callback = batch.callbackObservations.single()
         // The lexical owner is outside the selected directory, so the proven edge names no caller row.
-        assertEquals(CallbackCallerRow.None(CallbackCallerRowAbsence.DestinationUnproven), callback.callerRow())
+        assertEquals(CallbackRow.None(CallbackRowAbsence.OutsideDestination), callback.callbackRow())
         val projection = callback.resultProjection
         assertTrue(projection is CallbackResultProjection.Admitted)
         val flow = (callback.flow as CallbackInvocationFlowRead.Observed).flow

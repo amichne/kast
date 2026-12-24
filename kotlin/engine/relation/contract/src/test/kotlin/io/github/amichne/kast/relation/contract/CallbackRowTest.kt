@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 /** Each binding variant decides its own CALLERS row; no default branch can name a callback edge. */
-class CallbackCallerRowTest {
+class CallbackRowTest {
     private val fixture = CallbackInvocationFlowFixture()
     private val sink = fixture.endpoint("sink", 610, 700, emptyList())
     private val rule =
@@ -28,14 +28,14 @@ class CallbackCallerRowTest {
     fun `a call the named policy admits is already a named fact`() {
         val flow = CallbackInvocationFlowRead.Unavailable(CallbackInvocationFlowCause.STORED_CALLBACK)
         for (policy in listOf(CallbackNamedCallPolicy.AdmittedDirect, CallbackNamedCallPolicy.AdmittedInline)) {
-            assertEquals(CallbackCallerRow.AlreadyNamed, observation(flow, policy).callerRow())
+            assertEquals(CallbackRow.AlreadyNamed, observation(flow, policy).callbackRow())
         }
     }
 
     @Test
     fun `an unavailable flow, an obligation or an incomplete scan names no caller`() {
         val stored = CallbackInvocationFlowRead.Unavailable(CallbackInvocationFlowCause.STORED_CALLBACK)
-        assertEquals(none(CallbackCallerRowAbsence.Flow(CallbackInvocationFlowCause.STORED_CALLBACK)), row(stored))
+        assertEquals(none(CallbackRowAbsence.Flow(CallbackInvocationFlowCause.STORED_CALLBACK)), row(stored))
         val obligated =
             fixture.observed(
                 emptyList(),
@@ -45,7 +45,7 @@ class CallbackCallerRowTest {
                 ),
             )
         assertEquals(
-            none(CallbackCallerRowAbsence.Flow(CallbackInvocationFlowCause.ANONYMOUS_IDENTITY_UNAVAILABLE)),
+            none(CallbackRowAbsence.Flow(CallbackInvocationFlowCause.ANONYMOUS_IDENTITY_UNAVAILABLE)),
             row(CallbackInvocationFlowRead.Observed(obligated)),
         )
         val direct =
@@ -55,7 +55,7 @@ class CallbackCallerRowTest {
                 )
                 .value()
         val incomplete = fixture.create(fixture.binding, listOf(direct)).value()
-        assertEquals(none(CallbackCallerRowAbsence.ScanUnproven), row(CallbackInvocationFlowRead.Observed(incomplete)))
+        assertEquals(none(CallbackRowAbsence.ScanUnproven), row(CallbackInvocationFlowRead.Observed(incomplete)))
     }
 
     @Test
@@ -77,12 +77,12 @@ class CallbackCallerRowTest {
         val flow = CallbackInvocationFlowRead.Observed(invokerFlow(workspace))
         assertEquals(
             named(workspace, RelationCallerAttribution.CallbackInvoker(rule)),
-            observation(flow, excluded(), destination).callerRow(),
+            observation(flow, excluded(), destination).callbackRow(),
         )
         assertEquals(
-            none(CallbackCallerRowAbsence.InvokerOutsideWorkspace),
+            none(CallbackRowAbsence.InvokerOutsideWorkspace),
             observation(CallbackInvocationFlowRead.Observed(invokerFlow(fixture.libraryInvoker())), excluded(), null)
-                .callerRow(),
+                .callbackRow(),
         )
     }
 
@@ -91,7 +91,10 @@ class CallbackCallerRowTest {
         val invoker = fixture.endpoint("run", 420, 500, emptyList()).evidence
         val flow = CallbackInvocationFlowRead.Observed(invokerFlow(invoker))
         val raw = observation(flow, excluded(), destination = null)
-        assertEquals(none(CallbackCallerRowAbsence.DestinationUnproven), raw.callerRow())
+        assertEquals(
+            none(CallbackRowAbsence.DestinationUnproven(CallbackInvocationFlowCause.OUTSIDE_DOMAIN)),
+            raw.callbackRow(),
+        )
         val read = request(sink, RelationMeaning.Callers)
         val registration = CallbackResultSite.Occurrence(raw.occurrence)
         val membership = CallbackResultMembership.fromNativeScope(read, registration).value()
@@ -111,7 +114,10 @@ class CallbackCallerRowTest {
                     CallbackResultProjection.Unproven(CallbackInvocationFlowCause.OUTSIDE_DOMAIN),
                 )
                 .value()
-        assertEquals(none(CallbackCallerRowAbsence.DestinationUnproven), outside.callerRow())
+        assertEquals(
+            none(CallbackRowAbsence.DestinationUnproven(CallbackInvocationFlowCause.OUTSIDE_DOMAIN)),
+            outside.callbackRow(),
+        )
         val invocation =
             CallbackParameterInvocation.fromCompiler(
                     fixture.occurrence(270, 285),
@@ -139,36 +145,40 @@ class CallbackCallerRowTest {
         )
         // Only the invocation is inside the destination: the lexical owner, which the row names, is not.
         assertEquals(
-            none(CallbackCallerRowAbsence.DestinationUnproven),
-            observation(scanned, excluded(), CallbackResultSite.Invocation(invocation)).callerRow(),
+            none(CallbackRowAbsence.OutsideDestination),
+            observation(scanned, excluded(), CallbackResultSite.Invocation(invocation)).callbackRow(),
         )
     }
 
     @Test
-    fun `only a callers read names a callback edge`() {
-        val workspace = fixture.endpoint("run", 420, 500, emptyList()).evidence
-        val flow = CallbackInvocationFlowRead.Observed(invokerFlow(workspace))
-        val callees =
-            RelationCallbackObservation.fromNativeBoundary(
-                    request(fixture.caller, RelationMeaning.Callees),
-                    fixture.occurrence(40, 41),
-                    sink.evidence,
-                    fixture.caller.evidence,
-                    fixture.occurrence(30, 60),
-                    excluded(),
-                    flow,
-                    CallbackResultProjection.Unproven(CallbackInvocationFlowCause.OUTSIDE_DOMAIN),
-                )
-                .value()
-        assertEquals(none(CallbackCallerRowAbsence.NotCallers), callees.callerRow())
+    fun `a callee row and a caller row name one in-place edge`() {
+        val flow = CallbackInvocationFlowRead.Observed(dependencyFlow())
+        assertEquals(row(flow), callee(flow, CallbackResultSite.Target(sink.evidence)).callbackRow())
+        assertEquals(
+            none(CallbackRowAbsence.DestinationUnproven(CallbackInvocationFlowCause.OUTSIDE_DOMAIN)),
+            callee(flow, destination = null).callbackRow(),
+        )
     }
 
-    private fun row(flow: CallbackInvocationFlowRead): CallbackCallerRow = observation(flow, excluded()).callerRow()
+    @Test
+    fun `a member that later runs the callback is a caller, and the call is not a callee of its supplier`() {
+        val workspace = fixture.endpoint("run", 420, 500, emptyList()).evidence
+        val flow = CallbackInvocationFlowRead.Observed(invokerFlow(workspace))
+        assertEquals(
+            none(CallbackRowAbsence.LaterRunner),
+            callee(flow, CallbackResultSite.Target(sink.evidence)).callbackRow(),
+        )
+    }
 
-    private fun none(reason: CallbackCallerRowAbsence) = CallbackCallerRow.None(reason)
+    private fun callee(flow: CallbackInvocationFlowRead, destination: CallbackResultSite?) =
+        observation(flow, excluded(), destination, request(fixture.caller, RelationMeaning.Callees))
+
+    private fun row(flow: CallbackInvocationFlowRead): CallbackRow = observation(flow, excluded()).callbackRow()
+
+    private fun none(reason: CallbackRowAbsence) = CallbackRow.None(reason)
 
     private fun named(source: CompilerGroundedSymbolEvidence, attribution: RelationCallerAttribution) =
-        CallbackCallerRow.Named(source, attribution)
+        CallbackRow.Named(source, sink.evidence, attribution)
 
     private fun excluded() =
         CallbackNamedCallPolicy.Excluded(CallbackExclusionReason.NON_INLINE_ARGUMENT, fixture.occurrence(20, 180))
@@ -178,8 +188,8 @@ class CallbackCallerRowTest {
         flow: CallbackInvocationFlowRead,
         policy: CallbackNamedCallPolicy,
         destination: CallbackResultSite? = CallbackResultSite.Occurrence(fixture.occurrence(40, 41)),
+        read: RelationRequest = request(sink, RelationMeaning.Callers),
     ): RelationCallbackObservation {
-        val read = request(sink, RelationMeaning.Callers)
         val observation =
             RelationCallbackObservation.fromNativeBoundary(
                     read,
