@@ -303,9 +303,13 @@ class EpisodeTest(unittest.TestCase):
 
     def test_an_interrupted_driver_ends_the_harness_and_its_children(self):
         script = f"#!/bin/sh\nsleep 50 &\necho $! > {self.top}/child\necho $$ > {self.top}/agent\necho line\nsleep 50\n"
-        for interrupt in (lambda *_: (_ for _ in ()).throw(KeyboardInterrupt), lambda *_: os.kill(os.getpid(), signal.SIGTERM)):
-            with self.subTest(), mock.patch.object(runner, "read_step", side_effect=interrupt), \
-                    runner.interruptible(), self.assertRaises(KeyboardInterrupt):
+        for name, interrupt, raised in (
+                ("ctrl-c", lambda *_: os.kill(os.getpid(), signal.SIGINT), KeyboardInterrupt),
+                ("termination", lambda *_: os.kill(os.getpid(), signal.SIGTERM), KeyboardInterrupt),
+                ("closed terminal", lambda *_: os.kill(os.getpid(), signal.SIGHUP), KeyboardInterrupt),
+                ("driver error", OSError("disk full"), OSError)):
+            with self.subTest(name), mock.patch.object(runner, "read_step", side_effect=interrupt), \
+                    runner.interruptible(), self.assertRaises(raised):
                 self.bounded(script)
             self.assertTrue(self.ended("agent") and self.ended("child"))
 

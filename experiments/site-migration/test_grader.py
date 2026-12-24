@@ -134,6 +134,15 @@ class AccountTest(unittest.TestCase):
         self.assertEqual(AccountState.MALFORMED.value, grader.compare_account('[{"file": "a", "line": "3", "status": "changed"}]', sites)["state"])
         self.assertEqual(AccountState.EQUAL.value, grader.compare_account(self.rows(sites), sites)["state"])
 
+    def test_a_status_of_another_type_is_malformed_and_not_a_crash(self):
+        for status in ([], {}, None, 1):
+            text = json.dumps([{"file": "src/A.kt", "line": 3, "status": status}])
+            self.assertEqual(AccountState.MALFORMED.value, grader.compare_account(text, support.SITES)["state"])
+
+    def test_a_line_with_two_uses_can_have_two_rows(self):
+        result = grader.compare_account(self.rows([*support.SITES, support.SITES[0]]), support.SITES)
+        self.assertEqual((AccountState.EQUAL.value, 1), (result["state"], result["repeated_rows"]))
+
     def test_a_different_account_names_the_missing_and_the_extra_sites(self):
         result = grader.compare_account(self.rows(support.SITES[:3] + ["src/Z.kt:9"], "residue"), support.SITES)
         self.assertEqual(AccountState.DIFFERENT.value, result["state"])

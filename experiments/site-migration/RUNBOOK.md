@@ -97,6 +97,8 @@ Ctrl-C ends the driver and its agent. Start the same command again. `warm`, `run
   correct the cause, and start again. A failure before the first response starts that episode again.
   A failure after it makes the episode void, and the run continues with the next one.
 - `RUN_CHANGED` means that Pi, Kast or the freeze changed after the set started. Restore the version that the message gives.
+- If the driver itself was killed (`kill -9`, a crash of the machine), it cannot end its agent.
+  Look for a `pi` process that still runs, and end it before you start again.
 - `KAST_NOT_READY` means that Kast did not prepare the workspace. No agent started. The message names the log.
 
 ## Write a new freeze
@@ -108,4 +110,6 @@ python3 pilot.py freeze
 python3 -m unittest discover -s . -p "test_*.py"
 ```
 
-Commit `frozen.json` with the change as one commit. Give a new state directory to the next harness check.
+Commit `frozen.json` with the change as one commit. Then use a new state directory and start at step 1:
+each command stops with `STATE_OF_ANOTHER_FREEZE` when the directory holds a record of an old freeze.
+You can move `gradle-home/` from the old directory to the new one. It holds only downloads and build caches.

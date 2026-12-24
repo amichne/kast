@@ -97,7 +97,7 @@
     "secondary": {
       "wrong_edits": "For each migrated site, the grader lists the sites whose new line differs from the real change (differs_from_fix). An operator reads each listed site and marks it wrong only when the code does not do what the real change does. The results page lists each such site. A patch that does not compile counts as one wrong edit for the episode.",
       "cost": "Total tokens (input, output, cache read, cache write) and output tokens from the harness trace, and tool calls.",
-      "account": "Arm kast only: the account rows (changed plus residue) equal the oracle site list, or differ, or the file is absent or malformed.",
+      "account": "Arm kast only: the account rows (changed plus residue) equal the oracle site list, or differ, or the file is absent or malformed. The comparison uses distinct file and line pairs: one line can hold two uses, so a repeated row does not make an account different. The grade records the number of repeated rows.",
       "tests": "Not run by the grader. The compile result of the patched tree is recorded and is not the result."
     }
   },

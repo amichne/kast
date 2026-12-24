@@ -119,7 +119,7 @@ class PilotTest(unittest.TestCase):
         document["tasks"][0]["oracle"]["sites"] = support.SITES[1:]
         (self.study / "tasks.json").write_text(json.dumps(document))
         pilot.freeze()
-        with self.assertRaises(TaskError) as raised:
+        with self.assertRaises(TaskError) as raised, mock.patch.dict(os.environ, {"SITE_MIGRATION_STATE": str(self.top / "new-state")}):
             self.warm()
         self.assertEqual("ORACLE_DIFFERS", raised.exception.name)
 
@@ -162,6 +162,19 @@ class PilotTest(unittest.TestCase):
         self.warm()
         self.assertEqual("HARNESS_NOT_PI", self.refused("run", "--set", "development"))
         self.assertEqual(0, self.starts())
+
+    def test_a_state_directory_of_another_freeze_is_refused_by_each_command(self):
+        self.check()
+        with (self.study / "prompts" / "task.md").open("a") as prompt:
+            prompt.write("One more rule.\n")
+        pilot.freeze()
+        started = self.starts()
+        self.assertEqual("STATE_OF_ANOTHER_FREEZE", self.refused("warm"))
+        for command in ("run", "grade", "report"):
+            for chosen in ("development", "pilot"):
+                with self.subTest(command=command, set=chosen):
+                    self.assertEqual("STATE_OF_ANOTHER_FREEZE", self.refused(command, "--set", chosen))
+        self.assertEqual(started, self.starts())
 
     def test_the_arms_alternate_and_only_the_kast_arm_finds_kast(self):
         document = json.loads((self.study / "tasks.json").read_text())

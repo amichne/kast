@@ -3,6 +3,16 @@
 The newest entry is first. A time is UTC and comes from `date -u` when the entry was written.
 An entry without a time was written before this rule: its order is correct and its time was not measured.
 
+## 2026-12-24 13:24: third freeze, before any episode
+
+- An account row whose status is a list or an object stopped the grader, so one bad file could block the report. It is now `MALFORMED`.
+- The driver accepted a harness check that ran under an older freeze. Each command now stops with `STATE_OF_ANOTHER_FREEZE`
+  when the state directory holds a record of another freeze.
+- A review comment asked to reject repeated account rows. The study does not: one line can hold two uses, and `kast uses` lists such a line twice.
+  The grade now records the number of repeated rows, and the protocol states the rule.
+- The first and the second freeze must not be run. No episode of either ran. No site list changed.
+- Rule for later work, from the owner's side: until the pilot results are committed, no check queries `kast uses` for a declaration of a pilot task.
+
 ## 2026-12-24 13:20: second freeze, after two review findings and before any episode
 
 - Finding 1: after Ctrl-C the driver stopped, but the agent continued without a time limit. The driver now ends the agent and its child processes

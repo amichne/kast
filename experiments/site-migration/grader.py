@@ -255,7 +255,11 @@ class AccountState(Enum):
 
 
 def compare_account(text: str | None, site_list: Sequence[str]) -> dict[str, object]:
-    """Compare the sites that the arm accounted for, changed plus residue, with the compiler's list."""
+    """Compare the sites that the arm accounted for, changed plus residue, with the compiler's list.
+
+    A site is a file and a line. One line can hold two uses, and an account can give it a row for each, so repeated
+    rows do not make an account different. Their number is recorded.
+    """
     if text is None:
         return {"state": AccountState.ABSENT.value}
     try:
@@ -265,7 +269,7 @@ def compare_account(text: str | None, site_list: Sequence[str]) -> dict[str, obj
     statuses = {"changed", "residue"}
     if not isinstance(rows, list) or not all(
         isinstance(row, dict) and isinstance(row.get("file"), str) and isinstance(row.get("line"), int)
-        and not isinstance(row.get("line"), bool) and row.get("status") in statuses for row in rows
+        and not isinstance(row.get("line"), bool) and isinstance(row.get("status"), str) and row["status"] in statuses for row in rows
     ):
         return {"state": AccountState.MALFORMED.value, "reason": "each row needs file, line and a status of changed or residue"}
     accounted = {f"{row['file'].removeprefix('./')}:{row['line']}" for row in rows}
@@ -274,6 +278,7 @@ def compare_account(text: str | None, site_list: Sequence[str]) -> dict[str, obj
     return {
         "state": state.value,
         "rows": len(rows),
+        "repeated_rows": len(rows) - len(accounted),
         "changed": sum(row["status"] == "changed" for row in rows),
         "residue": sum(row["status"] == "residue" for row in rows),
         "residue_without_reason": sum(row["status"] == "residue" and not str(row.get("reason", "")).strip() for row in rows),
@@ -366,7 +371,7 @@ def finish(record: dict[str, object], outcomes: Mapping[str, Outcome], must: Seq
 def command_grade(arguments: argparse.Namespace) -> None:
     task = site_oracle.load_task(arguments.task_file, arguments.task)
     env = site_oracle.build_environment(arguments.java_home, arguments.gradle_home)
-    account = arguments.account.read_text(encoding="utf-8") if arguments.account and arguments.account.is_file() else None
+    account = arguments.account.read_text(encoding="utf-8", errors="replace") if arguments.account and arguments.account.is_file() else None
     record = grade(task, arguments.checkout.resolve(), arguments.patch.read_text(encoding="utf-8"), account, env)
     arguments.out.write_text(json.dumps(record, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     print(json.dumps({key: record[key] for key in ("task", "patch_state", "basis", "still_bound", "must_migrate")}))

@@ -173,6 +173,17 @@ def require_same_run(state: State, chosen: Set, run: Mapping[str, object]) -> No
         raise TaskError("RUN_CHANGED", f"the set started with other values ({detail}). Restore them.")
 
 
+def require_one_freeze(state: State) -> None:
+    """Refuse a state directory with a record of another freeze, so that no old build proof or harness check counts."""
+    current = require_frozen()
+    records = [*state.area("warm").glob("*.json"), *state.area("records").glob("*/run.json")]
+    other = sorted(str(path.relative_to(state.root)) for path in records
+                   if json.loads(path.read_text(encoding="utf-8"))["freeze"] != current)
+    if other:
+        raise TaskError("STATE_OF_ANOTHER_FREEZE", f"{state.root} holds records of another freeze ({other[0]}, {len(other)} in total); "
+                                                   "use a new state directory")
+
+
 def set_aside(state: State, record: Path) -> None:
     """Keep an interrupted record as evidence and make its place free. Nothing is deleted."""
     parent = state.area("interrupted")
@@ -193,7 +204,7 @@ def warm(arguments: argparse.Namespace, document: Mapping[str, object], state: S
     freeze = require_frozen()
     for task in [*document["development"], *document["tasks"]]:  # type: ignore[misc]
         receipt = state.area("warm") / f"{task['id']}.json"
-        if receipt.is_file() and json.loads(receipt.read_text(encoding="utf-8"))["freeze"] == freeze:
+        if receipt.is_file():
             continue
         work = state.area("bases") / str(task["id"])
         if not (work / ".git").is_dir():
@@ -280,7 +291,7 @@ def grade(arguments: argparse.Namespace, document: Mapping[str, object], state: 
         account = record / episode_runner.ACCOUNT_FILE
         env = site_oracle.build_environment(java_home(str(episode.task["java_version"])), home)
         result = grader.grade(episode.task, checkout, (record / "patch.diff").read_text(encoding="utf-8"),
-                              account.read_text(encoding="utf-8") if account.is_file() else None, env)
+                              account.read_text(encoding="utf-8", errors="replace") if account.is_file() else None, env)
         (record / "grade.json").write_text(json.dumps(result, indent=1, sort_keys=True) + "\n", encoding="utf-8")
         shutil.rmtree(checkout)
         print(json.dumps({"grade": episode.name, "patch_state": result["patch_state"], "still_bound": result["still_bound"]}), flush=True)
@@ -362,6 +373,7 @@ def main(argv: Sequence[str]) -> None:
     document = json.loads((HERE / "tasks.json").read_text(encoding="utf-8"))
     protocol = json.loads((HERE / "protocol.json").read_text(encoding="utf-8"))
     state = open_state(arguments.state)
+    require_one_freeze(state)
     if arguments.command == "warm":
         warm(arguments, document, state)
     elif arguments.command == "run":
