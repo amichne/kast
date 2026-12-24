@@ -6,6 +6,7 @@ import io.github.amichne.kast.relation.contract.RelationOperations
 import io.github.amichne.kast.traversal.contract.TraversalPlan
 import io.github.amichne.kast.traversal.contract.TraversalQualification
 import io.github.amichne.kast.traversal.contract.TraversalResult
+import io.github.amichne.kast.workspace.contract.assumedImported
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.coroutines.startCoroutine
@@ -31,7 +32,11 @@ class TraversalOmissionCompositionTest {
                         setOf(RelationLimitation.UNRESOLVED_TARGET, RelationLimitation.UNSUPPORTED_ITEM),
                     )
                     .refined()
-            io.github.amichne.kast.relation.contract.RelationReadResult.Qualified(batch, compilation.coverage)
+            io.github.amichne.kast.relation.contract.RelationReadResult.Qualified(
+                batch,
+                compilation.coverage,
+                assumedImported,
+            )
         }
         val result =
             assertInstanceOf(
@@ -85,6 +90,7 @@ class TraversalOmissionCompositionTest {
                 io.github.amichne.kast.relation.contract.RelationReadResult.Qualified(
                     initial.batch.withOmissions(listOf(evidence)).refined(),
                     initial.coverage,
+                    assumedImported,
                 )
             } else fixture.completeRelationResult(request, emptyList())
         }
@@ -127,7 +133,11 @@ class TraversalOmissionCompositionTest {
                         )
                         .refined()
                 }
-            io.github.amichne.kast.relation.contract.RelationReadResult.Qualified(batch, compilation.coverage)
+            io.github.amichne.kast.relation.contract.RelationReadResult.Qualified(
+                batch,
+                compilation.coverage,
+                assumedImported,
+            )
         }
         val operations = traversalOperations(relations, TraversalNanoClock { 0L })
         val initial = fixture.plan(a, aggregateRecords = 1, depth = 1, oneHop = fixture.relationBudget(records = 1))
@@ -167,7 +177,11 @@ class TraversalOmissionCompositionTest {
             io.github.amichne.kast.traversal.contract.TraversalPartialExpansion.create(
                     plan,
                     entry,
-                    io.github.amichne.kast.relation.contract.RelationReadResult.Qualified(batch, initial.coverage),
+                    io.github.amichne.kast.relation.contract.RelationReadResult.Qualified(
+                        batch,
+                        initial.coverage,
+                        assumedImported,
+                    ),
                     io.github.amichne.kast.traversal.contract.TraversalExpansionRemainder.NOT_EXPLORED,
                 )
                 .refined()

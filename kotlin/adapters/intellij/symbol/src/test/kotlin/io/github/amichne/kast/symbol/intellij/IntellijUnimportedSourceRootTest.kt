@@ -1,6 +1,7 @@
 package io.github.amichne.kast.symbol.intellij
 
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.symbol.contract.EvidenceSources
 import io.github.amichne.kast.symbol.contract.SourceRootCoverage
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryConstraints
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryContainment
@@ -17,6 +18,7 @@ import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModelCompil
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootBoundary
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootKind
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
+import io.github.amichne.kast.workspace.contract.assumedImported
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadContributor
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
@@ -71,7 +73,7 @@ class IntellijUnimportedSourceRootTest {
 
         val result = cover(observer)
 
-        assertEquals(SourceRootCoverage.Imported, result)
+        assertEquals(SourceRootCoverage.Imported(assumedImported), result)
         assertEquals(listOf(JAVA_ROOT to SymbolDiscoveryContainment.DESCENDANTS), observer.asked)
     }
 
@@ -81,7 +83,7 @@ class IntellijUnimportedSourceRootTest {
 
         val result = cover(observer, directory("app/src/main/kotlin"))
 
-        assertEquals(SourceRootCoverage.Imported, result)
+        assertEquals(SourceRootCoverage.Imported(assumedImported), result)
         assertEquals(emptyList<Pair<Path, SymbolDiscoveryContainment>>(), observer.asked)
     }
 
@@ -176,17 +178,30 @@ class IntellijUnimportedSourceRootTest {
         val vacant = model(workspace, listOf(test), "test", WorkspaceSourceRootKind.TEST).sourceRoots
         // A coverage belongs to one request, so each question below starts a new one.
         suspend fun cover(constraints: SymbolDiscoveryConstraints, scope: SymbolSearchScope = AUTHORED) =
-            ProjectBoundSourceRootCoverage(model, vacant, { path, _, _ -> path == imported }).cover(scope, constraints)
+            ProjectBoundSourceRootCoverage(model, vacant, { path, _, _ -> path == imported })
+                .cover(EvidenceSources(scope, constraints))
         val main = directory("core/src/main/kotlin")
 
-        assertEquals(SourceRootCoverage.Imported, cover(SymbolDiscoveryConstraints.None), "absent directories")
+        assertEquals(
+            SourceRootCoverage.Imported(assumedImported),
+            cover(SymbolDiscoveryConstraints.None),
+            "absent directories",
+        )
         Files.createDirectories(java.resolve("repro"))
         Files.createDirectories(test.resolve("repro"))
-        assertEquals(SourceRootCoverage.Imported, cover(SymbolDiscoveryConstraints.None), "source-free directories")
+        assertEquals(
+            SourceRootCoverage.Imported(assumedImported),
+            cover(SymbolDiscoveryConstraints.None),
+            "source-free directories",
+        )
 
         write(java.resolve("repro/n/N.java"))
         assertEquals(listOf("core/src/main/java"), cover(SymbolDiscoveryConstraints.None).unimportedRoots())
-        assertEquals(SourceRootCoverage.Imported, cover(main), "the scope excludes the new Java root")
+        assertEquals(
+            SourceRootCoverage.Imported(assumedImported),
+            cover(main),
+            "the scope excludes the new Java root",
+        )
 
         write(test.resolve("repro/T.kt"))
         assertEquals(
@@ -199,7 +214,11 @@ class IntellijUnimportedSourceRootTest {
             cover(SymbolDiscoveryConstraints.None, AUTHORED.copy(sourceKinds = SymbolSourceKindPolicy.TEST_ONLY))
                 .unimportedRoots(),
         )
-        assertEquals(SourceRootCoverage.Imported, cover(main), "the scope excludes both new roots")
+        assertEquals(
+            SourceRootCoverage.Imported(assumedImported),
+            cover(main),
+            "the scope excludes both new roots",
+        )
     }
 
     @Test
@@ -207,7 +226,12 @@ class IntellijUnimportedSourceRootTest {
         val observer = ScriptedObserver(mapOf(JAVA_ROOT to IntellijUnimportedSourcePresence.ABSENT))
         val coverage = coverage(observer)
 
-        repeat(100) { assertEquals(SourceRootCoverage.Imported, coverage.cover(AUTHORED, NONE)) }
+        repeat(100) {
+            assertEquals(
+                SourceRootCoverage.Imported(assumedImported),
+                coverage.cover(EvidenceSources(AUTHORED, NONE)),
+            )
+        }
 
         assertEquals(1, observer.asked.size)
     }
@@ -223,7 +247,9 @@ class IntellijUnimportedSourceRootTest {
         observer: IntellijUnimportedSourceObserver,
         constraints: SymbolDiscoveryConstraints = SymbolDiscoveryConstraints.None,
         observation: IntellijReadObservation = IntellijReadObservation.None,
-    ): SourceRootCoverage = runBlocking { coverage(observer, observation).cover(AUTHORED, constraints) }
+    ): SourceRootCoverage = runBlocking {
+        coverage(observer, observation).cover(EvidenceSources(AUTHORED, constraints))
+    }
 
     // The captured IDE model holds only the Kotlin root that existed at import.
     private fun coverage(

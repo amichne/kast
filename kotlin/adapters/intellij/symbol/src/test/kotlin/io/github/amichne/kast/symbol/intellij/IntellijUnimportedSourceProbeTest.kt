@@ -1,6 +1,7 @@
 package io.github.amichne.kast.symbol.intellij
 
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.symbol.contract.EvidenceSources
 import io.github.amichne.kast.symbol.contract.SourceRootCoverage
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryConstraints
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryContainment
@@ -17,6 +18,7 @@ import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootBoundary
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootKind
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceSetName
+import io.github.amichne.kast.workspace.contract.assumedImported
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import java.nio.file.Files
 import java.nio.file.Path
@@ -44,7 +46,7 @@ class IntellijUnimportedSourceProbeTest {
 
         val result = cover(selected = setOf("main"), admitted = setOf(integrationRoot))
 
-        assertEquals(SourceRootCoverage.Imported, result)
+        assertEquals(SourceRootCoverage.Imported(assumedImported), result)
     }
 
     @Test
@@ -72,7 +74,7 @@ class IntellijUnimportedSourceProbeTest {
 
         val result = cover(selected = setOf("main", "integrationTest"), admitted = setOf(integrationRoot))
 
-        assertEquals(SourceRootCoverage.Imported, result)
+        assertEquals(SourceRootCoverage.Imported(assumedImported), result)
     }
 
     @Test
@@ -178,12 +180,14 @@ class IntellijUnimportedSourceProbeTest {
                 { observer },
             )
             .cover(
-                SymbolSearchScope.Workspace(
-                    SymbolSourceKindPolicy.PRODUCTION_AND_TEST,
-                    SymbolGeneratedSourcePolicy.EXCLUDE,
-                    SymbolLibraryPolicy.EXCLUDE,
-                ),
-                SymbolDiscoveryConstraints(sourceSets = sourceSets, directory = null, packageName = null),
+                EvidenceSources(
+                    SymbolSearchScope.Workspace(
+                        SymbolSourceKindPolicy.PRODUCTION_AND_TEST,
+                        SymbolGeneratedSourcePolicy.EXCLUDE,
+                        SymbolLibraryPolicy.EXCLUDE,
+                    ),
+                    SymbolDiscoveryConstraints(sourceSets = sourceSets, directory = null, packageName = null),
+                )
             )
     }
 

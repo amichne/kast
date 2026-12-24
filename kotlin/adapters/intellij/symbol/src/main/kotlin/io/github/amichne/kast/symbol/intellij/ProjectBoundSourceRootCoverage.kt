@@ -1,12 +1,14 @@
 package io.github.amichne.kast.symbol.intellij
 
+import io.github.amichne.kast.symbol.contract.EvidenceSources
 import io.github.amichne.kast.symbol.contract.SourceRootCoverage
 import io.github.amichne.kast.symbol.contract.SourceRootCoveragePort
-import io.github.amichne.kast.symbol.contract.SymbolDiscoveryConstraints
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryDirectoryConstraint
 import io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceSets
 import io.github.amichne.kast.symbol.contract.SymbolSearchScope
+import io.github.amichne.kast.workspace.contract.ImportedSourceRoots
 import io.github.amichne.kast.workspace.contract.ModelOwnedSourceRoot
+import io.github.amichne.kast.workspace.contract.SourceRootCoverageCheck
 import io.github.amichne.kast.workspace.contract.UnimportedSourceRoots
 import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModel
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter
@@ -22,7 +24,8 @@ import kotlinx.coroutines.withContext
 
 /**
  * The coverage of one request's admitted model, shared by every enumeration of that request. Each distinct scope reads
- * the disk once, outside the read lock, however many declarations a relation or a walk expands.
+ * the disk once, outside the read lock, however many declarations a relation or a walk expands. This check is the one
+ * owner that may state [ImportedSourceRoots].
  */
 class ProjectBoundSourceRootCoverage
 internal constructor(
@@ -55,14 +58,14 @@ internal constructor(
 
     private val covered = ConcurrentHashMap<SelectedSource, SourceRootCoverage>()
 
-    override suspend fun cover(scope: SymbolSearchScope, constraints: SymbolDiscoveryConstraints): SourceRootCoverage {
-        val selected = SelectedSource(scope, constraints.directory, constraints.sourceSets)
+    override suspend fun cover(sources: EvidenceSources): SourceRootCoverage {
+        val selected = SelectedSource(sources.scope, sources.constraints.directory, sources.constraints.sourceSets)
         covered[selected]?.let {
             return it
         }
         val unadmitted = unadmitted(selected)
         val coverage =
-            if (unadmitted.isEmpty()) SourceRootCoverage.Imported
+            if (unadmitted.isEmpty()) imported()
             else withContext(Dispatchers.IO) { probe(selected, unadmitted, observer(currentCoroutineContext())) }
         return covered.putIfAbsent(selected, coverage) ?: coverage
     }
@@ -95,11 +98,15 @@ internal constructor(
                 model.sourceRoots + vacantRoots,
                 observation,
             )
-        if (holding.isEmpty()) return SourceRootCoverage.Imported
+        if (holding.isEmpty()) return imported()
         observation.count(IntellijReadCounter.SCOPE_REJECTED_SOURCE_ROOT_NOT_IMPORTED)
         return SourceRootCoverage.NotImported(UnimportedSourceRoots.of(model, holding.first(), holding.drop(1)))
     }
 }
+
+/** Each owned root that the selected sources reach is in the imported model, or holds no source that an index lacks. */
+@OptIn(SourceRootCoverageCheck::class)
+private fun imported(): SourceRootCoverage.Imported = SourceRootCoverage.Imported(ImportedSourceRoots.observed())
 
 private fun SymbolSearchScope.admits(root: ModelOwnedSourceRoot): Boolean =
     sourceKinds.includes(root.sourceKind) && generatedSources.includes(root.provenance)

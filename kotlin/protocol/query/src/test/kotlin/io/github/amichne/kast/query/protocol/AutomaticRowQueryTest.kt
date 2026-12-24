@@ -46,6 +46,7 @@ import io.github.amichne.kast.traversal.contract.TraversalDepthLimit
 import io.github.amichne.kast.traversal.contract.TraversalFrontierLimit
 import io.github.amichne.kast.traversal.contract.TraversalPlan
 import io.github.amichne.kast.traversal.contract.TraversalRecord
+import io.github.amichne.kast.workspace.contract.assumedImported
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -280,7 +281,7 @@ internal class AutomaticRowQueryTest : AutomaticSymbolQueryCase() {
                 )
                 .refined()
         return QueryRelationObservation.from(
-            RelationReadResult.Complete(batch, RelationCompilation.complete(batch).coverage)
+            RelationReadResult.Complete(batch, RelationCompilation.complete(batch).coverage, assumedImported)
         )
     }
 

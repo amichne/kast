@@ -44,6 +44,7 @@ import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModelCompil
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootBoundary
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootKind
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
+import io.github.amichne.kast.workspace.contract.assumedImported
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -150,7 +151,7 @@ class QueryRelationSeedTest {
             reads += 1
             assertEquals(RelationMeaning.References, child.meaning, "only the seeded first hop can read")
             val complete = RelationCompilation.complete(emptyBatch(child))
-            RelationReadResult.Complete(complete.batch, complete.coverage)
+            RelationReadResult.Complete(complete.batch, complete.coverage, assumedImported)
         }
         val plan =
             fixture.exactReferencePlan(

@@ -20,6 +20,7 @@ import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.symbol.contract.SymbolDescription
 import io.github.amichne.kast.symbol.contract.SymbolDescriptionResult
 import io.github.amichne.kast.symbol.contract.SymbolSelector
+import io.github.amichne.kast.workspace.contract.assumedImported
 
 internal data class MethodTraceSymbols(
     val seed: SymbolSelector,
@@ -64,10 +65,10 @@ internal fun methodTraceService(
             ) {
                 val partial =
                     RelationCompilation.qualifiedTerminal(batch, setOf(RelationLimitation.UNSUPPORTED_ITEM)).refined()
-                return@RelationOperations RelationReadResult.Qualified(partial.batch, partial.coverage)
+                return@RelationOperations RelationReadResult.Qualified(partial.batch, partial.coverage, assumedImported)
             }
             val completed = RelationCompilation.complete(batch)
-            RelationReadResult.Complete(completed.batch, completed.coverage)
+            RelationReadResult.Complete(completed.batch, completed.coverage, assumedImported)
         },
         branchObservation = branchObservation,
     )

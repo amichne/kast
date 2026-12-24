@@ -4,6 +4,7 @@ import com.intellij.openapi.project.Project
 import io.github.amichne.kast.symbol.contract.SymbolCompilation
 import io.github.amichne.kast.symbol.contract.SymbolCompilerRejection
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryRequest
+import io.github.amichne.kast.workspace.contract.ImportedSourceRoots
 import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModelCompilation
 
 /** Public native boundary that compiles scope before bounded IntelliJ index discovery. */
@@ -11,19 +12,22 @@ class IntellijSymbolCompilerAdapter internal constructor(private val nativeDisco
     constructor() : this(IntellijNativeDiscoveryAdapter())
 
     /**
-     * Proof transition: `(Project, SymbolDiscoveryRequest, WorkspaceSearchScopeModelCompilation) -> SymbolCompilation`.
+     * Proof transition: `(Project, SymbolDiscoveryRequest, WorkspaceSearchScopeModelCompilation, ImportedSourceRoots)
+     * -> SymbolCompilation`.
      *
-     * A compiled result establishes request-local scope compilation before bounded index access and detached
-     * authority-bound candidate projection. [SymbolCompilerRejection] is the closed expected failure. The live
-     * [Project], compiled scope, provider, VFS, and PSI values remain inside this call.
+     * [imported] is the caller's proof that the request's evidence sources were imported, so no enumeration starts
+     * without a coverage check. A compiled result establishes request-local scope compilation before bounded index
+     * access and detached authority-bound candidate projection. [SymbolCompilerRejection] is the closed expected
+     * failure. The live [Project], compiled scope, provider, VFS, and PSI values remain inside this call.
      */
     suspend fun compile(
         project: Project,
         request: SymbolDiscoveryRequest,
         modelCompilation: WorkspaceSearchScopeModelCompilation,
+        imported: ImportedSourceRoots,
     ): SymbolCompilation =
         when (val result = nativeDiscovery.discover(project, request, modelCompilation)) {
-            is IntellijNativeDiscoveryResult.Discovered -> SymbolCompilation.Compiled(result.outcome)
+            is IntellijNativeDiscoveryResult.Discovered -> SymbolCompilation.Compiled(result.outcome, imported)
             is IntellijNativeDiscoveryResult.ScopeRejected ->
                 SymbolCompilation.Rejected(
                     when {

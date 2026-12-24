@@ -58,6 +58,21 @@ It rejects a jump out of a lambda or an expression, and a fallback that loses it
 `closed-flow/baseline.tsv` permits the exact count of each form in each file, so a count can only fall.
 See the [closed-flow policy](closed-flow/README.md).
 
+## Source reads
+
+`verifyKastArchitecture` reads `kotlin/source-reads.tsv`. The file lists each operation of each interface in a read
+contract module, with how the operation shows that its evidence sources were imported.
+
+- `PROOF_PARAMETER`: the operation takes an `ImportedSourceRoots` proof. The check reads the descriptor.
+- `COVERAGE_CHECK` and `PROOF_IN_RESULT`: each constructor of the named result classes takes the proof.
+- `COVERED_BY`: the operation reads only through the named interfaces, and each has a row that carries the proof.
+- `NAMED_SOURCE` and `NO_SOURCE`: a reviewed statement that the operation lists no source that its request does not
+  name. A reviewer confirms each such row.
+
+A new operation without a row fails the check, and so does a row without an operation. Only the coverage check of the
+IntelliJ symbol adapter can create the proof: a call from other code fails the check. Do not add a row to pass the
+check before you decide which sources the completeness of the operation rests on.
+
 ## Configuration ingress
 
 Root `verifyConfigurationIngress` reads `configuration-ingress.json`.

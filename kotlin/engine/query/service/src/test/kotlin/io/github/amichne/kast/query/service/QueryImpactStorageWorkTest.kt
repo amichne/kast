@@ -146,7 +146,7 @@ class QueryImpactStorageWorkTest {
         val tasks = ArrayDeque(initialTasks(request.plan))
         val state = QueryExecutionState(request, QueryNanoClock { 0L })
         val native = fixture.script(emptyList())
-        val owner = QueryImpactTasks(request, state, tasks, native.port, null)
+        val owner = QueryImpactTasks(request, state, tasks, native.flow, null)
         val task = assertInstanceOf(PipelineTask.ImpactExplore::class.java, tasks.first())
         var scans = 0
 
@@ -174,7 +174,7 @@ class QueryImpactStorageWorkTest {
         val native = fixture.script(sites.map(::ImpactReadExpectation))
         val tasks = ArrayDeque(initialTasks(request.plan))
         val state = QueryExecutionState(request, QueryNanoClock { 0L })
-        val owner = QueryImpactTasks(request, state, tasks, native.port, null)
+        val owner = QueryImpactTasks(request, state, tasks, native.flow, null)
         var scans = 0
         repeat(sites.size) {
             val task = assertInstanceOf(PipelineTask.ImpactExplore::class.java, tasks.first())

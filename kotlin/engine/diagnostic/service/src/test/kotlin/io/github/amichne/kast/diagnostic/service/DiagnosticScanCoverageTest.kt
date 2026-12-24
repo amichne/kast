@@ -5,6 +5,7 @@ import io.github.amichne.kast.diagnostic.contract.DiagnosticScanPage
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScanResult
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScopeCoverage
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScopeQuery
+import io.github.amichne.kast.diagnostic.contract.DiagnosticSourceCoverage
 import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
@@ -15,6 +16,7 @@ import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModelCompil
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootBoundary
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootKind
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
+import io.github.amichne.kast.workspace.contract.assumedImported
 import java.nio.file.Path
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -29,9 +31,12 @@ class DiagnosticScanCoverageTest {
 
     @Test
     fun `a covered scope keeps its complete result`() = runTest {
-        val complete = DiagnosticScanResult.Complete(page)
+        val complete = DiagnosticScanResult.Complete(page, assumedImported)
 
-        assertEquals(complete, DiagnosticScopeCoverage { emptyList() }.settled(query, complete))
+        assertEquals(
+            complete,
+            DiagnosticScopeCoverage { DiagnosticSourceCoverage.Imported(assumedImported) }.settled(query, complete),
+        )
     }
 
     @Test
@@ -57,7 +62,8 @@ class DiagnosticScanCoverageTest {
 
         assertEquals(
             DiagnosticScanResult.Qualified(page.copy(unimportedRoots = roots)),
-            DiagnosticScopeCoverage { roots }.settled(query, DiagnosticScanResult.Complete(page)),
+            DiagnosticScopeCoverage { DiagnosticSourceCoverage.NotImported(roots) }
+                .settled(query, DiagnosticScanResult.Complete(page, assumedImported)),
         )
     }
 

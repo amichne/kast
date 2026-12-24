@@ -4,6 +4,7 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.RelationLimitation
 import io.github.amichne.kast.relation.contract.RelationReadRejection
 import io.github.amichne.kast.relation.contract.RelationReadResult
+import io.github.amichne.kast.workspace.contract.ImportedSourceRoots
 import io.github.amichne.kast.workspace.contract.UnimportedSourceRoots
 
 @JvmInline value class TraversalExactRecordCount internal constructor(val value: Int)
@@ -153,6 +154,7 @@ private constructor(
     val examinedWorkUnits: TraversalWorkCount,
     val elapsedMillis: TraversalElapsedMillis,
     val expandedFrontier: TraversalFrontierCount,
+    val expansions: List<ImportedSourceRoots>,
     val progress: TraversalProgress,
     val partialExpansions: List<TraversalPartialExpansion>,
     val inheritedOmissions: List<TraversalPartialExpansion>,
@@ -163,9 +165,9 @@ private constructor(
 ) {
     companion object {
         /**
-         * Proof transition: `(TraversalPlan, List<TraversalRecord>, raw measures) -> Refinement<TraversalPage,
-         * TraversalPageFailure>`.
-         *
+         * Proof transition: `(TraversalPlan, List<TraversalRecord>, raw measures, List<ImportedSourceRoots>) ->
+         * Refinement<TraversalPage, TraversalPageFailure>`. A walk reads sources only through its one-hop relation
+         * reads. [expansions] holds the coverage proof of each expanded node, and the expanded frontier is their count.
          * Establishes deterministic unique records and non-negative exact byte/work/frontier measures inside every
          * aggregate request bound. Elapsed time is an observation and can exceed its scheduling grant; result admission
          * requires a time qualification for that overrun. [TraversalPageFailure] is the closed expected failure. Raw
@@ -177,7 +179,7 @@ private constructor(
             encodedBytes: Long,
             examinedWorkUnits: Long,
             elapsedMillis: Long,
-            expandedFrontier: Int,
+            expansions: List<ImportedSourceRoots>,
             progress: TraversalProgress = TraversalProgress.Initial,
             partialExpansions: List<TraversalPartialExpansion> = emptyList(),
             inheritedOmissions: List<TraversalPartialExpansion> = emptyList(),
@@ -186,6 +188,7 @@ private constructor(
             callbackObservations: List<TraversalCallbackObservation> = emptyList(),
             callableObservations: List<TraversalCallableObservation> = emptyList(),
         ): Refinement<TraversalPage, TraversalPageFailure> {
+            val expandedFrontier = expansions.size
             when (
                 val measures = admitMeasures(plan, encodedBytes, examinedWorkUnits, elapsedMillis, expandedFrontier)
             ) {
@@ -217,6 +220,7 @@ private constructor(
                     examinedWorkUnits = TraversalWorkCount(examinedWorkUnits),
                     elapsedMillis = TraversalElapsedMillis(elapsedMillis),
                     expandedFrontier = TraversalFrontierCount(expandedFrontier),
+                    expansions = java.util.Collections.unmodifiableList(expansions.toList()),
                     progress = progress,
                     partialExpansions = partialExpansions.sortedBy { it.entry }.toList(),
                     inheritedOmissions = java.util.Collections.unmodifiableList(inheritedOmissions.distinct().toList()),

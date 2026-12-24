@@ -51,6 +51,8 @@ import io.github.amichne.kast.traversal.contract.TraversalPage
 import io.github.amichne.kast.traversal.contract.TraversalProgress
 import io.github.amichne.kast.traversal.contract.TraversalResult
 import io.github.amichne.kast.traversal.contract.TraversalStrategy
+import io.github.amichne.kast.workspace.contract.assumedExpansions
+import io.github.amichne.kast.workspace.contract.assumedImported
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -168,6 +170,7 @@ class QueryJoinCompositionTest {
                             io.github.amichne.kast.relation.contract.RelationReadResult.Complete(
                                 complete.batch,
                                 complete.coverage,
+                                assumedImported,
                             )
                         },
                     )
@@ -203,10 +206,7 @@ class QueryJoinCompositionTest {
                             TraversalExtent.ThroughDepth(TraversalDepthLimit.parse(2).refined()),
                             plan.budget.extent,
                         )
-                        val progress = TraversalProgress.restore(1, 1, 0, 0).refined()
-                        TraversalResult.complete(
-                            TraversalPage.fromBoundary(plan, emptyList(), 0, 1, 1, 1, progress).refined()
-                        )
+                        expandedOnce(plan, TraversalProgress.restore(1, 1, 0, 0).refined())
                     },
                     queryTestTraversalCeiling(),
                     clock = QueryNanoClock { 0L },
@@ -501,3 +501,8 @@ private suspend fun QueryServiceTest.joinedBindings(selected: SymbolSelector): Q
         )
     return QueryRetainedResult.capture(selected.lease, produced).refined() as QueryRetainedResult.Bindings
 }
+
+private fun expandedOnce(plan: io.github.amichne.kast.traversal.contract.TraversalPlan, progress: TraversalProgress) =
+    TraversalResult.complete(
+        TraversalPage.fromBoundary(plan, emptyList(), 0, 1, 1, assumedExpansions(1), progress).refined()
+    )

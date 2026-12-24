@@ -30,6 +30,7 @@ import io.github.amichne.kast.traversal.contract.TraversalFrontierEntry
 import io.github.amichne.kast.traversal.contract.TraversalNode
 import io.github.amichne.kast.traversal.contract.TraversalPlan
 import io.github.amichne.kast.traversal.contract.TraversalResult
+import io.github.amichne.kast.workspace.contract.assumedImported
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.coroutines.startCoroutine
@@ -117,7 +118,7 @@ class TraversalCallableObservationTest {
                     callableObservations = listOf(observation),
                 )
                 .refined()
-        return RelationReadResult.Complete(batch, RelationCompilation.complete(batch).coverage)
+        return RelationReadResult.Complete(batch, RelationCompilation.complete(batch).coverage, assumedImported)
     }
 
     private fun <V, F> Refinement<V, F>.refined(): V = (this as Refinement.Refined).value

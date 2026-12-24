@@ -36,6 +36,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryQualifications
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryTimings
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryWorkCount
 import io.github.amichne.kast.symbol.contract.SymbolResolutionResult
+import io.github.amichne.kast.workspace.contract.assumedImported
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -65,7 +66,8 @@ class QueryDiscoveryEvidenceTest {
                         SymbolDiscoveryQualifications.from(setOf(SymbolDiscoveryQualification.PROVIDER_FAILURE))
                             .refinedEvidence(),
                         SymbolDiscoveryProgress.Blocked(cause),
-                    )
+                    ),
+                    assumedImported,
                 )
             }
             val request = fixture.scope.request(fixture.discoveryPlan(), 100L)

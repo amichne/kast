@@ -31,7 +31,7 @@ import org.junit.jupiter.api.Test
 /** Each relation meaning needs every owned root among the sources that decide its rows to be imported. */
 class RelationSourceRootCoverageTest {
     @Test
-    fun `an unimported root in the search scope rejects each meaning before compiler work`() = runTest {
+    fun `an unimported root in the workspace rejects each meaning before compiler work`() = runTest {
         val lease =
             SemanticReadLease(
                 CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")).refined(),
@@ -48,9 +48,9 @@ class RelationSourceRootCoverageTest {
         val service =
             RelationService(
                 SemanticReadValidationPort { SemanticReadValidation.CURRENT },
-                RelationCompilerPort { error("An uncovered scope must not reach the compiler") },
-                { scope, _ ->
-                    asked += scope
+                RelationCompilerPort { _, _ -> error("An uncovered scope must not reach the compiler") },
+                { sources ->
+                    asked += sources.scope
                     SourceRootCoverage.NotImported(roots)
                 },
             )
@@ -66,15 +66,15 @@ class RelationSourceRootCoverageTest {
             assertEquals(RelationReadResult.SourceRootsNotImported(roots), service.read(request), "$meaning")
         }
 
-        // The destination is asked about, never the subject's own wider scope. Callers can depend on a lambda from
-        // anywhere in the workspace, so they ask about all of it.
+        // A destination selects rows. A declaration outside it can decide a row inside it: a supertype, the type of a
+        // receiver, or the supplier of a lambda. So each meaning asks about the whole workspace, never the destination.
         val workspace =
             SymbolSearchScope.Workspace(
                 SymbolSourceKindPolicy.PRODUCTION_AND_TEST,
                 SymbolGeneratedSourcePolicy.INCLUDE,
                 SymbolLibraryPolicy.EXCLUDE,
             )
-        assertEquals(everyMeaning.map { if (it == RelationMeaning.Callers) workspace else destination }, asked)
+        assertEquals(everyMeaning.map { workspace }, asked)
     }
 
     private val everyMeaning =

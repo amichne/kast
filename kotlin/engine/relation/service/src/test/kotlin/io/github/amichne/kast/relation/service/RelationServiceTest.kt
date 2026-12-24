@@ -28,6 +28,7 @@ import io.github.amichne.kast.symbol.contract.ExactDeclarationTextRange
 import io.github.amichne.kast.symbol.contract.SourceRootCoverage
 import io.github.amichne.kast.symbol.contract.SourceRootCoveragePort
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
+import io.github.amichne.kast.workspace.contract.ImportedSourceRoots
 import io.github.amichne.kast.workspace.contract.PublishedWorkspace
 import io.github.amichne.kast.workspace.contract.ReconciledWorkspace
 import io.github.amichne.kast.workspace.contract.SemanticReadLease
@@ -36,6 +37,7 @@ import io.github.amichne.kast.workspace.contract.WorkspaceEvidenceKind
 import io.github.amichne.kast.workspace.contract.WorkspaceInspectionOperations
 import io.github.amichne.kast.workspace.contract.WorkspaceRuntimeState
 import io.github.amichne.kast.workspace.contract.WorkspaceStateIdentity
+import io.github.amichne.kast.workspace.contract.assumedImported
 import java.nio.file.Path
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.EmptyCoroutineContext
@@ -217,7 +219,7 @@ class RelationServiceTest {
         )
     }
 
-    private val imported = SourceRootCoveragePort { _, _ -> SourceRootCoverage.Imported }
+    private val imported = SourceRootCoveragePort { SourceRootCoverage.Imported(assumedImported) }
 
     private fun pendingReferenceInventory(request: RelationRequest): RelationProviderState =
         RelationProviderState.references(
@@ -293,7 +295,7 @@ class RelationServiceTest {
     ) : RelationCompilerPort {
         val requests = mutableListOf<RelationRequest>()
 
-        override suspend fun read(request: RelationRequest): RelationCompilation {
+        override suspend fun read(request: RelationRequest, imported: ImportedSourceRoots): RelationCompilation {
             requests += request
             return result
         }

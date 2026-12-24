@@ -46,6 +46,7 @@ import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootBoundary
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootKind
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceSetName
+import io.github.amichne.kast.workspace.contract.assumedImported
 import io.github.amichne.kast.workspace.intellij.read.IntellijSemanticSourceFileAdmission
 import java.nio.file.Path
 import kotlinx.coroutines.runBlocking
@@ -220,7 +221,7 @@ class NativeReferenceDestinationTest : HeavyPlatformTestCase() {
                     model = model,
                     fileAdmission = admission(),
                 )
-                .read(request)
+                .read(request, assumedImported)
         }
 
         /** The imported owner gate: a path is admitted only under a root of a requested source set. */

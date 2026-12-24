@@ -3,6 +3,8 @@ package io.github.amichne.kast.symbol.intellij
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.project.ProjectManager
 import io.github.amichne.kast.symbol.contract.ExactSymbolRequest
+import io.github.amichne.kast.symbol.contract.SourceRootCoverage
+import io.github.amichne.kast.symbol.contract.SourceRootCoveragePort
 import io.github.amichne.kast.symbol.contract.SymbolCompilation
 import io.github.amichne.kast.symbol.contract.SymbolCompilerPort
 import io.github.amichne.kast.symbol.contract.SymbolCompilerRejection
@@ -11,6 +13,7 @@ import io.github.amichne.kast.symbol.contract.SymbolExactCompilerPort
 import io.github.amichne.kast.symbol.contract.SymbolExactCompilerRejection
 import io.github.amichne.kast.symbol.contract.SymbolResolutionCompilation
 import io.github.amichne.kast.symbol.contract.SymbolResolutionRequest
+import io.github.amichne.kast.symbol.contract.evidenceSources
 import io.github.amichne.kast.workspace.contract.CanonicalSemanticProjectRoot
 import io.github.amichne.kast.workspace.contract.SemanticReadLease
 import io.github.amichne.kast.workspace.contract.WorkspaceInspectionOperations
@@ -41,12 +44,13 @@ private constructor(
          *
          * Establishes ports that admit only the current exact-root publication before locating a live project. Missing
          * projects and moved generations remain closed compiler rejections; every live IntelliJ value is obtained and
-         * consumed within one request call.
+         * consumed within one request call. [sourceRoots] covers a discovery's evidence sources before it enumerates.
          */
         fun create(
             projectRoot: CanonicalSemanticProjectRoot,
             workspaces: WorkspaceInspectionOperations,
             scopes: InstalledSymbolScopeOperations,
+            sourceRoots: SourceRootCoveragePort,
         ): InstalledIntellijSymbolPorts {
             val discoveryAdapter = IntellijSymbolCompilerAdapter()
             val exactAdapter = IntellijSymbolExactCompilerAdapter()
@@ -68,7 +72,12 @@ private constructor(
                                 SymbolCompilerRejection.WORKSPACE_INDEX_UNAVAILABLE
                             )
                         }
-                        discoveryAdapter.compile(project, request, scopes.compile(current))
+                        when (val coverage = sourceRoots.cover(request.evidenceSources())) {
+                            is SourceRootCoverage.Imported ->
+                                discoveryAdapter.compile(project, request, scopes.compile(current), coverage.proof)
+                            is SourceRootCoverage.NotImported ->
+                                SymbolCompilation.SourceRootsNotImported(coverage.roots)
+                        }
                     },
                 exact =
                     object : SymbolExactCompilerPort {

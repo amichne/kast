@@ -36,6 +36,7 @@ import io.github.amichne.kast.relation.contract.ValueFlowUnsupportedCause
 import io.github.amichne.kast.relation.contract.ValueRole
 import io.github.amichne.kast.relation.contract.ValueTransferKind
 import io.github.amichne.kast.symbol.contract.ExactDeclarationTextRange
+import io.github.amichne.kast.workspace.contract.assumedImported
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -49,7 +50,8 @@ class QueryLocalBindingResumeTest {
         val scenario = Scenario()
         val read =
             scenario.port.read(
-                ValueFlowRequest(scenario.binding, nativeGrant(3, 1, 1), RelationSearchBoundary.WORKSPACE_EXPANSION)
+                ValueFlowRequest(scenario.binding, nativeGrant(3, 1, 1), RelationSearchBoundary.WORKSPACE_EXPANSION),
+                assumedImported,
             )
         val rejected = assertInstanceOf(ValueFlowRead.Rejected::class.java, read)
         assertEquals(ValueFlowRejection.GRANT_TOO_SMALL, rejected.cause)
@@ -107,7 +109,10 @@ class QueryLocalBindingResumeTest {
         val pages = mutableListOf<ValueFlowStep>()
         repeat(30) {
             val read =
-                s.port.read(ValueFlowRequest(s.binding, grant, RelationSearchBoundary.WORKSPACE_EXPANSION, remainder))
+                s.port.read(
+                    ValueFlowRequest(s.binding, grant, RelationSearchBoundary.WORKSPACE_EXPANSION, remainder),
+                    assumedImported,
+                )
             when (read) {
                 is ValueFlowRead.Observed -> return pages + read.step
                 is ValueFlowRead.Suspended -> {
@@ -158,7 +163,7 @@ class QueryLocalBindingResumeTest {
         val reads = mutableListOf<ValueFlowRead>()
         val grants = mutableListOf<RelationBudget>()
         val port = ValueFlowCompilerPort.withoutPlacement { request ->
-            if (request.source != binding) nonlocal.port.read(request)
+            if (request.source != binding) nonlocal.port.read(request, assumedImported)
             else {
                 val domain =
                     RelationRequest.start(

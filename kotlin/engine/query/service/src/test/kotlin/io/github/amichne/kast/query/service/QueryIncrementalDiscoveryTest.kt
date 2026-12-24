@@ -33,6 +33,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryTimings
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryWorkCount
 import io.github.amichne.kast.symbol.contract.SymbolResolutionResult
 import io.github.amichne.kast.symbol.contract.candidateOrder
+import io.github.amichne.kast.workspace.contract.assumedImported
 import java.nio.file.Path
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -228,7 +229,8 @@ class QueryIncrementalDiscoveryTest {
                         )
                         .refined()
                 ),
-            )
+            ),
+            assumedImported,
         )
     }
 
@@ -258,7 +260,7 @@ class QueryIncrementalDiscoveryTest {
                         ),
                     )
                     .refined()
-            SymbolDiscoveryResult.Discovered(SymbolDiscoveryOutcome.Complete(batch))
+            SymbolDiscoveryResult.Discovered(SymbolDiscoveryOutcome.Complete(batch), assumedImported)
         }
 
     private fun <Value, Failure> Refinement<Value, Failure>.refined(): Value =

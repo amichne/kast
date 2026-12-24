@@ -56,6 +56,7 @@ import io.github.amichne.kast.traversal.contract.TraversalFrontierLimit
 import io.github.amichne.kast.traversal.contract.TraversalPlan
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.contract.SemanticReadLease
+import io.github.amichne.kast.workspace.contract.assumedImported
 import java.nio.file.Path
 
 internal class TraversalTestFixture {
@@ -194,7 +195,7 @@ internal class TraversalTestFixture {
         val batch = batch(relationRequest, facts)
         val complete = RelationCompilation.complete(batch)
         return OneHopRelationRead.Completed(
-            RelationReadResult.Complete(batch, complete.coverage),
+            RelationReadResult.Complete(batch, complete.coverage, assumedImported),
             OneHopElapsedMillis.parse(elapsedMillis).refined(),
         )
     }
@@ -217,7 +218,7 @@ internal class TraversalTestFixture {
                 )
                 .refined()
         return OneHopRelationRead.Completed(
-            RelationReadResult.Qualified(batch, qualified.coverage),
+            RelationReadResult.Qualified(batch, qualified.coverage, assumedImported),
             OneHopElapsedMillis.parse(1L).refined(),
         )
     }
@@ -251,7 +252,7 @@ internal class TraversalTestFixture {
         val facts = targets.map { target -> fact(request, target) }.sorted()
         val batch = batch(request, facts)
         val complete = RelationCompilation.complete(batch)
-        return RelationReadResult.Complete(batch, complete.coverage)
+        return RelationReadResult.Complete(batch, complete.coverage, assumedImported)
     }
 
     fun qualifiedRelationResult(request: RelationRequest): RelationReadResult.Qualified {
@@ -265,7 +266,7 @@ internal class TraversalTestFixture {
                     providerState = state,
                 )
                 .refined()
-        return RelationReadResult.Qualified(batch, qualified.coverage)
+        return RelationReadResult.Qualified(batch, qualified.coverage, assumedImported)
     }
 
     fun terminalRelationResult(
@@ -280,7 +281,7 @@ internal class TraversalTestFixture {
                     setOf(limitation),
                 )
                 .refined()
-        return RelationReadResult.Qualified(batch, qualified.coverage)
+        return RelationReadResult.Qualified(batch, qualified.coverage, assumedImported)
     }
 
     private fun OneHopRelationRequest.relationRequest(): RelationRequest =

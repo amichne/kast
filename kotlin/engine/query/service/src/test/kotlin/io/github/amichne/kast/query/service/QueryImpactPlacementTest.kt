@@ -22,6 +22,7 @@ import io.github.amichne.kast.relation.contract.ValueTransferKind
 import io.github.amichne.kast.symbol.contract.ExactDeclarationTextRange
 import io.github.amichne.kast.symbol.contract.SourceRootCoverage
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
+import io.github.amichne.kast.workspace.contract.ImportedSourceRoots
 import io.github.amichne.kast.workspace.contract.ImportedWorkspaceModelState
 import io.github.amichne.kast.workspace.contract.UnimportedSourceRoots
 import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModel
@@ -55,9 +56,8 @@ class QueryImpactPlacementTest {
         val requests = mutableListOf<ValueSitePlacementRequest>()
         val port =
             object : ValueFlowCompilerPort {
-                override suspend fun cover(request: ValueFlowRequest) = script.port.cover(request)
-
-                override suspend fun read(request: ValueFlowRequest) = script.port.read(request)
+                override suspend fun read(request: ValueFlowRequest, imported: ImportedSourceRoots) =
+                    script.port.read(request, imported)
 
                 override suspend fun place(request: ValueSitePlacementRequest): ValueSitePlacementRead {
                     requests += request
@@ -81,9 +81,8 @@ class QueryImpactPlacementTest {
         val placing = f.script(listOf(ImpactReadExpectation(a)))
         val port =
             object : ValueFlowCompilerPort {
-                override suspend fun cover(request: ValueFlowRequest) = placing.port.cover(request)
-
-                override suspend fun read(request: ValueFlowRequest) = placing.port.read(request)
+                override suspend fun read(request: ValueFlowRequest, imported: ImportedSourceRoots) =
+                    placing.port.read(request, imported)
 
                 override suspend fun place(request: ValueSitePlacementRequest) = placed(request)
             }
@@ -100,9 +99,8 @@ class QueryImpactPlacementTest {
         val script = f.script(listOf(ImpactReadExpectation(a, work = 3)))
         val port =
             object : ValueFlowCompilerPort {
-                override suspend fun cover(request: ValueFlowRequest) = script.port.cover(request)
-
-                override suspend fun read(request: ValueFlowRequest) = script.port.read(request)
+                override suspend fun read(request: ValueFlowRequest, imported: ImportedSourceRoots) =
+                    script.port.read(request, imported)
 
                 override suspend fun place(request: ValueSitePlacementRequest): ValueSitePlacementRead =
                     error("A spent grant must not read the Host document")
@@ -141,15 +139,17 @@ class QueryImpactPlacementTest {
         val roots = unimportedRoot()
         val port =
             object : ValueFlowCompilerPort {
-                override suspend fun cover(request: ValueFlowRequest) = SourceRootCoverage.NotImported(roots)
-
-                override suspend fun read(request: ValueFlowRequest) = error("An uncovered domain must not be read")
+                override suspend fun read(request: ValueFlowRequest, imported: ImportedSourceRoots) =
+                    error("An uncovered domain must not be read")
 
                 override suspend fun place(request: ValueSitePlacementRequest) =
                     error("An uncovered domain has no site to place")
             }
 
-        assertEquals(QueryExecutionResult.SourceRootsNotImported(roots), f.service(port).run(f.request()))
+        assertEquals(
+            QueryExecutionResult.SourceRootsNotImported(roots),
+            f.service(port, sourceRoots = { SourceRootCoverage.NotImported(roots) }).run(f.request()),
+        )
     }
 
     private fun unimportedRoot(): UnimportedSourceRoots {

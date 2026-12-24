@@ -44,6 +44,8 @@ import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModelCompil
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootBoundary
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootKind
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
+import io.github.amichne.kast.workspace.contract.assumedExpansions
+import io.github.amichne.kast.workspace.contract.assumedImported
 import java.nio.file.Path
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -59,7 +61,7 @@ class HostedPlanningEvidenceTest {
         val fixture = RelationPagingFixture.live()
         val request = RelationRequest.start(fixture.selector, RelationMeaning.References, fixture.budget)
         val batch = batch(request)
-        val complete = RelationReadResult.Complete(batch, RelationCompilation.complete(batch).coverage)
+        val complete = RelationReadResult.Complete(batch, RelationCompilation.complete(batch).coverage, assumedImported)
         assertSame(complete, complete.planningEvidence().proven())
     }
 
@@ -125,7 +127,7 @@ class HostedPlanningEvidenceTest {
                 )
             )
         val resumed = RelationCompilation.qualifiedResumable(batch, limitations, state.providerCursor, state).proven()
-        val result = RelationReadResult.Qualified(batch, resumed.coverage).planningEvidence().failure()
+        val result = RelationReadResult.Qualified(batch, resumed.coverage, assumedImported).planningEvidence().failure()
         assertEquals(
             HostedPlanningEvidenceFailure.RelationIncomplete(
                 limitations,
@@ -135,7 +137,8 @@ class HostedPlanningEvidenceTest {
         )
         assertSchema(result)
         val terminal = RelationCompilation.qualifiedTerminal(batch, limitations).proven()
-        val terminalResult = RelationReadResult.Qualified(batch, terminal.coverage).planningEvidence().failure()
+        val terminalResult =
+            RelationReadResult.Qualified(batch, terminal.coverage, assumedImported).planningEvidence().failure()
         assertEquals(
             HostedPlanningEvidenceFailure.RelationIncomplete(
                 limitations,
@@ -184,7 +187,7 @@ class HostedPlanningEvidenceTest {
                     ),
                 )
                 .proven()
-        val page = TraversalPage.fromBoundary(plan, emptyList(), 0, 0, 0, 0).proven()
+        val page = TraversalPage.fromBoundary(plan, emptyList(), 0, 0, 0, assumedExpansions(0)).proven()
         val complete = TraversalResult.complete(page)
         assertSame(complete, complete.planningEvidence().proven())
         val partial =

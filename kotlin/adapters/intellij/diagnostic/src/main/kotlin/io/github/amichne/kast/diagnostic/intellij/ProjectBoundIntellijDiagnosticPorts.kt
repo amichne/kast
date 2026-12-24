@@ -64,7 +64,7 @@ private constructor(
                         } else adapter.read(project, authority, scope)
                     },
                 scopes =
-                    DiagnosticScopeResolver { query ->
+                    DiagnosticScopeResolver { query, _ ->
                         observation.phase(IntellijReadPhase.DIAGNOSTIC_SCOPE)
                         readAction {
                             if (

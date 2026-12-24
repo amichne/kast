@@ -44,6 +44,7 @@ import io.github.amichne.kast.traversal.contract.TraversalRecord
 import io.github.amichne.kast.traversal.contract.TraversalStrategy
 import io.github.amichne.kast.traversal.service.TraversalNanoClock
 import io.github.amichne.kast.traversal.service.traversalOperations
+import io.github.amichne.kast.workspace.contract.assumedImported
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -286,8 +287,9 @@ private class RetainedWalkFixture(
                     .refinedWalkProgress()
             else RelationCompilation.complete(batch)
         return when (compilation) {
-            is RelationCompilation.Complete -> RelationReadResult.Complete(batch, compilation.coverage)
-            is RelationCompilation.Qualified -> RelationReadResult.Qualified(batch, compilation.coverage)
+            is RelationCompilation.Complete -> RelationReadResult.Complete(batch, compilation.coverage, assumedImported)
+            is RelationCompilation.Qualified ->
+                RelationReadResult.Qualified(batch, compilation.coverage, assumedImported)
             is RelationCompilation.Rejected -> error("Unexpected relation compilation failure")
         }
     }

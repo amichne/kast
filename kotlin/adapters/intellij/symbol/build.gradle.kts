@@ -66,6 +66,7 @@ dependencies {
     testImplementation(kotlinPluginLibs)
     testRuntimeOnly(catalog.findLibrary("idea-kotlin-compiler-fe10").get()) { isTransitive = false }
     testImplementation(testFixtures(project(":evidence:read")))
+    testImplementation(testFixtures(project(":workspace:contract")))
 }
 
 // Indexed Platform fixtures own a separate process and task; parser/pure tests stay fast.

@@ -24,6 +24,7 @@ import io.github.amichne.kast.source.contract.SourceReadAnchor
 import io.github.amichne.kast.source.contract.SourceReadOperations
 import io.github.amichne.kast.symbol.contract.SymbolDescription
 import io.github.amichne.kast.symbol.contract.SymbolDescriptionResult
+import io.github.amichne.kast.workspace.contract.assumedImported
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -100,7 +101,7 @@ class QueryTraceGroupedRecoveryTest {
                     )
                     .refined()
             val complete = RelationCompilation.complete(batch)
-            RelationReadResult.Complete(complete.batch, complete.coverage)
+            RelationReadResult.Complete(complete.batch, complete.coverage, assumedImported)
         }
         return QueryService(
             fixture.discoveryEmpty(false),

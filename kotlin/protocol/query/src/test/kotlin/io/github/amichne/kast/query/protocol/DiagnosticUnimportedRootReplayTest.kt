@@ -9,6 +9,7 @@ import io.github.amichne.kast.diagnostic.contract.DiagnosticScanResult
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScanStop
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScope
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScopeQuery
+import io.github.amichne.kast.diagnostic.contract.DiagnosticSourceCoverage
 import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
 import io.github.amichne.kast.kernel.OperationOutcome
@@ -29,6 +30,7 @@ import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModelCompil
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootBoundary
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootKind
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
+import io.github.amichne.kast.workspace.contract.assumedImported
 import java.nio.file.Path
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -115,7 +117,7 @@ class DiagnosticUnimportedRootReplayTest {
     }
 
     private fun settled(): DiagnosticScanResult =
-        if (unimported.isEmpty()) DiagnosticScanResult.Complete(page)
+        if (unimported.isEmpty()) DiagnosticScanResult.Complete(page, assumedImported)
         else DiagnosticScanResult.Qualified(page.copy(unimportedRoots = unimported))
 
     private fun protocol(scan: (DiagnosticScanRequest) -> DiagnosticScanResult) =
@@ -124,7 +126,7 @@ class DiagnosticUnimportedRootReplayTest {
                 scans++
                 scan(scanned)
             },
-            { unimported },
+            { DiagnosticSourceCoverage.NotImported(unimported) },
             CanonicalQueryReferences(),
             DiagnosticCheckpointStore(),
         )

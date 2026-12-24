@@ -57,6 +57,7 @@ Defines Gradle conventions, effect ownership, architecture gates, generated cont
 - [TopologyImpactTask.kt](src/main/kotlin/support/architecture/gradle/TopologyImpactTask.kt) - opt-in report without source compilation or compiler authority.
 - [GenerateVerificationGraphTask.kt](src/main/kotlin/support/architecture/gradle/GenerateVerificationGraphTask.kt) - all-configuration consumers, declared source roots, and authored input digests for CI.
 - [KastCleanSlateModules.kt](src/main/kotlin/support/architecture/policy/KastCleanSlateModules.kt) - the admitted module topology.
+- [SourceReadProofs.kt](src/main/kotlin/support/architecture/SourceReadProofs.kt) - the closed list of read operations and the one creator of the imported-source proof.
 - [Kotlin quality convention](src/main/kotlin/kast.kotlin-quality.gradle.kts) - format, `Detekt`, and file-length gates.
 - [CompileDependencyFixture.kt](src/main/kotlin/support/tasks/nativefixtures/CompileDependencyFixture.kt) - declared compiler inputs and atomic dependency archives for native fixtures.
 - [VerificationReportTask.kt](src/main/kotlin/support/tasks/VerificationReportTask.kt) - explicit process inputs, local task history, and diagnostic reports.

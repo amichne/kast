@@ -22,6 +22,7 @@ import io.github.amichne.kast.query.protocol.QueryResultRetentionObservation
 import io.github.amichne.kast.query.protocol.QueryStateStore
 import io.github.amichne.kast.query.service.QueryNanoClock
 import io.github.amichne.kast.query.service.QueryService
+import io.github.amichne.kast.query.service.QueryValueFlow
 import io.github.amichne.kast.relation.contract.RelationBudget
 import io.github.amichne.kast.relation.contract.RelationByteLimit
 import io.github.amichne.kast.relation.contract.ValueFlowCompilerPort
@@ -50,6 +51,7 @@ import io.github.amichne.kast.traversal.contract.TraversalByteLimit
 import io.github.amichne.kast.traversal.contract.TraversalDepthLimit
 import io.github.amichne.kast.traversal.contract.TraversalFrontierLimit
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
+import io.github.amichne.kast.workspace.contract.ImportedSourceRoots
 import io.github.amichne.kast.workspace.contract.SemanticReadLease
 import io.github.amichne.kast.workspace.contract.SemanticReadValidation
 import io.github.amichne.kast.workspace.contract.SemanticReadValidationPort
@@ -147,13 +149,7 @@ internal class NativePacketQueryServices(
 
     private val valueFlow =
         object : ValueFlowCompilerPort {
-            override suspend fun cover(request: ValueFlowRequest) =
-                sourceRoots.cover(
-                    request.boundary.effectiveScope(request.source.enclosing),
-                    request.boundary.effectiveConstraints(request.source.enclosing),
-                )
-
-            override suspend fun read(request: ValueFlowRequest) =
+            override suspend fun read(request: ValueFlowRequest, imported: ImportedSourceRoots) =
                 compiler.read(project = project, current = lease, request = request, model = compiledModel).also {
                     nativeFlowReads++
                 }
@@ -236,14 +232,15 @@ internal class NativePacketQueryServices(
             traversalCeiling = traversal,
             clock = checkpoint ?: QueryNanoClock(System::nanoTime),
             valueFlow =
-                object : ValueFlowCompilerPort {
-                    override suspend fun cover(request: ValueFlowRequest) = valueFlow.cover(request)
+                QueryValueFlow.Available(
+                    object : ValueFlowCompilerPort {
+                        override suspend fun read(request: ValueFlowRequest, imported: ImportedSourceRoots) =
+                            valueFlow.read(request, imported).also { checkpoint?.observed(it) }
 
-                    override suspend fun read(request: ValueFlowRequest) =
-                        valueFlow.read(request).also { checkpoint?.observed(it) }
-
-                    override suspend fun place(request: ValueSitePlacementRequest) = valueFlow.place(request)
-                },
+                        override suspend fun place(request: ValueSitePlacementRequest) = valueFlow.place(request)
+                    },
+                    sourceRoots,
+                ),
             presentation = presentation,
         )
 
