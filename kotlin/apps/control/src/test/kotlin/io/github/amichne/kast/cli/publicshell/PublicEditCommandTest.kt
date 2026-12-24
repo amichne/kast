@@ -193,7 +193,7 @@ class PublicEditCommandTest {
         operation: (DaemonChangeAction) -> CliExit,
     ): PublicPreparedOutput {
         val root = temporary.toRealPath()
-        val changes = ControlledEdit(operation)
+        val changes = ControlledEdit({ CanonicalRootDiscovery.Discovered(canonicalRootFixture(root)) }, operation)
         val session =
             KastDirectToolSession(
                 tools = setOf(PublicToolIdentity.ADD_DECLARATION, PublicToolIdentity.REPLACE_BODY),

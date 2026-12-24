@@ -245,7 +245,7 @@ internal class VerifiedMutationFixture {
                     setOf(DiagnosticLimitation(scope.files.single(), DiagnosticLimitationReason.INDEXING)),
                 )
                 .refined()
-        return DiagnosticCheckResult.Qualified(qualified.batch, qualified.coverage)
+        return DiagnosticCheckResult.Qualified(qualified.batch, qualified.coverage, assumedImported)
     }
 
     fun erroredResultingDiagnostics(): DiagnosticCheckResult {
@@ -262,7 +262,7 @@ internal class VerifiedMutationFixture {
                 )
                 .refined()
         val complete = DiagnosticCompilation.complete(DiagnosticBatch.create(scope, listOf(fact)).refined())
-        return DiagnosticCheckResult.Complete(complete.batch, complete.coverage)
+        return DiagnosticCheckResult.Complete(complete.batch, complete.coverage, assumedImported)
     }
 
     fun expandedResultingDiagnostics(): DiagnosticCheckResult {
@@ -273,7 +273,7 @@ internal class VerifiedMutationFixture {
                 )
                 .refined()
         val complete = DiagnosticCompilation.complete(DiagnosticBatch.empty(scope))
-        return DiagnosticCheckResult.Complete(complete.batch, complete.coverage)
+        return DiagnosticCheckResult.Complete(complete.batch, complete.coverage, assumedImported)
     }
 
     internal fun planRequest(): AddDeclarationPlanRequest =
@@ -450,7 +450,7 @@ internal class VerifiedMutationFixture {
         path: Path = targetPath,
     ): DiagnosticCheckResult {
         val complete = DiagnosticCompilation.complete(DiagnosticBatch.empty(diagnosticScope(workspace, path)))
-        return DiagnosticCheckResult.Complete(complete.batch, complete.coverage)
+        return DiagnosticCheckResult.Complete(complete.batch, complete.coverage, assumedImported)
     }
 
     private fun diagnosticScope(

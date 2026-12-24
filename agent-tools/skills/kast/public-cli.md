@@ -398,7 +398,7 @@ edit causes or that the file already had, at positions in the edited text.
 | `MAKE_SOURCE_WRITABLE` | Tell the user that the file is read-only. |
 | `CHECK_WORKSPACE_STATUS` | Run `kast status`. Send the edit again when the workspace is ready. |
 | `INSPECT_SOURCE` | Look at the file and the diff. Do not send the edit again before that. |
-| `READ_PHASE_DOCUMENT` | Read `error.plan` or `error.application` for the failure. |
+| `READ_PHASE_DOCUMENT` | Read `error.plan` or `error.application` for the failure. For `SOURCE_ROOTS_NOT_IMPORTED`, run the `kast stop` command in `message`, find the target again, then send the edit again. |
 | `REPORT_FAILURE` | Report the cause. Do not repeat the same request. |
 
 A cancelled command or a missing answer does not prove that no write occurred. Inspect the source and the diff, and

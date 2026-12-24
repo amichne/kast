@@ -20,6 +20,10 @@ enum class QueryUnimportedSourceRootsFailure {
 @ConsistentCopyVisibility
 data class QueryUnimportedSourceRootsDocument
 private constructor(val workspace: ProtocolText, val roots: List<ProtocolText>) {
+    /** Stops the Host of [workspace], after which the next request imports it again. Pastes into a POSIX shell. */
+    val recoveryCommand: String
+        get() = "kast stop --workspace ${shellWord(workspace.value)}"
+
     companion object {
         /**
          * Proof transition: `(String, List<String>) -> Refinement<QueryUnimportedSourceRootsDocument, ...>`.
@@ -61,6 +65,11 @@ private constructor(val workspace: ProtocolText, val roots: List<ProtocolText>) 
             }
     }
 }
+
+private val plainShellWord = Regex("[A-Za-z0-9_./:@%+=-]+")
+
+private fun shellWord(value: String): String =
+    if (plainShellWord.matches(value)) value else "'" + value.replace("'", "'\\''") + "'"
 
 /** Why an execution rejection and its evidence do not belong together. */
 enum class QueryExecutionRejectionEvidenceFailure {

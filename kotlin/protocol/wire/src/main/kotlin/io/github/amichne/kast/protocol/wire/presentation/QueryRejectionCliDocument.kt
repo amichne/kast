@@ -85,18 +85,12 @@ internal sealed interface QueryRejectionCliDocument {
                         ExecutionRejected(
                             rejection.reason,
                             named.roots.map { it.value },
-                            "kast stop --workspace ${shellArgument(named.workspace.value)}",
+                            named.recoveryCommand,
                         )
                 }
         }
     }
 }
-
-private val plainShellArgument = Regex("[A-Za-z0-9_./:@%+=-]+")
-
-/** One POSIX shell word for [value], quoted only when it needs to be. */
-private fun shellArgument(value: String): String =
-    if (plainShellArgument.matches(value)) value else "'" + value.replace("'", "'\\''") + "'"
 
 internal fun QueryRunRejection.toCliDocument(): QueryRejectionCliDocument =
     when (this) {

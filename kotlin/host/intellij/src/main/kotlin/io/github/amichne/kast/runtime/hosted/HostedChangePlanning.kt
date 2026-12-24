@@ -18,6 +18,7 @@ import io.github.amichne.kast.change.plan.PureAddDeclarationPlanningService
 import io.github.amichne.kast.change.plan.PureReplaceBodyPlanningService
 import io.github.amichne.kast.diagnostic.contract.DiagnosticCheckRequest
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScope
+import io.github.amichne.kast.diagnostic.contract.DiagnosticSourceCoverage
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.ChangeIntentDocument
 import io.github.amichne.kast.protocol.contract.ChangePlanRejection
@@ -102,6 +103,13 @@ internal suspend fun prepareHostedReplaceBody(
             is Refinement.Refined -> admitted.value
             is Refinement.Rejected -> return Refinement.Rejected(HostedChangePlanningFailure.Read(admitted.failure))
         }
+    // The new body can use a declaration in any source root, so its plan needs each one imported.
+    val imported =
+        when (val coverage = services.diagnosticCoverage.cover()) {
+            is DiagnosticSourceCoverage.Imported -> coverage.proof
+            is DiagnosticSourceCoverage.NotImported ->
+                return Refinement.Rejected(HostedChangePlanningFailure.Evidence(coverage.roots.planningFailure()))
+        }
     val selector =
         when (val restored = restoreHostedChangeTarget(services, context, intent.exactTarget)) {
             is Refinement.Refined -> restored.value
@@ -126,6 +134,7 @@ internal suspend fun prepareHostedReplaceBody(
                         selector,
                         compiled.content,
                         compiled.intent,
+                        imported,
                     )
                 )
     ) {

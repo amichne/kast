@@ -13,7 +13,6 @@ import io.github.amichne.kast.diagnostic.contract.DiagnosticScanRejection
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScanRequest
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScanResult
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScope
-import io.github.amichne.kast.diagnostic.contract.DiagnosticScopeCoverage
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScopeEnumerator
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScopeQuery
 import io.github.amichne.kast.diagnostic.contract.DiagnosticSeverity
@@ -24,18 +23,12 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
 import io.github.amichne.kast.kernel.ResultLimit
 import io.github.amichne.kast.kernel.WorkUnitLimit
-import io.github.amichne.kast.workspace.contract.CanonicalSourceRoot
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
-import io.github.amichne.kast.workspace.contract.ImportedWorkspaceModelState
 import io.github.amichne.kast.workspace.contract.SemanticReadLease
 import io.github.amichne.kast.workspace.contract.SemanticReadValidation
 import io.github.amichne.kast.workspace.contract.SemanticReadValidationPort
-import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModel
-import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModelCompilation
-import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootBoundary
-import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootKind
-import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
 import io.github.amichne.kast.workspace.contract.assumedImported
+import io.github.amichne.kast.workspace.contract.assumedUnimported
 import java.nio.file.Path
 import java.util.concurrent.CancellationException
 import kotlin.coroutines.Continuation
@@ -82,8 +75,8 @@ class DiagnosticScanServiceTest {
 
     @Test
     fun `an unimported root qualifies the scan and keeps the findings of imported files`() {
-        val root = sourceRoot("/workspace/src/a")
-        val fixture = Fixture().apply { unimported = listOf(root) }
+        val roots = assumedUnimported("/workspace/src/a")
+        val fixture = Fixture().apply { sources = DiagnosticSourceCoverage.NotImported(roots) }
         val funded =
             ResourceBudget(
                 ResultLimit.parse(20).refined(),
@@ -94,25 +87,40 @@ class DiagnosticScanServiceTest {
         val result = runSuspend { fixture.service.scan(DiagnosticScanRequest.First(query), funded) }
 
         val qualified = assertInstanceOf(DiagnosticScanResult.Qualified::class.java, result)
-        assertEquals(listOf(root), qualified.page.unimportedRoots)
+        assertEquals(listOf(roots.first.sourceRoot), qualified.page.unimportedRoots)
         assertEquals(files, qualified.page.analyzedFiles)
         assertEquals(9, qualified.page.facts.size)
     }
 
     @Test
     fun `a scope inside an unimported root is incomplete, not empty`() {
-        val root = sourceRoot("/workspace/src")
+        val roots = assumedUnimported("/workspace/src")
         val fixture =
             Fixture().apply {
                 enumerated = emptyList()
-                unimported = listOf(root)
+                sources = DiagnosticSourceCoverage.NotImported(roots)
             }
 
         val result = runSuspend { fixture.service.scan(DiagnosticScanRequest.First(query), budget) }
 
         val qualified = assertInstanceOf(DiagnosticScanResult.Qualified::class.java, result)
-        assertEquals(listOf(root), qualified.page.unimportedRoots)
+        assertEquals(listOf(roots.first.sourceRoot), qualified.page.unimportedRoots)
         assertEquals(0, fixture.analyses)
+    }
+
+    @Test
+    fun `an unimported root outside the path qualifies the scan, but does not fill an empty path`() {
+        val roots = assumedUnimported("other/src")
+        val fixture = Fixture().apply { sources = DiagnosticSourceCoverage.NotImported(roots) }
+
+        val analyzed = runSuspend { fixture.service.scan(DiagnosticScanRequest.First(query), fundedBudget) }
+        assertInstanceOf(DiagnosticScanResult.Qualified::class.java, analyzed)
+
+        fixture.enumerated = emptyList()
+        assertInstanceOf(
+            DiagnosticScanResult.Rejected::class.java,
+            runSuspend { fixture.service.scan(DiagnosticScanRequest.First(query), fundedBudget) },
+        )
     }
 
     @Test
@@ -318,26 +326,8 @@ class DiagnosticScanServiceTest {
         assertEquals(2, fixture.enumerations)
     }
 
-    private fun sourceRoot(path: String): CanonicalSourceRoot =
-        (WorkspaceSearchScopeModel.compile(
-                lease.workspaceRoot,
-                ImportedWorkspaceModelState.COMPLETE,
-                listOf(
-                    WorkspaceSourceRootBoundary(
-                        ideaModuleName = "core.test",
-                        linkedBuildRoot = Path.of(lease.workspaceRoot.value),
-                        gradleProjectPath = ":core",
-                        sourceSetName = "test",
-                        sourceRoot = Path.of(path),
-                        sourceKind = WorkspaceSourceRootKind.TEST,
-                        provenance = WorkspaceSourceRootProvenance.AUTHORED,
-                    )
-                ),
-            ) as WorkspaceSearchScopeModelCompilation.Compiled)
-            .model
-            .sourceRoots
-            .single()
-            .sourceRoot
+    private val fundedBudget =
+        ResourceBudget(ResultLimit.parse(20).refined(), WorkUnitLimit.parse(20).refined(), budget.elapsedTimeLimit)
 
     private inner class Fixture {
         var analyses = 0
@@ -346,7 +336,7 @@ class DiagnosticScanServiceTest {
         var enumerations = 0
         var cancelEnumeration = false
         var enumerated = files
-        var unimported = emptyList<CanonicalSourceRoot>()
+        var sources: DiagnosticSourceCoverage = DiagnosticSourceCoverage.Imported(assumedImported)
         var elapsedDuringFinalValidation = 0L
         var validation = SemanticReadValidation.CURRENT
         var moveDuringAnalysis = false
@@ -364,10 +354,7 @@ class DiagnosticScanServiceTest {
                     if (cancelEnumeration) throw CancellationException("fixture cancellation")
                     DiagnosticEnumerationResult.Exhausted(enumerated, DiagnosticEnumerationWork.NONE.incremented())
                 },
-                DiagnosticScopeCoverage {
-                    if (unimported.isEmpty()) DiagnosticSourceCoverage.Imported(assumedImported)
-                    else DiagnosticSourceCoverage.NotImported(unimported)
-                },
+                { sources },
                 DiagnosticOperations { request ->
                     val index = analyses++
                     val batch =
@@ -390,7 +377,7 @@ class DiagnosticScanServiceTest {
                     if (moveDuringAnalysis) validation = SemanticReadValidation.MOVED
                     now += elapsedDuringAnalysis
                     val compilation = DiagnosticCompilation.complete(batch)
-                    DiagnosticCheckResult.Complete(compilation.batch, compilation.coverage)
+                    DiagnosticCheckResult.Complete(compilation.batch, compilation.coverage, assumedImported)
                 },
                 { now },
             )

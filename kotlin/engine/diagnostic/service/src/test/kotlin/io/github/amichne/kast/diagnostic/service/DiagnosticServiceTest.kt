@@ -6,8 +6,12 @@ import io.github.amichne.kast.diagnostic.contract.DiagnosticCheckResult
 import io.github.amichne.kast.diagnostic.contract.DiagnosticCompilation
 import io.github.amichne.kast.diagnostic.contract.DiagnosticCompilerPort
 import io.github.amichne.kast.diagnostic.contract.DiagnosticCompilerRejection
+import io.github.amichne.kast.diagnostic.contract.DiagnosticLimitation
+import io.github.amichne.kast.diagnostic.contract.DiagnosticLimitationReason
 import io.github.amichne.kast.diagnostic.contract.DiagnosticReadRejection
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScope
+import io.github.amichne.kast.diagnostic.contract.DiagnosticScopeCoverage
+import io.github.amichne.kast.diagnostic.contract.DiagnosticSourceCoverage
 import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
@@ -19,6 +23,8 @@ import io.github.amichne.kast.workspace.contract.WorkspaceEvidenceKind
 import io.github.amichne.kast.workspace.contract.WorkspaceInspectionOperations
 import io.github.amichne.kast.workspace.contract.WorkspaceRuntimeState
 import io.github.amichne.kast.workspace.contract.WorkspaceStateIdentity
+import io.github.amichne.kast.workspace.contract.assumedImported
+import io.github.amichne.kast.workspace.contract.assumedUnimported
 import java.nio.file.Path
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.EmptyCoroutineContext
@@ -37,6 +43,7 @@ class DiagnosticServiceTest {
             DiagnosticService(
                 WorkspaceInspectionOperations { WorkspaceRuntimeState.Ready(workspace) },
                 compiler,
+                imported,
             )
 
         val complete =
@@ -57,6 +64,7 @@ class DiagnosticServiceTest {
             DiagnosticService(
                 WorkspaceInspectionOperations { WorkspaceRuntimeState.Ready(workspace) },
                 compiler,
+                imported,
             )
 
         assertEquals(
@@ -78,6 +86,7 @@ class DiagnosticServiceTest {
             DiagnosticService(
                 WorkspaceInspectionOperations { states.removeFirst() },
                 RecordingCompiler(DiagnosticCompilation.complete(DiagnosticBatch.empty(request.scope))),
+                imported,
             )
 
         assertEquals(
@@ -95,6 +104,7 @@ class DiagnosticServiceTest {
                 RecordingCompiler(
                     DiagnosticCompilation.Rejected(DiagnosticCompilerRejection.WORKSPACE_INDEX_UNAVAILABLE)
                 ),
+                imported,
             )
 
         assertEquals(
@@ -102,6 +112,35 @@ class DiagnosticServiceTest {
             runSuspend { service.check(request(workspace.readLease)) },
         )
     }
+
+    @Test
+    fun `an unimported root keeps the findings but never completes the check`() {
+        val workspace = published(19L)
+        val request = request(workspace.readLease)
+        val batch = DiagnosticBatch.empty(request.scope)
+        val roots = assumedUnimported("src/java")
+        val limitation =
+            DiagnosticLimitation(request.scope.files.single(), DiagnosticLimitationReason.ANALYSIS_UNAVAILABLE)
+        fun checked(compilation: DiagnosticCompilation) = runSuspend {
+            DiagnosticService(
+                    WorkspaceInspectionOperations { WorkspaceRuntimeState.Ready(workspace) },
+                    RecordingCompiler(compilation),
+                    { DiagnosticSourceCoverage.NotImported(roots) },
+                )
+                .check(request)
+        }
+
+        assertEquals(
+            DiagnosticCheckResult.SourceRootsNotImported(batch, request.scope.files, emptySet(), roots),
+            checked(DiagnosticCompilation.complete(batch)),
+        )
+        assertEquals(
+            DiagnosticCheckResult.SourceRootsNotImported(batch, emptyList(), setOf(limitation), roots),
+            checked(DiagnosticCompilation.qualified(batch, emptyList(), setOf(limitation)).refined()),
+        )
+    }
+
+    private val imported = DiagnosticScopeCoverage { DiagnosticSourceCoverage.Imported(assumedImported) }
 
     private fun request(lease: SemanticReadLease): DiagnosticCheckRequest =
         DiagnosticCheckRequest(

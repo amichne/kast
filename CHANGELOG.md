@@ -12,6 +12,7 @@ The first stable 1.x release will freeze [public contract 24](docs/public/stabil
 - `kast callees` lists a call in a lambda, with the attribution `CALLBACK_IN_PLACE`, when the receiving function runs the lambda before it returns. `kast callers` and `kast callees` now read who runs each outer lambda before they name a call in a nested lambda. With `--relation-in`, `kast callers` is partial when unknown code can run a lambda that a function outside the directory supplies.
 - Make controlled changes with `kast edit add-declaration` and `kast edit replace-body`. Keep the receipt and inspect interrupted changes before retrying. A rejected edit reports its cause, the compiler errors and the next action in `error.explanation`.
 - `kast edit add-declaration` rejects a declaration that existing code would call in place of its earlier target, and restores the file. A verified receipt names the compared scope in `application.binding_comparison`.
+- Kast rejects an edit, and `kast check` is partial, while a source directory of the workspace is not imported.
 - Declare how a library invokes callbacks in a workspace file and verify the rules with `kast declared-effects check`.
 
 ### Changes for scripts
