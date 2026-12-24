@@ -31,6 +31,31 @@ Kast can attribute ordinary calls, inline lambdas and some library callbacks on 
 
 When the invoker is unknown, Kast counts the call in `excluded_callback_calls` and omits the caller row. The enclosing function tells you where to read the code. It cannot establish who runs it.
 
+An answer that omits a call which can run is not complete. `completeness.state` is `PARTIAL`, `completeness.cause` is `CALLBACK_GRAPH_UNPROVEN`, and the command exits `10`. Zero callers in such an answer do not show that the function has no caller. The same rule applies to `kast walk --relation callers`. A set difference or an anti join also refuses such a result as its right input.
+
+`kast callees` and `kast walk --relation callees` follow the same rule for a lambda that is kept in a value. If a function holds such a lambda, the lambda can run, and Kast names no callee for the call in it, the answer is not complete. A lambda that is passed directly as an argument is different: `kast callers` names the function that passes it, but `kast callees` of that function lists only the function that receives the lambda, and the answer is complete.
+
+<Accordion title="A lambda that another declaration supplies">
+  Kast names no caller for a lambda that is kept in a value and reaches its invoker from another declaration. Two examples follow.
+
+  ```kotlin
+  fun wrapper(block: () -> Int = { target() }): Int = block()
+  fun entry(): Int = wrapper()
+
+  fun make(): () -> Int = { target() }
+  fun viaFactory(): Int = wrapper(make())
+  ```
+
+  - `entry` omits the argument, so `wrapper` runs the default value.
+  - `make` returns the lambda, and `viaFactory` passes it on.
+
+  `kast callers` of `target` is not complete in both cases. `kast callees` of `wrapper` and of `make` is not complete either, and neither is a callees walk from `entry`. The rejection of a raw `kast query` has the cause `UNSUPPORTED_CALLBACK_SUPPLY` under `graph_failure`, and the callback observation has the same cause in `navigation`.
+
+  The count alone does not make an answer partial. In `fun entry(): Int = wrapper { 2 }`, no call uses the default value, so nothing runs `target`. The answer is complete with no caller, and `excluded_callback_calls` is `1`. The answer is also complete when a call omits the argument but the function never invokes its parameter.
+
+  A default value of a function that a subclass can override is not complete. The cause is `OVERRIDABLE_CALLEE`, because an override inherits the default value and can invoke it.
+</Accordion>
+
 <Accordion title="Interpret attribution in the JSON answer">
   Each row’s `attribution.kind` describes the evidence for its caller.
 
