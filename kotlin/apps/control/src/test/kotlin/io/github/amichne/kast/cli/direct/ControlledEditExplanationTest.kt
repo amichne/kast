@@ -134,6 +134,7 @@ class ControlledEditExplanationTest {
             listOf(
                 ChangeApplyUnverifiedReason.EXISTING_BINDING_CAPTURED to ChangeNextAction.CORRECT_EDIT,
                 ChangeApplyUnverifiedReason.BINDING_SCOPE_NOT_COVERED to ChangeNextAction.CHECK_WORKSPACE_STATUS,
+                ChangeApplyUnverifiedReason.BINDING_COMPARISON_UNSUPPORTED to ChangeNextAction.USE_ANOTHER_EDIT_TOOL,
             )) {
             val phases = mutableListOf<ControlledEditPhase>()
             val tool = ControlledEdit { change ->

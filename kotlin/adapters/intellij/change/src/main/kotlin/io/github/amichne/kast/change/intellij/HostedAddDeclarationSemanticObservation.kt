@@ -16,12 +16,13 @@ import io.github.amichne.kast.change.contract.AddDeclarationChangePlan
 import io.github.amichne.kast.change.contract.AddDeclarationKind
 import io.github.amichne.kast.change.contract.ExpectedAddDeclarationDelta
 import io.github.amichne.kast.change.contract.LiveAddDeclarationChangePlan
+import io.github.amichne.kast.change.verify.AddedAliasUses
+import io.github.amichne.kast.change.verify.AddedImplicitReceiver
 import io.github.amichne.kast.change.verify.BindingComparisonScope
 import io.github.amichne.kast.change.verify.CompilerReobservedMutationAnchor
 import io.github.amichne.kast.change.verify.HostedAddDeclarationSemanticEvidence
 import io.github.amichne.kast.change.verify.HostedAddDeclarationSemanticObservation
 import io.github.amichne.kast.change.verify.HostedAddDeclarationSemanticObservationFailure
-import io.github.amichne.kast.change.verify.InheritedCompanionNames
 import io.github.amichne.kast.change.verify.IntroducedDeclarations
 import io.github.amichne.kast.change.verify.ObservedAddDeclarationDelta
 import io.github.amichne.kast.kernel.Refinement
@@ -51,8 +52,10 @@ import org.jetbrains.kotlin.analysis.api.symbols.KaTypeAliasSymbol
 import org.jetbrains.kotlin.psi.KtClass
 import org.jetbrains.kotlin.psi.KtDeclaration
 import org.jetbrains.kotlin.psi.KtFile
+import org.jetbrains.kotlin.psi.KtFunctionType
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
 import org.jetbrains.kotlin.psi.KtNamedFunction
+import org.jetbrains.kotlin.psi.KtNullableType
 import org.jetbrains.kotlin.psi.KtObjectDeclaration
 import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.kotlin.psi.KtTypeAlias
@@ -181,8 +184,10 @@ private fun observeRead(
         anchor.compilerEvidence(currentFile)
             ?: return rejected(HostedAddDeclarationSemanticObservationFailure.EVIDENCE_REJECTED)
     val introduced =
-        added.introducedDeclarations(authority, currentFile)
-            ?: return rejected(HostedAddDeclarationSemanticObservationFailure.EVIDENCE_REJECTED)
+        when (val observed = added.introducedDeclarations(authority, currentFile)) {
+            is Refinement.Refined -> observed.value
+            is Refinement.Rejected -> return rejected(observed.failure)
+        }
     val reobserved =
         when (val admitted = CompilerReobservedMutationAnchor.admit(prior, evidence)) {
             is Refinement.Refined -> admitted.value
@@ -239,43 +244,38 @@ fun observeIntroducedDeclarations(
             ?: return Refinement.Rejected(
                 HostedAddDeclarationSemanticObservationFailure.DECLARATION_MISSING_OR_AMBIGUOUS
             )
-    val introduced =
-        added.introducedDeclarations(authority, source)
-            ?: return Refinement.Rejected(HostedAddDeclarationSemanticObservationFailure.EVIDENCE_REJECTED)
-    return Refinement.Refined(introduced)
+    return added.introducedDeclarations(authority, source)
 }
 
-/**
- * The added declaration and, for a companion object, its direct members: the names that code outside the added text can
- * see without a qualifier. Each selector searches the whole scope of the binding comparison.
- */
+/** The selector that the binding comparison reads, and whether the declaration is a new implicit receiver. */
 private fun KtNamedDeclaration.introducedDeclarations(
     authority: SemanticReadAuthority,
     file: SymbolDiscoveryFileIdentity,
-): IntroducedDeclarations? {
-    val companion = (this as? KtObjectDeclaration)?.takeIf(KtObjectDeclaration::isCompanion)
-    val members = companion?.declarations.orEmpty().filterIsInstance<KtNamedDeclaration>()
-    val inherited =
-        if (companion?.superTypeListEntries.orEmpty().isEmpty()) InheritedCompanionNames.NONE
-        else InheritedCompanionNames.UNLISTED
-    val selectors =
-        (listOf(this) + members).map { declaration ->
-            declaration.compilerEvidence(file)?.let { evidence ->
-                SymbolSelector.issue(
-                    lease = authority,
-                    scope = BindingComparisonScope.WORKSPACE_SOURCES.search,
-                    evidence = evidence,
-                    constraints = SymbolDiscoveryConstraints.None,
-                )
-            }
-        }
-    val issued = selectors.filterNotNull()
-    if (issued.size != selectors.size) return null
-    return IntroducedDeclarations(
-        added = issued.first(),
-        companionMembers = issued.drop(1),
-        inheritedNames = inherited,
-    )
+): Refinement<IntroducedDeclarations, HostedAddDeclarationSemanticObservationFailure> =
+    compilerEvidence(file)?.let { evidence ->
+        Refinement.Refined(
+            IntroducedDeclarations(
+                added =
+                    SymbolSelector.issue(
+                        lease = authority,
+                        scope = BindingComparisonScope.WORKSPACE_SOURCES.search,
+                        evidence = evidence,
+                        constraints = SymbolDiscoveryConstraints.None,
+                    ),
+                receiver =
+                    if (this is KtObjectDeclaration && isCompanion()) AddedImplicitReceiver.COMPANION_OBJECT
+                    else AddedImplicitReceiver.NONE,
+                aliasUses = aliasUses(),
+            )
+        )
+    } ?: Refinement.Rejected(HostedAddDeclarationSemanticObservationFailure.EVIDENCE_REJECTED)
+
+/** Only an alias of a function type or of a nullable type has no constructor and is no value. */
+private fun KtNamedDeclaration.aliasUses(): AddedAliasUses {
+    val alias = this as? KtTypeAlias ?: return AddedAliasUses.LISTED
+    val aliased = alias.getTypeReference()?.typeElement
+    return if (aliased is KtFunctionType || aliased is KtNullableType) AddedAliasUses.LISTED
+    else AddedAliasUses.CONSTRUCTION_UNLISTED
 }
 
 internal fun KtNamedDeclaration.compilerEvidence(file: SymbolDiscoveryFileIdentity): CompilerGroundedSymbolEvidence? {

@@ -147,7 +147,8 @@ class LiveVerificationReadContextTest {
                 scope = BindingComparisonScope.WORKSPACE_SOURCES.search,
                 evidence = plan.target.evidence,
             ),
-            emptyList(),
+            AddedImplicitReceiver.NONE,
+            AddedAliasUses.LISTED,
         )
 
     private fun replay(current: LiveSemanticReadAuthority, during: () -> Unit = {}): LiveAddDeclarationReplay {

@@ -350,6 +350,9 @@ private fun ChangeApplyUnverifiedReason.sentence(): String =
         ChangeApplyUnverifiedReason.EXISTING_BINDING_CAPTURED ->
             "A reference that was in the source before the edit resolves to the added declaration. " +
                 "The edit changes what existing code calls or reads."
+        ChangeApplyUnverifiedReason.BINDING_COMPARISON_UNSUPPORTED ->
+            "Kast cannot verify an added companion object or an added type alias of a class. " +
+                "Such a declaration can change what existing code calls, and Kast cannot list each of those calls."
     }
 
 private fun ChangeApplyUnverifiedReason.nextAction(): ChangeNextAction =
@@ -368,6 +371,7 @@ private fun ChangeApplyUnverifiedReason.nextAction(): ChangeNextAction =
         ChangeApplyUnverifiedReason.EXISTING_BINDING_CAPTURED -> ChangeNextAction.CORRECT_EDIT
         ChangeApplyUnverifiedReason.RECEIPT_REJECTED,
         ChangeApplyUnverifiedReason.RECEIPT_PERSISTENCE_FAILED -> ChangeNextAction.REPORT_FAILURE
+        ChangeApplyUnverifiedReason.BINDING_COMPARISON_UNSUPPORTED -> ChangeNextAction.USE_ANOTHER_EDIT_TOOL
     }
 
 private fun ChangeApplyRecoveryReason.sentence(): String =

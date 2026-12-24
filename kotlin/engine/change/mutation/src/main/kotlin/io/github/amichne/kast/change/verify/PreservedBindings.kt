@@ -10,6 +10,7 @@ import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.relation.contract.RelationOccurrence
 import io.github.amichne.kast.relation.contract.RelationReadPosition
 import io.github.amichne.kast.relation.contract.RelationReadResult
+import io.github.amichne.kast.relation.contract.RelationReferenceContext
 import io.github.amichne.kast.relation.contract.RelationRequest
 import io.github.amichne.kast.relation.contract.RelationSearchBoundary
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
@@ -51,47 +52,51 @@ enum class BindingComparisonScope {
 }
 
 /**
- * Each declaration whose name the added text makes visible without a qualifier in code that existed before the edit.
+ * What an add-declaration edit brings into code that existed before it.
  *
- * [added] is the declaration of the plan. [companionMembers] are the direct members of an added companion object: the
- * body of the class that holds the companion sees them without a qualifier. No other nested declaration is visible
- * outside the added text without a qualifier that names the added declaration.
+ * [added] is the declaration of the plan. Code outside the added text can resolve to it. [receiver] says whether the
+ * edit also changes how that code resolves a name to a declaration that the edit did not add. [aliasUses] says whether
+ * the reference read lists each use of the added name.
  */
 class IntroducedDeclarations(
     val added: SymbolSelector,
-    companionMembers: List<SymbolSelector>,
-    val inheritedNames: InheritedCompanionNames,
+    val receiver: AddedImplicitReceiver,
+    val aliasUses: AddedAliasUses,
 ) {
-    /** A declaration that brings no inherited name into the class body. */
-    constructor(
-        added: SymbolSelector,
-        companionMembers: List<SymbolSelector>,
-    ) : this(added, companionMembers, InheritedCompanionNames.NONE)
-
-    val companionMembers: List<SymbolSelector> = companionMembers.toList()
-    val all: List<SymbolSelector> = listOf(added) + this.companionMembers
+    val all: List<SymbolSelector> = listOf(added)
 }
 
-/**
- * The names that an added companion object inherits. The body of the class that holds the companion sees them without a
- * qualifier, as it sees the direct members.
- */
-enum class InheritedCompanionNames {
-    /** The added declaration is not a companion object, or the companion object names no supertype. */
+/** The implicit receiver that an added declaration gives to code outside the added text. */
+enum class AddedImplicitReceiver {
+    /** The added declaration is not a companion object. Code outside the added text gets no new implicit receiver. */
     NONE,
 
     /**
-     * The added companion object names a supertype. Its inherited members are declared outside the added text, and no
-     * read of the comparison lists the references that they capture.
+     * The added declaration is a companion object. The class that holds it then resolves a name without a qualifier
+     * also against the companion: its declared and inherited members, and each extension that applies to it. Most of
+     * these are declared outside the added text, so a call can move to a declaration that the edit did not add. No read
+     * of the added declaration lists such a call.
      */
-    UNLISTED,
+    COMPANION_OBJECT,
+}
+
+/** Whether the reference read of an added declaration lists each use of its name. */
+enum class AddedAliasUses {
+    /**
+     * The added declaration is not a type alias, or it is an alias of a function type or of a nullable type. Such an
+     * alias has no constructor and is no value, so each use of it is a type reference, which the read lists.
+     */
+    LISTED,
+
+    /**
+     * The added declaration is an alias of another type. A constructor call through the alias has the class as its
+     * reference target, and the reference read of the alias does not list it.
+     */
+    CONSTRUCTION_UNLISTED,
 }
 
 enum class BindingComparisonFailure {
-    /**
-     * A read is absent, rejected or not complete, or the edit introduces a name that no read lists. An incomplete read
-     * cannot show that no reference changed.
-     */
+    /** A read is absent, rejected or not complete. An incomplete read cannot show that no reference changed. */
     SCOPE_NOT_COVERED,
 
     /** A read has another subject, meaning, authority or boundary than the comparison requires. */
@@ -99,18 +104,27 @@ enum class BindingComparisonFailure {
 
     /** A reference outside the added text resolves to an introduced declaration. */
     EXISTING_REFERENCE_CAPTURED,
+
+    /**
+     * The edit can change an existing reference in a way that no read of the added declaration lists: it adds an
+     * implicit receiver, or a name with uses that the read does not list. No read can give the proof.
+     */
+    EDIT_NOT_COMPARABLE,
 }
 
 /**
- * Proof that no reference that existed before the edit resolves to a declaration that the edit introduced.
+ * Proof that no reference that existed before the edit resolves to the declaration that the edit added, in [scope].
  *
- * Before the write no introduced declaration exists, so no reference resolves to one. After the write, one complete
- * `References` read of each introduced declaration lists every reference in [scope] that resolves to it. Each listed
- * reference lies inside the added text. Thus each reference outside the added text resolves to a declaration that
+ * Before the write the added declaration does not exist, so no reference resolves to it. After the write, the complete
+ * read of [PreservedBindings.request] lists every reference in [scope] that resolves to it. Each listed reference lies
+ * inside the added text, or is an import directive. Thus each use outside the added text resolves to a declaration that
  * existed before the write.
  *
- * The proof does not cover a reference outside [scope]. It does not show that a reference keeps its target when a
- * compiler error replaces the resolution; the diagnostic obligation of the plan covers the edited file only.
+ * The proof exists only for an edit that gives existing code no new implicit receiver, and whose added name has no use
+ * that the read does not list. With that, an edit can move a use from one earlier declaration to another only through
+ * the added declaration.
+ *
+ * The proof does not cover a reference outside [scope].
  */
 class PreservedBindings
 private constructor(
@@ -143,10 +157,10 @@ private constructor(
          * Proof transition: `(SymbolDiscoveryFileIdentity, ExpectedAddDeclarationDelta, IntroducedDeclarations,
          * List<RelationReadResult>) -> Refinement<PreservedBindings, BindingComparisonFailure>`.
          *
-         * Establishes one complete read for each introduced declaration, bound to [file] and to the [expected]
-         * declaration, with no reference outside the added text. [BindingComparisonFailure] is the closed expected
-         * failure. No other producer of [PreservedBindings] exists. A write set of several files makes one comparison
-         * for each declaration that it adds.
+         * Establishes the complete read of [request] for the added declaration, bound to [file] and to the [expected]
+         * declaration, with no use outside the added text, no new implicit receiver and no unlisted use.
+         * [BindingComparisonFailure] is the closed expected failure. No other producer of [PreservedBindings] exists. A
+         * write set of several files makes one comparison for each declaration that it adds.
          */
         fun compare(
             file: SymbolDiscoveryFileIdentity,
@@ -157,17 +171,21 @@ private constructor(
             val scope = BindingComparisonScope.WORKSPACE_SOURCES
             if (!introduced.matches(file, expected, scope))
                 return Refinement.Rejected(BindingComparisonFailure.READ_MISMATCH)
-            val listed =
-                when (introduced.inheritedNames) {
-                    InheritedCompanionNames.NONE -> reads.size == introduced.all.size
-                    InheritedCompanionNames.UNLISTED -> false
+            val comparable =
+                when (introduced.receiver) {
+                    AddedImplicitReceiver.NONE ->
+                        when (introduced.aliasUses) {
+                            AddedAliasUses.LISTED -> true
+                            AddedAliasUses.CONSTRUCTION_UNLISTED -> false
+                        }
+                    AddedImplicitReceiver.COMPANION_OBJECT -> false
                 }
-            if (!listed) return Refinement.Rejected(BindingComparisonFailure.SCOPE_NOT_COVERED)
+            if (!comparable) return Refinement.Rejected(BindingComparisonFailure.EDIT_NOT_COMPARABLE)
+            if (reads.size != 1) return Refinement.Rejected(BindingComparisonFailure.SCOPE_NOT_COVERED)
             val added = CompilerGroundedSymbolEvidence.fromSelector(introduced.added)
             val counted =
-                introduced.all
-                    .zip(reads)
-                    .map { (declaration, read) -> referencesInside(scope, added, declaration, read) }
+                reads
+                    .map { read -> usesInside(scope, added, introduced.added, read) }
                     .fold<_, Refinement<Int, BindingComparisonFailure>>(Refinement.Refined(0)) { total, next ->
                         when (total) {
                             is Refinement.Rejected -> total
@@ -206,15 +224,10 @@ private fun IntroducedDeclarations.matches(
     ) {
         return false
     }
-    if (all.any { it.lease != added.lease || it.file != added.file }) return false
-    if (all.any { it.scope != scope.search || it.constraints != SymbolDiscoveryConstraints.None }) return false
-    return companionMembers.all { member ->
-        added.range.startInclusive <= member.range.startInclusive &&
-            member.range.endExclusive <= added.range.endExclusive
-    }
+    return added.scope == scope.search && added.constraints == SymbolDiscoveryConstraints.None
 }
 
-private fun referencesInside(
+private fun usesInside(
     scope: BindingComparisonScope,
     added: CompilerGroundedSymbolEvidence,
     declaration: SymbolSelector,
@@ -233,14 +246,33 @@ private fun referencesInside(
         return Refinement.Rejected(BindingComparisonFailure.READ_MISMATCH)
     }
     if (complete.batch.omissions.isNotEmpty()) return Refinement.Rejected(BindingComparisonFailure.SCOPE_NOT_COVERED)
-    val occurrences =
+    val imports =
+        complete.batch.referenceOccurrences.filter { it.context.isImportDirective() }.map { it.occurrence }.toSet()
+    val uses =
         (complete.batch.facts.map { it.occurrence } + complete.batch.referenceOccurrences.map { it.occurrence })
             .distinct()
-    if (occurrences.any { !added.holds(it) }) {
+            .filterNot(imports::contains)
+    if (uses.any { !added.holds(it) }) {
         return Refinement.Rejected(BindingComparisonFailure.EXISTING_REFERENCE_CAPTURED)
     }
-    return Refinement.Refined(occurrences.size)
+    return Refinement.Refined(uses.size)
 }
+
+/**
+ * An import directive names a declaration and uses none. An import by name names each overload, so it is a reference to
+ * an added overload although no call changes. Each use through the import is its own occurrence in the read.
+ */
+private fun RelationReferenceContext.isImportDirective(): Boolean =
+    when (this) {
+        RelationReferenceContext.IMPORT,
+        RelationReferenceContext.ALIASED_IMPORT -> true
+        RelationReferenceContext.TYPE,
+        RelationReferenceContext.CODE,
+        RelationReferenceContext.CALLABLE_REFERENCE,
+        RelationReferenceContext.LABEL,
+        RelationReferenceContext.COMPANION,
+        RelationReferenceContext.FILE_ANNOTATION -> false
+    }
 
 private fun RelationRequest.readsFromStart(scope: BindingComparisonScope): Boolean =
     meaning == RelationMeaning.References && position == RelationReadPosition.Start && boundary == scope.boundary

@@ -55,6 +55,18 @@ class ChangeRunExplanationTest {
     }
 
     @Test
+    fun `an edit that Kast cannot compare sends the caller to another edit tool`() {
+        val unsupported =
+            ChangeRunExplanation.Verification(
+                ChangeApplyUnverifiedReason.BINDING_COMPARISON_UNSUPPORTED,
+                ChangeSourceState.RESTORED,
+            )
+
+        assertEquals(ChangeNextAction.USE_ANOTHER_EDIT_TOOL, unsupported.nextAction)
+        assertTrue("companion object" in unsupported.message, unsupported.message)
+    }
+
+    @Test
     fun `a captured reference is a named cause that the caller corrects in the edit`() {
         val captured =
             ChangeRunExplanation.Verification(

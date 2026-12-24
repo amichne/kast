@@ -5,6 +5,7 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.RelationBatch
 import io.github.amichne.kast.relation.contract.RelationByteCount
 import io.github.amichne.kast.relation.contract.RelationCompilation
+import io.github.amichne.kast.relation.contract.RelationConfirmedReferenceTarget
 import io.github.amichne.kast.relation.contract.RelationEndpoint
 import io.github.amichne.kast.relation.contract.RelationFact
 import io.github.amichne.kast.relation.contract.RelationLimitation
@@ -13,6 +14,9 @@ import io.github.amichne.kast.relation.contract.RelationOccurrence
 import io.github.amichne.kast.relation.contract.RelationProvenance
 import io.github.amichne.kast.relation.contract.RelationReadRejection
 import io.github.amichne.kast.relation.contract.RelationReadResult
+import io.github.amichne.kast.relation.contract.RelationReferenceContext
+import io.github.amichne.kast.relation.contract.RelationReferenceOccurrence
+import io.github.amichne.kast.relation.contract.RelationReferenceOwnership
 import io.github.amichne.kast.relation.contract.RelationRequest
 import io.github.amichne.kast.relation.contract.RelationResultCount
 import io.github.amichne.kast.relation.contract.RelationSearchBoundary
@@ -46,7 +50,7 @@ class PreservedBindingsTest {
     private val budget = plan.verificationScope.relations.single().budget
     private val file = plan.target.file
     private val added = selector(function(file, ADDED_START, ADDED_END, "added"))
-    private val introduced = IntroducedDeclarations(added, emptyList())
+    private val introduced = IntroducedDeclarations(added, AddedImplicitReceiver.NONE, AddedAliasUses.LISTED)
 
     @Test
     fun `an added declaration that no reference resolves to preserves each binding in the stated scope`() {
@@ -149,7 +153,7 @@ class PreservedBindingsTest {
                 BindingComparisonFailure.READ_MISMATCH,
                 PreservedBindings.compare(
                         plan,
-                        IntroducedDeclarations(declaration, emptyList()),
+                        IntroducedDeclarations(declaration, AddedImplicitReceiver.NONE, AddedAliasUses.LISTED),
                         listOf(read(declaration)),
                     )
                     .rejected(),
@@ -158,48 +162,62 @@ class PreservedBindingsTest {
     }
 
     @Test
-    fun `each companion member has its own read and a captured member reference rejects the edit`() {
-        val member = selector(function(file, ADDED_START + 2, ADDED_END - 1, "create"))
-        val both = IntroducedDeclarations(added, listOf(member))
+    fun `an added companion object is a new implicit receiver and gets no proof`() {
         assertEquals(
-            2,
-            PreservedBindings.compare(plan, both, listOf(read(added), read(member))).refined().introduced.size,
-        )
-        assertEquals(
-            BindingComparisonFailure.SCOPE_NOT_COVERED,
-            PreservedBindings.compare(plan, both, listOf(read(added))).rejected(),
-        )
-        assertEquals(
-            BindingComparisonFailure.READ_MISMATCH,
-            PreservedBindings.compare(plan, both, listOf(read(member), read(added))).rejected(),
-        )
-        val existing = occurrence(file, plan.target.evidence.range.startInclusive + 4, ADDED_START - 2)
-        assertEquals(
-            BindingComparisonFailure.EXISTING_REFERENCE_CAPTURED,
-            PreservedBindings.compare(plan, both, listOf(read(added), read(member, existing))).rejected(),
-        )
-        val outside = selector(function(file, plan.target.evidence.range.startInclusive, ADDED_START - 2, "create"))
-        assertEquals(
-            BindingComparisonFailure.READ_MISMATCH,
+            BindingComparisonFailure.EDIT_NOT_COMPARABLE,
             PreservedBindings.compare(
                     plan,
-                    IntroducedDeclarations(added, listOf(outside)),
-                    listOf(read(added), read(outside)),
+                    IntroducedDeclarations(added, AddedImplicitReceiver.COMPANION_OBJECT, AddedAliasUses.LISTED),
+                    listOf(read(added)),
                 )
                 .rejected(),
         )
     }
 
     @Test
-    fun `an added companion object with a supertype brings names that no read lists`() {
+    fun `an added alias of a class has constructor calls that no read lists and gets no proof`() {
         assertEquals(
-            BindingComparisonFailure.SCOPE_NOT_COVERED,
+            BindingComparisonFailure.EDIT_NOT_COMPARABLE,
             PreservedBindings.compare(
                     plan,
-                    IntroducedDeclarations(added, emptyList(), InheritedCompanionNames.UNLISTED),
+                    IntroducedDeclarations(added, AddedImplicitReceiver.NONE, AddedAliasUses.CONSTRUCTION_UNLISTED),
                     listOf(read(added)),
                 )
                 .rejected(),
+        )
+    }
+
+    @Test
+    fun `an import directive that names the added declaration is no use of it`() {
+        val directive = occurrence(otherFile(), 20, 28)
+        val request = request(added)
+        val imported =
+            RelationReferenceOccurrence.confirmed(
+                    request,
+                    RelationConfirmedReferenceTarget.fromCompiler(
+                            request.subject,
+                            CompilerGroundedSymbolEvidence.fromSelector(added),
+                        )
+                        .refined(),
+                    directive,
+                    RelationReferenceContext.IMPORT,
+                    RelationReferenceOwnership.FileScoped(RelationReferenceContext.IMPORT),
+                    RelationProvenance.K2_AUTHORED_SOURCE,
+                )
+                .refined()
+        val batch =
+            RelationBatch.create(
+                    request = request,
+                    facts = emptyList(),
+                    encodedBytes = RelationByteCount.parse(imported.canonicalProjection().utf8Size()).refined(),
+                    examinedWorkUnits = RelationWorkCount.parse(1).refined(),
+                    resultCount = RelationResultCount.parse(1).refined(),
+                    referenceOccurrences = listOf(imported),
+                )
+                .refined()
+        assertEquals(
+            0,
+            PreservedBindings.compare(plan, introduced, listOf(complete(batch))).refined().referencesInsideAddedText,
         )
     }
 

@@ -48,6 +48,9 @@ enum class LiveVerificationFailure {
 
     /** A reference that existed before the edit resolves to a declaration that the edit introduced. */
     EXISTING_BINDING_CAPTURED,
+
+    /** The comparison cannot list each reference that this kind of added declaration can change. */
+    BINDING_COMPARISON_UNSUPPORTED,
 }
 
 /**
@@ -264,6 +267,8 @@ private fun preservedBindings(
                     BindingComparisonFailure.READ_MISMATCH -> LiveVerificationFailure.BINDING_SCOPE_NOT_COVERED
                     BindingComparisonFailure.EXISTING_REFERENCE_CAPTURED ->
                         LiveVerificationFailure.EXISTING_BINDING_CAPTURED
+                    BindingComparisonFailure.EDIT_NOT_COMPARABLE ->
+                        LiveVerificationFailure.BINDING_COMPARISON_UNSUPPORTED
                 }
             )
     }

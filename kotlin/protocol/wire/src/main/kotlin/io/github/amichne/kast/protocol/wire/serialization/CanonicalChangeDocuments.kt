@@ -137,6 +137,7 @@ internal enum class ChangeApplyUnverifiedReasonDocument {
     RECEIPT_PERSISTENCE_FAILED,
     BINDING_SCOPE_NOT_COVERED,
     EXISTING_BINDING_CAPTURED,
+    BINDING_COMPARISON_UNSUPPORTED,
 }
 
 @Serializable

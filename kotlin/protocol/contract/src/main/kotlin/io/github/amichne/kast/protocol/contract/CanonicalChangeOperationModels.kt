@@ -291,6 +291,7 @@ enum class ChangeApplyUnverifiedReason {
 
     /** A reference that existed before the edit resolves to the added declaration. */
     EXISTING_BINDING_CAPTURED,
+    BINDING_COMPARISON_UNSUPPORTED,
 }
 
 enum class ChangeApplyRecoveryReason {

@@ -54,6 +54,8 @@ internal fun ChangeApplyUnverifiedReason.toSerializableDocument(): ChangeApplyUn
             ChangeApplyUnverifiedReasonDocument.BINDING_SCOPE_NOT_COVERED
         ChangeApplyUnverifiedReason.EXISTING_BINDING_CAPTURED ->
             ChangeApplyUnverifiedReasonDocument.EXISTING_BINDING_CAPTURED
+        ChangeApplyUnverifiedReason.BINDING_COMPARISON_UNSUPPORTED ->
+            ChangeApplyUnverifiedReasonDocument.BINDING_COMPARISON_UNSUPPORTED
     }
 
 internal fun ChangeApplyUnverifiedReasonDocument.toContract(): ChangeApplyUnverifiedReason =
@@ -84,4 +86,6 @@ internal fun ChangeApplyUnverifiedReasonDocument.toContract(): ChangeApplyUnveri
             ChangeApplyUnverifiedReason.BINDING_SCOPE_NOT_COVERED
         ChangeApplyUnverifiedReasonDocument.EXISTING_BINDING_CAPTURED ->
             ChangeApplyUnverifiedReason.EXISTING_BINDING_CAPTURED
+        ChangeApplyUnverifiedReasonDocument.BINDING_COMPARISON_UNSUPPORTED ->
+            ChangeApplyUnverifiedReason.BINDING_COMPARISON_UNSUPPORTED
     }
