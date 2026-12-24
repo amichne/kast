@@ -1,0 +1,30 @@
+# Site-migration study tasks for .github/workflows/site-migration-kast.yml. The contract is in
+# config/ci/tasks/ci.toml. The command and its rules are in experiments/site-migration/README.md.
+#
+# The JDKs are the toolchains of experiments/site-migration/tasks.json, each at one exact version.
+
+["site-migration:tasks"]
+description = "List the tasks of the site-migration Kast check as JSON; --github-output exposes them as a job matrix"
+run = "python3 experiments/site-migration/kast_check.py tasks"
+
+["site-migration:install"]
+extends = "fixed"
+description = "[network] On a GitHub runner, install the newest published Kast preview and the study's JDKs, and export their locations"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+if [[ ${GITHUB_ACTIONS:-} != true ]]; then
+  echo "INSTALLATION_PROTECTED: this replaces the installed Kast; on your machine run kast upgrade --channel preview" >&2
+  exit 1
+fi
+./install.sh --channel preview --replace-existing
+echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+for version in 8.0.514+1 11.0.33.1+1 17.0.21.1+2 21.0.13.1+2.0.LTS 25.0.5.1+2.0.LTS; do
+  mise install "java@temurin-$version"
+  echo "JAVA_HOME_${version%%.*}=$(mise where "java@temurin-$version")" >> "$GITHUB_ENV"
+done
+'''
+
+["site-migration:check"]
+description = "[network] Check the installed Kast on the study's pinned repositories (--task ID for one); starts no agent"
+run = "python3 experiments/site-migration/kast_check.py run"

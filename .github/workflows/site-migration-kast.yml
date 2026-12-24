@@ -1,0 +1,82 @@
+name: Site-migration Kast check
+
+# Checks the newest published Kast preview on the pinned repositories of the site-migration study
+# (experiments/site-migration/README.md). No agent starts and no model is called. A job is red when
+# its result is worse than kast-check-expectations.json.
+#
+# This check is on a schedule and not in the main workflow, and no branch requires it: it reads the
+# network and the newest build, so one commit can give two results.
+# The tasks are in config/ci/tasks/site-migration.toml.
+on:
+  schedule:
+    - cron: "43 10 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-migration-kast-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  tasks:
+    name: List the tasks
+    if: github.repository == 'amichne/kast'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      tasks: ${{ steps.list.outputs.tasks }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+      - name: Install the task runner
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          install: false
+      - id: list
+        run: mise run site-migration:tasks --github-output "$GITHUB_OUTPUT"
+
+  check:
+    name: ${{ matrix.task }}
+    needs: tasks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        task: ${{ fromJSON(needs.tasks.outputs.tasks) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+      - name: Install the task runner
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          install: false
+      - name: Install the newest Kast preview and the JDKs
+        run: mise run site-migration:install
+      - name: Check Kast on the pinned repository
+        env:
+          TASK: ${{ matrix.task }}
+          # Outside the checkout: the study refuses a state directory whose path holds the product's name.
+          SITE_MIGRATION_STATE: ${{ runner.temp }}/site-migration
+          RESULT: ${{ runner.temp }}/${{ matrix.task }}.json
+        run: mise run site-migration:check --task "$TASK" --out "$RESULT" --summary "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site-migration-kast-${{ matrix.task }}
+          path: ${{ runner.temp }}/${{ matrix.task }}.json
+          if-no-files-found: warn
+          retention-days: 30

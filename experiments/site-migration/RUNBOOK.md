@@ -43,7 +43,20 @@ python3 pilot.py warm
 This builds each base commit and proves that the compiler gives the frozen site list on this machine. No agent starts.
 `ORACLE_DIFFERS` or `BASE_DOES_NOT_BUILD` names the task; its log is in `warm/` of the state directory. Do not continue with that task list.
 
-## 2. Harness check: 2 episodes
+## 2. Check your Kast
+
+```
+python3 kast_check.py run --require-answers
+```
+
+This proves that your installed Kast becomes ready and answers on each repository of the study. No agent starts.
+It asks nothing about the migrated declaration of a pilot task ([rule](README.md#keep-the-study-current-with-kast)). It uses the bases of step 1.
+`KAST_CANNOT_SERVE` names each task that has no answer, and the table gives the reason. Do not start an episode then:
+arm `kast` would have no site list. Report the task to the owner of the study, who decides on it. Do not change a frozen file for it.
+Kast 0.0.5869 stops here on `hexagon-map-get`: a [known problem](README.md#keep-the-study-current-with-kast) that waits for the owner's decision.
+Keep this Kast version until the last episode. `RUN_CHANGED` stops a set that continues with another version.
+
+## 3. Harness check: 2 episodes
 
 ```
 python3 pilot.py run --set development
@@ -62,7 +75,7 @@ Read `records/development/` and confirm each point before the pilot:
 If the cause of a failed point is in a frozen file, correct it, write a new freeze (last section), and do the harness check again.
 The number of missed sites is not a reason for a change: this check tests the tools, not the result.
 
-## 3. Pilot: 20 episodes
+## 4. Pilot: 20 episodes
 
 ```
 python3 pilot.py run --set pilot
@@ -70,7 +83,7 @@ python3 pilot.py run --set pilot
 
 `run` stops with `HARNESS_CHECK_MISSING` until the harness check has its grades. After the first pilot episode, no frozen file may change.
 
-## 4. Grade and report
+## 5. Grade and report
 
 ```
 python3 pilot.py grade --set pilot
