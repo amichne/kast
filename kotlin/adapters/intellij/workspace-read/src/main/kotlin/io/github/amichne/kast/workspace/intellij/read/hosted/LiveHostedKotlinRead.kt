@@ -26,15 +26,12 @@ import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtUserType
 
-internal const val HOSTED_MAX_FILE_CHARACTERS = 262_144
-
 /** Called only by the admitted-project cancellable read, with no transport or persistence I/O. */
 internal fun readHostedKotlin(
     project: Project,
     selection: HostedKotlinSelection,
     model: DetachedIdeWorkspaceModel,
     limits: ReadLimits = ReadLimits.Default,
-    checkpoint: HostedReadCheckpoint = HostedReadCheckpoint.Unobserved,
 ): HostedSemanticRead<HostedInheritorEvidence> {
     when (val saved = checkSavedDocuments(project)) {
         SavedDocuments.Clean -> Unit
@@ -93,7 +90,6 @@ internal fun readHostedKotlin(
                 is Refinement.Refined -> result.value
                 is Refinement.Rejected -> return@analyze rejected(result.failure)
             }
-        checkpoint.duringSemanticRead()
         ProgressManager.checkCanceled()
         when (val saved = checkSavedDocuments(project)) {
             SavedDocuments.Clean -> Unit

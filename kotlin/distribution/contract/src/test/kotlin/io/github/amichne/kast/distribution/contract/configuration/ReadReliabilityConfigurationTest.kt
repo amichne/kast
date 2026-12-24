@@ -35,7 +35,10 @@ class ReadReliabilityConfigurationTest {
         parameters.forEach { parameter ->
             assertEquals(1024, configured.readLimits[parameter].value)
             assertEquals(ReadLimitSource.SAVED_INSTALLATION, configured.readLimits[parameter].source)
-            assertEquals("1024", configured.childEnvironment(ConfigurationChild.COORDINATOR)[parameter.environmentKey])
+            assertEquals(
+                "1024",
+                configured.childIdentityInputs(ConfigurationChild.COORDINATOR)[parameter.environmentKey],
+            )
         }
     }
 }

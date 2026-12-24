@@ -15,16 +15,11 @@ import io.github.amichne.kast.diagnostic.contract.DiagnosticSourceCoverage
 import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
-import io.github.amichne.kast.workspace.contract.PublishedWorkspace
-import io.github.amichne.kast.workspace.contract.ReconciledWorkspace
+import io.github.amichne.kast.workspace.contract.ObservedLease
 import io.github.amichne.kast.workspace.contract.SemanticReadLease
-import io.github.amichne.kast.workspace.contract.WorkspaceCandidate
-import io.github.amichne.kast.workspace.contract.WorkspaceEvidenceKind
-import io.github.amichne.kast.workspace.contract.WorkspaceInspectionOperations
-import io.github.amichne.kast.workspace.contract.WorkspaceRuntimeState
-import io.github.amichne.kast.workspace.contract.WorkspaceStateIdentity
 import io.github.amichne.kast.workspace.contract.assumedImported
 import io.github.amichne.kast.workspace.contract.assumedUnimported
+import io.github.amichne.kast.workspace.contract.leaseValidation
 import java.nio.file.Path
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.EmptyCoroutineContext
@@ -36,12 +31,12 @@ import org.junit.jupiter.api.Test
 class DiagnosticServiceTest {
     @Test
     fun `complete compiler evidence remains complete under one current generation`() {
-        val workspace = published(19L)
-        val request = request(workspace.readLease)
+        val workspace = lease(19L)
+        val request = request(workspace)
         val compiler = RecordingCompiler(DiagnosticCompilation.complete(DiagnosticBatch.empty(request.scope)))
         val service =
             DiagnosticService(
-                WorkspaceInspectionOperations { WorkspaceRuntimeState.Ready(workspace) },
+                leaseValidation { ObservedLease.Current(workspace) },
                 compiler,
                 imported,
             )
@@ -58,11 +53,11 @@ class DiagnosticServiceTest {
 
     @Test
     fun `stale generation rejects before compiler work`() {
-        val workspace = published(19L)
+        val workspace = lease(19L)
         val compiler = RecordingCompiler()
         val service =
             DiagnosticService(
-                WorkspaceInspectionOperations { WorkspaceRuntimeState.Ready(workspace) },
+                leaseValidation { ObservedLease.Current(workspace) },
                 compiler,
                 imported,
             )
@@ -76,15 +71,12 @@ class DiagnosticServiceTest {
 
     @Test
     fun `workspace movement after compiler work discards diagnostic evidence`() {
-        val workspace = published(19L)
-        val request = request(workspace.readLease)
-        val states =
-            ArrayDeque<WorkspaceRuntimeState>(
-                listOf(WorkspaceRuntimeState.Ready(workspace), WorkspaceRuntimeState.Reconciling)
-            )
+        val workspace = lease(19L)
+        val request = request(workspace)
+        val states = ArrayDeque<ObservedLease>(listOf(ObservedLease.Current(workspace), ObservedLease.Unavailable))
         val service =
             DiagnosticService(
-                WorkspaceInspectionOperations { states.removeFirst() },
+                leaseValidation { states.removeFirst() },
                 RecordingCompiler(DiagnosticCompilation.complete(DiagnosticBatch.empty(request.scope))),
                 imported,
             )
@@ -97,10 +89,10 @@ class DiagnosticServiceTest {
 
     @Test
     fun `compiler rejection remains finite public rejection data`() {
-        val workspace = published(19L)
+        val workspace = lease(19L)
         val service =
             DiagnosticService(
-                WorkspaceInspectionOperations { WorkspaceRuntimeState.Ready(workspace) },
+                leaseValidation { ObservedLease.Current(workspace) },
                 RecordingCompiler(
                     DiagnosticCompilation.Rejected(DiagnosticCompilerRejection.WORKSPACE_INDEX_UNAVAILABLE)
                 ),
@@ -109,21 +101,21 @@ class DiagnosticServiceTest {
 
         assertEquals(
             DiagnosticCheckResult.Rejected(DiagnosticReadRejection.WORKSPACE_INDEX_UNAVAILABLE),
-            runSuspend { service.check(request(workspace.readLease)) },
+            runSuspend { service.check(request(workspace)) },
         )
     }
 
     @Test
     fun `an unimported root keeps the findings but never completes the check`() {
-        val workspace = published(19L)
-        val request = request(workspace.readLease)
+        val workspace = lease(19L)
+        val request = request(workspace)
         val batch = DiagnosticBatch.empty(request.scope)
         val roots = assumedUnimported("src/java")
         val limitation =
             DiagnosticLimitation(request.scope.files.single(), DiagnosticLimitationReason.ANALYSIS_UNAVAILABLE)
         fun checked(compilation: DiagnosticCompilation) = runSuspend {
             DiagnosticService(
-                    WorkspaceInspectionOperations { WorkspaceRuntimeState.Ready(workspace) },
+                    leaseValidation { ObservedLease.Current(workspace) },
                     RecordingCompiler(compilation),
                     { DiagnosticSourceCoverage.NotImported(roots) },
                 )
@@ -149,16 +141,6 @@ class DiagnosticServiceTest {
                     listOf(Path.of("${lease.workspaceRoot.value}/src/Subject.kt")),
                 )
                 .refined()
-        )
-
-    private fun published(generation: Long): PublishedWorkspace =
-        PublishedWorkspace.publish(
-            ReconciledWorkspace.admit(
-                    WorkspaceCandidate(root(), WorkspaceStateIdentity("source-state")),
-                    WorkspaceEvidenceKind.entries.toSet(),
-                )
-                .refined(),
-            readTestGeneration(generation).refined(),
         )
 
     private fun lease(generation: Long): SemanticReadLease =

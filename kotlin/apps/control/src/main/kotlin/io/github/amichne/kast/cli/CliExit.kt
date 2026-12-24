@@ -20,10 +20,6 @@ sealed interface CliExit {
     val code: Int
     val document: OutputDocument
 
-    data class Delegated(override val code: Int) : CliExit {
-        override val document: OutputDocument = CliDelegatedProcessOutput
-    }
-
     data class Complete(override val document: OutputDocument) : CliExit {
         override val code: Int = 0
     }

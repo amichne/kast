@@ -193,7 +193,7 @@ private constructor(
             generation: CoordinatorServiceGeneration,
             configuration: ResolvedKastConfiguration,
             stoppedMarker: Path,
-            sessions: DaemonSessions = UnavailableDaemonSessions,
+            sessions: DaemonSessions,
             preparations: WorkspacePreparations,
             hostedServices: () -> List<HostedServiceStatus> = { emptyList() },
             privateEndpoint: Boolean,

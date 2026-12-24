@@ -31,19 +31,6 @@ class ConfigurationReachTest {
     }
 
     @Test
-    fun `the passive runtime checks the layout's configuration file`() {
-        val layout = layout()
-        assertEquals(Refinement.Refined(Unit), runtimeConfiguration(layout.version.path))
-
-        save(layout, "KAST_NOT_A_SETTING=1\n")
-
-        assertEquals(
-            Refinement.Rejected(RuntimeObservationFailure.CONFIGURATION_REJECTED),
-            runtimeConfiguration(layout.version.path),
-        )
-    }
-
-    @Test
     fun `a saved sharing conflict reads and names the layout's configuration file`() {
         val layout = layout()
         val workspace = Files.createDirectory(temporary.toRealPath().resolve("workspace"))

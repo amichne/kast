@@ -150,9 +150,6 @@ internal fun SymbolDiscoveryTarget.discoveryKind(): SymbolNameDiscoveryKind =
         is SymbolDiscoveryTarget.Text -> error("Supplemental discovery targets do not use Choose-by-Name contributors")
     }
 
-internal fun SymbolNameDiscoveryKind.isAdmittedContributor(contributor: ChooseByNameContributor): Boolean =
-    isAdmittedContributorName(contributor.javaClass.name)
-
 internal fun SymbolNameDiscoveryKind.isAdmittedContributorName(className: String): Boolean =
     when (this) {
         SymbolNameDiscoveryKind.FILE -> true

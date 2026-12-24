@@ -47,7 +47,8 @@ class LinuxIdeLifecycleTest {
             client.open(root.toString(), "request", "test"),
         )
         assertEquals(0, launches)
-        assertEquals(IdeLifecycleResult.Blocked(IdeLifecycleFailure.LAUNCH_FAILED), client.startInstallation())
+        fixture.trustWorkspaces()
+        assertEquals(IdeLifecycleResult.Blocked(IdeLifecycleFailure.LAUNCH_FAILED), client.coldHost())
         assertEquals(1, launches)
     }
 
@@ -79,6 +80,6 @@ class LinuxIdeLifecycleTest {
             IdeLifecycleResult.Blocked(IdeLifecycleFailure.UNSUPPORTED_HOST_MODE),
             client.open(root.toString(), "request", "test"),
         )
-        assertEquals(IdeLifecycleResult.Blocked(IdeLifecycleFailure.UNSUPPORTED_HOST_MODE), client.startInstallation())
+        assertEquals(IdeLifecycleResult.Blocked(IdeLifecycleFailure.UNSUPPORTED_HOST_MODE), client.coldHost())
     }
 }

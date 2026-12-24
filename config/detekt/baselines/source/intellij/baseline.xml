@@ -27,7 +27,6 @@
     <ID>LongMethod:IntellijSourceEntityReadTest.kt:IntellijSourceEntityReadTest$private fun fixture: Fixture</ID>
     <ID>LongMethod:IntellijSourceReadPort.kt:IntellijSourceEntityPage.Companion$fun select: IntellijSourceEntityPage</ID>
     <ID>LongMethod:IntellijSourceReadPort.kt:IntellijSourceReadPort$override suspend fun read: SourceReadResult</ID>
-    <ID>LongMethod:IntellijSourceReadPortTest.kt:IntellijSourceReadPortTest$private fun fixture: Fixture</ID>
     <ID>LongMethod:IntellijSourceRegionReadTest.kt:IntellijSourceRegionReadTest$@Test fun `window is whole-line clipped to enclosing region and round trips`</ID>
     <ID>LongMethod:LiveIntellijSourceRead.kt:LiveIntellijSourceRegionAccess$private fun admitCandidateAnchor: LiveSourceAnchorResult</ID>
     <ID>LongMethod:LiveIntellijSourceRead.kt:LiveIntellijSourceRegionAccess$private fun liveDocument: LiveSourceDocumentAdmission</ID>

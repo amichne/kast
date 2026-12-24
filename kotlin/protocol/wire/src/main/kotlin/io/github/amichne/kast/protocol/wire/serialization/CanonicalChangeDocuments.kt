@@ -34,7 +34,6 @@ internal enum class ChangePlanQualificationDocument {
 
 @Serializable
 internal enum class ChangePlanRejectionDocument {
-    UNSUPPORTED_HOSTED_INTENT,
     WORKSPACE_NOT_READY,
     EXACT_SYMBOL_REQUIRED,
     EDITABLE_TARGET_REQUIRED,

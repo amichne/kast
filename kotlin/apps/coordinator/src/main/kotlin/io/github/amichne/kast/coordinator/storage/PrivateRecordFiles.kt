@@ -25,9 +25,6 @@ private constructor(
     private val owner: UserPrincipal,
     private val failure: (PrivateRecordFailure) -> Failure,
 ) {
-    /** True when the admitted store holds nothing but its lock: a store with no layout yet. */
-    fun onlyLock(): Boolean =
-        Files.newDirectoryStream(root).use { entries -> entries.all { it.fileName.toString() == ".lock" } }
 
     fun directory(path: Path) {
         if (!Files.exists(path, NOFOLLOW_LINKS)) {

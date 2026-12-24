@@ -1,7 +1,6 @@
 package io.github.amichne.kast.coordinator.schema
 
 import com.networknt.schema.Error
-import io.github.amichne.kast.kernel.NonEmptyFailures
 import kotlinx.serialization.Serializable
 
 /** Closed syntactic hints; neither validator messages nor instance values cross this boundary. */
@@ -113,20 +112,3 @@ internal data class JsonSchemaViolationObservation(
             )
     }
 }
-
-/** Deduplication bounds this evidence by the finite keyword × field product. */
-internal class JsonSchemaViolationEvidence
-private constructor(private val observations: Set<JsonSchemaViolationObservation>) {
-    fun toDocument(): JsonSchemaViolationEvidenceDocument =
-        JsonSchemaViolationEvidenceDocument(
-            observations.sortedWith(compareBy({ it.keyword.ordinal }, { it.field.ordinal }))
-        )
-
-    companion object {
-        fun from(failures: NonEmptyFailures<JsonConstraintViolation>): JsonSchemaViolationEvidence =
-            JsonSchemaViolationEvidence(failures.map { it.observation }.toSet())
-    }
-}
-
-@Serializable
-internal data class JsonSchemaViolationEvidenceDocument(val observations: List<JsonSchemaViolationObservation>)

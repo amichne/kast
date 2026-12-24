@@ -28,27 +28,8 @@ internal data class ServerSchemaProperty(
     val required: Boolean = true,
 )
 
-private val installedOperationOutputSchemas = ConcurrentHashMap<CanonicalOperation, JsonObject>()
 private val installedOperationSemanticSchemas = ConcurrentHashMap<CanonicalOperation, JsonObject>()
 private val installedToolSemanticSchemas = ConcurrentHashMap<PublicToolIdentity, JsonObject>()
-private val installedToolOutputSchemas = ConcurrentHashMap<PublicToolIdentity, JsonObject>()
-
-// Keys are closed protocol enums; schema construction consumes only immutable canonical contracts.
-internal fun installedServerOutputSchema(operation: CanonicalOperation): JsonObject =
-    installedOperationOutputSchemas.computeIfAbsent(operation) { buildInstalledServerOutputSchema(it) }
-
-private fun buildInstalledServerOutputSchema(operation: CanonicalOperation): JsonObject =
-    unionSchema(
-            objectSchema(
-                ServerSchemaProperty("status", constantSchema("completed", "Process outcome.")),
-                ServerSchemaProperty("document", operationProcessDocumentSchema(operation)),
-            ),
-            objectSchema(
-                ServerSchemaProperty("status", constantSchema("rejected", "Process outcome.")),
-                ServerSchemaProperty("diagnostic", operationProcessDiagnosticSchema(operation)),
-            ),
-        )
-        .withLocalOutputDefinitions()
 
 /** The operation owns its semantic document across hosted and RPC projections. */
 internal fun installedSemanticResultSchema(operation: CanonicalOperation): JsonObject =
@@ -62,25 +43,9 @@ internal fun installedPublicToolSemanticResultSchema(identity: PublicToolIdentit
         publicToolProcessDocumentSchema(it).withLocalOutputDefinitions()
     }
 
-internal fun installedPublicToolOutputSchema(identity: PublicToolIdentity): JsonObject =
-    installedToolOutputSchemas.computeIfAbsent(identity) { buildInstalledPublicToolOutputSchema(it) }
-
 /** Planning returns canonical requests whose recursive output definitions must remain locally resolvable. */
 internal fun queryPlanOutputSchema(): JsonObject =
     generatedOutputSchema(QueryCostPlanReply.serializer()).withLocalOutputDefinitions()
-
-private fun buildInstalledPublicToolOutputSchema(identity: PublicToolIdentity): JsonObject =
-    unionSchema(
-            objectSchema(
-                ServerSchemaProperty("status", constantSchema("completed", "Process outcome.")),
-                ServerSchemaProperty("document", publicToolProcessDocumentSchema(identity)),
-            ),
-            objectSchema(
-                ServerSchemaProperty("status", constantSchema("rejected", "Process outcome.")),
-                ServerSchemaProperty("diagnostic", operationProcessDiagnosticSchema(identity.operation)),
-            ),
-        )
-        .withLocalOutputDefinitions()
 
 private fun publicToolProcessDocumentSchema(identity: PublicToolIdentity): JsonObject =
     when (identity) {
@@ -305,10 +270,6 @@ private val reusableServerOutputSchemas: Map<String, JsonObject> by lazy {
             "sourceTextProjection" to sourceTextProjectionSchema(),
             "sourceQualification" to sourceReadQualificationSchema(),
             "diagnostic" to diagnosticSchema(),
-            "gradleJvmObservation" to gradleJvmSelectionObservationSchema(),
-            "gradleJvmReport" to gradleJvmSelectionReportSchema(),
-            "gradleJvmCandidate" to gradleJvmCandidateSchema(),
-            "gradleJvmOutcome" to gradleJvmSelectionOutcomeSchema(),
         )
         .apply {
             for ((name, serializer) in
@@ -327,14 +288,6 @@ private val reusableServerOutputSchemas: Map<String, JsonObject> by lazy {
             }
         }
 }
-
-private fun operationProcessDiagnosticSchema(operation: CanonicalOperation): JsonObject =
-    if (operation == CanonicalOperation.WORKSPACE_LIFECYCLE)
-        unionSchema(
-            processDiagnosticSchema(),
-            generatedOutputSchema(io.github.amichne.kast.protocol.contract.IdeLifecycleRejection.serializer()),
-        )
-    else processDiagnosticSchema()
 
 private fun operationProcessDocumentSchema(operation: CanonicalOperation): JsonObject =
     if (operation.supportsLiveEvidence()) {
@@ -1027,15 +980,6 @@ private fun diagnosticRangeSchema(): JsonObject =
         ServerSchemaProperty("end_exclusive", integerSchema(0, description = "Exclusive end offset.")),
     )
 
-internal fun typeOnlyFailureSchema(type: String): JsonObject =
-    objectSchema(ServerSchemaProperty("type", constantSchema(type, "Closed failure variant.")))
-
-internal fun typedFailureSchema(type: String, field: String): JsonObject =
-    objectSchema(
-        ServerSchemaProperty("type", constantSchema(type, "Closed failure variant.")),
-        ServerSchemaProperty(field, textSchema("Finite failure evidence.")),
-    )
-
 internal fun objectSchema(vararg properties: ServerSchemaProperty): JsonObject = objectSchema(properties.toList())
 
 internal fun objectSchema(properties: List<ServerSchemaProperty>): JsonObject =
@@ -1087,26 +1031,6 @@ internal fun nonEmptyArraySchema(item: JsonObject): JsonObject = buildJsonObject
     put("maxItems", MAXIMUM_PROTOCOL_COUNT)
 }
 
-internal fun uniqueArraySchema(item: JsonObject): JsonObject = buildJsonObject {
-    put("type", "array")
-    put("items", item)
-    put("uniqueItems", true)
-    put("maxItems", MAXIMUM_PROTOCOL_COUNT)
-}
-
-internal fun uniqueNonEmptyArraySchema(item: JsonObject): JsonObject = buildJsonObject {
-    put("type", "array")
-    put("items", item)
-    put("uniqueItems", true)
-    put("minItems", 1)
-    put("maxItems", MAXIMUM_PROTOCOL_COUNT)
-}
-
-internal fun finiteArraySchema(item: JsonObject): JsonObject = buildJsonObject {
-    put("type", "array")
-    put("items", item)
-}
-
 internal fun textSchema(description: String): JsonObject = buildJsonObject {
     put("type", "string")
     put("minLength", 1)
@@ -1128,36 +1052,12 @@ internal fun patternTextSchema(pattern: String, description: String): JsonObject
     put("description", description)
 }
 
-internal fun booleanSchema(description: String): JsonObject = buildJsonObject {
-    put("type", "boolean")
-    put("description", description)
-}
-
 internal fun workspaceFileSchema(): JsonObject = buildJsonObject {
     put("type", "string")
     put("minLength", 1)
     put("maxLength", MAXIMUM_WORKSPACE_FILE_LENGTH)
     put("description", "Workspace-relative file path.")
 }
-
-internal fun sha256Schema(description: String): JsonObject = buildJsonObject {
-    put("type", "string")
-    put("pattern", "^[0-9a-f]{64}$")
-    put("description", description)
-}
-
-internal fun uuidSchema(description: String): JsonObject =
-    patternTextSchema(
-        "^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-        description,
-    )
-
-internal fun countSchema(description: String): JsonObject =
-    integerSchema(
-        minimum = 1,
-        maximum = MAXIMUM_PROTOCOL_COUNT,
-        description = description,
-    )
 
 internal fun integerSchema(
     minimum: Int,

@@ -347,17 +347,6 @@ object HostDocuments {
 /** Every transport presents one admitted workspace's files relative to its canonical root. */
 private fun CanonicalRoot.presented(): PresentedWorkspaceRoot = PresentedWorkspaceRoot.fromCanonical(path.toString())
 
-/** The concrete operation decoder proves shape before its result can carry host evidence. */
-fun HostReadOperation.admitOutcome(
-    raw: String,
-    root: CanonicalRoot,
-    descriptor: HostDescriptor,
-): Refinement<Unit, HostFailure> =
-    when (val admitted = admitResponse(raw, root, descriptor)) {
-        is Refinement.Refined -> admitted
-        is Refinement.Rejected -> Refinement.Rejected(admitted.failure.failure)
-    }
-
 /** A well-formed wire outcome still must belong to this exact admitted live host. */
 fun admitLiveEvidence(
     basis: EvidenceBasis,

@@ -8,10 +8,10 @@ timestamp: "2026-12-12T10:59:03Z"
 source_revision: 2675dc7b4a4ea1725943d3c185590f4247ef7531
 code_sources:
   - path: kotlin/engine/workspace/contract/build.gradle.kts
-  - path: kotlin/engine/workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/CanonicalSemanticProjectRoot.kt
+  - path: kotlin/engine/workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/epoch/SemanticReadLease.kt
   - path: kotlin/engine/workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/epoch/SemanticReadAuthority.kt
   - path: kotlin/adapters/intellij/workspace-read/build.gradle.kts
-  - path: kotlin/adapters/intellij/workspace-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/DetachedModelCapture.kt
+  - path: kotlin/adapters/intellij/workspace-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/LiveDetachedModelCapture.kt
   - path: kotlin/adapters/intellij/workspace-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/IntellijLocalCompilerOwner.kt
   - path: kotlin/adapters/intellij/workspace-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/IntellijReadObservation.kt
   - path: kotlin/adapters/intellij/workspace-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/hosted/HostedQueryExecutor.kt
@@ -21,7 +21,7 @@ code_sources:
   - path: kotlin/adapters/intellij/workspace-read/src/test/kotlin/io/github/amichne/kast/workspace/intellij/read/hosted/HostedQueryExecutorTest.kt
   - path: kotlin/adapters/intellij/workspace-read/src/test/kotlin/io/github/amichne/kast/workspace/intellij/read/hosted/HostedReadTransactionTest.kt
 x-slopsentral-claims: |
-  claim published-read "`SemanticReadAuthority.requirePublished` accepts a published lease and rejects live authority with `LIVE_AUTHORITY`."
+  claim published-read "`SemanticReadAuthority` has two owners: a published `SemanticReadLease` and a `LiveSemanticReadAuthority`."
     in kotlin/engine/workspace/AGENTS.md#scope
     pins symbol kotlin/engine/workspace/contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/epoch/SemanticReadAuthority.kt::SemanticReadAuthority
 ---
@@ -32,7 +32,7 @@ x-slopsentral-claims: |
 
 Use this tree to decide which read authority a caller holds. Check lifetime and publication before handing results to [runtime](../../host/AGENTS.md).
 
-`SemanticReadAuthority.requirePublished` accepts a published lease and rejects live authority with `LIVE_AUTHORITY`.
+`SemanticReadAuthority` has two owners: a published `SemanticReadLease` and a `LiveSemanticReadAuthority`.
 
 ## Purpose
 
@@ -40,14 +40,14 @@ Defines workspace identity and read authority, then admits bounded semantic read
 
 ## Key Files
 
-- [CanonicalSemanticProjectRoot.kt](contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/CanonicalSemanticProjectRoot.kt) - canonical root identity.
+- [SemanticReadLease.kt](contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/epoch/SemanticReadLease.kt) - canonical root identity.
 - [SemanticReadAuthority.kt](contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/epoch/SemanticReadAuthority.kt) - published and live read authority.
 - [ImportedSourceRoots.kt](contract/src/main/kotlin/io/github/amichne/kast/workspace/contract/ImportedSourceRoots.kt) - the proof that the evidence sources of one read were imported.
 - [HostedQueryExecutor.kt](../../adapters/intellij/workspace-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/hosted/HostedQueryExecutor.kt) - admission, cancellation, deadlines, and final publication.
 - [HostedReadTransaction.kt](../../adapters/intellij/workspace-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/hosted/HostedReadTransaction.kt) - freshness admission and revalidation.
 - [HostedReadPublicationAdmission.kt](../../adapters/intellij/workspace-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/hosted/HostedReadPublicationAdmission.kt) - response capacity admission before provider work.
 - [HostedReadPublicationEffect.kt](../../adapters/intellij/workspace-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/hosted/HostedReadPublicationEffect.kt) - the admitted publication effect and rejection evidence.
-- [DetachedModelCapture.kt](../../adapters/intellij/workspace-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/DetachedModelCapture.kt) - capture of the existing imported project model.
+- [LiveDetachedModelCapture.kt](../../adapters/intellij/workspace-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/LiveDetachedModelCapture.kt) - capture of the existing imported project model.
 - [IntellijLocalCompilerOwner.kt](../../adapters/intellij/workspace-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/IntellijLocalCompilerOwner.kt) - shared K2 selection of named owners for local declarations.
 - [IntellijReadObservation.kt](../../adapters/intellij/workspace-read/src/main/kotlin/io/github/amichne/kast/workspace/intellij/read/IntellijReadObservation.kt) - bounded read stages and counters.
 

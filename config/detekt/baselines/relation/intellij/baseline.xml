@@ -26,7 +26,6 @@
     <ID>LongMethod:IntellijRelationCompilerAdapter.kt:IntellijRelationCompilerQuery$suspend fun read: RelationCompilation</ID>
     <ID>LongMethod:IntellijRelationScopeCompiler.kt:IntellijRelationScopeCompiler$fun compile: IntellijRelationScopeCompilation</ID>
     <ID>LoopWithTooManyJumpStatements:IntellijK2RelationSearch.kt:IntellijK2RelationSearch.SearchState$for</ID>
-    <ID>MatchingDeclarationName:InstalledIntellijRelationPort.kt:InstalledRelationScopeOperations</ID>
     <ID>NestedBlockDepth:IntellijK2RelationSearch.kt:IntellijK2RelationSearch.SearchState$fun callees: IntellijRelationTermination</ID>
     <ID>NestedBlockDepth:IntellijK2RelationSearch.kt:IntellijK2RelationSearch.SearchState$fun references: IntellijRelationTermination</ID>
     <ID>NestedBlockDepth:RelationReadTest.kt:RelationReadTest$private fun compileStableProviderPage: RelationCompilation</ID>

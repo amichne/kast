@@ -187,7 +187,6 @@ class InstallationLayoutTest {
             "$installation/share/kast/libexec/kast-service",
             InstallationLayout.Relative.SERVICE_EXECUTABLE.under(layout.version.path).toString(),
         )
-        assertEquals("share/kast/lifecycle-fence-v1", INSTALLATION_SHUTDOWN_CAPABILITY)
         assertEquals("share/kast/reset-fence-v1", INSTALLATION_RESET_CAPABILITY)
     }
 

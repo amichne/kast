@@ -10,7 +10,6 @@ import io.github.amichne.kast.kernel.LiveReadEvidence
 import io.github.amichne.kast.kernel.OperationOutcome
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
-import io.github.amichne.kast.protocol.contract.ChangeIntentDocument
 import io.github.amichne.kast.protocol.contract.ChangePlanQualification
 import io.github.amichne.kast.protocol.contract.ChangePlanRejection
 import io.github.amichne.kast.protocol.contract.ChangePlanRequest
@@ -29,14 +28,6 @@ class CanonicalLiveChangePlanProtocol(
     suspend fun execute(
         request: ChangePlanRequest
     ): OperationOutcome<ChangePlanResult, ChangePlanQualification, ChangePlanRejection> {
-        when (request.intent) {
-            is ChangeIntentDocument.AddDeclaration,
-            is ChangeIntentDocument.ReplaceBody -> Unit
-            is ChangeIntentDocument.AddFile,
-            is ChangeIntentDocument.RenameSymbol,
-            is ChangeIntentDocument.ReplaceDeclaration ->
-                return OperationOutcome.Rejected(ChangePlanRejection.UNSUPPORTED_HOSTED_INTENT)
-        }
         val plan =
             when (val result = admission.plan(request)) {
                 is Refinement.Refined -> result.value

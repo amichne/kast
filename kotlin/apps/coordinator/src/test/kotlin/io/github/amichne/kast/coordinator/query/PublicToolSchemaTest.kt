@@ -27,7 +27,6 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -246,22 +245,6 @@ class PublicToolSchemaTest {
                 .getValue("\$defs")
                 .jsonObject
                 .keys,
-        )
-    }
-
-    @Test
-    fun `schema and tool identity are retained through encoding`() {
-        val admitted =
-            (PublicToolContract.admit(PublicToolIdentity.QUERY_SYMBOLS, publicNameQuery()) as Refinement.Refined).value
-        assertThrows(kotlinx.serialization.SerializationException::class.java) {
-            Json.encodeToString(PublicToolRequestSerializer(PublicToolIdentity.CHECK_DIAGNOSTICS), admitted)
-        }
-        val raw =
-            PublicToolContract.schema(PublicToolIdentity.QUERY_SYMBOLS).admit(PublicToolContract.encode(admitted))
-                as io.github.amichne.kast.kernel.Validation.Validated
-        assertEquals(
-            Refinement.Rejected(PublicToolInputFailure.SchemaMismatch),
-            PublicToolContract.admit(PublicToolIdentity.CHECK_DIAGNOSTICS, raw.value),
         )
     }
 

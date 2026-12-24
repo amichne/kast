@@ -54,14 +54,14 @@ class QueryTextOutputSchemaTest {
         val document = Json.parseToJsonElement(projected.document.value).jsonObject
         val schema =
             SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12)
-                .getSchema(installedServerOutputSchema(CanonicalOperation.QUERY_RUN).toString())
-        assertTrue(schema.validate(completedSchemaEnvelope(document), InputFormat.JSON).isEmpty())
+                .getSchema(installedSemanticResultSchema(CanonicalOperation.QUERY_RUN).toString())
+        assertTrue(schema.validate(document.toString(), InputFormat.JSON).isEmpty())
         val matches = document.getValue("items").jsonArray.single().jsonObject.getValue("matches").jsonArray
         assertEquals("INDEXED_WORD", matches.single().jsonObject.getValue("type").jsonPrimitive.content)
-        val valid = completedSchemaEnvelope(document)
+        val valid = document.toString()
         val presented = projected.document.relativeTo(PresentedWorkspaceRoot.fromCanonical("/workspace"))
         val relative = valid.replace("/workspace/coordinator/Lifecycle.kt", "coordinator/Lifecycle.kt")
-        assertEquals(relative, completedSchemaEnvelope(Json.parseToJsonElement(presented.value).jsonObject))
+        assertEquals(relative, presented.value)
         assertTrue(schema.validate(relative, InputFormat.JSON).isEmpty())
         listOf(
                 valid.replace("INDEXED_WORD", "OCCURRENCE"),

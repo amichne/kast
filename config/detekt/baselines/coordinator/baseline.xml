@@ -2,7 +2,6 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>CognitiveComplexMethod:ConfigurationAppliedInspection.kt:InstalledConfigurationAppliedInspection$suspend fun read: AppliedConfigurationInspection</ID>
     <ID>CognitiveComplexMethod:CoordinatorInstallationState.kt:CoordinatorInstallationState$private fun identity: Refinement&lt;String, InstallationStateFailure></ID>
     <ID>CognitiveComplexMethod:CoordinatorSocketProbe.kt:JdkCoordinatorSocketPathObserver$override fun observe: CoordinatorSocketPathObservation</ID>
     <ID>CognitiveComplexMethod:CoordinatorSocketProbe.kt:JdkCoordinatorSocketPathObserver$private fun admitParent: CoordinatorSocketParentAdmission</ID>
@@ -23,13 +22,11 @@
     <ID>CognitiveComplexMethod:WorkspaceEnrollment.kt:WorkspaceEnrollmentStore$fun enroll: Refinement&lt;WorkspaceRegistrationAcknowledgement, EnrollmentFailure></ID>
     <ID>CognitiveComplexMethod:WorkspaceEnrollment.kt:WorkspaceEnrollmentStore$internal fun retainTo: WorkspaceRegistryRetention</ID>
     <ID>CognitiveComplexMethod:WorkspaceEnrollment.kt:WorkspaceEnrollmentStore$internal fun snapshot: WorkspaceRegistryRead</ID>
-    <ID>ComplexCondition:CoordinatorDomain.kt:ProviderVersion.Companion$raw.isNotBlank() &amp;&amp; raw.length &lt;= 128 &amp;&amp; raw.none { character -> character == '\n' || character == '\r' || character == '\u0000' }</ID>
     <ID>ComplexCondition:InstalledCoordinatorServer.kt:OwnedCoordinatorServiceReadiness$!original.isRegularFile || original.isSymbolicLink || original.fileKey() != fileKey || readServiceState(managed.path) != state</ID>
     <ID>ComplexCondition:PersistentCoordinatorService.kt:CoordinatorChildEnvironment.Companion$value.length > MAXIMUM_CHILD_ENVIRONMENT_VALUE_CHARACTERS || value.any { it == '\n' || it == '\r' || it == '\u0000' }</ID>
     <ID>ComplexCondition:PersistentCoordinatorService.kt:CoordinatorExecutableSearchPath.Companion$directories.any { directory -> val raw = directory.toString() !directory.isAbsolute || directory.normalize() != directory || raw.isBlank() || raw.any(Char::isISOControl) || File.pathSeparatorChar in raw }</ID>
     <ID>ComplexCondition:SavedConfigurationIngress.kt:InstalledSavedConfigurationIngress$selector.isBlank() || selector.length > 4096 || !path.isAbsolute || path.normalize() != path</ID>
     <ID>ComplexCondition:WorkspaceEnrollment.kt:WorkspaceEnrollmentStore$!destination.isAbsolute || destination.normalize() != destination || Files.isSymbolicLink(destination) || !Files.isDirectory(parent, LinkOption.NOFOLLOW_LINKS) || Files.isSymbolicLink(parent) || parent.toRealPath() != parent</ID>
-    <ID>CyclomaticComplexMethod:ConfigurationAppliedInspection.kt:InstalledConfigurationAppliedInspection$suspend fun read: AppliedConfigurationInspection</ID>
     <ID>CyclomaticComplexMethod:CoordinatorInstallationState.kt:CoordinatorInstallationState$private fun identity: Refinement&lt;String, InstallationStateFailure></ID>
     <ID>CyclomaticComplexMethod:CoordinatorInstallationState.kt:CoordinatorInstallationState$private fun readEpoch: Refinement&lt;ThreadBindingOwner.Installation, InstallationStateFailure></ID>
     <ID>CyclomaticComplexMethod:CoordinatorSocketProbe.kt:JdkCoordinatorSocketPathObserver$override fun observe: CoordinatorSocketPathObservation</ID>
@@ -50,7 +47,6 @@
     <ID>CyclomaticComplexMethod:WorkspaceEnrollment.kt:WorkspaceEnrollmentStore$private fun retain: WorkspaceRegistryRetention</ID>
     <ID>LargeClass:MacOsPersistentCoordinatorServiceHost.kt:MacOsPersistentCoordinatorServiceHost : PersistentCoordinatorServiceHost</ID>
     <ID>LargeClass:PersistentCoordinatorServiceTest.kt:PersistentCoordinatorServiceTest</ID>
-    <ID>LongMethod:ConfigurationAppliedInspection.kt:InstalledConfigurationAppliedInspection$suspend fun read: AppliedConfigurationInspection</ID>
     <ID>LongMethod:CoordinatorStatusCapacityTest.kt:CoordinatorStatusCapacityTest$@Test fun `passive transport admits the maximum valid worker status document`</ID>
     <ID>LongMethod:InstalledCoordinator.kt:InstalledCoordinator.Companion$suspend fun start: InstalledCoordinatorStart</ID>
     <ID>LongMethod:InstalledCoordinator.kt:InstalledCoordinatorConfiguration$fun admit: Refinement&lt;InstalledCoordinatorOptions, InstalledCoordinatorServerConfigurationFailure></ID>
@@ -73,9 +69,6 @@
     <ID>LongMethod:WorkspaceEnrollment.kt:WorkspaceEnrollmentStore$internal fun retainTo: WorkspaceRegistryRetention</ID>
     <ID>LongMethod:WorkspaceEnrollment.kt:WorkspaceEnrollmentStore$private fun retain: WorkspaceRegistryRetention</ID>
     <ID>LoopWithTooManyJumpStatements:KtorCoordinatorServer.kt:KtorCoordinatorServer.Companion$for</ID>
-    <ID>MagicNumber:CoordinatorDomain.kt:512</ID>
-    <ID>MagicNumber:CoordinatorDomain.kt:ProviderVersion.Companion$128</ID>
-    <ID>MagicNumber:CoordinatorDomain.kt:ToolDescription.Companion$4_096</ID>
     <ID>MagicNumber:CoordinatorInstallationLayout.kt:CoordinatorInstallationLayout.Companion$16</ID>
     <ID>MagicNumber:PersistentCoordinatorService.kt:CoordinatorLaunchdServiceLabel.Companion$32</ID>
     <ID>MagicNumber:PublicQueryPackageName.kt:PublicQueryPackageName.Companion$1_048_576</ID>

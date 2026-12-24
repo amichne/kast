@@ -21,14 +21,14 @@ class RetainedSymbolGraphSchemaTest {
             .map { it.jsonObject.getValue("document").jsonObject }
     private val schema =
         SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12)
-            .getSchema(installedServerOutputSchema(CanonicalOperation.QUERY_RUN).toString())
+            .getSchema(installedSemanticResultSchema(CanonicalOperation.QUERY_RUN).toString())
 
     @Test
     fun `all minimal symbol pages admit exact identities and actual current selection`() {
         assertEquals(27, pages.size)
         assertEquals(53, pages.sumOf { it.getValue("items").jsonArray.size })
         for (page in pages) {
-            val errors = schema.validate(completedSchemaEnvelope(page), InputFormat.JSON)
+            val errors = schema.validate(page.toString(), InputFormat.JSON)
             assertTrue(errors.isEmpty(), errors.toString())
             val graph = page.getValue("relation_graph").jsonObject
             val output =
@@ -50,7 +50,7 @@ class RetainedSymbolGraphSchemaTest {
 
     @Test
     fun `unknown connections missing proof and unknown selection reject`() {
-        val valid = completedSchemaEnvelope(pages.first())
+        val valid = pages.first().toString()
         val malformed =
             listOf(
                 valid.replace("\"type\":\"REFERENCE_BACKED\"", "\"type\":\"name-backed\""),

@@ -103,10 +103,3 @@ data class WorkspaceRefreshResponse(
     val host: String,
     val result: WorkspaceRefreshResult,
 )
-
-@Serializable
-data class WorkspaceRefreshTransportRequest(
-    val root: String,
-    val document: String,
-    val type: String = "WORKSPACE_REFRESH",
-)

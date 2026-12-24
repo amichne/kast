@@ -66,19 +66,14 @@ class CanonicalChangeGeneratedSerializationTest {
     }
 
     @Test
-    fun `generated plan request preserves the exact four intent shapes`() {
+    fun `generated plan request preserves the exact intent shapes`() {
         val cases =
             listOf(
-                ChangeIntentDocument.AddFile(text("src/New.kt"), text("class New")) to
-                    """{"intent":{"kind":"ADD_FILE","relative_path":"src/New.kt","content":"class New"}}""",
                 ChangeIntentDocument.AddDeclaration(text("exact:Target"), text("fun added() = Unit")) to
                     """{"intent":{"kind":"ADD_DECLARATION","exact_target":"exact:Target",""" +
                         """"declaration":"fun added() = Unit"}}""",
-                ChangeIntentDocument.ReplaceDeclaration(text("exact:Target"), text("class Target")) to
-                    """{"intent":{"kind":"REPLACE_DECLARATION","exact_target":"exact:Target",""" +
-                        """"replacement":"class Target"}}""",
-                ChangeIntentDocument.RenameSymbol(text("exact:Target"), text("Renamed")) to
-                    """{"intent":{"kind":"RENAME_SYMBOL","exact_target":"exact:Target","new_name":"Renamed"}}""",
+                ChangeIntentDocument.ReplaceBody(text("exact:Target"), text("{ return Unit }")) to
+                    """{"intent":{"kind":"REPLACE_BODY","exact_target":"exact:Target","body":"{ return Unit }"}}""",
             )
 
         cases.forEach { (intent, expected) ->
@@ -167,14 +162,16 @@ class CanonicalChangeGeneratedSerializationTest {
         val binding = CanonicalOperationWireBindings.changePlan
         val encoded =
             binding
-                .encodeRequest(ChangePlanRequest(ChangeIntentDocument.AddFile(text("src/New.kt"), text("class New"))))
+                .encodeRequest(
+                    ChangePlanRequest(ChangeIntentDocument.AddDeclaration(text("exact:T"), text("class New")))
+                )
                 .encodedDocument()
         val malformed =
             listOf(
-                encoded.replace("\"content\":\"class New\"", "\"content\":\"class New\",\"extra\":true"),
-                encoded.replace(",\"content\":\"class New\"", ""),
-                encoded.replace("ADD_FILE", "unknown-intent"),
-                encoded.replace("src/New.kt", ""),
+                encoded.replace("\"declaration\":\"class New\"", "\"declaration\":\"class New\",\"extra\":true"),
+                encoded.replace(",\"declaration\":\"class New\"", ""),
+                encoded.replace("ADD_DECLARATION", "unknown-intent"),
+                encoded.replace("exact:T", ""),
             )
 
         malformed.forEach { document ->

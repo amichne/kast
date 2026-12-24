@@ -2,18 +2,15 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>CognitiveComplexMethod:ConfigurationInspection.kt:ConfigurationCliInspection$fun inspect: ConfigurationInspectionHandling</ID>
     <ID>CognitiveComplexMethod:HostSocketClient.kt:HostDocuments$fun response: HostExchange</ID>
     <ID>CognitiveComplexMethod:HostSocketClient.kt:HostSocketClient$override fun query: HostExchange</ID>
     <ID>CognitiveComplexMethod:HostSocketTest.kt:HostSocketTest$@Test fun `native framed client accepts the exact host and rejects oversized and invalid UTF8 responses`</ID>
     <ID>CognitiveComplexMethod:InstalledServerProjectionDocuments.kt:private fun JsonObject.withLocalOutputDefinitions: JsonObject</ID>
     <ID>ComplexCondition:HostQuery.kt:HostClassName.Companion$raw.toByteArray(Charsets.UTF_8).size in 1..512 &amp;&amp; (raw.first().isLetter() || raw.first() == '_') &amp;&amp; raw.all { it.isLetterOrDigit() || it == '_' }</ID>
     <ID>ComplexCondition:HostSocketClient.kt:HostDocuments$operation == HostOperation.Status &amp;&amp; node.path("type").asString() == "KAST_IDE_HOST" &amp;&amp; node.path("root").asString() == root.path.toString() &amp;&amp; node.path("hostPid").asLong() == descriptor.hostPid &amp;&amp; node.path("host").asString() == descriptor.host.toString()</ID>
-    <ID>CyclomaticComplexMethod:ConfigurationInspection.kt:ConfigurationCliInspection$fun inspect: ConfigurationInspectionHandling</ID>
     <ID>CyclomaticComplexMethod:HostSocketClient.kt:HostDocuments$fun response: HostExchange</ID>
     <ID>CyclomaticComplexMethod:HostSocketClient.kt:HostSocketClient$override fun query: HostExchange</ID>
     <ID>CyclomaticComplexMethod:HostSocketTest.kt:HostSocketTest$@Test fun `native framed client accepts the exact host and rejects oversized and invalid UTF8 responses`</ID>
-    <ID>InvalidPackageDeclaration:ConfigurationInspection.kt:package io.github.amichne.kast.cli</ID>
     <ID>InvalidPackageDeclaration:InstalledConfigurationSchema.kt:package io.github.amichne.kast.cli</ID>
     <ID>InvalidPackageDeclaration:InstalledServerProjectionDocuments.kt:package io.github.amichne.kast.cli</ID>
     <ID>InvalidPackageDeclaration:KastCliMain.kt:package io.github.amichne.kast.cli</ID>
@@ -23,7 +20,6 @@
     <ID>LargeClass:InstalledServerProjectionTest.kt:InstalledServerProjectionTest</ID>
     <ID>LargeClass:LiveReadOutputSchemaTest.kt:LiveReadOutputSchemaTest</ID>
     <ID>LongMethod:CliBoundaryContractTest.kt:CliBoundaryContractTest$@Test fun `every public command projection parses to its canonical operation`</ID>
-    <ID>LongMethod:ConfigurationInspection.kt:ConfigurationCliInspection$fun inspect: ConfigurationInspectionHandling</ID>
     <ID>LongMethod:CoordinatorOperationalCatalogueTest.kt:CoordinatorOperationalCatalogueTest$@Test fun `inspection exposes coordinator admission queues persistence and qualification bounds`</ID>
     <ID>LongMethod:HostSemanticReadTest.kt:HostSemanticReadTest$@Test fun `each successful read binding requires the original live host and rejects published evidence`</ID>
     <ID>LongMethod:HostSocketClient.kt:HostDocuments$fun response: HostExchange</ID>

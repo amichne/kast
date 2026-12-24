@@ -1,7 +1,7 @@
 package io.github.amichne.kast.coordinator
 
+import io.github.amichne.kast.coordinator.runtime.CoordinatorSessions
 import io.github.amichne.kast.coordinator.runtime.DaemonManagement
-import io.github.amichne.kast.coordinator.runtime.UnavailableDaemonSessions
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -67,7 +67,7 @@ class DaemonManagementWireTest {
                     true
                 },
                 status = { status },
-                sessions = UnavailableDaemonSessions,
+                sessions = CoordinatorSessions(),
             )
         val missing = Json.encodeToString(UnversionedRequest("status"))
         val unknown = Json.encodeToString(UnknownOperationRequest("unsupported", 1))

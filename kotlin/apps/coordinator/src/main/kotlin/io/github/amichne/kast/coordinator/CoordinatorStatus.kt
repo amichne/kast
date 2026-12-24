@@ -9,13 +9,6 @@ import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
 
-internal sealed interface CoordinatorStatusRead {
-    class Observed(val snapshot: CoordinatorStatusSnapshot, val service: CoordinatorServiceStateDocument.Ready) :
-        CoordinatorStatusRead
-
-    data class Rejected(val failure: WorkerControlFailure) : CoordinatorStatusRead
-}
-
 @Serializable
 internal enum class CoordinatorServiceState {
     READY
@@ -125,7 +118,6 @@ internal class CoordinatorStatusSnapshot private constructor(internal val observ
  * their independent small command bound. No environment override widens either bound.
  */
 object CoordinatorStatusProtocol {
-    const val maximumWorkers: Int = 0
     const val maximumCommandBytes: Int = 16_384
     const val maximumMessageBytes: Int = 16_384
 

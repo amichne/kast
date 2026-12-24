@@ -20,14 +20,14 @@ class RetainedRelationGraphSchemaTest {
             .map { it.jsonObject.getValue("document").jsonObject }
     private val schema =
         SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12)
-            .getSchema(installedServerOutputSchema(CanonicalOperation.QUERY_RUN).toString())
+            .getSchema(installedSemanticResultSchema(CanonicalOperation.QUERY_RUN).toString())
 
     @Test
     fun `all captured compact pages admit every expected retained occurrence`() {
         assertEquals(EXPECTED_PAGES, pages.size)
         assertEquals(EXPECTED_OCCURRENCES, pages.sumOf { it.getValue("items").jsonArray.size })
         for (page in pages) {
-            val errors = schema.validate(completedSchemaEnvelope(page), InputFormat.JSON)
+            val errors = schema.validate(page.toString(), InputFormat.JSON)
             assertTrue(errors.isEmpty(), errors.toString())
             val detail = page.getValue("relation_graph").jsonObject.getValue("detail").jsonObject
             assertEquals("true", detail.getValue("verbose").jsonPrimitive.content)
@@ -41,7 +41,7 @@ class RetainedRelationGraphSchemaTest {
     @Test
     fun `unknown graph variants invalid identities and missing required detail reject`() {
         val page = pages.first()
-        val valid = completedSchemaEnvelope(page)
+        val valid = page.toString()
         val row = page.getValue("items").jsonArray.first().jsonObject.getValue("row_id").jsonPrimitive.content
         val malformed =
             listOf(

@@ -1219,16 +1219,6 @@ private fun KaSymbol.sourceEntityTarget(document: LiveSourceDocument): SourceEnt
     return SourceEntityTarget.Candidate(candidate)
 }
 
-private fun KtNamedDeclaration.localSourceTarget(document: LiveSourceDocument): SourceEntityTarget {
-    if (containingFile?.virtualFile?.url != document.psiFile.virtualFile?.url) {
-        return SourceEntityTarget.Unresolved(CompilerUnresolvedReason.UNSUPPORTED_TARGET)
-    }
-    val range =
-        document.snapshot.sourceRange(textRange)
-            ?: return SourceEntityTarget.Unresolved(CompilerUnresolvedReason.UNSUPPORTED_TARGET)
-    return SourceEntityTarget.Local(SourceSelector.issueRoot(range, SourceRegionKind.DECLARATION))
-}
-
 private fun regionRejected(reason: IntellijSourceReadRejection): IntellijSourceRegionAccessResult.Rejected =
     IntellijSourceRegionAccessResult.Rejected(reason)
 

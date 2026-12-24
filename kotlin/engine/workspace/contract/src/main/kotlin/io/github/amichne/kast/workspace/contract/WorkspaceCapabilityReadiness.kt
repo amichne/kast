@@ -3,11 +3,6 @@ package io.github.amichne.kast.workspace.contract
 /** Requested canonical project selection and owning native endpoint incarnation, never registration metadata. */
 data class WorkspaceModelIdentity(val root: CanonicalWorkspaceRoot, val incarnation: IdeReadHostLifetime)
 
-/** Preparation checks the existing imported model; semantic execution still needs its own complete admission. */
-enum class WorkspaceCapability {
-    MODEL_PREPARATION
-}
-
 enum class WorkspaceReadinessReason {
     PROJECT_DISPOSED,
     RETIRED_INCARNATION,
@@ -74,8 +69,6 @@ sealed interface WorkspaceReadinessDetail {
  */
 sealed interface WorkspaceCapabilityReadiness {
     val identity: WorkspaceModelIdentity
-    val capability: WorkspaceCapability
-        get() = WorkspaceCapability.MODEL_PREPARATION
 
     class Ready
     internal constructor(

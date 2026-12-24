@@ -14,13 +14,6 @@ import kotlinx.serialization.json.JsonClassDiscriminator
 @JsonClassDiscriminator("kind")
 sealed interface ChangeIntentDocument {
     @Serializable
-    @SerialName("ADD_FILE")
-    data class AddFile(
-        @SerialName("relative_path") val relativePath: ProtocolText,
-        val content: ProtocolText,
-    ) : ChangeIntentDocument
-
-    @Serializable
     @SerialName("ADD_DECLARATION")
     data class AddDeclaration(
         @SerialName("exact_target") val exactTarget: ProtocolText,
@@ -32,20 +25,6 @@ sealed interface ChangeIntentDocument {
     data class ReplaceBody(
         @SerialName("exact_target") val exactTarget: ProtocolText,
         val body: ProtocolText,
-    ) : ChangeIntentDocument
-
-    @Serializable
-    @SerialName("REPLACE_DECLARATION")
-    data class ReplaceDeclaration(
-        @SerialName("exact_target") val exactTarget: ProtocolText,
-        val replacement: ProtocolText,
-    ) : ChangeIntentDocument
-
-    @Serializable
-    @SerialName("RENAME_SYMBOL")
-    data class RenameSymbol(
-        @SerialName("exact_target") val exactTarget: ProtocolText,
-        @SerialName("new_name") val newName: ProtocolText,
     ) : ChangeIntentDocument
 }
 
@@ -182,7 +161,6 @@ enum class ChangePlanQualification : OperationQualification {
 }
 
 enum class ChangePlanRejection : OperationRejection {
-    UNSUPPORTED_HOSTED_INTENT,
     WORKSPACE_NOT_READY,
     EXACT_SYMBOL_REQUIRED,
     EDITABLE_TARGET_REQUIRED,

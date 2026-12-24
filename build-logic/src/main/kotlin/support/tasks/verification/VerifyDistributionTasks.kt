@@ -240,32 +240,3 @@ internal fun nativeQueryHeaderMatches(header: ByteArray, platform: String): Bool
             listOf(127, 69, 76, 70, 2, 1) && header[18].toInt() == 62 && header[19].toInt() == 0
         else -> false
     }
-
-@CacheableTask
-abstract class VerifySemanticRuntimeDistributionTask : DefaultTask() {
-    @get:InputDirectory
-    @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val runtimeDirectory: DirectoryProperty
-
-    @TaskAction
-    fun verify() {
-        val root = runtimeDirectory.get().asFile.toPath()
-        check(Files.isExecutable(root.resolve("kast-indexer")))
-        check(Files.isDirectory(root.resolve("private-plugins/kast-indexer/lib")))
-        check(Files.isDirectory(root.resolve("runtime-libs")))
-        check(Files.notExists(root.resolve("idea-home"))) {
-            "semantic runtime must not package an IDEA home"
-        }
-        val forbidden = Files.walk(root).use { paths ->
-            paths.map { path -> root.relativize(path).toString() }
-                .filter { entry ->
-                    entry.contains("product-info.json") ||
-                        entry.contains("plugins/Kotlin") ||
-                        entry.contains("plugins/gradle")
-                }
-                .findFirst()
-                .orElse(null)
-        }
-        check(forbidden == null) { "semantic runtime packages installed-IDE content: $forbidden" }
-    }
-}

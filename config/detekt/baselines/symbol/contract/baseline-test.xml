@@ -3,8 +3,6 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>LargeClass:SymbolSelectorContractTest.kt:SymbolSelectorContractTest</ID>
-    <ID>LongMethod:NativeRelationContractTest.kt:NativeRelationContractTest$@Test fun `batch rejects wrong subject family order and byte claims`</ID>
-    <ID>LongMethod:NativeRelationContractTest.kt:NativeRelationContractTest$private fun selector: ExactDeclarationSelector</ID>
     <ID>LongMethod:SymbolDiscoveryContractTest.kt:SymbolDiscoveryContractTest$@Test fun `batch construction rejects overflow reordered candidates and false byte evidence`</ID>
     <ID>LongMethod:SymbolDiscoveryContractTest.kt:SymbolDiscoveryContractTest$@Test fun `candidate transition distinguishes workspace files external files and declarations`</ID>
     <ID>LongMethod:SymbolSelectorContractTest.kt:SymbolSelectorContractTest$@Test fun `compiler evidence cannot escape the selected file name or offset`</ID>
@@ -19,11 +17,6 @@
     <ID>NamedArguments:CandidateSelectorContractTest.kt:CandidateSelectorContractTest$restoreRange(lease, file, 7, 7)</ID>
     <ID>NamedArguments:CandidateSelectorContractTest.kt:CandidateSelectorContractTest$restoreRange(lease, file, 8, 7)</ID>
     <ID>NamedArguments:ExactDeclarationSelectorContractTest.kt:ExactDeclarationSelectorContractTest$request(kind, candidates.size, scope, constraints)</ID>
-    <ID>NamedArguments:NativeRelationContractTest.kt:NativeRelationContractTest$create( request, listOf(wrongFamily), wrongFamily.projectedUtf8Size(), NativeRelationWorkCount.parse(1L).refined(), timings(), )</ID>
-    <ID>NamedArguments:NativeRelationContractTest.kt:NativeRelationContractTest$create( request, listOf(wrongSubject), wrongSubject.projectedUtf8Size(), NativeRelationWorkCount.parse(1L).refined(), timings(), )</ID>
-    <ID>NamedArguments:NativeRelationContractTest.kt:NativeRelationContractTest$create( request, ordered, NativeRelationByteCount.parse(0L).refined(), NativeRelationWorkCount.parse(2L).refined(), timings(), )</ID>
-    <ID>NamedArguments:NativeRelationContractTest.kt:NativeRelationContractTest$create( request, ordered.reversed(), bytes, NativeRelationWorkCount.parse(2L).refined(), timings(), )</ID>
-    <ID>NamedArguments:NativeRelationContractTest.kt:NativeRelationContractTest$evidence("sample.Service.service", 7, 17, "/workspace/src/Service.kt", "service")</ID>
     <ID>NamedArguments:SymbolDiscoveryContractTest.kt:SymbolDiscoveryContractTest$candidate( SymbolDiscoveryKind.SYMBOL, "Alpha", Path.of("/workspace/src/Alpha.kt"), "file:///workspace/src/Alpha.kt", 1, )</ID>
     <ID>NamedArguments:SymbolDiscoveryContractTest.kt:SymbolDiscoveryContractTest$candidate( SymbolDiscoveryKind.SYMBOL, "Beta", Path.of("/workspace/src/Beta.kt"), "file:///workspace/src/Beta.kt", 2, )</ID>
     <ID>NamedArguments:SymbolDiscoveryContractTest.kt:SymbolDiscoveryContractTest$create( request(resultLimit = 2), listOf(second, first), SymbolDiscoveryByteCount.parse(first.projectedUtf8Size().value + second.projectedUtf8Size().value) .refined(), work, timings, )</ID>

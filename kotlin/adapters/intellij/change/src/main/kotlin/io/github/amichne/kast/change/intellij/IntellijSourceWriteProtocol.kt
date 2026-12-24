@@ -4,7 +4,7 @@ import io.github.amichne.kast.change.apply.MutationDurabilityBarrier
 import io.github.amichne.kast.change.apply.MutationDurabilityResult
 import io.github.amichne.kast.change.apply.SourceWriteFailure
 
-/** Exact raw values already extracted from one [io.github.amichne.kast.change.apply.MutationAuthority]. */
+/** Exact raw values already extracted from one admitted source mutation. */
 internal data class IntellijMutationInput(
     val sourcePath: String,
     val preimageText: String,

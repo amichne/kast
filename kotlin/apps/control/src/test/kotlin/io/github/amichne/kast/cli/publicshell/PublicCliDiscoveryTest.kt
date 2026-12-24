@@ -8,10 +8,8 @@ import io.github.amichne.kast.cli.boundaryExit
 import io.github.amichne.kast.cli.direct.managedPreparationRejected
 import io.github.amichne.kast.cli.direct.managedWorkspaceRejected
 import io.github.amichne.kast.cli.effects.DeclaredEffectSetSchemas
-import io.github.amichne.kast.cli.rpc.QueryCostPlanReply
 import io.github.amichne.kast.cli.rpc.QueryDeliveryFixtures
 import io.github.amichne.kast.cli.rpc.ToolRpcReply
-import io.github.amichne.kast.cli.rpc.planToolQuery
 import io.github.amichne.kast.cli.rpc.presentToolRpcExit
 import io.github.amichne.kast.coordinator.DaemonOperationFailure
 import io.github.amichne.kast.coordinator.ide.HostFailure
@@ -275,8 +273,9 @@ class PublicCliDiscoveryTest {
         val validator =
             SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12).getSchema(schema.toString())
         for ((name, example) in PublicToolContract.examples(PublicToolIdentity.QUERY_SYMBOLS).examples) {
-            val plan = planToolQuery(example.value.toString().toByteArray())
-            val violations = validator.validate(Json.encodeToString<QueryCostPlanReply>(plan), InputFormat.JSON)
+            val admitted = PublicToolContract.admit(PublicToolIdentity.QUERY_SYMBOLS, example.value)
+            val plan = preparePlan((admitted as Refinement.Refined).value)
+            val violations = validator.validate(plan.text, InputFormat.JSON)
             assertTrue(violations.isEmpty(), "$name: $violations")
         }
     }

@@ -12,10 +12,6 @@ internal interface DaemonSessions {
     fun inspectSessions(): DaemonSessionInspection
 }
 
-internal object UnavailableDaemonSessions : DaemonSessions {
-    override fun inspectSessions(): DaemonSessionInspection = DaemonSessionInspection.Pending
-}
-
 /** The semantic coordinator hosts no client sessions; it owns only the daemon upgrade gate. */
 internal class CoordinatorSessions : DaemonSessions {
     override val upgrades = DaemonUpgradeGate()

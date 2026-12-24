@@ -37,18 +37,12 @@ internal class HostedLiveSourceWriter(private val project: Project) : HostedMuta
         }
         observation.use {
             val input =
-                when (
-                    val projected =
-                        projectIntellijMutationInput(
-                            path = authority.source.path.value,
-                            preimage = authority.preimageTextAtIntellijBoundary(),
-                            postimage = authority.postimageTextAtIntellijBoundary(),
-                            sourceMutations = authority.mutationsAtIntellijBoundary(),
-                        )
-                ) {
-                    is Refinement.Refined -> projected.value
-                    is Refinement.Rejected -> return LiveSourceWriteResult.RejectedBeforeMutation(projected.failure)
-                }
+                projectIntellijMutationInput(
+                    path = authority.source.path.value,
+                    preimage = authority.preimageTextAtIntellijBoundary(),
+                    postimage = authority.postimageTextAtIntellijBoundary(),
+                    sourceMutations = authority.mutationsAtIntellijBoundary(),
+                )
             val prepared =
                 ReadAction.computeBlocking<IntellijSourcePreparation, RuntimeException> { prepare(authority, input) }
             return when (prepared) {
@@ -97,7 +91,7 @@ internal class HostedLiveSourceWriter(private val project: Project) : HostedMuta
                                 prepared = prepared,
                                 input = input,
                                 changedPaths = paths,
-                                freshness = IntellijWriteFreshness.Hosted(observation),
+                                observation = observation,
                             ),
                         )
             ) {

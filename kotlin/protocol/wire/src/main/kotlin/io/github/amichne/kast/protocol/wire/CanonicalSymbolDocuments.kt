@@ -11,7 +11,6 @@ import io.github.amichne.kast.protocol.contract.LocalDeclarationAddressDocument
 import io.github.amichne.kast.protocol.contract.LocalDeclarationFileDocument
 import io.github.amichne.kast.protocol.contract.LocalDeclarationKindDocument
 import io.github.amichne.kast.protocol.contract.LocalPropertyMutabilityDocument
-import io.github.amichne.kast.protocol.contract.ProtocolCount
 import io.github.amichne.kast.protocol.contract.ProtocolOffset
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.RelationOccurrenceDocument
@@ -190,19 +189,6 @@ internal data class SourceRangeWireDocument(
     @SerialName("end_exclusive")
     val endExclusive: Int,
 )
-
-@Serializable
-internal enum class SymbolCategoryWireDocument {
-    FILE,
-    CLASS,
-    SYMBOL,
-}
-
-@Serializable
-internal enum class SymbolDiscoveryMatchWireDocument {
-    FUZZY,
-    EXACT_NAME,
-}
 
 @Serializable
 internal enum class SymbolKindWireDocument {
@@ -542,10 +528,6 @@ internal fun SymbolKindWireDocument.toContract() =
 /** `String -> WireDocumentConversion<ProtocolText>`; closes invalid text at the wire boundary. */
 private fun String.toProtocolText(): WireDocumentConversion<ProtocolText> =
     ProtocolText.parse(this).toWireDocumentConversion()
-
-/** `Int -> WireDocumentConversion<ProtocolCount>`; closes invalid counts at the wire boundary. */
-private fun Int.toProtocolCount(): WireDocumentConversion<ProtocolCount> =
-    ProtocolCount.parse(this).toWireDocumentConversion()
 
 /** `Int -> WireDocumentConversion<ProtocolOffset>`; closes invalid offsets at the wire boundary. */
 private fun Int.toProtocolOffset(): WireDocumentConversion<ProtocolOffset> =

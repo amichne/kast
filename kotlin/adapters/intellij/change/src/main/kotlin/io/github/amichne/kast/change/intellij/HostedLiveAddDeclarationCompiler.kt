@@ -5,7 +5,6 @@ import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.project.DumbService
 import com.intellij.openapi.project.Project
-import io.github.amichne.kast.change.apply.ObservedMutationSource
 import io.github.amichne.kast.change.apply.SourceObservationResult
 import io.github.amichne.kast.change.apply.SourceWriteAccess
 import io.github.amichne.kast.change.contract.AddDeclarationSourceText
@@ -52,12 +51,8 @@ internal object HostedLiveAddDeclarationCompiler {
                 is InstalledAddDeclarationIntentCompilation.Rejected -> return rejected(compiled.failure.liveFailure())
             }
         val observed =
-            when (val result = IntellijChangeSourceAdapter(project).observe(source, context.limits)) {
-                is SourceObservationResult.Observed ->
-                    when (val value = result.source) {
-                        is ObservedMutationSource -> value
-                        else -> return rejected(LiveAddDeclarationCompilationFailure.TARGET_UNAVAILABLE)
-                    }
+            when (val result = IntellijMutationSourceObserver(project).observe(source, context.limits)) {
+                is SourceObservationResult.Observed -> result.source
                 is SourceObservationResult.Rejected ->
                     return rejected(LiveAddDeclarationCompilationFailure.TARGET_UNAVAILABLE)
             }

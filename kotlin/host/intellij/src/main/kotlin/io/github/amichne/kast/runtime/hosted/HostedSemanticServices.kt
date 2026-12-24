@@ -268,7 +268,6 @@ internal class HostedSemanticServices(
             model = context.model,
             fileAdmission = context.sourceFiles,
             limits = context.limits,
-            scopeTimeLimit = context.timeAllowance.diagnosticScope,
             observation = context.observation,
         )
     }

@@ -181,12 +181,6 @@ def complete(value: object) -> dict[object, object]:
     return document
 
 
-def rejected_reason(result: subprocess.CompletedProcess[bytes]) -> object:
-    value = fields(json.loads(result.stdout))
-    assert result.returncode != 0 and value.get("type") == "REJECTED_DOCUMENT", value
-    return fields(value.get("document")).get("reason")
-
-
 def workspace_file(document: dict[object, object], file: object) -> Path:
     """Resolve a file against the live root. A baseline's absolute file replaces that root."""
     root = fields(document.get("live")).get("root")

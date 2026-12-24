@@ -16,7 +16,6 @@ import io.github.amichne.kast.change.contract.LiveChangePlanStoreFailure
 import io.github.amichne.kast.change.contract.LiveReplaceBodyChangePlan
 import io.github.amichne.kast.change.contract.LiveReplaceBodyPlanCodec
 import io.github.amichne.kast.change.contract.LiveReplaceBodyPlanDecodeFailure
-import io.github.amichne.kast.evidence.contract.MutationDatabaseLocation
 import io.github.amichne.kast.kernel.Refinement
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
@@ -139,31 +138,6 @@ private constructor(private val connections: InitializedSqliteMutationRecoveryCo
             } catch (_: java.sql.SQLException) {
                 SqliteLiveChangePlanStoreOpenResult.Rejected(LiveChangePlanStoreFailure.STORAGE_UNAVAILABLE)
             }
-
-        fun open(location: MutationDatabaseLocation): SqliteLiveChangePlanStoreOpenResult {
-            val path =
-                when (val result = admitHostedDatabasePath(location.valueAtSqliteBoundary())) {
-                    is Refinement.Refined -> result.value
-                    is Refinement.Rejected ->
-                        return SqliteLiveChangePlanStoreOpenResult.Rejected(
-                            LiveChangePlanStoreFailure.STORAGE_UNAVAILABLE
-                        )
-                }
-            val database =
-                when (val admitted = SqliteMutationRecoveryDatabase.admit(path)) {
-                    is Refinement.Refined -> admitted.value
-                    is Refinement.Rejected ->
-                        return SqliteLiveChangePlanStoreOpenResult.Rejected(
-                            LiveChangePlanStoreFailure.STORAGE_UNAVAILABLE
-                        )
-                }
-            return try {
-                val connections = SqliteMutationRecoveryConnections(database).initialize()
-                retain(connections)
-            } catch (_: Exception) {
-                SqliteLiveChangePlanStoreOpenResult.Rejected(LiveChangePlanStoreFailure.STORAGE_UNAVAILABLE)
-            }
-        }
     }
 }
 

@@ -5,7 +5,6 @@ import io.github.amichne.kast.protocol.contract.ProtocolText
 
 private const val MAX_AGENT_TOOL_NAME_LENGTH = 64
 private val AGENT_TOOL_NAME_PATTERN = Regex("[a-z][a-z0-9_]*")
-private val AGENT_TOOL_INPUT_NAME_PATTERN = Regex("[a-z][A-Za-z0-9]*")
 
 enum class AgentToolNameFailure {
     BLANK,
@@ -23,27 +22,6 @@ value class AgentToolName private constructor(val value: String) {
                 raw.length > MAX_AGENT_TOOL_NAME_LENGTH -> Refinement.Rejected(AgentToolNameFailure.TOO_LONG)
                 !AGENT_TOOL_NAME_PATTERN.matches(raw) -> Refinement.Rejected(AgentToolNameFailure.INVALID_FORMAT)
                 else -> Refinement.Refined(AgentToolName(raw))
-            }
-    }
-}
-
-enum class AgentToolInputNameFailure {
-    BLANK,
-    TOO_LONG,
-    INVALID_FORMAT,
-}
-
-/** One lower-camel-case property identity in a modeled hosted-tool input. */
-@JvmInline
-value class AgentToolInputName private constructor(val value: String) {
-    companion object {
-        fun parse(raw: String): Refinement<AgentToolInputName, AgentToolInputNameFailure> =
-            when {
-                raw.isBlank() -> Refinement.Rejected(AgentToolInputNameFailure.BLANK)
-                raw.length > MAX_AGENT_TOOL_NAME_LENGTH -> Refinement.Rejected(AgentToolInputNameFailure.TOO_LONG)
-                !AGENT_TOOL_INPUT_NAME_PATTERN.matches(raw) ->
-                    Refinement.Rejected(AgentToolInputNameFailure.INVALID_FORMAT)
-                else -> Refinement.Refined(AgentToolInputName(raw))
             }
     }
 }
@@ -113,12 +91,6 @@ object CanonicalAgentToolDefinitions {
     val all: List<AgentToolDefinition> =
         listOf(workspaceLifecycle) + PublicToolIdentity.entries.map(publicTools::getValue)
 
-    /** Only published tool names are accepted. */
-    fun resolveInput(raw: String): Refinement<AgentToolDefinition, AgentToolInputFailure> {
-        val match = all.singleOrNull { it.name.value == raw }
-        return if (match == null) Refinement.Rejected(AgentToolInputFailure.UNKNOWN) else Refinement.Refined(match)
-    }
-
     private fun facade(identity: PublicToolIdentity): AgentToolDefinition {
         val operation =
             when (identity) {
@@ -164,9 +136,4 @@ sealed interface AgentToolInputBinding {
     data object Canonical : AgentToolInputBinding
 
     data class Facade(val identity: PublicToolIdentity) : AgentToolInputBinding
-}
-
-/** Closed failure at the canonical hosted-tool input-name boundary. */
-enum class AgentToolInputFailure {
-    UNKNOWN
 }

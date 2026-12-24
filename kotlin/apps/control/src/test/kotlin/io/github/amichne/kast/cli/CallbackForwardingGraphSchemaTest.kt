@@ -52,7 +52,7 @@ class CallbackForwardingGraphSchemaTest {
         assertEquals(JsonPrimitive(1), formals["minItems"])
         assertEquals(JsonPrimitive(1000), formals["maxItems"])
         assertEquals(JsonPrimitive(true), formals["uniqueItems"])
-        val definitions = installedServerOutputSchema(CanonicalOperation.QUERY_RUN).getValue("\$defs").jsonObject
+        val definitions = installedSemanticResultSchema(CanonicalOperation.QUERY_RUN).getValue("\$defs").jsonObject
         assertTrue("callbackObservation" in definitions)
     }
 

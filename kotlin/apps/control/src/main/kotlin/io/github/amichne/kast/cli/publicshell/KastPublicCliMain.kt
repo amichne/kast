@@ -272,8 +272,7 @@ internal fun PublicPreparedOutput.withRuntimeExit(exit: io.github.amichne.kast.c
         is io.github.amichne.kast.cli.CliExit.Complete,
         is io.github.amichne.kast.cli.CliExit.Qualified,
         is io.github.amichne.kast.cli.CliExit.OperationRejected,
-        is io.github.amichne.kast.cli.CliExit.PublicInputRejected,
-        is io.github.amichne.kast.cli.CliExit.Delegated -> this
+        is io.github.amichne.kast.cli.CliExit.PublicInputRejected -> this
     }
 
 internal fun elapsedGrant(admitted: AdmittedPublicTool): PublicElapsedGrant =

@@ -8,7 +8,6 @@ import io.github.amichne.kast.protocol.contract.DiagnosticDocument
 import io.github.amichne.kast.protocol.contract.DiagnosticLocationDocument
 import io.github.amichne.kast.protocol.contract.DiagnosticRangeDocument
 import io.github.amichne.kast.protocol.contract.DiagnosticSeverityDocument
-import io.github.amichne.kast.protocol.contract.ProtocolCount
 import io.github.amichne.kast.protocol.contract.ProtocolOffset
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import kotlinx.serialization.SerialName
@@ -241,12 +240,3 @@ private fun DiagnosticSeverityWireDocument.toContract(): DiagnosticSeverityDocum
  */
 private fun String.protocolText(): WireDocumentConversion<ProtocolText> =
     ProtocolText.parse(this).toWireDocumentConversion()
-
-/**
- * Proof transition: `Int -> ProtocolCount`.
- *
- * Establishes a positive count within the public protocol bound. [WireDocumentConversion.Rejected] is the closed
- * expected failure. Raw extraction is permitted only in generated document conversion.
- */
-private fun Int.protocolCount(): WireDocumentConversion<ProtocolCount> =
-    ProtocolCount.parse(this).toWireDocumentConversion()

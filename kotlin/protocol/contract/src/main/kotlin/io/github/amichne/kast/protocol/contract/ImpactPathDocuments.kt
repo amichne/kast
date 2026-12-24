@@ -59,19 +59,6 @@ sealed interface ImpactTryBranchAlternativeDocument {
 }
 
 @Serializable
-enum class ImpactInterpolationScalarKindDocument {
-    STRING,
-    BOOLEAN,
-    CHAR,
-    BYTE,
-    SHORT,
-    INT,
-    LONG,
-    FLOAT,
-    DOUBLE,
-}
-
-@Serializable
 @JsonClassDiscriminator("type")
 sealed interface ImpactTransferEvidenceDocument {
     @Serializable @SerialName("DIRECT") data object Direct : ImpactTransferEvidenceDocument

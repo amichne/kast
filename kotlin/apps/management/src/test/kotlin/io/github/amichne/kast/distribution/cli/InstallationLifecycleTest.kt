@@ -5,7 +5,6 @@ import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Files
 import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 
@@ -59,26 +58,5 @@ class InstallationLifecycleTest {
                 installation,
             ),
         )
-    }
-
-    @Test
-    fun `every lifecycle result has a required closed discriminator`() {
-        val results =
-            listOf(
-                LifecycleOutcome.Stopped(LifecycleOperation.STOP, "/installation") to "STOPPED",
-                LifecycleOutcome.Reinstalled(LifecycleOperation.REINSTALL, "/installation", "1.2.3") to "REINSTALLED",
-                LifecycleOutcome.Rejected(
-                    LifecycleOperation.STOP_FORCE,
-                    LifecycleStage.HOST,
-                    LifecycleFailure.HOST_RESTART_REQUIRED,
-                ) to "REJECTED",
-                LifecycleOutcome.Pending(
-                    LifecycleOperation.REINSTALL,
-                    "1.2.3",
-                    LifecycleStage.ACTIVATION,
-                    LifecycleFailure.CHILD_REJECTED,
-                ) to "REINSTALLATION_PENDING",
-            )
-        results.forEach { (result, type) -> assertTrue(result.asJson().startsWith("{\"type\":\"$type\"")) }
     }
 }

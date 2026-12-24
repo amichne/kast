@@ -249,12 +249,6 @@ data class ProjectCloseApprovalPayload(
 )
 
 @Serializable
-data class ApprovedProjectCloseInvocation(
-    val arguments: WorkspaceLifecycleRequest.RequestUserClose,
-    val confirmation: ProjectCloseApprovalPayload,
-)
-
-@Serializable
 enum class IdeBackgroundPresentation {
     @SerialName("best_effort") BEST_EFFORT
 }

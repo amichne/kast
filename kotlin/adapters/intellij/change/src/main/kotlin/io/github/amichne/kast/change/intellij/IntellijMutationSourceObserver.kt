@@ -17,13 +17,12 @@ import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import java.nio.file.Files
+import java.nio.file.LinkOption
 import java.nio.file.Path
 import org.jetbrains.kotlin.psi.KtFile
 
 /** Request-local bounded physical observation; no mutation authority escapes this adapter. */
 internal class IntellijMutationSourceObserver(private val project: Project) {
-    private val addFile = IntellijAddFileSourcePrimitive(project)
-
     fun observe(source: SymbolDiscoveryFileIdentity.Workspace, limits: ReadLimits): SourceObservationResult =
         try {
             ProgressManager.checkCanceled()
@@ -44,12 +43,10 @@ internal class IntellijMutationSourceObserver(private val project: Project) {
         source: SymbolDiscoveryFileIdentity.Workspace,
         limits: ReadLimits,
     ): SourceObservationResult {
-        when (val absence = addFile.observeIfAbsent(source)) {
-            IntellijAddFileAbsenceObservation.TargetPresent -> Unit
-            is IntellijAddFileAbsenceObservation.Observed -> return absence.result
-            is IntellijAddFileAbsenceObservation.Rejected -> return rejectedObservation(absence.failure)
-        }
         val path = Path.of(source.path.value)
+        if (!Files.exists(path, LinkOption.NOFOLLOW_LINKS)) {
+            return rejectedObservation(SourceObservationFailure.TARGET_NOT_FOUND)
+        }
         val file =
             LocalFileSystem.getInstance().findFileByNioFile(path)
                 ?: return rejectedObservation(SourceObservationFailure.TARGET_NOT_FOUND)

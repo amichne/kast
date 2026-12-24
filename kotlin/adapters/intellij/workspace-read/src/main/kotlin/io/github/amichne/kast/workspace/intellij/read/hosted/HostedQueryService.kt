@@ -25,28 +25,11 @@ import kotlinx.coroutines.CoroutineScope
 
 /** Explicit in-process endpoint. Construction never discovers, opens, repairs, or imports a project. */
 @Service(Service.Level.PROJECT)
-class HostedQueryService
-private constructor(
+class HostedQueryService(
     private val project: Project,
     serviceScope: CoroutineScope,
-    private val checkpoint: HostedReadCheckpoint,
-    diagnostics: (ReadLimits) -> HostedReadDiagnostics = ::hostedReadDiagnostics,
 ) : Disposable {
-    constructor(
-        project: Project,
-        serviceScope: CoroutineScope,
-    ) : this(project, serviceScope, HostedReadCheckpoint.Unobserved)
-
-    internal companion object {
-        fun observed(
-            project: Project,
-            scope: CoroutineScope,
-            checkpoint: HostedReadCheckpoint,
-            diagnostics: (ReadLimits) -> HostedReadDiagnostics = ::hostedReadDiagnostics,
-        ) = HostedQueryService(project, scope, checkpoint, diagnostics)
-    }
-
-    private val executor = HostedQueryExecutor(serviceScope, diagnostics = diagnostics)
+    private val executor = HostedQueryExecutor(serviceScope, diagnostics = ::hostedReadDiagnostics)
     private val owner = Disposer.newDisposable("Kast hosted query epoch")
     val hostLifetime = IdeReadHostLifetime.fromBoundary(UUID.randomUUID())
     private val epochSignalDiagnostics =
@@ -262,7 +245,6 @@ private constructor(
                             admission.project.prepareHostedRead(
                                 lookup.root,
                                 progress,
-                                checkpoint,
                                 { retained, model -> readHostedClassIndex(retained, lookup, model, progress.limits) },
                                 { retained, evidence -> verifyHostedDeclarations(retained, evidence.declarations) },
                             )
@@ -310,7 +292,7 @@ private constructor(
                     progress.advance(HostedQueryStage.PROJECT_ADMISSION)
                     when (val admission = session.admit(project, selection.root, candidate, policy)) {
                         is ExistingProjectAdmission.Admitted ->
-                            admission.project.prepareHostedQuery(selection, progress, checkpoint)
+                            admission.project.prepareHostedQuery(selection, progress)
                         is ExistingProjectAdmission.Rejected ->
                             HostedReadPreparation.Rejected(HostedQueryFailure.ProjectAdmission(admission.failure))
                     }

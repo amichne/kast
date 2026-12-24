@@ -21,8 +21,6 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryResult
 import io.github.amichne.kast.workspace.contract.ImportedSourceRoots
 import io.github.amichne.kast.workspace.contract.SemanticReadValidation
 import io.github.amichne.kast.workspace.contract.SemanticReadValidationPort
-import io.github.amichne.kast.workspace.contract.WorkspaceInspectionOperations
-import io.github.amichne.kast.workspace.contract.semanticReadValidation
 
 /** Current-generation admission owner for query declaration discovery. */
 class SymbolDiscoveryService(
@@ -30,14 +28,8 @@ class SymbolDiscoveryService(
     private val compiler: SymbolCompilerPort,
     private val observability: KastObservability = KastObservability.Disabled,
 ) : SymbolDiscoveryOperations {
-    constructor(
-        workspaces: WorkspaceInspectionOperations,
-        compiler: SymbolCompilerPort,
-        observability: KastObservability = KastObservability.Disabled,
-    ) : this(workspaces.semanticReadValidation(), compiler, observability)
-
     /**
-     * Proof transition: `(WorkspaceRuntimeState, SymbolDiscoveryRequest, SymbolCompilation) -> SymbolDiscoveryResult`.
+     * Proof transition: `(SemanticReadValidation, SymbolDiscoveryRequest, SymbolCompilation) -> SymbolDiscoveryResult`.
      *
      * A discovered result establishes that only the current published lease reached compiler work and that the returned
      * scope, lease, candidate kind, and measured work remain within the request. [SymbolDiscoveryRejection] is the
@@ -88,7 +80,7 @@ class SymbolDiscoveryService(
     }
 
     /**
-     * Proof transition: `(SymbolDiscoveryRequest, SymbolDiscoveryOutcome, WorkspaceRuntimeState) ->
+     * Proof transition: `(SymbolDiscoveryRequest, SymbolDiscoveryOutcome, SemanticReadValidation) ->
      * SymbolDiscoveryResult`.
      *
      * A discovered result establishes that readiness remained current through compilation and that lease, scope, kind,

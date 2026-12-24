@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test
 class CallbackSchemaReuseTest {
     @Test
     fun `reusable callback definitions preserve every serializer constraint and closed variant`() {
-        val schema = installedServerOutputSchema(CanonicalOperation.QUERY_RUN)
+        val schema = installedSemanticResultSchema(CanonicalOperation.QUERY_RUN)
         val definitions = schema.getValue("\$defs").jsonObject
         for ((name, serializer) in
             listOf(
@@ -37,11 +37,9 @@ class CallbackSchemaReuseTest {
     @Test
     fun `closed operation schemas retain one canonical projection per process`() {
         for (operation in CanonicalOperation.entries) {
-            assertSame(installedServerOutputSchema(operation), installedServerOutputSchema(operation))
             assertSame(installedSemanticResultSchema(operation), installedSemanticResultSchema(operation))
         }
         for (tool in io.github.amichne.kast.protocol.registry.PublicToolIdentity.entries) {
-            assertSame(installedPublicToolOutputSchema(tool), installedPublicToolOutputSchema(tool))
             assertSame(installedPublicToolSemanticResultSchema(tool), installedPublicToolSemanticResultSchema(tool))
         }
     }

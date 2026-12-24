@@ -49,10 +49,6 @@ enum class ExecutionBudgetClamp {
     DEADLINE_REMAINING,
 }
 
-enum class ExecutionBudgetFailure {
-    DEADLINE_EXHAUSTED
-}
-
 /** The transport supplies remaining time, never a process-local timestamp. */
 data class ExecutionBudgetCapacity(
     val elapsed: ElapsedTimeLimitMillis,

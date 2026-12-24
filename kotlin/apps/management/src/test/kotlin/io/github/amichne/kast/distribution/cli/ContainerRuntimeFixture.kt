@@ -2,6 +2,7 @@ package io.github.amichne.kast.distribution.cli
 
 import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Files
+import java.nio.file.Path
 import java.security.MessageDigest
 import java.util.HexFormat
 import java.util.zip.ZipEntry
@@ -85,3 +86,10 @@ private fun digest(bytes: ByteArray): String =
 private data class Product(val buildNumber: String, val dataDirectoryName: String, val launch: List<Launch>)
 
 @Serializable private data class Launch(val os: String, val arch: String, val launcherPath: String)
+
+/** The workspace at [root] with its runtime generation. */
+internal fun ContainerStore.admitted(root: Path): Refinement<AdmittedContainer, ContainerFailure> =
+    when (val owned = workspace(root)) {
+        is Refinement.Rejected -> owned
+        is Refinement.Refined -> admitGeneration(owned.value)
+    }

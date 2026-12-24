@@ -18,7 +18,6 @@ import io.github.amichne.kast.diagnostic.contract.DiagnosticScope
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScopeQuery
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.ChangeIntentDocument
-import io.github.amichne.kast.protocol.contract.ChangePlanRequest
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.query.protocol.ExactSelectorIssuance
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryCandidate
@@ -206,14 +205,14 @@ class NativeUnimportedRootDiagnosticTest : NativeSmartModeFixtureTest() {
         prepareHostedReplaceBody(
             project,
             context(base),
-            ChangePlanRequest(ChangeIntentDocument.ReplaceBody(target, text(body))),
+            ChangeIntentDocument.ReplaceBody(target, text(body)),
         )
 
     private suspend fun addDeclaration(base: Path, target: ProtocolText) =
         prepareHostedAddDeclaration(
             project,
             context(base),
-            ChangePlanRequest(ChangeIntentDocument.AddDeclaration(target, text("fun other(): Int = 1"))),
+            ChangeIntentDocument.AddDeclaration(target, text("fun other(): Int = 1")),
         )
 
     /** The reference that a search of the imported directory gives for `label`. */
