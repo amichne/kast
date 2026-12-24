@@ -36,6 +36,7 @@ internal class CompleteOnlyCallbackQueryTest : CompleteOnlyCallbackQueryCase() {
                             listOf(
                                 observation(
                                     true,
+                                    flow = ::uninvokedFlow,
                                     resultProjection = {
                                         CallbackResultProjection.Unproven(CallbackInvocationFlowCause.OUTSIDE_DOMAIN)
                                     },
@@ -100,7 +101,7 @@ internal class CompleteOnlyCallbackQueryTest : CompleteOnlyCallbackQueryCase() {
     }
 
     @Test
-    fun `exhaustive bound callback graph admits complete static answer`() = runTest {
+    fun `a callee list that leaves out the call in a lambda that runs is not complete`() = runTest {
         val script =
             Script(
                 listOf(emptyList()),
@@ -109,6 +110,30 @@ internal class CompleteOnlyCallbackQueryTest : CompleteOnlyCallbackQueryCase() {
                         QueryRows.Symbols.of(rows),
                         emptyList(),
                         relationObservations = listOf(observation(true)),
+                    )
+                },
+            )
+        val protocol = CanonicalQueryProtocol(script.operations, fixture.references)
+        val rejected = completionRejection(protocol.execute(strict, fixture.authority, budget, policy()))
+        assertEquals(
+            io.github.amichne.kast.protocol.contract.QueryCallbackGraphCauseDocument.Unavailable(
+                io.github.amichne.kast.protocol.contract.QueryCallbackFlowCauseDocument.UNSUPPORTED_CALLBACK_SUPPLY
+            ),
+            rejected.callbackGraphFailure?.cause,
+        )
+        script.assertDrained()
+    }
+
+    @Test
+    fun `exhaustive bound callback graph of a lambda that nothing runs admits complete static answer`() = runTest {
+        val script =
+            Script(
+                listOf(emptyList()),
+                resultForPage = { rows, _ ->
+                    QueryResult(
+                        QueryRows.Symbols.of(rows),
+                        emptyList(),
+                        relationObservations = listOf(observation(true, flow = ::uninvokedFlow)),
                     )
                 },
             )
