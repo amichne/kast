@@ -9,6 +9,8 @@ name: Site-migration Kast check
 # The tasks are in config/ci/tasks/site-migration.toml.
 on:
   workflow_dispatch:
+  push:
+    branches: [claude/site-migration-current-proof]
 
 permissions:
   contents: read
