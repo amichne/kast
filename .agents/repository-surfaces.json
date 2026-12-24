@@ -7,6 +7,7 @@
     {"scope": "public", "path": "docs/release-checklist.md", "kind": "file"},
     {"scope": "public", "path": "gradle/projects.tsv", "kind": "file"},
     {"scope": "public", "path": "install.sh", "kind": "file"},
+    {"scope": "public", "path": "mise.lock", "kind": "file"},
     {"scope": "public", "path": "mise.toml", "kind": "file"},
     {"scope": "public", "path": "config/ci/tasks", "kind": "tree"},
     {"scope": "public", "path": "docs/public", "kind": "tree"},

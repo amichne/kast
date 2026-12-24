@@ -324,13 +324,13 @@ tasks.withType<VerificationReportTask>().configureEach {
     repositoryDirectory.set(layout.projectDirectory)
     environmentVariables.putAll(validationEnvironment)
     reportFile.set(layout.buildDirectory.file("reports/validation/$name.txt"))
-    sourceFiles.from("mise.toml", ".python-version")
+    sourceFiles.from("mise.toml", "mise.lock", ".python-version")
 }
 
 // A sealed suite sees only its declared repository inputs, so a cached result never hides an undeclared read.
 tasks.withType<SealedVerificationTask>().configureEach {
     sealedInputs.from(layout.projectDirectory)
-    sealedInputs.include("mise.toml", ".python-version")
+    sealedInputs.include("mise.toml", "mise.lock", ".python-version")
     val repository = layout.projectDirectory.asFile
     environmentVariables.putAll(validationEnvironment.map { environment ->
         environment + ("PATH" to support.tasks.sealedSearchPath(environment.getValue("PATH"), repository))
