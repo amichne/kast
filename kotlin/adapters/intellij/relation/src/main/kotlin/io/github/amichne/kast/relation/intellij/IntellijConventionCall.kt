@@ -43,7 +43,8 @@ internal enum class ConventionCallRole(val functionName: String?) {
     SET_VALUE("setValue"),
     INVOKE("invoke"),
     JAVA_GETTER(null),
-    JAVA_SETTER(null);
+    JAVA_SETTER(null),
+    KOTLIN_PROPERTY(null);
 
     /** Retained locators of one site differ only by role. */
     val discriminator: String
@@ -61,7 +62,8 @@ internal enum class ConventionCallRole(val functionName: String?) {
         when (this) {
             INVOKE,
             PROVIDE_DELEGATE,
-            SET_VALUE -> false
+            SET_VALUE,
+            KOTLIN_PROPERTY -> false
             GET,
             SET,
             OPERATOR,
@@ -173,6 +175,7 @@ internal fun IntellijK2RelationProjection.resolveConvention(
     when (role) {
         ConventionCallRole.JAVA_GETTER,
         ConventionCallRole.JAVA_SETTER -> resolveJavaAccessor(reference, role)
+        ConventionCallRole.KOTLIN_PROPERTY -> resolvePropertyCall(reference)
         else -> resolveConventionFunction(reference, role)
     }
 
@@ -206,7 +209,7 @@ internal fun KaSession.selectedConvention(
         else -> ConventionCallTarget.Selected(resolvedSymbolDeclaration(function, observation))
     }
 
-private fun KaModule.isBinary(): Boolean = this is KaLibraryModule || this is KaBuiltinsModule
+internal fun KaModule.isBinary(): Boolean = this is KaLibraryModule || this is KaBuiltinsModule
 
 /** A convention reference can select several functions; a subject is named when any selected target is exact. */
 internal fun IntellijK2RelationProjection.resolveConventionTargets(

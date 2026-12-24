@@ -58,21 +58,21 @@ internal class IntellijCalleeInventory(
                 is KtCallElement -> collect(element, subject, inventory)
                 is KtCallableReferenceExpression -> collectReference(element, subject, inventory)
                 is KtOperationReferenceExpression -> !element.isInfixName() || collectInfix(element, subject, inventory)
-                is KtNameReferenceExpression -> collectJavaProperty(element, subject, inventory)
+                is KtNameReferenceExpression -> collectProperty(element, subject, inventory)
                 else -> true
             }
         return ordinary && collectConvention(element, subject, inventory)
     }
 
-    /** Only a name that K2 resolves to a Java property spends candidate capacity. */
-    private fun collectJavaProperty(
+    /** Only a name whose access K2 proves to be a call of a property or a Java accessor spends candidate capacity. */
+    private fun collectProperty(
         site: KtNameReferenceExpression,
         subject: KtNamedDeclaration,
         inventory: IntellijRelationInventory<RelationProviderLocator.Callee>,
     ): Boolean {
         val owner = site.nearestDeclaration()
         if (owner.enclosing()?.declaration !== subject) return true
-        return collectRoles(site.mainReference, projection.javaAccessorRoles(site), owner, inventory)
+        return collectRoles(site.mainReference, projection.propertyRoles(site), owner, inventory)
     }
 
     private fun collectInfix(

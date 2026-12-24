@@ -31,6 +31,8 @@ kast callers --ref "$ref"
 
 Each row names a calling declaration and lists its calls by file and line. One caller can contain several calls. If the list is incomplete, Kast keeps proven callers, lists remaining source uses separately and exits `10`. A location inside a [stored lambda](/lambda-callers) can tell you where a call is written while leaving its caller unknown.
 
+Reading a Kotlin property is a call when the read can run code, such as a getter body, a delegate or an override. `kast callers` lists those reads and `kast callees` follows them. A read of a stored `val` runs nothing, so it appears in `kast uses` only.
+
 For a call through an interface, [check implementations and dispatch sites](/implementations). Looking only at calls bound to a concrete implementation can miss calls bound to its interface.
 
 ## Follow outgoing calls or inspect uses

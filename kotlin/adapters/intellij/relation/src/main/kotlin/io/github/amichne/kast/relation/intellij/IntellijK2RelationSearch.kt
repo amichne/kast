@@ -213,7 +213,10 @@ internal class IntellijK2RelationSearch(
                 )
             }
             return when (projection.confirmJavaTarget(reference, request.subject).observedBy(observation)) {
-                IntellijK2TargetConfirmation.EXACT_SUBJECT -> emitRelatedReference(reference)
+                IntellijK2TargetConfirmation.EXACT_SUBJECT ->
+                    if (request.meaning == RelationMeaning.Callers && reference.element.isJavaFunctionValue())
+                        incompleteItem(RelationLimitation.UNSUPPORTED_ITEM, reference)
+                    else emitRelatedReference(reference)
                 IntellijK2TargetConfirmation.DIFFERENT_SYMBOL -> collector.dismissProviderItem()
                 IntellijK2TargetConfirmation.UNRESOLVED ->
                     incompleteItem(RelationLimitation.UNRESOLVED_TARGET, reference)

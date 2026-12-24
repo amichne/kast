@@ -5,6 +5,8 @@ import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
 import io.github.amichne.kast.symbol.contract.DetachedVirtualFileUrl
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
+import java.security.MessageDigest
+import java.util.HexFormat
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
@@ -41,6 +43,21 @@ class KotlinLazyBinaryEvidenceTest {
                 KotlinLazyBinaryEvidence.admit(it).lazyFailure(),
             )
         }
+    }
+
+    /** The build's own Kotlin version is the newest one that Kast claims to read. An upgrade fails here first. */
+    @Test
+    fun `the stdlib that this build uses is reviewed`() {
+        val current =
+            KotlinLazyClassDigests(
+                facade = classpathDigest("LazyKt"),
+                factory = classpathDigest("LazyKt__LazyJVMKt"),
+                synchronized = classpathDigest("SynchronizedLazyImpl"),
+                publication = classpathDigest("SafePublicationLazyImpl"),
+                unsafe = classpathDigest("UnsafeLazyImpl"),
+                modeDispatch = classpathDigest("LazyKt__LazyJVMKt\$WhenMappings"),
+            )
+        assertSame(current, KotlinLazyBinaryEvidence.admit(current).lazyValue().classes)
     }
 
     @Test
@@ -151,6 +168,12 @@ class KotlinLazyBinaryEvidenceTest {
     }
 
     private fun digest(value: String) = DependencyClassDigest.parse(value).lazyValue()
+
+    private fun classpathDigest(name: String): DependencyClassDigest {
+        val resource = checkNotNull(Lazy::class.java.getResource("/kotlin/$name.class")) { "No $name on the classpath" }
+        val content = resource.openStream().use { it.readAllBytes() }
+        return digest(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(content)))
+    }
 }
 
 private fun <Value, Failure> io.github.amichne.kast.kernel.Refinement<Value, Failure>.lazyValue(): Value =
