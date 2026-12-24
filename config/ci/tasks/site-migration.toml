@@ -1,7 +1,8 @@
 # Site-migration study tasks for .github/workflows/site-migration-kast.yml. The contract is in
 # config/ci/tasks/ci.toml. The command and its rules are in experiments/site-migration/README.md.
 #
-# The JDKs are the toolchains of experiments/site-migration/tasks.json, each at one exact version.
+# The JDKs are the toolchains of experiments/site-migration/tasks.json. The mise.lock file in
+# experiments/site-migration/jdks records the checksum of each.
 
 ["site-migration:tasks"]
 description = "List the tasks of the site-migration Kast check as JSON; --github-output exposes them as a job matrix"
@@ -19,9 +20,11 @@ if [[ ${GITHUB_ACTIONS:-} != true ]]; then
 fi
 ./install.sh --channel preview --replace-existing
 echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-for version in 8.0.514+1 11.0.33.1+1 17.0.21.1+2 21.0.13.1+2.0.LTS 25.0.5.1+2.0.LTS; do
-  mise install "java@temurin-$version"
-  echo "JAVA_HOME_${version%%.*}=$(mise where "java@temurin-$version")" >> "$GITHUB_ENV"
+jdks=experiments/site-migration/jdks
+mise -C "$jdks" install --locked java
+for major in 8 11 17 21 25; do
+  home=$(mise -C "$jdks" where "java@temurin-$major")
+  echo "JAVA_HOME_$major=$home" >> "$GITHUB_ENV"
 done
 '''
 

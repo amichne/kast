@@ -1,0 +1,5 @@
+# The JDKs that the study's pinned repositories build with, one per major version in tasks.json.
+# mise.lock beside this file records the address and checksum of each. After a change here, run
+# `mise lock --platform linux-x64,linux-arm64,macos-arm64` in this directory.
+[tools]
+java = ["temurin-25.0.5.1+2.0.LTS", "temurin-21.0.13.1+2.0.LTS", "temurin-17.0.21.1+2", "temurin-11.0.33.1+1", "temurin-8.0.514+1"]
