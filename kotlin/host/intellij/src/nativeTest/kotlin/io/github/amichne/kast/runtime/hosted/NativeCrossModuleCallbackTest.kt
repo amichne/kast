@@ -7,16 +7,24 @@ import io.github.amichne.kast.protocol.contract.CompilerSignatureDocument
 import io.github.amichne.kast.protocol.contract.QueryCallableTargetDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackBindingDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackBodyDocument
+import io.github.amichne.kast.protocol.contract.QueryCallbackFlowCauseDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackFlowDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackForwardingEvidenceDocument
+import io.github.amichne.kast.protocol.contract.QueryCallbackGraphCauseDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackInvocationScanDocument
 import io.github.amichne.kast.protocol.contract.QueryCallbackSupplierInventoryDocument
+import io.github.amichne.kast.protocol.contract.QueryCompletionEvidenceDocument
+import io.github.amichne.kast.protocol.contract.QueryCompletionUnprovenReason
 import io.github.amichne.kast.protocol.contract.QueryExpansionScopeDocument
 import io.github.amichne.kast.protocol.contract.QueryImmutableCallbackValueOriginDocument
 import io.github.amichne.kast.protocol.contract.QueryResultItemDocument
+import io.github.amichne.kast.protocol.contract.QueryRunRejection
+import io.github.amichne.kast.protocol.contract.QueryRunRequest
 import io.github.amichne.kast.protocol.contract.QueryRunResult
 import io.github.amichne.kast.protocol.contract.RelationCallerAttributionDocument
 import io.github.amichne.kast.protocol.contract.RelationKindDocument
+import io.github.amichne.kast.query.protocol.CanonicalQueryProtocol
+import io.github.amichne.kast.query.protocol.QueryPublishedPage
 import kotlinx.coroutines.runBlocking
 
 /** Real module dependencies and canonical queries expose traversal scope loss in callback proof. */
@@ -63,9 +71,10 @@ class NativeCrossModuleCallbackTest : NativeSmartModeFixtureTest() {
         assertAnonymousCallback(result)
     }
 
+    /** `relay.deliver` runs the lambda of `client.supply`, and no callee row names `signal.pulse`. */
     fun testScopedCalleesKeepTheOutsideCallbackOwner() = runBlocking {
         val result =
-            related(
+            unprovenRelated(
                 supply = CrossModuleCallbackSupply.ANONYMOUS,
                 root = CrossModuleCallbackUnit.CLIENT,
                 name = "supply",
@@ -159,38 +168,75 @@ class NativeCrossModuleCallbackTest : NativeSmartModeFixtureTest() {
         relation: RelationKindDocument,
         destination: QueryExpansionScopeDocument,
     ): QueryRunResult {
-        val fixture =
-            NativeCrossModuleCallbackFixture(project, getOrCreateProjectBaseDir(), module)
-                .prepare(supply, ::registerTestProjectJdk)
-        val protocol = fixture.protocol()
-        val discovered =
-            protocol.execute(
-                request = CrossModuleCallbackRequests.discover(root, name, supply),
-                lease = fixture.lease,
-                budget = CrossModuleCallbackRequests.budget,
-                policy = CrossModuleCallbackRequests.policy,
-            )
-        assertTrue(
-            "The real module fixture must resolve its exact root: $discovered",
-            discovered is OperationOutcome.Complete,
-        )
-        val selected =
-            (discovered as OperationOutcome.Complete).evidence.payload.items.values.single()
-                as QueryResultItemDocument.ExactSymbol
-        val outcome =
-            protocol.execute(
-                request = CrossModuleCallbackRequests.related(selected.ref, relation, destination),
-                lease = fixture.lease,
-                budget = CrossModuleCallbackRequests.budget,
-                policy = CrossModuleCallbackRequests.policy,
-            )
-        println("Cross-module $relation terminations=${fixture.observation.terminations}")
-        println("Cross-module discovery and relation counters=${fixture.observation.snapshot()}")
+        val outcome = prepared(supply).outcome(root = root, name = name, relation = relation, destination = destination)
         assertTrue(
             "Expected complete $relation with outside callback evidence: $outcome",
             outcome is OperationOutcome.Complete,
         )
         return (outcome as OperationOutcome.Complete).evidence.payload
+    }
+
+    /** The answer is not complete for the call in the lambda. The retained evidence still holds the callback path. */
+    private suspend fun unprovenRelated(
+        supply: CrossModuleCallbackSupply,
+        root: CrossModuleCallbackUnit,
+        name: String,
+        relation: RelationKindDocument,
+        destination: QueryExpansionScopeDocument,
+    ): QueryRunResult {
+        val read = prepared(supply)
+        val outcome = read.outcome(root = root, name = name, relation = relation, destination = destination)
+        assertTrue("Expected an unproven $relation: $outcome", outcome is OperationOutcome.Rejected)
+        val completion = (outcome as OperationOutcome.Rejected).reason as QueryRunRejection.CompletionUnproven
+        assertEquals(QueryCompletionUnprovenReason.CALLBACK_GRAPH_UNPROVEN, completion.reason)
+        assertEquals(
+            QueryCallbackGraphCauseDocument.Unavailable(QueryCallbackFlowCauseDocument.UNSUPPORTED_CALLBACK_SUPPLY),
+            completion.callbackGraphFailure?.cause,
+        )
+        val retained = read.run((completion.evidence as QueryCompletionEvidenceDocument.Retained).readRequest())
+        assertTrue("The rejected answer must keep its evidence: $retained", retained is OperationOutcome.Qualified)
+        return (retained as OperationOutcome.Qualified).evidence.payload
+    }
+
+    private fun prepared(supply: CrossModuleCallbackSupply): CrossModuleRead {
+        val fixture =
+            NativeCrossModuleCallbackFixture(project, getOrCreateProjectBaseDir(), module)
+                .prepare(supply, ::registerTestProjectJdk)
+        return CrossModuleRead(supply, fixture, fixture.protocol())
+    }
+
+    private class CrossModuleRead(
+        private val supply: CrossModuleCallbackSupply,
+        private val fixture: NativeScopedTraceFixture,
+        private val protocol: CanonicalQueryProtocol,
+    ) {
+        suspend fun run(request: QueryRunRequest): QueryPublishedPage =
+            protocol.execute(
+                request = request,
+                lease = fixture.lease,
+                budget = CrossModuleCallbackRequests.budget,
+                policy = CrossModuleCallbackRequests.policy,
+            )
+
+        suspend fun outcome(
+            root: CrossModuleCallbackUnit,
+            name: String,
+            relation: RelationKindDocument,
+            destination: QueryExpansionScopeDocument,
+        ): QueryPublishedPage {
+            val discovered = run(CrossModuleCallbackRequests.discover(root, name, supply))
+            assertTrue(
+                "The real module fixture must resolve its exact root: $discovered",
+                discovered is OperationOutcome.Complete,
+            )
+            val selected =
+                (discovered as OperationOutcome.Complete).evidence.payload.items.values.single()
+                    as QueryResultItemDocument.ExactSymbol
+            val outcome = run(CrossModuleCallbackRequests.related(selected.ref, relation, destination))
+            println("Cross-module $relation terminations=${fixture.observation.terminations}")
+            println("Cross-module discovery and relation counters=${fixture.observation.snapshot()}")
+            return outcome
+        }
     }
 
     private fun identity(signature: CompilerSignatureDocument): String =

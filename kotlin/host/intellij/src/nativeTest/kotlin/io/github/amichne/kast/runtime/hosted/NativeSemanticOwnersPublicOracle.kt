@@ -25,7 +25,10 @@ import junit.framework.TestCase.assertTrue
 
 /** Absolute source identity precedes the injective fixture-root projection. */
 internal class NativeSemanticOwnersPublicOracle(private val root: Path) {
-    fun actual(result: QueryRunResult): NativeSemanticOwnersSemanticResult {
+    fun actual(
+        result: QueryRunResult,
+        completion: NativeSemanticOwnersCompletion,
+    ): NativeSemanticOwnersSemanticResult {
         val callback = callback(result)
         val flow = callback.flow as QueryCallbackFlowDocument.Observed
         val binding = flow.binding as QueryCallbackBindingDocument.DeferredDependency
@@ -34,7 +37,7 @@ internal class NativeSemanticOwnersPublicOracle(private val root: Path) {
         val basis = flow.basis as ImpactSemanticBasisDocument.Published
         assertEquals(root.toString(), basis.root.value)
         return NativeSemanticOwnersSemanticResult(
-            completion = NativeSemanticOwnersCompletion.COMPLETE,
+            completion = completion,
             scan = scan(flow.scan),
             targets = setOf(target(callback)),
             namedCallers =

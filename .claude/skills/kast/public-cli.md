@@ -63,7 +63,9 @@ The rejection cause names the member kind: `UNIMPLEMENTED_CALLEE` for a member w
 Pass the lambda to a final member, or add a declared effect for the member, to get a caller row.
 Do not report the enclosing function as a caller from that evidence. A declared effect whose invoker is a library member does not close the answer.
 A lambda that another declaration supplies also rejects, with the cause `UNSUPPORTED_CALLBACK_SUPPLY`: a default value that a call uses by omitting the argument, or a lambda that a factory function returns.
-A `CALLEES` query of the function that holds such a lambda rejects in the same way.
+A `lazy` value rejects in the same way when no property delegates to it, such as `val client = lazy { ... }` or a local `by lazy`.
+A `CALLEES` query rejects with the same cause when the function holds or passes a lambda that can run and no row names the call in it, such as `twice { target() }`.
+Query the callers of the target instead. The answer stays complete for an inline function, and for a function that never invokes its parameter.
 Such an answer is partial, so zero callers do not show that the function is unused. A default value that no call uses, or that its function never invokes, leaves the answer complete. A default value of an overridable function rejects with `OVERRIDABLE_CALLEE`.
 
 ### Details — Interpret caller attribution

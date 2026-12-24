@@ -17,6 +17,7 @@ import io.github.amichne.kast.protocol.contract.RelationKindDocument
 import io.github.amichne.kast.protocol.contract.RelationLimitationDocument
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalQueryCliDocuments
 import io.github.amichne.kast.protocol.wire.presentation.ProjectedOperationOutcome
+import io.github.amichne.kast.query.protocol.QueryPublishedPage
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
@@ -205,19 +206,23 @@ class NativeSemanticOwnersTraceTest : NativeSmartModeFixtureTest() {
                 policy = NativeSemanticOwnersRequests.policy,
             )
         val queryMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started)
-        if (outcome !is OperationOutcome.Complete) {
-            println("semanticOwners case=$id queryMillis=$queryMillis status=${outcome.javaClass.simpleName}")
-            fail("Expected complete deferred owner case $id, received $outcome")
-            return@runBlocking
-        }
-        val projection = CanonicalQueryCliDocuments.project(outcome) as ProjectedOperationOutcome.Complete
+        val read =
+            protocol.execute(
+                request = unprovenSupply(id, outcome).readRequest(),
+                lease = fixture.lease,
+                budget = NativeSemanticOwnersRequests.budget,
+                policy = NativeSemanticOwnersRequests.policy,
+            )
+        assertTrue("The rejected case $id must keep its evidence: $read", read is OperationOutcome.Qualified)
+        val partial = read as OperationOutcome.Qualified
+        val projection = CanonicalQueryCliDocuments.project(partial) as ProjectedOperationOutcome.Qualified
         val completedMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started)
         val bytes = projection.document.value.toByteArray(Charsets.UTF_8).size
-        println("semanticOwners case=$id queryMillis=$queryMillis status=Complete")
-        val result = outcome.evidence.payload
+        println("semanticOwners case=$id queryMillis=$queryMillis status=Partial")
+        val result = partial.evidence.payload
         assertDeferredNavigation(result, case)
         val oracle = NativeSemanticOwnersPublicOracle(Path.of(fixture.lease.workspaceRoot.value))
-        val actual = oracle.actual(result)
+        val actual = oracle.actual(result, NativeSemanticOwnersCompletion.PARTIAL)
         assertEquals("Public semantic records for $id", case.expected(), actual)
         assertTrue(case.accepts(actual))
         oracle.assertScopes(result)
@@ -226,6 +231,18 @@ class NativeSemanticOwnersTraceTest : NativeSmartModeFixtureTest() {
             "semanticOwners case=$id projectedMillis=$completedMillis encodedBytes=$bytes " +
                 "counters=${fixture.observation.snapshot()}"
         )
+    }
+
+    /** A reader of the `Lazy` value can run its body, and no row names a reader. The answer keeps its evidence. */
+    private fun unprovenSupply(id: String, outcome: QueryPublishedPage): QueryCompletionEvidenceDocument.Retained {
+        assertTrue("Expected an unproven supply for $id, received $outcome", outcome is OperationOutcome.Rejected)
+        val completion = (outcome as OperationOutcome.Rejected).reason as QueryRunRejection.CompletionUnproven
+        assertEquals(QueryCompletionUnprovenReason.CALLBACK_GRAPH_UNPROVEN, completion.reason)
+        assertEquals(
+            QueryCallbackGraphCauseDocument.Unavailable(QueryCallbackFlowCauseDocument.UNSUPPORTED_CALLBACK_SUPPLY),
+            completion.callbackGraphFailure?.cause,
+        )
+        return completion.evidence as QueryCompletionEvidenceDocument.Retained
     }
 
     private fun assertDeferredNavigation(
