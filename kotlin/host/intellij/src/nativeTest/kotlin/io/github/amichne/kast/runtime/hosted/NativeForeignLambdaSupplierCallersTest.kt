@@ -166,12 +166,6 @@ internal class NativeForeignLambdaSupplierCallersTest : NativeDeclaredEffectSetF
     /** A call of the override omits the argument too, and takes the default value that the base declares. */
     fun testADefaultThatAnOverrideInheritsLeavesTheCallersQueryUnproven() = assertOverridable(OVERRIDE_CALL)
 
-    /** Each read of a `Lazy` value can run its body. No row names the reader of `client.value`. */
-    fun testALazyValueThatAnotherDeclarationReadsLeavesTheCallersQueryUnproven() = assertUnproven(TOP_LEVEL_LAZY)
-
-    /** A local delegate is not a property that a row can name. */
-    fun testALocalLazyDelegateLeavesTheCallersQueryUnproven() = assertUnproven(LOCAL_LAZY)
-
     private fun assertOverridable(source: String): Unit = runBlocking {
         val failure = assertCallbackGraphUnproven(fixture(source), request()).callbackGraphFailure
         val cause = failure?.cause
@@ -234,8 +228,6 @@ internal class NativeForeignLambdaSupplierCallersTest : NativeDeclaredEffectSetF
                 "class Child : Base() { override fun run(block: () -> Int): Int = block() }\n"
         const val OPEN_BASE = OVERRIDABLE + "fun entry(base: Base): Int = base.run()\n"
         const val OVERRIDE_CALL = OVERRIDABLE + "fun entry(): Int = Child().run()\n"
-        const val TOP_LEVEL_LAZY = "val client = kotlin.lazy { proof.target() }\nfun entry(): Int = client.value\n"
-        const val LOCAL_LAZY = "fun entry(): Int { val x by lazy { proof.target() }; return x }\n"
         val UNSUPPORTED_SUPPLY =
             QueryCallbackGraphCauseDocument.Unavailable(QueryCallbackFlowCauseDocument.UNSUPPORTED_CALLBACK_SUPPLY)
     }

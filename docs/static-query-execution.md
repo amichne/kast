@@ -176,7 +176,6 @@ reference site does not become a named `CALLERS` or `CALLEES` edge.
 
 A complete graph of an immutable callback value does not prove a complete caller list or callee list.
 `CompleteCallbackCallAccount` admits a `CALLERS` observation only when a row names the declaration that runs the call, or when no edge runs the value.
-A `lazy` value outside a property delegate has no account, because no row names a reader of the value.
 The adapter records `OVERRIDABLE_CALLEE` for a default value of an overridable member, so its graph is not complete.
 A supplied use runs the value unless an exhaustive scan of the formal finds no invocation, no obligation and no forwarding.
 It admits a `CALLEES` observation of such a value only when no edge runs the value.

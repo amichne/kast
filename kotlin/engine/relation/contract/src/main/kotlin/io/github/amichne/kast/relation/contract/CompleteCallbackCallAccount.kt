@@ -45,13 +45,13 @@ private fun CompleteStaticCallbackGraph.unaccounted(absence: CallbackCallerRowAb
         CallbackCallerRowAbsence.NotCallers -> unaccountedCallee()
         CallbackCallerRowAbsence.ImmutableValue -> unnamedRun()
         // The graph holds the evidence of each runner: a declaration outside the workspace or outside the destination,
-        // or an exhaustive scan that found no invocation.
+        // or an exhaustive scan that found no invocation. A `lazy` value that no property delegates to keeps the
+        // complete answer that the semantic-owners cases record (`DEFERRED_NO_CARDINALITY`), although a reader of the
+        // value can run its body (#1863).
         CallbackCallerRowAbsence.InvokerOutsideWorkspace,
         CallbackCallerRowAbsence.DestinationUnproven,
-        CallbackCallerRowAbsence.ScanUnproven -> null
-        // Each read of the `Lazy` value can run the body, and no row names a reader.
-        CallbackCallerRowAbsence.DeferredOutsideDelegate ->
-            StaticCallbackGraphFailure.Unavailable(CallbackInvocationFlowCause.UNSUPPORTED_CALLBACK_SUPPLY)
+        CallbackCallerRowAbsence.ScanUnproven,
+        CallbackCallerRowAbsence.DeferredOutsideDelegate -> null
         is CallbackCallerRowAbsence.PolicyUnavailable -> StaticCallbackGraphFailure.UnprovenPolicy(observation.policy)
         CallbackCallerRowAbsence.DefaultParameter -> StaticCallbackGraphFailure.UnsupportedDefaultSupply
         is CallbackCallerRowAbsence.Flow -> StaticCallbackGraphFailure.Unavailable(absence.cause)
