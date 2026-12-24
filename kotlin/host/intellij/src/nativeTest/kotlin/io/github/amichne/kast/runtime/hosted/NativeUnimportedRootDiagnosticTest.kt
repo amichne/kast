@@ -105,7 +105,7 @@ class NativeUnimportedRootDiagnosticTest : NativeSmartModeFixtureTest() {
 
         createSubclass(base)
 
-        assertEquals(refusedForNewRoot, replaceBody(base, target))
+        assertEquals(refusedFor(NEW_ROOT), replaceBody(base, target))
     }
 
     /** The body that the test above refuses is wrong: the compiler reports it when the root is imported. */
@@ -127,7 +127,7 @@ class NativeUnimportedRootDiagnosticTest : NativeSmartModeFixtureTest() {
         val base = prepare(CORRECT_SOURCE)
         val target = reference(base)
         createSubclass(base)
-        assertEquals(refusedForNewRoot, replaceBody(base, target, SQUARE_BODY))
+        assertEquals(refusedFor(NEW_ROOT), replaceBody(base, target, SQUARE_BODY))
 
         importNewRoot(base)
 
@@ -137,9 +137,49 @@ class NativeUnimportedRootDiagnosticTest : NativeSmartModeFixtureTest() {
         assertEquals(emptyList<String>(), errorsOfOneFile(base))
     }
 
-    private val refusedForNewRoot =
+    /** A build can create a generated root after the import. Its classes decide errors as authored ones do. */
+    fun testCheckNamesANewGeneratedRoot() = runBlocking {
+        val base = prepare()
+        createSubclass(base, GENERATED_ROOT)
+
+        val partial = scan(base)
+        assertTrue("partial: $partial", partial is DiagnosticScanResult.Qualified)
+        assertEquals(
+            listOf(base.resolve(GENERATED_ROOT).toString()),
+            (partial as DiagnosticScanResult.Qualified).page.unimportedRoots.map { it.value },
+        )
+        val checked = check(base)
+        assertFalse("checked: $checked", checked is DiagnosticCheckResult.Complete)
+
+        importNewRoot(base, GENERATED_ROOT)
+
+        val scanned = scan(base)
+        assertTrue("scan: $scanned", scanned is DiagnosticScanResult.Complete)
+        assertEquals(listOf(NOT_EXHAUSTIVE), errorsOfOneFile(base))
+    }
+
+    fun testEditsNameANewGeneratedRoot() = runBlocking {
+        val base = prepare(CORRECT_SOURCE)
+        val target = reference(base)
+        val replaced = replaceBody(base, target)
+        assertTrue("replace-body: $replaced", replaced is Refinement.Refined)
+        val added = addDeclaration(base, target)
+        assertTrue("add-declaration: $added", added is Refinement.Refined)
+
+        createSubclass(base, GENERATED_ROOT)
+
+        assertEquals(refusedFor(GENERATED_ROOT), replaceBody(base, target))
+        assertEquals(refusedFor(GENERATED_ROOT), addDeclaration(base, target))
+
+        importNewRoot(base, GENERATED_ROOT)
+
+        val afterImport = replaceBody(base, reference(base), SQUARE_BODY)
+        assertTrue("after the import: $afterImport", afterImport is Refinement.Refined)
+    }
+
+    private fun refusedFor(root: String) =
         Refinement.Rejected(
-            HostedChangePlanningFailure.Evidence(HostedPlanningEvidenceFailure.SourceRootsNotImported(listOf(NEW_ROOT)))
+            HostedChangePlanningFailure.Evidence(HostedPlanningEvidenceFailure.SourceRootsNotImported(listOf(root)))
         )
 
     private suspend fun scan(base: Path): DiagnosticScanResult {
@@ -167,6 +207,13 @@ class NativeUnimportedRootDiagnosticTest : NativeSmartModeFixtureTest() {
             project,
             context(base),
             ChangePlanRequest(ChangeIntentDocument.ReplaceBody(target, text(body))),
+        )
+
+    private suspend fun addDeclaration(base: Path, target: ProtocolText) =
+        prepareHostedAddDeclaration(
+            project,
+            context(base),
+            ChangePlanRequest(ChangeIntentDocument.AddDeclaration(target, text("fun other(): Int = 1"))),
         )
 
     /** The reference that a search of the imported directory gives for `label`. */
@@ -221,7 +268,12 @@ class NativeUnimportedRootDiagnosticTest : NativeSmartModeFixtureTest() {
             WorkspaceSearchScopeModel.compile(
                 CanonicalWorkspaceRoot.fromCanonicalPath(base).traceRefined(),
                 ImportedWorkspaceModelState.COMPLETE,
-                listOf(MAIN_KOTLIN, NEW_ROOT).map { sourceRoot ->
+                mapOf(
+                        MAIN_KOTLIN to WorkspaceSourceRootProvenance.AUTHORED,
+                        NEW_ROOT to WorkspaceSourceRootProvenance.AUTHORED,
+                        GENERATED_ROOT to WorkspaceSourceRootProvenance.GENERATED,
+                    )
+                    .map { (sourceRoot, provenance) ->
                     WorkspaceSourceRootBoundary(
                         ideaModuleName = module.name,
                         linkedBuildRoot = base,
@@ -229,7 +281,7 @@ class NativeUnimportedRootDiagnosticTest : NativeSmartModeFixtureTest() {
                         sourceSetName = "main",
                         sourceRoot = base.resolve(sourceRoot),
                         sourceKind = WorkspaceSourceRootKind.PRODUCTION,
-                        provenance = WorkspaceSourceRootProvenance.AUTHORED,
+                        provenance = provenance,
                     )
                 },
             )
@@ -237,22 +289,22 @@ class NativeUnimportedRootDiagnosticTest : NativeSmartModeFixtureTest() {
     }
 
     /** Written past the IDE, as an editor or a build writes it. */
-    private fun createSubclass(base: Path) {
-        val created = base.resolve(NEW_ROOT).resolve("repro/Square.kt")
+    private fun createSubclass(base: Path, root: String = NEW_ROOT) {
+        val created = base.resolve(root).resolve("repro/Square.kt")
         Files.createDirectories(created.parent)
         Files.writeString(created, "package repro\nclass Square : Shape\n")
     }
 
     /** The state after a new import: the module owns the root, and the IDE indexes it. */
-    private fun importNewRoot(base: Path) =
+    private fun importNewRoot(base: Path, root: String = NEW_ROOT) =
         ApplicationManager.getApplication().invokeAndWait {
             val created =
-                checkNotNull(LocalFileSystem.getInstance().refreshAndFindFileByNioFile(base.resolve(NEW_ROOT)))
+                checkNotNull(LocalFileSystem.getInstance().refreshAndFindFileByNioFile(base.resolve(root)))
             ModuleRootModificationUtil.updateModel(module) { model ->
                 model.contentEntries.single().addSourceFolder(created, false)
             }
             IndexingTestUtil.waitUntilIndexesAreReady(project)
-            importedRoots += NEW_ROOT
+            importedRoots += root
         }
 
     private fun write(base: Path, source: String) =
@@ -292,6 +344,7 @@ class NativeUnimportedRootDiagnosticTest : NativeSmartModeFixtureTest() {
     private companion object {
         const val MAIN_KOTLIN = "core/src/main/kotlin"
         const val NEW_ROOT = "core/src/main/java"
+        const val GENERATED_ROOT = "core/build/generated/ksp/main/kotlin"
         const val FILE = "Shape.kt"
         val AUTHORED_SOURCE =
             SymbolSearchScope.Workspace(
