@@ -27,7 +27,9 @@ internal class NativeScopedLambdaRowsTest : NativeLambdaCompletenessFixtureTest(
     fun testAnOutsideReceiverThatOnlyKeepsTheLambdaIsUnproven() =
         assertScopedUnproven(
             inside = READER,
-            outside = "fun later(block: () -> Int): Lazy<Int> = lazy { block() }\nfun entry() = later { proof.target() }\n",
+            outside =
+                "fun later(block: () -> Int): Lazy<Int> = lazy { block() }\n" +
+                    "fun entry(): Lazy<Int> = later { proof.target() }\n",
         )
 
     /** The control: `entry` is the only runner, and it is outside. */
