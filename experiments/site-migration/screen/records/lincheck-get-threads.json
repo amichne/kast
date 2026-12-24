@@ -1,0 +1,9 @@
+{
+ "base_commit": "8578302563a629a247ec9f627645660882c14eaa",
+ "fix_commit": "9334d8551145c5433992e349ba7c8f40c92922fd",
+ "id": "lincheck-get-threads",
+ "reason": "BASE_DOES_NOT_BUILD: * What went wrong: | > Run with --stacktrace option to get the stack trace. | > Run with --info or --debug option to get more log output. | > Run with --scan to get full insights.",
+ "repository": "JetBrains/lincheck",
+ "state": "REJECTED",
+ "warm_seconds": 29.3
+}

@@ -1,0 +1,23 @@
+{
+ "id": "pact-matching-category",
+ "repository": "pact-foundation/pact-jvm",
+ "base_commit": "9ab359da148efc689e4144940bf3152bbb6c25f7",
+ "fix_commit": "ce0b5f26559f383f930c64bf07b08db994bec16f",
+ "change": "Migrate every use of the class au.com.dius.pact.core.model.matchingrules.Category (core/model/src/main/kotlin/au/com/dius/pact/core/model/matchingrules/Category.kt) to a new class MatchingRuleCategory. Add MatchingRuleCategory in the same package, in a file MatchingRuleCategory.kt, as a copy of Category with the same constructor and members whose own signatures name MatchingRuleCategory. Each type reference, constructor call and import of this Category, in Kotlin and in Java, must name MatchingRuleCategory instead. Keep the declaration of Category itself unchanged.",
+ "declaration": {
+  "name": "Category",
+  "file": "core/model/src/main/kotlin/au/com/dius/pact/core/model/matchingrules/Category.kt",
+  "line": 11,
+  "header": "data class Category @JvmOverloads constructor(",
+  "before": "data class ",
+  "jvm_names": [
+   "Category"
+  ]
+ },
+ "compile_tasks": [
+  "compileKotlin",
+  "compileTestKotlin",
+  "compileTestJava"
+ ],
+ "java_version": "11"
+}

@@ -1,0 +1,14 @@
+{
+ "base_commit": "172ca0200d5380c55a16fa92dc9768fa05ce6cd6",
+ "files": 7,
+ "fix_commit": "62be9ceb4cdad287d1b36c960ca550273d1b7476",
+ "hidden": 3,
+ "id": "integration-api-risk-predictor",
+ "indirect": 3,
+ "probe_seconds": 11.4,
+ "reason": "FEWER_THAN_10_SITES: the compiler lists 9",
+ "repository": "ministryofjustice/hmpps-integration-api",
+ "sites": 9,
+ "state": "REJECTED",
+ "warm_seconds": 83.0
+}

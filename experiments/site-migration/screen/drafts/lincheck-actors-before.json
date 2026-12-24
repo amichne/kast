@@ -1,0 +1,24 @@
+{
+ "id": "lincheck-actors-before",
+ "repository": "JetBrains/lincheck",
+ "base_commit": "65e67f6d12337f50ef82d28e9cf4786dc293e8e6",
+ "fix_commit": "eec1892be68569ceec0c46b914f804c8ac9aa5e2",
+ "change": "Migrate every use of the Kotlin property org.jetbrains.lincheck.LincheckSettings.ScenarioGeneration.actorsBefore (lincheck/src/jvm/main/org/jetbrains/lincheck/LincheckSettings.kt) to a new property operationsBefore of the same class. Add operationsBefore next to it: a `var operationsBefore: Int` with the same initial value as actorsBefore and a setter that requires the value to be non-negative (message \"operationsBefore must be non-negative, but was $value\") before it stores the value. Each read or write of actorsBefore, from Kotlin or from Java, must become a read or write of operationsBefore. Keep the declaration of actorsBefore itself unchanged.",
+ "declaration": {
+  "name": "actorsBefore",
+  "file": "lincheck/src/jvm/main/org/jetbrains/lincheck/LincheckSettings.kt",
+  "line": 225,
+  "header": "        var actorsBefore: Int = DEFAULT_ACTORS_BEFORE",
+  "before": "var ",
+  "jvm_names": [
+   "getActorsBefore",
+   "setActorsBefore"
+  ]
+ },
+ "compile_tasks": [
+  "compileKotlin",
+  "compileTestKotlin",
+  "compileTestJava"
+ ],
+ "java_version": "17"
+}

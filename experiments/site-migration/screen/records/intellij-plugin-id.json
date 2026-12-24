@@ -1,0 +1,9 @@
+{
+ "base_commit": "f387b6075f430ddaaae98444de9d23e80393b811",
+ "fix_commit": "d58b5bd6205d6d468c272c07ad5be5ce7f048c42",
+ "id": "intellij-plugin-id",
+ "reason": "BASE_DOES_NOT_BUILD: nection.java:1644)\n\tat java.base/sun.net.www.protocol.https.HttpsURLConnectionImpl.getInputStream(HttpsURLConnectionImpl.java:224)\n\tat org.gradle.wrapper.Install.forceFetch(SourceFile:2)\n\tat org.gradle.wrapper.Install$1.call(SourceFile:8)\n\tat org.gradle.wrapper.GradleWrapperMain.main(SourceFile:67)\n",
+ "repository": "JetBrains/intellij-platform-gradle-plugin",
+ "state": "REJECTED",
+ "warm_seconds": 1.2
+}

@@ -1,0 +1,23 @@
+{
+ "id": "person-record-prison-alias",
+ "repository": "ministryofjustice/hmpps-person-record",
+ "base_commit": "f692664e006def72b469d428fd5a45dee5ccf5e0",
+ "fix_commit": "ab577d69de33424eb9a213437cc9e8ff460f896e",
+ "change": "Migrate every use of the data class uk.gov.justice.digital.hmpps.personrecord.api.model.sysconsync.PrisonAlias (src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/model/sysconsync/PrisonAlias.kt) to a new data class SyncPrisonAlias in the same package. Declare SyncPrisonAlias in a new file SyncPrisonAlias.kt as a copy of PrisonAlias: the same constructor properties in the same order with the same types, defaults and annotations. Each type reference, constructor call and extension receiver that names the old class becomes the same use of SyncPrisonAlias. Keep the declaration of PrisonAlias itself unchanged.",
+ "declaration": {
+  "name": "PrisonAlias",
+  "file": "src/main/kotlin/uk/gov/justice/digital/hmpps/personrecord/api/model/sysconsync/PrisonAlias.kt",
+  "line": 14,
+  "header": "data class PrisonAlias(",
+  "before": "data class ",
+  "jvm_names": [
+   "PrisonAlias"
+  ]
+ },
+ "compile_tasks": [
+  "compileKotlin",
+  "compileTestKotlin",
+  "compileTestJava"
+ ],
+ "java_version": "25"
+}
