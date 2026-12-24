@@ -3,6 +3,7 @@ package io.github.amichne.kast.distribution.cli
 import io.github.amichne.kast.distribution.contract.INSTALLATION_MANIFEST_SCHEMA_VERSION
 import io.github.amichne.kast.distribution.contract.INSTALLATION_SHUTDOWN_FENCE
 import io.github.amichne.kast.distribution.contract.InstallationLayout
+import io.github.amichne.kast.distribution.contract.InstallationManifest
 import io.github.amichne.kast.distribution.contract.InstallationShutdownRequest
 import io.github.amichne.kast.distribution.contract.ManagementRoot
 import io.github.amichne.kast.kernel.Refinement
@@ -155,13 +156,13 @@ private constructor(
     }
 }
 
-private fun supportsShutdown(installation: Path, manifest: BundledManifest): Boolean =
+private fun supportsShutdown(installation: Path, manifest: InstallationManifest): Boolean =
     payloadOwned(installation, manifest, InstallationLayout.Relative.SHUTDOWN_CAPABILITY.value) &&
         readBoundedFile(InstallationLayout.of(installation).payload.shutdownCapability, CAPABILITY_BYTES) == "1\n"
 
 internal fun payloadOwned(
     installation: Path,
-    manifest: BundledManifest,
+    manifest: InstallationManifest,
     relative: String,
     logicalRoot: Path = installation,
 ): Boolean {

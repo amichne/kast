@@ -1,5 +1,6 @@
 package io.github.amichne.kast.distribution.cli
 
+import io.github.amichne.kast.distribution.contract.PayloadFile
 import io.github.amichne.kast.distribution.managed.CanonicalRootDiscovery
 import io.github.amichne.kast.distribution.managed.FilesystemCanonicalRootDiscovery
 import io.github.amichne.kast.kernel.Refinement
@@ -427,10 +428,10 @@ internal fun writeProductReference(installation: Path, reference: InstalledProdu
             .map {
                 val file = installation.resolve(it)
                 Files.setPosixFilePermissions(file, PosixFilePermissions.fromString("rw-r--r--"))
-                BundledPayload(it, "sha256:${sha256(file)}", 420)
+                PayloadFile(it, "sha256:${sha256(file)}", 420)
             }
     Files.writeString(
         installation.resolve("installation.json"),
-        containerJson.encodeToString(BundledManifest(3, installation.toString(), files)),
+        containerJson.encodeToString(installationManifestFixture(installation.toString(), files)),
     )
 }

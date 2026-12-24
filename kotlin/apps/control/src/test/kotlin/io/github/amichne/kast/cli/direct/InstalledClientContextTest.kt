@@ -1,13 +1,13 @@
 package io.github.amichne.kast.cli.direct
 
 import io.github.amichne.kast.cli.CliExit
-import io.github.amichne.kast.cli.installation.InstallationManifest
-import io.github.amichne.kast.cli.installation.PayloadFile
-import io.github.amichne.kast.cli.installation.installationManifestJson
 import io.github.amichne.kast.cli.rpc.InvocationRecordKind
 import io.github.amichne.kast.cli.rpc.OneShotInvocationRecord
 import io.github.amichne.kast.coordinator.query.PublicToolContract
 import io.github.amichne.kast.distribution.contract.INSTALLATION_SHUTDOWN_FENCE
+import io.github.amichne.kast.distribution.contract.InstallationManifest
+import io.github.amichne.kast.distribution.contract.PayloadFile
+import io.github.amichne.kast.distribution.contract.installationManifestJson
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import java.nio.file.Files

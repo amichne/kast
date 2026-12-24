@@ -40,6 +40,7 @@ Defines installation contracts, the management command graph, managed filesystem
 ## Key Files
 
 - [ConfigurationSchemaDocument.kt](contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/configuration/ConfigurationSchemaDocument.kt) - typed installed configuration.
+- [InstallationManifest.kt](contract/src/main/kotlin/io/github/amichne/kast/distribution/contract/InstallationManifest.kt) - the only declaration of `installation.json`. [Go takes its types](../../guidance/json-contracts.md#rules) from it.
 - [ManagedInstallationOwnedTree.kt](managed/src/main/kotlin/io/github/amichne/kast/distribution/managed/ManagedInstallationOwnedTree.kt) - the admitted installation tree.
 - Follow [Control dispatch](../../control-go/internal/frontend/AGENTS.md) before changing JVM command handling.
 - [KastManagementMain.kt](../apps/management/src/main/kotlin/io/github/amichne/kast/distribution/cli/KastManagementMain.kt) - the management process entry.

@@ -24,7 +24,7 @@ def expected_obligations():
     graph = json.loads((ROOT / verification_plan.GRAPH).read_text())
     owners = {row["owner"] for row in graph["consumers"]}
     return {f"{owner}:{task}" for owner in owners for task in ("check", "scopedCheck", "test")} | {
-        ":sourceValidationGate", ":check", ":build-logic:check", ":verifyJsonContracts", ":verifyKastArchitecture", ":verifyVerificationGraph",
+        ":sourceValidationGate", ":check", ":build-logic:check", ":verifyJsonContracts", ":verifyClosedFlow", ":verifyKastArchitecture", ":verifyVerificationGraph",
         ":verifyConfigurationIngress", ":naturalTaskTest", ":answerTruthTest",
         ":managedInstallationTest", ":developerPublicationTest",
         ":verifyDocumentationGlossary", ":documentationToolingTest", ":verifyDocumentationMarkdown",

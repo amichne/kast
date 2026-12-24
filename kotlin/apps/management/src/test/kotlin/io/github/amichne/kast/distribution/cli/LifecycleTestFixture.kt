@@ -1,5 +1,7 @@
 package io.github.amichne.kast.distribution.cli
 
+import io.github.amichne.kast.distribution.contract.InstallationManifest
+import io.github.amichne.kast.distribution.contract.PayloadFile
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlinx.serialization.Serializable
@@ -32,15 +34,15 @@ internal fun createLifecycleFixture(temporary: Path): LifecycleFixture {
                 Files.createDirectories(path.parent)
                 Files.writeString(path, if (relative.endsWith("-v1")) "1\n" else "fixture-payload")
                 path.toFile().setExecutable(true)
-                BundledPayload(relative, "sha256:${sha256(path)}", 493)
+                PayloadFile(relative, "sha256:${sha256(path)}", 493)
             }
     val selection =
         listOf("share/kast/build-record.json", "share/kast/product-selection.json").map { relative ->
-            BundledPayload(relative, "sha256:${sha256(installation.resolve(relative))}", 420)
+            PayloadFile(relative, "sha256:${sha256(installation.resolve(relative))}", 420)
         }
     Files.writeString(
         installation.resolve("installation.json"),
-        managementJson.encodeToString(FixtureLifecycleManifest(3, "1.2.3", installation.toString(), owned + selection)),
+        managementJson.encodeToString(installationManifestFixture(installation.toString(), owned + selection)),
     )
     val config = installation.resolve("config")
     Files.createDirectories(config)
@@ -81,10 +83,17 @@ internal data class FixtureHost(val type: String, val home: String, val bundle: 
 
 @Serializable internal data class FixtureLaunch(val os: String, val arch: String, val launcherPath: String)
 
-@Serializable
-internal data class FixtureLifecycleManifest(
-    val schemaVersion: Int,
-    val semanticVersion: String,
-    val installationRoot: String,
-    val payloadFiles: List<BundledPayload>,
-)
+/** The whole record that an installation writes, for a test that decides on [installation] and [files] only. */
+internal fun installationManifestFixture(installation: String, files: List<PayloadFile>): InstallationManifest =
+    InstallationManifest(
+        semanticVersion = "1.2.3",
+        installationRoot = installation,
+        payloadIdentity = "sha256:${"a".repeat(64)}",
+        controlSha256 = "sha256:${"b".repeat(64)}",
+        codexHome = "/fixture/home/.codex",
+        configuration = "$installation/config/environment",
+        workspaceRegistry = "$installation/config/workspaces.json",
+        stateRoot = "$installation/state",
+        externalAnchors = emptyList(),
+        payloadFiles = files,
+    )

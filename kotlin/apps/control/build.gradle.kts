@@ -212,6 +212,29 @@ val generateFrontendCatalog =
         outputFile.set(layout.buildDirectory.file("generated/frontend/frontend.json"))
     }
 
+// The Go types of each JSON file that Go and the JVM share. The Go gate rejects a checked-in copy that differs, and
+// `mise run generated --write go-contracts` refreshes it.
+val generateGoContracts =
+    tasks.register<support.tasks.WriteJavaProcessOutputTask>("generateGoContracts") {
+        group = "build"
+        description = "Projects the Go types of the shared JSON files from their Kotlin serializers."
+        dependsOn(tasks.named("classes"))
+        classpath.from(sourceSets.main.get().runtimeClasspath)
+        mainClass.set("io.github.amichne.kast.cli.wire.GoContracts")
+        outputFile.set(layout.buildDirectory.file("generated/go/contracts.go"))
+    }
+
+tasks.register<Copy>("writeGoContracts") {
+    group = "build"
+    description = "Refreshes the checked-in Go types of the shared JSON files."
+    from(generateGoContracts)
+    into(repositoryRoot.dir("control-go/internal/wire"))
+}
+
+configurations.consumable("goContractElements") {
+    outgoing.artifact(generateGoContracts.flatMap { it.outputFile })
+}
+
 val assembleControlLibraries =
     tasks.register<Sync>("assembleControlLibraries") {
         group = "build"

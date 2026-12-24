@@ -1,6 +1,7 @@
 package io.github.amichne.kast.distribution.cli
 
 import io.github.amichne.kast.distribution.contract.InstallationLayout
+import io.github.amichne.kast.distribution.contract.InstallationManifest
 import io.github.amichne.kast.distribution.contract.InstalledToolInvocation
 import java.nio.file.Files
 import java.nio.file.LinkOption
@@ -17,7 +18,7 @@ private val oneShotJson = Json { ignoreUnknownKeys = true }
 private fun inspectInvocation(
     entry: Path,
     installation: Path,
-    manifest: BundledManifest,
+    manifest: InstallationManifest,
     observe: (Long) -> LifecycleProcessObservation,
 ): ShutdownProcessAdmission {
     val raw = readBoundedFile(entry, MAXIMUM_ONE_SHOT_RECORD_BYTES) ?: return ShutdownProcessAdmission.Rejected
@@ -67,7 +68,7 @@ internal fun observeOneShotRequests(
 private fun countInvocations(
     directory: Path,
     installation: Path,
-    manifest: BundledManifest,
+    manifest: InstallationManifest,
     observe: (Long) -> LifecycleProcessObservation,
 ): Observation<Int> {
     val unavailable = Observation.unavailable<Int>("one_shot_observation_unavailable")

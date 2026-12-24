@@ -658,6 +658,7 @@ A run with skipped fixtures supplies no compiler behavior evidence.
 ```shell
 mise run generated
 mise run json
+mise run closed-flow
 mise run composed:lint
 mise run composed:tests
 ```

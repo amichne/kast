@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/amichne/kast/frontend/internal/wire"
 )
 
 func writeCatalog(t *testing.T, root string, document map[string]any) {
@@ -220,11 +222,11 @@ func TestFixedStatusesMatchTheGeneratedCatalog(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var document catalogDocument
+	var document wire.PublicFrontendCatalogDocument
 	if err := json.Unmarshal(raw, &document); err != nil {
 		t.Fatal(err)
 	}
-	if document.SchemaVersion != supportedCatalogSchema || document.InvocationProtocol != supportedInvocationProtocol {
+	if document.SchemaVersion != wire.PublicFrontendCatalogSchemaVersion || document.InvocationProtocol != wire.PublicInvocationProtocolVersion {
 		t.Fatalf("generated catalog speaks schema %d protocol %d", document.SchemaVersion, document.InvocationProtocol)
 	}
 	for name, status := range map[string]int{"INPUT": inputStatus, "RUNTIME": runtimeStatus, "PROTOCOL": protocolStatus,

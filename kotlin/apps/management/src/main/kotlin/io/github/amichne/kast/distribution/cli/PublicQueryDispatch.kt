@@ -2,6 +2,7 @@ package io.github.amichne.kast.distribution.cli
 
 import com.github.ajalt.clikt.core.Context
 import io.github.amichne.kast.distribution.contract.InstallationLayout
+import io.github.amichne.kast.distribution.contract.InstallationManifest
 import io.github.amichne.kast.kernel.Refinement
 import java.io.IOException
 import java.nio.file.Files
@@ -78,7 +79,7 @@ private fun dispatchInstalledPublicQuery(
 internal sealed interface PublicQueryLauncher {
     class Admitted private constructor(val path: Path) : PublicQueryLauncher {
         companion object {
-            fun fromInstallation(installation: Path, manifest: BundledManifest): PublicQueryLauncher {
+            fun fromInstallation(installation: Path, manifest: InstallationManifest): PublicQueryLauncher {
                 val relative = InstallationLayout.Relative.QUERY_COMPLETE_EXECUTABLE
                 val path = relative.under(installation)
                 val executablePayloads =

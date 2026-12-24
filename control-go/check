@@ -29,6 +29,7 @@ RELEASE_TARGETS = (("darwin", "arm64"), ("darwin", "amd64"), ("linux", "arm64"),
 # The product platforms that install.sh can start on, by published name.
 BOOTSTRAP_TARGETS = {"macos-aarch64": ("darwin", "arm64"), "linux-x86_64": ("linux", "amd64")}
 NOTICES = "THIRD_PARTY_NOTICES.txt"
+CONTRACTS = "internal/wire/contracts.go"
 HEADER = """Third-party notices for the Kast executable
 
 The Kast executable is a Go program that contains the components below, with their license terms.
@@ -57,7 +58,13 @@ def run(
     return completed.stdout
 
 
-def gate(catalog: Path | None) -> None:
+def gate(catalog: Path | None, contracts: Path | None) -> None:
+    # Go compiles against the checked-in types, so they must be the ones that the Kotlin serializers produce now.
+    if contracts is not None and contracts.read_bytes() != (MODULE / CONTRACTS).read_bytes():
+        raise SystemExit(
+            f"frontend-check: {CONTRACTS} differs from its Kotlin serializers; "
+            "run `mise run generated --write go-contracts`"
+        )
     run("module integrity", ("go", "mod", "verify"))
     run("module tidiness", ("go", "mod", "tidy", "-diff"))
     # The module's toolchain owns gofmt too; a gofmt from PATH may be another release.
@@ -205,6 +212,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     verify = commands.add_parser("gate", help="deterministic checks for every change")
     verify.add_argument("--catalog", type=Path, help="generated frontend.json; required for the status-table test")
+    verify.add_argument("--contracts", type=Path, help="Go types that Gradle just generated from the Kotlin serializers")
     commands.add_parser("vulnerabilities", help="scan reachable code against the live Go advisory database")
     commands.add_parser("notices", help=f"write {NOTICES} from the modules that the executable contains")
     build = commands.add_parser("bootstrap", help="build the executables that install.sh pins")
@@ -218,7 +226,10 @@ def main(arguments: Sequence[str] | None = None) -> int:
         catalog = args.catalog
         if catalog is not None and (not catalog.is_absolute() or not catalog.is_file()):
             raise SystemExit(f"frontend-check: --catalog must be an existing absolute file: {catalog}")
-        gate(catalog)
+        contracts = args.contracts
+        if contracts is not None and (not contracts.is_absolute() or not contracts.is_file()):
+            raise SystemExit(f"frontend-check: --contracts must be an existing absolute file: {contracts}")
+        gate(catalog, contracts)
     else:
         run("vulnerabilities", ("go", "tool", "govulncheck", "./..."))
     return 0

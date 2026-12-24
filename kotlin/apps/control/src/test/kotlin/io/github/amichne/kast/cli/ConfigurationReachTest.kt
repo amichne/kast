@@ -2,11 +2,11 @@ package io.github.amichne.kast.cli
 
 import io.github.amichne.kast.cli.direct.ClientInstallationFailure
 import io.github.amichne.kast.cli.direct.InstalledClientContext
-import io.github.amichne.kast.cli.installation.InstallationManifest
 import io.github.amichne.kast.cli.installation.ManagedHeadlessRoot
-import io.github.amichne.kast.cli.installation.PayloadFile
-import io.github.amichne.kast.cli.installation.installationManifestJson
 import io.github.amichne.kast.distribution.contract.InstallationLayout
+import io.github.amichne.kast.distribution.contract.InstallationManifest
+import io.github.amichne.kast.distribution.contract.PayloadFile
+import io.github.amichne.kast.distribution.contract.installationManifestJson
 import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Files
 import java.nio.file.InvalidPathException

@@ -1,6 +1,7 @@
 package io.github.amichne.kast.distribution.cli
 
 import io.github.amichne.kast.distribution.contract.InstallationLayout
+import io.github.amichne.kast.distribution.contract.InstallationManifest
 import io.github.amichne.kast.distribution.contract.InstallationRelativePath
 import io.github.amichne.kast.distribution.contract.InstalledToolInvocation
 import io.github.amichne.kast.distribution.contract.NativeControlEntry
@@ -40,7 +41,7 @@ internal sealed class OwnedLifecycleProcess private constructor(val snapshot: Li
     private class NativeTool(
         snapshot: LifecycleProcessSnapshot,
         private val installation: Path,
-        private val manifest: BundledManifest,
+        private val manifest: InstallationManifest,
         private val attributes: BasicFileAttributes,
         private val payload: NativeToolPayload,
     ) : OwnedLifecycleProcess(snapshot) {
@@ -95,7 +96,7 @@ internal sealed class OwnedLifecycleProcess private constructor(val snapshot: Li
             record: InstalledToolInvocation,
             observation: LifecycleProcessObservation,
             installation: Path,
-            manifest: BundledManifest,
+            manifest: InstallationManifest,
         ): ShutdownProcessAdmission =
             admitIncarnation(record, observation) { snapshot ->
                 try {
@@ -146,7 +147,7 @@ internal sealed class OwnedLifecycleProcess private constructor(val snapshot: Li
         private fun admitNative(
             snapshot: LifecycleProcessSnapshot,
             installation: Path,
-            manifest: BundledManifest,
+            manifest: InstallationManifest,
         ): ShutdownProcessAdmission {
             val payload =
                 when (
