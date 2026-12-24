@@ -46,14 +46,14 @@ This builds each base commit and proves that the compiler gives the frozen site 
 ## 2. Check your Kast
 
 ```
-python3 kast_check.py run --require-answers
+python3 kast_check.py run
 ```
 
-This proves that your installed Kast becomes ready and answers on each repository of the study. No agent starts.
+This checks that your installed Kast becomes ready and answers on each repository of the study. No agent starts.
 It asks nothing about the migrated declaration of a pilot task ([rule](README.md#keep-the-study-current-with-kast)). It uses the bases of step 1.
-`KAST_CANNOT_SERVE` names each task that has no answer, and the table gives the reason. Do not start an episode then:
-arm `kast` would have no site list. Report the task to the owner of the study, who decides on it. Do not change a frozen file for it.
-Kast 0.0.5869 stops here on `hexagon-map-get`: a [known problem](README.md#keep-the-study-current-with-kast) that waits for the owner's decision.
+When the command stops with `WORSE_THAN_EXPECTED`, start no episode. The table gives the reason for each task that it names.
+Report it to the owner of the study, who decides on it. Do not change a frozen file for it.
+A known problem does not stop you. The table shows it with its issue: `hexagon-map-get` is `REJECTED` ([issue 1894](https://github.com/amichne/kast/issues/1894)).
 Keep this Kast version until the last episode. `RUN_CHANGED` stops a set that continues with another version.
 
 ## 3. Harness check: 2 episodes

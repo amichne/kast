@@ -117,10 +117,10 @@ Neither side lists imports. Kast counts documentation links and does not list th
 [`kast-check-expectations.json`](kast-check-expectations.json) records the known result of each task and check. A worse result, or a new fact in the same result, fails the run.
 A known problem stays in the table with its reason. A task without a record must give the best result.
 
-**Known problem.** `hexagon-map-get` is `REJECTED` with Kast 0.0.5869 and with 0.0.5852, the build of the screen.
-Its workspace becomes ready, and Kast then rejects each query, because it finds no imported project for the module `hexagon.buildSrc`.
-The base uses Gradle 7.3.3 with a `buildSrc`. The screen measured only that the workspace became ready, so it did not show this.
-Arm `kast` would get no site list on this task. The owner decides if the task stays in the pilot.
+**Known problem.** `hexagon-map-get` is `REJECTED` with Kast 0.0.5869 and with 0.0.5852, the build of the screen ([issue 1894](https://github.com/amichne/kast/issues/1894)).
+Its workspace becomes ready, and Kast then rejects the query, because it finds no imported project for the module `hexagon.buildSrc`.
+The screen measured only that the workspace became ready, so it did not show this.
+The owner keeps the task in the pilot. Until the correction, arm `kast` gets no site list from Kast on this task.
 
 ```
 python3 kast_check.py run --out RESULTS.json          # each task; add --task ID for one
@@ -128,7 +128,7 @@ python3 kast_check.py record RESULTS.json             # make these results the e
 ```
 
 `run` needs `SITE_MIGRATION_STATE` and the `JAVA_HOME_` values of [`RUNBOOK.md`](RUNBOOK.md), and `git` and `kast` on `PATH`.
-The workflow [`site-migration-kast.yml`](../../.github/workflows/site-migration-kast.yml) runs it each day with the newest published preview, one job for each task.
+The workflow [`site-migration-kast.yml`](../../.github/workflows/site-migration-kast.yml) runs it on request with the newest published preview, one job for each task. Start it after a change of Kast that can change an answer.
 
 ## Run
 

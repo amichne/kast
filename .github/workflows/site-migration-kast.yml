@@ -4,12 +4,10 @@ name: Site-migration Kast check
 # (experiments/site-migration/README.md). No agent starts and no model is called. A job is red when
 # its result is worse than kast-check-expectations.json.
 #
-# This check is on a schedule and not in the main workflow, and no branch requires it: it reads the
-# network and the newest build, so one commit can give two results.
+# This check starts on request only. It is not in the main workflow, and no branch requires it: it
+# reads the network and the newest build, so one commit can give two results.
 # The tasks are in config/ci/tasks/site-migration.toml.
 on:
-  schedule:
-    - cron: "43 10 * * *"
   workflow_dispatch:
 
 permissions:

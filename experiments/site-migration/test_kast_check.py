@@ -188,14 +188,20 @@ class CommandTest(unittest.TestCase):
                          (status, tasks["check"]["state"], tasks["check"]["details"], tasks["one"]["state"]))
         self.assertIn("| omits src/A.kt:3 | WORSE |", text)
 
-    def test_a_recorded_rejection_stays_visible_and_only_require_answers_fails_on_it(self):
+    def test_a_recorded_rejection_stays_visible_with_its_issue_and_passes(self):
         self.answers(NOT_IMPORTED, 10)
         self.assertEqual(1, self.run_check("--task", "one")[0])
         kast_check.main(["record", str(self.top / "out.json")])
+        recorded = json.loads((self.study / "kast-check-expectations.json").read_text())
+        recorded["tasks"]["one"]["READINESS"]["issues"] = ["#7"]
+        self.write("kast-check-expectations.json", recorded)
         status, tasks, text = self.run_check("--task", "one")
         self.assertEqual((0, "REJECTED", "AS_EXPECTED"), (status, tasks["one"]["state"], tasks["one"]["verdict"]))
-        self.assertIn("DISCOVERY_SOURCE_ROOT_NOT_IMPORTED<br>not imported app/src/test/java", text)
-        self.assertEqual(1, self.run_check("--task", "one", "--require-answers")[0])
+        self.assertIn("DISCOVERY_SOURCE_ROOT_NOT_IMPORTED<br>not imported app/src/test/java<br>known: #7 | as expected", text)
+        kast_check.main(["record", str(self.top / "out.json")])
+        self.assertEqual(recorded, json.loads((self.study / "kast-check-expectations.json").read_text()))
+        self.answers(NOT_IMPORTED.replace("DISCOVERY_SOURCE_ROOT_NOT_IMPORTED", "OTHER"), 10)
+        self.assertEqual(1, self.run_check("--task", "one")[0])
 
     def test_a_workspace_that_is_not_ready_and_a_base_that_does_not_build_are_results(self):
         (self.bin / "not-ready").write_text("")
@@ -254,7 +260,7 @@ class StudyTest(unittest.TestCase):
         self.assertLessEqual(set(recorded), ids)
         for checks in recorded.values():
             for name, entry in checks.items():
-                Check(name), kast_check.decode_finding(entry)
+                Check(name), kast_check.decode_expectation(entry)
 
 
 if __name__ == "__main__":

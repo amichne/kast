@@ -231,6 +231,14 @@ def judge(found: Finding, expected: Finding) -> Verdict:
     return Verdict.BETTER if set(expected.details) - set(found.details) else Verdict.AS_EXPECTED
 
 
+@dataclass(frozen=True)
+class Expectation:
+    """What a run of the task gave before, and each issue that its known problem waits for."""
+
+    finding: Finding
+    issues: tuple[str, ...]
+
+
 def best(check: Check) -> Finding:
     """The expectation of a task that has no record: a new task or a new check must be proved good first."""
     match check:
@@ -468,13 +476,13 @@ class Row:
     repository: str
     check: Check
     found: Finding
-    expected: Finding
+    expected: Expectation
     note: str
     seconds: Mapping[str, float]
 
     @property
     def verdict(self) -> Verdict:
-        return judge(self.found, self.expected)
+        return judge(self.found, self.expected.finding)
 
 
 def encode_finding(value: Finding) -> dict[str, object]:
@@ -487,9 +495,15 @@ def decode_finding(value: Mapping[str, object]) -> Finding:
     return Finding(State(value["state"]), tuple(str(item) for item in details))
 
 
-def expectation(recorded: Mapping[str, Mapping[str, Mapping[str, object]]], task: str, check: Check) -> Finding:
+def decode_expectation(value: Mapping[str, object]) -> Expectation:
+    issues = value["issues"]
+    assert isinstance(issues, list)
+    return Expectation(decode_finding(value), tuple(str(item) for item in issues))
+
+
+def expectation(recorded: Mapping[str, Mapping[str, Mapping[str, object]]], task: str, check: Check) -> Expectation:
     found = recorded.get(task, {}).get(check.value)
-    return best(check) if found is None else decode_finding(found)
+    return Expectation(best(check), ()) if found is None else decode_expectation(found)
 
 
 def table(rows: Sequence[Row], check: Check, kast: KastBuild) -> str:
@@ -499,7 +513,7 @@ def table(rows: Sequence[Row], check: Check, kast: KastBuild) -> str:
              "| Task | Repository | Result | Facts | Against the expectation | Base s | Ready s | Answer s |",
              "| --- | --- | --- | --- | --- | ---: | ---: | ---: |"]
     for row in rows:
-        facts = "<br>".join([*row.found.details, *([row.note] if row.note else [])]).replace("|", "\\|").replace("\n", " ")
+        facts = "<br>".join([*row.found.details, *(f"known: {issue}" for issue in row.expected.issues), *([row.note] if row.note else [])]).replace("|", "\\|").replace("\n", " ")
         times = " | ".join(str(row.seconds.get(name, "")) for name in ("base", "ready", "answer"))
         lines.append(f"| `{row.id}` | {row.repository} | {row.found.state.value} | {facts} | {row.verdict.value} | {times} |")
     return "\n".join(lines) + "\n"
@@ -555,10 +569,7 @@ def command_run(arguments: argparse.Namespace, found: Sequence[Subject]) -> int:
     worse = [row.id for row in rows if row.verdict is Verdict.WORSE]
     if worse:
         print(f"WORSE_THAN_EXPECTED: {', '.join(worse)}", file=sys.stderr)
-    unanswered = [row.id for row in rows if row.found.state not in (State.ANSWERED, State.SAME_SITES)]
-    if arguments.require_answers and unanswered:
-        print(f"KAST_CANNOT_SERVE: {', '.join(unanswered)}", file=sys.stderr)
-    return 1 if worse or (arguments.require_answers and unanswered) else 0
+    return 1 if worse else 0
 
 
 def command_tasks(arguments: argparse.Namespace, found: Sequence[Subject]) -> int:
@@ -571,12 +582,15 @@ def command_tasks(arguments: argparse.Namespace, found: Sequence[Subject]) -> in
 
 
 def command_record(arguments: argparse.Namespace) -> int:
-    """Take the state and facts of each task of a results file. Tasks and checks that it does not hold stay."""
+    """Take the state and facts of each task of a results file. Tasks and checks that it does not hold stay.
+    The issues of a task stay only while its result is the same: a person adds the issue of a new problem."""
     document = read_json(EXPECTATIONS)
     results = json.loads(arguments.results.read_text(encoding="utf-8"))
     for task in results["tasks"]:
-        entry = {**encode_finding(decode_finding(task)), "kast": results["kast"]["version"]}
-        document["tasks"].setdefault(task["id"], {})[task["check"]] = entry
+        found, before = decode_finding(task), expectation(document["tasks"], task["id"], Check(task["check"]))
+        issues = list(before.issues) if before.finding == found else []
+        document["tasks"].setdefault(task["id"], {})[task["check"]] = {
+            **encode_finding(found), "issues": issues, "kast": results["kast"]["version"]}
     (HERE / EXPECTATIONS).write_text(json.dumps(document, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     return 0
 
@@ -590,7 +604,6 @@ def main(argv: Sequence[str]) -> int:
     run.add_argument("--repositories", default="https://github.com/{repository}")
     run.add_argument("--out", type=Path, help="Write the results as JSON.")
     run.add_argument("--summary", type=Path, help="Append the tables to this file.")
-    run.add_argument("--require-answers", action="store_true", help="Exit 1 also when a known problem stops an answer.")
     listed = commands.add_parser("tasks")
     listed.add_argument("--github-output", type=Path, help="Append `tasks=[...]` to this file.")
     record = commands.add_parser("record")
