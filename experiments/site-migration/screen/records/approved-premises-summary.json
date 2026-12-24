@@ -1,0 +1,102 @@
+{
+ "base_commit": "c0c08d4d0f1bf0a3cfd048cbeaca323bd2224bd4",
+ "files": 3,
+ "fix_commit": "ef82d9b49c00948617e6dc67cfd003e6e0cf9fea",
+ "hidden": 2,
+ "id": "approved-premises-summary",
+ "indirect": 2,
+ "kast_ready_seconds": 52.9,
+ "must_migrate": 15,
+ "probe_seconds": 64.8,
+ "repository": "ministryofjustice/hmpps-approved-premises-api",
+ "sites": 15,
+ "state": "ADMITTED",
+ "task": {
+  "base_commit": "c0c08d4d0f1bf0a3cfd048cbeaca323bd2224bd4",
+  "change": "Migrate every use of the data class uk.gov.justice.digital.hmpps.approvedpremisesapi.cas2.model.Cas2v2ApplicationSummary (src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/model/Cas2v2ApplicationSummary.kt) to a new data class Cas2ApplicationSummary in the same package. Declare Cas2ApplicationSummary in a new file cas2/model/Cas2ApplicationSummary.kt as a copy of the old class: the same constructor properties in the same order with the same types, defaults and @get:JsonProperty annotations. Each type reference and constructor call of the old class becomes the same use of Cas2ApplicationSummary. Keep the declaration of Cas2v2ApplicationSummary itself unchanged.",
+  "compile_tasks": [
+   "compileKotlin",
+   "compileTestKotlin",
+   "compileTestJava"
+  ],
+  "declaration": {
+   "before": "data class ",
+   "file": "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/model/Cas2v2ApplicationSummary.kt",
+   "header": "data class Cas2v2ApplicationSummary(",
+   "jvm_names": [
+    "Cas2v2ApplicationSummary"
+   ],
+   "line": 11,
+   "name": "Cas2v2ApplicationSummary"
+  },
+  "fix_commit": "ef82d9b49c00948617e6dc67cfd003e6e0cf9fea",
+  "id": "approved-premises-summary",
+  "java_version": "25",
+  "oracle": {
+   "fix_text": {
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/transformer/Cas2ApplicationsTransformer.kt:67": "): Cas2ApplicationSummary = Cas2ApplicationSummary(",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:1087": "jsonMapper.readValue(rawResponseBody, object : TypeReference<List<Cas2ApplicationSummary>>() {})",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:1689": "jsonMapper.readValue(rawResponseBody, object : TypeReference<List<Cas2ApplicationSummary>>() {})",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:297": "jsonMapper.readValue(rawResponseBody, object : TypeReference<List<Cas2ApplicationSummary>>() {})",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:416": "jsonMapper.readValue(rawResponseBody, object : TypeReference<List<Cas2ApplicationSummary>>() {})",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:499": "jsonMapper.readValue(rawResponseBody, object : TypeReference<List<Cas2ApplicationSummary>>() {})",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:557": "jsonMapper.readValue(rawResponseBodyPage1, object : TypeReference<List<Cas2ApplicationSummary>>() {})",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:579": "jsonMapper.readValue(rawResponseBodyPage2, object : TypeReference<List<Cas2ApplicationSummary>>() {})",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:660": "private fun isOrderedByCreatedAtDescending(responseBody: List<Cas2ApplicationSummary>): Boolean {",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:810": "jsonMapper.readValue(rawResponseBody, object : TypeReference<List<Cas2ApplicationSummary>>() {})",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:844": "jsonMapper.readValue(rawResponseBody, object : TypeReference<List<Cas2ApplicationSummary>>() {})",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:871": "jsonMapper.readValue(rawResponseBody, object : TypeReference<List<Cas2ApplicationSummary>>() {})",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:894": "jsonMapper.readValue(rawResponseBody, object : TypeReference<List<Cas2ApplicationSummary>>() {})"
+   },
+   "hidden": [
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/controller/Cas2ApplicationController.kt:66",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/controller/Cas2ApplicationController.kt:188"
+   ],
+   "indirect": {
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/controller/Cas2ApplicationController.kt:188": [
+     "NAME_ABSENT"
+    ],
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/controller/Cas2ApplicationController.kt:66": [
+     "NAME_ABSENT"
+    ]
+   },
+   "must_migrate": [
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/controller/Cas2ApplicationController.kt:66",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/controller/Cas2ApplicationController.kt:188",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/transformer/Cas2ApplicationsTransformer.kt:67",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:297",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:416",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:499",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:557",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:579",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:660",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:810",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:844",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:871",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:894",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:1087",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:1689"
+   ],
+   "must_migrate_basis": "The real change removes or changes the declaration, so it migrates each site.",
+   "sites": [
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/controller/Cas2ApplicationController.kt:66",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/controller/Cas2ApplicationController.kt:188",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/transformer/Cas2ApplicationsTransformer.kt:67",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:297",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:416",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:499",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:557",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:579",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:660",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:810",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:844",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:871",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:894",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:1087",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas2/integration/Cas2v2ApplicationTest.kt:1689"
+   ]
+  },
+  "repository": "ministryofjustice/hmpps-approved-premises-api"
+ },
+ "warm_seconds": 171.3
+}

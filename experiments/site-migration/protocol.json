@@ -1,7 +1,7 @@
 {
   "schema": "kast.eval.site-migration.protocol.v1",
   "issue": "https://github.com/amichne/kast/issues/1881",
-  "status": "frozen_before_first_pilot_episode",
+  "status": "not_frozen",
   "question": "Does an agent that gets the complete list of use sites from Kast, and must account for each one, leave fewer sites unmigrated in a real multi-site Kotlin migration than the same agent with ordinary source tools?",
   "parameters": {
     "note": "Protocol parameters, not authorship. A rerun on another harness changes only this object.",
@@ -46,7 +46,8 @@
       "not_counted": "An override of the declaration. The deprecation probe reports uses, and an override is not a use.",
       "min_migrated_sites": 10,
       "workspace": "Gradle, Kotlin/JVM. The base commit compiles offline after one online warm build. Kast reports the workspace ready within limits.kast_ready_seconds.",
-      "max_tasks_per_repository": 3,
+      "max_tasks_per_repository": 2,
+      "repository_limit_rule": "When a repository has more admitted tasks, task_builder.py collect keeps the 2 with the most indirect sites, then by id. tasks.json lists the others under not_selected.",
       "order": "Cheapest rejection first: build hosts in the build files, then the base build, then the probe, then Kast readiness, then the real change."
     },
     "kast_answers_not_used": "No kast uses answer for a task declaration is read before the freeze commit. Task selection cannot depend on Kast's answers.",

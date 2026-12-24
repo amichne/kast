@@ -3,7 +3,8 @@
 This study asks one question for [issue 1881](https://github.com/amichne/kast/issues/1881).
 Does an agent leave fewer use sites unmigrated in a real multi-site Kotlin migration when Kast gives it the complete site list and it must account for each site?
 
-The study has not run an episode. The protocol is not frozen yet: the task list holds 6 of the 10 pilot tasks, and the harness check has not run.
+The study has not run an episode. The task list holds the 10 pilot tasks and the development task.
+The protocol is not frozen yet: the harness check has not run, and it fixes the episode limits.
 [`progress.md`](progress.md) is the log, newest entry first.
 
 ## Design
@@ -38,7 +39,7 @@ A task passes [`task_builder.py`](task_builder.py), which builds the real parent
   (operator call, import alias, Java accessor), a callable reference, or a Java caller of the Kotlin declaration;
 - 10 or more sites that the real change migrates;
 - a Gradle Kotlin/JVM build that compiles offline after one online build, and a Kast workspace that is ready in 900 seconds;
-- 3 tasks or fewer from one repository, and no repository that this repository's evaluations, fixtures or documents name.
+- 2 tasks or fewer from one repository, and no repository that this repository's evaluations, fixtures or documents name.
 
 No `kast uses` answer for a task declaration is read before the freeze, so the task list cannot depend on Kast's answers.
 
@@ -46,23 +47,32 @@ No `kast uses` answer for a task declaration is read before the freeze, so the t
 
 | Task | Repository | Sites | Files | Name absent | Callable reference or Java |
 | --- | --- | ---: | ---: | ---: | ---: |
-| `hexagon-fields-class` | hexagontk/hexagon | 170 | 41 | 1 | 0 |
+| `activities-deallocate-now` | ministryofjustice/hmpps-activities-management-api | 13 | 6 | 0 | 2 |
+| `approved-premises-decision` | ministryofjustice/hmpps-approved-premises-api | 38 | 12 | 12 | 0 |
+| `approved-premises-summary` | ministryofjustice/hmpps-approved-premises-api | 15 | 3 | 2 | 0 |
 | `hexagon-fields-get` | hexagontk/hexagon | 97 | 18 | 97 | 0 |
 | `hexagon-map-get` | hexagontk/hexagon | 18 | 4 | 16 | 0 |
+| `integration-api-risk` | ministryofjustice/hmpps-integration-api | 16 | 4 | 6 | 0 |
 | `komapper-dialect-quote` | komapper/komapper | 31 | 12 | 0 | 24 |
 | `kotlin-faker-config-create` | serpro69/kotlin-faker | 16 | 8 | 0 | 1 |
+| `person-record-prison-alias` | ministryofjustice/hmpps-person-record | 42 | 11 | 1 | 0 |
 | `tempest-ignore` | cashapp/tempest | 10 | 5 | 0 | 4 |
+
+In each task the real change migrates each site, so the must-migrate count equals the site count.
+Four tasks come from services of one organization, which use import aliases for classes with the same name.
+`hexagon-fields-class` passed the rules and is not a pilot task: its repository already has 2 tasks with more sites of a listed kind.
 
 The development task is `lincheck-actors-per-thread` (JetBrains/lincheck, 9 sites, 1 Java accessor). It fails the 10-site rule, so it can only check the harness.
 
 ## Candidate screen
 
-The screen read about 240 public repositories with `git log` from clones over github.com.
+The screen read 383 public repositories with `git log` from clones over github.com.
 
 - [`screen/history-screen.json`](screen/history-screen.json) lists each commit and repository that the history reading rejected, with its reason,
   and each commit that became a draft.
 - [`screen/drafts`](screen/drafts) holds each draft, and [`screen/records`](screen/records) holds the builder's record for it:
-  `ADMITTED`, `DEVELOPMENT_ONLY`, or `REJECTED` with the reason.
+  `ADMITTED`, `DEVELOPMENT_ONLY`, `REJECTED` with the reason, or `NOT_BUILT`.
+  Of 25 drafts, 11 are admitted, 1 is the development task, 12 are rejected and 1 was not built.
 
 The three most frequent rejection reasons are: no site of a listed kind, a build that needs a host that this machine refuses,
 and fewer than 10 compiler sites.

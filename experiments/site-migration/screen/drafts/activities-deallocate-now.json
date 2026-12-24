@@ -1,0 +1,23 @@
+{
+ "id": "activities-deallocate-now",
+ "repository": "ministryofjustice/hmpps-activities-management-api",
+ "base_commit": "68bd3887c70c57c2a3aaeaf812a39dbb46f01d15",
+ "fix_commit": "4fc6bec20f0a68f0aa716143959a5aa29c41761a",
+ "change": "Migrate every use of the member function Allocation.deallocateNow() (src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/Allocation.kt) to a new member function Allocation.deallocateNowOn(date: LocalDate). Add deallocateNowOn next to it: it has the body of deallocateNow, but takes the deallocation date as its parameter where deallocateNow reads LocalDate.now(), and first requires that the date is not after today (message \"Allocation '$allocationId' cannot be deallocated with the future date '$date'\"). Each use of deallocateNow becomes a use of deallocateNowOn with LocalDate.now() as the date, so the behaviour of every caller stays the same. Keep the declaration of deallocateNow itself unchanged.",
+ "declaration": {
+  "name": "deallocateNow",
+  "file": "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/Allocation.kt",
+  "line": 217,
+  "header": "  fun deallocateNow() =",
+  "before": "  fun ",
+  "jvm_names": [
+   "deallocateNow"
+  ]
+ },
+ "compile_tasks": [
+  "compileKotlin",
+  "compileTestKotlin",
+  "compileTestJava"
+ ],
+ "java_version": "21"
+}

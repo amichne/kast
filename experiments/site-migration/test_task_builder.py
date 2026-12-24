@@ -85,11 +85,18 @@ class BuildTest(unittest.TestCase):
         self.assertRegex(record["admission"], "^FEWER_THAN_50_SITES")
         self.assertEqual(11, len(record["task"]["oracle"]["sites"]))
 
-    def test_collect_sorts_records_into_pilot_and_development_tasks_with_the_draft_text(self):
-        records = [{"state": "ADMITTED", "task": {"id": "b", "change": "old"}}, {"state": "REJECTED"},
-                   {"state": "DEVELOPMENT_ONLY", "task": {"id": "a", "change": "old"}}]
-        document = task_builder.collect(records, {"a": {"change": "new a"}, "b": {"change": "new b"}})
-        self.assertEqual(([{"id": "b", "change": "new b"}], [{"id": "a", "change": "new a"}]), (document["tasks"], document["development"]))
+    def test_collect_sorts_records_and_keeps_the_two_tasks_of_a_repository_with_the_most_indirect_sites(self):
+        def record(state: str, name: str, indirect: int) -> dict[str, object]:
+            return {"state": state, "task": {"id": name, "repository": "o/r", "change": "old",
+                                             "oracle": {"indirect": {f"a.kt:{n}": ["NAME_ABSENT"] for n in range(indirect)}}}}
+
+        records = [record("ADMITTED", "b", 1), record("ADMITTED", "c", 5), record("ADMITTED", "d", 3), {"state": "REJECTED"},
+                   record("DEVELOPMENT_ONLY", "a", 1)]
+        document = task_builder.collect(records, {name: {"change": f"new {name}"} for name in "abcd"})
+        self.assertEqual(["c", "d"], [task["id"] for task in document["tasks"]])
+        self.assertEqual(["new c", "a"], [document["tasks"][0]["change"], document["development"][0]["id"]])
+        self.assertEqual(["b"], [task["id"] for task in document["not_selected"]])
+        self.assertRegex(document["not_selected"][0]["reason"], "^REPOSITORY_LIMIT")
 
     def test_a_base_that_does_not_build_is_rejected(self):
         (self.origin / "src/Broken.kt").write_text("DOES_NOT_COMPILE\n")

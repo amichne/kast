@@ -1,0 +1,203 @@
+{
+ "base_commit": "0c4387b7dc99bce2512b06bb1abe62042aed07b4",
+ "files": 12,
+ "fix_commit": "7c2ef14abfdfea14e37500d38a769e9d85581718",
+ "hidden": 12,
+ "id": "approved-premises-decision",
+ "indirect": 12,
+ "kast_ready_seconds": 108.5,
+ "must_migrate": 38,
+ "probe_seconds": 81.9,
+ "repository": "ministryofjustice/hmpps-approved-premises-api",
+ "sites": 38,
+ "state": "ADMITTED",
+ "task": {
+  "base_commit": "0c4387b7dc99bce2512b06bb1abe62042aed07b4",
+  "change": "Migrate every use of the enum class uk.gov.justice.digital.hmpps.approvedpremisesapi.api.model.PlacementApplicationDecision (src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/api/model/PlacementApplicationDecision.kt) to a new enum class uk.gov.justice.digital.hmpps.approvedpremisesapi.cas1.dto.PlacementApplicationDecisionDto. Declare PlacementApplicationDecisionDto in a new file src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/dto/PlacementApplicationDecisionDto.kt with the same four entries and JSON values, the same @get:JsonValue property and the same @JvmStatic @JsonCreator forValue function in its companion (returning the new type), and annotate the class with @Schema(name = \"PlacementApplicationDecision\") from io.swagger.v3.oas.annotations.media. Each type reference and each entry reference of the old enum becomes the same reference on PlacementApplicationDecisionDto. Keep the declaration of api.model.PlacementApplicationDecision itself unchanged.",
+  "compile_tasks": [
+   "compileKotlin",
+   "compileTestKotlin",
+   "compileTestJava"
+  ],
+  "declaration": {
+   "before": "enum class ",
+   "file": "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/api/model/PlacementApplicationDecision.kt",
+   "header": "enum class PlacementApplicationDecision(@get:JsonValue val value: String) {",
+   "jvm_names": [
+    "PlacementApplicationDecision"
+   ],
+   "line": 7,
+   "name": "PlacementApplicationDecision"
+  },
+  "fix_commit": "7c2ef14abfdfea14e37500d38a769e9d85581718",
+  "id": "approved-premises-decision",
+  "java_version": "25",
+  "oracle": {
+   "fix_text": {
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/api/model/PlacementApplicationDecision.kt:18": "",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/api/model/PlacementApplicationDecisionEnvelope.kt:7": "@get:JsonProperty(\"decision\", required = true) val decision: PlacementApplicationDecisionDto,",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/api/model/PlacementApplicationTask.kt:45": "@get:JsonProperty(\"outcome\") val outcome: PlacementApplicationDecisionDto? = null,",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:213": "enum class PlacementApplicationDecision(val apiValue: PlacementApplicationDecisionDto) {",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:214": "ACCEPTED(PlacementApplicationDecisionDto.accepted),",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:215": "REJECTED(PlacementApplicationDecisionDto.rejected),",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:233": "WITHDRAW(PlacementApplicationDecisionDto.withdraw),",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:236": "WITHDRAWN_BY_PP(PlacementApplicationDecisionDto.withdrawnByPp),",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:240": "fun valueOf(apiValue: PlacementApplicationDecisionDto): PlacementApplicationDecision? {",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/integration/reporting/Cas1PlacementMatchingOutcomesV2ReportTest.kt:793": "decision = PlacementApplicationDecisionDto.accepted,",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/integration/reporting/Cas1PlacementReportTest.kt:661": "decision = PlacementApplicationDecisionDto.accepted,",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/integration/reporting/Cas1RequestForPlacementReportTest.kt:492": "decision = PlacementApplicationDecisionDto.accepted,",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/integration/reporting/Cas1RequestForPlacementReportTest.kt:569": "decision = PlacementApplicationDecisionDto.rejected,",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/integration/reporting/Cas1RequestForPlacementReportTest.kt:904": "decision: PlacementApplicationDecisionDto,",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/integration/PlacementApplicationsTest.kt:1009": "decision = PlacementApplicationDecisionDto.accepted,",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/integration/PlacementApplicationsTest.kt:1060": "decision = PlacementApplicationDecisionDto.rejected,",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/integration/PlacementApplicationsTest.kt:882": "decision = PlacementApplicationDecisionDto.accepted,",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/integration/PlacementApplicationsTest.kt:900": "decision = PlacementApplicationDecisionDto.accepted,",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/integration/PlacementApplicationsTest.kt:925": "decision = PlacementApplicationDecisionDto.accepted,",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/integration/PlacementApplicationsTest.kt:953": "decision = PlacementApplicationDecisionDto.accepted,",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/integration/PlacementApplicationsTest.kt:977": "decision = PlacementApplicationDecisionDto.accepted,",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationServiceTest.kt:540": "decision = PlacementApplicationDecisionDto.accepted,",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationServiceTest.kt:580": "value = PlacementApplicationDecisionDto::class,",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationServiceTest.kt:584": "fun `Rejecting sends a notification and returns successfully`(decision: PlacementApplicationDecisionDto) {",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationServiceTest.kt:614": "PlacementApplicationDecisionDto.accepted -> PlacementApplicationDecision.ACCEPTED",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationServiceTest.kt:615": "PlacementApplicationDecisionDto.rejected -> PlacementApplicationDecision.REJECTED",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationServiceTest.kt:616": "PlacementApplicationDecisionDto.withdraw -> PlacementApplicationDecision.WITHDRAW",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationServiceTest.kt:617": "PlacementApplicationDecisionDto.withdrawnByPp -> PlacementApplicationDecision.WITHDRAWN_BY_PP"
+   },
+   "hidden": [
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:214",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:215",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:233",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:236",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/service/cas1/Cas1PlacementApplicationService.kt:452",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/service/cas1/Cas1PlacementApplicationService.kt:474",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/service/cas1/Cas1PlacementApplicationService.kt:475",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/service/cas1/Cas1PlacementApplicationService.kt:476",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/service/cas1/Cas1PlacementApplicationService.kt:477",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationDomainEventServiceTest.kt:386",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationDomainEventServiceTest.kt:435",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationDomainEventServiceTest.kt:455"
+   ],
+   "indirect": {
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:214": [
+     "NAME_ABSENT"
+    ],
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:215": [
+     "NAME_ABSENT"
+    ],
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:233": [
+     "NAME_ABSENT"
+    ],
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:236": [
+     "NAME_ABSENT"
+    ],
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/service/cas1/Cas1PlacementApplicationService.kt:452": [
+     "NAME_ABSENT"
+    ],
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/service/cas1/Cas1PlacementApplicationService.kt:474": [
+     "NAME_ABSENT"
+    ],
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/service/cas1/Cas1PlacementApplicationService.kt:475": [
+     "NAME_ABSENT"
+    ],
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/service/cas1/Cas1PlacementApplicationService.kt:476": [
+     "NAME_ABSENT"
+    ],
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/service/cas1/Cas1PlacementApplicationService.kt:477": [
+     "NAME_ABSENT"
+    ],
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationDomainEventServiceTest.kt:386": [
+     "NAME_ABSENT"
+    ],
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationDomainEventServiceTest.kt:435": [
+     "NAME_ABSENT"
+    ],
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationDomainEventServiceTest.kt:455": [
+     "NAME_ABSENT"
+    ]
+   },
+   "must_migrate": [
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/api/model/PlacementApplicationDecision.kt:18",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/api/model/PlacementApplicationDecisionEnvelope.kt:7",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/api/model/PlacementApplicationTask.kt:45",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:213",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:214",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:215",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:233",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:236",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:240",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/service/cas1/Cas1PlacementApplicationService.kt:452",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/service/cas1/Cas1PlacementApplicationService.kt:474",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/service/cas1/Cas1PlacementApplicationService.kt:475",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/service/cas1/Cas1PlacementApplicationService.kt:476",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/service/cas1/Cas1PlacementApplicationService.kt:477",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/integration/reporting/Cas1PlacementMatchingOutcomesV2ReportTest.kt:793",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/integration/reporting/Cas1PlacementReportTest.kt:661",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/integration/reporting/Cas1RequestForPlacementReportTest.kt:492",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/integration/reporting/Cas1RequestForPlacementReportTest.kt:569",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/integration/reporting/Cas1RequestForPlacementReportTest.kt:904",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/integration/PlacementApplicationsTest.kt:882",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/integration/PlacementApplicationsTest.kt:900",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/integration/PlacementApplicationsTest.kt:925",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/integration/PlacementApplicationsTest.kt:953",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/integration/PlacementApplicationsTest.kt:977",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/integration/PlacementApplicationsTest.kt:1009",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/integration/PlacementApplicationsTest.kt:1060",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/entity/PlacementApplicationEntityTest.kt:21",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/entity/PlacementApplicationEntityTest.kt:34",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationDomainEventServiceTest.kt:386",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationDomainEventServiceTest.kt:435",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationDomainEventServiceTest.kt:455",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationServiceTest.kt:540",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationServiceTest.kt:580",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationServiceTest.kt:584",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationServiceTest.kt:614",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationServiceTest.kt:615",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationServiceTest.kt:616",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationServiceTest.kt:617"
+   ],
+   "must_migrate_basis": "The real change removes or changes the declaration, so it migrates each site.",
+   "sites": [
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/api/model/PlacementApplicationDecision.kt:18",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/api/model/PlacementApplicationDecisionEnvelope.kt:7",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/api/model/PlacementApplicationTask.kt:45",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:213",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:214",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:215",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:233",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:236",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/jpa/entity/PlacementApplicationEntity.kt:240",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/service/cas1/Cas1PlacementApplicationService.kt:452",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/service/cas1/Cas1PlacementApplicationService.kt:474",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/service/cas1/Cas1PlacementApplicationService.kt:475",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/service/cas1/Cas1PlacementApplicationService.kt:476",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/service/cas1/Cas1PlacementApplicationService.kt:477",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/integration/reporting/Cas1PlacementMatchingOutcomesV2ReportTest.kt:793",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/integration/reporting/Cas1PlacementReportTest.kt:661",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/integration/reporting/Cas1RequestForPlacementReportTest.kt:492",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/integration/reporting/Cas1RequestForPlacementReportTest.kt:569",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/cas1/integration/reporting/Cas1RequestForPlacementReportTest.kt:904",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/integration/PlacementApplicationsTest.kt:882",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/integration/PlacementApplicationsTest.kt:900",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/integration/PlacementApplicationsTest.kt:925",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/integration/PlacementApplicationsTest.kt:953",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/integration/PlacementApplicationsTest.kt:977",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/integration/PlacementApplicationsTest.kt:1009",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/integration/PlacementApplicationsTest.kt:1060",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/entity/PlacementApplicationEntityTest.kt:21",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/entity/PlacementApplicationEntityTest.kt:34",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationDomainEventServiceTest.kt:386",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationDomainEventServiceTest.kt:435",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationDomainEventServiceTest.kt:455",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationServiceTest.kt:540",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationServiceTest.kt:580",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationServiceTest.kt:584",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationServiceTest.kt:614",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationServiceTest.kt:615",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationServiceTest.kt:616",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/approvedpremisesapi/unit/service/cas1/Cas1PlacementApplicationServiceTest.kt:617"
+   ]
+  },
+  "repository": "ministryofjustice/hmpps-approved-premises-api"
+ },
+ "warm_seconds": 219.0
+}

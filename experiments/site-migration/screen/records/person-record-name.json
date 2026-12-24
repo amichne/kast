@@ -1,0 +1,8 @@
+{
+ "base_commit": "118b77e764a4ce1eb191f1bf753542508c29cbd5",
+ "fix_commit": "7bf1c34b72bf2e5496d98ed85eaf26820582a0f0",
+ "id": "person-record-name",
+ "reason": "NOT_BUILT: the checkout failed when the disk allowance of the machine was full. It was not built again: the task list had 10 tasks.",
+ "repository": "ministryofjustice/hmpps-person-record",
+ "state": "NOT_BUILT"
+}

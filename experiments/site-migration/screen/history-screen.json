@@ -2718,6 +2718,1578 @@
    "repository": "spinnaker/clouddriver",
    "commit": "64c2ca61fa6811e720bc4ab866f37be74935bfc4",
    "reason": "Saga eventing refactor: sagaName/sagaId constructor properties of event classes are removed from every event and set by the framework; uses are deleted, not changed. Bintray-era build."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "JetBrains-Research/bioinf-commons",
+   "commit": "6d8e509b7f647c1243d906572a471b8f28034c04",
+   "reason": "Good shape (operator fun RangesList.contains(range) used as `Range(..) in list` about 20 times in 3 files, renamed to includesRange), but the parent's build.gradle names cache-redirector.jetbrains.com for both of its repositories (refused host) and uses Gradle 4.10.3."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "http4k/http4k-connect",
+   "commit": "c946d50ba5",
+   "reason": "Class rename KmsKeyId to KMSKeyId in 13 files; the only callable reference `::KmsKeyId` is inside the class's own companion (no deprecation report inside the declaration), `KmsKeyId::of` refers to the companion factory function, and three unrelated properties are also named KmsKeyId. No hidden use that the probe would list."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "InsertKoinIO/koin",
+   "commit": "dd140ba671",
+   "reason": "Clean rename KoinApplication.printLogger to defaultLogger (63 uses, 31 files) but no Java or callable-reference or operator use at the parent, gradlew is under koin-projects/ and not at the root, and the build includes Android modules."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "kora-projects/kora",
+   "commit": "3fcf14277f",
+   "reason": "Miner hit on getOuterClassesAsPrefix is a false match: the Java lines call a Java method of the same name (CommonUtils/NameUtils), not the Kotlin extension; 122-file warning cleanup."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "smithy-lang/smithy-rs",
+   "commit": "72eae556ae",
+   "reason": "RuntimeType.Instant(runtimeConfig) is renamed to DateTime, but it has only about 5 Kotlin call sites; the `::Instant` hits are Rust code inside string templates, not callable references; 75-file feature commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "smithy-lang/smithy-rs",
+   "commit": "9b0e3cfd25",
+   "reason": "enumFromStringFn names three separate private functions (client, server, test), each with a handful of `::enumFromStringFn` references; no one declaration reaches 10 uses and the fix replaces the mechanism with a customization class."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "restatedev/sdk-java",
+   "commit": "-",
+   "reason": "Not cloned: the directory name sdk-java is taken by temporalio/sdk-java."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "eclipse-apoapsis/ort-server",
+   "commit": "-",
+   "reason": "Whole repository: every parent checked (2022-12 to 2025-08: dcab40e7db, 54c301d59f, 0d70046553, 0fc5e4e8b5, fdef97030b, 42c53e9011, cad17e8ce8) names jitpack.io in its convention plugins, and later ones also the foojay resolver. Otherwise rich in import-alias renames (OrtIssue, Secret, OrtRuleViolation, PagedResponse2) and callable references (createOrtServerClient)."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "JetBrains/jediterm",
+   "commit": "438409e5f1",
+   "reason": "TerminalTextBuffer.screenBuffer/historyBuffer (Kotlin vars read from Java as getScreenBuffer) change type from LinesBuffer to LinesStorage in a 760-line redesign; uses do not map one to one, only 2 Java getter calls."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "JakeWharton/diffuse",
+   "commit": "8a3322ce3b",
+   "reason": "Replaces the value class Size by the library type me.saket.bytesize.ByteSize: a type replacement across four modules with new helper extensions; the operator calls resolve to Size.plus/minus, which are other declarations, so the class itself has no hidden use; Gradle 9.4."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "corda/corda-runtime-os",
+   "commit": "-",
+   "reason": "Blob backfill from GitHub failed (51941 blobs); not mined."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-auth",
+   "commit": "-",
+   "reason": "Clone failed."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "natpryce/krouton",
+   "commit": "-",
+   "reason": "Clone failed (no such repository under that owner)."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "thomasnield/kotlin-statistics",
+   "commit": "-",
+   "reason": "Clone failed."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "LWJGL/lwjgl3-generator",
+   "commit": "-",
+   "reason": "Clone failed (no such repository)."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "robstoll/atrium",
+   "commit": "439d4ee13c",
+   "reason": "rename toHaveNext to toHaveElements: the functions live in Kotlin Multiplatform common source sets (apis/*/src/commonMain)."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "apollographql/apollo-kotlin",
+   "commit": "8d5223253b",
+   "reason": "parseJsonResponse and the other miner hits (dataAssertNoErrors c614a67b72, ObjectId 433ba049b1) are declared in Kotlin Multiplatform common source sets of apollo-api/apollo-runtime."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "Triple-T/gradle-play-publisher",
+   "commit": "12571e4623",
+   "reason": "Gradle plugin for the Android Gradle plugin: the module applies and compiles against com.android.tools.build, needs Google Maven and the Android toolchain."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "UnitTestBot/ksmt",
+   "commit": "e9d21fe67a",
+   "reason": "The parent's build names jitpack.io; the commit (Simplifying context, 42 files, +4700 lines) keeps KContext.mkBvNotExpr and only changes its return type."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "spring-projects-experimental/spring-fu",
+   "commit": "54506bb4cb",
+   "reason": "Replace CoDatabaseClient by DatabaseClient extensions: Gradle 5.1.1, repositories repo.spring.io/milestone and /snapshot with snapshot dependencies; the replacement is an API redesign of an R2DBC wrapper, not a use-by-use mapping."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "spring-projects-experimental/spring-fu",
+   "commit": "6714399036",
+   "reason": "Kofu.webApplication to application: Gradle 5.3.1 and Spring snapshot repositories; the Java hits are Jafu's own Java method of the same name, not callers of the Kotlin function."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "Netflix/dgs-codegen",
+   "commit": "1da926b83d",
+   "reason": "String.toKtTypeName has 3 callable references but only about 8 uses, and the fix moves them into a helper instead of replacing them; Gradle 9.8."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "node-gradle/gradle-node-plugin",
+   "commit": "628ac3470e",
+   "reason": "NodeExtension.variant (one callable reference in an Alias delegate) is removed in favour of a VariantComputer that computes each path on demand: a redesign of 23 files, uses do not map to one replacement."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-approved-premises-api",
+   "commit": "3a5b460c9b",
+   "reason": "cas3.DomainEventService renamed to Cas3DomainEventService (used through the import alias Cas3DomainEventService in three tests): a 280-line Spring @Service with an explicit bean name; with X kept in place Y would be a second copy of the whole bean, only about 12 type references in 12 files, and the parent build generates the API model with the openapi generator."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-approved-premises-api",
+   "commit": "62042edd92",
+   "reason": "Same shape as 3a5b460c9b for the cas2 services (OffenderService under the alias NomsOffenderService): 43-file rename of several large Spring services at once."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-approved-premises-api",
+   "commit": "7be9912535",
+   "reason": "jpa.entity.Cas2ApplicationSummary (alias DomainCas2ApplicationSummary) is replaced by a new JPA view entity with other properties and repository methods: a redesign, and the same-named api.model class is generated at build time."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/offender-case-notes",
+   "commit": "ba0881ac74",
+   "reason": "Audited.createDateTime renamed (37 word hits, one Note::createDateTime reference) inside a 55-file, 1300-line persistence redesign; the Java getCreateDateTime() hits are Lombok getters of Java classes, not callers of the Kotlin property."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "UnitTestBot/jacodb",
+   "commit": "19d86505a0",
+   "reason": "Clean rename JcMethod.body() to asmNode() with a Java caller, but the parent's build names s01.oss.sonatype.org, www.jetbrains.com/intellij-repository and cache-redirector.jetbrains.com."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "naver/fixture-monkey",
+   "commit": "d0525fde91",
+   "reason": "giveMeExperimentalBuilder: the Java lines call the Java method FixtureMonkey.giveMeExperimentalBuilder, not the Kotlin extension; 127-file release preparation."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "restatedev/sdk-java",
+   "commit": "143af585b0",
+   "reason": "Rename Awaitable to DurableFuture: the Kotlin sealed interface (sdk-api-kotlin) and the Java class (sdk-api) are two declarations with one name; the Java hits belong to the Java class, and the Kotlin one has no alias, operator, callable-reference or Java use. Same for 65e7729545 (UnkeyedContext) and 5bb5164aa6 (Component)."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "michaelbull/kotlin-result",
+   "commit": "b19894a08c",
+   "reason": "Deprecates the suspending binding in favour of coroutineBinding (alias import): Kotlin Multiplatform common source set."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "rsmod/rsmod",
+   "commit": "0ee505fab6",
+   "reason": "Rename CombatWornAttributes to CombatMeleeAttributes (enum used through `private typealias WornAttr` in two files, over 150 uses in 12 files): settings apply org.gradle.toolchains.foojay-resolver-convention 0.8.0 (refused) and a repo.openrs2.org snapshot repository; also far above the 10-60 use range."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "batect/batect",
+   "commit": "0f8584636c",
+   "reason": "DockerImageBuildEvent (used through typealias ImageBuildEventCallback) is replaced by a redesigned event model with other cases, not a one-to-one migration; the parent also names the dead host kotlin.bintray.com/kotlinx."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "holgerbrandl/kalasim",
+   "commit": "e8de1bd581",
+   "reason": "TickTime rename (typealias use): parent names jitpack.io as a dependency repository."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "gmazzo/gradle-buildconfig-plugin",
+   "commit": "72b5f74f4c",
+   "reason": "BuildConfigOutputType (typealias BuildConfigLanguage) replaced by useJavaOutput()/useKotlinOutput(): only 6 uses outside imports, Gradle 5.4.1."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-activities-management-api",
+   "commit": "fa143e792f",
+   "reason": "SafeJobRunner.runSafe to runJob (one ::runSafe reference): two overloads (vararg and single), and the new runJob is a wrapper that itself calls runSafe, which the fix makes private with another return type; not a clean one-to-one migration with X kept."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-prisoner-from-nomis-migration",
+   "commit": "81c2c958a4",
+   "reason": "Renames several prison-person Spring service beans at once (MappingApiService, DpsApiService, NomisApiService and others, one alias import): each X is a bean class that Y would have to duplicate, with fewer than 10 references each."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-prisoner-to-nomis-update",
+   "commit": "6c714fffe3",
+   "reason": "Same rename series as 81c2c958a4 in the sibling service: bean and mock-server classes, about 6 references each."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-activities-management-api",
+   "commit": "9899069ed4",
+   "reason": "Renames many appointment entities and services at once in 120 files (alias uses exist); no single declaration can be isolated in 2-3 sentences. Same for 06cf7b6e22 (125 files, model and resource renames)."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-activities-management-api",
+   "commit": "e29dc4b12c",
+   "reason": "isActivitiesRolledOut and the RolloutPrison entity are replaced by environment configuration: a redesign and removal, not a migration."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-integration-api",
+   "commit": "f48d44ff7e",
+   "reason": "Nomis model classes renamed to match their import aliases: each class has one or two alias uses and fewer than 10 uses in total."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-integration-api",
+   "commit": "c077d8115a",
+   "reason": "GeneralPredictorScore renamed to GeneralPredictor together with a property rename: fewer than 10 uses of the class (9 files, 28 lines)."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-person-record",
+   "commit": "3d85dc8473",
+   "reason": "Renames seven sysconsync and probation model classes that had alias imports; the alias-using ones (probation.Address, sysconsync.Alias) have fewer than 10 uses each, and the repository already has two drafts."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/calculate-release-dates-api",
+   "commit": "8ec038aa99",
+   "reason": "Timeline service refactor in 75 files; expiryDate and adjustedDeterminateReleaseDate change meaning, no one-to-one replacement."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/calculate-release-dates-api",
+   "commit": "92ccf0a593",
+   "reason": "homeDetentionCurfew4PlusEligibilityDate is merged into the existing HDCED property (consolidation of two calculators), a behaviour change rather than a migration."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-incentives-api",
+   "commit": "9fc37c01a3",
+   "reason": "incentiveEncouragements and provenAdjudications are removed in a post-rollout cleanup: feature removal."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-accredited-programmes-api",
+   "commit": "cf5b3a9eb0",
+   "reason": "ReferralStatus enums (alias ApiReferralStatus/DomainReferralStatus) replaced by reference data from the database: redesign."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-alerts-api",
+   "commit": "8981e43da7",
+   "reason": "NomisAlert model stack removed (alias uses): feature removal. Same for 207969d89c and the other alias hits of this repository."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-locations-inside-prison-api",
+   "commit": "aa26c98a9e",
+   "reason": "Certification entity removed and callers refactored (alias CertificationJPA/CertificationDTO): removal and redesign."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "freya022/BotCommands",
+   "commit": "2c0f28f29d",
+   "reason": "Rename RegexParameterResolver to TextParameterResolver (Kotlin interface with Java implementers): the repository built with Maven (pom.xml, no gradlew) until 2025-06; same for c50acf6c14 (WikiProfile), ce95fe7e49 (ComponentBuilder), 5f00ce3a25 (ServiceStart) and d35e4b1c81 (BucketFactory)."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "freya022/BotCommands",
+   "commit": "3e59dc7387",
+   "reason": "unaryPlus operator removed from component containers (Gradle era): only 4 use sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "freya022/BotCommands",
+   "commit": "6f5b04ff9d",
+   "reason": "TestLanguage and Language move to another source set with their Java users: a file move, not a declaration migration."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "smeup/jariko",
+   "commit": "fff03e957a",
+   "reason": "Log channel constants converted to an enum (Java caller present): parent names jitpack.io and s01.oss.sonatype.org snapshots as repositories. Same for 419e42e217."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "Strumenta/kolasu",
+   "commit": "f2fd22f8af",
+   "reason": "Fault-tolerance flags renamed (Java callers): settings apply the foojay toolchain resolver and the build names s01.oss.sonatype.org snapshots. Same for 60a5243ab1 and 1129a4ba88."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "partiql/partiql-lang-kotlin",
+   "commit": "4d62ca23d0",
+   "reason": "Datum.getBigInteger() removed: Datum is a Java interface, so X is not a Kotlin declaration, and callers change to several different conversions."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "partiql/partiql-lang-kotlin",
+   "commit": "e223815277",
+   "reason": "DataException replaced by a new runtime exception hierarchy in 52 files: redesign, not one-to-one. The other hits of this repository (443c3ebbf8, 540cf45fb4, 951ff852e0, c919f56dc1) are API removals or Java declarations."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "marcinziolo/kotlin-wiremock",
+   "commit": "0c8ffa129c",
+   "reason": "Verification DSL changes from infix calls (`} exactly 1`) to property assignments inside the block: a structural rewrite, and the alias import is of WireMock's own function, not of a Kotlin declaration of the repository."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "yandex/yatagan",
+   "commit": "e481efb9eb",
+   "reason": "Builds resolve everything through artifactory.yandex.net (internal host); the annotation DeclareList is a Java declaration."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "uber/motif",
+   "commit": "bc74455ec4",
+   "reason": "MotifError hierarchy replaced during the switch to a new compiler implementation (129 files): redesign."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "mongodb/mongo-java-driver",
+   "commit": "f8e6b826fd",
+   "reason": "nonAtomic and the other mapReduce options are removed (deprecated API removal); the Java hits are the Java driver's own methods."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "skylot/jadx",
+   "commit": "a43b3282ef",
+   "reason": "createdAt hits are a local variable and unrelated Java getters; no declaration migration."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "saveourtool/save-cloud",
+   "commit": "10fc5cb5b7",
+   "reason": "CosvMetadata renamed to VulnerabilityMetadata with property cosvId renamed: Kotlin Multiplatform common source set (save-cloud-common) and Spring snapshot repositories."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/court-case-service",
+   "commit": "e3beec9c84",
+   "reason": "Custody predictor score function removed with its service: feature removal (b8147c30eb is its reinstated twin)."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-accredited-programmes-api",
+   "commit": "7180ce7f11",
+   "reason": "Nested enum ReferralEntity.Status renamed to ReferralStatus (alias DomainReferralStatus, entry imports): the enum shares a private companion map (validTransitions) with its own member isValidTransition, so X cannot stay unchanged and working next to a copy; the repository also has its draft already."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "dropbox/AffectedModuleDetector",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "yshrsmz/BuildKonfig",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "komputing/KEthereum",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "MarcinMoskala/KotlinDiscreteMathToolkit",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "kittinunf/Result",
+   "commit": "",
+   "reason": "Mined with git log only: 1 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ReactiveX/RxKotlin",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "cdsap/Talaiot",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "sksamuel/aedile",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "arrow-kt/arrow-meta",
+   "commit": "",
+   "reason": "Mined with git log only: 31 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "cretz/asmble",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "avro-kotlin/avro4k",
+   "commit": "",
+   "reason": "Mined with git log only: 6 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "atlassian/aws-infrastructure",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "awslabs/aws-sdk-kotlin",
+   "commit": "",
+   "reason": "Mined with git log only: 21 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "awslabs/aws-sdk-swift",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "cashapp/barber",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "h0tk3y/better-parse",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "JetBrains-Research/big",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "Skatteetaten/boober",
+   "commit": "",
+   "reason": "Mined with git log only: 3 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "sksamuel/centurion",
+   "commit": "",
+   "reason": "Mined with git log only: 8 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "cashapp/certifikit",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ajalt/clikt",
+   "commit": "",
+   "reason": "Mined with git log only: 3 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "sksamuel/cohort",
+   "commit": "",
+   "reason": "Mined with git log only: 3 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/community-api",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "mrmans0n/compose-rules",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "config4k/config4k",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "connectrpc/connect-kotlin",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "vitrivr/cottontaildb",
+   "commit": "",
+   "reason": "Mined with git log only: 18 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "dropbox/dependency-guard",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "Netflix/dgs-examples-kotlin",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "dropbox/dropbox-sdk-java",
+   "commit": "",
+   "reason": "Mined with git log only: 6 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "mvysny/dynatest",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "allegro/envoy-control",
+   "commit": "",
+   "reason": "Mined with git log only: 5 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "FabricMC/fabric-language-kotlin",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "cjbooms/fabrikt",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "kittinunf/fuel",
+   "commit": "",
+   "reason": "Mined with git log only: 2 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "MarioAriasC/funKTionale",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "googleapis/gapic-generator-kotlin",
+   "commit": "",
+   "reason": "Mined with git log only: 2 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "gradle/github-dependency-graph-gradle-plugin",
+   "commit": "",
+   "reason": "Mined with git log only: 3 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "Skatteetaten/gobo",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "utopia-rise/godot-kotlin-jvm",
+   "commit": "",
+   "reason": "Mined with git log only: 22 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "square/gradle-dependencies-sorter",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "vanniktech/gradle-dependency-graph-generator-plugin",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "runningcode/gradle-doctor",
+   "commit": "",
+   "reason": "Mined with git log only: 1 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "npryce/hamkrest",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "47degrees/helios",
+   "commit": "",
+   "reason": "Mined with git log only: 3 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "allegro/hermes",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-adjustments-api",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-allocations",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-arns-assessment-platform-api",
+   "commit": "",
+   "reason": "Mined with git log only: 4 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-assess-risks-and-needs",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-assessments-api",
+   "commit": "",
+   "reason": "Mined with git log only: 2 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-breach-notice-api",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-challenge-support-intervention-plan-api",
+   "commit": "",
+   "reason": "Mined with git log only: 3 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-community-payback-api",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-digital-prison-reporting-lib",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-digital-prison-reporting-mi",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-document-management-api",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-electronic-monitoring-create-an-order-api",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-electronic-monitoring-datastore-api",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-external-movements-api",
+   "commit": "",
+   "reason": "Mined with git log only: 8 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-external-users-api",
+   "commit": "",
+   "reason": "Mined with git log only: 1 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-gradle-spring-boot",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-health-and-medication-api",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-identify-remand-periods-api",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-incident-reporting-api",
+   "commit": "",
+   "reason": "Mined with git log only: 5 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-interventions-service",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-kotlin-lib",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-manage-adjudications-api",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-manage-offences-api",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-managing-prisoner-apps-api",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-nomis-mapping-service",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-non-associations-api",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-ppud-automation-api",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-prisoner-events",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-prisoner-finance-api",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-prisoner-search-indexer",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-prisoner-search",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-probation-integration-services",
+   "commit": "",
+   "reason": "Mined with git log only: 4 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-registers",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-remand-and-sentencing-api",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-restricted-patients-api",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-spring-boot-sqs",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-staff-lookup-service",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-subject-access-request-api",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-tier",
+   "commit": "",
+   "reason": "Mined with git log only: 1 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-user-preferences",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-welcome-people-into-prison-api",
+   "commit": "",
+   "reason": "Mined with git log only: 1 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-workload",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "intuit/hooks",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "hsz/idea-gitignore",
+   "commit": "",
+   "reason": "Mined with git log only: 10 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "spinnaker/igor",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "atlassian/infrastructure",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "JetBrains/intellij-plugin-verifier",
+   "commit": "",
+   "reason": "Mined with git log only: 20 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "square/invert",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "amazon-ion/ion-element-kotlin",
+   "commit": "",
+   "reason": "Mined with git log only: 2 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "amazon-ion/ion-java",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "amazon-ion/ion-schema-kotlin",
+   "commit": "",
+   "reason": "Mined with git log only: 1 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "MinnDevelopment/jda-ktx",
+   "commit": "",
+   "reason": "Mined with git log only: 1 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "atlassian/jira-actions",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "atlassian/jira-performance-tests",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "apache/jmeter",
+   "commit": "",
+   "reason": "Mined with git log only: 26 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "jobrunr/jobrunr",
+   "commit": "",
+   "reason": "Mined with git log only: 16 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "jqwik-team/jqwik",
+   "commit": "",
+   "reason": "Mined with git log only: 3 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "charleskorn/kaml",
+   "commit": "",
+   "reason": "Mined with git log only: 2 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "mvysny/karibu-dsl",
+   "commit": "",
+   "reason": "Mined with git log only: 8 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "spinnaker/kayenta",
+   "commit": "",
+   "reason": "Mined with git log only: 1 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "Trendyol/kediatR",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/keyworker-api",
+   "commit": "",
+   "reason": "Mined with git log only: 43 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "spinnaker/kleat",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "cbeust/kobalt",
+   "commit": "",
+   "reason": "Mined with git log only: 1 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "uchuhimo/konf",
+   "commit": "",
+   "reason": "Mined with git log only: 3 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "npryce/konfig",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "mcarleio/konvert",
+   "commit": "",
+   "reason": "Mined with git log only: 1 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "JetBrains/kotless",
+   "commit": "",
+   "reason": "Mined with git log only: 3 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "xenomachina/kotlin-argparser",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "slackhq/kotlin-cli-util",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "gradle/kotlin-dsl-samples",
+   "commit": "",
+   "reason": "Mined with git log only: 4 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "cashapp/kotlin-editor",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "evant/kotlin-inject",
+   "commit": "",
+   "reason": "Mined with git log only: 1 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "bnorm/kotlin-ir-plugin-template",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "nomisRev/kotlin-kafka",
+   "commit": "",
+   "reason": "Mined with git log only: 1 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "oshai/kotlin-logging",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "Kotlin/kotlin-numpy",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "Kotlin/kotlin-spark-api",
+   "commit": "",
+   "reason": "Mined with git log only: 6 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "Kotlin/kotlin-spec",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "kotlin-graphics/kotlin-unsigned",
+   "commit": "",
+   "reason": "Mined with git log only: 1 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "pubnub/kotlin",
+   "commit": "",
+   "reason": "Mined with git log only: 13 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "JetBrains-Research/kotlinRMiner",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "appmattus/kotlinfixture",
+   "commit": "",
+   "reason": "Mined with git log only: 4 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "Kotlin/kotlinx-cli",
+   "commit": "",
+   "reason": "Mined with git log only: 1 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "Kotlin/kotlinx-knit",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "Kotlin/kotlinx.html",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "Kotlin/kotlinx.reflect.lite",
+   "commit": "",
+   "reason": "Mined with git log only: 2 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "Kotlin/kotlinx.team.infra",
+   "commit": "",
+   "reason": "Mined with git log only: 2 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "seratch/kotliquery",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ufoss-org/kotysa",
+   "commit": "",
+   "reason": "Mined with git log only: 1 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "marcoferrer/kroto-plus",
+   "commit": "",
+   "reason": "Mined with git log only: 2 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "TouK/krush",
+   "commit": "",
+   "reason": "Mined with git log only: 1 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "kscripting/kscript",
+   "commit": "",
+   "reason": "Mined with git log only: 5 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "elbekD/kt-telegram-bot",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "kwebio/kweb-core",
+   "commit": "",
+   "reason": "Mined with git log only: 11 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "square/leakcanary",
+   "commit": "",
+   "reason": "Mined with git log only: 32 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "cashapp/licensee",
+   "commit": "",
+   "reason": "Mined with git log only: 1 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "line/line-bot-sdk-java",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/make-recall-decision-api",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "JetBrains/markdown",
+   "commit": "",
+   "reason": "Mined with git log only: 2 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "JetBrains/marketplace-zip-signer",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "GradleUp/nmcp",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/offender-events",
+   "commit": "",
+   "reason": "Mined with git log only: 9 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "dmcg/okey-doke",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "openrs2/openrs2",
+   "commit": "",
+   "reason": "Mined with git log only: 9 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "oss-review-toolkit/ort",
+   "commit": "",
+   "reason": "Mined with git log only: 19 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "JetBrains-Research/paddle",
+   "commit": "",
+   "reason": "Mined with git log only: 3 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "partiql/partiql-ir-generator",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "JakeWharton/picnic",
+   "commit": "",
+   "reason": "Mined with git log only: 1 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "JetBrains/plugin-repository-rest-client",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/prison-api",
+   "commit": "",
+   "reason": "Mined with git log only: 70 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/prison-offender-events",
+   "commit": "",
+   "reason": "Mined with git log only: 9 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/prison-register",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/probation-offender-search",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "Guardsquare/proguard-core",
+   "commit": "",
+   "reason": "Mined with git log only: 38 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "Guardsquare/proguard",
+   "commit": "",
+   "reason": "Mined with git log only: 3 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "pambrose/prometheus-proxy",
+   "commit": "",
+   "reason": "Mined with git log only: 12 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "open-toast/protokt",
+   "commit": "",
+   "reason": "Mined with git log only: 5 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "JetBrains-Research/reflekt",
+   "commit": "",
+   "reason": "Mined with git log only: 1 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "Splitties/refreshVersions",
+   "commit": "",
+   "reason": "Mined with git log only: 5 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "atlassian/report",
+   "commit": "",
+   "reason": "Mined with git log only: 7 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "requery/requery",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "digitalservicebund/ris-backend-service",
+   "commit": "",
+   "reason": "Mined with git log only: 4 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "spinnaker/rosco",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "jpenilla/run-task",
+   "commit": "",
+   "reason": "Mined with git log only: 1 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "sksamuel/scrimage",
+   "commit": "",
+   "reason": "Mined with git log only: 5 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "haifengl/smile",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "smithy-lang/smithy-swift",
+   "commit": "",
+   "reason": "Mined with git log only: 3 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "npryce/snodge",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "perwendel/spark-kotlin",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "spotbugs/spotbugs-gradle-plugin",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ninja-squad/springmockk",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "Trendyol/stove",
+   "commit": "",
+   "reason": "Mined with git log only: 9 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "spinnaker/swabbie",
+   "commit": "",
+   "reason": "Mined with git log only: 1 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "sksamuel/tabby",
+   "commit": "",
+   "reason": "Mined with git log only: 7 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "JetBrains/teamcity-dotnet-plugin",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "JetBrains/teamcity-rest-client",
+   "commit": "",
+   "reason": "Mined with git log only: 1 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "microsoft/thrifty",
+   "commit": "",
+   "reason": "Mined with git log only: 3 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "stephanenicolas/toothpick",
+   "commit": "",
+   "reason": "Mined with git log only: 7 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "edvin/tornadofx",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "cashapp/trifle",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "tmio/tuweni",
+   "commit": "",
+   "reason": "Mined with git log only: 17 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "kotlin-graphics/uno-sdk",
+   "commit": "",
+   "reason": "Mined with git log only: 12 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "mvysny/vaadin-on-kotlin",
+   "commit": "",
+   "reason": "Mined with git log only: 4 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "valiktor/valiktor",
+   "commit": "",
+   "reason": "Mined with git log only: 2 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "littlerobots/version-catalog-update-plugin",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "JetBrains-Research/viktor",
+   "commit": "",
+   "reason": "Mined with git log only: 2 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "atlassian/virtual-users",
+   "commit": "",
+   "reason": "Mined with git log only: 2 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "vitrivr/vitrivr-engine",
+   "commit": "",
+   "reason": "Mined with git log only: 16 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "web3j/web3j",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "JetBrains/xodus-dnq",
+   "commit": "",
+   "reason": "Mined with git log only (name leaving a diff with a Java or callable-reference use, removed operator functions, import aliases, typealias targets): no candidate commit."
+  },
+  {
+   "batch": "draft-6",
+   "repository": "zalando/zally",
+   "commit": "",
+   "reason": "Mined with git log only: 1 raw candidate commits, none passed the screen (10+ removed uses in 3+ files with a hidden use, at most 60 files, replacement visible in the diff); the hits were feature removals, redesigns, Java or local declarations, or too few sites."
   }
  ],
  "drafted": [
@@ -2858,6 +4430,72 @@
    "repository": "cashapp/tempest",
    "commit": "45381e53f08a5e23386f6bdc9dd6040de8a9588b",
    "declaration": "Ignore"
+  },
+  {
+   "batch": "draft-6",
+   "repository": "fork-handles/forkhandles",
+   "commit": "44c9f29a10344768ab2ccdb95cdb3352dfbf1a77",
+   "declaration": "invoke"
+  },
+  {
+   "batch": "draft-6",
+   "repository": "JetBrains-Research/astminer",
+   "commit": "4a06194574af7de2a4cdd43b65ef750fbcdd4509",
+   "declaration": "CountingPathStorageConfig"
+  },
+  {
+   "batch": "draft-6",
+   "repository": "JetBrains-Research/astminer",
+   "commit": "6a2a3d07902451d9cd0280b13bfb13df81e26b30",
+   "declaration": "LabellingResult"
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-approved-premises-api",
+   "commit": "7c2ef14abfdfea14e37500d38a769e9d85581718",
+   "declaration": "PlacementApplicationDecision"
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-activities-management-api",
+   "commit": "4fc6bec20f0a68f0aa716143959a5aa29c41761a",
+   "declaration": "deallocateNow"
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-accredited-programmes-api",
+   "commit": "02e2c9b0c48512b22059c6c955d91ed854f88617",
+   "declaration": "Audience"
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-person-record",
+   "commit": "7bf1c34b72bf2e5496d98ed85eaf26820582a0f0",
+   "declaration": "Name"
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-person-record",
+   "commit": "ab577d69de33424eb9a213437cc9e8ff460f896e",
+   "declaration": "PrisonAlias"
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-integration-api",
+   "commit": "9a93ae997e01d13adfb428304ea7abcaeed87adc",
+   "declaration": "Risk"
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-integration-api",
+   "commit": "62be9ceb4cdad287d1b36c960ca550273d1b7476",
+   "declaration": "RiskPredictor"
+  },
+  {
+   "batch": "draft-6",
+   "repository": "ministryofjustice/hmpps-approved-premises-api",
+   "commit": "ef82d9b49c00948617e6dc67cfd003e6e0cf9fea",
+   "declaration": "Cas2v2ApplicationSummary"
   }
  ],
  "rejected_repositories": [
@@ -3003,139 +4641,53 @@
   }
  ],
  "repositories_read": [
-  "dropbox/AffectedModuleDetector",
-  "JetBrains/Arend",
-  "uber/AutoDispose",
-  "slackhq/EitherNet",
-  "aPureBase/KGraphQL",
-  "MarkusAmshove/Kluent",
-  "MarcinMoskala/KotlinDiscreteMathToolkit",
-  "KryptonMC/Krypton",
-  "ZacSweers/MoshiX",
-  "ReactiveX/RxKotlin",
-  "Suwayomi/Suwayomi-Server",
-  "cdsap/Talaiot",
-  "KyoriPowered/adventure",
-  "allure-framework/allure-java",
-  "square/anvil",
-  "apollographql/apollo-kotlin",
-  "line/armeria",
-  "arrow-kt/arrow-meta",
-  "cretz/asmble",
-  "JetBrains-Research/astminer",
-  "robstoll/atrium",
-  "avito-tech/avito-android",
-  "avro-kotlin/avro4k",
-  "aws/aws-toolkit-jetbrains",
-  "cashapp/backfila",
-  "cashapp/barber",
-  "batect/batect",
-  "h0tk3y/better-parse",
-  "JetBrains-Research/big",
-  "Kotlin/binary-compatibility-validator",
-  "JetBrains-Research/bioinf-commons",
-  "cashapp/certifikit",
-  "ajalt/clikt",
-  "Incendo/cloud",
-  "spinnaker/clouddriver",
-  "mrmans0n/compose-rules",
-  "config4k/config4k",
-  "connectrpc/connect-kotlin",
-  "corda/corda",
-  "corda/corda-runtime-os",
-  "vitrivr/cottontaildb",
-  "Kotlin/dataframe",
-  "gradle/declarative-gradle",
-  "autonomousapps/dependency-analysis-gradle-plugin",
-  "dropbox/dependency-guard",
-  "Netflix/dgs-codegen",
-  "Netflix/dgs-framework",
-  "JakeWharton/diffuse",
-  "saveourtool/diktat",
-  "Kotlin/dokka",
-  "mvysny/dynatest",
-  "spinnaker/echo",
-  "allegro/envoy-control",
-  "FabricMC/fabric-loom",
-  "cjbooms/fabrikt",
-  "spinnaker/fiat",
-  "naver/fixture-monkey",
-  "fork-handles/forkhandles",
-  "slackhq/foundry",
-  "spinnaker/front50",
-  "kittinunf/fuel",
-  "googleapis/gapic-generator-kotlin",
-  "spinnaker/gate",
-  "Netflix/genie",
-  "kotlin-graphics/glm",
-  "utopia-rise/godot-kotlin-jvm",
-  "gmazzo/gradle-buildconfig-plugin",
-  "JetBrains/gradle-changelog-plugin",
-  "square/gradle-dependencies-sorter",
-  "vanniktech/gradle-dependency-graph-generator-plugin",
-  "runningcode/gradle-doctor",
-  "vanniktech/gradle-maven-publish-plugin",
-  "node-gradle/gradle-node-plugin",
-  "Triple-T/gradle-play-publisher",
-  "gradle/gradle-profiler",
-  "ben-manes/gradle-versions-plugin",
+  "47degrees/helios",
   "ExpediaGroup/graphql-kotlin",
-  "grpc/grpc-kotlin",
-  "npryce/hamkrest",
-  "hexagontk/hexagon",
-  "sksamuel/hoplite",
-  "http4k/http4k-connect",
+  "FabricMC/fabric-language-kotlin",
+  "FabricMC/fabric-loom",
+  "GradleUp/nmcp",
+  "GradleUp/shadow",
+  "Guardsquare/proguard",
+  "Guardsquare/proguard-core",
+  "Incendo/cloud",
+  "InsertKoinIO/koin",
+  "JLLeitschuh/ktlint-gradle",
+  "JakeWharton/diffuse",
+  "JakeWharton/picnic",
+  "JetBrains-Research/astminer",
+  "JetBrains-Research/big",
+  "JetBrains-Research/bioinf-commons",
+  "JetBrains-Research/kotlinRMiner",
+  "JetBrains-Research/paddle",
+  "JetBrains-Research/reflekt",
+  "JetBrains-Research/viktor",
+  "JetBrains/Arend",
+  "JetBrains/gradle-changelog-plugin",
   "JetBrains/ideavim",
-  "kotlin-graphics/imgui",
   "JetBrains/intellij-platform-gradle-plugin",
   "JetBrains/intellij-plugin-verifier",
-  "UnitTestBot/jacodb",
-  "jasync-sql/jasync-sql",
-  "MinnDevelopment/jda-ktx",
   "JetBrains/jediterm",
-  "apache/jmeter",
-  "jqwik-team/jqwik",
-  "junit-team/junit-framework",
-  "holgerbrandl/kalasim",
-  "charleskorn/kaml",
-  "Kotlin/kandy",
-  "mvysny/karibu-dsl",
-  "mvysny/karibu-testing",
-  "spinnaker/keel",
-  "cashapp/kfsm",
-  "cbeust/klaxon",
-  "spinnaker/kleat",
-  "InsertKoinIO/koin",
-  "komapper/komapper",
-  "uchuhimo/konf",
-  "npryce/konfig",
-  "mcarleio/konvert",
-  "kora-projects/kora",
-  "spinnaker/kork",
-  "kotest/kotest",
   "JetBrains/kotless",
-  "pubnub/kotlin",
-  "xenomachina/kotlin-argparser",
-  "ZacSweers/kotlin-compile-testing",
   "JetBrains/kotlin-compiler-server",
-  "serpro69/kotlin-faker",
-  "block/kotlin-formatter",
-  "evant/kotlin-inject",
-  "bnorm/kotlin-ir-plugin-template",
-  "line/kotlin-jdsl",
+  "JetBrains/lets-plot-kotlin",
+  "JetBrains/lincheck",
+  "JetBrains/markdown",
+  "JetBrains/marketplace-zip-signer",
+  "JetBrains/plugin-repository-rest-client",
+  "JetBrains/rd",
+  "JetBrains/teamcity-dotnet-plugin",
+  "JetBrains/teamcity-rest-client",
+  "JetBrains/xodus",
+  "JetBrains/xodus-dnq",
+  "Kotlin/binary-compatibility-validator",
+  "Kotlin/dataframe",
+  "Kotlin/dokka",
+  "Kotlin/kandy",
   "Kotlin/kotlin-jupyter",
-  "fwcd/kotlin-language-server",
-  "oshai/kotlin-logging",
-  "bnorm/kotlin-power-assert",
-  "michaelbull/kotlin-result",
+  "Kotlin/kotlin-numpy",
   "Kotlin/kotlin-spark-api",
   "Kotlin/kotlin-spec",
-  "kotlin-graphics/kotlin-unsigned",
   "Kotlin/kotlindl",
-  "appmattus/kotlinfixture",
-  "breandan/kotlingrad",
-  "square/kotlinpoet",
-  "jeremymailen/kotlinter-gradle",
   "Kotlin/kotlinx-atomicfu",
   "Kotlin/kotlinx-benchmark",
   "Kotlin/kotlinx-cli",
@@ -3143,108 +4695,334 @@
   "Kotlin/kotlinx-kover",
   "Kotlin/kotlinx.coroutines",
   "Kotlin/kotlinx.html",
+  "Kotlin/kotlinx.reflect.lite",
   "Kotlin/kotlinx.team.infra",
-  "seratch/kotliquery",
-  "holgerbrandl/krangl",
-  "marcoferrer/kroto-plus",
+  "KryptonMC/Krypton",
+  "KyoriPowered/adventure",
+  "LWJGL/lwjgl3-generator",
+  "MarcinMoskala/KotlinDiscreteMathToolkit",
+  "MarioAriasC/funKTionale",
+  "MarkusAmshove/Kluent",
+  "MinnDevelopment/jda-ktx",
+  "Netflix/dgs-codegen",
+  "Netflix/dgs-examples-kotlin",
+  "Netflix/dgs-framework",
+  "Netflix/genie",
+  "PaperMC/paperweight",
+  "ReVanced/revanced-patcher",
+  "ReactiveX/RxKotlin",
+  "Skatteetaten/boober",
+  "Skatteetaten/gobo",
+  "SonarSource/sonar-kotlin",
+  "Splitties/refreshVersions",
+  "Strumenta/kolasu",
+  "Suwayomi/Suwayomi-Server",
   "TouK/krush",
-  "kscripting/kscript",
+  "Trendyol/kediatR",
+  "Trendyol/stove",
+  "Triple-T/gradle-play-publisher",
+  "UnitTestBot/jacodb",
   "UnitTestBot/ksmt",
-  "google/ksp",
-  "elbekD/kt-telegram-bot",
-  "facebook/ktfmt",
-  "JLLeitschuh/ktlint-gradle",
-  "kotlin-orm/ktorm",
-  "libktx/ktx",
-  "kwebio/kweb-core",
-  "square/leakcanary",
-  "JetBrains/lets-plot-kotlin",
-  "cashapp/licensee",
-  "JetBrains/lincheck",
-  "pemistahl/lingua",
-  "JetBrains/markdown",
+  "ZacSweers/MoshiX",
+  "ZacSweers/kotlin-compile-testing",
   "ZacSweers/metro",
+  "ZacSweers/redacted-compiler-plugin",
+  "aPureBase/KGraphQL",
+  "ajalt/clikt",
+  "allegro/envoy-control",
+  "allegro/hermes",
+  "allure-framework/allure-java",
+  "amazon-ion/ion-element-kotlin",
+  "amazon-ion/ion-java",
+  "amazon-ion/ion-schema-kotlin",
+  "apache/jmeter",
+  "apollographql/apollo-kotlin",
+  "apple/pkl",
+  "appmattus/kotlinfixture",
+  "arrow-kt/arrow-meta",
+  "atlassian/aws-infrastructure",
+  "atlassian/infrastructure",
+  "atlassian/jira-actions",
+  "atlassian/jira-performance-tests",
+  "atlassian/report",
+  "atlassian/virtual-users",
+  "autonomousapps/dependency-analysis-gradle-plugin",
+  "avito-tech/avito-android",
+  "avro-kotlin/avro4k",
+  "aws/aws-toolkit-jetbrains",
+  "awslabs/aws-sdk-kotlin",
+  "awslabs/aws-sdk-swift",
+  "batect/batect",
+  "ben-manes/gradle-versions-plugin",
+  "block/kotlin-formatter",
+  "bnorm/kotlin-ir-plugin-template",
+  "bnorm/kotlin-power-assert",
+  "breandan/kotlingrad",
+  "cashapp/backfila",
+  "cashapp/barber",
+  "cashapp/certifikit",
+  "cashapp/kfsm",
+  "cashapp/kotlin-editor",
+  "cashapp/licensee",
+  "cashapp/quiver",
+  "cashapp/tempest",
+  "cashapp/trifle",
+  "cashapp/wisp",
+  "cbeust/klaxon",
+  "cbeust/kobalt",
+  "cdsap/Talaiot",
+  "charleskorn/kaml",
+  "cjbooms/fabrikt",
+  "config4k/config4k",
+  "connectrpc/connect-kotlin",
+  "corda/corda",
+  "corda/corda-runtime-os",
+  "cretz/asmble",
+  "diffplug/spotless",
+  "digitalservicebund/ris-backend-service",
+  "dmcg/okey-doke",
+  "dropbox/AffectedModuleDetector",
+  "dropbox/dependency-guard",
+  "dropbox/dropbox-sdk-java",
+  "eclipse-apoapsis/ort-server",
+  "edvin/tornadofx",
+  "elbekD/kt-telegram-bot",
+  "evant/kotlin-inject",
+  "facebook/ktfmt",
+  "fork-handles/forkhandles",
+  "freya022/BotCommands",
+  "fwcd/kotlin-language-server",
+  "gmazzo/gradle-buildconfig-plugin",
+  "google/ksp",
+  "googleapis/gapic-generator-kotlin",
+  "gradle-nexus/publish-plugin",
+  "gradle/declarative-gradle",
+  "gradle/github-dependency-graph-gradle-plugin",
+  "gradle/gradle-profiler",
+  "gradle/kotlin-dsl-samples",
+  "grpc/grpc-kotlin",
+  "h0tk3y/better-parse",
+  "haifengl/smile",
+  "hexagontk/hexagon",
+  "holgerbrandl/kalasim",
+  "holgerbrandl/krangl",
+  "hsz/idea-gitignore",
+  "http4k/http4k-connect",
+  "intuit/hooks",
+  "jasync-sql/jasync-sql",
+  "jeremymailen/kotlinter-gradle",
+  "jobrunr/jobrunr",
+  "jpenilla/run-task",
+  "jqwik-team/jqwik",
+  "junit-team/junit-framework",
+  "kittinunf/Result",
+  "kittinunf/fuel",
+  "komapper/komapper",
+  "komputing/KEthereum",
+  "kora-projects/kora",
+  "kotest/kotest",
+  "kotlin-graphics/glm",
+  "kotlin-graphics/imgui",
+  "kotlin-graphics/kotlin-unsigned",
+  "kotlin-graphics/uno-sdk",
+  "kotlin-orm/ktorm",
+  "kscripting/kscript",
+  "kwebio/kweb-core",
+  "libktx/ktx",
+  "line/armeria",
+  "line/kotlin-jdsl",
+  "line/line-bot-sdk-java",
+  "littlerobots/version-catalog-update-plugin",
+  "mamoe/mirai",
+  "marcinziolo/kotlin-wiremock",
+  "marcoferrer/kroto-plus",
+  "mcarleio/konvert",
+  "michaelbull/kotlin-result",
   "micrometer-metrics/micrometer",
   "micronaut-projects/micronaut-core",
   "micronaut-projects/micronaut-data",
   "micronaut-projects/micronaut-kotlin",
   "micronaut-projects/micronaut-test",
-  "mamoe/mirai",
+  "microsoft/thrifty",
+  "ministryofjustice/calculate-release-dates-api",
+  "ministryofjustice/community-api",
+  "ministryofjustice/court-case-service",
+  "ministryofjustice/hmpps-accredited-programmes-api",
+  "ministryofjustice/hmpps-activities-management-api",
+  "ministryofjustice/hmpps-adjustments-api",
+  "ministryofjustice/hmpps-alerts-api",
+  "ministryofjustice/hmpps-allocations",
+  "ministryofjustice/hmpps-approved-premises-api",
+  "ministryofjustice/hmpps-arns-assessment-platform-api",
+  "ministryofjustice/hmpps-assess-risks-and-needs",
+  "ministryofjustice/hmpps-assessments-api",
+  "ministryofjustice/hmpps-auth",
+  "ministryofjustice/hmpps-breach-notice-api",
+  "ministryofjustice/hmpps-challenge-support-intervention-plan-api",
+  "ministryofjustice/hmpps-community-payback-api",
+  "ministryofjustice/hmpps-digital-prison-reporting-lib",
+  "ministryofjustice/hmpps-digital-prison-reporting-mi",
+  "ministryofjustice/hmpps-document-management-api",
+  "ministryofjustice/hmpps-electronic-monitoring-create-an-order-api",
+  "ministryofjustice/hmpps-electronic-monitoring-datastore-api",
+  "ministryofjustice/hmpps-external-movements-api",
+  "ministryofjustice/hmpps-external-users-api",
+  "ministryofjustice/hmpps-gradle-spring-boot",
+  "ministryofjustice/hmpps-health-and-medication-api",
+  "ministryofjustice/hmpps-identify-remand-periods-api",
+  "ministryofjustice/hmpps-incentives-api",
+  "ministryofjustice/hmpps-incident-reporting-api",
+  "ministryofjustice/hmpps-integration-api",
+  "ministryofjustice/hmpps-interventions-service",
+  "ministryofjustice/hmpps-kotlin-lib",
+  "ministryofjustice/hmpps-locations-inside-prison-api",
+  "ministryofjustice/hmpps-manage-adjudications-api",
+  "ministryofjustice/hmpps-manage-offences-api",
+  "ministryofjustice/hmpps-managing-prisoner-apps-api",
+  "ministryofjustice/hmpps-nomis-mapping-service",
+  "ministryofjustice/hmpps-non-associations-api",
+  "ministryofjustice/hmpps-person-record",
+  "ministryofjustice/hmpps-ppud-automation-api",
+  "ministryofjustice/hmpps-prisoner-events",
+  "ministryofjustice/hmpps-prisoner-finance-api",
+  "ministryofjustice/hmpps-prisoner-from-nomis-migration",
+  "ministryofjustice/hmpps-prisoner-search",
+  "ministryofjustice/hmpps-prisoner-search-indexer",
+  "ministryofjustice/hmpps-prisoner-to-nomis-update",
+  "ministryofjustice/hmpps-probation-integration-services",
+  "ministryofjustice/hmpps-registers",
+  "ministryofjustice/hmpps-remand-and-sentencing-api",
+  "ministryofjustice/hmpps-restricted-patients-api",
+  "ministryofjustice/hmpps-spring-boot-sqs",
+  "ministryofjustice/hmpps-staff-lookup-service",
+  "ministryofjustice/hmpps-subject-access-request-api",
+  "ministryofjustice/hmpps-tier",
+  "ministryofjustice/hmpps-user-preferences",
+  "ministryofjustice/hmpps-welcome-people-into-prison-api",
+  "ministryofjustice/hmpps-workload",
+  "ministryofjustice/keyworker-api",
+  "ministryofjustice/make-recall-decision-api",
+  "ministryofjustice/offender-case-notes",
+  "ministryofjustice/offender-events",
+  "ministryofjustice/prison-api",
+  "ministryofjustice/prison-offender-events",
+  "ministryofjustice/prison-register",
+  "ministryofjustice/probation-offender-search",
   "mockito/mockito",
   "mockito/mockito-kotlin",
   "mockk/mockk",
-  "square/moshi",
-  "dmcg/okey-doke",
-  "openrndr/openrndr",
-  "openrs2/openrs2",
+  "mongodb/mongo-java-driver",
+  "mrmans0n/compose-rules",
+  "mvysny/dynatest",
+  "mvysny/karibu-dsl",
+  "mvysny/karibu-testing",
+  "mvysny/vaadin-on-kotlin",
+  "natpryce/krouton",
+  "naver/fixture-monkey",
+  "ninja-squad/springmockk",
+  "node-gradle/gradle-node-plugin",
+  "nomisRev/kotlin-kafka",
+  "npryce/hamkrest",
+  "npryce/konfig",
+  "npryce/snodge",
   "open-telemetry/opentelemetry-java",
   "open-telemetry/opentelemetry-java-instrumentation",
-  "spinnaker/orca",
-  "oss-review-toolkit/ort",
-  "eclipse-apoapsis/ort-server",
+  "open-toast/protokt",
+  "openrewrite/rewrite",
+  "openrndr/openrndr",
   "openrndr/orx",
+  "openrs2/openrs2",
+  "oshai/kotlin-logging",
+  "oss-review-toolkit/ort",
   "pact-foundation/pact-jvm",
-  "PaperMC/paperweight",
-  "apple/pkl",
-  "ministryofjustice/prison-api",
-  "Guardsquare/proguard",
-  "Guardsquare/proguard-core",
-  "gradle-nexus/publish-plugin",
-  "cashapp/quiver",
-  "JetBrains/rd",
+  "pambrose/prometheus-proxy",
+  "partiql/partiql-ir-generator",
+  "partiql/partiql-lang-kotlin",
+  "pemistahl/lingua",
+  "perwendel/spark-kotlin",
+  "pubnub/kotlin",
   "reactor/reactor-core",
   "reactor/reactor-kotlin-extensions",
   "reactor/reactor-netty",
-  "ZacSweers/redacted-compiler-plugin",
-  "JetBrains-Research/reflekt",
-  "Splitties/refreshVersions",
+  "requery/requery",
   "resilience4j/resilience4j",
-  "square/retrofit",
-  "ReVanced/revanced-patcher",
-  "openrewrite/rewrite",
+  "restatedev/sdk-java",
+  "robfletcher/strikt",
+  "robstoll/atrium",
   "rsmod/rsmod",
-  "jpenilla/run-task",
-  "sksamuel/scrimage",
-  "temporalio/sdk-java",
+  "runningcode/gradle-doctor",
+  "saveourtool/diktat",
+  "saveourtool/save-cloud",
   "selenide/selenide",
-  "GradleUp/shadow",
+  "seratch/kotliquery",
+  "serpro69/kotlin-faker",
   "skrapeit/skrape.it",
+  "sksamuel/aedile",
+  "sksamuel/centurion",
+  "sksamuel/cohort",
+  "sksamuel/hoplite",
+  "sksamuel/scrimage",
+  "sksamuel/tabby",
+  "skylot/jadx",
+  "slackhq/EitherNet",
+  "slackhq/foundry",
+  "slackhq/kotlin-cli-util",
   "slackhq/slack-lints",
+  "smeup/jariko",
   "smithy-lang/smithy-kotlin",
   "smithy-lang/smithy-rs",
   "smithy-lang/smithy-swift",
-  "npryce/snodge",
-  "SonarSource/sonar-kotlin",
   "spekframework/spek",
+  "spinnaker/clouddriver",
+  "spinnaker/echo",
+  "spinnaker/fiat",
+  "spinnaker/front50",
+  "spinnaker/gate",
+  "spinnaker/igor",
+  "spinnaker/kayenta",
+  "spinnaker/keel",
+  "spinnaker/kleat",
+  "spinnaker/kork",
+  "spinnaker/orca",
+  "spinnaker/rosco",
+  "spinnaker/swabbie",
   "spotbugs/spotbugs-gradle-plugin",
-  "diffplug/spotless",
-  "spring-projects/spring-boot",
   "spring-projects-experimental/spring-fu",
+  "spring-projects/spring-boot",
   "spring-projects/spring-graphql",
   "spring-projects/spring-integration",
   "spring-projects/spring-kafka",
   "spring-projects/spring-security",
   "spring-projects/spring-session",
-  "ninja-squad/springmockk",
   "sqldelight/sqldelight",
-  "Trendyol/stove",
-  "robfletcher/strikt",
-  "spinnaker/swabbie",
-  "JetBrains/teamcity-rest-client",
-  "cashapp/tempest",
-  "testcontainers/testcontainers-java",
-  "tmio/tuweni",
-  "kotlin-graphics/uno-sdk",
-  "mvysny/vaadin-on-kotlin",
-  "valiktor/valiktor",
-  "littlerobots/version-catalog-update-plugin",
-  "JetBrains-Research/viktor",
-  "vitrivr/vitrivr-engine",
+  "square/anvil",
+  "square/gradle-dependencies-sorter",
+  "square/invert",
+  "square/kotlinpoet",
+  "square/leakcanary",
+  "square/moshi",
+  "square/retrofit",
   "square/wire",
+  "stephanenicolas/toothpick",
+  "temporalio/sdk-java",
+  "testcontainers/testcontainers-java",
+  "thomasnield/kotlin-statistics",
+  "tmio/tuweni",
+  "uber/AutoDispose",
+  "uber/motif",
+  "uchuhimo/konf",
+  "ufoss-org/kotysa",
+  "utopia-rise/godot-kotlin-jvm",
+  "valiktor/valiktor",
+  "vanniktech/gradle-dependency-graph-generator-plugin",
+  "vanniktech/gradle-maven-publish-plugin",
+  "vitrivr/cottontaildb",
+  "vitrivr/vitrivr-engine",
+  "web3j/web3j",
   "wiremock/wiremock",
-  "cashapp/wisp",
-  "JetBrains/xodus",
-  "JetBrains/xodus-dnq",
+  "xenomachina/kotlin-argparser",
+  "yandex/yatagan",
+  "yshrsmz/BuildKonfig",
   "zalando/zally"
  ]
 }

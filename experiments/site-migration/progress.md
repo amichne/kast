@@ -3,6 +3,17 @@
 The newest entry is first. A time is UTC and comes from `date -u` when the entry was written.
 An entry without a time was written before this rule: its order is correct and its time was not measured.
 
+## 2026-12-24 10:14: 10 pilot tasks
+
+- 11 drafts pass the admission rules, from 8 repositories. `tasks.json` holds 10 pilot tasks and the development task.
+- The repository limit is now 2 tasks, with a fixed rule for the choice (`protocol.json`, `repository_limit_rule`).
+  It removes `hexagon-fields-class`. The change came before the freeze and before any episode, and it reads no Kast answer.
+- The oracle now reads javac's warning form for a class or an annotation (`Name in package has been deprecated`).
+  Without it, `tempest-ignore` had 6 of its 10 sites.
+- Build setup, outside the repository: JDK 18 and 19 for two toolchains, and the plugin portal as a fallback for plugin lists only.
+- `person-record-name` was not built: its checkout failed when the disk allowance was full, and the task list was complete.
+- No episode has run. The harness decision is with the owner.
+
 ## 2026-12-24 09:23: correction of the log's times, and the harness is blocked
 
 - The four older entries carried times that were estimates, and one was before the session started. The times are removed.

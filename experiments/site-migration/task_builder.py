@@ -30,6 +30,7 @@ from site_oracle import Compiled, CompileFailed, Declaration, NotAnnotatable, Ta
 MIN_SITES = 10
 MIN_FILES = 3
 MIN_INDIRECT = 1
+MAX_PER_REPOSITORY = 2
 
 
 def git(cwd: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
@@ -181,7 +182,10 @@ def build(draft: Mapping[str, object], clone: Path, work: Path, env: Mapping[str
 
 
 def collect(records: Sequence[Mapping[str, object]], drafts: Mapping[str, Mapping[str, object]]) -> dict[str, object]:
-    """The task file from builder records. A draft's instruction text may be edited after the build: the draft wins."""
+    """The task file from builder records. A draft's instruction text may be edited after the build: the draft wins.
+
+    A repository gives at most MAX_PER_REPOSITORY pilot tasks: those with the most indirect sites, then by id.
+    """
     def task(record: Mapping[str, object]) -> dict[str, object]:
         found = dict(record["task"])  # type: ignore[call-overload]
         found["change"] = drafts[str(found["id"])]["change"]
@@ -190,7 +194,20 @@ def collect(records: Sequence[Mapping[str, object]], drafts: Mapping[str, Mappin
     def of(state: str) -> list[dict[str, object]]:
         return sorted((task(record) for record in records if record["state"] == state), key=lambda item: str(item["id"]))
 
-    return {"schema": "kast.eval.site-migration.tasks.v1", "tasks": of("ADMITTED"), "development": of("DEVELOPMENT_ONLY")}
+    def rank(item: Mapping[str, object]) -> tuple[int, str]:
+        return -len(item["oracle"]["indirect"]), str(item["id"])  # type: ignore[index]
+
+    kept: list[dict[str, object]] = []
+    dropped: list[dict[str, object]] = []
+    admitted = of("ADMITTED")
+    for repository in sorted({str(item["repository"]) for item in admitted}):
+        ranked = sorted((item for item in admitted if item["repository"] == repository), key=rank)
+        kept += ranked[:MAX_PER_REPOSITORY]
+        dropped += [{"id": item["id"], "repository": repository,
+                     "reason": f"REPOSITORY_LIMIT: the repository has {MAX_PER_REPOSITORY} tasks with as many or more indirect sites"}
+                    for item in ranked[MAX_PER_REPOSITORY:]]
+    return {"schema": "kast.eval.site-migration.tasks.v1", "tasks": sorted(kept, key=lambda item: str(item["id"])),
+            "development": of("DEVELOPMENT_ONLY"), "not_selected": dropped}
 
 
 def command_collect(arguments: argparse.Namespace) -> None:
