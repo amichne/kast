@@ -160,6 +160,24 @@ def tool_version(name: str) -> str:
     return lines[-1] if lines else "unknown"
 
 
+@dataclass(frozen=True)
+class KastBuild:
+    version: str
+    main_commit: str
+    build_commit: str
+
+
+def kast_build() -> KastBuild:
+    """The installed Kast. The evaluation rules need the main commit with each result, not the version alone."""
+    version = tool_version("kast")
+    done = subprocess.run([str(shutil.which("kast")), "status", "--json"], capture_output=True, text=True)
+    try:
+        value = json.loads(done.stdout)["installedBuild"]["value"]
+        return KastBuild(version, str(value["mainRevision"]), str(value["buildRevision"]))
+    except (json.JSONDecodeError, KeyError, TypeError) as error:
+        raise TaskError("KAST_BUILD_UNKNOWN", "kast status --json names no main commit of the installed build") from error
+
+
 def require_same_run(state: State, chosen: Set, run: Mapping[str, object]) -> None:
     """One freeze, model, harness version and Kast version for all episodes of a set."""
     path = state.area("records", chosen.value) / "run.json"
@@ -246,9 +264,11 @@ def run(arguments: argparse.Namespace, document: Mapping[str, object], state: St
                     raise TaskError("HARNESS_CHECK_MISSING", f"{episode.name} has no grade; run and grade --set development first")
     home = gradle_home(state, document)
     paths = {arm: arm_path(state, arm, harness) for arm in Arm}
+    build = kast_build()
     require_same_run(state, chosen, {
         "freeze": freeze, "harness": harness.value, "harness_version": tool_version(episode_runner.harness_executable(harness)),
-        "kast_version": tool_version("kast"), "model": parameters["model"], "thinking": parameters["thinking"]})
+        "kast_version": build.version, "kast_main_commit": build.main_commit, "kast_build_commit": build.build_commit,
+        "model": parameters["model"], "thinking": parameters["thinking"]})
     # A stopped driver can leave a private credential copy behind.
     for stale in state.area("episodes").glob("*.pi-*"):
         shutil.rmtree(stale)

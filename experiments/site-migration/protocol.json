@@ -16,7 +16,7 @@
     "kast_version_of_the_screen": "0.0.5852",
     "kast_channel": "preview",
     "kast_main_commit_of_the_screen": "0006cf73362beb2b55cd9f9c624c3c0a7ac6f3c3",
-    "kast_version": "Recorded with the harness version. One version for all episodes of a set. A version other than the screen's is recorded as a deviation."
+    "kast_version": "Recorded with the harness version, with the main commit and the build commit that kast status reports. One build for all episodes of a set. experiments/AGENTS.md requires the latest build of main, so it can be newer than the screen's; the results page names both."
   },
   "arms": {
     "source": {

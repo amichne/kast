@@ -8,7 +8,8 @@ Builds, Kast preparation and grading are extra.
 
 ## Prerequisites
 
-- `git`, `python3` 3.11 or later, `pi` and `kast` on `PATH`. Kast comes from the preview channel; the screen used 0.0.5852.
+- `git`, `python3` 3.11 or later, `pi` and `kast` on `PATH`. Install the latest build of Kast first with `kast upgrade --channel preview`,
+  and do not change it before the pilot ends. The run record holds its version and `main` commit. The screen used 0.0.5852.
 - Pi is signed in to the `openai-codex` provider, and that subscription serves `gpt-6.1-terra`.
   The access token must stay valid for 40 minutes from each episode start. If it does not, the run stops with `PI_CREDENTIAL_REFUSED`.
   Use Pi one time, so that it gets a new token, and start the command again. An episode gets the access token only, never the refresh token.
@@ -82,7 +83,7 @@ The grader compiles each patch and starts no agent. `report` writes these files 
 | --- | --- |
 | `records/pilot/TASK.ARM/` | `episode.json`, `grade.json`, `patch.diff`, and `site-account.json` for arm `kast` |
 | `records/results.json` | Missed sites for each arm and task, the paired differences, the sign test, cost and void episodes |
-| `records/pilot-run.json` | Versions of Pi and Kast, the model, and the digest of the freeze |
+| `records/pilot-run.json` | Versions of Pi and Kast, the `main` commit of the Kast build, the model, and the digest of the freeze |
 | `records/pilot-interrupted.json` | Each start that did not become an episode |
 
 Raw traces, prompts and logs stay in the state directory. They are not published.

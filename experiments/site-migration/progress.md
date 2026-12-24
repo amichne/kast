@@ -3,6 +3,13 @@
 The newest entry is first. A time is UTC and comes from `date -u` when the entry was written.
 An entry without a time was written before this rule: its order is correct and its time was not measured.
 
+## 2026-12-24 13:28: fourth freeze, before any episode
+
+- The run record held the Kast version and not its `main` commit, which `experiments/AGENTS.md` requires with each result.
+  `pilot.py` now reads both commits from `kast status --json`, and stops with `KAST_BUILD_UNKNOWN` when they are absent.
+- The protocol called a Kast build newer than the screen's a deviation. The same guide requires the latest build, so that sentence is corrected.
+- The three earlier freezes must not be run. No episode of any freeze ran. No site list changed.
+
 ## 2026-12-24 13:24: third freeze, before any episode
 
 - An account row whose status is a list or an object stopped the grader, so one bad file could block the report. It is now `MALFORMED`.

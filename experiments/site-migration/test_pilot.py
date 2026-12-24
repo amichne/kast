@@ -50,7 +50,7 @@ class PilotTest(unittest.TestCase):
         self.bin.mkdir()
         self.protocol(harness="pi")
         self.tool("pi", PI.format(bin=self.bin, version="1.0", failed=FAILED, line=QUIET))
-        self.tool("kast", "#!/bin/sh\necho 0.0.1\n")
+        self.kast(json.dumps({"installedBuild": {"value": {"mainRevision": "a" * 40, "buildRevision": "b" * 40}}}))
         (self.top / "jdk" / "bin").mkdir(parents=True)
         (self.top / "jdk" / "bin" / "java").write_text("")
         (self.top / "SKILL.md").write_text("SKILL TEXT")
@@ -72,6 +72,9 @@ class PilotTest(unittest.TestCase):
         document = json.loads((pilot.HERE / "protocol.json").read_text())
         document["parameters"].update({"model": "test-model", "thinking": "low", **parameters})
         (self.study / "protocol.json").write_text(json.dumps(document))
+
+    def kast(self, status: str) -> None:
+        self.tool("kast", f"#!/bin/sh\n[ \"$1\" = status ] && {{ echo '{status}'; exit 0; }}\necho 0.0.1\n")
 
     def tool(self, name: str, text: str) -> None:
         (self.bin / name).write_text(text)
@@ -152,6 +155,21 @@ class PilotTest(unittest.TestCase):
         self.assertEqual("RUN_CHANGED", self.refused("run", "--set", "development"))
         (self.study / "prompts" / "task.md").write_text("other")
         self.assertEqual("FROZEN_FILE_CHANGED", self.refused("run", "--set", "development"))
+
+    def test_the_run_record_names_the_main_commit_of_the_kast_build(self):
+        self.check()
+        run = json.loads((self.state / "records" / "development" / "run.json").read_text())
+        self.assertEqual(("0.0.1", "a" * 40, "b" * 40), (run["kast_version"], run["kast_main_commit"], run["kast_build_commit"]))
+        self.kast(json.dumps({"installedBuild": {"value": {"mainRevision": "c" * 40, "buildRevision": "c" * 40}}}))
+        self.assertEqual("RUN_CHANGED", self.refused("run", "--set", "development"))
+
+    def test_an_unknown_kast_build_starts_no_episode(self):
+        self.warm()
+        for status in ('{"installedBuild": {"state": "UNAVAILABLE", "value": null}}', "not json", "[]"):
+            with self.subTest(status):
+                self.kast(status)
+                self.assertEqual("KAST_BUILD_UNKNOWN", self.refused("run", "--set", "development"))
+        self.assertEqual(0, self.starts())
 
     def test_a_harness_other_than_pi_starts_nothing(self):
         # This stand-in records each start, also one that only asks for a version.
