@@ -19,17 +19,9 @@ interface OperationMetadata {
 class OperationRegistry
 private constructor(definitionsByOperation: Map<CanonicalOperation, OperationDefinition<*, *, *, *, *>>) {
     private val definitionsByOperation = definitionsByOperation.toMap()
-    private val definitionsById = this.definitionsByOperation.values.associateBy { it.id }
 
     val definitions: List<OperationDefinition<*, *, *, *, *>> =
         CanonicalOperation.entries.map(this.definitionsByOperation::getValue)
-
-    /** Resolves a refined operation identity without manufacturing a canonical operation. */
-    fun lookup(id: OperationId): OperationLookup =
-        when (CanonicalOperation.resolve(id)) {
-            is CanonicalOperationResolution.Unknown -> OperationLookup.Unknown(id)
-            is CanonicalOperationResolution.Known -> OperationLookup.Found(definitionsById.getValue(id))
-        }
 
     companion object {
         /**
@@ -102,10 +94,4 @@ sealed interface OperationRegistryFailure {
     data class UnknownOperationId(val id: OperationId) : OperationRegistryFailure
 
     data class UntypedOperationMetadata(val id: OperationId) : OperationRegistryFailure
-}
-
-sealed interface OperationLookup {
-    data class Found(val definition: OperationDefinition<*, *, *, *, *>) : OperationLookup
-
-    data class Unknown(val id: OperationId) : OperationLookup
 }

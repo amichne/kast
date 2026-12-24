@@ -2,8 +2,6 @@ package io.github.amichne.kast.relation.intellij
 
 import com.intellij.psi.PsiErrorElement
 import com.intellij.psi.util.PsiTreeUtil
-import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import java.nio.file.Path
 import org.jetbrains.kotlin.psi.KtLambdaExpression
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -25,10 +23,6 @@ class KotlinCallbackSupplyTest {
             val lambda = PsiTreeUtil.findChildOfType(file, KtLambdaExpression::class.java)!!
             val supply = classifyCallbackLambdaSupply(lambda) as IntellijCallbackLambdaSupply.Invocation
             assertEquals(expression, supply.call.text)
-            assertEquals(
-                Refinement.Rejected(CallbackInvocationFlowCause.UNSUPPORTED_CALLBACK_SUPPLY),
-                callbackSupplyArgument(lambda),
-            )
         }
 
     @Test
@@ -76,10 +70,6 @@ class KotlinCallbackSupplyTest {
             val file = factory.createFile("fun outer() { val callback = ({ target() }); callback() }")
             val lambda = PsiTreeUtil.findChildOfType(file, KtLambdaExpression::class.java)!!
             assertSame(IntellijCallbackLambdaSupply.Stored, classifyCallbackLambdaSupply(lambda))
-            assertEquals(
-                Refinement.Rejected(CallbackInvocationFlowCause.STORED_CALLBACK),
-                callbackSupplyArgument(lambda),
-            )
         }
 
     @Test
@@ -90,10 +80,6 @@ class KotlinCallbackSupplyTest {
             val lambda = PsiTreeUtil.findChildOfType(file, KtLambdaExpression::class.java)!!
             val supply = classifyCallbackLambdaSupply(lambda) as IntellijCallbackLambdaSupply.Returned
             assertEquals(expression, supply.occurrence.text)
-            assertEquals(
-                Refinement.Rejected(CallbackInvocationFlowCause.RETURNED_CALLBACK),
-                callbackSupplyArgument(lambda),
-            )
         }
 
     @Test
@@ -104,10 +90,6 @@ class KotlinCallbackSupplyTest {
             val lambda = PsiTreeUtil.findChildOfType(file, KtLambdaExpression::class.java)!!
             val supply = classifyCallbackLambdaSupply(lambda) as IntellijCallbackLambdaSupply.Returned
             assertEquals(expression, supply.occurrence.text)
-            assertEquals(
-                Refinement.Rejected(CallbackInvocationFlowCause.RETURNED_CALLBACK),
-                callbackSupplyArgument(lambda),
-            )
         }
 
     @Test
@@ -118,10 +100,6 @@ class KotlinCallbackSupplyTest {
             assertEquals(2, lambdas.size)
             lambdas.forEach { lambda ->
                 assertSame(IntellijCallbackLambdaSupply.Unsupported, classifyCallbackLambdaSupply(lambda))
-                assertEquals(
-                    Refinement.Rejected(CallbackInvocationFlowCause.UNSUPPORTED_CALLBACK_SUPPLY),
-                    callbackSupplyArgument(lambda),
-                )
             }
         }
 
@@ -131,7 +109,7 @@ class KotlinCallbackSupplyTest {
             val expression = "({ target() })"
             val file = factory.createFile("fun outer() = consume($expression)")
             val lambda = PsiTreeUtil.findChildOfType(file, KtLambdaExpression::class.java)!!
-            val supply = (callbackSupplyArgument(lambda) as Refinement.Refined).value
+            val supply = classifyCallbackLambdaSupply(lambda) as IntellijCallbackLambdaSupply.Argument
             assertEquals(expression, supply.expression.text)
             assertSame(supply.expression, supply.argument.getArgumentExpression())
             assertEquals("consume($expression)", supplyingCallbackCall(supply.argument)!!.text)

@@ -56,7 +56,7 @@ import org.junit.jupiter.api.Test
 
 class ImplementationDispatchSchemaReuseTest {
     private val json = Json { encodeDefaults = true }
-    private val schema by lazy { installedPublicToolOutputSchema(PublicToolIdentity.QUERY_SYMBOLS) }
+    private val schema by lazy { installedPublicToolSemanticResultSchema(PublicToolIdentity.QUERY_SYMBOLS) }
     private val independent by lazy {
         independentFactoredImpactSchema(ImpactImplementationDispatchDocument.serializer())
     }

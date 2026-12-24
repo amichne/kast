@@ -6,9 +6,7 @@ import com.networknt.schema.SchemaRegistry
 import com.networknt.schema.SpecificationVersion
 import io.github.amichne.kast.kernel.NonEmptyFailures
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.kernel.RefinementDefinition
 import io.github.amichne.kast.kernel.Validation
-import io.github.amichne.kast.kernel.mapFailures
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.util.HexFormat
@@ -142,38 +140,4 @@ private constructor(
 internal object NetworkntJsonSchemaCompiler {
     internal fun compile(document: JsonObject): Refinement<CompiledJsonSchema, JsonSchemaCompilationFailure> =
         CompiledJsonSchema.compile(document)
-}
-
-internal sealed interface JsonDomainAdmissionFailure<out DomainFailure> {
-    data class Constraint(val violation: JsonConstraintViolation) : JsonDomainAdmissionFailure<Nothing>
-
-    data class Domain<DomainFailure>(val failure: DomainFailure) : JsonDomainAdmissionFailure<DomainFailure>
-}
-
-/**
- * Applicative admission from arbitrary JSON through one exact schema into a domain value.
- *
- * Domain refinement cannot run until schema proof exists, and callers cannot obtain the strong value by validating a
- * Boolean separately from the candidate.
- */
-internal class JsonDomainDefinition<Strong, DomainFailure>(
-    internal val schema: CompiledJsonSchema,
-    private val definition: RefinementDefinition<ValidatedJsonValue, Strong, DomainFailure>,
-) {
-    internal fun admit(candidate: JsonElement): Validation<Strong, JsonDomainAdmissionFailure<DomainFailure>> =
-        when (val schemaAdmission = schema.admit(candidate)) {
-            is Validation.Validated ->
-                definition.refine(schemaAdmission.value).mapFailures(JsonDomainAdmissionFailure<DomainFailure>::Domain)
-
-            is Validation.Rejected ->
-                Validation.Rejected(
-                    NonEmptyFailures.from(
-                        first = JsonDomainAdmissionFailure.Constraint(schemaAdmission.failures.first()),
-                        remaining =
-                            schemaAdmission.failures.drop(1).map { violation ->
-                                JsonDomainAdmissionFailure.Constraint(violation)
-                            },
-                    )
-                )
-        }
 }

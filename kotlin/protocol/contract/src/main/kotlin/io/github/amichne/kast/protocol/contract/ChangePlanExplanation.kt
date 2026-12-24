@@ -3,7 +3,6 @@ package io.github.amichne.kast.protocol.contract
 @Suppress("CyclomaticComplexMethod") // One total sentence for each finite reason.
 internal fun ChangePlanRejection.sentence(): String =
     when (this) {
-        ChangePlanRejection.UNSUPPORTED_HOSTED_INTENT -> "Kast supports only add-declaration and replace-body edits."
         ChangePlanRejection.WORKSPACE_NOT_READY -> "The workspace is not ready to plan an edit."
         ChangePlanRejection.EXACT_SYMBOL_REQUIRED ->
             "The target reference does not name a declaration in the current source. $FIND_AGAIN"
@@ -50,7 +49,6 @@ internal fun ChangePlanRejection.nextAction(): ChangeNextAction =
         ChangePlanRejection.DECLARATION_SYNTAX_REJECTED -> ChangeNextAction.CORRECT_EDIT
         ChangePlanRejection.FUNCTION_TARGET_REQUIRED,
         ChangePlanRejection.TOP_LEVEL_TARGET_REQUIRED -> ChangeNextAction.CHOOSE_ANOTHER_TARGET
-        ChangePlanRejection.UNSUPPORTED_HOSTED_INTENT,
         ChangePlanRejection.EDITABLE_TARGET_REQUIRED,
         ChangePlanRejection.RELATION_READ_REQUIRED,
         ChangePlanRejection.REQUIRED_TRAVERSAL_INCOMPLETE,

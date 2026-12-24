@@ -8,6 +8,7 @@ import io.github.amichne.kast.source.contract.SourceEntityLimit
 import io.github.amichne.kast.source.contract.SourceRange
 import io.github.amichne.kast.source.contract.SourceReadAnchor
 import io.github.amichne.kast.source.contract.SourceReadContext
+import io.github.amichne.kast.source.contract.SourceReadContextPort
 import io.github.amichne.kast.source.contract.SourceReadPage
 import io.github.amichne.kast.source.contract.SourceReadPort
 import io.github.amichne.kast.source.contract.SourceReadRejection
@@ -26,12 +27,7 @@ import io.github.amichne.kast.source.contract.Utf16CodeUnitOffset
 import io.github.amichne.kast.symbol.contract.CanonicalWorkspaceFilePath
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
-import io.github.amichne.kast.workspace.contract.PublishedWorkspace
-import io.github.amichne.kast.workspace.contract.ReconciledWorkspace
-import io.github.amichne.kast.workspace.contract.WorkspaceCandidate
-import io.github.amichne.kast.workspace.contract.WorkspaceEvidenceKind
-import io.github.amichne.kast.workspace.contract.WorkspaceInspectionOperations
-import io.github.amichne.kast.workspace.contract.WorkspaceRuntimeState
+import io.github.amichne.kast.workspace.contract.SemanticReadLease
 import io.github.amichne.kast.workspace.contract.WorkspaceStateIdentity
 import java.nio.file.Path
 import kotlin.coroutines.Continuation
@@ -54,9 +50,9 @@ class SourceReadServiceTest {
         }
         val service =
             SourceReadService(
-                WorkspaceInspectionOperations {
+                contexts {
                     inspections++
-                    WorkspaceRuntimeState.Ready(workspace)
+                    workspace
                 },
                 port,
             )
@@ -75,7 +71,7 @@ class SourceReadServiceTest {
         val port = RecordingSourceReadPort { _, _ -> expected }
         val service =
             SourceReadService(
-                WorkspaceInspectionOperations { WorkspaceRuntimeState.Ready(workspace) },
+                contexts { workspace },
                 port,
             )
 
@@ -83,8 +79,7 @@ class SourceReadServiceTest {
 
         assertEquals(expected, result)
         assertEquals(listOf(request), port.requests)
-        assertEquals(workspace.readLease, port.contexts.single().lease)
-        assertEquals(workspace.sourceState, (port.contexts.single() as SourceReadContext.Published).sourceState)
+        assertEquals(workspace, port.contexts.single())
     }
 
     @Test
@@ -94,7 +89,7 @@ class SourceReadServiceTest {
         val port = RecordingSourceReadPort { _, _ -> error("must not execute") }
         val service =
             SourceReadService(
-                WorkspaceInspectionOperations { WorkspaceRuntimeState.Ready(current) },
+                contexts { current },
                 port,
             )
 
@@ -119,9 +114,9 @@ class SourceReadServiceTest {
         var inspections = 0
         val service =
             SourceReadService(
-                WorkspaceInspectionOperations {
+                contexts {
                     inspections += 1
-                    WorkspaceRuntimeState.Ready(if (inspections == 1) first else moved)
+                    if (inspections == 1) first else moved
                 },
                 RecordingSourceReadPort { _, _ -> complete(request) },
             )
@@ -139,7 +134,7 @@ class SourceReadServiceTest {
         val wrongRequest = request(workspace, "fun subject() = 2\n")
         val service =
             SourceReadService(
-                WorkspaceInspectionOperations { WorkspaceRuntimeState.Ready(workspace) },
+                contexts { workspace },
                 RecordingSourceReadPort { _, _ -> complete(wrongRequest) },
             )
 
@@ -154,14 +149,12 @@ class SourceReadServiceTest {
         val workspace = published(7, "source-state")
         val request = request(workspace, "fun subject() = 1\n")
         var admissions = 0
-        val contexts =
-            io.github.amichne.kast.source.contract.SourceReadContextPort { authority ->
-                assertEquals(workspace.readLease, authority)
-                admissions += 1
-                if (admissions == 1)
-                    Refinement.Refined(SourceReadContext.Published(workspace.readLease, workspace.sourceState))
-                else Refinement.Rejected(SourceReadRejection.STALE_GENERATION)
-            }
+        val contexts = SourceReadContextPort { authority ->
+            assertEquals(workspace.lease, authority)
+            admissions += 1
+            if (admissions == 1) Refinement.Refined(workspace)
+            else Refinement.Rejected(SourceReadRejection.STALE_GENERATION)
+        }
         val port = RecordingSourceReadPort { _, _ -> complete(request) }
         val service = SourceReadService(contexts, port)
         assertEquals(
@@ -179,8 +172,8 @@ class SourceReadServiceTest {
         val port = RecordingSourceReadPort { _, _ -> error("Invalid context reached source") }
         val service =
             SourceReadService(
-                io.github.amichne.kast.source.contract.SourceReadContextPort {
-                    Refinement.Refined(SourceReadContext.Published(wrong.readLease, wrong.sourceState))
+                SourceReadContextPort {
+                    Refinement.Refined(wrong)
                 },
                 port,
             )
@@ -196,7 +189,7 @@ class SourceReadServiceTest {
         val current = published(7, "source-state")
         val wrong = published(8, "source-state")
         val port = RecordingSourceReadPort { _, _ -> complete(request(wrong, "fun subject() = 1\n")) }
-        val service = SourceReadService(WorkspaceInspectionOperations { WorkspaceRuntimeState.Ready(current) }, port)
+        val service = SourceReadService(contexts { current }, port)
         assertEquals(
             SourceReadResult.Rejected(SourceReadRejection.INTERNAL_SNAPSHOT_CONTEXT_MISMATCH),
             runSuspend { service.read(request(current, "fun subject() = 1\n")) },
@@ -204,7 +197,7 @@ class SourceReadServiceTest {
         assertEquals(1, port.requests.size)
     }
 
-    private fun request(workspace: PublishedWorkspace, text: String): SourceReadRequest {
+    private fun request(workspace: SourceReadContext.Published, text: String): SourceReadRequest {
         val selector = rootSelector(workspace, text)
         return SourceReadRequest(
             SourceReadAnchor.Source(selector),
@@ -232,16 +225,16 @@ class SourceReadServiceTest {
             .refined()
     }
 
-    private fun rootSelector(workspace: PublishedWorkspace, text: String): SourceSelector {
+    private fun rootSelector(workspace: SourceReadContext.Published, text: String): SourceSelector {
         val path =
             CanonicalWorkspaceFilePath.fromCanonicalPath(
-                    workspace.root,
-                    Path.of("${workspace.root.value}/src/Subject.kt"),
+                    workspace.lease.workspaceRoot,
+                    Path.of("${workspace.lease.workspaceRoot.value}/src/Subject.kt"),
                 )
                 .refined()
         val snapshot =
             SourceSnapshot.create(
-                workspace.readLease,
+                workspace.lease,
                 workspace.sourceState,
                 SymbolDiscoveryFileIdentity.Workspace(path),
                 SourceTextIdentity.fromNormalizedCommittedText(text),
@@ -257,15 +250,19 @@ class SourceReadServiceTest {
         return SourceSelector.issueRoot(range, SourceRegionKind.DECLARATION)
     }
 
-    private fun published(generation: Long, sourceState: String): PublishedWorkspace =
-        PublishedWorkspace.publish(
-            ReconciledWorkspace.admit(
-                    WorkspaceCandidate(root(), WorkspaceStateIdentity.parse(sourceState).refined()),
-                    WorkspaceEvidenceKind.entries.toSet(),
-                )
-                .refined(),
-            readTestGeneration(generation).refined(),
+    private fun published(generation: Long, sourceState: String): SourceReadContext.Published =
+        SourceReadContext.Published(
+            SemanticReadLease(root(), readTestGeneration(generation).refined()),
+            WorkspaceStateIdentity.parse(sourceState).refined(),
         )
+
+    /** Admits an expected lease only while a fresh [observe] still holds it. */
+    private fun contexts(observe: () -> SourceReadContext.Published): SourceReadContextPort =
+        SourceReadContextPort { expected ->
+            val observed = observe()
+            if (observed.lease == expected) Refinement.Refined(observed)
+            else Refinement.Rejected(SourceReadRejection.STALE_GENERATION)
+        }
 
     private fun root(): CanonicalWorkspaceRoot =
         CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")).refined()

@@ -5,7 +5,6 @@ package io.github.amichne.kast.workspace.intellij.read
 import com.intellij.openapi.progress.ProgressManager
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.WorkAllowance
-import io.github.amichne.kast.kernel.WorkUnitLimit
 import io.github.amichne.kast.symbol.contract.LocalDeclarationProjectionFailure
 import org.jetbrains.kotlin.analysis.api.KaSession
 import org.jetbrains.kotlin.analysis.api.components.containingSymbol
@@ -22,7 +21,7 @@ import org.jetbrains.kotlin.psi.KtNamedDeclaration
  */
 fun KaSymbol.namedLocalCompilerOwner(
     session: KaSession,
-    workAllowance: WorkAllowance = defaultLocalCompilerOwnerAllowance(),
+    workAllowance: WorkAllowance,
 ): Refinement<KaSymbol, LocalDeclarationProjectionFailure> =
     with(session) {
         var owner = containingSymbol
@@ -68,9 +67,3 @@ private fun KaSymbol.isLocalDeclarationOwner(): Boolean =
     }
 
 private const val DEFAULT_LOCAL_COMPILER_OWNER_DEPTH = 32
-
-private fun defaultLocalCompilerOwnerAllowance(): WorkAllowance.Bounded =
-    when (val parsed = WorkUnitLimit.parse(DEFAULT_LOCAL_COMPILER_OWNER_DEPTH.toLong())) {
-        is Refinement.Refined -> WorkAllowance.Bounded(parsed.value)
-        is Refinement.Rejected -> error("The fixed compiler owner allowance must be positive")
-    }

@@ -12,8 +12,6 @@ import io.github.amichne.kast.diagnostic.contract.DiagnosticSourceCoverage
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
 import io.github.amichne.kast.workspace.contract.SemanticReadValidation
 import io.github.amichne.kast.workspace.contract.SemanticReadValidationPort
-import io.github.amichne.kast.workspace.contract.WorkspaceInspectionOperations
-import io.github.amichne.kast.workspace.contract.semanticReadValidation
 
 /** Current-generation admission owner for public `diagnostic.check`. */
 class DiagnosticService(
@@ -21,14 +19,8 @@ class DiagnosticService(
     private val compiler: DiagnosticCompilerPort,
     private val coverage: DiagnosticScopeCoverage,
 ) : io.github.amichne.kast.diagnostic.contract.DiagnosticOperations {
-    constructor(
-        workspaces: WorkspaceInspectionOperations,
-        compiler: DiagnosticCompilerPort,
-        coverage: DiagnosticScopeCoverage,
-    ) : this(workspaces.semanticReadValidation(), compiler, coverage)
-
     /**
-     * Proof transition: `(WorkspaceRuntimeState, DiagnosticCheckRequest, DiagnosticCompilation) ->
+     * Proof transition: `(SemanticReadValidation, DiagnosticCheckRequest, DiagnosticCompilation) ->
      * DiagnosticCheckResult`.
      *
      * A complete or qualified result establishes that every source root of the workspace is imported, that the exact
@@ -69,7 +61,7 @@ class DiagnosticService(
     }
 
     /**
-     * Proof transition: `(WorkspaceRuntimeState, SemanticReadLease, DiagnosticAdmissionPhase) ->
+     * Proof transition: `(SemanticReadValidation, SemanticReadLease, DiagnosticAdmissionPhase) ->
      * DiagnosticLeaseAdmission`.
      *
      * [DiagnosticLeaseAdmission.Admitted] proves the exact ready root and generation.

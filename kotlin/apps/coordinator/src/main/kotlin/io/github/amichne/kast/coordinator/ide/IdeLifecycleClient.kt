@@ -4,7 +4,6 @@ import io.github.amichne.kast.distribution.contract.HostedEndpointPaths
 import io.github.amichne.kast.distribution.contract.gradle.GradleImportEnvironment
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.platform.process.HostChild
-import io.github.amichne.kast.protocol.contract.ApprovedProjectCloseInvocation
 import io.github.amichne.kast.protocol.contract.IdeLifecycleCommand
 import io.github.amichne.kast.protocol.contract.IdeLifecycleExchangeCause
 import io.github.amichne.kast.protocol.contract.IdeLifecycleExchangeStage
@@ -27,13 +26,8 @@ import kotlinx.serialization.json.Json
 interface WorkspaceLifecycleClient {
     fun execute(request: WorkspaceLifecycleRequest, client: String): IdeLifecycleResult
 
-    fun approvedClose(invocation: ApprovedProjectCloseInvocation, client: String): IdeLifecycleResult
-
     data object Unavailable : WorkspaceLifecycleClient {
         override fun execute(request: WorkspaceLifecycleRequest, client: String) =
-            IdeLifecycleResult.Blocked(IdeLifecycleFailure.SELECTED_IDE_UNAVAILABLE)
-
-        override fun approvedClose(invocation: ApprovedProjectCloseInvocation, client: String) =
             IdeLifecycleResult.Blocked(IdeLifecycleFailure.SELECTED_IDE_UNAVAILABLE)
     }
 }
@@ -81,14 +75,6 @@ internal constructor(
     private fun exchange(home: Path, command: IdeLifecycleCommand): IdeLifecycleResult =
         transport.exchange(home, command)
 
-    /** Starts or reuses the selected application without opening a project or granting readiness. */
-    fun startInstallation(): IdeLifecycleResult {
-        val inspected = execute(IdeLifecycleCommand.Inspect)
-        return if (inspected is IdeLifecycleResult.Blocked && inspected.reason == IdeLifecycleFailure.HOST_UNAVAILABLE)
-            coldHost()
-        else inspected
-    }
-
     /** Prior-release inspection preserves its stated capabilities without granting new management operations. */
     fun inspectForInstallation(): IdeLifecycleResult {
         val home =
@@ -133,16 +119,6 @@ internal constructor(
             is WorkspaceLifecycleRequest.RequestUserClose -> blocked(IdeLifecycleFailure.USER_AUTHORIZATION_REQUIRED)
             is WorkspaceLifecycleRequest.Status -> execute(IdeLifecycleCommand.Status(request.host, request.requestId))
         }
-
-    override fun approvedClose(invocation: ApprovedProjectCloseInvocation, client: String): IdeLifecycleResult =
-        execute(
-            IdeLifecycleCommand.AuthorizedClose(
-                invocation.arguments.requestId,
-                client,
-                invocation.arguments.target,
-                invocation.confirmation,
-            )
-        )
 
     /**
      * [launchDeployment] is a deployment that this client selected for the launch it is waiting on. Reusing it keeps
@@ -195,7 +171,7 @@ internal constructor(
         val inspected = execute(IdeLifecycleCommand.Inspect)
         val host =
             if (inspected is IdeLifecycleResult.Blocked && inspected.reason == IdeLifecycleFailure.HOST_UNAVAILABLE)
-                coldHost(requireWorkspaceTrust = true)
+                coldHost()
             else inspected
         return when (host) {
             is IdeLifecycleResult.Inspected ->
@@ -217,7 +193,8 @@ internal constructor(
         }
     }
 
-    private fun coldHost(requireWorkspaceTrust: Boolean = false): IdeLifecycleResult {
+    /** Starts the selected managed application once its workspace is trusted, without opening a project. */
+    internal fun coldHost(): IdeLifecycleResult {
         if (children.current()?.isAlive == true) return blocked(IdeLifecycleFailure.HOST_UNAVAILABLE)
         val selectedDeployment =
             when (val selected = selectLifecycleDeployment(deployment, userHome, selectedHome)) {
@@ -227,7 +204,7 @@ internal constructor(
         // Native directory locking owns exclusivity for the admitted private profile.
         // Managed launch never enumerates unrelated processes. Only a live handshake grants admission.
         val lifetime =
-            when (val started = launch(selectedDeployment, requireWorkspaceTrust)) {
+            when (val started = launch(selectedDeployment)) {
                 is Refinement.Rejected -> return blocked(started.failure)
                 is Refinement.Refined -> started.value
             }
@@ -244,13 +221,12 @@ internal constructor(
     }
 
     private fun launch(
-        selectedDeployment: SelectedLifecycleDeployment,
-        requireWorkspaceTrust: Boolean,
+        selectedDeployment: SelectedLifecycleDeployment
     ): Refinement<IdeLaunchLifetime, IdeLifecycleFailure> =
         when (selectedDeployment) {
             is SelectedLifecycleDeployment.Headless -> {
                 val trust = selectedDeployment.installation.config.resolve("options/trusted-paths.xml")
-                if (requireWorkspaceTrust && !Files.isRegularFile(trust, java.nio.file.LinkOption.NOFOLLOW_LINKS))
+                if (!Files.isRegularFile(trust, java.nio.file.LinkOption.NOFOLLOW_LINKS))
                     Refinement.Rejected(IdeLifecycleFailure.TRUST_REQUIRED)
                 else launchManagedHeadless(selectedDeployment, platform)
             }

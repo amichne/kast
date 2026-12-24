@@ -18,46 +18,25 @@ private constructor(
 
     companion object {
         /**
-         * Proof transition: `(ObservedMutationPrecondition, List<SourceTextMutation>) ->
-         * Refinement<DerivedMutationPostimage, MutationAdmissionFailure>`.
+         * Proof transition: `(ObservedMutationSource, List<SourceTextMutation>) -> Refinement<DerivedMutationPostimage,
+         * MutationAdmissionFailure>`.
          *
-         * Establishes either a non-overlapping existing-source mutation set whose expected text matches the preimage or
-         * one whole-file creation against proven absence, plus the SHA-256 identity of the deterministic postimage.
-         * [MutationAdmissionFailure] closes invalid mutation sets and unrepresentable content. Raw source text may
-         * enter from [ObservedMutationSource] and leave only through the authority-bound IntelliJ mutation boundary.
+         * Establishes a non-overlapping existing-source mutation set whose expected text matches the preimage, plus the
+         * SHA-256 identity of the deterministic postimage. [MutationAdmissionFailure] closes invalid mutation sets and
+         * unrepresentable content. Raw source text may enter from [ObservedMutationSource] and leave only through the
+         * authority-bound IntelliJ mutation boundary.
          */
         fun derive(
-            preimage: ObservedMutationPrecondition,
+            preimage: ObservedMutationSource,
             mutations: List<SourceTextMutation>,
         ): Refinement<DerivedMutationPostimage, MutationAdmissionFailure> {
             if (mutations.isEmpty()) {
                 return Refinement.Rejected(MutationAdmissionFailure.EMPTY_MUTATION_SET)
             }
-            return when (preimage) {
-                is ObservedMutationSource ->
-                    when (val rendered = renderExistingSource(preimage.text, mutations)) {
-                        is Refinement.Refined -> fromText(rendered.value, mutations)
-                        is Refinement.Rejected -> rendered
-                    }
-                is ObservedAbsentMutationSource -> deriveCreatedFile(mutations)
+            return when (val rendered = renderExistingSource(preimage.text, mutations)) {
+                is Refinement.Refined -> fromText(rendered.value, mutations)
+                is Refinement.Rejected -> rendered
             }
-        }
-
-        /**
-         * Proof transition: `List<SourceTextMutation> -> Refinement< DerivedMutationPostimage,
-         * MutationAdmissionFailure>` under an admitted absent source.
-         *
-         * Establishes exactly one whole-file creation and its SHA-256 postimage identity. [MutationAdmissionFailure]
-         * closes mixed, missing, or repeated mutation kinds. Raw source text leaves only through the returned stronger
-         * postimage.
-         */
-        private fun deriveCreatedFile(
-            mutations: List<SourceTextMutation>
-        ): Refinement<DerivedMutationPostimage, MutationAdmissionFailure> {
-            val create =
-                mutations.singleOrNull() as? SourceTextMutation.CreateFile
-                    ?: return Refinement.Rejected(MutationAdmissionFailure.MUTATION_KIND_MISMATCH)
-            return fromText(create.content.value, mutations)
         }
 
         private fun fromText(

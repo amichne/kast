@@ -64,7 +64,7 @@ class HostIncarnationObservationTest {
                 child
             }
         try {
-            assertInstanceOf<IdeLifecycleResult.Inspected>(client.startInstallation())
+            assertInstanceOf<IdeLifecycleResult.Inspected>(fixture.coldHost(client))
             assertEquals(rejected(HostIncarnationFailure.OWNERSHIP_AMBIGUOUS), client.observeHost(target(fixture)))
         } finally {
             launched.forEach(Process::destroyForcibly)
@@ -81,7 +81,7 @@ class HostIncarnationObservationTest {
                 child
             }
         try {
-            assertInstanceOf<IdeLifecycleResult.Inspected>(client.startInstallation())
+            assertInstanceOf<IdeLifecycleResult.Inspected>(fixture.coldHost(client))
             assertEquals(rejected(HostIncarnationFailure.EXECUTABLE_MISMATCH), client.observeHost(target(fixture)))
         } finally {
             launched.forEach(Process::destroyForcibly)
@@ -198,7 +198,7 @@ class HostIncarnationObservationTest {
                 child
             }
         try {
-            assertInstanceOf<IdeLifecycleResult.Inspected>(client.startInstallation())
+            assertInstanceOf<IdeLifecycleResult.Inspected>(fixture.coldHost(client))
             val child = launched.single()
             val observed =
                 assertInstanceOf<ObservedHost.OwnedChild>(
@@ -240,6 +240,11 @@ class HostIncarnationObservationTest {
                     )
                     .resolve("host.sock")
             )
+
+        fun coldHost(client: IdeLifecycleClient): IdeLifecycleResult {
+            deployment.trustWorkspaces()
+            return client.coldHost()
+        }
 
         fun client(children: HostChildRetention, start: (ManagedHeadlessLaunch) -> Process): IdeLifecycleClient =
             IdeLifecycleClient(

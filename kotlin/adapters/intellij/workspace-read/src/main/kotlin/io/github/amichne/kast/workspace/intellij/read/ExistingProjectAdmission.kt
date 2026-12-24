@@ -83,17 +83,6 @@ private constructor(
     val canonicalRoot: CanonicalWorkspaceRoot,
     val compatibility: AdmittedIdeHostCompatibility,
 ) {
-    /**
-     * `AdmittedIdeProject -> DetachedModelCapture`; returns an exact detached model or closed
-     * [DetachedModelCaptureFailure]. Raw extraction stays inside [LiveDetachedModelCapture].
-     */
-    fun captureDetachedModel(limits: ReadLimits = ReadLimits.Default): DetachedModelCapture =
-        DetachedIdeWorkspaceModel.admit(
-            canonicalRoot,
-            compatibility,
-            LiveDetachedModelCapture.observe(liveProject.project, canonicalRoot, limits),
-            limits,
-        )
 
     /**
      * Proof transition: `AdmittedIdeProject -> DetachedModelCapture`.

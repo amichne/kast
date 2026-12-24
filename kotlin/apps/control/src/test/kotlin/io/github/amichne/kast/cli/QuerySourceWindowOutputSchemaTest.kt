@@ -77,8 +77,8 @@ class QuerySourceWindowOutputSchemaTest {
         val document = Json.parseToJsonElement(projected.document.value).jsonObject
         val errors =
             SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12)
-                .getSchema(installedServerOutputSchema(CanonicalOperation.QUERY_RUN).toString())
-                .validate(completedSchemaEnvelope(document), InputFormat.JSON)
+                .getSchema(installedSemanticResultSchema(CanonicalOperation.QUERY_RUN).toString())
+                .validate(document.toString(), InputFormat.JSON)
         assertTrue(errors.isEmpty(), "query output rejected its source window: $errors")
         val window = document.getValue("items").jsonArray.single().jsonObject.getValue("source").jsonObject
         assertEquals("fun payment() = 1\n", window.getValue("text").jsonPrimitive.content)

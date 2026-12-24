@@ -174,17 +174,6 @@ internal fun QueryImpactSourceDocument.admitCountBounds(): Refinement<Unit, Quer
     return Refinement.Refined(Unit)
 }
 
-internal fun QueryImpactSourceDocument.admitBoundaryClaims(
-    lease: SemanticReadAuthority,
-    declaredPositions: List<io.github.amichne.kast.protocol.contract.ImpactBoundaryPositionDocument>,
-): Refinement<Unit, QueryRunRejection> {
-    return admitSiteClaims(
-        lease,
-        declaredPositions.map { it.site },
-        QueryImpactSourceFailureCode.BOUNDARY_BASIS_MISMATCH,
-    )
-}
-
 internal fun QueryImpactSourceDocument.admitSiteClaims(
     lease: SemanticReadAuthority,
     sites: List<ImpactValueSiteReferenceDocument>,

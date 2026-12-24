@@ -6,21 +6,23 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.RelationBatch
 import io.github.amichne.kast.relation.contract.RelationByteCount
 import io.github.amichne.kast.relation.contract.RelationCompilation
-import io.github.amichne.kast.relation.contract.RelationEndpoint
 import io.github.amichne.kast.relation.contract.RelationReadResult
 import io.github.amichne.kast.relation.contract.RelationRequest
 import io.github.amichne.kast.relation.contract.RelationResultCount
 import io.github.amichne.kast.relation.contract.RelationSearchBoundary
 import io.github.amichne.kast.relation.contract.RelationWorkCount
-import io.github.amichne.kast.symbol.contract.CanonicalWorkspaceFilePath
+import io.github.amichne.kast.symbol.contract.SymbolSelector
 import io.github.amichne.kast.traversal.contract.TraversalDepthLimit
 import io.github.amichne.kast.traversal.contract.TraversalPage
 import io.github.amichne.kast.traversal.contract.TraversalPlan
 import io.github.amichne.kast.traversal.contract.TraversalRejection
 import io.github.amichne.kast.traversal.contract.TraversalResult
+import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
+import io.github.amichne.kast.workspace.contract.MovingLiveReadAuthorityFixture
 import io.github.amichne.kast.workspace.contract.assumedExpansions
 import io.github.amichne.kast.workspace.contract.assumedImported
 import java.nio.file.Path
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertInstanceOf
@@ -31,8 +33,8 @@ class LiveVerificationReplayTest {
                 checkNotNull(javaClass.getResource("/live-add-declaration-plan-v2.json")).readText()
             )
             .refined()
-    // Historical selectors can exercise this pure request comparator; no live authority or source effect is created.
-    private val anchor = VerifiedMutationFixture().plan.target.selector
+    private val root = CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")).refined()
+    private val anchor = replayAnchor(UUID(0, 1))
     private val scope = plan.verificationScope
 
     @Test
@@ -127,17 +129,12 @@ class LiveVerificationReplayTest {
     }
 
     @Test
-    fun `borrowed relation authority and subject are rejected even with identical budgets`() {
-        val differentAnchor =
-            (VerifiedMutationFixture().completeEvidence().relations.single() as RelationReadResult.Complete)
-                .batch
-                .request
-                .subject as RelationEndpoint.Subject
+    fun `borrowed relation authority is rejected even with identical budgets`() {
         val relation = scope.relations.single()
         val borrowed =
             relation(
                 RelationRequest.start(
-                    selector = differentAnchor.selector,
+                    selector = replayAnchor(UUID(0, 2)),
                     meaning = relation.meaning,
                     budget = relation.budget,
                     boundary = relation.boundary,
@@ -149,26 +146,14 @@ class LiveVerificationReplayTest {
         )
     }
 
-    @Test
-    fun `bounded diagnostic subset cannot discharge a wider original diagnostic scope`() {
-        val fixture = VerifiedMutationFixture()
-        val observed = fixture.completeEvidence()
-        val other =
-            CanonicalWorkspaceFilePath.fromCanonicalPath(
-                    fixture.resultingWorkspace.readLease.workspaceRoot,
-                    Path.of("/workspace/Other.kt"),
-                )
-                .refined()
-        val failures =
-            publishedAddDeclarationFailures(
-                plan = fixture.plan,
-                authority = fixture.resultingWorkspace.readLease,
-                diagnosticScopes = listOf(setOf(fixture.applied.source.path, other)),
-                relations = observed.relations,
-                diagnostics = observed.diagnostics,
-            )
-        org.junit.jupiter.api.Assertions.assertTrue(AddDeclarationProofFailure.DIAGNOSTIC_SCOPE_MISMATCH in failures)
-    }
+    /** Reissues the planned declaration under the live authority of one [host]. */
+    private fun replayAnchor(host: UUID): SymbolSelector =
+        SymbolSelector.issue(
+            lease = MovingLiveReadAuthorityFixture(root, host).admit(),
+            scope = plan.target.scope,
+            evidence = plan.target.evidence,
+            constraints = plan.target.constraints,
+        )
 
     private fun complete() =
         LiveAddDeclarationReplayedEvidence(

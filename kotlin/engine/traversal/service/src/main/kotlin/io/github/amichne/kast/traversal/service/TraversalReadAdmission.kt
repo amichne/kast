@@ -159,9 +159,3 @@ internal fun admitTraversalBatch(
             positionMatches
     return if (matches) ReaderBatchAdmission.Accepted else ReaderBatchAdmission.Rejected
 }
-
-private fun <Value, Failure> Refinement<Value, Failure>.refinedOrNull(): Value? =
-    when (this) {
-        is Refinement.Refined -> value
-        is Refinement.Rejected -> null
-    }

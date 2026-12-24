@@ -2,7 +2,6 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>CognitiveComplexMethod:ConfigurationAppliedInspection.kt:InstalledConfigurationAppliedInspection$suspend fun read: AppliedConfigurationInspection</ID>
     <ID>CognitiveComplexMethod:CoordinatorInstallationState.kt:CoordinatorInstallationState$private fun identity: Refinement&lt;String, InstallationStateFailure></ID>
     <ID>CognitiveComplexMethod:CoordinatorSocketProbe.kt:JdkCoordinatorSocketPathObserver$override fun observe: CoordinatorSocketPathObservation</ID>
     <ID>CognitiveComplexMethod:CoordinatorSocketProbe.kt:JdkCoordinatorSocketPathObserver$private fun admitParent: CoordinatorSocketParentAdmission</ID>
@@ -23,13 +22,11 @@
     <ID>CognitiveComplexMethod:WorkspaceEnrollment.kt:WorkspaceEnrollmentStore$fun enroll: Refinement&lt;WorkspaceRegistrationAcknowledgement, EnrollmentFailure></ID>
     <ID>CognitiveComplexMethod:WorkspaceEnrollment.kt:WorkspaceEnrollmentStore$internal fun retainTo: WorkspaceRegistryRetention</ID>
     <ID>CognitiveComplexMethod:WorkspaceEnrollment.kt:WorkspaceEnrollmentStore$internal fun snapshot: WorkspaceRegistryRead</ID>
-    <ID>ComplexCondition:CoordinatorDomain.kt:ProviderVersion.Companion$raw.isNotBlank() &amp;&amp; raw.length &lt;= 128 &amp;&amp; raw.none { character -> character == '\n' || character == '\r' || character == '\u0000' }</ID>
     <ID>ComplexCondition:InstalledCoordinatorServer.kt:OwnedCoordinatorServiceReadiness$!original.isRegularFile || original.isSymbolicLink || original.fileKey() != fileKey || readServiceState(managed.path) != state</ID>
     <ID>ComplexCondition:PersistentCoordinatorService.kt:CoordinatorChildEnvironment.Companion$value.length > MAXIMUM_CHILD_ENVIRONMENT_VALUE_CHARACTERS || value.any { it == '\n' || it == '\r' || it == '\u0000' }</ID>
     <ID>ComplexCondition:PersistentCoordinatorService.kt:CoordinatorExecutableSearchPath.Companion$directories.any { directory -> val raw = directory.toString() !directory.isAbsolute || directory.normalize() != directory || raw.isBlank() || raw.any(Char::isISOControl) || File.pathSeparatorChar in raw }</ID>
     <ID>ComplexCondition:SavedConfigurationIngress.kt:InstalledSavedConfigurationIngress$selector.isBlank() || selector.length > 4096 || !path.isAbsolute || path.normalize() != path</ID>
     <ID>ComplexCondition:WorkspaceEnrollment.kt:WorkspaceEnrollmentStore$!destination.isAbsolute || destination.normalize() != destination || Files.isSymbolicLink(destination) || !Files.isDirectory(parent, LinkOption.NOFOLLOW_LINKS) || Files.isSymbolicLink(parent) || parent.toRealPath() != parent</ID>
-    <ID>CyclomaticComplexMethod:ConfigurationAppliedInspection.kt:InstalledConfigurationAppliedInspection$suspend fun read: AppliedConfigurationInspection</ID>
     <ID>CyclomaticComplexMethod:CoordinatorInstallationState.kt:CoordinatorInstallationState$private fun identity: Refinement&lt;String, InstallationStateFailure></ID>
     <ID>CyclomaticComplexMethod:CoordinatorInstallationState.kt:CoordinatorInstallationState$private fun readEpoch: Refinement&lt;ThreadBindingOwner.Installation, InstallationStateFailure></ID>
     <ID>CyclomaticComplexMethod:CoordinatorSocketProbe.kt:JdkCoordinatorSocketPathObserver$override fun observe: CoordinatorSocketPathObservation</ID>
@@ -53,7 +50,6 @@
     <ID>InjectDispatcher:CoordinatorSocketProbe.kt:JdkCoordinatorSocketProbe$IO</ID>
     <ID>InjectDispatcher:InstalledCoordinatorServer.kt:InstalledCoordinatorServer$Default</ID>
     <ID>LargeClass:MacOsPersistentCoordinatorServiceHost.kt:MacOsPersistentCoordinatorServiceHost : PersistentCoordinatorServiceHost</ID>
-    <ID>LongMethod:ConfigurationAppliedInspection.kt:InstalledConfigurationAppliedInspection$suspend fun read: AppliedConfigurationInspection</ID>
     <ID>LongMethod:InstalledCoordinator.kt:InstalledCoordinator.Companion$suspend fun start: InstalledCoordinatorStart</ID>
     <ID>LongMethod:InstalledCoordinator.kt:InstalledCoordinatorConfiguration$fun admit: Refinement&lt;InstalledCoordinatorOptions, InstalledCoordinatorServerConfigurationFailure></ID>
     <ID>LongMethod:InstalledCoordinatorServer.kt:InstalledCoordinatorHost$suspend fun prepare: InstalledCoordinatorHostStart</ID>
@@ -75,9 +71,6 @@
     <ID>LongParameterList:PersistentCoordinatorService.kt:CoordinatorServiceIdentity.Companion$internal fun derive: CoordinatorServiceIdentity</ID>
     <ID>LongParameterList:PersistentCoordinatorService.kt:CoordinatorServiceLaunchCommand</ID>
     <ID>LoopWithTooManyJumpStatements:KtorCoordinatorServer.kt:KtorCoordinatorServer.Companion$for</ID>
-    <ID>MagicNumber:CoordinatorDomain.kt:512</ID>
-    <ID>MagicNumber:CoordinatorDomain.kt:ProviderVersion.Companion$128</ID>
-    <ID>MagicNumber:CoordinatorDomain.kt:ToolDescription.Companion$4_096</ID>
     <ID>MagicNumber:CoordinatorInstallationLayout.kt:CoordinatorInstallationLayout.Companion$16</ID>
     <ID>MagicNumber:PersistentCoordinatorService.kt:CoordinatorLaunchdServiceLabel.Companion$32</ID>
     <ID>MagicNumber:PublicQueryPackageName.kt:PublicQueryPackageName.Companion$1_048_576</ID>
@@ -87,9 +80,6 @@
     <ID>MaxLineLength:PublicToolDocuments.kt:PublicToolScopeSerializer$override</ID>
     <ID>MaxLineLength:PublicToolDocuments.kt:internal</ID>
     <ID>MultilineLambdaItParameter:CoordinatorInstallationState.kt:CoordinatorInstallationState${ val bytes = it.readNBytes(CoordinatorOperationalLimits.maximumEpochBytes + 1) if (bytes.size > CoordinatorOperationalLimits.maximumEpochBytes) return Refinement.Rejected(InstallationStateFailure.EPOCH_REJECTED) Json.parseToJsonElement(bytes.toString(Charsets.UTF_8)).jsonObject }</ID>
-    <ID>NamedArguments:ConfigurationAppliedInspection.kt:InstalledConfigurationAppliedInspection$Acknowledged( scope, acknowledgedIdentity, snapshot.serviceGeneration, evidence, )</ID>
-    <ID>NamedArguments:ConfigurationAppliedInspection.kt:InstalledConfigurationAppliedInspection$Pending( scope, desiredIdentity, acknowledgedIdentity, snapshot.serviceGeneration, evidence, )</ID>
-    <ID>NamedArguments:CoordinatorDomain.kt:CoordinatorInvocationContext.Companion$CoordinatorInvocationContext( admittedThread, admittedTurn, admittedCall, admittedDirectory, )</ID>
     <ID>NamedArguments:CoordinatorOperationalLimits.kt:CoordinatorOperationalLimits$ConfigurationOperationalLimit(key, ":coordinator", value, unit, scope, "CoordinatorOperationalLimits.$property")</ID>
     <ID>NamedArguments:CoordinatorOperationalLimits.kt:CoordinatorOperationalLimits$declaration( "coordinator.control.state.maximum_bytes", maximumControlStateBytes.toLong(), ConfigurationUnit.BYTES, ConfigurationScope.INSTALLATION, "maximumControlStateBytes", )</ID>
     <ID>NamedArguments:CoordinatorOperationalLimits.kt:CoordinatorOperationalLimits$declaration( "coordinator.epoch.maximum_bytes", maximumEpochBytes.toLong(), ConfigurationUnit.BYTES, ConfigurationScope.INSTALLATION, "maximumEpochBytes", )</ID>

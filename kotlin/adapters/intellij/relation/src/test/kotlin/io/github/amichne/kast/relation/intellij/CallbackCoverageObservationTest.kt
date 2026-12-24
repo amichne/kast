@@ -27,7 +27,7 @@ class CallbackCoverageObservationTest {
         val observed = CoverageObservation()
         val captured = snapshot(CallbackInvocationScan.INCOMPLETE, CallbackInvocationFlowCause.PARAMETER_ESCAPES)
         observeCallbackCoverage(observed, CallbackCoverageStage.FORMAL, { it }) { Refinement.Refined(captured) }
-        val qualified = observeCallbackSupplierCoverage(observed) { captured }
+        val qualified = observeSupplier(observed) { captured }
         assertEquals(
             setOf(CallbackInvocationFlowCause.PARAMETER_ESCAPES, CallbackInvocationFlowCause.NO_INVOCATION_PROVEN),
             qualified.obligations,
@@ -89,7 +89,7 @@ class CallbackCoverageObservationTest {
         val formal = snapshot(CallbackInvocationScan.EXHAUSTIVE)
         observeCallbackCoverage(observed, CallbackCoverageStage.FORMAL, { it }) { Refinement.Refined(formal) }
         val supplied =
-            observeCallbackSupplierCoverage(observed) {
+            observeSupplier(observed) {
                 formal.withSupplier(setOf(CallbackInvocationFlowCause.UNRESOLVED_ARGUMENT_MAPPING))
             }
         assertEquals(
@@ -121,7 +121,7 @@ class CallbackCoverageObservationTest {
         val observed = CoverageObservation()
         val exhaustive = snapshot(CallbackInvocationScan.EXHAUSTIVE)
         observeCallbackCoverage(observed, CallbackCoverageStage.FORMAL, { it }) { Refinement.Refined(exhaustive) }
-        assertSame(exhaustive, observeCallbackSupplierCoverage(observed) { exhaustive })
+        assertSame(exhaustive, observeSupplier(observed) { exhaustive })
         assertEquals(
             listOf(
                 IntellijReadCounter.CALLBACK_FORMAL_COVERAGE_COMPLETE,
@@ -147,7 +147,7 @@ class CallbackCoverageObservationTest {
             snapshot(CallbackInvocationScan.INCOMPLETE, CallbackInvocationFlowCause.PARAMETER_ESCAPES)
                 .copy(invocations = listOf(invocation))
         val observed = CoverageObservation()
-        assertSame(captured, observeCallbackSupplierCoverage(observed) { captured })
+        assertSame(captured, observeSupplier(observed) { captured })
         assertEquals(setOf(CallbackInvocationFlowCause.PARAMETER_ESCAPES), captured.obligations)
         assertEquals(listOf(IntellijReadCounter.CALLBACK_SUPPLIER_COVERAGE_INCOMPLETE), observed.counters)
         assertEquals(listOf(IntellijReadTermination.CALLBACK_SUPPLIER_PARAMETER_ESCAPES), observed.reasons)
@@ -171,7 +171,7 @@ class CallbackCoverageObservationTest {
         assertSame(
             cancellation,
             assertThrows(CancellationException::class.java) {
-                observeCallbackSupplierCoverage(observed) {
+                observeSupplier(observed) {
                     throw cancellation
                 }
             },
@@ -197,13 +197,21 @@ class CallbackCoverageObservationTest {
         assertSame(
             failure,
             assertThrows(IllegalStateException::class.java) {
-                observeCallbackSupplierCoverage(observed) { throw failure }
+                observeSupplier(observed) { throw failure }
             },
         )
         assertEquals(listOf(IntellijReadPhase.CALLBACK_SUPPLIER_COVERAGE), observed.phases)
         assertEquals(listOf(IntellijReadCounter.CALLBACK_SUPPLIER_COVERAGE_INCOMPLETE), observed.counters)
         assertEquals(emptyList<IntellijReadTermination>(), observed.reasons)
     }
+
+    private fun observeSupplier(
+        observed: IntellijReadObservation,
+        read: () -> CallbackFormalScanSnapshot,
+    ): CallbackFormalScanSnapshot =
+        observeCallbackCoverage(observed, CallbackCoverageStage.SUPPLIER, { Refinement.Refined(it) }) {
+            read().withSupplierQualification()
+        }
 
     private fun snapshot(scan: CallbackInvocationScan, vararg causes: CallbackInvocationFlowCause) =
         CallbackFormalScanSnapshot(

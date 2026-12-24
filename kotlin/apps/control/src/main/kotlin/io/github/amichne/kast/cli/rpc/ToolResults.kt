@@ -50,8 +50,7 @@ internal object ToolResults {
                 variant(document) in setOf(ToolResultVariant.REJECTED, ToolResultVariant.HOST_REJECTED) ||
                     document["outcome"] == JsonPrimitive("REJECTED")
             is CliExit.BoundaryRejected,
-            is CliExit.PublicInputRejected,
-            is CliExit.Delegated -> false
+            is CliExit.PublicInputRejected -> false
         }
 
     private fun variant(content: JsonObject): ToolResultVariant =

@@ -7,9 +7,6 @@ import io.github.amichne.kast.protocol.contract.ProtocolCollectionConstraint
 import io.github.amichne.kast.protocol.contract.ProtocolHomogeneousCollection
 import io.github.amichne.kast.protocol.contract.ProtocolIntegerConstraint
 import io.github.amichne.kast.protocol.contract.ProtocolStringConstraint
-import io.github.amichne.kast.protocol.contract.SourceReadRequest
-import io.github.amichne.kast.protocol.contract.SourceReadSimpleRequest
-import io.github.amichne.kast.protocol.registry.HostedVariants
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.descriptors.PolymorphicKind
@@ -63,41 +60,6 @@ internal fun generatedOutputPropertySchema(
     return descriptor
         .getElementDescriptor(index)
         .toJsonSchema(descriptor.getElementAnnotations(index), includeNullability = true, references = references)
-}
-
-/** Retains generated payload constraints while narrowing variants through the canonical hosted owner. */
-internal fun generatedHostedRequestSchema(serializer: KSerializer<*>, variants: HostedVariants): JsonObject {
-    val generated = generatedRequestSchema(serializer)
-    if (serializer.descriptor.serialName == SourceReadRequest.serializer().descriptor.serialName) {
-        return OBJECT_SCHEMA_JSON.encodeToJsonElement(
-                GeneratedUnionSchemaDocument.serializer(),
-                GeneratedUnionSchemaDocument(
-                    listOf(generatedRequestSchema(SourceReadSimpleRequest.serializer()), generated)
-                ),
-            )
-            .jsonObject
-    }
-    return when (variants) {
-        HostedVariants.None -> generated
-        is HostedVariants.Intents -> {
-            val properties = generated["properties"] as? JsonObject ?: error("Hosted intent request must be an object")
-            val intent = properties["intent"] as? JsonObject ?: error("Hosted intent request must retain intent")
-            val choices = intent["anyOf"] as? JsonArray ?: error("Hosted intents must be a generated closed union")
-            val allowed = variants.intents.map { it.identity }.toSet()
-            val selected = choices.filter { choice ->
-                val fields = (choice as? JsonObject)?.get("properties") as? JsonObject
-                val tag =
-                    ((fields?.get("kind") as? JsonObject)?.get("enum") as? JsonArray)?.singleOrNull() as? JsonPrimitive
-                tag?.content in allowed
-            }
-            check(selected.size == allowed.size) { "Every hosted intent must resolve to one generated variant" }
-            JsonObject(
-                generated +
-                    ("properties" to
-                        JsonObject(properties + ("intent" to JsonObject(intent + ("anyOf" to JsonArray(selected))))))
-            )
-        }
-    }
 }
 
 private fun SerialDescriptor.toJsonSchema(
@@ -279,8 +241,6 @@ private data class GeneratedObjectSchemaDocument(
     val properties: Map<String, JsonElement>,
     val required: List<String>,
 )
-
-@Serializable private data class GeneratedUnionSchemaDocument(val oneOf: List<JsonElement>)
 
 @Serializable
 private data class GeneratedSealedUnionSchemaDocument(

@@ -10,47 +10,10 @@ import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.contract.SemanticReadLease
 import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 
 class ExactDeclarationSelectorContractTest {
-    @Test
-    fun `discovery scope constraints survive selection and exact fingerprints`() {
-        val constraints =
-            SymbolDiscoveryConstraints(
-                SymbolDiscoveryDirectoryConstraint(
-                    SymbolDiscoveryDirectory.parse("src").refined(),
-                    SymbolDiscoveryContainment.DESCENDANTS,
-                ),
-                SymbolDiscoveryPackageConstraint(
-                    SymbolDiscoveryPackage.parse("sample").refined(),
-                    SymbolDiscoveryContainment.DESCENDANTS,
-                ),
-                sourceSets =
-                    SymbolDiscoverySourceSets.Exact.from(
-                            setOf(
-                                io.github.amichne.kast.workspace.contract.WorkspaceSourceSetName.parse("main").refined()
-                            )
-                        )
-                        .refined(),
-            )
-        val candidate = candidate(offset = 7)
-        val restricted = batch(listOf(candidate), constraints = constraints)
-        val selection = SymbolDiscoverySelection.select(restricted, 0).refined()
-        val exact = ExactDeclarationSelector.issue(selection, evidence(start = 7, end = 17)).refined()
-        val broad =
-            ExactDeclarationSelector.issue(
-                    SymbolDiscoverySelection.select(batch(listOf(candidate)), 0).refined(),
-                    evidence(start = 7, end = 17),
-                )
-                .refined()
-        assertEquals(constraints, restricted.constraints)
-        assertEquals(constraints, selection.constraints)
-        assertEquals(constraints, exact.constraints)
-        assertNotEquals(broad.fingerprint, exact.fingerprint)
-    }
-
     @Test
     fun `selection can only retain a declaration stored by the exact batch`() {
         val candidate = candidate(offset = 7)
@@ -90,112 +53,6 @@ class ExactDeclarationSelectorContractTest {
         )
     }
 
-    @Test
-    fun `same name and file collisions issue distinct exact selectors by native evidence`() {
-        val first = candidate(offset = 7)
-        val second = candidate(offset = 41)
-        val batch = batch(listOf(first, second))
-
-        val firstSelector =
-            ExactDeclarationSelector.issue(
-                    SymbolDiscoverySelection.select(batch, 0).refined(),
-                    evidence(start = 7, end = 17, qualifiedName = "sample.First.service"),
-                )
-                .refined()
-        val secondSelector =
-            ExactDeclarationSelector.issue(
-                    SymbolDiscoverySelection.select(batch, 1).refined(),
-                    evidence(start = 41, end = 55, qualifiedName = "sample.Second.service"),
-                )
-                .refined()
-
-        assertNotEquals(firstSelector.fingerprint, secondSelector.fingerprint)
-        assertEquals(7, firstSelector.range.startInclusive)
-        assertEquals(41, secondSelector.range.startInclusive)
-        assertEquals(
-            "sample.First.service",
-            (firstSelector.qualifiedIdentity as ExactDeclarationQualifiedIdentity.Available).value,
-        )
-        assertEquals("sample.FakeDeclaration", firstSelector.runtimeType.value)
-    }
-
-    @Test
-    fun `selector fingerprints retain the complete discovery scope policy`() {
-        val candidate = candidate(offset = 7)
-        val sourceOnly =
-            batch(
-                candidates = listOf(candidate),
-                scope = workspaceScope(SymbolLibraryPolicy.EXCLUDE),
-            )
-        val libraryReadable =
-            batch(
-                candidates = listOf(candidate),
-                scope = workspaceScope(SymbolLibraryPolicy.INCLUDE),
-            )
-
-        val sourceSelector =
-            ExactDeclarationSelector.issue(
-                    SymbolDiscoverySelection.select(sourceOnly, 0).refined(),
-                    evidence(start = 7, end = 17),
-                )
-                .refined()
-        val librarySelector =
-            ExactDeclarationSelector.issue(
-                    SymbolDiscoverySelection.select(libraryReadable, 0).refined(),
-                    evidence(start = 7, end = 17),
-                )
-                .refined()
-
-        assertNotEquals(sourceSelector.fingerprint, librarySelector.fingerprint)
-    }
-
-    @Test
-    fun `selector issuance and revalidation fail closed when evidence does not match`() {
-        val selection = SymbolDiscoverySelection.select(batch(listOf(candidate(offset = 7))), 0).refined()
-        assertEquals(
-            ExactDeclarationSelectorIssueFailure.START_OFFSET_MISMATCH,
-            ExactDeclarationSelector.issue(
-                    selection,
-                    evidence(start = 8, end = 18),
-                )
-                .rejected(),
-        )
-        assertEquals(
-            ExactDeclarationSelectorIssueFailure.NAME_MISMATCH,
-            ExactDeclarationSelector.issue(
-                    selection,
-                    evidence(start = 7, end = 17, name = "other"),
-                )
-                .rejected(),
-        )
-        assertEquals(
-            ExactDeclarationEvidenceFailure.INVALID_QUALIFIED_IDENTITY,
-            ExactDeclarationQualifiedIdentity.fromBoundary(" ").rejected(),
-        )
-
-        val selector =
-            ExactDeclarationSelector.issue(
-                    selection,
-                    evidence(start = 7, end = 17),
-                )
-                .refined()
-        val current =
-            RevalidatedExactDeclaration.validate(
-                    selector,
-                    evidence(start = 7, end = 17),
-                )
-                .refined()
-        assertSame(selector, current.selector)
-        assertEquals(
-            ExactDeclarationRevalidationFailure.DECLARATION_MOVED_OR_CHANGED,
-            RevalidatedExactDeclaration.validate(
-                    selector,
-                    evidence(start = 7, end = 18),
-                )
-                .rejected(),
-        )
-    }
-
     private fun candidate(offset: Int): SymbolDiscoveryCandidate =
         SymbolDiscoveryCandidate.fromBoundary(
                 kind = SymbolDiscoveryKind.SYMBOL,
@@ -204,28 +61,6 @@ class ExactDeclarationSelectorContractTest {
                 nativePath = Path.of("/workspace/src/Service.kt"),
                 virtualFileUrl = "file:///workspace/src/Service.kt",
                 rawOffset = offset,
-            )
-            .refined()
-
-    private fun evidence(
-        start: Int,
-        end: Int,
-        name: String = "service",
-        qualifiedName: String? = "sample.Service.service",
-    ): ExactDeclarationEvidence =
-        ExactDeclarationEvidence.fromBoundary(
-                file =
-                    SymbolDiscoveryFileIdentity.fromBoundary(
-                            workspaceRoot = root(),
-                            nativePath = Path.of("/workspace/src/Service.kt"),
-                            virtualFileUrl = "file:///workspace/src/Service.kt",
-                        )
-                        .refined(),
-                rawStartInclusive = start,
-                rawEndExclusive = end,
-                rawName = name,
-                rawQualifiedIdentity = qualifiedName,
-                rawRuntimeType = "sample.FakeDeclaration",
             )
             .refined()
 

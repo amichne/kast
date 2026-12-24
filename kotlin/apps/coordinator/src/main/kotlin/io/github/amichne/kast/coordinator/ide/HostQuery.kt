@@ -3,7 +3,6 @@ package io.github.amichne.kast.coordinator.ide
 import io.github.amichne.kast.distribution.managed.CanonicalRoot
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
-import io.github.amichne.kast.protocol.contract.ChangeIntentDocument
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalJsonDocument
 import io.github.amichne.kast.protocol.wire.presentation.HostedRequestEffect
 import io.github.amichne.kast.protocol.wire.presentation.PreparedOperationRequest
@@ -58,11 +57,7 @@ sealed interface HostOperation {
             fun admit(request: PreparedOperationRequest): Refinement<Plan, HostFailure> =
                 when (val demand = request.hostedEffect) {
                     is HostedRequestEffect.ChangePlan ->
-                        if (
-                            request.operation == CanonicalOperation.CHANGE_PLAN &&
-                                (demand.intent is ChangeIntentDocument.AddDeclaration ||
-                                    demand.intent is ChangeIntentDocument.ReplaceBody)
-                        ) {
+                        if (request.operation == CanonicalOperation.CHANGE_PLAN) {
                             Refinement.Refined(Plan(request))
                         } else Refinement.Rejected(HostFailure.OPERATION_UNSUPPORTED)
                     else -> Refinement.Rejected(HostFailure.OPERATION_UNSUPPORTED)

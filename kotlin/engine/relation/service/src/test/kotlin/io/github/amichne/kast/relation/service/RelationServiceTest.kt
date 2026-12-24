@@ -29,15 +29,10 @@ import io.github.amichne.kast.symbol.contract.SourceRootCoverage
 import io.github.amichne.kast.symbol.contract.SourceRootCoveragePort
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.contract.ImportedSourceRoots
-import io.github.amichne.kast.workspace.contract.PublishedWorkspace
-import io.github.amichne.kast.workspace.contract.ReconciledWorkspace
+import io.github.amichne.kast.workspace.contract.ObservedLease
 import io.github.amichne.kast.workspace.contract.SemanticReadLease
-import io.github.amichne.kast.workspace.contract.WorkspaceCandidate
-import io.github.amichne.kast.workspace.contract.WorkspaceEvidenceKind
-import io.github.amichne.kast.workspace.contract.WorkspaceInspectionOperations
-import io.github.amichne.kast.workspace.contract.WorkspaceRuntimeState
-import io.github.amichne.kast.workspace.contract.WorkspaceStateIdentity
 import io.github.amichne.kast.workspace.contract.assumedImported
+import io.github.amichne.kast.workspace.contract.leaseValidation
 import java.nio.file.Path
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.EmptyCoroutineContext
@@ -49,14 +44,14 @@ import org.junit.jupiter.api.Test
 class RelationServiceTest {
     @Test
     fun `complete compiler evidence remains complete under one current lease`() {
-        val workspace = published(19L)
-        val request = relationRequest(workspace.readLease)
+        val workspace = lease(19L)
+        val request = relationRequest(workspace)
         val batch = emptyBatch(request)
         val compiler = RecordingCompiler(RelationCompilation.complete(batch))
         val trace = RecordingRelationObservability()
         val service =
             RelationService(
-                WorkspaceInspectionOperations { WorkspaceRuntimeState.Ready(workspace) },
+                leaseValidation { ObservedLease.Current(workspace) },
                 compiler,
                 imported,
                 trace,
@@ -84,12 +79,12 @@ class RelationServiceTest {
 
     @Test
     fun `stale root and generation reject before compiler work`() {
-        val workspace = published(19L)
+        val workspace = lease(19L)
         val compiler = RecordingCompiler()
         val trace = RecordingRelationObservability()
         val service =
             RelationService(
-                WorkspaceInspectionOperations { WorkspaceRuntimeState.Ready(workspace) },
+                leaseValidation { ObservedLease.Current(workspace) },
                 compiler,
                 imported,
                 trace,
@@ -107,12 +102,12 @@ class RelationServiceTest {
             RelationReadResult.Rejected(RelationReadRejection.WORKSPACE_NOT_READY),
             runSuspend {
                 RelationService(
-                        WorkspaceInspectionOperations { WorkspaceRuntimeState.Reconciling },
+                        leaseValidation { ObservedLease.Unavailable },
                         compiler,
                         imported,
                         trace,
                     )
-                    .read(relationRequest(workspace.readLease))
+                    .read(relationRequest(workspace))
             },
         )
         assertEquals(emptyList<RelationRequest>(), compiler.requests)
@@ -128,12 +123,12 @@ class RelationServiceTest {
 
     @Test
     fun `compiler rejection remains typed and records query rejection`() {
-        val workspace = published(19L)
-        val request = relationRequest(workspace.readLease)
+        val workspace = lease(19L)
+        val request = relationRequest(workspace)
         val trace = RecordingRelationObservability()
         val service =
             RelationService(
-                WorkspaceInspectionOperations { WorkspaceRuntimeState.Ready(workspace) },
+                leaseValidation { ObservedLease.Current(workspace) },
                 RecordingCompiler(),
                 imported,
                 trace,
@@ -151,15 +146,12 @@ class RelationServiceTest {
 
     @Test
     fun `workspace movement after compiler work discards relation evidence`() {
-        val workspace = published(19L)
-        val request = relationRequest(workspace.readLease)
-        val states =
-            ArrayDeque<WorkspaceRuntimeState>(
-                listOf(WorkspaceRuntimeState.Ready(workspace), WorkspaceRuntimeState.Reconciling)
-            )
+        val workspace = lease(19L)
+        val request = relationRequest(workspace)
+        val states = ArrayDeque<ObservedLease>(listOf(ObservedLease.Current(workspace), ObservedLease.Unavailable))
         val service =
             RelationService(
-                WorkspaceInspectionOperations { states.removeFirst() },
+                leaseValidation { states.removeFirst() },
                 RecordingCompiler(RelationCompilation.complete(emptyBatch(request))),
                 imported,
             )
@@ -172,8 +164,8 @@ class RelationServiceTest {
 
     @Test
     fun `qualified empty evidence retains known minimum and continuation`() {
-        val workspace = published(19L)
-        val request = relationRequest(workspace.readLease)
+        val workspace = lease(19L)
+        val request = relationRequest(workspace)
         val state = pendingReferenceInventory(request)
         val qualified =
             RelationCompilation.qualifiedResumable(
@@ -186,7 +178,7 @@ class RelationServiceTest {
         val trace = RecordingRelationObservability()
         val service =
             RelationService(
-                WorkspaceInspectionOperations { WorkspaceRuntimeState.Ready(workspace) },
+                leaseValidation { ObservedLease.Current(workspace) },
                 RecordingCompiler(qualified),
                 imported,
                 trace,
@@ -241,16 +233,6 @@ class RelationServiceTest {
                 RelationResultCount.parse(0).refined(),
             )
             .refined()
-
-    private fun published(generation: Long): PublishedWorkspace =
-        PublishedWorkspace.publish(
-            ReconciledWorkspace.admit(
-                    WorkspaceCandidate(root(), WorkspaceStateIdentity("source-state")),
-                    WorkspaceEvidenceKind.entries.toSet(),
-                )
-                .refined(),
-            readTestGeneration(generation).refined(),
-        )
 
     private fun lease(
         generation: Long,

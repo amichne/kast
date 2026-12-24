@@ -19,19 +19,15 @@ import io.github.amichne.kast.protocol.contract.ChangeCompilerErrors
 import io.github.amichne.kast.protocol.contract.ChangeFilePreview
 import io.github.amichne.kast.protocol.contract.ChangeFilePreviewKind
 import io.github.amichne.kast.protocol.contract.ChangeFilePreviewSet
-import io.github.amichne.kast.protocol.contract.ChangePlanRequest
 import io.github.amichne.kast.protocol.contract.ChangePreviewDiff
 import io.github.amichne.kast.protocol.contract.ChangePreviewPath
 import io.github.amichne.kast.protocol.contract.ProtocolText
-import io.github.amichne.kast.protocol.registry.CanonicalOperationDefinitions
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalChangeCliDocuments
 import io.github.amichne.kast.protocol.wire.presentation.ProjectedOperationOutcome
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.put
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -53,36 +49,8 @@ class HostedChangeProjectionTest {
     private fun text(raw: String) = (ProtocolText.parse(raw) as Refinement.Refined).value
 
     @Test
-    fun `hosted plan schema retains generated constraints and only canonical supported intent`() {
-        val schema =
-            schemas.getSchema(
-                generatedHostedRequestSchema(
-                        ChangePlanRequest.serializer(),
-                        CanonicalOperationDefinitions.changePlan.hostedVariants,
-                    )
-                    .toString()
-            )
-        assertTrue(
-            schema
-                .validate(
-                    """{"intent":{"kind":"ADD_DECLARATION","exact_target":"exact:opaque",""" +
-                        """"declaration":"fun added() = Unit"}}""",
-                    InputFormat.JSON,
-                )
-                .isEmpty()
-        )
-        for (request in
-            listOf(
-                """{"intent":{"kind":"ADD_FILE","relative_path":"src/Other.kt","content":"class Other"}}""",
-                """{"intent":{"kind":"RENAME_SYMBOL","exact_target":"exact:opaque","new_name":"Other"}}""",
-                """{"intent":{"kind":"ADD_DECLARATION","declaration":"fun added() = Unit"}}""",
-                """{"intent":{"kind":"ADD_DECLARATION","exact_target":"exact:opaque","declaration":"x","extra":1}}""",
-            )) assertTrue(schema.validate(request, InputFormat.JSON).isNotEmpty())
-    }
-
-    @Test
     fun `every observed apply effect satisfies output schema without a counterfeit receipt`() {
-        val schema = schemas.getSchema(installedServerOutputSchema(CanonicalOperation.CHANGE_APPLY).toString())
+        val schema = schemas.getSchema(installedSemanticResultSchema(CanonicalOperation.CHANGE_APPLY).toString())
         val results =
             listOf<ChangeApplyResult>(
                 ChangeApplyResult.Verified(
@@ -100,17 +68,10 @@ class HostedChangeProjectionTest {
                 ChangeApplyResult.CompilerRejected(text("plan:1"), changes, compilerErrors())
         for (result in results) {
             val document = project(result)
-            val output = buildJsonObject {
-                put("status", "completed")
-                put("document", document)
-            }
-            assertTrue(schema.validate(output.toString(), InputFormat.JSON).isEmpty(), output.toString())
+            assertTrue(schema.validate(document.toString(), InputFormat.JSON).isEmpty(), document.toString())
             if (result !is ChangeApplyResult.Verified) {
                 assertFalse(document.containsKey("receipt_identity"))
-                val counterfeit =
-                    JsonObject(
-                        output + ("document" to JsonObject(document + ("receipt_identity" to JsonPrimitive("fake"))))
-                    )
+                val counterfeit = JsonObject(document + ("receipt_identity" to JsonPrimitive("fake")))
                 assertTrue(schema.validate(counterfeit.toString(), InputFormat.JSON).isNotEmpty())
             }
         }

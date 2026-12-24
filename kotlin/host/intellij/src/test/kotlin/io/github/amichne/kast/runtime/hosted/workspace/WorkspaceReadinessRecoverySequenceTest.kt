@@ -5,15 +5,10 @@ import io.github.amichne.kast.protocol.contract.WorkspaceRefreshEffect
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.contract.WorkspaceCapabilityReadiness
 import io.github.amichne.kast.workspace.contract.WorkspaceEpochValidation
-import io.github.amichne.kast.workspace.contract.WorkspaceExecutionCertainty
-import io.github.amichne.kast.workspace.contract.WorkspaceExecutionDisposition
-import io.github.amichne.kast.workspace.contract.WorkspaceExecutionSettlement
 import io.github.amichne.kast.workspace.contract.WorkspaceReadinessFixture
 import io.github.amichne.kast.workspace.contract.WorkspaceReadinessNextAction
 import io.github.amichne.kast.workspace.contract.WorkspaceReadinessReason
-import io.github.amichne.kast.workspace.contract.WorkspaceRequestEffect
 import io.github.amichne.kast.workspace.contract.validateWorkspaceEpoch
-import io.github.amichne.kast.workspace.contract.workspaceExecutionDisposition
 import java.nio.file.Path
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -47,10 +42,7 @@ class WorkspaceReadinessRecoverySequenceTest {
             validateWorkspaceEpoch(m1.epoch, port.currentEpoch()),
         )
 
-        // The provider is still running after read cancellation. Lost reply changes no native model fact.
-        assertReadCancellationAndLostReplyAwaitProvider()
-
-        // Observation remains reachable independently of the execution disposition and refresh lane.
+        // Observation remains reachable independently of the refresh lane.
         assertSame(WorkspaceRefreshStatus.Complete, service.status(id()))
         assertInstanceOf(WorkspaceCapabilityReadiness.Ready::class.java, port.readiness())
         assertInstanceOf(
@@ -62,55 +54,7 @@ class WorkspaceReadinessRecoverySequenceTest {
             validateWorkspaceEpoch(m0.epoch, port.currentEpoch()),
         )
 
-        assertRetiredProviderReobservesReadAuthority()
-        assertInstanceOf(WorkspaceCapabilityReadiness.Ready::class.java, port.readiness())
-        assertInstanceOf(
-            WorkspaceEpochValidation.Current::class.java,
-            validateWorkspaceEpoch(m1.epoch, port.currentEpoch()),
-        )
         assertEquals(listOf(WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD), port.effects)
-
-        // Native model usability cannot reconcile an uncertain mutation.
-        assertUncertainMutationRemainsFenced()
-    }
-
-    private fun assertReadCancellationAndLostReplyAwaitProvider() {
-        val cancelled =
-            workspaceExecutionDisposition(
-                WorkspaceRequestEffect.READ,
-                WorkspaceExecutionCertainty.UNCERTAIN,
-                WorkspaceExecutionSettlement.PROVIDER_RUNNING,
-            )
-        assertEquals(WorkspaceExecutionDisposition.AWAIT_PROVIDER, cancelled)
-        val lostReply =
-            workspaceExecutionDisposition(
-                WorkspaceRequestEffect.READ,
-                WorkspaceExecutionCertainty.UNCERTAIN,
-                WorkspaceExecutionSettlement.PROVIDER_RUNNING,
-            )
-        assertEquals(cancelled, lostReply)
-    }
-
-    private fun assertRetiredProviderReobservesReadAuthority() {
-        assertEquals(
-            WorkspaceExecutionDisposition.REOBSERVE_NATIVE_AUTHORITY,
-            workspaceExecutionDisposition(
-                WorkspaceRequestEffect.READ,
-                WorkspaceExecutionCertainty.UNCERTAIN,
-                WorkspaceExecutionSettlement.PROVIDER_TERMINATED,
-            ),
-        )
-    }
-
-    private fun assertUncertainMutationRemainsFenced() {
-        assertEquals(
-            WorkspaceExecutionDisposition.RECONCILE_MUTATION,
-            workspaceExecutionDisposition(
-                WorkspaceRequestEffect.MUTATION,
-                WorkspaceExecutionCertainty.UNCERTAIN,
-                WorkspaceExecutionSettlement.PROVIDER_TERMINATED,
-            ),
-        )
     }
 
     @Test

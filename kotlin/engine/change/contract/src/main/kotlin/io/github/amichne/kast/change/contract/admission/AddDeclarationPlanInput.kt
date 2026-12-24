@@ -40,14 +40,6 @@ data class AddDeclarationPlanningEvidenceInput(
     val diagnostics: List<io.github.amichne.kast.diagnostic.contract.DiagnosticCheckResult>,
 )
 
-/** Exact AddDeclaration request with no source-write authority. */
-data class AddDeclarationPlanRequest(
-    val target: EditableMutationTarget,
-    val declaration: AddDeclarationSourceText,
-    val expectedSemanticDelta: ExpectedAddDeclarationDelta,
-    val evidence: AddDeclarationPlanningEvidenceInput,
-)
-
 enum class ChangePlanningFailure {
     RELATION_EVIDENCE_REQUIRED,
     RELATION_EVIDENCE_INCOMPLETE,

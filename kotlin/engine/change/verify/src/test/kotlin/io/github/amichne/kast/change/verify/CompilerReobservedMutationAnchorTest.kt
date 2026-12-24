@@ -1,5 +1,6 @@
 package io.github.amichne.kast.change.verify
 
+import io.github.amichne.kast.change.contract.LiveAddDeclarationPlanCodec
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
@@ -11,7 +12,13 @@ import org.junit.jupiter.api.Test
 class CompilerReobservedMutationAnchorTest {
     @Test
     fun `reobserved anchor accepts range growth but rejects borrowed compiler signature`() {
-        val prior = VerifiedMutationFixture().plan.target.selector
+        val prior =
+            LiveAddDeclarationPlanCodec.decode(
+                    checkNotNull(javaClass.getResource("/live-add-declaration-plan-v2.json")).readText()
+                )
+                .refined()
+                .target
+                .evidence
         val qualified = (prior.qualifiedIdentity as ExactDeclarationQualifiedIdentity.Available).value
         val current =
             CompilerGroundedSymbolEvidence.fromBoundary(
@@ -45,12 +52,6 @@ class CompilerReobservedMutationAnchorTest {
                 .refined()
 
         assertSame(current, CompilerReobservedMutationAnchor.admit(prior, current).refined().evidence)
-        val detached = CompilerGroundedSymbolEvidence.fromSelector(prior)
-        assertSame(current, CompilerReobservedMutationAnchor.admit(detached, current).refined().evidence)
-        assertEquals(
-            CompilerReobservedMutationAnchorFailure.COMPILER_EVIDENCE_MISMATCH,
-            CompilerReobservedMutationAnchor.admit(detached, borrowed).rejected(),
-        )
         assertEquals(
             CompilerReobservedMutationAnchorFailure.COMPILER_EVIDENCE_MISMATCH,
             CompilerReobservedMutationAnchor.admit(prior, borrowed).rejected(),

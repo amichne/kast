@@ -1,9 +1,7 @@
 package io.github.amichne.kast.change.protocol
 
-import io.github.amichne.kast.change.contract.ChangePlan
 import io.github.amichne.kast.change.contract.LiveChangePlan
 import io.github.amichne.kast.change.contract.PlannedMutationWriteSet
-import io.github.amichne.kast.change.contract.PlannedSourcePrecondition
 import io.github.amichne.kast.change.contract.SourceTextMutation
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.ChangeFilePreview
@@ -14,9 +12,6 @@ import io.github.amichne.kast.protocol.contract.ChangePreviewPath
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.contract.WorkspaceSourcePath
 import java.nio.file.Path
-
-/** Pure projection of a compiler-grounded change plan into bounded human diff fragments. */
-fun ChangePlan.protocolPreview(): ChangeFilePreviewSet = writes.protocolPreview(priorLease.workspaceRoot)
 
 fun LiveChangePlan.protocolPreview(): ChangeFilePreviewSet =
     writes.protocolPreview(basis.observation.reference.workspaceRoot)
@@ -40,11 +35,7 @@ private fun PlannedMutationWriteSet.protocolPreview(workspaceRoot: CanonicalWork
                     is Refinement.Refined -> admitted.value
                     is Refinement.Rejected -> error("workspace-relative preview path was rejected")
                 },
-            kind =
-                when (write.precondition) {
-                    PlannedSourcePrecondition.Absent -> ChangeFilePreviewKind.ADD
-                    is PlannedSourcePrecondition.Existing -> ChangeFilePreviewKind.UPDATE
-                },
+            kind = ChangeFilePreviewKind.UPDATE,
             diff = write.mutations.joinToString("\n") { mutation -> mutation.diffFragment() }.protocolPreviewDiff(),
         )
     }
@@ -56,8 +47,6 @@ private fun PlannedMutationWriteSet.protocolPreview(workspaceRoot: CanonicalWork
 
 private fun SourceTextMutation.diffFragment(): String =
     when (this) {
-        is SourceTextMutation.CreateFile ->
-            content.value.removeSuffix("\n").lineSequence().joinToString("\n") { line -> "+$line" }
         is SourceTextMutation.InsertAfterDeclaration ->
             buildString {
                 appendLine("@@ insert after declaration @${anchor.endExclusive} @@")
@@ -67,18 +56,6 @@ private fun SourceTextMutation.diffFragment(): String =
             buildString {
                 appendLine("@@ insert into class body @${anchor.endExclusive} @@")
                 append(declaration.value.addedLines())
-            }
-        is SourceTextMutation.Replace ->
-            buildString {
-                appendLine("@@ replace symbol @${range.startInclusive}..${range.endExclusive} @@")
-                appendLine("-${expected.value}")
-                append("+${replacement.value}")
-            }
-        is SourceTextMutation.ReplaceDeclaration ->
-            buildString {
-                appendLine("@@ replace declaration @${range.startInclusive}..${range.endExclusive} @@")
-                appendLine(expected.value.removedLines())
-                append(replacement.value.addedLines())
             }
         is SourceTextMutation.ReplaceBody ->
             buildString {

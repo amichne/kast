@@ -1,6 +1,7 @@
 package io.github.amichne.kast.evidence.sqlite
 
 import io.github.amichne.kast.evidence.contract.AppliedRecoveryWriteSet
+import io.github.amichne.kast.evidence.contract.MutationDatabaseLocation
 import io.github.amichne.kast.evidence.contract.MutationPlanBinding
 import io.github.amichne.kast.evidence.contract.MutationRecoveryEvidenceStore
 import io.github.amichne.kast.evidence.contract.MutationRecoveryPersistResult
@@ -60,3 +61,9 @@ internal fun <Strong, Failure> Refinement<Strong, Failure>.refined(): Strong =
         is Refinement.Refined -> value
         is Refinement.Rejected -> error(failure.toString())
     }
+
+/** Opens the recovery database at [location] through the same path admission that the Host uses. */
+internal fun initializedConnections(location: MutationDatabaseLocation): InitializedSqliteMutationRecoveryConnections {
+    val path = admitHostedDatabasePath(location.valueAtSqliteBoundary()).refined()
+    return SqliteMutationRecoveryConnections(SqliteMutationRecoveryDatabase.admit(path).refined()).initialize()
+}

@@ -28,11 +28,7 @@ class LiveReadOutputSchemaTest {
     @Test
     fun `immutable schema preparation keeps validation results case owned`() {
         val other = LiveReadOutputSchemaTest()
-        val document =
-            Json.parseToJsonElement(completeEnvelope(CanonicalOperation.QUERY_RUN))
-                .jsonObject
-                .getValue("document")
-                .jsonObject
+        val document = Json.parseToJsonElement(completeEnvelope(CanonicalOperation.QUERY_RUN)).jsonObject
         assertAdmits(CanonicalOperation.QUERY_RUN, document)
         other.assertRejects(CanonicalOperation.QUERY_RUN, document.with("status", JsonPrimitive("invalid")))
         assertAdmits(CanonicalOperation.QUERY_RUN, document)
@@ -386,10 +382,10 @@ class LiveReadOutputSchemaTest {
     internal fun JsonObject.withSnapshot(snapshot: JsonObject): JsonObject = with("snapshot", snapshot)
 
     internal fun qualifiedEnvelope(operation: CanonicalOperation): String =
-        completedSchemaEnvelope(qualifiedDocuments(published).first { it.first == operation }.second)
+        qualifiedDocuments(published).first { it.first == operation }.second.toString()
 
     internal fun completeEnvelope(operation: CanonicalOperation): String =
-        completedSchemaEnvelope(completeDocuments(published).first { it.first == operation }.second)
+        completeDocuments(published).first { it.first == operation }.second.toString()
 
     internal fun diagnosticEnvelopeWithMessage(message: String): String {
         val finding =
@@ -405,12 +401,11 @@ class LiveReadOutputSchemaTest {
                     ),
             )
         val result = DiagnosticCheckResult(BoundedProtocolList.create(listOf(finding)).refined())
-        return completedSchemaEnvelope(
-            CanonicalReadCliDocuments.projectDiagnostics(
-                    complete(CanonicalOperation.DIAGNOSTIC_CHECK, published, result)
-                )
-                .document()
-        )
+        return CanonicalReadCliDocuments.projectDiagnostics(
+                complete(CanonicalOperation.DIAGNOSTIC_CHECK, published, result)
+            )
+            .document()
+            .toString()
     }
 
     internal fun assertAdmits(operation: CanonicalOperation, document: JsonObject) {
@@ -423,14 +418,14 @@ class LiveReadOutputSchemaTest {
 
     private fun outputSchema(operation: CanonicalOperation) =
         compiledSchemas.computeIfAbsent(operation) {
-            schemas.getSchema(installedServerOutputSchema(it).toString())
+            schemas.getSchema(installedSemanticResultSchema(it).toString())
         }
 
     private fun validate(operation: CanonicalOperation, document: JsonObject) =
         outputSchema(operation)
             .validate(
                 // The installed schema describes what Control prints: a Host read rejection in its public spelling.
-                completedSchemaEnvelope(io.github.amichne.kast.cli.rpc.publicHostedReadSpelling(document)),
+                io.github.amichne.kast.cli.rpc.publicHostedReadSpelling(document).toString(),
                 InputFormat.JSON,
             )
 

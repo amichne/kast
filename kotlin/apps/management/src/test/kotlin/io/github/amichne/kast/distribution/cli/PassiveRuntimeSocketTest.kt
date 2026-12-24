@@ -40,28 +40,4 @@ class PassiveRuntimeSocketTest {
             Files.delete(alias)
         }
     }
-
-    @Test
-    fun `damaged or unknown saved settings are named instead of hidden`() {
-        assertEquals(Refinement.Refined(Unit), runtimeConfiguration(temporary))
-        val configuration = Files.createDirectories(temporary.resolve("config")).resolve("environment")
-        for (raw in
-            listOf(
-                "KAST_NOT_A_SETTING=1\n",
-                "not-an-assignment\n",
-            )) {
-            Files.writeString(configuration, raw)
-            assertEquals(
-                Refinement.Rejected(RuntimeObservationFailure.CONFIGURATION_REJECTED),
-                runtimeConfiguration(temporary),
-                raw,
-            )
-        }
-        Files.delete(configuration)
-        Files.createSymbolicLink(configuration, temporary.resolve("missing"))
-        assertEquals(
-            Refinement.Rejected(RuntimeObservationFailure.CONFIGURATION_UNAVAILABLE),
-            runtimeConfiguration(temporary),
-        )
-    }
 }

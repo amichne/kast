@@ -1,7 +1,5 @@
 package io.github.amichne.kast.distribution.cli
 
-import io.github.amichne.kast.distribution.managed.CanonicalRootDiscovery
-import io.github.amichne.kast.distribution.managed.FilesystemCanonicalRootDiscovery
 import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
@@ -41,26 +39,6 @@ internal fun containerFinderMetadata(path: Path): Boolean =
         Files.isRegularFile(path, NOFOLLOW_LINKS) &&
         Files.getOwner(path, NOFOLLOW_LINKS) == Files.getOwner(path.parent, NOFOLLOW_LINKS)
 
-/** Read-only workspace selection never publishes records or repairs their generations. */
-internal fun ContainerStore.select(selector: String): Refinement<AdmittedContainer, ContainerFailure> = containerFiles {
-    if (
-        ContainerId.parse(selector) is Refinement.Refined && Files.exists(containers.resolve(selector), NOFOLLOW_LINKS)
-    ) {
-        return@containerFiles readGenerationAt(containers.resolve(selector))
-    }
-    when (val all = enumerate()) {
-        is Refinement.Rejected -> all
-        is Refinement.Refined ->
-            selectWorkspace(
-                all.value
-                    .filterIsInstance<ContainerStoreEntry.Admitted>()
-                    .map { it.workspace }
-                    .filter { it.name.text == selector },
-                ContainerFailure.INVALID_RECORD,
-            )
-    }
-}
-
 /** Direct root lookup does not enumerate or admit unrelated runtime generations. */
 internal fun ContainerStore.workspace(root: Path): Refinement<AdmittedWorkspace, ContainerFailure> = containerFiles {
     if (!validWorkspace(root)) return@containerFiles Refinement.Rejected(ContainerFailure.INVALID_WORKSPACE)
@@ -83,23 +61,6 @@ internal fun ContainerStore.workspace(root: Path): Refinement<AdmittedWorkspace,
     }
 }
 
-internal fun ContainerStore.route(directory: Path): Refinement<AdmittedContainer, ContainerFailure> = containerFiles {
-    when (val discovered = FilesystemCanonicalRootDiscovery.discover(directory)) {
-        is CanonicalRootDiscovery.Rejected -> Refinement.Rejected(ContainerFailure.INVALID_WORKSPACE)
-        is CanonicalRootDiscovery.Discovered ->
-            when (val owned = workspace(discovered.root.path)) {
-                is Refinement.Rejected -> owned
-                is Refinement.Refined -> admitGeneration(owned.value)
-            }
-    }
-}
-
-private fun ContainerStore.readGenerationAt(directory: Path): Refinement<AdmittedContainer, ContainerFailure> =
-    when (val workspace = readWorkspace(directory)) {
-        is Refinement.Rejected -> workspace
-        is Refinement.Refined -> admitGeneration(workspace.value)
-    }
-
 private fun ContainerStore.readExactWorkspace(
     directory: Path,
     root: Path,
@@ -108,14 +69,4 @@ private fun ContainerStore.readExactWorkspace(
         is Refinement.Rejected -> owned
         is Refinement.Refined ->
             if (owned.value.workspace == root) owned else Refinement.Rejected(ContainerFailure.INVALID_RECORD)
-    }
-
-private fun ContainerStore.selectWorkspace(
-    matches: List<AdmittedWorkspace>,
-    ambiguous: ContainerFailure,
-): Refinement<AdmittedContainer, ContainerFailure> =
-    when (matches.size) {
-        0 -> Refinement.Rejected(ContainerFailure.NOT_FOUND)
-        1 -> admitGeneration(matches.single())
-        else -> Refinement.Rejected(ambiguous)
     }

@@ -102,20 +102,9 @@ data class RelationBudget(
         }
 }
 
-enum class RelationScopeFingerprintFailure {
-    INVALID_SHA256
-}
-
 @JvmInline
 value class RelationScopeFingerprint private constructor(val value: String) {
     companion object {
-        fun parse(raw: String): Refinement<RelationScopeFingerprint, RelationScopeFingerprintFailure> =
-            if (raw.isCanonicalSha256()) {
-                Refinement.Refined(RelationScopeFingerprint(raw))
-            } else {
-                Refinement.Rejected(RelationScopeFingerprintFailure.INVALID_SHA256)
-            }
-
         fun from(
             subject: RelationEndpoint,
             boundary: RelationSearchBoundary = RelationSearchBoundary.RETAINED_SUBJECT,
@@ -128,10 +117,6 @@ value class RelationScopeFingerprint private constructor(val value: String) {
     }
 }
 
-enum class RelationContinuationFingerprintFailure {
-    INVALID_SHA256
-}
-
 @JvmInline
 value class RelationContinuationFingerprint private constructor(val value: String) {
     init {
@@ -142,20 +127,9 @@ value class RelationContinuationFingerprint private constructor(val value: Strin
     }
 
     companion object {
-        fun parse(raw: String): Refinement<RelationContinuationFingerprint, RelationContinuationFingerprintFailure> =
-            if (raw.isCanonicalSha256()) {
-                Refinement.Refined(RelationContinuationFingerprint(raw))
-            } else {
-                Refinement.Rejected(RelationContinuationFingerprintFailure.INVALID_SHA256)
-            }
-
         internal fun digest(canonical: CanonicalMaterial): RelationContinuationFingerprint =
             RelationContinuationFingerprint(canonical.sha256Hex())
     }
-}
-
-enum class RelationContinuationRestorationFailure {
-    INTEGRITY_MISMATCH
 }
 
 /** Resume authority bound to one exact subject, scope, meaning, authority, and retained provider inventory. */
@@ -211,48 +185,6 @@ private constructor(
                         providerState,
                     ),
             )
-        }
-
-        /** Restores detached continuation fields only when their domain fingerprint is exact. */
-        fun restore(
-            subject: RelationEndpointFingerprint,
-            meaning: RelationMeaning,
-            scope: RelationScopeFingerprint,
-            authority: SemanticReadIdentity,
-            nextProviderCursor: RelationProviderCursor,
-            fingerprint: RelationContinuationFingerprint,
-            retainedLimitations: Set<RelationLimitation> = emptySet(),
-            providerState: RelationProviderState,
-        ): Refinement<RelationContinuation, RelationContinuationRestorationFailure> {
-            return if (
-                providerState.providerCursor == nextProviderCursor &&
-                    nextProviderCursor.provider.supports(meaning) &&
-                    fingerprint ==
-                        relationContinuationFingerprint(
-                            subject,
-                            meaning,
-                            scope,
-                            authority,
-                            nextProviderCursor,
-                            retainedLimitations,
-                            providerState,
-                        )
-            ) {
-                Refinement.Refined(
-                    RelationContinuation(
-                        subject,
-                        meaning,
-                        scope,
-                        authority,
-                        nextProviderCursor,
-                        fingerprint,
-                        Collections.unmodifiableSet(LinkedHashSet(retainedLimitations)),
-                        providerState,
-                    )
-                )
-            } else {
-                Refinement.Rejected(RelationContinuationRestorationFailure.INTEGRITY_MISMATCH)
-            }
         }
     }
 }

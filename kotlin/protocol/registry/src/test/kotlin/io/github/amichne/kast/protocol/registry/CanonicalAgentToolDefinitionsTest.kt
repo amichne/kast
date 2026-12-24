@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test
 
 class CanonicalAgentToolDefinitionsTest {
     @Test
-    fun `agent tool and input identities refine boundary strings`() {
+    fun `agent tool identities refine boundary strings`() {
         assertEquals(
             Refinement.Rejected(AgentToolNameFailure.BLANK),
             AgentToolName.parse(""),
@@ -20,14 +20,6 @@ class CanonicalAgentToolDefinitionsTest {
         assertEquals(
             Refinement.Rejected(AgentToolNameFailure.INVALID_FORMAT),
             AgentToolName.parse("Symbol-Resolve"),
-        )
-        assertEquals(
-            Refinement.Rejected(AgentToolInputNameFailure.INVALID_FORMAT),
-            AgentToolInputName.parse("exact_selector"),
-        )
-        assertEquals(
-            "exactSelector",
-            (AgentToolInputName.parse("exactSelector") as Refinement.Refined).value.value,
         )
     }
 

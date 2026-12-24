@@ -8,7 +8,6 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.psi.PsiManager
 import com.intellij.psi.util.PsiTreeUtil
-import io.github.amichne.kast.change.apply.ObservedMutationSource
 import io.github.amichne.kast.change.apply.SourceObservationResult
 import io.github.amichne.kast.change.apply.SourceWriteAccess
 import io.github.amichne.kast.change.contract.ExistingBodySourceText
@@ -64,10 +63,8 @@ internal object HostedLiveReplaceBodyCompiler {
                 is TargetCompilation.Rejected -> return rejected(target.failure)
             }
         val observed =
-            when (val result = IntellijChangeSourceAdapter(project).observe(source, context.limits)) {
-                is SourceObservationResult.Observed ->
-                    result.source as? ObservedMutationSource
-                        ?: return rejected(LiveReplaceBodyCompilationFailure.TARGET_UNAVAILABLE)
+            when (val result = IntellijMutationSourceObserver(project).observe(source, context.limits)) {
+                is SourceObservationResult.Observed -> result.source
                 is SourceObservationResult.Rejected ->
                     return rejected(LiveReplaceBodyCompilationFailure.TARGET_UNAVAILABLE)
             }

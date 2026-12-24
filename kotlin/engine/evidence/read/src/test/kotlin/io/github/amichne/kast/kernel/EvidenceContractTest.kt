@@ -7,21 +7,21 @@ import org.junit.jupiter.api.Test
 class EvidenceContractTest {
     @Test
     fun `typed payloads retain their operation through every outcome`() {
-        val root = NamedRoot.parse("workspace.primary").refinedValue()
+        val payload = Payload("found")
         val operation = OperationId.parse("query.run").refinedValue()
         val generation = readTestGeneration(7).refinedValue()
         val evidence =
             EvidenceEnvelope(
                 operation = operation,
                 generation = generation,
-                payload = root,
+                payload = payload,
             )
-        val complete: OperationOutcome<NamedRoot, Qualification, Failure> = OperationOutcome.Complete(evidence)
-        val qualified: OperationOutcome<NamedRoot, Qualification, Failure> =
+        val complete: OperationOutcome<Payload, Qualification, Failure> = OperationOutcome.Complete(evidence)
+        val qualified: OperationOutcome<Payload, Qualification, Failure> =
             OperationOutcome.Qualified(evidence, Qualification.BOUNDED)
-        val rejected: OperationOutcome<NamedRoot, Qualification, Failure> = OperationOutcome.Rejected(Failure.NOT_READY)
+        val rejected: OperationOutcome<Payload, Qualification, Failure> = OperationOutcome.Rejected(Failure.NOT_READY)
 
-        assertEquals(root, complete.evidence().payload)
+        assertEquals(payload, complete.evidence().payload)
         assertEquals(Qualification.BOUNDED, qualified.qualification())
         assertEquals(Failure.NOT_READY, rejected.rejection())
     }
@@ -33,6 +33,8 @@ class EvidenceContractTest {
             readTestGeneration(-1).rejectedFailure(),
         )
     }
+
+    private data class Payload(val value: String)
 
     private enum class Qualification {
         BOUNDED

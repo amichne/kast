@@ -25,7 +25,7 @@ import org.junit.jupiter.api.Test
 class InstalledQueryMetadataSchemaTest {
     @Test
     fun `reused query metadata expands to exact canonical serializer constraints`() {
-        val definitions = installedServerOutputSchema(CanonicalOperation.QUERY_RUN).getValue("\$defs").jsonObject
+        val definitions = installedSemanticResultSchema(CanonicalOperation.QUERY_RUN).getValue("\$defs").jsonObject
         for ((name, serializer) in metadataSerializers) {
             assertTrue(name in definitions, "Missing shared canonical definition: $name")
             assertEquivalent(
@@ -39,7 +39,7 @@ class InstalledQueryMetadataSchemaTest {
 
     @Test
     fun `shared metadata keeps the proof model, summary and selector constraints necessary`() {
-        val definitions = installedServerOutputSchema(CanonicalOperation.QUERY_RUN).getValue("\$defs").jsonObject
+        val definitions = installedSemanticResultSchema(CanonicalOperation.QUERY_RUN).getValue("\$defs").jsonObject
         assertEquals(
             setOf("from", "steps", "output", "proof_model"),
             definitions.getValue("queryQuestion").requiredNames(),
@@ -58,7 +58,7 @@ class InstalledQueryMetadataSchemaTest {
 
     @Test
     fun `summary schema keeps optional reason sets closed and rejects an absent count`() {
-        val definitions = installedServerOutputSchema(CanonicalOperation.QUERY_RUN).getValue("\$defs").jsonObject
+        val definitions = installedSemanticResultSchema(CanonicalOperation.QUERY_RUN).getValue("\$defs").jsonObject
         val summary = definitions.getValue("queryOriginalEvidenceSummary").jsonObject
         val properties = summary.getValue("properties").jsonObject
         assertEquals(

@@ -6,7 +6,6 @@ import io.github.amichne.kast.workspace.contract.IdeReadHostLifetime
 import io.github.amichne.kast.workspace.contract.ProjectReadEpoch
 import io.github.amichne.kast.workspace.contract.ProjectReadEpochObservation
 import io.github.amichne.kast.workspace.contract.ProjectReadEpochObservationFailure
-import io.github.amichne.kast.workspace.contract.WorkspaceCapability
 import io.github.amichne.kast.workspace.contract.WorkspaceCapabilityReadiness
 import io.github.amichne.kast.workspace.contract.WorkspaceEpochValidation
 import io.github.amichne.kast.workspace.contract.WorkspaceModelIdentity
@@ -87,7 +86,6 @@ class HostedWorkspaceReadinessTest {
         val ready = assertInstanceOf(WorkspaceCapabilityReadiness.Ready::class.java, current)
         assertEquals(1, observations)
         assertEquals(identity, ready.identity)
-        assertEquals(WorkspaceCapability.MODEL_PREPARATION, ready.capability)
         assertInstanceOf(
             WorkspaceEpochValidation.Current::class.java,
             validateWorkspaceEpoch(ready.epoch, source.observe()),

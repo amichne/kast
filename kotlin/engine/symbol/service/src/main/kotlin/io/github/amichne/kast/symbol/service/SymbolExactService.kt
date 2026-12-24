@@ -17,21 +17,14 @@ import io.github.amichne.kast.symbol.contract.SymbolSelector
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
 import io.github.amichne.kast.workspace.contract.SemanticReadValidation
 import io.github.amichne.kast.workspace.contract.SemanticReadValidationPort
-import io.github.amichne.kast.workspace.contract.WorkspaceInspectionOperations
-import io.github.amichne.kast.workspace.contract.semanticReadValidation
 
 /** Current-generation admission owner for internal exact resolution. */
 class SymbolExactService(
     private val authorities: SemanticReadValidationPort,
     private val compiler: SymbolExactCompilerPort,
 ) : SymbolExactOperations {
-    constructor(
-        workspaces: WorkspaceInspectionOperations,
-        compiler: SymbolExactCompilerPort,
-    ) : this(workspaces.semanticReadValidation(), compiler)
-
     /**
-     * Proof transition: `(WorkspaceRuntimeState, SymbolResolutionRequest, SymbolResolutionCompilation) ->
+     * Proof transition: `(SemanticReadValidation, SymbolResolutionRequest, SymbolResolutionCompilation) ->
      * SymbolResolutionResult`.
      *
      * A resolved result establishes that the batch-owned selection remained current before and after compiler
@@ -74,7 +67,7 @@ class SymbolExactService(
     }
 
     /**
-     * Proof transition: `(WorkspaceRuntimeState, ExactSymbolRequest, SymbolDescriptionCompilation) ->
+     * Proof transition: `(SemanticReadValidation, ExactSymbolRequest, SymbolDescriptionCompilation) ->
      * SymbolDescriptionResult`.
      *
      * A described result establishes that the selector remained current before and after native compiler revalidation
@@ -116,7 +109,7 @@ class SymbolExactService(
     }
 
     /**
-     * Proof transition: `(WorkspaceRuntimeState, SemanticReadLease, SymbolExactRejection) ->
+     * Proof transition: `(SemanticReadValidation, SemanticReadLease, SymbolExactRejection) ->
      * SymbolExactLeaseAdmission`.
      *
      * [SymbolExactLeaseAdmission.Admitted] establishes that a ready publication has the exact expected canonical root

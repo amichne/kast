@@ -7,12 +7,6 @@ sealed interface SemanticReadAuthority {
     val workspaceRoot: CanonicalWorkspaceRoot
 
     val identity: SemanticReadIdentity
-
-    fun requirePublished(): Refinement<SemanticReadLease, PublishedReadAuthorityFailure> =
-        when (this) {
-            is SemanticReadLease -> Refinement.Refined(this)
-            is LiveSemanticReadAuthority -> Refinement.Rejected(PublishedReadAuthorityFailure.LIVE_AUTHORITY)
-        }
 }
 
 /**
@@ -285,10 +279,6 @@ sealed interface SemanticReadIdentity {
     }
 }
 
-enum class PublishedReadAuthorityFailure {
-    LIVE_AUTHORITY
-}
-
 /** Request-local freshness effect, implemented by the owner of the admitted authority. */
 fun interface SemanticReadValidationPort {
     suspend fun validate(expected: SemanticReadAuthority): SemanticReadValidation
@@ -300,21 +290,3 @@ enum class SemanticReadValidation {
     ROOT_MISMATCH,
     MOVED,
 }
-
-/** Published observation adapter; a live authority can never pass a publication observation. */
-fun WorkspaceInspectionOperations.semanticReadValidation(): SemanticReadValidationPort =
-    SemanticReadValidationPort { expected ->
-        when (val state = inspect()) {
-            is WorkspaceRuntimeState.Ready ->
-                when {
-                    state.workspace.root != expected.workspaceRoot -> SemanticReadValidation.ROOT_MISMATCH
-                    state.workspace.readLease != expected -> SemanticReadValidation.MOVED
-                    else -> SemanticReadValidation.CURRENT
-                }
-            WorkspaceRuntimeState.Absent,
-            WorkspaceRuntimeState.Starting,
-            WorkspaceRuntimeState.Reconciling,
-            is WorkspaceRuntimeState.Blocked,
-            WorkspaceRuntimeState.Stopping -> SemanticReadValidation.UNAVAILABLE
-        }
-    }

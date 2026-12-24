@@ -1,7 +1,5 @@
 package io.github.amichne.kast.change.contract
 
-import io.github.amichne.kast.symbol.contract.SymbolSelector
-
 /** Compiler-refined add-declaration intent detached from its physical implementation. */
 data class InstalledAddDeclarationIntent(
     val declaration: AddDeclarationSourceText,
@@ -24,11 +22,4 @@ sealed interface InstalledAddDeclarationIntentCompilation {
     data class Compiled(val intent: InstalledAddDeclarationIntent) : InstalledAddDeclarationIntentCompilation
 
     data class Rejected(val failure: InstalledAddDeclarationIntentFailure) : InstalledAddDeclarationIntentCompilation
-}
-
-fun interface InstalledAddDeclarationIntentCompiler {
-    fun compile(
-        selector: SymbolSelector,
-        rawDeclaration: String,
-    ): InstalledAddDeclarationIntentCompilation
 }

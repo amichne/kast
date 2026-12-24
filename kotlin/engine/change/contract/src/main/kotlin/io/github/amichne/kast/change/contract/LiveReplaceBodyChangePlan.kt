@@ -327,7 +327,7 @@ private constructor(
                     PlannedMutationWrite(
                         source = input.target.file,
                         sourceRoot = input.sourceRoot,
-                        precondition = PlannedSourcePrecondition.Existing(input.content),
+                        preimage = input.content,
                         mutations =
                             listOf(
                                 SourceTextMutation.ReplaceBody(

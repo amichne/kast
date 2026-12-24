@@ -326,7 +326,9 @@ class SqliteLiveChangeReceiptStoreTest {
     }
 
     private fun open(location: MutationDatabaseLocation) =
-        assertInstanceOf<SqliteLiveChangeReceiptStoreOpenResult.Opened>(SqliteLiveChangeReceiptStore.open(location))
+        assertInstanceOf<SqliteLiveChangeReceiptStoreOpenResult.Opened>(
+                SqliteLiveChangeReceiptStore.retain(initializedConnections(location))
+            )
             .store
 
     private fun fixture() =
@@ -344,6 +346,4 @@ class SqliteLiveChangeReceiptStoreTest {
 
     private fun <T> database(location: MutationDatabaseLocation, action: (Connection) -> T): T =
         DriverManager.getConnection("jdbc:sqlite:${location.valueAtSqliteBoundary()}").use(action)
-
-    private fun <T, F> Refinement<T, F>.refined(): T = assertInstanceOf<Refinement.Refined<T>>(this).value
 }

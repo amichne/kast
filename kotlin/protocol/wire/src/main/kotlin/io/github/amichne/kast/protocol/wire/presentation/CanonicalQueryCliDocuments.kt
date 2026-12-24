@@ -31,7 +31,6 @@ import io.github.amichne.kast.protocol.contract.recoveryAction
 import io.github.amichne.kast.protocol.contract.terminalReason
 import io.github.amichne.kast.protocol.contract.validateImpactAccounting
 import io.github.amichne.kast.protocol.contract.validateImpactCompletion
-import io.github.amichne.kast.protocol.wire.RelationReferenceOccurrenceWireDocument
 import io.github.amichne.kast.protocol.wire.toWireDocument
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -40,9 +39,6 @@ import kotlinx.serialization.Serializable
 object CanonicalQueryCliDocuments {
     fun classificationFacts(document: kotlinx.serialization.json.JsonObject): QueryClassificationFacts =
         queryClassificationFacts(document)
-
-    /** UTF-8 size of the items array before its paths become relative, so the presented array is never larger. */
-    fun symbolPreviewBytes(items: List<QueryResultItemDocument.ExactSymbol>): Long = previewBytes(items)
 
     fun previewBytes(items: List<QueryResultItemDocument>): Long =
         CanonicalJsonDocument.encodedBytes(
@@ -74,17 +70,11 @@ object CanonicalQueryCliDocuments {
     val itemSerializer: KSerializer<*>
         get() = QueryResultItemCliDocument.serializer()
 
-    val referenceObservationSerializer: KSerializer<*>
-        get() = RelationReferenceOccurrenceWireDocument.serializer()
-
     val callbackObservationSerializer: KSerializer<*>
         get() = io.github.amichne.kast.protocol.wire.QueryCallbackObservationWireDocument.serializer()
 
     val callableObservationSerializer: KSerializer<*>
         get() = io.github.amichne.kast.protocol.wire.QueryCallableObservationWireDocument.serializer()
-
-    val walkObservationSerializer: KSerializer<*>
-        get() = QueryWalkObservationCliDocument.serializer()
 
     fun project(
         outcome: OperationOutcome<QueryRunResult, QueryRunQualification, QueryRunFailure>

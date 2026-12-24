@@ -3,8 +3,6 @@ package io.github.amichne.kast.coordinator
 import io.github.amichne.kast.coordinator.core.CanonicalWorkspaceDirectory
 import io.github.amichne.kast.kernel.Refinement
 import java.nio.channels.FileChannel
-import java.nio.channels.OverlappingFileLockException
-import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.Path
@@ -18,83 +16,6 @@ internal data class WorkspaceRegistration(val root: CanonicalWorkspaceDirectory)
     val id: CoordinatorWorkspaceId = CoordinatorWorkspaceId.derive(root)
 }
 
-internal sealed interface WorkspaceSelection {
-    class Selected
-    private constructor(
-        val workspace: WorkspaceRegistration,
-        val workingDirectory: CanonicalWorkspaceDirectory,
-    ) : WorkspaceSelection {
-        companion object {
-            internal fun admit(
-                workspace: WorkspaceRegistration,
-                workingDirectory: CanonicalWorkspaceDirectory,
-            ): WorkspaceSelection =
-                if (workingDirectory.path.startsWith(workspace.root.path)) Selected(workspace, workingDirectory)
-                else Rejected(WorkspaceSelectionFailure.WORKING_DIRECTORY_OUTSIDE_ROOT)
-        }
-    }
-
-    data class Rejected(val failure: WorkspaceSelectionFailure) : WorkspaceSelection
-}
-
-internal sealed interface WorkspaceEnrollment {
-    data object Unenrolled : WorkspaceEnrollment
-
-    /** Explicit fixed enrollment for callers that already own a canonical root. */
-    data class Enrolled(val root: CanonicalWorkspaceDirectory) : WorkspaceEnrollment
-
-    /** Each selection reads the current bounded registry; registration does not restart sessions. */
-    class Registered internal constructor(private val store: WorkspaceEnrollmentStore) : WorkspaceEnrollment {
-        internal fun snapshot(): WorkspaceRegistryRead = store.snapshot()
-
-        internal fun register(
-            root: io.github.amichne.kast.distribution.managed.CanonicalRoot
-        ): Refinement<WorkspaceRegistrationAcknowledgement, EnrollmentFailure> = store.enroll(root.path)
-    }
-
-    /** Unit fixtures can exercise the protocol without enrolling a real installation. */
-    data object ProtocolFixture : WorkspaceEnrollment
-
-    fun select(raw: String?, explicitRoot: String? = null): WorkspaceSelection {
-        val cwd = canonical(raw) ?: return WorkspaceSelection.Rejected(WorkspaceSelectionFailure.PATH_REJECTED)
-        val roots =
-            when (this) {
-                Unenrolled -> emptyList()
-                ProtocolFixture -> listOf(WorkspaceRegistration(cwd))
-                is Enrolled -> listOf(WorkspaceRegistration(root))
-                is Registered ->
-                    when (val read = snapshot()) {
-                        is WorkspaceRegistryRead.Read -> read.snapshot.workspaces
-                        is WorkspaceRegistryRead.Rejected ->
-                            return WorkspaceSelection.Rejected(WorkspaceSelectionFailure.REGISTRY_REJECTED)
-                    }
-            }
-        if (explicitRoot != null) {
-            val selectedRoot =
-                canonical(explicitRoot) ?: return WorkspaceSelection.Rejected(WorkspaceSelectionFailure.PATH_REJECTED)
-            val selected =
-                roots.singleOrNull { it.root == selectedRoot }
-                    ?: return WorkspaceSelection.Rejected(WorkspaceSelectionFailure.UNREGISTERED)
-            return WorkspaceSelection.Selected.admit(selected, cwd)
-        }
-        val matches = roots.filter { cwd.path.startsWith(it.root.path) }
-        return when (matches.size) {
-            0 -> WorkspaceSelection.Rejected(WorkspaceSelectionFailure.UNREGISTERED)
-            1 -> WorkspaceSelection.Selected.admit(matches.single(), cwd)
-            else -> WorkspaceSelection.Rejected(WorkspaceSelectionFailure.AMBIGUOUS)
-        }
-    }
-
-    fun contains(raw: String?): Boolean = select(raw) is WorkspaceSelection.Selected
-
-    private fun canonical(raw: String?): CanonicalWorkspaceDirectory? =
-        try {
-            raw?.let { Path.of(it) }?.takeIf(Path::isAbsolute)?.toRealPath()?.let(CanonicalWorkspaceDirectory::admit)
-        } catch (_: Exception) {
-            null
-        }
-}
-
 @kotlinx.serialization.Serializable
 enum class EnrollmentFailure {
     PATH_REJECTED,
@@ -102,12 +23,6 @@ enum class EnrollmentFailure {
     WRITE_REJECTED,
     WORKSPACE_CONFLICT,
     CAPACITY_EXCEEDED,
-}
-
-internal sealed interface EnrollmentRead {
-    data class Read(val enrollment: WorkspaceEnrollment) : EnrollmentRead
-
-    data class Rejected(val failure: EnrollmentFailure) : EnrollmentRead
 }
 
 @JvmInline
@@ -140,41 +55,8 @@ internal sealed interface WorkspaceRegistryRead {
     data class Rejected(val failure: EnrollmentFailure) : WorkspaceRegistryRead
 }
 
-enum class WorkspaceRegistryRetentionFailure {
-    SOURCE_REJECTED,
-    SOURCE_LOCKED,
-    DESTINATION_REJECTED,
-    WRITE_REJECTED,
-}
-
-sealed interface WorkspaceRegistryRetention {
-    data object Retained : WorkspaceRegistryRetention
-
-    data class Rejected(val failure: WorkspaceRegistryRetentionFailure) : WorkspaceRegistryRetention
-}
-
-/** Retains one admitted release-local workspace registry across installation activation. */
-object InstalledWorkspaceRegistryRetention {
-    /**
-     * Proof transition: `source Path + destination Path -> WorkspaceRegistryRetention`.
-     *
-     * Establishes that a non-empty, bounded, schema-valid source registry was read while holding its enrollment lock
-     * and materialized as the same admitted snapshot at one empty physical destination.
-     * [WorkspaceRegistryRetentionFailure] is the closed expected failure. Raw paths are permitted only at this
-     * installation filesystem boundary.
-     */
-    fun retain(source: Path, destination: Path): WorkspaceRegistryRetention =
-        WorkspaceEnrollmentStore(source).retainTo(destination)
-}
-
 /** Bounded desired workspace registrations, independent of runtime readiness or frontend lifetime. */
 internal class WorkspaceEnrollmentStore(private val file: Path) {
-    fun read(): EnrollmentRead =
-        when (val current = snapshot()) {
-            is WorkspaceRegistryRead.Read -> EnrollmentRead.Read(WorkspaceEnrollment.Registered(this))
-            is WorkspaceRegistryRead.Rejected -> EnrollmentRead.Rejected(current.failure)
-        }
-
     internal fun snapshot(): WorkspaceRegistryRead =
         try {
             var parent = file.parent ?: return WorkspaceRegistryRead.Rejected(EnrollmentFailure.PATH_REJECTED)
@@ -319,132 +201,6 @@ internal class WorkspaceEnrollmentStore(private val file: Path) {
             Files.deleteIfExists(temporary)
         }
         return Refinement.Refined(WorkspaceRegistrationAcknowledgement(registration, revision))
-    }
-
-    /**
-     * Proof transition: `source registry Path + destination Path -> WorkspaceRegistryRetention`.
-     *
-     * Establishes a lock-stable admitted source snapshot before delegating its exact materialization.
-     * [WorkspaceRegistryRetentionFailure] is the closed expected failure. Raw paths are permitted only at the
-     * installation filesystem boundary owned by [InstalledWorkspaceRegistryRetention].
-     */
-    internal fun retainTo(destination: Path): WorkspaceRegistryRetention {
-        val parent =
-            file.parent ?: return WorkspaceRegistryRetention.Rejected(WorkspaceRegistryRetentionFailure.SOURCE_REJECTED)
-        val lockPath = file.resolveSibling("${file.fileName}.lock")
-        val admittedSource =
-            try {
-                file.isAbsolute &&
-                    file.normalize() == file &&
-                    Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS) &&
-                    !Files.isSymbolicLink(file) &&
-                    Files.isDirectory(parent, LinkOption.NOFOLLOW_LINKS) &&
-                    !Files.isSymbolicLink(parent) &&
-                    parent.toRealPath() == parent &&
-                    !Files.isSymbolicLink(lockPath) &&
-                    (!Files.exists(lockPath, LinkOption.NOFOLLOW_LINKS) ||
-                        Files.isRegularFile(lockPath, LinkOption.NOFOLLOW_LINKS))
-            } catch (_: Exception) {
-                false
-            }
-        if (!admittedSource) {
-            return WorkspaceRegistryRetention.Rejected(WorkspaceRegistryRetentionFailure.SOURCE_REJECTED)
-        }
-        return synchronized(locks.computeIfAbsent(file) { Any() }) {
-            try {
-                FileChannel.open(
-                        lockPath,
-                        StandardOpenOption.CREATE,
-                        StandardOpenOption.WRITE,
-                        LinkOption.NOFOLLOW_LINKS,
-                    )
-                    .use { channel ->
-                        Files.setPosixFilePermissions(lockPath, PosixFilePermissions.fromString("rw-------"))
-                        val lock =
-                            try {
-                                channel.tryLock()
-                            } catch (_: OverlappingFileLockException) {
-                                null
-                            }
-                                ?: return@synchronized WorkspaceRegistryRetention.Rejected(
-                                    WorkspaceRegistryRetentionFailure.SOURCE_LOCKED
-                                )
-                        lock.use {
-                            val retained =
-                                when (val read = snapshot()) {
-                                    is WorkspaceRegistryRead.Read -> read.snapshot.takeIf { it.workspaces.isNotEmpty() }
-                                    is WorkspaceRegistryRead.Rejected -> null
-                                }
-                                    ?: return@synchronized WorkspaceRegistryRetention.Rejected(
-                                        WorkspaceRegistryRetentionFailure.SOURCE_REJECTED
-                                    )
-                            retain(retained, destination)
-                        }
-                    }
-            } catch (_: Exception) {
-                WorkspaceRegistryRetention.Rejected(WorkspaceRegistryRetentionFailure.WRITE_REJECTED)
-            }
-        }
-    }
-
-    /**
-     * Proof transition: `WorkspaceRegistrySnapshot + destination Path -> WorkspaceRegistryRetention`.
-     *
-     * Preserves the admitted snapshot as a mode-0600 registry in one physical destination parent.
-     * [WorkspaceRegistryRetentionFailure] is the closed expected failure. The destination path may be extracted only
-     * for the bounded atomic filesystem write performed here.
-     */
-    private fun retain(
-        snapshot: WorkspaceRegistrySnapshot,
-        destination: Path,
-    ): WorkspaceRegistryRetention {
-        val parent =
-            destination.parent
-                ?: return WorkspaceRegistryRetention.Rejected(WorkspaceRegistryRetentionFailure.DESTINATION_REJECTED)
-        if (
-            !destination.isAbsolute ||
-                destination.normalize() != destination ||
-                Files.isSymbolicLink(destination) ||
-                !Files.isDirectory(parent, LinkOption.NOFOLLOW_LINKS) ||
-                Files.isSymbolicLink(parent) ||
-                parent.toRealPath() != parent
-        )
-            return WorkspaceRegistryRetention.Rejected(WorkspaceRegistryRetentionFailure.DESTINATION_REJECTED)
-        if (Files.exists(destination, LinkOption.NOFOLLOW_LINKS)) {
-            val existing =
-                when (val read = WorkspaceEnrollmentStore(destination).snapshot()) {
-                    is WorkspaceRegistryRead.Read -> read.snapshot
-                    is WorkspaceRegistryRead.Rejected -> null
-                }
-            return if (existing == snapshot) {
-                WorkspaceRegistryRetention.Retained
-            } else {
-                WorkspaceRegistryRetention.Rejected(WorkspaceRegistryRetentionFailure.DESTINATION_REJECTED)
-            }
-        }
-        val document = encodeWorkspaceRegistry(snapshot)
-        val temporary = Files.createTempFile(parent, ".workspace-retention-", ".json")
-        try {
-            Files.writeString(temporary, document)
-            Files.setPosixFilePermissions(temporary, PosixFilePermissions.fromString("rw-------"))
-            try {
-                Files.move(temporary, destination, StandardCopyOption.ATOMIC_MOVE)
-            } catch (_: AtomicMoveNotSupportedException) {
-                Files.move(temporary, destination)
-            }
-        } finally {
-            Files.deleteIfExists(temporary)
-        }
-        val written =
-            when (val read = WorkspaceEnrollmentStore(destination).snapshot()) {
-                is WorkspaceRegistryRead.Read -> read.snapshot
-                is WorkspaceRegistryRead.Rejected -> null
-            }
-        return if (written == snapshot) {
-            WorkspaceRegistryRetention.Retained
-        } else {
-            WorkspaceRegistryRetention.Rejected(WorkspaceRegistryRetentionFailure.WRITE_REJECTED)
-        }
     }
 
     private companion object {

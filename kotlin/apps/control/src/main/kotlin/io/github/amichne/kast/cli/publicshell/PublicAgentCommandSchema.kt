@@ -74,10 +74,6 @@ internal val agentCommandsSchema: AgentCommandsSchemaDocument by lazy {
 internal fun agentCommandSchema(command: PublicAgentCommand): AgentCommandsSchemaDocument =
     agentCommandsSchema.copy(selected = "#/\$defs/${command.definition}")
 
-/** The schema of [command]'s JSON as the text that a JSON Schema validator reads. */
-internal fun encodeAgentCommandSchema(command: PublicAgentCommand): String =
-    schemaDisplayJson.encodeToString(AgentCommandsSchemaDocument.serializer(), agentCommandSchema(command))
-
 internal fun describeAgentCommand(command: PublicCliCommand.DescribeAgent): PublicPreparedOutput =
     PublicPreparedOutput(
         schemaDisplayJson.encodeToString(

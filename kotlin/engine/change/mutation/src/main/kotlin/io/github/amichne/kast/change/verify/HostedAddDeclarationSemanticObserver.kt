@@ -1,10 +1,8 @@
 package io.github.amichne.kast.change.verify
 
-import io.github.amichne.kast.change.contract.AddDeclarationChangePlan
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.symbol.contract.SymbolSelector
-import io.github.amichne.kast.workspace.contract.PublishedWorkspace
 
 data class HostedAddDeclarationSemanticEvidence(
     val anchor: SymbolSelector,
@@ -22,19 +20,6 @@ enum class CompilerReobservedMutationAnchorFailure {
 /** Live K2 evidence for the mutation anchor, proven equivalent to its prior compiler meaning. */
 class CompilerReobservedMutationAnchor private constructor(val evidence: CompilerGroundedSymbolEvidence) {
     companion object {
-        /**
-         * Allows the declaration range to grow after an intended edit, but requires the current compiler signature,
-         * kind, qualified identity, file, name, and start location to remain exactly the prior anchor's. A PSI match
-         * cannot manufacture this proof.
-         */
-        fun admit(
-            prior: SymbolSelector,
-            current: CompilerGroundedSymbolEvidence,
-        ): Refinement<
-            CompilerReobservedMutationAnchor,
-            CompilerReobservedMutationAnchorFailure,
-        > = admit(CompilerGroundedSymbolEvidence.fromSelector(prior), current)
-
         fun admit(
             prior: CompilerGroundedSymbolEvidence,
             current: CompilerGroundedSymbolEvidence,
@@ -71,12 +56,4 @@ sealed interface HostedAddDeclarationSemanticObservation {
 
     data class Rejected(val failure: HostedAddDeclarationSemanticObservationFailure) :
         HostedAddDeclarationSemanticObservation
-}
-
-/** Narrow physical compiler observation used only by hosted add-declaration verification. */
-fun interface HostedAddDeclarationSemanticObserver {
-    fun observe(
-        workspace: PublishedWorkspace,
-        plan: AddDeclarationChangePlan,
-    ): HostedAddDeclarationSemanticObservation
 }

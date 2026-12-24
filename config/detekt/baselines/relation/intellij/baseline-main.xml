@@ -24,13 +24,8 @@
     <ID>LongMethod:IntellijRelationCollector.kt:IntellijRelationCollector$fun finish: RelationCompilation</ID>
     <ID>LongMethod:IntellijRelationCompilerAdapter.kt:IntellijRelationCompilerQuery$suspend fun read: RelationCompilation</ID>
     <ID>LongMethod:IntellijRelationScopeCompiler.kt:IntellijRelationScopeCompiler$fun compile: IntellijRelationScopeCompilation</ID>
-    <ID>LongParameterList:HostedIntellijRelationPorts.kt:fun admitHostedIntellijRelationPorts: HostedRelationAdmission</ID>
     <ID>LongParameterList:ProjectBoundIntellijRelationPort.kt:ProjectBoundIntellijRelationPort$fun create: RelationCompilerPort</ID>
     <ID>LoopWithTooManyJumpStatements:IntellijK2RelationSearch.kt:IntellijK2RelationSearch.SearchState$for</ID>
-    <ID>MatchingDeclarationName:InstalledIntellijRelationPort.kt:InstalledRelationScopeOperations</ID>
-    <ID>NamedArguments:HostedIntellijRelationPorts.kt:read(project, lease, request, scopes.compile(lease))</ID>
-    <ID>NamedArguments:HostedIntellijRelationPorts.kt:validate( project, root, compatibilityCandidate, compatibilityPolicy, )</ID>
-    <ID>NamedArguments:InstalledIntellijRelationPort.kt:read(project, current, request, scopes.compile(current))</ID>
     <ID>NamedArguments:IntellijK2RelationProjection.kt:IntellijK2RelationProjection$fromBoundary( detached, range.startOffset, range.endOffset, declaration.name.orEmpty(), projection.qualifiedIdentity, projection.kind, projection.signature, )</ID>
     <ID>NamedArguments:IntellijK2RelationSearch.kt:IntellijK2RelationSearch.SearchState$resolve( request.subject.lease, request.searchScope, related.evidence, request.searchConstraints, )</ID>
     <ID>NamedArguments:IntellijK2SymbolIdentity.kt:IntellijCompilerProjection( kind, qualifiedIdentity, signature.value, CompilerSymbolIdentity.fromCanonicalSignature(signature.value), )</ID>

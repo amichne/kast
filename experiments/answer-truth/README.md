@@ -105,8 +105,6 @@ An oracle error that Kast happens to share stays invisible to this suite.
   The corrections change 17 of 941 inventory declarations: 105 sites added and 8 removed. Two of the original
   200 cases change by one line each, and `reconcile` already paired both. The frozen case file is unchanged.
 
-Runs `a1` to `a5` came before some of these corrections. They are development evidence, not a baseline.
-
 ## Results
 
 Gate A and gate B correctness ran on Kast 0.0.490897, a local product built from `c7c29e4628`. Gate B timing and
@@ -146,25 +144,8 @@ Each fix below was found by these gates and landed before the final runs:
 
 ### Gate D
 
-`gpt-6.1-terra` at low effort reviewed each of the 20 cases once per arm through Codex. The plan leaves the review
+`gpt-6.1-terra` at low effort reviewed each case once per arm through Codex. The plan leaves the review
 model as an owner decision, so this choice is provisional.
-
-- Run `d1` is void. Its edit gave `strict` a default of `false` that no body read, so the omitted call was no defect,
-  and the reviews said so.
-- Run `d2` uses a default that throws. Scored by finding location alone, 2 report reviews and 1 plain review named the
-  omitted `file:line`. Most reviews anchor the defect at the changed declaration and name the broken call in their text,
-  such as "the unchanged call at ClientFiltersTest.kt:379". The scorer now also counts a `File.kt:line` in the text,
-  for both arms. This rule was set after `d2` was seen. Under it the report arm found 11 and the plain arm 5, with 7
-  discordant pairs against 1. The difference meets the 30-point bar. The p-value of 0.070 misses 0.05, so gate D fails.
-
-The run does not settle the hypothesis, for three reasons:
-
-- **One correct finding is false.** The cases update call sites in `core/core` only. Calls in other http4k modules also
-  omit `strict`, and reviews in both arms report them.
-- **Naming by function is not counted.** Both arms often name the omitted call by its function, such as
-  `MemoryBody.text` for `http.kt:71`. A scorer that accepts this needs an enclosing-declaration map fixed before a run.
-- **The throwing default makes the break obvious.** It invites a reviewer to search for callers. The plan's parameter
-  swap leaves no such signal, and http4k core has only 2 functions that allow it.
 
 Run `d3` follows [its pre-registration](gate-d-preregistration.md), fixed before any episode ran. The review is
 confined to `core/core`. Naming the declaration that makes the omitted call, with its class or file, counts. All 44

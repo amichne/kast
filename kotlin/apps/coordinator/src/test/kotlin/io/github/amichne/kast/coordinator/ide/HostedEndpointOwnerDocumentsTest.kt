@@ -2,13 +2,10 @@ package io.github.amichne.kast.coordinator.ide
 
 import io.github.amichne.kast.kernel.Refinement
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.serializer
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 
 /** Owner-envelope and encoded evidence policy has no filesystem or process dependency. */
@@ -40,37 +37,6 @@ class HostedEndpointOwnerDocumentsTest {
             HostDocuments.recordedOwner(raw.toByteArray()),
             raw,
         )
-    }
-
-    @Test
-    fun `evidence has independent closed encoded shape and bounded repeated tuples`() {
-        val events =
-            listOf(
-                HostedAdmissionEvidence.Excluded(HostedAdmissionStage.ENTRY_FAMILY),
-                HostedAdmissionEvidence.Selected(HostedAdmissionStage.OWNER_LIVENESS),
-                HostedAdmissionEvidence.Rejected(
-                    HostedAdmissionStage.CURRENT_DESCRIPTOR,
-                    HostFailure.DESCRIPTOR_REJECTED,
-                ),
-            )
-        val expected =
-            javaClass.getResourceAsStream("/control/hosted-admission-evidence.json")!!.bufferedReader().use { reader ->
-                Json.parseToJsonElement(reader.readText()).jsonArray.map { it.toString() }
-            }
-        assertEquals(expected, events.map { json.encodeToString(HostedAdmissionEvidence.serializer(), it) })
-        val rejected = expected.last()
-        for (unknown in
-            listOf(
-                rejected.replace("HOST_ADMISSION_REJECTED", "HOST_ADMISSION_UNKNOWN"),
-                rejected.replace("CURRENT_DESCRIPTOR", "UNKNOWN_STAGE"),
-                rejected.replace("DESCRIPTOR_REJECTED", "UNKNOWN_FAILURE"),
-            )) assertThrows(SerializationException::class.java) {
-            json.decodeFromString(HostedAdmissionEvidence.serializer(), unknown)
-        }
-        val emitted = ArrayList<HostedAdmissionEvidence>()
-        val observer = BoundedHostedAdmissionObserver(emitted::add)
-        repeat(1_000) { events.forEach(observer::record) }
-        assertEquals(events, emitted)
     }
 
     private fun bytes(): ByteArray =

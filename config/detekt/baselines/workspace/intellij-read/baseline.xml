@@ -12,7 +12,6 @@
     <ID>CognitiveComplexMethod:LiveDetachedModelCapture.kt:LiveDetachedModelCapture$private fun observeInsideRead: DetachedModelObservation</ID>
     <ID>CognitiveComplexMethod:LiveDetachedModelCapture.kt:LiveDetachedModelCapture$private fun observeSourceRoots: Refinement&lt;List&lt;DetachedSourceRootBoundary>, DetachedModelCaptureFailure></ID>
     <ID>CognitiveComplexMethod:LiveHostedKotlinRead.kt:internal fun readHostedKotlin: HostedSemanticRead&lt;HostedInheritorEvidence></ID>
-    <ID>CognitiveComplexMethod:LiveIndexExclusionVerifier.kt:IntellijIndexExclusionVerifier$fun verify: IntellijIndexExclusionVerification</ID>
     <ID>CognitiveComplexMethod:LiveNamedGradleSourceScopeCapture.kt:LiveNamedGradleSourceScopeCapture$suspend fun capture: Refinement&lt;NamedGradleSourceScope, NamedGradleSourceScopeFailure></ID>
     <ID>CognitiveComplexMethod:LiveProjectReadEpochObservation.kt:LiveProjectReadEpochSource$private fun observeInsideRead: Refinement&lt; ProjectReadEpochState, ProjectReadEpochObservationFailure, ></ID>
     <ID>CognitiveComplexMethod:ProjectReadEpochObservation.kt:internal fun observeProjectReadEpochVfsBatch: ProjectReadEpochVfsBatchObservation</ID>
@@ -78,12 +77,10 @@
     <ID>LongMethod:LiveHostedIndexedSupertype.kt:internal fun readHostedIndexedSupertype: HostedSemanticRead&lt;HostedInheritorEvidence></ID>
     <ID>LongMethod:LiveHostedKotlinRead.kt:internal fun detachDeclaration: Refinement&lt;HostedCompilerDeclaration, HostedQueryFailure></ID>
     <ID>LongMethod:LiveHostedKotlinRead.kt:internal fun readHostedKotlin: HostedSemanticRead&lt;HostedInheritorEvidence></ID>
-    <ID>LongMethod:LiveIndexExclusionVerifier.kt:IntellijIndexExclusionVerifier$fun verify: IntellijIndexExclusionVerification</ID>
     <ID>LongMethod:LiveNamedGradleSourceScopeCapture.kt:LiveNamedGradleSourceScopeCapture$suspend fun capture: Refinement&lt;NamedGradleSourceScope, NamedGradleSourceScopeFailure></ID>
     <ID>LongMethod:LiveProjectReadEpochObservation.kt:LiveProjectReadEpochSource$private fun observeInsideRead: Refinement&lt; ProjectReadEpochState, ProjectReadEpochObservationFailure, ></ID>
     <ID>LongMethod:ProjectFileIndexClassification.kt:private fun classifySourceObservation: IntellijProjectFileClassification</ID>
     <ID>LongMethod:ProjectReadEpochObservation.kt:ProjectReadEpochState.Companion$fun admit: Refinement&lt;ProjectReadEpochState, ProjectReadEpochObservationFailure></ID>
-    <ID>MagicNumber:BoundedSourceFileCollector.kt:BoundedSourceFileCollector$1_000_000</ID>
     <ID>MagicNumber:HostedClassLookup.kt:HostedClassName.Companion$512</ID>
     <ID>MagicNumber:HostedQualifiedClassSelection.kt:HostedQualifiedClassSelection.Companion$4096</ID>
     <ID>MagicNumber:HostedQuery.kt:HostedKotlinSelection.Companion$4096</ID>
@@ -91,7 +88,6 @@
     <ID>MagicNumber:LiveHostedKotlinRead.kt:4L</ID>
     <ID>MatchingDeclarationName:AdmittedHostedQuery.kt:HostedReadPreparation&lt;out Evidence></ID>
     <ID>MatchingDeclarationName:DetachedIdeWorkspaceModelRefinement.kt:RefinedDetachedModules</ID>
-    <ID>MatchingDeclarationName:DetachedModelCapture.kt:DetachedModelObservationPort</ID>
     <ID>MatchingDeclarationName:LiveProjectFileIndexClassifier.kt:IntellijProjectFileIndexClassifier</ID>
     <ID>MatchingDeclarationName:ProjectReadEpochVfsListener.kt:RootFilteredProjectEpochVfsListener : BulkFileListener</ID>
     <ID>MatchingDeclarationName:VfsPassiveAdmissionFixtures.kt:RecordingFreshnessEpochSource</ID>

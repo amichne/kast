@@ -39,15 +39,10 @@ import io.github.amichne.kast.symbol.contract.SymbolSearchScope
 import io.github.amichne.kast.symbol.contract.SymbolSearchScopeRequest
 import io.github.amichne.kast.symbol.contract.SymbolSourceKindPolicy
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
-import io.github.amichne.kast.workspace.contract.PublishedWorkspace
-import io.github.amichne.kast.workspace.contract.ReconciledWorkspace
+import io.github.amichne.kast.workspace.contract.ObservedLease
 import io.github.amichne.kast.workspace.contract.SemanticReadLease
-import io.github.amichne.kast.workspace.contract.WorkspaceCandidate
-import io.github.amichne.kast.workspace.contract.WorkspaceEvidenceKind
-import io.github.amichne.kast.workspace.contract.WorkspaceInspectionOperations
-import io.github.amichne.kast.workspace.contract.WorkspaceRuntimeState
-import io.github.amichne.kast.workspace.contract.WorkspaceStateIdentity
 import io.github.amichne.kast.workspace.contract.assumedImported
+import io.github.amichne.kast.workspace.contract.leaseValidation
 import java.nio.file.Path
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.EmptyCoroutineContext
@@ -59,13 +54,13 @@ import org.junit.jupiter.api.Test
 class SymbolDiscoveryServiceTest {
     @Test
     fun `only the published generation reaches the compiler`() {
-        val workspace = published(generation = 7L)
-        val request = request(workspace.readLease)
+        val workspace = lease(generation = 7L)
+        val request = request(workspace)
         val compiler = RecordingCompiler(compilation(request))
         val trace = RecordingSymbolObservability()
         val service =
             SymbolDiscoveryService(
-                WorkspaceInspectionOperations { WorkspaceRuntimeState.Ready(workspace) },
+                leaseValidation { ObservedLease.Current(workspace) },
                 compiler,
                 trace,
             )
@@ -91,14 +86,14 @@ class SymbolDiscoveryServiceTest {
 
     @Test
     fun `stale and unavailable workspaces reject before compiler work`() {
-        val workspace = published(generation = 7L)
+        val workspace = lease(generation = 7L)
         val staleRequest = request(lease(generation = 6L))
         val compiler = RecordingCompiler(compilation(staleRequest))
         val trace = RecordingSymbolObservability()
 
         val stale = runSuspend {
             SymbolDiscoveryService(
-                    WorkspaceInspectionOperations { WorkspaceRuntimeState.Ready(workspace) },
+                    leaseValidation { ObservedLease.Current(workspace) },
                     compiler,
                     trace,
                 )
@@ -106,11 +101,11 @@ class SymbolDiscoveryServiceTest {
         }
         val unavailable = runSuspend {
             SymbolDiscoveryService(
-                    WorkspaceInspectionOperations { WorkspaceRuntimeState.Reconciling },
+                    leaseValidation { ObservedLease.Unavailable },
                     compiler,
                     trace,
                 )
-                .discover(request(workspace.readLease))
+                .discover(request(workspace))
         }
 
         assertEquals(
@@ -133,13 +128,13 @@ class SymbolDiscoveryServiceTest {
 
     @Test
     fun `compiler cannot return another generation as successful discovery`() {
-        val workspace = published(generation = 7L)
-        val request = request(workspace.readLease)
+        val workspace = lease(generation = 7L)
+        val request = request(workspace)
         val otherRequest = request(lease(generation = 8L))
         val trace = RecordingSymbolObservability()
         val service =
             SymbolDiscoveryService(
-                WorkspaceInspectionOperations { WorkspaceRuntimeState.Ready(workspace) },
+                leaseValidation { ObservedLease.Current(workspace) },
                 RecordingCompiler(compilation(otherRequest)),
                 trace,
             )
@@ -156,18 +151,18 @@ class SymbolDiscoveryServiceTest {
 
     @Test
     fun `workspace invalidation during compilation rejects the detached result`() {
-        val workspace = published(generation = 7L)
-        val request = request(workspace.readLease)
+        val workspace = lease(generation = 7L)
+        val request = request(workspace)
         val states =
-            ArrayDeque<WorkspaceRuntimeState>(
+            ArrayDeque<ObservedLease>(
                 listOf(
-                    WorkspaceRuntimeState.Ready(workspace),
-                    WorkspaceRuntimeState.Reconciling,
+                    ObservedLease.Current(workspace),
+                    ObservedLease.Unavailable,
                 )
             )
         val service =
             SymbolDiscoveryService(
-                WorkspaceInspectionOperations { states.removeFirst() },
+                leaseValidation { states.removeFirst() },
                 RecordingCompiler(compilation(request)),
             )
 
@@ -226,21 +221,6 @@ class SymbolDiscoveryServiceTest {
                     returnedBytes = SymbolDiscoveryByteLimit.parse(10_000L).refined(),
                 ),
         )
-
-    private fun published(generation: Long): PublishedWorkspace {
-        val candidate =
-            WorkspaceCandidate(
-                root = root(),
-                sourceState = WorkspaceStateIdentity("source-state"),
-            )
-        val reconciled =
-            ReconciledWorkspace.admit(
-                    candidate,
-                    WorkspaceEvidenceKind.entries.toSet(),
-                )
-                .refined()
-        return PublishedWorkspace.publish(reconciled, evidenceGeneration(generation))
-    }
 
     private fun lease(generation: Long): SemanticReadLease = SemanticReadLease(root(), evidenceGeneration(generation))
 

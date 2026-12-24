@@ -69,20 +69,9 @@ value class RelationProviderItemDescriptor private constructor(val value: String
     }
 }
 
-enum class RelationProviderPrefixDigestFailure {
-    INVALID_SHA256
-}
-
 @JvmInline
 value class RelationProviderPrefixDigest private constructor(val value: String) {
     companion object {
-        fun parse(raw: String): Refinement<RelationProviderPrefixDigest, RelationProviderPrefixDigestFailure> =
-            if (raw.isCanonicalSha256()) {
-                Refinement.Refined(RelationProviderPrefixDigest(raw))
-            } else {
-                Refinement.Rejected(RelationProviderPrefixDigestFailure.INVALID_SHA256)
-            }
-
         internal fun digest(bytes: ByteArray): RelationProviderPrefixDigest =
             RelationProviderPrefixDigest(bytes.sha256())
     }
