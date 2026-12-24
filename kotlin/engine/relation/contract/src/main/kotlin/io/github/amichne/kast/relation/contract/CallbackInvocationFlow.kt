@@ -75,7 +75,7 @@ private constructor(
     val forwarding: CallbackForwardingEvidence = CallbackForwardingEvidence.InvocationRoutes,
 ) {
     /** Read once for each flow, because several routes can share one enclosing flow. */
-    internal val runner: CallbackRunner by lazy(LazyThreadSafetyMode.PUBLICATION) { provenRunner() }
+    internal val runs: CallbackRuns by lazy(LazyThreadSafetyMode.PUBLICATION) { provenRuns() }
 
     /** Conservative detached proof storage; wire presentation retains its independent encoded byte guard. */
     val retainedBytes: Long =

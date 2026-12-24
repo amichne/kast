@@ -47,7 +47,7 @@ object CallbackResultSites {
 
     /** An enclosing lambda with a declared invoker gives that invoker as the only destination of [flow] too. */
     private fun enclosed(flow: CallbackInvocationFlow, sites: List<CallbackResultSite>): List<CallbackResultSite> =
-        when (val runner = flow.runner) {
+        when (val runner = flow.runs.runner) {
             is CallbackRunner.Invoker -> listOf(invoker(runner.binding))
             CallbackRunner.Direct,
             is CallbackRunner.InPlace,

@@ -45,10 +45,25 @@ sealed interface CallbackCallAccount {
 
 private fun RelationCallbackObservation.account(): Refinement<CallbackCallAccount, StaticCallbackGraphFailure> =
     when (val row = callbackRow()) {
-        is CallbackRow.Named -> Refinement.Refined(CallbackCallAccount.Row(row))
+        is CallbackRow.Named ->
+            when (row.coverage) {
+                CallbackRunCoverage.EVERY_RUN -> Refinement.Refined(CallbackCallAccount.Row(row))
+                CallbackRunCoverage.SOME_RUNS -> partlyNamed(row)
+            }
         CallbackRow.AlreadyNamed -> Refinement.Refined(CallbackCallAccount.LexicalRow)
         is CallbackRow.None -> row.reason.account(policy)
     }
+
+/** A callee list needs only the run of its subject. A caller list also needs the declaration of each other run. */
+private fun RelationCallbackObservation.partlyNamed(
+    row: CallbackRow.Named
+): Refinement<CallbackCallAccount, StaticCallbackGraphFailure> =
+    when (meaning) {
+        RelationMeaning.Callers -> Refinement.Rejected(unnamedRun)
+        RelationMeaning.Callees -> Refinement.Refined(CallbackCallAccount.Row(row))
+    }
+
+private val unnamedRun = StaticCallbackGraphFailure.Unavailable(CallbackInvocationFlowCause.UNSUPPORTED_CALLBACK_SUPPLY)
 
 /**
  * The account of a call that has no row, or the gap that it leaves. A reason that the graph admission already rejects
@@ -65,10 +80,7 @@ private fun CallbackRowAbsence.account(
         CallbackRowAbsence.ImmutableValue,
         CallbackRowAbsence.DeferredOutsideDelegate,
         CallbackRowAbsence.DeferredByReceiver,
-        CallbackRowAbsence.LaterRunner ->
-            Refinement.Rejected(
-                StaticCallbackGraphFailure.Unavailable(CallbackInvocationFlowCause.UNSUPPORTED_CALLBACK_SUPPLY)
-            )
+        CallbackRowAbsence.LaterRunner -> Refinement.Rejected(unnamedRun)
         CallbackRowAbsence.ScanUnproven -> Refinement.Rejected(StaticCallbackGraphFailure.IncompleteScan)
         CallbackRowAbsence.DefaultParameter -> Refinement.Rejected(StaticCallbackGraphFailure.UnsupportedDefaultSupply)
         is CallbackRowAbsence.PolicyUnavailable ->

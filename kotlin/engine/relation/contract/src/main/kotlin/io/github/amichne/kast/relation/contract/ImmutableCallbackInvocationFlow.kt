@@ -47,7 +47,7 @@ private constructor(
     val basis = source.basis
 
     /** Read once for each flow, because several routes can share one enclosing flow. */
-    internal val runner: CallbackRunner by lazy(LazyThreadSafetyMode.PUBLICATION) { provenRunner() }
+    internal val runs: CallbackRuns by lazy(LazyThreadSafetyMode.PUBLICATION) { provenRuns() }
     val hasStaticInvocation: Boolean
         get() = uses.any { use ->
             when (use) {

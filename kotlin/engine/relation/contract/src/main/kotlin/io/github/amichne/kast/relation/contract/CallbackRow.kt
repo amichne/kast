@@ -9,11 +9,15 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
  * fact. Every other callback stays out of the rows, for a reason that the observation keeps.
  */
 sealed interface CallbackRow {
-    /** [source] runs the callback that calls [target], for the reason [attribution] states. */
+    /**
+     * [source] runs the callback that calls [target], for the reason [attribution] states. [coverage] says whether
+     * another declaration can also run it.
+     */
     data class Named(
         val source: CompilerGroundedSymbolEvidence,
         val target: CompilerGroundedSymbolEvidence,
         val attribution: RelationCallerAttribution,
+        val coverage: CallbackRunCoverage = CallbackRunCoverage.EVERY_RUN,
     ) : CallbackRow
 
     /** The named-call policy admits the occurrence, so a lexical fact already names it. */
@@ -72,7 +76,7 @@ fun RelationCallbackObservation.callbackRow(): CallbackRow =
         CallbackNamedCallPolicy.AdmittedInline -> CallbackRow.AlreadyNamed
         is CallbackNamedCallPolicy.Unavailable -> CallbackRow.None(CallbackRowAbsence.PolicyUnavailable(policy.cause))
         is CallbackNamedCallPolicy.Excluded ->
-            when (val runner = flow.runner()) {
+            when (val runner = flow.runs().runner) {
                 is CallbackRunner.InPlace ->
                     named(lexicalOwner, RelationCallerAttribution.CallbackInPlace(runner.proof))
                 is CallbackRunner.Invoker -> laterRow { invokerRow(runner.binding) }
@@ -113,7 +117,7 @@ private fun RelationCallbackObservation.named(
         is CallbackResultProjection.Admitted ->
             when (projection.membership.site) {
                 is CallbackResultSite.Occurrence,
-                is CallbackResultSite.Target -> CallbackRow.Named(source, target, attribution)
+                is CallbackResultSite.Target -> CallbackRow.Named(source, target, attribution, flow.runs().coverage)
                 is CallbackResultSite.Invocation,
                 is CallbackResultSite.DirectInvocation,
                 is CallbackResultSite.AnonymousTarget -> CallbackRow.None(CallbackRowAbsence.OutsideDestination)
