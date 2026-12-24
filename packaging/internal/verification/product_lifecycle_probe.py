@@ -87,6 +87,16 @@ EDITED_FILE = Path("invocation/src/main/kotlin/AcceptanceEdited.kt")
 EDITED_DECLARATION = "acceptanceEditedDeclaration"
 CREATED_ROOT = Path("forwarding/src/main/java")
 CREATED_USE = CREATED_ROOT / "AcceptanceJavaUse.java"
+SCOPED_CALLERS_QUERY = (
+    "callers",
+    "--name",
+    EDITED_DECLARATION,
+    "--file",
+    str(EDITED_FILE),
+    "--relation-in",
+    str(EDITED_FILE.parent),
+    "--json",
+)
 USES_QUERY = ("uses", "--name", EDITED_DECLARATION, "--file", str(EDITED_FILE), "--json")
 
 
@@ -654,6 +664,10 @@ class Probe:
         write()
         require_unimported_root(
             self.run("created-root-unimported", workspace, USES_QUERY, rejected=True)
+        )
+        # Code inside the scope can run a lambda from the created root, so no scope excludes it.
+        require_unimported_root(
+            self.run("created-root-callers", workspace, SCOPED_CALLERS_QUERY, rejected=True)
         )
         stop("unimported")
         uses("imported", frozenset({CREATED_USE}))
