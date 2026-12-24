@@ -10,6 +10,7 @@ An entry without a time was written before this rule: its order is correct and i
 - Finding 2: the probe put a deprecation suppression back in the declaration's own file, so a use there was not a site.
   No declaration file of the 11 tasks holds such a suppression, so no frozen site list changes. A patch that adds one is now graded correctly.
 - Both have a test that failed before the correction. They change `episode_runner.py`, `pilot.py` and `site_oracle.py`, so `frozen.json` is new.
+  Commit `32a94a615275d259a44667dd4f8ea3577769b761` is the second freeze and replaces the first.
   No episode of the first freeze ran.
 - Facts for later work on these tasks: `pilot.py warm` took 17 minutes for 11 tasks with a Gradle home that already held the dependencies.
   The 11 checkouts take 544 MB. The only `kast uses` answer read so far is for the development task with Kast 0.0.5852:
