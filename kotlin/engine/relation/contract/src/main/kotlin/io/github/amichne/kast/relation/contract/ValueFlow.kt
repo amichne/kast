@@ -2,11 +2,6 @@ package io.github.amichne.kast.relation.contract
 
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.EvidenceSources
-import io.github.amichne.kast.symbol.contract.SymbolDiscoveryConstraints
-import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
-import io.github.amichne.kast.symbol.contract.SymbolLibraryPolicy
-import io.github.amichne.kast.symbol.contract.SymbolSearchScope
-import io.github.amichne.kast.symbol.contract.SymbolSourceKindPolicy
 import io.github.amichne.kast.workspace.contract.ImportedSourceRoots
 
 /** The deliberately finite first compiler-supported transfer domain. */
@@ -265,15 +260,7 @@ data class ValueFlowRequest(
  * declaration outside it can decide a step inside it, such as the callable that an argument site resolves to, so the
  * completeness of a flow rests on every source of the workspace.
  */
-fun ValueFlowRequest.evidenceSources(): EvidenceSources =
-    EvidenceSources(
-        SymbolSearchScope.Workspace(
-            SymbolSourceKindPolicy.PRODUCTION_AND_TEST,
-            SymbolGeneratedSourcePolicy.INCLUDE,
-            SymbolLibraryPolicy.EXCLUDE,
-        ),
-        SymbolDiscoveryConstraints.None,
-    )
+fun ValueFlowRequest.evidenceSources(): EvidenceSources = EvidenceSources.WORKSPACE
 
 private fun ValueTransferKind.admitsRoles(source: ValueSite, target: ValueSite): Boolean =
     when (this) {

@@ -158,7 +158,7 @@ internal class AddDeclarationPlanFixture(
                     setOf(DiagnosticLimitation(file, DiagnosticLimitationReason.FILE_UNAVAILABLE)),
                 )
                 .refined()
-        return DiagnosticCheckResult.Qualified(qualified.batch, qualified.coverage)
+        return DiagnosticCheckResult.Qualified(qualified.batch, qualified.coverage, assumedImported)
     }
 
     private fun completeRelation(meaning: RelationMeaning): RelationReadResult {
@@ -197,7 +197,7 @@ internal class AddDeclarationPlanFixture(
     private fun completeDiagnostic(paths: List<Path>): DiagnosticCheckResult {
         val batch = DiagnosticBatch.empty(diagnosticScope(paths))
         val complete = DiagnosticCompilation.complete(batch)
-        return DiagnosticCheckResult.Complete(complete.batch, complete.coverage)
+        return DiagnosticCheckResult.Complete(complete.batch, complete.coverage, assumedImported)
     }
 
     private fun diagnosticScope(paths: List<Path>): DiagnosticScope =

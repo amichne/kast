@@ -91,7 +91,7 @@ internal enum class HostedPlanningTraversalRejection {
     TRAVERSAL_CONTRACT_VIOLATION,
 }
 
-private fun UnimportedSourceRoots.planningFailure(): HostedPlanningEvidenceFailure =
+internal fun UnimportedSourceRoots.planningFailure(): HostedPlanningEvidenceFailure =
     HostedPlanningEvidenceFailure.SourceRootsNotImported(roots.map { it.workspaceRelativeRoot.value })
 
 internal fun RelationReadResult.planningEvidence():
@@ -159,6 +159,7 @@ internal fun DiagnosticCheckResult.planningEvidence():
     Refinement<DiagnosticCheckResult.Complete, HostedPlanningEvidenceFailure> =
     when (this) {
         is DiagnosticCheckResult.Complete -> Refinement.Refined(this)
+        is DiagnosticCheckResult.SourceRootsNotImported -> Refinement.Rejected(roots.planningFailure())
         is DiagnosticCheckResult.Rejected ->
             Refinement.Rejected(HostedPlanningEvidenceFailure.DiagnosticRejected(reason))
         is DiagnosticCheckResult.Qualified ->

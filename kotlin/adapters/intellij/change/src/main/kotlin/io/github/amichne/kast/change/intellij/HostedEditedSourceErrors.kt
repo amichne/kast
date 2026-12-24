@@ -43,6 +43,8 @@ internal object HostedEditedSourceErrors {
                     EditedSourceErrorObservation.NoErrors,
                     EditedSourceErrorObservation.Unavailable -> EditedSourceErrorObservation.Unavailable
                 }
+            // A declaration in the missing source can be what the text lacks, so these errors explain nothing.
+            is DiagnosticCheckResult.SourceRootsNotImported,
             is DiagnosticCheckResult.Rejected -> EditedSourceErrorObservation.Unavailable
         }
     }

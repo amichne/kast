@@ -14,6 +14,7 @@ import io.github.amichne.kast.diagnostic.contract.DiagnosticCheckResult
 import io.github.amichne.kast.diagnostic.contract.DiagnosticCompilation
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScope
 import io.github.amichne.kast.symbol.contract.ExactDeclarationTextRange
+import io.github.amichne.kast.workspace.contract.assumedImported
 
 internal fun VerifiedMutationFixture.replaceDeclarationPlan(): ReplaceDeclarationChangePlan {
     val current =
@@ -58,7 +59,7 @@ internal fun VerifiedMutationFixture.replaceDeclarationEvidence(
     return ReplaceDeclarationVerificationEvidence(
         applied.source,
         applied.postimage,
-        listOf(DiagnosticCheckResult.Complete(complete.batch, complete.coverage)),
+        listOf(DiagnosticCheckResult.Complete(complete.batch, complete.coverage, assumedImported)),
         ObservedReplaceDeclarationDelta.fromCompilerBoundary(
                 observedSource,
                 ExactDeclarationTextRange.parse(

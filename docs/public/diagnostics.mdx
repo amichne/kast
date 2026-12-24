@@ -50,6 +50,6 @@ Keep the [exit status](/reference#exit-status) even if the filter prints output.
 
 A path that does not exist exits `2` with the reason `SCOPE_PATH_ABSENT`. Correct the path, then run the check again.
 
-If a source directory in the path was created after Kast imported the workspace, the check is partial and exits `10`. It lists the directory in `qualification.limitations` with the reason `OUTSIDE_SOURCE_CONTENT`. Run `kast stop`, then check again so that Kast imports the workspace.
+If a source directory of the workspace was created after Kast imported it, the check is partial and exits `10`, even when the directory is outside the path. A declaration there can decide an error inside the path: for example, a new subclass makes a `when` over its sealed parent incomplete. The check lists each such directory in `qualification.limitations` with the reason `OUTSIDE_SOURCE_CONTENT`. Run `kast stop`, then check again so that Kast imports the workspace.
 
 Kast reads IDEA’s diagnostics without running the Gradle build or tests. For a signature change, also [review calls outside the diff](/review-changes). Swapping two arguments of the same type can compile cleanly.

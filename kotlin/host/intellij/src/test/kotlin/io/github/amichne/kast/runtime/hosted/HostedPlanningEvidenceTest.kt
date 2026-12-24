@@ -36,16 +36,10 @@ import io.github.amichne.kast.traversal.contract.TraversalPage
 import io.github.amichne.kast.traversal.contract.TraversalPlan
 import io.github.amichne.kast.traversal.contract.TraversalRejection
 import io.github.amichne.kast.traversal.contract.TraversalResult
-import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
-import io.github.amichne.kast.workspace.contract.ImportedWorkspaceModelState
 import io.github.amichne.kast.workspace.contract.UnimportedSourceRoots
-import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModel
-import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModelCompilation
-import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootBoundary
-import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootKind
-import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
 import io.github.amichne.kast.workspace.contract.assumedExpansions
 import io.github.amichne.kast.workspace.contract.assumedImported
+import io.github.amichne.kast.workspace.contract.assumedUnimported
 import java.nio.file.Path
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -67,30 +61,24 @@ class HostedPlanningEvidenceTest {
 
     @Test
     fun `evidence over unimported source names each root through the host response`() {
-        val workspace = Path.of("/workspace")
-        val model =
-            (WorkspaceSearchScopeModel.compile(
-                    CanonicalWorkspaceRoot.fromCanonicalPath(workspace).proven(),
-                    ImportedWorkspaceModelState.COMPLETE,
-                    listOf(
-                        WorkspaceSourceRootBoundary(
-                            ideaModuleName = "core.main",
-                            linkedBuildRoot = workspace,
-                            gradleProjectPath = ":core",
-                            sourceSetName = "main",
-                            sourceRoot = workspace.resolve("core/src/main/java"),
-                            sourceKind = WorkspaceSourceRootKind.PRODUCTION,
-                            provenance = WorkspaceSourceRootProvenance.AUTHORED,
-                        )
-                    ),
-                ) as WorkspaceSearchScopeModelCompilation.Compiled)
-                .model
-        val roots = UnimportedSourceRoots.of(model, model.sourceRoots.single(), emptyList())
+        val roots = assumedUnimported("core/src/main/java")
         val expected = HostedPlanningEvidenceFailure.SourceRootsNotImported(listOf("core/src/main/java"))
 
         assertEquals(expected, RelationReadResult.SourceRootsNotImported(roots).planningEvidence().failure())
         assertEquals(expected, TraversalResult.SourceRootsNotImported(roots).planningEvidence().failure())
+        assertEquals(expected, unimportedDiagnostic(roots).planningEvidence().failure())
         assertTrue(assertSchema(expected).contains("SOURCE_ROOTS_NOT_IMPORTED"))
+    }
+
+    private fun unimportedDiagnostic(roots: UnimportedSourceRoots): DiagnosticCheckResult {
+        val authority = RelationPagingFixture.live().authority
+        val scope = DiagnosticScope.fromCanonicalPaths(authority, listOf(Path.of("/workspace/Subject.kt"))).proven()
+        return DiagnosticCheckResult.SourceRootsNotImported(
+            DiagnosticBatch.empty(scope),
+            scope.files,
+            emptySet(),
+            roots,
+        )
     }
 
     @Test
@@ -163,7 +151,9 @@ class HostedPlanningEvidenceTest {
                     )
                     .proven()
             val failure =
-                DiagnosticCheckResult.Qualified(DiagnosticBatch.empty(scope), coverage).planningEvidence().failure()
+                DiagnosticCheckResult.Qualified(DiagnosticBatch.empty(scope), coverage, assumedImported)
+                    .planningEvidence()
+                    .failure()
             assertEquals(HostedPlanningEvidenceFailure.DiagnosticIncomplete(setOf(reason)), failure)
             assertSchema(failure)
         }
@@ -210,7 +200,7 @@ class HostedPlanningEvidenceTest {
         val scope =
             DiagnosticScope.fromCanonicalPaths(fixture.authority, listOf(Path.of("/workspace/Subject.kt"))).proven()
         val compiled = DiagnosticCompilation.complete(DiagnosticBatch.empty(scope))
-        val diagnostic = DiagnosticCheckResult.Complete(compiled.batch, compiled.coverage)
+        val diagnostic = DiagnosticCheckResult.Complete(compiled.batch, compiled.coverage, assumedImported)
         assertSame(diagnostic, diagnostic.planningEvidence().proven())
     }
 

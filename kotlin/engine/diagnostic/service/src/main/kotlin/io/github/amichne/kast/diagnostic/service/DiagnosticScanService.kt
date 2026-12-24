@@ -56,7 +56,7 @@ class DiagnosticScanService(
                 is DiagnosticScanRequest.Resume ->
                     request.checkpoint as? DetachedDiagnosticScan ?: return scopeRejected()
             }
-        return coverage.settled(request.query, progress(checkpoint, budget, start))
+        return coverage.settled(progress(checkpoint, budget, start))
     }
 
     private suspend fun progress(
@@ -146,8 +146,7 @@ class DiagnosticScanService(
                     if (result.cursor.query != checkpoint.query) return scopeRejected()
                     DiagnosticScanWork.Enumerate(DiagnosticEnumerationRequest.Resume(result.cursor))
                 }
-                is DiagnosticEnumerationResult.Exhausted ->
-                    DiagnosticScanWork.Finished(coverage.cover(checkpoint.query))
+                is DiagnosticEnumerationResult.Exhausted -> DiagnosticScanWork.Finished(coverage.cover())
                 is DiagnosticEnumerationResult.Rejected -> return scopeRejected()
             }
         val updated = checkpoint.copy(work = if (files.isEmpty()) next else DiagnosticScanWork.Analyze(files, next))
@@ -186,6 +185,7 @@ class DiagnosticScanService(
             when (result) {
                 is DiagnosticCheckResult.Complete -> result.batch.facts
                 is DiagnosticCheckResult.Qualified -> result.batch.facts
+                is DiagnosticCheckResult.SourceRootsNotImported -> result.batch.facts
                 is DiagnosticCheckResult.Rejected ->
                     return DiagnosticScanResult.Rejected(DiagnosticScanRejection.Compiler(result.reason))
             }
@@ -207,6 +207,15 @@ class DiagnosticScanService(
                     .copy(
                         analyzed = checkpoint.analyzed + result.coverage.analyzedFiles,
                         limitations = checkpoint.limitations + result.coverage.limitations,
+                        knownDiagnosticCount = count,
+                    )
+                    .publish(result.batch.facts, next, budget.resultLimit.value)
+            // The scan keeps these findings. Its own coverage then names the roots, so it cannot end complete.
+            is DiagnosticCheckResult.SourceRootsNotImported ->
+                checkpoint
+                    .copy(
+                        analyzed = checkpoint.analyzed + result.analyzedFiles,
+                        limitations = checkpoint.limitations + result.limitations,
                         knownDiagnosticCount = count,
                     )
                     .publish(result.batch.facts, next, budget.resultLimit.value)
@@ -252,7 +261,7 @@ private sealed interface DiagnosticScanWork {
 
     data class Drain(val facts: List<DiagnosticFact>, val next: DiagnosticScanWork) : DiagnosticScanWork
 
-    /** The enumeration is exhausted; [coverage] says whether it reached every source root of the scope. */
+    /** The enumeration is exhausted; [coverage] says whether every source root of the workspace is imported. */
     data class Finished(val coverage: DiagnosticSourceCoverage) : DiagnosticScanWork
 }
 
@@ -275,8 +284,11 @@ private data class DetachedDiagnosticScan(
                 unimportedRoots.sumOf { RETAINED_NODE_OVERHEAD + it.value.length * RETAINED_CHARACTER_BYTES } +
                 work.retainedBytes()
 
-    /** An unimported root holds source, so a scope that meets one is incomplete, not empty. */
-    fun examinedNothing(): Boolean = analyzed.isEmpty() && limitations.isEmpty() && unimportedRoots.isEmpty()
+    /** An unimported root holds source, so a path that meets one is incomplete, not empty. */
+    fun examinedNothing(): Boolean =
+        analyzed.isEmpty() && limitations.isEmpty() && unimportedRoots.none { meetsPath(query.path.resolve(it.value)) }
+
+    private fun meetsPath(root: Path): Boolean = root.startsWith(query.path) || query.path.startsWith(root)
 
     fun admitsEnumeration(files: List<DiagnosticSourceFile>): Boolean {
         if (files != files.distinct().sortedBy { it.value }) return false

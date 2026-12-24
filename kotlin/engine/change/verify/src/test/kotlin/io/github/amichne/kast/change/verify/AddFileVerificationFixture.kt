@@ -20,6 +20,7 @@ import io.github.amichne.kast.diagnostic.contract.DiagnosticCheckResult
 import io.github.amichne.kast.diagnostic.contract.DiagnosticCompilation
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScope
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
+import io.github.amichne.kast.workspace.contract.assumedImported
 import java.nio.file.Path
 
 private val ADDED_FILE_PATH = Path.of("/workspace/app/src/main/kotlin/sample/Added.kt")
@@ -69,7 +70,7 @@ internal fun VerifiedMutationFixture.addFileEvidence(applied: AppliedUnverified)
     return AddFileVerificationEvidence(
         applied.source,
         applied.postimage,
-        listOf(DiagnosticCheckResult.Complete(complete.batch, complete.coverage)),
+        listOf(DiagnosticCheckResult.Complete(complete.batch, complete.coverage, assumedImported)),
         ObservedAddFileDelta.fromCompilerBoundary(applied.source, 1).refined(),
     )
 }
