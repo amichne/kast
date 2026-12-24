@@ -34,6 +34,22 @@ run = "uv run --locked --script control-go/check vulnerabilities"
 description = "Complete source obligations; add --affected --base <sha> --event <event> for the affected set"
 run = "python3 .github/scripts/ci/source_validation.py"
 
+["ci:gate-ratchet"]
+extends = "fixed"
+description = "[network] Fail when a check misses a known mistake that the base branch caught, or catches it later; BASE_SHA defaults to origin/main"
+run = '''
+set -eu
+# The commit identifies the bytes of the command, so no copy of it is kept here.
+revision=5b5c0accf34a2e13a508a78cfe25691e24875f0c
+source=$(mktemp -d)
+trap 'rm -rf "$source"' EXIT
+git init --quiet "$source"
+git -C "$source" fetch --quiet --depth 1 https://github.com/amichne/slopsentral.git "$revision"
+git -C "$source" checkout --quiet FETCH_HEAD -- source/skills/structural-prevention/scripts
+uv run --locked --script "$source/source/skills/structural-prevention/scripts/gate_ratchet.py" \
+  check --directory config/build-rules --since "${BASE_SHA:-origin/main}"
+'''
+
 ["ci:storage"]
 extends = "fixed"
 description = "Require free workspace and scratch space for release assembly"

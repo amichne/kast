@@ -38,6 +38,8 @@ private fun <T : KotlinScanTask> Project.registerScan(
                     include("**/*.kt", "**/*.kts")
                     exclude(GradleBuildOutput())
                     exclude(NestedCheckout(layout.projectDirectory.asFile))
+                    // The gate ratchet keeps prohibited programs here. No compilation reads them.
+                    exclude("config/build-rules/kotlin/reject/**")
                     exclude(
                         "**/.gradle/**",
                         "**/.kotlin/**",

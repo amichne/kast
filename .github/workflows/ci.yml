@@ -163,6 +163,11 @@ jobs:
         if: needs.scope.outputs.product == 'run'
         run: mise run ci:source --defer-native-fixtures
 
+      - name: Require each check to catch what the base branch caught
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
+        run: mise run ci:gate-ratchet
+
       - name: Retain source evidence
         if: always() && (inputs.rollout == '' || inputs.rollout == 'none')
         uses: actions/upload-artifact@v7.0.2
