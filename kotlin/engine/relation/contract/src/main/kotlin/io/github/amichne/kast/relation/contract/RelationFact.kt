@@ -23,10 +23,6 @@ import io.github.amichne.kast.workspace.contract.SemanticReadIdentity
 
 private const val RELATION_ENDPOINT_FINGERPRINT_LENGTH = 64
 
-enum class RelationEndpointFingerprintFailure {
-    INVALID_SHA256
-}
-
 @JvmInline
 value class RelationEndpointFingerprint private constructor(val value: String) {
     init {
@@ -37,16 +33,6 @@ value class RelationEndpointFingerprint private constructor(val value: String) {
     }
 
     companion object {
-        fun parse(raw: String): Refinement<RelationEndpointFingerprint, RelationEndpointFingerprintFailure> =
-            if (
-                raw.length == RELATION_ENDPOINT_FINGERPRINT_LENGTH &&
-                    raw.all { character -> character in '0'..'9' || character in 'a'..'f' }
-            ) {
-                Refinement.Refined(RelationEndpointFingerprint(raw))
-            } else {
-                Refinement.Rejected(RelationEndpointFingerprintFailure.INVALID_SHA256)
-            }
-
         internal fun established(raw: String): RelationEndpointFingerprint = RelationEndpointFingerprint(raw)
     }
 }

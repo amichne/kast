@@ -27,27 +27,24 @@ internal sealed interface HostedReadPreparation<out Evidence> {
 internal suspend fun AdmittedIdeProject.prepareHostedQuery(
     selection: HostedSupertypeSelection,
     progress: HostedQueryProgress,
-    checkpoint: HostedReadCheckpoint,
 ): HostedReadPreparation<HostedInheritorEvidence> =
     prepareHostedRead(
         selection.root,
         progress,
-        checkpoint,
         { project, model ->
             when (selection) {
-                is HostedKotlinSelection -> readHostedKotlin(project, selection, model, progress.limits, checkpoint)
+                is HostedKotlinSelection -> readHostedKotlin(project, selection, model, progress.limits)
                 is HostedQualifiedClassSelection ->
-                    readHostedIndexedSupertype(project, selection, model, progress.limits, checkpoint)
+                    readHostedIndexedSupertype(project, selection, model, progress.limits)
             }
         },
         ::verifyHostedContent,
     )
 
-/** Shared read boundary; compiler/index values are detached before the checkpoint and transport. */
+/** Shared read boundary; compiler/index values are detached before the transport. */
 internal suspend fun <Evidence : Any> AdmittedIdeProject.prepareHostedRead(
     root: CanonicalWorkspaceRoot,
     progress: HostedQueryProgress,
-    checkpoint: HostedReadCheckpoint,
     read: (Project, DetachedIdeWorkspaceModel) -> HostedSemanticRead<Evidence>,
     verify: (Project, Evidence) -> SavedDocuments,
 ): HostedReadPreparation<Evidence> {
@@ -101,7 +98,6 @@ internal suspend fun <Evidence : Any> AdmittedIdeProject.prepareHostedRead(
             is AdmittedProjectReadExecutionResult.Rejected -> return rejected(read.failure.hostedFailure())
         }
     progress.advance(HostedQueryStage.CONTENT_REVALIDATION)
-    checkpoint.afterSemanticRead()
     // Reacquire a short read after asynchronous analysis and recheck all saved dependencies and stamps.
     when (val verified = execution.executeAsync { project -> verify(project, evidence) }) {
         is AdmittedProjectReadExecutionResult.Completed ->

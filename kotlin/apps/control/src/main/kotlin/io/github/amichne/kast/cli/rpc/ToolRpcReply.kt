@@ -41,7 +41,6 @@ internal fun presentToolRpcExit(exit: CliExit, validates: (JsonObject) -> Boolea
             is CliExit.Complete,
             is CliExit.Qualified,
             is CliExit.OperationRejected -> validates(document) && ToolResults.matchesExit(exit, document)
-            is CliExit.Delegated -> false
         }
     if (!admitted) return ToolRpcReply.Rejected(ToolRpcFailure.INVALID_RESULT)
     return when (exit) {
@@ -50,7 +49,6 @@ internal fun presentToolRpcExit(exit: CliExit, validates: (JsonObject) -> Boolea
         is CliExit.OperationRejected,
         is CliExit.BoundaryRejected -> ToolRpcReply.RejectedDocument(document)
         is CliExit.PublicInputRejected -> ToolRpcReply.Rejected.publicInput(exit.failure)
-        is CliExit.Delegated -> ToolRpcReply.Rejected(ToolRpcFailure.INVALID_RESULT)
     }
 }
 

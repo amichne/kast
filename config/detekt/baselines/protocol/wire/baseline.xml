@@ -16,8 +16,6 @@
     <ID>LongMethod:CanonicalOperationWireBindingsTest.kt:CanonicalOperationWireBindingsTest$@Test fun `all production bindings round trip requests and every outcome variant`</ID>
     <ID>LongMethod:CanonicalReadGeneratedSerializationTest.kt:CanonicalReadGeneratedSerializationTest$@Test fun `proof carrying qualifications round trip and malformed claims fail closed`</ID>
     <ID>LongMethod:CanonicalSourceReadSerializers.kt:private fun SourceEntityWireDocument.toContract: WireDocumentConversion&lt;SourceEntityDocument></ID>
-    <ID>LongMethod:IdeEndpointDescriptorNegativeTest.kt:IdeEndpointDescriptorNegativeTest$@Test fun `unknown unsupported duplicate missing and reordered capabilities fail closed`</ID>
-    <ID>LongMethod:IdeEndpointDescriptorV2.kt:IdeEndpointDescriptorV2.Companion$fun create: IdeEndpointDescriptorAdmission</ID>
     <ID>MaxLineLength:CanonicalReadGeneratedSerializationTest.kt:CanonicalReadGeneratedSerializationTest$"""{"diagnostics":[{"severity":"unknown","code":"UNUSED","message":"unused","location":{"file":"src/A.kt","range":{"start_inclusive":7,"end_exclusive":7}}}]}"""</ID>
     <ID>MaxLineLength:CanonicalReadGeneratedSerializationTest.kt:CanonicalReadGeneratedSerializationTest$"""{"diagnostics":[{"severity":"WARNING","code":"UNUSED","message":"unused","location":{"candidate_selector":"candidate:v2:diagnostic","file":"src/A.kt","range":{"start_inclusive":7,"end_exclusive":7}}}]}"""</ID>
     <ID>MaxLineLength:CanonicalReadGeneratedSerializationTest.kt:CanonicalReadGeneratedSerializationTest$"""{"known_diagnostic_count":3,"result_limit_reached":true,"analyzed_files":["src/A.kt"],"limitations":[{"file":"src/A.kt","reason":"INDEXING"}]}"""</ID>

@@ -22,7 +22,6 @@ import io.github.amichne.kast.diagnostic.contract.DiagnosticSourceCoverage
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.ChangeIntentDocument
 import io.github.amichne.kast.protocol.contract.ChangePlanRejection
-import io.github.amichne.kast.protocol.contract.ChangePlanRequest
 import io.github.amichne.kast.query.protocol.CanonicalSelectorDecoding
 import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.relation.contract.RelationRequest
@@ -38,17 +37,12 @@ import java.nio.file.Path
 internal suspend fun prepareHostedAddDeclaration(
     project: Project,
     context: HostedSemanticReadContext,
-    request: ChangePlanRequest,
+    intent: ChangeIntentDocument.AddDeclaration,
 ): Refinement<LiveAddDeclarationChangePlan, HostedChangePlanningFailure> {
     val services =
         when (val admitted = admitHostedSemanticServices(project, context)) {
             is Refinement.Refined -> admitted.value
             is Refinement.Rejected -> return Refinement.Rejected(HostedChangePlanningFailure.Read(admitted.failure))
-        }
-    val intent =
-        when (val admitted = admitAddDeclarationIntent(request)) {
-            is Refinement.Refined -> admitted.value
-            is Refinement.Rejected -> return canonicalRejected(admitted.failure)
         }
     val selector =
         when (val restored = restoreHostedChangeTarget(services, context, intent.exactTarget)) {
@@ -93,11 +87,8 @@ internal suspend fun prepareHostedAddDeclaration(
 internal suspend fun prepareHostedReplaceBody(
     project: Project,
     context: HostedSemanticReadContext,
-    request: ChangePlanRequest,
+    intent: ChangeIntentDocument.ReplaceBody,
 ): Refinement<LiveChangePlan, HostedChangePlanningFailure> {
-    val intent =
-        request.intent as? ChangeIntentDocument.ReplaceBody
-            ?: return canonicalRejected(ChangePlanRejection.UNSUPPORTED_HOSTED_INTENT)
     val services =
         when (val admitted = admitHostedSemanticServices(project, context)) {
             is Refinement.Refined -> admitted.value
@@ -154,17 +145,6 @@ internal sealed interface HostedChangePlanningFailure {
 
 private fun canonicalRejected(reason: ChangePlanRejection) =
     Refinement.Rejected(HostedChangePlanningFailure.Canonical(reason))
-
-private fun admitAddDeclarationIntent(
-    request: ChangePlanRequest
-): Refinement<ChangeIntentDocument.AddDeclaration, ChangePlanRejection> =
-    when (val intent = request.intent) {
-        is ChangeIntentDocument.AddDeclaration -> Refinement.Refined(intent)
-        is ChangeIntentDocument.AddFile,
-        is ChangeIntentDocument.RenameSymbol,
-        is ChangeIntentDocument.ReplaceBody,
-        is ChangeIntentDocument.ReplaceDeclaration -> rejected(ChangePlanRejection.UNSUPPORTED_HOSTED_INTENT)
-    }
 
 private fun issueHostedPlan(
     request: LiveAddDeclarationPlanRequest

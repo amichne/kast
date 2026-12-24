@@ -18,9 +18,6 @@ object SourceRequestIngress {
     fun decode(element: JsonElement, json: Json): Refinement<SourceReadRequest, SourceReadCause> =
         decodeWithPolicy(element, json, SourceEntityLimitPolicy.CANONICAL)
 
-    fun decodePublic(element: JsonElement, json: Json): Refinement<SourceReadRequest, SourceReadCause> =
-        decodeWithPolicy(element, json, SourceEntityLimitPolicy.PUBLIC)
-
     private fun decodeWithPolicy(
         element: JsonElement,
         json: Json,

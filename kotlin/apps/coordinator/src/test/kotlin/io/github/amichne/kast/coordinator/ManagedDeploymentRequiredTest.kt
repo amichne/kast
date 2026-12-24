@@ -4,10 +4,8 @@ import io.github.amichne.kast.coordinator.ide.HostExchange
 import io.github.amichne.kast.coordinator.ide.HostFailure
 import io.github.amichne.kast.coordinator.ide.HostOperation
 import io.github.amichne.kast.coordinator.ide.HostSocketClient
-import io.github.amichne.kast.coordinator.ide.HostedServicesObservation
 import io.github.amichne.kast.coordinator.ide.WorkspaceLifecycleClient
 import io.github.amichne.kast.coordinator.ide.configuredSemanticDeployment
-import io.github.amichne.kast.coordinator.ide.observeRunningHostedServices
 import io.github.amichne.kast.distribution.contract.configuration.ConfigurationSources
 import io.github.amichne.kast.distribution.contract.configuration.ResolvedKastConfiguration
 import io.github.amichne.kast.distribution.managed.canonicalRootFixture
@@ -31,10 +29,6 @@ class ManagedDeploymentRequiredTest {
         assertEquals(
             Refinement.Rejected(HostFailure.CONFIGURATION_REJECTED),
             configuredSemanticDeployment(Path.of("/unused/home"), configuration.value),
-        )
-        assertEquals(
-            HostedServicesObservation.Rejected(HostFailure.CONFIGURATION_REJECTED),
-            observeRunningHostedServices(Path.of("/unused/home"), configuration.value),
         )
     }
 

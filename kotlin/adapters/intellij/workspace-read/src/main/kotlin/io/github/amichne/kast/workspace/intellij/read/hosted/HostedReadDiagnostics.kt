@@ -288,7 +288,6 @@ internal sealed interface HostedSemanticBudgetObservation {
         val remainingHostMillis: Long,
         val completionReserveMillis: Long,
         val semanticMillis: Long,
-        val diagnosticScopeMillis: Long,
     ) : HostedSemanticBudgetObservation
 
     @Serializable

@@ -73,6 +73,12 @@ class ManagedDeploymentFixture(root: Path) {
                 as SelectedLifecycleDeployment.Headless
     }
 
+    /** Records the workspace trust that a managed launch requires. */
+    fun trustWorkspaces() {
+        val options = Files.createDirectories(selected.installation.config.resolve("options"))
+        Files.writeString(options.resolve("trusted-paths.xml"), "<application/>")
+    }
+
     fun identity(host: String = "host", pid: Long = ProcessHandle.current().pid()): IdeHostRuntimeIdentity =
         IdeHostRuntimeIdentity(
             ideaHome = idea.toString(),

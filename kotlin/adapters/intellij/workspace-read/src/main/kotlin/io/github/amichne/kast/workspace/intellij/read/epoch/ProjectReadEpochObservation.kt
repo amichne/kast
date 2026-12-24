@@ -200,5 +200,3 @@ internal fun observeProjectReadEpochVfsBatch(
 }
 
 internal const val PROJECT_READ_EPOCH_MAX_VFS_EVENTS_PER_BATCH = 4_096
-internal const val PROJECT_READ_EPOCH_MAX_PATH_CHARACTERS = 4_096
-internal const val PROJECT_READ_EPOCH_MAX_PATH_UTF8_BYTES = 8_192

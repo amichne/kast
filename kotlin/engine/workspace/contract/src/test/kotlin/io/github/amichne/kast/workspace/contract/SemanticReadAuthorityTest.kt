@@ -142,12 +142,10 @@ class SemanticReadAuthorityTest {
     }
 
     @Test
-    fun `authority identity distinguishes live epochs and requires published refinement`() {
+    fun `authority identity distinguishes live epochs from published generations`() {
         val published = SemanticReadLease(root, readTestGeneration(7).value())
         assertEquals(SemanticReadRevisionKey.published(readTestGeneration(7).value()), published.identity.revisionKey)
-        assertSame(published, published.requirePublished().value())
         val live = admit()
-        assertEquals(PublishedReadAuthorityFailure.LIVE_AUTHORITY, live.requirePublished().failure())
         val identity = live.identity
         source.result = Refinement.Refined(FixtureEpochState.stable().copy(psi = 2))
         org.junit.jupiter.api.Assertions.assertNotEquals(identity, admit().identity)

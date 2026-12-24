@@ -350,39 +350,6 @@ def overlay(base: Path, manifest: BaseManifest, destination: Path, *, setup: boo
             _ = shutil.copy2(source, output)
 
 
-def verify_base(root: Path, manifest: BaseManifest, raw: bytes) -> None:
-    if root.resolve() != root or not root.is_dir() or root.stat().st_uid != os.getuid():
-        raise ValueError("base ownership")
-    if (root / BASE_MANIFEST).is_symlink() or (root / BASE_MANIFEST).read_bytes() != raw:
-        raise ValueError("base metadata changed")
-    actual = {
-        path.relative_to(root).as_posix()
-        for path in root.rglob("*")
-        if not path.is_dir() or path.is_symlink()
-    }
-    if actual != {item.path for item in manifest.files} | {BASE_MANIFEST}:
-        raise ValueError("base inventory changed")
-    for item in manifest.files:
-        path = root / item.path
-        if path.parent.resolve() != path.parent:
-            raise ValueError("base linked ancestor")
-        if isinstance(item, RuntimeLink):
-            if (
-                not path.is_symlink()
-                or os.readlink(path) != item.target
-                or not path.resolve(strict=True).is_relative_to(root)
-            ):
-                raise ValueError("base link changed")
-        elif (
-            path.is_symlink()
-            or not path.is_file()
-            or path.stat().st_size != item.bytes
-            or release.file_digest(path) != item.sha256
-            or stat.S_IMODE(path.stat().st_mode) != (0o555 if item.executable else 0o444)
-        ):
-            raise ValueError("base file changed")
-
-
 def hydrate_bundle(
     archive: Path, destination: Path, composition: Composition, base: Path, manifest: BaseManifest
 ) -> Path:

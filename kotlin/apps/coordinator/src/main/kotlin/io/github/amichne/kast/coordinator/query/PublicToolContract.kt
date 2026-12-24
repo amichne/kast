@@ -203,41 +203,6 @@ data class PublicToolExamples(
     val invalidExamples: Map<String, PublicToolExample>,
 )
 
-/** A bound serializer prevents cross-tool reuse even when two facades share an operation. */
-/** Serialization transports the same closed admission failure into a JSON codec caller. */
-class PublicToolSerializationException(val failure: PublicToolInputFailure) :
-    SerializationException(failure.explanation())
-
-fun PublicToolInputFailure.explanation(): String =
-    when (this) {
-        PublicToolInputFailure.SchemaMismatch -> "Tool contract mismatch; use the schema for the selected tool."
-        PublicToolInputFailure.SchemaRejected ->
-            "Arguments must match the selected tool's fields and variants. " +
-                "For RUN, provide terminal_step with type EMIT or TRACE; put output there and never TRACE in steps. " +
-                "Omit optional controls to use their defaults."
-        PublicToolInputFailure.SyntaxRejected -> "Arguments violate the selected tool's bounded value grammar."
-        is PublicToolInputFailure.SourceAnchor -> "candidate_ref: source anchor rejected (${cause.name})."
-        is PublicToolInputFailure.Parameter -> "${parameter.path}: ${rule.correction}"
-    }
-
-class PublicToolRequestSerializer(private val identity: PublicToolIdentity) : KSerializer<AdmittedPublicTool> {
-    override val descriptor: SerialDescriptor = buildClassSerialDescriptor("PublicTool.${identity.toolName}")
-
-    override fun deserialize(decoder: Decoder): AdmittedPublicTool {
-        val input = decoder as? JsonDecoder ?: throw SerializationException("Tool requests require JSON")
-        return when (val admitted = PublicToolContract.admit(identity, input.decodeJsonElement())) {
-            is Refinement.Refined -> admitted.value
-            is Refinement.Rejected -> throw PublicToolSerializationException(admitted.failure)
-        }
-    }
-
-    override fun serialize(encoder: Encoder, value: AdmittedPublicTool) {
-        if (value.identity != identity) throw SerializationException("Tool identity mismatch")
-        val output = encoder as? JsonEncoder ?: throw SerializationException("Tool requests require JSON")
-        output.encodeJsonElement(PublicToolContract.encode(value))
-    }
-}
-
 /** Each tool owns separate, thread-safe discovery documents and an admission validator. */
 internal class PublicToolResources(read: (String) -> String) {
     private val tools = PublicToolIdentity.entries.associateWith { Tool(it.toolName, read) }

@@ -1,6 +1,5 @@
 package io.github.amichne.kast.coordinator.query
 
-import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.registry.CanonicalAgentToolDefinitions
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import kotlinx.serialization.json.Json
@@ -8,7 +7,6 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class PublicToolCatalogTest {
@@ -38,8 +36,5 @@ class PublicToolCatalogTest {
             listOf("workspace_lifecycle") + expected,
             CanonicalAgentToolDefinitions.all.map { it.name.value },
         )
-        for (retired in listOf("read_source", "validate_workspace")) {
-            assertTrue(CanonicalAgentToolDefinitions.resolveInput(retired) is Refinement.Rejected)
-        }
     }
 }

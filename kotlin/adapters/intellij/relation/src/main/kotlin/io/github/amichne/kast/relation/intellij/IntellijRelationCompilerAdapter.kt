@@ -292,26 +292,6 @@ internal class IntellijRelationCompilerQuery(
     }
 }
 
-/** Public native K2 boundary for exact one-hop relation compilation. */
-class IntellijRelationCompilerAdapter private constructor(private val query: IntellijRelationCompilerQuery) {
-    constructor() : this(IntellijRelationCompilerQuery())
-
-    /**
-     * Proof transition: `(Project, SemanticReadAuthority, RelationRequest, WorkspaceSearchScopeModelCompilation) ->
-     * RelationCompilation`.
-     *
-     * Complete or qualified output carries only detached exact facts and coverage from the current request.
-     * [RelationCompilerRejection] is the closed expected failure. Project, PSI, VFS, native searches, and K2 session
-     * values never cross this method boundary.
-     */
-    suspend fun read(
-        project: Project,
-        currentLease: SemanticReadAuthority,
-        request: RelationRequest,
-        modelCompilation: WorkspaceSearchScopeModelCompilation,
-    ): RelationCompilation = query.read(project, currentLease, request, modelCompilation)
-}
-
 private fun IntellijRelationSubjectFailure.compilerRejection(): RelationCompilerRejection =
     when (this) {
         IntellijRelationSubjectFailure.STALE_SELECTOR -> RelationCompilerRejection.STALE_SELECTOR

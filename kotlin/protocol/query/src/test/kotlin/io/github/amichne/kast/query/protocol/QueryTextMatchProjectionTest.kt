@@ -60,7 +60,7 @@ class QueryTextMatchProjectionTest {
     @Test
     fun `text result read retains lexical evidence and exact ref without another semantic execution`() = runTest {
         val fixture = RelationPagingFixture.published()
-        val lease = fixture.authority.requirePublished().refined()
+        val lease = fixture.authority as SemanticReadLease
         val row = matchedRow(fixture, lease)
         val output = QueryOutputDocument.Symbols(bounded(emptyList<QuerySymbolFieldDocument>()))
         var executions = 0

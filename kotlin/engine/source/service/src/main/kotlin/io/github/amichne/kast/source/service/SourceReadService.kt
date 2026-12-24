@@ -6,7 +6,6 @@ import io.github.amichne.kast.source.contract.EntitySelection
 import io.github.amichne.kast.source.contract.RegionSelection
 import io.github.amichne.kast.source.contract.SourceDeclarationVisibility
 import io.github.amichne.kast.source.contract.SourceReadAnchor
-import io.github.amichne.kast.source.contract.SourceReadContext
 import io.github.amichne.kast.source.contract.SourceReadContextPort
 import io.github.amichne.kast.source.contract.SourceReadOperations
 import io.github.amichne.kast.source.contract.SourceReadPort
@@ -15,19 +14,12 @@ import io.github.amichne.kast.source.contract.SourceReadRequest
 import io.github.amichne.kast.source.contract.SourceReadResult
 import io.github.amichne.kast.source.contract.readScope
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
-import io.github.amichne.kast.workspace.contract.WorkspaceInspectionOperations
-import io.github.amichne.kast.workspace.contract.WorkspaceRuntimeState
 
 /** Admits source reads and revalidates the exact content context before publishing detached output. */
 class SourceReadService(
     private val contexts: SourceReadContextPort,
     private val source: SourceReadPort,
 ) : SourceReadOperations {
-    constructor(
-        workspaces: WorkspaceInspectionOperations,
-        source: SourceReadPort,
-    ) : this(workspaces.sourceContexts(), source)
-
     override suspend fun read(request: SourceReadRequest): SourceReadResult {
         val anchor = request.anchor
         val expected = anchor.lease()
@@ -97,23 +89,3 @@ private fun SourceReadAnchor.lease(): SemanticReadAuthority =
         is SourceReadAnchor.Symbol -> selector.lease
         is SourceReadAnchor.Source -> selector.snapshot.lease
     }
-
-private fun WorkspaceInspectionOperations.sourceContexts(): SourceReadContextPort = SourceReadContextPort { expected ->
-    when (val state = inspect()) {
-        is WorkspaceRuntimeState.Ready ->
-            when {
-                state.workspace.root != expected.workspaceRoot ->
-                    Refinement.Rejected(SourceReadRejection.WORKSPACE_ROOT_MISMATCH)
-                state.workspace.readLease != expected -> Refinement.Rejected(SourceReadRejection.STALE_GENERATION)
-                else ->
-                    Refinement.Refined(
-                        SourceReadContext.Published(state.workspace.readLease, state.workspace.sourceState)
-                    )
-            }
-        WorkspaceRuntimeState.Absent,
-        WorkspaceRuntimeState.Starting,
-        WorkspaceRuntimeState.Reconciling,
-        is WorkspaceRuntimeState.Blocked,
-        WorkspaceRuntimeState.Stopping -> Refinement.Rejected(SourceReadRejection.WORKSPACE_NOT_READY)
-    }
-}

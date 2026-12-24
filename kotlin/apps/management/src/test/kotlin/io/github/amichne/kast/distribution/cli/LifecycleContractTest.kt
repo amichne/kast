@@ -30,37 +30,6 @@ class LifecycleContractTest {
     }
 
     @Test
-    fun `all lifecycle result variants retain required fields in the canonical schema`() {
-        val results =
-            listOf(
-                LifecycleOutcome.Stopped(LifecycleOperation.STOP, "/installation"),
-                LifecycleOutcome.Stopped(LifecycleOperation.STOP_FORCE, "/installation"),
-                LifecycleOutcome.Reinstalled(LifecycleOperation.REINSTALL, "/installation", "1.2.3"),
-            ) +
-                LifecycleFailure.entries.map {
-                    LifecycleOutcome.Rejected(LifecycleOperation.STOP, LifecycleStage.ADMISSION, it)
-                } +
-                LifecycleStage.entries.map {
-                    LifecycleOutcome.Pending(LifecycleOperation.REINSTALL, "1.2.3", it, LifecycleFailure.CHILD_REJECTED)
-                }
-        results.forEach { assertTrue(schema.validate(it.asJson(), InputFormat.JSON).isEmpty(), it.asJson()) }
-        assertEquals(
-            expectedShapes[0].toString(),
-            results.first().asJson(),
-        )
-        assertEquals(
-            expectedShapes[1].toString(),
-            LifecycleOutcome.Pending(
-                    LifecycleOperation.REINSTALL,
-                    "1.2.3",
-                    LifecycleStage.ACTIVATION,
-                    LifecycleFailure.CHILD_REJECTED,
-                )
-                .asJson(),
-        )
-    }
-
-    @Test
     fun `force reset results have independently required closed shapes`() {
         val completed =
             listOf(
@@ -106,14 +75,6 @@ class LifecycleContractTest {
     }
 
     @Test
-    fun `unknown omitted and incompatible lifecycle fields cannot acquire completion proof`() {
-        // Deliberately malformed wire documents exercise the trust boundary.
-        resourceArray("lifecycle-invalid-results.json").forEach {
-            assertTrue(schema.validate(it.toString(), InputFormat.JSON).isNotEmpty(), it.toString())
-        }
-    }
-
-    @Test
     fun `stage observations require failure data only on the rejected variant`() {
         val started: LifecycleObservation =
             LifecycleObservation.started(LifecycleOperation.STOP_FORCE, LifecycleStage.FENCE)
@@ -124,11 +85,11 @@ class LifecycleContractTest {
                 LifecycleFailure.FENCE_REJECTED,
             )
         assertEquals(
-            expectedShapes[2].toString(),
+            expectedShapes[0].toString(),
             managementJson.encodeToString(started),
         )
         assertEquals(
-            expectedShapes[3].toString(),
+            expectedShapes[1].toString(),
             managementJson.encodeToString(rejected),
         )
     }

@@ -13,14 +13,8 @@ internal fun renderExistingSource(
     for (mutation in mutations) {
         val edit =
             when (mutation) {
-                is SourceTextMutation.CreateFile ->
-                    return Refinement.Rejected(MutationAdmissionFailure.MUTATION_KIND_MISMATCH)
                 is SourceTextMutation.InsertAfterDeclaration -> AfterDeclaration(mutation)
                 is SourceTextMutation.InsertIntoClassBody -> InsideClass(mutation)
-                is SourceTextMutation.Replace ->
-                    Replacement(mutation.range, mutation.expected.value, mutation.replacement.value)
-                is SourceTextMutation.ReplaceDeclaration ->
-                    Replacement(mutation.range, mutation.expected.value, mutation.replacement.value)
                 is SourceTextMutation.ReplaceBody ->
                     Replacement(mutation.range, mutation.expected.value, mutation.replacement.value)
             }

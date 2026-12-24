@@ -6,7 +6,6 @@
     <ID>CognitiveComplexMethod:IntellijNativeDiscoveryQuery.kt:IntellijNativeDiscoveryQuery$fun discover: IntellijNativeDiscoveryExecution</ID>
     <ID>CognitiveComplexMethod:IntellijNativeDiscoveryQuery.kt:IntellijNativeDiscoveryQuery$private fun discoverIndexed: IntellijNativeDiscoveryExecution</ID>
     <ID>CognitiveComplexMethod:IntellijNativeDiscoveryQuery.kt:private fun SymbolDiscoveryConstraints.admit: IntellijDiscoveryItemAdmission</ID>
-    <ID>CognitiveComplexMethod:IntellijNativeRelationReadTestFixtures.kt:internal fun fixture: Fixture</ID>
     <ID>CognitiveComplexMethod:IntellijSearchScopeCompiler.kt:IntellijSearchScopeCompiler$internal fun compile: IntellijSearchScopeCompilation</ID>
     <ID>CyclomaticComplexMethod:IntellijExactNameIndexes.kt:internal fun IntellijNativeDiscoveryQuery.discoverNative: IntellijNativeDiscoveryExecution</ID>
     <ID>CyclomaticComplexMethod:IntellijNativeDiscoveryQuery.kt:BoundedNativeDiscoveryCollector$fun accept: Boolean</ID>
@@ -36,8 +35,6 @@
     <ID>LongMethod:IntellijNativeDiscoveryQuery.kt:private fun SymbolDiscoveryConstraints.admit: IntellijDiscoveryItemAdmission</ID>
     <ID>LongMethod:IntellijNativeDiscoveryTest.kt:SymbolDiscoveryTest$internal fun fixture: Fixture</ID>
     <ID>LongMethod:IntellijNativeDiscoveryTest.kt:SymbolDiscoveryTest$private fun request: SymbolDiscoveryRequest</ID>
-    <ID>LongMethod:IntellijNativeRelationReadTestFixtures.kt:internal fun fixture: Fixture</ID>
-    <ID>LongMethod:IntellijNativeRelationReadTestFixtures.kt:internal fun selector: ExactDeclarationSelector</ID>
     <ID>LongMethod:IntellijPsiExactDeclarationLookup.kt:IntellijPsiExactDeclarationLookup$internal fun findLive: IntellijLiveExactDeclarationLookupResult</ID>
     <ID>LongMethod:IntellijSearchScopeCompiler.kt:IntellijSearchScopeCompiler$internal fun compile: IntellijSearchScopeCompilation</ID>
     <ID>LongMethod:IntellijSearchScopeSourceRootPolicyTest.kt:IntellijSearchScopeSourceRootPolicyTest$@Test fun `nested foreign owners cannot inherit a readable parent scope`</ID>

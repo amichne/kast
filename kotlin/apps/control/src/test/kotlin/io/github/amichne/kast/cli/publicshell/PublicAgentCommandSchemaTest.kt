@@ -28,7 +28,7 @@ class PublicAgentCommandSchemaTest {
 
     private fun validator(command: PublicAgentCommand) =
         SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12)
-            .getSchema(encodeAgentCommandSchema(command))
+            .getSchema(Json.encodeToString(AgentCommandsSchemaDocument.serializer(), agentCommandSchema(command)))
 
     private fun errors(command: PublicAgentCommand, document: String) =
         validator(command).validate(document, InputFormat.JSON)

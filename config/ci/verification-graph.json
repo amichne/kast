@@ -4,18 +4,7 @@
             "owner": ":change:apply",
             "affected": [
                 ":change:apply",
-                ":change:intellij",
-                ":change:mutation",
-                ":change:plan",
-                ":change:recovery",
-                ":change:verify",
-                ":cli",
-                ":distribution:cli",
-                ":evidence:sqlite",
-                ":query:protocol",
-                ":query:service",
-                ":runtime:hosted",
-                ":traversal:service"
+                ":runtime:hosted"
             ],
             "sourceRoots": [
                 "kotlin/engine/change/apply/src/main/java",
@@ -75,7 +64,6 @@
                 ":change:apply",
                 ":change:intellij",
                 ":change:mutation",
-                ":change:plan",
                 ":change:recovery",
                 ":change:verify",
                 ":cli",
@@ -143,18 +131,8 @@
             "owner": ":change:recovery",
             "affected": [
                 ":change:apply",
-                ":change:intellij",
-                ":change:mutation",
-                ":change:plan",
                 ":change:recovery",
-                ":change:verify",
-                ":cli",
-                ":distribution:cli",
-                ":evidence:sqlite",
-                ":query:protocol",
-                ":query:service",
-                ":runtime:hosted",
-                ":traversal:service"
+                ":runtime:hosted"
             ],
             "sourceRoots": [
                 "kotlin/engine/change/recovery/src/main/java",
@@ -168,19 +146,8 @@
         {
             "owner": ":change:verify",
             "affected": [
-                ":change:apply",
-                ":change:intellij",
-                ":change:mutation",
-                ":change:plan",
-                ":change:recovery",
                 ":change:verify",
-                ":cli",
-                ":distribution:cli",
-                ":evidence:sqlite",
-                ":query:protocol",
-                ":query:service",
-                ":runtime:hosted",
-                ":traversal:service"
+                ":runtime:hosted"
             ],
             "sourceRoots": [
                 "kotlin/engine/change/verify/src/main/java",
@@ -365,7 +332,6 @@
                 ":change:apply",
                 ":change:intellij",
                 ":change:mutation",
-                ":change:plan",
                 ":change:recovery",
                 ":change:verify",
                 ":cli",

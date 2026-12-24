@@ -51,7 +51,6 @@ class HostedPublicationDeadlineTest {
         val allowance = progress.admitSemanticTime().proven()
         val report = ExecutionBudgetReport.from(allowance.executionBudget)
         assertEquals(ceiling, allowance.boundedFixture().semantic.value)
-        assertEquals(1500L, allowance.diagnosticScope.value)
         assertTrue(
             bytes(report) <= checkedSizes.max(),
             "ceiling=$ceiling, final=${bytes(report)}, checked=$checkedSizes",
@@ -118,10 +117,6 @@ class HostedPublicationDeadlineTest {
             assertEquals(original.boundedFixture().work, observed.boundedFixture().work)
             assertEquals(original.results, observed.results)
             assertEquals(original.returnedBytes, observed.returnedBytes)
-            assertEquals(
-                minOf(limits[ReadLimitParameter.DIAGNOSTIC_SCOPE_MILLIS].value.toLong(), available),
-                refined.diagnosticScope.value,
-            )
         }
     }
 
@@ -175,7 +170,6 @@ class HostedPublicationDeadlineTest {
             } as HostedExecution.Completed
         val allowance = (result.value as HostedSemanticRead.Resolved).evidence
         assertEquals(550L, allowance.boundedFixture().semantic.value)
-        assertEquals(550L, allowance.diagnosticScope.value)
         assertEquals(
             ExecutionBudgetPresence.Present(ExecutionBudgetReport.from(allowance.executionBudget)),
             result.executionBudget,

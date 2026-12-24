@@ -3,6 +3,7 @@ package io.github.amichne.kast.cli
 import com.networknt.schema.InputFormat
 import com.networknt.schema.SchemaRegistry
 import com.networknt.schema.SpecificationVersion
+import io.github.amichne.kast.protocol.contract.CanonicalOperation
 import io.github.amichne.kast.protocol.contract.IdeHostBuildIdentity
 import io.github.amichne.kast.protocol.contract.IdeHostRuntimeIdentity
 import io.github.amichne.kast.protocol.contract.IdeLifecycleExchangeCause
@@ -13,9 +14,7 @@ import io.github.amichne.kast.protocol.contract.IdeLifecycleFailure
 import io.github.amichne.kast.protocol.contract.IdeLifecycleResult
 import io.github.amichne.kast.protocol.contract.IdeLifecycleStage
 import io.github.amichne.kast.protocol.contract.IdeProjectTarget
-import io.github.amichne.kast.protocol.contract.WorkspaceLifecycleRequest
 import io.github.amichne.kast.protocol.contract.WorkspaceRefreshRule
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.encodeToJsonElement
@@ -33,12 +32,9 @@ class LifecycleProjectionTest {
 
     @Test
     fun `canonical schemas admit every actual result and retain finite blockers`() {
-        val tool = hostedToolSchemas().single { it.name == "workspace_lifecycle" }
-        assertEquals("exact_project_close", tool.approvalPolicy)
-        assertNotEquals("intellij_read", tool.effect)
         val validator =
             SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12)
-                .getSchema(tool.outputSchema.toString())
+                .getSchema(installedSemanticResultSchema(CanonicalOperation.WORKSPACE_LIFECYCLE).toString())
         val results =
             listOf(
                 inspected(),
@@ -51,13 +47,13 @@ class LifecycleProjectionTest {
                 IdeLifecycleResult.Closed(target),
             )
         for (result in results) assertTrue(
-            validator.validate(json.encodeToString(Completed(result)), InputFormat.JSON).isEmpty()
+            validator.validate(json.encodeToString<IdeLifecycleResult>(result), InputFormat.JSON).isEmpty()
         )
         for (failure in IdeLifecycleFailure.entries) {
             val result = IdeLifecycleResult.Blocked(failure)
-            val encoded = json.encodeToString(Rejected(result))
+            val encoded = json.encodeToString<IdeLifecycleResult>(result)
             assertTrue(validator.validate(encoded, InputFormat.JSON).isEmpty(), encoded)
-            val diagnostic = Json.parseToJsonElement(encoded).jsonObject["diagnostic"]!!.jsonObject
+            val diagnostic = Json.parseToJsonElement(encoded).jsonObject
             assertEquals(setOf("type", "reason"), diagnostic.keys)
             assertEquals(failure.name, diagnostic["reason"]!!.jsonPrimitive.content)
         }
@@ -125,7 +121,7 @@ class LifecycleProjectionTest {
 
     @Test
     fun `local schema definitions preserve loaded identity and reject null process identity`() {
-        val schema = hostedToolSchemas().single { it.name == "workspace_lifecycle" }.outputSchema.jsonObject
+        val schema = installedSemanticResultSchema(CanonicalOperation.WORKSPACE_LIFECYCLE)
         assertTrue(
             schema
                 .getValue("\$defs")
@@ -135,7 +131,7 @@ class LifecycleProjectionTest {
         )
         val validator =
             SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12).getSchema(schema.toString())
-        val valid = json.encodeToString(Completed(inspected().copy(runtimeIdentity = loadedIdentity())))
+        val valid = json.encodeToString<IdeLifecycleResult>(inspected().copy(runtimeIdentity = loadedIdentity()))
         assertTrue(validator.validate(valid, InputFormat.JSON).isEmpty())
         val invalid = valid.replace("\"pid\":42", "\"pid\":null")
         assertNotEquals(valid, invalid)
@@ -144,8 +140,7 @@ class LifecycleProjectionTest {
 
     @Test
     fun `shared exchange failure schema preserves command stage and closed cause`() {
-        val schema =
-            installedServerOutputSchema(io.github.amichne.kast.protocol.contract.CanonicalOperation.WORKSPACE_LIFECYCLE)
+        val schema = installedSemanticResultSchema(CanonicalOperation.WORKSPACE_LIFECYCLE)
         assertTrue("ideLifecycleExchangeFailure" in schema.getValue("\$defs").jsonObject)
         val validator =
             SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12).getSchema(schema.toString())
@@ -161,13 +156,12 @@ class LifecycleProjectionTest {
                         limitMillis = 100,
                     ),
             )
-        for (encoded in listOf(json.encodeToString(Completed(blocked)), json.encodeToString(Rejected(blocked)))) {
-            assertTrue(validator.validate(encoded, InputFormat.JSON).isEmpty(), encoded)
-            for (field in listOf("SETTLE_HOST", "READ_BODY", "TRUNCATED_RESPONSE")) {
-                val invalid = encoded.replace(field, "UNKNOWN_VALUE")
-                assertNotEquals(encoded, invalid)
-                assertTrue(validator.validate(invalid, InputFormat.JSON).isNotEmpty(), invalid)
-            }
+        val encoded = json.encodeToString<IdeLifecycleResult>(blocked)
+        assertTrue(validator.validate(encoded, InputFormat.JSON).isEmpty(), encoded)
+        for (field in listOf("SETTLE_HOST", "READ_BODY", "TRUNCATED_RESPONSE")) {
+            val invalid = encoded.replace(field, "UNKNOWN_VALUE")
+            assertNotEquals(encoded, invalid)
+            assertTrue(validator.validate(invalid, InputFormat.JSON).isNotEmpty(), invalid)
         }
     }
 
@@ -207,26 +201,4 @@ class LifecycleProjectionTest {
                     hostedContract = io.github.amichne.kast.protocol.wire.CanonicalHostedContract.document,
                 ),
         )
-
-    @Test
-    fun `hosted lifecycle request requires exact target and rejects manual sync variants`() {
-        val tool = hostedToolSchemas().single { it.name == "workspace_lifecycle" }
-        val validator =
-            SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12).getSchema(tool.inputSchema.toString())
-        val request = WorkspaceLifecycleRequest.Present(target, "present-1")
-        assertTrue(
-            validator.validate(json.encodeToString<WorkspaceLifecycleRequest>(request), InputFormat.JSON).isEmpty()
-        )
-        val missingTarget =
-            json.encodeToString<WorkspaceLifecycleRequest>(request).replace(json.encodeToString(target), "null")
-        assertTrue(validator.validate(missingTarget, InputFormat.JSON).isNotEmpty())
-        for (action in listOf("sync", "configure_sync")) {
-            val manual = json.encodeToString<WorkspaceLifecycleRequest>(request).replace("present", action)
-            assertTrue(validator.validate(manual, InputFormat.JSON).isNotEmpty(), action)
-        }
-    }
-
-    @Serializable private data class Completed(val document: IdeLifecycleResult, val status: String = "completed")
-
-    @Serializable private data class Rejected(val diagnostic: IdeLifecycleResult, val status: String = "rejected")
 }

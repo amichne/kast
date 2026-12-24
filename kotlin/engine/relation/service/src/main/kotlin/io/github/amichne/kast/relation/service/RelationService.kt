@@ -24,8 +24,6 @@ import io.github.amichne.kast.symbol.contract.SourceRootCoveragePort
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
 import io.github.amichne.kast.workspace.contract.SemanticReadValidation
 import io.github.amichne.kast.workspace.contract.SemanticReadValidationPort
-import io.github.amichne.kast.workspace.contract.WorkspaceInspectionOperations
-import io.github.amichne.kast.workspace.contract.semanticReadValidation
 
 /**
  * Current-authority admission owner for query and traversal one-hop relation reads. [sourceRoots] must cover the
@@ -38,15 +36,8 @@ class RelationService(
     private val sourceRoots: SourceRootCoveragePort,
     private val observability: KastObservability = KastObservability.Disabled,
 ) : RelationOperations {
-    constructor(
-        workspaces: WorkspaceInspectionOperations,
-        compiler: RelationCompilerPort,
-        sourceRoots: SourceRootCoveragePort,
-        observability: KastObservability = KastObservability.Disabled,
-    ) : this(workspaces.semanticReadValidation(), compiler, sourceRoots, observability)
-
     /**
-     * Proof transition: `(WorkspaceRuntimeState, RelationRequest, RelationCompilation) -> RelationReadResult`.
+     * Proof transition: `(SemanticReadValidation, RelationRequest, RelationCompilation) -> RelationReadResult`.
      *
      * A complete or qualified result establishes that the exact subject remained current before and after compiler work
      * and the detached output retained request ownership, meaning, authority, exact fact coverage, and continuation
@@ -106,7 +97,8 @@ class RelationService(
     }
 
     /**
-     * Proof transition: `(WorkspaceRuntimeState, SemanticReadLease, RelationAdmissionPhase) -> RelationLeaseAdmission`.
+     * Proof transition: `(SemanticReadValidation, SemanticReadLease, RelationAdmissionPhase) ->
+     * RelationLeaseAdmission`.
      *
      * [RelationLeaseAdmission.Admitted] establishes the exact ready root and authority.
      * [RelationLeaseAdmission.Rejected] preserves unavailable, root-mismatch, and stale-authority states as

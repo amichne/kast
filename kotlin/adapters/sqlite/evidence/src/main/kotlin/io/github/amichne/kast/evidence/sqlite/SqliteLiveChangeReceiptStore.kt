@@ -16,7 +16,6 @@ import io.github.amichne.kast.change.verify.LiveReplaceBodyReceiptCodec
 import io.github.amichne.kast.change.verify.ReceiptCodec
 import io.github.amichne.kast.change.verify.VerifiedLiveAddDeclarationReceipt
 import io.github.amichne.kast.change.verify.VerifiedLiveReplaceBodyReceipt
-import io.github.amichne.kast.evidence.contract.MutationDatabaseLocation
 import io.github.amichne.kast.kernel.Refinement
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
@@ -145,31 +144,6 @@ private constructor(private val connections: InitializedSqliteMutationRecoveryCo
             } catch (_: java.sql.SQLException) {
                 SqliteLiveChangeReceiptStoreOpenResult.Rejected(LiveChangeReceiptStoreFailure.STORAGE_UNAVAILABLE)
             }
-
-        fun open(location: MutationDatabaseLocation): SqliteLiveChangeReceiptStoreOpenResult {
-            val path =
-                when (val result = admitHostedDatabasePath(location.valueAtSqliteBoundary())) {
-                    is Refinement.Refined -> result.value
-                    is Refinement.Rejected ->
-                        return SqliteLiveChangeReceiptStoreOpenResult.Rejected(
-                            LiveChangeReceiptStoreFailure.STORAGE_UNAVAILABLE
-                        )
-                }
-            val database =
-                when (val admitted = SqliteMutationRecoveryDatabase.admit(path)) {
-                    is Refinement.Refined -> admitted.value
-                    is Refinement.Rejected ->
-                        return SqliteLiveChangeReceiptStoreOpenResult.Rejected(
-                            LiveChangeReceiptStoreFailure.STORAGE_UNAVAILABLE
-                        )
-                }
-            return try {
-                val connections = SqliteMutationRecoveryConnections(database).initialize()
-                retain(connections)
-            } catch (_: Exception) {
-                SqliteLiveChangeReceiptStoreOpenResult.Rejected(LiveChangeReceiptStoreFailure.STORAGE_UNAVAILABLE)
-            }
-        }
     }
 }
 

@@ -1,9 +1,5 @@
 package io.github.amichne.kast.cli.rpc
 
-import io.github.amichne.kast.cli.MAXIMUM_PROTOCOL_TEXT_LENGTH
-import io.github.amichne.kast.coordinator.query.PublicToolCanonical
-import io.github.amichne.kast.coordinator.query.PublicToolContract
-import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.QueryContainmentDocument
 import io.github.amichne.kast.protocol.contract.QueryExpansionScopeDocument
 import io.github.amichne.kast.protocol.contract.QueryFromDocument
@@ -13,14 +9,10 @@ import io.github.amichne.kast.protocol.contract.QueryScopeDocument
 import io.github.amichne.kast.protocol.contract.QueryStepDocument
 import io.github.amichne.kast.protocol.contract.SymbolDiscoveryMatchDocument
 import io.github.amichne.kast.protocol.contract.TraversalExtentDocument
-import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
 
 @Serializable
 internal sealed interface QueryCostPlanReply {
@@ -49,9 +41,7 @@ internal enum class QueryCostEstimate {
 
 @Serializable
 internal enum class QueryCostPlanFailure {
-    INVALID_ARGUMENTS,
-    REQUEST_TOO_LARGE,
-    RUN_REQUIRED,
+    RUN_REQUIRED
 }
 
 @Serializable
@@ -63,40 +53,6 @@ internal enum class QueryCostAdvice {
     TRACE_HAS_MULTIPLE_RELATION_PHASES,
     EXHAUSTIVE_WALK_HAS_NO_DEPTH_LIMIT,
     LATE_FILTER_DOES_NOT_NARROW_DISCOVERY,
-}
-
-/** Request-only advice uses the same schema admission as a call and consumes no host capabilities. */
-internal fun planToolQuery(bytes: ByteArray): QueryCostPlanReply {
-    if (bytes.size > MAXIMUM_PROTOCOL_TEXT_LENGTH)
-        return QueryCostPlanReply.Rejected(QueryCostPlanFailure.REQUEST_TOO_LARGE)
-    val input =
-        when (val decoded = decodeToolRpcInput(bytes)) {
-            is Refinement.Refined -> decoded.value
-            is Refinement.Rejected -> return QueryCostPlanReply.Rejected(QueryCostPlanFailure.INVALID_ARGUMENTS)
-        }
-    val arguments =
-        try {
-            Json.decodeFromString<JsonObject>(input)
-        } catch (_: SerializationException) {
-            return QueryCostPlanReply.Rejected(QueryCostPlanFailure.INVALID_ARGUMENTS)
-        }
-    val canonical =
-        when (val admitted = PublicToolContract.admit(PublicToolIdentity.QUERY_SYMBOLS, arguments)) {
-            is Refinement.Refined -> admitted.value.canonical
-            is Refinement.Rejected -> return QueryCostPlanReply.Rejected(QueryCostPlanFailure.INVALID_ARGUMENTS)
-        }
-    val request =
-        when (canonical) {
-            is PublicToolCanonical.Query -> canonical.request
-            is PublicToolCanonical.Source,
-            is PublicToolCanonical.Diagnostics,
-            is PublicToolCanonical.Change -> return QueryCostPlanReply.Rejected(QueryCostPlanFailure.RUN_REQUIRED)
-        }
-    return when (request) {
-        is QueryRunRequest.Run -> QueryCostPlanReply.Planned(request, request.costAdvice())
-        is QueryRunRequest.Resume,
-        is QueryRunRequest.ReadResult -> QueryCostPlanReply.Rejected(QueryCostPlanFailure.RUN_REQUIRED)
-    }
 }
 
 internal fun QueryRunRequest.Run.costAdvice(): List<QueryCostAdvice> =

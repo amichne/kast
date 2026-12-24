@@ -197,7 +197,7 @@ A seed dispatched on a branch writes a branch-scoped entry that pull request run
 Keep setup restore/save reports, build task outcomes, native metrics and job timestamps from necessary runs.
 A transport hit does not prove task-output reuse or a speedup.
 Candidate versions keep the workflow run number.
-Source validation uses the fixed validation version `0.0.0` for product, control, and hosted-plugin resources.
+Source validation uses the fixed validation version `0.0.0` for product, Control and Host resources.
 Source identities can still invalidate outputs. Measure their effect.
 Source and candidate invocations use `--info` to keep configuration-cache rejection reasons and task input changes.
 Source logs stay in the existing source reports; candidate logs stay in the Actions build step.
@@ -518,7 +518,7 @@ This preserves type-resolved analysis and obligations that `scopedCheck` alone o
 | Included build | Build-logic tests and quality rules |
 | Portable container | Onboarding, cloud environment, developer publication, Git attribution, host installation and shared adapter suites |
 
-The graph rejects native compilation, installed-product composition, release runtime admission, hosted-plugin assembly, and release assembly.
+The graph rejects native compilation, installed-product composition, release runtime admission, Host assembly, and release assembly.
 Candidate qualification keeps those tasks, actual release versions, acceptance, sealing, and exact identity admission.
 Source feedback waits for the selected source, documentation, and portable jobs.
 Linux owns the source result through `source-work`.

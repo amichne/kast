@@ -1,12 +1,11 @@
 package io.github.amichne.kast.coordinator
 
+import io.github.amichne.kast.coordinator.runtime.CoordinatorSessions
 import io.github.amichne.kast.coordinator.runtime.DaemonManagement
 import io.github.amichne.kast.coordinator.runtime.DaemonRetirementAdmission
 import io.github.amichne.kast.coordinator.runtime.DaemonWorkspacePreparation
-import io.github.amichne.kast.coordinator.runtime.UnavailableDaemonSessions
 import io.github.amichne.kast.coordinator.runtime.WorkspacePreparationDocument
 import io.github.amichne.kast.kernel.Refinement
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -38,24 +37,6 @@ class DaemonManagementTest {
         )
 
     @Test
-    fun `update admission without a session owner retains unavailable failure`() {
-        val management =
-            DaemonManagement(
-                target = target,
-                available = { true },
-                status = { status },
-                sessions = UnavailableDaemonSessions,
-            )
-        val request =
-            UpdateAdmissionRequest(type = "prepare_update", version = 1, target = target, candidate = "c".repeat(64))
-        val result = Json.parseToJsonElement(management.exchange(Json.encodeToString(request))).jsonObject
-        assertEquals("rejected", result.getValue("type").jsonPrimitive.content)
-        val reason = result.getValue("reason").jsonObject
-        assertEquals("upgrade", reason.getValue("type").jsonPrimitive.content)
-        assertEquals("UNAVAILABLE", reason.getValue("failure").jsonPrimitive.content)
-    }
-
-    @Test
     fun `only the fenced generation can request retirement`() {
         var fenced = false
         var retirements = 0
@@ -64,7 +45,7 @@ class DaemonManagementTest {
                 target = target,
                 available = { !fenced },
                 status = { status },
-                sessions = UnavailableDaemonSessions,
+                sessions = CoordinatorSessions(),
                 retire = {
                     if (fenced) {
                         retirements++
@@ -96,15 +77,6 @@ class DaemonManagementTest {
         )
     }
 
-    /** Independent request boundary for the new private management operation. */
-    @Serializable
-    private data class UpdateAdmissionRequest(
-        val type: String,
-        val version: Int,
-        val target: DaemonManagementTarget,
-        val candidate: String,
-    )
-
     @Test
     fun `foreign identity dimensions reject before workspace preparation or path observation`() {
         val preparation = CountingPreparation()
@@ -113,7 +85,7 @@ class DaemonManagementTest {
                 target = target,
                 available = { true },
                 status = { status },
-                sessions = UnavailableDaemonSessions,
+                sessions = CoordinatorSessions(),
                 preparation = preparation,
             )
         val foreign =
@@ -144,7 +116,7 @@ class DaemonManagementTest {
                     effects++
                     status
                 },
-                sessions = UnavailableDaemonSessions,
+                sessions = CoordinatorSessions(),
                 preparation = preparation,
             )
         assertEquals(
@@ -173,7 +145,7 @@ class DaemonManagementTest {
                     true
                 },
                 status = { status },
-                sessions = UnavailableDaemonSessions,
+                sessions = CoordinatorSessions(),
             )
         fun exchange(raw: String) =
             DaemonManagementProtocol.json.decodeFromString<DaemonManagementResponse>(management.exchange(raw))

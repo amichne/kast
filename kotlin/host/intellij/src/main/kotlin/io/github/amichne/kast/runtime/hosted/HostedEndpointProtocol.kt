@@ -281,8 +281,6 @@ internal object HostedFrames {
     }
 }
 
-private const val MAX_HOSTED_ASSERTION_LENGTH = 16384
-
 @Serializable
 private data class HostedEndpointRejectionDocument(
     val failure: HostedEndpointFailure,

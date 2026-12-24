@@ -1,37 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://kast.michne.com/schemas/management-lifecycle.schema.json",
-  "title": "Kast installation lifecycle result",
+  "title": "Kast forced removal result",
   "$defs": {
-    "stage": {
-      "type": "string",
-      "enum": [
-        "ADMISSION",
-        "FENCE",
-        "COORDINATOR",
-        "REQUESTS",
-        "HOST",
-        "INSTALLATION",
-        "REGISTRATIONS",
-        "ACTIVATION"
-      ]
-    },
-    "failure": {
-      "type": "string",
-      "enum": [
-        "OWNERSHIP_UNPROVEN",
-        "FENCE_REJECTED",
-        "CHILD_REJECTED",
-        "CHILD_DEADLINE_EXCEEDED",
-        "REQUEST_OWNERSHIP_UNPROVEN",
-        "REQUESTS_DID_NOT_RETIRE",
-        "HOST_OBSERVATION_REJECTED",
-        "HOST_RESTART_REQUIRED",
-        "INSTALLATION_REJECTED",
-        "REGISTRATION_REPAIR_REQUIRED",
-        "FILESYSTEM_REJECTED"
-      ]
-    },
     "installation": {
       "type": "string",
       "pattern": "^/",
@@ -39,14 +10,6 @@
       "minLength": 2,
       "examples": [
         "/Users/example/.local/share/kast/installation"
-      ]
-    },
-    "version": {
-      "type": "string",
-      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
-      "maxLength": 64,
-      "examples": [
-        "0.50.0"
       ]
     },
     "resetStage": {
@@ -91,156 +54,6 @@
     }
   },
   "oneOf": [
-    {
-      "type": "object",
-      "required": [
-        "type",
-        "operation",
-        "installation"
-      ],
-      "additionalProperties": false,
-      "properties": {
-        "type": {
-          "type": "string",
-          "enum": [
-            "STOPPED"
-          ]
-        },
-        "operation": {
-          "type": "string",
-          "enum": [
-            "STOP",
-            "STOP_FORCE",
-            "REINSTALL"
-          ]
-        },
-        "installation": {
-          "$ref": "#/$defs/installation"
-        }
-      },
-      "examples": [
-        {
-          "type": "STOPPED",
-          "operation": "STOP",
-          "installation": "/Users/example/.local/share/kast/installation"
-        }
-      ]
-    },
-    {
-      "type": "object",
-      "required": [
-        "type",
-        "operation",
-        "installation",
-        "version"
-      ],
-      "additionalProperties": false,
-      "properties": {
-        "type": {
-          "type": "string",
-          "enum": [
-            "REINSTALLED"
-          ]
-        },
-        "operation": {
-          "const": "REINSTALL"
-        },
-        "installation": {
-          "$ref": "#/$defs/installation"
-        },
-        "version": {
-          "$ref": "#/$defs/version"
-        }
-      },
-      "examples": [
-        {
-          "type": "REINSTALLED",
-          "operation": "REINSTALL",
-          "installation": "/Users/example/.local/share/kast/installation",
-          "version": "0.50.0"
-        }
-      ]
-    },
-    {
-      "type": "object",
-      "required": [
-        "type",
-        "operation",
-        "stage",
-        "failure"
-      ],
-      "additionalProperties": false,
-      "properties": {
-        "type": {
-          "type": "string",
-          "enum": [
-            "REJECTED"
-          ]
-        },
-        "operation": {
-          "type": "string",
-          "enum": [
-            "STOP",
-            "STOP_FORCE",
-            "REINSTALL"
-          ]
-        },
-        "stage": {
-          "$ref": "#/$defs/stage"
-        },
-        "failure": {
-          "$ref": "#/$defs/failure"
-        }
-      },
-      "examples": [
-        {
-          "type": "REJECTED",
-          "operation": "STOP_FORCE",
-          "stage": "HOST",
-          "failure": "HOST_RESTART_REQUIRED"
-        }
-      ]
-    },
-    {
-      "type": "object",
-      "required": [
-        "type",
-        "operation",
-        "version",
-        "stage",
-        "failure"
-      ],
-      "additionalProperties": false,
-      "properties": {
-        "type": {
-          "type": "string",
-          "enum": [
-            "REINSTALLATION_PENDING"
-          ]
-        },
-        "operation": {
-          "const": "REINSTALL"
-        },
-        "version": {
-          "$ref": "#/$defs/version"
-        },
-        "stage": {
-          "$ref": "#/$defs/stage"
-        },
-        "failure": {
-          "$ref": "#/$defs/failure"
-        }
-      },
-      "examples": [
-        {
-          "type": "REINSTALLATION_PENDING",
-          "operation": "REINSTALL",
-          "version": "0.50.0",
-          "stage": "ACTIVATION",
-          "failure": "CHILD_REJECTED"
-        }
-      ]
-    },
     {
       "type": "object",
       "required": [
@@ -348,30 +161,6 @@
     }
   ],
   "examples": [
-    {
-      "type": "STOPPED",
-      "operation": "STOP",
-      "installation": "/Users/example/.local/share/kast/installation"
-    },
-    {
-      "type": "REINSTALLED",
-      "operation": "REINSTALL",
-      "installation": "/Users/example/.local/share/kast/installation",
-      "version": "0.50.0"
-    },
-    {
-      "type": "REJECTED",
-      "operation": "STOP_FORCE",
-      "stage": "HOST",
-      "failure": "HOST_RESTART_REQUIRED"
-    },
-    {
-      "type": "REINSTALLATION_PENDING",
-      "operation": "REINSTALL",
-      "version": "0.50.0",
-      "stage": "ACTIVATION",
-      "failure": "CHILD_REJECTED"
-    },
     {
       "type": "REMOVED",
       "operation": "UNINSTALL_FORCE",

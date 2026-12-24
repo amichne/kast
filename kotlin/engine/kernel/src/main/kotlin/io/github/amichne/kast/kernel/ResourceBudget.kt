@@ -160,12 +160,6 @@ sealed interface ResourceBudget {
                 }
         }
 
-    fun withResultLimit(limit: ResultLimit): ResourceBudget =
-        when (this) {
-            RunnerControlled -> this
-            is Bounded -> copy(resultLimit = resultLimit.intersect(limit))
-        }
-
     fun fitsWithin(parent: ResourceBudget): Boolean =
         resultsFitWithin(parent) && workFitsWithin(parent) && timeFitsWithin(parent)
 

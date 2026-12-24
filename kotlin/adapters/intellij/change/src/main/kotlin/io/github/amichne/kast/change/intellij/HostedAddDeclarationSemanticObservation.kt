@@ -12,7 +12,6 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.psi.PsiManager
 import com.intellij.psi.util.PsiTreeUtil
-import io.github.amichne.kast.change.contract.AddDeclarationChangePlan
 import io.github.amichne.kast.change.contract.AddDeclarationKind
 import io.github.amichne.kast.change.contract.ExpectedAddDeclarationDelta
 import io.github.amichne.kast.change.contract.LiveAddDeclarationChangePlan
@@ -34,9 +33,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryConstraints
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.symbol.contract.SymbolSearchScope
 import io.github.amichne.kast.symbol.contract.SymbolSelector
-import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.contract.LiveSemanticReadAuthority
-import io.github.amichne.kast.workspace.contract.PublishedWorkspace
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
 import java.nio.file.Path
 import org.jetbrains.kotlin.analysis.api.analyze
@@ -58,42 +55,6 @@ import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtObjectDeclaration
 import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.kotlin.psi.KtTypeAlias
-
-internal fun observeHostedAddDeclaration(
-    project: Project,
-    root: CanonicalWorkspaceRoot,
-    workspace: PublishedWorkspace,
-    plan: AddDeclarationChangePlan,
-): HostedAddDeclarationSemanticObservation {
-    if (project.isDisposed) return rejected(HostedAddDeclarationSemanticObservationFailure.PROJECT_UNAVAILABLE)
-    if (workspace.root != root || plan.priorLease.workspaceRoot != root) {
-        return rejected(HostedAddDeclarationSemanticObservationFailure.ROOT_OR_GENERATION_MISMATCH)
-    }
-    return try {
-        if (DumbService.getInstance(project).isDumb) {
-            rejected(HostedAddDeclarationSemanticObservationFailure.PROJECT_UNAVAILABLE)
-        } else {
-            ReadAction.nonBlocking<HostedAddDeclarationSemanticObservation> {
-                    observeRead(
-                        project,
-                        workspace.readLease,
-                        HostedSemanticObservationInput(
-                            prior = CompilerGroundedSymbolEvidence.fromSelector(plan.target.selector),
-                            scope = plan.target.selector.scope,
-                            constraints = plan.target.selector.constraints,
-                            expectedDelta = plan.expectedSemanticDelta,
-                        ),
-                    )
-                }
-                .inSmartMode(project)
-                .executeSynchronously()
-        }
-    } catch (cancellation: ProcessCanceledException) {
-        throw cancellation
-    } catch (_: Exception) {
-        rejected(HostedAddDeclarationSemanticObservationFailure.EVIDENCE_REJECTED)
-    }
-}
 
 internal fun observeLiveAddDeclaration(
     project: Project,

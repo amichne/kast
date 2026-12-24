@@ -341,12 +341,6 @@ internal class IntellijNativeDiscoveryQuery(
         )
 }
 
-internal fun IntellijNativeDiscoveryQuery.discoverAll(
-    compiledScope: CompiledIntellijSearchScope,
-    request: SymbolDiscoveryRequest,
-    process: ((NavigationItem) -> Boolean) -> Boolean,
-): IntellijNativeDiscoveryExecution = discoverDeclarations(compiledScope, request) { _, _, accept -> process(accept) }
-
 internal fun LexicalCandidateRetention.observe(
     observation: IntellijReadObservation,
     contributor: IntellijReadContributor,

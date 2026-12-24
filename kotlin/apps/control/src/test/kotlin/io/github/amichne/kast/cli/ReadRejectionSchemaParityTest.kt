@@ -20,8 +20,6 @@ import io.github.amichne.kast.protocol.wire.WireEncoding
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalSourceReadCliDocuments
 import io.github.amichne.kast.protocol.wire.presentation.ProjectedOperationOutcome
 import io.github.amichne.kast.protocol.wire.presentation.canonicalRejectedDocument
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -102,17 +100,6 @@ class ReadRejectionSchemaParityTest {
 
     private fun validate(operation: CanonicalOperation, document: JsonObject) =
         schemas
-            .getSchema(installedServerOutputSchema(operation).toString())
-            .validate(
-                Json.encodeToString(CompletedProviderEnvelope(ProviderStatus.COMPLETED, document)),
-                InputFormat.JSON,
-            )
-
-    /** The provider envelope owns a contract-defined opaque canonical CLI document. */
-    @Serializable private data class CompletedProviderEnvelope(val status: ProviderStatus, val document: JsonObject)
-
-    @Serializable
-    private enum class ProviderStatus {
-        @SerialName("completed") COMPLETED
-    }
+            .getSchema(installedSemanticResultSchema(operation).toString())
+            .validate(document.toString(), InputFormat.JSON)
 }

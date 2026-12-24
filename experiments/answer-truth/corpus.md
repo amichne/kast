@@ -151,5 +151,3 @@ verified 9 of 12:
   not a missing search result. Javalin is also a Maven project, which Kast does not support.
 - There was no Kast arm, so these runs do not compare cost. The machine ran out of memory during one Kestra session, so do
   not use the Kestra costs for a comparison.
-
-The other directories in `experiments` measure the product footprint and find unused code. They make no claim about agents.

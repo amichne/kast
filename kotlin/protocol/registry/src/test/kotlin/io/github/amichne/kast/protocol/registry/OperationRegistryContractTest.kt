@@ -1,10 +1,8 @@
 package io.github.amichne.kast.protocol.registry
 
-import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.CapabilityId
 import io.github.amichne.kast.kernel.CapabilityMarker
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
-import io.github.amichne.kast.kernel.EvidenceEnvelope
 import io.github.amichne.kast.kernel.OperationId
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.kernel.ResourceBudget
@@ -55,18 +53,10 @@ class OperationRegistryContractTest {
         )
         val retiredRelation = operationId("relation.read")
         assertEquals(CanonicalOperationResolution.Unknown(retiredRelation), CanonicalOperation.resolve(retiredRelation))
-        assertEquals(
-            OperationLookup.Unknown(retiredRelation),
-            CanonicalOperationDefinitions.registry.lookup(retiredRelation),
-        )
         val retiredTraversal = operationId("traversal.run")
         assertEquals(
             CanonicalOperationResolution.Unknown(retiredTraversal),
             CanonicalOperation.resolve(retiredTraversal),
-        )
-        assertEquals(
-            OperationLookup.Unknown(retiredTraversal),
-            CanonicalOperationDefinitions.registry.lookup(retiredTraversal),
         )
     }
 
@@ -120,78 +110,6 @@ class OperationRegistryContractTest {
             ),
             OperationRegistry.create(withoutTypedDefinition + RawMetadata(untypedOperation.id)),
         )
-    }
-
-    @Test
-    fun `lookup and outcome binding preserve canonical identity`() {
-        val definition = definition(CanonicalOperation.QUERY_RUN)
-        val registry = OperationRegistry.create(canonicalDefinitions()).createdRegistry()
-        assertEquals(OperationLookup.Found(definition), registry.lookup(definition.id))
-        assertEquals(
-            OperationLookup.Unknown(operationId("symbol.missing")),
-            registry.lookup(operationId("symbol.missing")),
-        )
-
-        val evidence =
-            EvidenceEnvelope(
-                operation = definition.id,
-                generation = readTestGeneration(9).refinedValue(),
-                payload = TestResult("found"),
-            )
-        assertEquals(
-            OperationOutcomeBinding.Bound(io.github.amichne.kast.kernel.OperationOutcome.Complete(evidence)),
-            definition.bindComplete(evidence),
-        )
-        assertEquals(
-            OperationOutcomeBinding.Bound(
-                io.github.amichne.kast.kernel.OperationOutcome.Qualified(
-                    evidence,
-                    TestQualification.TRUNCATED,
-                )
-            ),
-            definition.bindQualified(evidence, TestQualification.TRUNCATED),
-        )
-
-        val completeOnly =
-            definition(
-                CanonicalOperation.QUERY_RUN,
-                CompletenessPolicy.COMPLETE_REQUIRED,
-            )
-        assertEquals(
-            OperationOutcomeBinding.Rejected(OperationOutcomeBindingFailure.QualificationNotAllowed(completeOnly.id)),
-            completeOnly.bindQualified(evidence, TestQualification.TRUNCATED),
-        )
-
-        val mismatched = evidence.copy(operation = CanonicalOperation.SOURCE_READ.id)
-        assertEquals(
-            OperationOutcomeBinding.Rejected(
-                OperationOutcomeBindingFailure.EvidenceOperationMismatch(
-                    expected = definition.id,
-                    observed = mismatched.operation,
-                )
-            ),
-            definition.bindComplete(mismatched),
-        )
-        assertEquals(
-            io.github.amichne.kast.kernel.OperationOutcome.Rejected(TestRejection.BLOCKED),
-            definition.reject(TestRejection.BLOCKED),
-        )
-    }
-
-    @Test
-    fun `stronger prerequisite remains blocker data rather than execution authority`() {
-        val required = CanonicalOperation.CHANGE_PLAN.id
-        val blocker: OperationBlocker = OperationBlocker.StrongerOperationRequired(required)
-
-        val recorded =
-            when (blocker) {
-                is OperationBlocker.BudgetUnavailable -> error("Unexpected blocker: $blocker")
-                is OperationBlocker.CapabilityUnavailable -> error("Unexpected blocker: $blocker")
-                is OperationBlocker.ScopeUnavailable -> error("Unexpected blocker: $blocker")
-                is OperationBlocker.StrongerOperationRequired -> blocker.requiredOperation
-            }
-
-        assertEquals(required, recorded)
     }
 
     private fun canonicalDefinitions(): List<OperationDefinition<*, *, *, *, *>> =

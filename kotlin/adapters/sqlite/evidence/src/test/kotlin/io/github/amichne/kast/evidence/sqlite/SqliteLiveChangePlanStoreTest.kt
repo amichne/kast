@@ -295,7 +295,10 @@ class SqliteLiveChangePlanStoreTest {
             .mutationDatabase
 
     private fun open(location: MutationDatabaseLocation) =
-        assertInstanceOf<SqliteLiveChangePlanStoreOpenResult.Opened>(SqliteLiveChangePlanStore.open(location)).store
+        assertInstanceOf<SqliteLiveChangePlanStoreOpenResult.Opened>(
+                SqliteLiveChangePlanStore.retain(initializedConnections(location))
+            )
+            .store
 
     private fun fixture(): LiveAddDeclarationChangePlan =
         LiveAddDeclarationPlanCodec.decode(
@@ -305,8 +308,6 @@ class SqliteLiveChangePlanStoreTest {
 
     private fun <T> database(location: MutationDatabaseLocation, action: (Connection) -> T): T =
         DriverManager.getConnection("jdbc:sqlite:${location.valueAtSqliteBoundary()}").use(action)
-
-    private fun <T, F> Refinement<T, F>.refined(): T = assertInstanceOf<Refinement.Refined<T>>(this).value
 
     private fun List<ChangePlanIdentity>.singleIdentity(): ChangePlanIdentity = distinct().single()
 }

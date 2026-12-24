@@ -89,7 +89,7 @@ class QueryReferenceSurfaceTest {
         val encoded = json.encodeToString(QueryResultRowReference.serializer(), issued)
         val malformed = json.encodeToString("result-row:v1:e85ea4e5-2988-4b9d-ba1616424741")
         val registry = SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12)
-        val definitions = installedServerOutputSchema(CanonicalOperation.QUERY_RUN).getValue("\$defs").jsonObject
+        val definitions = installedSemanticResultSchema(CanonicalOperation.QUERY_RUN).getValue("\$defs").jsonObject
         val variants = definitions.getValue("queryResultItem").jsonObject.getValue("anyOf").jsonArray
         assertEquals(10, variants.size)
         for (variant in variants) {
@@ -214,7 +214,7 @@ class QueryReferenceSurfaceTest {
 
     @Test
     fun `reference families have named reusable standalone output schemas`() {
-        val definitions = installedServerOutputSchema(CanonicalOperation.QUERY_RUN).getValue("\$defs").jsonObject
+        val definitions = installedSemanticResultSchema(CanonicalOperation.QUERY_RUN).getValue("\$defs").jsonObject
         for (name in listOf("ExactSymbolRef", "ContinuationRef")) {
             assertEquals(JsonPrimitive("string"), definitions.getValue(name).jsonObject["type"], name)
         }

@@ -18,8 +18,6 @@ import io.github.amichne.kast.protocol.contract.RelationProviderDocument
 import io.github.amichne.kast.protocol.contract.SourceRangeDocument
 import io.github.amichne.kast.protocol.contract.UnsearchableConventionRoleDocument
 import io.github.amichne.kast.relation.contract.ConventionSearchGap
-import io.github.amichne.kast.relation.contract.RelationBatch
-import io.github.amichne.kast.relation.contract.RelationLimitation
 import io.github.amichne.kast.relation.contract.RelationOccurrence
 import io.github.amichne.kast.relation.contract.RelationOmissionCause
 import io.github.amichne.kast.relation.contract.RelationOmissionEvidence
@@ -27,25 +25,6 @@ import io.github.amichne.kast.relation.contract.RelationOmissionMeasurement
 import io.github.amichne.kast.relation.contract.RelationOmissionSample
 import io.github.amichne.kast.relation.contract.RelationOmissionSampleRetention
 import io.github.amichne.kast.relation.contract.RelationOmissionSamples
-
-internal fun RelationBatch.protocolOmissions(
-    limitations: Set<RelationLimitation>
-): BoundedProtocolList<RelationOmissionDocument>? {
-    val records = omissions.associateBy { it.reason }
-    val documents =
-        limitations
-            .sortedBy { it.ordinal }
-            .map { reason ->
-                val record =
-                    records[reason]
-                        ?: RelationOmissionEvidence.unmeasured(
-                            provider = request.providerCursor.provider,
-                            reason = reason,
-                        )
-                record.protocolDocument() ?: return null
-            }
-    return BoundedProtocolList.create(documents).valueOrNull()
-}
 
 internal fun RelationOmissionEvidence.protocolDocument(): RelationOmissionDocument? {
     val measure =

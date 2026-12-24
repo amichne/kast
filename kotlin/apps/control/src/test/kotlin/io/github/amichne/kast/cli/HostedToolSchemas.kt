@@ -1,18 +1,23 @@
 package io.github.amichne.kast.cli
 
 import io.github.amichne.kast.coordinator.query.PublicToolContract
-import io.github.amichne.kast.coordinator.query.WorkspaceLifecycleToolInput
 import io.github.amichne.kast.protocol.registry.AgentToolDefinition
 import io.github.amichne.kast.protocol.registry.AgentToolInputBinding
 import io.github.amichne.kast.protocol.registry.CanonicalAgentToolDefinitions
 import io.github.amichne.kast.protocol.registry.HostedToolLoading
 import io.github.amichne.kast.protocol.registry.OperationExecutionBudget
+import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 
-/** The registered tools with the live input and output schemas that the projection tests examine. */
+/** The public semantic tools with the live input and output schemas that the projection tests examine. */
 internal fun hostedToolSchemas(): List<HostedToolSchemas> =
-    CanonicalAgentToolDefinitions.all.map(AgentToolDefinition::schemas)
+    CanonicalAgentToolDefinitions.all.flatMap { definition ->
+        when (val input = definition.inputBinding) {
+            is AgentToolInputBinding.Facade -> listOf(definition.schemas(input.identity))
+            AgentToolInputBinding.Canonical -> emptyList()
+        }
+    }
 
 @Serializable
 internal data class HostedToolSchemas(
@@ -33,7 +38,7 @@ internal data class HostedToolBudget(
     val operationMillis: Long,
 )
 
-private fun AgentToolDefinition.schemas(): HostedToolSchemas =
+private fun AgentToolDefinition.schemas(identity: PublicToolIdentity): HostedToolSchemas =
     HostedToolSchemas(
         operationId = operation.id.value,
         name = name.value,
@@ -46,18 +51,6 @@ private fun AgentToolDefinition.schemas(): HostedToolSchemas =
                 readinessMillis = OperationExecutionBudget.WORKSPACE_READINESS.value,
                 operationMillis = OperationExecutionBudget.forOperation(operation.operation).operation.value,
             ),
-        inputSchema =
-            when (val input = inputBinding) {
-                is AgentToolInputBinding.Facade -> PublicToolContract.parameters(input.identity)
-                AgentToolInputBinding.Canonical ->
-                    generatedHostedRequestSchema(
-                        WorkspaceLifecycleToolInput.serializer(),
-                        operation.hostedVariants,
-                    )
-            },
-        outputSchema =
-            when (val input = inputBinding) {
-                is AgentToolInputBinding.Facade -> installedPublicToolOutputSchema(input.identity)
-                AgentToolInputBinding.Canonical -> installedServerOutputSchema(operation.operation)
-            },
+        inputSchema = PublicToolContract.parameters(identity),
+        outputSchema = installedPublicToolSemanticResultSchema(identity),
     )

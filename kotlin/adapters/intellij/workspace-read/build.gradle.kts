@@ -1,4 +1,3 @@
-import java.security.MessageDigest
 import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.api.tasks.testing.Test
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
@@ -76,64 +75,6 @@ tasks.withType<KotlinCompile>().configureEach {
 tasks.withType<Test>().configureEach {
     exclude("**/EpochSignalApiContract.class")
 }
-
-// Opt-in manual semantic proof payload. The ordinary read library has no plugin descriptor.
-val hostedQueryPluginJar =
-    tasks.register<Jar>("hostedQueryPluginJar") {
-        archiveBaseName.set("kast-hosted-query")
-        archiveVersion.set("0.1.0")
-        from(sourceSets.main.get().output)
-        from(repositoryRoot.dir("fixtures/hosted-plugin")) {
-            expand(
-                "ideBuild" to ideHostBuild,
-                "kotlinBuild" to "$ideHostBuild-IJ",
-                "registryDigest" to
-                    "sha256:" +
-                        MessageDigest.getInstance("SHA-256")
-                            .digest(
-                                File(
-                                        repositoryRoot.asFile,
-                                        "kotlin/protocol/contract/src/main/resources/ide-hosted/hosted-query.operations.json",
-                                    )
-                                    .readBytes()
-                            )
-                            .joinToString("") { "%02x".format(it) },
-                "schemaDigest" to
-                    "sha256:" +
-                        MessageDigest.getInstance("SHA-256")
-                            .digest(
-                                File(
-                                        repositoryRoot.asFile,
-                                        "kotlin/protocol/contract/src/main/resources/ide-hosted/hosted-query.schema.json",
-                                    )
-                                    .readBytes()
-                            )
-                            .joinToString("") { "%02x".format(it) },
-            )
-        }
-    }
-
-val hostedQueryPlugin =
-    tasks.register<Zip>("hostedQueryPlugin") {
-        group = "distribution"
-        description = "Packages the manually activated live-IDE semantic proof."
-        archiveBaseName.set("kast-hosted-query")
-        archiveVersion.set("0.1.0")
-        destinationDirectory.set(layout.buildDirectory.dir("distributions"))
-        into("kast-hosted-query/lib") {
-            from(hostedQueryPluginJar)
-            from(configurations.runtimeClasspath) {
-                // Host owns Kotlin, coroutines, serialization, K2, IntelliJ, Java and Gradle libraries.
-                include(
-                    "kernel-*.jar",
-                    "evidence-read-*.jar",
-                    "workspace-contract-*.jar",
-                    "symbol-contract-*.jar",
-                    "contract-*.jar",
-                )
-            }
-        }
-    }
 
 // The actual encoder is compared with the exact bytes also validated by CLI schema tests.
 tasks.named("test") {

@@ -167,12 +167,7 @@ class ContainerStoreTest {
         assertEquals(workspace, created.workspace)
         assertEquals(store.sharedGradleHome, created.gradleHome)
         assertEquals(runtime.root, created.runtime.root)
-        assertEquals(
-            created.id,
-            (store.route(Files.createDirectory(workspace.resolve("src"))) as Refinement.Refined).value.id,
-        )
-        assertEquals(created.id, (store.select("backend") as Refinement.Refined).value.id)
-        assertEquals(created.id, (store.select(created.id.text) as Refinement.Refined).value.id)
+        assertEquals(created.id, (store.admitted(workspace) as Refinement.Refined).value.id)
         assertEquals(
             Refinement.Rejected(ContainerFailure.WORKSPACE_EXISTS),
             store.create(ContainerCommand.Create("duplicate", workspace.toString(), null, false), workspace, runtime),
@@ -194,7 +189,7 @@ class ContainerStoreTest {
         assertEquals(Refinement.Refined(ContainerState.STOPPED), containerDisposition(created))
         assertEquals(2, (store.enumerate() as Refinement.Refined).value.size)
         Files.writeString(trust, containerTrustXml(other))
-        assertEquals(Refinement.Rejected(ContainerFailure.INVALID_RECORD), store.select(created.id.text))
+        assertEquals(Refinement.Rejected(ContainerFailure.INVALID_RECORD), store.admitted(workspace))
     }
 
     @Test
@@ -212,18 +207,16 @@ class ContainerStoreTest {
                     as Refinement.Refined)
                 .value
         val foreign = Files.writeString(store.containers.resolve("foreign"), "unreadable neighbor")
-        assertEquals(parent.id, (store.select(parent.id.text) as Refinement.Refined).value.id)
-        assertEquals(parent.id, (store.route(workspace) as Refinement.Refined).value.id)
+        assertEquals(parent.id, (store.admitted(workspace) as Refinement.Refined).value.id)
         val nested = Files.createDirectory(workspace.resolve("nested"))
         Files.createDirectory(nested.resolve(".git"))
-        assertEquals(Refinement.Rejected(ContainerFailure.INVALID_WORKSPACE), store.route(nested))
         Files.writeString(nested.resolve("settings.gradle"), "")
-        assertEquals(Refinement.Rejected(ContainerFailure.NOT_FOUND), store.route(nested))
+        assertEquals(Refinement.Rejected(ContainerFailure.NOT_FOUND), store.admitted(nested))
         val child =
             (store.create(ContainerCommand.Create("child", null, null, false), nested, runtime) as Refinement.Refined)
                 .value
         assertNotEquals(parent.id, child.id)
-        assertEquals(child.id, (store.route(nested) as Refinement.Refined).value.id)
+        assertEquals(child.id, (store.admitted(nested) as Refinement.Refined).value.id)
         val entries = (store.enumerate() as Refinement.Refined).value
         assertEquals(
             setOf(parent.id, child.id),

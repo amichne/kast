@@ -1,5 +1,7 @@
 package io.github.amichne.kast.workspace.intellij.read
 
+import io.github.amichne.kast.kernel.ReadLimitParameter
+import io.github.amichne.kast.kernel.ReadLimits
 import io.github.amichne.kast.kernel.Refinement
 import java.lang.reflect.Modifier
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -76,20 +78,26 @@ internal object DetachedClasspathUrlRefinementContract {
     private fun oversizedBoundaryTextIsRejectedBeforeSemanticScans() {
         assertEquals(
             TextFailure.TOO_LONG,
-            rejectedFailure(refineIdentity(" ".repeat(DetachedModelLimits.MAX_IDENTITY_CHARS + 1))),
+            rejectedFailure(
+                refineIdentity(" ".repeat(ReadLimits.Default[ReadLimitParameter.MODEL_IDENTITY_CHARACTERS].value + 1))
+            ),
         )
         assertEquals(
             DetachedModelCaptureFailure.PATH_IDENTITY_TOO_LONG,
             rejectedFailure(
                 ExactObservedWorkspaceRoot.refineObservedRoot(
-                    " ".repeat(DetachedModelLimits.MAX_PATH_CHARS + 1),
+                    " ".repeat(ReadLimits.Default[ReadLimitParameter.MODEL_PATH_CHARACTERS].value + 1),
                     FIXTURE_ROOT,
                 )
             ),
         )
         assertEquals(
             DetachedModelCaptureFailure.CLASSPATH_IDENTITY_TOO_LONG,
-            rejectedFailure(refineClasspathUrl("\u0000" + "x".repeat(DetachedModelLimits.MAX_CLASSPATH_URL_CHARS))),
+            rejectedFailure(
+                refineClasspathUrl(
+                    "\u0000" + "x".repeat(ReadLimits.Default[ReadLimitParameter.MODEL_CLASSPATH_URL_CHARACTERS].value)
+                )
+            ),
         )
     }
 

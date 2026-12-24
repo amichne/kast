@@ -1,5 +1,6 @@
 package io.github.amichne.kast.distribution.cli
 
+import io.github.amichne.kast.distribution.contract.InstallationLayout
 import io.github.amichne.kast.distribution.contract.PayloadFile
 import io.github.amichne.kast.distribution.managed.CanonicalRootDiscovery
 import io.github.amichne.kast.distribution.managed.FilesystemCanonicalRootDiscovery
@@ -203,7 +204,7 @@ class InstalledWorkspaceAdmissionTest {
             (ManagedWorkspaceQuery.open(fixture.installation, root, emptyMap(), noSeedProbe()) as Refinement.Refined)
                 .value
         second.close()
-        val container = (store.select(record.id.text) as Refinement.Refined).value
+        val container = (store.admitted(workspace) as Refinement.Refined).value
         assertEquals(
             Refinement.Rejected(ContainerFailure.BUSY),
             ContainerQueryLease.whileIdle<Unit>(container) {
@@ -233,7 +234,7 @@ class InstalledWorkspaceAdmissionTest {
         (ManagedWorkspaceQuery.open(fixture.installation, root, emptyMap(), noSeedProbe()) as Refinement.Refined)
             .value
             .close()
-        val previous = (store.route(workspace) as Refinement.Refined).value
+        val previous = (store.admitted(workspace) as Refinement.Refined).value
         assertEquals(
             Refinement.Refined(Unit),
             retireManagedWorkspaces(store, { Refinement.Refined(Unit) }) { Refinement.Refined(Unit) },
@@ -259,7 +260,7 @@ class InstalledWorkspaceAdmissionTest {
         (ManagedWorkspaceQuery.open(fixture.installation, root, emptyMap(), noSeedProbe()) as Refinement.Refined)
             .value
             .close()
-        val previous = (store.route(workspace) as Refinement.Refined).value
+        val previous = (store.admitted(workspace) as Refinement.Refined).value
         val trust = Files.readString(previous.directory.resolve("trust.xml"))
         val durable = Files.readString(previous.directory.resolve("container.json"))
         assertEquals(
@@ -316,7 +317,7 @@ class InstalledWorkspaceAdmissionTest {
         (ManagedWorkspaceQuery.open(fixture.installation, root, emptyMap(), noSeedProbe()) as Refinement.Refined)
             .value
             .close()
-        val old = (store.select(ContainerId.forWorkspace(workspace).text) as Refinement.Refined).value
+        val old = (store.admitted(workspace) as Refinement.Refined).value
         assertEquals(Refinement.Refined(Unit), store.recordRetirement(old))
         Files.delete(workspace.resolve("settings.gradle.kts"))
         Files.delete(workspace)
@@ -361,7 +362,7 @@ internal fun writeProductRemovalFixture(fixture: InstalledRuntimeFixture) {
     for ((path, bytes) in
         listOf(
             "share/kast/libexec/kast-service" to "fixture service",
-            io.github.amichne.kast.distribution.contract.INSTALLATION_SHUTDOWN_CAPABILITY to "1\n",
+            InstallationLayout.Relative.SHUTDOWN_CAPABILITY.value to "1\n",
         )) {
         val destination = fixture.installation.resolve(path)
         Files.createDirectories(destination.parent)
@@ -422,7 +423,7 @@ internal fun writeProductReference(installation: Path, reference: InstalledProdu
                 "share/kast/build-record.json",
                 "share/kast/product-selection.json",
                 "share/kast/libexec/kast-service",
-                io.github.amichne.kast.distribution.contract.INSTALLATION_SHUTDOWN_CAPABILITY,
+                InstallationLayout.Relative.SHUTDOWN_CAPABILITY.value,
             )
             .filter { Files.exists(installation.resolve(it)) }
             .map {
