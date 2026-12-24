@@ -12,6 +12,8 @@ import io.github.amichne.kast.protocol.contract.ChangeApplyQualification
 import io.github.amichne.kast.protocol.contract.ChangeApplyRecoveryReason
 import io.github.amichne.kast.protocol.contract.ChangeApplyResult
 import io.github.amichne.kast.protocol.contract.ChangeApplyUnverifiedReason
+import io.github.amichne.kast.protocol.contract.ChangeBindingComparison
+import io.github.amichne.kast.protocol.contract.ChangeBindingScope
 import io.github.amichne.kast.protocol.contract.ChangeCompilerErrorDocument
 import io.github.amichne.kast.protocol.contract.ChangeCompilerErrors
 import io.github.amichne.kast.protocol.contract.ChangeFilePreview
@@ -82,7 +84,13 @@ class HostedChangeProjectionTest {
     fun `every observed apply effect satisfies output schema without a counterfeit receipt`() {
         val schema = schemas.getSchema(installedServerOutputSchema(CanonicalOperation.CHANGE_APPLY).toString())
         val results =
-            listOf<ChangeApplyResult>(ChangeApplyResult.Verified(text("receipt:1"), changes)) +
+            listOf<ChangeApplyResult>(
+                ChangeApplyResult.Verified(
+                    text("receipt:1"),
+                    changes,
+                    ChangeBindingComparison.Compared(ChangeBindingScope.WORKSPACE_SOURCES),
+                )
+            ) +
                 ChangeApplyUnverifiedReason.entries.map {
                     ChangeApplyResult.AppliedUnverified(text("plan:1"), changes, it)
                 } +

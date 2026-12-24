@@ -184,6 +184,7 @@ class LiveVerificationReplayTest {
             },
             scope.traversals.map { traversal(TraversalPlan.start(anchor, it.meaning, it.budget).refined()) },
             emptyList(),
+            emptyList(),
         )
 
     private fun relation(request: RelationRequest): RelationReadResult.Complete {
@@ -221,5 +222,5 @@ class LiveVerificationReplayTest {
         relations: List<RelationReadResult> = this.relations,
         traversals: List<TraversalResult> = this.traversals,
         diagnostics: List<io.github.amichne.kast.diagnostic.contract.DiagnosticCheckResult> = this.diagnostics,
-    ) = LiveAddDeclarationReplayedEvidence(relations, traversals, diagnostics)
+    ) = LiveAddDeclarationReplayedEvidence(relations, traversals, diagnostics, captures)
 }

@@ -223,21 +223,7 @@ internal class NativeScopedTraceFixture(
                 limits = limits,
                 capture = capture,
             )
-        val relations =
-            RelationService(
-                validation,
-                ProjectBoundIntellijRelationPort.create(
-                    project = project,
-                    authority = authority,
-                    model = model,
-                    fileAdmission = admission,
-                    observation = observation,
-                    limits = limits,
-                    summaries = callbacks.summaries,
-                    effects = callbacks.effects,
-                ),
-                sourceRoots,
-            )
+        val relations = relations(authority, callbacks)
         return CanonicalQueryProtocol(
             QueryService(
                 discovery = SymbolDiscoveryService(validation, symbols.discovery),
@@ -252,6 +238,25 @@ internal class NativeScopedTraceFixture(
             references,
         )
     }
+
+    /** The one-hop relation reads of this fixture's lease, as a verification read gives them to a replay. */
+    fun relations(): RelationService = relations(lease, NativeCallbackInputs())
+
+    private fun relations(authority: SemanticReadAuthority, callbacks: NativeCallbackInputs) =
+        RelationService(
+            validation(authority),
+            ProjectBoundIntellijRelationPort.create(
+                project = project,
+                authority = authority,
+                model = model,
+                fileAdmission = admission,
+                observation = observation,
+                limits = limits,
+                summaries = callbacks.summaries,
+                effects = callbacks.effects,
+            ),
+            sourceRoots,
+        )
 
     private fun source(authority: SemanticReadAuthority = lease) =
         SourceReadService(

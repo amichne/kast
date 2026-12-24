@@ -22,15 +22,17 @@ internal fun IntellijCallbackFlowContext.calleeBodyProof(
 ): Refinement<Unit, CallbackInvocationFlowCause> {
     if (function.bodyExpression == null) return Refinement.Rejected(CallbackInvocationFlowCause.UNIMPLEMENTED_CALLEE)
     if (call.isSuperCall()) return Refinement.Refined(Unit)
-    val overridable =
-        observation.observedAnalyze(function) {
-            val symbol = function.symbol
-            val owner = symbol.containingDeclaration as? KaClassSymbol
-            owner != null && symbol.modality != KaSymbolModality.FINAL && owner.modality != KaSymbolModality.FINAL
-        }
-    return if (overridable) Refinement.Rejected(CallbackInvocationFlowCause.OVERRIDABLE_CALLEE)
+    return if (overridable(function)) Refinement.Rejected(CallbackInvocationFlowCause.OVERRIDABLE_CALLEE)
     else Refinement.Refined(Unit)
 }
+
+/** A member is overridable when neither it nor its class is final. A call can then reach an override of it. */
+internal fun IntellijCallbackFlowContext.overridable(function: KtNamedFunction): Boolean =
+    observation.observedAnalyze(function) {
+        val symbol = function.symbol
+        val owner = symbol.containingDeclaration as? KaClassSymbol
+        owner != null && symbol.modality != KaSymbolModality.FINAL && owner.modality != KaSymbolModality.FINAL
+    }
 
 private fun KtCallElement.isSuperCall(): Boolean {
     val qualified = parent as? KtDotQualifiedExpression ?: return false

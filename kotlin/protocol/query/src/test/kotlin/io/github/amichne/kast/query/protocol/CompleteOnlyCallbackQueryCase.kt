@@ -38,8 +38,9 @@ internal abstract class CompleteOnlyCallbackQueryCase : AutomaticSymbolQueryCase
     protected val strict
         get() = request
 
-    protected fun walkObservation(): io.github.amichne.kast.query.contract.QueryWalkObservation {
-        val relation = observation(false).callbackObservations.single()
+    protected fun walkObservation(
+        relation: RelationCallbackObservation = observation(false).callbackObservations.single()
+    ): io.github.amichne.kast.query.contract.QueryWalkObservation {
         val bounds =
             io.github.amichne.kast.traversal.contract.TraversalBudget(
                 io.github.amichne.kast.kernel.ResultLimit.parse(100).refined(),
@@ -53,7 +54,7 @@ internal abstract class CompleteOnlyCallbackQueryCase : AutomaticSymbolQueryCase
         val plan =
             io.github.amichne.kast.traversal.contract.TraversalPlan.start(
                     fixture.selector,
-                    RelationMeaning.Callees,
+                    relation.meaning,
                     bounds,
                 )
                 .refined()

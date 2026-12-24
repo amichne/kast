@@ -138,7 +138,7 @@ object CanonicalOperationDefinitions {
             CompletenessPolicy.COMPLETE_REQUIRED,
             HostedExposure.PUBLIC,
             hostedVariants = HostedVariants.Intents(setOf(HostedChangeIntent.ADD_DECLARATION)),
-            schema = schema("kast.change.run.v4"),
+            schema = schema("kast.change.run.v5"),
         )
 
     val changePlan =
@@ -173,7 +173,7 @@ object CanonicalOperationDefinitions {
             scope = OperationScope.FILE,
             completeness = CompletenessPolicy.COMPLETE_REQUIRED,
             hostedExposure = HostedExposure.PUBLIC,
-            schema = schema("kast.change.apply.v5"),
+            schema = schema("kast.change.apply.v6"),
         )
 
     val changeRecover =

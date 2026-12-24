@@ -142,6 +142,7 @@ class VerifiedLiveAddDeclarationReceipt private constructor(val historical: Hist
                     anchor = verification.anchor.evidence,
                     observedDelta = delta,
                     evidence = verification.historicalEvidence,
+                    bindings = HistoricalBindingComparison.Compared.of(verification.bindings),
                 )
             return when (
                 val restored =
