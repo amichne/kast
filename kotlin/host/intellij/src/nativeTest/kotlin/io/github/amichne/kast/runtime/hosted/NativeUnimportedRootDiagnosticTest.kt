@@ -1,11 +1,14 @@
 package io.github.amichne.kast.runtime.hosted
 
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.module.JavaModuleType
 import com.intellij.openapi.projectRoots.JavaSdk
 import com.intellij.openapi.roots.ModuleRootModificationUtil
+import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.psi.PsiDocumentManager
+import com.intellij.psi.PsiManager
 import com.intellij.testFramework.IndexingTestUtil
 import io.github.amichne.kast.diagnostic.contract.DiagnosticCheckRequest
 import io.github.amichne.kast.diagnostic.contract.DiagnosticCheckResult
@@ -15,9 +18,18 @@ import io.github.amichne.kast.diagnostic.contract.DiagnosticScope
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScopeQuery
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.ChangeIntentDocument
-import io.github.amichne.kast.protocol.contract.ChangePlanRejection
 import io.github.amichne.kast.protocol.contract.ChangePlanRequest
 import io.github.amichne.kast.protocol.contract.ProtocolText
+import io.github.amichne.kast.query.protocol.ExactSelectorIssuance
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryCandidate
+import io.github.amichne.kast.symbol.contract.SymbolDiscoveryKind
+import io.github.amichne.kast.symbol.contract.SymbolDiscoverySelection
+import io.github.amichne.kast.symbol.contract.SymbolGeneratedSourcePolicy
+import io.github.amichne.kast.symbol.contract.SymbolLibraryPolicy
+import io.github.amichne.kast.symbol.contract.SymbolResolutionRequest
+import io.github.amichne.kast.symbol.contract.SymbolResolutionResult
+import io.github.amichne.kast.symbol.contract.SymbolSearchScope
+import io.github.amichne.kast.symbol.contract.SymbolSourceKindPolicy
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.contract.ImportedWorkspaceModelState
 import io.github.amichne.kast.workspace.contract.LiveReadAuthorityFixture
@@ -33,6 +45,8 @@ import io.github.amichne.kast.workspace.intellij.read.hosted.HostedSemanticReadC
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlinx.coroutines.runBlocking
+import org.jetbrains.kotlin.psi.KtFile
+import org.jetbrains.kotlin.psi.KtNamedFunction
 
 /**
  * A new subclass of a sealed type is on disk in an owned root that the IDE never imported. The `when` in the imported
@@ -68,21 +82,51 @@ class NativeUnimportedRootDiagnosticTest : NativeSmartModeFixtureTest() {
         assertFalse("after: $after", after is DiagnosticCheckResult.Complete)
     }
 
-    fun testReplaceBodyPlanNamesTheNewRoot() = runBlocking {
+    fun testCheckReportsTheErrorAfterTheRootIsImported() = runBlocking {
         val base = prepare()
+        createSubclass(base)
+        importNewRoot(base)
+
+        val scanned = scan(base)
+        assertTrue("scan: $scanned", scanned is DiagnosticScanResult.Complete)
         assertEquals(
-            HostedChangePlanningFailure.Canonical(ChangePlanRejection.EXACT_SYMBOL_REQUIRED),
-            replaceBody(base),
+            listOf(NOT_EXHAUSTIVE),
+            (scanned as DiagnosticScanResult.Complete).page.facts.map { it.code.value },
         )
+        assertEquals(listOf(NOT_EXHAUSTIVE), errorsOfOneFile(base))
+    }
+
+    /** The reference and the body are valid while each root is imported, so only the new root stops this edit. */
+    fun testReplaceBodyWithARealReferenceNamesTheNewRoot() = runBlocking {
+        val base = prepare()
+        val target = reference(base)
+        val before = replaceBody(base, target)
+        assertTrue("before: $before", before is Refinement.Refined)
 
         createSubclass(base)
 
         assertEquals(
-            HostedChangePlanningFailure.Evidence(
-                HostedPlanningEvidenceFailure.SourceRootsNotImported(listOf(NEW_ROOT))
+            Refinement.Rejected(
+                HostedChangePlanningFailure.Evidence(
+                    HostedPlanningEvidenceFailure.SourceRootsNotImported(listOf(NEW_ROOT))
+                )
             ),
-            replaceBody(base),
+            replaceBody(base, target),
         )
+    }
+
+    /** The body that the test above refuses is wrong: the compiler reports it when the root is imported. */
+    fun testReplacedBodyIsWrongAfterTheRootIsImported() = runBlocking {
+        val base = prepare(CORRECT_SOURCE)
+        createSubclass(base)
+        importNewRoot(base)
+        val planned = replaceBody(base, reference(base))
+        assertTrue("planned: $planned", planned is Refinement.Refined)
+        assertEquals(emptyList<String>(), errorsOfOneFile(base))
+
+        write(base, CORRECT_SOURCE.replace(LABEL_BODY, NEW_BODY))
+
+        assertEquals(listOf(NOT_EXHAUSTIVE), errorsOfOneFile(base))
     }
 
     private suspend fun scan(base: Path): DiagnosticScanResult {
@@ -99,24 +143,61 @@ class NativeUnimportedRootDiagnosticTest : NativeSmartModeFixtureTest() {
         return services(context).diagnostics.check(DiagnosticCheckRequest(scope))
     }
 
-    /** The target names no declaration, so with each root imported the plan stops at the target. */
-    private suspend fun replaceBody(base: Path): HostedChangePlanningFailure {
-        val intent = ChangeIntentDocument.ReplaceBody(text("not-a-reference"), text("{ return 2 }"))
-        val planned = prepareHostedReplaceBody(project, context(base), ChangePlanRequest(intent))
-        return (planned as Refinement.Rejected).failure
+    private suspend fun errorsOfOneFile(base: Path): List<String> {
+        val checked = check(base)
+        assertTrue("check: $checked", checked is DiagnosticCheckResult.Complete)
+        return (checked as DiagnosticCheckResult.Complete).batch.facts.map { it.code.value }
+    }
+
+    private suspend fun replaceBody(base: Path, target: ProtocolText) =
+        prepareHostedReplaceBody(
+            project,
+            context(base),
+            ChangePlanRequest(ChangeIntentDocument.ReplaceBody(target, text(NEW_BODY))),
+        )
+
+    /** The reference that a search of the imported directory gives for `label`. */
+    private suspend fun reference(base: Path): ProtocolText {
+        val context = context(base)
+        val services = services(context)
+        val selected =
+            ReadAction.compute<SymbolDiscoverySelection, RuntimeException> {
+                val file = checkNotNull(LocalFileSystem.getInstance().findFileByNioFile(base.resolve(FILE_PATH)))
+                val declaration =
+                    (PsiManager.getInstance(project).findFile(file) as KtFile)
+                        .declarations
+                        .filterIsInstance<KtNamedFunction>()
+                        .single { it.name == "label" }
+                val candidate =
+                    SymbolDiscoveryCandidate.fromBoundary(
+                            kind = SymbolDiscoveryKind.SYMBOL,
+                            rawName = "label",
+                            lease = context.authority,
+                            nativePath = file.toNioPath(),
+                            virtualFileUrl = file.url,
+                            rawOffset = declaration.textRange.startOffset,
+                        )
+                        .traceRefined()
+                SymbolDiscoverySelection.restore(context.authority, AUTHORED_SOURCE, candidate).traceRefined()
+            }
+        val resolved = services.exact.resolve(SymbolResolutionRequest(selected))
+        assertTrue("resolved: $resolved", resolved is SymbolResolutionResult.Resolved)
+        val issued = services.references.issueExact((resolved as SymbolResolutionResult.Resolved).symbol.selector)
+        return (issued as ExactSelectorIssuance.Issued).selector
     }
 
     private fun services(context: HostedSemanticReadContext) =
         admitHostedSemanticServices(project, context).traceRefined()
 
     private lateinit var authority: LiveSemanticReadAuthority
+    private val importedRoots = mutableSetOf(MAIN_KOTLIN)
 
     /** Each read is one request, so each one starts its own coverage, as the Host does. */
     private fun context(base: Path): HostedSemanticReadContext {
-        val imported = base.resolve(MAIN_KOTLIN)
+        val imported = importedRoots.map(base::resolve)
         return HostedReadPublicationFixture(
                 model = model(base),
-                sourceFiles = IntellijSemanticSourceFileAdmission { path, _, _ -> path.startsWith(imported) },
+                sourceFiles = IntellijSemanticSourceFileAdmission { path, _, _ -> imported.any(path::startsWith) },
                 authority = authority,
             )
             .context
@@ -149,7 +230,27 @@ class NativeUnimportedRootDiagnosticTest : NativeSmartModeFixtureTest() {
         Files.writeString(created, "package repro\nclass Square : Shape\n")
     }
 
-    private fun prepare(): Path {
+    /** The state after a new import: the module owns the root, and the IDE indexes it. */
+    private fun importNewRoot(base: Path) =
+        ApplicationManager.getApplication().invokeAndWait {
+            val created =
+                checkNotNull(LocalFileSystem.getInstance().refreshAndFindFileByNioFile(base.resolve(NEW_ROOT)))
+            ModuleRootModificationUtil.updateModel(module) { model ->
+                model.contentEntries.single().addSourceFolder(created, false)
+            }
+            IndexingTestUtil.waitUntilIndexesAreReady(project)
+            importedRoots += NEW_ROOT
+        }
+
+    private fun write(base: Path, source: String) =
+        ApplicationManager.getApplication().invokeAndWait {
+            val file = checkNotNull(LocalFileSystem.getInstance().findFileByNioFile(base.resolve(FILE_PATH)))
+            WriteCommandAction.runWriteCommandAction(project) { file.setBinaryContent(source.toByteArray()) }
+            PsiDocumentManager.getInstance(project).commitAllDocuments()
+            IndexingTestUtil.waitUntilIndexesAreReady(project)
+        }
+
+    private fun prepare(source: String = SOURCE): Path {
         lateinit var root: Path
         ApplicationManager.getApplication().invokeAndWait {
             val base = getOrCreateProjectBaseDir()
@@ -158,7 +259,7 @@ class NativeUnimportedRootDiagnosticTest : NativeSmartModeFixtureTest() {
                 WriteCommandAction.writeCommandAction(project).compute<_, RuntimeException> {
                     MAIN_KOTLIN.split('/')
                         .fold(base) { parent, name -> parent.createChildDirectory(this, name) }
-                        .also { it.createChildData(this, FILE).setBinaryContent(SOURCE.toByteArray()) }
+                        .also { it.createChildData(this, FILE).setBinaryContent(source.toByteArray()) }
                 }
             val sdk = JavaSdk.getInstance().createJdk("unimported-root-jdk", System.getProperty("java.home"), false)
             registerTestProjectJdk(sdk)
@@ -179,10 +280,22 @@ class NativeUnimportedRootDiagnosticTest : NativeSmartModeFixtureTest() {
         const val MAIN_KOTLIN = "core/src/main/kotlin"
         const val NEW_ROOT = "core/src/main/java"
         const val FILE = "Shape.kt"
-        const val SOURCE =
+        val AUTHORED_SOURCE =
+            SymbolSearchScope.Workspace(
+                SymbolSourceKindPolicy.PRODUCTION_ONLY,
+                SymbolGeneratedSourcePolicy.EXCLUDE,
+                SymbolLibraryPolicy.EXCLUDE,
+            )
+        const val FILE_PATH = "$MAIN_KOTLIN/$FILE"
+        const val NOT_EXHAUSTIVE = "NO_ELSE_IN_WHEN"
+        const val LABEL_BODY = "{ return \"shape\" }"
+        const val NEW_BODY = "{ return when (shape) { is Circle -> \"circle\" } }"
+        const val CORRECT_SOURCE =
             "package repro\n" +
                 "sealed interface Shape\n" +
                 "class Circle : Shape\n" +
-                "fun name(shape: Shape): String = when (shape) { is Circle -> \"circle\" }\n"
+                "fun label(shape: Shape): String $LABEL_BODY\n"
+        const val SOURCE =
+            CORRECT_SOURCE + "fun name(shape: Shape): String = when (shape) { is Circle -> \"circle\" }\n"
     }
 }

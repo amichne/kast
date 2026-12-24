@@ -2,6 +2,7 @@
 
 package io.github.amichne.kast.cli.direct
 
+import io.github.amichne.kast.distribution.managed.CanonicalRootDiscovery
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.ChangeApplyRecoveryReason
 import io.github.amichne.kast.protocol.contract.ChangeApplyRejection
@@ -13,6 +14,7 @@ import io.github.amichne.kast.protocol.contract.ChangePlanRejection
 import io.github.amichne.kast.protocol.contract.ChangeRunExplanation
 import io.github.amichne.kast.protocol.contract.ChangeRunPhase
 import io.github.amichne.kast.protocol.contract.ChangeSourceState
+import io.github.amichne.kast.protocol.contract.QueryUnimportedSourceRootsDocument
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -52,12 +54,42 @@ internal enum class EditApplicationStatus {
 
 @Serializable private data class EditApplyRejection(val reason: ChangeApplyRejection)
 
-internal fun explainPlanRejection(document: JsonObject): ChangeRunExplanation =
+/** The Host answer to a plan that needs source roots which the IDE never imported. */
+@Serializable private data class EditUnimportedRoots(val detail: EditPlanningEvidence)
+
+@Serializable private data class EditPlanningEvidence(val cause: EditPlanningCause)
+
+@Serializable private data class EditPlanningCause(val type: EditPlanningCauseType, val roots: List<String>)
+
+@Serializable
+private enum class EditPlanningCauseType {
+    SOURCE_ROOTS_NOT_IMPORTED
+}
+
+/** A canonical reason explains itself. [root] is read only when the reply names unimported source roots. */
+internal fun explainPlanRejection(document: JsonObject, root: () -> CanonicalRootDiscovery): ChangeRunExplanation =
     try {
         ChangeRunExplanation.Planning(changeJson.decodeFromJsonElement<EditPlanRejection>(document).reason)
     } catch (_: SerializationException) {
-        planningPhaseFailure(ChangePhaseFailure.REPLY_UNRECOGNIZED)
+        explainUnimportedRoots(document, root)
     }
+
+private fun explainUnimportedRoots(document: JsonObject, root: () -> CanonicalRootDiscovery): ChangeRunExplanation {
+    val roots =
+        try {
+            changeJson.decodeFromJsonElement<EditUnimportedRoots>(document).detail.cause.roots
+        } catch (_: SerializationException) {
+            return planningPhaseFailure(ChangePhaseFailure.REPLY_UNRECOGNIZED)
+        }
+    return when (val workspace = root()) {
+        is CanonicalRootDiscovery.Discovered ->
+            when (val named = QueryUnimportedSourceRootsDocument.of(workspace.root.path.toString(), roots)) {
+                is Refinement.Refined -> ChangeRunExplanation.Phase(named.value)
+                is Refinement.Rejected -> planningPhaseFailure(ChangePhaseFailure.REPLY_UNRECOGNIZED)
+            }
+        is CanonicalRootDiscovery.Rejected -> planningPhaseFailure(ChangePhaseFailure.REPLY_UNRECOGNIZED)
+    }
+}
 
 internal fun explainApplyRejection(document: JsonObject): ChangeRunExplanation =
     try {

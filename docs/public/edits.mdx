@@ -76,7 +76,7 @@ The comparison does not cover libraries or code outside the workspace.
 | `compiler_errors` | The first 20 compiler errors in the target file, with path, line, column, code and message. |
 | `compiler_error_count` | The number of all compiler errors in the target file. |
 
-If a source directory of the workspace was created after Kast imported it, Kast rejects each edit before it writes, because a declaration there can change what the edit means. `next_action` is `READ_PHASE_DOCUMENT`, and `error.plan` holds `SOURCE_ROOTS_NOT_IMPORTED` and the directories in `roots`. Run `kast stop`, find the target again, then send the edit again so that Kast imports the workspace.
+If a source directory of the workspace was created after Kast imported it, Kast rejects each edit before it writes, because a declaration there can change what the edit means. `error.explanation.message` names the directories and the `kast stop` command to run. `next_action` is `READ_PHASE_DOCUMENT`, and `error.plan` holds `SOURCE_ROOTS_NOT_IMPORTED` with the same directories in `roots`. Run the command, find the target again, then send the edit again so that Kast imports the workspace.
 
 The two compiler fields are present only when the edited file has compiler errors. Lines and columns refer to the file with the edit in it, not to the restored file.
 

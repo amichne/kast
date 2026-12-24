@@ -4,6 +4,8 @@ import io.github.amichne.kast.cli.CliExit
 import io.github.amichne.kast.cli.rpc.ToolResults
 import io.github.amichne.kast.coordinator.query.AdmittedPublicTool
 import io.github.amichne.kast.coordinator.query.PublicToolContract
+import io.github.amichne.kast.distribution.managed.CanonicalRootDiscovery
+import io.github.amichne.kast.distribution.managed.canonicalRootFixture
 import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.EvidenceEnvelope
 import io.github.amichne.kast.kernel.OperationOutcome
@@ -25,6 +27,8 @@ import io.github.amichne.kast.protocol.registry.PublicToolIdentity
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalChangeCliDocuments
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalJsonDocument
 import io.github.amichne.kast.protocol.wire.presentation.ProjectedOperationOutcome
+import java.nio.file.Files
+import java.nio.file.Path
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -35,6 +39,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 
 class ControlledEditExplanationTest {
     @Test
@@ -54,13 +59,14 @@ class ControlledEditExplanationTest {
 
     @Test
     fun `a lost apply reply is named and recovery confirms the source`() {
-        val tool = ControlledEdit { change ->
-            when (change.phase()) {
-                ControlledEditPhase.PLAN -> complete(ExplainedPlan())
-                ControlledEditPhase.APPLY -> error("transport lost after attempted write")
-                ControlledEditPhase.RECOVER -> projectedRecovery(ChangeRecoveryDocumentState.ROLLED_BACK)
+        val tool =
+            ControlledEdit(::unreadRoot) { change ->
+                when (change.phase()) {
+                    ControlledEditPhase.PLAN -> complete(ExplainedPlan())
+                    ControlledEditPhase.APPLY -> error("transport lost after attempted write")
+                    ControlledEditPhase.RECOVER -> projectedRecovery(ChangeRecoveryDocumentState.ROLLED_BACK)
+                }
             }
-        }
         assertEquals(
             ChangeRunExplanation.Phase(
                 ChangeRunPhase.APPLICATION,
@@ -81,6 +87,32 @@ class ControlledEditExplanationTest {
             ),
             explanation(reject(ControlledEditPhase.PLAN, ExplainedPhaseRejection("stale"))),
         )
+    }
+
+    @Test
+    fun `a plan that needs unimported roots names them and the command that imports them`(@TempDir temporary: Path) {
+        val root = Files.createDirectory(temporary.toRealPath().resolve("my project"))
+        val rejection = UnimportedPlanRejection(UnimportedPlanDetail(UnimportedPlanCause(listOf("core/src/main/java"))))
+        for (request in
+            listOf(admit(ExplainedIntent()), admit(PublicToolIdentity.REPLACE_BODY, ExplainedBodyIntent()))) {
+            val tool =
+                ControlledEdit({ CanonicalRootDiscovery.Discovered(canonicalRootFixture(root)) }) {
+                    CliExit.OperationRejected(document(rejection))
+                }
+            val result = tool.invoke(request)
+            val explanation = explanation(result)
+
+            assertEquals(ChangeSourceState.UNCHANGED, explanation.source)
+            assertEquals(ChangeNextAction.READ_PHASE_DOCUMENT, explanation.nextAction)
+            assertTrue("not imported: core/src/main/java." in explanation.message, explanation.message)
+            assertTrue("`kast stop --workspace '$root'`" in explanation.message, explanation.message)
+            assertTrue(
+                ToolResults.validatesSemantic(
+                    request.identity,
+                    Json.parseToJsonElement(result.document.value).jsonObject,
+                )
+            )
+        }
     }
 
     @Test
@@ -106,13 +138,14 @@ class ControlledEditExplanationTest {
                 ChangeRecoveryDocumentState.ROLLED_BACK to ChangeSourceState.RESTORED,
                 ChangeRecoveryDocumentState.RECOVERY_REQUIRED to ChangeSourceState.UNCONFIRMED,
             )) {
-            val tool = ControlledEdit { change ->
-                when (change.phase()) {
-                    ControlledEditPhase.PLAN -> complete(ExplainedPlan())
-                    ControlledEditPhase.APPLY -> qualified(TestCompilerRejectedApplication(listOf(error), 2))
-                    ControlledEditPhase.RECOVER -> projectedRecovery(recovery)
+            val tool =
+                ControlledEdit(::unreadRoot) { change ->
+                    when (change.phase()) {
+                        ControlledEditPhase.PLAN -> complete(ExplainedPlan())
+                        ControlledEditPhase.APPLY -> qualified(TestCompilerRejectedApplication(listOf(error), 2))
+                        ControlledEditPhase.RECOVER -> projectedRecovery(recovery)
+                    }
                 }
-            }
             val result = tool.invoke(admit(ExplainedIntent()))
             val explanation = assertInstanceOf(ChangeRunExplanation.Compilation::class.java, explanation(result))
 
@@ -137,14 +170,15 @@ class ControlledEditExplanationTest {
                 ChangeApplyUnverifiedReason.BINDING_COMPARISON_UNSUPPORTED to ChangeNextAction.USE_ANOTHER_EDIT_TOOL,
             )) {
             val phases = mutableListOf<ControlledEditPhase>()
-            val tool = ControlledEdit { change ->
-                phases += change.phase()
-                when (change.phase()) {
-                    ControlledEditPhase.PLAN -> complete(ExplainedPlan())
-                    ControlledEditPhase.APPLY -> qualified(TestUnverifiedBindings(reason.name))
-                    ControlledEditPhase.RECOVER -> projectedRecovery(ChangeRecoveryDocumentState.ROLLED_BACK)
+            val tool =
+                ControlledEdit(::unreadRoot) { change ->
+                    phases += change.phase()
+                    when (change.phase()) {
+                        ControlledEditPhase.PLAN -> complete(ExplainedPlan())
+                        ControlledEditPhase.APPLY -> qualified(TestUnverifiedBindings(reason.name))
+                        ControlledEditPhase.RECOVER -> projectedRecovery(ChangeRecoveryDocumentState.ROLLED_BACK)
+                    }
                 }
-            }
             val result = tool.invoke(admit(ExplainedIntent()))
 
             assertInstanceOf(CliExit.OperationRejected::class.java, result)
@@ -158,10 +192,11 @@ class ControlledEditExplanationTest {
     }
 
     private fun reject(rejected: ControlledEditPhase, document: ExplainedPhaseRejection): CliExit =
-        ControlledEdit { change ->
-            if (change.phase() == rejected) CliExit.OperationRejected(document(document)) else complete(ExplainedPlan())
-        }
-        .invoke(admit(ExplainedIntent()))
+        ControlledEdit(::unreadRoot) { change ->
+                if (change.phase() == rejected) CliExit.OperationRejected(document(document))
+                else complete(ExplainedPlan())
+            }
+            .invoke(admit(ExplainedIntent()))
 
     private fun explanation(result: CliExit): ChangeRunExplanation =
         Json.decodeFromJsonElement(
@@ -173,9 +208,11 @@ class ControlledEditExplanationTest {
                 .getValue("explanation"),
         )
 
-    private fun admit(intent: ExplainedIntent): AdmittedPublicTool =
+    private fun admit(intent: ExplainedIntent): AdmittedPublicTool = admit(PublicToolIdentity.ADD_DECLARATION, intent)
+
+    private inline fun <reified T> admit(identity: PublicToolIdentity, intent: T): AdmittedPublicTool =
         (PublicToolContract.admit(
-                PublicToolIdentity.ADD_DECLARATION,
+                identity,
                 Json { encodeDefaults = true }.encodeToJsonElement(intent),
             ) as Refinement.Refined)
             .value
@@ -220,6 +257,26 @@ private data class ExplainedIntent(
 )
 
 @Serializable
+private data class ExplainedBodyIntent(
+    @SerialName("exact_target") val exactTarget: String = "exact-ref",
+    val body: String = "{ return 1 }",
+)
+
+/** The reply that the Host gives for a plan over unimported source. */
+@Serializable
+private data class UnimportedPlanRejection(
+    val detail: UnimportedPlanDetail,
+    val failure: String = "CHANGE_PLANNING_EVIDENCE_REJECTED",
+    val type: String = "HOST_REJECTED",
+)
+
+@Serializable
+private data class UnimportedPlanDetail(val cause: UnimportedPlanCause, val type: String = "PLANNING_EVIDENCE")
+
+@Serializable
+private data class UnimportedPlanCause(val roots: List<String>, val type: String = "SOURCE_ROOTS_NOT_IMPORTED")
+
+@Serializable
 private data class ExplainedPlan(
     val status: String = "COMPLETE",
     @SerialName("plan_identity") val planIdentity: String = "plan:${"a".repeat(64)}",
@@ -241,3 +298,6 @@ private data class TestCompilerRejectedApplication(
     val status: String = "PARTIAL",
     val state: String = "COMPILER_REJECTED",
 )
+
+/** Only a plan over unimported source needs the workspace of the request. */
+internal fun unreadRoot(): CanonicalRootDiscovery = error("The edit read its workspace without unimported roots")

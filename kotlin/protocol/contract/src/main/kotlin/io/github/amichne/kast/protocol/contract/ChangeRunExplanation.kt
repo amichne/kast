@@ -167,6 +167,20 @@ sealed interface ChangeRunExplanation {
             reason: ChangePhaseFailure,
             source: ChangeSourceState,
         ) : this(phase, reason, source, explain(phase.sentence(reason), source), source.direct(reason.nextAction()))
+
+        /**
+         * The Host refused to plan because [unimported] could hold source that the edit depends on. The retained
+         * document has this cause, so the message states it with the command that clears it.
+         */
+        constructor(
+            unimported: QueryUnimportedSourceRootsDocument
+        ) : this(
+            ChangeRunPhase.PLANNING,
+            ChangePhaseFailure.REPLY_UNRECOGNIZED,
+            ChangeSourceState.UNCHANGED,
+            explain(unimported.sentence(), ChangeSourceState.UNCHANGED),
+            ChangePhaseFailure.REPLY_UNRECOGNIZED.nextAction(),
+        )
     }
 }
 
@@ -178,6 +192,10 @@ private fun explain(reason: String, source: ChangeSourceState): String =
             "$reason Kast could not confirm that the original source is back. " +
                 "Look at the file and the diff before you edit again."
     }
+
+private fun QueryUnimportedSourceRootsDocument.sentence(): String =
+    "Kast could not plan the edit, because these source roots are not imported: " +
+        "${roots.joinToString { it.value }}. Run `$recoveryCommand`, then find the target again and repeat the edit."
 
 /** An unconfirmed source outranks each other direction. */
 private fun ChangeSourceState.direct(action: ChangeNextAction): ChangeNextAction =
