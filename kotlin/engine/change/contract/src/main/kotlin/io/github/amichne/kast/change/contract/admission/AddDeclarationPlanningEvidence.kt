@@ -5,17 +5,8 @@ package io.github.amichne.kast.change.contract
 import io.github.amichne.kast.diagnostic.contract.DiagnosticCheckResult
 import io.github.amichne.kast.evidence.read.CanonicalMaterial
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.relation.contract.RelationEndpoint
-import io.github.amichne.kast.relation.contract.RelationFact
-import io.github.amichne.kast.relation.contract.RelationMeaning
-import io.github.amichne.kast.relation.contract.RelationReadPosition
-import io.github.amichne.kast.relation.contract.RelationReadResult
-import io.github.amichne.kast.symbol.contract.ExactDeclarationQualifiedIdentity
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.symbol.contract.SymbolSelector
-import io.github.amichne.kast.traversal.contract.TraversalPosition
-import io.github.amichne.kast.traversal.contract.TraversalResult
-import java.nio.charset.StandardCharsets
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -26,11 +17,13 @@ import kotlinx.serialization.Transient
  *
  * The retained variants carry their exact coverage proofs. No Boolean completion flag or reconstructed absence can
  * enter a plan.
+ *
+ * The evidence holds no list of the uses of the target. The number of uses has no limit, and the added declaration can
+ * itself use the target, so such a list proves nothing about the edit. The read of the added declaration after the
+ * write proves that each earlier reference keeps its declaration.
  */
 class CompleteChangePlanningEvidence
 private constructor(
-    val relations: List<RelationReadResult.Complete>,
-    val traversals: List<TraversalResult.Complete>,
     val diagnostics: List<DiagnosticCheckResult.Complete>,
     val fingerprint: ChangePlanningEvidenceFingerprint,
 ) {
@@ -42,22 +35,6 @@ private constructor(
             targetFile: SymbolDiscoveryFileIdentity.Workspace,
             evidence: AddDeclarationPlanningEvidenceInput,
         ): Refinement<CompleteChangePlanningEvidence, ChangePlanningFailure> {
-            if (evidence.relations.isEmpty()) {
-                return Refinement.Rejected(ChangePlanningFailure.RELATION_EVIDENCE_REQUIRED)
-            }
-            val relations =
-                evidence.relations.map { result ->
-                    result as? RelationReadResult.Complete
-                        ?: return Refinement.Rejected(ChangePlanningFailure.RELATION_EVIDENCE_INCOMPLETE)
-                }
-            if (evidence.traversals.isEmpty()) {
-                return Refinement.Rejected(ChangePlanningFailure.TRAVERSAL_EVIDENCE_REQUIRED)
-            }
-            val traversals =
-                evidence.traversals.map { result ->
-                    result as? TraversalResult.Complete
-                        ?: return Refinement.Rejected(ChangePlanningFailure.TRAVERSAL_EVIDENCE_INCOMPLETE)
-                }
             if (evidence.diagnostics.isEmpty()) {
                 return Refinement.Rejected(ChangePlanningFailure.DIAGNOSTIC_EVIDENCE_REQUIRED)
             }
@@ -66,38 +43,22 @@ private constructor(
                     result as? DiagnosticCheckResult.Complete
                         ?: return Refinement.Rejected(ChangePlanningFailure.DIAGNOSTIC_EVIDENCE_INCOMPLETE)
                 }
-            if (
-                relations.any { it.batch.request.subject.lease != selector.lease } ||
-                    traversals.any { it.page.plan.start.lease != selector.lease } ||
-                    diagnostics.any { it.batch.scope.lease != selector.lease }
-            ) {
+            if (diagnostics.any { it.batch.scope.lease != selector.lease }) {
                 return Refinement.Rejected(ChangePlanningFailure.EVIDENCE_LEASE_MISMATCH)
             }
             if (
-                relations.any {
-                    it.batch.request.subject.fingerprint.value != selector.fingerprint.value
-                } ||
-                    traversals.any {
-                        it.page.plan.start.fingerprint != selector.fingerprint
-                    } ||
-                    diagnostics.any { result ->
-                        result.batch.scope.files.none { file -> file.value == targetFile.path.value }
-                    }
+                diagnostics.any { result ->
+                    result.batch.scope.files.none { file -> file.value == targetFile.path.value }
+                }
             ) {
                 return Refinement.Rejected(ChangePlanningFailure.EVIDENCE_TARGET_MISMATCH)
             }
-            val normalizedRelations = relations.sortedBy(::relationProjection)
-            val normalizedTraversals = traversals.sortedBy(::traversalProjection)
             val normalizedDiagnostics = diagnostics.sortedBy(::diagnosticProjection)
             val canonical = CanonicalMaterial.build {
-                normalizedRelations.forEach { utf16Field(relationProjection(it).material) }
-                normalizedTraversals.forEach { utf16Field(traversalProjection(it).material) }
                 normalizedDiagnostics.forEach { utf16Field(diagnosticProjection(it).material) }
             }
             return Refinement.Refined(
                 CompleteChangePlanningEvidence(
-                    normalizedRelations,
-                    normalizedTraversals,
                     normalizedDiagnostics,
                     ChangePlanningEvidenceFingerprint(canonical.sha256Hex()),
                 )
@@ -108,7 +69,12 @@ private constructor(
 
 typealias CompleteAddDeclarationPlanningEvidence = CompleteChangePlanningEvidence
 
-/** Canonical, restart-safe projection of every proof admitted by AddDeclaration planning. */
+/**
+ * Canonical, restart-safe projection of every proof admitted by AddDeclaration planning.
+ *
+ * [relations] and [traversals] are empty in each plan that this build makes. Only the stored plan or receipt of an
+ * earlier build holds them.
+ */
 @Serializable
 data class DurableAddDeclarationPlanningEvidence
 internal constructor(
@@ -133,18 +99,8 @@ internal constructor(
 
         internal fun from(evidence: CompleteChangePlanningEvidence): DurableAddDeclarationPlanningEvidence =
             DurableAddDeclarationPlanningEvidence(
-                relations =
-                    evidence.relations.map { result ->
-                        DurableAddDeclarationRelationEvidence(
-                            result.batch.request.meaning.durable(),
-                            relationProjection(result),
-                            result.stableDigest(),
-                        )
-                    },
-                traversals =
-                    evidence.traversals.map { result ->
-                        traversalProjection(result)
-                    },
+                relations = emptyList(),
+                traversals = emptyList(),
                 diagnostics =
                     evidence.diagnostics.map { result ->
                         diagnosticProjection(result)
@@ -170,7 +126,7 @@ internal constructor(
             fingerprint: ChangePlanningEvidenceFingerprintDocument,
             relationDigestSemantics: StableRelationEvidenceSemantics = StableRelationEvidenceSemantics.SEMANTIC_V2,
         ): Refinement<DurableAddDeclarationPlanningEvidence, DurablePlanningEvidenceFailure> {
-            if (relations.isEmpty() || traversals.isEmpty() || diagnostics.isEmpty()) {
+            if (relations.isEmpty() != traversals.isEmpty() || diagnostics.isEmpty()) {
                 return Refinement.Rejected(DurablePlanningEvidenceFailure.INCOMPLETE)
             }
             val relationProjections = relations.map { it.projection }
@@ -225,150 +181,7 @@ internal enum class StableRelationEvidenceSemantics {
     SEMANTIC_V2,
 }
 
-fun DurableAddDeclarationPlanningEvidence.matches(
-    expected: DurableAddDeclarationRelationEvidence,
-    result: RelationReadResult.Complete,
-): Boolean =
-    expected.meaning == result.batch.request.meaning.durable() &&
-        expected.stableDigest ==
-            when (relationDigestSemantics) {
-                StableRelationEvidenceSemantics.GENERATION_BOUND_V1 -> result.generationBoundDigest()
-                StableRelationEvidenceSemantics.SEMANTIC_V2 -> result.stableDigest()
-            }
-
-private fun RelationReadResult.Complete.generationBoundDigest(): StableRelationEvidenceDigest {
-    val canonical = CanonicalMaterial.build {
-        utf16Field(batch.request.meaning.canonicalKey())
-        batch.facts.map(RelationFact::canonicalProjection).sorted().forEach(::utf16Field)
-    }
-    return StableRelationEvidenceDigest.fromProven(canonical.sha256Hex())
-}
-
-private fun RelationReadResult.Complete.stableDigest(): StableRelationEvidenceDigest {
-    val canonical = buildString {
-        appendPlanningField(batch.request.meaning.canonicalKey())
-        batch.facts.map(RelationFact::stableSemanticProjection).sorted().forEach(::appendPlanningField)
-    }
-    return StableRelationEvidenceDigest.fromProven(sha256Hex(canonical.toByteArray(StandardCharsets.UTF_8)))
-}
-
-/** Generation-independent semantic edge identity used only for G0/G1 equivalence. */
-private fun RelationFact.stableSemanticProjection(): String = buildString {
-    appendPlanningField(meaning.canonicalKey())
-    appendPlanningField(source.stableSemanticProjection())
-    appendPlanningField(target.stableSemanticProjection())
-    appendPlanningField(occurrence.file.stableValue)
-    appendPlanningField(provenance.name)
-    appendPlanningField(coverage.name)
-}
-
-private fun RelationEndpoint.stableSemanticProjection(): String = buildString {
-    appendPlanningField(file.stableValue)
-    appendPlanningField(name.value)
-    when (val identity = qualifiedIdentity) {
-        is ExactDeclarationQualifiedIdentity.Available -> {
-            appendPlanningField("AVAILABLE")
-            appendPlanningField(identity.value)
-        }
-        ExactDeclarationQualifiedIdentity.Unavailable -> appendPlanningField("UNAVAILABLE")
-    }
-    appendPlanningField(kind.name)
-    appendPlanningField(compilerIdentity.value)
-}
-
-private fun RelationMeaning.durable(): AddDeclarationRelationMeaning =
-    when (this) {
-        RelationMeaning.References -> AddDeclarationRelationMeaning.REFERENCES
-        RelationMeaning.Callers -> AddDeclarationRelationMeaning.CALLERS
-        RelationMeaning.Callees -> AddDeclarationRelationMeaning.CALLEES
-        RelationMeaning.Implementations -> AddDeclarationRelationMeaning.IMPLEMENTATIONS
-        RelationMeaning.Inheritors -> AddDeclarationRelationMeaning.INHERITORS
-        RelationMeaning.Overrides -> AddDeclarationRelationMeaning.OVERRIDES
-        RelationMeaning.TypeUses -> AddDeclarationRelationMeaning.TYPE_USES
-        RelationMeaning.Supers -> AddDeclarationRelationMeaning.SUPERS
-    }
-
 private val SHA_256 = Regex("[0-9a-f]{64}")
-
-private fun relationProjection(result: RelationReadResult.Complete): ChangePlanningEvidenceProjection {
-    val header = buildString {
-        val request = result.batch.request
-        appendPlanningField(request.subject.fingerprint.value)
-        appendPlanningField(request.meaning.canonicalKey())
-        appendPlanningField(
-            when (val position = request.position) {
-                RelationReadPosition.Start -> "START"
-                is RelationReadPosition.Resume -> "RESUME:" + position.continuation.fingerprint.value
-            }
-        )
-        when (val resources = request.budget.resources) {
-            io.github.amichne.kast.kernel.ResourceBudget.RunnerControlled -> appendPlanningField("RUNNER_CONTROLLED")
-            is io.github.amichne.kast.kernel.ResourceBudget.Bounded -> {
-                appendPlanningField(resources.resultLimit.value.toString())
-                appendPlanningField(resources.workUnitLimit.value.toString())
-                appendPlanningField(resources.elapsedTimeLimit.value.toString())
-            }
-        }
-        appendPlanningField(request.budget.returnedBytes.value.toString())
-        appendPlanningField(result.batch.encodedBytes.value.toString())
-        appendPlanningField(result.batch.examinedWorkUnits.value.toString())
-        appendPlanningField(result.coverage.exactCount.value.toString())
-    }
-    return ChangePlanningEvidenceProjection.page(header, result.batch.facts, RelationFact::canonicalProjection)
-}
-
-private fun traversalProjection(result: TraversalResult.Complete): ChangePlanningEvidenceProjection {
-    val header = buildString {
-        val plan = result.page.plan
-        appendPlanningField(plan.identity.value)
-        appendPlanningField(
-            when (val position = plan.position) {
-                TraversalPosition.Start -> "START"
-                is TraversalPosition.Resume -> "RESUME:" + position.continuation.fingerprint.value
-            }
-        )
-        appendPlanningField(plan.budget.records.value.toString())
-        appendPlanningField(plan.budget.returnedBytes.value.toString())
-        when (val budget = plan.budget) {
-            is io.github.amichne.kast.traversal.contract.TraversalBudget.RunnerControlled ->
-                appendPlanningField("RUNNER_CONTROLLED")
-            is io.github.amichne.kast.traversal.contract.TraversalBudget.Bounded -> {
-                appendPlanningField(budget.workUnits.value.toString())
-                appendPlanningField(budget.elapsedTime.value.toString())
-            }
-        }
-        when (val extent = plan.budget.extent) {
-            io.github.amichne.kast.traversal.contract.TraversalExtent.Exhaustive -> appendPlanningField("EXHAUSTIVE")
-            is io.github.amichne.kast.traversal.contract.TraversalExtent.ThroughDepth -> {
-                appendPlanningField(extent.maximumDepth.value.toString())
-            }
-        }
-        when (val budget = plan.budget) {
-            is io.github.amichne.kast.traversal.contract.TraversalBudget.RunnerControlled ->
-                appendPlanningField("RUNNER_CONTROLLED")
-            is io.github.amichne.kast.traversal.contract.TraversalBudget.Bounded ->
-                appendPlanningField(budget.frontier.value.toString())
-        }
-        appendPlanningField(result.page.encodedBytes.value.toString())
-        appendPlanningField(result.page.examinedWorkUnits.value.toString())
-        appendPlanningField(result.page.elapsedMillis.value.toString())
-        appendPlanningField(result.page.expandedFrontier.value.toString())
-        appendPlanningField(result.coverage.exactRecordCount.value.toString())
-    }
-    return ChangePlanningEvidenceProjection.page(header, result.page.records) { it.canonicalProjection() }
-}
-
-private fun RelationMeaning.canonicalKey(): String =
-    when (this) {
-        RelationMeaning.References -> "REFERENCES"
-        RelationMeaning.Callers -> "CALLERS"
-        RelationMeaning.Callees -> "CALLEES"
-        RelationMeaning.Implementations -> "IMPLEMENTATIONS"
-        RelationMeaning.Inheritors -> "INHERITORS"
-        RelationMeaning.Overrides -> "OVERRIDES"
-        RelationMeaning.TypeUses -> "TYPE_USES"
-        RelationMeaning.Supers -> "SUPERS"
-    }
 
 internal fun StringBuilder.appendPlanningField(value: String) {
     append(value.length)

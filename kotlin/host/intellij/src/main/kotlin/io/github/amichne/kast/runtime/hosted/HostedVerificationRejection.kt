@@ -48,8 +48,6 @@ internal suspend fun explainVerificationFailure(
         LiveVerificationFailure.EXISTING_BINDING_CAPTURED,
         LiveVerificationFailure.BINDING_COMPARISON_UNSUPPORTED -> unconfirmed
         LiveVerificationFailure.COMPILER_OBSERVATION_REJECTED,
-        LiveVerificationFailure.RELATION_EVIDENCE_REJECTED,
-        LiveVerificationFailure.TRAVERSAL_EVIDENCE_REJECTED,
         LiveVerificationFailure.DIAGNOSTIC_EVIDENCE_REJECTED,
         LiveVerificationFailure.SEMANTIC_DELTA_REJECTED ->
             when (val observed = observeEditedSourceErrors(project, context, plan.target.file, diagnostics)) {
@@ -71,8 +69,6 @@ internal fun LiveVerificationFailure.unverifiedReason(): ChangeApplyUnverifiedRe
         LiveVerificationFailure.SOURCE_POSTIMAGE_MISMATCH -> ChangeApplyUnverifiedReason.SOURCE_POSTIMAGE_MISMATCH
         LiveVerificationFailure.COMPILER_OBSERVATION_REJECTED ->
             ChangeApplyUnverifiedReason.COMPILER_OBSERVATION_REJECTED
-        LiveVerificationFailure.RELATION_EVIDENCE_REJECTED -> ChangeApplyUnverifiedReason.RELATION_EVIDENCE_REJECTED
-        LiveVerificationFailure.TRAVERSAL_EVIDENCE_REJECTED -> ChangeApplyUnverifiedReason.TRAVERSAL_EVIDENCE_REJECTED
         LiveVerificationFailure.DIAGNOSTIC_EVIDENCE_REJECTED -> ChangeApplyUnverifiedReason.DIAGNOSTIC_EVIDENCE_REJECTED
         LiveVerificationFailure.SEMANTIC_DELTA_REJECTED -> ChangeApplyUnverifiedReason.SEMANTIC_DELTA_REJECTED
         LiveVerificationFailure.BINDING_SCOPE_NOT_COVERED -> ChangeApplyUnverifiedReason.BINDING_SCOPE_NOT_COVERED

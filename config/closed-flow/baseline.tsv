@@ -364,7 +364,7 @@ kotlin/distribution/managed/src/main/kotlin/io/github/amichne/kast/distribution/
 kotlin/distribution/output/src/main/kotlin/io/github/amichne/kast/distribution/output/JsonProjectionDocument.kt	DISCARDS_REASON	2
 kotlin/engine/change/contract/src/main/kotlin/io/github/amichne/kast/change/contract/LiveAddDeclarationPlanCodec.kt	ESCAPES_CLOSURE	17
 kotlin/engine/change/contract/src/main/kotlin/io/github/amichne/kast/change/contract/LiveAddDeclarationPlanCodec.kt	NESTED_IN_EXPRESSION	5
-kotlin/engine/change/contract/src/main/kotlin/io/github/amichne/kast/change/contract/LiveAddDeclarationVerificationScope.kt	ESCAPES_CLOSURE	4
+kotlin/engine/change/contract/src/main/kotlin/io/github/amichne/kast/change/contract/LiveAddDeclarationVerificationScope.kt	ESCAPES_CLOSURE	2
 kotlin/engine/change/contract/src/main/kotlin/io/github/amichne/kast/change/contract/LivePlanTargetCodec.kt	ERASES_OUTCOME	1
 kotlin/engine/change/contract/src/main/kotlin/io/github/amichne/kast/change/contract/LivePlanTargetCodec.kt	NESTED_IN_EXPRESSION	5
 kotlin/engine/change/contract/src/main/kotlin/io/github/amichne/kast/change/contract/LivePlanTargetCodec.kt	ESCAPES_CLOSURE	9
@@ -373,12 +373,12 @@ kotlin/engine/change/contract/src/main/kotlin/io/github/amichne/kast/change/cont
 kotlin/engine/change/contract/src/main/kotlin/io/github/amichne/kast/change/contract/LiveReplaceBodyPlanCodec.kt	ESCAPES_CLOSURE	4
 kotlin/engine/change/contract/src/main/kotlin/io/github/amichne/kast/change/contract/LiveReplaceBodyPlanCodec.kt	DISCARDS_REASON	6
 kotlin/engine/change/contract/src/main/kotlin/io/github/amichne/kast/change/contract/LiveVerificationScopeCodec.kt	ESCAPES_CLOSURE	22
-kotlin/engine/change/contract/src/main/kotlin/io/github/amichne/kast/change/contract/admission/AddDeclarationPlanningEvidence.kt	ESCAPES_CLOSURE	3
+kotlin/engine/change/contract/src/main/kotlin/io/github/amichne/kast/change/contract/admission/AddDeclarationPlanningEvidence.kt	ESCAPES_CLOSURE	1
 kotlin/engine/change/mutation/src/main/kotlin/io/github/amichne/kast/change/apply/LiveRecoveryAuthority.kt	DISCARDS_REASON	1
 kotlin/engine/change/mutation/src/main/kotlin/io/github/amichne/kast/change/verify/LiveReceiptBodyDecoding.kt	ESCAPES_CLOSURE	2
 kotlin/engine/change/mutation/src/main/kotlin/io/github/amichne/kast/change/verify/LiveReplaceBodyReceipt.kt	DISCARDS_REASON	3
 kotlin/engine/change/recovery/src/test/kotlin/io/github/amichne/kast/change/recovery/AddDeclarationRecoveryTest.kt	ESCAPES_CLOSURE	1
-kotlin/engine/change/verify/src/main/kotlin/io/github/amichne/kast/change/verify/LiveAddDeclarationVerification.kt	ESCAPES_CLOSURE	5
+kotlin/engine/change/verify/src/main/kotlin/io/github/amichne/kast/change/verify/LiveAddDeclarationVerification.kt	ESCAPES_CLOSURE	2
 kotlin/engine/diagnostic/service/src/main/kotlin/io/github/amichne/kast/diagnostic/service/DiagnosticScanService.kt	DISCARDS_REASON	1
 kotlin/engine/diagnostic/service/src/test/kotlin/io/github/amichne/kast/diagnostic/service/DiagnosticScanServiceTest.kt	ESCAPES_CLOSURE	2
 kotlin/engine/evidence/read/src/main/kotlin/io/github/amichne/kast/source/contract/SourceSelectorFrame.kt	NESTED_IN_EXPRESSION	1
