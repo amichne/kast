@@ -51,13 +51,17 @@ Start a new session and pick a function with a caller you know. Leave the caller
 
 > Use Kast to find every use of `submitOrder` in this build, including tests. Show the declaration you selected, the file and line of each use, and any gaps. Don’t edit anything.
 
-Check three things before delegating a change:
+Check three things before you rely on the connection:
 
 1. **Did the agent use Kast?** Look for a Kast command in its tool activity. A text search alone cannot establish which overload a call uses.
 2. **Did it find your caller?** Open the reported line. If you know a test that calls the function, check that the agent included test sources.
 3. **Did it justify “every”?** Compare the agent’s claim with [the scope and completeness of the answer](/answers). A partial result supports the matches it lists, not a claim that no others exist.
 
-Next, [ask for a review of your branch](/review-changes) or [choose another task](/use).
+Once that answer checks out, ask about the work you have open. The plugin tells your agent when to use Kast, so you can stop naming it. For example:
+
+> I’m new to this module. What calls `submitOrder`, and what does it call? Explain the flow and show me the lines I should read first.
+
+[Choose a task](/use) for more questions to start from.
 
 If your agent ignores the plugin, [check its plugin list](/fix-errors#your-agent-does-not-use-kast).
 

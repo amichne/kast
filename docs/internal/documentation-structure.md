@@ -4,26 +4,35 @@ Give each major question one page. Put the reader’s question in the title and 
 
 The [site configuration](../public/docs.json) owns navigation and redirects. Keep published routes and section bookmarks working when a guide moves. Link directly to the new guide from current pages.
 
+## Introduce Kast
+
+Start the README and the overview with work the reader already does. They follow callers, implementations and usages in IntelliJ IDEA, while their agent searches text.
+
+- Name several activities before any command, measurement or compiler term. Include understanding code, investigating a bug, planning a change, testing and review.
+- Do not let one activity, such as code review, become the introduction. Put its detail in its guide.
+- Keep measurements in the guide for the task they measured. Link to them after setup.
+- Separate what Kast establishes, what the agent infers and what the reader decides.
+
 ## Choose a page
 
 Keep the starting pages, CLI reference and troubleshooting one click away. Under **Guides**, use one level of nested groups. Mintlify keeps top-level groups open. Set `expanded: false` on each nested group and `interaction.drilldown: false` so readers can inspect a topic without leaving the current page.
 
 | Sidebar | Route | Reader action |
 | --- | --- | --- |
-| Get started | [`/`](../public/index.mdx) | Evaluate an agent’s review, connect the agent and verify its first answer. |
+| Get started | [`/`](../public/index.mdx) | See what a connected agent can look up during everyday work, set up Kast and verify the first answer. |
 | | [`/agents`](../public/agents.mdx) | Connect an agent and verify its plugin and hook. |
-| | [`/use`](../public/use.mdx) | Choose a task to delegate and check the agent’s evidence. |
+| | [`/use`](../public/use.mdx) | Choose a question to ask while understanding, changing or testing code. |
 | | [`/answers`](../public/answers.mdx) | Decide what a completeness summary proves in the requested scope. |
-| Guides → Explore code | [`/find-uses`](../public/find-uses.mdx) | Locate a declaration, distinguish uses from text matches and select an overload. |
+| Guides → Understand code | [`/find-uses`](../public/find-uses.mdx) | Locate a declaration, distinguish uses from text matches and select an overload. |
 | | [`/callers`](../public/callers.mdx) | Follow incoming and outgoing calls. |
 | | [`/implementations`](../public/implementations.mdx) | Find overrides and uses through an interface. |
-| | [`/lambda-callers`](../public/lambda-callers.mdx) | Identify who invokes a lambda and recover evidence after a rejection. |
 | | [`/value-flow`](../public/value-flow.mdx) | Follow a value from one call and report where the path stops. |
-| Guides → Review changes | [`/review-changes`](../public/review-changes.mdx) | Review uses outside a diff. |
-| | [`/test-calls`](../public/test-calls.mdx) | Find public functions with no direct test calls. |
-| | [`/module-boundaries`](../public/module-boundaries.mdx) | Check whether one module still references another. |
-| | [`/diagnostics`](../public/diagnostics.mdx) | Check Kotlin compiler diagnostics and coverage. |
+| | [`/lambda-callers`](../public/lambda-callers.mdx) | Identify who invokes a lambda and recover evidence after a rejection. |
+| Guides → Change code | [`/module-boundaries`](../public/module-boundaries.mdx) | Check whether one module still references another. |
 | | [`/edits`](../public/edits.mdx) | Choose and verify a controlled edit with `kast edit`. |
+| | [`/diagnostics`](../public/diagnostics.mdx) | Check Kotlin compiler diagnostics and coverage. |
+| | [`/test-calls`](../public/test-calls.mdx) | Find public functions with no direct test calls. |
+| | [`/review-changes`](../public/review-changes.mdx) | Review uses outside a diff. |
 | Guides → Build queries | [`/queries`](../public/queries.mdx) | Select fields, combine stages and read retained results. |
 | | [`/shared-callers`](../public/shared-callers.mdx) | Intersect two caller sets. |
 | | [`/callbacks`](../public/callbacks.mdx) | Write and check a declared effect set. |

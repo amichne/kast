@@ -50,7 +50,7 @@ This directory owns the public Mintlify site, contributor guides and glossary ru
 ## Key Files
 
 - [docs.json](public/docs.json) - site navigation and redirects from earlier routes.
-- [Overview and setup](public/index.mdx) - evaluate an agent’s review, connect the agent and verify its first answer.
+- [Overview and setup](public/index.mdx) - see what a connected agent can look up during everyday work, set up Kast and verify the first answer.
 - [Tasks for your agent](public/use.mdx) and [CLI reference](public/reference.mdx) - find the same guides by task or command.
 - [Lambda callers](public/lambda-callers.mdx) and [declared effect sets](public/callbacks.mdx) - interpret caller evidence and check a rule.
 - [documentation-structure.md](internal/documentation-structure.md) - page purposes, source owners, and acceptance steps.

@@ -2,46 +2,36 @@
 
 [![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-2454C6)](https://deepwiki.com/amichne/kast)
 
-**Which `get` does `orders[id]` call?** Searching for `get` misses that line. The Kotlin compiler resolves the call from the types of `orders` and `id`.
+**Let your coding agent ask IntelliJ IDEA.**
 
-Kast gives you IntelliJ IDEA’s compiler analysis of Kotlin and Java in a Gradle project. Ask your coding agent to find every call to that overload, or run Kast in your terminal.
+When you work on Kotlin in IntelliJ IDEA, you don’t stop at a text search. You jump to the implementation, find the usages and see who calls a function, then decide what to do. Your coding agent usually has only the text search, so you end up doing the lookups for it.
 
-Kast reports whether a search is complete for the scope you chose. You can combine sets of declarations to answer another question. For example, take the public functions in a module and subtract the ones its tests call directly. If the list of test calls is incomplete, Kast refuses the subtraction.
+With Kast, your agent can look up Kotlin and Java code itself. It works with Claude Code, Codex, GitHub Copilot and Pi. You don’t need to keep the IDE open.
 
-![Of nine public functions in orders, tests call six directly. The three left are cancel, refund and reprice.](docs/public/images/value/set-algebra.svg)
+[Get started](#get-started) · [Read the docs](https://kast.michne.com)
 
-## Questions you can now ask
+## What can I ask?
 
-- **[Which public functions have no direct test calls?](https://kast.michne.com/test-calls)** Subtract the functions your tests call from the public functions in production.
-- **[Does `app/` still use `legacy/`?](https://kast.michne.com/module-boundaries)** Check imports, constructors and type uses across a module boundary.
-- **[Which uses did my diff leave untouched?](https://kast.michne.com/review-changes)** `kast affected --base main` lists each one by file and line.
-- **[Where does this value go?](https://kast.michne.com/value-flow)** Follow it through returns, arguments and property reads, and see where the path stops.
-- **[Which code runs this lambda?](https://kast.michne.com/lambda-callers)** Distinguish the function that stores it from the one that invokes it.
+Ask in your own words, whatever you’re working on.
 
-[Browse tasks](https://kast.michne.com/use) to see what to ask and how to check the answer.
+- **Finding your way around.** [What happens after someone submits an order?](https://kast.michne.com/callers#follow-outgoing-calls-or-inspect-uses)
+- **Tracing data.** [Where does the customer’s email address go?](https://kast.michne.com/value-flow)
+- **Chasing a bug.** [Which code runs this callback?](https://kast.michne.com/lambda-callers)
+- **Planning a change.** [What else has to change if `charge` takes another argument?](https://kast.michne.com/review-changes#look-ahead-before-editing)
+- **Removing a dependency.** [What in `app` still uses `legacy`?](https://kast.michne.com/module-boundaries)
+- **Writing tests.** [Which public functions do our tests never call directly?](https://kast.michne.com/test-calls)
+- **Getting ready to merge.** [What still depends on the code my branch changed?](https://kast.michne.com/review-changes)
 
-## How often did the search match the compiler?
+Take the customer’s email address. Its name changes as it moves between functions, so a search for `customer` loses it. Kast follows the value and shows where the trail ends.
 
-We compared the call sites found by Kast and whole-word search with those the Kotlin compiler reported for 673 declarations in [http4k](https://github.com/http4k/http4k) `core/core`. We excluded imports and callable references.
+![The value returned by loadCustomer passes through render. Its email address reaches Transport.send, an external call.](docs/public/images/value/value-flow.svg)
 
-- Kast 0.0.5825 returned the exact set of call sites for 671 declarations. It couldn’t give a complete answer for the other two.
-- Whole-word search returned the exact set for 227 declarations.
-
-These results cover one module and one Kast build. The [experiment](experiments/answer-truth/compiler-oracle.md) records the scope, method and results.
-
-## Check it on your code
-
-Add a function's name to a comment, then add a real call. Run `kast find NAME` after each change.
-The comment shows up as a text match. Only the call adds a use.
-[Check it yourself](https://kast.michne.com/#check-it-yourself) gives two more tests: plant a use across a module boundary, and leave one call out of a diff.
+Your agent reads the code Kast points to and explains what it means. You decide what to change. If Kast can’t account for part of the code it searched, [the answer says so](https://kast.michne.com/answers).
 
 ## Get started
 
 You need an Apple silicon Mac or a Linux x86-64 machine and a Gradle project with Kotlin or Java sources.
 Kast supplies its runtime. You do not need desktop IDEA, Python, or uv.
-
-Java support is narrower than Kotlin support. Kast finds uses of Java declarations, including Kotlin property reads of Java getters.
-It cannot select a Java field yet, it does not list the calls inside a Java method, and it checks diagnostics and makes edits in Kotlin files only.
 
 1. Install Kast. On a Mac, use [Homebrew](https://brew.sh):
 
@@ -64,23 +54,35 @@ It cannot select a Java field yet, it does not list the calls inside a Java meth
    kast agent install
    ```
 
-   Start a new session and [verify the connection](https://kast.michne.com/agents#verify-the-connection). If you use only the terminal, go straight to step 3.
+3. Start a new agent session in a project whose build code you trust. Ask about a function with a caller you know, and leave the caller out of the prompt.
 
-3. From a project root whose build code you trust, look up a function with a caller you know. Replace `submitOrder` with the function’s name.
+   > Use Kast to find every use of `submitOrder`, including tests. Show me the files and lines, and tell me if the list is complete.
 
-   ```shell
-   kast find submitOrder
-   ```
+   Kast doesn’t show a separate trust prompt. The first query, including one from your agent, trusts that exact project root and runs Gradle with your permissions. Import and indexing can take several minutes. [Check that the answer includes your caller](https://kast.michne.com/agents#verify-the-connection).
 
-   The first query grants trust to that exact root and runs Gradle with your permissions. Import and indexing can take several minutes. Check that the caller you expected appears under the right declaration.
+   To try Kast without an agent, run `kast find submitOrder` from the project root.
 
 [Set up Kast](https://kast.michne.com/#set-up) explains each step.
 Queries use the installed runtime without contacting release servers. Your Gradle build can still need network access.
 
 ## Limits
 
-Kast answers from static compiler resolution. Reflection, dependency injection, and other uses that only exist at run time are outside every answer.
+Kast analyzes code without running it. Calls that only exist at run time, such as those made through reflection or dependency injection, are outside every answer.
 It reads Gradle projects, not Maven projects.
+
+Java support is narrower than Kotlin support. Kast finds uses of Java declarations, including Kotlin property reads of Java getters.
+It cannot select a Java field yet, it does not list the calls inside a Java method, and it checks diagnostics and makes edits in Kotlin files only.
+
+## How accurate is it?
+
+We compared the call sites found by Kast and whole-word search with those the Kotlin compiler reported for 673 declarations in [http4k](https://github.com/http4k/http4k) `core/core`. We excluded imports and callable references.
+
+- Kast 0.0.5825 returned the exact set of call sites for 671 declarations. It couldn’t give a complete answer for the other two.
+- Whole-word search returned the exact set for 227 declarations.
+
+These results cover one module and one Kast build. The [experiment](experiments/answer-truth/compiler-oracle.md) records the scope, method and results. A separate experiment covers [what an agent catches in review](experiments/answer-truth/README.md).
+
+To test Kast on your own code, [plant a change and ask your agent to find it](https://kast.michne.com/#check-it-yourself).
 
 ## Learn more
 

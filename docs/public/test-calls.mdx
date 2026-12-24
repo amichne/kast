@@ -11,7 +11,7 @@ keywords:
 icon: "flask-conical"
 ---
 
-**Public functions in `orders` − functions called directly by its tests** leaves three candidates in this example. Before proposing a new test for `refund`, the agent can check whether an existing test reaches it through a helper.
+You want better tests for `orders` and need somewhere to start. Take its public functions and remove the ones its tests call directly. Three are left in this example. Before writing a test for `refund`, your agent can check whether an existing test reaches it through a helper.
 
 <img src="/images/value/set-algebra.svg" alt="Of nine public functions, tests call six directly. The three left are cancel, refund and reprice." />
 

@@ -11,7 +11,7 @@ keywords:
 icon: "phone-incoming"
 ---
 
-If `checkout` calls `submitOrder` twice, that’s one caller and two call sites. For a change to the signature, your agent needs both locations. For a review of the calling code, it needs `checkout` once.
+If `checkout` calls `submitOrder` twice, that’s one caller and two call sites. To learn how an order gets submitted, your agent needs to read `checkout` once. To change the signature, it needs both locations.
 
 ## Choose the function
 
