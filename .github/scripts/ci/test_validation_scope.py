@@ -521,6 +521,17 @@ class SourceInventoryTest(unittest.TestCase):
                 self.assertEqual(version, entry["version"])
                 for platform in ("linux-arm64", "linux-x64", "macos-arm64"):
                     self.assertRegex(entry[f"platforms.{platform}"]["checksum"], r"^sha256:[0-9a-f]{64}$")
+        study = root / "experiments/site-migration"
+        declared = tomllib.loads((study / "jdks/mise.toml").read_text())["tools"]["java"]
+        locked = {entry["version"]: entry for entry in tomllib.loads((study / "jdks/mise.lock").read_text())["tools"]["java"]}
+        self.assertEqual(set(declared), set(locked))
+        self.assertEqual(
+            set(json.loads((study / "tasks.json").read_text())["toolchains"]),
+            {version.removeprefix("temurin-").split(".")[0] for version in declared},
+        )
+        for version, entry in locked.items():
+            with self.subTest(jdk=version):
+                self.assertRegex(entry["platforms.linux-x64"]["checksum"], r"^sha256:[0-9a-f]{64}$")
         cloud, linux = pins["artifacts"]["jdk"], lock["java"][0]["platforms.linux-x64"]
         self.assertEqual((linux["url"], linux["checksum"]), (cloud["url"], f"sha256:{cloud['sha256']}"))
         for path in (*(root / ".github/workflows").glob("*.yml"), *(root / ".github/actions").glob("*/action.yml")):

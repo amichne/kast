@@ -13,7 +13,8 @@ Builds, Kast preparation and grading are extra.
 - Pi is signed in to the `openai-codex` provider, and that subscription serves `gpt-6.1-terra`.
   The access token must stay valid for 40 minutes from each episode start. If it does not, the run stops with `PI_CREDENTIAL_REFUSED`.
   Use Pi one time, so that it gets a new token, and start the command again. An episode gets the access token only, never the refresh token.
-- JDK 8, 11, 17, 21 and 25. The builds download no JDK.
+- JDK 8, 11, 17, 21 and 25. The builds download no JDK. `mise -C jdks install --locked java` installs them with recorded checksums, and
+  `mise -C jdks where java@temurin-17` prints a home directory. Temurin has no JDK 8 for Apple silicon: supply that one yourself.
 - Network access for the first `warm`: github.com, the Gradle distribution host, the plugin portal and Google's mirror of Maven Central.
 - A state directory outside each repository, with about 40 GB free. Its path must not hold the word `kast`,
   and no parent directory may hold an `AGENTS.md` or a `CLAUDE.md`: an episode of arm `source` would read it.
