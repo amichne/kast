@@ -1,0 +1,103 @@
+---
+title: "How does Kast answer a question?"
+sidebarTitle: "How Kast works"
+description: "Follow a question from a name to an exact declaration, its relationships and a complete or incomplete answer. Compare Kast with the IntelliJ IDEA actions you know."
+keywords:
+  - "exact reference"
+  - "relationships"
+  - "completeness"
+  - "Host"
+  - "Find Usages"
+  - "IntelliJ IDEA"
+icon: "boxes"
+---
+
+Kast works with two things: **declarations**, such as a class, function or property, and the **relationships** between them, such as who calls what. Your agent picks a declaration, follows a relationship and gets a list. Kast says whether the list is complete.
+
+You don’t need any of this to use Kast. Read on if you want to judge an answer or build your own queries.
+
+## Start from a name
+
+A name can belong to several declarations. In a small project with a payment gateway, `charge` belongs to four, including a warehouse scanner’s battery.
+
+```shell
+kast find charge
+```
+
+```text Example answer, shortened
+- shop.Battery.charge at src/main/kotlin/shop/NightlyJobs.kt lines 11-12, used 1 time.
+- shop.PaymentGateway.charge at src/main/kotlin/shop/PaymentGateway.kt line 7, used 1 time.
+- shop.CardGateway.charge at src/main/kotlin/shop/PaymentGateway.kt line 11, no uses.
+- shop.FakeGateway.charge at src/test/kotlin/shop/CheckoutTest.kt lines 8-11, no uses.
+```
+
+Your agent reads the file and signature, then picks one. Adding `--fields ref` prints an **exact reference** for each one. Your agent copies the reference for `PaymentGateway.charge`, shown as `$ref` below. From then on, it asks about that declaration. [Select an overload](/find-uses#select-an-overload) shows the steps.
+
+## Follow a relationship
+
+The agent then asks one kind of question about the declaration it picked.
+
+```shell
+kast callers --ref "$ref"
+```
+
+```text Example answer, shortened
+Callers: complete, 2 callers.
+- shop.Checkout.submitOrder
+  - src/main/kotlin/shop/Checkout.kt:5
+- shop.PaymentRetry.retryUnpaid
+  - src/main/kotlin/shop/PaymentRetry.kt:4
+```
+
+The second caller passes `gateway::charge` to `map`, which runs it there. So `retryUnpaid` is a caller even though it contains no ordinary call to `charge`. The “used 1 time” in the first answer leaves out callable references. `kast uses` lists them separately.
+
+The question matters as much as the declaration. Ask for callers to learn which functions can run `charge`. Ask for uses to find the lines to check before you change it.
+
+## Decide if the list is complete
+
+A list is complete only if Kast covered the scope you asked for, with nothing failed or left out. An incomplete list still helps. The rows in it are confirmed, but you can’t conclude that there are no others.
+
+That’s a claim about the source code in your imported Gradle project. [What a complete answer proves](/answers) covers the scope, the gaps and the JSON that reports them.
+
+## Build on an answer
+
+Because a result holds exact declarations, your agent can use it as the start of another question.
+
+- **Go further.** Find the implementations of an interface, then the callers of each.
+- **Compare.** Keep the functions that call both `charge` and `refund`.
+- **Subtract.** Take the public functions and remove the ones tests call.
+
+One missing row can turn a subtraction into a wrong answer, so Kast refuses to subtract an incomplete list. [Custom queries](/queries) shows each operation.
+
+## Where the answers come from
+
+The first query in a project starts a **Host**, a private IntelliJ IDEA runtime on your machine. The Host imports your Gradle build and indexes the code, which can take several minutes. It then stays ready for later queries and stops after 30 idle minutes by default. It’s separate from any IDE window you have open.
+
+Kast works from saved files. If you add a source directory after the import, Kast tells you to run `kast stop` so that the next query imports it.
+
+Importing a Gradle project runs its build code with your permissions. That’s why Kast needs a query from the exact project root before it trusts a project.
+
+## What Kast leaves to you
+
+Even a complete answer leaves some questions open.
+
+- **Run time.** Reflection, dependency injection and the implementation a call reaches when the program runs are outside a static answer.
+- **Other projects.** Someone else’s code can call your published API. Kast sees only the imported build.
+- **Behavior.** A caller that compiles can still pass the wrong value. Run your tests.
+
+## If you know IntelliJ IDEA
+
+These commands answer the same kind of question as an IDE action you may already use. The results can differ in scope and detail.
+
+| In the IDE | With Kast |
+| --- | --- |
+| Find Usages | [`kast uses`](/find-uses) |
+| Call Hierarchy | [`kast callers`, `kast callees`](/callers) and [`kast walk`](/queries#follow-several-relationships) for several levels |
+| Go to Implementation | [`kast implementations`](/implementations) |
+| Go to Super Method | [`kast implementations --supers`](/implementations#find-the-implementations) |
+| Data Flow from Here | [`kast impact`](/value-flow) |
+| Problems | [`kast check`](/diagnostics) for Kotlin files |
+
+## Test the claims
+
+[Compare Kast and text search with the Kotlin compiler](/find-uses#which-calls-does-text-search-miss) on 673 declarations, or [plant a change in your own project](/#check-it-yourself) and see if your agent finds it.
