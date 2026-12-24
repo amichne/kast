@@ -33,7 +33,7 @@ class QueryImpactFinalizedSnapshotTest {
         val tasks = ArrayDeque(initialTasks(request.plan))
         val native = fixture.script(producers.map { ImpactReadExpectation(it.site) })
         val owner =
-            QueryImpactTasks(request, QueryExecutionState(request, QueryNanoClock { 0L }), tasks, native.port, null)
+            QueryImpactTasks(request, QueryExecutionState(request, QueryNanoClock { 0L }), tasks, native.flow, null)
         repeat(producers.size) {
             val task = assertInstanceOf(PipelineTask.ImpactExplore::class.java, tasks.first())
             assertSame(QueryImpactTaskTransition.Advanced, owner.explore(task) { error("Unexpected storage scan") })
@@ -47,7 +47,7 @@ class QueryImpactFinalizedSnapshotTest {
         val noReads = fixture.script(emptyList())
 
         val restored =
-            QueryImpactTasks(request, QueryExecutionState(request, QueryNanoClock { 0L }), tasks, noReads.port, saved)
+            QueryImpactTasks(request, QueryExecutionState(request, QueryNanoClock { 0L }), tasks, noReads.flow, saved)
         val rows = assertInstanceOf(QueryImpactRowsState.Ready::class.java, restored.rowsState()).rows
         val snapshot = restored.snapshot()
 

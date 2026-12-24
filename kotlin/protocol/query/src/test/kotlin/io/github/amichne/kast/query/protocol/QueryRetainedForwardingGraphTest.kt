@@ -39,6 +39,7 @@ import io.github.amichne.kast.relation.contract.RelationResultCount
 import io.github.amichne.kast.relation.contract.RelationWorkCount
 import io.github.amichne.kast.relation.contract.ValueInvocation
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
+import io.github.amichne.kast.workspace.contract.assumedImported
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -63,7 +64,7 @@ internal class QueryRetainedForwardingGraphTest : CompleteOnlyCallbackQueryCase(
                     QueryRunRequest.ReadResult.symbols(issued.reference, output = output),
                     fixture.authority,
                     budget,
-                ) as OperationOutcome.Complete
+                ) as OperationOutcome.Qualified
             val document =
                 retained.evidence.payload.relationObservations.values.single().callbackObservations.values.single()
             val projected = document.flow as QueryCallbackFlowDocument.Observed
@@ -86,7 +87,7 @@ internal class QueryRetainedForwardingGraphTest : CompleteOnlyCallbackQueryCase(
                     QueryRunRequest.ReadResult.symbols(issued.reference, output = output),
                     fixture.authority,
                     budget,
-                ) as OperationOutcome.Complete
+                ) as OperationOutcome.Qualified
             assertEquals(retained.evidence.payload.relationObservations, replay.evidence.payload.relationObservations)
         }
 
@@ -202,7 +203,7 @@ internal class QueryRetainedForwardingGraphTest : CompleteOnlyCallbackQueryCase(
                 )
                 .refined()
         return QueryRelationObservation.from(
-            RelationReadResult.Complete(batch, RelationCompilation.complete(batch).coverage)
+            RelationReadResult.Complete(batch, RelationCompilation.complete(batch).coverage, assumedImported)
         )
     }
 }

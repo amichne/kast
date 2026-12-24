@@ -14,6 +14,7 @@ import io.github.amichne.kast.relation.contract.RelationOperations
 import io.github.amichne.kast.relation.contract.RelationReadRejection
 import io.github.amichne.kast.relation.contract.RelationReadResult
 import io.github.amichne.kast.relation.contract.RelationSearchBoundary
+import io.github.amichne.kast.workspace.contract.assumedImported
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -43,7 +44,7 @@ class QueryBranchAccountingTest {
                         if (reject) RelationReadResult.Rejected(RelationReadRejection.COMPILER_IDENTITY_UNAVAILABLE)
                         else {
                             val complete = RelationCompilation.complete(traceBatch(request, emptyList()))
-                            RelationReadResult.Complete(complete.batch, complete.coverage)
+                            RelationReadResult.Complete(complete.batch, complete.coverage, assumedImported)
                         }
                     },
                 branchObservation = QueryBranchObservation(receipts::add),

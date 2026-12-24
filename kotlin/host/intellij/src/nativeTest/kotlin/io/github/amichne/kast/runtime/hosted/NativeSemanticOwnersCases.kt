@@ -58,6 +58,7 @@ internal data class NativeSemanticOwnersCase(
     val body: NativeSemanticOwnersRange,
     val occurrence: NativeSemanticOwnersRange,
     val directOuterCalls: Set<NativeSemanticOwnersRange>,
+    val completion: NativeSemanticOwnersCompletion,
 ) {
     fun source(): String {
         val bytes = checkNotNull(javaClass.classLoader.getResourceAsStream(resource)).use { it.readBytes() }
@@ -69,7 +70,7 @@ internal data class NativeSemanticOwnersCase(
 
     fun expected(): NativeSemanticOwnersSemanticResult =
         NativeSemanticOwnersSemanticResult(
-            completion = NativeSemanticOwnersCompletion.COMPLETE,
+            completion = completion,
             scan = NativeSemanticOwnersScan.EXHAUSTIVE,
             targets = setOf(expectedTarget()),
             namedCallers = emptySet(),
@@ -297,6 +298,7 @@ internal object NativeSemanticOwnersCases {
             supply = span(field(NativeSemanticOwnersColumn.SUPPLY_RANGE)),
             body = span(field(NativeSemanticOwnersColumn.BODY_RANGE)),
             occurrence = span(field(NativeSemanticOwnersColumn.OCCURRENCE_RANGE)),
+            completion = NativeSemanticOwnersCompletion.valueOf(field(NativeSemanticOwnersColumn.REQUIRED_STATUS)),
             directOuterCalls =
                 field(NativeSemanticOwnersColumn.OUTER_CALLS).split(",").filter(String::isNotEmpty).map(::span).toSet(),
         )

@@ -34,8 +34,8 @@ class NativeSemanticOwnersOracleTest : TestCase() {
     fun testRejectsAnInventedExactlyOnceEffect() =
         assertFalse(case.accepts(expected.copy(effect = NativeSemanticOwnersEffect.EXACTLY_ONCE)))
 
-    fun testRejectsQualifiedCompletion() =
-        assertFalse(case.accepts(expected.copy(completion = NativeSemanticOwnersCompletion.PARTIAL)))
+    fun testRejectsACompleteAnswer() =
+        assertFalse(case.accepts(expected.copy(completion = NativeSemanticOwnersCompletion.COMPLETE)))
 
     fun testRejectsAnUnresolvedObligation() {
         assertFalse(case.accepts(expected.copy(obligations = setOf("NESTED_CALLBACK_EXECUTION"))))

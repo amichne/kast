@@ -28,6 +28,7 @@ import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.symbol.contract.SymbolSelector
 import io.github.amichne.kast.workspace.contract.MovingLiveReadAuthorityFixture
+import io.github.amichne.kast.workspace.contract.assumedImported
 import java.nio.file.Path
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -95,7 +96,7 @@ class PreservedBindingsTest {
             listOf(
                 emptyList(),
                 listOf(RelationReadResult.Rejected(RelationReadRejection.WORKSPACE_NOT_READY)),
-                listOf(RelationReadResult.Qualified(qualified.batch, qualified.coverage)),
+                listOf(RelationReadResult.Qualified(qualified.batch, qualified.coverage, assumedImported)),
                 listOf(read(added), read(added)),
             )
         for (incomplete in reads) {
@@ -262,7 +263,7 @@ class PreservedBindingsTest {
 
     private fun complete(batch: RelationBatch): RelationReadResult {
         val complete = RelationCompilation.complete(batch)
-        return RelationReadResult.Complete(complete.batch, complete.coverage)
+        return RelationReadResult.Complete(complete.batch, complete.coverage, assumedImported)
     }
 
     private fun batch(request: RelationRequest, vararg references: RelationOccurrence): RelationBatch {

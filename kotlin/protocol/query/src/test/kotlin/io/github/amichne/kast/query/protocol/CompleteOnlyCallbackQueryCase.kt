@@ -30,6 +30,8 @@ import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
 import io.github.amichne.kast.symbol.contract.ExactDeclarationTextRange
+import io.github.amichne.kast.workspace.contract.assumedExpansions
+import io.github.amichne.kast.workspace.contract.assumedImported
 
 /** Explicit compiler facts for strict policy tests; does not execute native resolution. */
 internal abstract class CompleteOnlyCallbackQueryCase : AutomaticSymbolQueryCase() {
@@ -73,7 +75,7 @@ internal abstract class CompleteOnlyCallbackQueryCase : AutomaticSymbolQueryCase
                     relation.canonicalProjection().utf8Size(),
                     1L,
                     0L,
-                    1,
+                    assumedExpansions(1),
                     io.github.amichne.kast.traversal.contract.TraversalProgress.restore(1L, 1L, 0L, 0).refined(),
                     callbackObservations = listOf(callback),
                 )
@@ -124,7 +126,7 @@ internal abstract class CompleteOnlyCallbackQueryCase : AutomaticSymbolQueryCase
                 )
                 .refined()
         return QueryRelationObservation.from(
-            RelationReadResult.Complete(batch, RelationCompilation.complete(batch).coverage)
+            RelationReadResult.Complete(batch, RelationCompilation.complete(batch).coverage, assumedImported)
         )
     }
 
@@ -173,6 +175,22 @@ internal abstract class CompleteOnlyCallbackQueryCase : AutomaticSymbolQueryCase
                     listOf(terminal),
                     obligations,
                     if (obligations.isEmpty()) CallbackInvocationScan.EXHAUSTIVE else CallbackInvocationScan.INCOMPLETE,
+                )
+                .refined()
+        )
+    }
+
+    /** `wrapper` never invokes its parameter, so nothing runs the lambda and a callee list may leave its call out. */
+    protected fun uninvokedFlow(): CallbackInvocationFlowRead {
+        val flow = (boundFlow() as CallbackInvocationFlowRead.Observed).flow
+        return CallbackInvocationFlowRead.Observed(
+            CallbackInvocationFlow.fromCompiler(
+                    flow.basis,
+                    flow.body,
+                    flow.binding,
+                    emptyList(),
+                    emptySet(),
+                    CallbackInvocationScan.EXHAUSTIVE,
                 )
                 .refined()
         )

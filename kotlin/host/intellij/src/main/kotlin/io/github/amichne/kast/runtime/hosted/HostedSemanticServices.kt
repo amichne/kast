@@ -12,6 +12,7 @@ import io.github.amichne.kast.query.protocol.ExactReferenceReacquisition
 import io.github.amichne.kast.query.protocol.QueryReferenceTransport
 import io.github.amichne.kast.query.protocol.ReacquiringQueryReferences
 import io.github.amichne.kast.query.protocol.decodingFailure
+import io.github.amichne.kast.query.service.QueryValueFlow
 import io.github.amichne.kast.relation.contract.RelationBudget
 import io.github.amichne.kast.relation.contract.ValueFlowCompilerPort
 import io.github.amichne.kast.relation.contract.ValueFlowRequest
@@ -33,7 +34,6 @@ import io.github.amichne.kast.source.intellij.ProjectBoundIntellijSourceReadPort
 import io.github.amichne.kast.source.service.SourceReadService
 import io.github.amichne.kast.symbol.contract.ExactRevalidationPolicy
 import io.github.amichne.kast.symbol.contract.ExactRevalidationResult
-import io.github.amichne.kast.symbol.contract.SourceRootCoverage
 import io.github.amichne.kast.symbol.contract.SymbolSelector
 import io.github.amichne.kast.symbol.intellij.IntellijExactRevalidationCapture
 import io.github.amichne.kast.symbol.intellij.ProjectBoundExactRevalidationPort
@@ -42,6 +42,7 @@ import io.github.amichne.kast.symbol.intellij.ProjectBoundSourceRootCoverage
 import io.github.amichne.kast.symbol.service.ExactRevalidationService
 import io.github.amichne.kast.symbol.service.SymbolDiscoveryService
 import io.github.amichne.kast.symbol.service.SymbolExactService
+import io.github.amichne.kast.workspace.contract.ImportedSourceRoots
 import io.github.amichne.kast.workspace.contract.LiveSemanticReadFailure
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
 import io.github.amichne.kast.workspace.contract.SemanticReadValidation
@@ -136,19 +137,16 @@ internal class HostedSemanticServices(
     private val valueCompiler = IntellijValueFlowCompilerAdapter(context.observation, context.limits)
     private val valueModel = WorkspaceSearchScopeModelCompilation.Compiled(context.model)
     val valueFlow =
-        object : ValueFlowCompilerPort {
-            override suspend fun cover(request: ValueFlowRequest): SourceRootCoverage =
-                sourceRoots.cover(
-                    request.boundary.effectiveScope(request.source.enclosing),
-                    request.boundary.effectiveConstraints(request.source.enclosing),
-                )
+        QueryValueFlow.Available(
+            object : ValueFlowCompilerPort {
+                override suspend fun read(request: ValueFlowRequest, imported: ImportedSourceRoots) =
+                    valueCompiler.read(project, context.authority, request, valueModel)
 
-            override suspend fun read(request: ValueFlowRequest) =
-                valueCompiler.read(project, context.authority, request, valueModel)
-
-            override suspend fun place(request: ValueSitePlacementRequest) =
-                valueCompiler.place(project, context.authority, request)
-        }
+                override suspend fun place(request: ValueSitePlacementRequest) =
+                    valueCompiler.place(project, context.authority, request)
+            },
+            sourceRoots,
+        )
     val producerSeeds =
         object : ValueProducerSeedCompilerPort {
             override suspend fun seed(request: ValueProducerSeedRequest): ValueProducerSeedRead {

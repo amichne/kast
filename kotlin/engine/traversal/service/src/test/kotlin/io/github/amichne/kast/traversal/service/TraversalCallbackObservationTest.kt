@@ -27,6 +27,7 @@ import io.github.amichne.kast.traversal.contract.TraversalFrontierEntry
 import io.github.amichne.kast.traversal.contract.TraversalNode
 import io.github.amichne.kast.traversal.contract.TraversalPlan
 import io.github.amichne.kast.traversal.contract.TraversalResult
+import io.github.amichne.kast.workspace.contract.assumedImported
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.coroutines.startCoroutine
@@ -216,7 +217,7 @@ class TraversalCallbackObservationTest {
                     callbackObservations = listOf(callback),
                 )
                 .refined()
-        return RelationReadResult.Complete(batch, RelationCompilation.complete(batch).coverage)
+        return RelationReadResult.Complete(batch, RelationCompilation.complete(batch).coverage, assumedImported)
     }
 
     private fun callbackResult(request: RelationRequest, inline: Boolean = false): RelationReadResult.Complete {
@@ -264,7 +265,7 @@ class TraversalCallbackObservationTest {
                     callbackObservations = listOf(exclusion),
                 )
                 .refined()
-        return RelationReadResult.Complete(batch, RelationCompilation.complete(batch).coverage)
+        return RelationReadResult.Complete(batch, RelationCompilation.complete(batch).coverage, assumedImported)
     }
 
     private fun <T> runSuspend(block: suspend () -> T): T {

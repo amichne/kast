@@ -36,7 +36,7 @@ fun installedIntellijRelationCompiler(
     scopes: InstalledRelationScopeOperations,
 ): RelationCompilerPort {
     val adapter = IntellijRelationCompilerAdapter()
-    return RelationCompilerPort { request ->
+    return RelationCompilerPort { request, _ ->
         val project = exactProject(projectRoot) ?: return@RelationCompilerPort unavailable()
         val current =
             (workspaces.inspect() as? WorkspaceRuntimeState.Ready)?.workspace?.readLease

@@ -156,11 +156,16 @@ internal class TraversalAccounting(
     var encodedBytes: Long = 0L,
     var examinedWorkUnits: Long = 0L,
     var elapsedMillis: Long = 0L,
-    var expandedFrontier: Int = 0,
     val inheritedOmissions: List<io.github.amichne.kast.traversal.contract.TraversalPartialExpansion> = emptyList(),
     val referenceOccurrences: MutableList<io.github.amichne.kast.traversal.contract.TraversalReferenceObservation> =
         mutableListOf(),
 ) {
+    /** The proof of each one-hop read that expanded a node of this page. */
+    val expansions = mutableListOf<io.github.amichne.kast.workspace.contract.ImportedSourceRoots>()
+
+    val expandedFrontier: Int
+        get() = expansions.size
+
     val scopeExclusions = mutableListOf<io.github.amichne.kast.traversal.contract.TraversalScopeExclusion>()
 
     val callbackObservations = mutableListOf<io.github.amichne.kast.traversal.contract.TraversalCallbackObservation>()
@@ -231,7 +236,7 @@ internal class TraversalAccounting(
             encodedBytes,
             examinedWorkUnits,
             elapsedMillis,
-            expandedFrontier,
+            expansions,
             progress,
             partialExpansions,
             inheritedOmissions,
