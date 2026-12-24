@@ -28,7 +28,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/** Each relation meaning enumerates its search scope, so each one needs every owned root there to be imported. */
+/** Each relation meaning needs every owned root among the sources that decide its rows to be imported. */
 class RelationSourceRootCoverageTest {
     @Test
     fun `an unimported root in the search scope rejects each meaning before compiler work`() = runTest {
@@ -66,8 +66,15 @@ class RelationSourceRootCoverageTest {
             assertEquals(RelationReadResult.SourceRootsNotImported(roots), service.read(request), "$meaning")
         }
 
-        // The destination is asked about, never the subject's own wider scope.
-        assertEquals(everyMeaning.map { destination }, asked)
+        // The destination is asked about, never the subject's own wider scope. Callers can depend on a lambda from
+        // anywhere in the workspace, so they ask about all of it.
+        val workspace =
+            SymbolSearchScope.Workspace(
+                SymbolSourceKindPolicy.PRODUCTION_AND_TEST,
+                SymbolGeneratedSourcePolicy.INCLUDE,
+                SymbolLibraryPolicy.EXCLUDE,
+            )
+        assertEquals(everyMeaning.map { if (it == RelationMeaning.Callers) workspace else destination }, asked)
     }
 
     private val everyMeaning =
