@@ -105,14 +105,7 @@ class NativeUnimportedRootDiagnosticTest : NativeSmartModeFixtureTest() {
 
         createSubclass(base)
 
-        assertEquals(
-            Refinement.Rejected(
-                HostedChangePlanningFailure.Evidence(
-                    HostedPlanningEvidenceFailure.SourceRootsNotImported(listOf(NEW_ROOT))
-                )
-            ),
-            replaceBody(base, target),
-        )
+        assertEquals(refusedForNewRoot, replaceBody(base, target))
     }
 
     /** The body that the test above refuses is wrong: the compiler reports it when the root is imported. */
@@ -128,6 +121,26 @@ class NativeUnimportedRootDiagnosticTest : NativeSmartModeFixtureTest() {
 
         assertEquals(listOf(NOT_EXHAUSTIVE), errorsOfOneFile(base))
     }
+
+    /** A valid body that uses the new class is refused for the root, and is correct after the import. */
+    fun testValidBodyThatUsesTheNewClassNeedsTheNewRoot() = runBlocking {
+        val base = prepare(CORRECT_SOURCE)
+        val target = reference(base)
+        createSubclass(base)
+        assertEquals(refusedForNewRoot, replaceBody(base, target, SQUARE_BODY))
+
+        importNewRoot(base)
+
+        val planned = replaceBody(base, reference(base), SQUARE_BODY)
+        assertTrue("planned: $planned", planned is Refinement.Refined)
+        write(base, CORRECT_SOURCE.replace(LABEL_BODY, SQUARE_BODY))
+        assertEquals(emptyList<String>(), errorsOfOneFile(base))
+    }
+
+    private val refusedForNewRoot =
+        Refinement.Rejected(
+            HostedChangePlanningFailure.Evidence(HostedPlanningEvidenceFailure.SourceRootsNotImported(listOf(NEW_ROOT)))
+        )
 
     private suspend fun scan(base: Path): DiagnosticScanResult {
         val context = context(base)
@@ -149,11 +162,11 @@ class NativeUnimportedRootDiagnosticTest : NativeSmartModeFixtureTest() {
         return (checked as DiagnosticCheckResult.Complete).batch.facts.map { it.code.value }
     }
 
-    private suspend fun replaceBody(base: Path, target: ProtocolText) =
+    private suspend fun replaceBody(base: Path, target: ProtocolText, body: String = NEW_BODY) =
         prepareHostedReplaceBody(
             project,
             context(base),
-            ChangePlanRequest(ChangeIntentDocument.ReplaceBody(target, text(NEW_BODY))),
+            ChangePlanRequest(ChangeIntentDocument.ReplaceBody(target, text(body))),
         )
 
     /** The reference that a search of the imported directory gives for `label`. */
@@ -290,6 +303,7 @@ class NativeUnimportedRootDiagnosticTest : NativeSmartModeFixtureTest() {
         const val NOT_EXHAUSTIVE = "NO_ELSE_IN_WHEN"
         const val LABEL_BODY = "{ return \"shape\" }"
         const val NEW_BODY = "{ return when (shape) { is Circle -> \"circle\" } }"
+        const val SQUARE_BODY = "{ return Square().toString() }"
         const val CORRECT_SOURCE =
             "package repro\n" +
                 "sealed interface Shape\n" +

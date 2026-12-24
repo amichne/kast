@@ -193,9 +193,18 @@ private fun explain(reason: String, source: ChangeSourceState): String =
                 "Look at the file and the diff before you edit again."
     }
 
+private const val NAMED_ROOTS = 5
+
+/** The retained document holds each root, so a long list ends with its total here. */
 private fun QueryUnimportedSourceRootsDocument.sentence(): String =
-    "Kast could not plan the edit, because these source roots are not imported: " +
-        "${roots.joinToString { it.value }}. Run `$recoveryCommand`, then find the target again and repeat the edit."
+    "Kast could not plan the edit, because it did not import these source directories: " +
+        roots.joinToString(
+            limit = NAMED_ROOTS,
+            truncated = "and ${roots.size - NAMED_ROOTS} more (${roots.size} in total)",
+        ) {
+            it.value
+        } +
+        ". Run `$recoveryCommand`, find the target again, then send the edit again."
 
 /** An unconfirmed source outranks each other direction. */
 private fun ChangeSourceState.direct(action: ChangeNextAction): ChangeNextAction =

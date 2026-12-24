@@ -104,7 +104,10 @@ class ControlledEditExplanationTest {
 
             assertEquals(ChangeSourceState.UNCHANGED, explanation.source)
             assertEquals(ChangeNextAction.READ_PHASE_DOCUMENT, explanation.nextAction)
-            assertTrue("not imported: core/src/main/java." in explanation.message, explanation.message)
+            assertTrue(
+                "did not import these source directories: core/src/main/java." in explanation.message,
+                explanation.message,
+            )
             assertTrue("`kast stop --workspace '$root'`" in explanation.message, explanation.message)
             assertTrue(
                 ToolResults.validatesSemantic(
@@ -113,6 +116,18 @@ class ControlledEditExplanationTest {
                 )
             )
         }
+    }
+
+    @Test
+    fun `a long list of unimported roots ends with its total`(@TempDir temporary: Path) {
+        val rejection = UnimportedPlanRejection(UnimportedPlanDetail(UnimportedPlanCause(List(8) { "module$it/src" })))
+        val tool =
+            ControlledEdit({ CanonicalRootDiscovery.Discovered(canonicalRootFixture(temporary.toRealPath())) }) {
+                CliExit.OperationRejected(document(rejection))
+            }
+        val message = explanation(tool.invoke(admit(ExplainedIntent()))).message
+
+        assertTrue("module3/src, module4/src, and 3 more (8 in total)." in message, message)
     }
 
     @Test
