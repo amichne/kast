@@ -2,7 +2,6 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>NamedArguments:LiveVerificationReplayTest.kt:LiveVerificationReplayTest$LiveAddDeclarationReplayedEvidence( scope.relations.map { replay -> relation( RelationRequest.start( selector = anchor, meaning = replay.meaning, budget = replay.budget, boundary = replay.boundary, ) ) }, scope.traversals.map { traversal(TraversalPlan.start(anchor, it.meaning, it.budget).refined()) }, emptyList(), emptyList(), )</ID>
     <ID>NamedArguments:PreservedBindingsTest.kt:PreservedBindingsTest$confirmed( request, RelationConfirmedReferenceTarget.fromCompiler( request.subject, CompilerGroundedSymbolEvidence.fromSelector(added), ) .refined(), directive, RelationReferenceContext.IMPORT, RelationReferenceOwnership.FileScoped(RelationReferenceContext.IMPORT), RelationProvenance.K2_AUTHORED_SOURCE, )</ID>
     <ID>NamedArguments:PreservedBindingsTest.kt:PreservedBindingsTest$create(request, source, request.subject, occurrence, RelationProvenance.K2_AUTHORED_SOURCE)</ID>
     <ID>NamedArguments:PreservedBindingsTest.kt:PreservedBindingsTest$fromBoundary( file, ADDED_START, ADDED_END, "added", "sample.added", CompilerSymbolKind.PROPERTY, CanonicalCompilerSignature.property("sample.added", null, emptyList(), "kotlin.Int") .refined(), )</ID>

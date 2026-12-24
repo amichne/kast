@@ -28,6 +28,10 @@ private constructor(
     val declaration
         get() = input.declaration
 
+    /** Where the target file holds [declaration] after the write. */
+    val addedText: AddedTextSpan
+        get() = plannedEdit.sourceMutation().addedText
+
     val expectedSemanticDelta
         get() = input.expectedDelta
 

@@ -4,11 +4,9 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.relation.contract.BoundedRelationBudget
 import io.github.amichne.kast.relation.contract.RelationBudget
 import io.github.amichne.kast.relation.contract.RelationMeaning
-import io.github.amichne.kast.relation.contract.RelationReadPosition
 import io.github.amichne.kast.relation.contract.RelationSearchBoundary
 import io.github.amichne.kast.symbol.contract.CanonicalWorkspaceFilePath
 import io.github.amichne.kast.traversal.contract.TraversalBudget
-import io.github.amichne.kast.traversal.contract.TraversalPosition
 import java.nio.file.Path
 
 data class LivePlannedRelationRead
@@ -47,7 +45,10 @@ class LivePlannedDiagnosticScope private constructor(files: List<CanonicalWorksp
     }
 }
 
-/** Exact original complete read requests, detached from the planning read authority for later replay. */
+/**
+ * Exact original complete read requests, detached from the planning read authority. Verification replays [diagnostics].
+ * Only the stored plan of an earlier build holds [relations] and [traversals], and no build replays them.
+ */
 class LiveAddDeclarationVerificationScope
 private constructor(
     relations: List<LivePlannedRelationRead>,
@@ -62,12 +63,6 @@ private constructor(
         fun capture(
             evidence: CompleteChangePlanningEvidence
         ): Refinement<LiveAddDeclarationVerificationScope, ChangePlanningFailure> {
-            if (evidence.relations.any { it.batch.request.position != RelationReadPosition.Start }) {
-                return Refinement.Rejected(ChangePlanningFailure.RELATION_EVIDENCE_INCOMPLETE)
-            }
-            if (evidence.traversals.any { it.page.plan.position != TraversalPosition.Start }) {
-                return Refinement.Rejected(ChangePlanningFailure.TRAVERSAL_EVIDENCE_INCOMPLETE)
-            }
             val diagnostics =
                 evidence.diagnostics.map { result ->
                     val files =
@@ -92,19 +87,9 @@ private constructor(
                 }
             return Refinement.Refined(
                 LiveAddDeclarationVerificationScope(
-                    evidence.relations.map { relation ->
-                        when (val captured = captureLiveRelation(relation)) {
-                            is Refinement.Refined -> captured.value
-                            is Refinement.Rejected -> return captured
-                        }
-                    },
-                    evidence.traversals.map { traversal ->
-                        when (val captured = captureLiveTraversal(traversal)) {
-                            is Refinement.Refined -> captured.value
-                            is Refinement.Rejected -> return captured
-                        }
-                    },
-                    diagnostics,
+                    relations = emptyList(),
+                    traversals = emptyList(),
+                    diagnostics = diagnostics,
                 )
             )
         }
@@ -116,7 +101,7 @@ private constructor(
             evidence: DurableAddDeclarationPlanningEvidence,
         ): Refinement<LiveAddDeclarationVerificationScope, LiveAddDeclarationPlanDecodeFailure> {
             val invalid = Refinement.Rejected(LiveAddDeclarationPlanDecodeFailure.EVIDENCE_INCOMPLETE)
-            if (relations.isEmpty() || traversals.isEmpty() || diagnostics.isEmpty()) return invalid
+            if (diagnostics.isEmpty()) return invalid
             if (
                 relations.size != evidence.relations.size ||
                     traversals.size != evidence.traversals.size ||

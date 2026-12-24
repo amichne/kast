@@ -39,10 +39,6 @@ internal fun ChangeApplyUnverifiedReason.toSerializableDocument(): ChangeApplyUn
             ChangeApplyUnverifiedReasonDocument.SOURCE_POSTIMAGE_MISMATCH
         ChangeApplyUnverifiedReason.COMPILER_OBSERVATION_REJECTED ->
             ChangeApplyUnverifiedReasonDocument.COMPILER_OBSERVATION_REJECTED
-        ChangeApplyUnverifiedReason.RELATION_EVIDENCE_REJECTED ->
-            ChangeApplyUnverifiedReasonDocument.RELATION_EVIDENCE_REJECTED
-        ChangeApplyUnverifiedReason.TRAVERSAL_EVIDENCE_REJECTED ->
-            ChangeApplyUnverifiedReasonDocument.TRAVERSAL_EVIDENCE_REJECTED
         ChangeApplyUnverifiedReason.DIAGNOSTIC_EVIDENCE_REJECTED ->
             ChangeApplyUnverifiedReasonDocument.DIAGNOSTIC_EVIDENCE_REJECTED
         ChangeApplyUnverifiedReason.SEMANTIC_DELTA_REJECTED ->
@@ -71,10 +67,6 @@ internal fun ChangeApplyUnverifiedReasonDocument.toContract(): ChangeApplyUnveri
             ChangeApplyUnverifiedReason.SOURCE_POSTIMAGE_MISMATCH
         ChangeApplyUnverifiedReasonDocument.COMPILER_OBSERVATION_REJECTED ->
             ChangeApplyUnverifiedReason.COMPILER_OBSERVATION_REJECTED
-        ChangeApplyUnverifiedReasonDocument.RELATION_EVIDENCE_REJECTED ->
-            ChangeApplyUnverifiedReason.RELATION_EVIDENCE_REJECTED
-        ChangeApplyUnverifiedReasonDocument.TRAVERSAL_EVIDENCE_REJECTED ->
-            ChangeApplyUnverifiedReason.TRAVERSAL_EVIDENCE_REJECTED
         ChangeApplyUnverifiedReasonDocument.DIAGNOSTIC_EVIDENCE_REJECTED ->
             ChangeApplyUnverifiedReason.DIAGNOSTIC_EVIDENCE_REJECTED
         ChangeApplyUnverifiedReasonDocument.SEMANTIC_DELTA_REJECTED ->

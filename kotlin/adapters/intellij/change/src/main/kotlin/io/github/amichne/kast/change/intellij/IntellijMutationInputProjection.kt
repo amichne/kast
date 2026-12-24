@@ -10,18 +10,8 @@ internal fun projectIntellijMutationInput(
 ): IntellijMutationInput {
     val mutations = sourceMutations.map { mutation ->
         when (mutation) {
-            is SourceTextMutation.InsertAfterDeclaration ->
-                IntellijTextMutation(
-                    mutation.anchor.endExclusive,
-                    mutation.anchor.endExclusive,
-                    "\n\n${mutation.declaration.value}",
-                )
-            is SourceTextMutation.InsertIntoClassBody ->
-                IntellijTextMutation(
-                    mutation.anchor.endExclusive - 1,
-                    mutation.anchor.endExclusive - 1,
-                    "\n    ${mutation.declaration.value}\n",
-                )
+            is SourceTextMutation.Insertion ->
+                IntellijTextMutation(mutation.offset, mutation.offset, mutation.insertedText)
             is SourceTextMutation.ReplaceBody ->
                 IntellijTextMutation(
                     mutation.range.startInclusive,

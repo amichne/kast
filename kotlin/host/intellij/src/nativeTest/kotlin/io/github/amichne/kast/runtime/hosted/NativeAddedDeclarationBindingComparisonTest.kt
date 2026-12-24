@@ -1,6 +1,7 @@
 package io.github.amichne.kast.runtime.hosted
 
 import io.github.amichne.kast.change.contract.AddDeclarationKind
+import io.github.amichne.kast.change.contract.AddedTextSpan
 import io.github.amichne.kast.change.verify.BindingComparisonFailure
 import io.github.amichne.kast.change.verify.BindingComparisonScope
 import io.github.amichne.kast.kernel.Refinement
@@ -191,5 +192,35 @@ internal class NativeAddedDeclarationBindingComparisonTest : NativeBindingCompar
                 )
                 .traceRefined()
         assertEquals(1, proof.referencesInsideAddedText)
+    }
+
+    /** The file already has two functions named `size`. The place of the added text identifies the third one. */
+    fun testAnAddedOverloadInAFileThatHasTheNameIsTheComparedDeclaration() {
+        val member = "fun size(scale: Int): Int = scale"
+        val proof =
+            compare(
+                    overload(member),
+                    "User.kt" to "package app\nfun measure(box: Box): Int = box.size() + size(\"a\")\n",
+                )
+                .traceRefined()
+        assertEquals(listOf("size"), proof.introduced.map { it.name.value })
+        assertEquals(0, proof.referencesInsideAddedText)
+    }
+
+    /** A member with the name of an extension in the same file takes the calls of that extension. */
+    fun testAnAddedMemberCapturesACallOfAnExtensionFunctionInTheSameFile() =
+        assertCaptured(
+            overload("fun double(): Int = 4"),
+            "User.kt" to "package app\nfun measure(box: Box): Int = box.double()\n",
+        )
+
+    private fun overload(member: String): Edited {
+        val before = "package app\nclass Box {\n    fun size(): Int = 1\n    "
+        return Edited(
+            name = "Box.kt",
+            text = "$before$member\n}\nfun size(name: String): Int = name.length\nfun Box.double(): Int = 2\n",
+            added = added("app", member.substringAfter("fun ").substringBefore("(")),
+            addedText = AddedTextSpan(before.length, before.length + member.length),
+        )
     }
 }

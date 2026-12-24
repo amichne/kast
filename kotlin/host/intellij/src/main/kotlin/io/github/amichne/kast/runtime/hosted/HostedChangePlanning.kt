@@ -23,13 +23,10 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.ChangeIntentDocument
 import io.github.amichne.kast.protocol.contract.ChangePlanRejection
 import io.github.amichne.kast.query.protocol.CanonicalSelectorDecoding
-import io.github.amichne.kast.relation.contract.RelationMeaning
-import io.github.amichne.kast.relation.contract.RelationRequest
 import io.github.amichne.kast.symbol.contract.ExactSymbolRequest
 import io.github.amichne.kast.symbol.contract.SymbolDescriptionResult
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.symbol.contract.SymbolSelector
-import io.github.amichne.kast.traversal.contract.TraversalPlan
 import io.github.amichne.kast.workspace.intellij.read.hosted.HostedSemanticReadContext
 import java.nio.file.Path
 
@@ -65,10 +62,7 @@ internal suspend fun prepareHostedAddDeclaration(
             is LiveAddDeclarationCompilation.Rejected -> return canonicalRejected(result.failure.planRejection())
         }
     val evidence =
-        when (
-            val observed =
-                observeHostedPlanningEvidence(services = services, context = context, selector = selector, file = file)
-        ) {
+        when (val observed = observeHostedPlanningEvidence(services = services, context = context, file = file)) {
             is Refinement.Refined -> observed.value
             is Refinement.Rejected -> return Refinement.Rejected(HostedChangePlanningFailure.Evidence(observed.failure))
         }
@@ -180,36 +174,8 @@ private suspend fun restoreHostedChangeTarget(
 private suspend fun observeHostedPlanningEvidence(
     services: HostedSemanticServices,
     context: HostedSemanticReadContext,
-    selector: SymbolSelector,
     file: SymbolDiscoveryFileIdentity.Workspace,
 ): Refinement<AddDeclarationPlanningEvidenceInput, HostedPlanningEvidenceFailure> {
-    val budgets = services.budgets
-    val relations = services.relations
-    val relation =
-        when (
-            val result =
-                relations
-                    .read(RelationRequest.start(selector, RelationMeaning.References, budgets.hostedRelationBudget))
-                    .planningEvidence()
-        ) {
-            is Refinement.Refined -> result.value
-            is Refinement.Rejected -> return result
-        }
-    val traversalPlan =
-        when (val result = TraversalPlan.start(selector, RelationMeaning.References, budgets.hostedTraversalBudget)) {
-            is Refinement.Refined -> result.value
-            is Refinement.Rejected ->
-                return Refinement.Rejected(
-                    HostedPlanningEvidenceFailure.TraversalRejected(
-                        HostedPlanningTraversalRejection.TRAVERSAL_CONTRACT_VIOLATION
-                    )
-                )
-        }
-    val traversal =
-        when (val result = hostedTraversalOperations(relations).run(traversalPlan).planningEvidence()) {
-            is Refinement.Refined -> result.value
-            is Refinement.Rejected -> return result
-        }
     val scope =
         when (val result = DiagnosticScope.fromCanonicalPaths(context.authority, listOf(Path.of(file.path.value)))) {
             is Refinement.Refined -> result.value
@@ -225,9 +191,7 @@ private suspend fun observeHostedPlanningEvidence(
             is Refinement.Refined -> result.value
             is Refinement.Rejected -> return result
         }
-    return Refinement.Refined(
-        AddDeclarationPlanningEvidenceInput(listOf(relation), listOf(traversal), listOf(diagnostic))
-    )
+    return Refinement.Refined(AddDeclarationPlanningEvidenceInput(listOf(diagnostic)))
 }
 
 private fun rejected(failure: ChangePlanRejection) = Refinement.Rejected(failure)

@@ -261,8 +261,6 @@ internal fun ChangePlanRejection.toSerializableDocument(): ChangePlanRejectionDo
         ChangePlanRejection.WORKSPACE_NOT_READY -> ChangePlanRejectionDocument.WORKSPACE_NOT_READY
         ChangePlanRejection.EXACT_SYMBOL_REQUIRED -> ChangePlanRejectionDocument.EXACT_SYMBOL_REQUIRED
         ChangePlanRejection.EDITABLE_TARGET_REQUIRED -> ChangePlanRejectionDocument.EDITABLE_TARGET_REQUIRED
-        ChangePlanRejection.RELATION_READ_REQUIRED -> ChangePlanRejectionDocument.RELATION_READ_REQUIRED
-        ChangePlanRejection.REQUIRED_TRAVERSAL_INCOMPLETE -> ChangePlanRejectionDocument.REQUIRED_TRAVERSAL_INCOMPLETE
         ChangePlanRejection.DIAGNOSTIC_CHECK_REQUIRED -> ChangePlanRejectionDocument.DIAGNOSTIC_CHECK_REQUIRED
         ChangePlanRejection.RECOVERY_REQUIRED -> ChangePlanRejectionDocument.RECOVERY_REQUIRED
         ChangePlanRejection.INTENT_REJECTED -> ChangePlanRejectionDocument.INTENT_REJECTED
@@ -290,9 +288,6 @@ internal fun ChangePlanRejectionDocument.toContract(): WireDocumentConversion<Ch
             ChangePlanRejectionDocument.WORKSPACE_NOT_READY -> ChangePlanRejection.WORKSPACE_NOT_READY
             ChangePlanRejectionDocument.EXACT_SYMBOL_REQUIRED -> ChangePlanRejection.EXACT_SYMBOL_REQUIRED
             ChangePlanRejectionDocument.EDITABLE_TARGET_REQUIRED -> ChangePlanRejection.EDITABLE_TARGET_REQUIRED
-            ChangePlanRejectionDocument.RELATION_READ_REQUIRED -> ChangePlanRejection.RELATION_READ_REQUIRED
-            ChangePlanRejectionDocument.REQUIRED_TRAVERSAL_INCOMPLETE ->
-                ChangePlanRejection.REQUIRED_TRAVERSAL_INCOMPLETE
             ChangePlanRejectionDocument.DIAGNOSTIC_CHECK_REQUIRED -> ChangePlanRejection.DIAGNOSTIC_CHECK_REQUIRED
             ChangePlanRejectionDocument.RECOVERY_REQUIRED -> ChangePlanRejection.RECOVERY_REQUIRED
             ChangePlanRejectionDocument.INTENT_REJECTED -> ChangePlanRejection.INTENT_REJECTED

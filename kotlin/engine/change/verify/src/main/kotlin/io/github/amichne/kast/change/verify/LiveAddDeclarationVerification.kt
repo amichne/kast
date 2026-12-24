@@ -1,31 +1,29 @@
 package io.github.amichne.kast.change.verify
 
 import io.github.amichne.kast.change.contract.LiveAddDeclarationChangePlan
-import io.github.amichne.kast.change.contract.LivePlannedRelationRead
-import io.github.amichne.kast.change.contract.LivePlannedTraversal
 import io.github.amichne.kast.diagnostic.contract.DiagnosticCheckRequest
 import io.github.amichne.kast.diagnostic.contract.DiagnosticOperations
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScope
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.relation.contract.RelationMeaning
+import io.github.amichne.kast.relation.contract.RelationBudget
 import io.github.amichne.kast.relation.contract.RelationOperations
 import io.github.amichne.kast.relation.contract.RelationReadResult
-import io.github.amichne.kast.relation.contract.RelationRequest
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.symbol.contract.SymbolSelector
-import io.github.amichne.kast.traversal.contract.TraversalOperations
-import io.github.amichne.kast.traversal.contract.TraversalPlan
 import io.github.amichne.kast.workspace.contract.LiveSemanticReadAuthority
 import java.nio.file.Path
 
-/** Narrow semantic services bound by the caller to one current original-owner read context. */
+/**
+ * Narrow semantic services bound by the caller to one current original-owner read context. [bindingBudget] limits the
+ * read of the references to each introduced declaration.
+ */
 data class LiveAddDeclarationVerificationPorts(
     val relations: RelationOperations,
-    val traversals: TraversalOperations,
+    val bindingBudget: RelationBudget,
     val diagnostics: DiagnosticOperations,
 )
 
-/** Runs every retained request with its original budget and scope, under the current compiler anchor. */
+/** Reads the diagnostics of the planned scope and each reference to the introduced declarations, after the write. */
 object LiveAddDeclarationVerificationReplay {
     fun bind(
         current: LiveSemanticReadAuthority,
@@ -51,22 +49,6 @@ object LiveAddDeclarationVerificationReplay {
         ports: LiveAddDeclarationVerificationPorts,
     ): Refinement<LiveAddDeclarationReplayedEvidence, LiveVerificationFailure> {
         val live = anchor.lease as? LiveSemanticReadAuthority ?: return unavailable()
-        val relations =
-            plan.verificationScope.relations.map { read ->
-                if (live.isUnavailable()) return unavailable()
-                ports.relations.read(request(anchor, read))
-            }
-        val traversals =
-            plan.verificationScope.traversals.map { replay ->
-                if (live.isUnavailable()) return unavailable()
-                val request =
-                    when (val admitted = traversal(anchor, replay)) {
-                        is Refinement.Refined -> admitted.value
-                        is Refinement.Rejected ->
-                            return Refinement.Rejected(LiveVerificationFailure.TRAVERSAL_EVIDENCE_REJECTED)
-                    }
-                ports.traversals.run(request)
-            }
         val diagnostics =
             plan.verificationScope.diagnostics.map { replay ->
                 val scope =
@@ -82,31 +64,24 @@ object LiveAddDeclarationVerificationReplay {
                 ports.diagnostics.check(DiagnosticCheckRequest(scope))
             }
         val captures =
-            when (val read = captures(plan, introduced, live, ports.relations)) {
+            when (val read = captures(introduced, live, ports)) {
                 is Refinement.Refined -> read.value
                 is Refinement.Rejected -> return read
             }
         if (live.isUnavailable()) return unavailable()
-        return Refinement.Refined(LiveAddDeclarationReplayedEvidence(relations, traversals, diagnostics, captures))
+        return Refinement.Refined(LiveAddDeclarationReplayedEvidence(diagnostics, captures))
     }
 
-    /**
-     * One read of the references to each introduced declaration, with the budget that the plan gave its own reference
-     * read. A plan without that read has no budget to give, so the comparison has no reads.
-     */
+    /** One read of the references to each introduced declaration. */
     private suspend fun captures(
-        plan: LiveAddDeclarationChangePlan,
         introduced: IntroducedDeclarations,
         live: LiveSemanticReadAuthority,
-        relations: RelationOperations,
+        ports: LiveAddDeclarationVerificationPorts,
     ): Refinement<List<RelationReadResult>, LiveVerificationFailure> {
-        val budget =
-            plan.verificationScope.relations.firstOrNull { it.meaning == RelationMeaning.References }?.budget
-                ?: return Refinement.Rejected(LiveVerificationFailure.BINDING_SCOPE_NOT_COVERED)
         val captures = mutableListOf<RelationReadResult>()
         for (declaration in introduced.all) {
             if (live.isUnavailable()) return unavailable()
-            captures += relations.read(PreservedBindings.request(declaration, budget))
+            captures += ports.relations.read(PreservedBindings.request(declaration, ports.bindingBudget))
         }
         return Refinement.Refined(captures)
     }
@@ -118,22 +93,6 @@ object LiveAddDeclarationVerificationReplay {
                 plan.target.evidence,
                 CompilerGroundedSymbolEvidence.fromSelector(anchor),
             ) is Refinement.Refined
-
-    private fun request(anchor: SymbolSelector, read: LivePlannedRelationRead) =
-        RelationRequest.start(
-            selector = anchor,
-            meaning = read.meaning,
-            budget = read.budget,
-            boundary = read.boundary,
-        )
-
-    private fun traversal(anchor: SymbolSelector, replay: LivePlannedTraversal) =
-        TraversalPlan.start(
-            selector = anchor,
-            meaning = replay.meaning,
-            budget = replay.budget,
-            expansion = replay.expansion,
-        )
 
     private fun LiveSemanticReadAuthority.isUnavailable(): Boolean = withCurrentOwner { Unit } is Refinement.Rejected
 
