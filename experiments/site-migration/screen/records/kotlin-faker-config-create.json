@@ -5,15 +5,15 @@
  "hidden": 0,
  "id": "kotlin-faker-config-create",
  "indirect": 1,
- "kast_ready_seconds": 72.4,
+ "kast_ready_seconds": 40.3,
  "must_migrate": 16,
- "probe_seconds": 39.3,
+ "probe_seconds": 14.7,
  "repository": "serpro69/kotlin-faker",
  "sites": 16,
  "state": "ADMITTED",
  "task": {
   "base_commit": "48d89f4ae1de456668c9ae7370bd7fe43abab70c",
-  "change": "Migrate every use of the function io.github.serpro69.kfaker.FakerConfig.Companion.create(block: Builder.() -> Unit) (core/src/main/kotlin/io/github/serpro69/kfaker/FakerConfig.kt) to the top-level function fakerConfig(block) of the same file. A Kotlin call `FakerConfig.create { ... }` becomes `fakerConfig { ... }`; a Java call `FakerConfig.create(...)` becomes `FakerConfigBuilder.fakerConfig(...)` (the file is compiled with @file:JvmName(\"FakerConfigBuilder\")). fakerConfig itself must no longer call create: give it the body `FakerConfig.Builder().apply(block).build()`. Keep the declaration of create itself unchanged.",
+  "change": "Migrate every use of the function io.github.serpro69.kfaker.FakerConfig.Companion.create(block: Builder.() -> Unit) (core/src/main/kotlin/io/github/serpro69/kfaker/FakerConfig.kt) to the top-level function fakerConfig(block) of the same file. In Kotlin, `FakerConfig.create { ... }` becomes `fakerConfig { ... }`. The file is compiled with @file:JvmName(\"FakerConfigBuilder\"), so the Java name of the new target is `FakerConfigBuilder.fakerConfig(...)`. The function fakerConfig must not depend on create: its body becomes `FakerConfig.Builder().apply(block).build()`. Keep the declaration of create itself unchanged.",
   "compile_tasks": [
    "compileKotlin",
    "compileTestKotlin",
@@ -97,5 +97,5 @@
   },
   "repository": "serpro69/kotlin-faker"
  },
- "warm_seconds": 11.8
+ "warm_seconds": 50.7
 }

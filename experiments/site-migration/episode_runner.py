@@ -17,13 +17,16 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.util
 import json
 import os
 import re
+import shlex
 import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 from collections.abc import Mapping, Sequence
@@ -36,6 +39,7 @@ from site_oracle import Declaration, TaskError, load_task
 SCHEMA = "kast.eval.site-migration.episode.v1"
 ACCOUNT_FILE = "site-account.json"
 HERE = Path(__file__).resolve().parent
+INSTRUCTION_FILES = ("AGENTS.md", "AGENTS.MD", "CLAUDE.md", "CLAUDE.MD")
 SHELL_STARTUP = frozenset({"BASH_ENV", "ENV"})
 _KAST_WORD = re.compile(r"(?<![\w.-])kast(?![\w-])", re.IGNORECASE)
 TOOLS = ("Bash", "Read", "Edit", "Write", "Grep", "Glob")
@@ -123,7 +127,8 @@ def summarize_trace(harness: Harness, trace: str) -> dict[str, object]:
         step = read_step(harness, line)
         tool_calls += len(step.tool_inputs)
         kast_calls += sum(1 for text in step.tool_inputs if _KAST_WORD.search(text))
-        if step.usage is not None:
+        # A refused request gives a receipt with no tokens. It is not a response.
+        if step.usage is not None and step.usage.total > 0:
             usages.append(step.usage)
     return {
         "responses": len(usages),
@@ -202,7 +207,8 @@ def require_tool(name: str, path: str) -> str:
     return found
 
 
-def harness_command(harness: Harness, executable: str, model: str, prompt: str, thinking: str | None) -> list[str]:
+def harness_command(harness: Harness, executable: str, model: str, prompt: str, thinking: str | None,
+                    pi: PiDirectories | None = None) -> list[str]:
     match harness:
         case Harness.CLAUDE_CODE:
             command = [executable, "--print", "--model", model, "--output-format", "stream-json", "--verbose",
@@ -212,10 +218,91 @@ def harness_command(harness: Harness, executable: str, model: str, prompt: str, 
                 command += ["--effort", thinking]
             return command + [prompt]
         case Harness.PI:
-            command = [executable, "--print", "--mode", "json", "--model", model]
+            command = [executable]
+            if pi is not None:
+                command += ["--agent-dir", str(pi.agent), "--session-dir", str(pi.sessions)]
+            command += ["--print", "--mode", "json", "--model", model]
             if thinking is not None:
                 command += ["--thinking", thinking]
             return command + [prompt]
+
+
+@dataclass(frozen=True)
+class PiDirectories:
+    """One episode's own Pi state. Pi reads no agent file, skill or session of the operator from these."""
+
+    home: Path
+    agent: Path
+    sessions: Path
+    bin: Path
+
+    @property
+    def credential(self) -> Path:
+        return self.agent / "auth.json"
+
+
+def project_credential(path: Path, time_seconds: int) -> str:
+    """The natural-task runner's projection: the access token alone, valid past the time limit, and never the refresh
+    token. A refresh inside an episode would end the operator's own sign-in."""
+    spec = importlib.util.spec_from_file_location("natural_task_runner", HERE.parent / "natural-tasks" / "episode_runner.py")
+    assert spec is not None and spec.loader is not None
+    natural = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = natural
+    spec.loader.exec_module(natural)
+    try:
+        return json.dumps(natural.project_credential(json.loads(path.read_text(encoding="utf-8")), time.time(), time_seconds))
+    except (natural.RunnerError, json.JSONDecodeError) as error:
+        raise TaskError("PI_CREDENTIAL_REFUSED", f"{path}: {error}") from error
+
+
+def ends_in_error(harness: Harness, trace: str) -> bool:
+    """Pi can exit 0 after its provider refuses a request, for example at a usage limit. Its last response says so."""
+    match harness:
+        case Harness.CLAUDE_CODE:
+            return False
+        case Harness.PI:
+            reason = None
+            for line in trace.splitlines():
+                try:
+                    event = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if isinstance(event, dict) and event.get("type") == "message_end" and (event.get("message") or {}).get("role") == "assistant":
+                    reason = event["message"].get("stopReason")
+            return reason in ("error", "aborted")
+
+
+def require_no_instructions_above(workspace: Path) -> None:
+    """Pi and Claude Code read instruction files of each parent directory. One of them could tell an arm about Kast."""
+    for parent in workspace.parents:
+        for name in INSTRUCTION_FILES:
+            if (parent / name).is_file():
+                raise TaskError("INSTRUCTIONS_ABOVE_WORKSPACE", f"{parent / name} would enter each episode; use a directory outside it")
+
+
+def pi_directories(parent: Path, label: str) -> PiDirectories:
+    root = Path(tempfile.mkdtemp(prefix=f"{label}.pi-", dir=parent))
+    found = PiDirectories(root / "home", root / "agent", root / "sessions", root / "bin")
+    for directory in (found.home, found.agent, found.sessions, found.bin):
+        directory.mkdir()
+    return found
+
+
+def pi_environment(base: Mapping[str, str], pi: PiDirectories, kast: str | None, real_home: str) -> dict[str, str]:
+    """The participant's environment under Pi: an empty home, its own agent directory, and no variable of the operator.
+    Kast is installed in the real home, so the kast arm calls it through a wrapper that restores that home."""
+    path = base["PATH"]
+    if kast is not None:
+        wrapper = pi.bin / "kast"
+        wrapper.write_text(f'#!/bin/sh\nHOME={shlex.quote(real_home)} exec {shlex.quote(kast)} "$@"\n', encoding="utf-8")
+        wrapper.chmod(0o755)
+        path = f"{pi.bin}{os.pathsep}{path}"
+    env = {"HOME": str(pi.home), "PATH": path, "JAVA_HOME": base["JAVA_HOME"], "TERM": "dumb",
+           "LANG": base.get("LANG", "C.UTF-8"), "PI_CODING_AGENT_DIR": str(pi.agent),
+           "PI_CODING_AGENT_SESSION_DIR": str(pi.sessions)}
+    # With an empty home Gradle would start a new cache and could not build offline.
+    env["GRADLE_USER_HOME"] = base.get("GRADLE_USER_HOME") or str(Path(real_home) / ".gradle")
+    return env
 
 
 def harness_executable(harness: Harness) -> str:
@@ -272,11 +359,12 @@ def git(cwd: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
 
 
 def prepare(source: str, base: str, workspace: Path) -> None:
-    """Check out the base commit alone, with no remote, so that the real change is not on disk."""
+    """Check out the base commit with its own history, no tag and no remote, so that the real change is not on disk.
+    Some builds read the parent commits, so a one-commit checkout is not enough."""
     if workspace.exists() and any(workspace.iterdir()):
         raise TaskError("WORKSPACE_NOT_EMPTY", f"{workspace} must be absent or empty")
     workspace.mkdir(parents=True, exist_ok=True)
-    for arguments in (("init", "-q"), ("fetch", "-q", "--depth", "1", source, base), ("checkout", "-q", "--detach", "FETCH_HEAD")):
+    for arguments in (("init", "-q"), ("fetch", "-q", "--no-tags", source, base), ("checkout", "-q", "--detach", "FETCH_HEAD")):
         done = git(workspace, *arguments)
         if done.returncode != 0:
             raise TaskError("PREPARE_FAILED", f"git {' '.join(arguments)}: {done.stderr.strip()}")
@@ -302,6 +390,17 @@ def episode(arguments: argparse.Namespace) -> dict[str, object]:
     executable = require_tool(harness_executable(harness), arguments.path)
     if not (arguments.java_home / "bin" / "java").is_file():
         raise TaskError("MISSING_JAVA_HOME", f"{arguments.java_home} has no bin/java")
+    real_home, credential = os.environ.get("HOME", ""), ""
+    require_no_instructions_above(workspace)
+    match harness:
+        case Harness.CLAUDE_CODE:
+            pass
+        case Harness.PI:
+            if arguments.pi_credential is None or not arguments.pi_credential.is_file():
+                raise TaskError("MISSING_PI_CREDENTIAL", "harness pi needs --pi-credential with Pi's auth.json file")
+            if not real_home:
+                raise TaskError("MISSING_ENV", "set HOME: Kast and Gradle keep their state there")
+            credential = project_credential(arguments.pi_credential, int(limits["time_seconds"]))
     base = str(task["base_commit"])
     head = git(workspace, "rev-parse", "HEAD").stdout.strip()
     if head != base or git(workspace, "status", "--porcelain").stdout.strip():
@@ -326,14 +425,30 @@ def episode(arguments: argparse.Namespace) -> dict[str, object]:
         phases["kast_ready_seconds"] = round(time.monotonic() - mark, 1)
         phases["kast_ready_exit"] = warm.returncode
         (record / "kast-ready.txt").write_text(warm.stdout + "\n--- stderr ---\n" + warm.stderr, encoding="utf-8")
+        if warm.returncode != 0:
+            subprocess.run([kast, "stop", "--workspace", str(workspace)], capture_output=True, env=env)
+            raise TaskError("KAST_NOT_READY", f"kast workspace wait gave exit {warm.returncode}; see {record / 'kast-ready.txt'}. "
+                                              "No agent started.")
         version = subprocess.run([kast, "--version"], capture_output=True, text=True, env=env)
         phases["kast_version"] = version.stdout.strip()
-    command = harness_command(harness, executable, arguments.model, prompt, arguments.thinking)
+    participant_env, cleanup, pi = env, None, None
+    match harness:
+        case Harness.CLAUDE_CODE:
+            pass
+        case Harness.PI:
+            pi = pi_directories(workspace.parent, f"{task['id']}.{arm.value}")
+            participant_env = pi_environment(env, pi, kast, real_home)
+            cleanup = pi.credential
+            cleanup.touch(mode=0o600)
+            cleanup.write_text(credential, encoding="utf-8")
+    command = harness_command(harness, executable, arguments.model, prompt, arguments.thinking, pi)
     mark = time.monotonic()
     try:
-        end, status = run_bounded(command, workspace, env, record / "events.jsonl", record / "harness-stderr.log", harness,
-                                  int(limits["time_seconds"]), int(limits["total_tokens"]))
+        end, status = run_bounded(command, workspace, participant_env, record / "events.jsonl", record / "harness-stderr.log",
+                                  harness, int(limits["time_seconds"]), int(limits["total_tokens"]))
     finally:
+        if cleanup is not None:
+            cleanup.unlink(missing_ok=True)
         if kast is not None:
             subprocess.run([kast, "stop", "--workspace", str(workspace)], capture_output=True, env=env)
     phases["participant_seconds"] = round(time.monotonic() - mark, 1)
@@ -343,6 +458,8 @@ def episode(arguments: argparse.Namespace) -> dict[str, object]:
     (record / "patch.diff").write_text(participant_patch(workspace, base), encoding="utf-8")
     trace = (record / "events.jsonl").read_bytes()
     summary = summarize_trace(harness, trace.decode("utf-8"))
+    if end is End.COMPLETED and ends_in_error(harness, trace.decode("utf-8")):
+        end = End.HARNESS_ERROR
     version = subprocess.run([executable, "--version"], capture_output=True, text=True, env=env)
     result: dict[str, object] = {
         "schema": SCHEMA, "task": task["id"], "arm": arm.value, "harness": harness.value,
@@ -406,6 +523,8 @@ def main(argv: Sequence[str]) -> None:
     episode_parser.add_argument("--java-home", type=Path, required=True)
     episode_parser.add_argument("--gradle-home", type=Path)
     episode_parser.add_argument("--kast-skill", type=Path)
+    episode_parser.add_argument("--pi-credential", type=Path,
+                                help="Harness pi: Pi's auth.json. The episode gets a private copy, removed when it ends.")
     episode_parser.set_defaults(run=command_episode)
 
     arguments = parser.parse_args(argv)

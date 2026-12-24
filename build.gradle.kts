@@ -725,10 +725,11 @@ val answerTruthTest = tasks.register<Exec>("answerTruthTest") {
 val siteMigrationTest = tasks.register<Exec>("siteMigrationTest") {
     dependsOn(preparePythonTestEnvironment)
     group = "verification"
-    description = "Checks the site-migration study's oracle wrapper, grader, runner and analysis."
+    description = "Checks the site-migration study's oracle wrapper, grader, runner, driver and analysis."
     inputs.dir(layout.projectDirectory.dir("experiments/site-migration"))
-    // The study reuses the compiler oracle of the answer-truth suite.
+    // The study reuses the compiler oracle of the answer-truth suite and the credential projection of the natural-task runner.
     inputs.dir(layout.projectDirectory.dir("experiments/answer-truth"))
+    inputs.file(layout.projectDirectory.file("experiments/natural-tasks/episode_runner.py"))
     commandLine(pythonTestExecutable.get(), "-m", "unittest", "discover", "-s", "experiments/site-migration", "-p", "test_*.py")
 }
 

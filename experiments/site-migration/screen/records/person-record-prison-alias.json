@@ -5,9 +5,9 @@
  "hidden": 1,
  "id": "person-record-prison-alias",
  "indirect": 1,
- "kast_ready_seconds": 68.6,
+ "kast_ready_seconds": 14.7,
  "must_migrate": 42,
- "probe_seconds": 22.1,
+ "probe_seconds": 27.0,
  "repository": "ministryofjustice/hmpps-person-record",
  "sites": 42,
  "state": "ADMITTED",
@@ -176,5 +176,5 @@
   },
   "repository": "ministryofjustice/hmpps-person-record"
  },
- "warm_seconds": 117.0
+ "warm_seconds": 85.5
 }

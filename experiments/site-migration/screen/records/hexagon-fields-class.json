@@ -5,9 +5,9 @@
  "hidden": 1,
  "id": "hexagon-fields-class",
  "indirect": 1,
- "kast_ready_seconds": 43.2,
+ "kast_ready_seconds": 38.8,
  "must_migrate": 170,
- "probe_seconds": 43.9,
+ "probe_seconds": 28.5,
  "repository": "hexagontk/hexagon",
  "sites": 170,
  "state": "ADMITTED",
@@ -561,5 +561,5 @@
   },
   "repository": "hexagontk/hexagon"
  },
- "warm_seconds": 133.2
+ "warm_seconds": 84.0
 }

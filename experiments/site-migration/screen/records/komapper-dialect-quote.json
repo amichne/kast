@@ -5,9 +5,9 @@
  "hidden": 0,
  "id": "komapper-dialect-quote",
  "indirect": 24,
- "kast_ready_seconds": 121.7,
+ "kast_ready_seconds": 39.3,
  "must_migrate": 31,
- "probe_seconds": 26.7,
+ "probe_seconds": 28.4,
  "repository": "komapper/komapper",
  "sites": 31,
  "state": "ADMITTED",
@@ -211,5 +211,5 @@
   },
   "repository": "komapper/komapper"
  },
- "warm_seconds": 57.2
+ "warm_seconds": 66.3
 }

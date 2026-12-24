@@ -5,9 +5,9 @@
  "hidden": 2,
  "id": "approved-premises-summary",
  "indirect": 2,
- "kast_ready_seconds": 52.9,
+ "kast_ready_seconds": 15.2,
  "must_migrate": 15,
- "probe_seconds": 64.8,
+ "probe_seconds": 130.4,
  "repository": "ministryofjustice/hmpps-approved-premises-api",
  "sites": 15,
  "state": "ADMITTED",
@@ -98,5 +98,5 @@
   },
   "repository": "ministryofjustice/hmpps-approved-premises-api"
  },
- "warm_seconds": 171.3
+ "warm_seconds": 36.8
 }

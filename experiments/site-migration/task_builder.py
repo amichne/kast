@@ -31,6 +31,8 @@ MIN_SITES = 10
 MIN_FILES = 3
 MIN_INDIRECT = 1
 MAX_PER_REPOSITORY = 2
+# Each JDK that a build of the task list runs on or requests as a toolchain. pilot.py warm proves the set.
+TOOLCHAINS = ("8", "11", "17", "21", "25")
 
 
 def git(cwd: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
@@ -206,7 +208,7 @@ def collect(records: Sequence[Mapping[str, object]], drafts: Mapping[str, Mappin
         dropped += [{"id": item["id"], "repository": repository,
                      "reason": f"REPOSITORY_LIMIT: the repository has {MAX_PER_REPOSITORY} tasks with as many or more indirect sites"}
                     for item in ranked[MAX_PER_REPOSITORY:]]
-    return {"schema": "kast.eval.site-migration.tasks.v1", "tasks": sorted(kept, key=lambda item: str(item["id"])),
+    return {"schema": "kast.eval.site-migration.tasks.v1", "toolchains": list(TOOLCHAINS), "tasks": sorted(kept, key=lambda item: str(item["id"])),
             "development": of("DEVELOPMENT_ONLY"), "not_selected": dropped}
 
 

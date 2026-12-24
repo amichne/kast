@@ -5,9 +5,9 @@
  "hidden": 0,
  "id": "activities-deallocate-now",
  "indirect": 2,
- "kast_ready_seconds": 86.7,
+ "kast_ready_seconds": 14.5,
  "must_migrate": 13,
- "probe_seconds": 92.1,
+ "probe_seconds": 100.1,
  "repository": "ministryofjustice/hmpps-activities-management-api",
  "sites": 13,
  "state": "ADMITTED",
@@ -91,5 +91,5 @@
   },
   "repository": "ministryofjustice/hmpps-activities-management-api"
  },
- "warm_seconds": 184.9
+ "warm_seconds": 207.4
 }

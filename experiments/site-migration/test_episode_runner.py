@@ -23,6 +23,19 @@ CLAUDE_LINE = CLAUDE_CALL + "\n" + CLAUDE_USAGE
 PI_LINE = json.dumps({"type": "message_end", "message": {"role": "assistant", "usage": {
     "input": 3, "output": 5, "cacheRead": 7, "cacheWrite": 11},
     "content": [{"type": "toolCall", "name": "bash", "arguments": {"command": "kast uses --name old"}}]}})
+PI_CREDENTIAL = json.dumps({
+    "openai-codex": {"type": "oauth", "access": "access-value", "refresh": "refresh-value", "accountId": "a", "expires": 4102444800000},
+    "other": {"type": "api_key", "key": "k"}})
+# A stand-in Pi: it records what it was given, prints one response and edits a file.
+PI_AGENT = """#!/bin/sh
+[ "$1" = "--version" ] && {{ echo stand-in-pi 1.0; exit 0; }}
+echo "$HOME" > {seen}/home
+echo "$PI_CODING_AGENT_DIR" > {seen}/agent
+cat "$PI_CODING_AGENT_DIR/auth.json" > {seen}/auth
+echo "$@" > {seen}/arguments
+echo '{line}'
+sed -i 's/val a = old()/val a = fresh()/' src/A.kt
+"""
 # A stand-in harness: it prints one response, edits a file and, if asked, writes the account or waits.
 AGENT = """#!/bin/sh
 [ "$1" = "--version" ] && {{ echo stand-in 1.0; exit 0; }}
@@ -116,11 +129,21 @@ class EpisodeTest(unittest.TestCase):
     def arguments(self, arm: str, **changes) -> argparse.Namespace:
         values = dict(task_file=self.task_file, protocol=self.protocol, task="demo-old", arm=arm, harness="claude-code",
                       model="test-model", thinking=None, workspace=self.workspace, record=self.top / "record",
-                      path=f"{self.bin}{os.pathsep}/usr/bin{os.pathsep}/bin", java_home=self.java, gradle_home=None, kast_skill=None)
+                      path=f"{self.bin}{os.pathsep}/usr/bin{os.pathsep}/bin", java_home=self.java, gradle_home=None, kast_skill=None, pi_credential=None)
         values.update(changes)
         return argparse.Namespace(**values)
 
-    def test_prepare_leaves_the_base_commit_alone_without_the_real_change(self):
+    def test_prepare_keeps_the_history_before_the_base_commit(self):
+        # A build can read it: kotlin-faker's version plugin fails when the parent commit is absent.
+        child = support.git(self.origin, "commit-tree", f"{self.base}^{{tree}}", "-p", self.base, "-m", "child").strip()
+        workspace = self.top / "with-history"
+        support.git(self.origin, "update-ref", "refs/heads/child", child)
+        support.git(self.origin, "tag", "later", self.fix)
+        runner.prepare(str(self.origin), child, workspace)
+        self.assertEqual([child, self.base], support.git(workspace, "rev-list", "HEAD").split())
+        self.assertEqual("", support.git(workspace, "tag"))
+
+    def test_prepare_leaves_the_base_commit_without_the_real_change(self):
         self.assertEqual(self.base, support.git(self.workspace, "rev-parse", "HEAD").strip())
         self.assertEqual("", support.git(self.workspace, "remote"))
         absent = runner.git(self.workspace, "cat-file", "-e", self.fix)
@@ -149,6 +172,81 @@ class EpisodeTest(unittest.TestCase):
     def test_a_source_episode_with_a_kast_call_is_void(self):
         self.tool("claude", AGENT.format(line=CLAUDE_LINE.replace("grep -rn old src", "kast uses --name old"), extra=""))
         self.assertEqual("KAST_IN_SOURCE_ARM", runner.episode(self.arguments("source"))["void"])
+
+    def test_a_pi_episode_gets_its_own_home_and_agent_directory_and_the_credential_only_while_it_runs(self):
+        seen = self.top / "seen"
+        seen.mkdir()
+        self.tool("pi", PI_AGENT.format(line=PI_LINE.replace("kast uses --name old", "grep -rn old src"), seen=seen))
+        credential = self.top / "auth.json"
+        credential.write_text(PI_CREDENTIAL)
+        with mock.patch.dict(os.environ, {"HOME": str(self.top / "real-home")}):
+            result = runner.episode(self.arguments("source", harness="pi", pi_credential=credential))
+        self.assertEqual(("COMPLETED", None, 26, "pi"), (result["end"], result["void"], result["trace"]["total_tokens"], result["harness"]))
+        home, agent = (seen / "home").read_text().strip(), (seen / "agent").read_text().strip()
+        self.assertNotEqual(str(self.top / "real-home"), home)
+        self.assertEqual([], [name for name in os.listdir(home)])
+        given = json.loads((seen / "auth").read_text())
+        self.assertEqual((["openai-codex"], "access-value", ""), (list(given), given["openai-codex"]["access"], given["openai-codex"]["refresh"]))
+        self.assertEqual(PI_CREDENTIAL, credential.read_text())
+        self.assertFalse((Path(agent) / "auth.json").exists())
+        arguments = (seen / "arguments").read_text()
+        self.assertIn(f"--agent-dir {agent}", arguments)
+        self.assertIn("--print --mode json --model test-model", arguments)
+
+    def test_a_pi_kast_episode_runs_kast_with_the_real_home(self):
+        seen = self.top / "seen"
+        seen.mkdir()
+        self.tool("kast", f"#!/bin/sh\necho \"$HOME\" > {seen}/kast-home\necho 0.0.1\n")
+        self.tool("pi", PI_AGENT.format(line=PI_LINE, seen=seen) + "kast uses --name old\n")
+        credential = self.top / "auth.json"
+        credential.write_text(PI_CREDENTIAL)
+        skill = self.top / "SKILL.md"
+        skill.write_text("SKILL TEXT")
+        with mock.patch.dict(os.environ, {"HOME": str(self.top / "real-home")}):
+            result = runner.episode(self.arguments("kast", harness="pi", pi_credential=credential, kast_skill=skill))
+        self.assertEqual((None, 1), (result["void"], result["trace"]["kast_tool_calls"]))
+        self.assertEqual(str(self.top / "real-home"), (seen / "kast-home").read_text().strip())
+
+    def test_a_credential_that_ends_before_the_time_limit_is_refused(self):
+        self.tool("pi", "#!/bin/sh\nexit 0\n")
+        credential = self.top / "auth.json"
+        credential.write_text(PI_CREDENTIAL.replace("4102444800000", "1000"))
+        with self.assertRaises(TaskError) as raised:
+            runner.episode(self.arguments("source", harness="pi", pi_credential=credential))
+        self.assertEqual("PI_CREDENTIAL_REFUSED", raised.exception.name)
+        self.assertIn("CREDENTIAL_EXPIRES_TOO_SOON", str(raised.exception))
+
+    def test_a_pi_run_whose_last_response_is_an_error_is_a_harness_error(self):
+        failed = json.dumps({"type": "message_end", "message": {"role": "assistant", "stopReason": "error", "errorMessage": "usage limit",
+                                                               "usage": {"input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0}}})
+        self.tool("pi", AGENT.format(line=failed, extra=""))
+        credential = self.top / "auth.json"
+        credential.write_text(PI_CREDENTIAL)
+        result = runner.episode(self.arguments("source", harness="pi", pi_credential=credential))
+        self.assertEqual(("HARNESS_ERROR", "HARNESS_ERROR", 0), (result["end"], result["void"], result["trace"]["responses"]))
+
+    def test_an_instruction_file_above_the_workspace_is_refused(self):
+        self.tool("claude", AGENT.format(line=CLAUDE_LINE, extra=""))
+        (self.top / "AGENTS.md").write_text("Use Kast.\n")
+        with self.assertRaises(TaskError) as raised:
+            runner.episode(self.arguments("source"))
+        self.assertEqual("INSTRUCTIONS_ABOVE_WORKSPACE", raised.exception.name)
+
+    def test_a_workspace_that_kast_cannot_prepare_starts_no_agent(self):
+        self.tool("kast", "#!/bin/sh\n[ \"$1\" = workspace ] && exit 3\nexit 0\n")
+        self.tool("claude", AGENT.format(line=CLAUDE_LINE, extra=""))
+        skill = self.top / "SKILL.md"
+        skill.write_text("SKILL TEXT")
+        with self.assertRaises(TaskError) as raised:
+            runner.episode(self.arguments("kast", kast_skill=skill))
+        self.assertEqual("KAST_NOT_READY", raised.exception.name)
+        self.assertFalse((self.top / "record" / "events.jsonl").exists())
+
+    def test_a_pi_episode_needs_the_credential_file(self):
+        self.tool("pi", "#!/bin/sh\nexit 0\n")
+        with self.assertRaises(TaskError) as raised:
+            runner.episode(self.arguments("source", harness="pi"))
+        self.assertEqual("MISSING_PI_CREDENTIAL", raised.exception.name)
 
     def test_the_source_arm_refuses_a_path_with_kast(self):
         self.tool("claude", AGENT.format(line=CLAUDE_LINE, extra=""))
@@ -198,7 +296,9 @@ class EpisodeTest(unittest.TestCase):
 
     def test_pi_runs_with_the_same_prompt(self):
         self.tool("pi", AGENT.format(line=PI_LINE.replace("kast uses --name old", "grep old"), extra='echo "$@" > "$(dirname "$0")/pi.args"'))
-        result = runner.episode(self.arguments("source", harness="pi", thinking="low"))
+        credential = self.top / "auth.json"
+        credential.write_text(PI_CREDENTIAL)
+        result = runner.episode(self.arguments("source", harness="pi", thinking="low", pi_credential=credential))
         self.assertEqual(("COMPLETED", 26), (result["end"], result["trace"]["total_tokens"]))
         arguments = (self.bin / "pi.args").read_text()
         self.assertIn("--print --mode json --model test-model --thinking low", arguments)

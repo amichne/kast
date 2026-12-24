@@ -5,9 +5,9 @@
  "hidden": 6,
  "id": "integration-api-risk",
  "indirect": 6,
- "kast_ready_seconds": 46.8,
+ "kast_ready_seconds": 15.0,
  "must_migrate": 16,
- "probe_seconds": 16.3,
+ "probe_seconds": 17.1,
  "repository": "ministryofjustice/hmpps-integration-api",
  "sites": 16,
  "state": "ADMITTED",
@@ -113,5 +113,5 @@
   },
   "repository": "ministryofjustice/hmpps-integration-api"
  },
- "warm_seconds": 152.8
+ "warm_seconds": 62.1
 }

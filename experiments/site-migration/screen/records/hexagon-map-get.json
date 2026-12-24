@@ -5,9 +5,9 @@
  "hidden": 16,
  "id": "hexagon-map-get",
  "indirect": 16,
- "kast_ready_seconds": 68.7,
+ "kast_ready_seconds": 64.0,
  "must_migrate": 18,
- "probe_seconds": 38.1,
+ "probe_seconds": 52.4,
  "repository": "hexagontk/hexagon",
  "sites": 18,
  "state": "ADMITTED",
@@ -162,5 +162,5 @@
   },
   "repository": "hexagontk/hexagon"
  },
- "warm_seconds": 65.9
+ "warm_seconds": 103.8
 }

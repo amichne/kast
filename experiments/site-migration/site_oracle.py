@@ -29,9 +29,11 @@ from enum import Enum
 from dataclasses import dataclass
 from pathlib import Path
 
+# The other studies have modules with the names of this one, such as episode_runner. Only this import sees their directories.
+_own_path = list(sys.path)
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "answer-truth"))
-
 import compiler_oracle as oracle  # noqa: E402  The path above must come first.
+sys.path[:] = _own_path
 
 Use, UseKind = oracle.Use, oracle.UseKind
 Compiled, CompileFailed, NotAnnotatable = oracle.Compiled, oracle.CompileFailed, oracle.NotAnnotatable
