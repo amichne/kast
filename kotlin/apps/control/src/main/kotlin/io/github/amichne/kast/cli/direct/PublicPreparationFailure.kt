@@ -69,14 +69,6 @@ internal sealed interface PublicInputFailure {
     data class Parameter(val parameter: PublicToolParameter, val rule: PublicToolRule) : PublicInputFailure
 
     @Serializable
-    @SerialName("CONSTRAINT")
-    data class Constraint(
-        @SerialName("first_parameter") val firstParameter: PublicToolParameter,
-        @SerialName("remaining_parameters") val remainingParameters: Set<PublicToolParameter>,
-        val rule: PublicToolRule,
-    ) : PublicInputFailure
-
-    @Serializable
     @SerialName("SOURCE_ANCHOR")
     data class SourceAnchor(val cause: SourceReadAnchorDocumentFailure) : PublicInputFailure
 
@@ -186,8 +178,6 @@ private fun DaemonOperationInputFailure.publicFailure(): PublicInputFailure =
         DaemonOperationInputFailure.SchemaRejected -> PublicInputFailure.SchemaRejected
         DaemonOperationInputFailure.SyntaxRejected -> PublicInputFailure.SyntaxRejected
         is DaemonOperationInputFailure.Parameter -> PublicInputFailure.Parameter(parameter, rule)
-        is DaemonOperationInputFailure.Constraint ->
-            PublicInputFailure.Constraint(firstParameter, remainingParameters, rule)
         is DaemonOperationInputFailure.SourceAnchor -> PublicInputFailure.SourceAnchor(cause)
         is DaemonOperationInputFailure.RuntimeSettings -> PublicInputFailure.RuntimeSettings(reason.publicFailure())
     }

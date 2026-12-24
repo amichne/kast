@@ -13,7 +13,7 @@ The first stable 1.x release will freeze [public contract 24](docs/public/stabil
 - Make controlled changes with `kast edit add-declaration` and `kast edit replace-body`. Keep the receipt and inspect interrupted changes before retrying. A rejected edit reports its cause, the compiler errors and the next action in `error.explanation`.
 - `kast edit add-declaration` rejects a declaration that existing code would call in place of its earlier target, and restores the file. A verified receipt names the compared scope in `application.binding_comparison`.
 - Kast rejects an edit, and `kast check` is partial, while a source directory of the workspace is not imported.
-- Declare how a library invokes callbacks in a workspace file and verify the rules with `kast declared-effects check`.
+- Declare how a library invokes callbacks in a workspace file and verify the rules with `kast declared-effects check`. A rule that Kast does not need is `ALREADY_ANSWERED`, and `proof` names the evidence.
 
 ### Changes for scripts
 
@@ -26,6 +26,7 @@ The first stable 1.x release will freeze [public contract 24](docs/public/stabil
 
 ### Removed
 
+- The `execution_mode` field of a query request, and `max_work_units` in the budget of a `RUN`. A run has no implicit work or time limit. Set `max_elapsed_ms` for a timeout.
 - The MCP server and its tools, the Codex launcher and the persistent Codex App Server integration. Use the Kast plugin or export the skill for a CLI-capable agent.
 - The preview commands `kast query sites`, `kast query callers`, `kast query affected` and `kast query impact`. Use `kast uses`, `kast callers`, `kast affected` and `kast impact`.
 - The `--catalog` option. Every command accepts the complete query grammar.

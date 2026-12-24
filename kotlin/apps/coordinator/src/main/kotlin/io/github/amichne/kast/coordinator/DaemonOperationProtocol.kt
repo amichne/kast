@@ -185,14 +185,6 @@ sealed interface DaemonOperationInputFailure {
     ) : DaemonOperationInputFailure
 
     @Serializable
-    @SerialName("constraint")
-    data class Constraint(
-        val firstParameter: io.github.amichne.kast.coordinator.query.PublicToolParameter,
-        val remainingParameters: Set<io.github.amichne.kast.coordinator.query.PublicToolParameter>,
-        val rule: io.github.amichne.kast.coordinator.query.PublicToolRule,
-    ) : DaemonOperationInputFailure
-
-    @Serializable
     @SerialName("source_anchor")
     data class SourceAnchor(val cause: SourceReadAnchorDocumentFailure) : DaemonOperationInputFailure
 

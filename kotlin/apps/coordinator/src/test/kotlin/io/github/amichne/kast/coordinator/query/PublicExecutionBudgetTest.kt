@@ -9,7 +9,6 @@ import io.github.amichne.kast.protocol.contract.BoundedProtocolList
 import io.github.amichne.kast.protocol.contract.ExecutionBudgetDocument
 import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryExecutionContinuation
-import io.github.amichne.kast.protocol.contract.QueryExecutionModeDocument
 import io.github.amichne.kast.protocol.contract.QueryOutputDocument
 import io.github.amichne.kast.protocol.contract.QueryResultReference
 import io.github.amichne.kast.protocol.registry.PublicToolIdentity
@@ -33,11 +32,12 @@ class PublicExecutionBudgetTest {
             maxResults = (ResultLimit.parse(3) as Refinement.Refined).value,
             maxReturnedBytes = (ReturnedByteLimit.parse(40000) as Refinement.Refined).value,
         )
+    private val runBudget = PublicToolRunExecutionBudget(maxElapsedMs = 3000, maxResults = 3, maxReturnedBytes = 40000)
     private val publicBudget =
         PublicToolExecutionBudget(maxElapsedMs = 3000, maxWorkUnits = 200000, maxResults = 3, maxReturnedBytes = 40000)
 
     @Test
-    fun `query facade retains all four requested allowances`() {
+    fun `a run retains its timeout and output allowances`() {
         val refs = (BoundedProtocolList.create(listOf(name)) as Refinement.Refined).value
         val cases =
             listOf(
@@ -48,16 +48,17 @@ class PublicExecutionBudgetTest {
                                 source = PublicToolReferenceSource(refs),
                                 steps = null,
                                 terminalStep = PublicToolEmit(),
-                                executionBudget = publicBudget,
-                                executionMode =
-                                    io.github.amichne.kast.protocol.contract.QueryExecutionModeDocument.BOUNDED,
+                                executionBudget = runBudget,
                             )
                         )
                     )
             )
         for ((identity, document) in cases) {
             val admitted = PublicToolContract.admit(identity, document) as Refinement.Refined
-            assertEquals(budget, (admitted.value.canonical as PublicToolCanonical.Query).request.executionBudget)
+            assertEquals(
+                budget.copy(maxWorkUnits = null),
+                (admitted.value.canonical as PublicToolCanonical.Query).request.executionBudget,
+            )
         }
     }
 
@@ -136,20 +137,17 @@ class PublicExecutionBudgetTest {
                                 source = PublicToolReferenceSource(refs),
                                 steps = null,
                                 terminalStep = PublicToolEmit(),
-                                executionMode = QueryExecutionModeDocument.BOUNDED,
-                                executionBudget = publicBudget,
+                                executionBudget = runBudget,
                             )
                         )
                     )
             )
-        val encodedBudget = json.encodeToString(PublicToolExecutionBudget.serializer(), publicBudget)
+        val encodedBudget = json.encodeToString(PublicToolRunExecutionBudget.serializer(), runBudget)
         for ((identity, input) in inputs) {
             assertInstanceOf(Refinement.Refined::class.java, PublicToolContract.admit(identity, input))
             val small =
                 Json.parseToJsonElement(
-                    input
-                        .toString()
-                        .replace(encodedBudget, json.encodeToString(publicBudget.copy(maxReturnedBytes = 1)))
+                    input.toString().replace(encodedBudget, json.encodeToString(runBudget.copy(maxReturnedBytes = 1)))
                 )
             assertInstanceOf(Refinement.Rejected::class.java, PublicToolContract.admit(identity, small))
             assertMalformedBudgetDimensions(identity, input, encodedBudget)
@@ -171,7 +169,6 @@ class PublicExecutionBudgetTest {
             for (invalidBudget in
                 listOf(
                     InvalidPublicBudget(elapsed = scalar),
-                    InvalidPublicBudget(work = scalar),
                     InvalidPublicBudget(results = scalar),
                     InvalidPublicBudget(bytes = scalar),
                 )) {
@@ -194,13 +191,12 @@ private data class InvalidRunQuery<T>(
     val output: QueryOutputDocument? = null,
 )
 
-@Serializable private data class InvalidBudget<T>(@SerialName("max_work_units") val maxWorkUnits: T)
+@Serializable private data class InvalidBudget<T>(@SerialName("max_results") val maxResults: T)
 
 /** The malformed scalar values exercise the public schema and typed numeric decoder. */
 @Serializable
 private data class InvalidPublicBudget(
     @SerialName("max_elapsed_ms") val elapsed: JsonElement? = null,
-    @SerialName("max_work_units") val work: JsonElement? = null,
     @SerialName("max_results") val results: JsonElement? = null,
     @SerialName("max_returned_bytes") val bytes: JsonElement? = null,
 )
