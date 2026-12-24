@@ -26,7 +26,8 @@ internal class CallbackForeignSupplierNavigationTest : ForeignCallbackSupplierCa
     @Test
     fun `an omitted argument projects a named navigation gap instead of a contract violation`() {
         val projected =
-            defaultValue(DefaultUse.OMITTED_ARGUMENT).projectNavigation(CallbackProjection(fixture.references, fixture.authority))
+            defaultValue(DefaultUse.OMITTED_ARGUMENT)
+                .projectNavigation(CallbackProjection(fixture.references, fixture.authority))
                 as QueryCallbackNavigationDocument.Unproven
         assertEquals(
             QueryCallbackGraphCauseDocument.Unavailable(QueryCallbackFlowCauseDocument.UNSUPPORTED_CALLBACK_SUPPLY),

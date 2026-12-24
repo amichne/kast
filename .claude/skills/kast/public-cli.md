@@ -63,6 +63,7 @@ The rejection cause names the member kind: `UNIMPLEMENTED_CALLEE` for a member w
 Pass the lambda to a final member, or add a declared effect for the member, to get a caller row.
 Do not report the enclosing function as a caller from that evidence. A declared effect whose invoker is a library member does not close the answer.
 A lambda that another declaration supplies also rejects, with the cause `UNSUPPORTED_CALLBACK_SUPPLY`: a default value that a call uses by omitting the argument, or a lambda that a factory function returns.
+A `CALLEES` query of the function that holds such a lambda rejects in the same way.
 Such an answer is partial, so zero callers do not show that the function is unused. A default value that no call uses leaves the answer complete.
 
 ### Details — Interpret caller attribution

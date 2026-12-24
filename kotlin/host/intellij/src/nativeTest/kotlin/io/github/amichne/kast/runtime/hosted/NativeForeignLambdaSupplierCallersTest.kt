@@ -28,8 +28,8 @@ import kotlinx.coroutines.runBlocking
 
 /**
  * The declaration that holds the lambda does not supply it: a call omits the argument, or a factory returns the lambda.
- * The lambda runs, and no caller row names who runs it. A callers answer is then not complete: it names the gap
- * `UNSUPPORTED_CALLBACK_SUPPLY`, and it never proves that the target has no caller.
+ * The lambda runs, and no row names who runs it. A callers answer and a callees answer are then not complete: each
+ * names the gap `UNSUPPORTED_CALLBACK_SUPPLY`, and neither proves that a call is absent.
  */
 internal class NativeForeignLambdaSupplierCallersTest : NativeDeclaredEffectSetFixtureTest() {
     fun testAnOmittedArgumentLeavesTheCallersQueryUnproven() = assertUnproven(OMITTED_ARGUMENT)
@@ -92,16 +92,43 @@ internal class NativeForeignLambdaSupplierCallersTest : NativeDeclaredEffectSetF
         }
     }
 
+    /** `wrapper` runs its default value when a call omits the argument, and no callee row names `target`. */
+    fun testAnOmittedArgumentLeavesTheCalleesQueryUnproven(): Unit = runBlocking {
+        val failure = assertCallbackGraphUnproven(fixture(OMITTED_ARGUMENT), callees("wrapper")).callbackGraphFailure
+        assertEquals(QueryCallbackObservationOrigin.RELATION, failure?.origin)
+        assertEquals(UNSUPPORTED_SUPPLY, failure?.cause)
+    }
+
+    fun testAReturnedLambdaLeavesTheCalleesQueryUnproven(): Unit = runBlocking {
+        val failure = assertCallbackGraphUnproven(fixture(RETURNED_LAMBDA), callees("make")).callbackGraphFailure
+        assertEquals(QueryCallbackObservationOrigin.RELATION, failure?.origin)
+        assertEquals(UNSUPPORTED_SUPPLY, failure?.cause)
+    }
+
+    /** `entry` runs `target` through `wrapper`. A walk that cannot reach `target` must not be complete. */
+    fun testAnOmittedArgumentLeavesTheCalleesWalkUnproven(): Unit = runBlocking {
+        val run = callees("entry")
+        val related = run.steps.values.single() as QueryStepDocument.Related
+        val walk = QueryStepDocument.Walk(RelationKindDocument.CALLEES, expansionScope = related.expansionScope)
+        val walked = run.copy(steps = BoundedProtocolList.create(listOf<QueryStepDocument>(walk)).traceRefined())
+        val failure = assertCallbackGraphUnproven(fixture(OMITTED_ARGUMENT), walked).callbackGraphFailure
+        assertEquals(QueryCallbackObservationOrigin.WALK, failure?.origin)
+        assertEquals(UNSUPPORTED_SUPPLY, failure?.cause)
+    }
+
+    /** The control for callees: no call uses the default value, so `wrapper` never runs `target`. */
+    fun testAnUnusedDefaultKeepsItsCompleteCalleesAnswer(): Unit = runBlocking {
+        val fixture = fixture(UNUSED_DEFAULT)
+        val outcome = fixture.protocol().run(fixture, callees("wrapper"))
+        assertTrue("Expected a complete answer, received $outcome", outcome is OperationOutcome.Complete)
+    }
+
     /**
      * The control: a call that supplies its own argument leaves the default value without a use. Nothing runs the
      * lambda, so the answer is complete with no caller, and the navigation is proven.
      */
     fun testAnUnusedDefaultKeepsItsCompleteAnswerAndItsProvenNavigation(): Unit = runBlocking {
-        val fixture =
-            fixture(
-                "fun wrapper(block: () -> Int = { proof.target() }): Int = block()\n" +
-                    "fun entry(): Int = wrapper { 2 }\n"
-            )
+        val fixture = fixture(UNUSED_DEFAULT)
         val outcome = fixture.protocol().run(fixture, request())
         assertTrue("Expected a complete answer, received $outcome", outcome is OperationOutcome.Complete)
         val result = (outcome as OperationOutcome.Complete).evidence.payload
@@ -122,6 +149,14 @@ internal class NativeForeignLambdaSupplierCallersTest : NativeDeclaredEffectSetF
         fixture: NativeScopedTraceFixture,
         query: QueryRunRequest,
     ): QueryPublishedPage = execute(request = query, lease = fixture.lease, budget = budget, policy = policy)
+
+    /** The CALLEES query of the declaration [name], in the scope of the CALLERS query. */
+    private fun callees(name: String): QueryRunRequest.Run {
+        val run = request(name = name)
+        val related = run.steps.values.single() as QueryStepDocument.Related
+        val step: QueryStepDocument = QueryStepDocument.Related(RelationKindDocument.CALLEES, related.expansionScope)
+        return run.copy(steps = BoundedProtocolList.create(listOf(step)).traceRefined())
+    }
 
     private fun partial(): QueryRunRequest.Run =
         request().copy(acceptedCompleteness = QueryAcceptedCompletenessDocument.PARTIAL)
@@ -147,6 +182,8 @@ internal class NativeForeignLambdaSupplierCallersTest : NativeDeclaredEffectSetF
             "import proof.target\nfun wrapper(block: () -> Int): Int = block()\n" +
                 "fun make(): () -> Int = { target() }\n" +
                 "fun entry(): Int = wrapper(make())\n"
+        const val UNUSED_DEFAULT =
+            "fun wrapper(block: () -> Int = { proof.target() }): Int = block()\n" + "fun entry(): Int = wrapper { 2 }\n"
         val UNSUPPORTED_SUPPLY =
             QueryCallbackGraphCauseDocument.Unavailable(QueryCallbackFlowCauseDocument.UNSUPPORTED_CALLBACK_SUPPLY)
     }

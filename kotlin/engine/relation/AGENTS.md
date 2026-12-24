@@ -8,7 +8,7 @@ timestamp: "2026-12-12T10:59:03Z"
 source_revision: 2675dc7b4a4ea1725943d3c185590f4247ef7531
 code_sources:
   - path: kotlin/engine/relation/contract/build.gradle.kts
-  - path: kotlin/engine/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/CompleteCallbackCallerAccount.kt
+  - path: kotlin/engine/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/CompleteCallbackCallAccount.kt
   - path: kotlin/engine/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/CompleteCallbackSourceRelation.kt
   - path: kotlin/engine/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/CompleteNamedCallbackSourceReference.kt
   - path: kotlin/engine/relation/contract/src/main/kotlin/io/github/amichne/kast/relation/contract/CompleteStaticCallbackGraph.kt
@@ -48,7 +48,7 @@ Defines one-hop semantic relationships, callback evidence, and value-flow facts 
 - [RelationReferenceOccurrence.kt](contract/src/main/kotlin/io/github/amichne/kast/relation/contract/RelationReferenceOccurrence.kt) - target identity and declaration or file ownership.
 - [RelationCallbackObservation.kt](contract/src/main/kotlin/io/github/amichne/kast/relation/contract/RelationCallbackObservation.kt) - callback observations, and the caller row that a proven callback edge names.
 - [CompleteStaticCallbackGraph.kt](contract/src/main/kotlin/io/github/amichne/kast/relation/contract/CompleteStaticCallbackGraph.kt) - complete callback graph admission.
-- [CompleteCallbackCallerAccount.kt](contract/src/main/kotlin/io/github/amichne/kast/relation/contract/CompleteCallbackCallerAccount.kt) - the account that a caller list needs of each callback call before it concludes an absence.
+- [CompleteCallbackCallAccount.kt](contract/src/main/kotlin/io/github/amichne/kast/relation/contract/CompleteCallbackCallAccount.kt) - the account that a caller list or a callee list needs of each callback call before it concludes an absence.
 - [CompleteCallbackSourceRelation.kt](contract/src/main/kotlin/io/github/amichne/kast/relation/contract/CompleteCallbackSourceRelation.kt) - exact source relationships with explicit callback-effect gaps.
 - [CompleteNamedCallbackSourceReference.kt](contract/src/main/kotlin/io/github/amichne/kast/relation/contract/CompleteNamedCallbackSourceReference.kt) - exact callable references independent of execution completeness.
 - [ValueFlow.kt](contract/src/main/kotlin/io/github/amichne/kast/relation/contract/ValueFlow.kt) - bounded one-hop transfers and unresolved obligations.

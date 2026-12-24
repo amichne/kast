@@ -8,7 +8,7 @@ The first stable 1.x release will freeze [public contract 24](docs/public/stabil
 
 - Run `kast find`, `callers`, `callees`, `uses`, `implementations`, `walk`, `affected`, `impact` and `check` directly. Each answer reports `completeness.state` and `completeness.gaps`. A partial answer exits `10`. An exhaustive search can establish that a name is absent.
 - An answer no longer looks complete when a source directory in its scope was created after the workspace import. The query is rejected with `DISCOVERY_SOURCE_ROOT_NOT_IMPORTED`, the directories and a recovery command. `kast callers` checks every source directory of the workspace, also with `--relation-in`. `kast check` reports a partial answer.
-- `kast callers` and `kast walk --relation callers` no longer report a complete answer when a lambda that another declaration supplies makes the call: a default value used by an omitted argument, or a lambda that a factory returns. The answer is partial with `CALLBACK_GRAPH_UNPROVEN` and exits `10`.
+- `kast callers`, `kast callees` and `kast walk` over either relation no longer report a complete answer when a lambda that another declaration supplies makes the call: a default value used by an omitted argument, or a lambda that a factory returns. The answer is partial with `CALLBACK_GRAPH_UNPROVEN` and exits `10`.
 - Make controlled changes with `kast edit add-declaration` and `kast edit replace-body`. Keep the receipt and inspect interrupted changes before retrying. A rejected edit reports its cause, the compiler errors and the next action in `error.explanation`.
 - Declare how a library invokes callbacks in a workspace file and verify the rules with `kast declared-effects check`.
 

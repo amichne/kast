@@ -5,7 +5,6 @@ import io.github.amichne.kast.relation.contract.CallbackArgumentBinding
 import io.github.amichne.kast.relation.contract.CallbackArgumentOmission
 import io.github.amichne.kast.relation.contract.CallbackDefaultBinding
 import io.github.amichne.kast.relation.contract.CallbackExclusionReason
-import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import io.github.amichne.kast.relation.contract.CallbackInvocationFlowRead
 import io.github.amichne.kast.relation.contract.CallbackInvocationScan
 import io.github.amichne.kast.relation.contract.CallbackNamedCallPolicy
@@ -13,7 +12,6 @@ import io.github.amichne.kast.relation.contract.CallbackParameterIdentity
 import io.github.amichne.kast.relation.contract.CallbackParameterInvocation
 import io.github.amichne.kast.relation.contract.CallbackParameterSummary
 import io.github.amichne.kast.relation.contract.CallbackParameterSupplier
-import io.github.amichne.kast.relation.contract.CallbackResultProjection
 import io.github.amichne.kast.relation.contract.CallbackResultSite
 import io.github.amichne.kast.relation.contract.CallbackSupplierSelection
 import io.github.amichne.kast.relation.contract.ImmutableCallbackInvocationFlow
@@ -39,9 +37,9 @@ import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 
 /**
- * `fun wrapper(block: () -> Unit = { target() })` holds the lambda as the default value of its parameter. The lambda
- * is an immutable value: a call in another declaration that omits the argument makes `wrapper` run it, and no caller
- * row names who runs it.
+ * `fun wrapper(block: () -> Unit = { target() })` holds the lambda as the default value of its parameter. The lambda is
+ * an immutable value: a call in another declaration that omits the argument makes `wrapper` run it, and no caller row
+ * names who runs it.
  */
 internal abstract class ForeignCallbackSupplierCase : CompleteOnlyCallbackQueryCase() {
     /** What the calls of `wrapper` do with the default value of its parameter. */

@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test
  * `fun read() { val block = { sink() }; block() }` keeps the lambda in an immutable value. Explicit compiler facts
  * state the uses of that value; these cases do not establish native resolution.
  */
-class CompleteCallbackCallerAccountTest {
+class CompleteCallbackCallAccountTest {
     private val fixture = CallbackInvocationFlowFixture()
     private val sink = fixture.endpoint("sink", 610, 700, emptyList())
 
@@ -26,13 +26,13 @@ class CompleteCallbackCallerAccountTest {
             Refinement.Rejected(
                 StaticCallbackGraphFailure.Unavailable(CallbackInvocationFlowCause.UNSUPPORTED_CALLBACK_SUPPLY)
             ),
-            CompleteCallbackCallerAccount.admit(observation),
+            CompleteCallbackCallAccount.admit(observation),
         )
     }
 
     @Test
     fun `a value that nothing runs has an account without a caller row`() {
-        val account = with(fixture) { CompleteCallbackCallerAccount.admit(observation(Use.UNUSED)).value() }
+        val account = with(fixture) { CompleteCallbackCallAccount.admit(observation(Use.UNUSED)).value() }
         assertEquals(CallbackCallerRow.None(CallbackCallerRowAbsence.ImmutableValue), account.row)
         assertEquals(
             emptyList<StaticCallbackEdge>(),
@@ -41,10 +41,22 @@ class CompleteCallbackCallerAccountTest {
     }
 
     @Test
-    fun `a read of callees concludes no absent caller, so a value that runs keeps its account`() {
+    fun `a callee list has no account of a value that runs either`() {
+        val observation = observation(Use.INVOKED, RelationMeaning.Callees)
+        assertEquals(CallbackCallerRow.None(CallbackCallerRowAbsence.NotCallers), observation.callerRow())
+        assertEquals(
+            Refinement.Rejected(
+                StaticCallbackGraphFailure.Unavailable(CallbackInvocationFlowCause.UNSUPPORTED_CALLBACK_SUPPLY)
+            ),
+            CompleteCallbackCallAccount.admit(observation),
+        )
+    }
+
+    @Test
+    fun `a callee list accounts for a value that nothing runs`() {
         val account =
             with(fixture) {
-                CompleteCallbackCallerAccount.admit(observation(Use.INVOKED, RelationMeaning.Callees)).value()
+                CompleteCallbackCallAccount.admit(observation(Use.UNUSED, RelationMeaning.Callees)).value()
             }
         assertEquals(CallbackCallerRow.None(CallbackCallerRowAbsence.NotCallers), account.row)
     }
