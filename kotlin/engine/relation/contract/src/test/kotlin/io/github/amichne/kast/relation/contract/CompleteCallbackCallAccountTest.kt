@@ -18,66 +18,65 @@ class CompleteCallbackCallAccountTest {
     private val sink = fixture.endpoint("sink", 610, 700, emptyList())
 
     @Test
-    fun `a value that runs with no caller row has no account, although its graph is complete`() {
-        val observation = observation(Use.INVOKED)
-        assertInstanceOf(Refinement.Refined::class.java, CompleteStaticCallbackGraph.admit(observation))
-        assertEquals(CallbackCallerRow.None(CallbackCallerRowAbsence.ImmutableValue), observation.callerRow())
-        assertEquals(
-            Refinement.Rejected(
-                StaticCallbackGraphFailure.Unavailable(CallbackInvocationFlowCause.UNSUPPORTED_CALLBACK_SUPPLY)
-            ),
-            CompleteCallbackCallAccount.admit(observation),
-        )
+    fun `a value that runs has no account in either list, although its graph is complete`() {
+        for (meaning in listOf(RelationMeaning.Callers, RelationMeaning.Callees)) {
+            val observation = observation(Use.INVOKED, meaning)
+            assertInstanceOf(Refinement.Refined::class.java, CompleteStaticCallbackGraph.admit(observation))
+            assertEquals(CallbackRow.None(CallbackRowAbsence.ImmutableValue), observation.callbackRow())
+            assertEquals(unsupportedSupply, CompleteCallbackCallAccount.admit(observation))
+        }
     }
 
     @Test
-    fun `a value that nothing runs has an account without a caller row`() {
-        val account = with(fixture) { CompleteCallbackCallAccount.admit(observation(Use.UNUSED)).value() }
-        assertEquals(CallbackCallerRow.None(CallbackCallerRowAbsence.ImmutableValue), account.row)
-        assertEquals(
-            emptyList<StaticCallbackEdge>(),
-            account.graph.edges.filterIsInstance<StaticCallbackEdge.ImmutableUses>(),
-        )
+    fun `a value that nothing runs has an account without a row in either list`() {
+        for (meaning in listOf(RelationMeaning.Callers, RelationMeaning.Callees)) {
+            val observation = observation(Use.UNUSED, meaning)
+            assertEquals(CallbackRow.None(CallbackRowAbsence.NotRun), observation.callbackRow())
+            val complete = with(fixture) { CompleteCallbackCallAccount.admit(observation).value() }
+            assertEquals(CallbackCallAccount.NotRun, complete.account)
+        }
     }
 
     @Test
-    fun `a callee list has no account of a value that runs either`() {
-        val observation = observation(Use.INVOKED, RelationMeaning.Callees)
-        assertEquals(CallbackCallerRow.None(CallbackCallerRowAbsence.NotCallers), observation.callerRow())
-        assertEquals(
-            Refinement.Rejected(
-                StaticCallbackGraphFailure.Unavailable(CallbackInvocationFlowCause.UNSUPPORTED_CALLBACK_SUPPLY)
-            ),
-            CompleteCallbackCallAccount.admit(observation),
-        )
+    fun `a callee list accounts for a lambda argument that another function runs in place with a row`() {
+        val row =
+            CallbackRow.Named(
+                fixture.caller.evidence,
+                sink.evidence,
+                RelationCallerAttribution.CallbackInPlace(CallbackInPlaceProof.CompilerScan),
+            )
+        val complete =
+            with(fixture) { CompleteCallbackCallAccount.admit(argument(listOf(invocation())).inDestination()).value() }
+        assertEquals(CallbackCallAccount.Row(row), complete.account)
     }
 
     @Test
-    fun `a callee list accounts for a value that nothing runs`() {
-        val account =
-            with(fixture) {
-                CompleteCallbackCallAccount.admit(observation(Use.UNUSED, RelationMeaning.Callees)).value()
-            }
-        assertEquals(CallbackCallerRow.None(CallbackCallerRowAbsence.NotCallers), account.row)
-    }
-
-    @Test
-    fun `a callee list has no account of a lambda argument that another function runs`() {
-        val observation = argument(listOf(invocation()))
-        assertInstanceOf(Refinement.Refined::class.java, CompleteStaticCallbackGraph.admit(observation))
+    fun `a lambda argument that runs has no account when its target has no proven destination`() {
         assertEquals(
-            Refinement.Rejected(
-                StaticCallbackGraphFailure.Unavailable(CallbackInvocationFlowCause.UNSUPPORTED_CALLBACK_SUPPLY)
-            ),
-            CompleteCallbackCallAccount.admit(observation),
+            Refinement.Rejected(StaticCallbackGraphFailure.Unavailable(CallbackInvocationFlowCause.OUTSIDE_DOMAIN)),
+            CompleteCallbackCallAccount.admit(argument(listOf(invocation()))),
         )
     }
 
     @Test
     fun `a callee list accounts for a lambda argument that an exhaustive scan shows nothing runs`() {
-        val account = with(fixture) { CompleteCallbackCallAccount.admit(argument(emptyList())).value() }
-        assertEquals(CallbackCallerRow.None(CallbackCallerRowAbsence.NotCallers), account.row)
+        val complete = with(fixture) { CompleteCallbackCallAccount.admit(argument(emptyList())).value() }
+        assertEquals(CallbackCallAccount.NotRun, complete.account)
     }
+
+    private val unsupportedSupply =
+        Refinement.Rejected(
+            StaticCallbackGraphFailure.Unavailable(CallbackInvocationFlowCause.UNSUPPORTED_CALLBACK_SUPPLY)
+        )
+
+    /** Native membership admits the target of a callee row. */
+    private fun RelationCallbackObservation.inDestination(): RelationCallbackObservation =
+        with(fixture) {
+            val read = request(RelationMeaning.Callees)
+            val site = CallbackResultSite.Target(sink.evidence)
+            val membership = CallbackResultMembership.fromNativeScope(read, site).value()
+            projectResult(read, CallbackResultProjection.Admitted(membership)).value()
+        }
 
     /** `nativeBoundary(project) { sink() }` in `read` passes the lambda to a function that can invoke it. */
     private fun argument(invocations: List<CallbackParameterInvocation>): RelationCallbackObservation =

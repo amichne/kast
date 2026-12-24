@@ -22,9 +22,12 @@ internal const val RELATION_CONTINUATION_FINGERPRINT_LENGTH = 64
 sealed interface RelationMeaning {
     data object References : RelationMeaning
 
-    data object Callers : RelationMeaning
+    /** A meaning whose edges are calls. Only a call edge can run through a callback. */
+    sealed interface CallEdge : RelationMeaning
 
-    data object Callees : RelationMeaning
+    data object Callers : CallEdge
+
+    data object Callees : CallEdge
 
     data object Implementations : RelationMeaning
 

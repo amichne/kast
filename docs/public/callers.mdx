@@ -42,7 +42,7 @@ kast uses --ref "$ref"
 
 The first command lists the declarations this function calls, including constructors. The second lists source locations that use the selected declaration. Pass `--relation-in DIR` to restrict the results to a directory.
 
-The callees answer is partial when the function passes a lambda to a non-inline function that runs it. Kast lists the receiving function, but not [the calls in the lambda](/lambda-callers).
+When the function passes a lambda to another function, Kast lists [the calls in the lambda](/lambda-callers) if it proves that the receiving function runs the lambda before it returns. Without that proof, the callees answer is partial.
 
 If you plan to change the signature, include callable references such as `::submitOrder`. The ordinary use list counts those separately. Read the `CALLABLE_REFERENCE` rows alongside the `CODE` rows in this query.
 
