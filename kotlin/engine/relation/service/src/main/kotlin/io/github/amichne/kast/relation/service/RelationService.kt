@@ -70,12 +70,12 @@ class RelationService(
             RelationLeaseAdmission.Admitted -> Unit
             is RelationLeaseAdmission.Rejected -> return RelationReadResult.Rejected(admission.reason)
         }
-        val evidence = request.evidenceSources()
-        when (val coverage = sourceRoots.cover(evidence.scope, evidence.constraints)) {
-            SourceRootCoverage.Imported -> Unit
-            is SourceRootCoverage.NotImported -> return RelationReadResult.SourceRootsNotImported(coverage.roots)
-        }
-        val compilation = compiler.read(request)
+        val imported =
+            when (val coverage = sourceRoots.cover(request.evidenceSources())) {
+                is SourceRootCoverage.Imported -> coverage.proof
+                is SourceRootCoverage.NotImported -> return RelationReadResult.SourceRootsNotImported(coverage.roots)
+            }
+        val compilation = compiler.read(request, imported)
         when (
             val admission =
                 admitCurrentLease(
@@ -90,14 +90,14 @@ class RelationService(
             is RelationCompilation.Complete -> {
                 when (compilation.admitFor(request)) {
                     RelationCompilerOutputAdmission.Admitted ->
-                        RelationReadResult.Complete(compilation.batch, compilation.coverage)
+                        RelationReadResult.Complete(compilation.batch, compilation.coverage, imported)
                     RelationCompilerOutputAdmission.Rejected -> contractRejected()
                 }
             }
             is RelationCompilation.Qualified -> {
                 when (compilation.admitFor(request)) {
                     RelationCompilerOutputAdmission.Admitted ->
-                        RelationReadResult.Qualified(compilation.batch, compilation.coverage)
+                        RelationReadResult.Qualified(compilation.batch, compilation.coverage, imported)
                     RelationCompilerOutputAdmission.Rejected -> contractRejected()
                 }
             }

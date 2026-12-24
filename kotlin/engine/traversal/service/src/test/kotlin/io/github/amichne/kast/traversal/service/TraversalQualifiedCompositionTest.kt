@@ -8,6 +8,7 @@ import io.github.amichne.kast.traversal.contract.TraversalLimitation
 import io.github.amichne.kast.traversal.contract.TraversalPlan
 import io.github.amichne.kast.traversal.contract.TraversalQualification
 import io.github.amichne.kast.traversal.contract.TraversalResult
+import io.github.amichne.kast.workspace.contract.assumedImported
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.coroutines.startCoroutine
@@ -185,12 +186,14 @@ class TraversalQualifiedCompositionTest {
             io.github.amichne.kast.relation.contract.RelationReadResult.Qualified(
                 batch,
                 compilation.coverage,
+                assumedImported,
             )
         } else {
             val compilation = io.github.amichne.kast.relation.contract.RelationCompilation.complete(batch)
             io.github.amichne.kast.relation.contract.RelationReadResult.Complete(
                 batch,
                 compilation.coverage,
+                assumedImported,
             )
         }
     }

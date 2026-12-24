@@ -24,6 +24,7 @@ import io.github.amichne.kast.relation.contract.RelationWorkCount
 import io.github.amichne.kast.source.contract.SourceReadOperations
 import io.github.amichne.kast.symbol.contract.SymbolDescription
 import io.github.amichne.kast.symbol.contract.SymbolDescriptionResult
+import io.github.amichne.kast.workspace.contract.assumedImported
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -198,8 +199,9 @@ class QueryQualifiedCompositionTest {
                 else -> RelationCompilation.complete(batch)
             }
         return when (compilation) {
-            is RelationCompilation.Complete -> RelationReadResult.Complete(batch, compilation.coverage)
-            is RelationCompilation.Qualified -> RelationReadResult.Qualified(batch, compilation.coverage)
+            is RelationCompilation.Complete -> RelationReadResult.Complete(batch, compilation.coverage, assumedImported)
+            is RelationCompilation.Qualified ->
+                RelationReadResult.Qualified(batch, compilation.coverage, assumedImported)
             is RelationCompilation.Rejected -> error(compilation.toString())
         }
     }

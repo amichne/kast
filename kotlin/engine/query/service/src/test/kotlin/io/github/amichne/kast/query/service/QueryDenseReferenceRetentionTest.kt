@@ -56,6 +56,7 @@ import io.github.amichne.kast.symbol.contract.SymbolSelector
 import io.github.amichne.kast.symbol.contract.SymbolSourceKindPolicy
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.contract.SemanticReadLease
+import io.github.amichne.kast.workspace.contract.assumedImported
 import java.nio.file.Path
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -272,8 +273,8 @@ class QueryDenseReferenceRetentionTest {
                         retained,
                     )
                     .value()
-            RelationReadResult.Qualified(batch, coverage)
-        } else RelationReadResult.Complete(batch, RelationCompilation.complete(batch).coverage)
+            RelationReadResult.Qualified(batch, coverage, assumedImported)
+        } else RelationReadResult.Complete(batch, RelationCompilation.complete(batch).coverage, assumedImported)
     }
 
     private fun reference(read: RelationRequest, locator: RelationProviderLocator): RelationReferenceOccurrence =

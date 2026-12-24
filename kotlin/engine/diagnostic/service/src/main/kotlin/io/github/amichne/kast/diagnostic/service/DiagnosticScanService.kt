@@ -21,6 +21,7 @@ import io.github.amichne.kast.diagnostic.contract.DiagnosticScopeCoverage
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScopeEnumerator
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScopeQuery
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScopeResolutionFailure
+import io.github.amichne.kast.diagnostic.contract.DiagnosticSourceCoverage
 import io.github.amichne.kast.diagnostic.contract.DiagnosticSourceFile
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
 import io.github.amichne.kast.kernel.Refinement
@@ -128,7 +129,7 @@ class DiagnosticScanService(
                 analyze(checkpoint, work, allowance.budget.copy(resultLimit = remaining.resultLimit), start)
             }
             is DiagnosticScanWork.Drain -> checkpoint.publish(work.facts, work.next, remaining.resultLimit.value)
-            DiagnosticScanWork.Finished -> scopeRejected()
+            is DiagnosticScanWork.Finished -> scopeRejected()
         }
 
     private suspend fun enumerate(
@@ -145,22 +146,12 @@ class DiagnosticScanService(
                     if (result.cursor.query != checkpoint.query) return scopeRejected()
                     DiagnosticScanWork.Enumerate(DiagnosticEnumerationRequest.Resume(result.cursor))
                 }
-                is DiagnosticEnumerationResult.Exhausted -> DiagnosticScanWork.Finished
+                is DiagnosticEnumerationResult.Exhausted ->
+                    DiagnosticScanWork.Finished(coverage.cover(checkpoint.query))
                 is DiagnosticEnumerationResult.Rejected -> return scopeRejected()
             }
-        val unimported =
-            when (next) {
-                DiagnosticScanWork.Finished -> coverage.unimportedRoots(checkpoint.query)
-                is DiagnosticScanWork.Enumerate,
-                is DiagnosticScanWork.Analyze,
-                is DiagnosticScanWork.Drain -> emptyList()
-            }
-        val updated =
-            checkpoint.copy(
-                work = if (files.isEmpty()) next else DiagnosticScanWork.Analyze(files, next),
-                unimportedRoots = unimported,
-            )
-        if (updated.work == DiagnosticScanWork.Finished && updated.examinedNothing()) {
+        val updated = checkpoint.copy(work = if (files.isEmpty()) next else DiagnosticScanWork.Analyze(files, next))
+        if (updated.work is DiagnosticScanWork.Finished && updated.examinedNothing()) {
             return DiagnosticScanResult.Rejected(DiagnosticScanRejection.Scope(DiagnosticScopeResolutionFailure.EMPTY))
         }
         val stop =
@@ -261,7 +252,8 @@ private sealed interface DiagnosticScanWork {
 
     data class Drain(val facts: List<DiagnosticFact>, val next: DiagnosticScanWork) : DiagnosticScanWork
 
-    data object Finished : DiagnosticScanWork
+    /** The enumeration is exhausted; [coverage] says whether it reached every source root of the scope. */
+    data class Finished(val coverage: DiagnosticSourceCoverage) : DiagnosticScanWork
 }
 
 private data class DetachedDiagnosticScan(
@@ -270,8 +262,10 @@ private data class DetachedDiagnosticScan(
     val analyzed: List<DiagnosticSourceFile> = emptyList(),
     val limitations: Set<DiagnosticLimitation> = emptySet(),
     val knownDiagnosticCount: DiagnosticFactCount = DiagnosticFactCount.observed(emptyList()),
-    val unimportedRoots: List<CanonicalSourceRoot> = emptyList(),
 ) : DiagnosticScanCheckpoint {
+    private val unimportedRoots: List<CanonicalSourceRoot>
+        get() = work.unimportedRoots()
+
     override val retainedBytes: Long
         get() =
             RETAINED_CHECKPOINT_OVERHEAD +
@@ -321,10 +315,17 @@ private data class DetachedDiagnosticScan(
                 knownDiagnosticCount,
                 unimportedRoots,
             )
-        return when {
-            work != DiagnosticScanWork.Finished -> DiagnosticScanResult.Advancing(page, this, stop)
-            limitations.isNotEmpty() || unimportedRoots.isNotEmpty() -> DiagnosticScanResult.Qualified(page)
-            else -> DiagnosticScanResult.Complete(page)
+        return when (work) {
+            is DiagnosticScanWork.Enumerate,
+            is DiagnosticScanWork.Analyze,
+            is DiagnosticScanWork.Drain -> DiagnosticScanResult.Advancing(page, this, stop)
+            is DiagnosticScanWork.Finished ->
+                when (val coverage = work.coverage) {
+                    is DiagnosticSourceCoverage.NotImported -> DiagnosticScanResult.Qualified(page)
+                    is DiagnosticSourceCoverage.Imported ->
+                        if (limitations.isEmpty()) DiagnosticScanResult.Complete(page, coverage.proof)
+                        else DiagnosticScanResult.Qualified(page)
+                }
         }
     }
 }
@@ -339,14 +340,24 @@ private fun DiagnosticScanWork.terminalEnumeration(): EnumerationCompletion =
         is DiagnosticScanWork.Enumerate -> EnumerationCompletion.PENDING
         is DiagnosticScanWork.Analyze -> next.terminalEnumeration()
         is DiagnosticScanWork.Drain -> next.terminalEnumeration()
-        DiagnosticScanWork.Finished -> EnumerationCompletion.EXHAUSTED
+        is DiagnosticScanWork.Finished -> EnumerationCompletion.EXHAUSTED
+    }
+
+/** Only an exhausted enumeration asked for coverage, so earlier work names no root. */
+private fun DiagnosticScanWork.unimportedRoots(): List<CanonicalSourceRoot> =
+    when (this) {
+        is DiagnosticScanWork.Enumerate -> emptyList()
+        is DiagnosticScanWork.Analyze -> next.unimportedRoots()
+        is DiagnosticScanWork.Drain -> next.unimportedRoots()
+        is DiagnosticScanWork.Finished -> coverage.unimportedRoots()
     }
 
 private fun DiagnosticScanWork.pendingFiles(): List<DiagnosticSourceFile> =
     when (this) {
         is DiagnosticScanWork.Analyze -> files + next.pendingFiles()
         is DiagnosticScanWork.Drain -> next.pendingFiles()
-        else -> emptyList()
+        is DiagnosticScanWork.Enumerate,
+        is DiagnosticScanWork.Finished -> emptyList()
     }
 
 private fun DiagnosticScanWork.retainedBytes(): Long =
@@ -368,7 +379,7 @@ private fun DiagnosticScanWork.retainedBytes(): Long =
                             RETAINED_CHARACTER_BYTES
                 } +
                 next.retainedBytes()
-        DiagnosticScanWork.Finished -> 0L
+        is DiagnosticScanWork.Finished -> 0L
     }
 
 private fun stale() = DiagnosticScanResult.Rejected(DiagnosticScanRejection.StaleBasis)

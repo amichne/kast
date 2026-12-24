@@ -31,6 +31,7 @@ import io.github.amichne.kast.relation.contract.ValueFlowUnsupportedCause
 import io.github.amichne.kast.relation.contract.ValueRole
 import io.github.amichne.kast.relation.contract.ValueTransferKind
 import io.github.amichne.kast.symbol.contract.ExactDeclarationTextRange
+import io.github.amichne.kast.workspace.contract.assumedImported
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -114,7 +115,7 @@ class QueryLocalBindingAdverseTest {
                 RelationBudget(grant.resources.bounded(), RelationByteLimit.parse(1).value()),
                 RelationSearchBoundary.WORKSPACE_EXPANSION,
             )
-        val rejected = s.port.read(request) as ValueFlowRead.Rejected
+        val rejected = s.port.read(request, assumedImported) as ValueFlowRead.Rejected
         assertEquals(ValueFlowRejection.GRANT_TOO_SMALL, rejected.cause)
         assertEquals(1L, rejected.examinedWorkUnits.value)
         assertTrue(s.confirmed.isEmpty())
@@ -131,7 +132,7 @@ class QueryLocalBindingAdverseTest {
         val authorityMoved = ValueFlowCompilerPort.withoutPlacement { request ->
             if (request.source == s.binding)
                 ValueFlowRead.Rejected(ValueFlowRejection.AUTHORITY_MOVED, RelationWorkCount.parse(1).value())
-            else s.port.read(request)
+            else s.port.read(request, assumedImported)
         }
         val result =
             s.f.service(authorityMoved).run(s.f.request(work = 20, checkpoint = checkpoint))
@@ -256,7 +257,7 @@ class QueryLocalBindingAdverseTest {
         var canceled = false
         var elapsedMillis: () -> Long = { 0L }
         val port = ValueFlowCompilerPort.withoutPlacement { request ->
-            if (request.source != binding) native.port.read(request)
+            if (request.source != binding) native.port.read(request, assumedImported)
             else
                 LocalBindingReferenceScan<Int>(
                         request,

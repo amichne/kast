@@ -50,6 +50,7 @@ import io.github.amichne.kast.traversal.contract.TraversalByteLimit
 import io.github.amichne.kast.traversal.contract.TraversalDepthLimit
 import io.github.amichne.kast.traversal.contract.TraversalFrontierLimit
 import io.github.amichne.kast.traversal.contract.TraversalOperations
+import io.github.amichne.kast.workspace.contract.assumedImported
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 
@@ -159,8 +160,9 @@ internal open class AutomaticDenseRetentionCase : AutomaticSymbolQueryCase() {
                         state,
                     )
                     .refined(),
+                assumedImported,
             )
-        else RelationReadResult.Complete(batch, RelationCompilation.complete(batch).coverage)
+        else RelationReadResult.Complete(batch, RelationCompilation.complete(batch).coverage, assumedImported)
     }
 
     private fun reference(request: RelationRequest, locator: RelationProviderLocator): RelationReferenceOccurrence =

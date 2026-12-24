@@ -18,7 +18,6 @@ import io.github.amichne.kast.query.contract.QueryLimitation
 import io.github.amichne.kast.query.contract.QueryRows
 import io.github.amichne.kast.query.contract.QueryStorageAllowance
 import io.github.amichne.kast.relation.contract.RelationSearchBoundary
-import io.github.amichne.kast.relation.contract.ValueFlowCompilerPort
 import io.github.amichne.kast.relation.contract.ValueFlowProofSharing
 import io.github.amichne.kast.relation.contract.ValueFlowRead
 import io.github.amichne.kast.relation.contract.ValueFlowRequest
@@ -26,14 +25,13 @@ import io.github.amichne.kast.relation.contract.ValueFlowStep
 import io.github.amichne.kast.relation.contract.ValueFlowSuspensionCause
 import io.github.amichne.kast.relation.contract.ValueFlowWorkReceipt
 import io.github.amichne.kast.relation.contract.ValueSitePlacementRequest
-import io.github.amichne.kast.symbol.contract.SourceRootCoverage
 
 /** This stage advances tasks and detached evidence inside the existing query interpreter. */
 internal class QueryImpactTasks(
     private val request: QueryExecutionRequest,
     private val state: QueryExecutionState,
     private val tasks: ArrayDeque<PipelineTask>,
-    private val port: ValueFlowCompilerPort,
+    private val valueFlow: QueryValueFlow,
     checkpoint: QueryImpactSnapshot?,
 ) {
     private sealed interface Progress
@@ -194,7 +192,7 @@ internal class QueryImpactTasks(
             when (val admitted = state.admitHostRead()) {
                 is Refinement.Rejected -> QueryImpactPlacementAnswer.Withheld(admitted.failure)
                 is Refinement.Refined ->
-                    port.place(request).let { read ->
+                    valueFlow.place(request).let { read ->
                         state.consume(read.examinedWorkUnits.value)
                         QueryImpactPlacementAnswer.Read(read)
                     }
@@ -296,12 +294,13 @@ internal class QueryImpactTasks(
                     remainder = remainders[route.site],
                     semantics = source.semantics.native,
                 )
-            when (val coverage = port.cover(requested)) {
-                SourceRootCoverage.Imported -> Unit
-                is SourceRootCoverage.NotImported ->
-                    return QueryImpactReadAcquisition.SourceRootsNotImported(coverage.roots)
-            }
-            val read = shareRead(validateImpactRead(port.read(requested), requested, source))
+            val answered =
+                when (val answer = valueFlow.read(requested)) {
+                    is QueryValueFlowAnswer.Read -> answer.read
+                    is QueryValueFlowAnswer.SourceRootsNotImported ->
+                        return QueryImpactReadAcquisition.SourceRootsNotImported(answer.roots)
+                }
+            val read = shareRead(validateImpactRead(answered, requested, source))
             recordReceipt(route, requested, read)
             state.consume(read.examinedImpactWork().value)
             return retainRead(route, read, cached)

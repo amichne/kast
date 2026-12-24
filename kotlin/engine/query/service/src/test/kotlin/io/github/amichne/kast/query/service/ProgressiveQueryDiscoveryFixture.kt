@@ -19,6 +19,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoverySourceOffset
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryTimings
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryWorkCount
 import io.github.amichne.kast.symbol.contract.candidateOrder
+import io.github.amichne.kast.workspace.contract.assumedImported
 import java.nio.file.Path
 
 internal fun progressiveQueryDiscoveryCandidates(
@@ -63,7 +64,8 @@ internal fun progressiveQueryDiscoveryCandidates(
                         )
                         .refined()
                 ),
-            )
+            ),
+        assumedImported,
     )
 }
 

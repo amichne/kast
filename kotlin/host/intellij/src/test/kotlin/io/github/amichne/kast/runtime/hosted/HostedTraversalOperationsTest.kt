@@ -23,6 +23,7 @@ import io.github.amichne.kast.traversal.contract.TraversalPlan
 import io.github.amichne.kast.traversal.contract.TraversalQualification
 import io.github.amichne.kast.traversal.contract.TraversalRejection
 import io.github.amichne.kast.traversal.contract.TraversalResult
+import io.github.amichne.kast.workspace.contract.assumedImported
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadContributor
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
@@ -79,7 +80,7 @@ class HostedTraversalOperationsTest {
             val batch = emptyBatch(request)
             val compilation =
                 RelationCompilation.qualifiedTerminal(batch, setOf(RelationLimitation.UNSUPPORTED_ITEM)).refined()
-            RelationReadResult.Qualified(batch, compilation.coverage)
+            RelationReadResult.Qualified(batch, compilation.coverage, assumedImported)
         }
         val result =
             assertInstanceOf(
@@ -136,7 +137,7 @@ class HostedTraversalOperationsTest {
 
     private fun complete(request: RelationRequest): RelationReadResult.Complete {
         val batch = emptyBatch(request)
-        return RelationReadResult.Complete(batch, RelationCompilation.complete(batch).coverage)
+        return RelationReadResult.Complete(batch, RelationCompilation.complete(batch).coverage, assumedImported)
     }
 
     private fun emptyBatch(request: RelationRequest): RelationBatch =

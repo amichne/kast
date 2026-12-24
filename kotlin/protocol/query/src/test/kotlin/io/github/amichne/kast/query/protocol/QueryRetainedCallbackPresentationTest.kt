@@ -31,6 +31,7 @@ import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.relation.contract.RelationOccurrence
 import io.github.amichne.kast.relation.contract.RelationRequest
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
+import io.github.amichne.kast.workspace.contract.assumedImported
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -187,6 +188,7 @@ class QueryRetainedCallbackPresentationTest {
             io.github.amichne.kast.relation.contract.RelationReadResult.Complete(
                 batch,
                 io.github.amichne.kast.relation.contract.RelationCompilation.complete(batch).coverage,
+                assumedImported,
             )
         )
     }
@@ -240,7 +242,11 @@ class QueryRetainedCallbackPresentationTest {
         val complete = io.github.amichne.kast.relation.contract.RelationCompilation.complete(batch)
         val observation =
             io.github.amichne.kast.query.contract.QueryRelationObservation.from(
-                io.github.amichne.kast.relation.contract.RelationReadResult.Complete(batch, complete.coverage)
+                io.github.amichne.kast.relation.contract.RelationReadResult.Complete(
+                    batch,
+                    complete.coverage,
+                    assumedImported,
+                )
             )
         org.junit.jupiter.api.Assertions.assertTrue(observation.retainedBytes >= callbacks.sumOf { it.retainedBytes })
         return observation

@@ -75,6 +75,8 @@ import io.github.amichne.kast.workspace.contract.WorkspaceCandidate
 import io.github.amichne.kast.workspace.contract.WorkspaceEvidenceKind
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceContentHash
 import io.github.amichne.kast.workspace.contract.WorkspaceStateIdentity
+import io.github.amichne.kast.workspace.contract.assumedExpansions
+import io.github.amichne.kast.workspace.contract.assumedImported
 import java.nio.file.Path
 
 internal class AddDeclarationPlanFixture(
@@ -140,7 +142,7 @@ internal class AddDeclarationPlanFixture(
                     setOf(RelationLimitation.PROVIDER_INCOMPLETE),
                 )
                 .refined()
-        return RelationReadResult.Qualified(qualified.batch, qualified.coverage)
+        return RelationReadResult.Qualified(qualified.batch, qualified.coverage, assumedImported)
     }
 
     fun rejectedTraversal(): TraversalResult = TraversalResult.Rejected(TraversalRejection.ReaderContractViolation)
@@ -162,7 +164,7 @@ internal class AddDeclarationPlanFixture(
     private fun completeRelation(meaning: RelationMeaning): RelationReadResult {
         val batch = relationBatch(meaning)
         val complete = RelationCompilation.complete(batch)
-        return RelationReadResult.Complete(complete.batch, complete.coverage)
+        return RelationReadResult.Complete(complete.batch, complete.coverage, assumedImported)
     }
 
     private fun relationBatch(meaning: RelationMeaning): RelationBatch {
@@ -186,7 +188,7 @@ internal class AddDeclarationPlanFixture(
                     encodedBytes = 0L,
                     examinedWorkUnits = 0L,
                     elapsedMillis = 0L,
-                    expandedFrontier = 0,
+                    expansions = assumedExpansions(0),
                 )
                 .refined()
         return TraversalResult.complete(page)

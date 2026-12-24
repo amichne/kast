@@ -97,6 +97,8 @@ import io.github.amichne.kast.workspace.contract.WorkspaceCandidate
 import io.github.amichne.kast.workspace.contract.WorkspaceEvidenceKind
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceContentHash
 import io.github.amichne.kast.workspace.contract.WorkspaceStateIdentity
+import io.github.amichne.kast.workspace.contract.assumedExpansions
+import io.github.amichne.kast.workspace.contract.assumedImported
 import java.nio.file.Path
 import java.security.MessageDigest
 
@@ -225,7 +227,7 @@ internal class VerifiedMutationFixture {
                     setOf(RelationLimitation.PROVIDER_INCOMPLETE),
                 )
                 .refined()
-        return RelationReadResult.Qualified(qualified.batch, qualified.coverage)
+        return RelationReadResult.Qualified(qualified.batch, qualified.coverage, assumedImported)
     }
 
     fun changedResultingRelation(): RelationReadResult =
@@ -382,7 +384,7 @@ internal class VerifiedMutationFixture {
         meaning: RelationMeaning,
     ): RelationReadResult {
         val complete = RelationCompilation.complete(relationBatch(selector, meaning))
-        return RelationReadResult.Complete(complete.batch, complete.coverage)
+        return RelationReadResult.Complete(complete.batch, complete.coverage, assumedImported)
     }
 
     private fun relationBatch(
@@ -437,7 +439,7 @@ internal class VerifiedMutationFixture {
                     traversalBudget(),
                 )
                 .refined()
-        val page = TraversalPage.fromBoundary(traversal, emptyList(), 0L, 0L, 0L, 0).refined()
+        val page = TraversalPage.fromBoundary(traversal, emptyList(), 0L, 0L, 0L, assumedExpansions(0)).refined()
         return TraversalResult.complete(page)
     }
 

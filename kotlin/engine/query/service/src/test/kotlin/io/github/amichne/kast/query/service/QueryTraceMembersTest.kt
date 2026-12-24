@@ -69,6 +69,7 @@ import io.github.amichne.kast.symbol.contract.SymbolResolutionResult
 import io.github.amichne.kast.symbol.contract.SymbolSelector
 import io.github.amichne.kast.workspace.contract.SemanticReadLease
 import io.github.amichne.kast.workspace.contract.WorkspaceStateIdentity
+import io.github.amichne.kast.workspace.contract.assumedImported
 import java.nio.file.Path
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -131,6 +132,7 @@ class QueryTraceMembersTest {
             io.github.amichne.kast.relation.contract.RelationReadResult.Complete(
                 completed.batch,
                 completed.coverage,
+                assumedImported,
             )
         }
 

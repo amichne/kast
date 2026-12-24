@@ -1,6 +1,7 @@
 package io.github.amichne.kast.relation.contract
 
 import io.github.amichne.kast.kernel.Refinement
+import io.github.amichne.kast.workspace.contract.ImportedSourceRoots
 import io.github.amichne.kast.workspace.contract.UnimportedSourceRoots
 
 enum class RelationLimitation {
@@ -259,13 +260,14 @@ sealed interface RelationCompilation {
 /** Internal semantic effect port; implementations must return detached compiler evidence only. */
 fun interface RelationCompilerPort {
     /**
-     * Proof transition: `RelationRequest -> RelationCompilation`.
+     * Proof transition: `(RelationRequest, ImportedSourceRoots) -> RelationCompilation`.
      *
      * A non-rejected result establishes exact one-hop compiler evidence and either exact terminal or resumable
      * incomplete coverage. [RelationCompilerRejection] is the closed expected failure. Live compiler/platform values
-     * remain inside the implementation call.
+     * remain inside the implementation call. [imported] is the caller's proof that the request's [evidenceSources] were
+     * imported, so no enumeration starts without a coverage check.
      */
-    suspend fun read(request: RelationRequest): RelationCompilation
+    suspend fun read(request: RelationRequest, imported: ImportedSourceRoots): RelationCompilation
 }
 
 enum class RelationReadRejection {
@@ -292,14 +294,18 @@ sealed interface RelationReadResult {
     /** The outcome of one subject's read. */
     sealed interface OfSubject : RelationReadResult
 
+    /** [imported] proves that the request's [evidenceSources] were imported before the read. */
     data class Complete(
         val batch: RelationBatch,
         val coverage: RelationCompleteCoverage,
+        val imported: ImportedSourceRoots,
     ) : OfSubject
 
+    /** [imported] proves that the request's [evidenceSources] were imported before the read. */
     data class Qualified(
         val batch: RelationBatch,
         val coverage: RelationIncompleteCoverage,
+        val imported: ImportedSourceRoots,
     ) : OfSubject
 
     data class Rejected(val reason: RelationReadRejection) : OfSubject

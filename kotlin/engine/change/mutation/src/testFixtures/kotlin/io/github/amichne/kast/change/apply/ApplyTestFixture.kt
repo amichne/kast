@@ -97,6 +97,8 @@ import io.github.amichne.kast.workspace.contract.WorkspaceCandidate
 import io.github.amichne.kast.workspace.contract.WorkspaceEvidenceKind
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceContentHash
 import io.github.amichne.kast.workspace.contract.WorkspaceStateIdentity
+import io.github.amichne.kast.workspace.contract.assumedExpansions
+import io.github.amichne.kast.workspace.contract.assumedImported
 import java.nio.file.Path
 import java.security.MessageDigest
 
@@ -393,7 +395,7 @@ class ApplyTestFixture(private val classLike: Boolean = false, additionalCalls: 
                 )
                 .refined()
         val complete = RelationCompilation.complete(batch)
-        return RelationReadResult.Complete(complete.batch, complete.coverage)
+        return RelationReadResult.Complete(complete.batch, complete.coverage, assumedImported)
     }
 
     private fun completeTraversal(): TraversalResult {
@@ -405,7 +407,7 @@ class ApplyTestFixture(private val classLike: Boolean = false, additionalCalls: 
                     encodedBytes = 0L,
                     examinedWorkUnits = 0L,
                     elapsedMillis = 0L,
-                    expandedFrontier = 0,
+                    expansions = assumedExpansions(0),
                 )
                 .refined()
         return TraversalResult.complete(page)

@@ -2,6 +2,7 @@ package io.github.amichne.kast.diagnostic.contract
 
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.workspace.contract.CanonicalSourceRoot
+import io.github.amichne.kast.workspace.contract.ImportedSourceRoots
 import io.github.amichne.kast.workspace.contract.SemanticReadAuthority
 import java.nio.file.InvalidPathException
 import java.nio.file.Path
@@ -43,16 +44,40 @@ enum class DiagnosticScopeResolutionFailure {
     WORKSPACE_NOT_READY,
 }
 
-/**
- * What an exhausted enumeration of one scope still leaves out. The enumeration reads the file index, which holds no
- * file of a source root that the IDE never imported.
- */
-fun interface DiagnosticScopeCoverage {
-    /** Each such root that holds source inside [query], in path order; none when the index covers the scope. */
-    suspend fun unimportedRoots(query: DiagnosticScopeQuery): List<CanonicalSourceRoot>
+/** Whether the file index holds every owned source root that holds source inside one diagnostic scope. */
+sealed interface DiagnosticSourceCoverage {
+    /** The index covers the scope; [proof] is the evidence of the check. */
+    data class Imported(val proof: ImportedSourceRoots) : DiagnosticSourceCoverage
+
+    /** [roots] names, in path order, each root inside the scope whose source no enumeration can reach. */
+    data class NotImported(val roots: List<CanonicalSourceRoot>) : DiagnosticSourceCoverage
+
+    /** The roots that a page reports: none for a covered scope. */
+    fun unimportedRoots(): List<CanonicalSourceRoot> =
+        when (this) {
+            is Imported -> emptyList()
+            is NotImported -> roots
+        }
 }
 
-/** Resolves source membership under the same semantic lease; never imports or refreshes. */
+/**
+ * What an exhausted enumeration of one scope still leaves out. The enumeration reads the file index, which holds no
+ * file of a source root that the IDE never imported. The sources that the completeness of a scan rests on are the
+ * authored source roots under the path of its [DiagnosticScopeQuery].
+ */
+fun interface DiagnosticScopeCoverage {
+    suspend fun cover(query: DiagnosticScopeQuery): DiagnosticSourceCoverage
+}
+
+/**
+ * Resolves source membership under the same semantic lease; never imports or refreshes.
+ *
+ * The result lists the files under the path of [DiagnosticScopeQuery], so the caller first proves with
+ * [DiagnosticScopeCoverage] that the source roots under that path were imported.
+ */
 fun interface DiagnosticScopeResolver {
-    suspend fun resolve(query: DiagnosticScopeQuery): Refinement<DiagnosticScope, DiagnosticScopeResolutionFailure>
+    suspend fun resolve(
+        query: DiagnosticScopeQuery,
+        imported: ImportedSourceRoots,
+    ): Refinement<DiagnosticScope, DiagnosticScopeResolutionFailure>
 }
