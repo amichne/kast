@@ -2,7 +2,7 @@
   "$schema": "https://mintlify.com/docs.json",
   "theme": "maple",
   "name": "Kast",
-  "description": "Give your coding agent compiler understanding of your Kotlin and Java code in Gradle projects.",
+  "description": "Let your coding agent look up Kotlin and Java code the way you do in IntelliJ IDEA. Ask how code works, what a change affects and what to test.",
   "colors": {
     "primary": "#3154C7",
     "light": "#8FA7FF",
@@ -32,10 +32,9 @@
         "group": "Get started",
         "pages": [
           "index",
-          "simulator",
-          "project-map",
           "agents",
           "use",
+          "how-it-works",
           "answers"
         ]
       },
@@ -43,27 +42,27 @@
         "group": "Guides",
         "pages": [
           {
-            "group": "Explore code",
+            "group": "Understand code",
             "icon": "folder-search",
             "expanded": false,
             "pages": [
               "find-uses",
               "callers",
               "implementations",
-              "lambda-callers",
-              "value-flow"
+              "value-flow",
+              "lambda-callers"
             ]
           },
           {
-            "group": "Review changes",
-            "icon": "git-compare",
+            "group": "Change code",
+            "icon": "file-pen-line",
             "expanded": false,
             "pages": [
-              "review-changes",
-              "test-calls",
               "module-boundaries",
+              "edits",
               "diagnostics",
-              "edits"
+              "test-calls",
+              "review-changes"
             ]
           },
           {
@@ -108,7 +107,7 @@
     ],
     "primary": {
       "type": "button",
-      "label": "Set up Kast",
+      "label": "Connect your agent",
       "href": "/#set-up"
     }
   },
@@ -129,8 +128,12 @@
             "href": "/agents"
           },
           {
-            "label": "Question guide",
+            "label": "Tasks for your agent",
             "href": "/use"
+          },
+          {
+            "label": "How Kast works",
+            "href": "/how-it-works"
           },
           {
             "label": "Read an answer",
@@ -210,8 +213,16 @@
   },
   "redirects": [
     {
+      "source": "/project-map",
+      "destination": "/use"
+    },
+    {
       "source": "/simulator.html",
-      "destination": "/simulator"
+      "destination": "/use"
+    },
+    {
+      "source": "/simulator",
+      "destination": "/use"
     },
     {
       "source": "/glossary",

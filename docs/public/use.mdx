@@ -1,47 +1,64 @@
 ---
-title: "What can I ask Kast?"
-sidebarTitle: "Question guide"
-description: "Choose a question about Kotlin or Java code and see how to answer it with Kast. Find uses, trace calls, check a diff or investigate an empty result."
+title: "What can I ask my agent?"
+sidebarTitle: "Tasks for your agent"
+description: "Questions to ask while you understand, change, test and review Kotlin or Java code, with a guide to each answer."
 keywords:
   - "Kotlin"
   - "Java"
   - "examples"
-  - "queries"
-  - "code review"
+  - "prompts"
+  - "understand code"
+  - "change code"
 icon: "list-checks"
 ---
 
-Ask your agent in plain language or run queries from a [trusted Gradle project](/#first-query). Each question below opens a worked example or a procedure.
+Ask about the work in front of you. Name the code you mean, say what you want back and ask whether the list is complete.
+
+> I want to change what `submitOrder` returns. Who uses the result today, including tests? Show me the files and lines, and tell me if anything could be missing. Don’t edit yet.
+
+You don’t need to know the Kast commands. Each guide shows them so you can check what your agent ran.
 
 ## Get started
 
-- [How do I install Kast?](/#set-up) Set up the CLI and run your first query.
-- [How do I connect my coding agent?](/agents) Install the plugin and check the connection.
-- <a id="read-an-answer" href="/answers">Can I conclude there are no matches?</a> Check completeness and scope before reporting “all” or “none.”
+- [How do I try this on my code?](/#set-up) Connect your agent and [verify its first answer](/agents#verify-the-connection).
+- [How does Kast answer a question?](/how-it-works) Compare it with the IntelliJ IDEA actions you know.
+- <a id="read-an-answer" href="/answers">Is that all of them?</a> Check completeness and scope before you rely on “all” or “none.”
 
-## Explore code
+<div id="explore-code" />
 
-- <a id="find-a-declaration-and-its-uses" href="/find-uses">Where is this name used?</a> Match a declaration to its uses and see <a id="why-a-text-search-gives-different-results" href="/find-uses#why-a-text-search-gives-different-results">why text matches differ</a>.
-- <a id="find-callers-and-implementations" href="/callers">Who calls this function?</a> Choose an overload or <a id="find-use-sites-callees-or-implementations" href="/callers#follow-outgoing-calls-or-inspect-uses">follow outgoing calls and inspect uses</a>.
+## Understand code
+
+> What happens after someone submits an order? Start at `submitOrder` and follow the calls until something is saved or sent.
+
+- <a id="find-a-declaration-and-its-uses" href="/find-uses">Where is this used?</a> Match a declaration to its uses and see <a id="why-a-text-search-gives-different-results" href="/find-uses#why-a-text-search-gives-different-results">why text matches differ</a>.
+- <a id="find-callers-and-implementations" href="/callers">Who calls this function?</a> Choose an overload or <a id="find-use-sites-callees-or-implementations" href="/callers#follow-outgoing-calls-or-inspect-uses">see what it calls</a>.
 - [What implements this interface?](/implementations) Include calls through a base type.
-- [Who runs this lambda?](/lambda-callers) Distinguish the function that stores the callback from the one that invokes it.
-- <a id="follow-a-value" href="/value-flow">Where does this return value go?</a> Follow one invocation and see where the path stops.
+- <a id="follow-a-value" href="/value-flow">Where does this value go?</a> Follow the result of one call and see where the path stops.
+- [Who runs this lambda?](/lambda-callers) Tell the function that stores a callback from the one that runs it.
 
 For a large project, <a id="narrow-the-search-or-show-more-detail" href="/find-uses#narrow-the-search-or-show-more-detail">narrow the search</a> or <a id="read-previews-while-the-compiler-starts" href="/find-uses#read-previews-while-the-compiler-starts">read previews while the compiler starts</a>.
 
-## Review changes
+<div id="review-changes" />
 
-- <a id="review-a-change" href="/review-changes">Which uses did my diff leave untouched?</a> Check for callers that still pass the wrong arguments or <a id="what-the-report-includes-and-how-to-look-ahead" href="/review-changes#look-ahead-before-editing">look ahead before editing</a>.
-- [Which public functions have no direct test calls?](/test-calls) Compare production functions with the functions your tests call.
-- [Does one module still use another?](/module-boundaries) Check imports, constructors and type uses.
-- <a id="check-compiler-diagnostics" href="/diagnostics">Does this Kotlin code have errors or warnings?</a> See which files the compiler examined.
-- <a id="make-a-supported-edit" href="/edits">What can my agent change through Kast?</a> Choose a target, check the receipt and verify the diff.
+## Change code
+
+> Can we remove `legacy` from `app`? Show me every import, constructor and type that still depends on it. If you find nothing, tell me what you searched.
+
+- [Does one module still use another?](/module-boundaries) Find what stands between you and removing a dependency.
+- <a id="make-a-supported-edit" href="/edits">What can my agent change through Kast?</a> Add a declaration or replace a function body, then verify the result.
+- <a id="check-compiler-diagnostics" href="/diagnostics">Does this Kotlin code have errors or warnings?</a> Check a file or directory without running a Gradle build.
+- [Which public functions have no direct test calls?](/test-calls) Find candidates, then check whether another test reaches them through a helper.
+- <a id="review-a-change" href="/review-changes">Which uses did my diff leave untouched?</a> Check the code that depends on what you changed.
+
+Before you start, <a id="what-the-report-includes-and-how-to-look-ahead" href="/review-changes#look-ahead-before-editing">list what a change will affect</a>. To remove a function, [check callable references as well as calls](/find-uses#before-you-delete-a-function).
 
 ## Build queries
 
-- <a id="write-a-query-directly" href="/queries">How do I write a custom query?</a> Choose fields, <a id="follow-several-relationships" href="/queries#follow-several-relationships">follow several relationships</a> and read a retained result.
-- <a id="find-callers-that-two-functions-share" href="/shared-callers">Which callers do two functions share?</a> Intersect two sets of calling declarations.
-- [When do I need a declared effect set?](/callbacks) Check a rule against the implementation.
+> Which functions call both `charge` and `refund`?
+
+- <a id="write-a-query-directly" href="/queries">How does my agent combine answers?</a> See how it can <a id="follow-several-relationships" href="/queries#follow-several-relationships">follow several relationships</a> and reuse an earlier result.
+- <a id="find-callers-that-two-functions-share" href="/shared-callers">Which callers do two functions share?</a> Find the functions that call both.
+- [When do I need a declared effect set?](/callbacks) Tell Kast who runs a callback when it can’t establish that from the code, and check the rule.
 
 ## Manage Kast
 

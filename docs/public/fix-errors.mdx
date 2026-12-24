@@ -16,7 +16,7 @@ Run `kast status` from the project root. It reports installation and workspace s
 
 ## Your agent does not use Kast
 
-1. Run `kast find NAME` yourself from the project root. If it fails, fix that first.
+1. Choose a function you know. From a project root whose build code you trust, run `kast find NAME` with that function’s name. If the project isn’t ready, [check the preparation stage](#the-project-is-not-ready). If the query stalls, [check why it didn’t finish](#a-query-does-not-finish).
 2. Check that your agent lists the Kast plugin, for example with `claude plugin list` or `codex --disable remote_plugin plugin list`.
 3. Start a new agent session in the project and ask again. Check the [hook permissions](/agents#install-the-plugin) if the plugin is listed.
 

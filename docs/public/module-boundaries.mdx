@@ -11,7 +11,7 @@ keywords:
 icon: "blocks"
 ---
 
-Use Kast to check a dependency before you remove it. Suppose production code in `app` should no longer refer to any declaration in `legacy`. A single import would break that rule, even if nothing calls the imported code.
+`app` can still depend on `legacy` even if it calls none of its functions. A single import or a parameter typed as `LegacyClient` is enough. The agent needs to check references from `app` to declarations in `legacy`.
 
 ## Check the direction
 

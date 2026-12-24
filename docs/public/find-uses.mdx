@@ -11,7 +11,7 @@ keywords:
 icon: "search"
 ---
 
-Run `kast find` from any directory of your project with a function, class or property name. Kast groups compiler-resolved uses under each declaration and lists the remaining text matches separately.
+You know a name and want to see where the code uses it. Kast groups uses by the declaration each one resolves to, then lists text matches the compiler couldn’t tie to a declaration or use.
 
 ```shell
 kast find deleteByPrefix
@@ -71,6 +71,20 @@ kast query --name submitOrder --kind function --in checkout \
 
 In `.document.items[]`, match the file, owner, receiver and parameter types on the same row. Copy that row’s `ref` unchanged. In your shell, set `ref='…'`, replacing `…` with the reference. To read that declaration, run `kast source read --ref "$ref"`.
 
+## Before you delete a function
+
+A function can have zero direct calls and still appear in a callable reference such as `checkout::submitOrder`. Once you know the declaration’s file and line, check both lists. Replace the name, path and line with yours:
+
+```shell
+kast uses --name submitOrder --file src/main/kotlin/shop/Checkout.kt --line 12
+```
+
+1. Check production and test uses, then the separate callable references. For a script, add `--json` and inspect both `uses` and `callable_reference_sites`.
+2. If the function overrides an interface member, [check calls through the interface](/implementations#include-calls-through-the-interface) too.
+3. Check [completeness and scope](/answers). Leave off `--relation-in` to include other modules in the workspace. A partial answer with no rows leaves the question open.
+
+Inspect any remaining text matches for reflective lookups. For a published API, check downstream consumers separately. Kast cannot rule out uses outside the imported model.
+
 ## Check it yourself
 
 On a disposable branch, run `kast find submitOrder` with a function from your project. Then add a comment, a string and a valid call that use its name.
@@ -84,3 +98,28 @@ checkout.submitOrder(cart)
 Run the command again. Only the call adds a use. The comment and string count as text matches. Undo your changes after comparing the answers.
 
 If a name has text matches but no declaration, [check the scope and completeness](/answers) before deciding it is unused.
+
+## Which calls does text search miss?
+
+You’re changing `OrderStore.get`. Does this line call the overload you’re about to change?
+
+```kotlin
+val order = orders[id]
+```
+
+Searching for `get` misses this line. A parser recognizes an indexing expression. The Kotlin compiler uses the types of `orders` and `id` to determine **which `get` it calls**.
+
+We checked 673 declarations in [http4k](https://github.com/http4k/http4k) `core/core`. For each one, did the search find exactly the call sites the Kotlin compiler reported in that module? We excluded imports and callable references such as `::refund`.
+
+| Method | Exact sets of call sites | Other results |
+| --- | ---: | --- |
+| Whole-word search | 227 | 446 sets differed from the compiler’s. |
+| Kast 0.0.5825 | 671 | Kast could not give a complete answer for 2. |
+
+Whole-word search missed 46 call sites and returned 28,415 unrelated lines. **Every complete Kast answer matched the compiler in this comparison.** That result covers one project and one build.
+
+<Accordion title="How we checked the answers">
+  The [experiment](https://github.com/amichne/kast/blob/main/experiments/answer-truth/compiler-oracle.md) marked one declaration at a time as deprecated, compiled the project and collected the warnings. The two cases Kast could not answer completely were a companion object’s `invoke` and a function in a local class.
+
+  A separate search across the build found 139 call sites for 50 declarations in the other 13 compiled modules. If a complete answer is wrong, [report it with a reproduction](https://github.com/amichne/kast/issues).
+</Accordion>

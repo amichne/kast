@@ -70,11 +70,11 @@ Such an answer is partial, so zero callers do not show that the function is unus
 
 ### Details — Interpret caller attribution
 
-A Kast caller is a declaration that runs the call. Each caller row has an `attribution`. A callee row has only `"lexical"` or `"CALLBACK_IN_PLACE"`:
+A Kast caller is a declaration that runs the call. Each caller row has an `attribution`. A callee row has only `"LEXICAL"` or `"CALLBACK_IN_PLACE"`.
 
 | `attribution.kind` | The row names | Proof |
 | --- | --- | --- |
-| `"lexical"` | The function that contains the call and runs it in its body, also through an inline lambda. | The compiler. |
+| `"LEXICAL"` | The function that contains the call and runs it in its body, also through an inline lambda. | The compiler. |
 | `"CALLBACK_IN_PLACE"` | The function that contains a lambda that runs before its callee returns. | `proof.kind` is `COMPILER_SCAN`, `BINARY_CONTRACT`, or `DECLARED_EFFECT`. |
 | `"CALLBACK_INVOKER"` | The member that a declared effect names as the code that later runs the stored lambda. | `rule` names the declared effect set and rule. |
 | `"CALLBACK_DEFERRED"` | The property whose `by lazy` delegate runs the lambda on its first read. | The `kotlin.lazy` binary. |
@@ -162,7 +162,7 @@ Use the full query for attribution and callback observations.
 Read `.document.question.proof_model.id` and `.document.question.proof_model.declared_effect_sets[].rules[]`.
 Under `COMPILER_RESOLVED_DECLARED_EFFECTS_V1`, cite the set and applied rule. An empty rule list means
 no rule from that set was applied. For each `.document.items[].connections[].attribution`, distinguish
-`lexical` from `CALLBACK_INVOKER` and check the proof of `CALLBACK_IN_PLACE`. A `DECLARED_EFFECT` is a workspace claim.
+`LEXICAL` from `CALLBACK_INVOKER` and check the proof of `CALLBACK_IN_PLACE`. A `DECLARED_EFFECT` is a workspace claim.
 Use `--fields name,signature,location` to tell overloaded callers apart.
 
 ### Details — Check callback proof and scope

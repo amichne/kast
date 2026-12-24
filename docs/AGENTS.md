@@ -4,8 +4,8 @@ title: "Kast docs"
 description: "Routes public questions to Mintlify guides and identifies the owners of contributor documentation and glossary rules."
 resource: "repo://docs"
 tags: [kast, navigation]
-timestamp: "2026-12-17T17:00:32Z"
-source_revision: 853b86eedbfdd2dae5b834bb4c7be7e52650f96e
+timestamp: "2026-12-24T14:55:48Z"
+source_revision: b3a23c377b3f959a413bffcfc4037e0eb3675409
 code_sources:
   - path: .github/scripts/ci/test_verify_documentation.py
   - path: .github/scripts/ci/validation_scope.py
@@ -50,8 +50,9 @@ This directory owns the public Mintlify site, contributor guides and glossary ru
 ## Key Files
 
 - [docs.json](public/docs.json) - site navigation and redirects from earlier routes.
-- [Overview and setup](public/index.mdx) - install Kast and run a first query.
-- [Question guide](public/use.mdx) and [CLI reference](public/reference.mdx) - find the same guides by question or command.
+- [Overview and setup](public/index.mdx) - see what a connected agent can look up during everyday work, set up Kast and verify the first answer.
+- [How Kast works](public/how-it-works.mdx) - explain declarations, relationships, completeness and the Host.
+- [Tasks for your agent](public/use.mdx) and [CLI reference](public/reference.mdx) - find the same guides by task or command.
 - [Lambda callers](public/lambda-callers.mdx) and [declared effect sets](public/callbacks.mdx) - interpret caller evidence and check a rule.
 - [documentation-structure.md](internal/documentation-structure.md) - page purposes, source owners, and acceptance steps.
 - [glossary.json](glossary.json) - terms, their source evidence, and the pages they govern.
@@ -67,7 +68,6 @@ This directory owns the public Mintlify site, contributor guides and glossary ru
 ## Subdirectories
 
 - [public/](public/) - site source.
-- [project-map/](project-map/README.md) - the sources and scripts of the interactive project map.
 - [internal/](internal/AGENTS.md) - documentation policy, the glossary tool, and repository navigation.
 
 ## Entry Points
