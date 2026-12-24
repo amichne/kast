@@ -66,7 +66,7 @@ class NativeUnimportedRootRelationTest : NativeSmartModeFixtureTest() {
 
     private fun assertEachRelationNames(root: String, file: String, use: String) = runBlocking {
         val base = prepare()
-        for ((declaration, step) in RELATIONS + CALLER_RELATIONS) {
+        for ((declaration, step) in RELATIONS + CALLBACK_RELATIONS) {
             val before = run(base, declaration, step)
             assertTrue("$step of $declaration before: $before", before is OperationOutcome.Complete)
         }
@@ -80,8 +80,9 @@ class NativeUnimportedRootRelationTest : NativeSmartModeFixtureTest() {
             val narrowed = run(base, declaration, step, directory = MAIN_KOTLIN)
             assertTrue("$step of $declaration in $MAIN_KOTLIN: $narrowed", narrowed is OperationOutcome.Complete)
         }
-        // Code inside a narrow scope can run a lambda that the new source creates, so no scope excludes it here.
-        for ((declaration, step) in CALLER_RELATIONS) {
+        // A caller or a callee answer reads callback evidence from the whole workspace: code inside a narrow scope can
+        // run a lambda that the new source creates, so no scope excludes the new source here.
+        for ((declaration, step) in CALLBACK_RELATIONS) {
             assertNames(root, "$step of $declaration", run(base, declaration, step))
             assertNames(root, "$step in $MAIN_KOTLIN", run(base, declaration, step, directory = MAIN_KOTLIN))
         }
@@ -267,7 +268,6 @@ class NativeUnimportedRootRelationTest : NativeSmartModeFixtureTest() {
         val RELATIONS =
             listOf(
                 "target" to related(RelationKindDocument.REFERENCES),
-                "hop1" to related(RelationKindDocument.CALLEES),
                 "Port" to related(RelationKindDocument.IMPLEMENTATIONS),
                 "Mail" to related(RelationKindDocument.SUPERS),
                 "hop1" to
@@ -276,9 +276,10 @@ class NativeUnimportedRootRelationTest : NativeSmartModeFixtureTest() {
                     },
             )
 
-        val CALLER_RELATIONS =
+        val CALLBACK_RELATIONS =
             listOf(
                 "hop1" to related(RelationKindDocument.CALLERS),
+                "hop1" to related(RelationKindDocument.CALLEES),
                 "hop1" to
                     { scope: QueryExpansionScopeDocument ->
                         QueryStepDocument.Walk(RelationKindDocument.CALLERS, expansionScope = scope)
