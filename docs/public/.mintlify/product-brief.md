@@ -2,8 +2,11 @@
 
 ## Description
 
-Kast gives coding agents IntelliJ IDEA's compiler analysis for Kotlin and Java in Gradle projects.
-The product shift is from inferring code meaning from text to working with compiler-resolved declarations and uses.
+Kast lets a coding agent look up Kotlin and Java code the way a developer does in IntelliJ IDEA. It works in Gradle projects.
+Developers follow callers, implementations and usages all day. Without Kast, their agent usually searches text and they do those lookups for it.
+Kast helps while the agent gets oriented, traces behavior, investigates a bug, plans a change, writes tests and reviews work. Code review is one application, not the introduction.
+The answers come from IntelliJ IDEA's compiler analysis.
+Three things set Kast apart from text search. It follows declarations instead of words, reports whether a list is complete and lets one answer start the next question.
 Users describe their work naturally. The agent runs Kast's commands.
 The native `kast` command is the primary interface, and `kast find` is the default lookup.
 
@@ -14,7 +17,7 @@ The setup path supports a first installation without a checkout or an existing K
 
 ## Navigation and ownership
 
-Give each major question a page in the relevant sidebar group. Use a short task label in the sidebar and the reader’s question as the page title. Keep options and exceptions with the task they support.
+Give each major question a page in the relevant sidebar group. Use a short task label in the sidebar and the reader’s question as the page title. The overview title says what Kast is for instead. Keep options and exceptions with the task they support.
 
 Keep setup, the question guide, answer interpretation, the CLI reference and troubleshooting visible. Use nested groups under `Guides` for the other tasks. Match the group names and order in the question guide.
 

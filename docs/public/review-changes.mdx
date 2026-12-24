@@ -1,7 +1,7 @@
 ---
 title: "Which uses did my diff leave untouched?"
 sidebarTitle: "Review a diff"
-description: "Find calls and callable references outside a Kotlin or Java diff. Review each file and line for changes the compiler can accept but your code did not intend."
+description: "Find calls and callable references outside a Kotlin or Java diff. Check whether they still do what you intended."
 keywords:
   - "code review"
   - "kast affected"
@@ -10,7 +10,9 @@ keywords:
 icon: "git-pull-request"
 ---
 
-Run `kast affected` from your project root to see which uses of changed declarations still need review. Replace `main` with the base revision for your branch.
+> Use Kast to review my branch against `main`. Check each unchanged use against the new declaration. For each bug, cite the file, line and behavior that changed. Report any gaps separately. Don’t edit files.
+
+Check the base revision in the agent’s tool activity:
 
 ```shell
 kast affected --base main
@@ -18,7 +20,7 @@ kast affected --base main
 
 <img src="/images/value/diff-review.svg" alt="The diff swaps two Account parameters. Settlement.kt line 118 still passes them in the old order. TransferTest.kt line 40 also needs review." />
 
-Inspect each listed file and line. Here the call in `Settlement.kt` still compiles because both arguments have the same type. Check which account should send the money.
+At `Settlement.kt:118`, the call still passes the source account first. The new signature takes the destination first. The call still compiles. It now sends the money in the wrong direction.
 
 ## Check the report
 
@@ -52,6 +54,22 @@ kast recipe collect --ref "$ref" --then=trace
 
 This traces references, implementations or overrides, direct callers and one more layer of callers.
 
-<Accordion title="How the report performed in a review experiment">
-  In [44 prepared reviews](https://github.com/amichne/kast/tree/main/experiments/answer-truth), a model given the report found the omitted call in 44 cases, compared with 24 without it. It also flagged some unaffected uses.
+<div id="how-the-report-performed-in-a-review-experiment" />
+
+## Can my agent find a call I missed in a diff?
+
+We prepared [44 changes to http4k](https://github.com/amichne/kast/tree/main/experiments/answer-truth#gate-d). Each left one call that needed updating. In run `d5`, we scored whether the same agent identified that call under each condition.
+
+| What the agent received | Reviews that found the call |
+| --- | ---: |
+| The review task alone | 23 of 44 |
+| The task and Kast’s list of unchanged uses | 33 of 44 |
+| The task, the list and a request to check each use | **44 of 44** |
+
+Finding the missed call was one part of the review. In an earlier run, the agent also flagged calls that were correct. The gain varied across agents and setups.
+
+<Accordion title="What this measures">
+  The account swap above illustrates the risk. The study used changes that caused calls with an omitted argument to throw. In run `d4`, the agent also flagged 14 unaffected uses across five reviews.
+
+  In run `d6`, Haiku 5.5 found 39 of 44 without the list and 44 with it. That improvement fell short of the [study’s threshold](https://github.com/amichne/kast/tree/main/experiments/answer-truth#results). The agent, harness and Kast build all changed between runs.
 </Accordion>

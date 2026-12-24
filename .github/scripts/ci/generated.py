@@ -50,8 +50,6 @@ class Artifact(StrEnum):
     CHECKOUT_SKILL = "checkout-skill"
     RECIPE_REJECTIONS = "recipe-rejections"
     OVERVIEW_FIGURES = "overview-figures"
-    SIMULATOR = "simulator"
-    PROJECT_MAP = "project-map"
 
 
 @dataclass(frozen=True, slots=True)
@@ -119,14 +117,6 @@ def generator(artifact: Artifact) -> Generator:
             # The SVG figures of the overview page, with code highlighted by the pinned Pierre themes.
             return Generator(("docs/internal/tooling/figures/",), (npm_install("docs/internal/tooling/figures"),),
                              (("node", "docs/internal/tooling/figures/render.mjs"),))
-        case Artifact.SIMULATOR:
-            # The simulator page, which embeds its HTML because the hosted site serves no HTML files.
-            return Generator(("docs/internal/tooling/simulator/",), (),
-                             (("node", "docs/internal/tooling/simulator/render.mjs"),))
-        case Artifact.PROJECT_MAP:
-            # The project map page, assembled from the mined data without minification so every machine writes the same bytes.
-            return Generator(("docs/project-map/",), (),
-                             (("python3", "docs/project-map/assemble.py", "docs/public/project-map.mdx"),))
 
 
 class Executor(Protocol):
