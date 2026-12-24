@@ -1,0 +1,129 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>HasPlatformType:RetiringHost.kt:RecoveryEndpoint$val owner = directory.resolve("owner.lock")</ID>
+    <ID>ImplicitDefaultLocale:AdmittedCliSkill.kt:"%02x".format(it)</ID>
+    <ID>ImplicitDefaultLocale:ForceDaemonRuntime.kt:ResetServiceLabel.Companion$"%02x".format(it)</ID>
+    <ID>ImplicitDefaultLocale:ManagementInstallation.kt:"%02x".format(it)</ID>
+    <ID>ImplicitDefaultLocale:PassiveRuntimeSocket.kt:"%02x".format(it)</ID>
+    <ID>ImplicitDefaultLocale:WorkspaceSeedAffinity.kt:"%02x".format(it)</ID>
+    <ID>LongParameterList:ContainerGeneration.kt:internal fun prepareContainerGeneration: Refinement&lt;AdmittedContainer, ContainerFailure></ID>
+    <ID>LongParameterList:ControlStageTrace.kt:ControlStageTrace$fun record</ID>
+    <ID>LongParameterList:ManagedWorkspaceQuery.kt:ManagedWorkspaceQuery.Companion$private fun bind: Refinement&lt;ManagedWorkspaceQuery, ContainerFailure></ID>
+    <ID>LongParameterList:ManagedWorkspaceQuery.kt:ManagedWorkspaceQuery.Companion$private fun open: Refinement&lt;ManagedWorkspaceQuery, WorkspaceAdmissionFailure></ID>
+    <ID>LongParameterList:ManagedWorkspaceQuery.kt:ManagedWorkspaceQuery.Companion$private fun openSelected: Refinement&lt;ManagedWorkspaceQuery, WorkspaceAdmissionFailure></ID>
+    <ID>LongParameterList:ManagedWorkspaceQuery.kt:private fun admitWorkspace: Refinement&lt;AdmittedWorkspace, WorkspaceAdmissionFailure></ID>
+    <ID>LongParameterList:NativeLifecycleChildExecutor.kt:NativeLifecycleChildExecutor$internal fun executeBounded: LifecycleChildObservation</ID>
+    <ID>LongParameterList:WorkspaceIndexImport.kt:private fun installIndex: WorkspaceIndexImport</ID>
+    <ID>MultilineLambdaItParameter:BuildCatalog.kt:{ (it.runtimeBase != null) == (record.schemaVersion in setOf(SPLIT_PRODUCT_RECORD_SCHEMA_VERSION, MACOS_PRODUCT_RECORD_SCHEMA_VERSION)) &amp;&amp; validProducer(it.qualification.producer, ".github/workflows/composed-linux.yml") &amp;&amp; validProductTarget(it, record.version) }</ID>
+    <ID>MultilineLambdaItParameter:BuildCatalog.kt:{ it.target in setOf("linux-x86_64", "macos-aarch64") &amp;&amp; it.qualification.producer is LocalProductProducer &amp;&amp; validProductTarget(it, record.version) }</ID>
+    <ID>MultilineLambdaItParameter:ForceInstallationReset.kt:ForceResetRoot${ it.fileName.toString().startsWith(".kast-") &amp;&amp; !it.fileName.toString().endsWith(".lock") &amp;&amp; it != marker }</ID>
+    <ID>MultilineLambdaItParameter:LifecycleProcesses.kt:OwnedLifecycleProcess.Companion${ payloadOwned( installation, manifest, InstallationLayout.Relative.library(Path.of(it).fileName.toString()).value, ) }</ID>
+    <ID>MultilineLambdaItParameter:ManagedRetirementReport.kt:{ try { serviceRejectionJson.decodeFromString&lt;ServiceRejection>(it) } catch (_: IllegalArgumentException) { null } }</ID>
+    <ID>MultilineLambdaItParameter:ManagementStatus.kt:{ it.schemaVersion == INSTALLATION_MANIFEST_SCHEMA_VERSION &amp;&amp; it.installationRoot == selected.toString() &amp;&amp; Regex("[0-9]+\\.[0-9]+\\.[0-9]+").matches(it.semanticVersion) }</ID>
+    <ID>MultilineLambdaItParameter:ManagementStatusRendering.kt:{ add("Active workspaces: ${it.joinToString().ifEmpty { "none" }}") add("Live connections: ${liveConnections.text(Int::toString)}") }</ID>
+    <ID>MultilineLambdaItParameter:ManagementStatusRendering.kt:{ listOf( "Product release: ${it.releaseTag}; embedded build: ${it.version}", "Runtime archive: ${it.runtimeArchiveSha256}", ) }</ID>
+    <ID>MultilineLambdaItParameter:ManagementWorkspaceConfig.kt:{ SettingEdit( it.accepted, "kast config set ${it.key} &lt;value> --workspace $root", "kast config unset ${it.key} --workspace $root", ) }</ID>
+    <ID>MultilineLambdaItParameter:PassiveRuntimeExchange.kt:{ channel.set(it) it.connect(UnixDomainSocketAddress.of(socket)) websocketExchange(it, request) }</ID>
+    <ID>MultilineLambdaItParameter:PassiveRuntimeObservation.kt:{ try { !Path.of(it).isAbsolute } catch (_: IllegalArgumentException) { true } }</ID>
+    <ID>MultilineLambdaItParameter:UserStateInventoryBuilder.kt:UserStateInventoryBuilder${ it == java.nio.file.attribute.PosixFilePermission.GROUP_WRITE || it == java.nio.file.attribute.PosixFilePermission.OTHERS_WRITE }</ID>
+    <ID>MultilineLambdaItParameter:WorkspaceSeedModel.kt:{ written.add(placement.name) files.write(name, it) }</ID>
+    <ID>MultilineLambdaItParameter:WorkspaceSeedSnapshot.kt:WorkspaceSeedSnapshots${ it.schemaVersion == WorkspaceSeedSnapshotRecord.SCHEMA_VERSION &amp;&amp; ContainerId.parse(it.donor) is Refinement.Refined }</ID>
+    <ID>NamedArguments:ContainerGeneration.kt:ContainerStore(lease.workspace.store, runtime.manifest.platform, seedHostProbe, seedClone)</ID>
+    <ID>NamedArguments:ContainerManagement.kt:run( listOf(InstallationLayout.of(installation).payload.serviceExecutable.toString(), "disable"), container.home, containerEnvironment(container, environment), diagnostics, )</ID>
+    <ID>NamedArguments:ContainerModel.kt:AdmittedWorkspace$ContainerRecord( id.text, name.text, workspace.toString(), gradleHome.toString(), dependencySharing = dependencySharing, )</ID>
+    <ID>NamedArguments:ContainerRuntime.kt:ManagedHeadlessAssemblyRecord( 1, destination.resolve(manifest.platform.host).toString(), manifest.distributionSha256, manifest.bootstrapSha256, manifest.platformBuild, manifest.platformBuild + "-IJ", )</ID>
+    <ID>NamedArguments:ContainerStateAdmission.kt:AdmittedWorkspace(id, name, workspace, directory, gradle, record.dependencySharing)</ID>
+    <ID>NamedArguments:ContainerStore.kt:AdmittedContainerCreation(id, name, workspace, destination, gradle, dependencySharing)</ID>
+    <ID>NamedArguments:ContainerStore.kt:ContainerStore$AdmittedWorkspace( creation.id, creation.name, creation.workspace, creation.directory, creation.gradleHome, creation.dependencySharing, )</ID>
+    <ID>NamedArguments:ContainerStore.kt:ContainerStore$ContainerGenerationRecord(current.runtime.key, current.runtime.archiveSha256, 2, identity)</ID>
+    <ID>NamedArguments:ContainerStore.kt:ContainerStore$captureStoppedHostSnapshot(this, container, seedHostProbe, seedClone.scoped(WorkspaceSeedScope.INDEX))</ID>
+    <ID>NamedArguments:ContainerStore.kt:ContainerStore$seedGeneration(this, previous, container.runtime, staging, seedClone)</ID>
+    <ID>NamedArguments:ContainerStore.kt:ContainerStore$seedWorkspace(this, complete, seedHostProbe, seedClone)</ID>
+    <ID>NamedArguments:ControlStageTrace.kt:ControlStageTrace$ControlStageEvent( stage, outcome, System.nanoTime() - startedNanos, processId, bytes, generation, )</ID>
+    <ID>NamedArguments:ForceResetExecution.kt:Retained(operation, stage, failure, storage.directory.toString())</ID>
+    <ID>NamedArguments:ForceResetExecution.kt:rejected(operation, ForceResetStage.FENCE, detached.failure, execution)</ID>
+    <ID>NamedArguments:ForceResetExecution.kt:rejected(operation, ForceResetStage.FINAL_VERIFICATION, absent.failure, execution)</ID>
+    <ID>NamedArguments:ForceResetExecution.kt:rejected(operation, ForceResetStage.FINAL_VERIFICATION, exterior.failure, execution)</ID>
+    <ID>NamedArguments:ForceResetExecution.kt:rejected(operation, ForceResetStage.FINAL_VERIFICATION, lifted.failure, execution)</ID>
+    <ID>NamedArguments:ForceResetExecution.kt:rejected(operation, ForceResetStage.FINAL_VERIFICATION, release.failure, execution)</ID>
+    <ID>NamedArguments:ForceResetExecution.kt:retained( fenced, operation, ForceResetStage.CLEANUP, erasure.failure, execution, )</ID>
+    <ID>NamedArguments:ForceResetExecution.kt:retained(fenced, operation, ForceResetStage.DAEMONS, retirement.failure, execution)</ID>
+    <ID>NamedArguments:InstalledProductRuntime.kt:InstalledProductRuntime.Companion$InstalledProductRuntime(installation, admitted, selection.record, witnesses)</ID>
+    <ID>NamedArguments:InstalledProductRuntime.kt:InstalledProductRuntime.Companion$admitRuntime(installation, selection.value, platform, revisions)</ID>
+    <ID>NamedArguments:LifecycleProcesses.kt:NativeLifecycleProcesses$LifecycleProcessSnapshot(pid, start.toEpochMilli(), command, arguments.toList())</ID>
+    <ID>NamedArguments:ManagedWorkspaceQuery.kt:Create(null, root.path.toString(), gradle, false)</ID>
+    <ID>NamedArguments:ManagedWorkspaceQuery.kt:ManagedWorkspaceQuery.Companion$ContainerStore( product.workspaceStore, product.runtime.manifest.platform, seedHostProbe, dependencyCacheSeed = inherited["HOME"]?.let { Path.of(it).resolve(".gradle/caches/modules-2") }, )</ID>
+    <ID>NamedArguments:ManagedWorkspaceQuery.kt:ManagedWorkspaceQuery.Companion$ManagedWorkspaceQuery( lease, container.home, environment, configuration.requestedHost(environment), configuration.workspacePreparationWait, waiting, )</ID>
+    <ID>NamedArguments:ManagedWorkspaceQuery.kt:ManagedWorkspaceQuery.Companion$bind(lease.value, product, configuration, inherited, waiting, access, seedHostProbe)</ID>
+    <ID>NamedArguments:ManagedWorkspaceQuery.kt:ManagedWorkspaceQuery.Companion$open( installation, root, inherited, WorkspaceAccess.RETAINED, unexpectedSeed, )</ID>
+    <ID>NamedArguments:ManagedWorkspaceQuery.kt:ManagedWorkspaceQuery.Companion$open(installation, root, inherited, WorkspaceAccess.PREPARE, seedHostProbe)</ID>
+    <ID>NamedArguments:ManagedWorkspaceQuery.kt:ManagedWorkspaceQuery.Companion$open(product, root, request.values, WorkspaceAccess.PREPARE, seedHostProbe, request.delegated)</ID>
+    <ID>NamedArguments:ManagedWorkspaceQuery.kt:ManagedWorkspaceQuery.Companion$open(product, root, request.values, WorkspaceAccess.RETAINED, unexpectedSeed, request.delegated)</ID>
+    <ID>NamedArguments:ManagedWorkspaceQuery.kt:ManagedWorkspaceQuery.Companion$open(product.value, root, inherited, access, seedHostProbe)</ID>
+    <ID>NamedArguments:ManagedWorkspaceQuery.kt:ManagedWorkspaceQuery.Companion$openSelected(product, root, inherited, ManagedWorkspaceWait(), access, seedHostProbe, delegated)</ID>
+    <ID>NamedArguments:ManagedWorkspaceQuery.kt:ManagedWorkspaceQuery.Companion$prepareContainerGeneration( lease, product.runtime, configuration.workspacePreparationWait, waiting, seedHostProbe, )</ID>
+    <ID>NamedArguments:ManagedWorkspaceQuery.kt:admitWorkspaceCreationSettings(product.installation, workspace, configuration, inherited)</ID>
+    <ID>NamedArguments:ManagedWorkspaceRetirement.kt:admitProduct(root, home, environment, store.platform, LifecycleExecution())</ID>
+    <ID>NamedArguments:ManagedWorkspaceRetirement.kt:retireSelectedWorkspaces(store, store::enumerate, fence, retire)</ID>
+    <ID>NamedArguments:ManagedWorkspaceRetirement.kt:shutdownContainerHost(container, selectedEnvironment, session, diagnostics)</ID>
+    <ID>NamedArguments:ManagedWorkspaceStatus.kt:Recorded( entry.workspace.id.text, entry.workspace.workspace.toString(), Observation.unavailable(generation.failure.name), Observation.unavailable(generation.failure.name), entry.workspace.dependencySharing, entry.workspace.gradleHome.toString(), savedDependencyMatch(store, entry.workspace, installation), Observation.unavailable(generation.failure.name), PassiveHostStages.at(PassiveHostStep.GENERATION), Observation.unavailable(generation.failure.name), )</ID>
+    <ID>NamedArguments:ManagedWorkspaceStatus.kt:Recorded( entry.workspace.id.text, entry.workspace.workspace.toString(), Observation.verified(generation.value.runtime.archiveSha256), host.observation, entry.workspace.dependencySharing, entry.workspace.gradleHome.toString(), savedDependencyMatch(store, entry.workspace, installation), workspaceSeedStatus(generation.value), PassiveHostStages.at(host.stage), workspaceProgress(generation.value.state, host.observation), )</ID>
+    <ID>NamedArguments:ManagementInstallation.kt:record(ControlStage.PAYLOAD_VERIFICATION, ControlStageOutcome.COMPLETED, started, bytes)</ID>
+    <ID>NamedArguments:ManagementStatus.kt:readStatus(root, commandPath, scope, Path.of("").toAbsolutePath())</ID>
+    <ID>NamedArguments:ManagementStatusRendering.kt:loadedHostLines(host.host, host.hostPid, host.hostedPluginVersion, "compatible")</ID>
+    <ID>NamedArguments:ManagementStatusRendering.kt:loadedHostLines(host.host, host.hostPid, host.hostedPluginVersion, "incompatible")</ID>
+    <ID>NamedArguments:ManagementWorkspaceConfig.kt:SettingExplanation( declaration.key, declaration.description, declaration.defaultValue, declaration.defaultAuthority, declaration.admittedRange, declaration.sources, declaration.applicationBoundary, effective, edit, apply, )</ID>
+    <ID>NamedArguments:ManagementWorkspaceConfig.kt:WorkspaceConfigReport( workspace.path.toString(), file.toString(), selected, inspectWorkspaceSharing(installation, workspace, configuration, environment), parameter?.let { explanation(it, workspace, selected.singleOrNull()) }, )</ID>
+    <ID>NamedArguments:ManagementWorkspaceConfig.kt:editWorkspaceOverlay(installation, workspace, action, environment)</ID>
+    <ID>NamedArguments:ManagementWorkspaceConfig.kt:workspaceConfigReport(selectedInstallation(root).version.path, workspace, action, environment)</ID>
+    <ID>NamedArguments:NativeForceDaemonRuntime.kt:NativeForceDaemonRuntime$LifecycleProcessSnapshot( handle.pid(), info.startInstant().map { it.toEpochMilli() }.orElse(0L), command, args?.toList().orEmpty(), )</ID>
+    <ID>NamedArguments:NativeLifecycleChildExecutor.kt:NativeLifecycleChildExecutor$executeBounded(command, directory, environment, LifecycleChildPurpose.SERVICE)</ID>
+    <ID>NamedArguments:NativeResetProcessRetirement.kt:NativeResetProcessRetirement$retireCurrent(captured, handle, allowance, observe)</ID>
+    <ID>NamedArguments:OneShotObservation.kt:admit(record, observe(record.pid), installation, manifest)</ID>
+    <ID>NamedArguments:PassiveApplicationHost.kt:Admitted( selected, profile, io.github.amichne.kast.distribution.contract.HostedEndpointPaths.directory( home, io.github.amichne.kast.distribution.contract.HostedEndpointPaths.Family.LIFECYCLE, selected.home, ), record, attributes, )</ID>
+    <ID>NamedArguments:PassiveSemanticCoordinator.kt:Observed( generation, projection.observedVersion(), // Both facts count Codex work only, so this coordinator's empty values say nothing about semantic workspaces. activeWorkspaces = Observation.unavailable(notObserved), liveConnections = Observation.unavailable(notObserved), projectHostedServices(projection.hostedServices), )</ID>
+    <ID>NamedArguments:PassiveSemanticCoordinator.kt:exchangeStatus(socket, peer.installationId, generation.value, generation, exchange)</ID>
+    <ID>NamedArguments:ProductManagementReceipt.kt:ProductManagementReceipt$InstalledBuildIdentity( product.releaseTag, product.publicVersion ?: product.version, product.sourceRevision, product.sourceTree, if (product.publicVersion == null) product.sourceRevision else null, )</ID>
+    <ID>NamedArguments:ProductManagementReceipt.kt:ProductManagementReceipt$ManagementReceipt( schemaVersion, installationRoot, executable, executableSha256, if (product.publicVersion == null) ReleaseChannel.DEVELOPER else ReleaseChannel.STABLE, policy, identity, product, )</ID>
+    <ID>NamedArguments:PublicInstallationReset.kt:forceResetInstallation( scope.root, scope.home, ForceResetOperation.UNINSTALL, execution, ResetRemovalScope.Public(scope), )</ID>
+    <ID>NamedArguments:ReleaseDocumentSource.kt:followReleaseRedirect(uri, connection.getHeaderField("Location"), redirectsRemaining, open)</ID>
+    <ID>NamedArguments:ResetSharedSockets.kt:ResetOwnedSharedSocket.Companion$captureDocument(process, result.output, executable, inspect, observe)</ID>
+    <ID>NamedArguments:ResetSharedSockets.kt:ResetOwnedSharedSocket.Companion$prove( path, process.snapshot.pid, executable, effects = ResetPeerEffects(unchanged = { socketKey(path) == key }, observe = observe), inspect = inspect, )</ID>
+    <ID>NamedArguments:ResetSocketPeerOwnership.kt:PeerDescriptorState.Name$UnixDescriptor(pid, descriptor, device, line.drop(1))</ID>
+    <ID>NamedArguments:SharedDependencyCacheProgress.kt:prepareSharedDependencyCache( home, staging, localSeed, MAXIMUM_PROFILE_FILES, ) { failure -> recordContainerFilesystemObservation(containerFilesystemObservation(failure)) }</ID>
+    <ID>NamedArguments:UserStateInventory.kt:UserStateArtifact.Companion$UserStateArtifact(path, attributes, owner, Files.getPosixFilePermissions(path, NOFOLLOW_LINKS), children)</ID>
+    <ID>NamedArguments:UserStateInventory.kt:UserStateHomeIdentity.Companion$UserStateHomeIdentity( home, key, Files.getOwner(home, NOFOLLOW_LINKS), permissions, )</ID>
+    <ID>NamedArguments:UserStateInventoryBuilder.kt:UserStateInventoryBuilder$UserStateInventory( homeIdentity, artifacts.toList(), locks.toList(), deadOwners.toList(), settledMutations.toList(), )</ID>
+    <ID>NamedArguments:UserStateInventoryBuilder.kt:UserStateInventoryBuilder$capture( path, attributes, owner, if (attributes.isDirectory) children(path).toSet() else emptySet(), )</ID>
+    <ID>NamedArguments:WorkspaceCreationAdmission.kt:DependencySharing( workspace.dependencySharing, policy, source, source.location(installation, workspace.workspace, environment), workspace.workspace.toString(), )</ID>
+    <ID>NamedArguments:WorkspaceCreationAdmission.kt:GradleHome( workspace.gradleHome.toString(), requested.toString(), source, source.location(installation, workspace.workspace, environment), workspace.workspace.toString(), )</ID>
+    <ID>NamedArguments:WorkspaceIndexArchive.kt:extractEntry(zip, staging, entry, manifest.layout)</ID>
+    <ID>NamedArguments:WorkspaceIndexArchive.kt:runRecordsTool( container.runtime, container.home, DETACH_TOOL, listOf(copy.toString(), container.workspace.toString()), )</ID>
+    <ID>NamedArguments:WorkspaceIndexArtifact.kt:WorkspaceIndexManifest( IndexStorage.of(container.runtime), store.root.toString(), container.gradleHome.toString(), container.id.text, exit.hostLifetime, project = project?.project, buildInputs = project?.let { buildInputDigest(container.workspace)?.hex }, )</ID>
+    <ID>NamedArguments:WorkspaceIndexArtifact.kt:WorkspaceSeedSnapshotRecord( manifest.donor, manifest.hostLifetime, manifest.project, buildInputs = manifest.buildInputs, )</ID>
+    <ID>NamedArguments:WorkspaceIndexCommand.kt:Create(null, workspace.toString(), gradle, false)</ID>
+    <ID>NamedArguments:WorkspaceIndexCommand.kt:IndexExportCommand$IndexExport( output, selectedWorkspace(), json, if (includeProject) WorkspaceSeedScope.WORKSPACE else WorkspaceSeedScope.INDEX, )</ID>
+    <ID>NamedArguments:WorkspaceIndexCommand.kt:exportWorkspaceIndex(store, owned.value, command.output.toAbsolutePath(), command.scope) { shutdownContainerHost(it, environment, session) }</ID>
+    <ID>NamedArguments:WorkspaceIndexCommand.kt:importWorkspaceIndex( selected.value.store, selected.value.product.runtime, gradleHome.value, command.input.toAbsolutePath(), )</ID>
+    <ID>NamedArguments:WorkspaceIndexImport.kt:installIndex(store, runtime, gradleHome, decision.key, manifest, zip)</ID>
+    <ID>NamedArguments:WorkspaceIndexImport.kt:restoreLibraryStamps(runtime, system, gradleHome, extracted.value)</ID>
+    <ID>NamedArguments:WorkspaceIndexLibraryStamps.kt:runRecordsTool( container.runtime, container.home, STAMP_TOOL, listOf("record", copy.toString(), container.gradleHome.toString()), STAMP_SECONDS, )</ID>
+    <ID>NamedArguments:WorkspaceIndexLibraryStamps.kt:runRecordsTool( runtime, copy, STAMP_TOOL, listOf("restore", copy.toString(), gradleHome.toString()), STAMP_SECONDS, )</ID>
+    <ID>NamedArguments:WorkspaceSeedClone.kt:LinuxFicloneCall(open.value, ioctl.value, close.value, mechanism.architecture)</ID>
+    <ID>NamedArguments:WorkspaceSeedClone.kt:cloneWorkspaceSystem(source, destination, FileCloneMechanism.of(platform.value), scope, ::bindFileClone)</ID>
+    <ID>NamedArguments:WorkspaceSeedCopy.kt:copyDetachedIndex(donor, source, system, compact)</ID>
+    <ID>NamedArguments:WorkspaceSeedModel.kt:writeMoved(files, name, placement(name), system, written)</ID>
+    <ID>NamedArguments:WorkspaceSeedSnapshot.kt:WorkspaceSeedSnapshots$SnapshotDonor( donor.id.text, exit.value.hostLifetime, repository, buildInputDigest(donor.workspace), ) { IndexProjectLayout(donor.workspace) .libraryRoots(donor.state.resolve("system"), donor.gradleHome) }</ID>
+    <ID>NamedArguments:WorkspaceSeedSnapshot.kt:WorkspaceSeedSnapshots$copySnapshot(donor, system, cloned.cause, usableSpace(system))</ID>
+    <ID>NamedArguments:WorkspaceSeedSnapshot.kt:WorkspaceSeedSnapshots$transferSeed(system, target, scope, clone.scoped(scope)) { record.received(staged.container, target, it, slot.affinity) }</ID>
+    <ID>NamedArguments:WorkspaceSeedSnapshotSlots.kt:WorkspaceSeedSnapshotSlots$RankedSnapshotSlot(slot, affinity, lastUse(slot), record)</ID>
+    <ID>NamedArguments:WorkspaceSeeding.kt:WorkspaceSeedSelection$cloneSeed(donor, staged.staging, WorkspaceSeedScope.INDEX, affinity, indexClone)</ID>
+    <ID>NamedArguments:WorkspaceSeeding.kt:WorkspaceSeedSelection$seedFrom(source, staged, requirement, clone)</ID>
+    <ID>NamedArguments:WorkspaceSeeding.kt:cloneSeed(previous, staging, WorkspaceSeedScope.WORKSPACE, WorkspaceSeedAffinity.SAME_WORKSPACE) { source, destination -> clone(source, destination, WorkspaceSeedScope.WORKSPACE) }</ID>
+    <ID>NamedArguments:WorkspaceSeeding.kt:transferSeed(donor.state.resolve("system"), ContainerProfileRoot.of(staging).system, scope, clone) { WorkspaceSeedResult.Seeded(donor.id.text, it, affinity) }</ID>
+    <ID>NamedArguments:WorkspaceSharingInspection.kt:admitWorkspaceCreationSettings(installation, recorded.value, configuration, environment)</ID>
+    <ID>UnusedPrivateProperty:NativeForceDaemonRuntime.kt:NativeForceDaemonRuntime$private const val SERVICE_ABSENT = 113</ID>
+  </CurrentIssues>
+</SmellBaseline>

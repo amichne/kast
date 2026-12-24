@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>MagicNumber:RelationPagingFixture.kt:RelationPagingFixture$10</ID>
+    <ID>MagicNumber:RelationPagingFixture.kt:RelationPagingFixture$11</ID>
+    <ID>MagicNumber:RelationPagingFixture.kt:RelationPagingFixture$4L</ID>
+    <ID>MagicNumber:RelationPagingFixture.kt:RelationPagingFixture.Companion$7</ID>
+    <ID>NamedArguments:RelationPagingFixture.kt:RelationPagingFixture$create( request, facts, RelationByteCount.parse(facts.sumOf { it.canonicalProjection().utf8Size() }).refined(), RelationWorkCount.parse(end - start).refined(), RelationResultCount.parse(facts.size).refined(), )</ID>
+    <ID>NamedArguments:RelationPagingFixture.kt:RelationPagingFixture$create( request, request.subject, request.subject, RelationOccurrence.fromBoundary(request.subject.file, 10 + index.toInt() * 2, 11 + index.toInt() * 2) .refined(), RelationProvenance.K2_AUTHORED_SOURCE, )</ID>
+    <ID>NamedArguments:RelationPagingFixture.kt:RelationPagingFixture$fromBoundary( SymbolDiscoveryFileIdentity.Workspace( CanonicalWorkspaceFilePath.fromCanonicalPath( authority.workspaceRoot, Path.of(authority.workspaceRoot.value).resolve("Subject.kt"), ) .refined() ), 0, 6, subjectName, "sample.$subjectName", CompilerSymbolKind.FUNCTION, CanonicalCompilerSignature.function("sample.$subjectName", null, emptyList(), emptyList(), 0) .refined(), )</ID>
+    <ID>NamedArguments:RelationPagingFixture.kt:RelationPagingFixture$qualifiedResumable( batch, setOf(RelationLimitation.RESULT_LIMIT_REACHED), state.providerCursor, state, )</ID>
+    <ID>NamedArguments:RelationPagingFixture.kt:RelationPagingFixture$start(selector, RelationMeaning.References, budget, RelationSearchBoundary.WORKSPACE_EXPANSION)</ID>
+    <ID>RedundantSuspendModifier:RelationPagingFixture.kt:RelationPagingFixture$suspend</ID>
+    <ID>WildcardImport:RelationPagingFixture.kt:import io.github.amichne.kast.kernel.*</ID>
+    <ID>WildcardImport:RelationPagingFixture.kt:import io.github.amichne.kast.relation.contract.*</ID>
+    <ID>WildcardImport:RelationPagingFixture.kt:import io.github.amichne.kast.symbol.contract.*</ID>
+    <ID>WildcardImport:RelationPagingFixture.kt:import io.github.amichne.kast.workspace.contract.*</ID>
+  </CurrentIssues>
+</SmellBaseline>

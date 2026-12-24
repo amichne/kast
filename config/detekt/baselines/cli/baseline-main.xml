@@ -2,78 +2,200 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>CognitiveComplexMethod:HostSocketClient.kt:HostDocuments$fun response: HostExchange</ID>
-    <ID>CognitiveComplexMethod:HostSocketClient.kt:HostSocketClient$override fun query: HostExchange</ID>
     <ID>CognitiveComplexMethod:InstalledServerProjectionDocuments.kt:private fun JsonObject.withLocalOutputDefinitions: JsonObject</ID>
-    <ID>ComplexCondition:HostQuery.kt:HostClassName.Companion$raw.toByteArray(Charsets.UTF_8).size in 1..512 &amp;&amp; (raw.first().isLetter() || raw.first() == '_') &amp;&amp; raw.all { it.isLetterOrDigit() || it == '_' }</ID>
-    <ID>ComplexCondition:HostSocketClient.kt:HostDocuments$operation == HostOperation.Status &amp;&amp; node.path("type").asString() == "KAST_IDE_HOST" &amp;&amp; node.path("root").asString() == root.path.toString() &amp;&amp; node.path("hostPid").asLong() == descriptor.hostPid &amp;&amp; node.path("host").asString() == descriptor.host.toString()</ID>
-    <ID>CyclomaticComplexMethod:HostSocketClient.kt:HostDocuments$fun response: HostExchange</ID>
-    <ID>CyclomaticComplexMethod:HostSocketClient.kt:HostSocketClient$override fun query: HostExchange</ID>
-    <ID>ImplicitDefaultLocale:HostSocketClient.kt:HostSocketClient$"%02x".format(it)</ID>
+    <ID>DoubleMutabilityForCollection:PublicAffectedDiff.kt:AffectedDiffParser$private var addedLines = mutableListOf&lt;String>()</ID>
+    <ID>DoubleMutabilityForCollection:PublicAffectedDiff.kt:AffectedDiffParser$private var removedLines = mutableListOf&lt;String>()</ID>
+    <ID>ImplicitDefaultLocale:InstalledClientContext.kt:InstalledClientContext.Companion$"%02x".format(it)</ID>
+    <ID>InjectDispatcher:CoordinatedToolClient.kt:CoordinatedToolClient$IO</ID>
+    <ID>InjectDispatcher:ManagedCoordinatorOperations.kt:ManagedCoordinatorOperations$IO</ID>
     <ID>InvalidPackageDeclaration:InstalledConfigurationSchema.kt:package io.github.amichne.kast.cli</ID>
     <ID>InvalidPackageDeclaration:InstalledServerProjectionDocuments.kt:package io.github.amichne.kast.cli</ID>
     <ID>InvalidPackageDeclaration:KastCliMain.kt:package io.github.amichne.kast.cli</ID>
     <ID>InvalidPackageDeclaration:KotlinxRequestJsonSchema.kt:package io.github.amichne.kast.cli</ID>
-    <ID>LongMethod:HostSocketClient.kt:HostDocuments$fun response: HostExchange</ID>
-    <ID>LongMethod:HostSocketClient.kt:HostSocketClient$override fun query: HostExchange</ID>
     <ID>LongMethod:InstalledServerProjectionDocuments.kt:private fun operationDocumentSchema: JsonObject</ID>
-    <ID>LongMethod:InstalledServerProjectionDocuments.kt:private fun queryRejectionSchema: JsonObject</ID>
-    <ID>LongMethod:InstalledServerProjectionDocuments.kt:private fun queryResultItemSchema: JsonObject</ID>
     <ID>LongParameterList:InstalledConfigurationSchema.kt:InstalledConfigurationSchema$private fun limit</ID>
+    <ID>LongParameterList:KastPublicCliMain.kt:internal fun preparePublicCli: PublicPreparedOutput</ID>
+    <ID>LongParameterList:KastPublicCliMain.kt:private fun prepareQuery: PublicPreparedOutput</ID>
+    <ID>LongParameterList:ManagedHeadlessShutdown.kt:internal fun stopManagedHeadlessHost: ManagedHeadlessShutdownOutcome</ID>
+    <ID>LongParameterList:ManagedHeadlessShutdown.kt:private fun settleManagedHeadlessHost: ManagedHostResponse</ID>
+    <ID>LongParameterList:ManagedWorkspaceAcquisition.kt:internal fun hostSettingsConflict: WorkspaceConfigurationConflict.HostSettings</ID>
+    <ID>LongParameterList:PublicAffectedDocuments.kt:AffectedEntry</ID>
+    <ID>LongParameterList:PublicAffectedDocuments.kt:AffectedRemovedEntry</ID>
+    <ID>LongParameterList:PublicSitesDocuments.kt:SitesCompleteness.Companion$fun of: SitesCompleteness</ID>
     <ID>MagicNumber:CliExit.kt:CliBoundaryExitStatus.BOOTSTRAP$9</ID>
     <ID>MagicNumber:CliExit.kt:CliBoundaryExitStatus.PROTOCOL$6</ID>
     <ID>MagicNumber:CliExit.kt:CliBoundaryExitStatus.ROOT$3</ID>
     <ID>MagicNumber:CliExit.kt:CliBoundaryExitStatus.RUNTIME$4</ID>
     <ID>MagicNumber:CliExit.kt:CliBoundaryExitStatus.TRANSPORT$5</ID>
-    <ID>MagicNumber:HostQuery.kt:HostClassName.Companion$512</ID>
-    <ID>MagicNumber:HostQuery.kt:HostQualifiedClassName.Companion$4096</ID>
     <ID>MagicNumber:InstalledServerProjectionDocuments.kt:4096</ID>
-    <ID>MagicNumber:InstalledServerProjectionDocuments.kt:7</ID>
-    <ID>MatchingDeclarationName:HostCli.kt:CliRuntimePath</ID>
     <ID>MaxLineLength:InstalledConfigurationSchema.kt:InstalledConfigurationSchema$"CoordinatorStatusProtocol.maximumMessageBytes; generated maximum scalar widths and admitted worker count"</ID>
-    <ID>MaxLineLength:WireIoDeadline.kt:JsonLineWireActivitySink$"{\"component\":\"kast-wire\",\"stage\":\"${activity.stage.name.lowercase()}\",\"outcome\":\"${activity.outcome.name.lowercase()}\"}"</ID>
-    <ID>MultilineLambdaItParameter:CanonicalQueryCliDocuments.kt:{ QueryExactLocationCliDocument( it.file.value, SourceRangeCliDocument(it.range.startInclusive.value, it.range.endExclusive.value), ) }</ID>
-    <ID>NamedArguments:CanonicalChangeCliDocuments.kt:CanonicalChangeCliDocuments$ChangeApplyCompleteCliDocument( CanonicalOperation.CHANGE_APPLY.id.value, "complete", result.receiptIdentity.value, result.changes.entries.map(ChangeFilePreview::cliDocument), )</ID>
-    <ID>NamedArguments:CanonicalChangeCliDocuments.kt:CanonicalChangeCliDocuments$ChangeApplyQualifiedCliDocument( CanonicalOperation.CHANGE_APPLY.id.value, "partial", result.receiptIdentity.value, result.changes.entries.map(ChangeFilePreview::cliDocument), qualification.cliName(), )</ID>
-    <ID>NamedArguments:CanonicalChangeCliDocuments.kt:CanonicalChangeCliDocuments$ChangePlanCompleteCliDocument( CanonicalOperation.CHANGE_PLAN.id.value, "complete", result.planIdentity.value, result.changes.entries.map(ChangeFilePreview::cliDocument), )</ID>
-    <ID>NamedArguments:CanonicalChangeCliDocuments.kt:CanonicalChangeCliDocuments$ChangePlanQualifiedCliDocument( CanonicalOperation.CHANGE_PLAN.id.value, "partial", result.planIdentity.value, result.changes.entries.map(ChangeFilePreview::cliDocument), qualification.cliName(), )</ID>
-    <ID>NamedArguments:CanonicalChangeCliDocuments.kt:CanonicalChangeCliDocuments$ChangeRecoveryQualifiedCliDocument( CanonicalOperation.CHANGE_RECOVER.id.value, "partial", result.state.cliName(), qualification.cliName(), )</ID>
-    <ID>NamedArguments:CanonicalQueryCliDocuments.kt:Candidate( ref.toCliDocument(), kind.cliName(), name?.value, location?.let { QueryCandidateLocationCliDocument(it.file.value, it.offset.value) }, )</ID>
-    <ID>NamedArguments:CanonicalQueryCliDocuments.kt:CanonicalQueryCliDocuments$QueryCompleteCliDocument( CanonicalOperation.QUERY_RUN.id.value, "complete", result.items.values.map(QueryResultItemDocument::toCliDocument), result.failures.values.map(QueryItemFailureDocument::toCliDocument), )</ID>
-    <ID>NamedArguments:CanonicalQueryCliDocuments.kt:CanonicalQueryCliDocuments$QueryQualifiedCliDocument( CanonicalOperation.QUERY_RUN.id.value, "partial", result.items.values.map(QueryResultItemDocument::toCliDocument), result.failures.values.map(QueryItemFailureDocument::toCliDocument), QueryQualificationCliDocument( qualification.knownMinimum.value, qualification.limitations.map(Enum&lt;*>::cliName), ), )</ID>
-    <ID>NamedArguments:CanonicalQueryCliDocuments.kt:ExactSymbol( ref.toCliDocument(), kind.cliName(), name?.value, location?.let { QueryExactLocationCliDocument( it.file.value, SourceRangeCliDocument(it.range.startInclusive.value, it.range.endExclusive.value), ) }, signature?.toCliDocument(), connections.values.map(RelationFactDocument::toCliDocument), )</ID>
-    <ID>NamedArguments:CanonicalQueryCliDocuments.kt:PlanRejected( "steps[${position.value}]", required.cliName(), actual.cliName(), correction.cliName(), )</ID>
-    <ID>NamedArguments:CanonicalReadCliDocuments.kt:DiagnosticCliDocument( severity.cliName(), code.value, message.value, DiagnosticLocationCliDocument( location.candidateSelector.value, location.file.value, SourceRangeCliDocument( location.range.startInclusive.value, location.range.endExclusive.value, ), ), )</ID>
-    <ID>NamedArguments:CanonicalReadCliDocuments.kt:RelationFactCliDocument( meaning.cliName(), source.toCliDocument(), target.toCliDocument(), RelationOccurrenceCliDocument( occurrence.candidateSelector.value, occurrence.file.value, occurrence.range.toReadCliDocument(), ), provenance.cliName(), coverage.cliName(), )</ID>
-    <ID>NamedArguments:CanonicalSourceReadCliDocuments.kt:Call( nestingDepth.value, parentSelector.value, selection.toCliDocument(), callee.toCliDocument(), target.toCliDocument(), )</ID>
-    <ID>NamedArguments:CanonicalSourceReadCliDocuments.kt:Reference( name.value, nestingDepth.value, parentSelector.value, selection.toCliDocument(), target.toCliDocument(), )</ID>
-    <ID>NamedArguments:CanonicalSourceReadCliDocuments.kt:SourceSnapshotCliDocument.Companion$SourceSnapshotCliDocument( snapshot.canonicalRoot.value, snapshot.file.value, snapshot.textIdentity.value, snapshot.coordinateUnit.cliName(), snapshot.length.value, generation = context.generation.value, sourceState = context.sourceState.value, )</ID>
-    <ID>NamedArguments:CanonicalSourceReadCliDocuments.kt:SourceSnapshotCliDocument.Companion$SourceSnapshotCliDocument( snapshot.canonicalRoot.value, snapshot.file.value, snapshot.textIdentity.value, snapshot.coordinateUnit.cliName(), snapshot.length.value, live = LiveReadCliEvidence.from(context.evidence), )</ID>
-    <ID>NamedArguments:CanonicalSourceReadCliDocuments.kt:ValueParameter( name.value, nestingDepth.value, parentSelector.value, selection.toCliDocument(), )</ID>
-    <ID>NamedArguments:CanonicalSymbolCliDocuments.kt:Function( qualifiedIdentity.value, receiver.toCliDocument(), contextReceivers.values.map { it.value }, valueParameters.values.map { it.value }, typeParameterCount.value, )</ID>
-    <ID>NamedArguments:CanonicalSymbolCliDocuments.kt:Property( qualifiedIdentity.value, receiver.toCliDocument(), contextReceivers.values.map { it.value }, returnType.value, )</ID>
-    <ID>NamedArguments:HostCli.kt:executeHostAction( CliAction.Local.Host(read.value, HostRootSelection.CurrentDirectory), start, roots, client, )</ID>
-    <ID>NamedArguments:HostSocketClient.kt:HostSocketClient$response(bytes, root, operation, admitted)</ID>
+    <ID>MultilineLambdaItParameter:GoContractEmitter.kt:{ val descriptor = getElementDescriptor(it) GoField(getElementName(it), descriptor, isElementOptional(it) || descriptor.isNullable) }</ID>
+    <ID>MultilineLambdaItParameter:GoContractEmitter.kt:{ val type = if (it.text) name + it.name else it.descriptor.goType() "\t${it.json} $type,\n" }</ID>
+    <ID>MultilineLambdaItParameter:GoContractEmitter.kt:{ val type = it.descriptor.goType() if (it.optional) listOf(it.name, "*$type", "`json:\"${it.json},omitempty\"`") else listOf(it.name, type, "`json:\"${it.json}\"`") }</ID>
+    <ID>MultilineLambdaItParameter:HostedRejectionSchemas.kt:HostedRejectionSchemas${ Json.parseToJsonElement( io.github.amichne.kast.cli.rpc.publicHostedSchemaSpelling(it.readText(), document) ) .jsonObject }</ID>
+    <ID>MultilineLambdaItParameter:KastDaemonMain.kt:{ runDaemonBootstrap( emptyList(), environment, InstalledCoordinatorServerRunner( InstallationLayout.of(root).payload.kast, home, environment, requests = it, invocations = PublicInvocations(CoordinatorPublicInvocations(context.installation)), ), ) }</ID>
+    <ID>MultilineLambdaItParameter:PublicAffectedCensus.kt:CensusReader${ it.entries = false it.entryExpected = false }</ID>
+    <ID>MultilineLambdaItParameter:PublicAffectedCensus.kt:CensusReader${ when (it) { is CensusFrame.Body -> it.name is CensusFrame.Parameters -> it.name else -> null } }</ID>
+    <ID>NamedArguments:AffectedJavaCensus.kt:AffectedJavaCensus$AffectedCensusDeclaration( name, AffectedKind.CONSTRUCTOR, tokens[index].line, local(), traits.toSet(), owner = owner(), )</ID>
+    <ID>NamedArguments:AffectedJavaCensus.kt:AffectedJavaCensus$CensusPendingType(text(name), enum, data = text(index) == "record", depth = frames.size)</ID>
+    <ID>NamedArguments:AffectedKotlinCensus.kt:AffectedKotlinCensus$AffectedCensusDeclaration( COMPANION, AffectedKind.CLASSLIKE, tokens[index].line, local(), emptySet(), unnamedCompanion = true, owner = owner(), )</ID>
+    <ID>NamedArguments:AffectedKotlinCensus.kt:AffectedKotlinCensus$AffectedCensusDeclaration( name, AffectedKind.CONSTRUCTOR, tokens[index].line, local(), traits.toSet(), owner = owner(), )</ID>
+    <ID>NamedArguments:AffectedKotlinCensus.kt:AffectedKotlinCensus$CensusPendingType(COMPANION, enum = false, data = false, depth = frames.size)</ID>
+    <ID>NamedArguments:AffectedKotlinCensus.kt:AffectedKotlinCensus$CensusPendingType(name?.let { text(it) }, enum, data, frames.size)</ID>
+    <ID>NamedArguments:AffectedKotlinCensus.kt:AffectedKotlinCensus$declare(at, AffectedKind.PROPERTY, emptySet(), local = true)</ID>
+    <ID>NamedArguments:ControlledEdit.kt:ControlledEdit$ChangeRunError( if (resolved) ChangeRejection.APPLY_UNVERIFIED else ChangeRejection.RECOVERY_UNAVAILABLE, explain(if (resolved) ChangeSourceState.RESTORED else ChangeSourceState.UNCONFIRMED), identity.value, plan, application, recovery, )</ID>
+    <ID>NamedArguments:ControlledEdit.kt:ControlledEdit$ChangeRunError(failure, explanation, identity, plan, application)</ID>
+    <ID>NamedArguments:ControlledEdit.kt:ControlledEdit$recover(identity, planDocument, application, state.explain())</ID>
+    <ID>NamedArguments:ControlledEdit.kt:ControlledEdit$recover(identity, planDocument, application, unrecognized)</ID>
+    <ID>NamedArguments:ControlledEdit.kt:ControlledEdit$recover(identity, planDocument, null, applicationPhaseFailure(ChangePhaseFailure.REPLY_MISSING))</ID>
+    <ID>NamedArguments:ControlledEdit.kt:ControlledEdit$rejected( ChangeRejection.APPLY_REJECTED, explainApplyRejection(application), identity.value, planDocument, application, )</ID>
+    <ID>NamedArguments:CoordinatedPublicSession.kt:installed(directory, selected.value, read(selected.value), witness)</ID>
+    <ID>NamedArguments:CoordinatedPublicSession.kt:prepareInstalledHook(root, wait, diagnostic, selected.value)</ID>
+    <ID>NamedArguments:CoordinatedToolClient.kt:CoordinatedToolClient$record( ControlStage.COORDINATED_INVOCATION, outcome(result is DaemonOperationResult.Rejected), invoking, generation = coordinator.generation, processId = coordinator.processId, )</ID>
+    <ID>NamedArguments:CoordinatorHostExitEvidence.kt:CoordinatorHostExitEvidence( exit.incarnation.hostLifetime, exit.incarnation.pid, exit.incarnation.processStartEpochMillis, when (exit) { is HostExit.OwnedChild -> ExitedProcess.OwnedChild(exit.status) is HostExit.Adopted -> ExitedProcess.Adopted }, when (val cause = exit.cause) { is HostExitCause.RequestedStop -> ExitEvidence.RequestedStop(cause.reason, cause.index) HostExitCause.Unknown -> ExitEvidence.Unknown }, )</ID>
+    <ID>NamedArguments:CoordinatorPublicInvocations.kt:CoordinatorPublicInvocations$preparePublicCli( arguments, FrontendStdin(input), invocation.directory, session = { root -> coordinatedPublicSession( product, root, invocation.environment, read = { binding -> semantic(binding.installation, binding.environment) }, witness = InvocationWitness.CoordinatorLease, ) }, diagnostic = diagnostics::add, jqExecutor = PublicJqWorkers.process, git = AffectedProcessGit(invocation.environment)::at, )</ID>
+    <ID>NamedArguments:HookEagerPreparation.kt:eagerPreparation(binding.installation, root, ::sessionPreparationTrust, ::launchDetached)</ID>
+    <ID>NamedArguments:HostCli.kt:executeAdmittedPublicTool(tool, start, capabilities.roots, capabilities.read)</ID>
+    <ID>NamedArguments:HostCli.kt:executeDaemonOperation( start, capabilities.roots, capabilities.read, io.github.amichne.kast.coordinator.DaemonOperationCall.Canonical(read), )</ID>
+    <ID>NamedArguments:HostCli.kt:executeDaemonOperation(start, capabilities.roots, capabilities.read, DaemonOperationCall.Change(change))</ID>
+    <ID>NamedArguments:HostCli.kt:executeDaemonOperation(start, roots, read, DaemonOperationCall.PublicTool(tool))</ID>
+    <ID>NamedArguments:HostedReadRejectionSpelling.kt:PublicReadRecovery(kind.public(), instruction, check, required, remediation)</ID>
+    <ID>NamedArguments:InstalledClientContext.kt:InstalledClientBinding.Companion$InstalledClientBinding( installation, payload, selectedEnvironment, selected.sha256, revision, manifest.revision, )</ID>
+    <ID>NamedArguments:InstalledClientContext.kt:InstalledClientContext.Companion$record( ControlStage.PAYLOAD_VERIFICATION, ControlStageOutcome.COMPLETED, started, bytes, )</ID>
     <ID>NamedArguments:InstalledConfigurationSchema.kt:InstalledConfigurationSchema$limit( "coordinator.command.maximum_bytes", ":coordinator", CoordinatorStatusProtocol.maximumCommandBytes.toLong(), ConfigurationUnit.BYTES, "CoordinatorStatusProtocol.maximumCommandBytes", )</ID>
     <ID>NamedArguments:InstalledConfigurationSchema.kt:InstalledConfigurationSchema$limit( "coordinator.status.maximum_bytes", ":coordinator", CoordinatorStatusProtocol.maximumMessageBytes.toLong(), ConfigurationUnit.BYTES, "CoordinatorStatusProtocol.maximumMessageBytes; generated maximum scalar widths and admitted worker count", )</ID>
     <ID>NamedArguments:InstalledConfigurationSchema.kt:InstalledConfigurationSchema$limit( "operation.${budget.name.lowercase()}.dispatch", ":protocol:registry", budget.operation.value, ConfigurationUnit.MILLISECONDS, "OperationExecutionBudget.${budget.name}.operation", )</ID>
     <ID>NamedArguments:InstalledConfigurationSchema.kt:InstalledConfigurationSchema$limit( "operation.local_qualification", ":protocol:registry", OperationExecutionBudget.LOCAL_QUALIFICATION.value, ConfigurationUnit.MILLISECONDS, "OperationExecutionBudget.LOCAL_QUALIFICATION", )</ID>
     <ID>NamedArguments:InstalledConfigurationSchema.kt:InstalledConfigurationSchema$limit( "operation.workspace_readiness", ":protocol:registry", OperationExecutionBudget.WORKSPACE_READINESS.value, ConfigurationUnit.MILLISECONDS, "OperationExecutionBudget.WORKSPACE_READINESS", )</ID>
-    <ID>NamedArguments:InstalledConfigurationSchema.kt:InstalledConfigurationSchema$limit( "transport.qualification.maximum_bytes", ":distribution:contract", WireRuntimeQualification.maximumBytes.toLong(), ConfigurationUnit.BYTES, "WireRuntimeQualification.maximumBytes", )</ID>
-    <ID>NamedArguments:KastCliMain.kt:executeHostCli( args.toList(), Path.of("").toAbsolutePath(), FilesystemCanonicalRootDiscovery, io.github.amichne.kast.cli.ide.configuredHostClient( Path.of(System.getProperty("user.home")), environment, ), CliRequestDocumentInput.Deferred(::readCanonicalRequestInput), )</ID>
-    <ID>NamedArguments:LiveReadCliEvidence.kt:LiveReadCliEvidence.Companion$LiveReadCliEvidence( value.workspaceRoot, value.host.toString(), value.epoch, value.contentView.name, value.version, )</ID>
-    <ID>NestedBlockDepth:HostSocketClient.kt:HostSocketClient$override fun query: HostExchange</ID>
-    <ID>UnusedPrivateFunction:InstalledServerProjectionDocuments.kt:private fun booleanSchema: JsonObject</ID>
-    <ID>UnusedPrivateFunction:InstalledServerProjectionDocuments.kt:private fun countSchema: JsonObject</ID>
-    <ID>UnusedPrivateFunction:InstalledServerProjectionDocuments.kt:private fun objectSchemaWithRequired: JsonObject</ID>
-    <ID>UnusedPrivateFunction:InstalledServerProjectionDocuments.kt:private fun uniqueArraySchema: JsonObject</ID>
-    <ID>UnusedPrivateFunction:InstalledServerProjectionDocuments.kt:private fun uniqueNonEmptyArraySchema: JsonObject</ID>
-    <ID>VariableNaming:CanonicalQueryCliDocuments.kt:QueryResultItemCliDocument.ExactSymbol$// Migration alias is derived from the retained exact reference, never an independent input. val symbol_ref: String = ref.token</ID>
-    <ID>WildcardImport:CanonicalQueryCliDocuments.kt:import io.github.amichne.kast.protocol.contract.*</ID>
+    <ID>NamedArguments:KastDaemonMain.kt:InstalledCoordinatorServerRunner( InstallationLayout.of(root).payload.kast, home, environment, requests = it, invocations = PublicInvocations(CoordinatorPublicInvocations(context.installation)), )</ID>
+    <ID>NamedArguments:KastPublicCliMain.kt:KastPublicCliMain$coordinatedHookPreparation(installation, environment, root, wait, System.err::println)</ID>
+    <ID>NamedArguments:KastPublicCliMain.kt:KastPublicCliMain$preparePublicCli( args.toList(), input, directory, session = { workspace -> coordinatedPublicSession(installation, workspace, environment) }, diagnostic = System.err::println, git = AffectedProcessGit(environment)::at, )</ID>
+    <ID>NamedArguments:KastPublicCliMain.kt:KastPublicCliMain$preparePublicCli(args.toList(), input, directory, diagnostic = System.err::println)</ID>
+    <ID>NamedArguments:KastPublicCliMain.kt:PublicPreparedOutput(text, classified, recovery = recovery, answer = semanticAnswer(reply, classified))</ID>
+    <ID>NamedArguments:KastPublicCliMain.kt:prepareQuery( command.input, input, directory, diagnostic, command.identity, ) { admitted -> prepareInstalledQuery(command, directory, admitted, session, invoke) }</ID>
+    <ID>NamedArguments:KastPublicCliMain.kt:prepareQuery( command.input, input, directory, diagnostic, use = ::preparePlan, )</ID>
+    <ID>NamedArguments:KotlinxRequestJsonSchema.kt:toJsonSchema( allowed, includeNullability = true, references = references, allowReference = annotations.none { it is ProtocolHomogeneousCollection }, )</ID>
+    <ID>NamedArguments:KotlinxRequestJsonSchema.kt:toJsonSchema( emptyList(), includeNullability = false, references = references, allowReference = false, )</ID>
+    <ID>NamedArguments:KotlinxRequestJsonSchema.kt:toJsonSchema( emptyList(), includeNullability = true, references = references, allowReference = false, )</ID>
+    <ID>NamedArguments:ManagedCoordinatorOperations.kt:ManagedCoordinatorOperations$existing(root, request, operation, ready?.binding?.identity)</ID>
+    <ID>NamedArguments:ManagedCoordinatorOperations.kt:ManagedCoordinatorOperations$hostSettingsConflict( HostSettingsComparison.PREPARING, root, requested = requested.values, prepared = entry.settings.values, homeChanged = false, delegatedChanged = requested.delegated != entry.settings.delegated, )</ID>
+    <ID>NamedArguments:ManagedCoordinatorOperations.kt:ManagedCoordinatorOperations$joinPreparation(root, slot, entry, settings.host)</ID>
+    <ID>NamedArguments:ManagedHeadlessShutdown.kt:Headless( state, io.github.amichne.kast.distribution.contract.configuration.HostIdleShutdown.Disabled, io.github.amichne.kast.distribution.contract.configuration.HostHeapPolicy.Inherit, ReadLimits.Default, )</ID>
+    <ID>NamedArguments:ManagedHeadlessShutdown.kt:ManagedShutdownOwner( identity.ideaHome, identity.profile, identity.pid, identity.processStartEpochMillis, identity.hostLifetime, )</ID>
+    <ID>NamedArguments:ManagedHeadlessShutdown.kt:Settle(idea, profile, host, transaction)</ID>
+    <ID>NamedArguments:ManagedHeadlessShutdown.kt:Stop(idea, profile, host.host, transaction)</ID>
+    <ID>NamedArguments:ManagedHeadlessShutdown.kt:executeManagedHost(it, home, selection, processes = { observeOwnedHeadlessProcess(runtime, client, owned) })</ID>
+    <ID>NamedArguments:ManagedHeadlessShutdown.kt:settleManagedHeadlessHost(idea, profile, host.host, transaction, execute, pauseSettlement, nanoTime)</ID>
+    <ID>NamedArguments:ManagedHeadlessShutdown.kt:stopManagedHeadlessHost( runtime.launch.home, runtime.config.toString(), execute, awaitExit = { process -> owned[process]?.awaitExit(HOST_EXIT_SECONDS) { observeManagedProcessState(process.pid) == io.github.amichne.kast.distribution.contract.ObservedProcessState.EXITED } == true }, terminate = { process -> owned[process]?.terminate() == true }, )</ID>
+    <ID>NamedArguments:ManagedHostBridge.kt:Headless( selection.path, HostIdleShutdown.Disabled, HostHeapPolicy.Inherit, ReadLimits.Default, )</ID>
+    <ID>NamedArguments:ManagedHostBridge.kt:changeRunningHost( target, IdeLifecycleCommand.SettleHost(request.host, request.transaction), processes, exchange, )</ID>
+    <ID>NamedArguments:ManagedHostBridge.kt:changeRunningHost( target, IdeLifecycleCommand.StopHost(request.host, request.transaction), processes, exchange, )</ID>
+    <ID>NamedArguments:ManagedHostBridge.kt:exchangeSelectedHost(home, idea, managedHeadlessState, command)</ID>
+    <ID>NamedArguments:ManagedHostProcesses.kt:captureManagedProcess(handle, launch.executable, user, counts)</ID>
+    <ID>NamedArguments:ManagedToolInvocation.kt:ManagedToolClient.Companion$prepare(root, workspace.home, workspace.environment, remaining)</ID>
+    <ID>NamedArguments:ManagedWorkspaceAcquisition.kt:HostSettings(stage, differences, workspace.path.toString(), values)</ID>
+    <ID>NamedArguments:ManagedWorkspaceAcquisition.kt:InstalledWorkspaceAcquisition$PreparedWorkspaceBinding( workspace.hostIdentity(), selected.value.capabilities.read, authority::confirmReady, authority, selected.value, )</ID>
+    <ID>NamedArguments:ManagedWorkspaceAcquisition.kt:InstalledWorkspaceAcquisition$open(admitted.value, root, environment, WorkspaceSeedHost)</ID>
+    <ID>NamedArguments:ManagedWorkspaceAcquisition.kt:hostSettingsConflict( HostSettingsComparison.PREPARED, workspace, requested = environment, prepared = expected.environment, homeChanged = home != expected.home, delegatedChanged = delegated != expected.delegated, )</ID>
+    <ID>NamedArguments:PublicAffected.kt:AffectedCollector$AffectedUses(outcome.cause(), emptyList(), emptyList(), 0, null, rejection)</ID>
+    <ID>NamedArguments:PublicAffected.kt:AffectedCollector$SitesRequest( target.ref, affected.domain, SitesCallableReferences.LISTED, SitesAccounting.OMITTED, SitesLineText.OMITTED, affected.acceptedCompleteness, )</ID>
+    <ID>NamedArguments:PublicAffected.kt:AffectedCollector$affectedRemovals(diff, files, declared.listed, declared.scripts.toSet())</ID>
+    <ID>NamedArguments:PublicAffected.kt:AffectedUses(cause, production, tests, inDiff, completeness, null)</ID>
+    <ID>NamedArguments:PublicAffectedCensus.kt:CensusReader$AffectedCensusDeclaration(token.text, kind, token.line, local, traits, owner = owner())</ID>
+    <ID>NamedArguments:PublicAffectedCommand.kt:AffectedCollector( git(root), sessionSitesTool(installed), workspaceFiles(root), sessionDiagnostics(installed), AffectedReaders.HOST_CAPACITY, )</ID>
+    <ID>NamedArguments:PublicAffectedDiagnostics.kt:CliDiagnosticInput(file, AFFECTED_DIAGNOSTICS.toLong(), null, null, false)</ID>
+    <ID>NamedArguments:PublicAffectedDiff.kt:AffectedDiffParser$AffectedEdit(edited, first, removedLines, addedLines)</ID>
+    <ID>NamedArguments:PublicAffectedDiff.kt:AffectedDiffParser$AffectedRange(file, first, first + added - 1, hunkOf(removed))</ID>
+    <ID>NamedArguments:PublicAffectedDiff.kt:AffectedDiffParser$AffectedRange(file, it, it, hunkOf(removed))</ID>
+    <ID>NamedArguments:PublicAffectedDocuments.kt:AffectedEntry.Companion$AffectedEntry( declaration.name, declaration.kind, declaration.file, first, last, overriddenBy, ReportCompleteness.of( uses.completeness?.gaps.orEmpty() + uses.cause?.gaps().orEmpty(), listOfNotNull(uses.cause?.detail), ), uses.production, uses.tests, uses.inDiff, uses.completeness?.let(AffectedUsesSummary::of), uses.rejection, )</ID>
+    <ID>NamedArguments:PublicAffectedDocuments.kt:AffectedRemovedEntry.Companion$AffectedRemovedEntry( declaration.name, declaration.kind, removal.file, declaration.line, if (proven &amp;&amp; uses.reasons.isEmpty()) ReportCompleteness.COMPLETE else ReportCompleteness.of( listOf(CompletenessGap.NOT_EXHAUSTIVE), uses.reasons.map(AffectedReason::text), ), uses.production, uses.tests, uses.inDiff, )</ID>
+    <ID>NamedArguments:PublicAffectedDocuments.kt:AffectedUsesSummary.Companion$AffectedUsesSummary( listed.failures, listed.omissions, listed.total, listed.excludedCallbackCalls, listed.proofModel, )</ID>
+    <ID>NamedArguments:PublicAffectedListing.kt:AffectedDeclaration( symbol.ref, symbol.kind, location.range.startInclusive, location.range.endExclusive, symbol.name.orEmpty(), )</ID>
+    <ID>NamedArguments:PublicAffectedListing.kt:AffectedListings$read(listingAction(file), listingOutput, rowSerializer, PageAdmission.PARTIAL)</ID>
+    <ID>NamedArguments:PublicAffectedListing.kt:AffectedListings$read(retainedAction(result), listingOutput, rowSerializer, PageAdmission.PARTIAL)</ID>
+    <ID>NamedArguments:PublicAffectedListing.kt:ReadResult(result, 0, null, listingOutput, sitesBudget)</ID>
+    <ID>NamedArguments:PublicAffectedRemovedUses.kt:AffectedRemovedCheck$AffectedRemovedUses(emptyList(), emptyList(), 0, reasons + AffectedRemovedReason.CheckLimit(name))</ID>
+    <ID>NamedArguments:PublicAffectedRemovedUses.kt:AffectedRemovedCheck$AffectedRemovedUses(emptyList(), emptyList(), 0, reasons + listed.failure)</ID>
+    <ID>NamedArguments:PublicAffectedRemovedUses.kt:AffectedRemovedCheck$AffectedRemovedUses(production, tests, inDiff.size, reasons.distinct())</ID>
+    <ID>NamedArguments:PublicAffectedRemovedUses.kt:AffectedRemovedCheck$read(searchAction(name), searchOutput, rowSerializer, PageAdmission.PARTIAL)</ID>
+    <ID>NamedArguments:PublicAffectedRemovedUses.kt:AffectedRemovedCheck$uses(removal, files, evidence, ranges)</ID>
+    <ID>NamedArguments:PublicAffectedRemovedUses.kt:AffectedRemovedUses(emptyList(), emptyList(), 0, listOf(reason))</ID>
+    <ID>NamedArguments:PublicAffectedRemovedUses.kt:Search(name, CliNameMatch.EXACT, null, null, null)</ID>
+    <ID>NamedArguments:PublicAffectedSupers.kt:AffectedSupersWalk$read(supersAction(it.ref), supersOutput, rowSerializer, COMPLETE)</ID>
+    <ID>NamedArguments:PublicCallers.kt:ReadResult(result, 0, null, CliOutput.Occurrences, sitesBudget)</ID>
+    <ID>NamedArguments:PublicCallers.kt:read(action, CliOutput.Occurrences, row, PageAdmission.PARTIAL)</ID>
+    <ID>NamedArguments:PublicCallers.kt:read(retainedCallersAction(result), CliOutput.Occurrences, row, PageAdmission.PARTIAL)</ID>
+    <ID>NamedArguments:PublicCliArguments.kt:parse( requireNotNull(arguments[PublicCliFlag.POINTER]), arguments[PublicCliFlag.CURSOR] ?: "0", arguments[PublicCliFlag.MAX_RESULTS] ?: "16", arguments[PublicCliFlag.MAX_BYTES] ?: "16384", )</ID>
+    <ID>NamedArguments:PublicCliDiscovery.kt:PublicCliCommandDescriptor( command, listOf("kast") + command.argv, effect(command), inputModes(command), flagsFor(command).map { flag -> flagDescriptor(flag, input, command) }, "kast.cli.${command.id}.input.v1", when (command) { PublicCliCommandId.QUERY_PLAN -> "kast.query.plan.v2" PublicCliCommandId.DESCRIBE -> "kast.cli.describe.v1" else -> "kast.cli.query.reply.v1" }, PublicCliProjectionContract(generatedRequestSchema(PublicJqRejection.serializer())), publicCliDescription(command), )</ID>
+    <ID>NamedArguments:PublicCliDiscovery.kt:PublicCliInventoryEntry( command, listOf("kast") + command.argv, effect(command), inputModes(command), publicCliDescription(command), listOf("kast", "describe", command.id), )</ID>
+    <ID>NamedArguments:PublicCliFlagDiscovery.kt:PublicCliFlagDescriptor( flag.spelling, flag.takesValue, flag.repeated, schema, flag.values().spellings, optionalInlineValue = flag.inlineValue, )</ID>
+    <ID>NamedArguments:PublicCliFlagDiscovery.kt:PublicCliFlagDescriptor( flag.spelling, flag.takesValue, flag.repeated, valueSpellings = flag.values().spellings, )</ID>
+    <ID>NamedArguments:PublicCliFlagDiscovery.kt:PublicCliFlagDescriptor(flag.spelling, flag.takesValue, flag.repeated, schema)</ID>
+    <ID>NamedArguments:PublicCliLowering.kt:CliDiagnosticInput( path, arguments[PublicCliFlag.MAX_DIAGNOSTICS]?.toLong(), arguments[PublicCliFlag.CONTINUATION], budget, arguments.has(PublicCliFlag.VERBOSE), )</ID>
+    <ID>NamedArguments:PublicCliLowering.kt:ReadResult( reference, arguments[PublicCliFlag.CURSOR]?.toLong(), arguments[PublicCliFlag.EVIDENCE_CURSOR]?.toLong(), output, budget, detail, )</ID>
+    <ID>NamedArguments:PublicCliLowering.kt:ReadSource(reference, region, text, budget)</ID>
+    <ID>NamedArguments:PublicCliSchemaPage.kt:Page( node, cursor, entries, end == node.childCount, end.takeIf { it &lt; node.childCount }, )</ID>
+    <ID>NamedArguments:PublicCliSchemaPage.kt:PublicSchemaNode( pointer, when { value.isString -> PublicSchemaKind.STRING value.content == "true" || value.content == "false" -> PublicSchemaKind.BOOLEAN else -> PublicSchemaKind.NUMBER }, 0, value, )</ID>
+    <ID>NamedArguments:PublicCliSchemaPage.kt:PublicSchemaNode(pointer, PublicSchemaKind.NULL, 0, value)</ID>
+    <ID>NamedArguments:PublicCliSchemaPage.kt:PublicSchemaSelection.Companion$PublicSchemaSelection(pointer, tokens, offset, count, bytes)</ID>
+    <ID>NamedArguments:PublicCliSourceLowering.kt:Search( name, match, if (arguments.has(PublicCliFlag.LOCALS)) CliLocalDeclarations.INCLUDE else null, kinds.takeIf { it.isNotEmpty() }, directoryScope(arguments), )</ID>
+    <ID>NamedArguments:PublicFrontendCatalog.kt:PublicFrontendCatalog$PublicFrontendControl( KastControlMain::class.java.name, classPath.onEach { check(it.startsWith("lib/") &amp;&amp; it.endsWith(".jar")) }, controlJavaHomes(), CONTROL_SHARED_ARCHIVE, CONTROL_ARCHIVE_TRAINING, managementRootHelp(), )</ID>
+    <ID>NamedArguments:PublicFrontendCatalog.kt:PublicFrontendCatalog$PublicFrontendSocketAlias( MAXIMUM_UNIX_SOCKET_PATH_BYTES, InstalledEndpointAliases.DIRECTORY, InstalledEndpointAliases.PREFIX, InstalledEndpointAliases.DIGEST_CHARACTERS, )</ID>
+    <ID>NamedArguments:PublicFrontendCatalog.kt:preparePublicCli( arguments, InputStream.nullInputStream(), Path.of("/"), session = { _ -> error("help reached a session") }, )</ID>
+    <ID>NamedArguments:PublicHook.kt:prepareProjectHook(root.root, arguments, diagnostic, prepare)</ID>
+    <ID>NamedArguments:PublicHookPreparation.kt:prepareInstalledHook(root, wait, diagnostic, installed.value)</ID>
+    <ID>NamedArguments:PublicImpact.kt:ImpactCollector$qualified(it.result, exit, listing, it.shown, it.shown.gaps + CompletenessGap.PARTIAL_REPLY)</ID>
+    <ID>NamedArguments:PublicImpact.kt:ImpactCollector$qualified(result, exit, listing, it, it.gaps + CompletenessGap.PARTIAL_REPLY)</ID>
+    <ID>NamedArguments:PublicImpact.kt:ImpactCollector$read( findingsAction(result), findingsOutput, ImpactFindingRow.serializer(), PageAdmission.PARTIAL, )</ID>
+    <ID>NamedArguments:PublicImpact.kt:ReadResult( result, 0, null, CliOutput.ValuePaths, CliBudget(maxResults = IMPACT_PATHS_SHOWN.toLong(), maxReturnedBytes = SITES_PAGE_BYTES), )</ID>
+    <ID>NamedArguments:PublicImpact.kt:ReadResult(result, null, null, findingsOutput, sitesBudget)</ID>
+    <ID>NamedArguments:PublicImpactCommand.kt:ImpactRequest(reference, seed, flow, domain, sets, accepted)</ID>
+    <ID>NamedArguments:PublicImpactPaths.kt:ImpactPathView$ImpactSitePosition( key.file, key.range.start.value, key.range.end.value, positions.first { it.key == key }.placement, basis.own(), )</ID>
+    <ID>NamedArguments:PublicImpactPaths.kt:ImpactPathsShown.Companion$ImpactPathsShown( shown, (page.rowWindow?.total?.value ?: page.items.size) - shown.size, page.live, gaps, )</ID>
+    <ID>NamedArguments:PublicJqEngine.kt:PublicJqEngine$PublicJqProcessRequest(stage, options.workerArgument, input, options.limits)</ID>
+    <ID>NamedArguments:PublicJqEngine.kt:jqRejection(cause, request.stage, request.limits, captured.childExit)</ID>
+    <ID>NamedArguments:PublicJqFailure.kt:PublicJqRejection(failure, stage, limits.timeoutMillis, limits.bytes, childExit, version)</ID>
+    <ID>NamedArguments:PublicJqWorker.kt:JqFrames$JqRequest(selected, maximumBytes, program.decodeToString(), document)</ID>
+    <ID>NamedArguments:PublicJqWorkers.kt:PublicJqWorkers$JqRequest(request.stage, request.limits.bytes, request.program, bytes)</ID>
+    <ID>NamedArguments:PublicPages.kt:ReadResult( result, rows.toLong(), position.toLong(), output, CliBudget(maxReturnedBytes = SITES_PAGE_BYTES), )</ID>
+    <ID>NamedArguments:PublicPages.kt:ReadResult(result, cursor.value.toLong(), null, output, sitesBudget)</ID>
+    <ID>NamedArguments:PublicPages.kt:ReadSource(reference, null, null, null)</ID>
+    <ID>NamedArguments:PublicPages.kt:RetainedPager$RetainedRows(first.document, rows, qualified = false, settled)</ID>
+    <ID>NamedArguments:PublicPages.kt:RetainedPager$RetainedRows(first.document, rows, qualified = true, first.document.evidenceComplete())</ID>
+    <ID>NamedArguments:PublicPages.kt:RetainedPager$admitted( sourceAction(reference), SitesSourceDocument.serializer(), SitesRefusalReason.LINE_UNAVAILABLE, PageAdmission.COMPLETE, )</ID>
+    <ID>NamedArguments:PublicPages.kt:RetainedPager$admitted(action, serializer, SitesRefusalReason.PAGE_UNREADABLE, admission)</ID>
+    <ID>NamedArguments:PublicPages.kt:RetainedPager$evidenceAction(retained, total, position, output)</ID>
+    <ID>NamedArguments:PublicPages.kt:RetainedPager$settle(first.document, retained, output, serializer)</ID>
+    <ID>NamedArguments:PublicSites.kt:SitesCollector$read( firstAction(request), CliOutput.Occurrences, SitesRowDocument.serializer(), PageAdmission.COMPLETE, )</ID>
+    <ID>NamedArguments:PublicSitesClassification.kt:SitesClassification$Counted(index, site.file, line, null, counted)</ID>
+    <ID>NamedArguments:PublicSitesClassification.kt:SitesClassification$Counted(index, site.file, placed.line, placed.column, counted)</ID>
+    <ID>NamedArguments:PublicSitesClassification.kt:SitesClassification$Listed(index, site.file, line, null, row.context, text)</ID>
+    <ID>NamedArguments:PublicSitesClassification.kt:SitesClassification$Listed(index, site.file, placed.line, placed.column, row.context, placed.text)</ID>
+    <ID>NamedArguments:PublicSitesClassification.kt:SitesClassification$SitesClassified(sites, documentation, counts.imports, counts.references, counts.labels, accounted)</ID>
+    <ID>NamedArguments:PublicSitesClassification.kt:SitesClassification$SitesSite( occurrence.file, occurrence.line, occurrence.context, occurrence.column, occurrence.text.takeIf { request.lineText == SitesLineText.LISTED }, )</ID>
+    <ID>NamedArguments:PublicSitesClassification.kt:SitesClassified$SitesReport( completeness, sites, documentationLinks, importLines, callableReferences, labels, accounted.takeIf { accounting == SitesAccounting.REPORTED }, )</ID>
+    <ID>NamedArguments:WorkspaceSeedHost.kt:WorkspaceSeedHost$Headless( state, HostIdleShutdown.Disabled, HostHeapPolicy.Inherit, ReadLimits.Default, )</ID>
+    <ID>NestedScopeFunctions:ControlLogging.kt:ControlLogging$apply { context = loggerContext start() }</ID>
+    <ID>NestedScopeFunctions:PublicImpact.kt:ImpactCollector$let { RetainedPaths(result, it) }</ID>
+    <ID>NestedScopeFunctions:PublicImpactPaths.kt:let { position(it, site.enclosing.basis) }</ID>
+    <ID>NoNameShadowing:KastDirectToolSession.kt:KastDirectToolSession.Companion$read</ID>
+    <ID>NoNameShadowing:ManagedWorkspaceAcquisition.kt:InstalledWorkspaceAcquisition${ it.capabilities.read.read(root, operation) }</ID>
+    <ID>NoNameShadowing:ManagedWorkspaceAcquisition.kt:InstalledWorkspaceAcquisition${ return@use Refinement.Rejected(it) }</ID>
+    <ID>NoNameShadowing:ManagedWorkspaceAcquisition.kt:InstalledWorkspaceAcquisition${ return@use rejectedOperation(it) }</ID>
+    <ID>SpreadOperator:InstalledServerProjectionDocuments.kt:( ServerSchemaProperty("canonical_root", textSchema("Canonical workspace root.")), *when (basis) { ServerReadEvidenceShape.PUBLISHED -> arrayOf( ServerSchemaProperty("generation", integerSchema(0, description = "Semantic generation.")), ServerSchemaProperty("source_state", textSchema("Workspace source-state identity.")), ) ServerReadEvidenceShape.LIVE -> arrayOf(ServerSchemaProperty("live", liveReadEvidenceSchema())) }, ServerSchemaProperty("file", textSchema("Exact workspace source file.")), ServerSchemaProperty("text_identity", textSchema("Committed document text identity.")), ServerSchemaProperty( "coordinate_unit", constantSchema("UTF16_CODE_UNIT", "Source coordinate unit."), ), ServerSchemaProperty("length", integerSchema(0, description = "Document UTF-16 length.")), )</ID>
+    <ID>SpreadOperator:InstalledServerProjectionDocuments.kt:( ServerSchemaProperty("type", constantSchema("CALL", "Source entity kind.")), *sourceEntityCommonProperties(), ServerSchemaProperty("callee", sourceSelectionSchema()), ServerSchemaProperty("target", sourceEntityTargetSchema()), )</ID>
+    <ID>SpreadOperator:InstalledServerProjectionDocuments.kt:( ServerSchemaProperty("type", constantSchema("DECLARATION", "Source entity kind.")), ServerSchemaProperty( "kind", enumSchema( listOf("CLASSLIKE", "CONSTRUCTOR", "ENUM_ENTRY", "FUNCTION", "PROPERTY", "TYPE_ALIAS"), "Declaration kind.", ), ), ServerSchemaProperty("name", textSchema("Declaration source name.")), ServerSchemaProperty( "visibility", enumSchema( listOf("PUBLIC", "PROTECTED", "INTERNAL", "PRIVATE", "LOCAL"), "Compiler-established visibility.", ), ), *sourceEntityCommonProperties(), ServerSchemaProperty("semantic_identity", sourceDeclarationSemanticIdentitySchema()), )</ID>
+    <ID>SpreadOperator:InstalledServerProjectionDocuments.kt:( ServerSchemaProperty("type", constantSchema("REFERENCE", "Source entity kind.")), ServerSchemaProperty("name", textSchema("Referenced source name.")), *sourceEntityCommonProperties(), ServerSchemaProperty("target", sourceEntityTargetSchema()), )</ID>
+    <ID>SpreadOperator:InstalledServerProjectionDocuments.kt:( ServerSchemaProperty("type", constantSchema("VALUE_PARAMETER", "Source entity kind.")), ServerSchemaProperty("name", textSchema("Value-parameter name.")), *sourceEntityCommonProperties(), )</ID>
+    <ID>SpreadOperator:InstalledServerProjectionDocuments.kt:( operation, "REJECTED", ServerSchemaProperty("reason", canonicalReadRejectionSchema(operation)), *readRecoveryActionProperties(operation), )</ID>
+    <ID>SpreadOperator:InstalledServerProjectionDocuments.kt:( operation, "REJECTED", ServerSchemaProperty("reason", canonicalReadRejectionSchema(operation)), *readRecoveryActionProperties(operation), ServerSchemaProperty( "execution_budget", generatedOutputSchema( io.github.amichne.kast.protocol.contract.ExecutionBudgetReport.serializer() ), ), )</ID>
+    <ID>SpreadOperator:InstalledServerProjectionDocuments.kt:( operationOutcomeVariant(operation, "COMPLETE", *payload), operationOutcomeVariant( operation, "PARTIAL", *payload, ServerSchemaProperty("qualification", qualificationSchema), ), operationOutcomeVariant( operation, "REJECTED", ServerSchemaProperty("reason", canonicalReadRejectionSchema(operation)), *readRecoveryActionProperties(operation), ), *admittedReadRejectionVariants(operation), )</ID>
+    <ID>SpreadOperator:InstalledServerProjectionDocuments.kt:(properties.filter { it.required }.map { it.name }.toSet(), *properties.toTypedArray())</ID>
+    <ID>SpreadOperator:PublicSitesLocation.kt:(*leadingSpace)</ID>
+    <ID>UnreachableCatchBlock:PublicHookArguments.kt:catch (_: CharacterCodingException) { Refinement.Rejected(HookFailure.INVALID_EVENT) }</ID>
+    <ID>UnusedPrivateProperty:PublicHook.kt:private const val MAX_HOOK_EVENT_BYTES = 65536</ID>
+    <ID>UnusedPrivateProperty:PublicJqWorkers.kt:PublicJqWorkers$private val capacity: Int = DEFAULT_CAPACITY</ID>
+    <ID>UseOrEmpty:PublicAffectedCauses.kt:AffectedUsesIncomplete$cause.detail?.let { ":$it" } ?: ""</ID>
     <ID>WildcardImport:HostCli.kt:import io.github.amichne.kast.cli.*</ID>
-    <ID>WildcardImport:HostCli.kt:import io.github.amichne.kast.cli.command.*</ID>
-    <ID>WildcardImport:HostSocketClient.kt:import io.github.amichne.kast.cli.*</ID>
-    <ID>WildcardImport:HostSocketClient.kt:import kotlinx.serialization.json.*</ID>
-    <ID>WildcardImport:LiveReadCliEvidence.kt:import kotlinx.serialization.json.*</ID>
   </CurrentIssues>
 </SmellBaseline>

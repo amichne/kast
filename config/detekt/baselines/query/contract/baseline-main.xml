@@ -2,10 +2,61 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>NamedArguments:QueryPlan.kt:QueryPlanCompiler$OutputTypeMismatch( position(index), QueryElementType.EXACT_SYMBOL, QueryElementType.DECLARATION_CANDIDATE, QueryAdmissionCorrection.INSERT_INSPECT, )</ID>
-    <ID>NamedArguments:QueryPlan.kt:QueryPlanCompiler$OutputTypeMismatch( position(index), required, actual, if (required == QueryElementType.EXACT_SYMBOL) QueryAdmissionCorrection.INSERT_INSPECT else QueryAdmissionCorrection.SELECT_SYMBOL_OUTPUT, )</ID>
-    <ID>NamedArguments:QueryPlan.kt:QueryPlanCompiler$StageTypeMismatch( position(index), required, actual, correction, )</ID>
-    <ID>NamedArguments:QueryPlan.kt:QueryPlanCompiler$stageMismatch( index, QueryElementType.DECLARATION_CANDIDATE, QueryElementType.EXACT_SYMBOL, QueryAdmissionCorrection.REMOVE_INSPECT, )</ID>
-    <ID>NamedArguments:QueryPlan.kt:QueryPlanCompiler$stageMismatch( index, QueryElementType.EXACT_SYMBOL, QueryElementType.DECLARATION_CANDIDATE, QueryAdmissionCorrection.INSERT_INSPECT, )</ID>
+    <ID>HasPlatformType:QueryRetainedResult.kt:QueryRetainedResult$val discoveryObservations = Collections.unmodifiableList(discoveryObservations.toList())</ID>
+    <ID>HasPlatformType:QueryRetainedResult.kt:QueryRetainedResult$val referenceObservations = Collections.unmodifiableList(referenceObservations.toList())</ID>
+    <ID>HasPlatformType:QueryRetainedResult.kt:QueryRetainedResult$val relationObservations = Collections.unmodifiableList(relationObservations.toList())</ID>
+    <ID>LongParameterList:QueryImpactLedger.kt:QueryImpactLedger</ID>
+    <ID>LongParameterList:QueryImpactLedger.kt:QueryImpactLedger.Companion$fun fromEvidence: Refinement&lt;QueryImpactLedger, QueryImpactLedgerFailure></ID>
+    <ID>LongParameterList:QueryImpactLedgerValidation.kt:QueryImpactLedgerValidation</ID>
+    <ID>LongParameterList:QueryImpactSource.kt:QueryImpactSource</ID>
+    <ID>LongParameterList:QueryImpactSource.kt:QueryImpactSource.Companion$fun admit: Refinement&lt;QueryImpactSource, QueryImpactSourceFailure></ID>
+    <ID>LongParameterList:QueryRetainedEvidence.kt:internal fun retainedStorageBytes: Long</ID>
+    <ID>LongParameterList:QueryRetainedResult.kt:QueryRetainedResult</ID>
+    <ID>LongParameterList:QueryRetainedResult.kt:QueryRetainedResult.Bindings</ID>
+    <ID>LongParameterList:QueryRetainedResult.kt:QueryRetainedResult.Occurrences</ID>
+    <ID>LongParameterList:QueryRetainedResult.kt:QueryRetainedResult.Symbols</ID>
+    <ID>LongParameterList:QueryRetainedResult.kt:QueryRetainedResult.ValuePaths</ID>
+    <ID>MemberNameEqualsClassName:QueryRetainedResult.kt:QueryRetainedResult.Occurrences$val occurrences: List&lt;QueryOccurrence> get() = rows</ID>
+    <ID>MemberNameEqualsClassName:QueryRetainedResult.kt:QueryRetainedResult.Symbols$val symbols: List&lt;QuerySymbol> get() = rows</ID>
+    <ID>MemberNameEqualsClassName:QueryRetainedResult.kt:QueryRetainedResult.ValuePaths$val valuePaths: List&lt;QueryImpactPath> get() = rows.values</ID>
+    <ID>MultilineLambdaItParameter:QueryImpactLedgerModelConservation.kt:{ ModelCallableReference( it.lease.identity, it.compilerIdentity, it.file, it.range, ModelValuePosition.Argument(argument.position), ) }</ID>
+    <ID>MultilineLambdaItParameter:QueryImpactLedgerValidation.kt:{ when (it) { is QueryImpactStep.ModeledRepresentation, is QueryImpactStep.ModeledBoundary -> true is QueryImpactStep.Compiler, is QueryImpactStep.ReviewedLibrary -> false } }</ID>
+    <ID>MultilineLambdaItParameter:QueryImpactLedgerValidation.kt:{ when (it) { is QueryImpactTerminal.Consumer, is QueryImpactTerminal.ModeledTerminal -> true is QueryImpactTerminal.Unresolved, is QueryImpactTerminal.SupportedDomainEnd, is QueryImpactTerminal.ExplicitScopeExclusion -> false } }</ID>
+    <ID>NamedArguments:QueryDiscoveryObservation.kt:QueryDiscoveryObservation$SymbolDiscoveryTimings( duration(timings.nativeQuery, other.timings.nativeQuery), duration(timings.projection, other.timings.projection), duration(timings.inventory, other.timings.inventory), duration(timings.declarationScan, other.timings.declarationScan), )</ID>
+    <ID>NamedArguments:QueryDiscoveryObservation.kt:QueryDiscoveryObservation.Companion$QueryDiscoveryObservation( request.scope.lease, request.scope.scope, request.target, request.constraints, QueryDeclarationLanguage.of(request), progress, java.util.Collections.unmodifiableSet( (outcome as? SymbolDiscoveryOutcome.Qualified)?.qualifications?.values.orEmpty().toSet() ), batch.examinedWorkUnits, batch.timings, batch.measurements, )</ID>
+    <ID>NamedArguments:QueryDiscoveryObservation.kt:QueryDiscoveryObservation.Companion$Resumable( native.remainder.providerOrder, native.remainder.completedFiles, native.remainder.nextOffset, native.remainder.discoveredFiles, SymbolDiscoveryWorkCount.parse(native.remainder.frontier.size.toLong()).refined(), native.remainder.retainedBytes, )</ID>
+    <ID>NamedArguments:QueryImpactExecutionStop.kt:QueryImpactExecutionStop.Cycle.Companion$Cycle(producer, Collections.unmodifiableList(steps.toList()), repeated, current)</ID>
+    <ID>NamedArguments:QueryImpactLedger.kt:QueryImpactLedger.Companion$QueryImpactLedger( snapshot(seeds), snapshot(producers), domain, semantics, snapshot(representationModels), snapshot(boundaryModels), snapshot(observations), snapshotReceipts(readReceipts, observationsBySource), snapshot(readRejections), snapshot(paths), closure, snapshot(requestedSites), snapshot(peerBoundaries), accounting, )</ID>
+    <ID>NamedArguments:QueryImpactLedger.kt:QueryImpactLedger.Companion$QueryImpactLedgerValidation( seeds, originalProducers, domain, representationModels, boundaryModels, observations, paths, readRejections, peerBoundaries, )</ID>
+    <ID>NamedArguments:QueryImpactLedger.kt:QueryImpactLedger.Companion$validateReadReceipts(readReceipts, observationsBySource, readRejections, domain)</ID>
+    <ID>NamedArguments:QueryImpactLedgerModelConservation.kt:ModelCallableReference( endpoint.lease.identity, endpoint.compilerIdentity, endpoint.file, endpoint.range, position, )</ID>
+    <ID>NamedArguments:QueryImpactLedgerModelConservation.kt:ModelCallableReference( it.lease.identity, it.compilerIdentity, it.file, it.range, ModelValuePosition.Argument(argument.position), )</ID>
+    <ID>NamedArguments:QueryImpactLedgerModelConservation.kt:QueryImpactLedgerModelConservation$representationBranches(path, site.role, siblings, index)</ID>
+    <ID>NamedArguments:QueryImpactLedgerValidation.kt:QueryImpactLedgerValidation$QueryImpactLedgerModelConservation(producers, representations, boundaries, prefixes)</ID>
+    <ID>NamedArguments:QueryImpactLedgerValidation.kt:QueryImpactLedgerValidation$obligationRetained(it, observed.source, prefix, modeled)</ID>
+    <ID>NamedArguments:QueryImpactPath.kt:QueryImpactPath.Companion$QueryImpactPath(producer, Collections.unmodifiableList(steps.toList()), representation, terminal)</ID>
+    <ID>NamedArguments:QueryImpactPath.kt:admitPresentRepresentation(producer, steps, current, representation.evidence, terminal)</ID>
+    <ID>NamedArguments:QueryImpactSource.kt:QueryImpactSource.Companion$QueryImpactSource( Collections.unmodifiableList(producers.toList()), Collections.unmodifiableList(representationModels.toList()), Collections.unmodifiableList(boundaryModels.toList()), domain, semantics, lease, Collections.unmodifiableList(requestedSites.toList()), Collections.unmodifiableList(peerBoundaries.toList()), )</ID>
+    <ID>NamedArguments:QueryImpactWitness.kt:QueryImpactWitnessView.Companion$QueryImpactWitnessView( ledger, section, first, next, count, Collections.unmodifiableList(all.subList(start, end).toList()), )</ID>
+    <ID>NamedArguments:QueryPlan.kt:QueryPlanCompiler$Walk( step.meaning, step.extent, step.strategy, stage, step.expansion, step.dispatch, )</ID>
+    <ID>NamedArguments:QueryRelationObservation.kt:QueryRelationObservation.Companion$QueryRelationObservation( QueryRelationQuestion( request.subject, request.meaning, request.boundary, request.searchScope, request.searchConstraints, request.scopeFingerprint, ), coverage, Collections.unmodifiableList(exclusions.toList()), Collections.unmodifiableList(callbacks.toList()), Collections.unmodifiableList(callables.toList()), )</ID>
+    <ID>NamedArguments:QueryRelationObservation.kt:QueryRelationObservation.Companion$observation( result.batch.request, QueryRelationCoverage.Exhausted, result.batch.scopeExclusions, result.batch.callbackObservations, result.batch.callableObservations, )</ID>
+    <ID>NamedArguments:QueryRelationObservation.kt:QueryRelationObservation.Companion$observation( result.batch.request, when (val coverage = result.coverage) { is RelationIncompleteCoverage.Resumable -> QueryRelationCoverage.Resumable(Collections.unmodifiableSet(coverage.limitations.toSet())) is RelationIncompleteCoverage.TerminalIncomplete, is RelationIncompleteCoverage.Refused -> QueryRelationCoverage.TerminalIncomplete( Collections.unmodifiableSet(coverage.limitations.toSet()) ) }, result.batch.scopeExclusions, result.batch.callbackObservations, result.batch.callableObservations, )</ID>
+    <ID>NamedArguments:QueryRetainedCapture.kt:QueryRetainedCapture$afterValidation(this, lease, execution, observation)</ID>
+    <ID>NamedArguments:QueryRetainedResult.kt:QueryRetainedResult.Bindings$Bindings( lease, indices.map(rows::get), mode, failures, omissions, walkObservations, selectedCoverage, selectedProgress, referenceObservations, discoveryObservations, relationObservations, )</ID>
+    <ID>NamedArguments:QueryRetainedResult.kt:QueryRetainedResult.Bindings$retainedStorageBytes( rows.flatMap { listOf(it.left.value.symbol, it.right.value.symbol) }, failures, omissions, observations, coverage, progress, lease, references, discoveries, relations, )</ID>
+    <ID>NamedArguments:QueryRetainedResult.kt:QueryRetainedResult.Occurrences$Occurrences( lease, indices.map(rows::get), failures, omissions, walkObservations, selectedCoverage, selectedProgress, referenceObservations, discoveryObservations, relationObservations, )</ID>
+    <ID>NamedArguments:QueryRetainedResult.kt:QueryRetainedResult.Occurrences$retainedStorageBytes( rows.filterIsInstance&lt;QueryOccurrence.Declaration>().map { it.symbol }, failures, omissions, observations, coverage, progress, lease, references, discoveries, relations, )</ID>
+    <ID>NamedArguments:QueryRetainedResult.kt:QueryRetainedResult.Symbols$Symbols( lease, indices.map(rows::get), failures, omissions, walkObservations, selectedCoverage, selectedProgress, referenceObservations, discoveryObservations, relationObservations, )</ID>
+    <ID>NamedArguments:QueryRetainedResult.kt:QueryRetainedResult.Symbols$retainedStorageBytes( rows, failures, omissions, observations, coverage, progress, lease, references, discoveries, relations, )</ID>
+    <ID>NamedArguments:QueryRetainedResult.kt:QueryRetainedResult.ValuePaths$ValuePaths( lease, selected, failures, omissions, walkObservations, selectedCoverage, selectedProgress, referenceObservations, discoveryObservations, relationObservations, )</ID>
+    <ID>NamedArguments:QueryRetainedResultCapture.kt:Bindings( lease, rows.values, rows.mode, result.failures, result.omissions, result.walkObservations, coverage, progress, result.referenceObservations, result.discoveryObservations, result.relationObservations, )</ID>
+    <ID>NamedArguments:QueryRetainedResultCapture.kt:Occurrences( lease, rows.values, result.failures, result.omissions, result.walkObservations, coverage, progress, result.referenceObservations, result.discoveryObservations, result.relationObservations, )</ID>
+    <ID>NamedArguments:QueryRetainedResultCapture.kt:Symbols( lease, rows.values, result.failures, result.omissions, result.walkObservations, coverage, progress, result.referenceObservations, result.discoveryObservations, result.relationObservations, )</ID>
+    <ID>NamedArguments:QueryRetainedResultCapture.kt:ValuePaths( lease, retainedRows, result.failures, result.omissions, result.walkObservations, coverage, progress, result.referenceObservations, result.discoveryObservations, result.relationObservations, )</ID>
+    <ID>NamedArguments:QueryValuePathRetainedStorage.kt:QueryValuePathRetainedStorage.Companion$retainedStorageBytes( emptyList(), result.failures, result.omissions, result.walkObservations, result.coverage, result.producerProgress, result.lease, result.referenceObservations, result.discoveryObservations, result.relationObservations, checkpointBytes, )</ID>
+    <ID>NamedArguments:QueryWalkEvidence.kt:QueryWalkObservation.Companion$QueryRelationQuestion( endpoint, plan.meaning, plan.expansion, plan.scope, plan.expansion.effectiveConstraints(endpoint), io.github.amichne.kast.relation.contract.RelationScopeFingerprint.from( endpoint, plan.expansion, ), )</ID>
+    <ID>NamedArguments:QueryWalkEvidence.kt:QueryWalkPartialExpansion.Companion$QueryWalkPartialExpansion( expansion.entry, expansion.limitations.immutableOrderedBy { it.ordinal }, expansion.knownMinimum, expansion.omissions, expansion.remainder, )</ID>
+    <ID>NestedScopeFunctions:QueryImpactPlacements.kt:let { range -> QueryImpactNamedRange( obligation.site.enclosing.lease, QueryImpactPlacementKey(obligation.site.enclosing.file, range), ) }</ID>
   </CurrentIssues>
 </SmellBaseline>

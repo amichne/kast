@@ -1,5 +1,6 @@
 import conventions.KotlinFileLengthTask
 import dev.detekt.gradle.Detekt
+import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
 
 plugins {
     id("com.diffplug.spotless")
@@ -47,6 +48,27 @@ tasks.withType<Detekt>().configureEach {
     basePath.convention(null as String?)
 }
 
+// The plugin gives a classpath, and so type resolution, to its one task per compilation only. Without a
+// classpath Detekt skips each type-aware rule and still passes. So `detekt` reads no source itself; it
+// requires the typed task of every compilation, including those of source sets added later.
+val typedDetekt = tasks.withType<Detekt>().matching { it.name != "detekt" && !it.name.endsWith("SourceSet") }
+
+tasks.named<Detekt>("detekt") {
+    setSource(files())
+    dependsOn(typedDetekt)
+}
+
+// The compiler decides reachability. Detekt's own rule reports reachable code, so it stays off.
+// Kotlin reports UNREACHABLE_CODE only with extra warnings. Without them, the error level has no effect.
+plugins.withId("org.jetbrains.kotlin.jvm") {
+    extensions.configure<KotlinJvmProjectExtension> {
+        compilerOptions {
+            extraWarnings.set(true)
+            freeCompilerArgs.add("-Xwarning-level=UNREACHABLE_CODE:error")
+        }
+    }
+}
+
 val checkMainKotlinFileLength = tasks.register<KotlinFileLengthTask>("checkMainKotlinFileLength") {
         group = "verification"
         description = "Rejects production Kotlin files larger than the structural reading budget."
@@ -64,9 +86,9 @@ val checkTestKotlinFileLength = tasks.register<KotlinFileLengthTask>("checkTestK
     }
 
 tasks.named("check") {
-    // Detekt 2.0.0-alpha.6 attaches its aggregate, type-resolved analysis of every source set to check.
     dependsOn(
         "spotlessCheck",
+        "detekt",
         checkMainKotlinFileLength,
         checkTestKotlinFileLength,
     )

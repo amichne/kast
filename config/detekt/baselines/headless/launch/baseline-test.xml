@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>NamedArguments:ManagedHeadlessGradleImportOptionsTest.kt:ManagedHeadlessGradleImportOptionsTest$prepare( installation, "/usr/bin:/bin", HostIdleShutdown.Disabled, HostHeapPolicy.Inherit, ReadLimits.Default, )</ID>
+    <ID>NamedArguments:ManagedHeadlessLaunchTest.kt:ManagedHeadlessLaunchTest$prepare( installation, "/cloud/python/bin:/cloud/node/bin:/usr/bin:/bin", HostIdleShutdown.Disabled, HostHeapPolicy.Inherit, ReadLimits.Default, )</ID>
+    <ID>NamedArguments:ManagedHeadlessLaunchTest.kt:ManagedHeadlessLaunchTest$prepare( installation, "/usr/bin:/bin", HostIdleShutdown.Disabled, HostHeapPolicy.Inherit, ReadLimits.Default, )</ID>
+    <ID>NamedArguments:ManagedHeadlessLaunchTest.kt:ManagedHeadlessLaunchTest$prepare( installation, "/usr/bin:/bin", idle.value, HostHeapPolicy.Inherit, ReadLimits.Default, )</ID>
+    <ID>NamedArguments:ManagedHeadlessLaunchTest.kt:ManagedHeadlessLaunchTest$prepare( installation, null, HostIdleShutdown.Disabled, HostHeapPolicy.Inherit, ReadLimits.Default, delegated, )</ID>
+  </CurrentIssues>
+</SmellBaseline>

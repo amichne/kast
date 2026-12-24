@@ -2,5 +2,13 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
+    <ID>MultilineLambdaItParameter:LiveAddDeclarationPlanCodecTest.kt:LiveAddDeclarationPlanCodecTest${ it.copy( budget = it.budget.copy( extent = io.github.amichne.kast.traversal.contract.TraversalExtent.Exhaustive ) ) }</ID>
+    <ID>NamedArguments:LiveAddDeclarationPlanCodecTest.kt:LiveAddDeclarationPlanCodecTest$restore( original.verificationScope.relations, original.verificationScope.traversals.map { it.copy( budget = it.budget.copy( extent = io.github.amichne.kast.traversal.contract.TraversalExtent.Exhaustive ) ) }, original.verificationScope.diagnostics, original.evidence, )</ID>
+    <ID>NamedArguments:LiveAddDeclarationPlanCodecTest.kt:LiveAddDeclarationPlanCodecTest$restore( plan.verificationScope.relations.map { it.copy(boundary = explicit) }, plan.verificationScope.traversals.map { it.copy(expansion = explicit) }, plan.verificationScope.diagnostics, plan.evidence, )</ID>
+    <ID>NamedArguments:LiveReplaceBodyPlanTest.kt:LiveReplaceBodyPlanTest$capture( preimage, add.target.range, bodyRange, oldBody, replacement, content, )</ID>
+    <ID>NamedArguments:LiveReplaceBodyPlanTest.kt:LiveReplaceBodyPlanTest$capture( preimage, detachedLivePlan().target.range, bodyRange, oldBody, replacement, wrong, )</ID>
+    <ID>NamedArguments:LiveReplaceBodyPlanTest.kt:LiveReplaceBodyPlanTest$capture( preimage, detachedLivePlan().target.range, expanded, oldBody, replacement, content, )</ID>
+    <ID>NamedArguments:LiveReplaceBodyPlanTest.kt:LiveReplaceBodyPlanTest$capture( source, selected, block, before, ReplaceBodySourceText.parse("{ return 2 }").refined(), WorkspaceSourceContentHash.parse(sha256Hex(source.toByteArray())).refined(), )</ID>
+    <ID>NamedArguments:LiveReplaceBodyPlanTest.kt:LiveReplaceBodyPlanTest$restore( add.basis.observation, add.target, content, preservation, )</ID>
   </CurrentIssues>
 </SmellBaseline>

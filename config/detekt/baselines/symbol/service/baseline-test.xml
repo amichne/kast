@@ -2,6 +2,10 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
+    <ID>ImplicitDefaultLocale:LocalExactRevalidationTest.kt:LocalExactRevalidationTest.Companion$"%02x".format(it)</ID>
+    <ID>NamedArguments:LocalExactRevalidationTest.kt:LocalExactRevalidationTest.Fixture$WorkspaceSourceRootBoundary( "main", Path.of("/workspace"), ":", "main", Path.of("/workspace/src"), WorkspaceSourceRootKind.PRODUCTION, WorkspaceSourceRootProvenance.AUTHORED, )</ID>
+    <ID>NamedArguments:LocalExactRevalidationTest.kt:LocalExactRevalidationTest.Fixture$create( file, LocalDeclarationKind.PROPERTY, ExactDeclarationTextRange.parse(20, 30).value(), CompilerSymbolIdentity.fromCanonicalSignature( CanonicalCompilerSignature.function("sample.owner", null, emptyList(), emptyList(), 0).value() ), ExactDeclarationTextRange.parse(0, 100).value(), emptyList(), )</ID>
+    <ID>NamedArguments:LocalExactRevalidationTest.kt:LocalExactRevalidationTest.Fixture$fromBoundary( file, 20, 30, "local", null, CompilerSymbolKind.PROPERTY, signature, )</ID>
     <ID>NamedArguments:SymbolExactServiceTest.kt:SymbolExactServiceTest$function( "sample.Service.call", null, emptyList(), listOf("kotlin.Int"), 0, )</ID>
   </CurrentIssues>
 </SmellBaseline>
