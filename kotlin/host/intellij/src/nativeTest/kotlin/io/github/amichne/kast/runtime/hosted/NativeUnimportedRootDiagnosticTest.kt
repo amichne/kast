@@ -274,16 +274,16 @@ class NativeUnimportedRootDiagnosticTest : NativeSmartModeFixtureTest() {
                         GENERATED_ROOT to WorkspaceSourceRootProvenance.GENERATED,
                     )
                     .map { (sourceRoot, provenance) ->
-                    WorkspaceSourceRootBoundary(
-                        ideaModuleName = module.name,
-                        linkedBuildRoot = base,
-                        gradleProjectPath = ":core",
-                        sourceSetName = "main",
-                        sourceRoot = base.resolve(sourceRoot),
-                        sourceKind = WorkspaceSourceRootKind.PRODUCTION,
-                        provenance = provenance,
-                    )
-                },
+                        WorkspaceSourceRootBoundary(
+                            ideaModuleName = module.name,
+                            linkedBuildRoot = base,
+                            gradleProjectPath = ":core",
+                            sourceSetName = "main",
+                            sourceRoot = base.resolve(sourceRoot),
+                            sourceKind = WorkspaceSourceRootKind.PRODUCTION,
+                            provenance = provenance,
+                        )
+                    },
             )
         return (compiled as WorkspaceSearchScopeModelCompilation.Compiled).model
     }
@@ -298,8 +298,7 @@ class NativeUnimportedRootDiagnosticTest : NativeSmartModeFixtureTest() {
     /** The state after a new import: the module owns the root, and the IDE indexes it. */
     private fun importNewRoot(base: Path, root: String = NEW_ROOT) =
         ApplicationManager.getApplication().invokeAndWait {
-            val created =
-                checkNotNull(LocalFileSystem.getInstance().refreshAndFindFileByNioFile(base.resolve(root)))
+            val created = checkNotNull(LocalFileSystem.getInstance().refreshAndFindFileByNioFile(base.resolve(root)))
             ModuleRootModificationUtil.updateModel(module) { model ->
                 model.contentEntries.single().addSourceFolder(created, false)
             }
