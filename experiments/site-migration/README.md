@@ -1,0 +1,83 @@
+# Site-migration study
+
+This study asks one question for [issue 1881](https://github.com/amichne/kast/issues/1881).
+Does an agent leave fewer use sites unmigrated in a real multi-site Kotlin migration when Kast gives it the complete site list and it must account for each site?
+
+The study has not run an episode. The protocol is not frozen yet: the task list holds 6 of the 10 pilot tasks, and the harness check has not run.
+[`progress.md`](progress.md) is the log, newest entry first.
+
+## Design
+
+[`protocol.json`](protocol.json) holds each rule. In short:
+
+- **Unit.** One real migration from public Git history, at the real parent commit, in the full repository.
+  The instruction is: migrate every use of declaration X to Y, and keep the declaration of X unchanged.
+  The kept declaration lets the compiler list, after the episode, each site that still binds to X.
+- **Arms.** Arm `source` is the agent with the ordinary source tools of the harness.
+  Arm `kast` is the same agent with Kast on its `PATH`, the `kast uses` command for X, the installed Kast skill text,
+  and the instruction to write `site-account.json`: one row for each site, `changed` or `residue` with a reason.
+- **Isolation.** The runner builds the `PATH` and the environment of each episode. Arm `source` gets no `kast` and no Kast text.
+  A Kast call in an arm `source` trace voids the episode.
+- **Oracle.** The Kotlin and Java compilers, never Kast. [`site_oracle.py`](site_oracle.py) marks X `@Deprecated`, compiles each module
+  and reads the marked warnings. It reuses [`compiler_oracle.py`](../answer-truth/compiler_oracle.py).
+- **Primary measure.** `still_bound`: the count of must-migrate sites that the compiler still binds to X after the episode's patch.
+- **Secondary measures.** Wrong edits at migrated sites, tokens, and whether the account of arm `kast` equals the oracle site list.
+  The compile result of the patched tree is recorded. It is not the result.
+- **Test.** An exact two-sided sign test on the task pairs with a nonzero difference, alpha 0.05.
+  With 10 pairs it needs 6 discordant pairs in one direction when no pair goes the other way.
+- **Size.** 10 tasks, one episode for each arm, 20 episodes. One more task is the harness check: its 2 episodes are development evidence.
+- **Harness and model.** Protocol parameters in `protocol.json`. [`episode_runner.py`](episode_runner.py) takes the harness as an argument
+  and has adapters for Claude Code in headless mode and for the Pi coding agent.
+
+## Tasks
+
+A task passes [`task_builder.py`](task_builder.py), which builds the real parent commit and the real change:
+
+- 10 or more compiler sites in 3 or more files;
+- 1 or more site of a kind that a text search for a call of the name can miss: the name is absent from the line
+  (operator call, import alias, Java accessor), a callable reference, or a Java caller of the Kotlin declaration;
+- 10 or more sites that the real change migrates;
+- a Gradle Kotlin/JVM build that compiles offline after one online build, and a Kast workspace that is ready in 900 seconds;
+- 3 tasks or fewer from one repository, and no repository that this repository's evaluations, fixtures or documents name.
+
+No `kast uses` answer for a task declaration is read before the freeze, so the task list cannot depend on Kast's answers.
+
+[`tasks.json`](tasks.json) holds each task: repository, commits, declaration, instruction, oracle site list, site kinds and must-migrate list.
+
+| Task | Repository | Sites | Files | Name absent | Callable reference or Java |
+| --- | --- | ---: | ---: | ---: | ---: |
+| `hexagon-fields-class` | hexagontk/hexagon | 170 | 41 | 1 | 0 |
+| `hexagon-fields-get` | hexagontk/hexagon | 97 | 18 | 97 | 0 |
+| `hexagon-map-get` | hexagontk/hexagon | 18 | 4 | 16 | 0 |
+| `komapper-dialect-quote` | komapper/komapper | 31 | 12 | 0 | 24 |
+| `kotlin-faker-config-create` | serpro69/kotlin-faker | 16 | 8 | 0 | 1 |
+| `tempest-ignore` | cashapp/tempest | 10 | 5 | 0 | 4 |
+
+The development task is `lincheck-actors-per-thread` (JetBrains/lincheck, 9 sites, 1 Java accessor). It fails the 10-site rule, so it can only check the harness.
+
+## Candidate screen
+
+The screen read about 240 public repositories with `git log` from clones over github.com.
+
+- [`screen/history-screen.json`](screen/history-screen.json) lists each commit and repository that the history reading rejected, with its reason,
+  and each commit that became a draft.
+- [`screen/drafts`](screen/drafts) holds each draft, and [`screen/records`](screen/records) holds the builder's record for it:
+  `ADMITTED`, `DEVELOPMENT_ONLY`, or `REJECTED` with the reason.
+
+The three most frequent rejection reasons are: no site of a listed kind, a build that needs a host that this machine refuses,
+and fewer than 10 compiler sites.
+
+## Run
+
+Each script takes its tools from `PATH` and its directories from arguments, and stops with a named error for a missing value.
+
+```
+python3 task_builder.py build --draft DRAFT.json --clone CLONE --work DIR --java-home JDK --kast "$(command -v kast)" --out RECORD.json
+python3 task_builder.py collect --records screen/records --drafts screen/drafts --out tasks.json
+python3 episode_runner.py prepare --task ID --source CLONE --workspace DIR
+python3 episode_runner.py episode --task ID --arm source --harness claude-code --model MODEL --workspace DIR --record RECORD_DIR --path "$ARM_PATH" --java-home JDK
+python3 grader.py grade --task-file tasks.json --task ID --checkout CLEAN_DIR --patch RECORD_DIR/patch.diff --java-home JDK --out RECORD_DIR/grade.json
+python3 analysis.py report --records RECORDS_DIR
+```
+
+`mise run module` does not own these scripts. The Gradle task `siteMigrationTest` runs their unit tests; no model runs in them.
