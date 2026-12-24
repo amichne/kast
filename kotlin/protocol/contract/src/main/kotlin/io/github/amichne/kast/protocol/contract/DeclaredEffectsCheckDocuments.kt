@@ -91,10 +91,13 @@ sealed interface DeclaredEffectsCheckRuleBindingDocument {
     @SerialName("APPLIES")
     data class Applies(val origin: DeclaredEffectsCheckRuleOriginDocument) : DeclaredEffectsCheckRuleBindingDocument
 
-    /** The compiler already proves the answer, so a query keeps the compiler's answer and the rule changes nothing. */
+    /**
+     * Evidence without the rule already gives the answer, so a query keeps that answer and the rule changes nothing.
+     * [proof] names the evidence. A `BINARY_CONTRACT` is a claim of the function's author that Kotlin does not verify.
+     */
     @Serializable
-    @SerialName("COMPILER_PROVEN")
-    data class CompilerProven(
+    @SerialName("ALREADY_ANSWERED")
+    data class AlreadyAnswered(
         val origin: DeclaredEffectsCheckRuleOriginDocument,
         val proof: InPlaceProofKind,
     ) : DeclaredEffectsCheckRuleBindingDocument
@@ -134,7 +137,7 @@ enum class InPlaceProofKind {
     /** A scan of the callable's body proves how the parameter runs. */
     COMPILER_SCAN,
 
-    /** The callable's compiled `callsInPlace` contract proves how the parameter runs. */
+    /** The callable's compiled `callsInPlace` contract states how the parameter runs. Kotlin does not verify it. */
     BINARY_CONTRACT,
 
     /** The parameter is inline, so the compiler runs its argument in place. */
@@ -183,8 +186,8 @@ enum class DeclaredEffectsCheckQualification : OperationQualification {
      */
     RULES_NOT_APPLIED,
 
-    /** Every rule binds, but the compiler already proves at least one rule's answer, so that rule changes nothing. */
-    RULES_COMPILER_PROVEN,
+    /** Every rule binds, but other evidence already gives at least one rule's answer, so that rule changes nothing. */
+    RULES_ALREADY_ANSWERED,
 }
 
 /** The sets could not be listed at all: the manifest failed to load, or the compiler could not be read. */

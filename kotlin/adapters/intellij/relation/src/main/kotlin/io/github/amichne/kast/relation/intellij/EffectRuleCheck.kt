@@ -14,8 +14,8 @@ internal sealed interface EffectRuleCheck {
     /** The compiler leaves the rule's question open, and the rule closes it. */
     data object Applies : EffectRuleCheck
 
-    /** The compiler already proves the answer, so the rule changes nothing. */
-    data class CompilerProven(val proof: InPlaceProofKind) : EffectRuleCheck
+    /** Evidence without the rule already gives the answer, so the rule changes nothing. [proof] names that evidence. */
+    data class AlreadyAnswered(val proof: InPlaceProofKind) : EffectRuleCheck
 
     /** The compiler refutes the rule, so a query keeps the rule in its evidence and fails closed. */
     data object Contradicted : EffectRuleCheck
@@ -36,7 +36,7 @@ internal fun DeclaredCallbackEffectEvidence.ruleCheck(effect: DeclaredCallbackEf
         }
     return when (application) {
         EffectRuleApplication.Closable -> EffectRuleCheck.Applies
-        EffectRuleApplication.CompilerProven -> EffectRuleCheck.CompilerProven(proof())
+        EffectRuleApplication.CompilerProven -> EffectRuleCheck.AlreadyAnswered(proof())
         is EffectRuleApplication.Contradicted -> EffectRuleCheck.Contradicted
         EffectRuleApplication.StillFailing ->
             EffectRuleCheck.Unproven(

@@ -277,6 +277,4 @@ private fun PublicToolInputFailure.wireFailure(): DaemonOperationInputFailure =
         PublicToolInputFailure.SyntaxRejected -> DaemonOperationInputFailure.SyntaxRejected
         is PublicToolInputFailure.SourceAnchor -> DaemonOperationInputFailure.SourceAnchor(cause)
         is PublicToolInputFailure.Parameter -> DaemonOperationInputFailure.Parameter(parameter, rule)
-        is PublicToolInputFailure.Constraint ->
-            DaemonOperationInputFailure.Constraint(firstParameter, remainingParameters, rule)
     }

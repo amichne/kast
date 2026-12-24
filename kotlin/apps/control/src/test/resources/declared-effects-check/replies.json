@@ -258,7 +258,7 @@
               {
                 "id": "steps.step",
                 "binding": {
-                  "type": "COMPILER_PROVEN",
+                  "type": "ALREADY_ANSWERED",
                   "origin": "WORKSPACE",
                   "proof": "GUESS"
                 }
@@ -277,7 +277,7 @@
       }
     },
     {
-      "defect": "compiler proven rule without its proof",
+      "defect": "already answered rule without its proof",
       "document": {
         "status": "COMPLETE",
         "sets": [
@@ -291,7 +291,7 @@
               {
                 "id": "steps.step",
                 "binding": {
-                  "type": "COMPILER_PROVEN",
+                  "type": "ALREADY_ANSWERED",
                   "origin": "WORKSPACE"
                 }
               }

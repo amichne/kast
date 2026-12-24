@@ -1,0 +1,19 @@
+{
+  "status": "PARTIAL",
+  "sets": [
+    {
+      "type": "ADMITTED",
+      "path": "effects/steps.json",
+      "id": "acme-steps",
+      "version": 2,
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "rules": [
+        { "id": "steps-run", "binding": { "type": "ALREADY_ANSWERED", "origin": "WORKSPACE", "proof": "COMPILER_SCAN" } },
+        { "id": "steps-inline", "binding": { "type": "ALREADY_ANSWERED", "origin": "WORKSPACE", "proof": "INLINE_PARAMETER" } },
+        { "id": "steps-binary", "binding": { "type": "ALREADY_ANSWERED", "origin": "LIBRARY", "proof": "BINARY_CONTRACT" } }
+      ]
+    }
+  ],
+  "qualification": "RULES_ALREADY_ANSWERED",
+  "operation": "declared-effects.check"
+}

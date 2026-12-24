@@ -76,25 +76,27 @@ class DeclaredEffectsCheckCliDocumentTest {
         )
     }
 
-    /** Every rule binds, but the compiler already proves each answer, so the listing has a qualification of its own. */
+    /**
+     * Every rule binds, but other evidence already gives each answer, so the listing has a qualification of its own.
+     */
     @Test
-    fun `a listing whose rules the compiler already proves is qualified with its own cause`() {
+    fun `a listing whose rules are already answered is qualified with its own cause`() {
         val result =
             DeclaredEffectsCheckResult.of(
                 listOf(
                     steps(
                         "steps-run" to
-                            DeclaredEffectsCheckRuleBindingDocument.CompilerProven(
+                            DeclaredEffectsCheckRuleBindingDocument.AlreadyAnswered(
                                 DeclaredEffectsCheckRuleOriginDocument.WORKSPACE,
                                 InPlaceProofKind.COMPILER_SCAN,
                             ),
                         "steps-inline" to
-                            DeclaredEffectsCheckRuleBindingDocument.CompilerProven(
+                            DeclaredEffectsCheckRuleBindingDocument.AlreadyAnswered(
                                 DeclaredEffectsCheckRuleOriginDocument.WORKSPACE,
                                 InPlaceProofKind.INLINE_PARAMETER,
                             ),
                         "steps-binary" to
-                            DeclaredEffectsCheckRuleBindingDocument.CompilerProven(
+                            DeclaredEffectsCheckRuleBindingDocument.AlreadyAnswered(
                                 DeclaredEffectsCheckRuleOriginDocument.LIBRARY,
                                 InPlaceProofKind.BINARY_CONTRACT,
                             ),
@@ -103,10 +105,10 @@ class DeclaredEffectsCheckCliDocumentTest {
             )
         val projected =
             CanonicalDeclaredEffectsCheckCliDocuments.project(
-                OperationOutcome.Qualified(envelope(result), DeclaredEffectsCheckQualification.RULES_COMPILER_PROVEN)
+                OperationOutcome.Qualified(envelope(result), DeclaredEffectsCheckQualification.RULES_ALREADY_ANSWERED)
             )
 
-        assertDocument("compiler-proven", (projected as ProjectedOperationOutcome.Qualified).document)
+        assertDocument("already-answered", (projected as ProjectedOperationOutcome.Qualified).document)
     }
 
     @Test

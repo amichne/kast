@@ -2,9 +2,9 @@
 
 Use this contributor reference to find which limit stopped a read. It also gives the defaults and the log records of the Host.
 
-A query `RUN` defaults to `RUNNER_CONTROLLED`: no implicit semantic time or work limit.
+A query `RUN` has no implicit semantic time or work limit.
 Caller cancellation stops execution. An explicit `execution_budget.max_elapsed_ms` timeout includes hosted model capture and semantic execution.
-The explicit `BOUNDED` mode uses the defaults of 15,000 milliseconds and 2,000,000 work units.
+Other reads, such as `READ_SOURCE` and diagnostics, are bounded: the defaults are 15,000 milliseconds and 2,000,000 work units.
 Responses keep the defaults of 128 results per page and 49,152 bytes.
 The elapsed allowance is a ceiling. It does not impose a wait. More work does not force a larger response.
 
@@ -185,7 +185,7 @@ Unexpected native exceptions retain only the exception class and bounded Kast ad
 
 ## Deadline admission and search ordering
 
-In `BOUNDED` mode, the host deadline covers admission, model capture, semantic evaluation, freshness
+For a bounded read, the host deadline covers admission, model capture, semantic evaluation, freshness
 revalidation and detachment. Its default is 30,000 ms. Semantic work has a
 15,000 ms default. Caller allowances can raise that default within the operator and
 host limits. At semantic entry, the host subtracts elapsed request time.
@@ -237,26 +237,24 @@ Query continuations retain detached pipeline state and encoded-output suffixes i
 ## Per-call execution budgets
 
 A query document accepts an optional `execution_budget` object inside `request`.
-Its fields are `max_elapsed_ms`, `max_work_units`, `max_results`, and `max_returned_bytes`.
-Default `RUNNER_CONTROLLED` queries accept an optional exact `max_elapsed_ms` timeout and output grants, but reject `max_work_units`.
-They bypass configured semantic work, host query time, traversal depth and frontier limits; cancellation and proof obligations remain enforced.
+A `RUN` accepts `max_elapsed_ms`, `max_results`, and `max_returned_bytes`. The other actions also accept `max_work_units`.
+A `RUN` treats `max_elapsed_ms` as an exact timeout.
+It bypasses configured semantic work, host query time, traversal depth and frontier limits; cancellation and proof obligations remain enforced.
 Output pages, retention, configuration admission and workspace preparation retain their separate constraints.
 The `READ_SOURCE` action uses the source profile and its separate work and entity defaults.
 
 ```json
 {
-  "execution_mode": "BOUNDED",
   "execution_budget": {
     "max_elapsed_ms": 15000,
-    "max_work_units": 2000000
+    "max_results": 128
   }
 }
 ```
 
 ### Grant admission
 
-This fragment explicitly selects query execution defaults. Response defaults remain unchanged.
-Supplied numbers must be positive integers. In `BOUNDED` mode, omitted controls select configured
+Supplied numbers must be positive integers. For a bounded read, omitted controls select configured
 defaults. A null control also selects its default. The Host admits each dimension against the corresponding
 `KAST_READ_EXECUTION_MAX_*` operator ceiling and applicable transport capacity.
 
@@ -270,7 +268,7 @@ frames. The coordinator also uses the representation ceiling for semantic messag
 process I/O and client messages; request payloads reserve 4,096 bytes within it for
 the existing RPC envelope. This ceiling is not a promise that a near-ceiling
 payload fits available memory. Result paging, retention quotas, schema admission,
-concurrency and bounded hosted deadlines still apply. In `BOUNDED` mode, raising a caller allowance cannot extend the configured host or client
+concurrency and bounded hosted deadlines still apply. For a bounded read, raising a caller allowance cannot extend the configured host or client
 deadline. The admitted time excludes already elapsed model work and reserves
 publication headroom.
 

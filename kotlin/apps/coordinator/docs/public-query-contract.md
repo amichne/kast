@@ -38,7 +38,7 @@ A `RUN` requires exactly one non-null `terminal_step` object tagged `EMIT` or `T
 `EMIT.output` selects `SYMBOLS`, `OCCURRENCES`, `TRAVERSAL_RECORDS`, `BINDING_ROWS`, `VALUE_PATHS`, or `IMPACT_WITNESS` for the admitted final row kind.
 `TRACE.output` accepts only `SYMBOLS`. Its `expansion_scope` belongs directly on the terminal and defaults to workspace expansion when omitted or null.
 `TRACE` cannot appear in `steps`. RUN-level `output` and `trace_options` reject.
-Retention, execution mode, and execution budget remain on `RUN` and govern the whole query.
+Retention and execution budget remain on `RUN` and govern the whole query.
 EMIT permits at most 1000 transformation steps. TRACE permits 999 before its canonical TRACE suffix.
 The other three actions reject `terminal_step`.
 
@@ -95,7 +95,7 @@ Terminal selection does not prove row compatibility. Impact witness output keeps
 `WALK` takes a relation and defaults to exhaustive breadth-first traversal within the workspace expansion domain. Omitted or null `maximum_depth` selects the canonical `EXHAUSTIVE` extent. An explicit `maximum_depth` from 1 to 1000 selects `THROUGH_DEPTH` and remains subject to the hosted bounded-depth ceiling; its omitted expansion policy retains the seed domain. An explicit `expansion_scope` is preserved in either case. Resource limits preserve the original extent and reject when requested completeness is unproven. Optional bounded-fan-out exploration preserves its qualifications. The stage composes the existing traversal domain operation under the query execution budget.
 
 Query results keep depth-bearing records and walk observations with frontier, progress, strategy, partial expansions, and coverage.
-Public RUN needs complete semantic execution under its admitted execution mode and grant by default.
+Public RUN needs complete semantic execution by default. It has no implicit work or time limit; `max_elapsed_ms` sets an explicit timeout.
 With `accepted_completeness` set to `PARTIAL`, it returns confirmed rows, which never prove absence.
 Public RESUME only delivers already-produced output.
 It cannot continue an unfinished walk or increase its semantic grant.

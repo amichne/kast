@@ -213,7 +213,6 @@ private fun publicCause(failure: PublicToolInputFailure): String =
         PublicToolInputFailure.SyntaxRejected -> "SYNTAX_REJECTED"
         is PublicToolInputFailure.SourceAnchor -> "SOURCE_ANCHOR"
         is PublicToolInputFailure.Parameter -> failure.rule.name
-        is PublicToolInputFailure.Constraint -> failure.rule.name
     }
 
 private fun replayRejection(

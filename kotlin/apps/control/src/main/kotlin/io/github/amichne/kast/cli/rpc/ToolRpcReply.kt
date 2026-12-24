@@ -106,7 +106,6 @@ internal sealed interface ToolRpcReply {
             fun querySession(detail: QuerySessionRejectionDetail): Rejected =
                 Rejected(
                     when (detail) {
-                        is QuerySessionRejectionDetail.RequestConstraint,
                         is QuerySessionRejectionDetail.OutputAllowance,
                         is QuerySessionRejectionDetail.DetailSelector,
                         is QuerySessionRejectionDetail.SourceAnchor -> ToolRpcFailure.INVALID_ARGUMENTS

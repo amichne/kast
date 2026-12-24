@@ -15,7 +15,7 @@ internal class NativeRuleCandidateShapeTest : NativeDeclaredEffectSetFixtureTest
         assertEquals(
             listOf(
                 "step.block" to
-                    DeclaredEffectsCheckRuleBindingDocument.CompilerProven(
+                    DeclaredEffectsCheckRuleBindingDocument.AlreadyAnswered(
                         DeclaredEffectsCheckRuleOriginDocument.WORKSPACE,
                         InPlaceProofKind.INLINE_PARAMETER,
                     )

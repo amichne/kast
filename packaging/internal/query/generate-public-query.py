@@ -29,7 +29,6 @@ import io.github.amichne.kast.protocol.contract.ProtocolText
 import io.github.amichne.kast.protocol.contract.QueryBindingNameDocument
 import io.github.amichne.kast.protocol.contract.QueryEvidenceCursor
 import io.github.amichne.kast.protocol.contract.QueryExecutionContinuation
-import io.github.amichne.kast.protocol.contract.QueryExecutionModeDocument
 import io.github.amichne.kast.protocol.contract.QueryOutputDocument
 import io.github.amichne.kast.protocol.contract.QueryPredicateDocument
 import io.github.amichne.kast.protocol.contract.QueryResultCursor
@@ -289,7 +288,8 @@ def render_tools(authority: dict) -> dict[Path, str]:
     trace_body = []
     source_body = []
     # Closed values that only search sources declare live beside those sources.
-    discovery_enums = {'NameMatch', 'LocalDeclarations', 'DeclarationKinds', 'AllDeclarationKinds'}
+    # The predicate vocabulary selects discovered declarations, so it belongs with their documents.
+    discovery_enums = {'NameMatch', 'LocalDeclarations', 'DeclarationKinds', 'AllDeclarationKinds', 'Values', 'Field', 'Operator'}
     discovery_objects = {'DirectoryScope', 'PackageScope', 'LocationSource', 'SearchSource', 'TextSource', 'AllSource',
                          'LibrarySource'}
     for key, spec in objects.items():
@@ -389,7 +389,6 @@ def render_tools(authority: dict) -> dict[Path, str]:
         lines.append(f'    const val source{"".join(part.title() for part in field.split("_"))} = {value}\n')
     lines.append('    val nameMatch = PublicToolNameMatch.' + enum_entry(defaults['name_match']) + '\n')
     lines.append('    val localDeclarations = PublicToolLocalDeclarations.' + enum_entry(defaults['local_declarations']) + '\n')
-    lines.append('    val executionMode = QueryExecutionModeDocument.' + enum_entry(defaults['execution_mode']) + '\n')
     lines.append('    const val includeSubdirectories = ' + str(definitions['DirectoryScope']['properties']['include_subdirectories']['default']).lower() + '\n')
     lines.append('    const val includeSubpackages = ' + str(definitions['PackageScope']['properties']['include_subpackages']['default']).lower() + '\n')
     lines.append('    const val maximumEdgesPerNode = ' + str(definitions['BoundedFanOutStrategy']['properties']['maximum_edges_per_node']['default']) + '\n')
@@ -415,10 +414,12 @@ def render_tools(authority: dict) -> dict[Path, str]:
     lines.append('    val steps: BoundedProtocolList<PublicToolStep> = toolDefault(BoundedProtocolList.create(emptyList()))\n')
     diagnostic = next(tool for tool in authority['tools'] if tool['name'] == 'check_diagnostics')
     lines.append(f'    const val maxDiagnostics = {diagnostic["schema"]["properties"]["max_diagnostics"]["default"]}\n')
-    if definitions['ExecutionBudget'].get('default') != {} or \
-            definitions['ExecutionBudget'].get('x-default-owner') != 'ExecutionBudgetDocument.requested':
-        raise ValueError('Execution budget must use the typed policy default owner')
+    for budget in ('ExecutionBudget', 'RunExecutionBudget'):
+        if definitions[budget].get('default') != {} or \
+                definitions[budget].get('x-default-owner') != 'ExecutionBudgetDocument.requested':
+            raise ValueError('Execution budget must use the typed policy default owner')
     lines.append('    val executionBudget = PublicToolExecutionBudget()\n')
+    lines.append('    val runExecutionBudget = PublicToolRunExecutionBudget()\n')
     scope = defaults['scope']
     if scope['type'] != 'DIRECTORY': raise ValueError('Only directory default scope is supported')
     lines.append('    val scope: PublicToolScope = PublicToolDirectoryScope(' + text_value(scope['relative_directory_path']) + ', ' + str(scope['include_subdirectories']).lower() + ')\n}\n\n')
@@ -508,10 +509,11 @@ def render_tools(authority: dict) -> dict[Path, str]:
     if minimum_match is None:
         raise ValueError('Public output minimum must have one numeric protocol owner')
     minimum_bytes = int(minimum_match.group(1))
-    definitions['ExecutionBudget']['properties']['max_returned_bytes']['description'] = (
-        definitions['ExecutionBudget']['properties']['max_returned_bytes']['description']
-        .replace('{PUBLIC_QUERY_OUTPUT_MINIMUM_BYTES}', str(minimum_bytes))
-    )
+    for budget in ('ExecutionBudget', 'RunExecutionBudget'):
+        returned = definitions[budget]['properties']['max_returned_bytes']
+        returned['description'] = returned['description'].replace(
+            '{PUBLIC_QUERY_OUTPUT_MINIMUM_BYTES}', str(minimum_bytes)
+        )
     delivery_schema = json.loads(DELIVERY_SCHEMA.read_text())
     outputs[SEMANTIC_KOTLIN] = render_semantic_kotlin(delivery_schema)
     outputs[PRESENTATION_SCHEMA] = render_presentation_schema(delivery_schema, referenced_schema(
