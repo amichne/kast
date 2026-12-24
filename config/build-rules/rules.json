@@ -70,6 +70,11 @@
         "reason": "HIDES_RULES"
       },
       {
+        "file": "EscapeSuppressionCase.kt",
+        "rule": "no-type-escape",
+        "reason": "HIDES_RULES"
+      },
+      {
         "file": "EscapeUncheckedCast.kt",
         "rule": "no-type-escape",
         "reason": "(?i)unchecked cast"

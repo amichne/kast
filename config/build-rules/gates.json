@@ -47,7 +47,8 @@
         "NestedInExpression.kt": "STATIC",
         "DiscardsReason.kt": "STATIC",
         "ErasesOutcome.kt": "STATIC",
-        "ExplicitDiscard.kt": "STATIC"
+        "ExplicitDiscard.kt": "STATIC",
+        "EscapeSuppressionCase.kt": "STATIC"
       }
     },
     "test": {
@@ -96,7 +97,8 @@
         "NestedInExpression.kt": "STATIC",
         "DiscardsReason.kt": "STATIC",
         "ErasesOutcome.kt": "STATIC",
-        "ExplicitDiscard.kt": "NEVER"
+        "ExplicitDiscard.kt": "NEVER",
+        "EscapeSuppressionCase.kt": "STATIC"
       }
     }
   },
