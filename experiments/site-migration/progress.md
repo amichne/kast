@@ -3,6 +3,17 @@
 The newest entry is first. A time is UTC and comes from `date -u` when the entry was written.
 An entry without a time was written before this rule: its order is correct and its time was not measured.
 
+## 2026-12-24 13:33: fifth freeze, before any episode
+
+- The driver and the grader used the operator's own Git settings. With `diff.noprefix`, an external diff tool, `core.autocrlf` or a global ignore file,
+  a patch could be damaged, and a test shows a migrated site that was counted as missed. `clean_git.py` now runs Git without those settings
+  and keeps the exact bytes of a patch. I found this in my own check of the driver, not in a review.
+- A start that reached the time limit with no model response was kept as an episode with each site missed. The protocol says that it is not an episode.
+  It is now set aside and starts again.
+- A known limit: the runner is not a sandbox. An agent that reads outside its checkout could find the other arm's record. The trace of each episode shows it.
+- The four earlier freezes must not be run. No episode of any freeze ran. No site list changed.
+- The branch contains `main` with pull request 1891.
+
 ## 2026-12-24 13:28: fourth freeze, before any episode
 
 - The run record held the Kast version and not its `main` commit, which `experiments/AGENTS.md` requires with each result.

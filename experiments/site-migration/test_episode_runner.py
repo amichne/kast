@@ -319,6 +319,18 @@ class EpisodeTest(unittest.TestCase):
         self.assertEqual(End.TIME_LIMIT, end)
         self.assertTrue(self.ended("agent"))
 
+    def test_the_patch_holds_the_exact_bytes_and_ignores_the_git_settings_of_the_operator(self):
+        with mock.patch.dict(os.environ, support.operator_settings(self.top)):
+            workspace = self.top / "own"
+            runner.prepare(str(self.origin), self.base, workspace)
+            (workspace / "src/New.kt").write_bytes("val e = '\u00e9'\r\n".encode("latin-1"))
+            text = runner.participant_patch(workspace, self.base)
+        (self.top / "patch").write_bytes(runner.encode(text))
+        clean = self.top / "clean"
+        runner.prepare(str(self.origin), self.base, clean)
+        support.git(clean, "apply", "--whitespace=nowarn", str(self.top / "patch"))
+        self.assertEqual("val e = '\u00e9'\r\n".encode("latin-1"), (clean / "src/New.kt").read_bytes())
+
     def test_a_failed_harness_is_void(self):
         self.tool("claude", "#!/bin/sh\nexit 3\n")
         result = runner.episode(self.arguments("source"))

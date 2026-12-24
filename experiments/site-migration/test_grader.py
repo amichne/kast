@@ -4,6 +4,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import grader
 import support
@@ -35,6 +36,20 @@ class Workspace(unittest.TestCase):
 
     def grade(self, edits: dict[str, str | None], account: str | None = None) -> dict:
         return grader.grade(self.task, self.root, self.patch(edits), account, os.environ)
+
+
+class OperatorSettingsTest(Workspace):
+    def test_the_git_settings_of_the_operator_do_not_change_a_grade(self):
+        patch = self.patch({"src/A.kt": "package demo\n\n// one\n// two\nval a = fresh()\nval b = old()\n"})
+        expected = grader.grade(self.task, self.root, patch, None, os.environ)
+        with mock.patch.dict(os.environ, support.operator_settings(Path(self.settings.name))):
+            found = grader.grade(self.task, self.root, patch, None, os.environ)
+        self.assertEqual((expected["outcomes"], expected["still_bound"]), (found["outcomes"], found["still_bound"]))
+
+    def setUp(self):
+        super().setUp()
+        self.settings = tempfile.TemporaryDirectory()
+        self.addCleanup(self.settings.cleanup)
 
 
 class LineMapTest(Workspace):

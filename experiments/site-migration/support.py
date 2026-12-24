@@ -40,6 +40,15 @@ FILES = {
 SITES = ["src/A.kt:3", "src/A.kt:4", "src/B.kt:4", "src/B.kt:5", "src/C.java:2"]
 
 
+def operator_settings(directory: Path) -> dict[str, str]:
+    """The environment of an operator whose own Git settings change what a diff, a checkout and an add do."""
+    (directory / "ignored").write_text("*.kt\n", encoding="utf-8")
+    (directory / "gitconfig").write_text(
+        f"[core]\n\tautocrlf = true\n\texcludesFile = {directory / 'ignored'}\n[diff]\n\tnoprefix = true\n\texternal = false\n"
+        "[color]\n\tui = always\n", encoding="utf-8")
+    return {"GIT_CONFIG_GLOBAL": str(directory / "gitconfig")}
+
+
 def git(cwd: Path, *arguments: str) -> str:
     done = subprocess.run(["git", "-c", "user.name=test", "-c", "user.email=test@example.invalid", *arguments], cwd=cwd,
                           capture_output=True, text=True, check=True)

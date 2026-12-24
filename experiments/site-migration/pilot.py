@@ -30,10 +30,11 @@ import grader
 import site_oracle
 import task_builder
 from episode_runner import Arm, End, Harness
+from clean_git import decode
 from site_oracle import Compiled, Declaration, TaskError
 
 HERE = Path(__file__).resolve().parent
-FROZEN = ("analysis.py", "episode_runner.py", "grader.py", "pilot.py", "prompts/arm-kast.md", "prompts/task.md", "protocol.json",
+FROZEN = ("analysis.py", "clean_git.py", "episode_runner.py", "grader.py", "pilot.py", "prompts/arm-kast.md", "prompts/task.md", "protocol.json",
           "repositories.gradle", "site-oracle.gradle", "site_oracle.py", "task_builder.py", "tasks.json")
 SHARED = ("../answer-truth/compiler_oracle.py", "../natural-tasks/episode_runner.py")
 REQUIRED_TOOLS = ("git", "python3")
@@ -210,11 +211,11 @@ def set_aside(state: State, record: Path) -> None:
 
 
 def needs_run(record: Path) -> bool:
-    """True when the episode has no result: no record, an interrupted one, or a harness that failed before a response."""
+    """True when the episode has no result: no record, an interrupted one, or a start with no model response."""
     if not (record / "episode.json").is_file():
         return True
     result = json.loads((record / "episode.json").read_text(encoding="utf-8"))
-    return End(result["end"]) is End.HARNESS_ERROR and int(result["trace"]["responses"]) == 0
+    return int(result["trace"]["responses"]) == 0
 
 
 def warm(arguments: argparse.Namespace, document: Mapping[str, object], state: State) -> None:
@@ -293,7 +294,7 @@ def run(arguments: argparse.Namespace, document: Mapping[str, object], state: St
             kast_skill=arguments.kast_skill, pi_credential=arguments.pi_credential))
         shutil.rmtree(workspace, ignore_errors=True)
         print(json.dumps({"episode": episode.name, "end": result["end"], "void": result["void"]}), flush=True)
-        if End(str(result["end"])) is End.HARNESS_ERROR:
+        if needs_run(record) or End(str(result["end"])) is End.HARNESS_ERROR:
             raise TaskError("HARNESS_STOPPED", f"{episode.name}: read {record / 'events.jsonl'} and {record / 'harness-stderr.log'}, "
                                                "correct the cause, and start the same command again")
 
@@ -310,7 +311,7 @@ def grade(arguments: argparse.Namespace, document: Mapping[str, object], state: 
         episode_runner.prepare(str(state.area("bases") / str(episode.task["id"])), str(episode.task["base_commit"]), checkout)
         account = record / episode_runner.ACCOUNT_FILE
         env = site_oracle.build_environment(java_home(str(episode.task["java_version"])), home)
-        result = grader.grade(episode.task, checkout, (record / "patch.diff").read_text(encoding="utf-8"),
+        result = grader.grade(episode.task, checkout, decode((record / "patch.diff").read_bytes()),
                               account.read_text(encoding="utf-8", errors="replace") if account.is_file() else None, env)
         (record / "grade.json").write_text(json.dumps(result, indent=1, sort_keys=True) + "\n", encoding="utf-8")
         shutil.rmtree(checkout)

@@ -15,7 +15,6 @@ from __future__ import annotations
 import argparse
 import json
 import re
-import subprocess
 import sys
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -23,6 +22,7 @@ from enum import Enum
 from pathlib import Path
 
 import site_oracle
+from clean_git import decode, git
 from site_oracle import Compiled, CompileFailed, Declaration, NotAnnotatable, TaskError, site_key
 
 SCHEMA = "kast.eval.site-migration.grade.v1"
@@ -287,10 +287,6 @@ def compare_account(text: str | None, site_list: Sequence[str]) -> dict[str, obj
     }
 
 
-def git(checkout: Path, *arguments: str, stdin: str | None = None) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(["git", *arguments], cwd=checkout, capture_output=True, text=True, input=stdin)
-
-
 def require_clean(checkout: Path, base: str) -> None:
     head = git(checkout, "rev-parse", "HEAD").stdout.strip()
     if head != base:
@@ -372,7 +368,7 @@ def command_grade(arguments: argparse.Namespace) -> None:
     task = site_oracle.load_task(arguments.task_file, arguments.task)
     env = site_oracle.build_environment(arguments.java_home, arguments.gradle_home)
     account = arguments.account.read_text(encoding="utf-8", errors="replace") if arguments.account and arguments.account.is_file() else None
-    record = grade(task, arguments.checkout.resolve(), arguments.patch.read_text(encoding="utf-8"), account, env)
+    record = grade(task, arguments.checkout.resolve(), decode(arguments.patch.read_bytes()), account, env)
     arguments.out.write_text(json.dumps(record, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     print(json.dumps({key: record[key] for key in ("task", "patch_state", "basis", "still_bound", "must_migrate")}))
 

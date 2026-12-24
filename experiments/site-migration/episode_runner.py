@@ -35,6 +35,7 @@ from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 
+from clean_git import encode, fetch, git
 from site_oracle import Declaration, TaskError, load_task
 
 SCHEMA = "kast.eval.site-migration.episode.v1"
@@ -352,7 +353,7 @@ def run_bounded(command: Sequence[str], cwd: Path, env: Mapping[str, str], trace
     total = 0
     with trace.open("w", encoding="utf-8") as out, stderr.open("w", encoding="utf-8") as err:
         process = subprocess.Popen(list(command), cwd=cwd, env=dict(env), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                                   stderr=err, text=True, start_new_session=True)
+                                   stderr=err, text=True, encoding="utf-8", errors="replace", start_new_session=True)
         # A timer ends the harness process group at the time limit, also when no line arrives.
         watchdog = threading.Timer(time_seconds, end_group, (process,))
         watchdog.start()
@@ -384,20 +385,18 @@ def run_bounded(command: Sequence[str], cwd: Path, env: Mapping[str, str], trace
     return end, status
 
 
-def git(cwd: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(["git", *arguments], cwd=cwd, capture_output=True, text=True)
-
-
 def prepare(source: str, base: str, workspace: Path) -> None:
     """Check out the base commit with its own history, no tag and no remote, so that the real change is not on disk.
     Some builds read the parent commits, so a one-commit checkout is not enough."""
     if workspace.exists() and any(workspace.iterdir()):
         raise TaskError("WORKSPACE_NOT_EMPTY", f"{workspace} must be absent or empty")
     workspace.mkdir(parents=True, exist_ok=True)
-    for arguments in (("init", "-q"), ("fetch", "-q", "--no-tags", source, base), ("checkout", "-q", "--detach", "FETCH_HEAD")):
-        done = git(workspace, *arguments)
-        if done.returncode != 0:
-            raise TaskError("PREPARE_FAILED", f"git {' '.join(arguments)}: {done.stderr.strip()}")
+    for name, done in (("init", lambda: git(workspace, "init", "-q")),
+                       ("fetch", lambda: fetch(workspace, "-q", "--no-tags", source, base)),
+                       ("checkout", lambda: git(workspace, "checkout", "-q", "--detach", "FETCH_HEAD"))):
+        result = done()
+        if result.returncode != 0:
+            raise TaskError("PREPARE_FAILED", f"git {name} of {base} from {source}: {result.stderr.strip()}")
     head = git(workspace, "rev-parse", "HEAD").stdout.strip()
     if head != base:
         raise TaskError("PREPARE_FAILED", f"the workspace is at {head}, not {base}")
@@ -485,7 +484,7 @@ def episode(arguments: argparse.Namespace) -> dict[str, object]:
     account = workspace / ACCOUNT_FILE
     if account.is_file():
         shutil.copyfile(account, record / ACCOUNT_FILE)
-    (record / "patch.diff").write_text(participant_patch(workspace, base), encoding="utf-8")
+    (record / "patch.diff").write_bytes(encode(participant_patch(workspace, base)))
     trace = (record / "events.jsonl").read_bytes()
     summary = summarize_trace(harness, trace.decode("utf-8"))
     if end is End.COMPLETED and ends_in_error(harness, trace.decode("utf-8")):

@@ -18,6 +18,7 @@ The protocol is frozen at commit `27274202f57344c002f1af636d6cd08d29e66506` and 
   and the instruction to write `site-account.json`: one row for each site, `changed` or `residue` with a reason.
 - **Isolation.** The runner builds the `PATH`, the home and the environment of each episode. Arm `source` gets no `kast` and no Kast text.
   A Kast call in an arm `source` trace voids the episode.
+  The runner is not a sandbox: the trace shows whether an agent read outside its checkout.
 - **Oracle.** The Kotlin and Java compilers, never Kast. [`site_oracle.py`](site_oracle.py) marks X `@Deprecated`, compiles each module
   and reads the marked warnings. It reuses [`compiler_oracle.py`](../answer-truth/compiler_oracle.py).
 - **Primary measure.** `still_bound`: the count of must-migrate sites that the compiler still binds to X after the episode's patch.

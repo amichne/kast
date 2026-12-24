@@ -141,6 +141,20 @@ class PilotTest(unittest.TestCase):
         self.assertEqual(7, self.starts())
         self.assertEqual(["one.source.1"], [path.name for path in (self.state / "interrupted").iterdir()])
 
+    def test_a_start_that_ends_at_the_time_limit_with_no_response_is_not_an_episode(self):
+        document = json.loads((self.study / "protocol.json").read_text())
+        document["limits"]["time_seconds"] = 4
+        (self.study / "protocol.json").write_text(json.dumps(document))
+        pilot.freeze()
+        self.check()
+        working = (self.bin / "pi").read_text()
+        self.tool("pi", "#!/bin/sh\n[ \"$1\" = --version ] && { echo 1.0; exit 0; }\nexec sleep 60\n")
+        self.assertEqual("HARNESS_STOPPED", self.refused("run", "--set", "pilot"))
+        self.tool("pi", working)
+        self.assertEqual("", self.pilot("grade", "--set", "pilot"))
+        self.pilot("run", "--set", "pilot")
+        self.assertEqual(["one.source.1"], [path.name for path in (self.state / "interrupted").iterdir()])
+
     def test_an_episode_without_its_result_file_is_set_aside_and_runs_again(self):
         self.check()
         partial = self.state / "records" / "pilot" / "one.source"
