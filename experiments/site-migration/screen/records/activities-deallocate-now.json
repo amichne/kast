@@ -1,0 +1,95 @@
+{
+ "base_commit": "68bd3887c70c57c2a3aaeaf812a39dbb46f01d15",
+ "files": 6,
+ "fix_commit": "4fc6bec20f0a68f0aa716143959a5aa29c41761a",
+ "hidden": 0,
+ "id": "activities-deallocate-now",
+ "indirect": 2,
+ "kast_ready_seconds": 14.5,
+ "must_migrate": 13,
+ "probe_seconds": 100.1,
+ "repository": "ministryofjustice/hmpps-activities-management-api",
+ "sites": 13,
+ "state": "ADMITTED",
+ "task": {
+  "base_commit": "68bd3887c70c57c2a3aaeaf812a39dbb46f01d15",
+  "change": "Migrate every use of the member function Allocation.deallocateNow() (src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/Allocation.kt) to a new member function Allocation.deallocateNowOn(date: LocalDate). Add deallocateNowOn next to it: it has the body of deallocateNow, but takes the deallocation date as its parameter where deallocateNow reads LocalDate.now(), and first requires that the date is not after today (message \"Allocation '$allocationId' cannot be deallocated with the future date '$date'\"). Each use of deallocateNow becomes a use of deallocateNowOn with LocalDate.now() as the date, so the behaviour of every caller stays the same. Keep the declaration of deallocateNow itself unchanged.",
+  "compile_tasks": [
+   "compileKotlin",
+   "compileTestKotlin",
+   "compileTestJava"
+  ],
+  "declaration": {
+   "before": "  fun ",
+   "file": "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/Allocation.kt",
+   "header": "  fun deallocateNow() =",
+   "jvm_names": [
+    "deallocateNow"
+   ],
+   "line": 217,
+   "name": "deallocateNow"
+  },
+  "fix_commit": "4fc6bec20f0a68f0aa716143959a5aa29c41761a",
+  "id": "activities-deallocate-now",
+  "java_version": "21",
+  "oracle": {
+   "fix_text": {
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/service/ManageAllocationsService.kt:103": "allocations(excludeEnded = true).onEach { allocation -> allocation.deallocateNowOn(date) }.map(Allocation::allocationId)",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/service/ManageAllocationsService.kt:108": ".onEach { allocation -> allocation.deallocateNowOn(date) }",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/service/ManageAllocationsService.kt:243": "reason?.let { allocation.deallocateNowWithReason(reason) } ?: allocation.deallocateNowOn(LocalDate.now())",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/ActivityScheduleTest.kt:1184": ").deallocateNowOn(TimeSource.today())",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/ActivityScheduleTest.kt:910": "val originalAllocation = schedule.allocations().first().also { it.deallocateNowOn(TimeSource.today()) }",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/AllocationTest.kt:102": "allocation.deallocateNowOn(TimeSource.today())",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/AllocationTest.kt:369": "assertDoesNotThrow { allocation.deallocateNowOn(TimeSource.today()) }",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/AllocationTest.kt:692": "val allocation = allocation().deallocateNowOn(TimeSource.today())",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/AllocationTest.kt:88": "allocation.deallocateNowOn(TimeSource.today())",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/AuditableEntityListenerTest.kt:72": "listener.onUpdate(allocation.deallocateNowOn(TimeSource.today()))",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/service/CandidatesServiceTest.kt:107": "deallocateNowOn(TimeSource.today())",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/service/CandidatesServiceTest.kt:752": ").deallocateNowOn(TimeSource.today())",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/util/AuditTransformationsTest.kt:20": "val allocation = allocation().deallocateNowOn(TimeSource.today())"
+   },
+   "hidden": [],
+   "indirect": {
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/service/ManageAllocationsService.kt:103": [
+     "CALLABLE_REFERENCE"
+    ],
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/service/ManageAllocationsService.kt:108": [
+     "CALLABLE_REFERENCE"
+    ]
+   },
+   "must_migrate": [
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/service/ManageAllocationsService.kt:103",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/service/ManageAllocationsService.kt:108",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/service/ManageAllocationsService.kt:243",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/ActivityScheduleTest.kt:910",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/ActivityScheduleTest.kt:1184",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/AllocationTest.kt:88",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/AllocationTest.kt:102",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/AllocationTest.kt:369",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/AllocationTest.kt:692",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/AuditableEntityListenerTest.kt:72",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/service/CandidatesServiceTest.kt:107",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/service/CandidatesServiceTest.kt:752",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/util/AuditTransformationsTest.kt:20"
+   ],
+   "must_migrate_basis": "The real change removes or changes the declaration, so it migrates each site.",
+   "sites": [
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/service/ManageAllocationsService.kt:103",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/service/ManageAllocationsService.kt:108",
+    "src/main/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/service/ManageAllocationsService.kt:243",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/ActivityScheduleTest.kt:910",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/ActivityScheduleTest.kt:1184",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/AllocationTest.kt:88",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/AllocationTest.kt:102",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/AllocationTest.kt:369",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/AllocationTest.kt:692",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/entity/AuditableEntityListenerTest.kt:72",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/service/CandidatesServiceTest.kt:107",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/service/CandidatesServiceTest.kt:752",
+    "src/test/kotlin/uk/gov/justice/digital/hmpps/hmppsactivitiesmanagementapi/util/AuditTransformationsTest.kt:20"
+   ]
+  },
+  "repository": "ministryofjustice/hmpps-activities-management-api"
+ },
+ "warm_seconds": 207.4
+}

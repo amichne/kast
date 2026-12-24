@@ -1,0 +1,23 @@
+{
+ "id": "hexagon-map-get",
+ "repository": "hexagontk/hexagon",
+ "base_commit": "3d1b5ac30025999bf50a8db5c5989c38ad4dae06",
+ "fix_commit": "3a7b637fe28401c8e776fa25037bf3f9eaa886da",
+ "change": "X is the top-level operator extension `com.hexagonkt.core.get`, declared as `operator fun Map<*, *>.get(vararg keys: Any): Any?` in core/src/main/kotlin/Helpers.kt; it walks nested maps and lists along a path of keys. Add beside it, in the same file, a function `fun <T : Any> Map<*, *>.keys(vararg keys: Any): T?` that does the same walk (a key that is a `KProperty1` counts as its `name`) and returns the found value cast with `as? T`, or null. Every use of X must become a call of the new function with the same keys in the same order, `map.keys<Any>(k1, k2)` or with the type the caller expects in place of `Any`; a spread call keeps the spread. Keep the declaration of X itself unchanged.",
+ "declaration": {
+  "name": "get",
+  "file": "core/src/main/kotlin/Helpers.kt",
+  "line": 243,
+  "header": "operator fun Map<*, *>.get(vararg keys: Any): Any? =",
+  "before": "operator fun ",
+  "jvm_names": [
+   "get"
+  ]
+ },
+ "compile_tasks": [
+  "compileKotlin",
+  "compileTestKotlin",
+  "compileTestJava"
+ ],
+ "java_version": "17"
+}

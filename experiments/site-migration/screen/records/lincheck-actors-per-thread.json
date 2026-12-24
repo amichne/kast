@@ -1,0 +1,97 @@
+{
+ "admission": "passes the count rules",
+ "base_commit": "65e67f6d12337f50ef82d28e9cf4786dc293e8e6",
+ "files": 9,
+ "fix_commit": "eec1892be68569ceec0c46b914f804c8ac9aa5e2",
+ "hidden": 1,
+ "id": "lincheck-actors-per-thread",
+ "indirect": 1,
+ "kast_ready_seconds": 11.9,
+ "must_migrate": 13,
+ "probe_seconds": 87.9,
+ "repository": "JetBrains/lincheck",
+ "sites": 13,
+ "state": "DEVELOPMENT_ONLY",
+ "task": {
+  "base_commit": "65e67f6d12337f50ef82d28e9cf4786dc293e8e6",
+  "change": "Migrate every use of the Kotlin property org.jetbrains.lincheck.LincheckSettings.ScenarioGeneration.actorsPerThread (lincheck/src/jvm/main/org/jetbrains/lincheck/LincheckSettings.kt) to a new property operationsPerThread of the same class. Add operationsPerThread next to it: a `var operationsPerThread: Int` with the same initial value as actorsPerThread and a setter that requires the value to be positive (message \"operationsPerThread must be positive, but was $value\") before it stores the value. Each read or write of actorsPerThread, from Kotlin or from Java, must become a read or write of operationsPerThread. Keep the declaration of actorsPerThread itself unchanged.",
+  "compile_tasks": [
+   "compileKotlin",
+   "compileTestKotlin",
+   "compileTestJava"
+  ],
+  "declaration": {
+   "before": "var ",
+   "file": "lincheck/src/jvm/main/org/jetbrains/lincheck/LincheckSettings.kt",
+   "header": "        var actorsPerThread: Int = DEFAULT_ACTORS_PER_THREAD",
+   "jvm_names": [
+    "getActorsPerThread",
+    "setActorsPerThread"
+   ],
+   "line": 207,
+   "name": "actorsPerThread"
+  },
+  "fix_commit": "eec1892be68569ceec0c46b914f804c8ac9aa5e2",
+  "id": "lincheck-actors-per-thread",
+  "java_version": "17",
+  "oracle": {
+   "fix_text": {
+    "integration-test/lincheck/src/main/org/jetbrains/lincheck_test/AbstractLincheckIntegrationTest.kt:74": "operationsPerThread = 2",
+    "integration-test/lincheck/src/main/org/jetbrains/lincheck_test/datastructures/SingleWriterHashTableTest.kt:71": "operationsPerThread = 2",
+    "integration-test/lincheck/src/main/org/jetbrains/lincheck_test/datastructures/quiescent/LockFreeTaskQueueTest.kt:41": "operationsPerThread = 3",
+    "integration-test/lincheck/src/main/org/jetbrains/lincheck_test/datastructures/serializable/SerializableQueueTest.kt:33": "operationsPerThread = 2",
+    "integration-test/lincheck/src/main/org/jetbrains/lincheck_test/guide/ConcurrentMapTest.kt:33": "operationsPerThread = 1",
+    "lincheck/src/jvm/main/org/jetbrains/kotlinx/lincheck/execution/RandomExecutionGenerator.java:64": "threadGens.add(new ThreadGen(t, settings.getScenarioGeneration().getOperationsPerThread()));",
+    "lincheck/src/jvm/main/org/jetbrains/lincheck/LincheckSettings.kt:218": "fun operationsPerThread(value: Int) = apply { operationsPerThread = value }",
+    "lincheck/src/jvm/main/org/jetbrains/lincheck/LincheckSettings.kt:357": "it.operationsPerThread = operationsPerThread",
+    "lincheck/src/jvm/main/org/jetbrains/lincheck/LincheckSettings.kt:373": "\"operationsPerThread\".takeIf { operationsPerThread != defaults.operationsPerThread },",
+    "lincheck/src/jvm/main/org/jetbrains/lincheck/datastructures/Options.kt:250": "it.operationsPerThread = actorsPerThread",
+    "lincheck/src/jvm/test/org/jetbrains/kotlinx/lincheck_test/api/LincheckSettingsApiTest.kt:183": "\"operationsPerThread\" to { operationsPerThread = 1 },",
+    "lincheck/src/jvm/test/org/jetbrains/kotlinx/lincheck_test/api/LincheckSettingsApiTest.kt:221": "{ generation.operationsPerThread = 0 } to { generation.operationsPerThread(0) },",
+    "lincheck/src/jvm/test/org/jetbrains/kotlinx/lincheck_test/api/LincheckSettingsApiTest.kt:306": "operationsPerThread = 1"
+   },
+   "hidden": [
+    "lincheck/src/jvm/main/org/jetbrains/kotlinx/lincheck/execution/RandomExecutionGenerator.java:64"
+   ],
+   "indirect": {
+    "lincheck/src/jvm/main/org/jetbrains/kotlinx/lincheck/execution/RandomExecutionGenerator.java:64": [
+     "JAVA_CALLER",
+     "NAME_ABSENT"
+    ]
+   },
+   "must_migrate": [
+    "integration-test/lincheck/src/main/org/jetbrains/lincheck_test/AbstractLincheckIntegrationTest.kt:74",
+    "integration-test/lincheck/src/main/org/jetbrains/lincheck_test/datastructures/SingleWriterHashTableTest.kt:71",
+    "integration-test/lincheck/src/main/org/jetbrains/lincheck_test/datastructures/quiescent/LockFreeTaskQueueTest.kt:41",
+    "integration-test/lincheck/src/main/org/jetbrains/lincheck_test/datastructures/serializable/SerializableQueueTest.kt:33",
+    "integration-test/lincheck/src/main/org/jetbrains/lincheck_test/guide/ConcurrentMapTest.kt:33",
+    "lincheck/src/jvm/main/org/jetbrains/kotlinx/lincheck/execution/RandomExecutionGenerator.java:64",
+    "lincheck/src/jvm/main/org/jetbrains/lincheck/LincheckSettings.kt:218",
+    "lincheck/src/jvm/main/org/jetbrains/lincheck/LincheckSettings.kt:357",
+    "lincheck/src/jvm/main/org/jetbrains/lincheck/LincheckSettings.kt:373",
+    "lincheck/src/jvm/main/org/jetbrains/lincheck/datastructures/Options.kt:250",
+    "lincheck/src/jvm/test/org/jetbrains/kotlinx/lincheck_test/api/LincheckSettingsApiTest.kt:183",
+    "lincheck/src/jvm/test/org/jetbrains/kotlinx/lincheck_test/api/LincheckSettingsApiTest.kt:221",
+    "lincheck/src/jvm/test/org/jetbrains/kotlinx/lincheck_test/api/LincheckSettingsApiTest.kt:306"
+   ],
+   "must_migrate_basis": "The real change removes or changes the declaration, so it migrates each site.",
+   "sites": [
+    "integration-test/lincheck/src/main/org/jetbrains/lincheck_test/AbstractLincheckIntegrationTest.kt:74",
+    "integration-test/lincheck/src/main/org/jetbrains/lincheck_test/datastructures/SingleWriterHashTableTest.kt:71",
+    "integration-test/lincheck/src/main/org/jetbrains/lincheck_test/datastructures/quiescent/LockFreeTaskQueueTest.kt:41",
+    "integration-test/lincheck/src/main/org/jetbrains/lincheck_test/datastructures/serializable/SerializableQueueTest.kt:33",
+    "integration-test/lincheck/src/main/org/jetbrains/lincheck_test/guide/ConcurrentMapTest.kt:33",
+    "lincheck/src/jvm/main/org/jetbrains/kotlinx/lincheck/execution/RandomExecutionGenerator.java:64",
+    "lincheck/src/jvm/main/org/jetbrains/lincheck/LincheckSettings.kt:218",
+    "lincheck/src/jvm/main/org/jetbrains/lincheck/LincheckSettings.kt:357",
+    "lincheck/src/jvm/main/org/jetbrains/lincheck/LincheckSettings.kt:373",
+    "lincheck/src/jvm/main/org/jetbrains/lincheck/datastructures/Options.kt:250",
+    "lincheck/src/jvm/test/org/jetbrains/kotlinx/lincheck_test/api/LincheckSettingsApiTest.kt:183",
+    "lincheck/src/jvm/test/org/jetbrains/kotlinx/lincheck_test/api/LincheckSettingsApiTest.kt:221",
+    "lincheck/src/jvm/test/org/jetbrains/kotlinx/lincheck_test/api/LincheckSettingsApiTest.kt:306"
+   ]
+  },
+  "repository": "JetBrains/lincheck"
+ },
+ "warm_seconds": 15.4
+}

@@ -1,0 +1,23 @@
+{
+ "id": "intellij-plugin-id",
+ "repository": "JetBrains/intellij-platform-gradle-plugin",
+ "base_commit": "f387b6075f430ddaaae98444de9d23e80393b811",
+ "fix_commit": "d58b5bd6205d6d468c272c07ad5be5ce7f048c42",
+ "change": "Migrate every use of the constant org.jetbrains.intellij.platform.gradle.Constants.PLUGIN_ID (src/main/kotlin/org/jetbrains/intellij/platform/gradle/Constants.kt) to a new constant Constants.Plugin.ID. Add a nested `object Plugin` inside `object Constants` that holds `const val ID = \"org.jetbrains.intellij.platform\"`. Each use of PLUGIN_ID, in whatever way the file refers to it, must refer to Constants.Plugin.ID instead, with imports adjusted to match. Keep the declaration of PLUGIN_ID itself unchanged.",
+ "declaration": {
+  "name": "PLUGIN_ID",
+  "file": "src/main/kotlin/org/jetbrains/intellij/platform/gradle/Constants.kt",
+  "line": 11,
+  "header": "    const val PLUGIN_ID = \"org.jetbrains.intellij.platform\"",
+  "before": "const val ",
+  "jvm_names": [
+   "PLUGIN_ID"
+  ]
+ },
+ "compile_tasks": [
+  "compileKotlin",
+  "compileTestKotlin",
+  "compileTestJava"
+ ],
+ "java_version": "17"
+}
