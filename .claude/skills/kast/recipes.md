@@ -843,6 +843,10 @@ Check the imported scope, declaration kind and relation before inferring absence
 - A read or write of a Kotlin property is a call when it can run code: an accessor body, a delegate, an override or the
   platform declaration of an `expect` property. `callers`, `callees` and `walk` include it. A read of a stored final
   property is a use, not a call: select `uses`.
+- `callers` of a class lists each construction: `new`, a supertype call, `super()` and `this()`, also one that the
+  compiler adds. The caller is the subclass or its constructor.
+- A call in the initializer of a class property has the class as its caller, as a call in `init` does. `walk` goes on to
+  the constructions of the class. For a top-level property or a property of a named object, the property is the caller.
 - A Java lambda, anonymous class or method reference runs its code later, and Kast names no caller for it.
   `callers` then exits 10 and lists the site apart.
 

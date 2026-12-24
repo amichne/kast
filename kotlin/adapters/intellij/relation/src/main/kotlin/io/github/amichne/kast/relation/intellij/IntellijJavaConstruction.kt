@@ -11,7 +11,7 @@ import com.intellij.psi.PsiReference
 internal sealed interface IntellijJavaConstruction {
     data class Called(val constructor: PsiNamedElement) : IntellijJavaConstruction
 
-    /** The reference is not the class name of a `new`, or the class declares no constructor to call. */
+    /** The reference constructs nothing, or the class declares no constructor to call. */
     data object NotConstruction : IntellijJavaConstruction
 
     /** The `new` does not resolve to one applicable constructor, as when its arguments no longer match. */
@@ -19,6 +19,7 @@ internal sealed interface IntellijJavaConstruction {
 }
 
 internal fun PsiReference.javaConstruction(): IntellijJavaConstruction {
+    if (this is JavaImplicitCallReference.Delegation) return construction()
     val name = element
     val call =
         when (val parent = name.parent) {

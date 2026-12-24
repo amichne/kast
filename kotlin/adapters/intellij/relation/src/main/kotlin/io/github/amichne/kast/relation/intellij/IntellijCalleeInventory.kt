@@ -72,7 +72,12 @@ internal class IntellijCalleeInventory(
     ): Boolean {
         val owner = site.nearestDeclaration()
         if (owner.enclosing()?.declaration !== subject) return true
-        return collectRoles(site.mainReference, projection.propertyRoles(site), owner, inventory)
+        return collectRoles(
+            reference = site.mainReference,
+            roles = projection.propertyRoles(site),
+            owner = owner,
+            inventory = inventory,
+        )
     }
 
     private fun collectInfix(

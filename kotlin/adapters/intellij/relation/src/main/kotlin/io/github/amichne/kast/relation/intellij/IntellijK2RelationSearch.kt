@@ -14,6 +14,7 @@ import io.github.amichne.kast.relation.contract.RelationLimitation
 import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.relation.contract.RelationOmissionSample
 import io.github.amichne.kast.relation.contract.RelationRequest
+import io.github.amichne.kast.relation.contract.RelationScopeExclusionReason
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadTermination
@@ -87,6 +88,14 @@ internal class IntellijK2RelationSearch(
                 omit = { limitation, element, range -> incompleteItem(limitation, element, range) },
             )
 
+        private val scopeExclusions =
+            CalleeScopeExclusions(
+                request = request,
+                projection = projection,
+                collector = collector,
+                omit = ::incompleteItem,
+            )
+
         private val callbackEmitter =
             IntellijCallbackObservationEmitter(
                 request,
@@ -114,12 +123,7 @@ internal class IntellijK2RelationSearch(
                         )
                 ) {
                     ConventionSearchCoverage.Exhaustive -> ConventionSiteSearch.None
-                    is ConventionSearchCoverage.Inventoried ->
-                        ConventionSiteSearch.Inventory(
-                            project,
-                            coverage.syntax,
-                            observation.conventionSiteScope(project, subject, searchedScope()),
-                        )
+                    is ConventionSearchCoverage.Inventoried -> siteInventory(coverage.syntax)
                     is ConventionSearchCoverage.Incomplete -> {
                         limitations += RelationLimitation.PROVIDER_INCOMPLETE
                         collector.attribute(coverage.gap)
@@ -131,8 +135,16 @@ internal class IntellijK2RelationSearch(
                         }
                     }
                 }
-            return readReferences(plan, sites)
+            val unreported = ConventionSiteSyntax.unreported(subject).map(::siteInventory)
+            return readReferences(plan, ConventionSiteSearch.All(unreported + sites))
         }
+
+        private fun siteInventory(syntax: ConventionSiteSyntax): ConventionSiteSearch =
+            ConventionSiteSearch.Inventory(
+                project,
+                syntax,
+                observation.conventionSiteScope(project, subject, searchedScope()),
+            )
 
         /** A caller read also confirms calls that a stored callback makes outside the destination scope. */
         private fun searchedScope(): CompiledRelationScope =
@@ -457,18 +469,18 @@ internal class IntellijK2RelationSearch(
                 RelationProviderScopeAdmission.ADMITTED -> Unit
                 RelationProviderScopeAdmission.LIBRARY_POLICY_EXCLUDED -> {
                     observation.terminated(IntellijReadTermination.LIBRARY_POLICY_EXCLUSION)
-                    return excludeCalleeTarget(
+                    return scopeExclusions.exclude(
                         target,
                         reference,
-                        io.github.amichne.kast.relation.contract.RelationScopeExclusionReason.LIBRARY_POLICY,
+                        RelationScopeExclusionReason.LIBRARY_POLICY,
                     )
                 }
                 RelationProviderScopeAdmission.SOURCE_DOMAIN_EXCLUDED -> {
                     observation.terminated(IntellijReadTermination.CALLEE_OUTSIDE_NATIVE_SCOPE)
-                    return excludeCalleeTarget(
+                    return scopeExclusions.exclude(
                         target,
                         reference,
-                        io.github.amichne.kast.relation.contract.RelationScopeExclusionReason.SOURCE_DOMAIN,
+                        RelationScopeExclusionReason.SOURCE_DOMAIN,
                     )
                 }
                 RelationProviderScopeAdmission.UNAVAILABLE ->
@@ -485,52 +497,14 @@ internal class IntellijK2RelationSearch(
             }
         }
 
-        private fun excludeCalleeTarget(
-            target: PsiNamedElement,
-            reference: KtReference,
-            reason: io.github.amichne.kast.relation.contract.RelationScopeExclusionReason,
-        ): Boolean {
-            val evidence =
-                when (val projected = projection.project(target)) {
-                    is IntellijRelationDeclarationProjection.Projected -> projected.evidence
-                    IntellijRelationDeclarationProjection.Unsupported ->
-                        return incompleteItem(
-                            RelationLimitation.UNSUPPORTED_ITEM,
-                            reference.element,
-                            reference.rangeInElement,
-                        )
-                }
-            val occurrence =
-                when (val sample = projection.omissionSample(reference.element, reference.rangeInElement)) {
-                    is RelationOmissionSample.Located -> sample.occurrence
-                    RelationOmissionSample.Unavailable ->
-                        return incompleteItem(
-                            RelationLimitation.UNSUPPORTED_ITEM,
-                            reference.element,
-                            reference.rangeInElement,
-                        )
-                }
-            return when (
-                val excluded =
-                    io.github.amichne.kast.relation.contract.RelationScopeExclusion.fromNativeBoundary(
-                        request,
-                        occurrence,
-                        evidence,
-                        reason,
-                    )
-            ) {
-                is Refinement.Refined -> collector.acceptScopeExclusion(excluded.value)
-                is Refinement.Rejected -> collector.blockPartition(RelationLimitation.PROVIDER_INCOMPLETE)
-            }
-        }
-
         private fun emitNamedCall(
             reference: PsiReference,
             target: PsiNamedElement,
             related: IntellijRelationDeclarationProjection.Projected,
         ): Boolean {
+            val anchor = reference.anchor()
             if (request.meaning != RelationMeaning.Callers && request.meaning != RelationMeaning.Callees)
-                return factEmitter.emit(related, reference.element, reference.rangeInElement)
+                return factEmitter.emit(related, anchor.element, anchor.range)
             val callback =
                 when (val result = callbackEmitter.observe(reference, target, NativeCallbackPolicy.Inline)) {
                     is Refinement.Refined ->
@@ -544,7 +518,13 @@ internal class IntellijK2RelationSearch(
             val producer =
                 if (request.meaning == RelationMeaning.Callers) projection.producer(reference, target, request)
                 else io.github.amichne.kast.relation.contract.RelationProducer.Unassessed
-            return factEmitter.emit(related, reference.element, reference.rangeInElement, callback, producer)
+            return factEmitter.emit(
+                related = related,
+                occurrenceElement = anchor.element,
+                relativeRange = anchor.range,
+                callback = callback,
+                producer = producer,
+            )
         }
 
         private fun incompleteCallee(candidate: CalleeProviderItem, limitation: RelationLimitation): Boolean =
@@ -608,7 +588,7 @@ internal class IntellijK2RelationSearch(
 
         /** The omission names the reference that the read could not decide. */
         private fun incompleteItem(limitation: RelationLimitation, reference: PsiReference): Boolean =
-            incompleteItem(limitation, reference.element, reference.rangeInElement)
+            reference.anchor().let { incompleteItem(limitation, it.element, it.range) }
 
         private fun termination(provider: ProviderTermination) =
             IntellijRelationTermination.after(provider, limitations)

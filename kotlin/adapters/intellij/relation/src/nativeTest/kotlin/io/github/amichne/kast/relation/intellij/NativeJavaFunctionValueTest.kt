@@ -34,8 +34,11 @@ class NativeJavaFunctionValueTest : NativeConventionFixture() {
 
     fun testReferencesListEachUse() {
         val fixture = fixture()
-        for (target in listOf("inLambda", "inField", "referenced", "direct", "inAnonymousClass"))
-            assertEquals(target, 1, fixture.complete("Targets.$target", RelationMeaning.References).facts.size)
+        for (target in listOf("inLambda", "inField", "referenced", "direct", "inAnonymousClass")) assertEquals(
+            target,
+            1,
+            fixture.complete("Targets.$target", RelationMeaning.References).facts.size,
+        )
     }
 
     private fun fixture(): NativeReferenceFixture {

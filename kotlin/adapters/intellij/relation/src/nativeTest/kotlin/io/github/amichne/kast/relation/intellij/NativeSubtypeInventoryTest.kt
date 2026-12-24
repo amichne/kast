@@ -65,8 +65,9 @@ class NativeSubtypeInventoryTest : NativeConventionFixture() {
         ApplicationManager.getApplication().invokeAndWait {
             WriteCommandAction.runWriteCommandAction(project) {
                 val directory = fixture.callerFile.parent.createChildDirectory(this, "consumer")
-                for ((name, text) in JAVA)
-                    directory.createChildData(this, "$name.java").setBinaryContent(text.toByteArray())
+                for ((name, text) in JAVA) directory
+                    .createChildData(this, "$name.java")
+                    .setBinaryContent(text.toByteArray())
             }
             PsiDocumentManager.getInstance(project).commitAllDocuments()
             IndexingTestUtil.waitUntilIndexesAreReady(project)

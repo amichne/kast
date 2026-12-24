@@ -12,10 +12,20 @@ import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadTermination
 import org.jetbrains.kotlin.idea.references.KtReference
 import org.jetbrains.kotlin.psi.KtCallElement
+import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtConstructorCalleeExpression
+import org.jetbrains.kotlin.psi.KtFunction
+import org.jetbrains.kotlin.psi.KtLambdaExpression
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
 import org.jetbrains.kotlin.psi.KtObjectDeclaration
+import org.jetbrains.kotlin.psi.KtParenthesizedExpression
+import org.jetbrains.kotlin.psi.KtProperty
+import org.jetbrains.kotlin.psi.KtPropertyDelegate
+import org.jetbrains.kotlin.psi.KtQualifiedExpression
 import org.jetbrains.kotlin.psi.KtUserType
+import org.jetbrains.kotlin.psi.KtValueArgument
+import org.jetbrains.kotlin.psi.KtValueArgumentList
+import org.jetbrains.kotlin.psi.psiUtil.containingClassOrObject
 
 internal sealed interface CallOwnershipFailure {
     sealed interface Incomplete : CallOwnershipFailure {
@@ -112,7 +122,7 @@ internal fun providerItemDescriptor(
 
 /**
  * Local initializers execute in their enclosing callable; nested callable bodies keep their own owner. A property
- * accessor body executes as its property, so the property owns it as it owns the property's initializer.
+ * accessor body executes as its property, so the property owns it.
  */
 internal fun PsiElement.nearestDeclaration(
     observation: IntellijReadObservation = IntellijReadObservation.None
@@ -128,19 +138,65 @@ internal fun PsiElement.nearestDeclaration(
         }
     }
 
+/**
+ * The declaration that keeps the function values which this call receives. The call in `by lazy { … }` runs when the
+ * instance is constructed, but the property keeps its lambda and runs it.
+ */
+internal fun PsiElement.suppliedDeclaration(): ContainingDeclaration {
+    val site =
+        generateSequence(parent) { it.parent }
+            .firstOrNull { it !is KtParenthesizedExpression && it !is KtQualifiedExpression }
+    val delegate = (site as? KtPropertyDelegate)?.parent as? KtProperty
+    return delegate?.takeUnless { it.isLocal }?.let(ContainingDeclaration::Found) ?: nearestDeclaration()
+}
+
+/** A function value that is an argument belongs to the declaration that its call supplies. */
+private fun KtFunction.supplyingDeclaration(): ContainingDeclaration {
+    val argument = generateSequence(parent) { it.parent }.firstOrNull { !it.wrapsArgument() }
+    return (argument as? KtCallExpression)?.suppliedDeclaration() ?: parent.nearestDeclaration()
+}
+
+private fun PsiElement.wrapsArgument(): Boolean =
+    this is KtLambdaExpression ||
+        this is KtParenthesizedExpression ||
+        this is KtValueArgument ||
+        this is KtValueArgumentList
+
 private fun PsiElement.lexicalDeclaration(): ContainingDeclaration {
-    for (element in generateSequence(this as PsiElement?) { it.parent }) {
-        val candidate = lexicalDeclarationSite(element)
+    for ((element, part) in generateSequence(this to this) { (element, _) -> element.parent?.let { it to element } }) {
+        val candidate = if (element.runsInConstruction(part, this)) null else lexicalDeclarationSite(element)
         if (candidate != null) return candidate
     }
     return ContainingDeclaration.Unsupported
 }
 
+/**
+ * A stored property of an instance runs its initializer, and the expression that makes its delegate, when the instance
+ * is constructed. So does a Java instance field. The accessor calls of a delegate stay with the property. The class
+ * owns those calls, as it owns the calls of an `init` block. A property of a file or a named object runs at load, and
+ * no declaration calls it. The superclass and the arguments of a Java anonymous class belong to the `new` around it.
+ */
+private fun PsiElement.runsInConstruction(part: PsiElement, call: PsiElement): Boolean =
+    when (this) {
+        is KtProperty -> (part === initializer || part === delegate && part !== call) && isInstanceProperty()
+        is com.intellij.psi.PsiField ->
+            part === initializer && !hasModifierProperty(com.intellij.psi.PsiModifier.STATIC)
+        is com.intellij.psi.PsiAnonymousClass -> part === baseClassReference || part === argumentList
+        else -> false
+    }
+
+private fun KtProperty.isInstanceProperty(): Boolean =
+    when (val owner = containingClassOrObject) {
+        null -> false
+        is KtObjectDeclaration -> owner.isObjectLiteral()
+        else -> true
+    }
+
 private fun lexicalDeclarationSite(element: PsiElement): ContainingDeclaration? =
     when (element) {
         is org.jetbrains.kotlin.psi.KtFunctionLiteral -> ContainingDeclaration.Deferred(element)
         is org.jetbrains.kotlin.psi.KtPropertyAccessor -> ContainingDeclaration.Found(element.property)
-        is org.jetbrains.kotlin.psi.KtProperty -> if (!element.isLocal) ContainingDeclaration.Found(element) else null
+        is KtProperty -> if (!element.isLocal) ContainingDeclaration.Found(element) else null
         is org.jetbrains.kotlin.psi.KtParameter -> null
         // A destructured local names a value; its component call executes in the enclosing callable.
         is org.jetbrains.kotlin.psi.KtDestructuringDeclarationEntry -> null
@@ -160,7 +216,7 @@ private fun org.jetbrains.kotlin.psi.KtNamedFunction.callableDeclaration(): Cont
 internal fun ContainingDeclaration.Deferred.enclosingDeclaration(): ContainingDeclaration {
     var current: ContainingDeclaration = this
     while (current is ContainingDeclaration.Deferred) {
-        current = current.boundary.parent.nearestDeclaration()
+        current = current.boundary.supplyingDeclaration()
     }
     return current
 }

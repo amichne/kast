@@ -33,6 +33,14 @@ Each row names a calling declaration and lists its calls by file and line. One c
 
 Reading a Kotlin property is a call when the read can run code, such as a getter body, a delegate or an override. `kast callers` lists those reads and `kast callees` follows them. A read of a stored `val` runs nothing, so it appears in `kast uses` only.
 
+Some calls have no name in the source. `kast callers` and `kast uses` include them:
+
+- An operator, a loop, a destructuring declaration, a delegate and a `when` comparison, which calls `equals`.
+- A Java `for` loop, which calls `iterator`, and a Java `try` with resources, which calls `close`.
+- A `super()` or `this()` call, including the `super()` that the compiler adds to a constructor. `kast callers` for a class lists every declaration that constructs it, including its direct subclasses.
+
+An initializer runs when its owner is constructed. A call in the initializer of a property of a class therefore has the class as its caller, as a call in an `init` block does. A walk continues from there to the code that constructs the class. A top-level property and a property of a named object run at load, so the property itself is the caller and the walk stops there.
+
 For a call through an interface, [check implementations and dispatch sites](/implementations). Looking only at calls bound to a concrete implementation can miss calls bound to its interface.
 
 ## Follow outgoing calls or inspect uses
