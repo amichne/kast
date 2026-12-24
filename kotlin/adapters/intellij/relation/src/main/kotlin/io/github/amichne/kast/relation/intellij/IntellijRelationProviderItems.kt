@@ -10,7 +10,13 @@ import io.github.amichne.kast.relation.contract.RelationProviderItemDescriptor
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadCounter
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadTermination
+import org.jetbrains.kotlin.analysis.api.analyze
+import org.jetbrains.kotlin.analysis.api.resolution.successfulFunctionCallOrNull
+import org.jetbrains.kotlin.analysis.api.resolution.symbol
 import org.jetbrains.kotlin.idea.references.KtReference
+import org.jetbrains.kotlin.name.CallableId
+import org.jetbrains.kotlin.name.Name
+import org.jetbrains.kotlin.name.StandardClassIds
 import org.jetbrains.kotlin.psi.KtCallElement
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtConstructorCalleeExpression
@@ -139,16 +145,28 @@ internal fun PsiElement.nearestDeclaration(
     }
 
 /**
- * The declaration that keeps the function values which this call receives. The call in `by lazy { … }` runs when the
- * instance is constructed, but the property keeps its lambda and runs it.
+ * The declaration that keeps the function values which this call receives. A class runs the call in `val value = lazy {
+ * … }` and `by lazy { … }` when it is constructed, but the property keeps the lambda.
  */
-internal fun PsiElement.suppliedDeclaration(): ContainingDeclaration {
+internal fun PsiElement.suppliedDeclaration(): ContainingDeclaration =
+    (this as? KtCallExpression)?.takeIf { it.callsLazy() }?.initializedProperty()?.let(ContainingDeclaration::Found)
+        ?: nearestDeclaration()
+
+private fun KtCallExpression.initializedProperty(): KtProperty? {
     val site =
         generateSequence(parent) { it.parent }
-            .firstOrNull { it !is KtParenthesizedExpression && it !is KtQualifiedExpression }
-    val delegate = (site as? KtPropertyDelegate)?.parent as? KtProperty
-    return delegate?.takeUnless { it.isLocal }?.let(ContainingDeclaration::Found) ?: nearestDeclaration()
+            .firstOrNull {
+                it !is KtParenthesizedExpression && it !is KtQualifiedExpression && it !is KtPropertyDelegate
+            }
+    return (site as? KtProperty)?.takeUnless { it.isLocal }
 }
+
+/** The name comes first, because it excludes almost every call without a resolution. */
+private fun KtCallExpression.callsLazy(): Boolean =
+    calleeExpression?.text == LAZY.callableName.asString() &&
+        analyze(this) { resolveToCall()?.successfulFunctionCallOrNull()?.symbol?.callableId == LAZY }
+
+private val LAZY = CallableId(StandardClassIds.BASE_KOTLIN_PACKAGE, Name.identifier("lazy"))
 
 /** A function value that is an argument belongs to the declaration that its call supplies. */
 private fun KtFunction.supplyingDeclaration(): ContainingDeclaration {

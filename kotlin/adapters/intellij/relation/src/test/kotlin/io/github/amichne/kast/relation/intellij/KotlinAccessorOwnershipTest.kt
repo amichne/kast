@@ -4,6 +4,7 @@ import com.intellij.psi.PsiErrorElement
 import com.intellij.psi.util.PsiTreeUtil
 import java.nio.file.Path
 import org.jetbrains.kotlin.psi.KtCallExpression
+import org.jetbrains.kotlin.psi.KtClass
 import org.jetbrains.kotlin.psi.KtProperty
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
@@ -37,13 +38,14 @@ class KotlinAccessorOwnershipTest {
                 listOf(
                     "expressionTarget" to "expression",
                     "blockTarget" to "block",
-                    "initializerTarget" to "written",
                     "setterTarget" to "written",
                     "extensionTarget" to "extension",
                     "run" to "wrapped",
                 )) {
                 assertSame(properties.getValue(property), (owner(callee) as ContainingDeclaration.Found).declaration)
             }
+            val holder = PsiTreeUtil.findChildrenOfType(file, KtClass::class.java).single()
+            assertSame(holder, (owner("initializerTarget") as ContainingDeclaration.Found).declaration)
             val deferred = owner("lambdaTarget") as ContainingDeclaration.Deferred
             assertSame(
                 properties.getValue("wrapped"),

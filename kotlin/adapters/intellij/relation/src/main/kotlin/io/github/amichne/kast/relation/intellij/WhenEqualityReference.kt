@@ -41,11 +41,15 @@ internal class WhenEqualityReference(condition: KtWhenConditionWithExpression) :
 internal fun KaSession.conventionSymbols(reference: KtReference): Collection<KaSymbol> =
     when (reference) {
         is WhenEqualityReference -> {
-            val compared = reference.expression.comparedWhen()?.subjectExpression?.expressionType
+            val compared = reference.expression.comparedWhen()?.let { subjectType(it) }
             listOfNotNull(compared?.let { equality(it) } ?: equality(buildClassType(StandardClassIds.Any)))
         }
         else -> reference.resolveToSymbols()
     }
+
+/** `when (val name = value)` compares the variable. Its declaration is an expression, but not one of that type. */
+private fun KaSession.subjectType(compared: KtWhenExpression): KaType? =
+    compared.subjectVariable?.symbol?.returnType ?: compared.subjectExpression?.expressionType
 
 private val EQUALS = Name.identifier("equals")
 

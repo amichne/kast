@@ -10,7 +10,17 @@ class Started { //#started
     val slot: Int by Kept(inSlot()) //#started-slot
 
     val later: Int by lazy { inLazy() } //#started-later
+
+    val placed: Int = placedBy { inPlaced() } //#started-placed
+
+    val stored: Lazy<Int> = lazy { inStored() } //#started-stored
 }
+
+fun placedBy(action: () -> Int): Int = action()
+
+fun inPlaced(): Int = 1 //#in-placed
+
+fun inStored(): Int = 1 //#in-stored
 
 class Kept(private val kept: Int) {
     operator fun getValue(owner: Any?, property: Any?): Int = kept

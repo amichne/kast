@@ -70,7 +70,7 @@ private val CALLERS: Map<String, List<String>> =
     mapOf(
         "Basket.iterator" to listOf("javaLoop"),
         "Resource.close" to listOf("javaExpression", "javaResource"),
-        "Cell.equals" to listOf("comparesByOperator", "comparesInWhen"),
+        "Cell.equals" to listOf("comparesByOperator", "comparesInWhen", "comparesVariable"),
         "Ground" to listOf("KotlinPrimary", "KotlinUnwritten", "KotlinWritten", "kotlinNew", "kotlinObject"),
         "Base" to listOf("JavaAbsent", "JavaUnwritten", "JavaWritten", "javaAnonymous", "javaNew"),
         "Chained" to listOf("Chained", "Holder", "kotlinChained"),
@@ -91,6 +91,7 @@ private val CALLERS: Map<String, List<String>> =
 private val CALLEES: Map<String, List<String>> =
     mapOf(
         "comparesInWhen" to listOf("equals"),
+        "comparesVariable" to listOf("equals"),
         "comparesWithNull" to emptyList(),
         "comparesLiterals" to emptyList(),
         "Started" to listOf("Slot", "inDelegate", "inInit", "inInitializer"),
@@ -99,7 +100,7 @@ private val CALLEES: Map<String, List<String>> =
         "literal" to listOf("inLiteral"),
     )
 
-private val REFERENCES: Map<String, Int> = mapOf("Basket.iterator" to 1, "Resource.close" to 2, "Cell.equals" to 2)
+private val REFERENCES: Map<String, Int> = mapOf("Basket.iterator" to 1, "Resource.close" to 2, "Cell.equals" to 3)
 
 private val KOTLIN =
     """
@@ -110,6 +111,7 @@ private val KOTLIN =
     class Cell { override fun equals(other: Any?): Boolean = other is Cell; override fun hashCode(): Int = 1 }
     fun comparesByOperator(first: Cell, second: Cell): Boolean = first == second
     fun comparesInWhen(first: Cell, second: Cell): Int = when (first) { second -> 1; else -> 2 }
+    fun comparesVariable(first: Cell, second: Cell): Int = when (val kept = first) { second -> 1; else -> 2 }
     fun comparesWithNull(first: Cell?): Int = when (first) { null -> 1; else -> 2 }
     fun comparesLiterals(value: Any): Int = when (value) { "one" -> 1; 2 -> 2; else -> 3 }
     open class Ground

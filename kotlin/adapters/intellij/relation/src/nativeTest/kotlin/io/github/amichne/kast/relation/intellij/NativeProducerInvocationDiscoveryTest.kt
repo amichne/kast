@@ -3,6 +3,7 @@ package io.github.amichne.kast.relation.intellij
 import com.intellij.openapi.application.ApplicationManager
 import io.github.amichne.kast.relation.contract.RelationCompilation
 import io.github.amichne.kast.relation.contract.RelationEndpoint
+import io.github.amichne.kast.relation.contract.RelationFact
 import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.relation.contract.RelationProducer
 import io.github.amichne.kast.relation.contract.RelationSearchBoundary
@@ -32,16 +33,24 @@ class NativeProducerInvocationDiscoveryTest : NativeReferenceFixtureTest() {
         )
     }
 
+    /** A `this(…)` call in the target class is also a construction, but it is no expression that gives a value. */
+    private suspend fun NativeReferenceFixture.callsInCaller(): List<RelationFact> {
+        val read = read(RelationMeaning.Callers)
+        assertTrue("Expected both call sites: $read", read is RelationCompilation.Complete)
+        return (read as RelationCompilation.Complete)
+            .batch
+            .facts
+            .filter { it.source.name.value == "caller" }
+            .sortedBy { it.occurrence.range.startInclusive }
+    }
+
     private fun checkDiscovery(target: String, caller: String, calls: List<String>) {
         lateinit var fixture: NativeReferenceFixture
         ApplicationManager.getApplication().invokeAndWait {
             fixture = prepareReferenceFixture(target, caller)
         }
         runBlocking {
-            val read = fixture.read(RelationMeaning.Callers)
-            assertTrue("Expected both call sites: $read", read is RelationCompilation.Complete)
-            val facts =
-                (read as RelationCompilation.Complete).batch.facts.sortedBy { it.occurrence.range.startInclusive }
+            val facts = fixture.callsInCaller()
             assertEquals(2, facts.size)
             for ((fact, text) in facts.zip(calls)) {
                 val producer = fact.producer as RelationProducer.Seedable

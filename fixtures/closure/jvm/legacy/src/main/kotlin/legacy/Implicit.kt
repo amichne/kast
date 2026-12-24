@@ -40,3 +40,5 @@ fun cells(cell: Cell, other: Cell): Int {
 }
 
 fun cellOrNull(cell: Cell?): Int = when (cell) { null -> 1; else -> 2 } //#cell-or-null
+
+fun cellVariable(cell: Cell, other: Cell): Int = when (val kept = cell) { other -> kept.size; else -> 2 } //#cell-when-variable
