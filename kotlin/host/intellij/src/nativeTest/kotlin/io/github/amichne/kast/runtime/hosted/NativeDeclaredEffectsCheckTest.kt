@@ -62,15 +62,15 @@ internal class NativeDeclaredEffectsCheckTest : NativeDeclaredEffectSetFixtureTe
     }
 
     /**
-     * A rule whose answer the compiler already proves changes nothing, so the check qualifies with its own cause: a
-     * scan proves `once` runs its lambda, and `inlined` runs its argument in place.
+     * A rule that other evidence already answers changes nothing, so the check qualifies with its own cause: a scan
+     * proves `once` runs its lambda, and `inlined` runs its argument in place.
      */
     fun testARuleTheCompilerAlreadyProvesQualifiesTheCheck(): Unit = runBlocking {
         val fixture = prepare(FLOW, "flow-in-place.json")
 
         val check = declaredEffectSetCheck(project, fixture.declaredEffectsCheckRead())
 
-        assertTrue("Expected compiler proven, received $check", check is DeclaredEffectSetCheck.CompilerProven)
+        assertTrue("Expected already answered, received $check", check is DeclaredEffectSetCheck.AlreadyAnswered)
         assertEquals(
             listOf(
                 "flow.once" to proven(InPlaceProofKind.COMPILER_SCAN),
@@ -98,7 +98,7 @@ internal class NativeDeclaredEffectsCheckTest : NativeDeclaredEffectSetFixtureTe
     }
 
     private fun proven(proof: InPlaceProofKind) =
-        DeclaredEffectsCheckRuleBindingDocument.CompilerProven(DeclaredEffectsCheckRuleOriginDocument.WORKSPACE, proof)
+        DeclaredEffectsCheckRuleBindingDocument.AlreadyAnswered(DeclaredEffectsCheckRuleOriginDocument.WORKSPACE, proof)
 
     fun testAMissingManifestLeavesNothingToList(): Unit = runBlocking {
         val fixture = prepare(SOURCES, "mocking.json")

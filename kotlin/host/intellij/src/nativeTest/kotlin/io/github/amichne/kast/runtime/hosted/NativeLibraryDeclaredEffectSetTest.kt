@@ -34,7 +34,7 @@ internal class NativeLibraryDeclaredEffectSetTest : NativeDeclaredEffectSetFixtu
             val fixture = prepareBinary(archive, "effects-exactly-once.json")
             assertLibraryBinding(
                 fixture,
-                DeclaredEffectsCheckRuleBindingDocument.CompilerProven(
+                DeclaredEffectsCheckRuleBindingDocument.AlreadyAnswered(
                     DeclaredEffectsCheckRuleOriginDocument.LIBRARY,
                     InPlaceProofKind.BINARY_CONTRACT,
                 ),

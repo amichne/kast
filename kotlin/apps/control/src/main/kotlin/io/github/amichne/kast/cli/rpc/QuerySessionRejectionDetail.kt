@@ -7,16 +7,9 @@ import io.github.amichne.kast.protocol.contract.PUBLIC_QUERY_OUTPUT_MINIMUM_BYTE
 import io.github.amichne.kast.protocol.contract.QueryExecutionContinuation
 import io.github.amichne.kast.protocol.contract.QueryResultReference
 import io.github.amichne.kast.protocol.contract.SourceReadAnchorDocumentFailure
-import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.descriptors.PrimitiveKind
-import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
-import kotlinx.serialization.descriptors.SerialDescriptor
-import kotlinx.serialization.encoding.Decoder
-import kotlinx.serialization.encoding.Encoder
 
 /** Shared tool rejection detail; the semantic owner decides source freshness. */
 @Serializable
@@ -30,17 +23,6 @@ internal sealed interface QuerySessionRejectionDetail {
     @Serializable
     @SerialName("DETAIL_SELECTOR_REJECTED")
     data class DetailSelector(val rule: PublicToolRule) : QuerySessionRejectionDetail
-
-    @Serializable
-    @SerialName("REQUEST_CONSTRAINT_REJECTED")
-    data class RequestConstraint(
-        val parameters: Set<@Serializable(with = PublicToolParameterPathSerializer::class) PublicToolParameter>,
-        val rule: PublicToolRule,
-    ) : QuerySessionRejectionDetail {
-        @Required
-        val remedies: Set<PublicToolConstraintRemedy> =
-            setOf(PublicToolConstraintRemedy.REMOVE_MAX_WORK_UNITS, PublicToolConstraintRemedy.SELECT_BOUNDED)
-    }
 
     @Serializable
     @SerialName("NEW_RUN_REQUIRES_NEW_SESSION")
@@ -102,20 +84,6 @@ internal sealed interface QuerySessionRejectionDetail {
 /** One projection for every RPC reply. Absence retains the legacy coarse rejection shape. */
 internal fun publicToolInputRejectionDetail(failure: PublicToolInputFailure): QuerySessionRejectionDetail? =
     when (failure) {
-        is PublicToolInputFailure.Constraint ->
-            when (failure.rule) {
-                PublicToolRule.RUNNER_CONTROLLED_WORK_LIMIT ->
-                    QuerySessionRejectionDetail.RequestConstraint(failure.parameters, failure.rule)
-                PublicToolRule.SIMPLE_NAME,
-                PublicToolRule.INDEXED_WORD,
-                PublicToolRule.WORKSPACE_RELATIVE_PATH,
-                PublicToolRule.PACKAGE_NAME,
-                PublicToolRule.OUTPUT_CONTROL_ALLOWANCE,
-                PublicToolRule.SAME_RETAINED_RESULT,
-                PublicToolRule.DETAIL_TARGET_KIND,
-                PublicToolRule.DETAIL_CURSOR_CONTROL,
-                PublicToolRule.CANONICAL_STEP_LIMIT -> null
-            }
         is PublicToolInputFailure.Parameter ->
             when {
                 failure.parameter == PublicToolParameter.EXECUTION_BUDGET_MAX_RETURNED_BYTES &&
@@ -146,24 +114,4 @@ internal enum class QuerySessionRecoveryAction {
 @Serializable
 internal enum class SourceAnchorRecoveryAction {
     USE_ISSUED_CANDIDATE_SELECTOR
-}
-
-@Serializable
-internal enum class PublicToolConstraintRemedy {
-    REMOVE_MAX_WORK_UNITS,
-    SELECT_BOUNDED,
-}
-
-/** RPC paths retain the public parameter identity without changing its other serialized projections. */
-internal object PublicToolParameterPathSerializer : KSerializer<PublicToolParameter> {
-    override val descriptor: SerialDescriptor =
-        PrimitiveSerialDescriptor("PublicToolParameterPath", PrimitiveKind.STRING)
-
-    override fun serialize(encoder: Encoder, value: PublicToolParameter) = encoder.encodeString(value.path)
-
-    override fun deserialize(decoder: Decoder): PublicToolParameter {
-        val path = decoder.decodeString()
-        return PublicToolParameter.entries.singleOrNull { it.path == path }
-            ?: throw SerializationException("Unknown public tool parameter path")
-    }
 }

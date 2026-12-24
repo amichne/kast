@@ -118,7 +118,7 @@ internal abstract class NativeDeclaredEffectSetFixtureTest : NativeSmartModeFixt
         val result =
             when (val check = declaredEffectSetCheck(project, fixture.declaredEffectsCheckRead())) {
                 is DeclaredEffectSetCheck.Applicable -> check.result
-                is DeclaredEffectSetCheck.CompilerProven -> check.result
+                is DeclaredEffectSetCheck.AlreadyAnswered -> check.result
                 is DeclaredEffectSetCheck.Rejecting -> check.result
                 is DeclaredEffectSetCheck.Unavailable -> error("sets check unavailable: ${check.cause}")
             }

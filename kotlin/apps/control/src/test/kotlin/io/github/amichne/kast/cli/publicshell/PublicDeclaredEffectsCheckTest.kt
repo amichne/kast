@@ -32,8 +32,8 @@ import org.junit.jupiter.api.io.TempDir
 
 /**
  * `kast declared-effects check` reaches the Host through the session's canonical read, and the shell exit follows the
- * reply: a whole listing exits 0, and a listing with a rejected set, a rule the compiler already proves, or an
- * unreadable manifest exits 10.
+ * reply: a whole listing exits 0, and a listing with a rejected set, an already answered rule, or an unreadable
+ * manifest exits 10.
  */
 class PublicDeclaredEffectsCheckTest {
     // Budget: the Host reply is scripted at the session's canonical-read seam; no child, IDE, or socket.
@@ -159,9 +159,9 @@ class PublicDeclaredEffectsCheckTest {
                 ),
                 DeclaredEffectsCheckQualification.RULES_NOT_APPLIED,
             )
-        // Every rule binds, but the compiler already proves each answer: the listing exits 10 with its own cause.
+        // Every rule binds, but other evidence already gives each answer: the listing exits 10 with its own cause.
         val proven =
-            OperationOutcome.Qualified(envelope(emptyList()), DeclaredEffectsCheckQualification.RULES_COMPILER_PROVEN)
+            OperationOutcome.Qualified(envelope(emptyList()), DeclaredEffectsCheckQualification.RULES_ALREADY_ANSWERED)
         val missing =
             OperationOutcome.Rejected(
                 DeclaredEffectsCheckRejection(

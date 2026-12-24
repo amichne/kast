@@ -121,7 +121,7 @@ class PublicQueryLoweringTest {
                 PublicToolRunAction(
                     PublicToolLocationSource(text("Fixture.kt"), 0),
                     terminalStep = PublicToolEmit(),
-                    executionBudget = PublicToolExecutionBudget(maxReturnedBytes = 4096),
+                    executionBudget = PublicToolRunExecutionBudget(maxReturnedBytes = 4096),
                 )
             )
         val admitted = admit(input)

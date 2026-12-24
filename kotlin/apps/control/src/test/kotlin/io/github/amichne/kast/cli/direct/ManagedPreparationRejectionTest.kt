@@ -172,7 +172,7 @@ class ManagedPreparationRejectionTest {
                 "INPUT",
                 "SCHEMA_MISMATCH",
                 "INPUT",
-                "CONSTRAINT",
+                "PARAMETER",
                 "INPUT",
                 "RUNTIME_SETTINGS",
                 "CAPACITY_EXCEEDED",
@@ -185,7 +185,7 @@ class ManagedPreparationRejectionTest {
             ),
             discriminators,
         )
-        assertTrue(printed[3].contains(""""first_parameter":"SOURCE_WORD","remaining_parameters":["LOCATION_FILE"]"""))
+        assertTrue(printed[3].contains(""""parameter":"SOURCE_WORD","rule":"SIMPLE_NAME""""))
         assertTrue(printed[7].contains(""""requested_names":[":a"],"selected_names":[":b"]"""))
     }
 
@@ -195,11 +195,7 @@ class ManagedPreparationRejectionTest {
             DaemonOperationFailure.Root(CanonicalRootFailure.ROOT_MARKER_NOT_FOUND),
             DaemonOperationFailure.Input(DaemonOperationInputFailure.SchemaMismatch),
             DaemonOperationFailure.Input(
-                DaemonOperationInputFailure.Constraint(
-                    PublicToolParameter.SOURCE_WORD,
-                    setOf(PublicToolParameter.LOCATION_FILE),
-                    PublicToolRule.SIMPLE_NAME,
-                )
+                DaemonOperationInputFailure.Parameter(PublicToolParameter.SOURCE_WORD, PublicToolRule.SIMPLE_NAME)
             ),
             DaemonOperationFailure.Input(
                 DaemonOperationInputFailure.RuntimeSettings(DaemonRuntimeSettingsFailure.CapacityExceeded)

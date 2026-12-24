@@ -23,8 +23,8 @@ import java.nio.file.Path
 /**
  * Lists every declared set, binds each rule on this read, and reads each bound rule's parameter once with a query's
  * budget, without running a query. A manifest that cannot be read rejects the check. A set or rule that a
- * `--declared-effects` run would reject, refute, or leave open qualifies it, and so does a rule whose answer the
- * compiler already proves.
+ * `--declared-effects` run would reject, refute, or leave open qualifies it, and so does a rule that other evidence
+ * already answers.
  */
 internal suspend fun checkHostedDeclaredEffectSets(
     project: Project,
@@ -40,10 +40,10 @@ internal suspend fun checkHostedDeclaredEffectSets(
         > =
         when (val check = declaredEffectSetCheck(project, context.ruleCheckRead())) {
             is DeclaredEffectSetCheck.Applicable -> OperationOutcome.Complete(envelope(check.result))
-            is DeclaredEffectSetCheck.CompilerProven ->
+            is DeclaredEffectSetCheck.AlreadyAnswered ->
                 OperationOutcome.Qualified(
                     envelope(check.result),
-                    DeclaredEffectsCheckQualification.RULES_COMPILER_PROVEN,
+                    DeclaredEffectsCheckQualification.RULES_ALREADY_ANSWERED,
                 )
             is DeclaredEffectSetCheck.Rejecting ->
                 OperationOutcome.Qualified(envelope(check.result), DeclaredEffectsCheckQualification.RULES_NOT_APPLIED)

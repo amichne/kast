@@ -41,7 +41,7 @@ internal class NativeInlineLibraryCallbackTest : NativeDeclaredEffectSetFixtureT
         assertEquals(
             listOf(
                 "stdlib.runCatching" to
-                    DeclaredEffectsCheckRuleBindingDocument.CompilerProven(
+                    DeclaredEffectsCheckRuleBindingDocument.AlreadyAnswered(
                         DeclaredEffectsCheckRuleOriginDocument.LIBRARY,
                         InPlaceProofKind.INLINE_PARAMETER,
                     )

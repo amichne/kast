@@ -233,7 +233,7 @@ private fun KaSession.formal(
     if (!takesLambda(parameter))
         return RuleFormal.Decided(unproven(DeclaredEffectsCheckRuleNotAppliedReasonDocument.NOT_A_FUNCTION_PARAMETER))
     if (inlinesCallback(symbol, parameter))
-        return RuleFormal.Decided(EffectRuleCheck.CompilerProven(InPlaceProofKind.INLINE_PARAMETER))
+        return RuleFormal.Decided(EffectRuleCheck.AlreadyAnswered(InPlaceProofKind.INLINE_PARAMETER))
     return when (bound.origin) {
         CallbackEffectRuleOrigin.WORKSPACE -> RuleFormal.Workspace
         CallbackEffectRuleOrigin.LIBRARY -> libraryFormal(symbol, parameter)
@@ -252,7 +252,7 @@ private fun KaSession.libraryFormal(
                 is NativeDependencyCandidate.CallsInPlace ->
                     when (value.provenance) {
                         CallbackDependencyContractProvenance.KOTLIN_INLINE_PARAMETER ->
-                            RuleFormal.Decided(EffectRuleCheck.CompilerProven(InPlaceProofKind.INLINE_PARAMETER))
+                            RuleFormal.Decided(EffectRuleCheck.AlreadyAnswered(InPlaceProofKind.INLINE_PARAMETER))
                         CallbackDependencyContractProvenance.KOTLIN_BINARY_CONTRACT,
                         CallbackDependencyContractProvenance.REVIEWED_KOTLIN_2_4_10_INT_ARRAY_FOR_EACH,
                         CallbackDependencyContractProvenance.REVIEWED_KOTLIN_2_4_10_ITERABLE_FOR_EACH ->

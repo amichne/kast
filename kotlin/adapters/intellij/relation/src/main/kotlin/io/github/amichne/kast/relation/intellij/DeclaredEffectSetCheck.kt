@@ -17,8 +17,8 @@ sealed interface DeclaredEffectSetCheck {
     /** Every declared set loaded and every rule closes what the compiler leaves open, so a run applies them all. */
     data class Applicable(val result: DeclaredEffectsCheckResult) : DeclaredEffectSetCheck
 
-    /** Every rule binds, but the compiler already proves at least one rule's answer, so that rule changes nothing. */
-    data class CompilerProven(val result: DeclaredEffectsCheckResult) : DeclaredEffectSetCheck
+    /** Every rule binds, but other evidence already gives at least one rule's answer, so that rule changes nothing. */
+    data class AlreadyAnswered(val result: DeclaredEffectsCheckResult) : DeclaredEffectSetCheck
 
     /**
      * The listing is whole, but a `--declared-effects` run would reject, refute, or leave open at least one rule it
@@ -69,7 +69,7 @@ internal fun declaredEffectSetCheck(
     val applicability = sets.map { it.applicability() }
     return when {
         applicability.any { it == RuleApplicability.REJECTING } -> DeclaredEffectSetCheck.Rejecting(result)
-        applicability.any { it == RuleApplicability.COMPILER_PROVEN } -> DeclaredEffectSetCheck.CompilerProven(result)
+        applicability.any { it == RuleApplicability.ALREADY_ANSWERED } -> DeclaredEffectSetCheck.AlreadyAnswered(result)
         else -> DeclaredEffectSetCheck.Applicable(result)
     }
 }
@@ -97,7 +97,7 @@ private fun EffectRuleCheck.document(
 ): DeclaredEffectsCheckRuleBindingDocument =
     when (this) {
         EffectRuleCheck.Applies -> DeclaredEffectsCheckRuleBindingDocument.Applies(origin)
-        is EffectRuleCheck.CompilerProven -> DeclaredEffectsCheckRuleBindingDocument.CompilerProven(origin, proof)
+        is EffectRuleCheck.AlreadyAnswered -> DeclaredEffectsCheckRuleBindingDocument.AlreadyAnswered(origin, proof)
         EffectRuleCheck.Contradicted -> DeclaredEffectsCheckRuleBindingDocument.Contradicted(origin)
         is EffectRuleCheck.Unproven -> DeclaredEffectsCheckRuleBindingDocument.NotApplied(origin, reason)
     }
@@ -110,7 +110,7 @@ private fun CallbackEffectRuleOrigin.document(): DeclaredEffectsCheckRuleOriginD
 
 private enum class RuleApplicability {
     APPLIES,
-    COMPILER_PROVEN,
+    ALREADY_ANSWERED,
     REJECTING,
 }
 
@@ -124,7 +124,7 @@ private fun DeclaredEffectsCheckSetDocument.applicability(): RuleApplicability =
 private fun DeclaredEffectsCheckRuleBindingDocument.applicability(): RuleApplicability =
     when (this) {
         is DeclaredEffectsCheckRuleBindingDocument.Applies -> RuleApplicability.APPLIES
-        is DeclaredEffectsCheckRuleBindingDocument.CompilerProven -> RuleApplicability.COMPILER_PROVEN
+        is DeclaredEffectsCheckRuleBindingDocument.AlreadyAnswered -> RuleApplicability.ALREADY_ANSWERED
         is DeclaredEffectsCheckRuleBindingDocument.Contradicted,
         is DeclaredEffectsCheckRuleBindingDocument.NotApplied,
         is DeclaredEffectsCheckRuleBindingDocument.Invalid -> RuleApplicability.REJECTING

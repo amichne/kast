@@ -68,18 +68,6 @@ private fun PublicToolReadSourceAction.lowerReadSource(): Refinement<PublicToolC
     }
 
 private fun PublicToolRunAction.lowerRun(): Refinement<PublicToolCanonical, PublicToolInputFailure> {
-    if (
-        (executionMode ?: PublicToolDefaults.executionMode) == QueryExecutionModeDocument.RUNNER_CONTROLLED &&
-            executionBudget?.maxWorkUnits != null
-    ) {
-        return Refinement.Rejected(
-            PublicToolInputFailure.Constraint(
-                firstParameter = PublicToolParameter.EXECUTION_MODE,
-                remainingParameters = setOf(PublicToolParameter.EXECUTION_BUDGET_MAX_WORK_UNITS),
-                rule = PublicToolRule.RUNNER_CONTROLLED_WORK_LIMIT,
-            )
-        )
-    }
     val from =
         when (val from = source.lower()) {
             is Refinement.Rejected -> return from
@@ -126,8 +114,8 @@ private fun PublicToolRunAction.lowerTerminal(
                         QueryExecutionBudgetDocument.INTERACTIVE,
                     ),
                 retention = retention.lower(),
-                executionBudget = (executionBudget ?: PublicToolDefaults.executionBudget).lower(),
-                executionMode = executionMode ?: PublicToolDefaults.executionMode,
+                executionBudget = (executionBudget ?: PublicToolDefaults.runExecutionBudget).lower(),
+                executionMode = QueryExecutionModeDocument.RUNNER_CONTROLLED,
                 declaredEffects = declaredEffects,
                 acceptedCompleteness = acceptedCompleteness.lower(),
             )
