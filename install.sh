@@ -54,9 +54,9 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
   --retry "$INSTALL_DOWNLOAD_RETRIES" --retry-delay "$((INSTALL_DOWNLOAD_RETRY_DELAY_MILLIS / 1000))" \
-  --connect-timeout 30 --max-time 300 --output "$temporary/kast" 'https://github.com/amichne/kast/releases/download/bootstrap-09752a0ff091/kast-bootstrap-linux-x86_64'
+  --connect-timeout 30 --max-time 300 --output "$temporary/kast" 'https://github.com/amichne/kast/releases/download/bootstrap-4ee75fbfb454/kast-bootstrap-linux-x86_64'
 actual="$(sha256sum "$temporary/kast")"
-[[ "${actual%% *}" == 'f35829522abd0734968896f1f0ceaca11d233a637ce45d854409ce5de55d6ba1' ]] || fail 'bootstrap artifact digest mismatch'
+[[ "${actual%% *}" == '3f32910162c0416e578ab269227ffc8499ad513b2bbc55ec21456f62abffe042' ]] || fail 'bootstrap artifact digest mismatch'
 chmod 700 "$temporary/kast"
 status=0
 "$temporary/kast" install "${arguments[@]}" || status=$?
