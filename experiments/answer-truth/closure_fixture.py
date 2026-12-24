@@ -1,6 +1,6 @@
 """Check each closure claim of Kast on small Gradle projects whose correct answers are written by hand.
 
-`closure-fixture/` holds the projects. A comment such as `//#charge-first` names its source line. Each case of
+`fixtures/closure/` holds the projects. A comment such as `//#charge-first` names its source line. Each case of
 `closure-cases.json` holds a `kast` command and the lines that the answer must hold, read from the source and never
 from Kast. A claim has a positive case and, where one can exist, an empty case and a case that Kast must refuse. A
 wrong complete answer is the worst result: Kast says that the list is complete, and the list is not the expected one.
@@ -32,7 +32,7 @@ from typing import Any
 
 HERE = Path(__file__).resolve().parent
 REPOSITORY = HERE.parent.parent
-FIXTURE = HERE / "closure-fixture"
+FIXTURE = REPOSITORY / "fixtures" / "closure"
 CASES = HERE / "closure-cases.json"
 SCHEMA = "kast.answer-truth.closure-cases.v1"
 TIMEOUT_SECONDS = 600

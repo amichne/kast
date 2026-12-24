@@ -62,7 +62,7 @@ The `affected` and `build` commands edit the checkout and restore it with `git c
 
 ## Closure cases
 
-[`closure-fixture`](closure-fixture) holds two Gradle projects: Kotlin and Java modules, and a build with compiler plugins,
+[`fixtures/closure`](../../fixtures/closure) holds two Gradle projects: Kotlin and Java modules, and a build with compiler plugins,
 Kotlin Multiplatform and an included build. A comment such as `//#charge-first` names its line.
 [`closure-cases.json`](closure-cases.json) holds one Kast command for each case and the lines that the answer must hold.
 A person reads the expected lines from the source. A claim has a positive case and, where one can exist, an empty case
