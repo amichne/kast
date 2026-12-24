@@ -11,9 +11,6 @@ import io.github.amichne.kast.relation.contract.RelationReadPosition
 import io.github.amichne.kast.relation.contract.RelationReadRejection
 import io.github.amichne.kast.relation.contract.RelationReadResult
 import io.github.amichne.kast.symbol.contract.SymbolSelector
-import io.github.amichne.kast.traversal.contract.TraversalOperations
-import io.github.amichne.kast.traversal.contract.TraversalRejection
-import io.github.amichne.kast.traversal.contract.TraversalResult
 import io.github.amichne.kast.workspace.contract.LiveSemanticReadAuthority
 import io.github.amichne.kast.workspace.contract.MovingLiveReadAuthorityFixture
 import java.util.UUID
@@ -34,6 +31,7 @@ class LiveVerificationReadContextTest {
             .refined()
     private val root = plan.basis.observation.reference.workspaceRoot
     private val host = UUID(0, 1)
+    private val bindingBudget = plan.verificationScope.relations.single().budget
     private val events = mutableListOf<String>()
 
     @Test
@@ -53,16 +51,11 @@ class LiveVerificationReadContextTest {
     }
 
     @Test
-    fun `the current selector keeps exact scope and budgets and exposes all rejected evidence`() {
+    fun `the current selector keeps exact scope and budget and exposes all rejected evidence`() {
         val current = MovingLiveReadAuthorityFixture(root, host).admit()
         val result = runSuspend { replay(current).observe(plan, anchor(current), introduced(current)) }.refined()
-        assertEquals(listOf("relations", "traversals", "diagnostics", "captures"), events)
-        assertEquals(RelationReadResult.Rejected(RelationReadRejection.WORKSPACE_NOT_READY), result.relations.single())
+        assertEquals(listOf("diagnostics", "captures"), events)
         assertEquals(RelationReadResult.Rejected(RelationReadRejection.WORKSPACE_NOT_READY), result.captures.single())
-        assertEquals(
-            TraversalResult.Rejected(TraversalRejection.RequiredEvidenceUnavailable),
-            result.traversals.single(),
-        )
         assertEquals(
             DiagnosticCheckResult.Rejected(DiagnosticReadRejection.SCOPE_REJECTED),
             result.diagnostics.single(),
@@ -108,7 +101,7 @@ class LiveVerificationReadContextTest {
 
     @Test
     fun `retirement inside each operation blocks all later effects and the final evidence`() {
-        val expected = listOf("relations", "traversals", "diagnostics", "captures")
+        val expected = listOf("diagnostics", "captures")
         for (stage in expected.indices) {
             events.clear()
             val fixture = MovingLiveReadAuthorityFixture(root, host)
@@ -155,39 +148,29 @@ class LiveVerificationReadContextTest {
         val scope = plan.verificationScope
         val ports =
             LiveAddDeclarationVerificationPorts(
-                RelationOperations { request ->
-                    // The capture read is the one read over the scope of the comparison.
-                    val capture = request.boundary == BindingComparisonScope.WORKSPACE_SOURCES.boundary
-                    events += if (capture) "captures" else "relations"
-                    during()
-                    assertSame(current, request.subject.lease)
-                    assertEquals(scope.relations.single().budget, request.budget)
-                    if (capture) {
+                relations =
+                    RelationOperations { request ->
+                        events += "captures"
+                        during()
+                        assertSame(current, request.subject.lease)
+                        assertEquals(bindingBudget, request.budget)
+                        assertEquals(BindingComparisonScope.WORKSPACE_SOURCES.boundary, request.boundary)
                         assertEquals(RelationMeaning.References, request.meaning)
                         assertEquals(RelationReadPosition.Start, request.position)
-                    } else {
-                        assertEquals(scope.relations.single().boundary, request.boundary)
-                    }
-                    RelationReadResult.Rejected(RelationReadRejection.WORKSPACE_NOT_READY)
-                },
-                TraversalOperations { request ->
-                    events += "traversals"
-                    during()
-                    assertSame(current, request.start.lease)
-                    assertEquals(scope.traversals.single().budget, request.budget)
-                    assertEquals(scope.traversals.single().expansion, request.expansion)
-                    TraversalResult.Rejected(TraversalRejection.RequiredEvidenceUnavailable)
-                },
-                DiagnosticOperations { request ->
-                    events += "diagnostics"
-                    during()
-                    assertSame(current, request.scope.lease)
-                    assertEquals(
-                        scope.diagnostics.single().files.map { it.value },
-                        request.scope.files.map { it.value },
-                    )
-                    DiagnosticCheckResult.Rejected(DiagnosticReadRejection.SCOPE_REJECTED)
-                },
+                        RelationReadResult.Rejected(RelationReadRejection.WORKSPACE_NOT_READY)
+                    },
+                bindingBudget = bindingBudget,
+                diagnostics =
+                    DiagnosticOperations { request ->
+                        events += "diagnostics"
+                        during()
+                        assertSame(current, request.scope.lease)
+                        assertEquals(
+                            scope.diagnostics.single().files.map { it.value },
+                            request.scope.files.map { it.value },
+                        )
+                        DiagnosticCheckResult.Rejected(DiagnosticReadRejection.SCOPE_REJECTED)
+                    },
             )
         return LiveAddDeclarationVerificationReplay.bind(current, ports)
     }

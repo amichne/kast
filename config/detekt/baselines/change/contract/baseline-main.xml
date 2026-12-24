@@ -2,21 +2,18 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>CyclomaticComplexMethod:AddDeclarationPlanningEvidence.kt:CompleteChangePlanningEvidence.Companion$internal fun admit: Refinement&lt;CompleteChangePlanningEvidence, ChangePlanningFailure></ID>
     <ID>CyclomaticComplexMethod:AddDeclarationPlanningEvidence.kt:DurableAddDeclarationPlanningEvidence.Companion$internal fun restore: Refinement&lt;DurableAddDeclarationPlanningEvidence, DurablePlanningEvidenceFailure></ID>
     <ID>ImplicitDefaultLocale:AddDeclarationIntent.kt:"%02x".format(byte)</ID>
     <ID>InvalidPackageDeclaration:AddDeclarationPlanInput.kt:package io.github.amichne.kast.change.contract</ID>
     <ID>InvalidPackageDeclaration:AddDeclarationPlannedEdit.kt:package io.github.amichne.kast.change.contract</ID>
     <ID>InvalidPackageDeclaration:AddDeclarationPlanningEvidence.kt:package io.github.amichne.kast.change.contract</ID>
     <ID>InvalidPackageDeclaration:SourceTextMutation.kt:package io.github.amichne.kast.change.contract</ID>
-    <ID>LongMethod:AddDeclarationPlanningEvidence.kt:CompleteChangePlanningEvidence.Companion$internal fun admit: Refinement&lt;CompleteChangePlanningEvidence, ChangePlanningFailure></ID>
     <ID>LongParameterList:LiveReplaceBodyChangePlan.kt:ReplaceBodyPreservation</ID>
     <ID>LongParameterList:LiveReplaceBodyChangePlan.kt:ReplaceBodyPreservation.Companion$fun capture: Refinement&lt;ReplaceBodyPreservation, ReplaceBodyPreservationFailure></ID>
     <ID>MultilineLambdaItParameter:LiveRelationBoundaryCodec.kt:{ SymbolDiscoveryDirectoryConstraint( SymbolDiscoveryDirectory.parse(it.value).required { return rejected() }, SymbolDiscoveryContainment.entries.singleOrNull { selected -> selected.name == it.containment } ?: return rejected(), ) }</ID>
     <ID>MultilineLambdaItParameter:LiveRelationBoundaryCodec.kt:{ SymbolDiscoveryPackageConstraint( SymbolDiscoveryPackage.parse(it.value).required { return rejected() }, SymbolDiscoveryContainment.entries.singleOrNull { selected -> selected.name == it.containment } ?: return rejected(), ) }</ID>
     <ID>MultilineLambdaItParameter:LiveRelationBoundaryCodec.kt:{ WorkspaceSourceSetName.parse(it).required { return rejected() } }</ID>
     <ID>MultilineLambdaItParameter:LiveVerificationScopeCodec.kt:LiveVerificationScopeCodec${ LiveRelationReplayDocument( it.meaning.documentName(), it.boundedBudget.document(), it.boundary.document(), ) }</ID>
-    <ID>NamedArguments:AddDeclarationPlanningEvidence.kt:CompleteChangePlanningEvidence.Companion$CompleteChangePlanningEvidence( normalizedRelations, normalizedTraversals, normalizedDiagnostics, ChangePlanningEvidenceFingerprint(canonical.sha256Hex()), )</ID>
     <ID>NamedArguments:LiveAddDeclarationPlanCodec.kt:LiveAddDeclarationPlanDocument( formatIdentity, schemaVersion, planId, workspaceRoot, owner, epoch, referenceVersion, contentView, model, target, scope, constraints, sourceContent, declaration, expectedPackage, expectedName, expectedKind, relationEvidenceSemantics, evidence, verificationScope.migrated(), semanticObligations, liveObligations, )</ID>
     <ID>NamedArguments:LiveRelationBoundaryCodec.kt:Explicit( SymbolSearchScope.snapshot(scope).document(), directory?.let { LivePlanContainmentDocument(it.directory.value, it.containment.name) }, when (val sets = sourceSets) { SymbolDiscoverySourceSets.All -> LiveExpansionSourceSetsDocument.All is SymbolDiscoverySourceSets.Exact -> LiveExpansionSourceSetsDocument.Exact(sets.values.map { it.value }) }, packageName?.let { LivePlanContainmentDocument(it.packageName.value, it.containment.name) }, )</ID>
     <ID>NamedArguments:LiveRelationBoundaryCodec.kt:Explicit(scope, directory, sets, packageName)</ID>

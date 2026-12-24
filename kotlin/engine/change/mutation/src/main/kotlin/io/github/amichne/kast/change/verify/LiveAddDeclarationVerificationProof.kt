@@ -4,19 +4,12 @@ import io.github.amichne.kast.change.apply.ObservedMutationSource
 import io.github.amichne.kast.change.contract.AddDeclarationPlanningEvidenceInput
 import io.github.amichne.kast.change.contract.DurableAddDeclarationPlanningEvidence
 import io.github.amichne.kast.change.contract.LiveAddDeclarationChangePlan
-import io.github.amichne.kast.change.contract.LiveAddDeclarationVerificationScope
 import io.github.amichne.kast.change.contract.LiveChangeBasis
-import io.github.amichne.kast.change.contract.LivePlannedRelationRead
-import io.github.amichne.kast.change.contract.LivePlannedTraversal
 import io.github.amichne.kast.diagnostic.contract.DiagnosticCheckResult
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.relation.contract.RelationEndpoint
-import io.github.amichne.kast.relation.contract.RelationReadPosition
 import io.github.amichne.kast.relation.contract.RelationReadResult
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.symbol.contract.SymbolSelector
-import io.github.amichne.kast.traversal.contract.TraversalPosition
-import io.github.amichne.kast.traversal.contract.TraversalResult
 import io.github.amichne.kast.workspace.contract.IdeReadContentView
 import io.github.amichne.kast.workspace.contract.LiveSemanticReadAuthority
 import io.github.amichne.kast.workspace.contract.LiveSemanticReadReference
@@ -38,8 +31,6 @@ enum class LiveVerificationFailure {
     CURRENT_STATE_UNAVAILABLE,
     SOURCE_POSTIMAGE_MISMATCH,
     COMPILER_OBSERVATION_REJECTED,
-    RELATION_EVIDENCE_REJECTED,
-    TRAVERSAL_EVIDENCE_REJECTED,
     DIAGNOSTIC_EVIDENCE_REJECTED,
     SEMANTIC_DELTA_REJECTED,
 
@@ -57,13 +48,9 @@ enum class LiveVerificationFailure {
  * [captures] holds one `References` read for each introduced declaration, in the order of [IntroducedDeclarations.all].
  */
 class LiveAddDeclarationReplayedEvidence(
-    relations: List<RelationReadResult>,
-    traversals: List<TraversalResult>,
     diagnostics: List<DiagnosticCheckResult>,
     captures: List<RelationReadResult>,
 ) {
-    val relations: List<RelationReadResult> = relations.toList()
-    val traversals: List<TraversalResult> = traversals.toList()
     val diagnostics: List<DiagnosticCheckResult> = diagnostics.toList()
     val captures: List<RelationReadResult> = captures.toList()
 }
@@ -222,27 +209,20 @@ private fun completeEvidence(
     plan: LiveAddDeclarationChangePlan,
     input: LiveAddDeclarationVerificationInput,
 ): Refinement<DurableAddDeclarationPlanningEvidence, LiveVerificationFailure> {
-    val evidence = input.evidence
     val expected =
-        ExpectedAddDeclarationSemanticEvidence(
-            prior = plan.target.evidence,
-            scope = plan.target.scope,
+        ExpectedAddDeclarationDiagnostics(
             authority = input.authority,
-            planned = plan.evidence,
-            diagnosticScopes = plan.verificationScope.diagnostics.map { it.files.toSet() },
+            scopes = plan.verificationScope.diagnostics.map { it.files.toSet() },
         )
-    val failures = addDeclarationSemanticEvidenceFailures(expected, evidence.relations, evidence.diagnostics)
-    if (failures.isNotEmpty()) return Refinement.Rejected(failures.first().liveFailure())
-    when (val replay = validateLiveReplayedRequests(plan.verificationScope, input.semantic.anchor, evidence)) {
-        is Refinement.Refined -> Unit
-        is Refinement.Rejected -> return replay
+    if (addDeclarationDiagnosticFailures(expected, input.evidence.diagnostics).isNotEmpty()) {
+        return Refinement.Rejected(LiveVerificationFailure.DIAGNOSTIC_EVIDENCE_REJECTED)
     }
     return when (
         val captured =
             DurableAddDeclarationPlanningEvidence.capture(
                 input.semantic.anchor,
                 plan.target.file,
-                AddDeclarationPlanningEvidenceInput(evidence.relations, evidence.traversals, evidence.diagnostics),
+                AddDeclarationPlanningEvidenceInput(input.evidence.diagnostics),
             )
     ) {
         is Refinement.Refined -> captured
@@ -272,67 +252,4 @@ private fun preservedBindings(
                 }
             )
     }
-}
-
-private fun AddDeclarationProofFailure.liveFailure(): LiveVerificationFailure =
-    when (this) {
-        AddDeclarationProofFailure.DIAGNOSTIC_EVIDENCE_REQUIRED,
-        AddDeclarationProofFailure.DIAGNOSTIC_EVIDENCE_INCOMPLETE,
-        AddDeclarationProofFailure.DIAGNOSTIC_LEASE_MISMATCH,
-        AddDeclarationProofFailure.DIAGNOSTIC_SCOPE_MISMATCH,
-        AddDeclarationProofFailure.COMPILER_DIAGNOSTICS_REJECTED -> LiveVerificationFailure.DIAGNOSTIC_EVIDENCE_REJECTED
-        else -> LiveVerificationFailure.RELATION_EVIDENCE_REJECTED
-    }
-
-/** Pure exact-request comparator; accepting historical selectors here never admits an effect. */
-fun validateLiveReplayedRequests(
-    scope: LiveAddDeclarationVerificationScope,
-    anchor: SymbolSelector,
-    evidence: LiveAddDeclarationReplayedEvidence,
-): Refinement<Unit, LiveVerificationFailure> {
-    if (
-        evidence.relations.size != scope.relations.size ||
-            evidence.relations.zip(scope.relations).any { (actual, expected) ->
-                !matchesRelationReplay(expected, anchor, actual)
-            }
-    )
-        return Refinement.Rejected(LiveVerificationFailure.RELATION_EVIDENCE_REJECTED)
-    if (
-        evidence.traversals.size != scope.traversals.size ||
-            evidence.traversals.zip(scope.traversals).any { (actual, expected) ->
-                !matchesTraversalReplay(expected, anchor, actual)
-            }
-    )
-        return Refinement.Rejected(LiveVerificationFailure.TRAVERSAL_EVIDENCE_REJECTED)
-    return Refinement.Refined(Unit)
-}
-
-private fun matchesRelationReplay(
-    expected: LivePlannedRelationRead,
-    anchor: SymbolSelector,
-    result: RelationReadResult,
-): Boolean {
-    if (result !is RelationReadResult.Complete) return false
-    val request = result.batch.request
-    if (
-        request.meaning != expected.meaning ||
-            request.budget != expected.budget ||
-            request.boundary != expected.boundary
-    )
-        return false
-    return request.position == RelationReadPosition.Start &&
-        request.subject.fingerprint == RelationEndpoint.subject(anchor).fingerprint
-}
-
-private fun matchesTraversalReplay(
-    expected: LivePlannedTraversal,
-    anchor: SymbolSelector,
-    result: TraversalResult,
-): Boolean {
-    if (result !is TraversalResult.Complete) return false
-    val request = result.page.plan
-    if (request.start != anchor || request.meaning != expected.meaning) return false
-    return request.budget == expected.budget &&
-        request.expansion == expected.expansion &&
-        request.position == TraversalPosition.Start
 }
