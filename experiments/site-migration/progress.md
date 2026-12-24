@@ -10,6 +10,7 @@ An entry without a time was written before this rule: its order is correct and i
   when the state directory holds a record of another freeze.
 - A review comment asked to reject repeated account rows. The study does not: one line can hold two uses, and `kast uses` lists such a line twice.
   The grade now records the number of repeated rows, and the protocol states the rule.
+- Commit `9ce661633aa669fbc6b3151e3c23325886eb5957` is the third freeze.
 - The first and the second freeze must not be run. No episode of either ran. No site list changed.
 - Rule for later work, from the owner's side: until the pilot results are committed, no check queries `kast uses` for a declaration of a pilot task.
 
