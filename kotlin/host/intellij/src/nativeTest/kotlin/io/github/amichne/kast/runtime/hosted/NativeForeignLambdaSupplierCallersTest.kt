@@ -157,6 +157,31 @@ internal class NativeForeignLambdaSupplierCallersTest : NativeDeclaredEffectSetF
         assertTrue("Expected a complete answer, received $outcome", outcome is OperationOutcome.Complete)
     }
 
+    /**
+     * `Base.run` never invokes its parameter, but an override inherits the default value and can invoke it. A call on
+     * the base type can reach the override, so the body of `Base.run` does not show what runs the lambda.
+     */
+    fun testADefaultOfAnOverridableFunctionLeavesTheCallersQueryUnproven() = assertOverridable(OPEN_BASE)
+
+    /** A call of the override omits the argument too, and takes the default value that the base declares. */
+    fun testADefaultThatAnOverrideInheritsLeavesTheCallersQueryUnproven() = assertOverridable(OVERRIDE_CALL)
+
+    /** Each read of a `Lazy` value can run its body. No row names the reader of `client.value`. */
+    fun testALazyValueThatAnotherDeclarationReadsLeavesTheCallersQueryUnproven() = assertUnproven(TOP_LEVEL_LAZY)
+
+    /** A local delegate is not a property that a row can name. */
+    fun testALocalLazyDelegateLeavesTheCallersQueryUnproven() = assertUnproven(LOCAL_LAZY)
+
+    private fun assertOverridable(source: String): Unit = runBlocking {
+        val failure = assertCallbackGraphUnproven(fixture(source), request()).callbackGraphFailure
+        val cause = failure?.cause
+        assertTrue("Expected Unresolved, received $cause", cause is QueryCallbackGraphCauseDocument.Unresolved)
+        assertEquals(
+            listOf(QueryCallbackFlowCauseDocument.OVERRIDABLE_CALLEE),
+            (cause as QueryCallbackGraphCauseDocument.Unresolved).obligations.values,
+        )
+    }
+
     private fun assertUnproven(source: String): Unit = runBlocking {
         val failure = assertCallbackGraphUnproven(fixture(source), request()).callbackGraphFailure
         assertEquals(QueryCallbackObservationOrigin.RELATION, failure?.origin)
@@ -204,6 +229,13 @@ internal class NativeForeignLambdaSupplierCallersTest : NativeDeclaredEffectSetF
             "fun wrapper(block: () -> Int = { proof.target() }): Int = block()\n" + "fun entry(): Int = wrapper { 2 }\n"
         const val NEVER_INVOKED =
             "fun wrapper(block: () -> Int = { proof.target() }): Int = 0\n" + "fun entry(): Int = wrapper()\n"
+        const val OVERRIDABLE =
+            "open class Base { open fun run(block: () -> Int = { proof.target() }): Int = 0 }\n" +
+                "class Child : Base() { override fun run(block: () -> Int): Int = block() }\n"
+        const val OPEN_BASE = OVERRIDABLE + "fun entry(base: Base): Int = base.run()\n"
+        const val OVERRIDE_CALL = OVERRIDABLE + "fun entry(): Int = Child().run()\n"
+        const val TOP_LEVEL_LAZY = "val client = kotlin.lazy { proof.target() }\nfun entry(): Int = client.value\n"
+        const val LOCAL_LAZY = "fun entry(): Int { val x by lazy { proof.target() }; return x }\n"
         val UNSUPPORTED_SUPPLY =
             QueryCallbackGraphCauseDocument.Unavailable(QueryCallbackFlowCauseDocument.UNSUPPORTED_CALLBACK_SUPPLY)
     }
