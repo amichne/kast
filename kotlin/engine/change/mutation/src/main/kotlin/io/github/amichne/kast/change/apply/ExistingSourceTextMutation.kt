@@ -63,24 +63,24 @@ private sealed interface SourceEdit {
 }
 
 private class AfterDeclaration(private val edit: SourceTextMutation.InsertAfterDeclaration) : SourceEdit {
-    override val start = edit.anchor.endExclusive
+    override val start = edit.offset
     override val end = start
 
     override fun matches(source: String): Boolean = true
 
     override fun appendTo(output: StringBuilder) {
-        output.append("\n\n").append(edit.declaration.value)
+        output.append(edit.insertedText)
     }
 }
 
 private class InsideClass(private val edit: SourceTextMutation.InsertIntoClassBody) : SourceEdit {
-    override val start = edit.anchor.endExclusive - 1
+    override val start = edit.offset
     override val end = start
 
     override fun matches(source: String): Boolean = source.getOrNull(start) == '}'
 
     override fun appendTo(output: StringBuilder) {
-        output.append("\n    ").append(edit.declaration.value).append('\n')
+        output.append(edit.insertedText)
     }
 }
 

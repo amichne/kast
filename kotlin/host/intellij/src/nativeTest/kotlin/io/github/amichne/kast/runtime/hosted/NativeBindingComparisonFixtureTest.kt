@@ -5,6 +5,7 @@ import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VfsUtilCore
 import com.intellij.psi.PsiManager
 import io.github.amichne.kast.change.contract.AddDeclarationKind
+import io.github.amichne.kast.change.contract.AddedTextSpan
 import io.github.amichne.kast.change.contract.ExpectedAddDeclarationDelta
 import io.github.amichne.kast.change.intellij.observeIntroducedDeclarations
 import io.github.amichne.kast.change.verify.BindingComparisonFailure
@@ -66,6 +67,7 @@ internal abstract class NativeBindingComparisonFixtureTest : NativeDeclaredEffec
                                 as KtFile,
                         source = source,
                         expected = edited.added,
+                        text = edited.addedText,
                     )
                 }
                 .traceRefined()
@@ -86,5 +88,10 @@ internal abstract class NativeBindingComparisonFixtureTest : NativeDeclaredEffec
     ): ExpectedAddDeclarationDelta = ExpectedAddDeclarationDelta.admit(packageName, name, kind).traceRefined()
 
     /** The target file after the write, and the declaration that the write added to it. */
-    protected class Edited(val name: String, val text: String, val added: ExpectedAddDeclarationDelta)
+    protected class Edited(
+        val name: String,
+        val text: String,
+        val added: ExpectedAddDeclarationDelta,
+        val addedText: AddedTextSpan = AddedTextSpan(startInclusive = 0, endExclusive = text.length),
+    )
 }
