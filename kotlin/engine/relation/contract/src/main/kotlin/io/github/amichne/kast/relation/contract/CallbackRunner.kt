@@ -24,11 +24,11 @@ internal sealed interface CallbackRunner {
     data object Nobody : CallbackRunner
 
     /** No proof names one declaration that runs the body. */
-    data class Unproven(val reason: CallbackRowAbsence) : CallbackRunner
+    data class Unproven(val reason: UnprovenCallbackRun) : CallbackRunner
 }
 
 /** Whether [CallbackRuns.runner] accounts for each run of the body. */
-enum class CallbackRunCoverage {
+internal enum class CallbackRunCoverage {
     EVERY_RUN,
 
     /** Another route keeps the body, and no proof names the declaration that runs it there. */
@@ -43,7 +43,7 @@ internal data class CallbackRuns(
 
 private val directRun = CallbackRuns(CallbackRunner.Direct)
 
-private fun unproven(reason: CallbackRowAbsence) = CallbackRuns(CallbackRunner.Unproven(reason))
+private fun unproven(reason: UnprovenCallbackRun) = CallbackRuns(CallbackRunner.Unproven(reason))
 
 internal fun CallbackInvocationFlowRead.runs(): CallbackRuns =
     when (this) {
@@ -116,7 +116,7 @@ private fun CallbackRuns.routes(): List<CallbackRouteRun> =
     }
 
 /** One route in place names the runner. A route elsewhere leaves a run without a name. */
-private fun List<CallbackRouteRun>.runs(inPlace: CallbackRunner, elsewhere: CallbackRowAbsence): CallbackRuns =
+private fun List<CallbackRouteRun>.runs(inPlace: CallbackRunner, elsewhere: UnprovenCallbackRun): CallbackRuns =
     when {
         isEmpty() -> CallbackRuns(CallbackRunner.Nobody)
         CallbackRouteRun.IN_PLACE !in this -> unproven(elsewhere)

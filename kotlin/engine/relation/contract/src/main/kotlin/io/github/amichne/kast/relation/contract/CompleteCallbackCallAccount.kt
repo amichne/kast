@@ -8,7 +8,11 @@ import io.github.amichne.kast.kernel.Refinement
  * shows that no declaration the list could name takes part in it.
  */
 class CompleteCallbackCallAccount
-private constructor(val graph: CompleteStaticCallbackGraph, val account: CallbackCallAccount) {
+private constructor(
+    val graph: CompleteStaticCallbackGraph,
+    val runs: AccountedCallbackRuns,
+    val account: CallbackCallAccount,
+) {
     companion object {
         fun admit(
             observation: RelationCallbackObservation
@@ -16,10 +20,16 @@ private constructor(val graph: CompleteStaticCallbackGraph, val account: Callbac
             when (val graph = CompleteStaticCallbackGraph.admit(observation)) {
                 is Refinement.Rejected -> graph
                 is Refinement.Refined ->
-                    when (val account = observation.account()) {
-                        is Refinement.Rejected -> account
+                    when (val runs = AccountedCallbackRuns.admit(observation)) {
+                        is Refinement.Rejected -> runs
                         is Refinement.Refined ->
-                            Refinement.Refined(CompleteCallbackCallAccount(graph.value, account.value))
+                            when (val account = observation.account()) {
+                                is Refinement.Rejected -> account
+                                is Refinement.Refined ->
+                                    Refinement.Refined(
+                                        CompleteCallbackCallAccount(graph.value, runs.value, account.value)
+                                    )
+                            }
                     }
             }
     }
@@ -45,25 +55,10 @@ sealed interface CallbackCallAccount {
 
 private fun RelationCallbackObservation.account(): Refinement<CallbackCallAccount, StaticCallbackGraphFailure> =
     when (val row = callbackRow()) {
-        is CallbackRow.Named ->
-            when (row.coverage) {
-                CallbackRunCoverage.EVERY_RUN -> Refinement.Refined(CallbackCallAccount.Row(row))
-                CallbackRunCoverage.SOME_RUNS -> partlyNamed(row)
-            }
+        is CallbackRow.Named -> Refinement.Refined(CallbackCallAccount.Row(row))
         CallbackRow.AlreadyNamed -> Refinement.Refined(CallbackCallAccount.LexicalRow)
         is CallbackRow.None -> row.reason.account(policy)
     }
-
-/** A callee list needs only the run of its subject. A caller list also needs the declaration of each other run. */
-private fun RelationCallbackObservation.partlyNamed(
-    row: CallbackRow.Named
-): Refinement<CallbackCallAccount, StaticCallbackGraphFailure> =
-    when (meaning) {
-        RelationMeaning.Callers -> Refinement.Rejected(unnamedRun)
-        RelationMeaning.Callees -> Refinement.Refined(CallbackCallAccount.Row(row))
-    }
-
-private val unnamedRun = StaticCallbackGraphFailure.Unavailable(CallbackInvocationFlowCause.UNSUPPORTED_CALLBACK_SUPPLY)
 
 /**
  * The account of a call that has no row, or the gap that it leaves. A reason that the graph admission already rejects
@@ -76,16 +71,10 @@ private fun CallbackRowAbsence.account(
         CallbackRowAbsence.NotRun -> Refinement.Refined(CallbackCallAccount.NotRun)
         CallbackRowAbsence.InvokerOutsideWorkspace -> Refinement.Refined(CallbackCallAccount.InvokerOutsideWorkspace)
         CallbackRowAbsence.OutsideDestination -> Refinement.Refined(CallbackCallAccount.OutsideDestination)
-        // The callback runs, and no row that the list can hold names the declaration that supplies the run.
-        CallbackRowAbsence.ImmutableValue,
-        CallbackRowAbsence.DeferredOutsideDelegate,
-        CallbackRowAbsence.DeferredByReceiver,
+        // A declaration that the callee list cannot name runs the callback.
         CallbackRowAbsence.LaterRunner -> Refinement.Rejected(unnamedRun)
-        CallbackRowAbsence.ScanUnproven -> Refinement.Rejected(StaticCallbackGraphFailure.IncompleteScan)
-        CallbackRowAbsence.DefaultParameter -> Refinement.Rejected(StaticCallbackGraphFailure.UnsupportedDefaultSupply)
+        is UnprovenCallbackRun -> Refinement.Rejected(failure())
         is CallbackRowAbsence.PolicyUnavailable ->
             Refinement.Rejected(StaticCallbackGraphFailure.UnprovenPolicy(policy))
         is CallbackRowAbsence.DestinationUnproven -> Refinement.Rejected(StaticCallbackGraphFailure.Unavailable(cause))
-        is CallbackRowAbsence.Flow -> Refinement.Rejected(StaticCallbackGraphFailure.Unavailable(cause))
-        is CallbackRowAbsence.ContractRejected -> Refinement.Rejected(StaticCallbackGraphFailure.InvalidFlow(failure))
     }

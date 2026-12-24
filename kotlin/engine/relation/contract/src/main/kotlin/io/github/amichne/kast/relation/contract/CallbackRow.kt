@@ -9,15 +9,11 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
  * fact. Every other callback stays out of the rows, for a reason that the observation keeps.
  */
 sealed interface CallbackRow {
-    /**
-     * [source] runs the callback that calls [target], for the reason [attribution] states. [coverage] says whether
-     * another declaration can also run it.
-     */
+    /** [source] runs the callback that calls [target], for the reason [attribution] states. */
     data class Named(
         val source: CompilerGroundedSymbolEvidence,
         val target: CompilerGroundedSymbolEvidence,
         val attribution: RelationCallerAttribution,
-        val coverage: CallbackRunCoverage = CallbackRunCoverage.EVERY_RUN,
     ) : CallbackRow
 
     /** The named-call policy admits the occurrence, so a lexical fact already names it. */
@@ -33,16 +29,16 @@ sealed interface CallbackRowAbsence {
     data class PolicyUnavailable(val cause: CallbackNamedCallUnavailableCause) : CallbackRowAbsence
 
     /** The callback is a default parameter value, so no call site supplies it. */
-    data object DefaultParameter : CallbackRowAbsence
+    data object DefaultParameter : UnprovenCallbackRun
 
     /** The callback is held in an immutable value; no proof names the declaration that runs it. */
-    data object ImmutableValue : CallbackRowAbsence
+    data object ImmutableValue : UnprovenCallbackRun
 
     /** The callback reaches `lazy` other than as the delegate of a property. */
-    data object DeferredOutsideDelegate : CallbackRowAbsence
+    data object DeferredOutsideDelegate : UnprovenCallbackRun
 
     /** The receiving function keeps the callback and runs it only from a body that runs later. */
-    data object DeferredByReceiver : CallbackRowAbsence
+    data object DeferredByReceiver : UnprovenCallbackRun
 
     /** Another declaration than the CALLEES subject runs the callback later, so the call is not a callee. */
     data object LaterRunner : CallbackRowAbsence
@@ -54,13 +50,13 @@ sealed interface CallbackRowAbsence {
     data object NotRun : CallbackRowAbsence
 
     /** The compiler scan did not exhaust the callee body. */
-    data object ScanUnproven : CallbackRowAbsence
+    data object ScanUnproven : UnprovenCallbackRun
 
     /** The flow read keeps [cause] as an obligation or as the reason it is unavailable. */
-    data class Flow(val cause: CallbackInvocationFlowCause) : CallbackRowAbsence
+    data class Flow(val cause: CallbackInvocationFlowCause) : UnprovenCallbackRun
 
     /** The flow evidence failed its contract. */
-    data class ContractRejected(val failure: CallbackInvocationFlowFailure) : CallbackRowAbsence
+    data class ContractRejected(val failure: CallbackInvocationFlowFailure) : UnprovenCallbackRun
 
     /** The result site is a formal invocation. The declaration this row would name is outside the destination. */
     data object OutsideDestination : CallbackRowAbsence
@@ -68,6 +64,9 @@ sealed interface CallbackRowAbsence {
     /** The result site did not establish membership of the declaration this row would name. */
     data class DestinationUnproven(val cause: CallbackInvocationFlowCause) : CallbackRowAbsence
 }
+
+/** Why no proof names a declaration that runs the callback. */
+sealed interface UnprovenCallbackRun : CallbackRowAbsence
 
 /** The row this observation adds, for each runner that [CallbackRunner] can prove. */
 fun RelationCallbackObservation.callbackRow(): CallbackRow =
@@ -117,7 +116,7 @@ private fun RelationCallbackObservation.named(
         is CallbackResultProjection.Admitted ->
             when (projection.membership.site) {
                 is CallbackResultSite.Occurrence,
-                is CallbackResultSite.Target -> CallbackRow.Named(source, target, attribution, flow.runs().coverage)
+                is CallbackResultSite.Target -> CallbackRow.Named(source, target, attribution)
                 is CallbackResultSite.Invocation,
                 is CallbackResultSite.DirectInvocation,
                 is CallbackResultSite.AnonymousTarget -> CallbackRow.None(CallbackRowAbsence.OutsideDestination)
