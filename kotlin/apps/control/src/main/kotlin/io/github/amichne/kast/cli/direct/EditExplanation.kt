@@ -54,16 +54,21 @@ internal enum class EditApplicationStatus {
 
 @Serializable private data class EditApplyRejection(val reason: ChangeApplyRejection)
 
-/** The Host answer to a plan that needs source roots which the IDE never imported. */
-@Serializable private data class EditUnimportedRoots(val detail: EditPlanningEvidence)
+/** The Host answer when it could not get the evidence that a plan needs. */
+@Serializable private data class EditEvidenceRejection(val detail: EditPlanningEvidence)
 
 @Serializable private data class EditPlanningEvidence(val cause: EditPlanningCause)
 
-@Serializable private data class EditPlanningCause(val type: EditPlanningCauseType, val roots: List<String>)
-
 @Serializable
-private enum class EditPlanningCauseType {
-    SOURCE_ROOTS_NOT_IMPORTED
+private sealed interface EditPlanningCause {
+    /** The plan needs source roots which the IDE never imported. */
+    @Serializable
+    @SerialName("SOURCE_ROOTS_NOT_IMPORTED")
+    data class SourceRootsNotImported(val roots: List<String>) : EditPlanningCause
+
+    @Serializable @SerialName("DIAGNOSTIC_REJECTED") data object DiagnosticRejected : EditPlanningCause
+
+    @Serializable @SerialName("DIAGNOSTIC_INCOMPLETE") data object DiagnosticIncomplete : EditPlanningCause
 }
 
 /** A canonical reason explains itself. [root] is read only when the reply names unimported source roots. */
@@ -71,16 +76,25 @@ internal fun explainPlanRejection(document: JsonObject, root: () -> CanonicalRoo
     try {
         ChangeRunExplanation.Planning(changeJson.decodeFromJsonElement<EditPlanRejection>(document).reason)
     } catch (_: SerializationException) {
-        explainUnimportedRoots(document, root)
+        explainMissingEvidence(document, root)
     }
 
-private fun explainUnimportedRoots(document: JsonObject, root: () -> CanonicalRootDiscovery): ChangeRunExplanation {
-    val roots =
+private fun explainMissingEvidence(document: JsonObject, root: () -> CanonicalRootDiscovery): ChangeRunExplanation {
+    val cause =
         try {
-            changeJson.decodeFromJsonElement<EditUnimportedRoots>(document).detail.cause.roots
+            changeJson.decodeFromJsonElement<EditEvidenceRejection>(document).detail.cause
         } catch (_: SerializationException) {
             return planningPhaseFailure(ChangePhaseFailure.REPLY_UNRECOGNIZED)
         }
+    return when (cause) {
+        is EditPlanningCause.SourceRootsNotImported -> explainUnimportedRoots(cause.roots, root)
+        EditPlanningCause.DiagnosticRejected,
+        EditPlanningCause.DiagnosticIncomplete ->
+            ChangeRunExplanation.Planning(ChangePlanRejection.DIAGNOSTIC_CHECK_REQUIRED)
+    }
+}
+
+private fun explainUnimportedRoots(roots: List<String>, root: () -> CanonicalRootDiscovery): ChangeRunExplanation {
     return when (val workspace = root()) {
         is CanonicalRootDiscovery.Discovered ->
             when (val named = QueryUnimportedSourceRootsDocument.of(workspace.root.path.toString(), roots)) {

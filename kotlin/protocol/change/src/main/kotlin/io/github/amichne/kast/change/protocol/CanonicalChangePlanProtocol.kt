@@ -13,10 +13,6 @@ internal fun io.github.amichne.kast.change.contract.ChangePlanIdentity.protocolT
 
 internal fun ChangePlanningFailure.protocol(): ChangePlanRejection =
     when (this) {
-        ChangePlanningFailure.RELATION_EVIDENCE_REQUIRED,
-        ChangePlanningFailure.RELATION_EVIDENCE_INCOMPLETE -> ChangePlanRejection.RELATION_READ_REQUIRED
-        ChangePlanningFailure.TRAVERSAL_EVIDENCE_REQUIRED -> ChangePlanRejection.INTENT_REJECTED
-        ChangePlanningFailure.TRAVERSAL_EVIDENCE_INCOMPLETE -> ChangePlanRejection.REQUIRED_TRAVERSAL_INCOMPLETE
         ChangePlanningFailure.DIAGNOSTIC_EVIDENCE_REQUIRED,
         ChangePlanningFailure.DIAGNOSTIC_EVIDENCE_INCOMPLETE -> ChangePlanRejection.DIAGNOSTIC_CHECK_REQUIRED
         ChangePlanningFailure.EVIDENCE_LEASE_MISMATCH,

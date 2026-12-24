@@ -8,8 +8,6 @@ internal fun ChangePlanRejection.sentence(): String =
             "The target reference does not name a declaration in the current source. $FIND_AGAIN"
         ChangePlanRejection.EDITABLE_TARGET_REQUIRED ->
             "The target is not in one authored source root of this workspace."
-        ChangePlanRejection.RELATION_READ_REQUIRED -> "Kast could not read all uses of the target."
-        ChangePlanRejection.REQUIRED_TRAVERSAL_INCOMPLETE -> "Kast could not follow all uses of the target."
         ChangePlanRejection.DIAGNOSTIC_CHECK_REQUIRED -> "Kast could not check the target file for compiler errors."
         ChangePlanRejection.RECOVERY_REQUIRED -> "Kast could not store the edit plan that recovery needs."
         ChangePlanRejection.INTENT_REJECTED -> "Kast could not plan the edit from its evidence."
@@ -50,8 +48,6 @@ internal fun ChangePlanRejection.nextAction(): ChangeNextAction =
         ChangePlanRejection.FUNCTION_TARGET_REQUIRED,
         ChangePlanRejection.TOP_LEVEL_TARGET_REQUIRED -> ChangeNextAction.CHOOSE_ANOTHER_TARGET
         ChangePlanRejection.EDITABLE_TARGET_REQUIRED,
-        ChangePlanRejection.RELATION_READ_REQUIRED,
-        ChangePlanRejection.REQUIRED_TRAVERSAL_INCOMPLETE,
         ChangePlanRejection.DIAGNOSTIC_CHECK_REQUIRED,
         ChangePlanRejection.INTENT_REJECTED,
         ChangePlanRejection.BLOCK_BODY_REQUIRED,

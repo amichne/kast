@@ -49,7 +49,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.jupiter.api.assertInstanceOf
 
-internal fun detachedLivePlan(): LiveAddDeclarationChangePlan {
+internal fun detachedLivePlan(uses: FixtureTargetUses = FixtureTargetUses.LISTED): LiveAddDeclarationChangePlan {
     val root = CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")).refined()
     val model = fixtureModel(root)
     val basis =
@@ -65,8 +65,8 @@ internal fun detachedLivePlan(): LiveAddDeclarationChangePlan {
             )
             .refined()
     val target = fixtureTarget(root, basis)
-    val evidence = fixtureEvidence()
-    val verificationScope = fixtureVerificationScope(target, evidence)
+    val evidence = fixtureEvidence(uses)
+    val verificationScope = fixtureVerificationScope(target, evidence, uses)
     return LiveAddDeclarationChangePlan.issue(
         AdmittedLiveAddDeclarationPlanInput.restore(
                 LivePlanningTarget(
@@ -199,87 +199,83 @@ private fun fixtureConstraints(): SymbolDiscoveryConstraints {
     return constraints
 }
 
-private fun fixtureEvidence(): DurableAddDeclarationPlanningEvidence {
-    val projections = listOf("relation:complete", "traversal:complete", "diagnostic:complete")
-    val fingerprint = sha256Hex(buildString { projections.forEach(::appendPlanningField) }.toByteArray())
-    val evidence =
-        DurableAddDeclarationPlanningEvidence.restore(
-                relations =
-                    listOf(
-                        DurableAddDeclarationRelationEvidence(
-                            AddDeclarationRelationMeaning.REFERENCES,
-                            Json.decodeFromJsonElement(
-                                ChangePlanningEvidenceProjection.serializer(),
-                                JsonPrimitive(projections[0]),
-                            ),
-                            StableRelationEvidenceDigest.fromProven("a".repeat(64)),
-                        )
-                    ),
-                traversals =
-                    listOf(
-                        Json.decodeFromJsonElement(
-                            ChangePlanningEvidenceProjection.serializer(),
-                            JsonPrimitive(projections[1]),
-                        )
-                    ),
-                diagnostics =
-                    listOf(
-                        Json.decodeFromJsonElement(
-                            ChangePlanningEvidenceProjection.serializer(),
-                            JsonPrimitive(projections[2]),
-                        )
-                    ),
-                fingerprint = ChangePlanningEvidenceFingerprintDocument(fingerprint),
-            )
-            .refined()
-    return evidence
+private fun fixtureEvidence(uses: FixtureTargetUses): DurableAddDeclarationPlanningEvidence {
+    fun projection(material: String) =
+        Json.decodeFromJsonElement(ChangePlanningEvidenceProjection.serializer(), JsonPrimitive(material))
+    val relations =
+        when (uses) {
+            FixtureTargetUses.LISTED -> listOf("relation:complete")
+            FixtureTargetUses.ABSENT -> emptyList()
+        }
+    val traversals =
+        when (uses) {
+            FixtureTargetUses.LISTED -> listOf("traversal:complete")
+            FixtureTargetUses.ABSENT -> emptyList()
+        }
+    val diagnostics = listOf("diagnostic:complete")
+    val canonical = buildString { (relations + traversals + diagnostics).forEach(::appendPlanningField) }
+    return DurableAddDeclarationPlanningEvidence.restore(
+            relations =
+                relations.map { material ->
+                    DurableAddDeclarationRelationEvidence(
+                        AddDeclarationRelationMeaning.REFERENCES,
+                        projection(material),
+                        StableRelationEvidenceDigest.fromProven("a".repeat(64)),
+                    )
+                },
+            traversals = traversals.map(::projection),
+            diagnostics = diagnostics.map(::projection),
+            fingerprint = ChangePlanningEvidenceFingerprintDocument(sha256Hex(canonical.toByteArray())),
+        )
+        .refined()
 }
 
 private fun fixtureVerificationScope(
     target: PlannedDeclarationIdentity,
     evidence: DurableAddDeclarationPlanningEvidence,
+    uses: FixtureTargetUses,
 ): LiveAddDeclarationVerificationScope {
-    val relationBudget =
-        RelationBudget(
-            ResourceBudget(
-                ResultLimit.parse(100).refined(),
-                WorkUnitLimit.parse(1000).refined(),
-                ElapsedTimeLimitMillis.parse(2000).refined(),
-            ),
-            RelationByteLimit.parse(10000).refined(),
+    val oneHop = fixtureRelationBudget()
+    val bounded = io.github.amichne.kast.relation.contract.BoundedRelationBudget.admit(oneHop).refined()
+    return LiveAddDeclarationVerificationScope.restore(
+            relations =
+                when (uses) {
+                    FixtureTargetUses.ABSENT -> emptyList()
+                    FixtureTargetUses.LISTED -> listOf(LivePlannedRelationRead(RelationMeaning.References, bounded))
+                },
+            traversals =
+                when (uses) {
+                    FixtureTargetUses.ABSENT -> emptyList()
+                    FixtureTargetUses.LISTED ->
+                        listOf(
+                            LivePlannedTraversal(RelationMeaning.References, fixtureTraversalBudget(oneHop), bounded)
+                        )
+                },
+            diagnostics = listOf(LivePlannedDiagnosticScope.restore(listOf(target.file.path)).refined()),
+            evidence = evidence,
         )
-    val boundedRelationBudget =
-        io.github.amichne.kast.relation.contract.BoundedRelationBudget.admit(relationBudget).refined()
-    val verificationScope =
-        LiveAddDeclarationVerificationScope.restore(
-                relations =
-                    listOf(
-                        LivePlannedRelationRead(
-                            RelationMeaning.References,
-                            boundedRelationBudget,
-                        )
-                    ),
-                traversals =
-                    listOf(
-                        LivePlannedTraversal(
-                            RelationMeaning.References,
-                            TraversalBudget(
-                                records = ResultLimit.parse(100).refined(),
-                                returnedBytes = TraversalByteLimit.parse(10000).refined(),
-                                workUnits = WorkUnitLimit.parse(1000).refined(),
-                                elapsedTime = ElapsedTimeLimitMillis.parse(2000).refined(),
-                                depth = TraversalDepthLimit.parse(5).refined(),
-                                frontier = TraversalFrontierLimit.parse(10).refined(),
-                                oneHop = relationBudget,
-                            ),
-                            boundedRelationBudget,
-                        )
-                    ),
-                diagnostics = listOf(LivePlannedDiagnosticScope.restore(listOf(target.file.path)).refined()),
-                evidence = evidence,
-            )
-            .refined()
-    return verificationScope
+        .refined()
 }
+
+private fun fixtureRelationBudget(): RelationBudget =
+    RelationBudget(
+        ResourceBudget(
+            ResultLimit.parse(100).refined(),
+            WorkUnitLimit.parse(1000).refined(),
+            ElapsedTimeLimitMillis.parse(2000).refined(),
+        ),
+        RelationByteLimit.parse(10000).refined(),
+    )
+
+private fun fixtureTraversalBudget(oneHop: RelationBudget): TraversalBudget.Bounded =
+    TraversalBudget(
+        records = ResultLimit.parse(100).refined(),
+        returnedBytes = TraversalByteLimit.parse(10000).refined(),
+        workUnits = WorkUnitLimit.parse(1000).refined(),
+        elapsedTime = ElapsedTimeLimitMillis.parse(2000).refined(),
+        depth = TraversalDepthLimit.parse(5).refined(),
+        frontier = TraversalFrontierLimit.parse(10).refined(),
+        oneHop = oneHop,
+    )
 
 private fun <T, F> Refinement<T, F>.refined(): T = assertInstanceOf<Refinement.Refined<T>>(this).value

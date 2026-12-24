@@ -13,6 +13,7 @@ import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.psi.PsiManager
 import com.intellij.psi.util.PsiTreeUtil
 import io.github.amichne.kast.change.contract.AddDeclarationKind
+import io.github.amichne.kast.change.contract.AddedTextSpan
 import io.github.amichne.kast.change.contract.ExpectedAddDeclarationDelta
 import io.github.amichne.kast.change.contract.LiveAddDeclarationChangePlan
 import io.github.amichne.kast.change.verify.AddedAliasUses
@@ -80,6 +81,7 @@ internal fun observeLiveAddDeclaration(
                         scope = plan.target.scope,
                         constraints = plan.target.constraints,
                         expectedDelta = plan.expectedSemanticDelta,
+                        addedText = plan.addedText,
                     ),
                 )
             }
@@ -97,6 +99,7 @@ private data class HostedSemanticObservationInput(
     val scope: SymbolSearchScope,
     val constraints: SymbolDiscoveryConstraints,
     val expectedDelta: ExpectedAddDeclarationDelta,
+    val addedText: AddedTextSpan,
 )
 
 private fun observeRead(
@@ -123,7 +126,7 @@ private fun observeRead(
             declaration.name == prior.name.value && declaration.textRange.startOffset == prior.range.startInclusive
         } ?: return rejected(HostedAddDeclarationSemanticObservationFailure.DECLARATION_MISSING_OR_AMBIGUOUS)
     val added =
-        file.addedDeclaration(expectedDelta)
+        file.addedDeclaration(expectedDelta, input.addedText)
             ?: return rejected(HostedAddDeclarationSemanticObservationFailure.DECLARATION_MISSING_OR_AMBIGUOUS)
     if (file.packageFqName.asString() != expectedDelta.packageName || added.name == null) {
         return rejected(HostedAddDeclarationSemanticObservationFailure.EVIDENCE_REJECTED)
@@ -180,16 +183,27 @@ private fun observeRead(
     )
 }
 
-/** The one declaration of the file that has the name and the kind that the plan adds. */
-private fun KtFile.addedDeclaration(expected: ExpectedAddDeclarationDelta): KtNamedDeclaration? =
-    PsiTreeUtil.collectElementsOfType(this, KtNamedDeclaration::class.java).singleOrNull { declaration ->
-        declaration.name == expected.declarationName && declaration.addDeclarationKind() == expected.declarationKind
+/**
+ * The declaration that the edit wrote at [text]. An overload elsewhere in the file, or a declaration inside the added
+ * one, can have the same name and kind, so the place of the text identifies the declaration.
+ */
+private fun KtFile.addedDeclaration(expected: ExpectedAddDeclarationDelta, text: AddedTextSpan): KtNamedDeclaration? {
+    val matching =
+        PsiTreeUtil.collectElementsOfType(this, KtNamedDeclaration::class.java).filter { declaration ->
+            text.startInclusive <= declaration.textRange.startOffset &&
+                declaration.textRange.endOffset <= text.endExclusive &&
+                declaration.name == expected.declarationName &&
+                declaration.addDeclarationKind() == expected.declarationKind
+        }
+    return matching.singleOrNull { declaration ->
+        matching.none { it !== declaration && it.textRange.contains(declaration.textRange) }
     }
+}
 
 /**
- * The selectors that the binding comparison reads for the declaration that [expected] names in [source], as the
- * verification of an applied edit observes them. [file] is the parsed source at [source]. Call it in a read action, in
- * smart mode, on committed documents.
+ * The selectors that the binding comparison reads for the declaration that [expected] names at [text] in [source], as
+ * the verification of an applied edit observes them. [file] is the parsed source at [source]. Call it in a read action,
+ * in smart mode, on committed documents.
  *
  * A caller outside the verification uses it to run the same comparison on source that already holds the declaration.
  */
@@ -198,9 +212,10 @@ fun observeIntroducedDeclarations(
     file: KtFile,
     source: SymbolDiscoveryFileIdentity.Workspace,
     expected: ExpectedAddDeclarationDelta,
+    text: AddedTextSpan,
 ): Refinement<IntroducedDeclarations, HostedAddDeclarationSemanticObservationFailure> {
     val added =
-        file.addedDeclaration(expected)
+        file.addedDeclaration(expected, text)
             ?: return Refinement.Rejected(
                 HostedAddDeclarationSemanticObservationFailure.DECLARATION_MISSING_OR_AMBIGUOUS
             )

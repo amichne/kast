@@ -311,8 +311,8 @@ private fun verificationReplay(
     LiveAddDeclarationVerificationReplay.bind(
         context.authority,
         LiveAddDeclarationVerificationPorts(
-            services.relations,
-            hostedTraversalOperations(services.relations),
-            services.diagnostics,
+            relations = services.relations,
+            bindingBudget = services.budgets.hostedRelationBudget,
+            diagnostics = services.diagnostics,
         ),
     )

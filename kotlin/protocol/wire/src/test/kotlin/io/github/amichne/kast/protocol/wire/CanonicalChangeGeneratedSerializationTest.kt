@@ -126,8 +126,8 @@ class CanonicalChangeGeneratedSerializationTest {
             ),
         )
         assertEquals(
-            JsonPrimitive("RELATION_READ_REQUIRED"),
-            CanonicalOperationWireBindings.changePlan.rejectionPayload(ChangePlanRejection.RELATION_READ_REQUIRED),
+            JsonPrimitive("DIAGNOSTIC_CHECK_REQUIRED"),
+            CanonicalOperationWireBindings.changePlan.rejectionPayload(ChangePlanRejection.DIAGNOSTIC_CHECK_REQUIRED),
         )
         assertEquals(
             JsonPrimitive("RECOVERY_REQUIRED"),

@@ -36,6 +36,7 @@ internal object LiveVerificationScopeCodec {
 
     fun representation(scope: LiveAddDeclarationVerificationScope): LiveVerificationScopeRepresentation {
         val current = document(scope)
+        if (current.traversals.isEmpty()) return LiveVerificationScopeRepresentation.Extent(current)
         val legacy = mutableListOf<LegacyLiveTraversalReplayDocument>()
         for (traversal in current.traversals) {
             when (val extent = traversal.extent) {

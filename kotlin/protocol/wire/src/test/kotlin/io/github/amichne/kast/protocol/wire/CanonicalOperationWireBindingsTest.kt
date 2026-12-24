@@ -115,16 +115,17 @@ class CanonicalOperationWireBindingsTest {
             DiagnosticCheckRejection.SCOPE_REJECTED,
         )
         assertRoundTrips(
-            CanonicalOperationWireBindings.changePlan,
-            ChangePlanRequest(
-                ChangeIntentDocument.AddDeclaration(
-                    text("exact:Target"),
-                    text("fun added() = Unit"),
-                )
-            ),
-            ChangePlanResult(text("plan:1"), preview()),
-            ChangePlanQualification.OPTIONAL_EVIDENCE_INCOMPLETE,
-            ChangePlanRejection.RELATION_READ_REQUIRED,
+            binding = CanonicalOperationWireBindings.changePlan,
+            request =
+                ChangePlanRequest(
+                    ChangeIntentDocument.AddDeclaration(
+                        text("exact:Target"),
+                        text("fun added() = Unit"),
+                    )
+                ),
+            result = ChangePlanResult(text("plan:1"), preview()),
+            qualification = ChangePlanQualification.OPTIONAL_EVIDENCE_INCOMPLETE,
+            rejection = ChangePlanRejection.DIAGNOSTIC_CHECK_REQUIRED,
         )
         assertRoundTrips(
             CanonicalOperationWireBindings.changeApply,
