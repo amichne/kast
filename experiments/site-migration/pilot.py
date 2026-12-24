@@ -367,7 +367,8 @@ def main(argv: Sequence[str]) -> None:
     elif arguments.command == "run":
         arguments.kast_skill = require_file(arguments.kast_skill, "KAST_SKILL_FILE", "--kast-skill")
         arguments.pi_credential = require_file(arguments.pi_credential, "PI_AUTH_FILE", "--pi-credential")
-        run(arguments, document, state, protocol)
+        with episode_runner.interruptible():
+            run(arguments, document, state, protocol)
     elif arguments.command == "grade":
         grade(arguments, document, state)
     elif arguments.command == "report":

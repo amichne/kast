@@ -3,6 +3,18 @@
 The newest entry is first. A time is UTC and comes from `date -u` when the entry was written.
 An entry without a time was written before this rule: its order is correct and its time was not measured.
 
+## 2026-12-24 13:20: second freeze, after two review findings and before any episode
+
+- Finding 1: after Ctrl-C the driver stopped, but the agent continued without a time limit. The driver now ends the agent and its child processes
+  at an interrupt, a termination, a closed terminal, an error and each limit. A process that ignores the stop signal is killed after 10 seconds.
+- Finding 2: the probe put a deprecation suppression back in the declaration's own file, so a use there was not a site.
+  No declaration file of the 11 tasks holds such a suppression, so no frozen site list changes. A patch that adds one is now graded correctly.
+- Both have a test that failed before the correction. They change `episode_runner.py`, `pilot.py` and `site_oracle.py`, so `frozen.json` is new.
+  No episode of the first freeze ran.
+- Facts for later work on these tasks: `pilot.py warm` took 17 minutes for 11 tasks with a Gradle home that already held the dependencies.
+  The 11 checkouts take 544 MB. The only `kast uses` answer read so far is for the development task with Kast 0.0.5852:
+  complete, 15 uses on 13 distinct lines, equal to the 13 frozen sites. No answer for a pilot task was read.
+
 ## 2026-12-24 13:12: freeze for Pi
 
 - `frozen.json` holds the digest of each frozen file. Commit `4e6f4974b6a79914c47ec099113f7b26c97aafb6` adds it and is the freeze. No episode of the frozen protocol has run.

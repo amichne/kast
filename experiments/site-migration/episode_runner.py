@@ -16,6 +16,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import importlib.util
 import json
@@ -29,7 +30,7 @@ import sys
 import tempfile
 import threading
 import time
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
@@ -313,6 +314,37 @@ def harness_executable(harness: Harness) -> str:
             return "pi"
 
 
+STOP_GRACE_SECONDS = 10
+
+
+@contextlib.contextmanager
+def interruptible() -> Iterator[None]:
+    """A termination or a closed terminal unwinds like Ctrl-C, so that the harness ends with its driver."""
+    def interrupt(number: int, frame: object) -> None:
+        raise KeyboardInterrupt
+
+    before = {number: signal.signal(number, interrupt) for number in (signal.SIGTERM, signal.SIGHUP)}
+    try:
+        yield
+    finally:
+        for number, handler in before.items():
+            signal.signal(number, handler)
+
+
+def end_group(process: subprocess.Popen[str]) -> None:
+    """End the harness and each process of its session: first ask, then kill. The driver's own signals do not reach them."""
+    for number in (signal.SIGTERM, signal.SIGKILL):
+        try:
+            os.killpg(process.pid, number)
+        except ProcessLookupError:
+            break
+        try:
+            process.wait(STOP_GRACE_SECONDS)
+        except subprocess.TimeoutExpired:
+            continue
+    process.wait()
+
+
 def run_bounded(command: Sequence[str], cwd: Path, env: Mapping[str, str], trace: Path, stderr: Path,
                 harness: Harness, time_seconds: int, token_limit: int) -> tuple[End, int | None]:
     """Run the harness, write its trace, and stop it at the time limit or the token limit."""
@@ -322,13 +354,7 @@ def run_bounded(command: Sequence[str], cwd: Path, env: Mapping[str, str], trace
         process = subprocess.Popen(list(command), cwd=cwd, env=dict(env), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                    stderr=err, text=True, start_new_session=True)
         # A timer ends the harness process group at the time limit, also when no line arrives.
-        def stop() -> None:
-            try:
-                os.killpg(process.pid, signal.SIGTERM)
-            except ProcessLookupError:
-                pass
-
-        watchdog = threading.Timer(time_seconds, stop)
+        watchdog = threading.Timer(time_seconds, end_group, (process,))
         watchdog.start()
         end = End.COMPLETED
         assert process.stdout is not None
@@ -341,9 +367,13 @@ def run_bounded(command: Sequence[str], cwd: Path, env: Mapping[str, str], trace
                     total += step.usage.total
                 if total > token_limit:
                     end = End.TOKEN_LIMIT
-                    os.killpg(process.pid, signal.SIGTERM)
+                    end_group(process)
                     break
             status = process.wait()
+        except BaseException:
+            # Ctrl-C and each error: no agent may outlive its driver.
+            end_group(process)
+            raise
         finally:
             watchdog.cancel()
             process.stdout.close()

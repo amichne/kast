@@ -244,7 +244,8 @@ def probe(checkout: Path, declaration: Declaration, command: Sequence[str], env:
     suppressed: dict[Path, bytes] = {}
     try:
         suppressed = unsuppress(checkout)
-        path.write_text("\n".join(lines), encoding="utf-8", newline="")
+        old, new = SUPPRESSIONS[path.suffix]
+        path.write_bytes("\n".join(lines).encode("utf-8").replace(old, new))
         completed = subprocess.run(list(command), cwd=checkout, capture_output=True, text=True, env=dict(env))
     finally:
         for changed, content in suppressed.items():

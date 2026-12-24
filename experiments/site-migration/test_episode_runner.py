@@ -1,6 +1,8 @@
 import argparse
 import json
 import os
+import signal
+import subprocess
 import tempfile
 import unittest
 from unittest import mock
@@ -288,6 +290,30 @@ class EpisodeTest(unittest.TestCase):
         result = runner.episode(self.arguments("source"))
         self.assertEqual("TIME_LIMIT", result["end"])
         self.assertLess(result["phases"]["participant_seconds"], 20)
+
+    def bounded(self, script: str, seconds: int = 60):
+        self.tool("agent", script)
+        return runner.run_bounded([str(self.bin / "agent")], self.top, dict(os.environ), self.top / "trace", self.top / "stderr",
+                                  Harness.CLAUDE_CODE, seconds, 1000)
+
+    def ended(self, name: str) -> bool:
+        pid = (self.top / name).read_text().strip()
+        state = subprocess.run(["ps", "-o", "stat=", "-p", pid], capture_output=True, text=True).stdout.strip()
+        return state == "" or state.startswith("Z")
+
+    def test_an_interrupted_driver_ends_the_harness_and_its_children(self):
+        script = f"#!/bin/sh\nsleep 50 &\necho $! > {self.top}/child\necho $$ > {self.top}/agent\necho line\nsleep 50\n"
+        for interrupt in (lambda *_: (_ for _ in ()).throw(KeyboardInterrupt), lambda *_: os.kill(os.getpid(), signal.SIGTERM)):
+            with self.subTest(), mock.patch.object(runner, "read_step", side_effect=interrupt), \
+                    runner.interruptible(), self.assertRaises(KeyboardInterrupt):
+                self.bounded(script)
+            self.assertTrue(self.ended("agent") and self.ended("child"))
+
+    def test_a_harness_that_ignores_the_stop_signal_still_ends_at_the_time_limit(self):
+        with mock.patch.object(runner, "STOP_GRACE_SECONDS", 1):
+            end, _ = self.bounded(f"#!/bin/sh\ntrap '' TERM\necho $$ > {self.top}/agent\nwhile :; do sleep 0.2; done\n", 1)
+        self.assertEqual(End.TIME_LIMIT, end)
+        self.assertTrue(self.ended("agent"))
 
     def test_a_failed_harness_is_void(self):
         self.tool("claude", "#!/bin/sh\nexit 3\n")

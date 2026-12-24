@@ -28,7 +28,9 @@ kast install skill --output "$SITE_MIGRATION_STATE.skill"
 export KAST_SKILL_FILE="$SITE_MIGRATION_STATE.skill/kast/SKILL.md"
 ```
 
-Do all steps from this directory. The freeze is commit `4e6f4974b`; a later commit is good when no frozen file changed.
+Do all steps from this directory. `frozen.json` is the proof of the freeze, so a later commit is good when no frozen file changed.
+A squash merge does not put the freeze commit on `main`. [`README.md`](README.md) names that commit, and this command gets it:
+`git fetch origin refs/pull/1892/head`.
 `pilot.py` proves that before each step: it stops with `FROZEN_FILE_CHANGED` if a frozen file differs.
 
 ## 1. Warm the builds
@@ -88,7 +90,7 @@ Read each patch and account before you commit it: an agent can write a path of y
 
 ## Resume after an interruption
 
-Start the same command again. `warm`, `run` and `grade` do only the work that has no result.
+Ctrl-C ends the driver and its agent. Start the same command again. `warm`, `run` and `grade` do only the work that has no result.
 
 - An episode without a complete record moves to `interrupted/` in the state directory and starts again from the base commit.
 - `HARNESS_STOPPED` means that Pi or its provider failed, for example at a usage limit. Read the two files that the message names,

@@ -99,6 +99,14 @@ class ProbeTest(unittest.TestCase):
         self.assertEqual(before, (self.root / "src/Api.kt").read_bytes())
         self.assertEqual(["src/B.kt:4", "src/C.java:2"], site_oracle.hidden(support.SITES, "old", site_oracle.reader(self.root)))
 
+    def test_probe_reports_a_use_in_the_declaration_file_when_that_file_suppresses_the_warning(self):
+        path = self.root / "src/Api.kt"
+        text = path.read_text() + '@Suppress("DEPRECATION")\nfun wrapper() = old()\n'
+        path.write_text(text)
+        result, _, _ = site_oracle.probe(self.root, self.declaration, self.command, os.environ)
+        self.assertIn("src/Api.kt:6", site_oracle.sites(result.uses))
+        self.assertEqual(text, path.read_text())
+
     def test_probe_reports_a_use_in_a_file_that_suppresses_the_deprecation_warning(self):
         kotlin = '@file:Suppress("UNUSED", "DEPRECATION")\npackage demo\n\nval s = old()\n'
         java = 'class S {\n  @SuppressWarnings("deprecation")\n  int s = new Api().getOld();\n}\n'
