@@ -416,7 +416,7 @@ class ApplyTestFixture(private val classLike: Boolean = false, additionalCalls: 
     private fun completeDiagnostic(): DiagnosticCheckResult {
         val scope = DiagnosticScope.fromCanonicalPaths(workspace.readLease, listOf(targetPath)).refined()
         val complete = DiagnosticCompilation.complete(DiagnosticBatch.empty(scope))
-        return DiagnosticCheckResult.Complete(complete.batch, complete.coverage)
+        return DiagnosticCheckResult.Complete(complete.batch, complete.coverage, assumedImported)
     }
 }
 

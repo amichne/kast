@@ -29,6 +29,7 @@ import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.symbol.contract.SymbolSelector
 import io.github.amichne.kast.workspace.contract.MovingLiveReadAuthorityFixture
+import io.github.amichne.kast.workspace.contract.assumedImported
 import java.nio.file.Path
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -154,7 +155,8 @@ internal class ReplaceReceiptFixture(private val stores: SqliteHostedChangeStore
                     model = basis.model,
                     postimage = postimage,
                     anchor = selector,
-                    diagnostics = DiagnosticCheckResult.Complete(diagnostics.batch, diagnostics.coverage),
+                    diagnostics =
+                        DiagnosticCheckResult.Complete(diagnostics.batch, diagnostics.coverage, assumedImported),
                 ),
             )
             .valueOrFail()

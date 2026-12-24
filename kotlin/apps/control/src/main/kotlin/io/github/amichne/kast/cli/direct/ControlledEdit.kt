@@ -8,6 +8,7 @@ import io.github.amichne.kast.cli.ide.executeChange
 import io.github.amichne.kast.coordinator.DaemonChangeAction
 import io.github.amichne.kast.coordinator.query.AdmittedPublicTool
 import io.github.amichne.kast.coordinator.query.PublicToolCanonical
+import io.github.amichne.kast.distribution.managed.CanonicalRootDiscovery
 import io.github.amichne.kast.protocol.contract.ChangeApplyRequest
 import io.github.amichne.kast.protocol.contract.ChangePhaseFailure
 import io.github.amichne.kast.protocol.contract.ChangePlanRequest
@@ -32,7 +33,10 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
 
 /** One controlled edit; native plan, write, verification, and recovery remain separate effects. */
-internal class ControlledEdit(private val operation: (DaemonChangeAction) -> CliExit) {
+internal class ControlledEdit(
+    private val root: () -> CanonicalRootDiscovery,
+    private val operation: (DaemonChangeAction) -> CliExit,
+) {
     fun invoke(admitted: AdmittedPublicTool): CliExit = invokeFull(admitted).present(admitted.outputDetail)
 
     private fun invokeFull(admitted: AdmittedPublicTool): CliExit {
@@ -48,7 +52,7 @@ internal class ControlledEdit(private val operation: (DaemonChangeAction) -> Cli
         if (planned !is CliExit.Complete && planned !is CliExit.Qualified)
             return rejected(
                 ChangeRejection.PLANNING_REJECTED,
-                explainPlanRejection(planDocument),
+                explainPlanRejection(planDocument, root),
                 plan = planDocument,
             )
         val unrecognized = planningPhaseFailure(ChangePhaseFailure.REPLY_UNRECOGNIZED)
@@ -179,9 +183,10 @@ internal class ControlledEdit(private val operation: (DaemonChangeAction) -> Cli
         fun installed(
             root: Path,
             capabilities: HostCliCapabilities,
-        ): ControlledEdit = ControlledEdit { change ->
-            observeControlledEdit(change.phase()) { executeChange(change, root, capabilities) }
-        }
+        ): ControlledEdit =
+            ControlledEdit({ capabilities.roots.discover(root) }) { change ->
+                observeControlledEdit(change.phase()) { executeChange(change, root, capabilities) }
+            }
     }
 }
 

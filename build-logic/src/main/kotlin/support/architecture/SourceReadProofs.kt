@@ -27,7 +27,10 @@ internal enum class SourceReadEvidence {
     /** The operation reads only through the named operations, which carry the proof. */
     COVERED_BY,
 
-    /** Reviewed: the operation reads only the sources that its request names, and enumerates none. */
+    /**
+     * Reviewed: the operation reads one source that its request names, enumerates none and proves no absence. An
+     * operation that reports that a compiler finds nothing wrong is not one: any source of the workspace can decide it.
+     */
     NAMED_SOURCE,
 
     /** Reviewed: the operation reads no workspace source. */

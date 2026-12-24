@@ -21,16 +21,10 @@ import io.github.amichne.kast.protocol.contract.DiagnosticCheckRejection
 import io.github.amichne.kast.protocol.contract.DiagnosticCheckRequest
 import io.github.amichne.kast.protocol.contract.ProtocolCount
 import io.github.amichne.kast.protocol.contract.ProtocolText
-import io.github.amichne.kast.workspace.contract.CanonicalSourceRoot
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
-import io.github.amichne.kast.workspace.contract.ImportedWorkspaceModelState
 import io.github.amichne.kast.workspace.contract.SemanticReadLease
-import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModel
-import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModelCompilation
-import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootBoundary
-import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootKind
-import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
 import io.github.amichne.kast.workspace.contract.assumedImported
+import io.github.amichne.kast.workspace.contract.assumedUnimported
 import java.nio.file.Path
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -42,26 +36,7 @@ class DiagnosticUnimportedRootReplayTest {
     private val workspace = CanonicalWorkspaceRoot.fromCanonicalPath(Path.of("/workspace")).refined()
     private val lease = SemanticReadLease(workspace, readTestGeneration(7).refined())
     private val query = DiagnosticScopeQuery.parse(lease, "src").refined()
-    private val root =
-        (WorkspaceSearchScopeModel.compile(
-                workspace,
-                ImportedWorkspaceModelState.COMPLETE,
-                listOf(
-                    WorkspaceSourceRootBoundary(
-                        ideaModuleName = "core.main",
-                        linkedBuildRoot = Path.of(workspace.value),
-                        gradleProjectPath = ":core",
-                        sourceSetName = "main",
-                        sourceRoot = Path.of("/workspace/src/java"),
-                        sourceKind = WorkspaceSourceRootKind.PRODUCTION,
-                        provenance = WorkspaceSourceRootProvenance.AUTHORED,
-                    )
-                ),
-            ) as WorkspaceSearchScopeModelCompilation.Compiled)
-            .model
-            .sourceRoots
-            .single()
-            .sourceRoot
+    private val root = assumedUnimported("src/java")
     private val budget =
         ResourceBudget(
             ResultLimit.parse(1).refined(),
@@ -73,7 +48,7 @@ class DiagnosticUnimportedRootReplayTest {
         DiagnosticScope.fromCanonicalPaths(lease, listOf(Path.of("/workspace/src/A.kt"))).refined().files.single()
     private val page =
         DiagnosticScanPage(emptyList(), listOf(file), emptySet(), DiagnosticScanInventory.Exhausted(listOf(file)))
-    private var unimported = emptyList<CanonicalSourceRoot>()
+    private var coverage: DiagnosticSourceCoverage = DiagnosticSourceCoverage.Imported(assumedImported)
     private var scans = 0
 
     @Test
@@ -84,13 +59,13 @@ class DiagnosticUnimportedRootReplayTest {
         assertInstanceOf(OperationOutcome.Complete::class.java, protocol.execute(request, lease, budget))
         assertEquals(1, scans)
 
-        unimported = listOf(root)
+        coverage = DiagnosticSourceCoverage.NotImported(root)
         assertInstanceOf(OperationOutcome.Qualified::class.java, protocol.execute(request, lease, budget))
         assertEquals(2, scans)
     }
 
     @Test
-    fun `a retained complete page is stale once its scope holds an unimported root`() = runTest {
+    fun `a retained complete page is stale once the workspace holds an unimported root`() = runTest {
         val protocol = protocol { scan ->
             when (scan) {
                 is DiagnosticScanRequest.First ->
@@ -109,7 +84,7 @@ class DiagnosticUnimportedRootReplayTest {
         val next = request.copy(continuation = first.qualification.continuation)
         assertInstanceOf(OperationOutcome.Complete::class.java, protocol.execute(next, lease, budget))
 
-        unimported = listOf(root)
+        coverage = DiagnosticSourceCoverage.NotImported(root)
         assertEquals(
             OperationOutcome.Rejected(DiagnosticCheckRejection.STALE_CONTINUATION),
             protocol.execute(next, lease, budget),
@@ -117,8 +92,11 @@ class DiagnosticUnimportedRootReplayTest {
     }
 
     private fun settled(): DiagnosticScanResult =
-        if (unimported.isEmpty()) DiagnosticScanResult.Complete(page, assumedImported)
-        else DiagnosticScanResult.Qualified(page.copy(unimportedRoots = unimported))
+        when (val covered = coverage) {
+            is DiagnosticSourceCoverage.Imported -> DiagnosticScanResult.Complete(page, covered.proof)
+            is DiagnosticSourceCoverage.NotImported ->
+                DiagnosticScanResult.Qualified(page.copy(unimportedRoots = covered.unimportedRoots()))
+        }
 
     private fun protocol(scan: (DiagnosticScanRequest) -> DiagnosticScanResult) =
         CanonicalDiagnosticCheckProtocol(
@@ -126,7 +104,7 @@ class DiagnosticUnimportedRootReplayTest {
                 scans++
                 scan(scanned)
             },
-            { DiagnosticSourceCoverage.NotImported(unimported) },
+            { coverage },
             CanonicalQueryReferences(),
             DiagnosticCheckpointStore(),
         )

@@ -6,6 +6,7 @@ import io.github.amichne.kast.symbol.contract.ExactDeclarationTextRange
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
 import io.github.amichne.kast.symbol.contract.SymbolSelector
 import io.github.amichne.kast.workspace.contract.GradleSourceRootEvidence
+import io.github.amichne.kast.workspace.contract.ImportedSourceRoots
 import io.github.amichne.kast.workspace.contract.LiveSemanticReadAuthority
 import io.github.amichne.kast.workspace.contract.SourceRoot
 import io.github.amichne.kast.workspace.contract.SourceRootProvenance
@@ -125,12 +126,14 @@ class InstalledReplaceBodyIntent private constructor(val preservation: ReplaceBo
     }
 }
 
+/** [imported] proves that no source outside the import can decide the meaning of the new body. */
 data class LiveReplaceBodyPlanRequest(
     val authority: LiveSemanticReadAuthority,
     val model: WorkspaceSearchScopeModel,
     val selector: SymbolSelector,
     val content: WorkspaceSourceContentHash,
     val intent: InstalledReplaceBodyIntent,
+    val imported: ImportedSourceRoots,
 )
 
 sealed interface LiveReplaceBodyPlanningFailure {

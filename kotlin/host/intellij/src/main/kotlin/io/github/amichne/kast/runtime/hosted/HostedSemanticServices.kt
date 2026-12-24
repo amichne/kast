@@ -260,6 +260,7 @@ internal class HostedSemanticServices(
             ),
         )
 
+    val diagnosticCoverage = HostedDiagnosticScopeCoverage(sourceRoots)
     val diagnosticPorts by lazy {
         ProjectBoundIntellijDiagnosticPorts.create(
             project = project,
@@ -271,8 +272,7 @@ internal class HostedSemanticServices(
             observation = context.observation,
         )
     }
-    val diagnostics by lazy { DiagnosticService(context.validation, diagnosticPorts.compiler) }
-    val diagnosticCoverage by lazy { HostedDiagnosticScopeCoverage(sourceRoots) }
+    val diagnostics by lazy { DiagnosticService(context.validation, diagnosticPorts.compiler, diagnosticCoverage) }
     val diagnosticScans by lazy {
         DiagnosticScanService(
             context.validation,

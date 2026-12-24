@@ -793,8 +793,10 @@ Check the imported scope, declaration kind and relation before inferring absence
   also with `--accepted-completeness=partial`. The rejection lists each such root in `unimported_source_roots`, relative
   to the workspace, and gives `recovery_command`, such as `kast stop --workspace /repo`. Run that command, then repeat
   the query: the next Host start imports the Gradle model again. The rejection proves no absence.
-  `kast check` keeps the findings of imported files. Its answer is partial and lists each such root in
-  `qualification.limitations` with the reason `OUTSIDE_SOURCE_CONTENT`. Use the same recovery.
+  `kast check` keeps the findings of imported files. Its answer is partial and lists each such root of the workspace in
+  `qualification.limitations` with the reason `OUTSIDE_SOURCE_CONTENT`, also when the root is outside the checked path:
+  a new subclass there makes a `when` over its sealed parent incomplete. `kast edit` rejects the edit before a write,
+  and `error.plan` lists the roots with `SOURCE_ROOTS_NOT_IMPORTED`. Use the same recovery.
   A narrow relation scope, such as `--relation-in core/src/main/kotlin`, does not keep the answer of `uses`,
   `callers`, `callees`, `implementations`, `walk`, `impact` or `affected`. A declaration in the new source can decide
   a row inside the scope: it can be the supertype of a class there, the type of a receiver there, or the supplier of a

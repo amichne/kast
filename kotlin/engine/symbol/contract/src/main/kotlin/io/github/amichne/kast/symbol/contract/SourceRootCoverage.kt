@@ -7,7 +7,20 @@ import io.github.amichne.kast.workspace.contract.UnimportedSourceRoots
  * The sources that the completeness of one read rests on. Each owned root there must be imported. Each read kind states
  * its own in one total function named `evidenceSources`.
  */
-data class EvidenceSources(val scope: SymbolSearchScope, val constraints: SymbolDiscoveryConstraints)
+data class EvidenceSources(val scope: SymbolSearchScope, val constraints: SymbolDiscoveryConstraints) {
+    companion object {
+        /** Each owned source root of the workspace, for a read that a declaration in any of them can decide. */
+        val WORKSPACE: EvidenceSources =
+            EvidenceSources(
+                SymbolSearchScope.Workspace(
+                    SymbolSourceKindPolicy.PRODUCTION_AND_TEST,
+                    SymbolGeneratedSourcePolicy.INCLUDE,
+                    SymbolLibraryPolicy.EXCLUDE,
+                ),
+                SymbolDiscoveryConstraints.None,
+            )
+    }
+}
 
 /** Whether the imported IDE model indexes every owned source root that holds source among some [EvidenceSources]. */
 sealed interface SourceRootCoverage {
