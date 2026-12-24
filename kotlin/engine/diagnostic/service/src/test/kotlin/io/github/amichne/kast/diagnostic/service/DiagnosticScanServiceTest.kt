@@ -17,6 +17,7 @@ import io.github.amichne.kast.diagnostic.contract.DiagnosticScopeCoverage
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScopeEnumerator
 import io.github.amichne.kast.diagnostic.contract.DiagnosticScopeQuery
 import io.github.amichne.kast.diagnostic.contract.DiagnosticSeverity
+import io.github.amichne.kast.diagnostic.contract.DiagnosticSourceCoverage
 import io.github.amichne.kast.evidence.read.fixtures.readTestGeneration
 import io.github.amichne.kast.kernel.ElapsedTimeLimitMillis
 import io.github.amichne.kast.kernel.Refinement
@@ -34,6 +35,7 @@ import io.github.amichne.kast.workspace.contract.WorkspaceSearchScopeModelCompil
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootBoundary
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootKind
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceRootProvenance
+import io.github.amichne.kast.workspace.contract.assumedImported
 import java.nio.file.Path
 import java.util.concurrent.CancellationException
 import kotlin.coroutines.Continuation
@@ -362,7 +364,10 @@ class DiagnosticScanServiceTest {
                     if (cancelEnumeration) throw CancellationException("fixture cancellation")
                     DiagnosticEnumerationResult.Exhausted(enumerated, DiagnosticEnumerationWork.NONE.incremented())
                 },
-                DiagnosticScopeCoverage { unimported },
+                DiagnosticScopeCoverage {
+                    if (unimported.isEmpty()) DiagnosticSourceCoverage.Imported(assumedImported)
+                    else DiagnosticSourceCoverage.NotImported(unimported)
+                },
                 DiagnosticOperations { request ->
                     val index = analyses++
                     val batch =

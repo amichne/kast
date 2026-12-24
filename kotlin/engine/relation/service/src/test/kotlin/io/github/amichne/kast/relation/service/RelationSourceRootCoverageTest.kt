@@ -48,9 +48,9 @@ class RelationSourceRootCoverageTest {
         val service =
             RelationService(
                 SemanticReadValidationPort { SemanticReadValidation.CURRENT },
-                RelationCompilerPort { error("An uncovered scope must not reach the compiler") },
-                { scope, _ ->
-                    asked += scope
+                RelationCompilerPort { _, _ -> error("An uncovered scope must not reach the compiler") },
+                { sources ->
+                    asked += sources.scope
                     SourceRootCoverage.NotImported(roots)
                 },
             )
@@ -66,15 +66,20 @@ class RelationSourceRootCoverageTest {
             assertEquals(RelationReadResult.SourceRootsNotImported(roots), service.read(request), "$meaning")
         }
 
-        // The destination is asked about, never the subject's own wider scope. Callers can depend on a lambda from
-        // anywhere in the workspace, so they ask about all of it.
+        // The destination is asked about, never the subject's own wider scope. Callers and callees both read the
+        // callback graph: a supplier of a lambda can be anywhere in the workspace, so they ask about all of it.
         val workspace =
             SymbolSearchScope.Workspace(
                 SymbolSourceKindPolicy.PRODUCTION_AND_TEST,
                 SymbolGeneratedSourcePolicy.INCLUDE,
                 SymbolLibraryPolicy.EXCLUDE,
             )
-        assertEquals(everyMeaning.map { if (it == RelationMeaning.Callers) workspace else destination }, asked)
+        assertEquals(
+            everyMeaning.map {
+                if (it == RelationMeaning.Callers || it == RelationMeaning.Callees) workspace else destination
+            },
+            asked,
+        )
     }
 
     private val everyMeaning =

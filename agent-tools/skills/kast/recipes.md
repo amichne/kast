@@ -795,9 +795,10 @@ Check the imported scope, declaration kind and relation before inferring absence
   the query: the next Host start imports the Gradle model again. The rejection proves no absence.
   `kast check` keeps the findings of imported files. Its answer is partial and lists each such root in
   `qualification.limitations` with the reason `OUTSIDE_SOURCE_CONTENT`. Use the same recovery.
-  A scope that leaves the root out, such as `--relation-in core/src/main/kotlin`, keeps its answer, except for `callers`
-  and `walk --relation callers`. Code inside the scope can run a lambda that the new source creates, so these two are
-  rejected while any such root in the workspace holds source.
+  A scope that leaves the root out, such as `--relation-in core/src/main/kotlin`, keeps its answer, except for
+  `callers`, `callees` and a `walk` over either relation. Code inside the scope can run a lambda that the new source
+  creates, and the new source can supply a lambda that a declaration runs. These are rejected while any such root in
+  the workspace holds source.
   A Gradle build can create such a directory after the import, such as a generated source root under `build/`. Build
   first when the root holds generated sources, so that the import finds them.
 

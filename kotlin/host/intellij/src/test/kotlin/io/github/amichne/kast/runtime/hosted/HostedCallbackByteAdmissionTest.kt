@@ -78,6 +78,7 @@ import io.github.amichne.kast.traversal.contract.TraversalByteLimit
 import io.github.amichne.kast.traversal.contract.TraversalDepthLimit
 import io.github.amichne.kast.traversal.contract.TraversalFrontierLimit
 import io.github.amichne.kast.traversal.contract.TraversalOperations
+import io.github.amichne.kast.workspace.contract.assumedImported
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -231,7 +232,7 @@ internal class CallbackByteFixture(private val shape: CallbackByteFlow = Callbac
                     callbackObservations = listOf(callback),
                 )
                 .callbackValue()
-        val result = RelationReadResult.Complete(batch, RelationCompilation.complete(batch).coverage)
+        val result = RelationReadResult.Complete(batch, RelationCompilation.complete(batch).coverage, assumedImported)
         projectedBytes = QueryRelationObservation.from(result).projectedUtf8Size()
         return result
     }

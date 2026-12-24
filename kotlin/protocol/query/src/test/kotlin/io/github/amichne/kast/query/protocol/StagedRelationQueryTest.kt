@@ -41,6 +41,7 @@ import io.github.amichne.kast.traversal.contract.TraversalByteLimit
 import io.github.amichne.kast.traversal.contract.TraversalDepthLimit
 import io.github.amichne.kast.traversal.contract.TraversalFrontierLimit
 import io.github.amichne.kast.traversal.contract.TraversalOperations
+import io.github.amichne.kast.workspace.contract.assumedImported
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -178,8 +179,13 @@ internal class StagedRelationQueryTest : AutomaticSymbolQueryCase() {
                                         setOf(RelationLimitation.PROVIDER_INCOMPLETE),
                                     )
                                     .refined()
-                            RelationReadResult.Qualified(batch, partial.coverage)
-                        } else RelationReadResult.Complete(batch, RelationCompilation.complete(batch).coverage)
+                            RelationReadResult.Qualified(batch, partial.coverage, assumedImported)
+                        } else
+                            RelationReadResult.Complete(
+                                batch,
+                                RelationCompilation.complete(batch).coverage,
+                                assumedImported,
+                            )
                     },
                 traversal = TraversalOperations { error("Unexpected traversal") },
                 traversalCeiling =

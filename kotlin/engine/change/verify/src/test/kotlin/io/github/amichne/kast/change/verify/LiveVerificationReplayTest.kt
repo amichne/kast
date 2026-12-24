@@ -18,6 +18,8 @@ import io.github.amichne.kast.traversal.contract.TraversalPage
 import io.github.amichne.kast.traversal.contract.TraversalPlan
 import io.github.amichne.kast.traversal.contract.TraversalRejection
 import io.github.amichne.kast.traversal.contract.TraversalResult
+import io.github.amichne.kast.workspace.contract.assumedExpansions
+import io.github.amichne.kast.workspace.contract.assumedImported
 import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -195,7 +197,7 @@ class LiveVerificationReplayTest {
                 )
                 .refined()
         val complete = RelationCompilation.complete(batch)
-        return RelationReadResult.Complete(complete.batch, complete.coverage)
+        return RelationReadResult.Complete(complete.batch, complete.coverage, assumedImported)
     }
 
     private fun traversal(plan: TraversalPlan) =
@@ -206,7 +208,7 @@ class LiveVerificationReplayTest {
                     encodedBytes = 0,
                     examinedWorkUnits = 0,
                     elapsedMillis = 0,
-                    expandedFrontier = 0,
+                    expansions = assumedExpansions(0),
                 )
                 .refined()
         )

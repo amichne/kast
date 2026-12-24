@@ -36,6 +36,7 @@ import io.github.amichne.kast.symbol.contract.SymbolDiscoveryWord
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryWorkCount
 import io.github.amichne.kast.symbol.contract.SymbolTextMatch
 import io.github.amichne.kast.workspace.contract.WorkspaceSourceSetName
+import io.github.amichne.kast.workspace.contract.assumedImported
 import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertTrue
 
@@ -129,7 +130,8 @@ internal class QueryTextDiscoveryFixture {
                         .refined(),
                     SymbolDiscoveryProgress.Blocked(SymbolDiscoveryBlockCause.PARTIAL_PROVIDER),
                 )
-            else SymbolDiscoveryOutcome.Complete(batch)
+            else SymbolDiscoveryOutcome.Complete(batch),
+            assumedImported,
         )
     }
 
@@ -181,7 +183,7 @@ internal class QueryTextDiscoveryFixture {
                     ),
                 )
                 .refined()
-        SymbolDiscoveryResult.Discovered(SymbolDiscoveryOutcome.Complete(batch))
+        SymbolDiscoveryResult.Discovered(SymbolDiscoveryOutcome.Complete(batch), assumedImported)
     }
 
     private fun <Value, Failure> Refinement<Value, Failure>.refined(): Value = (this as Refinement.Refined).value

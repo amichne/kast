@@ -5,6 +5,7 @@ import io.github.amichne.kast.kernel.*
 import io.github.amichne.kast.relation.contract.*
 import io.github.amichne.kast.symbol.contract.*
 import io.github.amichne.kast.workspace.contract.*
+import io.github.amichne.kast.workspace.contract.assumedImported
 import java.nio.file.Path
 
 /** Four deterministic ordered domain facts with a resumable provider cursor. */
@@ -86,7 +87,8 @@ class RelationPagingFixture(val authority: SemanticReadAuthority, subjectName: S
                     RelationResultCount.parse(facts.size).refined(),
                 )
                 .refined()
-        return if (end == 4L) RelationReadResult.Complete(batch, RelationCompilation.complete(batch).coverage)
+        return if (end == 4L)
+            RelationReadResult.Complete(batch, RelationCompilation.complete(batch).coverage, assumedImported)
         else {
             val compilation =
                 RelationCompilation.qualifiedResumable(
@@ -96,7 +98,7 @@ class RelationPagingFixture(val authority: SemanticReadAuthority, subjectName: S
                         state,
                     )
                     .refined()
-            RelationReadResult.Qualified(batch, compilation.coverage)
+            RelationReadResult.Qualified(batch, compilation.coverage, assumedImported)
         }
     }
 

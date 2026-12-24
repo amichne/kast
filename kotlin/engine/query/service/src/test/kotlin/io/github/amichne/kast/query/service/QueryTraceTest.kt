@@ -21,6 +21,7 @@ import io.github.amichne.kast.relation.contract.RelationOperations
 import io.github.amichne.kast.relation.contract.RelationReadResult
 import io.github.amichne.kast.relation.contract.RelationSearchBoundary
 import io.github.amichne.kast.symbol.contract.SymbolSelector
+import io.github.amichne.kast.workspace.contract.assumedImported
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -42,7 +43,7 @@ class QueryTraceTest {
                     val facts = starts.map { traceFact(read, it) }
                     val batch = traceBatch(read, facts)
                     val completed = RelationCompilation.complete(batch)
-                    RelationReadResult.Complete(completed.batch, completed.coverage)
+                    RelationReadResult.Complete(completed.batch, completed.coverage, assumedImported)
                 },
             )
         val plan = fixture.exactReferencePlan(listOf(seed), listOf(QueryStepSyntax.Trace()))
@@ -122,7 +123,7 @@ class QueryTraceTest {
                     val partial =
                         RelationCompilation.qualifiedTerminal(batch, setOf(RelationLimitation.BYTE_LIMIT_REACHED))
                             .refined()
-                    RelationReadResult.Qualified(partial.batch, partial.coverage)
+                    RelationReadResult.Qualified(partial.batch, partial.coverage, assumedImported)
                 },
             )
         val plan = fixture.exactReferencePlan(listOf(seed), listOf(QueryStepSyntax.Trace(boundary)))
@@ -170,7 +171,7 @@ class QueryTraceTest {
                     reads += read.meaning
                     val batch = traceBatch(read, emptyList())
                     val complete = RelationCompilation.complete(batch)
-                    RelationReadResult.Complete(complete.batch, complete.coverage)
+                    RelationReadResult.Complete(complete.batch, complete.coverage, assumedImported)
                 },
             )
         val plan = fixture.exactReferencePlan(listOf(seed), listOf(QueryStepSyntax.Trace()))
@@ -212,7 +213,7 @@ private fun multipleSeedRelations(
             else -> error("Unexpected read: ${read.subject.name.value} / ${read.meaning}")
         }
     val complete = RelationCompilation.complete(traceBatch(read, methodTraceFacts(read, first, targets)))
-    RelationReadResult.Complete(complete.batch, complete.coverage)
+    RelationReadResult.Complete(complete.batch, complete.coverage, assumedImported)
 }
 
 private fun <V, F> Refinement<V, F>.refined(): V =

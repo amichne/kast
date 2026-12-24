@@ -1,7 +1,8 @@
 package io.github.amichne.kast.relation.contract
 
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.symbol.contract.SourceRootCoverage
+import io.github.amichne.kast.symbol.contract.EvidenceSources
+import io.github.amichne.kast.workspace.contract.ImportedSourceRoots
 
 /** The deliberately finite first compiler-supported transfer domain. */
 enum class ValueTransferKind {
@@ -212,14 +213,13 @@ sealed interface ValueFlowRead {
 /**
  * One-hop compiler work; existing query tasks own scheduling, grants, retention and continuations.
  *
- * Each operation is abstract, so no implementation can drop coverage or placement by accident. A port that has no Host
- * documents states that with [withoutPlacement].
+ * Each operation is abstract, so no implementation can drop placement by accident. A port that has no Host documents
+ * states that with [withoutPlacement]. No port answers coverage: the caller asks the coverage check, and a read needs
+ * the proof.
  */
 interface ValueFlowCompilerPort {
-    /** Whether every owned source root in [request]'s expansion domain that holds source was imported. */
-    suspend fun cover(request: ValueFlowRequest): SourceRootCoverage
-
-    suspend fun read(request: ValueFlowRequest): ValueFlowRead
+    /** [imported] is the caller's proof that the request's [evidenceSources] were imported. */
+    suspend fun read(request: ValueFlowRequest, imported: ImportedSourceRoots): ValueFlowRead
 
     /** Reads the line and column of each requested range from the Host document under the same read authority. */
     suspend fun place(request: ValueSitePlacementRequest): ValueSitePlacementRead
@@ -227,13 +227,12 @@ interface ValueFlowCompilerPort {
     companion object {
         /**
          * A port that reads value flow with [flow] and places no site: each placement is
-         * [ValueSitePlacementFailure.PORT_UNCONFIGURED]. It reads detached evidence, so no source root is unimported.
+         * [ValueSitePlacementFailure.PORT_UNCONFIGURED].
          */
         fun withoutPlacement(flow: suspend (ValueFlowRequest) -> ValueFlowRead): ValueFlowCompilerPort =
             object : ValueFlowCompilerPort {
-                override suspend fun cover(request: ValueFlowRequest): SourceRootCoverage = SourceRootCoverage.Imported
-
-                override suspend fun read(request: ValueFlowRequest): ValueFlowRead = flow(request)
+                override suspend fun read(request: ValueFlowRequest, imported: ImportedSourceRoots): ValueFlowRead =
+                    flow(request)
 
                 override suspend fun place(request: ValueSitePlacementRequest): ValueSitePlacementRead =
                     ValueSitePlacementRead.Unplaced(ValueSitePlacementFailure.PORT_UNCONFIGURED, RelationWorkCount.NONE)
@@ -255,6 +254,13 @@ data class ValueFlowRequest(
     val remainder: LocalBindingReadRemainder? = null,
     val semantics: ValueFlowSemantics = ValueFlowSemantics.KOTLIN_FORWARD_V1,
 )
+
+/**
+ * A value flow follows a value from one site through the boundary's expansion domain. A target that the domain holds
+ * but no index covers would be absent from the paths, so the domain is what the completeness of a flow rests on.
+ */
+fun ValueFlowRequest.evidenceSources(): EvidenceSources =
+    EvidenceSources(boundary.effectiveScope(source.enclosing), boundary.effectiveConstraints(source.enclosing))
 
 private fun ValueTransferKind.admitsRoles(source: ValueSite, target: ValueSite): Boolean =
     when (this) {

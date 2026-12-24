@@ -27,6 +27,7 @@ import io.github.amichne.kast.traversal.contract.TraversalPage
 import io.github.amichne.kast.traversal.contract.TraversalProgress
 import io.github.amichne.kast.traversal.contract.TraversalResult
 import io.github.amichne.kast.traversal.contract.TraversalStrategy
+import io.github.amichne.kast.workspace.contract.assumedExpansions
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -96,7 +97,7 @@ class QueryWalkDomainCoverageTest {
                     0L,
                     1L,
                     0L,
-                    1,
+                    assumedExpansions(1),
                     TraversalProgress.restore(1L, 1L, 0L, 0).refined(),
                 )
                 .refined()

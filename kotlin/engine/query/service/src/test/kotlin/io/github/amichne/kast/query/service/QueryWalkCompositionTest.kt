@@ -45,6 +45,7 @@ import io.github.amichne.kast.traversal.contract.TraversalProgress
 import io.github.amichne.kast.traversal.contract.TraversalRecord
 import io.github.amichne.kast.traversal.contract.TraversalResult
 import io.github.amichne.kast.traversal.contract.TraversalStrategy
+import io.github.amichne.kast.workspace.contract.assumedExpansions
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -417,7 +418,7 @@ internal fun page(
             records.sumOf { it.fact.canonicalProjection().utf8Size() },
             examinedWorkUnits = 1,
             elapsedMillis = 1,
-            expandedFrontier = 1,
+            expansions = assumedExpansions(1),
             progress =
                 TraversalProgress.restore(
                         sequence,

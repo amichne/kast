@@ -47,6 +47,7 @@ import io.github.amichne.kast.traversal.contract.TraversalDepthLimit
 import io.github.amichne.kast.traversal.contract.TraversalFrontierLimit
 import io.github.amichne.kast.traversal.contract.TraversalPlan
 import io.github.amichne.kast.traversal.contract.TraversalRecord
+import io.github.amichne.kast.workspace.contract.assumedExpansions
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -254,7 +255,7 @@ class QueryRetainedTraversalPresentationTest {
                     0L,
                     1L,
                     0L,
-                    1,
+                    assumedExpansions(1),
                     io.github.amichne.kast.traversal.contract.TraversalProgress.restore(1L, 1L, 0L, 0).refined(),
                 )
                 .refined()

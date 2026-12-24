@@ -25,7 +25,6 @@ import io.github.amichne.kast.query.contract.QueryTerminalReason
 import io.github.amichne.kast.query.contract.QueryWalkObservation
 import io.github.amichne.kast.relation.contract.RelationOperations
 import io.github.amichne.kast.relation.contract.RelationReferenceOccurrence
-import io.github.amichne.kast.relation.contract.ValueFlowCompilerPort
 import io.github.amichne.kast.source.contract.SourceReadOperations
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryOperations
 import io.github.amichne.kast.symbol.contract.SymbolExactOperations
@@ -41,7 +40,7 @@ class QueryService(
     traversal: TraversalOperations,
     private val traversalCeiling: TraversalBudget,
     private val clock: QueryNanoClock,
-    private val valueFlow: ValueFlowCompilerPort = unavailableValueFlowPort,
+    private val valueFlow: QueryValueFlow = QueryValueFlow.Unavailable,
     private val presentation: QueryPresentationExecution? = null,
     private val checkpointObservation: QueryCheckpointStorageObservation = QueryCheckpointStorageObservation.None,
     private val branchObservation: QueryBranchObservation = QueryBranchObservation.None,

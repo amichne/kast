@@ -49,6 +49,8 @@ import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
 import io.github.amichne.kast.symbol.contract.ExactDeclarationTextRange
+import io.github.amichne.kast.symbol.contract.SourceRootCoverage
+import io.github.amichne.kast.symbol.contract.SourceRootCoveragePort
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryCandidate
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryCandidateLocation
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryKind
@@ -59,6 +61,7 @@ import io.github.amichne.kast.symbol.contract.SymbolSearchScope
 import io.github.amichne.kast.symbol.contract.SymbolSourceKindPolicy
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
 import io.github.amichne.kast.workspace.contract.SemanticReadLease
+import io.github.amichne.kast.workspace.contract.assumedImported
 import java.nio.file.Path
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -213,6 +216,9 @@ internal class QueryImpactExecutionFixture(generation: Long = 1, ownerEnd: Int =
     fun service(
         port: ValueFlowCompilerPort,
         presentation: io.github.amichne.kast.query.contract.QueryPresentationExecution? = null,
+        sourceRoots: SourceRootCoveragePort = SourceRootCoveragePort {
+            SourceRootCoverage.Imported(assumedImported)
+        },
     ) =
         QueryService(
             SymbolDiscoveryOperations { error("Unexpected discovery") },
@@ -222,7 +228,7 @@ internal class QueryImpactExecutionFixture(generation: Long = 1, ownerEnd: Int =
             unexpectedQueryTraversal(),
             queryTestTraversalCeiling(),
             QueryNanoClock { 0 },
-            port,
+            QueryValueFlow.Available(port, sourceRoots),
             presentation,
         )
 
@@ -234,6 +240,9 @@ internal class QueryImpactExecutionFixture(generation: Long = 1, ownerEnd: Int =
         private val expected = ArrayDeque(scripted)
         val examined = mutableListOf<ValueSite>()
         val grants = mutableListOf<RelationBudget>()
+        val flow: QueryValueFlow
+            get() = QueryValueFlow.Available(port) { SourceRootCoverage.Imported(assumedImported) }
+
         val port = ValueFlowCompilerPort.withoutPlacement { input ->
             check(expected.isNotEmpty()) { "Excess native read" }
             val read =
