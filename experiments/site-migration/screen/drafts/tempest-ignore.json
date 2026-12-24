@@ -3,7 +3,7 @@
  "repository": "cashapp/tempest",
  "base_commit": "ab8495447a54c3abad32d09fb3758f4019538688",
  "fix_commit": "45381e53f08a5e23386f6bdc9dd6040de8a9588b",
- "change": "Migrate every use of the annotation class app.cash.tempest.Ignore (tempest/src/main/kotlin/app/cash/tempest/Annotation.kt) to the JVM transient marker. A Kotlin property annotated @Ignore becomes a property annotated @Transient (kotlin.jvm.Transient) that has a backing field: turn its `get() = expr` getter into the initializer `= expr`. A Java field annotated @Ignore loses the annotation and gains the `transient` modifier. In app.cash.tempest.internal.Reflections.kt the property KProperty<*>.shouldIgnore must stop looking up Ignore and return `Modifier.isTransient(javaField?.modifiers ?: 0)`. Keep the declaration of Ignore itself unchanged.",
+ "change": "Migrate every use of the annotation class app.cash.tempest.Ignore (tempest/src/main/kotlin/app/cash/tempest/Annotation.kt) to the JVM transient marker. In Kotlin the marker is the annotation @Transient (kotlin.jvm.Transient), which needs a backing field: a property with a `get() = expr` getter gets the initializer `= expr` instead. In Java the marker is the `transient` field modifier. Code of the library that looks up Ignore to decide if a property is skipped must test the marker instead: `Modifier.isTransient(javaField?.modifiers ?: 0)`. Keep the declaration of Ignore itself unchanged.",
  "declaration": {
   "name": "Ignore",
   "file": "tempest/src/main/kotlin/app/cash/tempest/Annotation.kt",

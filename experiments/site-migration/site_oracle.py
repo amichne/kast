@@ -247,7 +247,7 @@ def build_environment(java_home: Path, gradle_home: Path | None) -> dict[str, st
 
 def load_task(path: Path, task_id: str) -> dict:
     document = json.loads(path.read_text(encoding="utf-8"))
-    found = [task for task in document["tasks"] if task["id"] == task_id]
+    found = [task for task in [*document["tasks"], *document["development"]] if task["id"] == task_id]
     if len(found) != 1:
         raise TaskError("UNKNOWN_TASK", f"{task_id} is not exactly one task of {path}")
     return found[0]

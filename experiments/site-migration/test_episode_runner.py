@@ -88,7 +88,7 @@ class EpisodeTest(unittest.TestCase):
         support.git(self.origin, "commit", "-q", "-am", "the real change")
         self.fix = support.git(self.origin, "rev-parse", "HEAD").strip()
         self.task_file = self.top / "tasks.json"
-        self.task_file.write_text(json.dumps({"tasks": [support.task(self.base)]}))
+        self.task_file.write_text(json.dumps({"tasks": [support.task(self.base)], "development": []}))
         self.protocol = self.top / "protocol.json"
         self.protocol.write_text(json.dumps({"limits": LIMITS}))
         self.java = self.top / "jdk"

@@ -2,6 +2,7 @@ import json
 import os
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 import support
@@ -75,6 +76,20 @@ class BuildTest(unittest.TestCase):
         record = task_builder.build(draft, self.origin, self.top / "work", self.env, None, 5)
         self.assertEqual("REJECTED", record["state"])
         self.assertRegex(record["reason"], "^NO_INDIRECT_SITE")
+
+    def test_a_development_task_may_fail_the_count_rules_and_is_never_admitted(self):
+        draft = self.draft(self.commit({"src/Api.kt": "package demo\n\nfun fresh(): Int = 1\n"}))
+        with mock.patch.object(task_builder, "MIN_SITES", 50):
+            record = task_builder.build(draft, self.origin, self.top / "work", self.env, None, 5, development=True)
+        self.assertEqual("DEVELOPMENT_ONLY", record["state"])
+        self.assertRegex(record["admission"], "^FEWER_THAN_50_SITES")
+        self.assertEqual(11, len(record["task"]["oracle"]["sites"]))
+
+    def test_collect_sorts_records_into_pilot_and_development_tasks_with_the_draft_text(self):
+        records = [{"state": "ADMITTED", "task": {"id": "b", "change": "old"}}, {"state": "REJECTED"},
+                   {"state": "DEVELOPMENT_ONLY", "task": {"id": "a", "change": "old"}}]
+        document = task_builder.collect(records, {"a": {"change": "new a"}, "b": {"change": "new b"}})
+        self.assertEqual(([{"id": "b", "change": "new b"}], [{"id": "a", "change": "new a"}]), (document["tasks"], document["development"]))
 
     def test_a_base_that_does_not_build_is_rejected(self):
         (self.origin / "src/Broken.kt").write_text("DOES_NOT_COMPILE\n")
