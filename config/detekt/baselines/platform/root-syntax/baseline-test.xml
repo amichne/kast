@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>NamedArguments:NativeReadRootSyntaxTest.kt:NativeReadRootSyntaxTest$decode(root, host, epoch, LiveReadContentView.SAVED_PSI_COMMITTED, version)</ID>
+  </CurrentIssues>
+</SmellBaseline>

@@ -2,40 +2,358 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>CognitiveComplexMethod:IntellijK2RelationProjection.kt:IntellijK2RelationProjection$fun confirmDefinition: IntellijK2DefinitionConfirmation</ID>
-    <ID>CognitiveComplexMethod:IntellijK2RelationSearch.kt:IntellijK2RelationSearch.SearchState$fun callees: IntellijRelationTermination</ID>
-    <ID>CognitiveComplexMethod:IntellijK2RelationSearch.kt:IntellijK2RelationSearch.SearchState$fun definitions: IntellijRelationTermination</ID>
-    <ID>CognitiveComplexMethod:IntellijK2RelationSearch.kt:IntellijK2RelationSearch.SearchState$fun references: IntellijRelationTermination</ID>
-    <ID>CognitiveComplexMethod:IntellijRelationCollector.kt:IntellijRelationCollector$fun finish: RelationCompilation</ID>
-    <ID>CognitiveComplexMethod:IntellijRelationCompilerAdapter.kt:IntellijRelationCompilerQuery$suspend fun read: RelationCompilation</ID>
     <ID>CognitiveComplexMethod:IntellijRelationScopeCompiler.kt:IntellijRelationScopeCompiler$fun compile: IntellijRelationScopeCompilation</ID>
-    <ID>ComplexCondition:IntellijK2RelationSearch.kt:IntellijK2RelationSearch.SearchState$file != null &amp;&amp; request.searchScope is io.github.amichne.kast.symbol.contract.SymbolSearchScope.Workspace &amp;&amp; (request.searchScope as io.github.amichne.kast.symbol.contract.SymbolSearchScope.Workspace) .libraries == io.github.amichne.kast.symbol.contract.SymbolLibraryPolicy.EXCLUDE &amp;&amp; IntellijProjectFileIndexClassifier.classify(project, file, limits) is IntellijProjectFileClassification.Library</ID>
-    <ID>CyclomaticComplexMethod:IntellijK2RelationProjection.kt:IntellijK2RelationProjection$fun confirmDefinition: IntellijK2DefinitionConfirmation</ID>
-    <ID>CyclomaticComplexMethod:IntellijK2RelationSearch.kt:IntellijK2RelationSearch.SearchState$fun callees: IntellijRelationTermination</ID>
-    <ID>CyclomaticComplexMethod:IntellijK2RelationSearch.kt:IntellijK2RelationSearch.SearchState$fun definitions: IntellijRelationTermination</ID>
-    <ID>CyclomaticComplexMethod:IntellijK2RelationSearch.kt:IntellijK2RelationSearch.SearchState$fun references: IntellijRelationTermination</ID>
-    <ID>CyclomaticComplexMethod:IntellijRelationCollector.kt:IntellijRelationCollector$fun finish: RelationCompilation</ID>
     <ID>CyclomaticComplexMethod:IntellijRelationScopeCompiler.kt:IntellijRelationScopeCompiler$fun compile: IntellijRelationScopeCompilation</ID>
     <ID>LargeClass:IntellijK2RelationSearch.kt:IntellijK2RelationSearch$SearchState</ID>
-    <ID>LongMethod:IntellijK2RelationSearch.kt:IntellijK2RelationSearch.SearchState$fun callees: IntellijRelationTermination</ID>
-    <ID>LongMethod:IntellijK2RelationSearch.kt:IntellijK2RelationSearch.SearchState$fun definitions: IntellijRelationTermination</ID>
-    <ID>LongMethod:IntellijK2RelationSearch.kt:IntellijK2RelationSearch.SearchState$fun references: IntellijRelationTermination</ID>
-    <ID>LongMethod:IntellijK2RelationSearch.kt:IntellijK2RelationSearch.SearchState$private fun emit: Boolean</ID>
-    <ID>LongMethod:IntellijRelationCollector.kt:IntellijRelationCollector$fun finish: RelationCompilation</ID>
-    <ID>LongMethod:IntellijRelationCompilerAdapter.kt:IntellijRelationCompilerQuery$suspend fun read: RelationCompilation</ID>
     <ID>LongMethod:IntellijRelationScopeCompiler.kt:IntellijRelationScopeCompiler$fun compile: IntellijRelationScopeCompilation</ID>
+    <ID>LongParameterList:CallbackSummaryReuse.kt:CallbackSummaryReuse$fun capture: Refinement&lt;CallbackSummaryCandidate, CallbackInvocationFlowFailure></ID>
+    <ID>LongParameterList:CompiledRelationScope.kt:CompiledRelationScope</ID>
+    <ID>LongParameterList:IntellijCallableObservationEmitter.kt:IntellijCallableObservationEmitter</ID>
+    <ID>LongParameterList:IntellijCallbackDependencyContract.kt:private fun bindDeclared: CallbackBindingPreparation</ID>
+    <ID>LongParameterList:IntellijCallbackFlowContext.kt:IntellijCallbackFlowContext$fun observed: CallbackInvocationFlowRead</ID>
+    <ID>LongParameterList:IntellijCallbackInvocationFlow.kt:internal fun readCallbackInvocationFlow: CallbackInvocationFlowRead</ID>
+    <ID>LongParameterList:IntellijCallbackObservationProjection.kt:IntellijCallbackObservationEmitter</ID>
+    <ID>LongParameterList:IntellijCallbackObservationProjection.kt:internal fun detachCallbackObservation: Refinement&lt;RelationCallbackObservation, RelationLimitation></ID>
+    <ID>LongParameterList:IntellijCallbackSummaryReadmission.kt:internal fun readmitCallbackEndpoints: CallbackReadmission&lt;CallbackEndpointReadmissions></ID>
+    <ID>LongParameterList:IntellijImmutableCallbackValueResolver.kt:IntellijImmutableCallbackValueResolver$private fun branches: Refinement&lt;Unit, CallbackInvocationFlowCause></ID>
+    <ID>LongParameterList:IntellijK2RelationSearch.kt:IntellijK2RelationSearch</ID>
+    <ID>LongParameterList:IntellijLocalBindingReads.kt:IntellijLocalBindingReads</ID>
+    <ID>LongParameterList:IntellijLocalRelationAddress.kt:private fun KaSymbol.createLocalRelationAddress: Refinement&lt;LocalDeclarationAddress, LocalDeclarationProjectionFailure></ID>
+    <ID>LongParameterList:IntellijReferenceInventory.kt:IntellijReferenceInventory</ID>
+    <ID>LongParameterList:IntellijRelationCompilerAdapter.kt:IntellijRelationCompilerQuery</ID>
+    <ID>LongParameterList:IntellijRelationCompilerAdapter.kt:IntellijRelationCompilerQuery$private fun admittedRead: AdmittedRelationRead</ID>
+    <ID>LongParameterList:IntellijRelationFactEmitter.kt:IntellijRelationFactEmitter$private fun emitEvidence: Boolean</ID>
+    <ID>LongParameterList:IntellijRelationScopeCompiler.kt:IntellijRelationScopeCompiler$fun compile: IntellijRelationScopeCompilation</ID>
+    <ID>LongParameterList:IntellijRelationScopeCompiler.kt:RelationModelScope</ID>
+    <ID>LongParameterList:IntellijRetainedRelationRead.kt:IntellijRetainedRelationRead</ID>
+    <ID>LongParameterList:IntellijRetainedRelationRead.kt:IntellijRetainedRelationRead$private fun &lt;Value> confirm: Boolean</ID>
+    <ID>LongParameterList:IntellijRetainedRelationRead.kt:internal fun readRelationInventory: ProviderTermination</ID>
+    <ID>LongParameterList:IntellijSelectedCallbackSupplies.kt:IntellijSelectedCallbackSupplies$private fun selected: SelectedSuppliedValues</ID>
+    <ID>LongParameterList:IntellijSemanticDependencyCapture.kt:IntellijSemanticDependencyCapture$fun capture: SemanticDependencyCapture</ID>
+    <ID>LongParameterList:IntellijValueFlowCompilerAdapter.kt:IntellijValueFlowCompilerAdapter$@Suppress("TooGenericExceptionCaught") internal suspend fun &lt;Result> nativeBoundary: Result</ID>
+    <ID>LongParameterList:IntellijValueFlowCompilerAdapter.kt:IntellijValueFlowCompilerAdapter$suspend fun resolve: ValueSiteResolution</ID>
+    <ID>LongParameterList:IntellijValueFlowNative.kt:IntellijValueFlowNative</ID>
+    <ID>LongParameterList:NativeInitialImplementationCapture.kt:NativeInitialImplementationCapture$private fun alternative: Refinement&lt;CompleteCallbackFlowGraph, ValueFlowUnsupportedCause></ID>
+    <ID>LongParameterList:NativeInitialImplementationCapture.kt:NativeInitialImplementationCapture$private fun source: Refinement&lt;NativeValueExecution, ValueFlowUnsupportedCause></ID>
+    <ID>LongParameterList:NativeLoopSiteRoles.kt:internal fun nativeLoopSiteRole: Refinement&lt;ValueRole, ValueFlowUnsupportedCause></ID>
+    <ID>LongParameterList:NativeReviewedStringList.kt:private fun KaSession.stringListFormal: Refinement&lt;ReviewedVarargFormal, NativeReviewedKeyFailure></ID>
+    <ID>LongParameterList:NativeValueBranchAdmission.kt:internal fun KaSession.branchAdmission: NativeValueBranchAdmission</ID>
+    <ID>LongParameterList:NativeValueBranchAdmission.kt:internal fun nativeValueBranchAdmission: NativeValueBranchAdmission</ID>
+    <ID>LongParameterList:NativeValueBranchAdmission.kt:private fun KaSession.admitExactBranch: NativeValueBranchAdmission</ID>
+    <ID>LongParameterList:NativeValueCallerFrames.kt:internal fun nativeValueInitialExecution: Refinement&lt;NativeInitialValueRead, NativeInitialValueFailure></ID>
+    <ID>LongParameterList:NativeValueCapture.kt:internal fun nativeValueCaptureOwner: Refinement&lt;NativeValueExecution, ValueFlowUnsupportedCause></ID>
+    <ID>LongParameterList:NativeValueExpressionFlow.kt:NativeValueExpressionFlow</ID>
+    <ID>LongParameterList:NativeValueFlowTransfers.kt:NativeValueFlowTransfers$fun emit</ID>
+    <ID>LongParameterList:NativeValueReceiverGuard.kt:internal fun KaSession.receiverFieldGuard: NativeReceiverFieldProof</ID>
+    <ID>LongParameterList:NativeValueSiteRoles.kt:internal fun nativeValueSiteRole: Refinement&lt;ValueRole, ValueFlowUnsupportedCause></ID>
     <ID>LongParameterList:ProjectBoundIntellijRelationPort.kt:ProjectBoundIntellijRelationPort$fun create: RelationCompilerPort</ID>
-    <ID>LoopWithTooManyJumpStatements:IntellijK2RelationSearch.kt:IntellijK2RelationSearch.SearchState$for</ID>
-    <ID>NamedArguments:IntellijK2RelationProjection.kt:IntellijK2RelationProjection$fromBoundary( detached, range.startOffset, range.endOffset, declaration.name.orEmpty(), projection.qualifiedIdentity, projection.kind, projection.signature, )</ID>
-    <ID>NamedArguments:IntellijK2RelationSearch.kt:IntellijK2RelationSearch.SearchState$resolve( request.subject.lease, request.searchScope, related.evidence, request.searchConstraints, )</ID>
+    <ID>LongParameterList:RelationFileEnumeration.kt:CompleteRelationFileUniverse.Companion$fun prepare: RelationFileEnumerationPreparation</ID>
+    <ID>LongParameterList:SemanticNativeSdkFilePlan.kt:SemanticNativeSdkFilePlan$fun capture: SemanticCapture&lt;Unit></ID>
+    <ID>LongParameterList:SemanticNativeSdkFilePlan.kt:SemanticNativeSdkFilePlan$private fun hashRoots: SemanticCapture&lt;Unit></ID>
+    <ID>MemberNameEqualsClassName:IntellijCallbackSupplierCalls.kt:References$private val references = mutableListOf&lt;PsiReference>()</ID>
+    <ID>MultilineLambdaItParameter:CallbackParameterSummaries.kt:CallbackParameterSummaries${ summaries[formal] = RequestCallbackSummary.Published(it) pendingProjectUse += formal }</ID>
+    <ID>MultilineLambdaItParameter:CallbackParameterSummaries.kt:CallbackParameterSummaries${ supplierInventories[key] = it pendingSupplierUse += key }</ID>
+    <ID>MultilineLambdaItParameter:IntellijCallbackFlowRead.kt:CallbackFormalScanSnapshot${ it == CallbackInvocationFlowCause.RESULT_LIMIT_REACHED || it == CallbackInvocationFlowCause.BYTE_LIMIT_REACHED }</ID>
+    <ID>MultilineLambdaItParameter:IntellijDeferredSupplierExecution.kt:IntellijDeferredSupplierExecution${ it is KtPropertyAccessor || it is KtClassInitializer || it is KtFunction || (it is KtProperty &amp;&amp; !it.isLocal) }</ID>
+    <ID>MultilineLambdaItParameter:IntellijRetainedRelationRead.kt:{ if (it is RelationInventoryPreparation.Prepared) { inventories.remember(this, it.state).observe(observation, contributor) } outcome = when (it) { is RelationInventoryPreparation.Prepared -> IntellijReadCounter.NATIVE_RELATION_INVENTORIES_PREPARED RelationInventoryPreparation.Unavailable -> IntellijReadCounter.NATIVE_RELATION_INVENTORIES_INCOMPLETE } }</ID>
+    <ID>MultilineLambdaItParameter:IntellijValueFlowCompilerAdapter.kt:IntellijValueFlowCompilerAdapter${ observation.count(IntellijReadCounter.VALUE_MODEL_REVALIDATIONS) if (it is ValueModelDeclarationRead.Rejected) observation.count(IntellijReadCounter.VALUE_MODEL_REVALIDATIONS_REJECTED) }</ID>
+    <ID>MultilineLambdaItParameter:IntellijValueFlowCompilerAdapter.kt:IntellijValueFlowCompilerAdapter${ observation.count(IntellijReadCounter.VALUE_MODEL_SITE_REVALIDATIONS) if (it !is ValueModelSiteRead.Revalidated) observation.count(IntellijReadCounter.VALUE_MODEL_SITE_REVALIDATIONS_REJECTED) }</ID>
+    <ID>MultilineLambdaItParameter:IntellijValueFlowCompilerAdapter.kt:IntellijValueFlowCompilerAdapter${ observation.count(IntellijReadCounter.VALUE_PRODUCER_SEED_READS) when (it) { is ValueProducerSeedRead.Seeded -> observation.count(IntellijReadCounter.VALUE_PRODUCER_SEEDS_CONFIRMED) is ValueProducerSeedRead.Rejected, is ValueProducerSeedRead.ContractRejected -> observation.count(IntellijReadCounter.VALUE_PRODUCER_SEED_REJECTIONS) } }</ID>
+    <ID>MultilineLambdaItParameter:NativeLoopSiteRoles.kt:{ it.callable.compilerIdentity == claim.expectedCallable.compilerIdentity &amp;&amp; it.callable.file == claim.expectedCallable.file &amp;&amp; it.callable.range == claim.expectedCallable.range }</ID>
+    <ID>MultilineLambdaItParameter:NativeValueBranchAdmission.kt:{ !it.isMarkedNullable &amp;&amp; it.symbol.modality == KaSymbolModality.FINAL &amp;&amp; it.qualifiers.none { qualifier -> qualifier.typeArguments.isNotEmpty() } }</ID>
+    <ID>MultilineLambdaItParameter:RelationFileEnumeration.kt:EnumeratedRelationScope${ observation.count( if (it) IntellijReadCounter.RELATION_SCOPE_FILE_IDS_ADMITTED else IntellijReadCounter.RELATION_SCOPE_FILE_IDS_EXCLUDED ) }</ID>
+    <ID>MultilineLambdaItParameter:SemanticNativeFileMemo.kt:SemanticNativeFileMemo${ budget.observation.count( when (kind) { Kind.FILE -> IntellijReadCounter.DEPENDENCY_HASH_MEMO_HITS Kind.TREE -> IntellijReadCounter.DEPENDENCY_TREE_MEMO_HITS } ) return Refinement.Refined(it) }</ID>
+    <ID>MultilineLambdaItParameter:SemanticNativeFileMemo.kt:SemanticNativeFileMemo.TreeAdmission.Companion${ budget.observation.count(IntellijReadCounter.DEPENDENCY_TREE_MEMO_HITS) return Refinement.Refined(TreePreparation.Complete(it)) }</ID>
+    <ID>NamedArguments:CallbackEffectRuleAdmission.kt:DeclaredCallbackEffectRuleIdentity( DeclaredEffectSetId.parse(set.value).admittedOrDefect(), DeclaredEffectSetVersion.parse(version.value).admittedOrDefect(), DeclaredEffectSetDigest.parse(sha256.value).admittedOrDefect(), DeclaredCallbackEffectRuleId.parse(rule.value).admittedOrDefect(), )</ID>
+    <ID>NamedArguments:CallbackEffectRuleCheckRead.kt:IntellijK2RelationProjection( project, authority.workspaceRoot, limits, observation, budget.resources.workAllowance, )</ID>
+    <ID>NamedArguments:CallbackEffectRuleCheckRead.kt:classifyInlineCallback( symbol.isInline, parameter.isNoinline, parameter.isCrossinline, parameter.returnType is KaFunctionType, )</ID>
+    <ID>NamedArguments:CallbackEffectRuleCheckRead.kt:formal(target, function, it, bound)</ID>
+    <ID>NamedArguments:CallbackSummaryReuse.kt:CallbackSummaryReuse$fromCompiler(formal, invocations, obligations, owners, scan, forwarding)</ID>
+    <ID>NamedArguments:CompiledRelationScope.kt:CompiledRelationScope$CompiledRelationScope( request, sourceRoots, EnumeratedRelationScope(nativeScope, prepared.universe, observation), sourceDomain, libraryMembership, libraries, observation, fileEnumerationPlan, selectedScope, constraints, )</ID>
+    <ID>NamedArguments:CompiledRelationScope.kt:CompiledRelationScope$Explicit( selectedScope, constraints.directory, constraints.sourceSets, constraints.packageName, )</ID>
+    <ID>NamedArguments:CompiledRelationScope.kt:CompiledRelationScope$prepare( fileEnumerationPlan, request.budget.resources, allowance, limits, observation, lookup, )</ID>
+    <ID>NamedArguments:ImmutableCallbackEnumeration.kt:admit( value, position, summaries.observation, context.scope.request.budget.resources.workAllowance, )</ID>
+    <ID>NamedArguments:ImmutableCallbackEnumeration.kt:schedule(item, branch, site, ValueTransferKind.BRANCH_ALTERNATIVE)</ID>
+    <ID>NamedArguments:ImmutableCallbackEnumeration.kt:schedule(item, position.enclosing, site, ValueTransferKind.BRANCH_ALTERNATIVE, proof)</ID>
+    <ID>NamedArguments:IntellijCallableObservationEmitter.kt:IntellijCallableObservationEmitter$CallbackParameterSummaries( request.budget, observation, cache, supplierReadmit = { previous -> readmitCallbackSupplierInventory(previous, request, projection, scope, collector::admitCallbackWork) }, ) { previous -> readmitCallbackSummary(previous, request, projection, scope, collector::admitCallbackWork) }</ID>
+    <ID>NamedArguments:IntellijCallableObservationEmitter.kt:IntellijCallableObservationEmitter$IntellijCallbackFlowContext( scope, projection, collector::admitCallbackWork, observation, collector::callbackExpiry, )</ID>
+    <ID>NamedArguments:IntellijCallableObservationEmitter.kt:IntellijCallableObservationEmitter$IntellijNamedCallbackObservationEmitter( callableContext, projection, collector, incomplete, summaries, resultProjection, )</ID>
+    <ID>NamedArguments:IntellijCallableObservationEmitter.kt:IntellijCallableObservationEmitter$ParameterInvocation( identity, supplierReader.read(identity, resolved.callable, resolved.parameter), invocation, io.github.amichne.kast.relation.contract.CallbackResultProjection.Unproven( io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause.OUTSIDE_DOMAIN ), )</ID>
+    <ID>NamedArguments:IntellijCallableObservationEmitter.kt:IntellijCallableObservationEmitter$ParameterInvocation( upstream.formal, supplierReader.read(upstream.formal, upstream.function, upstream.parameter), invocation, io.github.amichne.kast.relation.contract.CallbackResultProjection.Unproven( io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause.OUTSIDE_DOMAIN ), )</ID>
+    <ID>NamedArguments:IntellijCallableObservationEmitter.kt:IntellijCallableObservationEmitter$fromNativeBoundary(request, occurrence, owner, body, target)</ID>
+    <ID>NamedArguments:IntellijCallbackCallerProjection.kt:IntellijCallbackCallerProjection$classifyInlineCallback( callee.isInline, parameter.isNoinline, parameter.isCrossinline, parameter.returnType is KaFunctionType, )</ID>
+    <ID>NamedArguments:IntellijCallbackDeclaredSupplyReader.kt:IntellijCallbackDeclaredSupplyReader$PreparedCallbackFlow( function, supply.parameter, endpoint, PreparedCallbackOrigin.Default(admitted.value), )</ID>
+    <ID>NamedArguments:IntellijCallbackDependencyContract.kt:compilerProjection( this, detached, observation = read.observation, workAllowance = read.workAllowance, )</ID>
+    <ID>NamedArguments:IntellijCallbackDependencyContract.kt:contractTarget(context.targetRead, symbol, declaration, file)</ID>
+    <ID>NamedArguments:IntellijCallbackEffectRuleBinding.kt:IntellijCallbackEffectRuleBinder$DeclaredCallbackEffectRule(reference.admittedRuleIdentity(), match.key.compiler, position, effect)</ID>
+    <ID>NamedArguments:IntellijCallbackEffectRuleBinding.kt:IntellijCallbackEffectRuleBinder$QueryCallbackEffectRuleReferenceDocument(set.id, set.document.set.version, set.digest, rule.id)</ID>
+    <ID>NamedArguments:IntellijCallbackEffectRuleBinding.kt:IntellijCallbackEffectRuleBinder$declaredEffect(read, reference, owner, rule.effect)</ID>
+    <ID>NamedArguments:IntellijCallbackEffectRuleBinding.kt:IntellijCallbackEffectRuleBinder$uniqueCallable( read, reference, owner, effect.member.name.value, RuleSignature(effect.member.parameters.values.map { it.value }, receiver = null), )</ID>
+    <ID>NamedArguments:IntellijCallbackEffectRuleBinding.kt:IntellijCallbackEffectRuleBinder$uniqueCallable( read, reference, owner, rule.callable.name.value, RuleSignature(rule.callable.parameters.values.map { it.value }, rule.callable.receiver?.value), )</ID>
+    <ID>NamedArguments:IntellijCallbackFactoryCalls.kt:CallbackFactoryReferenceCollector$forEachReference(function, context.scope.nativeScope, admission, false, ::process)</ID>
+    <ID>NamedArguments:IntellijCallbackFactoryReturn.kt:IntellijCallbackFactoryReturn$FactoryInvocation(mapped, invocation, owner, NativeFactoryResolution(lexicalOwner, activeFactories))</ID>
+    <ID>NamedArguments:IntellijCallbackFactoryReturn.kt:IntellijCallbackFactoryReturn.FactoryInvocation$fromCompiler( ImmutableCallbackValueOrigin.Returned(proof), invocation.resultSite(), invocation.resultSite(), emptyList(), )</ID>
+    <ID>NamedArguments:IntellijCallbackFactoryReturn.kt:IntellijCallbackFactoryReturn.FactoryInvocation$fromCompiler(invocation, owner, position, parameter)</ID>
+    <ID>NamedArguments:IntellijCallbackFactoryReturn.kt:IntellijCallbackFactoryReturn.FactoryInvocation$fromCompiler(invocation, value, exactCaptures, bodyCalls)</ID>
+    <ID>NamedArguments:IntellijCallbackFlowRead.kt:CallbackFormalScanSnapshot(invocations, obligations, ownerBindings, scan, forwarding)</ID>
+    <ID>NamedArguments:IntellijCallbackFlowRead.kt:IntellijCallbackFlowRead$capture( formal, evidence.invocations, evidence.obligations, evidence.owners, evidence.scan, evidence.forwarding, )</ID>
+    <ID>NamedArguments:IntellijCallbackFlowScan.kt:IntellijCallbackFlowScan$CallbackFormalScanSnapshot( invocations.toList(), obligations.toSet(), ownerBindings.values.toList(), scanProof(), proof.value, )</ID>
+    <ID>NamedArguments:IntellijCallbackFlowScan.kt:IntellijCallbackFlowScan$fromCompiler( formal, worklist.formals, forwardings.toList(), scanProof(), obligations, )</ID>
+    <ID>NamedArguments:IntellijCallbackFlowScan.kt:IntellijCallbackFlowScan$fromCompiler(occurrence, owner, route.transfers, frame.forwardings)</ID>
+    <ID>NamedArguments:IntellijCallbackFlowScan.kt:IntellijCallbackFlowScan$observeResolved(expression, resolved.declaration, frame, worklist)</ID>
+    <ID>NamedArguments:IntellijCallbackFlowScan.kt:IntellijCallbackFlowScan$read(frame.prepared, expression, value.parent as KtValueArgument, route.transfers)</ID>
+    <ID>NamedArguments:IntellijCallbackFlowScan.kt:IntellijCallbackFlowScan$recordSupply(expression, route.value, frame, worklist)</ID>
+    <ID>NamedArguments:IntellijCallbackFlowScan.kt:IntellijCallbackFlowScan$retainAlias(property, route, transfer.value, frame)</ID>
+    <ID>NamedArguments:IntellijCallbackForwardingReader.kt:IntellijCallbackForwardingReader$fromCompiler(identity, read, origin.binding, callableTransfers)</ID>
+    <ID>NamedArguments:IntellijCallbackForwardingReader.kt:IntellijCallbackForwardingReader$observeForwarding( source, expression, target, PreparedCallbackOrigin.Argument(binding, call), callableTransfers, )</ID>
+    <ID>NamedArguments:IntellijCallbackObservationProjection.kt:IntellijCallbackObservationEmitter$CallbackParameterSummaries(request.budget, observation, cache, effects) { previous -> readmitCallbackSummary(previous, request, projection, scope, collector::admitCallbackWork) }</ID>
+    <ID>NamedArguments:IntellijCallbackObservationProjection.kt:IntellijCallbackObservationEmitter$detachCallbackObservation( request, reference, literal, if ( policy == NativeCallbackPolicy.Inline &amp;&amp; classifyCallbackFunctionSupply(literal) is IntellijCallbackLambdaSupply.Invocation ) NativeCallbackPolicy.Direct else policy, target, projection, scope, collector::admitCallbackWork, summaries, collector::callbackExpiry, )</ID>
+    <ID>NamedArguments:IntellijCallbackObservationProjection.kt:IntellijCallbackObservationEmitter$emit(reference, target, evidence.value, row)</ID>
+    <ID>NamedArguments:IntellijCallbackObservationProjection.kt:fromNativeBoundary( request, occurrence, targetEvidence, ownerEvidence, callback, namedPolicy, flow, CallbackResultProjection.Unproven(CallbackInvocationFlowCause.OUTSIDE_DOMAIN), )</ID>
+    <ID>NamedArguments:IntellijCallbackObservationProjection.kt:readCallbackInvocationFlow(immediate, ownerEvidence, scope, projection, admitWork, summaries, callbackExpiry)</ID>
+    <ID>NamedArguments:IntellijCallbackParameterSummaryReader.kt:IntellijCallbackParameterSummaryReader$fromCompiler( formal, snapshot.invocations, snapshot.obligations, snapshot.owners, snapshot.scan, snapshot.forwarding, )</ID>
+    <ID>NamedArguments:IntellijCallbackResultProjection.kt:IntellijCallbackResultProjection$callback(value.meaning, value.occurrence, value.target, value.flow)</ID>
+    <ID>NamedArguments:IntellijCallbackRows.kt:IntellijCallbackRows$emitCallbackRow( row, reference.element, reference.rangeInElement, observation, producer, )</ID>
+    <ID>NamedArguments:IntellijCallbackRows.kt:IntellijCallbackRows$producer(reference, target, observation, row.attribution)</ID>
+    <ID>NamedArguments:IntellijCallbackRows.kt:IntellijCallbackRows$resolve( request.subject.lease, callbackSources.selectedScope, observation.lexicalOwner, callbackSources.constraints, )</ID>
+    <ID>NamedArguments:IntellijCallbackSummaryReadmission.kt:NativeCallbackEndpointReadmissions$resolve(authority, previous.scope, restored.evidence, previous.constraints)</ID>
+    <ID>NamedArguments:IntellijCallbackSummaryReadmission.kt:NativeCallbackEndpointReadmissions$resolve(authority, scope.selectedScope, previous, scope.constraints)</ID>
+    <ID>NamedArguments:IntellijCallbackSummaryReadmission.kt:readmitCallbackEndpoints( previous.requiredEndpoints(), request, projection, scope, previous.requiredCompilerDeclarations().toList(), admitWork, )</ID>
+    <ID>NamedArguments:IntellijCallbackSupplierCalls.kt:References$forEachReference(function, context.scope.nativeScope, admission, false, ::visit)</ID>
+    <ID>NamedArguments:IntellijCallbackSupplierFormal.kt:IntellijCallbackSupplierFormal$Found(identity, function, parameter, read.value)</ID>
+    <ID>NamedArguments:IntellijCallbackSupplierFormal.kt:IntellijCallbackSupplierFormal$formal(step.parameter, step.read, aliases, lexicalOwner)</ID>
+    <ID>NamedArguments:IntellijCallbackSupplierInventory.kt:IntellijCallbackSupplierInventory.Scan$fromCompiler( current.formal, suppliers, incoming, CallbackInvocationScan.EXHAUSTIVE, owners, )</ID>
+    <ID>NamedArguments:IntellijCallbackSupplierInventory.kt:IntellijCallbackSupplierInventory.Scan$fromCompiler( upstream.formal, argument, call.binding, upstream.transfers, )</ID>
+    <ID>NamedArguments:IntellijCallbackSupplierValues.kt:IntellijCallbackSupplierValues$fromCompiler( origin.origin, origin.source, argument, origin.transfers + transfer, )</ID>
+    <ID>NamedArguments:IntellijCalleeInventory.kt:IntellijCalleeInventory$collectReferences( expression, subject, inventory, expression.callableReference.references.filterIsInstance&lt;KtReference>(), )</ID>
+    <ID>NamedArguments:IntellijCalleeInventory.kt:IntellijCalleeInventory$collectReferences(operation, subject, inventory, operation.conventionReferences())</ID>
+    <ID>NamedArguments:IntellijCalleeInventory.kt:IntellijCalleeInventory$collectRoles(site.mainReference, projection.javaAccessorRoles(site), owner, inventory)</ID>
+    <ID>NamedArguments:IntellijCompanionName.kt:confirmCompanionOwner(reference, companion.owner, companion.name, subject)</ID>
+    <ID>NamedArguments:IntellijCompanionName.kt:confirmCompanionOwner(reference, owner, companion.name, subject)</ID>
+    <ID>NamedArguments:IntellijConventionCallees.kt:resolve( request.subject.lease, request.subject.scope, projected.evidence, request.subject.constraints, )</ID>
+    <ID>NamedArguments:IntellijDeferredSupplierExecution.kt:IntellijDeferredSupplierExecution$accessor( context.scope.request.subject.lease.identity, occurrence, evidence, if (site.isGetter) CallbackAccessorKind.GETTER else CallbackAccessorKind.SETTER, region, )</ID>
+    <ID>NamedArguments:IntellijDeferredSupplierExecution.kt:IntellijDeferredSupplierExecution$initializer( context.scope.request.subject.lease.identity, occurrence, evidence, region, )</ID>
+    <ID>NamedArguments:IntellijImmutableCallbackAliasUses.kt:bindLocal(item, value, parent, endpoint)</ID>
+    <ID>NamedArguments:IntellijImmutableCallbackAliasUses.kt:localReference( reference, parent, ImmutableCallbackPending(item.expression, bound, item.visited), endpoint, )</ID>
+    <ID>NamedArguments:IntellijImmutableCallbackFlowReader.kt:IntellijImmutableCallbackFlowReader$fromCompiler(origin, source, source, emptyList())</ID>
+    <ID>NamedArguments:IntellijImmutableCallbackFlowReader.kt:IntellijImmutableCallbackFlowReader$retainDefaults(selected, declared, value, read.summary, enumeration)</ID>
+    <ID>NamedArguments:IntellijImmutableCallbackFlowReader.kt:fromCompiler(value.destination, target, kind, evidence)</ID>
+    <ID>NamedArguments:IntellijImmutableCallbackFlowReader.kt:fromCompiler(value.origin, value.source, target, value.transfers + edge)</ID>
+    <ID>NamedArguments:IntellijImmutableCallbackValueResolver.kt:IntellijImmutableCallbackValueResolver$fromCompiler(current, arrival.target, arrival.kind, arrival.evidence)</ID>
+    <ID>NamedArguments:IntellijImmutableCallbackValueResolver.kt:IntellijImmutableCallbackValueResolver$fromCompiler(origin, source, current, transfers)</ID>
+    <ID>NamedArguments:IntellijImmutableCallbackValueResolver.kt:IntellijImmutableCallbackValueResolver$transport(current, arrival.target, arrival.kind, arrival.evidence)</ID>
+    <ID>NamedArguments:IntellijImmutableCallbackValueResolver.kt:IntellijImmutableCallbackValueResolver.Resolution$admit( candidate.expression, candidate.position, summaries.observation, context.scope.request.budget.resources.workAllowance, )</ID>
+    <ID>NamedArguments:IntellijImmutableCallbackValueResolver.kt:IntellijImmutableCallbackValueResolver.Resolution$branches(value, alternatives, owner, item.arrivals, item.visited, pending)</ID>
+    <ID>NamedArguments:IntellijImmutableCallbackValueResolver.kt:IntellijImmutableCallbackValueResolver.Resolution$branches(value, listOf(then, otherwise), owner, item.arrivals, item.visited, pending)</ID>
+    <ID>NamedArguments:IntellijInlinedCallableReference.kt:classifyInlineCallback( function.isInline, parameter.isNoinline, parameter.isCrossinline, type is KaFunctionType &amp;&amp; !type.isReflectType, )</ID>
+    <ID>NamedArguments:IntellijK2CallOwnership.kt:classifyInlineCallback( function.isInline, parameter.isNoinline, parameter.isCrossinline, parameter.returnType is KaFunctionType, )</ID>
+    <ID>NamedArguments:IntellijK2RelationProjection.kt:IntellijK2RelationProjection$compilerProjection( this, detached, observation = observation, workAllowance = workAllowance, )</ID>
+    <ID>NamedArguments:IntellijK2RelationProjection.kt:fromBoundary( detached, range.startOffset, range.endOffset, declaration.compilerDeclarationName(), projection.qualifiedIdentity, projection.kind, projection.signature, )</ID>
+    <ID>NamedArguments:IntellijK2RelationSearch.kt:IntellijK2RelationSearch.SearchState$IntellijCallableObservationEmitter( request, subject, projection, callbackEvidence.sources, collector, ::incompleteCallee, observation, summaries, resultProjection, )</ID>
+    <ID>NamedArguments:IntellijK2RelationSearch.kt:IntellijK2RelationSearch.SearchState$IntellijCallbackCallerProjection(projection, callbackEmitter, callableEmitter, collector, observation)</ID>
+    <ID>NamedArguments:IntellijK2RelationSearch.kt:IntellijK2RelationSearch.SearchState$IntellijCallbackObservationEmitter( request, projection, callbackEvidence.sources, collector, observation, summaries, resultProjection, effects, IntellijCallbackRows(callbackEvidence.sources, projection, factEmitter, ::incompleteItem), ) { limitation, element, range -> incompleteItem(limitation, element, range) }</ID>
+    <ID>NamedArguments:IntellijK2RelationSearch.kt:IntellijK2RelationSearch.SearchState$IntellijCallbackResultProjection(project, scope, collector, observation)</ID>
+    <ID>NamedArguments:IntellijK2RelationSearch.kt:IntellijK2RelationSearch.SearchState$IntellijConventionCallees( request, projection, collector, observation, ::incompleteCallee, ::processConventionTarget, )</ID>
+    <ID>NamedArguments:IntellijK2RelationSearch.kt:IntellijK2RelationSearch.SearchState$callees(request, subjectSource, collector, ::processCallee, ::termination)</ID>
+    <ID>NamedArguments:IntellijK2RelationSearch.kt:IntellijK2RelationSearch.SearchState$definitions( request, subject, collector, { definition -> processDefinition(definition, relation) }, ::termination, )</ID>
+    <ID>NamedArguments:IntellijK2RelationSearch.kt:IntellijK2RelationSearch.SearchState$emit(related, reference.element, reference.rangeInElement, callback, producer)</ID>
+    <ID>NamedArguments:IntellijK2RelationSearch.kt:IntellijK2RelationSearch.SearchState$fromNativeBoundary( request, occurrence, evidence, reason, )</ID>
+    <ID>NamedArguments:IntellijK2RelationSearch.kt:IntellijK2RelationSearch.SearchState$supers( request, subject, collector, { definition -> processDefinition(definition, IntellijDefinitionRelation.SUPERS) }, ::termination, )</ID>
     <ID>NamedArguments:IntellijK2SymbolIdentity.kt:IntellijCompilerProjection( kind, qualifiedIdentity, signature.value, CompilerSymbolIdentity.fromCanonicalSignature(signature.value), )</ID>
-    <ID>NamedArguments:IntellijRelationCollector.kt:IntellijRelationCollector$create(request, orderedFacts, bytes, work, results)</ID>
-    <ID>NamedArguments:IntellijRelationCompilerAdapter.kt:IntellijRelationCompilerQuery$compile( project, request, modelCompilation, request.subject.scope, request.subject.constraints, )</ID>
-    <ID>NamedArguments:IntellijRelationScopeCompiler.kt:IntellijRelationScopeCompiler$RelationModelScope( GlobalSearchScope.allScope(project), pathPolicy, libraryPolicy, libraryMembership = libraryScope::contains, sourceMembership = { file -> IntellijProjectSourceMembership.contains(project, file) }, fileAdmission = { path -> fileAdmission(path) &amp;&amp; matchesDirectory(path, request.subject.lease.workspaceRoot.value, constraints) }, )</ID>
+    <ID>NamedArguments:IntellijK2SymbolIdentity.kt:localRelationProjection(session, file, depth, observation, workAllowance)</ID>
+    <ID>NamedArguments:IntellijLocalBindingReads.kt:IntellijLocalBindingReads$LocalBindingReferenceScan&lt;PsiReference>( request, scope.request, enumerate, ::nativeLocalReferenceKey, { reference -> val native = reference as? KtReference if (native == null) LocalReferenceResolution.Unsupported(ValueFlowUnsupportedCause.UNRESOLVED_REFERENCE) else { when (confirm(native)) { LocalBindingReferenceConfirmation.UNRESOLVED -> LocalReferenceResolution.Unsupported(ValueFlowUnsupportedCause.UNRESOLVED_REFERENCE) LocalBindingReferenceConfirmation.OTHER_BINDING -> LocalReferenceResolution.OtherBinding LocalBindingReferenceConfirmation.EXACT_BINDING -> admittedReadTarget(native.element, binding) } } }, { ProgressManager.checkCanceled() }, { java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started) }, { work -> scannedWork = work.value - captureAllowance.examined onWork(work) }, { captureAllowance.examined }, initialObligations = componentObligations, stopAt = { reference, cause -> nativeValueObligation(request.source, cause, reference.element) }, )</ID>
+    <ID>NamedArguments:IntellijLocalBindingReads.kt:IntellijLocalBindingReads$nativeLocalReadConditions( request.source, expression, admission, observation, request.budget.resources.workAllowance, )</ID>
+    <ID>NamedArguments:IntellijLocalRelationAddress.kt:create( file, kind, when (val parsed = range.localRelationRange(LocalDeclarationProjectionFailure.SourceUnavailable)) { is Refinement.Refined -> parsed.value is Refinement.Rejected -> return parsed }, CompilerSymbolIdentity.fromCanonicalSignature(signature), when (val parsed = ownerRange.localRelationRange(LocalDeclarationProjectionFailure.OwnerUnavailable)) { is Refinement.Refined -> parsed.value is Refinement.Rejected -> return parsed }, lexical, )</ID>
+    <ID>NamedArguments:IntellijLocalRelationAddress.kt:createLocalRelationAddress(file, range, declaration, owner.psi, signature, workAllowance)</ID>
+    <ID>NamedArguments:IntellijLocalRelationProjection.kt:localFunction( address, receiverParameter?.returnType?.toString(), contextReceivers.map { it.type.toString() }, valueParameters.map { it.returnType.toString() }, typeParameters.size, returnType.toString(), )</ID>
+    <ID>NamedArguments:IntellijLocalRelationProjection.kt:localRelationOwnerSignature(session, file, ownerDepth, observation, workAllowance)</ID>
+    <ID>NamedArguments:IntellijNamedCallbackObservationEmitter.kt:IntellijNamedCallbackObservationEmitter$fromNativeBoundary( request, occurrence, owner, body, RelationCallableTarget.UnavailableReference(cause), )</ID>
+    <ID>NamedArguments:IntellijNamedCallbackObservationEmitter.kt:IntellijNamedCallbackObservationEmitter$fromNativeBoundary( request, reference.occurrence, owner, body, target, )</ID>
+    <ID>NamedArguments:IntellijNamedCallbackObservationEmitter.kt:IntellijNamedCallbackObservationEmitter$unavailable(candidate, expression, owner, read.failure)</ID>
+    <ID>NamedArguments:IntellijNamedCallbackReference.kt:IntellijNamedCallbackReference$fromCompiler(origin.occurrence, origin.target, origin.receivers, flow)</ID>
+    <ID>NamedArguments:IntellijNamedCallbackReference.kt:IntellijNamedCallbackReference$preparedFlow(prepared.value, expression, lexicalOwner, origin)</ID>
+    <ID>NamedArguments:IntellijNamedCallbackReference.kt:IntellijNamedCallbackReference$unavailableFlow(prepared.cause, expression, lexicalOwner, origin)</ID>
+    <ID>NamedArguments:IntellijNamedRelationReadmission.kt:readmitCallbackEndpoints(previous.endpoints, request, projection, scope) { allowance.admitCallbackWork(request.budget.resources) }</ID>
+    <ID>NamedArguments:IntellijReferenceInventory.kt:IntellijReferenceInventory$forEach(observation, scope.nativeScope, admission, collector::blockPartition) { append(it, inventory) }</ID>
+    <ID>NamedArguments:IntellijReferenceInventory.kt:IntellijReferenceInventory$forEachReference(subject, scope.nativeScope, admission, false) { reference -> aliases.observe(reference) memberCalls.observe(reference) conventionSites.observe(reference) delegations.observe(reference) typeAliases.observe(reference) append(reference, inventory) }</ID>
+    <ID>NamedArguments:IntellijReferenceInventoryReuse.kt:Key.Companion$Key(request.subject.lease, request.subject.fingerprint, request.scopeFingerprint, purpose)</ID>
+    <ID>NamedArguments:IntellijReferenceOccurrenceEmitter.kt:IntellijReferenceOccurrenceEmitter$resolve( request.subject.lease, request.searchScope, declaration.evidence, request.searchConstraints, )</ID>
+    <ID>NamedArguments:IntellijRelationCompilerAdapter.kt:IntellijRelationCompilerQuery$AdmittedRelationRead( if (request.meaning == io.github.amichne.kast.relation.contract.RelationMeaning.Callees) scope else scope.prepareFileEnumeration(allowance, limits), projection, subject, callbacks, )</ID>
+    <ID>NamedArguments:IntellijRelationCompilerAdapter.kt:IntellijRelationCompilerQuery$IntellijK2RelationProjection( project, request.subject.lease.workspaceRoot, limits, observation, request.budget.resources.workAllowance, )</ID>
+    <ID>NamedArguments:IntellijRelationCompilerAdapter.kt:IntellijRelationCompilerQuery$admittedRead(request, scopes.search, projection, subject, callbacks, allowance)</ID>
+    <ID>NamedArguments:IntellijRelationCompilerAdapter.kt:IntellijRelationCompilerQuery$compile(project, request, modelCompilation, selected, constraints, observation)</ID>
+    <ID>NamedArguments:IntellijRelationCompilerAdapter.kt:IntellijRelationCompilerQuery$evaluateRead(project, request, allowance, admitted, prepared)</ID>
+    <ID>NamedArguments:IntellijRelationCompilerAdapter.kt:IntellijRelationCompilerQuery$prepare( request, remaining.value, { allowance.remainingResources(request.budget.resources) }, allowance::chargePreparation, )</ID>
+    <ID>NamedArguments:IntellijRelationCompilerAdapter.kt:IntellijRelationCompilerQuery$readNamedPartition(namedCache, request, projection, scope, allowance)</ID>
+    <ID>NamedArguments:IntellijRelationEvidenceBuffer.kt:IntellijRelationEvidenceBuffer$retain(value, callables, value::canonicalProjection, allowance)</ID>
+    <ID>NamedArguments:IntellijRelationEvidenceBuffer.kt:IntellijRelationEvidenceBuffer$retain(value, callbacks, value::canonicalProjection, allowance)</ID>
+    <ID>NamedArguments:IntellijRelationEvidenceBuffer.kt:IntellijRelationEvidenceBuffer$retain(value, exclusions, value::canonicalProjection, allowance)</ID>
+    <ID>NamedArguments:IntellijRelationFactEmitter.kt:IntellijRelationFactEmitter$create( request, endpoint, request.subject, occurrence, provenance, producer, attribution, )</ID>
+    <ID>NamedArguments:IntellijRelationFactEmitter.kt:IntellijRelationFactEmitter$create( request, request.subject, endpoint, occurrence, provenance, attribution = attribution, )</ID>
+    <ID>NamedArguments:IntellijRelationFactEmitter.kt:IntellijRelationFactEmitter$emitEvidence( related.evidence, occurrenceElement, relativeRange, callback, producer, RelationCallerAttribution.Lexical, )</ID>
+    <ID>NamedArguments:IntellijRelationFactEmitter.kt:IntellijRelationFactEmitter$emitEvidence(related, occurrenceElement, relativeRange, callback, producer, row.attribution)</ID>
+    <ID>NamedArguments:IntellijRelationFactEmitter.kt:IntellijRelationFactEmitter$resolve( request.subject.lease, request.searchScope, evidence, request.searchConstraints, )</ID>
+    <ID>NamedArguments:IntellijRelationLocators.kt:IntellijRelationLocators$CallbackSupplies( site.file, site.range, site.descriptor, elementClass, )</ID>
+    <ID>NamedArguments:IntellijRelationLocators.kt:IntellijRelationLocators$IntellijRelationLocators(project, subject.sourceScope, projection, cancellationCheck, observation)</ID>
+    <ID>NamedArguments:IntellijRelationLocators.kt:IntellijRelationLocators$Normalized( site.file, site.range, site.descriptor, elementClass, providerFile, )</ID>
+    <ID>NamedArguments:IntellijRelationLocators.kt:IntellijRelationLocators$UnresolvedCall( site.file, site.range, site.descriptor, elementClass, )</ID>
+    <ID>NamedArguments:IntellijRelationLocators.kt:IntellijRelationLocators$Unsupported( site.file, site.range, site.descriptor, elementClass, providerFile, )</ID>
+    <ID>NamedArguments:IntellijRelationPageCompletion.kt:IntellijRelationPageCompletion$qualifiedResumable(batch, limitations, nextCursor, providerState)</ID>
+    <ID>NamedArguments:IntellijRelationScopeCompiler.kt:IntellijRelationScopeCompiler$CompiledRelationScope( request, readableRoots, RelationModelScope( GlobalSearchScope.allScope(project), pathPolicy, readableRoots.filter { root -> when (pathPolicy) { is RelationPathPolicy.ExactFile -> matchesDirectory(pathPolicy.file, model.workspaceRoot.value, constraints) is RelationPathPolicy.SourceRoots -> mayContainRequestedDirectory(root, model.workspaceRoot.value, constraints) } }, constraints, libraryPolicy, libraryMembership = libraryScope::contains, sourceMembership = { file -> observation.call(IntellijReadCall.RELATION_SCOPE_SOURCE_MEMBERSHIP) { IntellijProjectSourceMembership.contains(project, file) } }, observation = observation, fileAdmission = { path -> matchesDirectory(path, request.subject.lease.workspaceRoot.value, constraints) &amp;&amp; fileAdmission(path, constraints.sourceSets, selectedScope.generatedSources) }, ), RelationSourceDomainMembership( pathPolicy, model.sourceRoots.map { Path.of(it.sourceRoot.value) }, directoryAdmission = { path -> matchesDirectory(path, request.subject.lease.workspaceRoot.value, constraints) }, observation = observation, ), libraryScope::contains, libraryPolicy, observation, RelationFileEnumerationPlan.compile( selectedScope, readableRoots, model.workspaceRoot.value, constraints, admitsPath = { path -> pathPolicy.contains(path, observation) &amp;&amp; fileAdmission(path, constraints.sourceSets, selectedScope.generatedSources) &amp;&amp; matchesDirectory(path, model.workspaceRoot.value, constraints) }, ), selectedScope, constraints, )</ID>
+    <ID>NamedArguments:IntellijResolvedCallableEvidence.kt:fromCompiler( projected.signature, projected.kind, symbol.origin.sourceLessOrigin(), kind, name, )</ID>
+    <ID>NamedArguments:IntellijRetainedRelationRead.kt:IntellijRetainedRelationRead$readRelationInventory( request, collector, { IntellijCalleeInventory(locators, projection, collector, cancellationCheck, limits, observation) .prepare(subject.declaration) }, { state, locator -> observation.phase(IntellijReadPhase.CALLEE_CONFIRMATION) when (locator) { is RelationProviderLocator.Callee -> confirm( request, state, locators.restoreCallee(locator, subject), locator, collector, process, ) else -> collector.blockPartition(RelationLimitation.PROVIDER_INCOMPLETE) } }, cancellationCheck, observation, )</ID>
+    <ID>NamedArguments:IntellijRetainedRelationRead.kt:IntellijRetainedRelationRead$readRelationInventory( request, collector, { IntellijDefinitionInventory(scope, locators, collector, cancellationCheck, limits, observation) .prepare(subject) }, { state, locator -> observation.phase(IntellijReadPhase.DEFINITION_CONFIRMATION) when (locator) { is RelationProviderLocator.Definition -> confirm(request, state, locators.restoreDefinition(locator), locator, collector, process) else -> collector.blockPartition(RelationLimitation.PROVIDER_INCOMPLETE) } }, cancellationCheck, observation, )</ID>
+    <ID>NamedArguments:IntellijRetainedRelationRead.kt:IntellijRetainedRelationRead$readRelationInventory( request, collector, { IntellijReferenceInventory( scope, locators, collector, cancellationCheck, limits, observation, memberCalls, conventionSites, admitsReference, ) .prepare(subject) }, { state, locator -> observation.phase(IntellijReadPhase.REFERENCE_CONFIRMATION) when (locator) { is RelationProviderLocator.Reference -> if (state.alreadyConfirmed(locator)) collector.dismissProviderItem() else confirm(request, state, locators.restoreReference(locator), locator, collector, process) else -> collector.blockPartition(RelationLimitation.PROVIDER_INCOMPLETE) } }, cancellationCheck, observation, inventories = inventories, )</ID>
+    <ID>NamedArguments:IntellijRetainedRelationRead.kt:IntellijRetainedRelationRead$readRelationInventory( request, collector, { IntellijSupersInventory(scope, locators, collector, cancellationCheck, limits, observation) .prepare(subject) }, { state, locator -> observation.phase(IntellijReadPhase.DEFINITION_CONFIRMATION) when (locator) { is RelationProviderLocator.Definition -> confirm(request, state, locators.restoreDefinition(locator), locator, collector, process) else -> collector.blockPartition(RelationLimitation.PROVIDER_INCOMPLETE) } }, cancellationCheck, observation, )</ID>
+    <ID>NamedArguments:IntellijRetainedRelationRead.kt:observeRelationElapsed( IntellijReadGauge.RELATION_CONFIRMATION_NANOS, confirmationStarted, clockNanoseconds, observation, )</ID>
+    <ID>NamedArguments:IntellijRetainedRelationRead.kt:observeRelationElapsed(IntellijReadGauge.RELATION_PREPARATION_NANOS, started, clockNanoseconds, observation)</ID>
+    <ID>NamedArguments:IntellijReviewedCallbackValue.kt:readReviewedLibraryArtifact(call, selected.file, entry, context)</ID>
+    <ID>NamedArguments:IntellijSelectedCallbackSupplies.kt:IntellijSelectedCallbackSupplies$NativeCallbackSupplierCall(call, binding, argument.expression, selection, lexicalOwner)</ID>
+    <ID>NamedArguments:IntellijSelectedCallbackSupplies.kt:IntellijSelectedCallbackSupplies$PreparedCallbackFlow( function, argument.parameter, invocation.callable, PreparedCallbackOrigin.Argument(binding, call), )</ID>
+    <ID>NamedArguments:IntellijSelectedCallbackSupplies.kt:IntellijSelectedCallbackSupplies$SelectedCallbackArgument(position, declared, expression, values.isEmpty())</ID>
+    <ID>NamedArguments:IntellijSelectedCallbackSupplies.kt:IntellijSelectedCallbackSupplies$fromCompiler(invocation, owner, argument.position, formal.parameter)</ID>
+    <ID>NamedArguments:IntellijSelectedCallbackSupplies.kt:IntellijSelectedCallbackSupplies$selected(call, lexicalOwner, mapped.function, invocation, argument, formal)</ID>
+    <ID>NamedArguments:IntellijSemanticDependencyCapture.kt:IntellijSemanticDependencyCapture$DependencyCaptureBudget(budget, System::nanoTime, ProgressManager::checkCanceled, observation)</ID>
+    <ID>NamedArguments:IntellijSemanticDependencyCapture.kt:IntellijSemanticDependencyCapture$SemanticNativeModuleInputs(project, model, closure, limits, budget, read.files)</ID>
+    <ID>NamedArguments:IntellijSemanticDependencyCapture.kt:IntellijSemanticDependencyCapture.Read$captureRead(this, roots, budget, onCost)</ID>
+    <ID>NamedArguments:IntellijSourceValueProjection.kt:sourceFieldTarget(source, expression, field, conditions.value)</ID>
+    <ID>NamedArguments:IntellijValueArgumentProjection.kt:resolve( enclosing.lease, scope.request.searchScope, evidence, scope.request.searchConstraints, )</ID>
+    <ID>NamedArguments:IntellijValueFlowCompilerAdapter.kt:IntellijValueFlowCompilerAdapter$IntellijK2RelationProjection( project, request.subject.lease.workspaceRoot, limits, observation, request.budget.resources.workAllowance, )</ID>
+    <ID>NamedArguments:IntellijValueFlowCompilerAdapter.kt:IntellijValueFlowCompilerAdapter$compile( project, request, model, request.subject.scope, request.subject.constraints, observation, )</ID>
+    <ID>NamedArguments:IntellijValueFlowCompilerAdapter.kt:IntellijValueFlowCompilerAdapter$compile(project, request, model, observation = observation)</ID>
+    <ID>NamedArguments:IntellijValueFlowCompilerAdapter.kt:IntellijValueFlowCompilerAdapter$nativeBoundary( project, current, enclosing.lease, { ValueSiteResolution.Rejected(it) }, ValueNativeOperation.SITE_RESOLUTION, ) { if (domain.subject.lease != current || !domain.subject.matchesDeclaration(enclosing)) return@nativeBoundary ValueSiteResolution.Rejected(ValueFlowRejection.STALE_SITE) when (val prepared = prepare(project, domain, model)) { is Prepared.Rejected -> ValueSiteResolution.Rejected(prepared.cause) is Prepared.Ready -> resolvePrepared(prepared, enclosing, anchor) } }</ID>
+    <ID>NamedArguments:IntellijValueFlowCompilerAdapter.kt:IntellijValueFlowCompilerAdapter$nativeBoundary( project, current, request.source.enclosing.lease, { ValueFlowRead.Rejected(it, observedWork) }, ) { val started = System.nanoTime() observation.count(IntellijReadCounter.VALUE_FLOW_READS) val owner = request.source.enclosing val domain = RelationRequest.start(owner, RelationMeaning.References, request.budget, request.boundary) observedWork = flowWorkCount(1) when (val prepared = prepare(project, domain, model)) { is Prepared.Rejected -> ValueFlowRead.Rejected(prepared.cause, observedWork) is Prepared.Ready -> readPrepared(prepared, request, started) { observedWork = it } } }</ID>
+    <ID>NamedArguments:IntellijValueFlowNative.kt:IntellijValueFlowNative$NativeStringContent(request.source, scope, projection, retained)</ID>
+    <ID>NamedArguments:IntellijValueFlowNative.kt:IntellijValueFlowNative$NativeValueLoopInput(request.source, scope, projection, retained, ::permitted)</ID>
+    <ID>NamedArguments:IntellijValueFlowNative.kt:IntellijValueFlowNative$detachedByteCount(request.source, scope.request, emptyList(), emptyList())</ID>
+    <ID>NamedArguments:IntellijValueFlowNative.kt:IntellijValueFlowNative$fromEvidence( request.source, edges, obligations, terminal, scope.request, nativeWorkCount(examined), retained.reviewedEdges, )</ID>
+    <ID>NamedArguments:IntellijValueProducerSeedNative.kt:IntellijValueProducerSeedNative$nativeBoundary( project, current, request.enclosing.lease, { ValueProducerSeedRead.Rejected(it.seedCause()) }, ValueNativeOperation.PRODUCER_SEED, ) { produceSeed(project, request, model) }</ID>
+    <ID>NamedArguments:IntellijValueProducerSeedNative.kt:IntellijValueProducerSeedNative$nativeBoundary( project, current, selector.lease, { ValueModelDeclarationRead.Rejected(it.seedCause()) }, ValueNativeOperation.MODEL_DECLARATION, ) { revalidateDeclaration(project, selector, budget, model) }</ID>
+    <ID>NamedArguments:IntellijValueProducerSeedNative.kt:IntellijValueProducerSeedNative$prepareDeclaration( project, request.enclosing, request.budget, model, NativeSeedDeclaration.ENCLOSING, )</ID>
+    <ID>NamedArguments:IntellijValueProducerSeedNative.kt:IntellijValueProducerSeedNative$prepareDeclaration( project, request.expectedCallable, request.budget, model, NativeSeedDeclaration.CALLABLE, )</ID>
+    <ID>NamedArguments:IntellijValueProducerSeedNative.kt:IntellijValueProducerSeedNative$prepareDeclaration(project, selector, budget, model, NativeSeedDeclaration.CALLABLE)</ID>
+    <ID>NamedArguments:IntellijValueProducerSeedNative.kt:IntellijValueProducerSeedNative$proveInvocation(expression, enclosing, callable, request.expectedCallable)</ID>
+    <ID>NamedArguments:IntellijValueProducerSeedNative.kt:IntellijValueProducerSeedNative$start( selector, RelationMeaning.References, budget, if (declaration == NativeSeedDeclaration.ENCLOSING) RelationSearchBoundary.WORKSPACE_EXPANSION else RelationSearchBoundary.RETAINED_SUBJECT, )</ID>
+    <ID>NamedArguments:IntellijValueProducerSeedNative.kt:NativeSeedExpression(canonical, call, execution.value.owner, execution.value.examinedWork)</ID>
+    <ID>NamedArguments:IntellijValueSiteRevalidationNative.kt:IntellijValueSiteRevalidationNative$nativeBoundary( project, current, request.enclosing.lease, { ValueModelSiteRead.Rejected(it) }, ValueNativeOperation.MODEL_SITE, ) { val work = when (request.role) { is ValueSiteRoleClaim.Argument, is ValueSiteRoleClaim.Receiver -> ARGUMENT_SITE_WORK else -> EXPRESSION_SITE_WORK } if (!request.budget.resources.permitsWork(work)) return@nativeBoundary ValueModelSiteRead.Limited(ValueSiteRevalidationLimit.WORK_LIMIT_REACHED) val started = System.nanoTime() when ( val role = positionRole( project = project, request = request, model = model, reservedWork = work, started = started, ) ) { is Refinement.Refined -> boundedPosition(request, role.value, work, started) is Refinement.Rejected -> when (val failure = role.failure) { is NativeSiteFailure.Native -> ValueModelSiteRead.Rejected(failure.cause) is NativeSiteFailure.Unsupported -> ValueModelSiteRead.Unsupported(failure.cause) is NativeSiteFailure.Limited -> ValueModelSiteRead.Limited(failure.cause) } } }</ID>
+    <ID>NamedArguments:IntellijValueSiteRevalidationNative.kt:IntellijValueSiteRevalidationNative$start( request.enclosing, RelationMeaning.References, request.budget, RelationSearchBoundary.WORKSPACE_EXPANSION, )</ID>
+    <ID>NamedArguments:NativeCallbackArgumentInput.kt:NativeCallbackArgumentInput$IntellijCallbackFlowContext(scope, projection, admitWork, projection.observation, expiry)</ID>
+    <ID>NamedArguments:NativeCallbackArgumentInput.kt:NativeCallbackArgumentInput$nativeCallbackInputTransfer(binding, frame, supplier, execution.value, projection.observation)</ID>
+    <ID>NamedArguments:NativeCallbackInputTransfer.kt:callbackInputInvocation(source, binding, supplier, execution.owner)</ID>
+    <ID>NamedArguments:NativeCallbackInputTransfer.kt:sourceTransfer( source, target, ValueTransferKind.SOURCE_CALL_ENTRY, ValueSourceOperation.CallbackArgumentEntry(invocation, frame, parameter, binding.argumentRange), )</ID>
+    <ID>NamedArguments:NativeDeclaredCallbackReturn.kt:IntellijCallbackFlowContext( scope, projection, { allowance.admitCallbackWork(request.budget.resources) }, projection.observation, { if (allowance.elapsedLimitReached(request.budget.resources)) CallbackExpiryAdmission.EXPIRED else CallbackExpiryAdmission.CURRENT }, )</ID>
+    <ID>NamedArguments:NativeDestructuringAdmission.kt:read(loop, ValueExecutionOwner.declaration(enclosing), scope, projection, permit)</ID>
+    <ID>NamedArguments:NativeForLoopCalls.kt:NativeForLoopCalls$NativeNormalComponentBody(protocol.iterator.enclosing, scope, projection, permit)</ID>
+    <ID>NamedArguments:NativeForLoopCalls.kt:NativeForLoopCalls.Companion$NativeForLoopCalls(protocol.value, iterator.first, hasNext.first, next.first)</ID>
+    <ID>NamedArguments:NativeForLoopCalls.kt:read(loop, invocation.executionOwner, scope, projection, permit)</ID>
+    <ID>NamedArguments:NativeInitialImplementationCapture.kt:NativeInitialImplementationCapture$nativeValueImplementationFrame(invocation, dispatch, fact, context.scope, projection)</ID>
+    <ID>NamedArguments:NativeIntArithmetic.kt:NativeIntArithmetic$emit( result, ValueRole.ExpressionResult, ValueTransferKind.PRIMITIVE_DERIVATION, selected.proof, )</ID>
+    <ID>NamedArguments:NativeJavaMemberRead.kt:sourceQualifiedFieldTarget(request.source, qualified, value, projection)</ID>
+    <ID>NamedArguments:NativeJavaValueBody.kt:readBinding(dividend, int, bindings, destination)</ID>
+    <ID>NamedArguments:NativeJavaValueBody.kt:readJavaDivision(value, expected, bindings, destination)</ID>
+    <ID>NamedArguments:NativeJavaValueBody.kt:readJavaValue(local.initializer, local.type, bindings, JavaValueDestination.Bind(local))</ID>
+    <ID>NamedArguments:NativeJavaValueBody.kt:readJavaValue(statement.returnValue, returnType, bindings, JavaValueDestination.Return)</ID>
+    <ID>NamedArguments:NativeJavaValueFlow.kt:NativeJavaValueFlow$emit( operation.result, ValueRole.ExpressionResult, ValueTransferKind.PRIMITIVE_DERIVATION, proof.value, )</ID>
+    <ID>NamedArguments:NativeReceiverRefinement.kt:fromCompiler( request.source, sourceValueRange(use), kind, original, refined, )</ID>
+    <ID>NamedArguments:NativeReviewedCallbackReturn.kt:IntellijCallbackFlowContext( scope, projection, { allowance.admitCallbackWork(request.budget.resources) }, projection.observation, { if (allowance.elapsedLimitReached(request.budget.resources)) CallbackExpiryAdmission.EXPIRED else CallbackExpiryAdmission.CURRENT }, )</ID>
+    <ID>NamedArguments:NativeReviewedCallbackReturn.kt:nativeReviewedAssociationReturn(literal, source, fresh.value, context)</ID>
+    <ID>NamedArguments:NativeReviewedCallbackReturn.kt:nativeReviewedGroupingReturn(literal, source, fresh.value, context)</ID>
+    <ID>NamedArguments:NativeReviewedDirectKey.kt:directKeySelection(literal, tuple, owner, component.origin.binding.selected.operation)</ID>
+    <ID>NamedArguments:NativeReviewedDirectKey.kt:nativeReviewedTupleRole(selected.expression, tuple, owner, context)</ID>
+    <ID>NamedArguments:NativeReviewedGrouping.kt:groupingInput(request.source, binding, literal, context)</ID>
+    <ID>NamedArguments:NativeReviewedReceiver.kt:IntellijCallbackFlowContext( scope, projection, { allowance.admitCallbackWork(request.budget.resources) }, projection.observation, { if (allowance.elapsedLimitReached(request.budget.resources)) CallbackExpiryAdmission.EXPIRED else CallbackExpiryAdmission.CURRENT }, )</ID>
+    <ID>NamedArguments:NativeReviewedReceiver.kt:fromCompiler( enclosing, binding.occurrence.range, target, executionOwner, )</ID>
+    <ID>NamedArguments:NativeReviewedReceiver.kt:nativeReviewedScopeReceiverInput(request.source, binding, literal, context)</ID>
+    <ID>NamedArguments:NativeReviewedReceiver.kt:resolve( enclosing.lease, context.scope.request.searchScope, binding.target, context.scope.request.searchConstraints, )</ID>
+    <ID>NamedArguments:NativeReviewedScopeArgument.kt:nativeReviewedExternalTupleRole(expression, invocation, executionOwner, context)</ID>
+    <ID>NamedArguments:NativeReviewedScopeArgument.kt:resolve( executionOwner.enclosing.lease, context.scope.request.searchScope, input.binding.target, context.scope.request.searchConstraints, )</ID>
+    <ID>NamedArguments:NativeReviewedStringList.kt:NativeStringListObservation( formal, actualArgumentCount, ranges, arguments, file, )</ID>
+    <ID>NamedArguments:NativeReviewedStringList.kt:fromCompiler( formal, ordinal, sourceValueRange(expression), constant.value, )</ID>
+    <ID>NamedArguments:NativeReviewedStringList.kt:fromCompiler(owner.enclosing, sourceValueRange(call), endpoint, owner)</ID>
+    <ID>NamedArguments:NativeReviewedStringList.kt:readReviewedLibraryArtifact( call, observed.file, "commonMain/kotlin/collections/Collections.kt", context, )</ID>
+    <ID>NamedArguments:NativeReviewedStringList.kt:resolve( owner.enclosing.lease, context.scope.request.searchScope, target, context.scope.request.searchConstraints, )</ID>
+    <ID>NamedArguments:NativeReviewedTupleBinding.kt:fromCompiler(execution.enclosing, sourceValueRange(expression), endpoint, execution)</ID>
+    <ID>NamedArguments:NativeReviewedTupleBinding.kt:getterFromCompiler( execution.enclosing, sourceValueRange(expression), endpoint, execution, )</ID>
+    <ID>NamedArguments:NativeReviewedTupleBinding.kt:readReviewedLibraryArtifact( expression, selected.file, selected.callable.sourceEntry, context, )</ID>
+    <ID>NamedArguments:NativeReviewedTupleBinding.kt:resolve( execution.enclosing.lease, context.scope.request.searchScope, selected.callable.target, context.scope.request.searchConstraints, )</ID>
+    <ID>NamedArguments:NativeReviewedTupleFlow.kt:reviewedTupleRole(expression, call, execution, context, ReviewedCallbackValueFailure::valueFlowCause)</ID>
+    <ID>NamedArguments:NativeStringContent.kt:NativeStringContent$constantNullFromCompiler( source, sourceValueRange(template), sourceValueRange(entry), sourceValueRange(expression), )</ID>
+    <ID>NamedArguments:NativeStringContent.kt:NativeStringContent$content(expression, entry, template, false)</ID>
+    <ID>NamedArguments:NativeStringContent.kt:NativeStringContent$content(expression, entry, template, type.isMarkedNullable)</ID>
+    <ID>NamedArguments:NativeStringContent.kt:NativeStringContent$nativeValueCallableEndpoint(selected.value, source.enclosing, scope, projection)</ID>
+    <ID>NamedArguments:NativeStringConversion.kt:nativeValueCallableEndpoint(function, source.enclosing, scope, projection)</ID>
+    <ID>NamedArguments:NativeValueArgumentFlow.kt:NativeValueArgumentFlow$nativeReviewedExternalArgumentRole( expression, call.valueInvocationExpression() as KtExpression, request.source.executionOwner, context, )</ID>
+    <ID>NamedArguments:NativeValueBranchAdmission.kt:admitVersionSmartcast(source, expression, exact, workAllowance)</ID>
+    <ID>NamedArguments:NativeValueBranchAdmission.kt:fromCompiler(source, sourceValueRange(expression), original.value, refined.value)</ID>
+    <ID>NamedArguments:NativeValueBranchAdmission.kt:matchingArm(exactType, whenExpression, entry, workAllowance, typeTest)</ID>
+    <ID>NamedArguments:NativeValueBranchAdmission.kt:requiringLocalRefinement(source, expression, fact.originalType, fact.smartCastType)</ID>
+    <ID>NamedArguments:NativeValueCallerFrames.kt:NativeValueCallerFrames$initialExecutionOwner(expression, host, enclosing, admission.allowance)</ID>
+    <ID>NamedArguments:NativeValueCapture.kt:IntellijCallbackFlowContext(scope, projection, admitWork, projection.observation, expiry)</ID>
+    <ID>NamedArguments:NativeValueExecution.kt:IntellijCallbackFlowContext( scope, projection, { CallbackWorkAdmission.READY }, projection.observation, { CallbackExpiryAdmission.CURRENT }, )</ID>
+    <ID>NamedArguments:NativeValueExpressionFlow.kt:NativeValueExpressionFlow$NativeStringContent(request.source, scope, projection, retained)</ID>
+    <ID>NamedArguments:NativeValueExpressionFlow.kt:NativeValueExpressionFlow$NativeValueLoopInput(request.source, scope, projection, retained, permit)</ID>
+    <ID>NamedArguments:NativeValueExpressionFlow.kt:NativeValueExpressionFlow$admit(expression, position, observation, request.budget.resources.workAllowance)</ID>
+    <ID>NamedArguments:NativeValueExpressionFlow.kt:NativeValueExpressionFlow$emit( position.enclosing, ValueRole.ExpressionResult, ValueTransferKind.BRANCH_ALTERNATIVE, evidence.value, )</ID>
+    <ID>NamedArguments:NativeValueExpressionFlow.kt:NativeValueExpressionFlow$nativeBranchCarriesValue(expression, branch, observation, request.budget.resources.workAllowance)</ID>
+    <ID>NamedArguments:NativeValueExpressionFlow.kt:NativeValueExpressionFlow$nativeReviewedExternalTupleRole(expression, assignment, request.source.executionOwner, context)</ID>
+    <ID>NamedArguments:NativeValueFlowTransfers.kt:NativeValueFlowTransfers$detachedByteCount(request.source, scope.request, edges, obligations, reviewed + transfer)</ID>
+    <ID>NamedArguments:NativeValueFlowTransfers.kt:NativeValueFlowTransfers$fromStringConversion( request.source, failure.cause, failure.selection, sourceValueRange(expression.parent), sourceValueRange(expression), )</ID>
+    <ID>NamedArguments:NativeValueFlowTransfers.kt:NativeValueFlowTransfers$nativeValueObligation(request.source, cause, element, subject)</ID>
+    <ID>NamedArguments:NativeValueFlowTransfers.kt:fromExpression(source, cause, kind, range)</ID>
+    <ID>NamedArguments:NativeValueInvocationResults.kt:nativeLoopInvocationResult(element, invocation, scope, projection, permit)</ID>
+    <ID>NamedArguments:NativeValueInvocationResults.kt:nativeValueCallableEndpoint(selected.value, invocation.enclosing, scope, projection)</ID>
+    <ID>NamedArguments:NativeValueInvocationSiteRoles.kt:nativeReviewedExternalArgumentRole( expression, call.valueInvocationExpression() as KtExpression, executionOwner, callbackContext, )</ID>
+    <ID>NamedArguments:NativeValueInvocationSiteRoles.kt:nativeReviewedTupleRole(expression, binary, executionOwner, callbackContext)</ID>
+    <ID>NamedArguments:NativeValueInvocationSiteRoles.kt:nativeReviewedTupleRole(expression, qualified, executionOwner, callbackContext)</ID>
+    <ID>NamedArguments:NativeValueLoopInput.kt:NativeValueLoopInput$read(loop, source.executionOwner, scope, projection, permit)</ID>
+    <ID>NamedArguments:NativeValueLoopInput.kt:NativeValueLoopInput$result(expected.invocation, scope, projection, permit)</ID>
+    <ID>NamedArguments:NativeValueLoopInput.kt:fromCompiler( source, target, ValueTransferKind.RECEIVER, ValueLoopTransfer.Advance.fromCompiler(iteration, ValueReceiverKind.DISPATCH), )</ID>
+    <ID>NamedArguments:NativeValueQualifiedReceiver.kt:NativeValueQualifiedReceiver$emit(expression, role, ValueTransferKind.RECEIVER, conditions = conditions.value)</ID>
+    <ID>NamedArguments:NativeValueQualifiedReceiver.kt:NativeValueQualifiedReceiver$nativeReviewedTupleRole(expression, qualified, source.executionOwner, context)</ID>
+    <ID>NamedArguments:NativeValueReceiverGuard.kt:stableReceiverFieldProof(expression, receiver, request, position.kind)</ID>
+    <ID>NamedArguments:NativeValueReceiverReads.kt:NativeValueReceiverReads$calls(function, element, permit, consume)</ID>
+    <ID>NamedArguments:NativeValueReceiverReads.kt:NativeValueReceiverReads$nativeValueBranchAdmission(source, call, function, scope, projection, workAllowance)</ID>
+    <ID>NamedArguments:NativeValueReceiverReads.kt:NativeValueReceiverReads$nativeValueBranchAdmission(source, expression, function, scope, projection, workAllowance)</ID>
+    <ID>NamedArguments:NativeValueReceiverReads.kt:NativeValueReceiverReads$receiverFieldGuard(function, expression, call.dispatchReceiver, request, scope, projection)</ID>
+    <ID>NamedArguments:NativeValueReceiverReads.kt:NativeValueReceiverReads$sourceFieldTarget(source, candidate.expression, field, candidate.conditions)</ID>
+    <ID>NamedArguments:NativeValueReceiverReads.kt:NativeValueReceiverReads$thisRead(function, element, permit, consume)</ID>
+    <ID>NamedArguments:NativeValueSiteRoles.kt:nativeArgumentSiteRole(element, prepared, execution.owner, callbackContext)</ID>
+    <ID>NamedArguments:NativeValueSiteRoles.kt:nativeLoopSiteRole(element, claim, execution.owner, prepared.scope, prepared.projection, componentPermit)</ID>
+    <ID>NamedArguments:NativeValueSiteRoles.kt:nativeReviewedTupleRole(expression, binary, executionOwner, callbackContext)</ID>
+    <ID>NamedArguments:NativeValueSourceReceiver.kt:loopReceiverPosition(range, syntax, resolved.extensionReceiver, resolved.dispatchReceiver)</ID>
+    <ID>NamedArguments:NativeValueSourceReceiver.kt:nativeLoopInvocationResult(syntax.loop, role.call, scope, projection) { permitDestructuring(scope) }</ID>
+    <ID>NamedArguments:ObservedRelationSearch.kt:KotlinNameIndex(project, query, admission, this, process)</ID>
+    <ID>NamedArguments:ObservedRelationSearch.kt:referenceSearch(subject, { admission.wrap(partition) }, ignoreAccessScope, process)</ID>
+    <ID>NamedArguments:ObservedRelationSearch.kt:referenceSearch(subject, { scope }, ignoreAccessScope, process)</ID>
+    <ID>NamedArguments:ProjectBoundIntellijRelationPort.kt:ProjectBoundIntellijRelationPort$IntellijRelationCompilerQuery( IntellijRelationScopeCompiler(fileAdmission = fileAdmission::admits), observation, limits, summaries, inventories, scopes, effects, )</ID>
     <ID>NamedArguments:ProjectBoundIntellijRelationPort.kt:ProjectBoundIntellijRelationPort$read(project, authority, request, compiledModel)</ID>
-    <ID>NestedBlockDepth:IntellijK2RelationSearch.kt:IntellijK2RelationSearch.SearchState$fun callees: IntellijRelationTermination</ID>
-    <ID>NestedBlockDepth:IntellijK2RelationSearch.kt:IntellijK2RelationSearch.SearchState$fun references: IntellijRelationTermination</ID>
+    <ID>NamedArguments:SemanticDependencyReadInputs.kt:SemanticDependencyReadInputs$module(active, closure, identity, budget, captureModule)</ID>
+    <ID>NamedArguments:SemanticNativeFileMemo.kt:SemanticNativeFileMemo$admit(this, identity, budget, plannedRoots)</ID>
+    <ID>NamedArguments:SemanticNativeFileMemo.kt:SemanticNativeFileMemo$observe(identity, budget, Kind.FILE, read)</ID>
+    <ID>NamedArguments:SemanticNativeFileMemo.kt:SemanticNativeFileMemo$observe(identity, budget, Kind.TREE, read)</ID>
+    <ID>NamedArguments:SemanticNativeFiles.kt:SemanticNativeFiles$capture(roots, digest, this, memo, limits, budget)</ID>
+    <ID>NamedArguments:SemanticNativeModuleInputs.kt:SemanticNativeModuleInputs$passivePlugins(identity, arguments, compilerDigest, classpathDigest)</ID>
+    <ID>NamedArguments:SemanticNativeSdkFilePlan.kt:SemanticNativeSdkFilePlan$hashRoots(roots, prepared.value, digest, files, memo, budget)</ID>
+    <ID>NestedScopeFunctions:RelationLocalOwnerCallableIdentity.kt:let { return RelationLocalOwnerCallableIdentity.Native(it.asSingleFqName()) }</ID>
+    <ID>NoNameShadowing:NativeCallbackFactoryReturns.kt:permit</ID>
     <ID>TooGenericExceptionCaught:IntellijRelationCompilerAdapter.kt:IntellijRelationCompilerQuery$failure: RuntimeException</ID>
-    <ID>UnnecessaryFilter:IntellijK2RelationSearch.kt:filter { it is KtNamedDeclaration || it is com.intellij.psi.PsiMember }</ID>
+    <ID>UnnecessaryFilter:NativeReviewedEquality.kt:filter { it.valueParameters.size == 1 &amp;&amp; it.receiverParameter == null }</ID>
+    <ID>UnnecessaryFilter:NativeStringConversion.kt:filter { it.valueParameters.isEmpty() &amp;&amp; it.receiverParameter == null }</ID>
+    <ID>UnnecessarySafeCall:IntellijFactoryBodyCalls.kt:IntellijFactoryBodyCalls$function.containingFile?.virtualFile</ID>
+    <ID>UnnecessarySafeCall:NativeReviewedScopeArgument.kt:resolved?.valueArgumentMapping</ID>
+    <ID>UnusedPrivateProperty:IntellijCallableObservationEmitter.kt:IntellijCallableObservationEmitter$private val observation: io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation</ID>
+    <ID>UnusedPrivateProperty:IntellijCallbackFactoryReturn.kt:IntellijCallbackFactoryReturn.FactoryInvocation$private val resolution: NativeFactoryResolution</ID>
+    <ID>UnusedPrivateProperty:IntellijCallbackSummaryReadmission.kt:NativeCallbackEndpointReadmissions$private val request: RelationRequest</ID>
+    <ID>UnusedPrivateProperty:IntellijFactoryCaptureValues.kt:IntellijFactoryCaptureValues$private val scope: NativeFactoryValueContext</ID>
+    <ID>UnusedPrivateProperty:NativeCallbackArgumentInput.kt:NativeCallbackArgumentInput$private val admitWork: () -> CallbackWorkAdmission</ID>
+    <ID>UnusedPrivateProperty:NativeCallbackArgumentInput.kt:NativeCallbackArgumentInput$private val expiry: () -> CallbackExpiryAdmission</ID>
+    <ID>UnusedPrivateProperty:SemanticNativeModuleInputs.kt:SemanticNativeModuleInputs$private val memo: SemanticNativeFileMemo</ID>
+    <ID>UnusedVariable:IntellijNamedRelationReadmission.kt:fact</ID>
+    <ID>UselessCallOnNotNull:SemanticNativeConfiguration.kt:SemanticNativeConfiguration$arguments.pluginClasspaths.orEmpty()</ID>
+    <ID>UselessCallOnNotNull:SemanticNativeConfiguration.kt:SemanticNativeConfiguration$arguments.pluginConfigurations.isNullOrEmpty()</ID>
+    <ID>UselessCallOnNotNull:SemanticNativeConfiguration.kt:SemanticNativeConfiguration$arguments.pluginOptions.isNullOrEmpty()</ID>
+    <ID>UselessCallOnNotNull:SemanticNativeConfiguration.kt:SemanticNativeConfiguration$it.isNullOrEmpty()</ID>
+    <ID>UselessCallOnNotNull:SemanticNativeModuleInputs.kt:SemanticNativeModuleInputs$arguments.friendPaths.orEmpty()</ID>
+    <ID>UselessCallOnNotNull:SemanticNativeModuleInputs.kt:SemanticNativeModuleInputs$arguments.javaSourceRoots.orEmpty()</ID>
   </CurrentIssues>
 </SmellBaseline>

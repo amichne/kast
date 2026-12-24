@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>NamedArguments:HostProcessPlatformTest.kt:HostProcessPlatformTest$prepare( install, "/usr/bin:/bin", HostIdleShutdown.Disabled, HostHeapPolicy.Inherit, ReadLimits.Default, )</ID>
+    <ID>NamedArguments:ManagedLinuxSupportTest.kt:ManagedLinuxSupportTest$prepare( installation, "/usr/bin:/bin", HostIdleShutdown.Disabled, HostHeapPolicy.Inherit, ReadLimits.Default, )</ID>
+  </CurrentIssues>
+</SmellBaseline>

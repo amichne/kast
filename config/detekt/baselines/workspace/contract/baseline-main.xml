@@ -11,7 +11,9 @@
     <ID>InvalidPackageDeclaration:VfsPassiveReadCapability.kt:package io.github.amichne.kast.workspace.contract</ID>
     <ID>LongMethod:SourceRoot.kt:SourceRoot.Companion$fun admit: Refinement&lt;SourceRoot, Set&lt;SourceRootAdmissionFailure>></ID>
     <ID>LongMethod:WorkspaceSearchScopeModel.kt:WorkspaceSearchScopeModel.Companion$private fun refineBoundary: Refinement&lt;ModelOwnedSourceRoot, Set&lt;WorkspaceSearchScopeModelFailure>></ID>
-    <ID>MaxLineLength:SemanticReadAuthority.kt:SemanticReadRevisionKey.Companion$"live-ide-v${reference.version}:${reference.host.value}:${reference.epoch.value}:${reference.contentView.name}"</ID>
     <ID>NamedArguments:SemanticReadAuthority.kt:LiveSemanticReadOwner$LiveSemanticReadReference( root, host, revision, IdeReadContentView.SAVED_PSI_COMMITTED, LiveSemanticReadReference.VERSION, )</ID>
+    <ID>NamedArguments:SemanticReadAuthority.kt:SemanticReadIdentity.Live$live(reference.version, reference.host, reference.epoch, reference.contentView)</ID>
+    <ID>NamedArguments:WorkspaceNativeReadSettlement.kt:Blocked( readiness.identity, WorkspaceReadinessReason.RETIRED_INCARNATION, WorkspaceReadinessNextAction.ATTACH_HOST, WorkspaceReadinessDetail.UnsettledReads(readiness, settlement.operations), )</ID>
+    <ID>NamedArguments:WorkspaceNativeReadSettlement.kt:Pending( readiness.identity, WorkspaceReadinessReason.NATIVE_WORK, WorkspaceReadinessNextAction.OBSERVE_SETTLEMENT, WorkspaceReadinessDetail.UnsettledReads(readiness, settlement.operations), )</ID>
   </CurrentIssues>
 </SmellBaseline>

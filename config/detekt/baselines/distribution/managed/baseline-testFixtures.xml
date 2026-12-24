@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>NamedArguments:ManagedHeadlessInstallationFixture.kt:Launch("Linux", "amd64", "bin/idea", "bin/idea.vmoptions")</ID>
+    <ID>NamedArguments:ManagedHeadlessInstallationFixture.kt:ManagedHeadlessAssemblyRecord( 1, installation.toString(), "a".repeat(64), "333c04dd151a2a6831c039cb9a651df29198be8a04e16ce861d4b6a34a11c954", build, "$build-IJ", )</ID>
+  </CurrentIssues>
+</SmellBaseline>

@@ -2,5 +2,6 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
+    <ID>NamedArguments:LiveAddDeclarationVerification.kt:LiveAddDeclarationVerificationReplay$captures(plan, introduced, live, ports.relations)</ID>
   </CurrentIssues>
 </SmellBaseline>

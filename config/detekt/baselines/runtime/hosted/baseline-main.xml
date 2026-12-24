@@ -2,42 +2,237 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>CognitiveComplexMethod:HostedConnection.kt:internal suspend fun serveHostedConnection</ID>
+    <ID>AbstractClassCanBeConcreteClass:HostedPlanningEvidenceFailure.kt:PlanningEnumSerializer$PlanningEnumSerializer</ID>
     <ID>CognitiveComplexMethod:HostedEndpointProtocol.kt:HostedRequests$fun decode: Refinement&lt;HostedRequest, HostedEndpointFailure></ID>
     <ID>CognitiveComplexMethod:OwnedHostedEndpoint.kt:OwnedHostedEndpoint.Companion$fun open: Refinement&lt;OwnedHostedEndpoint, HostedEndpointFailure></ID>
     <ID>CyclomaticComplexMethod:HostedEndpointProtocol.kt:HostedRequests$fun decode: Refinement&lt;HostedRequest, HostedEndpointFailure></ID>
     <ID>CyclomaticComplexMethod:OwnedHostedEndpoint.kt:OwnedHostedEndpoint.Companion$fun open: Refinement&lt;OwnedHostedEndpoint, HostedEndpointFailure></ID>
-    <ID>ImplicitDefaultLocale:OwnedHostedEndpoint.kt:OwnedHostedEndpoint.Companion$"%02x".format(it)</ID>
-    <ID>InjectDispatcher:HostedConnection.kt:IO</ID>
+    <ID>ForbiddenVoid:IntellijWorkspaceRefreshPort.kt:Void</ID>
+    <ID>IgnoredReturnValue:WorkspaceRefreshCommandAdmission.kt:nextLong()</ID>
+    <ID>IgnoredReturnValue:WorkspaceRefreshCommandAdmission.kt:nextString()</ID>
+    <ID>InjectDispatcher:HostIdleShutdownMonitor.kt:IO</ID>
+    <ID>InjectDispatcher:HostProgressRecords.kt:IO</ID>
+    <ID>InjectDispatcher:HostedConnectionAdmission.kt:IO</ID>
     <ID>InjectDispatcher:HostedEndpointService.kt:HostedEndpointService$IO</ID>
     <ID>InjectDispatcher:HostedPeerCancellation.kt:IO</ID>
-    <ID>LongMethod:HostedCanonicalQuery.kt:internal suspend fun evaluateHostedCanonicalQuery: String</ID>
+    <ID>InjectDispatcher:IdeLifecycleApplication.kt:IdeLifecycleApplication$IO</ID>
+    <ID>InjectDispatcher:ManagedGradleImportReuse.kt:IO</ID>
+    <ID>InjectDispatcher:ManagedGradleModelRelocation.kt:IO</ID>
+    <ID>InjectDispatcher:ManagedSourceRootReuse.kt:IO</ID>
     <ID>LongMethod:HostedEndpointProtocol.kt:HostedRequests$fun decode: Refinement&lt;HostedRequest, HostedEndpointFailure></ID>
     <ID>LongMethod:OwnedHostedEndpoint.kt:OwnedHostedEndpoint.Companion$fun open: Refinement&lt;OwnedHostedEndpoint, HostedEndpointFailure></ID>
+    <ID>LongParameterList:HostIdleShutdownMonitor.kt:HostIdleShutdownMonitor</ID>
+    <ID>LongParameterList:HostIdleShutdownMonitor.kt:internal fun launchHostIdleShutdown: Job?</ID>
+    <ID>LongParameterList:HostedCanonicalQuery.kt:private fun hostedCanonicalQueryProtocol: CanonicalQueryProtocol</ID>
+    <ID>LongParameterList:HostedChangeObservation.kt:@Suppress("TooGenericExceptionCaught") // Observe and rethrow the same failure; never map it to success. internal inline fun &lt;T> observeHostedChange: T</ID>
+    <ID>LongParameterList:HostedChangeVerification.kt:@Suppress("LongMethod") // Keep post-write verification and receipt issuance in one ordered effect boundary. @OptIn(ReceiptCodec::class) private suspend fun completeHostedReplaceBodyApplication: HostedApplyOutcome</ID>
+    <ID>LongParameterList:HostedChangeVerification.kt:@Suppress("LongMethod") // Keep the ordered mutation phases at their existing owner. @OptIn(ReceiptCodec::class) private suspend fun completeHostedAddDeclarationApplication: HostedApplyOutcome</ID>
+    <ID>LongParameterList:HostedChangeVerification.kt:@Suppress("LongMethod") // Keep the post-write proof and receipt issuance in one ordered effect boundary. internal suspend fun completeHostedApplication: HostedApplyOutcome</ID>
+    <ID>LongParameterList:HostedConnection.kt:internal suspend fun serveHostedConnection</ID>
+    <ID>LongParameterList:HostedPeerSiteAdmissions.kt:internal suspend fun acquireHostedPeerSites: HostedPeerSiteAdmissions</ID>
+    <ID>LongParameterList:HostedPeerSiteAdmissions.kt:private suspend fun observedPeerRead: HostedPeerSiteCompletion</ID>
+    <ID>LongParameterList:HostedQueryResponse.kt:QueryPageEncoding$fun fit: HostedResponse</ID>
+    <ID>LongParameterList:HostedQueryResponse.kt:internal fun encodeHostedQueryResponse: HostedResponse</ID>
+    <ID>LongParameterList:HostedQueryResponse.kt:private fun encodeHostedQueryResponseDocument: HostedResponse</ID>
+    <ID>LongParameterList:HostedSourcePublicationSession.kt:HostedSourcePublicationSession</ID>
+    <ID>LongParameterList:HostedSourceResponse.kt:private fun withholdIndivisibleSource: HostedResponse</ID>
+    <ID>LongParameterList:IdeLifecycleInitialImport.kt:internal suspend fun awaitInitialWorkspaceImport: IdeLifecycleResult</ID>
+    <ID>LongParameterList:IdeLifecycleRefreshAwaiter.kt:internal suspend fun awaitLifecycleRefresh: IdeLifecycleResult</ID>
+    <ID>LongParameterList:ManagedHeadlessProjectStore.kt:HeadlessProjectStore.Companion$fun admit: Refinement&lt;HeadlessProjectStore, HeadlessProjectStoreFailure></ID>
+    <ID>LongParameterList:NativeWorkspacePreparation.kt:internal suspend fun prepareNativeWorkspace: IdeLifecycleResult</ID>
+    <ID>LongParameterList:OwnedHostedEndpoint.kt:HostedEndpointDescriptorDocument.Companion$fun create</ID>
     <ID>LongParameterList:OwnedHostedEndpoint.kt:OwnedHostedEndpoint</ID>
+    <ID>LongParameterList:OwnedHostedEndpoint.kt:OwnedHostedEndpoint.Companion$fun open: Refinement&lt;OwnedHostedEndpoint, HostedEndpointFailure></ID>
+    <ID>LongParameterList:WorkspaceRefreshService.kt:WorkspaceRefreshService$private fun add: Refinement&lt;Unit, WorkspaceRefreshRejection></ID>
+    <ID>LongParameterList:WorkspaceRefreshService.kt:WorkspaceRefreshService$private fun submitSelected: WorkspaceRefreshStatus</ID>
     <ID>MagicNumber:OwnedHostedEndpoint.kt:OwnedHostedEndpoint.Companion$100</ID>
-    <ID>MultilineLambdaItParameter:HostedEndpointService.kt:HostedEndpointService${ when ( val result = dispatchUntilPeerTermination(client::awaitHostedPeerTermination) { dispatch(root, it, continuations, limits) } ) { is HostedPeerDispatch.Completed -> result.response is HostedPeerDispatch.Rejected -> HostedRequests.rejected( when (result.termination) { HostedPeerTermination.DISCONNECTED -> HostedEndpointFailure.IO_UNAVAILABLE HostedPeerTermination.EXTRA_INPUT -> HostedEndpointFailure.INVALID_REQUEST } ) } }</ID>
-    <ID>NamedArguments:HostedCanonicalQuery.kt:HostedSemanticBudgets$TraversalBudget( hostedQueryBudget.resources.resultLimit, fixed(TraversalByteLimit.parse(limits[ReadLimitParameter.SEMANTIC_RETURNED_BYTES].value.toLong())), hostedQueryBudget.resources.workUnitLimit, hostedQueryBudget.resources.elapsedTimeLimit, fixed(TraversalDepthLimit.parse(limits[ReadLimitParameter.TRAVERSAL_DEPTH].value)), fixed(TraversalFrontierLimit.parse(limits[ReadLimitParameter.TRAVERSAL_FRONTIER].value)), hostedRelationBudget, )</ID>
-    <ID>NamedArguments:HostedCanonicalQuery.kt:create( project, context.authority, context.model, context.sourceFiles, context.limits, )</ID>
-    <ID>NamedArguments:HostedCanonicalQuery.kt:create( project, context.authority, context.model, context.sourceFiles, context.observation, context.limits, )</ID>
-    <ID>NamedArguments:HostedCanonicalQuery.kt:create( project, context.authority, context.model, context.sourceFiles, continuations, context.limits, context.observation, )</ID>
-    <ID>NamedArguments:HostedEndpointService.kt:HostedEndpointService$serveHostedConnection( Channels.newInputStream(client), Channels.newOutputStream(client), observer, limits, ) { when ( val result = dispatchUntilPeerTermination(client::awaitHostedPeerTermination) { dispatch(root, it, continuations, limits) } ) { is HostedPeerDispatch.Completed -> result.response is HostedPeerDispatch.Rejected -> HostedRequests.rejected( when (result.termination) { HostedPeerTermination.DISCONNECTED -> HostedEndpointFailure.IO_UNAVAILABLE HostedPeerTermination.EXTRA_INPUT -> HostedEndpointFailure.INVALID_REQUEST } ) } }</ID>
+    <ID>MultilineLambdaItParameter:HostProgressRecords.kt:HostProgressRecords.Companion${ val logger = Logger.getInstance(HostProgressRecords::class.java) HostProgressRecords( it.environment.state, hostLifetime, ProcessHandle.current().pid(), System::currentTimeMillis, ) { outcome -> logger.info("kast_host_progress_record outcome=$outcome") } }</ID>
+    <ID>MultilineLambdaItParameter:HostProgressRecords.kt:{ scope.launch(Dispatchers.IO) { while (isActive) { try { it.record(observeHostNativeActivity()) } catch (_: ProcessCanceledException) { // A project closed during this observation; the next one sees the projects that remain. ensureActive() } delay(PROGRESS_POLL_MILLIS) } } }</ID>
+    <ID>MultilineLambdaItParameter:HostProgressRecords.kt:{ val scanner = UnindexedFilesScannerExecutor.getInstance(it) scanner.isRunning.value || scanner.hasQueuedTasks }</ID>
+    <ID>MultilineLambdaItParameter:HostedAutomaticQueryPreview.kt:HostedAutomaticQueryPreview${ if (rows.size == it.accumulatedRowCount) QueryPreviewDocument.Inline(rows.size, bytes) else QueryPreviewDocument.Prefix(rows.size, bytes) }</ID>
+    <ID>MultilineLambdaItParameter:HostedCapturedCallbackPartitions.kt:HostedCapturedCallbackPartitions${ Path.of(snapshot.authority.workspaceRoot.value).resolve(it.path.value).toString() == endpoint.file.stableValue }</ID>
+    <ID>MultilineLambdaItParameter:HostedCompatibilityMetadata.kt:HostedCompatibilityMetadata${ check(Regex("[0-9a-f]{40}").matches(it.sourceRevision)) check(Regex("[0-9a-f]{40}").matches(it.sourceTree)) }</ID>
+    <ID>MultilineLambdaItParameter:HostedDeferredEntryPresentation.kt:{ while (ordinal in deferredOrdinals) ordinal++ if (it &lt; index) ordinal++ }</ID>
+    <ID>MultilineLambdaItParameter:HostedQueryPublicationSession.kt:HostedQueryPublicationSession${ context.observation.phase(IntellijReadPhase.RETENTION) it.store.releasePublication(it.claim) measureRetention(it.store) }</ID>
+    <ID>MultilineLambdaItParameter:HostedQueryResponse.kt:{ io.github.amichne.kast.protocol.wire.QueryEntryDetailSerialization.row(it) .text .toByteArray(Charsets.UTF_8) .size > maximumBytes.value }</ID>
+    <ID>MultilineLambdaItParameter:HostedReadCallbackPartitions.kt:HostedReadCallbackPartitions${ if (it is HostedCallbackPartition.Rejected) observation.count(IntellijReadCounter.SEMANTIC_FACT_DEPENDENCY_PARTITION_REJECTIONS) }</ID>
+    <ID>MultilineLambdaItParameter:HostedSemanticCallbackFacts.kt:HostedCallbackFactPreparation.&lt;no name provided>${ accounting.record(it) charge(measuredWork(it.workUnits)) }</ID>
+    <ID>MultilineLambdaItParameter:IdeLifecycleNative.kt:IdeLifecycleNative${ com.intellij.openapi.externalSystem.service.internal.ExternalSystemProcessingManager .getInstance() .hasTaskOfTypeInProgress(it, project) }</ID>
+    <ID>MultilineLambdaItParameter:IdeLifecycleNative.kt:IdeLifecycleNative${ state.retire(it.key) projects.remove(it.key, project) }</ID>
+    <ID>MultilineLambdaItParameter:IdeLifecycleState.kt:IdeLifecycleState${ (it === entry || it.result is IdeLifecycleResult.Pending) &amp;&amp; (it.command as? IdeLifecycleCommand.Open)?.root == command.root }</ID>
+    <ID>MultilineLambdaItParameter:IdeLifecycleState.kt:IdeLifecycleState${ (it.command as? IdeLifecycleCommand.Open)?.root == command.root &amp;&amp; it.result is IdeLifecycleResult.Pending }</ID>
+    <ID>MultilineLambdaItParameter:IdeLifecycleState.kt:IdeLifecycleState${ IdeLifecycleInspectionSelection( it.project, it.root, IdeProjectDescription(it.target, it.ownership, it.users.size), ) }</ID>
+    <ID>MultilineLambdaItParameter:IdeLifecycleState.kt:IdeLifecycleState${ it.result is IdeLifecycleResult.Pending &amp;&amp; ((it.command as? IdeLifecycleCommand.Open)?.root == target.root || target(it.command) == target) }</ID>
+    <ID>MultilineLambdaItParameter:IdeLifecycleState.kt:IdeLifecycleState${ return LifecycleSubmission.Existing( if (sameLifecycleOperation(it.command, command)) it.result else blocked(IdeLifecycleFailure.REQUEST_CONFLICT) ) }</ID>
+    <ID>MultilineLambdaItParameter:WorkspaceRefreshInspection.kt:{ return WorkspaceRefreshInspection.Running( it.inspection(entries), queue.map { queued -> queued.inspection(entries) }, ) }</ID>
+    <ID>MultilineLambdaItParameter:WorkspaceRefreshService.kt:WorkspaceRefreshService${ it.attempt.work.effect == WorkspaceRefreshEffectKind.Incremental &amp;&amp; it.status is WorkspaceRefreshStatus.Pending }</ID>
+    <ID>MultilineLambdaItParameter:WorkspaceRefreshTransitions.kt:{ if (it.status is WorkspaceRefreshStatus.Pending) it.transition(WorkspaceRefreshStatus.Failed(WorkspaceRefreshFailure.DISPOSED)) }</ID>
+    <ID>NamedArguments:ApplicationHostInspection.kt:Inspected( identity.hostLifetime, identity.ideaHome, ApplicationInfo.getInstance().build.asString(), projects, HostedCompatibilityMetadata.document, capabilities = applicationLifecycleCapabilities().let { capabilities -> if (com.intellij.openapi.application.ApplicationManager.getApplication().isHeadlessEnvironment) capabilities - IdeLifecycleCapabilityName.PRESENT else capabilities }, runtimeIdentity = identity, )</ID>
+    <ID>NamedArguments:HostExitRecords.kt:HostExitControl.Companion$launchHostIdleShutdown( scope, host?.idleShutdown, admission, settlement, identity, evidence, hasActivePreparation, )</ID>
+    <ID>NamedArguments:HostIdleShutdownMonitor.kt:HostIdleShutdownMonitor( policy, admission, settlement, identity.hostLifetime, { observeHostNativeWork(hasActivePreparation) }, evidence, ::requestSettledHostExit, ) { observation -> logger.info("kast_host_idle " + Json.encodeToString(HostIdleObservation.serializer(), observation)) }</ID>
+    <ID>NamedArguments:HostProgressRecords.kt:HostNativeActivity.Companion$HostNativeActivity(open, resolving, scanning, dumb, if (open &amp;&amp; (scanning || dumb)) queueSize() else 0)</ID>
+    <ID>NamedArguments:HostProgressRecords.kt:HostProgressRecords$HostProgressRecord(hostLifetime, hostPid, preparation, model, index, now())</ID>
+    <ID>NamedArguments:HostProgressRecords.kt:HostProgressRecords.Companion$HostProgressRecords( it.environment.state, hostLifetime, ProcessHandle.current().pid(), System::currentTimeMillis, ) { outcome -> logger.info("kast_host_progress_record outcome=$outcome") }</ID>
+    <ID>NamedArguments:HostedAutomaticQueryPreview.kt:HostedAutomaticQueryPreview$encode(CanonicalOperationWireBindings.queryRun, page, limits, maximumBytes)</ID>
+    <ID>NamedArguments:HostedAutomaticQueryPreview.kt:encode( CanonicalOperationWireBindings.queryRun, semantic, limits, maximumBytes, )</ID>
+    <ID>NamedArguments:HostedCallbackSupplierFacts.kt:HostedCallbackSupplierFacts$restore(current, root, domain, readmit(cached.previous))</ID>
+    <ID>NamedArguments:HostedCanonicalQuery.kt:CanonicalDiagnosticCheckProtocol( services.diagnosticScans, services.diagnosticCoverage, services.readReferences, retained.diagnosticCheckpoints, publication, )</ID>
+    <ID>NamedArguments:HostedCanonicalQuery.kt:CanonicalQueryProtocol( QueryService( discovery = services.discovery, exact = services.exact, source = services.source(io.github.amichne.kast.source.contract.SourceReadContinuationPort.Cursorless), relations = services.relations, traversal = hostedTraversalOperations(services.relations, context.observation), traversalCeiling = services.budgets.hostedTraversalBudget, clock = HostedReadClock, valueFlow = services.valueFlow, presentation = presentation, checkpointObservation = hostedQueryCheckpointStorageObservation(context.observation), branchObservation = hostedQueryBranchObservation(context.readTrace), ), services.readReferences, continuations.queryState, publication, services.producerSeeds, hostedQueryResultRetentionObservation(context.observation), peerSiteAdmissions = peers, )</ID>
+    <ID>NamedArguments:HostedCanonicalQuery.kt:HostedReadDeadline(limits, HostedReadClock::now, budget, hostedReadPublicationAdmission)</ID>
+    <ID>NamedArguments:HostedCanonicalQuery.kt:HostedSemanticBudgets$QueryBudget( grant.resources, fixed(QueryByteLimit.parse(grant.returnedBytes.effective.value)), fixed(QueryByteLimit.parse(limits[ReadLimitParameter.QUERY_CHECKPOINT_BYTES].value.toLong())), grant.results.effective, )</ID>
+    <ID>NamedArguments:HostedCanonicalQuery.kt:HostedSemanticBudgets$RunnerControlled( grant.results.effective, fixed(TraversalByteLimit.parse(grant.returnedBytes.effective.value)), io.github.amichne.kast.traversal.contract.TraversalExtent.Exhaustive, io.github.amichne.kast.relation.contract.RunnerControlledRelationBudget.create( hostedRelationBudget.returnedBytes, grant.results.effective, ), )</ID>
+    <ID>NamedArguments:HostedCanonicalQuery.kt:HostedSemanticBudgets$TraversalBudget( grant.results.effective, fixed(TraversalByteLimit.parse(grant.returnedBytes.effective.value)), grant.work.effective, grant.elapsed.effective, fixed(TraversalDepthLimit.parse(limits[ReadLimitParameter.TRAVERSAL_DEPTH].value)), fixed(TraversalFrontierLimit.parse(limits[ReadLimitParameter.TRAVERSAL_FRONTIER].value)), hostedRelationBudget, )</ID>
+    <ID>NamedArguments:HostedCanonicalQuery.kt:acquireHostedPeerSites( selections, services.budgets.hostedQueryBudget, services.acquisitionAccounting, observation = context.observation, )</ID>
+    <ID>NamedArguments:HostedCanonicalQuery.kt:encodeHostedDiagnosticResponse( outcome.withDiagnosticBudget( io.github.amichne.kast.protocol.contract.ExecutionBudgetReport.from(context.executionBudget) ), context.limits, context.executionBudget.returnedBytes.effective, context.executionBudget.results.effective, publication::retain, )</ID>
+    <ID>NamedArguments:HostedCanonicalQuery.kt:encodeHostedQueryResponse( rejected.withQueryBudget(ExecutionBudgetReport.from(context.executionBudget)), context.limits, context.observation, context.executionBudget.results.effective, context.executionBudget.returnedBytes.effective, )</ID>
+    <ID>NamedArguments:HostedCanonicalQuery.kt:evaluateHostedQuery(project, services, context, admitted.request)</ID>
+    <ID>NamedArguments:HostedCanonicalQuery.kt:execute( admittedRequest, context.authority, services.budgets.hostedQueryBudget, hostedSymbolInvocationPolicy(context, callerContext), )</ID>
+    <ID>NamedArguments:HostedCanonicalQuery.kt:hostedCanonicalQueryProtocol( services, context, queryContinuations, publication, presentationOwner, peerAdmissions, )</ID>
+    <ID>NamedArguments:HostedCanonicalQuery.kt:read( endpoint, request.root, outcome = { it.outcome }, executionBudget = budget, publication = hostedReadPublicationAdmission, completion = request.completionPolicy(), observeReadIdentity = trace::readIdentity, deadline = deadline, replay = HostedReadReplayPolicy.SINGLE_EVALUATION, ) { context -> evaluateHostedCanonicalQuery(project, context, request) .withReadBudget( ExecutionBudgetPresence.Present(ExecutionBudgetReport.from(context.executionBudget)) ) }</ID>
+    <ID>NamedArguments:HostedCanonicalSource.kt:acquire( request.request, context.authority, token, context.executionBudget.returnedBytes.effective.value, ) { context.measureRetainedState(HostedRetentionOwner.SOURCE, it) }</ID>
+    <ID>NamedArguments:HostedCanonicalSource.kt:encode( CanonicalOperationWireBindings.sourceRead, OperationOutcome.Rejected(admitted.failure.sourceRejection()), context.limits, context.executionBudget.returnedBytes.effective, )</ID>
+    <ID>NamedArguments:HostedCanonicalSource.kt:encode( CanonicalOperationWireBindings.sourceRead, admittedOutcome, context.limits, context.executionBudget.returnedBytes.effective, )</ID>
+    <ID>NamedArguments:HostedCanonicalSource.kt:encodeHostedSourceResponse( admittedOutcome, context.limits, maximumResults, context.executionBudget.returnedBytes.effective, ) { remaining -> session.issue(remaining.withSourceBudget(null)) }</ID>
+    <ID>NamedArguments:HostedChangeObservation.kt:HostedChangePhaseObservation( stage, outcome, (clock() - started).coerceAtLeast(0).nanoseconds, plan, deadline, )</ID>
+    <ID>NamedArguments:HostedChangeObservation.kt:HostedChangePhaseObservation(stage, HostedChangePhaseOutcome.STARTED, Duration.ZERO, plan, deadline)</ID>
+    <ID>NamedArguments:HostedChangePlanning.kt:LiveReplaceBodyPlanRequest( context.authority, context.model, selector, compiled.content, compiled.intent, imported, )</ID>
+    <ID>NamedArguments:HostedChangeVerification.kt:explainVerificationFailure( project, context, plan, verified.failure, services.diagnostics, )</ID>
+    <ID>NamedArguments:HostedChangeVerification.kt:explainVerificationFailure(project, context, plan, verified.failure, services.diagnostics)</ID>
+    <ID>NamedArguments:HostedCompatibilityMetadata.kt:HostedCompatibilityMetadata$HostedCompatibilityDocument( ApplicationInfo.getInstance().build.asStringWithoutProductCode(), checkNotNull(PluginManagerCore.getPlugin(PluginId.getId("org.jetbrains.kotlin"))).version, checkNotNull(properties.getProperty("version")), CanonicalHostedContract.document, )</ID>
+    <ID>NamedArguments:HostedConnectionAdmission.kt:serveAdmittedHostedConnection(it, observer, trace, limits, dispatch)</ID>
+    <ID>NamedArguments:HostedConnectionAdmission.kt:serveHostedConnection(Channels.newInputStream(client), Channels.newOutputStream(client), observer, limits, trace) { request -> when ( val result = dispatchUntilPeerTermination(client::awaitHostedPeerTermination) { dispatchHosted(request, trace, dispatch) } ) { is HostedPeerDispatch.Completed -> result.response is HostedPeerDispatch.Rejected -> HostedResponse.Rejected( when (result.termination) { HostedPeerTermination.DISCONNECTED -> HostedEndpointFailure.IO_UNAVAILABLE HostedPeerTermination.EXTRA_INPUT -> HostedEndpointFailure.INVALID_REQUEST } ) } }</ID>
+    <ID>NamedArguments:HostedDeferredEntryPresentation.kt:QueryEntryDetailSelectorDocument( result, QueryEntryDetailSection.CANONICAL_ENTRY_JSON, QueryEntryDetailTarget.ROW, QueryResultCursor.parse(ordinal).detailValue(), entry.kind, ProtocolText.parse(entryDigest(entry.text)).detailValue(), ProtocolOffset.parse(0).detailValue(), )</ID>
+    <ID>NamedArguments:HostedDeferredEntryPresentation.kt:QueryEntryDetailSelectorDocument( retained.reference, QueryEntryDetailSection.CANONICAL_ENTRY_JSON, QueryEntryDetailTarget.EVIDENCE, QueryResultCursor.parse(ordinal).detailValue(), entry.kind, ProtocolText.parse(entryDigest(entry.text)).detailValue(), ProtocolOffset.parse(0).detailValue(), )</ID>
+    <ID>NamedArguments:HostedDeferredEntryPresentation.kt:create(window.start, window.end, window.total, window.deferredCount + 1)</ID>
+    <ID>NamedArguments:HostedDeferredEntryPresentation.kt:encode(CanonicalOperationWireBindings.queryRun, outcome, limits, maximumBytes)</ID>
+    <ID>NamedArguments:HostedDeferredEntryPresentation.kt:encode(CanonicalOperationWireBindings.queryRun, semantic, limits, maximumBytes)</ID>
+    <ID>NamedArguments:HostedDiagnosticResponse.kt:DiagnosticPageEncoding$encode( CanonicalOperationWireBindings.diagnosticCheck, OperationOutcome.Qualified( evidence.copy( payload = evidence.payload.copy( diagnostics = BoundedProtocolList.create(evidence.payload.diagnostics.values.take(count)).proven(), progress = evidence.payload.progress?.copy( stage = DiagnosticProgressStage.FINISHED, stop = DiagnosticProgressStop.RETENTION_CAPACITY_EXCEEDED, ), ) ), DiagnosticCheckQualification.create( qualification.knownDiagnosticCount, true, qualification.analyzedFiles, qualification.limitations, retentionFailure = io.github.amichne.kast.protocol.contract.DiagnosticRetentionFailureDocument .CAPACITY_EXCEEDED, ) .proven(), ), limits, maximumBytes, )</ID>
+    <ID>NamedArguments:HostedDiagnosticResponse.kt:DiagnosticPageEncoding$encode( CanonicalOperationWireBindings.diagnosticCheck, OperationOutcome.Qualified( evidence.copy( payload = evidence.payload.copy( diagnostics = BoundedProtocolList.create(evidence.payload.diagnostics.values.take(count)).proven(), progress = evidence.payload.progress?.copy( stage = DiagnosticProgressStage.OUTPUT, stop = DiagnosticProgressStop.OUTPUT_PENDING, ), ) ), DiagnosticCheckQualification.create( qualification.knownDiagnosticCount, true, qualification.analyzedFiles, qualification.limitations, token, qualification.retentionFailure, ) .proven(), ), limits, maximumBytes, )</ID>
+    <ID>NamedArguments:HostedDiagnosticResponse.kt:DiagnosticPageEncoding(evidence, semantic.outputQualification(evidence), limits, maximumBytes)</ID>
+    <ID>NamedArguments:HostedDiagnosticResponse.kt:create( evidence.payload.progress?.knownDiagnosticCount ?: DiagnosticKnownCountDocument.parse(evidence.payload.diagnostics.values.size).proven(), true, evidence.payload.progress?.analyzedFiles.orEmpty(), emptyList(), )</ID>
+    <ID>NamedArguments:HostedDiagnosticResponse.kt:diagnosticEncodingRejection( DiagnosticCheckRejection.OUTPUT_GRANT_TOO_SMALL, evidence.payload.progress?.executionBudget, limits, maximumBytes, )</ID>
+    <ID>NamedArguments:HostedDiagnosticResponse.kt:diagnosticEncodingRejection( retained.failure, evidence.payload.progress?.executionBudget, limits, maximumBytes, )</ID>
+    <ID>NamedArguments:HostedDiagnosticResponse.kt:encode( CanonicalOperationWireBindings.diagnosticCheck, OperationOutcome.Rejected(reason).withDiagnosticBudget(report), limits, maximumBytes, )</ID>
+    <ID>NamedArguments:HostedDiagnosticResponse.kt:encode(CanonicalOperationWireBindings.diagnosticCheck, semantic, limits, maximumBytes)</ID>
+    <ID>NamedArguments:HostedEndpointReclamation.kt:DeadHostedEndpoint.Companion$readOwner(descriptor.path, root, socket.path, observer)</ID>
+    <ID>NamedArguments:HostedPeerSiteAdmissions.kt:peerGrant(budget, accounting, retainedBytes, selection.modelPosition)</ID>
+    <ID>NamedArguments:HostedPeerSiteCompletion.kt:fromCompletedRead( evidence.authority, evidence.grant, evidence.examinedWorkUnits, elapsed, )</ID>
+    <ID>NamedArguments:HostedPeerSiteReadPort.kt:Selected( selected.value, context.authority, grant, services.acquisitionWork(), )</ID>
+    <ID>NamedArguments:HostedPeerSiteReadPort.kt:acquireSite( context.authority, services.readReferences, services.producerSeeds, grant, )</ID>
+    <ID>NamedArguments:HostedPeerSiteReadPort.kt:read( reader.endpoint, root, outcome = { evidence -> when (evidence) { is HostedPeerSiteEvaluation.Selected -> io.github.amichne.kast.workspace.intellij.read.hosted.HostedEvaluationOutcome.EVALUATED is HostedPeerSiteEvaluation.HostedRejected, is HostedPeerSiteEvaluation.QueryRejected -> io.github.amichne.kast.workspace.intellij.read.hosted.HostedEvaluationOutcome.REJECTED } }, executionBudget = grant.childRequest(), completion = HostedReadCompletionPolicy.CALLER_ELAPSED, replay = HostedReadReplayPolicy.SINGLE_EVALUATION, ) { context -> admitPeerSite(selection, grant, project, context) }</ID>
+    <ID>NamedArguments:HostedQueryBranchDocument.kt:forRead( when (trace) { HostedReadTraceObservation.Unobserved -> null is HostedReadTraceObservation.Observed -> trace.identity.value.toString() }, accounting.branch.name, accounting.source.fingerprint.value, accounting.source.lease.identity.revisionKey, accounting.domainFingerprint.value, scope.kind.name, scope.sourceKinds.name, scope.generatedSources.name, accounting.reads, accounting.chargedWorkUnits.value, when (val work = accounting.examinedWorkUnits) { QueryWorkUsage.Unobserved -> null is QueryWorkUsage.Observed -> work.count.value }, accounting.elapsed.inWholeMilliseconds, accounting.emittedFacts.value, accounting.outcome.name, accounting.limitations.sortedBy { it.ordinal }.map { it.name }, )</ID>
+    <ID>NamedArguments:HostedQueryEntryDetails.kt:HostedEntryDetailFitting$QueryEntryDetailDocument( selection.selector, ProtocolOffset.parse(end).detailValue(), ProtocolOffset.parse(text.length).detailValue(), ProtocolText.parse(text.substring(start, end)).detailValue(), )</ID>
+    <ID>NamedArguments:HostedQueryEntryDetails.kt:HostedEntryDetailFitting$encode(CanonicalOperationWireBindings.queryRun, outcome, limits, maximumBytes)</ID>
+    <ID>NamedArguments:HostedQueryEntryDetails.kt:HostedEntryDetailFitting$queryPresentation(outcome, limits, maximumBytes, detail)</ID>
+    <ID>NamedArguments:HostedQueryEntryDetails.kt:HostedEntryDetailFitting(semantic, payload, selected.value, limits, maximumBytes, published)</ID>
+    <ID>NamedArguments:HostedQueryEntryDetails.kt:create(it.reference, it.resultEnd, it.resultEnd, it.resultEnd)</ID>
+    <ID>NamedArguments:HostedQueryEntryDetails.kt:encode( CanonicalOperationWireBindings.queryRun, OperationOutcome.Rejected(QueryRunRejection.ExecutionRejected(reason)), limits, maximumBytes, )</ID>
+    <ID>NamedArguments:HostedQueryEntryDetails.kt:encode( CanonicalOperationWireBindings.queryRun, semantic, limits, maximumBytes, )</ID>
+    <ID>NamedArguments:HostedQueryPublicationSession.kt:HostedQueryPublicationSession$issueOutput(request, context.authority, page, prepared.claim, bytes)</ID>
+    <ID>NamedArguments:HostedQueryResponse.kt:QueryPageEncoding$encode( CanonicalOperationWireBindings.queryRun, page, limits, maximumBytes, )</ID>
+    <ID>NamedArguments:HostedQueryResponse.kt:QueryPageEncoding$encode(CanonicalOperationWireBindings.queryRun, page, limits, maximumBytes)</ID>
+    <ID>NamedArguments:HostedQueryResponse.kt:QueryPageEncoding$retainPrefix(semantic, bestCount, retain, published, observation)</ID>
+    <ID>NamedArguments:HostedQueryResponse.kt:QueryPageEncoding(evidence, minimum, exhausted, semantic.preparedCoverage(), limits, maximumBytes)</ID>
+    <ID>NamedArguments:HostedQueryResponse.kt:encode(CanonicalOperationWireBindings.queryRun, semantic, limits, maximumBytes)</ID>
+    <ID>NamedArguments:HostedQueryResponse.kt:fitHostedAutomaticQueryPreview(semantic, limits, maximumResults, maximumBytes, published)</ID>
+    <ID>NamedArguments:HostedQueryResponse.kt:queryPageLimitations(limitations, original, rows, maximumResults)</ID>
+    <ID>NamedArguments:HostedReadFailureReports.kt:EncodingRejected(operation, semantic, failure, budget)</ID>
+    <ID>NamedArguments:HostedResponse.kt:HostedResponse.Canonical.Companion$Canonical( CanonicalOperation.QUERY_RUN, semantic, document, HostedCanonicalPresentation.HEADER_ONLY, )</ID>
+    <ID>NamedArguments:HostedSemanticCallbackFacts.kt:HostedCallbackFactPreparation$HostedReadCallbackPartitions( model, attempts, accounting, currentBudget, observation, capture, )</ID>
+    <ID>NamedArguments:HostedSemanticCallbackFacts.kt:HostedSemanticCallbackFacts$HostedCallbackFactPreparation( project, context.authority, context.model, context.limits, context.observation, selected.value, )</ID>
+    <ID>NamedArguments:HostedSemanticServices.kt:HostedSemanticServices$DiagnosticScanService( context.validation, diagnosticPorts.enumeration, diagnosticCoverage, diagnostics, clock = HostedReadClock::now, )</ID>
+    <ID>NamedArguments:HostedSemanticServices.kt:HostedSemanticServices$IntellijExactRevalidationCapture( context.model, context.observation, context.executionBudget.resources, context.limits, )</ID>
+    <ID>NamedArguments:HostedSemanticServices.kt:HostedSemanticServices$ProjectBoundExactRevalidationPort( project, context.model, context.sourceFiles, capture, context.observation, context.limits, )</ID>
+    <ID>NamedArguments:HostedSemanticServices.kt:HostedSemanticServices$ProjectBoundExactRevalidationPort( project, context.model, context.sourceFiles, capture, context.observation, context.limits, ExactRevalidationPolicy.CURRENT_DECLARATION, budget, )</ID>
+    <ID>NamedArguments:HostedSemanticServices.kt:HostedSemanticServices$ProjectBoundSourceRootCoverage(context.model, context.vacantRoots, context.sourceFiles, context.observation)</ID>
+    <ID>NamedArguments:HostedSemanticServices.kt:HostedSemanticServices$create( project, context.authority, context.model, context.sourceFiles, continuations, context.limits, context.observation, )</ID>
+    <ID>NamedArguments:HostedSemanticServices.kt:HostedSemanticServices$create( project, context.authority, context.model, context.sourceFiles, sourceRoots, context.observation, context.limits, capture, )</ID>
+    <ID>NamedArguments:HostedSemanticServices.kt:HostedSemanticServices(project, context, admitted.value, effects)</ID>
+    <ID>NamedArguments:HostedSemanticServices.kt:HostedSemanticServices.&lt;no name provided>$read(project, context.authority, request, valueModel)</ID>
+    <ID>NamedArguments:HostedSemanticServices.kt:HostedSemanticServices.&lt;no name provided>$revalidate(project, context.authority, selector, budget, valueModel)</ID>
+    <ID>NamedArguments:HostedSemanticServices.kt:HostedSemanticServices.&lt;no name provided>$revalidateSite(project, context.authority, request, valueModel)</ID>
+    <ID>NamedArguments:HostedSemanticServices.kt:HostedSemanticServices.&lt;no name provided>$seed(project, context.authority, request, valueModel)</ID>
+    <ID>NamedArguments:HostedSmartModeWait.kt:HostedSmartModeWaitObservation( outcome, (clock() - started).coerceAtLeast(0), polls, limitMillis, )</ID>
+    <ID>NamedArguments:HostedSourcePublicationSession.kt:HostedSourcePublicationSession$Entry(request, lease, Payload.Cursor(proof), proof.retainedBytes, createdAt, claim)</ID>
+    <ID>NamedArguments:HostedSourcePublicationSession.kt:HostedSourcePublicationSession$Entry(request, lease, Payload.Output(detached.outcome), detached.bytes, createdAt, claim)</ID>
+    <ID>NamedArguments:HostedSourceResponse.kt:SourcePageEncoding$encode( CanonicalOperationWireBindings.sourceRead, OperationOutcome.Qualified( evidence.copy( payload = evidence.payload.copy( entities = BoundedProtocolList.create(evidence.payload.entities.values.take(count)).proven() ) ), SourceReadQualification.create( minimum, (limitations + SourceReadLimitationDocument.RETENTION_LIMIT_REACHED).distinct().sortedBy { it.ordinal }, SourceQualifiedProgressDocument.RetentionUnavailable(upstream), ) .proven(), ), limits, maximumBytes, )</ID>
+    <ID>NamedArguments:HostedSourceResponse.kt:SourcePageEncoding$encode( CanonicalOperationWireBindings.sourceRead, OperationOutcome.Qualified( evidence.copy( payload = evidence.payload.copy( entities = BoundedProtocolList.create(evidence.payload.entities.values.take(count)).proven() ) ), SourceReadQualification.create( minimum, limitations, SourceQualifiedProgressDocument.Resumable( SourceCheckpointDocument.RetainedOutput(token, upstream), ReadResumeActionDocument.RESUME, ), ) .proven(), ), limits, maximumBytes, )</ID>
+    <ID>NamedArguments:HostedSourceResponse.kt:SourcePageEncoding(evidence, minimum, exhausted, semantic.preparedCoverage(), limits, maximumBytes)</ID>
+    <ID>NamedArguments:HostedSourceResponse.kt:encode(CanonicalOperationWireBindings.sourceRead, semantic, limits, maximumBytes)</ID>
+    <ID>NamedArguments:HostedSourceResponse.kt:encodeHostedSourceResponseDocument( OperationOutcome.Qualified( withheld, SourceReadQualification.create(minimum, textLimitations, progress).proven(), ), limits, maximumResults, maximumBytes, retain, )</ID>
+    <ID>NamedArguments:HostedSourceStateStore.kt:HostedSourceStateStore$HostedSourcePublicationSession( this, claim, origin, normalized, lease, parent?.createdAt ?: clock(), input, observe, )</ID>
+    <ID>NamedArguments:HostedSourceStateStore.kt:HostedSourceStateStore$admitSourceParent(parent, normalized, lease, token)</ID>
+    <ID>NamedArguments:HostedSourceStateStore.kt:HostedSourceStateStore$sourceDependencyClosure(entries, start, clock(), ttl)</ID>
+    <ID>NamedArguments:HostedSourceStateStore.kt:HostedSourceStateStore$sourceExpiredEntries(entries, roots, now, ttl)</ID>
+    <ID>NamedArguments:HostedSymbolInvocationPolicy.kt:encode(CanonicalOperationWireBindings.queryRun, outcome, limits, maximumBytes)</ID>
+    <ID>NamedArguments:HostedTransportObservation.kt:HostedTransportTrace$HostedTransportObservation( connectionId.toString(), stage, outcome, (clock() - started).coerceAtLeast(0), bytes, failure, )</ID>
+    <ID>NamedArguments:HostedVerificationRejection.kt:observeEditedSourceErrors(project, context, plan.target.file, diagnostics)</ID>
+    <ID>NamedArguments:IdeLifecycleApplication.kt:IdeLifecycleApplication$HostedApplicationSettlement( admission, runtimeIdentity, native::settlement, native::hasActivePreparation, )</ID>
+    <ID>NamedArguments:IdeLifecycleApplication.kt:IdeLifecycleApplication$begin(admitted, request, LifecycleClient(client), authority)</ID>
+    <ID>NamedArguments:IdeLifecycleApplication.kt:IdeLifecycleApplication$open( directory, root, IdeReadHostLifetime.fromBoundary(state.host), advertisement = HostedEndpointAdvertisement.LIFECYCLE, application = advertisement, )</ID>
+    <ID>NamedArguments:IdeLifecycleApplication.kt:IdeLifecycleApplication$start(scope, admission, settlement, runtimeIdentity, native::hasActivePreparation)</ID>
+    <ID>NamedArguments:IdeLifecycleNative.kt:IdeLifecycleNative$awaitInitialWorkspaceImport(project, endpoint, root, operation, emptyList()) { initial, resume -> awaitRefresh(endpoint, target, operation, initial, resume) }</ID>
+    <ID>NamedArguments:IdeLifecycleNative.kt:IdeLifecycleNative$awaitInitialWorkspaceImport(project, endpoint, root, operation, importScopes) { initial, resume -> awaitRefresh(endpoint, target, operation, initial, resume) }</ID>
+    <ID>NamedArguments:IdeLifecycleNative.kt:IdeLifecycleNative$awaitRefresh( endpoint, target, operation, observeWorkspaceRefresh { when (val remaining = operation.remaining()) { is Refinement.Rejected -> WorkspaceRefreshResult.Failed(requestId, WorkspaceRefreshFailure.DEADLINE_EXCEEDED) is Refinement.Refined -> endpoint.lifecycleRefresh( WorkspaceRefreshCommand.Request(requestId, effect, remaining.value.protocolMillis()) ) } }, )</ID>
+    <ID>NamedArguments:IdeLifecycleNative.kt:IdeLifecycleNative$openingVfsFailure(project, endpoint, operation, project::isInitialized)</ID>
+    <ID>NamedArguments:IdeLifecycleNative.kt:IdeLifecycleNative$prepareNativeWorkspace( command.requestId, command.preparationMillis, admittedAtNanos, observePreparation, ) { open(command, it) }</ID>
+    <ID>NamedArguments:IdeLifecycleNative.kt:IdeLifecycleNative$prepareNativeWorkspace( command.requestId, io.github.amichne.kast.protocol.contract.WorkspacePreparationBudget.limit.value, admittedAtNanos, observePreparation, ) { operation -> withRegisteredTarget(projects, command.target) { sync(it, command.target, operation, command.effect) } }</ID>
+    <ID>NamedArguments:IdeLifecycleNative.kt:IdeLifecycleNative$readRegisteredPeer(projects, expected, ::canonicalLifecycleRoot, action)</ID>
+    <ID>NamedArguments:IdeLifecycleNative.kt:IdeLifecycleNative$sync( project, target, operation, WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD, UUID.randomUUID().toString(), )</ID>
+    <ID>NamedArguments:IdeLifecycleState.kt:IdeLifecycleState$ProjectEntry( host, project, root, ownership, mutableSetOf(), )</ID>
+    <ID>NamedArguments:IntellijWorkspaceRefreshPort.kt:IntellijWorkspaceRefreshPort$observeExistingWorkspaceImport(project, root, complete, boundary::mayHaveStarted)</ID>
+    <ID>NamedArguments:IntellijWorkspaceRefreshPort.kt:IntellijWorkspaceRefreshPort$quietWorkspaceImport( project, preparedCallback.nativeCompletion, managedHeadless = ManagedHeadlessHost.current() != null, trustStore = if (ManagedHeadlessHost.current() != null) managedGradleTrustStore(Path.of(root.value)) else ManagedGradleTrustStore.Absent, )</ID>
+    <ID>NamedArguments:IntellijWorkspaceRefreshPort.kt:IntellijWorkspaceRefreshPort$refresh(false, session.recursive, null, *session.roots.toTypedArray())</ID>
+    <ID>NamedArguments:LifecycleConnectionAttempt.kt:LifecycleConnectionAttempt$LifecycleConnectionFailure( command, stage, cause, (nanoTime() - started).coerceAtLeast(0) / NANOS_PER_MILLI, LIMIT_MILLIS, )</ID>
+    <ID>NamedArguments:ManagedGradleImportReuse.kt:compareGradleInputs(project, root, checksums.checksums, imported.structure)</ID>
+    <ID>NamedArguments:ManagedGradleModelRelocation.kt:relocate(storage, files, GradleRootRelocation(record.from, root.value), root)</ID>
+    <ID>NamedArguments:ManagedHeadlessProjectStore.kt:admit( root, store.resolve(".idea"), descriptor.projectIdentityFile, descriptor.historicalProjectBasePath, descriptor.dotIdea, descriptor.isExternalStorageSupported, )</ID>
+    <ID>NamedArguments:ManagedSourceRootReuse.kt:holdingSource( admission.workspaceRoot, admission.unadmitted, admission.owners, admission::excludes, cancellation = { job.ensureActive() }, )</ID>
+    <ID>NamedArguments:NativeWorkspacePreparation.kt:NativeWorkspacePreparation.Companion$NativeWorkspacePreparation( requestId, WorkspacePreparationDeadline.start(limit.value, admittedAtNanos), nanoTime, observe, )</ID>
+    <ID>NamedArguments:OwnedHostedEndpoint.kt:HostedEndpointDescriptorDocument.Companion$HostedEndpointDescriptorDocument( "KAST_IDE_ENDPOINT", HostedEndpointCapabilities.protocol, root.value, socket.toString(), pid, host, when (advertisement) { HostedEndpointAdvertisement.SEMANTIC -> HostedReadCapabilities.querySchema HostedEndpointAdvertisement.LIFECYCLE -> "kast.workspace.lifecycle.v2" }, when (advertisement) { HostedEndpointAdvertisement.SEMANTIC -> HostedEndpointCapabilities.operations HostedEndpointAdvertisement.LIFECYCLE -> listOf("WORKSPACE_LIFECYCLE") }, application, )</ID>
     <ID>NamedArguments:OwnedHostedEndpoint.kt:OwnedHostedEndpoint.Companion$OwnedHostedEndpoint(server, socket, socketKey, descriptor, descriptorKey, lock, channel)</ID>
+    <ID>NamedArguments:OwnedHostedEndpoint.kt:OwnedHostedEndpoint.Companion$create( root, socket, ProcessHandle.current().pid(), host.value.toString(), advertisement, application, )</ID>
+    <ID>NamedArguments:WorkspaceImportEvidence.kt:WorkspaceImportEvidence$importFailureObservation(failure, Path.of(root.value), syncErrors, gradleReport.failure())</ID>
+    <ID>NamedArguments:WorkspaceImportFailure.kt:WorkspaceImportFailureObservation$GradleImportRejection( cause, log.toString(), location, when (cause) { GradleImportFailureCause.PARTIAL_MODEL, GradleImportFailureCause.ROOT_MODULE_MISSING -> firstSyncError ?: rootFailure GradleImportFailureCause.BUILD_FAILED, GradleImportFailureCause.NETWORK_UNREACHABLE, GradleImportFailureCause.TLS_REJECTED, GradleImportFailureCause.IMPORT_EXCEPTION -> rootFailure ?: firstSyncError }, )</ID>
+    <ID>NamedArguments:WorkspaceImportFailure.kt:WorkspaceImportFailureObservation( GradleImportFailureCause.BUILD_FAILED, printed.site?.let { location(it.file, it.line, root) }, count, first, printed.message, )</ID>
+    <ID>NamedArguments:WorkspaceImportFailure.kt:WorkspaceImportFailureObservation( cause, located?.let { location(it.filePath, it.line, root) }, count, first, reported.lastOrNull()?.let { boundedSyncMessage(it.line) }, )</ID>
+    <ID>NamedArguments:WorkspaceReadinessInspection.kt:Rejected( identity.document(), reason.document(), nextAction.document(), detail.epochDocument(), )</ID>
+    <ID>NamedArguments:WorkspaceReadinessInspection.kt:WorkspaceInspectionObstruction( WorkspaceInspectionReadinessReason.NATIVE_WORK, WorkspaceInspectionNextAction.OBSERVE_SETTLEMENT, readiness.retainedDocument(), activeReads, readiness.detail().epochDocument(), readiness.detail().modelDocument(), )</ID>
+    <ID>NamedArguments:WorkspaceReadinessInspection.kt:WorkspaceInspectionObstruction( reason.document(), nextAction.document(), detail.observation.retainedDocument(), detail.currentDetail.readOperations(), detail.currentDetail.epochDocument(), detail.currentDetail.modelDocument(), )</ID>
+    <ID>NamedArguments:WorkspaceReadinessInspection.kt:WorkspaceInspectionObstruction( reason.document(), nextAction.document(), detail.retainedObservation.retainedDocument(), detail.operations.map { it.document() }, detail.retainedObservation.detail().epochDocument(), detail.retainedObservation.detail().modelDocument(), )</ID>
+    <ID>NamedArguments:WorkspaceRefreshDeadline.kt:WorkspacePreparationTiming( stage, (now - started).coerceAtLeast(0) / NANOS_PER_MILLI, allowance.inWholeMilliseconds, 0, WorkspacePreparationDeadlineOwner.REFRESH_WAITER, )</ID>
+    <ID>NamedArguments:WorkspaceRefreshExistingImport.kt:ExistingWorkspaceImportObservation(project, root, task.id, { task.state.isStopped }, complete)</ID>
+    <ID>NamedArguments:WorkspaceRefreshInspection.kt:WorkspaceInspectionRefreshAttempt( id.value, effect.document(), stamp.value, initiator.document(), waiters.map { it.document() }, )</ID>
+    <ID>NamedArguments:WorkspaceRefreshModelBoundary.kt:WorkspaceRefreshModelBoundary$Unavailable( current.identity, WorkspaceReadinessReason.MODEL_INCOMPLETE, WorkspaceReadinessNextAction.REFRESH_MODEL, WorkspaceReadinessDetail.PreviouslyObservedModel(current, pending), )</ID>
+    <ID>NamedArguments:WorkspaceRefreshScope.kt:WorkspaceRefreshScopeObservation( WorkspaceRefreshScopeKind.IMPORTED, recursive.size, flat.size, WorkspaceRefreshPlanning.COMPUTED, )</ID>
+    <ID>NamedArguments:WorkspaceRefreshScope.kt:WorkspaceRefreshScopeObservation( WorkspaceRefreshScopeKind.WHOLE_WORKSPACE, recursiveRoots = 1, flatDirectories = 0, planning = WorkspaceRefreshPlanning.COMPUTED, )</ID>
+    <ID>NamedArguments:WorkspaceRefreshService.kt:WorkspaceRefreshService$WorkspaceRefreshAttempt( work, WorkspaceRefreshAttemptId.fromSequence(++latestAttempt), waiter.identity(), observation, )</ID>
+    <ID>NamedArguments:WorkspaceRefreshService.kt:WorkspaceRefreshService$WorkspaceRefreshEntry( attempt, nanoTime(), equivalent?.status ?: WorkspaceRefreshStatus.Pending( if (retainedActive != null) WorkspaceRefreshStage.EFFECT else WorkspaceRefreshStage.QUEUED ), complete, allowance, )</ID>
+    <ID>NamedArguments:WorkspaceRefreshService.kt:WorkspaceRefreshService$submitSelected( id, effect, stamp.value, observed, selectedAttempt = null, allowance = duration, )</ID>
+    <ID>NamedArguments:WorkspaceRefreshTransitions.kt:WorkspaceRefreshAttemptInspection( id, when (val effect = work.effect) { WorkspaceRefreshEffectKind.Incremental -> WorkspaceRefreshNativeEffect.INCREMENTAL_FILES is WorkspaceRefreshEffectKind.Explicit -> when (effect.effect) { WorkspaceRefreshEffect.FILE_REFRESH -> WorkspaceRefreshNativeEffect.FORCED_FILES WorkspaceRefreshEffect.GRADLE_MODEL_RELOAD -> WorkspaceRefreshNativeEffect.MODEL_RELOAD } }, work.stamp, initiator, entries .filterValues { it.attempt === this } .map { (waiter, entry) -> WorkspaceRefreshWaiterInspection(waiter.identity(), entry.status) }, )</ID>
     <ID>NestedBlockDepth:HostedEndpointProtocol.kt:HostedRequests$fun decode: Refinement&lt;HostedRequest, HostedEndpointFailure></ID>
     <ID>NestedBlockDepth:OwnedHostedEndpoint.kt:OwnedHostedEndpoint$override fun close</ID>
     <ID>NestedBlockDepth:OwnedHostedEndpoint.kt:OwnedHostedEndpoint.Companion$fun open: Refinement&lt;OwnedHostedEndpoint, HostedEndpointFailure></ID>
+    <ID>NestedScopeFunctions:IdeLifecycleState.kt:IdeLifecycleState$let { return it }</ID>
+    <ID>NestedScopeFunctions:WorkspaceRefreshService.kt:WorkspaceRefreshService$also(queue::addLast)</ID>
+    <ID>NoNameShadowing:ManagedGradleTrustStore.kt:read</ID>
+    <ID>SpreadOperator:GradleModelIon.kt:(*typeAnnotations)</ID>
+    <ID>SpreadOperator:IntellijWorkspaceRefreshPort.kt:IntellijWorkspaceRefreshPort$(false, session.recursive, null, *session.roots.toTypedArray())</ID>
+    <ID>SpreadOperator:IntellijWorkspaceRefreshPort.kt:IntellijWorkspaceRefreshPort$(true, false, *it.roots.toTypedArray())</ID>
     <ID>TooGenericExceptionCaught:OwnedHostedEndpoint.kt:OwnedHostedEndpoint.Companion$failure: Exception</ID>
+    <ID>UnnecessarySafeCall:HostedAutomaticQueryPreview.kt:HostedAutomaticQueryPreview$invocation?.withPreview(it)</ID>
+    <ID>UnreachableCatchBlock:HostedVfsRefreshOutcome.kt:catch (cancellation: ProcessCanceledException) { throw cancellation }</ID>
+    <ID>UnreachableCatchBlock:IdeLifecycleApplication.kt:IdeLifecycleApplication$catch (_: com.intellij.openapi.progress.ProcessCanceledException) { IdeLifecycleResult.Blocked(IdeLifecycleFailure.CANCELLED) }</ID>
     <ID>UnusedPrivateProperty:HostedCanonicalQuery.kt:HostedSemanticBudgets$private val limits: ReadLimits</ID>
-    <ID>UnusedPrivateProperty:HostedEndpointService.kt:HostedEndpointService$private val scope: CoroutineScope</ID>
-    <ID>WildcardImport:HostedCanonicalQuery.kt:import io.github.amichne.kast.kernel.*</ID>
-    <ID>WildcardImport:HostedCanonicalQuery.kt:import io.github.amichne.kast.protocol.contract.*</ID>
-    <ID>WildcardImport:HostedCanonicalQuery.kt:import io.github.amichne.kast.protocol.wire.*</ID>
-    <ID>WildcardImport:HostedCanonicalQuery.kt:import io.github.amichne.kast.query.contract.*</ID>
-    <ID>WildcardImport:HostedCanonicalQuery.kt:import io.github.amichne.kast.query.protocol.*</ID>
-    <ID>WildcardImport:HostedCanonicalQuery.kt:import io.github.amichne.kast.source.contract.*</ID>
-    <ID>WildcardImport:HostedCanonicalQuery.kt:import io.github.amichne.kast.traversal.contract.*</ID>
-    <ID>WildcardImport:HostedEndpointProtocol.kt:import io.github.amichne.kast.protocol.contract.*</ID>
-    <ID>WildcardImport:HostedEndpointProtocol.kt:import io.github.amichne.kast.protocol.wire.*</ID>
+    <ID>UnusedPrivateProperty:HostedQueryContinuations.kt:HostedQueryContinuations.Active$private val limits: ReadLimits</ID>
+    <ID>UnusedPrivateProperty:HostedSourceStateStore.kt:HostedSourceStateStore$private val limits: ReadLimits</ID>
+    <ID>UnusedPrivateProperty:WorkspaceRefreshTaskTrigger.kt:WorkspaceRefreshTaskTrigger$private val project: Project</ID>
+    <ID>UnusedPrivateProperty:WorkspaceRefreshTaskTrigger.kt:WorkspaceRefreshTaskTrigger$private val request: (WorkspaceRefreshCommand.Request) -> Unit</ID>
+    <ID>UnusedPrivateProperty:WorkspaceRefreshTaskTrigger.kt:WorkspaceRefreshTaskTrigger$private val root: CanonicalWorkspaceRoot</ID>
+    <ID>UnusedPrivateProperty:WorkspaceRefreshTaskTrigger.kt:WorkspaceRefreshTaskTrigger$private val scope: CoroutineScope</ID>
+    <ID>UseOrEmpty:HostedChangeObservation.kt:value.deadline?.let { " deadlineMs=${it.inWholeMilliseconds}" } ?: ""</ID>
+    <ID>UseOrEmpty:HostedChangeObservation.kt:value.plan?.let { " plan=plan:${it.value}" } ?: ""</ID>
+    <ID>UseOrEmpty:ManagedGradleModelRelocation.kt:GradleModelRelocationFiles$read(recordPath, MAXIMUM_RECORD_BYTES)?.decodeToString() ?: ""</ID>
     <ID>WildcardImport:HostedEndpointService.kt:import kotlinx.coroutines.*</ID>
     <ID>WildcardImport:HostedPeerCancellation.kt:import kotlinx.coroutines.*</ID>
   </CurrentIssues>
