@@ -66,7 +66,7 @@ class NativeUnimportedRootRelationTest : NativeSmartModeFixtureTest() {
 
     private fun assertEachRelationNames(root: String, file: String, use: String) = runBlocking {
         val base = prepare()
-        for ((declaration, step) in RELATIONS) {
+        for ((declaration, step) in RELATIONS + CALLER_RELATIONS) {
             val before = run(base, declaration, step)
             assertTrue("$step of $declaration before: $before", before is OperationOutcome.Complete)
         }
@@ -76,17 +76,29 @@ class NativeUnimportedRootRelationTest : NativeSmartModeFixtureTest() {
         Files.writeString(created, use)
 
         for ((declaration, step) in RELATIONS) {
-            val after = run(base, declaration, step)
-            val rejection = (after as? OperationOutcome.Rejected)?.reason as? QueryRunRejection.ExecutionRejected
-            assertEquals(
-                "$step of $declaration after: $after",
-                QueryExecutionRejectionDocument.DISCOVERY_SOURCE_ROOT_NOT_IMPORTED,
-                rejection?.reason,
-            )
-            assertEquals(listOf(root), rejection?.unimportedSourceRoots?.roots?.map { it.value })
+            assertNames(root, "$step of $declaration", run(base, declaration, step))
             val narrowed = run(base, declaration, step, directory = MAIN_KOTLIN)
             assertTrue("$step of $declaration in $MAIN_KOTLIN: $narrowed", narrowed is OperationOutcome.Complete)
         }
+        // Code inside a narrow scope can run a lambda that the new source creates, so no scope excludes it here.
+        for ((declaration, step) in CALLER_RELATIONS) {
+            assertNames(root, "$step of $declaration", run(base, declaration, step))
+            assertNames(root, "$step in $MAIN_KOTLIN", run(base, declaration, step, directory = MAIN_KOTLIN))
+        }
+    }
+
+    private fun assertNames(
+        root: String,
+        relation: String,
+        outcome: OperationOutcome<QueryRunResult, QueryRunQualification, QueryRunRejection>,
+    ) {
+        val rejection = (outcome as? OperationOutcome.Rejected)?.reason as? QueryRunRejection.ExecutionRejected
+        assertEquals(
+            "$relation after: $outcome",
+            QueryExecutionRejectionDocument.DISCOVERY_SOURCE_ROOT_NOT_IMPORTED,
+            rejection?.reason,
+        )
+        assertEquals(listOf(root), rejection?.unimportedSourceRoots?.roots?.map { it.value })
     }
 
     /** Each run is one request, so each one starts its own coverage, as the Host does. */
@@ -255,13 +267,21 @@ class NativeUnimportedRootRelationTest : NativeSmartModeFixtureTest() {
         val RELATIONS =
             listOf(
                 "target" to related(RelationKindDocument.REFERENCES),
-                "hop1" to related(RelationKindDocument.CALLERS),
                 "hop1" to related(RelationKindDocument.CALLEES),
                 "Port" to related(RelationKindDocument.IMPLEMENTATIONS),
                 "Mail" to related(RelationKindDocument.SUPERS),
                 "hop1" to
                     { scope: QueryExpansionScopeDocument ->
                         QueryStepDocument.Walk(RelationKindDocument.REFERENCES, expansionScope = scope)
+                    },
+            )
+
+        val CALLER_RELATIONS =
+            listOf(
+                "hop1" to related(RelationKindDocument.CALLERS),
+                "hop1" to
+                    { scope: QueryExpansionScopeDocument ->
+                        QueryStepDocument.Walk(RelationKindDocument.CALLERS, expansionScope = scope)
                     },
             )
     }
