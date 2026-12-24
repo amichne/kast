@@ -4,18 +4,11 @@ import io.github.amichne.kast.kernel.Refinement
 import java.nio.file.InvalidPathException
 import java.nio.file.Path
 
-/** Closed Gradle-model reasons that prevent authored/generated provenance proof. */
-sealed interface ProvenanceFailure {
-    data object ExcludedFromSourceModel : ProvenanceFailure
-}
-
 /** Provenance established directly by the imported Gradle source-root model. */
 sealed interface SourceRootProvenance {
     data object Authored : SourceRootProvenance
 
     data object Generated : SourceRootProvenance
-
-    data class Unknown(val reason: ProvenanceFailure) : SourceRootProvenance
 }
 
 /** Raw detached values extracted from one Gradle source-set model entry. */

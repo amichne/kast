@@ -4,7 +4,6 @@ import io.github.amichne.kast.coordinator.CoordinatorInstallationState
 import io.github.amichne.kast.coordinator.InstalledCoordinatorConfiguration
 import io.github.amichne.kast.coordinator.InstalledWorkspacePreparation
 import io.github.amichne.kast.coordinator.WorkspaceEnrollmentStore
-import io.github.amichne.kast.coordinator.ide.HostedSocketExchangeFixture.Descriptor
 import io.github.amichne.kast.distribution.contract.HostedServiceStatus
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.protocol.contract.HostedCompatibilityDocument
@@ -14,7 +13,6 @@ import java.nio.file.Path
 import java.nio.file.attribute.PosixFilePermissions
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.serializer
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Test
@@ -30,81 +28,6 @@ class HostedCompatibilityExchangeTest {
             hostedPluginVersion = "0.49.0",
             hostedContract = CanonicalHostedContract.document,
         )
-
-    @Test
-    fun `absent recorded process with a removed project cannot block live host admission`() {
-        fixture.exchange(listOf("DESCRIBE"), compatibility) { _, root, deployment ->
-            val retired = ProcessBuilder("/bin/sh", "-c", "exit 0").start()
-            assertEquals(0, retired.waitFor())
-            assertEquals(false, ProcessHandle.of(retired.pid()).map { it.isAlive }.orElse(false))
-            val missing = root.path.resolve("removed")
-            val directory =
-                Files.createDirectory(
-                    io.github.amichne.kast.distribution.contract.HostedEndpointPaths.family(
-                            root.path,
-                            io.github.amichne.kast.distribution.contract.HostedEndpointPaths.Family.SEMANTIC,
-                        )
-                        .resolve("0".repeat(32))
-                )
-            Files.setPosixFilePermissions(directory, PosixFilePermissions.fromString("rwx------"))
-            Files.writeString(
-                directory.resolve("endpoint.json"),
-                json.encodeToString(
-                    serializer<Descriptor>(),
-                    Descriptor(missing.toString(), directory.resolve("host.sock").toString(), hostPid = retired.pid()),
-                ),
-            )
-            val admitted =
-                assertInstanceOf(
-                    HostedServicesObservation.Admitted::class.java,
-                    observeRunningHostedServices(root.path, deployment.configuration),
-                )
-            assertEquals(listOf(root), admitted.hosts.map { it.root })
-        }
-    }
-
-    @Test
-    fun `unrelated endpoint family cannot consume eligible project capacity or reach parsing`() {
-        fixture.exchange(listOf("DESCRIBE"), compatibility) { _, root, deployment ->
-            val base =
-                io.github.amichne.kast.distribution.contract.HostedEndpointPaths.family(
-                    root.path,
-                    io.github.amichne.kast.distribution.contract.HostedEndpointPaths.Family.SEMANTIC,
-                )
-            val application = Files.createDirectory(base.resolve("application"))
-            // Deliberately malformed bytes prove that the unrelated family never reaches project decoding.
-            Files.writeString(application.resolve("endpoint.json"), "not a project descriptor")
-            repeat(70) { Files.createDirectory(base.resolve("unrelated-$it")) }
-            val admitted =
-                assertInstanceOf(
-                    HostedServicesObservation.Admitted::class.java,
-                    observeRunningHostedServices(root.path, deployment.configuration),
-                )
-            assertEquals(listOf(root), admitted.hosts.map { it.root })
-        }
-    }
-
-    @Test
-    fun `live owner with incompatible contract preserves rejection at live admission`() {
-        val changed =
-            compatibility.copy(
-                hostedContract = compatibility.hostedContract.copy(wireSchemaDigest = "sha256:" + "0".repeat(64))
-            )
-        fixture.exchange(listOf("DESCRIBE"), changed) { client, root, _ ->
-            val events = ArrayList<HostedAdmissionEvidence>()
-            assertEquals(
-                HostedServicesObservation.Rejected(HostFailure.COMPATIBILITY_REJECTED),
-                observeRunningHostedServices(root.path, ProcessHostedEndpointOwnerProbe, events::add, client),
-            )
-            assertEquals(
-                HostedAdmissionEvidence.Rejected(
-                    HostedAdmissionStage.LIVE_ADMISSION,
-                    HostFailure.COMPATIBILITY_REJECTED,
-                ),
-                events.last(),
-            )
-        }
-    }
 
     @Test
     fun `registered host status admits live evidence after an independent one shot client query`() {

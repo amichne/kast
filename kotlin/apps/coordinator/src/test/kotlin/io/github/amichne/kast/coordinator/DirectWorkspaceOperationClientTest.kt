@@ -133,11 +133,6 @@ class DirectWorkspaceOperationClientTest {
                     observedClient = client
                     return inspected
                 }
-
-                override fun approvedClose(
-                    invocation: io.github.amichne.kast.protocol.contract.ApprovedProjectCloseInvocation,
-                    client: String,
-                ): IdeLifecycleResult = error("close was not requested")
             }
         val session =
             DirectWorkspaceOperationClient(

@@ -19,8 +19,6 @@ internal sealed interface CoordinatorStartupRejection {
     data class Coordinator(val failure: CoordinatorServerFailure) : CoordinatorStartupRejection
 
     data class HostAdmission(val failure: InstalledCoordinatorServerConfigurationFailure) : CoordinatorStartupRejection
-
-    data class Server(val failure: InstalledCoordinatorServerFailure) : CoordinatorStartupRejection
 }
 
 /** Payload-free lifecycle evidence emitted at the coordinator startup boundary. */
@@ -117,5 +115,4 @@ private fun CoordinatorStartupRejection.wireName(): String =
     when (this) {
         is CoordinatorStartupRejection.Coordinator -> "coordinator-${failure.name.lowercase().replace('_', '-')}"
         is CoordinatorStartupRejection.HostAdmission -> "host-admission-${failure.name.lowercase().replace('_', '-')}"
-        is CoordinatorStartupRejection.Server -> failure.name.lowercase().replace('_', '-')
     }

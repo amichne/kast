@@ -244,9 +244,6 @@ private constructor(
 
     val identity: SymbolDiscoveryCandidateIdentity = SymbolDiscoveryCandidateIdentity.from(this)
 
-    /** Relevance evidence cannot create another identity for the same detached discovery candidate. */
-    fun sameIdentityAs(other: SymbolDiscoveryCandidate): Boolean = identity == other.identity
-
     /** Adds lexical relevance only after its owner, file and authority agree with this admitted candidate. */
     fun withTextMatch(match: SymbolTextMatch): Refinement<SymbolDiscoveryCandidate, SymbolDiscoveryCandidateFailure> =
         if (match.belongsTo(lease, location)) Refinement.Refined(copy(textMatch = match))

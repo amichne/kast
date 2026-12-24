@@ -1,9 +1,6 @@
 package io.github.amichne.kast.protocol.contract
 
 import io.github.amichne.kast.kernel.Refinement
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonElement
 
 enum class ImpactModelSyntaxFailure {
     MALFORMED_DOCUMENT,
@@ -36,24 +33,6 @@ class AdmittedImpactModelSyntax private constructor(val document: ImpactModelDoc
             }
         }
     }
-}
-
-object ImpactModelIngress {
-    private val strict = Json {
-        ignoreUnknownKeys = false
-        isLenient = false
-        explicitNulls = true
-        encodeDefaults = true
-    }
-
-    fun decode(raw: JsonElement): Refinement<AdmittedImpactModelSyntax, ImpactModelSyntaxFailure> =
-        try {
-            AdmittedImpactModelSyntax.admit(strict.decodeFromJsonElement(ImpactModelDocument.serializer(), raw))
-        } catch (_: SerializationException) {
-            Refinement.Rejected(ImpactModelSyntaxFailure.MALFORMED_DOCUMENT)
-        } catch (_: IllegalArgumentException) {
-            Refinement.Rejected(ImpactModelSyntaxFailure.MALFORMED_DOCUMENT)
-        }
 }
 
 private fun ImpactModelDocument.Representation.representationFailure(): Refinement<Unit, ImpactModelSyntaxFailure> {

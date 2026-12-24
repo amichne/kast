@@ -2,17 +2,18 @@ package io.github.amichne.kast.protocol.contract
 
 import io.github.amichne.kast.evidence.read.fixtures.readTestPositiveGeneration
 import io.github.amichne.kast.kernel.Refinement
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 class ImpactModelIngressTest {
     @Test
     fun `all four representation rules encode with required CAPS_CASE discriminator and exact identity`() {
         val fixture = fixture()
-        val encoded = Json.encodeToJsonElement(ImpactModelDocument.serializer(), fixture)
-        assertInstanceOf(Refinement.Refined::class.java, ImpactModelIngress.decode(encoded))
+        assertInstanceOf(Refinement.Refined::class.java, AdmittedImpactModelSyntax.admit(fixture))
         val origin =
             Json.encodeToJsonElement(ImpactRepresentationRuleDocument.serializer(), fixture.rules.values.first())
         val expected = Json.parseToJsonElement(javaClass.getResource("/impact-model-origin.expected.json")!!.readText())
@@ -29,10 +30,9 @@ class ImpactModelIngressTest {
                 encoded.replaceFirst("\"schema_version\":1", "\"schema_version\":2"),
                 encoded.replaceFirst("\"generation\":7", "\"generation\":\"7\""),
             )
-        for (raw in cases) assertEquals(
-            Refinement.Rejected(ImpactModelSyntaxFailure.MALFORMED_DOCUMENT),
-            ImpactModelIngress.decode(Json.parseToJsonElement(raw)),
-        )
+        for (raw in cases) {
+            assertThrows<SerializationException> { Json.decodeFromString(ImpactModelDocument.serializer(), raw) }
+        }
     }
 
     @Test
@@ -83,7 +83,7 @@ class ImpactModelIngressTest {
         val model = ImpactModelDocument.Boundary(ImpactModelFormatDocument.Current, model(), bounded(listOf(rule)))
         assertInstanceOf(
             Refinement.Refined::class.java,
-            ImpactModelIngress.decode(Json.encodeToJsonElement(ImpactModelDocument.serializer(), model)),
+            AdmittedImpactModelSyntax.admit(model),
         )
         assertEquals(source.site.enclosing.basis, rule.source.site.enclosing.basis)
         assertEquals(target.site.enclosing.basis, rule.target.site.enclosing.basis)

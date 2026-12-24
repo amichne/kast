@@ -35,20 +35,6 @@ private constructor(
     val fingerprint: ChangePlanningEvidenceFingerprint,
 ) {
     companion object {
-        /**
-         * Proof transition: `(EditableMutationTarget, AddDeclarationPlanningEvidenceInput) ->
-         * Refinement<CompleteChangePlanningEvidence, ChangePlanningFailure>`.
-         *
-         * Establishes non-empty, complete relation, traversal, and diagnostic evidence for the exact target selector,
-         * file, root, and generation, normalized independently of input enumeration order. [ChangePlanningFailure] is
-         * the closed expected failure. Raw compiler/platform evidence may enter only through the detached
-         * read-operation boundaries; no raw extraction is permitted by planning.
-         */
-        internal fun admit(
-            target: EditableMutationTarget,
-            evidence: AddDeclarationPlanningEvidenceInput,
-        ): Refinement<CompleteChangePlanningEvidence, ChangePlanningFailure> =
-            admit(target.selector, target.file, evidence)
 
         /** Normalizes semantic evidence only; a selector alone never admits an editable target. */
         internal fun admit(
@@ -117,10 +103,6 @@ private constructor(
                 )
             )
         }
-
-        internal fun admit(
-            request: AddDeclarationPlanRequest
-        ): Refinement<CompleteChangePlanningEvidence, ChangePlanningFailure> = admit(request.target, request.evidence)
     }
 }
 

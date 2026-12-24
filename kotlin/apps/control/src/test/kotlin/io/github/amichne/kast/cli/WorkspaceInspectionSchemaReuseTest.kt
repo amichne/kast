@@ -31,7 +31,6 @@ import io.github.amichne.kast.protocol.contract.WorkspaceReadinessInspectionDocu
 import io.github.amichne.kast.protocol.contract.WorkspaceRefreshInspectionDocument
 import io.github.amichne.kast.protocol.wire.CanonicalHostedContract
 import io.github.amichne.kast.protocol.wire.presentation.CanonicalCallbackSchemaDocuments
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -45,7 +44,7 @@ import org.junit.jupiter.api.Test
 
 class WorkspaceInspectionSchemaReuseTest {
     private val json = Json { encodeDefaults = true }
-    private val schema by lazy { installedServerOutputSchema(CanonicalOperation.WORKSPACE_LIFECYCLE) }
+    private val schema by lazy { installedSemanticResultSchema(CanonicalOperation.WORKSPACE_LIFECYCLE) }
     private val validator by lazy {
         SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12).getSchema(schema.toString())
     }
@@ -90,7 +89,7 @@ class WorkspaceInspectionSchemaReuseTest {
 
     @Test
     fun `compiler evidence reuse preserves all canonical callback schemas and references stay local`() {
-        val querySchema = installedServerOutputSchema(CanonicalOperation.QUERY_RUN)
+        val querySchema = installedSemanticResultSchema(CanonicalOperation.QUERY_RUN)
         val assertions = LocalSchemaAssertions(querySchema)
         assertions.assertLocalReferences()
         for ((name, serializer) in CanonicalCallbackSchemaDocuments.serializers) {
@@ -109,7 +108,7 @@ class WorkspaceInspectionSchemaReuseTest {
                 val document = inspectedDocument(readiness, refresh)
                 val encoded = json.encodeToJsonElement<IdeLifecycleResult>(document)
                 assertEquals(document, json.decodeFromString<IdeLifecycleResult>(encoded.toString()))
-                val envelope = json.encodeToJsonElement(Completed(document))
+                val envelope = json.encodeToJsonElement<IdeLifecycleResult>(document)
                 assertTrue(validator.validate(envelope.toString(), InputFormat.JSON).isEmpty(), envelope.toString())
             }
         }
@@ -118,12 +117,10 @@ class WorkspaceInspectionSchemaReuseTest {
     @Test
     fun `factoring retains closed reasons actions and required native attempt identity`() {
         val envelope =
-            json.encodeToString(
-                Completed(
-                    inspectedDocument(
-                        WorkspaceReadinessInspectionDocument.Pending(identity, obstruction),
-                        WorkspaceRefreshInspectionDocument.Running(attempt, emptyList()),
-                    )
+            json.encodeToString<IdeLifecycleResult>(
+                inspectedDocument(
+                    WorkspaceReadinessInspectionDocument.Pending(identity, obstruction),
+                    WorkspaceRefreshInspectionDocument.Running(attempt, emptyList()),
                 )
             )
         for (invalid in
@@ -179,8 +176,6 @@ class WorkspaceInspectionSchemaReuseTest {
                     CanonicalHostedContract.document,
                 ),
         )
-
-    @Serializable private data class Completed(val document: IdeLifecycleResult, val status: String = "completed")
 }
 
 /** Resolve local references while comparing exact shapes; never allocate an expanded schema tree. */

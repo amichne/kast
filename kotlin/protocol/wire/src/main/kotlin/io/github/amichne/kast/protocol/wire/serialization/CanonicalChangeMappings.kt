@@ -258,7 +258,6 @@ internal fun ChangePlanQualificationDocument.toContract(): WireDocumentConversio
 
 internal fun ChangePlanRejection.toSerializableDocument(): ChangePlanRejectionDocument =
     when (this) {
-        ChangePlanRejection.UNSUPPORTED_HOSTED_INTENT -> ChangePlanRejectionDocument.UNSUPPORTED_HOSTED_INTENT
         ChangePlanRejection.WORKSPACE_NOT_READY -> ChangePlanRejectionDocument.WORKSPACE_NOT_READY
         ChangePlanRejection.EXACT_SYMBOL_REQUIRED -> ChangePlanRejectionDocument.EXACT_SYMBOL_REQUIRED
         ChangePlanRejection.EDITABLE_TARGET_REQUIRED -> ChangePlanRejectionDocument.EDITABLE_TARGET_REQUIRED
@@ -288,7 +287,6 @@ internal fun ChangePlanRejection.toSerializableDocument(): ChangePlanRejectionDo
 internal fun ChangePlanRejectionDocument.toContract(): WireDocumentConversion<ChangePlanRejection> =
     WireDocumentConversion.Converted(
         when (this) {
-            ChangePlanRejectionDocument.UNSUPPORTED_HOSTED_INTENT -> ChangePlanRejection.UNSUPPORTED_HOSTED_INTENT
             ChangePlanRejectionDocument.WORKSPACE_NOT_READY -> ChangePlanRejection.WORKSPACE_NOT_READY
             ChangePlanRejectionDocument.EXACT_SYMBOL_REQUIRED -> ChangePlanRejection.EXACT_SYMBOL_REQUIRED
             ChangePlanRejectionDocument.EDITABLE_TARGET_REQUIRED -> ChangePlanRejection.EDITABLE_TARGET_REQUIRED

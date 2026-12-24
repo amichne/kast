@@ -14,22 +14,16 @@ import kotlinx.coroutines.withTimeoutOrNull
 /** The admitted variant preserves whether semantic execution has a time limit. */
 sealed interface HostedSemanticTimeAllowance {
     val executionBudget: AdmittedExecutionBudget
-    val diagnosticScope: ElapsedTimeLimitMillis
 
-    class Bounded
-    internal constructor(
-        override val executionBudget: AdmittedExecutionBudget.Bounded,
-        override val diagnosticScope: ElapsedTimeLimitMillis,
-    ) : HostedSemanticTimeAllowance {
+    class Bounded internal constructor(override val executionBudget: AdmittedExecutionBudget.Bounded) :
+        HostedSemanticTimeAllowance {
         val semantic: ElapsedTimeLimitMillis
             get() = executionBudget.elapsed.effective
     }
 
     class RunnerControlled
-    internal constructor(
-        override val executionBudget: AdmittedExecutionBudget.RunnerControlled,
-        override val diagnosticScope: ElapsedTimeLimitMillis,
-    ) : HostedSemanticTimeAllowance
+    internal constructor(override val executionBudget: AdmittedExecutionBudget.RunnerControlled) :
+        HostedSemanticTimeAllowance
 
     companion object {
         internal fun admit(
@@ -39,26 +33,16 @@ sealed interface HostedSemanticTimeAllowance {
         ): Refinement<HostedSemanticTimeAllowance, HostedQueryFailure> {
             when (val requested = request.requested) {
                 is RequestedExecutionBudget.RunnerControlled ->
-                    return when (
-                        val diagnostic =
-                            ElapsedTimeLimitMillis.parse(
-                                limits[ReadLimitParameter.DIAGNOSTIC_SCOPE_MILLIS].value.toLong()
+                    return Refinement.Refined(
+                        RunnerControlled(
+                            admitHostedRunnerExecutionBudget(
+                                limits,
+                                requested,
+                                request.profile,
+                                request.maximumResults,
                             )
-                    ) {
-                        is Refinement.Rejected -> Refinement.Rejected(HostedQueryFailure.BUDGET_EXCEEDED)
-                        is Refinement.Refined ->
-                            Refinement.Refined(
-                                RunnerControlled(
-                                    admitHostedRunnerExecutionBudget(
-                                        limits,
-                                        requested,
-                                        request.profile,
-                                        request.maximumResults,
-                                    ),
-                                    diagnostic.value,
-                                )
-                            )
-                    }
+                        )
+                    )
                 is RequestedExecutionBudget.Bounded -> Unit
             }
             val available =
@@ -66,17 +50,10 @@ sealed interface HostedSemanticTimeAllowance {
                     is Refinement.Refined -> result.value
                     is Refinement.Rejected -> return Refinement.Rejected(HostedQueryFailure.BUDGET_EXCEEDED)
                 }
-            val diagnosticMillis =
-                minOf(limits[ReadLimitParameter.DIAGNOSTIC_SCOPE_MILLIS].value.toLong(), availableMillis)
-            val diagnostic =
-                when (val result = ElapsedTimeLimitMillis.parse(diagnosticMillis)) {
-                    is Refinement.Refined -> result.value
-                    is Refinement.Rejected -> return Refinement.Rejected(HostedQueryFailure.BUDGET_EXCEEDED)
-                }
             return Refinement.Refined(
                 when (val grant = admitHostedExecutionBudget(limits, request, available)) {
-                    is AdmittedExecutionBudget.Bounded -> Bounded(grant, diagnostic)
-                    is AdmittedExecutionBudget.RunnerControlled -> RunnerControlled(grant, diagnostic)
+                    is AdmittedExecutionBudget.Bounded -> Bounded(grant)
+                    is AdmittedExecutionBudget.RunnerControlled -> RunnerControlled(grant)
                 }
             )
         }
@@ -143,7 +120,6 @@ class HostedReadDeadline(
                                 remaining,
                                 completionReserveMillis,
                                 allowance.semantic.value,
-                                allowance.diagnosticScope.value,
                             )
                         is HostedSemanticTimeAllowance.RunnerControlled ->
                             HostedSemanticBudgetObservation.RunnerControlled

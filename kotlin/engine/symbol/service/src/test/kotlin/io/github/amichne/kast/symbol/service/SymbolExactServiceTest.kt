@@ -42,14 +42,9 @@ import io.github.amichne.kast.symbol.contract.SymbolSearchScopeRequest
 import io.github.amichne.kast.symbol.contract.SymbolSelector
 import io.github.amichne.kast.symbol.contract.SymbolSourceKindPolicy
 import io.github.amichne.kast.workspace.contract.CanonicalWorkspaceRoot
-import io.github.amichne.kast.workspace.contract.PublishedWorkspace
-import io.github.amichne.kast.workspace.contract.ReconciledWorkspace
+import io.github.amichne.kast.workspace.contract.ObservedLease
 import io.github.amichne.kast.workspace.contract.SemanticReadLease
-import io.github.amichne.kast.workspace.contract.WorkspaceCandidate
-import io.github.amichne.kast.workspace.contract.WorkspaceEvidenceKind
-import io.github.amichne.kast.workspace.contract.WorkspaceInspectionOperations
-import io.github.amichne.kast.workspace.contract.WorkspaceRuntimeState
-import io.github.amichne.kast.workspace.contract.WorkspaceStateIdentity
+import io.github.amichne.kast.workspace.contract.leaseValidation
 import java.nio.file.Path
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.EmptyCoroutineContext
@@ -61,8 +56,8 @@ import org.junit.jupiter.api.Test
 class SymbolExactServiceTest {
     @Test
     fun `native and index failures remain distinct public rejections`() {
-        val workspace = published(7L)
-        val request = SymbolResolutionRequest(selection(workspace.readLease))
+        val workspace = lease(7L)
+        val request = SymbolResolutionRequest(selection(workspace))
         for ((native, expected) in
             listOf(
                 io.github.amichne.kast.symbol.contract.SymbolExactCompilerRejection.NATIVE_FAILURE to
@@ -72,7 +67,7 @@ class SymbolExactServiceTest {
             )) {
             val service =
                 SymbolExactService(
-                    WorkspaceInspectionOperations { WorkspaceRuntimeState.Ready(workspace) },
+                    leaseValidation { ObservedLease.Current(workspace) },
                     RecordingExactCompiler(resolveResult = SymbolResolutionCompilation.Rejected(native)),
                 )
             assertEquals(SymbolResolutionResult.Rejected(expected), runSuspend { service.resolve(request) })
@@ -81,14 +76,14 @@ class SymbolExactServiceTest {
 
     @Test
     fun `resolve admits only the current published selection`() {
-        val workspace = published(7L)
-        val request = SymbolResolutionRequest(selection(workspace.readLease))
+        val workspace = lease(7L)
+        val request = SymbolResolutionRequest(selection(workspace))
         val description =
             SymbolDescription.from(selector(request.selection), SymbolDiscoverySourceOffset.parse(11).refined())
         val compiler = RecordingExactCompiler(resolveResult = SymbolResolutionCompilation.Resolved(description))
         val service =
             SymbolExactService(
-                WorkspaceInspectionOperations { WorkspaceRuntimeState.Ready(workspace) },
+                leaseValidation { ObservedLease.Current(workspace) },
                 compiler,
             )
 
@@ -103,11 +98,11 @@ class SymbolExactServiceTest {
 
     @Test
     fun `root and generation drift reject before compiler work`() {
-        val workspace = published(7L)
+        val workspace = lease(7L)
         val compiler = RecordingExactCompiler()
         val service =
             SymbolExactService(
-                WorkspaceInspectionOperations { WorkspaceRuntimeState.Ready(workspace) },
+                leaseValidation { ObservedLease.Current(workspace) },
                 compiler,
             )
         val moved = SymbolResolutionRequest(selection(lease(8L)))
@@ -134,15 +129,12 @@ class SymbolExactServiceTest {
 
     @Test
     fun `workspace movement during resolution discards exact authority`() {
-        val workspace = published(7L)
-        val request = SymbolResolutionRequest(selection(workspace.readLease))
-        val states =
-            ArrayDeque<WorkspaceRuntimeState>(
-                listOf(WorkspaceRuntimeState.Ready(workspace), WorkspaceRuntimeState.Reconciling)
-            )
+        val workspace = lease(7L)
+        val request = SymbolResolutionRequest(selection(workspace))
+        val states = ArrayDeque<ObservedLease>(listOf(ObservedLease.Current(workspace), ObservedLease.Unavailable))
         val service =
             SymbolExactService(
-                WorkspaceInspectionOperations { states.removeFirst() },
+                leaseValidation { states.removeFirst() },
                 RecordingExactCompiler(
                     resolveResult = SymbolResolutionCompilation.Resolved(selector(request.selection))
                 ),
@@ -156,14 +148,14 @@ class SymbolExactServiceTest {
 
     @Test
     fun `describe revalidates only the exact selector and retains its authority`() {
-        val workspace = published(7L)
-        val selector = selector(selection(workspace.readLease))
+        val workspace = lease(7L)
+        val selector = selector(selection(workspace))
         val request = ExactSymbolRequest(selector)
         val description = SymbolDescription.from(selector)
         val compiler = RecordingExactCompiler(descriptionResult = SymbolDescriptionCompilation.Described(description))
         val service =
             SymbolExactService(
-                WorkspaceInspectionOperations { WorkspaceRuntimeState.Ready(workspace) },
+                leaseValidation { ObservedLease.Current(workspace) },
                 compiler,
             )
 
@@ -253,16 +245,6 @@ class SymbolExactServiceTest {
                     ),
                     SymbolDiscoveryByteLimit.parse(10_000L).refined(),
                 ),
-        )
-
-    private fun published(generation: Long): PublishedWorkspace =
-        PublishedWorkspace.publish(
-            ReconciledWorkspace.admit(
-                    WorkspaceCandidate(root(), WorkspaceStateIdentity("source-state")),
-                    WorkspaceEvidenceKind.entries.toSet(),
-                )
-                .refined(),
-            readTestGeneration(generation).refined(),
         )
 
     private fun lease(generation: Long): SemanticReadLease =

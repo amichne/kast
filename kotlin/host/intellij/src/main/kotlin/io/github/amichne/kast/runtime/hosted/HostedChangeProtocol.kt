@@ -28,15 +28,11 @@ internal suspend fun planHostedChange(
         when (
             val result =
                 query.read(query.endpoint, request.root) { context ->
-                    when (request.request.intent) {
+                    when (val intent = request.request.intent) {
                         is io.github.amichne.kast.protocol.contract.ChangeIntentDocument.AddDeclaration ->
-                            prepareHostedAddDeclaration(project, context, request.request)
+                            prepareHostedAddDeclaration(project, context, intent)
                         is io.github.amichne.kast.protocol.contract.ChangeIntentDocument.ReplaceBody ->
-                            prepareHostedReplaceBody(project, context, request.request)
-                        else ->
-                            Refinement.Rejected(
-                                HostedChangePlanningFailure.Canonical(ChangePlanRejection.UNSUPPORTED_HOSTED_INTENT)
-                            )
+                            prepareHostedReplaceBody(project, context, intent)
                     }
                 }
         ) {

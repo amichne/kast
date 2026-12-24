@@ -148,10 +148,12 @@ internal object HostedLiveReplaceBodyVerifier {
         plan: LiveReplaceBodyChangePlan,
         expected: WorkspaceSourceContentHash,
     ): Refinement<ObservedMutationSource, LiveVerificationFailure> {
-        val observed = IntellijChangeSourceAdapter(project).observe(plan.target.file, context.limits)
         val source =
-            (observed as? SourceObservationResult.Observed)?.source as? ObservedMutationSource
-                ?: return Refinement.Rejected(LiveVerificationFailure.SOURCE_POSTIMAGE_MISMATCH)
+            when (val observed = IntellijMutationSourceObserver(project).observe(plan.target.file, context.limits)) {
+                is SourceObservationResult.Observed -> observed.source
+                is SourceObservationResult.Rejected ->
+                    return Refinement.Rejected(LiveVerificationFailure.SOURCE_POSTIMAGE_MISMATCH)
+            }
         if (source.source != plan.target.file || source.content != expected)
             return Refinement.Rejected(LiveVerificationFailure.SOURCE_POSTIMAGE_MISMATCH)
         signal(Stage.SOURCE, Outcome.COMPLETED)

@@ -37,7 +37,7 @@ internal class LiveIntellijDocumentSession(
     private val prepared: IntellijSourcePreparation.Ready,
     private val input: IntellijMutationInput,
     private val changedPaths: Set<String>,
-    private val freshness: IntellijWriteFreshness = IntellijWriteFreshness.Published,
+    private val observation: HostedPreWriteObservation,
 ) : IntellijDocumentMutationSession {
     private val commandGroup = IntellijMutationCommandGroup()
     private var mutationCheckpoint: IntellijMutationCheckpoint = IntellijMutationCheckpoint.Pending
@@ -63,16 +63,12 @@ internal class LiveIntellijDocumentSession(
     private fun mutateAtBoundary(input: IntellijMutationInput): IntellijDocumentMutationResult {
         return when (val precondition = finalPrecondition(input.preimageText)) {
             IntellijFinalPrecondition.Ready -> {
-                when (val admission = freshness) {
-                    IntellijWriteFreshness.Published -> Unit
-                    is IntellijWriteFreshness.Hosted ->
-                        when (admission.observation.consumeAtWriteBoundary()) {
-                            is Refinement.Refined -> Unit
-                            is Refinement.Rejected ->
-                                return IntellijDocumentMutationResult.RejectedBeforeMutation(
-                                    SourceWriteFailure.PREIMAGE_CHANGED
-                                )
-                        }
+                when (observation.consumeAtWriteBoundary()) {
+                    is Refinement.Refined -> Unit
+                    is Refinement.Rejected ->
+                        return IntellijDocumentMutationResult.RejectedBeforeMutation(
+                            SourceWriteFailure.PREIMAGE_CHANGED
+                        )
                 }
                 input.mutations
                     .sortedByDescending { it.startInclusive }
@@ -199,7 +195,7 @@ internal class LiveIntellijDocumentSession(
      *
      * Ready re-establishes valid writable target, smart mode, saved committed documents, and exact document and
      * physical preimages on EDT immediately before insertion. [SourceWriteFailure] closes rejection. Raw expected text
-     * is extracted only from `MutationAuthority` within this request-local adapter session.
+     * is extracted only from the mutation authority within this request-local adapter session.
      */
     private fun finalPrecondition(expected: String): IntellijFinalPrecondition {
         val stage = IntellijWriteBoundaryStage.MUTATION_ADMISSION
@@ -321,12 +317,6 @@ internal fun intellijSaveOutcome(
         observedText != expectedText -> IntellijSaveOutcome.DOCUMENT_IMAGE_CHANGED
         else -> IntellijSaveOutcome.SAVED_COMMITTED_IMAGE
     }
-
-internal sealed interface IntellijWriteFreshness {
-    data object Published : IntellijWriteFreshness
-
-    data class Hosted(val observation: HostedPreWriteObservation) : IntellijWriteFreshness
-}
 
 private sealed interface IntellijMutationCheckpoint {
     data object Pending : IntellijMutationCheckpoint

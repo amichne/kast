@@ -13,7 +13,6 @@ import io.github.amichne.kast.protocol.contract.SourceCoordinateUnitDocument
 import io.github.amichne.kast.protocol.contract.SourceDeclarationSemanticIdentityDocument
 import io.github.amichne.kast.protocol.contract.SourceEntityCountDocument
 import io.github.amichne.kast.protocol.contract.SourceEntityDocument
-import io.github.amichne.kast.protocol.contract.SourceEntityLimitDocument
 import io.github.amichne.kast.protocol.contract.SourceEntityTargetDocument
 import io.github.amichne.kast.protocol.contract.SourceLengthDocument
 import io.github.amichne.kast.protocol.contract.SourceNestingDepthDocument
@@ -29,7 +28,6 @@ import io.github.amichne.kast.protocol.contract.SourceSelectionDocument
 import io.github.amichne.kast.protocol.contract.SourceSelectionRangeDocument
 import io.github.amichne.kast.protocol.contract.SourceSnapshotContextDocument
 import io.github.amichne.kast.protocol.contract.SourceSnapshotDocument
-import io.github.amichne.kast.protocol.contract.SourceTextByteLimitDocument
 import io.github.amichne.kast.protocol.contract.SourceTextProjectionDocument
 import io.github.amichne.kast.protocol.contract.SourceTextWithheldReasonDocument
 import io.github.amichne.kast.protocol.contract.SourceUnresolvedReasonDocument
@@ -493,15 +491,6 @@ private fun String.protocolSourceText(): WireDocumentConversion<ProtocolSourceTe
 
 private fun Int.protocolOffset(): WireDocumentConversion<ProtocolOffset> =
     ProtocolOffset.parse(this).toWireDocumentConversion()
-
-private fun Int.sourceLineCount() =
-    io.github.amichne.kast.protocol.contract.SourceLineCountDocument.parse(this).toWireDocumentConversion()
-
-private fun Int.sourceEntityLimit(): WireDocumentConversion<SourceEntityLimitDocument> =
-    SourceEntityLimitDocument.parse(this).toWireDocumentConversion()
-
-private fun Long.sourceTextByteLimit(): WireDocumentConversion<SourceTextByteLimitDocument> =
-    SourceTextByteLimitDocument.parse(this).toWireDocumentConversion()
 
 private fun Int.sourceLength(): WireDocumentConversion<SourceLengthDocument> =
     SourceLengthDocument.parse(this).toWireDocumentConversion()

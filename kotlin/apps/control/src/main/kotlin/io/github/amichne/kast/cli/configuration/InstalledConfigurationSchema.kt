@@ -2,7 +2,6 @@ package io.github.amichne.kast.cli
 
 import io.github.amichne.kast.coordinator.CoordinatorOperationalLimits
 import io.github.amichne.kast.coordinator.CoordinatorStatusProtocol
-import io.github.amichne.kast.distribution.contract.WireRuntimeQualification
 import io.github.amichne.kast.distribution.contract.configuration.ConfigurationOperationalLimit
 import io.github.amichne.kast.distribution.contract.configuration.ConfigurationSchemaDocument
 import io.github.amichne.kast.distribution.contract.configuration.ConfigurationScope
@@ -48,15 +47,6 @@ object InstalledConfigurationSchema {
                                 OperationExecutionBudget.WORKSPACE_READINESS.value,
                                 ConfigurationUnit.MILLISECONDS,
                                 "OperationExecutionBudget.WORKSPACE_READINESS",
-                            )
-                        )
-                        add(
-                            limit(
-                                "transport.qualification.maximum_bytes",
-                                ":distribution:contract",
-                                WireRuntimeQualification.maximumBytes.toLong(),
-                                ConfigurationUnit.BYTES,
-                                "WireRuntimeQualification.maximumBytes",
                             )
                         )
                         add(

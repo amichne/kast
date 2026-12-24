@@ -12,8 +12,6 @@ import com.intellij.openapi.vfs.VfsUtil
 import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiManager
 import io.github.amichne.kast.change.apply.LiveRecoveryAuthority
-import io.github.amichne.kast.change.apply.MutationAuthority
-import io.github.amichne.kast.change.apply.MutationPreconditionAtIntellijBoundary
 import io.github.amichne.kast.change.recovery.AddDeclarationRollbackFailure
 import io.github.amichne.kast.change.recovery.AddDeclarationRollbackResult
 import io.github.amichne.kast.kernel.Refinement
@@ -25,37 +23,6 @@ import org.jetbrains.kotlin.psi.KtFile
 
 /** Exact recovery primitive for a source that existed before mutation. */
 internal class IntellijExistingSourceRollback(private val project: Project) {
-    /**
-     * Proof transition: `(MutationAuthority, ExistingPrecondition, ByteArray) -> AddDeclarationRollbackResult`.
-     *
-     * RolledBack establishes that both the physical file and live IntelliJ document equal the exact durable recovery
-     * preimage, overwriting only the authority's exact postimage. [AddDeclarationRollbackFailure] closes divergent or
-     * unavailable state. Raw recovery bytes remain inside this adapter boundary.
-     */
-    fun rollback(
-        authority: MutationAuthority,
-        expected: MutationPreconditionAtIntellijBoundary.Existing,
-        preimage: ByteArray,
-    ): AddDeclarationRollbackResult {
-        if (!preimage.contentEquals(expected.text.toByteArray(StandardCharsets.UTF_8))) {
-            return rejected(
-                AddDeclarationRollbackFailure.CONTENT_DIVERGED,
-                IntellijExistingRollbackRejection.PREIMAGE_AUTHORITY_MISMATCH,
-            )
-        }
-        return rollbackExact(
-            project = project,
-            input =
-                IntellijExistingRecoveryInput(
-                    authority.source.path.value,
-                    expected.text,
-                    authority.postimageTextAtIntellijBoundary(),
-                ),
-            preimage = preimage,
-            freshness = IntellijWriteFreshness.Published,
-        )
-    }
-
     fun rollback(
         authority: LiveRecoveryAuthority,
         observation: HostedPreWriteObservation,
@@ -74,7 +41,7 @@ internal class IntellijExistingSourceRollback(private val project: Project) {
                     authority.postimageTextAtIntellijBoundary(),
                 ),
             preimage = authority.preimageBytesAtRecoveryBoundary(),
-            freshness = IntellijWriteFreshness.Hosted(observation),
+            observation = observation,
         )
     }
 }
@@ -83,7 +50,7 @@ private fun rollbackExact(
     project: Project,
     input: IntellijExistingRecoveryInput,
     preimage: ByteArray,
-    freshness: IntellijWriteFreshness,
+    observation: HostedPreWriteObservation,
 ): AddDeclarationRollbackResult {
     val physical =
         when (val observed = observeRollbackPhysical(input, preimage)) {
@@ -107,7 +74,13 @@ private fun rollbackExact(
                 AddDeclarationRollbackFailure.TARGET_UNAVAILABLE,
                 IntellijExistingRollbackRejection.PSI_OR_DOCUMENT_UNAVAILABLE,
             )
-    return writeRollback(project = project, target = target, input = input, preimage = preimage, freshness = freshness)
+    return writeRollback(
+        project = project,
+        target = target,
+        input = input,
+        preimage = preimage,
+        observation = observation,
+    )
 }
 
 private fun observeRollbackPhysical(
@@ -191,7 +164,7 @@ private fun writeRollback(
     target: ExistingRollbackTarget,
     input: IntellijExistingRecoveryInput,
     preimage: ByteArray,
-    freshness: IntellijWriteFreshness,
+    observation: HostedPreWriteObservation,
 ): AddDeclarationRollbackResult =
     try {
         val write = onEdt {
@@ -204,7 +177,7 @@ private fun writeRollback(
                                 project = project,
                                 target = target,
                                 input = input,
-                                freshness = freshness,
+                                observation = observation,
                             )
                     ) {
                         is ExistingRollbackAdmission.Rejected ->
@@ -258,7 +231,7 @@ private fun finalRecoveryPrecondition(
     project: Project,
     target: ExistingRollbackTarget,
     input: IntellijExistingRecoveryInput,
-    freshness: IntellijWriteFreshness,
+    observation: HostedPreWriteObservation,
 ): ExistingRollbackAdmission {
     when (val admitted = recoveryTargetPrecondition(project, target, input)) {
         ExistingRollbackAdmission.Ready -> Unit
@@ -276,14 +249,10 @@ private fun finalRecoveryPrecondition(
         ExistingRollbackAdmission.Ready -> Unit
         is ExistingRollbackAdmission.Rejected -> return physical
     }
-    return when (freshness) {
-        IntellijWriteFreshness.Published -> ExistingRollbackAdmission.Ready
-        is IntellijWriteFreshness.Hosted ->
-            when (freshness.observation.consumeAtWriteBoundary()) {
-                is Refinement.Refined -> ExistingRollbackAdmission.Ready
-                is Refinement.Rejected ->
-                    ExistingRollbackAdmission.Rejected(IntellijExistingRollbackRejection.TARGET_INVALIDATED)
-            }
+    return when (observation.consumeAtWriteBoundary()) {
+        is Refinement.Refined -> ExistingRollbackAdmission.Ready
+        is Refinement.Rejected ->
+            ExistingRollbackAdmission.Rejected(IntellijExistingRollbackRejection.TARGET_INVALIDATED)
     }
 }
 

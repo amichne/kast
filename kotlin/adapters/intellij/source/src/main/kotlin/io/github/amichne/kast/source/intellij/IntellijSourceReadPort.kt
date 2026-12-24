@@ -1,12 +1,8 @@
 package io.github.amichne.kast.source.intellij
 
 import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.source.contract.EntitySelection
-import io.github.amichne.kast.source.contract.RegionSelection
 import io.github.amichne.kast.source.contract.SourceEntity
 import io.github.amichne.kast.source.contract.SourceEntityCount
-import io.github.amichne.kast.source.contract.SourceRange
-import io.github.amichne.kast.source.contract.SourceReadAnchor
 import io.github.amichne.kast.source.contract.SourceReadContext
 import io.github.amichne.kast.source.contract.SourceReadContinuationPort
 import io.github.amichne.kast.source.contract.SourceReadContinuationState
@@ -15,13 +11,11 @@ import io.github.amichne.kast.source.contract.SourceReadCursorProof
 import io.github.amichne.kast.source.contract.SourceReadCursorRetentionFailure
 import io.github.amichne.kast.source.contract.SourceReadEntityCursor
 import io.github.amichne.kast.source.contract.SourceReadLimitation
-import io.github.amichne.kast.source.contract.SourceReadPage
 import io.github.amichne.kast.source.contract.SourceReadPort
 import io.github.amichne.kast.source.contract.SourceReadQualification
 import io.github.amichne.kast.source.contract.SourceReadRejection
 import io.github.amichne.kast.source.contract.SourceReadRequest
 import io.github.amichne.kast.source.contract.SourceReadResult
-import io.github.amichne.kast.source.contract.SourceReadScope
 import io.github.amichne.kast.source.contract.SourceRegion
 import io.github.amichne.kast.source.contract.SourceRegionKind
 import io.github.amichne.kast.source.contract.SourceSelector
@@ -29,12 +23,6 @@ import io.github.amichne.kast.source.contract.SourceSnapshot
 import io.github.amichne.kast.source.contract.SourceTextIdentity
 import io.github.amichne.kast.source.contract.SourceTextProjection
 import io.github.amichne.kast.source.contract.SourceTextWithheldReason
-import io.github.amichne.kast.source.contract.TextProjection
-import io.github.amichne.kast.source.contract.Utf16CodeUnitCount
-import io.github.amichne.kast.source.contract.Utf16CodeUnitOffset
-import io.github.amichne.kast.symbol.contract.RevalidatedSymbolSelector
-import io.github.amichne.kast.symbol.contract.SymbolDiscoveryFileIdentity
-import io.github.amichne.kast.symbol.contract.SymbolSelector
 import java.nio.charset.StandardCharsets
 
 internal enum class IntellijSourceReadRejection {
@@ -53,19 +41,6 @@ internal enum class IntellijSourceReadRejection {
     UNSUPPORTED_REQUEST,
     PROVIDER_FAILURE,
     CONTRACT_VIOLATION,
-}
-
-internal sealed interface IntellijSourceReadAccessResult {
-    data class Captured(val capture: IntellijCommittedSourceCapture) : IntellijSourceReadAccessResult
-
-    data class Rejected(val reason: IntellijSourceReadRejection) : IntellijSourceReadAccessResult
-}
-
-internal fun interface IntellijSourceReadAccess {
-    suspend fun capture(
-        context: SourceReadContext,
-        selector: SymbolSelector,
-    ): IntellijSourceReadAccessResult
 }
 
 internal sealed interface IntellijSourceRegionAccessResult {
@@ -186,124 +161,11 @@ private constructor(
     }
 }
 
-/** Detached result of one K2-revalidated declaration in one committed IntelliJ document. */
-internal class IntellijCommittedSourceCapture
-private constructor(
-    val revalidated: RevalidatedSymbolSelector,
-    val snapshot: SourceSnapshot,
-    val declarationRange: SourceRange,
-    val declarationText: String,
-) {
-    companion object {
-        fun create(
-            context: SourceReadContext,
-            revalidated: RevalidatedSymbolSelector,
-            normalizedDocumentText: String,
-        ): Refinement<IntellijCommittedSourceCapture, IntellijSourceReadRejection> {
-            if ('\r' in normalizedDocumentText) {
-                return Refinement.Rejected(IntellijSourceReadRejection.CONTRACT_VIOLATION)
-            }
-            val selector = revalidated.selector
-            if (selector.lease != context.lease) {
-                return Refinement.Rejected(IntellijSourceReadRejection.STALE_GENERATION)
-            }
-            val file =
-                selector.file as? SymbolDiscoveryFileIdentity.Workspace
-                    ?: return Refinement.Rejected(IntellijSourceReadRejection.OUTSIDE_SOURCE_SCOPE)
-            if (selector.range.endExclusive > normalizedDocumentText.length) {
-                return Refinement.Rejected(IntellijSourceReadRejection.DECLARATION_MOVED_OR_CHANGED)
-            }
-            val snapshot =
-                SourceSnapshot.create(
-                    context,
-                    file,
-                    SourceTextIdentity.fromNormalizedCommittedText(normalizedDocumentText),
-                    when (val length = Utf16CodeUnitCount.parse(normalizedDocumentText.length)) {
-                        is Refinement.Refined -> length.value
-                        is Refinement.Rejected ->
-                            return Refinement.Rejected(IntellijSourceReadRejection.CONTRACT_VIOLATION)
-                    },
-                    SourceReadScope.Constrained(selector.scope, selector.constraints),
-                )
-            val start =
-                when (val parsed = Utf16CodeUnitOffset.parse(selector.range.startInclusive)) {
-                    is Refinement.Refined -> parsed.value
-                    is Refinement.Rejected -> return Refinement.Rejected(IntellijSourceReadRejection.CONTRACT_VIOLATION)
-                }
-            val end =
-                when (val parsed = Utf16CodeUnitOffset.parse(selector.range.endExclusive)) {
-                    is Refinement.Refined -> parsed.value
-                    is Refinement.Rejected -> return Refinement.Rejected(IntellijSourceReadRejection.CONTRACT_VIOLATION)
-                }
-            val range =
-                when (val admitted = SourceRange.create(snapshot, start, end)) {
-                    is Refinement.Refined -> admitted.value
-                    is Refinement.Rejected -> return Refinement.Rejected(IntellijSourceReadRejection.CONTRACT_VIOLATION)
-                }
-            return Refinement.Refined(
-                IntellijCommittedSourceCapture(
-                    revalidated,
-                    snapshot,
-                    range,
-                    normalizedDocumentText.substring(start.value, end.value),
-                )
-            )
-        }
-    }
-}
-
 /** First native slice: exact symbol anchor to complete committed declaration text. */
 internal class IntellijSourceReadPort(
     private val regions: IntellijSourceRegionAccess,
     private val continuations: SourceReadContinuationPort = SourceReadContinuationPort.Cursorless,
 ) : SourceReadPort {
-
-    constructor(
-        access: IntellijSourceReadAccess
-    ) : this(
-        IntellijSourceRegionAccess { context, request, cursor ->
-            val selector =
-                (request.anchor as? SourceReadAnchor.Symbol)?.selector
-                    ?: return@IntellijSourceRegionAccess IntellijSourceRegionAccessResult.Rejected(
-                        IntellijSourceReadRejection.UNSUPPORTED_REQUEST
-                    )
-            if (
-                request.region != RegionSelection.Anchor ||
-                    request.entities != EntitySelection.None ||
-                    request.text != TextProjection.Complete ||
-                    request.page != SourceReadPage.First ||
-                    cursor.startOrdinal != 0
-            ) {
-                return@IntellijSourceRegionAccess IntellijSourceRegionAccessResult.Rejected(
-                    IntellijSourceReadRejection.UNSUPPORTED_REQUEST
-                )
-            }
-            when (val result = access.capture(context, selector)) {
-                is IntellijSourceReadAccessResult.Rejected -> IntellijSourceRegionAccessResult.Rejected(result.reason)
-                is IntellijSourceReadAccessResult.Captured -> {
-                    val capture = result.capture
-                    val sourceSelector =
-                        SourceSelector.issueRoot(
-                            capture.declarationRange,
-                            SourceRegionKind.DECLARATION,
-                        )
-                    when (
-                        val selected =
-                            IntellijSelectedSourceCapture.create(
-                                capture.snapshot,
-                                sourceSelector,
-                                sourceSelector,
-                                capture.snapshotText(capture.declarationText),
-                            )
-                    ) {
-                        is Refinement.Refined -> IntellijSourceRegionAccessResult.Selected(selected.value)
-                        is Refinement.Rejected -> IntellijSourceRegionAccessResult.Rejected(selected.failure)
-                    }
-                }
-            }
-        }
-    )
-
     override suspend fun read(
         context: SourceReadContext,
         request: SourceReadRequest,
@@ -458,17 +320,6 @@ private fun SourceSelector.regionKind(): SourceRegionKind? =
         is SourceSelector.NestedRegion -> kind
         is SourceSelector.Entity -> null
     }
-
-private fun IntellijCommittedSourceCapture.snapshotText(declarationText: String): String {
-    if (declarationRange.startInclusive.value == 0 && declarationRange.endExclusive.value == snapshot.length.value) {
-        return declarationText
-    }
-    return buildString(snapshot.length.value) {
-        repeat(declarationRange.startInclusive.value) { append(' ') }
-        append(declarationText)
-        repeat(snapshot.length.value - declarationRange.endExclusive.value) { append(' ') }
-    }
-}
 
 private fun sourceEntityCount(raw: Int): SourceEntityCount =
     when (val parsed = SourceEntityCount.parse(raw)) {

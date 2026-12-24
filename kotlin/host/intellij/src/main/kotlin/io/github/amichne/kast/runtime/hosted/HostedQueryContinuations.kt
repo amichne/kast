@@ -80,9 +80,3 @@ internal class HostedQueryContinuations : Disposable {
         }
     }
 }
-
-internal fun unavailableHostedRetention(): HostedResponse =
-    HostedResponse.ReadRejected(
-        io.github.amichne.kast.workspace.intellij.read.hosted.HostedQueryFailure.STALE_REQUEST,
-        io.github.amichne.kast.workspace.intellij.read.hosted.HostedQueryStage.RESULT_DETACHED,
-    )

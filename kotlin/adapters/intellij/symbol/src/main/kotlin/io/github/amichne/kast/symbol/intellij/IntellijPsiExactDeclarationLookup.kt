@@ -10,7 +10,6 @@ import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.PsiQualifiedNamedElement
 import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.symbol.contract.ExactDeclarationEvidence
-import io.github.amichne.kast.symbol.contract.ExactDeclarationSelector
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryCandidateLocation
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryCandidateName
 import io.github.amichne.kast.symbol.contract.SymbolDiscoveryConstraints
@@ -38,12 +37,6 @@ internal enum class IntellijExactDeclarationLookupRejection {
     UNSUPPORTED_DECLARATION,
 }
 
-internal sealed interface IntellijExactDeclarationLookupResult {
-    data class Found(val evidence: ExactDeclarationEvidence) : IntellijExactDeclarationLookupResult
-
-    data class Rejected(val reason: IntellijExactDeclarationLookupRejection) : IntellijExactDeclarationLookupResult
-}
-
 internal sealed interface IntellijLiveExactDeclarationLookupResult {
     data class Found(
         val declaration: PsiNamedElement,
@@ -53,50 +46,17 @@ internal sealed interface IntellijLiveExactDeclarationLookupResult {
     data class Rejected(val reason: IntellijExactDeclarationLookupRejection) : IntellijLiveExactDeclarationLookupResult
 }
 
-internal fun interface IntellijExactDeclarationLookup {
-    /**
-     * Proof transition: CompiledIntellijSearchScope + IntellijExactDeclarationLookupKey to
-     * IntellijExactDeclarationLookupResult.
-     *
-     * Establishes one scope-contained live declaration with detached exact native evidence, or a closed stale,
-     * out-of-scope, ambiguous, or unsupported state. Live files and PSI must remain inside this request-local call.
-     */
-    fun find(
-        compiledScope: CompiledIntellijSearchScope,
-        key: IntellijExactDeclarationLookupKey,
-    ): IntellijExactDeclarationLookupResult
-}
-
 internal class IntellijPsiExactDeclarationLookup(
     private val project: Project,
     private val observation: IntellijReadObservation = IntellijReadObservation.None,
-) : IntellijExactDeclarationLookup {
-    /**
-     * Proof transition: CompiledIntellijSearchScope + IntellijExactDeclarationLookupKey to
-     * IntellijExactDeclarationLookupResult.
-     *
-     * Establishes exactly one valid, scope-contained [PsiNamedElement] at the retained source offset whose name also
-     * matches, and detaches its complete evidence. Stale files/elements, scope exclusion, multiple matching declaration
-     * ancestors, and unsupported PSI are closed [IntellijExactDeclarationLookupRejection] values. Live IntelliJ objects
-     * remain local.
-     */
-    override fun find(
-        compiledScope: CompiledIntellijSearchScope,
-        key: IntellijExactDeclarationLookupKey,
-    ): IntellijExactDeclarationLookupResult =
-        when (val live = findLive(compiledScope, key)) {
-            is IntellijLiveExactDeclarationLookupResult.Found ->
-                IntellijExactDeclarationLookupResult.Found(live.evidence)
-            is IntellijLiveExactDeclarationLookupResult.Rejected -> rejected(live.reason)
-        }
-
+) {
     /**
      * Proof transition: CompiledIntellijSearchScope + IntellijExactDeclarationLookupKey to
      * IntellijLiveExactDeclarationLookupResult.
      *
-     * Establishes exactly one request-local live declaration plus its detached evidence, or the same closed lookup
-     * rejection as [find]. The live declaration must be consumed within the current IntelliJ read and may never cross
-     * an adapter boundary.
+     * Establishes exactly one request-local live declaration plus its detached evidence, or one closed
+     * [IntellijExactDeclarationLookupRejection]. The live declaration must be consumed within the current IntelliJ read
+     * and may never cross an adapter boundary.
      */
     internal fun findLive(
         compiledScope: CompiledIntellijSearchScope,
@@ -216,7 +176,7 @@ private fun SymbolDiscoveryFileIdentity.resolveVirtualFile(): IntellijExactVirtu
  * Proof transition: SymbolDiscoverySelection to IntellijExactDeclarationLookupKey.
  *
  * Establishes a lookup key containing only the declaration file, refined source offset, and name retained by the
- * batch-owned selection. Raw values may be extracted only by [IntellijExactDeclarationLookup.find].
+ * batch-owned selection. Raw values may be extracted only by [IntellijPsiExactDeclarationLookup.findLive].
  */
 internal fun SymbolDiscoverySelection.lookupKey(): IntellijExactDeclarationLookupKey {
     val location = candidate.location as SymbolDiscoveryCandidateLocation.Declaration
@@ -224,26 +184,6 @@ internal fun SymbolDiscoverySelection.lookupKey(): IntellijExactDeclarationLooku
         file = location.file,
         offset = location.offset,
         name = candidate.name,
-        constraints = constraints,
-    )
-}
-
-/**
- * Proof transition: ExactDeclarationSelector to IntellijExactDeclarationLookupKey.
- *
- * Establishes a lookup key from the selector's exact file, invariant-preserving range start, and name. The range
- * invariant makes offset refinement total; raw values may be extracted only by [IntellijExactDeclarationLookup.find].
- */
-internal fun ExactDeclarationSelector.lookupKey(): IntellijExactDeclarationLookupKey {
-    val offset =
-        when (val parsed = SymbolDiscoverySourceOffset.parse(range.startInclusive)) {
-            is Refinement.Refined -> parsed.value
-            is Refinement.Rejected -> error("exact selector contains an invalid source offset")
-        }
-    return IntellijExactDeclarationLookupKey(
-        file = file,
-        offset = offset,
-        name = name,
         constraints = constraints,
     )
 }
@@ -268,22 +208,9 @@ internal fun SymbolSelector.lookupKey(): IntellijExactDeclarationLookupKey {
     )
 }
 
-private fun rejected(reason: IntellijExactDeclarationLookupRejection): IntellijExactDeclarationLookupResult.Rejected =
-    IntellijExactDeclarationLookupResult.Rejected(reason)
-
 private fun liveRejected(
     reason: IntellijExactDeclarationLookupRejection
 ): IntellijLiveExactDeclarationLookupResult.Rejected = IntellijLiveExactDeclarationLookupResult.Rejected(reason)
-
-internal fun IntellijExactDeclarationLookupRejection.toPublicRejection(): IntellijExactSelectorRejection =
-    when (this) {
-        IntellijExactDeclarationLookupRejection.STALE_LOCATION -> IntellijExactSelectorRejection.STALE_LOCATION
-        IntellijExactDeclarationLookupRejection.OUTSIDE_SCOPE -> IntellijExactSelectorRejection.OUTSIDE_SCOPE
-        IntellijExactDeclarationLookupRejection.AMBIGUOUS_DECLARATION ->
-            IntellijExactSelectorRejection.AMBIGUOUS_DECLARATION
-        IntellijExactDeclarationLookupRejection.UNSUPPORTED_DECLARATION ->
-            IntellijExactSelectorRejection.UNSUPPORTED_DECLARATION
-    }
 
 private fun com.intellij.psi.PsiNamedElement.compilerDeclarationName(): String =
     name

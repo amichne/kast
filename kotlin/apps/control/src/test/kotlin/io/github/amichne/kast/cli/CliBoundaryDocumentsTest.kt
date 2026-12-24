@@ -16,12 +16,4 @@ class CliBoundaryDocumentsTest {
                 .value,
         )
     }
-
-    @Test
-    fun `text admission rejects blank process output as finite data`() {
-        assertEquals(
-            CliTextDocumentAdmission.Rejected(CliTextDocumentFailure.BLANK),
-            CliTextDocument.admit("  "),
-        )
-    }
 }

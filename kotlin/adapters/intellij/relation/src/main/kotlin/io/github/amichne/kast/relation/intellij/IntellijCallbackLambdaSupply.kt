@@ -1,8 +1,6 @@
 package io.github.amichne.kast.relation.intellij
 
 import com.intellij.psi.PsiElement
-import io.github.amichne.kast.kernel.Refinement
-import io.github.amichne.kast.relation.contract.CallbackInvocationFlowCause
 import org.jetbrains.kotlin.psi.KtCallElement
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtExpression
@@ -114,17 +112,4 @@ internal fun supplyingCallbackCall(argument: KtValueArgument): KtCallElement? =
         is KtCallElement -> parent
         is KtValueArgumentList -> parent.parent as? KtCallElement
         else -> null
-    }
-
-internal fun callbackSupplyArgument(
-    lambda: KtLambdaExpression
-): Refinement<IntellijCallbackLambdaSupply.Argument, CallbackInvocationFlowCause> =
-    when (val supply = classifyCallbackLambdaSupply(lambda)) {
-        is IntellijCallbackLambdaSupply.Argument -> Refinement.Refined(supply)
-        IntellijCallbackLambdaSupply.Stored -> Refinement.Rejected(CallbackInvocationFlowCause.STORED_CALLBACK)
-        is IntellijCallbackLambdaSupply.Returned -> Refinement.Rejected(CallbackInvocationFlowCause.RETURNED_CALLBACK)
-        is IntellijCallbackLambdaSupply.DefaultParameter,
-        is IntellijCallbackLambdaSupply.Invocation,
-        IntellijCallbackLambdaSupply.Unsupported ->
-            Refinement.Rejected(CallbackInvocationFlowCause.UNSUPPORTED_CALLBACK_SUPPLY)
     }

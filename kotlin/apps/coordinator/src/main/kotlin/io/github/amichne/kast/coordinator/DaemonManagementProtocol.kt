@@ -189,14 +189,3 @@ enum class DaemonManagementFailure {
     CAPACITY_EXCEEDED,
     LIFECYCLE_UNFENCED,
 }
-
-fun DaemonManagementRejection.diagnosticCode(): String =
-    when (this) {
-            is DaemonManagementRejection.Upgrade -> "daemon-upgrade-${failure.name}"
-            is DaemonManagementRejection.Root -> "workspace-root-${failure.name}"
-            is DaemonManagementRejection.Preparation -> "workspace-preparation-${failure.name}"
-            is DaemonManagementRejection.Protocol -> "daemon-management-${failure.name}"
-            is DaemonManagementRejection.Coordinator -> "coordinator-${failure.name}"
-        }
-        .lowercase()
-        .replace('_', '-')

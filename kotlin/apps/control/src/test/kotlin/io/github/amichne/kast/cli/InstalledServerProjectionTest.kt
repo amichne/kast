@@ -5,6 +5,7 @@ import com.networknt.schema.SchemaRegistry
 import com.networknt.schema.SpecificationVersion
 import io.github.amichne.kast.coordinator.query.PublicToolContract
 import io.github.amichne.kast.protocol.contract.CanonicalOperation
+import io.github.amichne.kast.protocol.registry.AgentToolInputBinding
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -36,7 +37,6 @@ class InstalledServerProjectionTest {
 
         assertEquals(
             listOf(
-                "workspace.lifecycle",
                 "query.run",
                 "diagnostic.check",
                 "change.run",
@@ -86,18 +86,17 @@ class InstalledServerProjectionTest {
     fun `the tool registry owns the hosted tool shapes`() {
         val tools = projectionTools()
         val expectedPublicOperations =
-            io.github.amichne.kast.protocol.registry.CanonicalAgentToolDefinitions.all.map {
-                it.operation.operation.id.value
-            }
+            io.github.amichne.kast.protocol.registry.CanonicalAgentToolDefinitions.all
+                .filter { it.inputBinding is AgentToolInputBinding.Facade }
+                .map { it.operation.operation.id.value }
 
-        assertEquals(5, tools.size)
+        assertEquals(4, tools.size)
         assertEquals(
             expectedPublicOperations.toSet(),
             tools.map { it.getValue("operationId").jsonPrimitive.content }.toSet(),
         )
         assertEquals(
             listOf(
-                "workspace_lifecycle",
                 "query_symbols",
                 "check_diagnostics",
                 "add_declaration",
@@ -114,7 +113,7 @@ class InstalledServerProjectionTest {
                 .toSet(),
         )
 
-        assertEquals(4, tools.map { it.getValue("outputSchema") }.distinct().size)
+        assertEquals(3, tools.map { it.getValue("outputSchema") }.distinct().size)
 
         assertEquals(
             setOf("verbose", "exact_target", "declaration"),
@@ -131,34 +130,22 @@ class InstalledServerProjectionTest {
         val longMessage = "x".repeat(20_000)
         val diagnostic = LiveReadOutputSchemaTest().diagnosticEnvelopeWithMessage(longMessage)
 
-        installedServerOutputSchema(CanonicalOperation.DIAGNOSTIC_CHECK).assertAdmits(diagnostic)
-    }
-
-    @Test
-    fun `hosted output schema admits typed cold runtime rejection evidence`() {
-        val runtimeRejection =
-            """{"status":"rejected","diagnostic":{"status":"rejected","boundary":"runtime",""" +
-                """"reason":"gradle-import-failed","bootstrap":{"state":"rejected",""" +
-                """"attemptId":"728b343f-b2ca-4c67-b5cb-8abd9fc6886e","phase":"importing-gradle-model",""" +
-                """"completedPhases":2,"totalPhases":7,"cause":"gradle-import-failed",""" +
-                """"correctiveAction":"Run the repository Gradle wrapper successfully with the admitted import inputs, then run kast start again.","gradleJvm":{"type":"io.github.amichne.kast.distribution.contract.gradle.GradleJvmSelectionObservation.Observed","report":{"distribution":{"type":"io.github.amichne.kast.distribution.contract.gradle.GradleDistributionEvidence.Observed","version":"9.4.1"},"requiredJava":[17,21,25],"candidates":[{"java":25,"homeIdentity":"d3bb48e3f4a12b8eafcd37372767714786c6efe55d2683b57822d8d5a69b8923","authority":"AMBIENT_JAVA_HOME","decision":"SELECTED"}],"outcome":{"type":"io.github.amichne.kast.distribution.contract.gradle.GradleJvmSelectionOutcome.Selected","candidate":{"java":25,"homeIdentity":"d3bb48e3f4a12b8eafcd37372767714786c6efe55d2683b57822d8d5a69b8923","authority":"AMBIENT_JAVA_HOME","decision":"SELECTED"}}}}}}}"""
-
-        installedServerOutputSchema(CanonicalOperation.QUERY_RUN).assertAdmits(runtimeRejection)
+        installedSemanticResultSchema(CanonicalOperation.DIAGNOSTIC_CHECK).assertAdmits(diagnostic)
     }
 
     @Test
     fun `source read projection accepts one canonical request document and proof rich outcomes`() {
-        val schema = installedServerOutputSchema(CanonicalOperation.SOURCE_READ)
+        val schema = installedSemanticResultSchema(CanonicalOperation.SOURCE_READ)
 
         val complete =
-            """{"status":"completed","document":{"operation":"source.read","status":"COMPLETE",""" +
+            """{"operation":"source.read","status":"COMPLETE",""" +
                 """"snapshot":{"canonical_root":"/workspace","generation":17,"source_state":"state",""" +
                 """"file":"src/Empty.kt","text_identity":"identity","coordinate_unit":"UTF16_CODE_UNIT",""" +
                 """"length":0},"region":{"kind":"FILE",""" +
                 """"selection":{"selector":"source-selector-v1:payload:digest","range":{"start_inclusive":0,""" +
                 """"end_exclusive":0}}},"entities":[],"text":{"type":"RETURNED","lines":{"start_inclusive":1,""" +
                 """"end_inclusive":1},"selection":{"selector":"source-selector-v1:payload:digest",""" +
-                """"range":{"start_inclusive":0,"end_exclusive":0}},"text":""}}} """
+                """"range":{"start_inclusive":0,"end_exclusive":0}},"text":""}}"""
         val qualified = LiveReadOutputSchemaTest().qualifiedEnvelope(CanonicalOperation.SOURCE_READ)
         val missingRegionSelector =
             complete.replace(

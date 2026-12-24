@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test
 
 class ReviewedValueSchemaReuseTest {
     private val json = Json { encodeDefaults = true }
-    private val schema by lazy { installedPublicToolOutputSchema(PublicToolIdentity.QUERY_SYMBOLS) }
+    private val schema by lazy { installedPublicToolSemanticResultSchema(PublicToolIdentity.QUERY_SYMBOLS) }
 
     @Test
     fun `shared reviewed definitions preserve complete independent serializer shapes`() {

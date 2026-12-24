@@ -48,7 +48,7 @@ class LocalAddressSchemaReuseTest {
         }
     }
 
-    private fun localAddressSchema() = installedServerOutputSchema(CanonicalOperation.QUERY_RUN)
+    private fun localAddressSchema() = installedSemanticResultSchema(CanonicalOperation.QUERY_RUN)
 
     private fun validate(schema: kotlinx.serialization.json.JsonObject, document: String) =
         CallbackSchemaFixture(schema).validator("localDeclarationAddress").validate(document, InputFormat.JSON)

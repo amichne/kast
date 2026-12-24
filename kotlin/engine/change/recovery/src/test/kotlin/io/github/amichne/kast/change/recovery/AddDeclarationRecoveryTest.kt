@@ -1,7 +1,6 @@
 package io.github.amichne.kast.change.recovery
 
 import io.github.amichne.kast.change.contract.AddDeclarationPlanId
-import io.github.amichne.kast.change.contract.PlannedSourcePrecondition
 import io.github.amichne.kast.evidence.contract.MutationPlanBinding
 import io.github.amichne.kast.evidence.contract.MutationRecoveryEvidenceFailure
 import io.github.amichne.kast.evidence.contract.MutationRecoveryEvidenceStore
@@ -73,7 +72,7 @@ class AddDeclarationRecoveryTest {
                 .recovery
         assertInstanceOf(MutationRecoveryRecord.PreWriteDurable::class.java, store.current())
         assertEquals(request.planId, prepared.input.planId)
-        assertEquals(request.precondition, prepared.input.precondition)
+        assertEquals(request.expected, prepared.input.expected)
 
         val applied =
             assertInstanceOf(
@@ -93,7 +92,7 @@ class AddDeclarationRecoveryTest {
             recoveryPreparationFixture(
                 planId = exact.planId,
                 source = exact.source,
-                precondition = exact.precondition,
+                expected = exact.expected,
                 preimage = RecoveryPreimage.fromBoundary("changed".toByteArray(StandardCharsets.UTF_8)),
             )
         assertEquals(
@@ -101,33 +100,6 @@ class AddDeclarationRecoveryTest {
             (mismatched as Refinement.Rejected).failure,
         )
         assertTrue(store.records.isEmpty())
-    }
-
-    @Test
-    fun `absent file recovery accepts only the canonical absence marker`() {
-        val exact = request()
-        val accepted =
-            recoveryPreparationFixture(
-                    planId = exact.planId,
-                    source = exact.source,
-                    precondition = PlannedSourcePrecondition.Absent,
-                    preimage = RecoveryPreimage.fromBoundary(ByteArray(0)),
-                )
-                .refined()
-        val rejected =
-            recoveryPreparationFixture(
-                planId = exact.planId,
-                source = exact.source,
-                precondition = PlannedSourcePrecondition.Absent,
-                preimage = RecoveryPreimage.fromBoundary("present".toByteArray()),
-            )
-                as Refinement.Rejected
-
-        assertEquals(PlannedSourcePrecondition.Absent, accepted.precondition)
-        assertEquals(
-            AddDeclarationRecoveryPreparationFailure.ABSENCE_MARKER_MISMATCH,
-            rejected.failure,
-        )
     }
 
     @Test
@@ -249,14 +221,14 @@ class AddDeclarationRecoveryTest {
     }
 
     @Test
-    fun `legacy empty preimage cannot distinguish absence from an empty existing file`() {
+    fun `empty preimage cannot distinguish absence from an empty existing file`() {
         val original = request()
         val empty = RecoveryPreimage.fromBoundary(ByteArray(0))
         val preparation =
             recoveryPreparationFixture(
                     planId = original.planId,
                     source = original.source,
-                    precondition = PlannedSourcePrecondition.Absent,
+                    expected = sourceHash(ByteArray(0)),
                     preimage = empty,
                 )
                 .refined()
@@ -278,7 +250,7 @@ class AddDeclarationRecoveryTest {
             recoveryPreparationFixture(
                     planId = AddDeclarationPlanId.parse("b".repeat(64)).refined(),
                     source = request().source,
-                    precondition = request().precondition,
+                    expected = request().expected,
                     preimage = request().preimage,
                 )
                 .refined()
@@ -466,16 +438,15 @@ private fun observedPostimage(prior: MutationRecoveryRecord.PreWriteDurable): Co
         .refined()
 }
 
+private fun sourceHash(bytes: ByteArray): WorkspaceSourceContentHash =
+    WorkspaceSourceContentHash.parse(MessageDigest.getInstance("SHA-256").digest(bytes).toHexString()).refined()
+
 internal fun request(plan: String = "a", content: String = "before"): AddDeclarationRecoveryPreparation {
     val bytes = content.toByteArray(StandardCharsets.UTF_8)
     return recoveryPreparationFixture(
             planId = AddDeclarationPlanId.parse(plan.repeat(64)).refined(),
             source = RecoverySourcePath.parse("/workspace/app/src/main/kotlin/sample/Service.kt").refined(),
-            precondition =
-                PlannedSourcePrecondition.Existing(
-                    WorkspaceSourceContentHash.parse(MessageDigest.getInstance("SHA-256").digest(bytes).toHexString())
-                        .refined()
-                ),
+            expected = sourceHash(bytes),
             preimage = RecoveryPreimage.fromBoundary(bytes),
         )
         .refined()

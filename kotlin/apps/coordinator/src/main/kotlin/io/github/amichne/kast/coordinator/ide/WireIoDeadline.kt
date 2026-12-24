@@ -6,43 +6,10 @@ import java.util.concurrent.ScheduledThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 
-enum class WireRequestStage {
-    CONNECTION,
-    PEER_QUALIFICATION,
-    EXCHANGE,
-}
-
 enum class WireRequestOutcome {
     COMPLETED,
     REJECTED,
     TIMED_OUT,
-}
-
-data class WireRequestActivity(val stage: WireRequestStage, val outcome: WireRequestOutcome)
-
-fun interface WireActivitySink {
-    fun publish(activity: WireRequestActivity)
-
-    object Disabled : WireActivitySink {
-        override fun publish(activity: WireRequestActivity) = Unit
-    }
-}
-
-@kotlinx.serialization.Serializable
-private data class WireActivityDocument(val stage: String, val outcome: String, val component: String = "kast-wire")
-
-class JsonLineWireActivitySink(private val output: java.io.PrintStream) : WireActivitySink {
-    private val json = kotlinx.serialization.json.Json { encodeDefaults = true }
-
-    @Synchronized
-    override fun publish(activity: WireRequestActivity) {
-        output.println(
-            json.encodeToString(
-                WireActivityDocument.serializer(),
-                WireActivityDocument(activity.stage.name.lowercase(), activity.outcome.name.lowercase()),
-            )
-        )
-    }
 }
 
 /** Elapsed expiry closes the exact blocking channel, independently of cooperative cancellation. */

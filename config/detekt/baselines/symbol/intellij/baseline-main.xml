@@ -46,8 +46,6 @@
     <ID>MatchingDeclarationName:IntellijDiscoveryTiming.kt:IntellijDiscoveryElapsedLimitNanoseconds</ID>
     <ID>MultilineLambdaItParameter:IntellijExactNameIndexes.kt:{ ProgressManager.checkCanceled() files += it files.size.toLong() &lt;= request.budget.resources.workUnitLimit.value }</ID>
     <ID>MultilineLambdaItParameter:IntellijExactNameIndexes.kt:{ ProgressManager.checkCanceled() if (files.size.toLong() >= request.budget.resources.workUnitLimit.value) false else { files += it true } }</ID>
-    <ID>NamedArguments:InstalledIntellijSymbolPorts.kt:InstalledIntellijSymbolPorts.Companion.&lt;no name provided>$describe(project, current, request, scopes.compile(current))</ID>
-    <ID>NamedArguments:InstalledIntellijSymbolPorts.kt:InstalledIntellijSymbolPorts.Companion.&lt;no name provided>$resolve(project, current, request, scopes.compile(current))</ID>
     <ID>NamedArguments:IntellijExactNameIndexes.kt:discover( scope, request, target.discoveryKind().nativeContributors().filter(target.discoveryKind()::isAdmittedContributor), nameFilter, )</ID>
     <ID>NamedArguments:IntellijNativeDiscoveryQuery.kt:BoundedNativeDiscoveryCollector$admit( item, file.path, request.scope.lease.workspaceRoot.value, compiledScope, itemCompilerKind, itemPackage, )</ID>
     <ID>NamedArguments:IntellijSupplementalDiscoveryQuery.kt:SupplementalCollector$create( request, ordered, encodedBytes.byteCount(), workUnits.workCount(), SymbolDiscoveryTimings( (clock.now() - startedAt).coerceAtLeast(0L).elapsedCount(), 0L.elapsedCount(), ), )</ID>

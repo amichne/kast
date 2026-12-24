@@ -33,8 +33,6 @@
     <ID>NamedArguments:CanonicalCompilerSignature.kt:String(bytes, lengthStart, offset - lengthStart, StandardCharsets.US_ASCII)</ID>
     <ID>NamedArguments:ExactDeclarationSelector.kt:ExactDeclarationSelector.Companion$exactDeclarationFingerprint( selection.lease, selection.scope, evidence, selection.constraints, )</ID>
     <ID>NamedArguments:ExactDeclarationSelector.kt:RevalidatedExactDeclaration.Companion$exactDeclarationFingerprint( selector.lease, selector.scope, evidence, selector.constraints, )</ID>
-    <ID>NamedArguments:NativeRelationFact.kt:ExactRelationEndpoint.Companion$exactDeclarationFingerprint( subject.lease, subject.scope, evidence, subject.constraints, )</ID>
-    <ID>NamedArguments:NativeRelationOutcome.kt:NativeRelationBatch.Companion$NativeRelationBatch( request, facts.toList(), encodedBytes, examinedWorkUnits, timings, )</ID>
     <ID>NamedArguments:SymbolDiscoveryRequest.kt:SymbolDiscoveryRequest.Companion$SymbolDiscoveryRequest( scope, target, budget, SymbolDiscoveryConstraints.None, )</ID>
     <ID>NamedArguments:SymbolSearchScope.kt:SymbolSearchScope.Companion$SourceSet( project, sourceSet, captured.sourceKinds, captured.generatedSources, )</ID>
     <ID>NamedArguments:SymbolSearchScope.kt:SymbolSearchScope.Companion$SymbolSearchScopeSnapshot( SymbolSearchScopeKind.EXACT_FILE, scope.file.value, null, scope.sourceKinds, scope.generatedSources, null, )</ID>

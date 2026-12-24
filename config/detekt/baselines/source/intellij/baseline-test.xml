@@ -6,7 +6,6 @@
     <ID>LargeClass:IntellijSourceEntityReadTest.kt:IntellijSourceEntityReadTest</ID>
     <ID>LongMethod:IntellijSourceCallReferenceReadTest.kt:IntellijSourceCallReferenceReadTest$private fun fixture: Fixture</ID>
     <ID>LongMethod:IntellijSourceEntityReadTest.kt:IntellijSourceEntityReadTest$private fun fixture: Fixture</ID>
-    <ID>LongMethod:IntellijSourceReadPortTest.kt:IntellijSourceReadPortTest$private fun fixture: Fixture</ID>
     <ID>LongMethod:IntellijSourceRegionReadTest.kt:IntellijSourceRegionReadTest$@Test fun `window is whole-line clipped to enclosing region and round trips`</ID>
     <ID>LongParameterList:IntellijSourceCallReferenceReadTest.kt:IntellijSourceCallReferenceReadTest$private fun call: SourceEntity.Call</ID>
     <ID>LongParameterList:IntellijSourceCallReferenceReadTest.kt:IntellijSourceCallReferenceReadTest$private fun entitySelector: SourceSelector.Entity</ID>
@@ -56,10 +55,6 @@
     <ID>NamedArguments:IntellijSourceEntityReadTest.kt:IntellijSourceEntityReadTest$read(rebound, fixture, selection, limit = 1, page = page)</ID>
     <ID>NamedArguments:IntellijSourceEntityReadTest.kt:IntellijSourceEntityReadTest$read(rebound, fixture, selection, limit = 1, page = page, readContext = changed)</ID>
     <ID>NamedArguments:IntellijSourceEntityReadTest.kt:IntellijSourceEntityReadTest$select( fixture.entities.asSequence(), request.entities, cursor, request.entityLimit, )</ID>
-    <ID>NamedArguments:IntellijSourceReadPortTest.kt:IntellijSourceReadPortTest$SourceReadRequest( SourceReadAnchor.Symbol(selector), RegionSelection.Anchor, EntitySelection.None, TextProjection.Complete, SourceEntityLimit.parse(250).refined(), SourceTextByteLimit.parse(byteLimit).refined(), SourceReadPage.First, )</ID>
-    <ID>NamedArguments:IntellijSourceReadPortTest.kt:IntellijSourceReadPortTest$create( discoveryRequest, listOf(candidate), SymbolDiscoveryByteCount.parse(candidate.projectedUtf8Size().value).refined(), SymbolDiscoveryWorkCount.parse(1).refined(), SymbolDiscoveryTimings( SymbolDiscoveryElapsedNanoseconds.parse(1).refined(), SymbolDiscoveryElapsedNanoseconds.parse(1).refined(), ), )</ID>
-    <ID>NamedArguments:IntellijSourceReadPortTest.kt:IntellijSourceReadPortTest$fromBoundary( SymbolDiscoveryKind.SYMBOL, "subject", lease, Path.of("/workspace/src/Subject.kt"), "file:///workspace/src/Subject.kt", 0, )</ID>
-    <ID>NamedArguments:IntellijSourceReadPortTest.kt:IntellijSourceReadPortTest$fromBoundary( candidate.location.file, 0, text.length, "subject", "sample.subject", CompilerSymbolKind.FUNCTION, CanonicalCompilerSignature.function( "sample.subject", null, emptyList(), emptyList(), 0, ) .refined(), )</ID>
     <ID>NamedArguments:IntellijSourceRegionReadTest.kt:IntellijSourceRegionReadTest$SourceReadRequest( anchor, region, EntitySelection.None, text, SourceEntityLimit.parse(250).refined(), SourceTextByteLimit.parse(65_536).refined(), SourceReadPage.First, )</ID>
     <ID>NamedArguments:IntellijSourceRegionReadTest.kt:IntellijSourceRegionReadTest$create( SemanticReadLease(root, EvidenceGeneration.parse(42).refined()), WorkspaceStateIdentity.parse("workspace-state-v1|source").refined(), SymbolDiscoveryFileIdentity.Workspace(path), SourceTextIdentity.fromNormalizedCommittedText(text), Utf16CodeUnitCount.parse(text.length).refined(), )</ID>
     <ID>NamedArguments:IntellijSourceRegionReadTest.kt:IntellijSourceRegionReadTest$create( snapshot, anchorSelector, anchorSelector, text, )</ID>

@@ -2,7 +2,6 @@ package io.github.amichne.kast.change.intellij
 
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.project.Project
-import io.github.amichne.kast.change.apply.ObservedAbsentMutationSource
 import io.github.amichne.kast.change.apply.ObservedMutationSource
 import io.github.amichne.kast.change.apply.SourceObservationResult
 import io.github.amichne.kast.change.contract.LiveAddDeclarationChangePlan
@@ -147,13 +146,9 @@ internal object HostedLiveAddDeclarationVerifier {
     ): Refinement<ObservedMutationSource, LiveVerificationFailure> {
         val rejected = Refinement.Rejected(LiveVerificationFailure.SOURCE_POSTIMAGE_MISMATCH)
         val source =
-            when (val observed = IntellijChangeSourceAdapter(project).observe(plan.target.file, context.limits)) {
+            when (val observed = IntellijMutationSourceObserver(project).observe(plan.target.file, context.limits)) {
                 is SourceObservationResult.Rejected -> return rejected
-                is SourceObservationResult.Observed ->
-                    when (val content = observed.source) {
-                        is ObservedAbsentMutationSource -> return rejected
-                        is ObservedMutationSource -> content
-                    }
+                is SourceObservationResult.Observed -> observed.source
             }
         return if (source.source == plan.target.file && source.content == expected) Refinement.Refined(source)
         else rejected

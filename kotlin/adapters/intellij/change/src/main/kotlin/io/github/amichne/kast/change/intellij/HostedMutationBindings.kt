@@ -1,11 +1,11 @@
 package io.github.amichne.kast.change.intellij
 
 import com.intellij.openapi.project.Project
-import io.github.amichne.kast.change.apply.AddDeclarationSourceObserver
 import io.github.amichne.kast.change.apply.LiveMutationAuthority
 import io.github.amichne.kast.change.apply.LiveRecoveryAuthority
 import io.github.amichne.kast.change.apply.LiveSourceWriteResult
 import io.github.amichne.kast.change.apply.MutationDurabilityBarrier
+import io.github.amichne.kast.change.apply.SourceObservationResult
 import io.github.amichne.kast.change.contract.LiveAddDeclarationCompiler
 import io.github.amichne.kast.change.contract.LiveReplaceBodyCompiler
 import io.github.amichne.kast.change.recovery.AddDeclarationRollbackResult
@@ -67,10 +67,12 @@ suspend fun observeEditedSourceErrors(
     diagnostics: DiagnosticOperations,
 ): EditedSourceErrorObservation = HostedEditedSourceErrors.observe(project, context, file, diagnostics)
 
-fun bindChangeSourceObserver(project: Project, limits: ReadLimits): AddDeclarationSourceObserver {
-    val source = IntellijChangeSourceAdapter(project)
-    return AddDeclarationSourceObserver { file -> source.observe(file, limits) }
-}
+/** Exact current bytes and writability of one edit target. It grants no write capability. */
+fun observeChangeSource(
+    project: Project,
+    file: SymbolDiscoveryFileIdentity.Workspace,
+    limits: ReadLimits,
+): SourceObservationResult = IntellijMutationSourceObserver(project).observe(file, limits)
 
 /** Hosted writes consume the original IDE observation. The observer alone cannot write. */
 fun interface HostedMutationWriter {

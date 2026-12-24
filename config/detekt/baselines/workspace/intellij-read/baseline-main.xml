@@ -10,7 +10,6 @@
     <ID>CognitiveComplexMethod:LiveDetachedModelCapture.kt:LiveDetachedModelCapture$private fun observeInsideRead: DetachedModelObservation</ID>
     <ID>CognitiveComplexMethod:LiveDetachedModelCapture.kt:LiveDetachedModelCapture$private fun observeSourceRoots: Refinement&lt;List&lt;DetachedSourceRootBoundary>, DetachedModelCaptureFailure></ID>
     <ID>CognitiveComplexMethod:LiveHostedKotlinRead.kt:internal fun readHostedKotlin: HostedSemanticRead&lt;HostedInheritorEvidence></ID>
-    <ID>CognitiveComplexMethod:LiveIndexExclusionVerifier.kt:IntellijIndexExclusionVerifier$fun verify: IntellijIndexExclusionVerification</ID>
     <ID>CognitiveComplexMethod:LiveNamedGradleSourceScopeCapture.kt:LiveNamedGradleSourceScopeCapture$suspend fun capture: Refinement&lt;NamedGradleSourceScope, NamedGradleSourceScopeFailure></ID>
     <ID>CognitiveComplexMethod:LiveProjectReadEpochObservation.kt:LiveProjectReadEpochSource$private fun observeInsideRead: Refinement&lt; ProjectReadEpochState, ProjectReadEpochObservationFailure, ></ID>
     <ID>CognitiveComplexMethod:ProjectReadEpochObservation.kt:internal fun observeProjectReadEpochVfsBatch: ProjectReadEpochVfsBatchObservation</ID>
@@ -29,7 +28,6 @@
     <ID>CyclomaticComplexMethod:LiveHostedKotlinRead.kt:internal fun readHostedKotlin: HostedSemanticRead&lt;HostedInheritorEvidence></ID>
     <ID>CyclomaticComplexMethod:LiveNamedGradleSourceScopeCapture.kt:LiveNamedGradleSourceScopeCapture$suspend fun capture: Refinement&lt;NamedGradleSourceScope, NamedGradleSourceScopeFailure></ID>
     <ID>CyclomaticComplexMethod:LiveProjectReadEpochObservation.kt:LiveProjectReadEpochSource$private fun observeInsideRead: Refinement&lt; ProjectReadEpochState, ProjectReadEpochObservationFailure, ></ID>
-    <ID>InjectDispatcher:HostedQueryProbe.kt:HostedQueryProbe$Default</ID>
     <ID>InvalidPackageDeclaration:LiveProjectReadEpochObservation.kt:package io.github.amichne.kast.workspace.intellij.read</ID>
     <ID>InvalidPackageDeclaration:ProjectReadEpochIdentity.kt:package io.github.amichne.kast.workspace.intellij.read</ID>
     <ID>InvalidPackageDeclaration:ProjectReadEpochObservation.kt:package io.github.amichne.kast.workspace.intellij.read</ID>
@@ -45,14 +43,12 @@
     <ID>LongMethod:LiveHostedIndexedSupertype.kt:internal fun readHostedIndexedSupertype: HostedSemanticRead&lt;HostedInheritorEvidence></ID>
     <ID>LongMethod:LiveHostedKotlinRead.kt:internal fun detachDeclaration: Refinement&lt;HostedCompilerDeclaration, HostedQueryFailure></ID>
     <ID>LongMethod:LiveHostedKotlinRead.kt:internal fun readHostedKotlin: HostedSemanticRead&lt;HostedInheritorEvidence></ID>
-    <ID>LongMethod:LiveIndexExclusionVerifier.kt:IntellijIndexExclusionVerifier$fun verify: IntellijIndexExclusionVerification</ID>
     <ID>LongMethod:LiveNamedGradleSourceScopeCapture.kt:LiveNamedGradleSourceScopeCapture$suspend fun capture: Refinement&lt;NamedGradleSourceScope, NamedGradleSourceScopeFailure></ID>
     <ID>LongMethod:LiveProjectReadEpochObservation.kt:LiveProjectReadEpochSource$private fun observeInsideRead: Refinement&lt; ProjectReadEpochState, ProjectReadEpochObservationFailure, ></ID>
     <ID>LongMethod:ProjectFileIndexClassification.kt:private fun classifySourceObservation: IntellijProjectFileClassification</ID>
     <ID>LongMethod:ProjectReadEpochObservation.kt:ProjectReadEpochState.Companion$fun admit: Refinement&lt;ProjectReadEpochState, ProjectReadEpochObservationFailure></ID>
     <ID>LongParameterList:ExistingProjectAdmission.kt:AdmittedIdeProject.Companion$internal fun admitObserved: ExistingProjectAdmission</ID>
     <ID>LongParameterList:ProjectReadEpochObservation.kt:ProjectReadEpochState</ID>
-    <ID>MagicNumber:BoundedSourceFileCollector.kt:BoundedSourceFileCollector$1_000_000</ID>
     <ID>MagicNumber:HostedClassLookup.kt:HostedClassName.Companion$512</ID>
     <ID>MagicNumber:HostedQualifiedClassSelection.kt:HostedQualifiedClassSelection.Companion$4096</ID>
     <ID>MagicNumber:HostedQuery.kt:HostedKotlinSelection.Companion$4096</ID>
@@ -60,7 +56,6 @@
     <ID>MagicNumber:LiveHostedKotlinRead.kt:4L</ID>
     <ID>MatchingDeclarationName:AdmittedHostedQuery.kt:HostedReadPreparation&lt;out Evidence></ID>
     <ID>MatchingDeclarationName:DetachedIdeWorkspaceModelRefinement.kt:RefinedDetachedModules</ID>
-    <ID>MatchingDeclarationName:DetachedModelCapture.kt:DetachedModelObservationPort</ID>
     <ID>MatchingDeclarationName:LiveProjectFileIndexClassifier.kt:IntellijProjectFileIndexClassifier</ID>
     <ID>MatchingDeclarationName:ProjectReadEpochVfsListener.kt:RootFilteredProjectEpochVfsListener : BulkFileListener</ID>
     <ID>MaxLineLength:HostedQueryWire.kt:is io.github.amichne.kast.protocol.contract.IdeHostCompatibilityFailure.DuplicateCapability</ID>
@@ -83,7 +78,6 @@
     <ID>NamedArguments:ExistingProjectAdmission.kt:AdmittedIdeProjectSession$CachedAdmittedIdeProject( project, expectedRoot, compatibilityCandidate, compatibilityPolicy, admission.project, )</ID>
     <ID>NamedArguments:ExistingProjectAdmission.kt:AdmittedIdeProjectSession$admitObserved( project, root, candidate, policy, LiveExistingProjectObservation, ExistingProjectReadEpochSourceFactory { retained, retainedRoot -> LiveProjectReadEpochSourceFactory.createOwned(retained, retainedRoot, owner, limits) }, )</ID>
     <ID>NamedArguments:ExistingProjectAdmission.kt:ExistingProjectValidation.Companion$validateObserved( project, expectedRoot, compatibilityCandidate, compatibilityPolicy, LiveExistingProjectObservation, )</ID>
-    <ID>NamedArguments:HostedQueryProbe.kt:IdeHostCompatibilityCandidate( metadata.getProperty("ideBuild"), metadata.getProperty("kotlinBuild"), metadata.getProperty("version"), "kast.ide-hosted.runtime.v1", metadata.getProperty("registryDigest"), metadata.getProperty("schemaDigest"), emptyList(), )</ID>
     <ID>NamedArguments:HostedQueryService.kt:HostedQueryService$HostedIndexPublication(endpoint, prepared.epoch, prepared.model, prepared.evidence)</ID>
     <ID>NamedArguments:HostedQueryService.kt:HostedQueryService$HostedQueryPublication(endpoint, prepared.epoch, prepared.model, prepared.evidence)</ID>
     <ID>NamedArguments:HostedQueryService.kt:HostedQueryService$HostedSemanticReadContext( authority, sourceScope.model, IntellijSemanticSourceFileAdmission(sourceScope::contains), progress.observation, progress.limits, ) { readAction { when (val saved = checkSavedDocuments(project)) { is SavedDocuments.Rejected -> return@readAction Refinement.Rejected(saved.failure) SavedDocuments.Clean -> Unit } when (val current = admitted.admitVfsPassiveRead(epoch)) { is VfsPassiveReadAdmission.Admitted -> Refinement.Refined(Unit) is VfsPassiveReadAdmission.Rejected -> Refinement.Rejected(HostedQueryFailure.Freshness(current.failure)) } } }</ID>

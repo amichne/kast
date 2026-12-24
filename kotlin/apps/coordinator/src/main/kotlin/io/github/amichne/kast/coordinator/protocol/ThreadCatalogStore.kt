@@ -29,7 +29,6 @@ internal enum class ThreadBindingOwnerFailure {
 }
 
 internal sealed interface ThreadBindingOwner {
-    data object ProtocolFixture : ThreadBindingOwner
 
     data class Installation(val installationId: BindingInstallationId, val stateEpoch: BindingStateEpoch) :
         ThreadBindingOwner

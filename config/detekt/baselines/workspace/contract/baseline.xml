@@ -12,8 +12,6 @@
     <ID>LongMethod:SourceRoot.kt:SourceRoot.Companion$fun admit: Refinement&lt;SourceRoot, Set&lt;SourceRootAdmissionFailure>></ID>
     <ID>LongMethod:WorkspaceSearchScopeModel.kt:WorkspaceSearchScopeModel.Companion$private fun refineBoundary: Refinement&lt;ModelOwnedSourceRoot, Set&lt;WorkspaceSearchScopeModelFailure>></ID>
     <ID>LongMethod:WorkspaceSearchScopeSourceRootPolicyTest.kt:WorkspaceSearchScopeSourceRootPolicyTest$@Test fun `incomplete unknown and ambiguous model ownership fail closed`</ID>
-    <ID>MagicNumber:WorkspaceResourcePolicy.kt:WorkspaceCriticalHeapPercent.Companion$100</ID>
-    <ID>MagicNumber:WorkspaceResourcePolicy.kt:WorkspaceHeapUtilizationPercent.Companion$100</ID>
     <ID>MaxLineLength:SemanticReadAuthority.kt:SemanticReadRevisionKey.Companion$"live-ide-v${reference.version}:${reference.host.value}:${reference.epoch.value}:${reference.contentView.name}"</ID>
   </CurrentIssues>
 </SmellBaseline>

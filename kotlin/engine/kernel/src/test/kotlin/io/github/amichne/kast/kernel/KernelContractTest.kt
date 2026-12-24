@@ -6,19 +6,16 @@ import org.junit.jupiter.api.Test
 class KernelContractTest {
     @Test
     fun `boundary primitives refine into closed kernel proof types`() {
-        val root = NamedRoot.parse("workspace.primary").refinedValue()
         val operation = OperationId.parse("query.run").refinedValue()
         val capability = CapabilityId.parse("symbol.read").refinedValue()
-        val typedCapability: CapabilityMarker = SymbolReadCapability(capability)
         val budget =
             ResourceBudget(
                 resultLimit = ResultLimit.parse(250).refinedValue(),
                 workUnitLimit = WorkUnitLimit.parse(10_000).refinedValue(),
                 elapsedTimeLimit = ElapsedTimeLimitMillis.parse(5_000).refinedValue(),
             )
-        assertEquals("workspace.primary", root.value)
         assertEquals("query.run", operation.value)
-        assertEquals(capability, typedCapability.id)
+        assertEquals("symbol.read", capability.value)
         assertEquals(250, budget.resultLimit.value)
         assertEquals(10_000, budget.workUnitLimit.value)
         assertEquals(5_000, budget.elapsedTimeLimit.value)
@@ -26,15 +23,6 @@ class KernelContractTest {
 
     @Test
     fun `invalid boundary primitives return finite typed failures`() {
-        assertEquals(NamedRootFailure.BLANK, NamedRoot.parse("  ").rejectedFailure())
-        assertEquals(
-            NamedRootFailure.TOO_LONG,
-            NamedRoot.parse("a".repeat(129)).rejectedFailure(),
-        )
-        assertEquals(
-            NamedRootFailure.INVALID_FORMAT,
-            NamedRoot.parse("Workspace Primary").rejectedFailure(),
-        )
         assertEquals(
             PermanentIdentityFailure.INVALID_FORMAT,
             OperationId.parse("symbol/discover").rejectedFailure(),
@@ -50,8 +38,6 @@ class KernelContractTest {
             ElapsedTimeLimitMillis.parse(0).rejectedFailure(),
         )
     }
-
-    private data class SymbolReadCapability(override val id: CapabilityId) : CapabilityMarker
 
     private fun <Strong, Failure> Refinement<Strong, Failure>.refinedValue(): Strong =
         when (this) {

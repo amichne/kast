@@ -99,7 +99,7 @@ class WorkspaceSeedingTest {
         assertEquals(store.root.resolve("shared/gradle"), shared.gradleHome)
         val container = (store.create(shared, runtime) as Refinement.Refined).value
         assertTrue(Files.isDirectory(container.gradleHome))
-        assertTrue(store.select(container.id.text) is Refinement.Refined)
+        assertTrue(store.admitted(container.workspace) is Refinement.Refined)
         val private = creation(store, temporary, "private", null, WorkspaceDependencySharing.PRIVATE)
         assertEquals(private.directory.resolve("state/home/.gradle"), private.gradleHome)
         val privateContainer = (store.create(private, runtime) as Refinement.Refined).value
@@ -110,7 +110,7 @@ class WorkspaceSeedingTest {
         )
         assertEquals(
             WorkspaceDependencySharing.PRIVATE,
-            (store.select(privateContainer.id.text) as Refinement.Refined).value.owned.dependencySharing,
+            (store.admitted(privateContainer.workspace) as Refinement.Refined).value.owned.dependencySharing,
         )
     }
 
@@ -494,7 +494,7 @@ class WorkspaceSeedFallbackTest {
                 .value
         assertEquals(
             WorkspaceDependencySharing.SHARED,
-            (store.select(shared.id.text) as Refinement.Refined).value.owned.dependencySharing,
+            (store.admitted(shared.workspace) as Refinement.Refined).value.owned.dependencySharing,
         )
         Files.writeString(
             installation.resolve("config/environment"),

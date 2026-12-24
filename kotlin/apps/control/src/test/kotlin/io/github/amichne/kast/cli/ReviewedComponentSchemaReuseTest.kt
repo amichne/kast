@@ -30,7 +30,7 @@ import org.junit.jupiter.api.Test
 class ReviewedComponentSchemaReuseTest {
     @Test
     fun `shared component proofs preserve each independent serializer shape`() {
-        val schema = installedPublicToolOutputSchema(PublicToolIdentity.QUERY_SYMBOLS)
+        val schema = installedPublicToolSemanticResultSchema(PublicToolIdentity.QUERY_SYMBOLS)
         val assertions = LocalSchemaAssertions(schema)
         val independentSchemas = IndependentImpactSchemas()
         for ((name, serializer) in

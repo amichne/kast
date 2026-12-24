@@ -36,10 +36,6 @@ enum class ConfigurationSwitch {
     DISABLED,
 }
 
-enum class ConfigurationOwner(val module: String) {
-    COORDINATOR(":coordinator")
-}
-
 @Serializable
 enum class ConfigurationSemanticAdmission {
     OWNER_REQUIRED,
@@ -83,18 +79,6 @@ data class ConfigurationInspection(
     val semanticAdmission: ConfigurationSemanticAdmission,
 )
 
-/** A supplied candidate retained until the named owner establishes its semantic meaning. */
-class ConfigurationOwnerCandidate
-internal constructor(
-    val parameter: ConfigurationParameter,
-    val source: ConfigurationSource,
-    private val value: ConfigurationValue,
-) {
-    fun valueAtOwnerBoundary(): String = value.boundaryValue()
-
-    override fun toString(): String = "ConfigurationOwnerCandidate(parameter=$parameter, source=$source)"
-}
-
 /** Resolved, non-secret launch evidence; arbitrary ambient variables can never enter it. */
 class ResolvedLaunchEnvironment internal constructor(val variables: Map<String, String>)
 
@@ -102,7 +86,6 @@ class ResolvedLaunchEnvironment internal constructor(val variables: Map<String, 
 class ResolvedKastConfiguration
 private constructor(
     private val assignments: List<ResolvedAssignment>,
-    private val suppliedCandidates: List<ResolvedAssignment>,
     val debug: ConfigurationSwitch,
     val readLimits: ReadLimits,
     val workspacePreparationWait: io.github.amichne.kast.kernel.ElapsedTimeAllowance,
@@ -116,9 +99,6 @@ private constructor(
 
     val managedHeadlessState: ConfigurationPathSelection
         get() = path(ConfigurationParameter.MANAGED_HEADLESS_STATE)
-
-    val runtimeDirectory: ConfigurationPathSelection
-        get() = path(ConfigurationParameter.RUNTIME_DIRECTORY)
 
     val gradleUserHome: ConfigurationPathSelection
         get() = path(ConfigurationParameter.GRADLE_USER_HOME)
@@ -191,69 +171,30 @@ private constructor(
                 }
         )
 
-    /** Raw values may leave only at the named child process effect boundary. No ambient forwarding. */
-    fun childEnvironment(child: ConfigurationChild): Map<String, String> = childProjection(child, reloadSaved = true)
-
     /** Internal launch identity includes materialized saved inputs, without exporting secret values. */
     fun childIdentityInputs(child: ConfigurationChild): Map<String, String> =
-        childProjection(child, reloadSaved = false).mapValues { (key, value) ->
+        childProjection(child).mapValues { (key, value) ->
             if (gradleImportEnvironment.evidence.any { it.name.value == key }) "<present>" else value
         }
 
-    private fun childProjection(child: ConfigurationChild, reloadSaved: Boolean): Map<String, String> = buildMap {
-        val reloadInstallation =
-            reloadSaved &&
-                child == ConfigurationChild.COORDINATOR &&
-                assignments.any { it.parameter == ConfigurationParameter.CONFIGURATION_FILE }
+    private fun childProjection(child: ConfigurationChild): Map<String, String> = buildMap {
         for (assignment in assignments) {
-            if (
-                child in assignment.parameter.children &&
-                    (!reloadSaved || assignment.source != ConfigurationSource.DEFAULT) &&
-                    !(reloadInstallation && assignment.source == ConfigurationSource.SAVED_INSTALLATION)
-            ) {
-                put(assignment.parameter.key, assignment.value.boundaryValue())
-            }
+            if (child in assignment.parameter.children) put(assignment.parameter.key, assignment.value.boundaryValue())
         }
         if (
             gradleImportEnvironment.evidence.isNotEmpty() || gradleImportEnvironment.executableDirectories.isNotEmpty()
         ) {
             putAll(gradleImportEnvironment.processVariables())
-            if (
-                !(reloadInstallation &&
-                    assignments.any {
-                        it.parameter == ConfigurationParameter.GRADLE_IMPORT_VARIABLES &&
-                            it.source == ConfigurationSource.SAVED_INSTALLATION
-                    })
+            put(
+                GradleImportEnvironment.VARIABLES_SETTING,
+                gradleImportEnvironment.evidence.joinToString(",") { it.name.value },
             )
-                put(
-                    GradleImportEnvironment.VARIABLES_SETTING,
-                    gradleImportEnvironment.evidence.joinToString(",") { it.name.value },
-                )
-            if (
-                !(reloadInstallation &&
-                    assignments.any {
-                        it.parameter == ConfigurationParameter.GRADLE_IMPORT_PATH &&
-                            it.source == ConfigurationSource.SAVED_INSTALLATION
-                    })
+            put(
+                GradleImportEnvironment.PATH_SETTING,
+                gradleImportEnvironment.executableDirectories.joinToString(":") { it.path.toString() },
             )
-                put(
-                    GradleImportEnvironment.PATH_SETTING,
-                    gradleImportEnvironment.executableDirectories.joinToString(":") { it.path.toString() },
-                )
         }
     }
-
-    /** Shadowed syntax-admitted inputs must also receive canonical owner admission; invalid inputs never disappear. */
-    fun ownerCandidates(owner: ConfigurationOwner): List<ConfigurationOwnerCandidate> =
-        suppliedCandidates
-            .filter { it.parameter.owner == owner.module }
-            .map { ConfigurationOwnerCandidate(it.parameter, it.source, it.value) }
-
-    /** Selected owner inputs retain their original provenance in this configuration object. */
-    fun ownerInputs(owner: ConfigurationOwner): Map<String, String> =
-        assignments
-            .filter { it.parameter.owner == owner.module && it.source != ConfigurationSource.DEFAULT }
-            .associate { it.parameter.key to it.value.boundaryValue() }
 
     override fun toString(): String = "ResolvedKastConfiguration(keys=${assignments.map { it.parameter.key }})"
 
@@ -394,7 +335,6 @@ private constructor(
             return Refinement.Refined(
                 ResolvedKastConfiguration(
                     resolved.sortedBy { it.parameter.key },
-                    admitted.values.flatten().toList(),
                     debug,
                     readLimits,
                     preparationWait,

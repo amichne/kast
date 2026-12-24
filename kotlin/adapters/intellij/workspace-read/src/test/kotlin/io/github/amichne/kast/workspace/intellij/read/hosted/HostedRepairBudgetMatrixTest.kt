@@ -92,7 +92,6 @@ class HostedRepairBudgetMatrixTest {
                 if (policy == Policy.SHORT) 3_000L else 29_000L,
                 250L,
                 expectedGrant,
-                2_000L,
             ),
             receipt.semanticBudget,
         )

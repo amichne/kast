@@ -12,8 +12,6 @@ import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 import java.nio.file.attribute.BasicFileAttributes
-import java.time.Duration
-import java.util.concurrent.TimeUnit
 
 internal data class LifecycleProcessSnapshot(
     val pid: Long,
@@ -246,18 +244,8 @@ internal sealed interface ShutdownProcessAdmission {
     data class Owned(val process: OwnedLifecycleProcess) : ShutdownProcessAdmission
 }
 
-internal interface LifecycleProcesses {
-    fun observe(pid: Long): LifecycleProcessObservation
-
-    fun retire(process: OwnedLifecycleProcess, operation: LifecycleOperation, allowance: Duration): LifecycleEffect
-
-    fun selectedHost(executable: Path): LifecycleEffect
-}
-
-private const val MAXIMUM_HOST_PROCESS_OBSERVATIONS = 16384L
-
-internal object NativeLifecycleProcesses : LifecycleProcesses {
-    override fun observe(pid: Long): LifecycleProcessObservation {
+internal object NativeLifecycleProcesses {
+    fun observe(pid: Long): LifecycleProcessObservation {
         val process = ProcessHandle.of(pid).orElse(null) ?: return LifecycleProcessObservation.Absent
         return observe(process)
     }
@@ -281,59 +269,6 @@ internal object NativeLifecycleProcesses : LifecycleProcesses {
             LifecycleProcessObservation.Present(
                 LifecycleProcessSnapshot(pid, start.toEpochMilli(), command, arguments.toList())
             )
-    }
-
-    override fun retire(
-        process: OwnedLifecycleProcess,
-        operation: LifecycleOperation,
-        allowance: Duration,
-    ): LifecycleEffect {
-        val handle = ProcessHandle.of(process.snapshot.pid).orElse(null) ?: return LifecycleEffect.Completed
-        when (process.revalidate(observe(handle))) {
-            ShutdownProcessAdmission.Finished -> return LifecycleEffect.Completed
-            ShutdownProcessAdmission.Rejected ->
-                return LifecycleEffect.Rejected(LifecycleFailure.REQUEST_OWNERSHIP_UNPROVEN)
-            is ShutdownProcessAdmission.Owned -> Unit
-        }
-        return try {
-            if (operation == LifecycleOperation.STOP_FORCE) handle.destroyForcibly()
-            handle.onExit().get(allowance.toMillis(), TimeUnit.MILLISECONDS)
-            LifecycleEffect.Completed
-        } catch (_: InterruptedException) {
-            Thread.currentThread().interrupt()
-            LifecycleEffect.Rejected(LifecycleFailure.REQUESTS_DID_NOT_RETIRE)
-        } catch (_: Exception) {
-            LifecycleEffect.Rejected(LifecycleFailure.REQUESTS_DID_NOT_RETIRE)
-        }
-    }
-
-    override fun selectedHost(executable: Path): LifecycleEffect =
-        try {
-            val user =
-                ProcessHandle.current().info().user().orElse(null)
-                    ?: return LifecycleEffect.Rejected(LifecycleFailure.HOST_OBSERVATION_REJECTED)
-            ProcessHandle.allProcesses().use { processes ->
-                val observed = processes.limit(MAXIMUM_HOST_PROCESS_OBSERVATIONS + 1).toList()
-                if (observed.size > MAXIMUM_HOST_PROCESS_OBSERVATIONS)
-                    LifecycleEffect.Rejected(LifecycleFailure.HOST_OBSERVATION_REJECTED)
-                else inspectHost(executable, user, observed)
-            }
-        } catch (_: Exception) {
-            LifecycleEffect.Rejected(LifecycleFailure.HOST_OBSERVATION_REJECTED)
-        }
-
-    private fun inspectHost(executable: Path, user: String, observed: List<ProcessHandle>): LifecycleEffect {
-        val alive = observed.filter {
-            it.isAlive &&
-                !(it.info().command().isEmpty &&
-                    io.github.amichne.kast.distribution.cli.observeManagedProcessState(it.pid()) ==
-                        io.github.amichne.kast.distribution.contract.ObservedProcessState.EXITED)
-        }
-        if (alive.any { it.info().command().orElse("") == executable.toString() })
-            return LifecycleEffect.Rejected(LifecycleFailure.HOST_RESTART_REQUIRED)
-        if (alive.any { it.info().user().orElse(null) == user && it.info().command().isEmpty })
-            return LifecycleEffect.Rejected(LifecycleFailure.HOST_OBSERVATION_REJECTED)
-        return LifecycleEffect.Completed
     }
 }
 

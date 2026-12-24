@@ -30,7 +30,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 
-internal class CallbackSchemaFixture(schema: JsonObject = installedServerOutputSchema(CanonicalOperation.QUERY_RUN)) {
+internal class CallbackSchemaFixture(schema: JsonObject = installedSemanticResultSchema(CanonicalOperation.QUERY_RUN)) {
     private val definitions = schema.getValue("\$defs").jsonObject
 
     fun definition(name: String): JsonObject = definitions.getValue(name).jsonObject

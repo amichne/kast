@@ -9,6 +9,7 @@ import io.github.amichne.kast.relation.contract.RelationProviderItemDescriptor
 import io.github.amichne.kast.relation.contract.RelationProviderLocator
 import io.github.amichne.kast.relation.contract.RelationProviderState
 import io.github.amichne.kast.relation.contract.RelationRequest
+import io.github.amichne.kast.relation.contract.RelationScopeFingerprint
 import io.github.amichne.kast.relation.contract.RelationSearchBoundary
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.symbol.contract.ExactDeclarationTextRange
@@ -20,6 +21,7 @@ import io.github.amichne.kast.workspace.intellij.read.IntellijReadObservation
 import io.github.amichne.kast.workspace.intellij.read.IntellijReadTermination
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -70,7 +72,8 @@ class ReferenceInventoryReuseTest {
             ReferenceInventoryLookup.Miss,
             evidence.find(original, IntellijRelationCollector(original, { 0L })),
         )
-        val foreign = io.github.amichne.kast.relation.contract.RelationScopeFingerprint.parse("f".repeat(64)).refined()
+        val foreign = RelationScopeFingerprint.from(callers.subject, RelationSearchBoundary.WORKSPACE_EXPANSION)
+        assertNotEquals(domain, foreign)
         assertEquals(
             ReferenceInventoryLookup.Miss,
             reuse.callbackEvidence(foreign).find(callers, IntellijRelationCollector(callers, { 0L })),

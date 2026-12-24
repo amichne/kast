@@ -2,19 +2,17 @@ package io.github.amichne.kast.runtime.hosted
 
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.project.Project
-import io.github.amichne.kast.change.apply.AppliedUnverified
 import io.github.amichne.kast.change.apply.LiveAppliedDurability
 import io.github.amichne.kast.change.apply.LiveMutationAuthority
 import io.github.amichne.kast.change.apply.LiveMutationCandidate
 import io.github.amichne.kast.change.apply.LiveMutationPreparation
 import io.github.amichne.kast.change.apply.LiveSourceWriteResult
-import io.github.amichne.kast.change.apply.ObservedAbsentMutationSource
 import io.github.amichne.kast.change.apply.ObservedMutationSource
 import io.github.amichne.kast.change.apply.SourceObservationResult
 import io.github.amichne.kast.change.contract.LiveChangeBasisComparison
 import io.github.amichne.kast.change.contract.LiveChangePlan
-import io.github.amichne.kast.change.intellij.bindChangeSourceObserver
 import io.github.amichne.kast.change.intellij.bindHostedMutationWriter
+import io.github.amichne.kast.change.intellij.observeChangeSource
 import io.github.amichne.kast.change.protocol.liveChangeEvidence
 import io.github.amichne.kast.change.protocol.protocolPreview
 import io.github.amichne.kast.change.recovery.AddDeclarationRecoveryService
@@ -151,12 +149,8 @@ private fun observeHostedMutation(
         return Refinement.Rejected(ChangeApplyRejection.CONTENT_CHANGED)
     }
     val source =
-        when (val observed = bindChangeSourceObserver(project, context.limits).observe(plan.target.file)) {
-            is SourceObservationResult.Observed ->
-                when (val value = observed.source) {
-                    is ObservedMutationSource -> value
-                    is ObservedAbsentMutationSource -> return Refinement.Rejected(ChangeApplyRejection.CONTENT_CHANGED)
-                }
+        when (val observed = observeChangeSource(project, plan.target.file, context.limits)) {
+            is SourceObservationResult.Observed -> observed.source
             is SourceObservationResult.Rejected -> return Refinement.Rejected(ChangeApplyRejection.CONTENT_CHANGED)
         }
     val guard =

@@ -12,7 +12,7 @@ class KastConfigurationResolutionTest {
     fun `managed headless state stays explicit across child launch and rejects relative input`() {
         val key = "KAST_MANAGED_HEADLESS_STATE"
         val resolved = admitted(ConfigurationSources(environment = mapOf(key to "/kast/state")))
-        assertEquals("/kast/state", resolved.childEnvironment(ConfigurationChild.COORDINATOR)[key])
+        assertEquals("/kast/state", resolved.childIdentityInputs(ConfigurationChild.COORDINATOR)[key])
         assertEquals(
             ConfigurationFailure.INVALID_PATH,
             rejected(ConfigurationSources(environment = mapOf(key to "relative"))).reason,
@@ -112,7 +112,7 @@ class KastConfigurationResolutionTest {
     }
 
     @Test
-    fun `child projection preserves read limit and explicitly delegated environment only`() {
+    fun `child identity preserves read limit and explicitly delegated environment only`() {
         val resolved =
             admitted(
                 ConfigurationSources(
@@ -126,14 +126,14 @@ class KastConfigurationResolutionTest {
                         )
                 )
             )
-        val coordinator = resolved.childEnvironment(ConfigurationChild.COORDINATOR)
+        val coordinator = resolved.childIdentityInputs(ConfigurationChild.COORDINATOR)
         assertEquals("8", coordinator["KAST_READ_HOST_REFERENCE_ENTRIES"])
-        assertEquals("/fixture/gradle", coordinator["GRADLE_USER_HOME"])
-        assertEquals("private-value", coordinator["REPOSITORY_TOKEN"])
+        assertEquals("<present>", coordinator["GRADLE_USER_HOME"])
+        assertEquals("<present>", coordinator["REPOSITORY_TOKEN"])
         assertFalse(coordinator.containsKey("UNSELECTED_TOKEN"))
         assertFalse(resolved.inspection().toString().contains("private-value"))
         assertFalse(resolved.toString().contains("private-value"))
-        assertEquals("8", resolved.childEnvironment(ConfigurationChild.SIDECAR)["KAST_READ_HOST_REFERENCE_ENTRIES"])
+        assertEquals("8", resolved.childIdentityInputs(ConfigurationChild.SIDECAR)["KAST_READ_HOST_REFERENCE_ENTRIES"])
     }
 
     @Test
@@ -162,9 +162,12 @@ class KastConfigurationResolutionTest {
         val resolved = admitted(ConfigurationSources(environment = inputs))
         inputs["KAST_READ_HOST_REFERENCE_ENTRIES"] = "1"
         assertEquals("8", resolved.inspection().single { it.key == "KAST_READ_HOST_REFERENCE_ENTRIES" }.value)
-        assertEquals("8", resolved.childEnvironment(ConfigurationChild.COORDINATOR)["KAST_READ_HOST_REFERENCE_ENTRIES"])
+        assertEquals(
+            "8",
+            resolved.childIdentityInputs(ConfigurationChild.COORDINATOR)["KAST_READ_HOST_REFERENCE_ENTRIES"],
+        )
         assertFalse(resolved.inspection().toString().contains("private-value"))
-        assertFalse(resolved.childEnvironment(ConfigurationChild.COORDINATOR).containsKey("KAST_OPTS"))
+        assertFalse(resolved.childIdentityInputs(ConfigurationChild.COORDINATOR).containsKey("KAST_OPTS"))
     }
 
     @Test

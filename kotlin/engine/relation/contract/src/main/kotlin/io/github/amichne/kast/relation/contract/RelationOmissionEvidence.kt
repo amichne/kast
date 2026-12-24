@@ -14,6 +14,12 @@ sealed interface RelationOmissionMeasurement {
  * carries no compiler diagnostic, so its action is to check diagnostics at the omitted locations: an error there
  * explains the omission, and a clean file means that Kast could not resolve the reference.
  */
+
+/**
+ * The suggested next action for one omission. It claims only what the omission evidence holds. An unresolved target
+ * carries no compiler diagnostic, so its action is to check diagnostics at the omitted locations: an error there
+ * explains the omission, and a clean file means that Kast could not resolve the reference.
+ */
 enum class RelationRemediation {
     INCREASE_READ_LIMIT,
     WAIT_FOR_INDEXING,

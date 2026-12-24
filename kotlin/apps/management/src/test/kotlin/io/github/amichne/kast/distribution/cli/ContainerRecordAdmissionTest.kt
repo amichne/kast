@@ -184,7 +184,7 @@ class ContainerRecordAdmissionTest {
         val trust = container.directory.resolve("trust.xml")
         val trustedBytes = Files.readAllBytes(trust)
         val recordBytes = Files.readAllBytes(container.directory.resolve("container.json"))
-        assertEquals(container.id, (store.select(container.id.text) as Refinement.Refined).value.id)
+        assertEquals(container.id, (store.admitted(workspace) as Refinement.Refined).value.id)
         for ((key, digest, failure) in
             listOf(
                 // A versioned runtime directory name is not a digest identity.
@@ -196,7 +196,7 @@ class ContainerRecordAdmissionTest {
                 Triple(container.runtime.key, "0".repeat(64), ContainerFailure.RUNTIME_MISMATCH),
             )) {
             Files.writeString(generation, containerJson.encodeToString(ContainerGenerationRecord(key, digest)))
-            assertEquals(Refinement.Rejected(failure), store.select(container.id.text))
+            assertEquals(Refinement.Rejected(failure), store.admitted(workspace))
             assertEquals(container.id, (store.workspace(workspace) as Refinement.Refined).value.id)
             val entry = (store.enumerate() as Refinement.Refined).value.single() as ContainerStoreEntry.Admitted
             assertEquals(container.id, entry.workspace.id)
@@ -241,7 +241,7 @@ class ContainerRecordAdmissionTest {
                 )
             )
         Files.writeString(record, encoded)
-        assertEquals(Refinement.Rejected(ContainerFailure.INVALID_RECORD), store.select(container.id.text))
+        assertEquals(Refinement.Rejected(ContainerFailure.INVALID_RECORD), store.admitted(workspace))
         assertEquals(encoded, Files.readString(record))
     }
 }

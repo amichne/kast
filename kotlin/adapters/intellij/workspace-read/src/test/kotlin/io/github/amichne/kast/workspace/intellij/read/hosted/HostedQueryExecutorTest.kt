@@ -107,13 +107,13 @@ class HostedQueryExecutorTest {
             result,
         )
         assertEquals(HostedDiagnosticOutcome.Evaluated(HostedEvaluationOutcome.PARTIAL), receipts.single().outcome)
-        assertEquals(HostedSemanticBudgetObservation.Admitted(1682, 250, 1432, 1432), receipts.single().semanticBudget)
+        assertEquals(HostedSemanticBudgetObservation.Admitted(1682, 250, 1432), receipts.single().semanticBudget)
         val encoded =
             kotlinx.serialization.json.Json.parseToJsonElement(receipts.single().encode())
                 as kotlinx.serialization.json.JsonObject
         val budget = encoded.getValue("semanticBudget") as kotlinx.serialization.json.JsonObject
         assertEquals(
-            setOf("type", "remainingHostMillis", "completionReserveMillis", "semanticMillis", "diagnosticScopeMillis"),
+            setOf("type", "remainingHostMillis", "completionReserveMillis", "semanticMillis"),
             budget.keys,
         )
         assertEquals(kotlinx.serialization.json.JsonPrimitive("admitted"), budget.getValue("type"))

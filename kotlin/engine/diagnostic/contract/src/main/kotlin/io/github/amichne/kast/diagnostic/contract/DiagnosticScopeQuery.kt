@@ -69,16 +69,3 @@ sealed interface DiagnosticSourceCoverage {
 fun interface DiagnosticScopeCoverage {
     suspend fun cover(): DiagnosticSourceCoverage
 }
-
-/**
- * Resolves source membership under the same semantic lease; never imports or refreshes.
- *
- * The result lists the files under the path of [DiagnosticScopeQuery], so the caller first proves with
- * [DiagnosticScopeCoverage] that every source root of the workspace was imported.
- */
-fun interface DiagnosticScopeResolver {
-    suspend fun resolve(
-        query: DiagnosticScopeQuery,
-        imported: ImportedSourceRoots,
-    ): Refinement<DiagnosticScope, DiagnosticScopeResolutionFailure>
-}

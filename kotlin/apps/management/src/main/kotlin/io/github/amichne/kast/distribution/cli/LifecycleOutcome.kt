@@ -2,25 +2,16 @@ package io.github.amichne.kast.distribution.cli
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 
 @Serializable
 internal enum class LifecycleOperation {
-    STOP,
-    STOP_FORCE,
-    REINSTALL,
+    STOP_FORCE
 }
 
 @Serializable
 internal enum class LifecycleStage {
-    ADMISSION,
     FENCE,
     COORDINATOR,
-    REQUESTS,
-    HOST,
-    INSTALLATION,
-    REGISTRATIONS,
-    ACTIVATION,
 }
 
 @Serializable
@@ -29,53 +20,7 @@ internal enum class LifecycleFailure {
     FENCE_REJECTED,
     CHILD_REJECTED,
     CHILD_DEADLINE_EXCEEDED,
-    REQUEST_OWNERSHIP_UNPROVEN,
-    REQUESTS_DID_NOT_RETIRE,
-    HOST_OBSERVATION_REJECTED,
-    HOST_RESTART_REQUIRED,
-    INSTALLATION_REJECTED,
-    REGISTRATION_REPAIR_REQUIRED,
     FILESYSTEM_REJECTED,
-}
-
-@Serializable
-internal sealed interface LifecycleOutcome {
-    val operation: LifecycleOperation
-
-    @Serializable
-    @SerialName("STOPPED")
-    data class Stopped(override val operation: LifecycleOperation, val installation: String) : LifecycleOutcome
-
-    @Serializable
-    @SerialName("REINSTALLED")
-    data class Reinstalled(override val operation: LifecycleOperation, val installation: String, val version: String) :
-        LifecycleOutcome
-
-    @Serializable
-    @SerialName("REJECTED")
-    data class Rejected(
-        override val operation: LifecycleOperation,
-        val stage: LifecycleStage,
-        val failure: LifecycleFailure,
-    ) : LifecycleOutcome
-
-    @Serializable
-    @SerialName("REINSTALLATION_PENDING")
-    data class Pending(
-        override val operation: LifecycleOperation,
-        val version: String,
-        val stage: LifecycleStage,
-        val failure: LifecycleFailure,
-    ) : LifecycleOutcome
-}
-
-internal fun LifecycleOutcome.asJson(): String = managementJson.encodeToString<LifecycleOutcome>(this)
-
-@Serializable
-internal enum class LifecycleObservationOutcome {
-    STARTED,
-    COMPLETED,
-    REJECTED,
 }
 
 @Serializable
@@ -83,14 +28,6 @@ internal sealed interface LifecycleObservation {
     val operation: LifecycleOperation
     val stage: LifecycleStage
     val component: String
-
-    val outcome: LifecycleObservationOutcome
-        get() =
-            when (this) {
-                is Started -> LifecycleObservationOutcome.STARTED
-                is Completed -> LifecycleObservationOutcome.COMPLETED
-                is Rejected -> LifecycleObservationOutcome.REJECTED
-            }
 
     @Serializable
     @SerialName("STARTED")

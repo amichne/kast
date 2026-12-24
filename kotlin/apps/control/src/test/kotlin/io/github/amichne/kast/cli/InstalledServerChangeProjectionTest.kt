@@ -29,7 +29,6 @@ class InstalledServerChangeProjectionTest {
 
         assertEquals(
             listOf(
-                "workspace_lifecycle",
                 "query_symbols",
                 "check_diagnostics",
                 "add_declaration",
@@ -46,13 +45,9 @@ class InstalledServerChangeProjectionTest {
             tools.tool("replace_body").getValue("approvalPolicy").jsonPrimitive.content,
         )
         assertTrue(
-            tools
-                .filterNot {
-                    it.getValue("name").jsonPrimitive.content == "workspace_lifecycle"
-                }
-                .all { tool ->
-                    tool.getValue("approvalPolicy").jsonPrimitive.content == HostedApprovalPolicy.NONE.name.lowercase()
-                }
+            tools.all { tool ->
+                tool.getValue("approvalPolicy").jsonPrimitive.content == HostedApprovalPolicy.NONE.name.lowercase()
+            }
         )
     }
 
@@ -73,27 +68,21 @@ class InstalledServerChangeProjectionTest {
     }
 
     private fun completeChange(): String =
-        changeTestJson.encodeToString(
-            TestChangeEnvelope(
-                document =
-                    ChangeRunDocument.Complete(
-                        "plan:opaque",
-                        changeTestJson.encodeToJsonElement(TestChangePhase()).jsonObject,
-                        changeTestJson.encodeToJsonElement(TestChangePhase(state = "verified")).jsonObject,
-                    )
+        changeTestJson.encodeToString<ChangeRunDocument>(
+            ChangeRunDocument.Complete(
+                "plan:opaque",
+                changeTestJson.encodeToJsonElement(TestChangePhase()).jsonObject,
+                changeTestJson.encodeToJsonElement(TestChangePhase(state = "verified")).jsonObject,
             )
         )
 
     private fun rejectedChange(): String =
-        changeTestJson.encodeToString(
-            TestChangeEnvelope(
-                document =
-                    ChangeRunDocument.Rejected(
-                        ChangeRunError(
-                            ChangeRejection.PLANNING_REJECTED,
-                            ChangeRunExplanation.Planning(ChangePlanRejection.BLOCK_BODY_REQUIRED),
-                        )
-                    )
+        changeTestJson.encodeToString<ChangeRunDocument>(
+            ChangeRunDocument.Rejected(
+                ChangeRunError(
+                    ChangeRejection.PLANNING_REJECTED,
+                    ChangeRunExplanation.Planning(ChangePlanRejection.BLOCK_BODY_REQUIRED),
+                )
             )
         )
 
@@ -117,8 +106,6 @@ class InstalledServerChangeProjectionTest {
         it.getValue("name").jsonPrimitive.content == name
     }
 }
-
-@Serializable private data class TestChangeEnvelope(val status: String = "completed", val document: ChangeRunDocument)
 
 @Serializable private data class TestChangePhase(val status: String = "complete", val state: String? = null)
 

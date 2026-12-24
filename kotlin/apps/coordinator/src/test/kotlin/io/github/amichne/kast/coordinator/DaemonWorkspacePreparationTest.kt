@@ -2,9 +2,9 @@
 
 package io.github.amichne.kast.coordinator
 
+import io.github.amichne.kast.coordinator.runtime.CoordinatorSessions
 import io.github.amichne.kast.coordinator.runtime.DaemonManagement
 import io.github.amichne.kast.coordinator.runtime.ManagedDaemonWorkspacePreparation
-import io.github.amichne.kast.coordinator.runtime.UnavailableDaemonSessions
 import io.github.amichne.kast.coordinator.runtime.WorkspacePreparationFailure
 import io.github.amichne.kast.coordinator.runtime.WorkspacePreparationState
 import io.github.amichne.kast.coordinator.runtime.WorkspacePreparations
@@ -119,7 +119,7 @@ class DaemonWorkspacePreparationTest {
             target = target,
             available = { true },
             status = { error("unexpected status") },
-            sessions = UnavailableDaemonSessions,
+            sessions = CoordinatorSessions(),
             preparation = ManagedDaemonWorkspacePreparation(owner),
         )
 
