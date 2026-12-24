@@ -1,5 +1,6 @@
 package io.github.amichne.kast.query.protocol
 
+import io.github.amichne.kast.kernel.Refinement
 import io.github.amichne.kast.query.contract.QueryRelationObservation
 import io.github.amichne.kast.relation.contract.CallbackArgumentBinding
 import io.github.amichne.kast.relation.contract.CallbackBindingEvidence
@@ -12,20 +13,25 @@ import io.github.amichne.kast.relation.contract.CallbackNamedCallPolicy
 import io.github.amichne.kast.relation.contract.CallbackParameterInvocation
 import io.github.amichne.kast.relation.contract.CallbackResultProjection
 import io.github.amichne.kast.relation.contract.CallbackResultSite
+import io.github.amichne.kast.relation.contract.CallbackRow
 import io.github.amichne.kast.relation.contract.RelationBatch
+import io.github.amichne.kast.relation.contract.RelationBatchFailure
 import io.github.amichne.kast.relation.contract.RelationByteCount
 import io.github.amichne.kast.relation.contract.RelationCallableBody
 import io.github.amichne.kast.relation.contract.RelationCallbackObservation
 import io.github.amichne.kast.relation.contract.RelationCompilation
 import io.github.amichne.kast.relation.contract.RelationEndpoint
+import io.github.amichne.kast.relation.contract.RelationFact
 import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.relation.contract.RelationOccurrence
+import io.github.amichne.kast.relation.contract.RelationProvenance
 import io.github.amichne.kast.relation.contract.RelationReadResult
 import io.github.amichne.kast.relation.contract.RelationRequest
 import io.github.amichne.kast.relation.contract.RelationResultCount
 import io.github.amichne.kast.relation.contract.RelationWorkCount
 import io.github.amichne.kast.relation.contract.ValueArgumentPosition
 import io.github.amichne.kast.relation.contract.ValueInvocation
+import io.github.amichne.kast.relation.contract.callbackRow
 import io.github.amichne.kast.symbol.contract.CanonicalCompilerSignature
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.symbol.contract.CompilerSymbolKind
@@ -115,20 +121,56 @@ internal abstract class CompleteOnlyCallbackQueryCase : AutomaticSymbolQueryCase
                     resultProjection(relation),
                 )
                 .refined()
-        val batch =
-            RelationBatch.create(
-                    relation,
-                    emptyList(),
-                    RelationByteCount.parse(callback.canonicalProjection().utf8Size()).refined(),
-                    RelationWorkCount.parse(1).refined(),
-                    RelationResultCount.parse(0).refined(),
-                    callbackObservations = listOf(callback),
-                )
-                .refined()
+        val batch = callbackBatch(relation, callback).refined()
         return QueryRelationObservation.from(
             RelationReadResult.Complete(batch, RelationCompilation.complete(batch).coverage, assumedImported)
         )
     }
+
+    /** The batch of one callback, with the row that a proven callback edge needs. */
+    protected fun callbackBatch(
+        request: RelationRequest,
+        callback: RelationCallbackObservation,
+    ): Refinement<RelationBatch, RelationBatchFailure> {
+        val facts =
+            when (val row = callback.callbackRow()) {
+                is CallbackRow.Named -> listOf(callbackFact(request, callback, row))
+                CallbackRow.AlreadyNamed,
+                is CallbackRow.None -> emptyList()
+            }
+        return callbackBatch(request, callback, facts)
+    }
+
+    protected fun callbackBatch(
+        request: RelationRequest,
+        callback: RelationCallbackObservation,
+        facts: List<RelationFact>,
+    ): Refinement<RelationBatch, RelationBatchFailure> {
+        val bytes = callback.canonicalProjection().utf8Size() + facts.sumOf { it.canonicalProjection().utf8Size() }
+        return RelationBatch.create(
+            request,
+            facts,
+            RelationByteCount.parse(bytes).refined(),
+            RelationWorkCount.parse(1).refined(),
+            RelationResultCount.parse(facts.size).refined(),
+            callbackObservations = listOf(callback),
+        )
+    }
+
+    private fun callbackFact(
+        request: RelationRequest,
+        callback: RelationCallbackObservation,
+        row: CallbackRow.Named,
+    ): RelationFact =
+        RelationFact.create(
+                request,
+                request.subject,
+                RelationEndpoint.resolve(fixture.authority, fixture.selector.scope, row.target).refined(),
+                callback.occurrence,
+                RelationProvenance.K2_AUTHORED_SOURCE,
+                attribution = row.attribution,
+            )
+            .refined()
 
     protected fun boundFlow(obligations: Set<CallbackInvocationFlowCause> = emptySet()): CallbackInvocationFlowRead {
         val caller =

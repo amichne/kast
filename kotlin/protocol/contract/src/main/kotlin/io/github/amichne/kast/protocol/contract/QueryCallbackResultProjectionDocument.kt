@@ -120,14 +120,18 @@ private fun QueryCallbackResultSiteDocument.admitsCaller(
         is QueryCallbackFlowDocument.Observed ->
             when (val binding = flow.binding) {
                 // The admitted occurrence must identify the declaration the rule names, even across source files.
-                is QueryCallbackBindingDocument.DeclaredInvoker ->
-                    this is QueryCallbackResultSiteDocument.Occurrence &&
-                        QueryCallbackCallableDocument(occurrence, binding.invoker).validCallable()
+                is QueryCallbackBindingDocument.DeclaredInvoker -> namesInvoker(binding)
                 is QueryCallbackBindingDocument.Direct ->
-                    atCall || this == QueryCallbackResultSiteDocument.DirectInvocation(binding)
-                is QueryCallbackBindingDocument.Bound,
+                    atCall ||
+                        this == QueryCallbackResultSiteDocument.DirectInvocation(binding) ||
+                        namesEnclosingInvoker(flow, binding.owner)
+                is QueryCallbackBindingDocument.DependencyContract ->
+                    atCall || namesEnclosingInvoker(flow, binding.owner)
+                is QueryCallbackBindingDocument.Bound ->
+                    atCall ||
+                        this is QueryCallbackResultSiteDocument.Invocation && invocation in flow.invocations.values ||
+                        namesEnclosingInvoker(flow, binding.invocationOwner)
                 is QueryCallbackBindingDocument.Default,
-                is QueryCallbackBindingDocument.DependencyContract,
                 is QueryCallbackBindingDocument.DeferredDependency,
                 is QueryCallbackBindingDocument.Unavailable ->
                     atCall ||
@@ -138,6 +142,42 @@ private fun QueryCallbackResultSiteDocument.admitsCaller(
         is QueryCallbackFlowDocument.ContractRejected -> atCall
     }
 }
+
+private fun QueryCallbackResultSiteDocument.namesInvoker(
+    binding: QueryCallbackBindingDocument.DeclaredInvoker
+): Boolean =
+    this is QueryCallbackResultSiteDocument.Occurrence &&
+        QueryCallbackCallableDocument(occurrence, binding.invoker).validCallable()
+
+/** The member that runs an enclosing lambda also runs the callback that [owner] supplies or invokes in place. */
+private fun QueryCallbackResultSiteDocument.namesEnclosingInvoker(
+    flow: QueryCallbackFlowDocument.Observed,
+    owner: QueryCallbackBodyDocument,
+): Boolean =
+    when (owner) {
+        is QueryCallbackBodyDocument.Named -> false
+        is QueryCallbackBodyDocument.Anonymous ->
+            flow.ownerBindings.values
+                .filter { it.body == owner }
+                .any { binding ->
+                    when (val execution = binding.execution) {
+                        is QueryCallbackOwnerExecutionDocument.Observed -> namesInvokerOf(execution.flow)
+                        is QueryCallbackOwnerExecutionDocument.Immutable,
+                        QueryCallbackOwnerExecutionDocument.Unproven -> false
+                    }
+                }
+    }
+
+private fun QueryCallbackResultSiteDocument.namesInvokerOf(flow: QueryCallbackFlowDocument.Observed): Boolean =
+    when (val binding = flow.binding) {
+        is QueryCallbackBindingDocument.DeclaredInvoker -> namesInvoker(binding)
+        is QueryCallbackBindingDocument.Bound -> namesEnclosingInvoker(flow, binding.invocationOwner)
+        is QueryCallbackBindingDocument.Direct -> namesEnclosingInvoker(flow, binding.owner)
+        is QueryCallbackBindingDocument.DependencyContract -> namesEnclosingInvoker(flow, binding.owner)
+        is QueryCallbackBindingDocument.Default,
+        is QueryCallbackBindingDocument.DeferredDependency,
+        is QueryCallbackBindingDocument.Unavailable -> false
+    }
 
 private fun referenceResultSites(
     relation: RelationKindDocument,

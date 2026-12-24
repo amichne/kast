@@ -27,16 +27,12 @@ import io.github.amichne.kast.relation.contract.CallbackNamedCallPolicy
 import io.github.amichne.kast.relation.contract.CallbackParameterForwarding
 import io.github.amichne.kast.relation.contract.CallbackParameterIdentity
 import io.github.amichne.kast.relation.contract.CompleteCallbackForwardingGraph
-import io.github.amichne.kast.relation.contract.RelationBatch
-import io.github.amichne.kast.relation.contract.RelationByteCount
 import io.github.amichne.kast.relation.contract.RelationCallableBody
 import io.github.amichne.kast.relation.contract.RelationCallbackObservation
 import io.github.amichne.kast.relation.contract.RelationCompilation
 import io.github.amichne.kast.relation.contract.RelationMeaning
 import io.github.amichne.kast.relation.contract.RelationReadResult
 import io.github.amichne.kast.relation.contract.RelationRequest
-import io.github.amichne.kast.relation.contract.RelationResultCount
-import io.github.amichne.kast.relation.contract.RelationWorkCount
 import io.github.amichne.kast.relation.contract.ValueInvocation
 import io.github.amichne.kast.symbol.contract.CompilerGroundedSymbolEvidence
 import io.github.amichne.kast.workspace.contract.assumedImported
@@ -64,7 +60,7 @@ internal class QueryRetainedForwardingGraphTest : CompleteOnlyCallbackQueryCase(
                     QueryRunRequest.ReadResult.symbols(issued.reference, output = output),
                     fixture.authority,
                     budget,
-                ) as OperationOutcome.Qualified
+                ) as OperationOutcome.Complete
             val document =
                 retained.evidence.payload.relationObservations.values.single().callbackObservations.values.single()
             val projected = document.flow as QueryCallbackFlowDocument.Observed
@@ -87,7 +83,7 @@ internal class QueryRetainedForwardingGraphTest : CompleteOnlyCallbackQueryCase(
                     QueryRunRequest.ReadResult.symbols(issued.reference, output = output),
                     fixture.authority,
                     budget,
-                ) as OperationOutcome.Qualified
+                ) as OperationOutcome.Complete
             assertEquals(retained.evidence.payload.relationObservations, replay.evidence.payload.relationObservations)
         }
 
@@ -192,16 +188,7 @@ internal class QueryRetainedForwardingGraphTest : CompleteOnlyCallbackQueryCase(
                     ),
                 )
                 .refined()
-        val batch =
-            RelationBatch.create(
-                    relation,
-                    emptyList(),
-                    RelationByteCount.parse(callback.canonicalProjection().utf8Size()).refined(),
-                    RelationWorkCount.parse(1).refined(),
-                    RelationResultCount.parse(0).refined(),
-                    callbackObservations = listOf(callback),
-                )
-                .refined()
+        val batch = callbackBatch(relation, callback).refined()
         return QueryRelationObservation.from(
             RelationReadResult.Complete(batch, RelationCompilation.complete(batch).coverage, assumedImported)
         )

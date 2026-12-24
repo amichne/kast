@@ -64,13 +64,13 @@ Pass the lambda to a final member, or add a declared effect for the member, to g
 Do not report the enclosing function as a caller from that evidence. A declared effect whose invoker is a library member does not close the answer.
 A lambda that another declaration supplies also rejects, with the cause `UNSUPPORTED_CALLBACK_SUPPLY`: a default value that a call uses by omitting the argument, or a lambda that a factory function returns.
 A `lazy` value rejects in the same way when no property delegates to it, such as `val client = lazy { ... }` or a local `by lazy`.
-A `CALLEES` query rejects with the same cause when the function holds or passes a lambda that can run and no row names the call in it, such as `twice { target() }`.
-Query the callers of the target instead. The answer stays complete for an inline function, and for a function that never invokes its parameter.
+A `CALLEES` query names the call in `twice { target() }` with the attribution `CALLBACK_IN_PLACE` when Kast proves that `twice` runs the lambda before it returns. It rejects when a lambda can run and no row names the call in it, such as a lambda that `twice` stores. Query the callers of the target instead.
+A lambda that nothing runs has no row, and the answer stays complete. A lambda inside another lambda needs a proof for each outer lambda too.
 Such an answer is partial, so zero callers do not show that the function is unused. A default value that no call uses, or that its function never invokes, leaves the answer complete. A default value of an overridable function rejects with `OVERRIDABLE_CALLEE`.
 
 ### Details — Interpret caller attribution
 
-A Kast caller is a declaration that runs the call. Each caller row has an `attribution`:
+A Kast caller is a declaration that runs the call. Each caller row has an `attribution`. A callee row has only `"lexical"` or `"CALLBACK_IN_PLACE"`:
 
 | `attribution.kind` | The row names | Proof |
 | --- | --- | --- |

@@ -175,12 +175,13 @@ reference site does not become a named `CALLERS` or `CALLEES` edge.
 ## Immutable callback flow
 
 A complete graph of an immutable callback value does not prove a complete caller list or callee list.
-`CompleteCallbackCallAccount` admits a `CALLERS` observation only when a row names the declaration that runs the call, or when no edge runs the value.
+`CallbackRunner` proves who runs one callback body, with each enclosing lambda taken into account. `CallbackRow` reads that proof for a `CALLERS` row and for a `CALLEES` row, so the two answers name the same runs.
+`CompleteCallbackCallAccount` admits an observation only with a `CallbackCallAccount`: a row holds the call, or the proof shows that no declaration the list could name runs it.
 The adapter records `OVERRIDABLE_CALLEE` for a default value of an overridable member, so its graph is not complete.
-A supplied use runs the value unless an exhaustive scan of the formal finds no invocation, no obligation and no forwarding.
+A supplied use runs the value unless an exhaustive scan finds no invocation. The scan reads each formal that receives the value, so a forwarding edge alone is no run.
 A `lazy` value outside a property delegate has no such row, because any reader of the value can run its body.
-It admits a `CALLEES` observation of an excluded lambda only when nothing can run the lambda.
-This covers an immutable value and a direct argument: the rows of the function that passes a lambda name only the receiver.
+A `CALLEES` row names the call in a direct argument only when the receiver runs the argument in place.
+A declared invoker or a `lazy` delegate runs the call later and is its caller. The function that supplies the lambda has no `CALLEES` row for the call, and its list stays unproven.
 A value that runs with no row rejects completion with `UNSUPPORTED_CALLBACK_SUPPLY`.
 A source-relationship answer that ends in `TRACE` keeps its own admission.
 

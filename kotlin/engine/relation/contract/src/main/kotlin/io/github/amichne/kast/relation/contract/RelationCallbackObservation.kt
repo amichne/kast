@@ -47,7 +47,7 @@ private constructor(
     val basis: SemanticReadAuthority,
     val requestedDomain: RelationSearchBoundary,
     val effectiveDomain: RelationScopeFingerprint,
-    val meaning: RelationMeaning,
+    val meaning: RelationMeaning.CallEdge,
     val occurrence: RelationOccurrence,
     val target: CompilerGroundedSymbolEvidence,
     val lexicalOwner: CompilerGroundedSymbolEvidence,
@@ -80,8 +80,8 @@ private constructor(
             meaning == request.meaning
 
     /**
-     * An admitted call supports the lexical fact of its owner. A proven callback edge supports the fact that names the
-     * declaration [callerRow] names, with the same attribution; no other fact.
+     * An admitted call supports the lexical fact of its owner. A proven callback edge supports the fact that has the
+     * source, the target and the attribution of [callbackRow]; no other fact.
      */
     fun supportsNamedFact(fact: RelationFact): Boolean {
         val same =
@@ -96,10 +96,10 @@ private constructor(
             CallbackNamedCallPolicy.AdmittedDirect ->
                 fact.attribution == RelationCallerAttribution.Lexical && fact.source.matches(lexicalOwner)
             is CallbackNamedCallPolicy.Excluded ->
-                when (val row = callerRow()) {
-                    is CallbackCallerRow.Named -> fact.attribution == row.attribution && fact.source.matches(row.source)
-                    CallbackCallerRow.AlreadyNamed,
-                    is CallbackCallerRow.None -> false
+                when (val row = callbackRow()) {
+                    is CallbackRow.Named -> fact.attribution == row.attribution && fact.source.matches(row.source)
+                    CallbackRow.AlreadyNamed,
+                    is CallbackRow.None -> false
                 }
             is CallbackNamedCallPolicy.Unavailable -> false
         }
@@ -139,12 +139,17 @@ private constructor(
             policy: CallbackNamedCallPolicy,
             flow: CallbackInvocationFlowRead,
             resultProjection: CallbackResultProjection,
-        ): Refinement<RelationCallbackObservation, RelationCallbackObservationFailure> =
-            when {
-                request.meaning != RelationMeaning.Callers && request.meaning != RelationMeaning.Callees ->
-                    Refinement.Rejected(RelationCallbackObservationFailure.MEANING_MISMATCH)
-                request.meaning == RelationMeaning.Callers && !request.subject.matches(target) ||
-                    request.meaning == RelationMeaning.Callees && !request.subject.matches(lexicalOwner) ->
+        ): Refinement<RelationCallbackObservation, RelationCallbackObservationFailure> {
+            val meaning =
+                request.meaning as? RelationMeaning.CallEdge
+                    ?: return Refinement.Rejected(RelationCallbackObservationFailure.MEANING_MISMATCH)
+            val subject =
+                when (meaning) {
+                    RelationMeaning.Callers -> target
+                    RelationMeaning.Callees -> lexicalOwner
+                }
+            return when {
+                !request.subject.matches(subject) ->
                     Refinement.Rejected(RelationCallbackObservationFailure.SUBJECT_MISMATCH)
                 occurrence.file != callbackBody.file || !callbackBody.range.containsValueRange(occurrence.range) ->
                     Refinement.Rejected(RelationCallbackObservationFailure.OCCURRENCE_OUTSIDE_CALLBACK)
@@ -166,7 +171,7 @@ private constructor(
                             request.subject.lease,
                             request.boundary,
                             request.scopeFingerprint,
-                            request.meaning,
+                            meaning,
                             occurrence,
                             target,
                             lexicalOwner,
@@ -177,6 +182,7 @@ private constructor(
                         )
                     )
             }
+        }
     }
 
     fun projectResult(

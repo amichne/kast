@@ -24,13 +24,13 @@ import io.github.amichne.kast.query.contract.QueryRelationObservation
 import io.github.amichne.kast.query.contract.QueryRelationOmission
 import io.github.amichne.kast.query.contract.QueryResult
 import io.github.amichne.kast.query.contract.QuerySourceFailure
-import io.github.amichne.kast.relation.contract.CallbackCallerRow
 import io.github.amichne.kast.relation.contract.CallbackNamedCallPolicy
+import io.github.amichne.kast.relation.contract.CallbackRow
 import io.github.amichne.kast.relation.contract.NamedCallbackReferenceFlow
 import io.github.amichne.kast.relation.contract.RelationCallableTarget
 import io.github.amichne.kast.relation.contract.RelationCallbackObservation
 import io.github.amichne.kast.relation.contract.RelationMeaning
-import io.github.amichne.kast.relation.contract.callerRow
+import io.github.amichne.kast.relation.contract.callbackRow
 import io.github.amichne.kast.traversal.contract.TraversalRejection
 
 /** Pure metadata over original facts, before presentation selection or issued-reference effects. */
@@ -154,10 +154,10 @@ private fun QueryResult.callbackObservations(): List<RelationCallbackObservation
 private fun List<RelationCallbackObservation>.excludedCallCount(): Int {
     val excluded = filter { observation ->
         observation.policy is CallbackNamedCallPolicy.Excluded &&
-            when (observation.callerRow()) {
-                is CallbackCallerRow.Named -> false
-                CallbackCallerRow.AlreadyNamed,
-                is CallbackCallerRow.None -> true
+            when (observation.callbackRow()) {
+                is CallbackRow.Named -> false
+                CallbackRow.AlreadyNamed,
+                is CallbackRow.None -> true
             }
     }
     return excluded.map { it.occurrence }.distinct().size
