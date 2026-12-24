@@ -190,6 +190,19 @@ class PreservedBindingsTest {
         )
     }
 
+    @Test
+    fun `an added companion object with a supertype brings names that no read lists`() {
+        assertEquals(
+            BindingComparisonFailure.SCOPE_NOT_COVERED,
+            PreservedBindings.compare(
+                    plan,
+                    IntroducedDeclarations(added, emptyList(), InheritedCompanionNames.UNLISTED),
+                    listOf(read(added)),
+                )
+                .rejected(),
+        )
+    }
+
     private fun selector(evidence: CompilerGroundedSymbolEvidence): SymbolSelector =
         SymbolSelector.issue(lease, scope.search, evidence)
 

@@ -57,13 +57,41 @@ enum class BindingComparisonScope {
  * body of the class that holds the companion sees them without a qualifier. No other nested declaration is visible
  * outside the added text without a qualifier that names the added declaration.
  */
-class IntroducedDeclarations(val added: SymbolSelector, companionMembers: List<SymbolSelector>) {
+class IntroducedDeclarations(
+    val added: SymbolSelector,
+    companionMembers: List<SymbolSelector>,
+    val inheritedNames: InheritedCompanionNames,
+) {
+    /** A declaration that brings no inherited name into the class body. */
+    constructor(
+        added: SymbolSelector,
+        companionMembers: List<SymbolSelector>,
+    ) : this(added, companionMembers, InheritedCompanionNames.NONE)
+
     val companionMembers: List<SymbolSelector> = companionMembers.toList()
     val all: List<SymbolSelector> = listOf(added) + this.companionMembers
 }
 
+/**
+ * The names that an added companion object inherits. The body of the class that holds the companion sees them without a
+ * qualifier, as it sees the direct members.
+ */
+enum class InheritedCompanionNames {
+    /** The added declaration is not a companion object, or the companion object names no supertype. */
+    NONE,
+
+    /**
+     * The added companion object names a supertype. Its inherited members are declared outside the added text, and no
+     * read of the comparison lists the references that they capture.
+     */
+    UNLISTED,
+}
+
 enum class BindingComparisonFailure {
-    /** A read is absent, rejected or not complete. An incomplete read cannot show that no reference changed. */
+    /**
+     * A read is absent, rejected or not complete, or the edit introduces a name that no read lists. An incomplete read
+     * cannot show that no reference changed.
+     */
     SCOPE_NOT_COVERED,
 
     /** A read has another subject, meaning, authority or boundary than the comparison requires. */
@@ -129,9 +157,12 @@ private constructor(
             val scope = BindingComparisonScope.WORKSPACE_SOURCES
             if (!introduced.matches(file, expected, scope))
                 return Refinement.Rejected(BindingComparisonFailure.READ_MISMATCH)
-            if (reads.size != introduced.all.size) {
-                return Refinement.Rejected(BindingComparisonFailure.SCOPE_NOT_COVERED)
-            }
+            val listed =
+                when (introduced.inheritedNames) {
+                    InheritedCompanionNames.NONE -> reads.size == introduced.all.size
+                    InheritedCompanionNames.UNLISTED -> false
+                }
+            if (!listed) return Refinement.Rejected(BindingComparisonFailure.SCOPE_NOT_COVERED)
             val added = CompilerGroundedSymbolEvidence.fromSelector(introduced.added)
             val counted =
                 introduced.all

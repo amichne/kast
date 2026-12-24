@@ -83,6 +83,26 @@ internal class NativeAddedDeclarationBindingComparisonTest : NativeDeclaredEffec
             "Helpers.kt" to "package proof\nfun helper(): Int = 1\n",
         )
 
+    /**
+     * The class body also sees each member that an added companion object inherits. Such a member is declared outside
+     * the added text, and no read of the comparison lists the calls that it captures. The comparison gives no proof.
+     */
+    fun testAnAddedCompanionObjectWithASupertypeLeavesTheScopeUncovered() =
+        assertEquals(
+            Refinement.Rejected(BindingComparisonFailure.SCOPE_NOT_COVERED),
+            compare(
+                Edited(
+                    "Holder.kt",
+                    "package consumer\nimport proof.helper\n" +
+                        "open class Helpers {\n    fun helper(): Int = 99\n}\n" +
+                        "class Holder {\n    fun use(): Int = helper()\n" +
+                        "    companion object Factory : Helpers()\n}\n",
+                    added("consumer", "Factory", AddDeclarationKind.OBJECT),
+                ),
+                "Helpers.kt" to "package proof\nfun helper(): Int = 1\n",
+            ),
+        )
+
     /** A subclass in another file sees an added member of its superclass without a qualifier. */
     fun testAnAddedMemberCapturesACallInASubclassInAnotherFile() =
         assertCaptured(

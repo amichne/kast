@@ -21,6 +21,7 @@ import io.github.amichne.kast.change.verify.CompilerReobservedMutationAnchor
 import io.github.amichne.kast.change.verify.HostedAddDeclarationSemanticEvidence
 import io.github.amichne.kast.change.verify.HostedAddDeclarationSemanticObservation
 import io.github.amichne.kast.change.verify.HostedAddDeclarationSemanticObservationFailure
+import io.github.amichne.kast.change.verify.InheritedCompanionNames
 import io.github.amichne.kast.change.verify.IntroducedDeclarations
 import io.github.amichne.kast.change.verify.ObservedAddDeclarationDelta
 import io.github.amichne.kast.kernel.Refinement
@@ -252,9 +253,11 @@ private fun KtNamedDeclaration.introducedDeclarations(
     authority: SemanticReadAuthority,
     file: SymbolDiscoveryFileIdentity,
 ): IntroducedDeclarations? {
-    val members =
-        if (this is KtObjectDeclaration && isCompanion()) declarations.filterIsInstance<KtNamedDeclaration>()
-        else emptyList()
+    val companion = (this as? KtObjectDeclaration)?.takeIf(KtObjectDeclaration::isCompanion)
+    val members = companion?.declarations.orEmpty().filterIsInstance<KtNamedDeclaration>()
+    val inherited =
+        if (companion?.superTypeListEntries.orEmpty().isEmpty()) InheritedCompanionNames.NONE
+        else InheritedCompanionNames.UNLISTED
     val selectors =
         (listOf(this) + members).map { declaration ->
             declaration.compilerEvidence(file)?.let { evidence ->
@@ -268,7 +271,11 @@ private fun KtNamedDeclaration.introducedDeclarations(
         }
     val issued = selectors.filterNotNull()
     if (issued.size != selectors.size) return null
-    return IntroducedDeclarations(added = issued.first(), companionMembers = issued.drop(1))
+    return IntroducedDeclarations(
+        added = issued.first(),
+        companionMembers = issued.drop(1),
+        inheritedNames = inherited,
+    )
 }
 
 internal fun KtNamedDeclaration.compilerEvidence(file: SymbolDiscoveryFileIdentity): CompilerGroundedSymbolEvidence? {
