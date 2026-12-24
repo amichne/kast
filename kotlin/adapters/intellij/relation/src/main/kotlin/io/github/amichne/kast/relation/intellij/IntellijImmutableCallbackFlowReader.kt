@@ -63,6 +63,10 @@ internal class IntellijImmutableCallbackFlowReader(
         value: ImmutableCallbackValue,
         enumeration: ImmutableCallbackEnumeration,
     ): Refinement<Unit, CallbackInvocationFlowFailure> {
+        // An override inherits the default value and can invoke its own parameter. A call of the override omits the
+        // argument too, and no scan of this body covers it.
+        if (context.overridable(prepared.function))
+            return enumeration.obligation(CallbackInvocationFlowCause.OVERRIDABLE_CALLEE)
         val selected =
             when (
                 val read =
