@@ -1,7 +1,7 @@
 package io.github.amichne.kast.distribution.cli
 
-import io.github.amichne.kast.distribution.contract.INSTALLATION_MANIFEST_SCHEMA_VERSION
 import io.github.amichne.kast.distribution.contract.InstalledToolInvocation
+import io.github.amichne.kast.distribution.contract.PayloadFile
 import java.net.ServerSocket
 import java.net.Socket
 import java.nio.file.Files
@@ -222,9 +222,9 @@ class PublicQueryDispatchTest {
             Files.createDirectories(installation.resolve(relative).parent)
             val path = Files.writeString(installation.resolve(relative), "#!/bin/sh\nexit 0\n")
             Files.setPosixFilePermissions(path, PosixFilePermissions.fromString("rwxr-xr-x"))
-            BundledPayload(relative, "sha256:${sha256(path)}", 493)
+            PayloadFile(relative, "sha256:${sha256(path)}", 493)
         }
-        val manifest = BundledManifest(INSTALLATION_MANIFEST_SCHEMA_VERSION, installation.toString(), payloads)
+        val manifest = installationManifestFixture(installation.toString(), payloads)
         assertTrue(
             PublicQueryLauncher.Admitted.fromInstallation(installation, manifest) is PublicQueryLauncher.Admitted
         )

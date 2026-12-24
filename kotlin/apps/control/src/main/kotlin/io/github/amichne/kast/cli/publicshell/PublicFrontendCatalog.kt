@@ -45,7 +45,7 @@ object PublicFrontendCatalog {
                     InstalledEndpointAliases.PREFIX,
                     InstalledEndpointAliases.DIGEST_CHARACTERS,
                 ),
-            handshakeMilliseconds = CoordinatorOperationalLimits.workerControlHandshake.value,
+            handshakeMilliseconds = Milliseconds(CoordinatorOperationalLimits.workerControlHandshake.value),
             publicNamespaces = publicQueryNamespaceNames(),
             control =
                 PublicFrontendControl(
@@ -61,6 +61,10 @@ object PublicFrontendCatalog {
         )
 }
 
+/**
+ * The metadata document, `share/kast/frontend.json`. `generateGoContracts` projects the Go types from this serializer,
+ * so do not declare another shape for the same file.
+ */
 @Serializable
 internal data class PublicFrontendCatalogDocument(
     val schemaVersion: Int,
@@ -70,7 +74,7 @@ internal data class PublicFrontendCatalogDocument(
     val socket: String,
     val socketAlias: PublicFrontendSocketAlias,
     /** Bounds the connection handshake. Expiry precedes the request, so the coordinator counts as unreachable. */
-    val handshakeMilliseconds: Long,
+    val handshakeMilliseconds: Milliseconds,
     /** Namespaces the coordinator serves; every other invocation runs the JVM entry. */
     val publicNamespaces: List<String>,
     val control: PublicFrontendControl,
@@ -78,6 +82,9 @@ internal data class PublicFrontendCatalogDocument(
     val exits: Map<String, Int>,
     val help: List<PublicFrontendHelp>,
 )
+
+/** The unit is part of the type, so a Go reader cannot take the value for another unit. */
+@JvmInline @Serializable internal value class Milliseconds(val value: Long)
 
 /**
  * The single JVM entry behind the Control executable. [classPath] is relative to the installation and ordered;

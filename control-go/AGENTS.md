@@ -93,6 +93,9 @@ The coordinator and the JVM entry own lowering, defaults, workspace decisions, s
 - Dial a socket longer than the catalog's `socketAlias.maximumPathBytes` only through the alias that links to its exact directory.
 - Read the Java home from the management receipt's runtime root and the catalog's platform table. Do not search `PATH` or `JAVA_HOME`.
 - Answer only exact help vectors from `share/kast/frontend.json`. Forward every other vector.
+- Take each JSON shape that the JVM shares from [`internal/wire`](internal/wire/), which `mise run generated --write go-contracts` writes from the Kotlin serializers.
+  Call its constructors, never a struct literal. `wire_test.go` rejects a literal and a JSON shape that a package declares by hand.
+  [Its list](internal/wire/testdata/hand_written_shapes.txt) records the shapes that remain by hand. It can only become shorter.
 - Admit the catalog versions before any other field. Ignore additive metadata within one schema version.
 - Emit only the statuses the catalog declares. The fixed statuses in `catalog.go` apply before admission and to a reset.
 - Route `reset` before any read of the installation. It must never need a record, the catalog, or the runtime.
@@ -133,6 +136,7 @@ The coordinator and the JVM entry own lowering, defaults, workspace decisions, s
 
 - [main.go](cmd/kast/main.go) - process state passed explicitly to `frontend.Run`.
 - [catalog.go](internal/frontend/catalog.go) - version-first metadata admission and exact help lookup.
+- [contracts.go](internal/wire/contracts.go) - the generated types of the JSON files that the JVM shares.
 - [invocation.go](internal/frontend/invocation.go) - the typed envelope and the private-socket trust check.
 - [run.go](internal/frontend/run.go) - start or join, status mapping, signals, and delivery.
 - [control.go](internal/frontend/control.go) - installation location, entry selection, and the JVM command.

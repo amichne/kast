@@ -24,5 +24,5 @@ Keep authored policies and verification inputs here. Follow [CI configuration](c
 
 The inventory reader queries Git for the generated marker and generator owner of tracked files.
 
-Read the [JSON policy](json-contracts/README.md) before changing an allowance and the [semantic inventory](kotlin-semantic-coverage/README.md) before updating compiler evidence.
+Read the [JSON policy](json-contracts/README.md) before changing an allowance, the [closed-flow policy](closed-flow/README.md) before changing a row, and the [semantic inventory](kotlin-semantic-coverage/README.md) before updating compiler evidence.
 Use `mise run generated` to check generated artifacts. Keep copied upstream evidence byte-for-byte intact.

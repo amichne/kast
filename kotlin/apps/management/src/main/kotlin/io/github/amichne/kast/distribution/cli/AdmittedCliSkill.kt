@@ -2,6 +2,8 @@ package io.github.amichne.kast.distribution.cli
 
 import io.github.amichne.kast.distribution.contract.ControlDistributionLimits
 import io.github.amichne.kast.distribution.contract.InstallationLayout
+import io.github.amichne.kast.distribution.contract.InstallationManifest
+import io.github.amichne.kast.distribution.contract.PayloadFile
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -84,8 +86,8 @@ private sealed interface SkillInventoryRead {
 private class SkillInventory
 private constructor(
     private val installation: Path,
-    private val manifest: BundledManifest,
-    private val entries: List<BundledPayload>,
+    private val manifest: InstallationManifest,
+    private val entries: List<PayloadFile>,
 ) {
     fun capture(): SkillCaptureRead {
         val files = mutableListOf<SkillFile>()
@@ -104,7 +106,7 @@ private constructor(
     }
 
     companion object {
-        fun admit(installation: Path, manifest: BundledManifest): SkillInventoryRead {
+        fun admit(installation: Path, manifest: InstallationManifest): SkillInventoryRead {
             val directory = InstallationLayout.Relative.CLI_SKILL.under(installation)
             val paths =
                 when (val read = readSkillDirectory(directory)) {
@@ -122,7 +124,7 @@ private constructor(
     }
 }
 
-private fun completeSkillInventory(entries: List<BundledPayload>, actual: Set<String>): Boolean =
+private fun completeSkillInventory(entries: List<PayloadFile>, actual: Set<String>): Boolean =
     entries.size == actual.size &&
         entries.map { it.path }.toSet() == actual &&
         "$CLI_SKILL_RELATIVE_PATH/SKILL.md" in actual

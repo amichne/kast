@@ -1,9 +1,9 @@
 package io.github.amichne.kast.cli.publicshell
 
 import io.github.amichne.kast.cli.direct.WorkspaceSeedHost
-import io.github.amichne.kast.cli.installation.InstallationManifest
-import io.github.amichne.kast.cli.installation.PayloadFile
 import io.github.amichne.kast.distribution.cli.ManagedWorkspaceQuery
+import io.github.amichne.kast.distribution.contract.InstallationManifest
+import io.github.amichne.kast.distribution.contract.PayloadFile
 import io.github.amichne.kast.distribution.managed.CanonicalRootDiscovery
 import io.github.amichne.kast.distribution.managed.FilesystemCanonicalRootDiscovery
 import io.github.amichne.kast.distribution.managed.ManagedHeadlessAssemblyRecord

@@ -3,9 +3,11 @@ package io.github.amichne.kast.distribution.cli
 import io.github.amichne.kast.distribution.contract.HostedServiceStatus
 import io.github.amichne.kast.distribution.contract.INSTALLATION_MANIFEST_SCHEMA_VERSION
 import io.github.amichne.kast.distribution.contract.InstallationLayout
+import io.github.amichne.kast.distribution.contract.InstallationManifest
 import io.github.amichne.kast.distribution.contract.InstalledBuildIdentity
 import io.github.amichne.kast.distribution.contract.ManagementRoot
 import io.github.amichne.kast.distribution.contract.UpdatePolicy
+import io.github.amichne.kast.distribution.contract.additiveInstallationManifestJson
 import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.Path
@@ -72,18 +74,10 @@ internal data class InstallationStatus(
     val workspaces: Observation<List<ManagedWorkspaceStatus>> = Observation.unavailable("workspace_scope_unavailable"),
 )
 
-@Serializable
-private data class InstalledManifest(
-    val schemaVersion: Int,
-    val semanticVersion: String,
-    val installationRoot: String,
-)
-
 internal val managementJson = Json {
     encodeDefaults = true
     ignoreUnknownKeys = false
 }
-private val manifestJson = Json { ignoreUnknownKeys = true }
 
 @Suppress("CognitiveComplexMethod", "CyclomaticComplexMethod")
 internal fun readStatus(
@@ -136,7 +130,7 @@ private fun readInstalledVersion(selected: Path): String? =
     readBoundedFile(InstallationLayout.of(selected).payload.manifest, INSTALLED_MANIFEST_BYTES)
         ?.let { raw ->
             try {
-                manifestJson.decodeFromString<InstalledManifest>(raw)
+                additiveInstallationManifestJson.decodeFromString<InstallationManifest>(raw)
             } catch (_: SerializationException) {
                 null
             }

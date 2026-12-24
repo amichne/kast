@@ -312,10 +312,21 @@ func TestAFailedTerminalDownloadRestoresTheCursorBeforeItReturns(t *testing.T) {
 	f.terminal = true
 	f.faults[f.baseURL()] = []fault{{status: 404}}
 	f.requireFailure(BuildNotFound, f.run("--download-only"))
-	if log := f.log.String(); strings.LastIndex(log, showCursor) < strings.LastIndex(log, hideCursor) ||
-		strings.Count(log, "✗") != 1 || !strings.Contains(ansi.Strip(log), "IntelliJ base") {
-		t.Errorf("log %q", log)
+	log := f.log.String()
+	if strings.LastIndex(log, showCursor) < strings.LastIndex(log, hideCursor) {
+		t.Errorf("cursor in %q", log)
 	}
+	if left := remainingText(log); strings.Count(left, "✗") != 1 || !strings.Contains(left, "IntelliJ base") {
+		t.Errorf("the terminal keeps %q of %q", left, log)
+	}
+}
+
+// remainingText is what the view drew since it last erased the screen. The renderer erases and redraws a whole frame
+// when the window size arrives after the first one, so a mark can occur twice in the log but only once on the screen.
+// The erase that restores the terminal follows the last frame and removes no text.
+func remainingText(log string) string {
+	drawn := strings.Split(log, ansi.EraseScreenBelow)
+	return ansi.Strip(drawn[max(len(drawn)-2, 0)])
 }
 
 func TestJSONOnATerminalShowsNoView(t *testing.T) {
