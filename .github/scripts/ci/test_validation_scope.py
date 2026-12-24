@@ -14,7 +14,6 @@ from contextlib import redirect_stdout
 from itertools import combinations
 from pathlib import Path
 from unittest.mock import patch
-from urllib.parse import unquote
 
 import yaml
 
@@ -513,24 +512,21 @@ class SourceInventoryTest(unittest.TestCase):
         root = Path(__file__).resolve().parents[3]
         pins = json.loads((root / "packaging/cloud/pins.json").read_text())
         self.assertNotIn("graalvm", pins["artifacts"])
-        url = unquote(pins["artifacts"]["jdk"]["url"])
-        self.assertTrue(url.startswith("https://github.com/adoptium/temurin25-binaries/releases/"))
-        release = re.search(r"/jdk-(\d+\.\d+\.\d+)\+(\d+)/", url)
-        self.assertIsNotNone(release)
-        version, build = release.groups()
         mise = tomllib.loads((root / "mise.toml").read_text())
-        self.assertEqual(f"temurin-{version}+{build}.0.LTS", mise["tools"]["java"])
         self.assertNotIn("GRAALVM_HOME", mise.get("env", {}))
-        producers = []
+        lock = tomllib.loads((root / "mise.lock").read_text())["tools"]
+        for tool, version in mise["tools"].items():
+            with self.subTest(tool=tool):
+                (entry,) = lock[tool]
+                self.assertEqual(version, entry["version"])
+                for platform in ("linux-arm64", "linux-x64", "macos-arm64"):
+                    self.assertRegex(entry[f"platforms.{platform}"]["checksum"], r"^sha256:[0-9a-f]{64}$")
+        cloud, linux = pins["artifacts"]["jdk"], lock["java"][0]["platforms.linux-x64"]
+        self.assertEqual((linux["url"], linux["checksum"]), (cloud["url"], f"sha256:{cloud['sha256']}"))
         for path in (*(root / ".github/workflows").glob("*.yml"), *(root / ".github/actions").glob("*/action.yml")):
-            for distribution, java in re.findall(
-                r"(?m)^\s+distribution: (\S+)\n\s+java-version: ([^\n]+)", path.read_text()
-            ):
-                with self.subTest(workflow=path.name, distribution=distribution):
-                    self.assertEqual("temurin", distribution)
-                    self.assertEqual(f"{version}+{build}", java.strip("'\""))
-                producers.append(path.name)
-        self.assertTrue(producers)
+            with self.subTest(workflow=path.name):
+                self.assertNotIn("actions/setup-java", path.read_text())
+        self.assertNotIn("toolchains.foojay", (root / "settings.gradle.kts").read_text())
 
     def test_mac_product_job_requires_fresh_assembly_and_retains_no_component_candidate(self):
         workflow = (Path(__file__).resolve().parents[2] / "workflows/ci.yml").read_text()

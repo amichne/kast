@@ -11,15 +11,15 @@ serialization = "1.13.0"
 junit = "6.1.3"
 jimfs = "1.3.2"
 slf4j = "2.0.20"
-logback = "1.6.8"
+logback = "1.6.10"
 idea-platform-build = "263.8311.190"
 # The bundled Kotlin plugin compiler of idea-platform-build; 263 no longer ships its K1 frontend jar.
 idea-kotlin-compiler = "2.5.0-ij263-59"
 sqlite-jdbc = "3.55.0.0"
 json-schema-validator = "3.0.9"
-ktor = "3.6.2"
+ktor = "3.6.3"
 jackson-jq = "1.6.5"
-jackson2 = "2.23.0"
+jackson2 = "2.23.1"
 asm = "9.11.1"
 
 [libraries]

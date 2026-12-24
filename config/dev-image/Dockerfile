@@ -8,7 +8,8 @@
 # system packages, JDK and uv, installed Kast, Gradle distribution, dependencies (build
 # definition), build outputs (all source), and the Host index (all source).
 
-# mise installs the JDK and uv that the checkout's mise.toml pins. Only those reach the image.
+# mise installs the JDK and uv that the checkout's mise.toml pins, and rejects a file whose
+# checksum differs from mise.lock. Only those reach the image.
 FROM mirror.gcr.io/library/debian:13.6-slim@sha256:d7e12182ce18b85b93007c1dedf31f2d29e01ccf3182cc4017c709b6259bc132 AS tools
 COPY --from=ghcr.io/jdx/mise:2026.12.3@sha256:84ae3892bf31428dc0b825051af7da14b16b72c997bfc7cf72646764e2fe9d0b \
     /usr/local/bin/mise /usr/local/bin/mise
@@ -16,8 +17,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
     && rm -rf /var/lib/apt/lists/*
 ENV MISE_DATA_DIR=/opt/mise MISE_CACHE_DIR=/tmp/mise-cache MISE_TRUSTED_CONFIG_PATHS=/kast
 WORKDIR /kast
-COPY mise.toml ./
-RUN mise install java uv && mv "$(mise where java)" /opt/jdk && mv "$(mise which uv)" /opt/uv
+COPY mise.toml mise.lock ./
+RUN mise install --locked java uv && mv "$(mise where java)" /opt/jdk && mv "$(mise which uv)" /opt/uv
 
 # The build definition: the files that Gradle reads to configure the build and resolve its
 # dependencies. Only these reach the dependency layer, so a source change reuses that layer.
