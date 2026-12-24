@@ -11,6 +11,7 @@ An entry without a time was written before this rule: its order is correct and i
 - A start that reached the time limit with no model response was kept as an episode with each site missed. The protocol says that it is not an episode.
   It is now set aside and starts again.
 - A known limit: the runner is not a sandbox. An agent that reads outside its checkout could find the other arm's record. The trace of each episode shows it.
+- Commit `25b1346f38ebf0da1d26cc7e12f68063ae98aad4` is the fifth freeze.
 - The four earlier freezes must not be run. No episode of any freeze ran. No site list changed.
 - The branch contains `main` with pull request 1891.
 
