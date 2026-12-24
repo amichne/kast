@@ -1,7 +1,6 @@
 package io.github.amichne.kast.diagnostic.service
 
 import io.github.amichne.kast.diagnostic.contract.DiagnosticCheckRequest
-import io.github.amichne.kast.diagnostic.contract.DiagnosticCheckResult
 import io.github.amichne.kast.diagnostic.contract.DiagnosticEnumerationRequest
 import io.github.amichne.kast.diagnostic.contract.DiagnosticEnumerationResult
 import io.github.amichne.kast.diagnostic.contract.DiagnosticFact
@@ -181,45 +180,25 @@ class DiagnosticScanService(
             }
         val result = diagnostics.check(DiagnosticCheckRequest(scope))
         if (TimeUnit.NANOSECONDS.toMillis(clock() - start) >= budget.elapsedTimeLimit.value) return increaseBudget()
-        val facts =
-            when (result) {
-                is DiagnosticCheckResult.Complete -> result.batch.facts
-                is DiagnosticCheckResult.Qualified -> result.batch.facts
-                is DiagnosticCheckResult.SourceRootsNotImported -> result.batch.facts
-                is DiagnosticCheckResult.Rejected ->
-                    return DiagnosticScanResult.Rejected(DiagnosticScanRejection.Compiler(result.reason))
+        val observed =
+            when (val admitted = result.analyzed()) {
+                is Refinement.Refined -> admitted.value
+                is Refinement.Rejected ->
+                    return DiagnosticScanResult.Rejected(DiagnosticScanRejection.Compiler(admitted.failure))
             }
         val count =
-            when (val admitted = checkpoint.knownDiagnosticCount.adding(facts)) {
+            when (val admitted = checkpoint.knownDiagnosticCount.adding(observed.facts)) {
                 is Refinement.Refined -> admitted.value
                 is Refinement.Rejected -> return scopeRejected()
             }
         val next = if (work.files.size == 1) work.next else work.copy(files = work.files.drop(1))
-        return when (result) {
-            is DiagnosticCheckResult.Rejected ->
-                DiagnosticScanResult.Rejected(DiagnosticScanRejection.Compiler(result.reason))
-            is DiagnosticCheckResult.Complete ->
-                checkpoint
-                    .copy(analyzed = checkpoint.analyzed + result.coverage.analyzedFiles, knownDiagnosticCount = count)
-                    .publish(result.batch.facts, next, budget.resultLimit.value)
-            is DiagnosticCheckResult.Qualified ->
-                checkpoint
-                    .copy(
-                        analyzed = checkpoint.analyzed + result.coverage.analyzedFiles,
-                        limitations = checkpoint.limitations + result.coverage.limitations,
-                        knownDiagnosticCount = count,
-                    )
-                    .publish(result.batch.facts, next, budget.resultLimit.value)
-            // The scan keeps these findings. Its own coverage then names the roots, so it cannot end complete.
-            is DiagnosticCheckResult.SourceRootsNotImported ->
-                checkpoint
-                    .copy(
-                        analyzed = checkpoint.analyzed + result.analyzedFiles,
-                        limitations = checkpoint.limitations + result.limitations,
-                        knownDiagnosticCount = count,
-                    )
-                    .publish(result.batch.facts, next, budget.resultLimit.value)
-        }
+        return checkpoint
+            .copy(
+                analyzed = checkpoint.analyzed + observed.files,
+                limitations = checkpoint.limitations + observed.limitations,
+                knownDiagnosticCount = count,
+            )
+            .publish(observed.facts, next, budget.resultLimit.value)
     }
 }
 
