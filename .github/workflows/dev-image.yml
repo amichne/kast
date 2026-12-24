@@ -21,6 +21,7 @@ on:
       - build-logic/**
       - buildSrc/**
       - "**/*.gradle.kts"
+      - mise.lock
       - mise.toml
   push:
     branches:
@@ -38,6 +39,7 @@ on:
       - build-logic/**
       - buildSrc/**
       - "**/*.gradle.kts"
+      - mise.lock
       - mise.toml
   workflow_dispatch:
 

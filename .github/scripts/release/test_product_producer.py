@@ -84,6 +84,7 @@ def captured(root: Path, *, split: bool = False) -> tuple[Path, tuple[producer.T
         "gradle/libs.versions.toml",
         "gradle/verification-metadata.xml",
         "gradle/wrapper/gradle-wrapper.properties",
+        "mise.lock",
         "mise.toml",
         "packaging/uv.lock",
         "packaging/internal/composition/composition_recipe.py",

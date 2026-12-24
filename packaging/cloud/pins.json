@@ -25,9 +25,9 @@
       "directory": "uv-x86_64-unknown-linux-gnu"
     },
     "jdk": {
-      "url": "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.4%2B7/OpenJDK25U-jdk_x64_linux_hotspot_25.0.4_7.tar.gz",
-      "sha256": "e58fcdcd637b25c03ca84cbbcefc70d11efb8f4b4cbd05decc9f661769d77f94",
-      "directory": "jdk-25.0.4+7"
+      "url": "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jdk_x64_linux_hotspot_25.0.5.1_2.tar.gz",
+      "sha256": "760f91b22c3efc9bd1b64ff950598231be82928cc807e30691a0e7a2995a62c0",
+      "directory": "jdk-25.0.5.1+2"
     },
     "idea": {
       "url": "https://download.jetbrains.com/idea/idea-2026.3.1.tar.gz",
