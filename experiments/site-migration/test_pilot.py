@@ -154,7 +154,9 @@ class PilotTest(unittest.TestCase):
         self.assertEqual("FROZEN_FILE_CHANGED", self.refused("run", "--set", "development"))
 
     def test_a_harness_other_than_pi_starts_nothing(self):
-        self.tool("claude", PI.format(bin=self.bin, version="1.0", failed=FAILED, line=QUIET))
+        # This stand-in records each start, also one that only asks for a version.
+        for name in ("claude", "pi", "kast"):
+            self.tool(name, f"#!/bin/sh\necho {name} >> {self.bin}/starts\n")
         self.protocol(harness="claude-code")
         pilot.freeze()
         self.warm()
