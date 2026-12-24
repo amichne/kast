@@ -250,7 +250,7 @@ def read(reply: Reply | NoAnswer, names: Mapping[Line, str]) -> Answer | NoAnswe
     if isinstance(reply, NoAnswer):
         return reply
     complete = reply.document.get("completeness", {}).get("state") == "COMPLETE"
-    if not complete and reply.exit != INCOMPLETE_EXIT:
+    if reply.exit != (COMPLETE_EXIT if complete else INCOMPLETE_EXIT):
         return NoAnswer(reply.exit, json.dumps(reply.document)[:500])
     return Answer(reply.exit, complete, rows(reply.document, names))
 
@@ -259,13 +259,12 @@ def grade(case: Case, answer: Answer | NoAnswer) -> Graded:
     if isinstance(answer, NoAnswer):
         return Graded(case, Verdict.NO_ANSWER, f"exit {answer.exit}: {answer.detail}")
     detail = f"exit {answer.exit}, expected {list(case.rows)}, received {list(answer.rows)}"
-    claims_complete = answer.complete or answer.exit == COMPLETE_EXIT
     same = answer.rows == case.rows
     if case.kind is Kind.REFUSAL:
-        if claims_complete:
+        if answer.complete:
             return Graded(case, Verdict.NOT_REFUSED, detail)
         return Graded(case, Verdict.MATCH if same else Verdict.WRONG_ROWS, "" if same else detail)
-    if not claims_complete:
+    if not answer.complete:
         return Graded(case, Verdict.NOT_COMPLETE, detail)
     return Graded(case, Verdict.MATCH if same else Verdict.WRONG_COMPLETE, "" if same else detail)
 

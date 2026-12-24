@@ -88,16 +88,23 @@ class GradeTest(unittest.TestCase):
         self.assertEqual(fixture.Verdict.MATCH, self.verdict(empty, fixture.Answer(0, True, ())))
         self.assertEqual(fixture.Verdict.WRONG_COMPLETE, self.verdict(empty, fixture.Answer(0, True, ("a",))))
 
-    def test_a_refusal_must_not_claim_completeness_in_the_exit_status(self) -> None:
+    def test_a_refusal_must_not_claim_completeness(self) -> None:
         refusal = case(fixture.Kind.REFUSAL)
         self.assertEqual(fixture.Verdict.MATCH, self.verdict(refusal, fixture.Answer(10, False, ())))
-        self.assertEqual(fixture.Verdict.NOT_REFUSED, self.verdict(refusal, fixture.Answer(0, False, ())))
+        self.assertEqual(fixture.Verdict.NOT_REFUSED, self.verdict(refusal, fixture.Answer(0, True, ())))
         self.assertEqual(fixture.Verdict.WRONG_ROWS, self.verdict(refusal, fixture.Answer(10, False, ("a",))))
 
     def test_a_usage_error_is_no_refusal(self) -> None:
         reply = fixture.Reply(2, {"type": "RECIPE_REJECTED"})
         answer = fixture.read(reply, NAMES)
         self.assertEqual(fixture.Verdict.NO_ANSWER, self.verdict(case(fixture.Kind.REFUSAL), answer))
+
+    def test_the_exit_status_and_the_stated_completeness_must_agree(self) -> None:
+        for status, state in ((1, "COMPLETE"), (10, "COMPLETE"), (0, "PARTIAL")):
+            with self.subTest(status=status, state=state):
+                reply = fixture.Reply(status, {"completeness": {"state": state}, "callers": []})
+                answer = fixture.read(reply, NAMES)
+                self.assertEqual(fixture.Verdict.NO_ANSWER, self.verdict(case(fixture.Kind.EMPTY), answer))
 
 
 if __name__ == "__main__":
