@@ -1,0 +1,19 @@
+{
+ "files": {
+  "../answer-truth/compiler_oracle.py": "3a87ebe81ff3c018f509bf68d9f61e275e862c6da62d513a456a1f8bd09b579e",
+  "../natural-tasks/episode_runner.py": "16211e0ebf6ba6e7c9c87896731a7d2d5fd822f8e4e49f93873832f74b1657ce",
+  "analysis.py": "b0d90d23f4016e352d528095406ca2982a7b6a55aa73569d47c6f0953449d5e8",
+  "episode_runner.py": "503f7ea5be87e08e2ea025c971122435ef1cb5dab73bbee862b48c556f6c3777",
+  "grader.py": "ba3ff01255813ca02aaa93677e61c7ec55fc41e41f16c1068761912dc84fc59a",
+  "pilot.py": "cb97ddcd04c6bec30216ec7e766a86d06bd9a3a4a2629dfc0291f165ed3e505b",
+  "prompts/arm-kast.md": "d944b321f213dc379a76648d4d5caac3910475c35de58b84f345debfa8eadedc",
+  "prompts/task.md": "6635202ea41cf19c2550a516c953e8928f5858900b89297995dfdb4de70b7379",
+  "protocol.json": "5db8de574978d309075cae2ec3b915f72df72eb4408a6c1021b54771075710cc",
+  "repositories.gradle": "50701d99145ed6b1047a97e0c8088e874a9b903129989d80dc542d90b322215a",
+  "site-oracle.gradle": "70377fa120e06e0cf96eff75798d0b3153937b3a66040d891d9d68b70f09456c",
+  "site_oracle.py": "b65499766554c5af3eb886bbe24e72bb553d105fb74a39d449ef8c7d41d0cf2c",
+  "task_builder.py": "440c3e1dfb93c55ef27830f0004e6fe7d3efba5cf82a7374bf5b4446093af7d4",
+  "tasks.json": "efab6c242066ba4f39f4800c565ba8b03559cf5dfa49c7a409dbd6bee7e6ac38"
+ },
+ "schema": "kast.eval.site-migration.freeze.v1"
+}

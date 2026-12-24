@@ -3,6 +3,39 @@
 The newest entry is first. A time is UTC and comes from `date -u` when the entry was written.
 An entry without a time was written before this rule: its order is correct and its time was not measured.
 
+## 2026-12-24 13:12: freeze for Pi
+
+- `frozen.json` holds the digest of each frozen file. The commit that adds it is the freeze. No episode of the frozen protocol has run.
+- `pilot.py warm` passed for all 11 tasks in the cloud session with JDK 8, 11, 17, 21 and 25: each base builds, and the compiler gives the frozen site list.
+- A rehearsal ran `run`, `grade` and `report` on the development task with real Kast, real builds and a shell stand-in for `pi` that calls no model.
+  Arm `source` had no `kast` on its `PATH`. Arm `kast` got a ready workspace and an answer from Kast in its empty home.
+  Both empty patches graded as 13 of 13 sites still bound. The rehearsal is not evidence about an agent, and its records are not published.
+- Not tested: the real Pi command with its provider. The harness check on the owner's machine tests it.
+
+## 2026-12-24 12:51: records built again, and a warm run that found a checkout defect
+
+- All 11 admitted records were built again with the corrected oracle. Each count is the same as before. Only the development task changed, from 9 to 13 sites.
+- `komapper-dialect-quote` and `kotlin-faker-config-create` first failed: they name the plugin portal before Maven Central, and the portal redirects there.
+  `repositories.gradle` now puts the mirror first in each plugin list. Both then passed.
+- The two patches of the cloud harness check were graded again against 13 sites. Both compile, both leave 0 of 13 sites bound,
+  and the account of arm `kast` equals the site list. This stays development evidence.
+- A run of `pilot.py warm` on the real repositories stopped at `kotlin-faker-config-create`: its version plugin reads the parent commit,
+  and `prepare` made a one-commit checkout. `prepare` now keeps the history before the base commit, without tags and without a later commit.
+
+## 2026-12-24 12:14: the pilot moves to Pi, and a unit test started real agents by mistake
+
+- Decision of the owner, received through another session: the pilot runs on Pi on the owner's machine. No episode runs in the cloud session.
+  The harness check runs there too. The two Claude Code episodes of the earlier check stay development evidence.
+- Mistake. The first version of `test_pilot.py` started real headless Claude Code agents after that decision. No permission covered it.
+  Cause: the test copied `protocol.json`, which still named `claude-code`, and kept the real `PATH`.
+- Extent: 5 starts have a trace, 3 finished and 2 cut. The order of the tests implies 2 more, whose temporary directory was removed.
+  The 3 finished runs report 0.44 USD in total. Each agent worked on the 4-file toy repository of the tests in a temporary directory.
+  The traces show no change outside it. No study task was used, and nothing from these runs is evidence.
+- Correction: `pilot.py` refuses each harness other than Pi, and `test_pilot.py` sees only stand-ins and the system directories.
+- The Pi adapter now gives an episode its own home, agent directory and session directory, and a copy of the access token without the refresh token.
+  A last response that ends in an error is a harness error. An instruction file above the workspace, and a workspace that Kast cannot prepare, stop the run before an agent starts.
+- The threshold text of the sign test was wrong for 9 discordant pairs. 8 of 9 gives p = 0.039, so it is enough. The script was right.
+
 ## 2026-12-24 11:53: harness check ran; it found two defects in the study's own tools
 
 - The owner allowed the one command that starts the two harness-check episodes. Both ran on the development task

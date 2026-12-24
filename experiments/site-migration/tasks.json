@@ -32,7 +32,11 @@
      "lincheck/src/jvm/main/org/jetbrains/kotlinx/lincheck/execution/RandomExecutionGenerator.java:64": "threadGens.add(new ThreadGen(t, settings.getScenarioGeneration().getOperationsPerThread()));",
      "lincheck/src/jvm/main/org/jetbrains/lincheck/LincheckSettings.kt:218": "fun operationsPerThread(value: Int) = apply { operationsPerThread = value }",
      "lincheck/src/jvm/main/org/jetbrains/lincheck/LincheckSettings.kt:357": "it.operationsPerThread = operationsPerThread",
-     "lincheck/src/jvm/main/org/jetbrains/lincheck/LincheckSettings.kt:373": "\"operationsPerThread\".takeIf { operationsPerThread != defaults.operationsPerThread },"
+     "lincheck/src/jvm/main/org/jetbrains/lincheck/LincheckSettings.kt:373": "\"operationsPerThread\".takeIf { operationsPerThread != defaults.operationsPerThread },",
+     "lincheck/src/jvm/main/org/jetbrains/lincheck/datastructures/Options.kt:250": "it.operationsPerThread = actorsPerThread",
+     "lincheck/src/jvm/test/org/jetbrains/kotlinx/lincheck_test/api/LincheckSettingsApiTest.kt:183": "\"operationsPerThread\" to { operationsPerThread = 1 },",
+     "lincheck/src/jvm/test/org/jetbrains/kotlinx/lincheck_test/api/LincheckSettingsApiTest.kt:221": "{ generation.operationsPerThread = 0 } to { generation.operationsPerThread(0) },",
+     "lincheck/src/jvm/test/org/jetbrains/kotlinx/lincheck_test/api/LincheckSettingsApiTest.kt:306": "operationsPerThread = 1"
     },
     "hidden": [
      "lincheck/src/jvm/main/org/jetbrains/kotlinx/lincheck/execution/RandomExecutionGenerator.java:64"
@@ -52,7 +56,11 @@
      "lincheck/src/jvm/main/org/jetbrains/kotlinx/lincheck/execution/RandomExecutionGenerator.java:64",
      "lincheck/src/jvm/main/org/jetbrains/lincheck/LincheckSettings.kt:218",
      "lincheck/src/jvm/main/org/jetbrains/lincheck/LincheckSettings.kt:357",
-     "lincheck/src/jvm/main/org/jetbrains/lincheck/LincheckSettings.kt:373"
+     "lincheck/src/jvm/main/org/jetbrains/lincheck/LincheckSettings.kt:373",
+     "lincheck/src/jvm/main/org/jetbrains/lincheck/datastructures/Options.kt:250",
+     "lincheck/src/jvm/test/org/jetbrains/kotlinx/lincheck_test/api/LincheckSettingsApiTest.kt:183",
+     "lincheck/src/jvm/test/org/jetbrains/kotlinx/lincheck_test/api/LincheckSettingsApiTest.kt:221",
+     "lincheck/src/jvm/test/org/jetbrains/kotlinx/lincheck_test/api/LincheckSettingsApiTest.kt:306"
     ],
     "must_migrate_basis": "The real change removes or changes the declaration, so it migrates each site.",
     "sites": [
@@ -64,7 +72,11 @@
      "lincheck/src/jvm/main/org/jetbrains/kotlinx/lincheck/execution/RandomExecutionGenerator.java:64",
      "lincheck/src/jvm/main/org/jetbrains/lincheck/LincheckSettings.kt:218",
      "lincheck/src/jvm/main/org/jetbrains/lincheck/LincheckSettings.kt:357",
-     "lincheck/src/jvm/main/org/jetbrains/lincheck/LincheckSettings.kt:373"
+     "lincheck/src/jvm/main/org/jetbrains/lincheck/LincheckSettings.kt:373",
+     "lincheck/src/jvm/main/org/jetbrains/lincheck/datastructures/Options.kt:250",
+     "lincheck/src/jvm/test/org/jetbrains/kotlinx/lincheck_test/api/LincheckSettingsApiTest.kt:183",
+     "lincheck/src/jvm/test/org/jetbrains/kotlinx/lincheck_test/api/LincheckSettingsApiTest.kt:221",
+     "lincheck/src/jvm/test/org/jetbrains/kotlinx/lincheck_test/api/LincheckSettingsApiTest.kt:306"
     ]
    },
    "repository": "JetBrains/lincheck"
@@ -1915,5 +1927,12 @@
    },
    "repository": "cashapp/tempest"
   }
+ ],
+ "toolchains": [
+  "8",
+  "11",
+  "17",
+  "21",
+  "25"
  ]
 }

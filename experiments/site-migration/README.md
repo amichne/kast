@@ -3,9 +3,8 @@
 This study asks one question for [issue 1881](https://github.com/amichne/kast/issues/1881).
 Does an agent leave fewer use sites unmigrated in a real multi-site Kotlin migration when Kast gives it the complete site list and it must account for each site?
 
-The study has not run an episode. The task list holds the 10 pilot tasks and the development task.
-The protocol is not frozen yet: the harness check has not run, and it fixes the episode limits.
-[`progress.md`](progress.md) is the log, newest entry first.
+The protocol is frozen and the pilot has not run, so there is no result yet. The pilot runs in the Pi coding agent on the owner's machine.
+[`RUNBOOK.md`](RUNBOOK.md) gives the commands. [`progress.md`](progress.md) is the log, newest entry first.
 
 ## Design
 
@@ -17,7 +16,7 @@ The protocol is not frozen yet: the harness check has not run, and it fixes the 
 - **Arms.** Arm `source` is the agent with the ordinary source tools of the harness.
   Arm `kast` is the same agent with Kast on its `PATH`, the `kast uses` command for X, the installed Kast skill text,
   and the instruction to write `site-account.json`: one row for each site, `changed` or `residue` with a reason.
-- **Isolation.** The runner builds the `PATH` and the environment of each episode. Arm `source` gets no `kast` and no Kast text.
+- **Isolation.** The runner builds the `PATH`, the home and the environment of each episode. Arm `source` gets no `kast` and no Kast text.
   A Kast call in an arm `source` trace voids the episode.
 - **Oracle.** The Kotlin and Java compilers, never Kast. [`site_oracle.py`](site_oracle.py) marks X `@Deprecated`, compiles each module
   and reads the marked warnings. It reuses [`compiler_oracle.py`](../answer-truth/compiler_oracle.py).
@@ -27,8 +26,10 @@ The protocol is not frozen yet: the harness check has not run, and it fixes the 
 - **Test.** An exact two-sided sign test on the task pairs with a nonzero difference, alpha 0.05.
   With 10 pairs it needs 6 discordant pairs in one direction when no pair goes the other way.
 - **Size.** 10 tasks, one episode for each arm, 20 episodes. One more task is the harness check: its 2 episodes are development evidence.
-- **Harness and model.** Protocol parameters in `protocol.json`. [`episode_runner.py`](episode_runner.py) takes the harness as an argument
-  and has adapters for Claude Code in headless mode and for the Pi coding agent.
+- **Harness and model.** Protocol parameters in `protocol.json`: Pi with `openai-codex/gpt-6.1-terra` at thinking level low.
+  [`pilot.py`](pilot.py) drives the frozen study on Pi only. [`episode_runner.py`](episode_runner.py) takes the harness as an argument.
+- **Freeze.** [`frozen.json`](frozen.json) holds the digest of each frozen file, and `pilot.py` stops when one differs.
+  `protocol.json` states what may change after the harness check without a new freeze.
 
 ## Tasks
 
@@ -62,7 +63,8 @@ In each task the real change migrates each site, so the must-migrate count equal
 Four tasks come from services of one organization, which use import aliases for classes with the same name.
 `hexagon-fields-class` passed the rules and is not a pilot task: its repository already has 2 tasks with more sites of a listed kind.
 
-The development task is `lincheck-actors-per-thread` (JetBrains/lincheck, 9 sites, 1 Java accessor). It fails the 10-site rule, so it can only check the harness.
+The development task is `lincheck-actors-per-thread` (JetBrains/lincheck, 13 sites, 1 Java accessor). The first oracle found 9 of its sites,
+so it became the harness check and episodes ran on it. It stays out of the pilot.
 
 ## Candidate screen
 
@@ -79,15 +81,14 @@ and fewer than 10 compiler sites.
 
 ## Run
 
-Each script takes its tools from `PATH` and its directories from arguments, and stops with a named error for a missing value.
+[`RUNBOOK.md`](RUNBOOK.md) holds the pilot: prerequisites, harness check, episodes, grading, resume and results.
+Each script takes its tools from `PATH` and its directories from arguments or environment variables, and stops with a named error for a missing value.
+
+These commands made the task list:
 
 ```
 python3 task_builder.py build --draft DRAFT.json --clone CLONE --work DIR --java-home JDK --kast "$(command -v kast)" --out RECORD.json
 python3 task_builder.py collect --records screen/records --drafts screen/drafts --out tasks.json
-python3 episode_runner.py prepare --task ID --source CLONE --workspace DIR
-python3 episode_runner.py episode --task ID --arm source --harness claude-code --model MODEL --workspace DIR --record RECORD_DIR --path "$ARM_PATH" --java-home JDK
-python3 grader.py grade --task-file tasks.json --task ID --checkout CLEAN_DIR --patch RECORD_DIR/patch.diff --java-home JDK --out RECORD_DIR/grade.json
-python3 analysis.py report --records RECORDS_DIR
 ```
 
-`mise run module` does not own these scripts. The Gradle task `siteMigrationTest` runs their unit tests; no model runs in them.
+The Gradle task `siteMigrationTest` runs the unit tests of these scripts. No agent runs in them.
